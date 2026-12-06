@@ -69,24 +69,35 @@ struct ClockBody: View {
     @Environment(AppModel.self) private var model
     var rowsLimit: Int?
     var showsRows = true
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private func route(_ s: ClockState) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            RouteBlock(
+            caption: s.caption, from: s.from.name, to: s.to.name,
+            onFlip: { withAnimation { model.flipDirection() } },
+            onChooseRoute: { model.presentedSheet = .route }
+        )
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+            if model.settings.browsing, model.settings.defaultCommute != nil {
+                Button("Back to my commute") { model.returnToCommute() }
+                    .font(.wbFootnote.weight(.semibold)).foregroundStyle(WB.ink).underline()
+            }
+        }
+    }
 
     var body: some View {
         if let s = model.state {
             VStack(alignment: .leading, spacing: 0) {
                 if s.synthetic { DemoBadge().padding(.top, 8) }
-                RouteBlock(
-                    caption: s.caption, from: s.from.name, to: s.to.name,
-                    onFlip: { withAnimation { model.flipDirection() } },
-                    onChooseRoute: { model.presentedSheet = .route }
-                )
-                .padding(.top, 20)
-                if model.settings.browsing, model.settings.defaultCommute != nil {
-                    Button("Back to my commute") { model.returnToCommute() }
-                        .font(.wbFootnote.weight(.semibold)).foregroundStyle(WB.ink).underline()
-                        .padding(.top, 10)
+                // At accessibility text sizes the answer leads; the route follows it.
+                if typeSize.isAccessibilitySize {
+                    AnswerView(answer: s.answer, style: s.style).padding(.top, 24)
+                    route(s).padding(.top, 28)
+                } else {
+                    route(s).padding(.top, 20)
+                    AnswerView(answer: s.answer, style: s.style).padding(.top, 40)
                 }
-                AnswerView(answer: s.answer, style: s.style)
-                    .padding(.top, 40)
                 if let p = s.answer.primary, s.answer.state == .leave || s.answer.state == .leaveNow {
                     Button {
                         model.presentedSheet = .reminder(sailingId: p.sailing.id)

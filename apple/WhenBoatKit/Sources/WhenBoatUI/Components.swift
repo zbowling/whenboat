@@ -209,6 +209,7 @@ public struct Masthead<Trailing: View>: View {
             Spacer()
             trailing
         }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .contain)
     }
 }
@@ -220,8 +221,9 @@ public struct DemoBadge: View {
         Text("Demo timetable — not real sailings")
             .font(.wbFootnote.weight(.semibold))
             .foregroundStyle(WB.paper)
-            .padding(.horizontal, 10).padding(.vertical, 4)
-            .background(Capsule().fill(WB.accent))
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 10).padding(.vertical, 5)
+            .background(RoundedRectangle(cornerRadius: 6).fill(WB.accent))
             .accessibilityLabel("Demo timetable. These are not real sailings.")
     }
 }

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Build WhenBoat for the iOS simulator and launch it in demo mode at the fixed
-# screenshot instant. Usage: apple/scripts/run-ios.sh ["iPhone 17 Pro"] [extra launch args…]
+# screenshot instant. Usage: apple/scripts/run-ios.sh ["iPhone 17"] [extra launch args…]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
-DEVICE="${1:-iPhone 17 Pro}"; shift || true
+DEVICE="${1:-iPhone 17}"; shift || true
 DERIVED="build/DerivedData"
 xcrun simctl boot "$DEVICE" 2>/dev/null || true
 xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoat -destination "platform=iOS Simulator,name=$DEVICE" \

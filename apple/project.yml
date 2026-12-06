@@ -175,7 +175,29 @@ targets:
         TARGETED_DEVICE_FAMILY: "4"
         SKIP_INSTALL: YES
 
+  WhenBoatUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: WhenBoatUITests
+    dependencies:
+      - target: WhenBoat
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(WB_BUNDLE_PREFIX).uitests
+        TEST_TARGET_NAME: WhenBoat
+        GENERATE_INFOPLIST_FILE: YES
+
 schemes:
+  WhenBoatUITests:
+    build:
+      targets:
+        WhenBoat: all
+        WhenBoatUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - WhenBoatUITests
   WhenBoat:
     build:
       targets:

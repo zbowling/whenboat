@@ -4,7 +4,7 @@
 SHELL := /bin/bash
 XCODE ?= /Applications/Xcode.app/Contents/Developer
 APPLE_ENV := DEVELOPER_DIR=$(XCODE)
-IOS_SIM ?= iPhone 17 Pro
+IOS_SIM ?= iPhone 17
 
 .PHONY: help
 help: ## List targets

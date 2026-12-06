@@ -60,6 +60,9 @@ final class AppModel {
         var s = settingsStore.load()
         if config.demo {
             DemoData.install(into: store, now: start)
+            #if DEBUG
+            Diagnostics.injectDemoCancellation(into: store, now: start)
+            #endif
             if s.commutes.isEmpty {
                 s.commutes = [DemoData.commute]
                 s.defaultCommuteId = DemoData.commute.id
@@ -100,10 +103,11 @@ final class AppModel {
 
     func becameActive() async {
         recompute()
-        guard !config.demo else { return }
-        let stale = store.state.lastSync.map { now.timeIntervalSince($0) > 3 * 3600 } ?? true
-        if stale || store.isEmpty { await refresh() }
-        await sync.refreshRealtime()
+        if !config.demo {
+            let stale = store.state.lastSync.map { now.timeIntervalSince($0) > 3 * 3600 } ?? true
+            if stale || store.isEmpty { await refresh() }
+            await sync.refreshRealtime()
+        }
         await afterDataChange()
     }
 
@@ -122,6 +126,9 @@ final class AppModel {
         recompute()
         let messages = await scheduler.reconcile(store: store, now: now, style: settings.clockStyle)
         if let m = messages.first { notice = m }
+        #if DEBUG
+        await Diagnostics.dumpPendingNotifications()
+        #endif
         #if canImport(WidgetKit)
         WidgetCenter.shared.reloadAllTimelines()
         #endif
@@ -169,6 +176,9 @@ final class AppModel {
             plan: plan, board: s.board, sailing: sailing, access: access, margin: margin, sound: sound, now: now)
         if case .armed(let text) = outcome { reminderToast = text }
         recompute()
+        #if DEBUG
+        await Diagnostics.dumpPendingNotifications()
+        #endif
         return outcome
     }
 
