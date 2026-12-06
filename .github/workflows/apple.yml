@@ -17,8 +17,11 @@ permissions:
 
 jobs:
   build-and-test:
-    # Needs a runner image with Xcode 27.x. Update XCODE_APP when GitHub's image changes.
-    runs-on: macos-latest
+    # GitHub's Xcode 27 image (macOS 27, Apple Silicon; label `xcode-27`, see
+    # actions/runner-images images/macos/xcode-27-arm64-Readme.md). macos-latest
+    # tops out at Xcode 26.x, and a silent fallback to it once hid a Swift 6.3
+    # compiler crash. Update XCODE_APP when the image moves to a newer 27.x.
+    runs-on: xcode-27
     timeout-minutes: 45
     env:
       XCODE_APP: /Applications/Xcode_27.2.app
@@ -27,7 +30,11 @@ jobs:
 
       - name: Select Xcode
         run: |
-          if [ -d "$XCODE_APP" ]; then sudo xcode-select -s "$XCODE_APP"; fi
+          if [ ! -d "$XCODE_APP" ]; then
+            echo "::error::$XCODE_APP is not on this runner image. Installed:"; ls -d /Applications/Xcode*.app
+            exit 1
+          fi
+          sudo xcode-select -s "$XCODE_APP"
           xcodebuild -version
 
       - name: Install pinned tools (apple/mise.toml)
