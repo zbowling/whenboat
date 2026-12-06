@@ -11,6 +11,7 @@
     "dev:ingest": "wrangler dev -c wrangler.ingest.jsonc --local --port 8788 --persist-to .wrangler/state --test-scheduled",
     "demo:seed": "node tools/import.ts import --dir fixtures/feeds/demo --synthetic --local-r2",
     "import": "node tools/import.ts",
+    "advisory": "node tools/advisory.ts",
     "bundle": "node tools/bundle-snapshot.ts",
     "measure": "node --expose-gc tools/measure-import.ts",
     "test": "vitest run --project unit --project workers",

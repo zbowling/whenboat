@@ -7,6 +7,9 @@ Read top-down; stop when you know enough.
 2. **Domain**
    - [Leave-time rules](domain/leave-time.md): states, exact strings,
      direction, reminders, estimates, offline boards.
+   - [Advisories](domain/advisories.md): owner-written outage banners per
+     route (scope, one banner, dismissal, offline cache, authoring CLI).
+     Specified, not built yet.
    - [Golden fixtures](../service/fixtures/README.md): the executable spec.
 3. **Design**
    - [Design system](design/README.md): Study A, tokens, type, the owner's

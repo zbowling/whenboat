@@ -27,6 +27,12 @@
   margin-top: 34px;
 }
 
+/* The advisory banner comes before the panel in the DOM and shares its
+   order, so it sits directly above it at every size. */
+.advisory {
+  order: 2;
+}
+
 .notice {
   order: 3;
 }
@@ -320,8 +326,8 @@
 }
 
 .remind .bell {
-  width: 18px;
-  height: 18px;
+  width: 1.2em;
+  height: 1.2em;
 }
 
 .armed-line {
@@ -378,15 +384,114 @@
   height: 20px;
 }
 
-/* No data yet (or none at all): no wave, just the words. */
+/* No data yet (or none at all): no wave, just the words, and no empty
+   rows or timetable to point at. */
 .board[data-state="loading"] .sea,
-.board[data-state="nodata"] .sea {
+.board[data-state="nodata"] .sea,
+.board:is([data-state="loading"], [data-state="nodata"], [data-state="empty"]) :is(.rows, .more, .table-col) {
   display: none;
 }
 
 .board[data-state="loading"] .answer,
 .board[data-state="nodata"] .answer {
   padding-bottom: 24px;
+}
+
+/* ---------- the advisory banner (docs/domain/advisories.md) ----------
+   One notice for the viewed route, directly above the panel: the glyph and
+   the header sentence (it opens the list), then `More` and `+N more` in
+   blue, then the quiet attribution, with ✕ at the end. No surface, no
+   color beyond the tokens: NO_SERVICE differs by its glyph's shape. */
+.advisory {
+  display: grid;
+  /* The route's columns: the glyph centred on the route line's dots, the
+     header aligned with the stop names. */
+  grid-template-columns: max(18px, 1em) minmax(0, 1fr) 44px;
+  column-gap: 12px;
+  align-items: start;
+  margin-top: 28px;
+  font-size: 0.9375rem; /* 15 */
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.advisory:not([hidden]) + .answer {
+  margin-top: 16px;
+}
+
+.advisory .info,
+.adv-item .info {
+  width: 1em;
+  height: 1em;
+  margin-top: 0.17em;
+  color: var(--blue);
+}
+
+.advisory .info {
+  justify-self: center;
+}
+
+.adv-header {
+  display: block;
+  width: 100%;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: start;
+}
+
+button.adv-header:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--ink2);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.adv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 20px;
+  /* 44 px targets drawn as one text line (at any text size), 4 px below
+     the header and 2 px above the attribution. */
+  margin-block: calc(0.675em - 18px) calc(0.675em - 20px);
+}
+
+.adv-actions .textbtn {
+  font-size: inherit;
+}
+
+.adv-actions a.textbtn:not(:hover) {
+  text-decoration: none;
+}
+
+.adv-attr {
+  margin-top: 2px;
+  color: var(--ink2);
+  font-size: 0.8125rem; /* 13 */
+  line-height: 1.35;
+}
+
+/* The copy above the timetable list (phones: the timetable is further down
+   the page). From 720 px the timetable sits beside the answer, so the
+   banner above the answer serves both and the copy is switched off below. */
+.tt-advisory {
+  margin-top: 20px;
+}
+
+/* ✕ centred on the header's first line, and growing a little with the text. */
+.advisory .dismiss,
+.adv-item .dismiss {
+  margin-top: calc(0.675em - 22px);
+  margin-inline-end: -12px;
+  justify-self: end;
+}
+
+.advisory .dismiss svg,
+.adv-item .dismiss svg {
+  width: max(16px, 0.75em);
+  height: max(16px, 0.75em);
 }
 
 /* ---------- notices (an alert that fired, a cancellation) ---------- */
@@ -564,6 +669,11 @@
   display: none;
 }
 
+#realtime:empty + .sep,
+.status-line .sep:has(+ #net:empty) {
+  display: none;
+}
+
 .foot a {
   color: var(--ink2);
 }
@@ -650,8 +760,13 @@
     margin-top: 30px;
   }
 
-  .more {
+  .more,
+  .tt-advisory {
     display: none;
+  }
+
+  .foot {
+    margin-top: 20px;
   }
 }
 
@@ -659,6 +774,7 @@
 /* An em media query follows the browser's text size: at 390 px this matches
    from about 23 px text (≈ 145 %), and at 200 % zoom. */
 @media (max-width: 17em) {
+  .advisory,
   .answer,
   .noscript {
     order: 1;

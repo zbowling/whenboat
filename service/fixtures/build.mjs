@@ -1181,6 +1181,948 @@ const boards = {
 };
 
 // ---------------------------------------------------------------------------
+// Advisories: owner-written banners (docs/domain/advisories.md).
+// Banner only: nothing here ever changes an answer, a row or a reminder.
+// The Oakland Alameda Water Shuttle (route 77075, one boat: MV Woodstock) runs
+// no trips on Mondays, and 2026-12-07 is a Monday.
+// Dismissal hashes are FNV-1a 32 over UTF-8 of header + U+0000 + (description ?? "").
+// They are written out literally below. They were checked against the
+// published FNV-1a vectors (see hashVectors) with two independent reference
+// computations, not with any WhenBoat implementation.
+// ---------------------------------------------------------------------------
+const SUN = "2026-12-06";
+const BOHOL = { id: "alameda-bohol-circle", name: "Alameda Bohol Circle Dock", shortName: "Alameda Bohol Circle" };
+const JLWS = { id: "jack-london-water-shuttle", name: "Jack London Square Water Shuttle Dock", shortName: "Jack London Water Shuttle" };
+const SHUTTLE = "77075";
+const SEAPLANE_ROUTE = "19417";
+const HARBOR_ROUTE = "11113";
+const OAK_ALAMEDA_ROUTE = "11114";
+const THU_MIDNIGHT = "2026-12-10T00:00:00-08:00";
+const FETCHED = at(MON, "09:55");
+const CUTOFF = "2026-12-09T09:55:00-08:00"; // FETCHED + 48 h
+
+// Owner advisories exactly as GET /alerts serves them (source "whenboat").
+const wb = (a) => ({ routes: [], terminals: [], description: null, url: null, ...a, source: "whenboat" });
+const WOODSTOCK_TEXT = {
+  header: "Woodstock is out of service today. SF Bay Ferry expects it back Thursday.",
+  description: "The water shuttle has one boat, so there are no shuttle trips until it’s back.",
+};
+const WOODSTOCK = wb({
+  id: "wb-woodstock-out",
+  ...WOODSTOCK_TEXT,
+  url: "https://sanfranciscobayferry.com",
+  effect: "NO_SERVICE",
+  activePeriods: [{ start: at(MON, "06:00"), end: THU_MIDNIGHT }],
+  updatedAt: at(MON, "09:12"),
+  routes: [SHUTTLE],
+});
+const WOODSTOCK_SCHEDULED = { ...WOODSTOCK, updatedAt: at(SUN, "20:30") }; // written the night before
+const WOODSTOCK_EDITED = {
+  ...WOODSTOCK,
+  header: "Woodstock is out of service. SF Bay Ferry now expects it back Friday.",
+  activePeriods: [{ start: at(MON, "06:00"), end: "2026-12-12T00:00:00-08:00" }],
+  updatedAt: at(MON, "09:40"),
+};
+const WOODSTOCK_OTHER_EDIT = {
+  ...WOODSTOCK,
+  url: null,
+  activePeriods: [{ start: at(MON, "06:00"), end: "2026-12-11T00:00:00-08:00" }],
+  updatedAt: at(MON, "09:30"),
+};
+const SEAPLANE_REDUCED = wb({
+  id: "wb-seaplane-reduced",
+  header: "Seaplane boats are running every 45 minutes this morning.",
+  effect: "REDUCED_SERVICE",
+  activePeriods: [{ start: at(MON, "05:00"), end: at(MON, "12:00") }],
+  updatedAt: at(MON, "04:50"),
+  routes: [SEAPLANE_ROUTE],
+});
+const SF_GATE = wb({
+  id: "wb-sf-gate-b",
+  header: "Gate B at the Ferry Building is closed. Board at Gate E.",
+  effect: "OTHER_EFFECT",
+  activePeriods: [{ start: at(MON, "06:00"), end: at(MON, "22:00") }],
+  updatedAt: at(MON, "06:05"),
+  terminals: [SF.id],
+});
+const HOLIDAY = wb({
+  id: "wb-holiday-week",
+  header: "Holiday schedules start Dec 24. Check the times before you travel.",
+  effect: "OTHER_EFFECT",
+  activePeriods: [{ start: "2026-12-01T00:00:00-08:00", end: "2027-01-02T00:00:00-08:00" }],
+  updatedAt: "2026-11-30T16:45:00-08:00",
+});
+const JL_RAMP = wb({
+  id: "wb-jl-ramp",
+  header: "At Jack London Square, the shuttle uses the north ramp this week.",
+  effect: "MODIFIED_SERVICE",
+  activePeriods: [{ start: at(MON, "05:00"), end: "2026-12-14T00:00:00-08:00" }],
+  updatedAt: at(MON, "05:10"),
+  terminals: [JLWS.id],
+});
+const DELAYS = wb({
+  id: "wb-delays",
+  header: "Seaplane boats are running up to 20 minutes late.",
+  effect: "SIGNIFICANT_DELAYS",
+  activePeriods: [{ start: at(MON, "07:00"), end: at(MON, "14:00") }],
+  updatedAt: at(MON, "07:00"),
+  routes: [SEAPLANE_ROUTE],
+});
+const DETOUR = wb({
+  id: "wb-detour",
+  header: "Seaplane Lagoon boats are using the temporary float.",
+  effect: "DETOUR",
+  activePeriods: [{ start: at(MON, "08:30"), end: at(MON, "20:00") }],
+  updatedAt: at(MON, "08:30"),
+  terminals: [SEA.id],
+});
+const MODIFIED = wb({
+  id: "wb-modified",
+  header: "The 5:20 PM Seaplane boat leaves from Gate G today.",
+  effect: "MODIFIED_SERVICE",
+  activePeriods: [{ start: at(MON, "08:30"), end: at(MON, "18:00") }],
+  updatedAt: at(MON, "08:25"),
+  routes: [SEAPLANE_ROUTE],
+});
+const FEWER_BOATS = wb({
+  id: "wb-fewer-boats",
+  header: "Seaplane runs fewer boats between 9 AM and 6 PM on Sundays and Mondays.",
+  effect: "REDUCED_SERVICE",
+  activePeriods: [
+    { start: at(SUN, "09:00"), end: at(SUN, "18:00") },
+    { start: at(MON, "09:00"), end: at(MON, "18:00") },
+  ],
+  updatedAt: "2026-12-05T12:00:00-08:00",
+  routes: [SEAPLANE_ROUTE],
+});
+const BOHOL_PARKING = wb({
+  id: "wb-bohol-parking",
+  header: "Street parking near Bohol Circle is limited during construction.",
+  effect: "OTHER_EFFECT",
+  activePeriods: [{ start: "2026-11-30T08:00:00-08:00", end: null }],
+  updatedAt: "2026-11-30T16:45:00-08:00",
+  terminals: [BOHOL.id],
+});
+const FOG = wb({
+  id: "wb-fog",
+  header: "Fog is slowing the shuttle this morning.",
+  effect: "SIGNIFICANT_DELAYS",
+  activePeriods: [{ start: at(MON, "06:00"), end: at(MON, "09:00") }],
+  updatedAt: at(MON, "06:00"),
+  routes: [SHUTTLE],
+});
+// Realtime operator alerts as /alerts serves them. 8820 has no `source` (an older server).
+const OP_SHUTTLE = {
+  id: "8812",
+  source: "operator",
+  header: "Oakland Alameda Water Shuttle service suspended",
+  description: "Vessel unavailable.",
+  url: null,
+  effect: "NO_SERVICE",
+  activePeriods: [{ start: null, end: at(MON, "18:00") }],
+  routes: [SHUTTLE],
+  terminals: [],
+};
+const OP_RAMP = {
+  id: "8820",
+  header: "Jack London Square dock: steep ramp at low tide",
+  description: null,
+  url: null,
+  effect: "ACCESSIBILITY_ISSUE",
+  activePeriods: [],
+  routes: [],
+  terminals: [JLWS.id],
+};
+// Severity tiers: each lower-ranked item below starts AFTER the higher-ranked
+// item it's paired with, so only rank (not start) can put them in order.
+const JL_FLOAT = wb({
+  id: "wb-jl-float",
+  header: "At Jack London Square, the shuttle boards from the temporary float today.",
+  effect: "MODIFIED_SERVICE",
+  activePeriods: [{ start: at(MON, "08:00"), end: at(MON, "20:00") }],
+  updatedAt: at(MON, "07:45"),
+  terminals: [JLWS.id],
+});
+const BOHOL_LOT = wb({
+  id: "wb-bohol-lot",
+  header: "The Bohol Circle lot is closed this morning. Street parking only.",
+  effect: "OTHER_EFFECT",
+  activePeriods: [{ start: at(MON, "07:30"), end: at(MON, "12:00") }],
+  updatedAt: at(MON, "07:20"),
+  terminals: [BOHOL.id],
+});
+// Rank 2 at Seaplane Lagoon / the Ferry Building, all newer than wb-detour (8:30).
+const OP_DRILL = {
+  id: "8840",
+  source: "operator",
+  header: "Seaplane Lagoon: safety drill this morning",
+  description: null,
+  url: null,
+  effect: "CREW_TRAINING", // not a GTFS-RT value: a newer feed's effect this client doesn't know
+  activePeriods: [{ start: at(MON, "09:00"), end: at(MON, "11:00") }],
+  routes: [],
+  terminals: [SEA.id],
+};
+const SEA_GANGWAY = wb({
+  id: "wb-sea-gangway",
+  header: "The Seaplane Lagoon gangway is steep at low tide until about 4 PM.",
+  effect: "ACCESSIBILITY_ISSUE",
+  activePeriods: [{ start: at(MON, "09:10"), end: at(MON, "16:00") }],
+  updatedAt: at(MON, "09:05"),
+  terminals: [SEA.id],
+});
+const SEA_BUS_STOP = wb({
+  id: "wb-sea-bus-stop",
+  header: "The Seaplane Lagoon shuttle bus stop has moved to the west lot.",
+  effect: "STOP_MOVED",
+  activePeriods: [{ start: at(MON, "09:20"), end: at(MON, "20:00") }],
+  updatedAt: at(MON, "09:15"),
+  terminals: [SEA.id],
+});
+const SEAPLANE_EXTRA = wb({
+  id: "wb-seaplane-extra",
+  header: "An extra Seaplane boat leaves San Francisco at 6:40 PM today.",
+  effect: "ADDITIONAL_SERVICE",
+  activePeriods: [{ start: at(MON, "09:30"), end: at(MON, "20:00") }],
+  updatedAt: at(MON, "09:25"),
+  routes: [SEAPLANE_ROUTE],
+});
+const OP_CROWDS = {
+  id: "8841",
+  source: "operator",
+  header: "San Francisco Ferry Building: expect crowds after the game",
+  description: null,
+  url: null,
+  effect: null,
+  activePeriods: [{ start: at(MON, "09:40"), end: at(MON, "23:00") }],
+  routes: [],
+  terminals: [SF.id],
+};
+// Active start: Monday's period contains 10:00; Tuesday's starts later but doesn't count.
+const DOCK_WORK = wb({
+  id: "wb-sea-dock-work",
+  header: "Dock repairs at Seaplane Lagoon: boarding may start a few minutes late this morning and tomorrow morning.",
+  effect: "SIGNIFICANT_DELAYS",
+  activePeriods: [
+    { start: at(MON, "06:00"), end: at(MON, "12:00") },
+    { start: at(TUE, "06:00"), end: at(TUE, "12:00") },
+  ],
+  updatedAt: at(SUN, "18:00"),
+  terminals: [SEA.id],
+});
+// Contrived: an operator alert that shares an advisory's id. (source, id) is the key.
+const OP_HOLIDAY = {
+  id: HOLIDAY.id,
+  source: "operator",
+  header: "Holiday schedule from Dec 24",
+  description: null,
+  url: null,
+  effect: "OTHER_EFFECT",
+  activePeriods: HOLIDAY.activePeriods,
+  routes: [],
+  terminals: [],
+};
+// Kept with fallbacks: an empty description is null; the operator's header keeps its spaces.
+const BOHOL_SHELTER = wb({
+  id: "wb-bohol-shelter",
+  header: "The Bohol Circle shelter is closed for painting today.",
+  description: "",
+  effect: "OTHER_EFFECT",
+  activePeriods: [{ start: at(MON, "07:00"), end: at(MON, "19:00") }],
+  updatedAt: at(MON, "06:50"),
+  terminals: [BOHOL.id],
+});
+const OP_BACKWARDS = {
+  id: "8860",
+  source: "operator",
+  header: "Water shuttle: this period ends before it starts",
+  description: null,
+  url: null,
+  effect: "NO_SERVICE",
+  activePeriods: [{ start: at(MON, "12:00"), end: at(MON, "11:00") }],
+  routes: [SHUTTLE],
+  terminals: [],
+};
+const OP_BIKES = {
+  id: "8850",
+  source: "operator",
+  header: "  Water shuttle: room for 4 bikes per trip  ",
+  description: null,
+  url: "https:/sanfranciscobayferry.com",
+  effect: "OTHER_EFFECT",
+  activePeriods: [],
+  routes: [SHUTTLE],
+  terminals: [],
+};
+
+// Dismissal keys: {region}|{source}|{id}|{fnv1a32(header + "\u0000" + (description ?? ""))}.
+const KEY = {
+  woodstock: "sfbay|whenboat|wb-woodstock-out|06e04b0d",
+  woodstockEdited: "sfbay|whenboat|wb-woodstock-out|518b5cc3",
+  seaplaneReduced: "sfbay|whenboat|wb-seaplane-reduced|e0db551b",
+  sfGate: "sfbay|whenboat|wb-sf-gate-b|c60aa2e1",
+  holiday: "sfbay|whenboat|wb-holiday-week|92e58aee",
+  jlRamp: "sfbay|whenboat|wb-jl-ramp|bbe1c48e",
+  delays: "sfbay|whenboat|wb-delays|1334e3e5",
+  detour: "sfbay|whenboat|wb-detour|a0bed47f",
+  modified: "sfbay|whenboat|wb-modified|f9df606c",
+  fewerBoats: "sfbay|whenboat|wb-fewer-boats|3b7ced81",
+  boholParking: "sfbay|whenboat|wb-bohol-parking|51896404",
+  fog: "sfbay|whenboat|wb-fog|acf7645a",
+  opShuttle: "sfbay|operator|8812|ba888dc0",
+  opRamp: "sfbay|operator|8820|073e82bc",
+  backAt2: "sfbay|whenboat|wb-back-at-2|c9c28243",
+  oddEffect: "sfbay|whenboat|wb-odd-effect|dc1e97d0",
+  jlFloat: "sfbay|whenboat|wb-jl-float|d23beeea",
+  boholLot: "sfbay|whenboat|wb-bohol-lot|6ca69a02",
+  opDrill: "sfbay|operator|8840|69236ceb",
+  seaGangway: "sfbay|whenboat|wb-sea-gangway|69d28d5b",
+  seaBusStop: "sfbay|whenboat|wb-sea-bus-stop|648e01a9",
+  seaplaneExtra: "sfbay|whenboat|wb-seaplane-extra|f7f3247e",
+  opCrowds: "sfbay|operator|8841|5be8e6ab",
+  dockWork: "sfbay|whenboat|wb-sea-dock-work|e0259fc3",
+  opHoliday: "sfbay|operator|wb-holiday-week|4da1286a",
+  boholShelter: "sfbay|whenboat|wb-bohol-shelter|3bef8b67", // description "" hashes like null
+  opBikes: "sfbay|operator|8850|7011c41b", // over the untrimmed header
+};
+
+// Attribution lines (hand-written).
+const wbAt = (h12, h24) => ({ h12: `WhenBoat advisory · updated ${h12}`, h24: `WhenBoat advisory · updated ${h24}` });
+const wbOn = (date) => ({ h12: `WhenBoat advisory · updated ${date}`, h24: `WhenBoat advisory · updated ${date}` });
+const WB_NO_TIME = { h12: "WhenBoat advisory", h24: "WhenBoat advisory" };
+const OPERATOR = { h12: "San Francisco Bay Ferry alert", h24: "San Francisco Bay Ferry alert" };
+
+/** One visible item, as the rider sees it. Header and description are verbatim copies of the input. */
+const shown = (a, glyph, attribution, dismissKey, url = a.url) => ({
+  source: a.source ?? "operator",
+  id: a.id,
+  glyph,
+  header: a.header,
+  description: a.description,
+  url,
+  attribution,
+  dismissKey,
+});
+const view = (from, to, routeIds) => ({ region: "sfbay", from: from.id, to: to.id, routeIds });
+const nothing = (nextChange = null) => ({ banner: null, more: 0, moreLabel: null, list: [], nextChange });
+/** Hand-written banner, count and label; the check only guards against typos against the hand-written list. */
+const result = ({ banner, more, moreLabel }, list, nextChange) => {
+  if ((list[0]?.id ?? null) !== banner || more !== Math.max(0, list.length - 1)) throw new Error(`advisories: banner/more disagree with the list (${banner})`);
+  return { banner, more, moreLabel, list, nextChange };
+};
+
+// Day files for the route-id derivation: Sunday has shuttle trips, Monday has none.
+const dayFile = (date, status, trips) => ({ apiVersion: 1, region: "sfbay", date, status, timeZone: PT, schedule: REAL_SCHEDULE, trips });
+const routeDays = {
+  [SUN]: dayFile(SUN, "service", [
+    { tripId: "W1", routeId: SHUTTLE, stops: [stop(BOHOL, "7216", at(SUN, "07:20")), stop(JLWS, "7215", at(SUN, "07:27"))] },
+    { tripId: "W2", routeId: SHUTTLE, stops: [stop(JLWS, "7215", at(SUN, "07:35")), stop(BOHOL, "7216", at(SUN, "07:42"))] },
+    { tripId: "S1", routeId: SEAPLANE_ROUTE, stops: [stop(SEA, "7207", at(SUN, "08:00")), stop(SF, "72012", at(SUN, "08:25"))] },
+  ]),
+  [MON]: dayFile(MON, "service", [
+    { tripId: "S2", routeId: SEAPLANE_ROUTE, stops: [stop(SF, "72012", at(MON, "17:20")), stop(MSA, "7208", at(MON, "17:35")), stop(SEA, "7207", at(MON, "17:45"))] },
+    { tripId: "O1", routeId: OAK_ALAMEDA_ROUTE, stops: [stop(SF, "72011", at(MON, "18:05")), stop(MSA, "7208", at(MON, "18:25")), stop(OAK, "7209", at(MON, "18:40"))] },
+  ]),
+  [TUE]: dayFile(TUE, "noService", []),
+};
+
+// A stored advisory (the R2 document's shape) that is valid unless `over` breaks it.
+const storedItem = (over) => ({
+  id: "wb-x",
+  routes: [SHUTTLE],
+  terminals: [],
+  effect: "NO_SERVICE",
+  header: "x",
+  description: null,
+  url: null,
+  activePeriods: [{ start: at(MON, "06:00"), end: null }],
+  createdAt: at(MON, "06:00"),
+  updatedAt: at(MON, "06:00"),
+  ...over,
+});
+// An unpaired surrogate can't sit in cases.json as a JSON escape: Foundation
+// would refuse the whole fixture file. So the serve case carries the stored
+// object as text, with the six characters \ud800 written in place of LONE.
+const LONE = "@LONE_SURROGATE@";
+const withLoneSurrogates = (doc) => JSON.stringify(doc).replaceAll(LONE, "\\ud800");
+
+const advisories = {
+  description:
+    "Owner-written advisories shown as one banner per view (docs/domain/advisories.md). Inputs are plain data: now, the board timeZone, operatorName, view {region, from, to, routeIds}, fetchedAt (last 200/304, or null) and alerts (the cached GET /alerts list, as received), plus the device's dismissal keys. Rules, in order: (1) nothing when fetchedAt is null or now − fetchedAt ≥ 48 h; (2) drop invalid items (routes, terminals and activePeriods must be present arrays of the right types; instants are RFC 3339 with Z or an offset, a real calendar date, hour 00–23, minute and second 00–59), first valid (source, id) wins (an invalid copy doesn't count), missing source = operator, url must start https:// followed by a host with no whitespace, backslash or control characters (else null), unknown or null effect → rank 2, empty description → null, header shown untrimmed; (3) scope: routes ∩ routeIds, or from/to in terminals, or both empty (region-wide); (4) drop dismissed keys; (5) drop items whose every period ended (end ≤ now) — the rest are candidates; (6) visible = candidates active at now: no periods, or a period with start ≤ now < end (null = unbounded; start ≥ end is never active); (7) order: rank (NO_SERVICE 0; REDUCED_SERVICE, SIGNIFICANT_DELAYS, DETOUR, MODIFIED_SERVICE 1; else 2), then active start newest first (latest start among periods containing now; null or no periods = oldest), then id, then whenboat before operator; (8) banner = first, more = others, moreLabel '+N more'; (9) nextChange = earliest start/end after now over candidates, plus fetchedAt + 48 h when any candidate exists, else null. Advisories never change answers, rows, boards or reminders.",
+  timeZone: PT,
+  operatorName: "San Francisco Bay Ferry",
+  labels: { moreLink: "More", dismiss: "Dismiss", listTitle: "Notices for this route", noServiceGlyph: "No service" },
+  hashVectors: [
+    { note: "published FNV-1a 32 vector", input: "", fnv1a32: "811c9dc5" },
+    { note: "published FNV-1a 32 vector", input: "a", fnv1a32: "e40c292c" },
+    { note: "published FNV-1a 32 vector", input: "foobar", fnv1a32: "bf9cf968" },
+    { note: "header 'a', no description", input: "a\u0000", fnv1a32: "2b24d044" },
+    { note: "empty header, description 'a' (never valid, but the separator must not collide)", input: "\u0000a", fnv1a32: "70772d5a" },
+    { note: "UTF-8 (em dash is 3 bytes)", input: "Pier 41 — closed\u0000", fnv1a32: "b89265a6" },
+    { note: "UTF-8 (right single quotation mark is 3 bytes)", input: "it’s back\u0000", fnv1a32: "2aad8f53" },
+  ],
+  dismissKeys: [
+    { region: "sfbay", source: "whenboat", id: WOODSTOCK.id, ...WOODSTOCK_TEXT, expect: KEY.woodstock },
+    { region: "sfbay", source: "whenboat", id: WOODSTOCK_EDITED.id, header: WOODSTOCK_EDITED.header, description: WOODSTOCK_EDITED.description, expect: KEY.woodstockEdited },
+    { region: "sfbay", source: "whenboat", id: HOLIDAY.id, header: HOLIDAY.header, description: null, expect: KEY.holiday },
+    { region: "sfbay", source: "operator", id: OP_SHUTTLE.id, header: OP_SHUTTLE.header, description: OP_SHUTTLE.description, expect: KEY.opShuttle },
+  ],
+  routeIds: {
+    description:
+      "A pair's routeIds = sorted distinct routeId of every trip in ANY cached day file that visits `from` and later visits `to` (pickup, drop-off and realtime don't matter). Not limited to today's board: the water shuttle has no trips on Monday 2026-12-07, yet its pair still has route 77075 from Sunday.",
+    days: routeDays,
+    cases: [
+      { id: "shuttle-on-a-monday", from: BOHOL.id, to: JLWS.id, expect: [SHUTTLE] },
+      { id: "shuttle-other-direction", from: JLWS.id, to: BOHOL.id, expect: [SHUTTLE] },
+      { id: "two-routes-serve-the-pair", from: SF.id, to: MSA.id, expect: [OAK_ALAMEDA_ROUTE, SEAPLANE_ROUTE] },
+      { id: "one-route", from: SF.id, to: SEA.id, expect: [SEAPLANE_ROUTE] },
+      { id: "wrong-order-does-not-count", from: SEA.id, to: MSA.id, expect: [] },
+      { id: "no-trips-for-pair", from: OAK.id, to: SF.id, expect: [] },
+    ],
+  },
+  cases: [
+    {
+      id: "route-scope-hit",
+      now: at(MON, "10:00"),
+      fetchedAt: FETCHED,
+      view: view(SF, SEA, [SEAPLANE_ROUTE]),
+      alerts: [SEAPLANE_REDUCED, WOODSTOCK],
+      dismissed: [],
+      expect: result({ banner: "wb-seaplane-reduced", more: 0, moreLabel: null }, [shown(SEAPLANE_REDUCED, "info", wbAt("4:50 AM", "04:50"), KEY.seaplaneReduced)], at(MON, "12:00")),
+    },
+    {
+      id: "route-scope-miss-shared-terminal",
+      note: "Harbor Bay → San Francisco shares the Ferry Building with the Seaplane route, but a route-scoped advisory doesn't leak through a shared terminal.",
+      now: at(MON, "10:00"),
+      fetchedAt: FETCHED,
+      view: view(HB, SF, [HARBOR_ROUTE]),
+      alerts: [SEAPLANE_REDUCED],
+      dismissed: [],
+      expect: nothing(),
+    },
+    {
+      id: "terminal-scope-from",
+      now: at(MON, "10:00"),
+      fetchedAt: FETCHED,
+      view: view(SF, HB, [HARBOR_ROUTE]),
+      alerts: [SF_GATE, SEAPLANE_REDUCED],
+      dismissed: [],
+      expect: result({ banner: "wb-sf-gate-b", more: 0, moreLabel: null }, [shown(SF_GATE, "info", wbAt("6:05 AM", "06:05"), KEY.sfGate)], at(MON, "22:00")),
+    },
+    {
+      id: "terminal-scope-to",
+      now: at(MON, "10:00"),
+      fetchedAt: FETCHED,
+      view: view(HB, SF, [HARBOR_ROUTE]),
+      alerts: [SF_GATE],
+      dismissed: [],
+      expect: result({ banner: "wb-sf-gate-b", more: 0, moreLabel: null }, [shown(SF_GATE, "info", wbAt("6:05 AM", "06:05"), KEY.sfGate)], at(MON, "22:00")),
+    },
+    {
+      id: "terminal-scope-miss",
+      note: "Terminal-scoped notices for the Ferry Building (wb-sf-gate-b) and Seaplane Lagoon (wb-detour) don't reach a pair that touches neither terminal. An empty routes list alone doesn't make an item region-wide.",
+      now: at(MON, "10:00"),
+      fetchedAt: FETCHED,
+      view: view(BOHOL, JLWS, [SHUTTLE]),
+      alerts: [SF_GATE, DETOUR],
+      dismissed: [],
+      expect: nothing(),
+    },
+    {
+      id: "terminal-scope-miss-other-pair",
+      note: "The Jack London Square and Bohol Circle notices stay off San Francisco → Seaplane Lagoon.",
+      now: at(MON, "10:00"),
+      fetchedAt: FETCHED,
+      view: view(SF, SEA, [SEAPLANE_ROUTE]),
+      alerts: [JL_RAMP, BOHOL_PARKING],
+      dismissed: [],
+      expect: nothing(),
+    },
+    {
+      id: "region-wide",
+      now: at(MON, "10:00"),
+      fetchedAt: FETCHED,
+      view: view(BOHOL, JLWS, [SHUTTLE]),
+      alerts: [HOLIDAY],
+      dismissed: [],
+      expect: result({ banner: "wb-holiday-week", more: 0, moreLabel: null }, [shown(HOLIDAY, "info", wbOn("Mon Nov 30"), KEY.holiday)], CUTOFF),
+    },
+    {
+      id: "not-yet-active",
+      note: "Written the night before; starts at 6:00. Nothing shows yet, but the view refreshes at the start.",
+      now: at(MON, "05:59:59"),
+      fetchedAt: at(SUN, "21:00"),
+      view: view(BOHOL, JLWS, [SHUTTLE]),
+      alerts: [WOODSTOCK_SCHEDULED],
+      dismissed: [],
+      expect: nothing(at(MON, "06:00")),
+    },
+    {
+      id: "start-is-inclusive",
+      now: at(MON, "06:00:00"),
+      fetchedAt: at(SUN, "21:00"),
+      view: view(BOHOL, JLWS, [SHUTTLE]),
+      alerts: [WOODSTOCK_SCHEDULED],
+      dismissed: [],
+      expect: result({ banner: "wb-woodstock-out", more: 0, moreLabel: null }, [shown(WOODSTOCK_SCHEDULED, "noService", wbOn("Sun Dec 6"), KEY.woodstock)], "2026-12-08T21:00:00-08:00"),
+    },
+    {
+      id: "one-second-before-end",
+      now: at(MON, "08:59:59"),
+      fetchedAt: at(MON, "08:30"),
+      view: view(BOHOL, JLWS, [SHUTTLE]),
+      alerts: [FOG],
+      dismissed: [],
+      expect: result({ banner: "wb-fog", more: 0, moreLabel: null }, [shown(FOG, "info", wbAt("6:00 AM", "06:00"), KEY.fog)], at(MON, "09:00")),
+    },
+    {
+      id: "end-is-exclusive",
+      now: at(MON, "09:00:00"),
+      fetchedAt: at(MON, "08:30"),
+      view: view(BOHOL, JLWS, [SHUTTLE]),
+      alerts: [FOG],
+      dismissed: [],
+      expect: nothing(),
+    },
+    {
+      id: "expired-in-offline-cache",
+      note: "Offline since 8:30. The cached advisory ended at 9:00 and stops showing without a new fetch.",
+      now: at(MON, "10:00"),
+      fetchedAt: at(MON, "08:30"),
+      view: view(BOHOL, JLWS, [SHUTTLE]),
+      alerts: [FOG],
+      dismissed: [],
+      expect: nothing(),
+    },
+    {
+      id: "open-ended",
+      note: "No end: it shows until the owner ends it, or until the cache is 48 h old.",
+      now: at(MON, "10:00"),
+      fetchedAt: FETCHED,
+      view: view(JLWS, BOHOL, [SHUTTLE]),
+      alerts: [BOHOL_PARKING],
+      dismissed: [],
+      expect: result({ banner: "wb-bohol-parking", more: 0, moreLabel: null }, [shown(BOHOL_PARKING, "info", wbOn("Mon Nov 30"), KEY.boholParking)], CUTOFF),
+    },
+    {
+      id: "several-apply-one-banner",
+      now: at(MON, "10:00"),
+      fetchedAt: FETCHED,
+      view: view(BOHOL, JLWS, [SHUTTLE]),
+      alerts: [HOLIDAY, SEAPLANE_REDUCED, JL_RAMP, WOODSTOCK],
+      dismissed: [],
+      expect: result({ banner: "wb-woodstock-out", more: 2, moreLabel: "+2 more" },
+        [
+          shown(WOODSTOCK, "noService", wbAt("9:12 AM", "09:12"), KEY.woodstock),
+          shown(JL_RAMP, "info", wbAt("5:10 AM", "05:10"), KEY.jlRamp),
+          shown(HOLIDAY, "info", wbOn("Mon Nov 30"), KEY.holiday),
+        ],
+        CUTOFF,
+      ),
+    },
+    {
+      id: "same-severity-newest-start-then-id",
+      note: "Four rank-1 items. wb-fewer-boats is active through its Monday period (start 9:00), so it beats the 8:30 starts. wb-detour and wb-modified both started at 8:30, so id decides.",
+      now: at(MON, "10:00"),
+      fetchedAt: FETCHED,
+      view: view(SF, SEA, [SEAPLANE_ROUTE]),
+      alerts: [DELAYS, DETOUR, HOLIDAY, MODIFIED, FEWER_BOATS],
+      dismissed: [],
+      expect: result({ banner: "wb-fewer-boats", more: 4, moreLabel: "+4 more" },
+        [
+          shown(FEWER_BOATS, "info", wbOn("Sat Dec 5"), KEY.fewerBoats),
+          shown(DETOUR, "info", wbAt("8:30 AM", "08:30"), KEY.detour),
+          shown(MODIFIED, "info", wbAt("8:25 AM", "08:25"), KEY.modified),
+          shown(DELAYS, "info", wbAt("7:00 AM", "07:00"), KEY.delays),
+          shown(HOLIDAY, "info", wbOn("Mon Nov 30"), KEY.holiday),
+        ],
+        at(MON, "14:00"),
+      ),
+    },
+    {
+      id: "no-service-outranks-a-newer-change",
+      note: "The float change (MODIFIED_SERVICE, rank 1) started at 8:00, after the 6:00 outage (NO_SERVICE, rank 0), yet the outage leads: rank decides before start.",
+      now: at(MON, "10:00"),
+      fetchedAt: FETCHED,
+      view: view(BOHOL, JLWS, [SHUTTLE]),
+      alerts: [JL_FLOAT, WOODSTOCK],
+      dismissed: [],
+      expect: result({ banner: "wb-woodstock-out", more: 1, moreLabel: "+1 more" },
+        [
+          shown(WOODSTOCK, "noService", wbAt("9:12 AM", "09:12"), KEY.woodstock),
+          shown(JL_FLOAT, "info", wbAt("7:45 AM", "07:45"), KEY.jlFloat),
+        ],
+        at(MON, "20:00"),
+      ),
+    },
+    {
+      id: "reduced-outranks-a-newer-other-effect",
+      note: "wb-sf-gate-b (OTHER_EFFECT, rank 2) started at 6:00, after wb-seaplane-reduced (REDUCED_SERVICE, rank 1) at 5:00. Rank 1 still leads.",
+      now: at(MON, "10:00"),
+      fetchedAt: FETCHED,
+      view: view(SF, SEA, [SEAPLANE_ROUTE]),
+      alerts: [SF_GATE, SEAPLANE_REDUCED],
+      dismissed: [],
+      expect: result({ banner: "wb-seaplane-reduced", more: 1, moreLabel: "+1 more" },
+        [
+          shown(SEAPLANE_REDUCED, "info", wbAt("4:50 AM", "04:50"), KEY.seaplaneReduced),
+          shown(SF_GATE, "info", wbAt("6:05 AM", "06:05"), KEY.sfGate),
+        ],
+        at(MON, "12:00"),
+      ),
+    },
+    {
+      id: "delays-and-changes-outrank-a-newer-other-effect",
+      note: "At 8:00, wb-fog (SIGNIFICANT_DELAYS, from 6:00) and wb-jl-ramp (MODIFIED_SERVICE, from 5:00) are rank 1. wb-bohol-lot (OTHER_EFFECT, from 7:30) is rank 2, though it's newer than both.",
+      now: at(MON, "08:00"),
+      fetchedAt: at(MON, "07:55"),
+      view: view(BOHOL, JLWS, [SHUTTLE]),
+      alerts: [BOHOL_LOT, JL_RAMP, FOG],
+      dismissed: [],
+      expect: result({ banner: "wb-fog", more: 2, moreLabel: "+2 more" },
+        [
+          shown(FOG, "info", wbAt("6:00 AM", "06:00"), KEY.fog),
+          shown(JL_RAMP, "info", wbAt("5:10 AM", "05:10"), KEY.jlRamp),
+          shown(BOHOL_LOT, "info", wbAt("7:20 AM", "07:20"), KEY.boholLot),
+        ],
+        at(MON, "09:00"),
+      ),
+    },
+    {
+      id: "other-effects-rank-below-an-older-detour",
+      note: "wb-detour (DETOUR, rank 1) started at 8:30. Every other item started later and is rank 2: ADDITIONAL_SERVICE, STOP_MOVED, ACCESSIBILITY_ISSUE, an effect this client doesn't know (CREW_TRAINING) and a null effect. The detour leads; rank 2 follows, newest first.",
+      now: at(MON, "10:00"),
+      fetchedAt: FETCHED,
+      view: view(SF, SEA, [SEAPLANE_ROUTE]),
+      alerts: [OP_DRILL, SEA_GANGWAY, SEA_BUS_STOP, SEAPLANE_EXTRA, OP_CROWDS, DETOUR],
+      dismissed: [],
+      expect: result({ banner: "wb-detour", more: 5, moreLabel: "+5 more" },
+        [
+          shown(DETOUR, "info", wbAt("8:30 AM", "08:30"), KEY.detour),
+          shown(OP_CROWDS, "info", OPERATOR, KEY.opCrowds),
+          shown(SEAPLANE_EXTRA, "info", wbAt("9:25 AM", "09:25"), KEY.seaplaneExtra),
+          shown(SEA_BUS_STOP, "info", wbAt("9:15 AM", "09:15"), KEY.seaBusStop),
+          shown(SEA_GANGWAY, "info", wbAt("9:05 AM", "09:05"), KEY.seaGangway),
+          shown(OP_DRILL, "info", OPERATOR, KEY.opDrill),
+        ],
+        at(MON, "11:00"),
+      ),
+    },
+    {
+      id: "no-periods-sorts-oldest",
+      note: "Both rank 2. 8820 has no periods, so it counts as the oldest and follows wb-bohol-parking (active since Nov 30), although its id sorts first.",
+      now: at(MON, "10:00"),
+      fetchedAt: FETCHED,
+      view: view(BOHOL, JLWS, [SHUTTLE]),
+      alerts: [OP_RAMP, BOHOL_PARKING],
+      dismissed: [],
+      expect: result({ banner: "wb-bohol-parking", more: 1, moreLabel: "+1 more" },
+        [shown(BOHOL_PARKING, "info", wbOn("Mon Nov 30"), KEY.boholParking), shown(OP_RAMP, "info", OPERATOR, KEY.opRamp)],
+        CUTOFF,
+      ),
+    },
+    {
+      id: "active-start-ignores-later-periods",
+      note: "wb-sea-dock-work's Monday period (from 6:00) contains now. Its Tuesday period starts later but doesn't contain now, so it doesn't count. wb-delays (from 7:00) is newer and leads.",
+      now: at(MON, "10:00"),
+      fetchedAt: FETCHED,
+      view: view(SF, SEA, [SEAPLANE_ROUTE]),
+      alerts: [DOCK_WORK, DELAYS],
+      dismissed: [],
+      expect: result({ banner: "wb-delays", more: 1, moreLabel: "+1 more" },
+        [shown(DELAYS, "info", wbAt("7:00 AM", "07:00"), KEY.delays), shown(DOCK_WORK, "info", wbOn("Sun Dec 6"), KEY.dockWork)],
+        at(MON, "12:00"),
+      ),
+    },
+    {
+      id: "same-id-both-sources",
+      note: "Contrived: an operator alert with the same id as an advisory. (source, id) is the key, so both stay. Rank, active start and id are all equal, so whenboat sorts first.",
+      now: at(MON, "10:00"),
+      fetchedAt: FETCHED,
+      view: view(BOHOL, JLWS, [SHUTTLE]),
+      alerts: [OP_HOLIDAY, HOLIDAY],
+      dismissed: [],
+      expect: result({ banner: "wb-holiday-week", more: 1, moreLabel: "+1 more" },
+        [shown(HOLIDAY, "info", wbOn("Mon Nov 30"), KEY.holiday), shown(OP_HOLIDAY, "info", OPERATOR, KEY.opHoliday)],
+        CUTOFF,
+      ),
+    },
+    {
+      id: "dismissed-promotes-the-next",
+      now: at(MON, "10:00"),
+      fetchedAt: FETCHED,
+      view: view(BOHOL, JLWS, [SHUTTLE]),
+      alerts: [WOODSTOCK, HOLIDAY],
+      dismissed: [KEY.woodstock],
+      expect: result({ banner: "wb-holiday-week", more: 0, moreLabel: null }, [shown(HOLIDAY, "info", wbOn("Mon Nov 30"), KEY.holiday)], CUTOFF),
+    },
+    {
+      id: "edited-after-dismissal-reappears",
+      note: "The header changed, so the content hash changed and the old dismissal no longer matches.",
+      now: at(MON, "10:00"),
+      fetchedAt: FETCHED,
+      view: view(BOHOL, JLWS, [SHUTTLE]),
+      alerts: [WOODSTOCK_EDITED],
+      dismissed: [KEY.woodstock],
+      expect: result({ banner: "wb-woodstock-out", more: 0, moreLabel: null }, [shown(WOODSTOCK_EDITED, "noService", wbAt("9:40 AM", "09:40"), KEY.woodstockEdited)], CUTOFF),
+    },
+    {
+      id: "non-text-edit-stays-dismissed",
+      note: "Only the URL, the end and updatedAt changed. Header and description are the same, so it stays dismissed.",
+      now: at(MON, "10:00"),
+      fetchedAt: FETCHED,
+      view: view(BOHOL, JLWS, [SHUTTLE]),
+      alerts: [WOODSTOCK_OTHER_EDIT],
+      dismissed: [KEY.woodstock],
+      expect: nothing(),
+    },
+    {
+      id: "operator-alert-and-advisory",
+      note: "Both rank 0. The advisory's active start (6:00) is newer than the operator alert's null start, so it leads. 8820 has no source, so it is an operator alert.",
+      now: at(MON, "10:00"),
+      fetchedAt: FETCHED,
+      view: view(BOHOL, JLWS, [SHUTTLE]),
+      alerts: [OP_SHUTTLE, OP_RAMP, WOODSTOCK],
+      dismissed: [],
+      expect: result({ banner: "wb-woodstock-out", more: 2, moreLabel: "+2 more" },
+        [
+          shown(WOODSTOCK, "noService", wbAt("9:12 AM", "09:12"), KEY.woodstock),
+          shown(OP_SHUTTLE, "noService", OPERATOR, KEY.opShuttle),
+          shown(OP_RAMP, "info", OPERATOR, KEY.opRamp),
+        ],
+        at(MON, "18:00"),
+      ),
+    },
+    {
+      id: "operator-alert-is-the-banner",
+      now: at(MON, "10:00"),
+      fetchedAt: FETCHED,
+      view: view(BOHOL, JLWS, [SHUTTLE]),
+      alerts: [HOLIDAY, OP_SHUTTLE],
+      dismissed: [],
+      expect: result({ banner: "8812", more: 1, moreLabel: "+1 more" },
+        [shown(OP_SHUTTLE, "noService", OPERATOR, KEY.opShuttle), shown(HOLIDAY, "info", wbOn("Mon Nov 30"), KEY.holiday)],
+        at(MON, "18:00"),
+      ),
+    },
+    {
+      id: "water-shuttle-monday-no-trips",
+      note: "Monday: today's board for this pair has no sailings at all. routeIds come from every cached day file (see routeIds.shuttle-on-a-monday), so the route-scoped advisory still shows.",
+      now: at(MON, "07:15"),
+      fetchedAt: at(MON, "07:10"),
+      view: view(BOHOL, JLWS, [SHUTTLE]),
+      alerts: [WOODSTOCK_SCHEDULED],
+      dismissed: [],
+      expect: result({ banner: "wb-woodstock-out", more: 0, moreLabel: null }, [shown(WOODSTOCK_SCHEDULED, "noService", wbOn("Sun Dec 6"), KEY.woodstock)], "2026-12-09T07:10:00-08:00"),
+    },
+    {
+      id: "cache-48-hours-old-stops-showing",
+      now: at(MON, "10:00"),
+      fetchedAt: "2026-12-05T10:00:00-08:00",
+      view: view(JLWS, BOHOL, [SHUTTLE]),
+      alerts: [BOHOL_PARKING],
+      dismissed: [],
+      expect: nothing(),
+    },
+    {
+      id: "cache-one-second-younger-still-shows",
+      now: at(MON, "10:00"),
+      fetchedAt: "2026-12-05T10:00:01-08:00",
+      view: view(JLWS, BOHOL, [SHUTTLE]),
+      alerts: [BOHOL_PARKING],
+      dismissed: [],
+      expect: result({ banner: "wb-bohol-parking", more: 0, moreLabel: null }, [shown(BOHOL_PARKING, "info", wbOn("Mon Nov 30"), KEY.boholParking)], "2026-12-07T10:00:01-08:00"),
+    },
+    {
+      id: "never-fetched",
+      now: at(MON, "10:00"),
+      fetchedAt: null,
+      view: view(BOHOL, JLWS, [SHUTTLE]),
+      alerts: [],
+      dismissed: [],
+      expect: nothing(),
+    },
+    {
+      id: "malformed-items",
+      note: "Kept: wb-back-at-2 (its http URL becomes null) and wb-odd-effect (unknown effect → rank 2 and info; no updatedAt → no time). Dropped: a blank header, an unparseable instant, an unknown source, a missing terminals array (it must never become region-wide), a missing id, a duplicate id (the first wins), and a non-object.",
+      now: at(MON, "10:00"),
+      fetchedAt: FETCHED,
+      view: view(BOHOL, JLWS, [SHUTTLE]),
+      alerts: [
+        wb({ id: "wb-back-at-2", header: "Woodstock is back in service at 2 PM.", url: "http://sanfranciscobayferry.com", effect: "NO_SERVICE", activePeriods: [{ start: at(MON, "06:00"), end: at(MON, "14:00") }], updatedAt: at(MON, "09:00"), routes: [SHUTTLE] }),
+        wb({ id: "wb-blank", header: "   ", effect: "NO_SERVICE", activePeriods: [{ start: at(MON, "06:00"), end: null }], updatedAt: at(MON, "09:00"), routes: [SHUTTLE] }),
+        wb({ id: "wb-bad-time", header: "This period can't be read.", effect: "NO_SERVICE", activePeriods: [{ start: "Monday morning", end: null }], updatedAt: at(MON, "09:00"), routes: [SHUTTLE] }),
+        { id: "p-1", source: "partner", header: "A source this client doesn't know.", description: null, url: null, effect: "NO_SERVICE", activePeriods: [], routes: [SHUTTLE], terminals: [] },
+        { id: "wb-odd-effect", source: "whenboat", header: "The shuttle crew is training today, so trips may start a few minutes late.", description: null, url: null, effect: "CREW_TRAINING", activePeriods: [{ start: at(MON, "06:00"), end: at(MON, "20:00") }], routes: [SHUTTLE], terminals: [] },
+        { id: "wb-no-terminals", source: "whenboat", header: "This would leak everywhere if a missing scope meant region-wide.", description: null, url: null, effect: "NO_SERVICE", activePeriods: [], routes: [], updatedAt: at(MON, "09:00") },
+        { source: "whenboat", header: "No id.", description: null, url: null, effect: "NO_SERVICE", activePeriods: [], routes: [SHUTTLE], terminals: [], updatedAt: at(MON, "09:00") },
+        wb({ id: "wb-back-at-2", header: "A second copy with the same id is ignored.", effect: "NO_SERVICE", activePeriods: [], updatedAt: at(MON, "09:05"), routes: [SHUTTLE] }),
+        "not an alert",
+      ],
+      dismissed: [],
+      expect: result({ banner: "wb-back-at-2", more: 1, moreLabel: "+1 more" },
+        [
+          shown(wb({ id: "wb-back-at-2", header: "Woodstock is back in service at 2 PM." }), "noService", wbAt("9:00 AM", "09:00"), KEY.backAt2, null),
+          shown({ id: "wb-odd-effect", source: "whenboat", header: "The shuttle crew is training today, so trips may start a few minutes late.", description: null, url: null }, "info", WB_NO_TIME, KEY.oddEffect),
+        ],
+        at(MON, "14:00"),
+      ),
+    },
+    {
+      id: "more-malformed-items",
+      note: "Kept: wb-bohol-shelter and 8850. The first wb-bohol-shelter copy is invalid (terminals is a string), so it is skipped as if absent and the valid second copy shows; its empty description becomes null. 8850's header keeps its spaces (verbatim, and the dismissal hash covers them); its one-slash https:/ URL becomes null. Dropped, and each would show if read loosely: a missing routes array, a missing activePeriods, a period that isn't an object, a route id that's a number, an instant without an offset, Feb 30, hour 24 and second 60.",
+      now: at(MON, "10:00"),
+      fetchedAt: FETCHED,
+      view: view(BOHOL, JLWS, [SHUTTLE]),
+      alerts: [
+        { ...BOHOL_SHELTER, terminals: BOHOL.id },
+        { id: "wb-no-routes", source: "whenboat", header: "A missing routes array must not make this region-wide.", description: null, url: null, effect: "NO_SERVICE", activePeriods: [], terminals: [], updatedAt: at(MON, "09:00") },
+        wb({ id: "wb-no-periods-field", header: "A missing activePeriods must not mean always active.", effect: "NO_SERVICE", updatedAt: at(MON, "09:00"), routes: [SHUTTLE] }),
+        wb({ id: "wb-period-string", header: "A period must be an object.", effect: "NO_SERVICE", activePeriods: [at(MON, "06:00")], updatedAt: at(MON, "09:00"), routes: [SHUTTLE] }),
+        wb({ id: "wb-route-number", header: "Route ids are strings.", effect: "NO_SERVICE", activePeriods: [{ start: at(MON, "06:00"), end: null }], updatedAt: at(MON, "09:00"), routes: [77075] }),
+        wb({ id: "wb-no-offset", header: "An instant without an offset is not local time.", effect: "NO_SERVICE", activePeriods: [{ start: "2026-12-07T06:00:00", end: null }], updatedAt: at(MON, "09:00"), routes: [SHUTTLE] }),
+        wb({ id: "wb-feb-30", header: "February 30th doesn't roll over to March 2nd.", effect: "NO_SERVICE", activePeriods: [{ start: "2026-02-30T06:00:00-08:00", end: null }], updatedAt: at(MON, "09:00"), routes: [SHUTTLE] }),
+        wb({ id: "wb-hour-24", header: "24:00 isn't the next day's midnight.", effect: "NO_SERVICE", activePeriods: [{ start: "2026-12-06T24:00:00-08:00", end: null }], updatedAt: at(MON, "09:00"), routes: [SHUTTLE] }),
+        wb({ id: "wb-second-60", header: "There is no second 60.", effect: "NO_SERVICE", activePeriods: [{ start: "2026-12-07T06:00:60-08:00", end: null }], updatedAt: at(MON, "09:00"), routes: [SHUTTLE] }),
+        BOHOL_SHELTER,
+        OP_BIKES,
+      ],
+      dismissed: [],
+      expect: result({ banner: "wb-bohol-shelter", more: 1, moreLabel: "+1 more" },
+        [
+          shown({ ...BOHOL_SHELTER, description: null }, "info", wbAt("6:50 AM", "06:50"), KEY.boholShelter),
+          shown(OP_BIKES, "info", OPERATOR, KEY.opBikes, null),
+        ],
+        at(MON, "19:00"),
+      ),
+    },
+    {
+      id: "backwards-period-never-active",
+      note: "A period that ends (11:00) before it starts (12:00), as an operator feed could send, is never active. Until its end it's still a candidate, so its boundaries count for nextChange.",
+      now: at(MON, "10:00"),
+      fetchedAt: FETCHED,
+      view: view(BOHOL, JLWS, [SHUTTLE]),
+      alerts: [OP_BACKWARDS],
+      dismissed: [],
+      expect: nothing(at(MON, "11:00")),
+    },
+    {
+      id: "backwards-period-after-its-end",
+      note: "At 11:30 the backwards period has ended (end ≤ now), so it's no longer a candidate. Reading it as 11:00–12:00 would show it now.",
+      now: at(MON, "11:30"),
+      fetchedAt: FETCHED,
+      view: view(BOHOL, JLWS, [SHUTTLE]),
+      alerts: [OP_BACKWARDS],
+      dismissed: [],
+      expect: nothing(),
+    },
+  ],
+  serve: {
+    description:
+      "Service read path for GET /v1/regions/{r}/alerts. Inputs: now, the stored owner document (regions/{r}/advisories.json, or null when missing) and the realtime document's alerts. Output: operator alerts first (as stored, plus source 'operator'), then advisories by id, each projected to Alert + routes + terminals + source 'whenboat' + updatedAt with instants in the region offset; createdAt is not served. Advisories whose every period has end ≤ now are dropped. An invalid advisory is dropped (and logged): among other rules, a header with leading or trailing whitespace, a url that isn't https:// followed by a host (checked on the stored text), and any text holding an unpaired surrogate. A document that is not an object, has schema ≠ 1 or the wrong region gives 503 (never an empty 200). The stored object is given as JSON (`stored`, null when missing) or, where JSON can't carry it portably, as raw text (`storedText`).",
+    cases: [
+      {
+        id: "projects-sorts-and-drops-ended",
+        now: at(MON, "10:00"),
+        region: "sfbay",
+        realtimeAlerts: [],
+        stored: {
+          schema: 1,
+          region: "sfbay",
+          advisories: [
+            { id: "wb-woodstock-out", routes: [SHUTTLE], terminals: [], effect: "NO_SERVICE", ...WOODSTOCK_TEXT, url: "https://sanfranciscobayferry.com", activePeriods: [{ start: "2026-12-07T14:00:00Z", end: "2026-12-10T08:00:00Z" }], createdAt: "2026-12-07T17:12:00Z", updatedAt: "2026-12-07T17:12:00Z" },
+            { id: "wb-fog", routes: [SHUTTLE], terminals: [], effect: "SIGNIFICANT_DELAYS", header: FOG.header, description: null, url: null, activePeriods: [{ start: at(MON, "06:00"), end: at(MON, "09:00") }], createdAt: at(MON, "06:00"), updatedAt: at(MON, "06:00") },
+            { id: "wb-bohol-parking", routes: [], terminals: [BOHOL.id], effect: "OTHER_EFFECT", header: BOHOL_PARKING.header, description: null, url: null, activePeriods: [{ start: "2026-11-30T08:00:00-08:00", end: null }], createdAt: "2026-11-30T08:00:00-08:00", updatedAt: "2026-11-30T16:45:00-08:00" },
+            { id: "wb-later", routes: [], terminals: [], effect: "OTHER_EFFECT", header: "Starts tomorrow, so it is served today.", description: null, url: null, activePeriods: [{ start: at(TUE, "06:00"), end: at(TUE, "10:00") }], createdAt: at(MON, "09:00"), updatedAt: at(MON, "09:00") },
+          ],
+        },
+        expect: {
+          status: 200,
+          alerts: [
+            { ...BOHOL_PARKING },
+            { id: "wb-later", source: "whenboat", header: "Starts tomorrow, so it is served today.", description: null, url: null, effect: "OTHER_EFFECT", activePeriods: [{ start: at(TUE, "06:00"), end: at(TUE, "10:00") }], updatedAt: at(MON, "09:00"), routes: [], terminals: [] },
+            { ...WOODSTOCK },
+          ],
+        },
+      },
+      {
+        id: "operator-alerts-first-with-source",
+        now: at(MON, "10:00"),
+        region: "sfbay",
+        realtimeAlerts: [
+          { id: "8820", header: OP_RAMP.header, description: null, url: null, effect: "ACCESSIBILITY_ISSUE", activePeriods: [], routes: [], terminals: [JLWS.id] },
+        ],
+        stored: {
+          schema: 1,
+          region: "sfbay",
+          advisories: [
+            { id: "wb-holiday-week", routes: [], terminals: [], effect: "OTHER_EFFECT", header: HOLIDAY.header, description: null, url: null, activePeriods: HOLIDAY.activePeriods, createdAt: "2026-11-30T16:45:00-08:00", updatedAt: "2026-11-30T16:45:00-08:00" },
+          ],
+        },
+        expect: { status: 200, alerts: [{ ...OP_RAMP, source: "operator" }, { ...HOLIDAY }] },
+      },
+      { id: "missing-document-means-none", now: at(MON, "10:00"), region: "sfbay", realtimeAlerts: [], stored: null, expect: { status: 200, alerts: [] } },
+      {
+        id: "invalid-advisory-dropped",
+        note: "wb-ok is served. Dropped: an id without the wb- prefix, an http URL, four https URLs with no host right after https:// (one slash, no slashes, three slashes, backslashes; a browser repairs them but Foundation's URL finds no host), a period whose end is before its start, a missing start, and a header padded with spaces or a leading no-break space.",
+        now: at(MON, "10:00"),
+        region: "sfbay",
+        realtimeAlerts: [],
+        stored: {
+          schema: 1,
+          region: "sfbay",
+          advisories: [
+            { id: "woodstock", routes: [SHUTTLE], terminals: [], effect: "NO_SERVICE", header: "No wb- prefix.", description: null, url: null, activePeriods: [{ start: at(MON, "06:00"), end: null }], createdAt: at(MON, "06:00"), updatedAt: at(MON, "06:00") },
+            { id: "wb-http", routes: [SHUTTLE], terminals: [], effect: "NO_SERVICE", header: "Plain http link.", description: null, url: "http://sanfranciscobayferry.com", activePeriods: [{ start: at(MON, "06:00"), end: null }], createdAt: at(MON, "06:00"), updatedAt: at(MON, "06:00") },
+            { id: "wb-backwards", routes: [SHUTTLE], terminals: [], effect: "NO_SERVICE", header: "Ends before it starts.", description: null, url: null, activePeriods: [{ start: at(MON, "12:00"), end: at(MON, "11:00") }], createdAt: at(MON, "06:00"), updatedAt: at(MON, "06:00") },
+            { id: "wb-no-start", routes: [SHUTTLE], terminals: [], effect: "NO_SERVICE", header: "No start.", description: null, url: null, activePeriods: [{ start: null, end: at(MON, "18:00") }], createdAt: at(MON, "06:00"), updatedAt: at(MON, "06:00") },
+            storedItem({ id: "wb-url-one-slash", header: "One slash.", url: "https:/sanfranciscobayferry.com" }),
+            storedItem({ id: "wb-url-no-slashes", header: "No slashes.", url: "https:sanfranciscobayferry.com" }),
+            storedItem({ id: "wb-url-three-slashes", header: "Three slashes.", url: "https:///sanfranciscobayferry.com" }),
+            storedItem({ id: "wb-url-backslashes", header: "Backslashes.", url: "https:\\\\sanfranciscobayferry.com" }),
+            storedItem({ id: "wb-padded", header: "Woodstock is out.     " }),
+            storedItem({ id: "wb-nbsp-padded", header: "\u00a0Woodstock is out." }),
+            { id: "wb-ok", routes: [SHUTTLE], terminals: [], effect: "REDUCED_SERVICE", header: "This one is fine.", description: null, url: null, activePeriods: [{ start: at(MON, "06:00"), end: null }], createdAt: at(MON, "06:00"), updatedAt: at(MON, "06:00") },
+          ],
+        },
+        expect: {
+          status: 200,
+          alerts: [
+            { id: "wb-ok", source: "whenboat", header: "This one is fine.", description: null, url: null, effect: "REDUCED_SERVICE", activePeriods: [{ start: at(MON, "06:00"), end: null }], updatedAt: at(MON, "06:00"), routes: [SHUTTLE], terminals: [] },
+          ],
+        },
+      },
+      {
+        id: "ill-formed-text-dropped",
+        note: "storedText is the object's text as a hand edit could leave it. \\ud800 is an unpaired surrogate escape: JavaScript's JSON.parse accepts it, but Foundation's rejects the whole /alerts body, so an item holding one in its header, description, url or a route id is dropped. wb-ok is served.",
+        now: at(MON, "10:00"),
+        region: "sfbay",
+        realtimeAlerts: [],
+        storedText: withLoneSurrogates({
+          schema: 1,
+          region: "sfbay",
+          advisories: [
+            storedItem({ id: "wb-lone-header", header: `Woodstock ${LONE} is out.` }),
+            storedItem({ id: "wb-lone-description", header: "Description.", description: `Back ${LONE} Thursday.` }),
+            storedItem({ id: "wb-lone-url", header: "Link.", url: `https://sanfranciscobayferry.com/${LONE}` }),
+            storedItem({ id: "wb-lone-route", header: "Route.", routes: [`77075${LONE}`] }),
+            storedItem({ id: "wb-ok", effect: "REDUCED_SERVICE", header: "This one is fine." }),
+          ],
+        }),
+        expect: {
+          status: 200,
+          alerts: [
+            { id: "wb-ok", source: "whenboat", header: "This one is fine.", description: null, url: null, effect: "REDUCED_SERVICE", activePeriods: [{ start: at(MON, "06:00"), end: null }], updatedAt: at(MON, "06:00"), routes: [SHUTTLE], terminals: [] },
+          ],
+        },
+      },
+      { id: "wrong-region-is-503", now: at(MON, "10:00"), region: "sfbay", realtimeAlerts: [], stored: { schema: 1, region: "elsewhere", advisories: [] }, expect: { status: 503 } },
+      { id: "unknown-schema-is-503", now: at(MON, "10:00"), region: "sfbay", realtimeAlerts: [], stored: { schema: 2, region: "sfbay", advisories: [] }, expect: { status: 503 } },
+    ],
+  },
+};
+
+// ---------------------------------------------------------------------------
 function emit(rel, value) {
   const path = join(here, rel);
   const text = JSON.stringify(value, null, 2) + "\n";
@@ -1218,6 +2160,7 @@ emit("reminders/cases.json", reminders);
 emit("estimates/cases.json", estimates);
 for (const c of boards.cases) c.expect.generatedAt = c.now;
 emit("boards/cases.json", boards);
+emit("advisories/cases.json", advisories);
 
 if (CHECK && drift) { console.error(`${drift} fixture file(s) differ from build.mjs. Run: node service/fixtures/build.mjs`); process.exit(1); }
-console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates`);
+console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories`);

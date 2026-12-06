@@ -3,6 +3,16 @@ import { describe, expect, it } from "vitest";
 import { computeAnswer } from "../src/lib/engine/answer";
 import { chooseDirection } from "../src/lib/engine/direction";
 import { parseInstant } from "../src/lib/engine/time";
+import {
+  addDismissed,
+  advisoryFeed,
+  DISMISSED_KEY,
+  DISMISSED_MAX,
+  isAlertsDoc,
+  loadDismissed,
+  operatorName,
+  pruneDismissed,
+} from "../src/lib/client/advisories";
 import { checkAlert, LATE_LIMIT_MS, type ArmedAlert } from "../src/lib/client/alert";
 import { boardFromCache, cachedRange, chooseVersion, DataCache, wantedDates } from "../src/lib/client/cache";
 import {
@@ -28,7 +38,16 @@ import {
 import { parseShareParams, resolveRetired, shareUrl } from "../src/lib/client/route";
 import { MemoryKV } from "../src/lib/client/storage";
 import { claimRouteEvent, routeBatch, telemetryAllowed } from "../src/lib/client/telemetry";
-import { COMMUTE_PREFS, dayFile, manifest, realtime, T0 } from "../e2e/support/mock-data";
+import {
+  alertsDoc,
+  COMMUTE_PREFS,
+  dayFile,
+  HOLIDAY_WEEK,
+  manifest,
+  realtime,
+  T0,
+  WOODSTOCK_OUT,
+} from "../e2e/support/mock-data";
 
 const SF = { id: "sf-ferry-building", name: "San Francisco Ferry Building", shortName: "San Francisco" };
 const SEA = { id: "alameda-seaplane", name: "Alameda Seaplane Lagoon Ferry Terminal", shortName: "Alameda Seaplane" };
@@ -152,7 +171,7 @@ describe("preferences", () => {
 describe("share links", () => {
   const known = (id: string) => ["sf-ferry-building", "alameda-seaplane"].includes(id);
   it("carry only from and to", () => {
-    const u = new URL(shareUrl("https://whenboat.example", { from: "sf-ferry-building", to: "alameda-seaplane" }));
+    const u = new URL(shareUrl("https://whenboat.com", { from: "sf-ferry-building", to: "alameda-seaplane" }));
     expect([...u.searchParams.keys()]).toEqual(["from", "to"]);
     expect(u.pathname).toBe("/");
   });
@@ -214,7 +233,7 @@ describe("offline cache", () => {
   });
 });
 
-describe("board view model at 16:48 (Study A)", () => {
+describe("board view model at 16:48 (the design studies)", () => {
   const kv = new MemoryKV();
   const cache = new DataCache(kv);
   const m = manifest();
@@ -400,5 +419,86 @@ describe("telemetry", () => {
       appVersion: "1.0.0",
       events: [{ type: "route", region: "sfbay", from: "a", to: "b", source: "browse" }],
     });
+  });
+});
+
+describe("advisories on the web board", () => {
+  it("keeps a 200 only for this region with an alerts array", () => {
+    expect(isAlertsDoc(alertsDoc({ advisories: [WOODSTOCK_OUT] }), "sfbay")).toBe(true);
+    expect(isAlertsDoc({ region: "sfbay", alerts: [] }, "sfbay")).toBe(true);
+    for (const bad of [
+      null,
+      [],
+      "x",
+      { region: "other", alerts: [] },
+      { region: "sfbay" },
+      { region: "sfbay", alerts: {} },
+    ])
+      expect(isAlertsDoc(bad, "sfbay")).toBe(false);
+  });
+
+  it("names the operator only when the manifest lists exactly one", () => {
+    const m = manifest();
+    expect(operatorName(m)).toBe("San Francisco Bay Ferry");
+    expect(operatorName({ ...m, operators: [] })).toBe("Operator");
+    expect(operatorName({ ...m, operators: [m.operators[0]!, m.operators[0]!] })).toBe("Operator");
+    expect(operatorName(null)).toBe("Operator");
+  });
+
+  it("the engine gets the cached /alerts list as received, and nothing else", () => {
+    const list = { body: alertsDoc({ realtime: "fixture", advisories: [HOLIDAY_WEEK] }), etag: '"a"', savedAt: 1_000 };
+    expect(advisoryFeed(null, "sfbay")).toEqual({ alerts: [], fetchedAt: null });
+    // Operator alerts arrive inside /alerts (source "operator"); the list is passed through untouched.
+    expect(advisoryFeed(list, "sfbay")).toEqual({ alerts: list.body.alerts, fetchedAt: 1_000 });
+    expect(advisoryFeed(list, "sfbay").alerts.map((a) => (a as { source: string }).source)).toContain("operator");
+    // Another region's list is never used.
+    expect(advisoryFeed(list, "other")).toEqual({ alerts: [], fetchedAt: null });
+  });
+
+  it("dismissals: newest last, at most 50, pruned to what the feed still has", () => {
+    const kv = new MemoryKV();
+    expect(loadDismissed(kv)).toEqual([]);
+    for (let i = 0; i < DISMISSED_MAX + 5; i++) addDismissed(kv, `sfbay|whenboat|wb-${i}|00000000`);
+    const keys = loadDismissed(kv);
+    expect(keys).toHaveLength(DISMISSED_MAX);
+    expect(keys[0]).toBe("sfbay|whenboat|wb-5|00000000");
+    // Re-dismissing moves a key to the newest end instead of duplicating it.
+    addDismissed(kv, "sfbay|whenboat|wb-5|00000000");
+    expect(loadDismissed(kv).at(-1)).toBe("sfbay|whenboat|wb-5|00000000");
+    expect(loadDismissed(kv)).toHaveLength(DISMISSED_MAX);
+
+    kv.setItem(
+      DISMISSED_KEY,
+      JSON.stringify([
+        "sfbay|whenboat|wb-woodstock-out|06e04b0d",
+        "sfbay|operator|8812|ba888dc0",
+        "sfbay|operator|a|b|12345678",
+        "sfbay|whenboat|wb-gone|11111111",
+        7,
+      ]),
+    );
+    pruneDismissed(kv, [WOODSTOCK_OUT, { id: "8812" }, { id: "a|b", source: "operator" }, "junk"]);
+    expect(loadDismissed(kv)).toEqual([
+      "sfbay|whenboat|wb-woodstock-out|06e04b0d",
+      "sfbay|operator|8812|ba888dc0",
+      "sfbay|operator|a|b|12345678",
+    ]);
+  });
+
+  it("garbage in storage reads as nothing dismissed", () => {
+    const kv = new MemoryKV();
+    kv.setItem(DISMISSED_KEY, "{not json");
+    expect(loadDismissed(kv)).toEqual([]);
+    kv.setItem(DISMISSED_KEY, JSON.stringify({ a: 1 }));
+    expect(loadDismissed(kv)).toEqual([]);
+  });
+
+  it("the cache keeps the last good list and confirms it on a 304", () => {
+    const cache = new DataCache(new MemoryKV());
+    expect(cache.alerts).toBeNull();
+    cache.setAlerts(alertsDoc({ advisories: [WOODSTOCK_OUT] }), '"a1"', 1_000);
+    cache.touchAlerts(5_000);
+    expect(cache.alerts).toMatchObject({ etag: '"a1"', savedAt: 5_000 });
+    expect(cache.alerts?.body.alerts).toEqual([WOODSTOCK_OUT]);
   });
 });

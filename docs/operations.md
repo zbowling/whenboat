@@ -62,6 +62,50 @@ npx wrangler deployments list -c wrangler.api.jsonc --env production
 npx wrangler rollback [<version-id>] -c wrangler.api.jsonc --env production   # same for wrangler.ingest.jsonc
 ```
 
+## Posting an advisory
+
+An advisory is a banner you write for an outage the timetable can't show. The usual case is the water shuttle's only boat (MV Woodstock, route `77075`, terminals `alameda-bohol-circle` and `jack-london-water-shuttle`) being out. Apps show it above the answer when a rider views an affected route. The text is shown word for word and labelled "WhenBoat advisory". It never changes the answer, the rows or reminders. Rules: [domain/advisories.md](domain/advisories.md).
+
+There's no admin endpoint and no new secret. `npm run advisory` (or `make advisory ARGS='…'` from the repo root) edits one JSON document per region, `regions/sfbay/advisories.json` in the API's bucket. For staging and production it goes through `wrangler r2 object get/put --remote`, using **your** Cloudflare login (`npx wrangler login` once). The default target is local.
+
+```sh
+cd service
+
+# Try it locally first, in the state `npm run dev` reads. Local demo data has routes OA, SEA and HB, not 77075.
+npm run advisory -- add --route OA --effect NO_SERVICE --header "Test: the Oakland boat is out." --end +2h
+curl -s localhost:8787/v1/regions/sfbay/alerts
+npm run advisory -- remove <id printed by add>
+
+# Production. Every write needs --yes; reads don't.
+npm run advisory -- add --env production --yes \
+  --route 77075 --effect NO_SERVICE \
+  --header "Woodstock is out of service today. SF Bay Ferry expects it back Thursday." \
+  --url https://sanfranciscobayferry.com --end 2026-12-10
+npm run advisory -- list --env production                                   # what's showing or coming up (--all adds ended ones)
+npm run advisory -- edit <id> --env production --yes --header "Woodstock is back Friday." --end 2026-12-12
+npm run advisory -- end <id> --env production --yes                         # stop showing it now (--at +2h for later)
+npm run advisory -- remove <id> --env production --yes                      # delete it from the document
+```
+
+| Option | Meaning |
+|---|---|
+| `--route <id>` (repeatable) | GTFS `route_id`, as in day files. It must have trips in the target's current version. The CLI reads day files from yesterday on, up to 15, until it finds it. |
+| `--terminal <slug>` (repeatable) | Matches a pair starting or ending there. It must be a current terminal, not a retired one. |
+| `--region-wide` | Every route. It can't be combined with `--route` or `--terminal`. |
+| `--effect` | `NO_SERVICE` (no-service glyph, sorts first), `REDUCED_SERVICE`, `SIGNIFICANT_DELAYS`, `DETOUR`, `MODIFIED_SERVICE`, `OTHER_EFFECT` (default), `ADDITIONAL_SERVICE`, `STOP_MOVED`, `ACCESSIBILITY_ISSUE`. `no-service` works too. |
+| `--header` | Required. One line of 1–140 characters, shown verbatim (the CLI trims spaces at either end). |
+| `--description`, `--url` | Optional. The description is up to 600 characters and may include newlines. The URL must start with `https://` and the host, typed exactly: `https:/…`, `https:…`, `https:///…` and `https:\\…` are refused, because a browser repairs them but iPhone and Mac find no host and the `More` link would open nothing. `none` clears either one in `edit`. |
+| `--start`, `--end` | Start defaults to `now`. With no `--end` it's open-ended and shows until you `end` it. Accepted forms: `now`, `+30m`, `+2h`, `+3d` (same local time), `2026-12-10` (local midnight), `2026-12-10T06:00` (local), or RFC 3339. |
+| `--id` | Defaults to `wb-<first words>-<start date>`, e.g. `wb-woodstock-is-out-of-20261207`. |
+| `--allow-unknown` | Posts a route or terminal the current version doesn't list, with a warning. |
+
+- **Timing.** Riders see a change the next time they open the route. `/alerts` is cached for up to 30 s, and open screens refresh every 5 minutes. Apps keep the last list offline for 48 h.
+- **Dismissals.** Editing the header or description shows the banner again to riders who dismissed it. Other edits (end time, URL, effect, scope) don't.
+- **Validation and output.** Every write validates the whole document first and prints `{target, key, before, after}` as JSON. Writes are read-modify-write and the last write wins, so don't run two at once. Whether `wrangler r2 object put` supports conditional writes is UNVERIFIED.
+- **Cleanup.** Ended advisories stay stored until you `remove` them; the API stops serving them by itself. A region holds at most 20.
+- **If `/alerts` answers 503**, the stored document is broken, and the log says `advisories (sfbay): …; answering 503`. `npm run advisory -- list --env production` tells you why. Inspect it with `npx wrangler r2 object get whenboat-data-production/regions/sfbay/advisories.json --remote --pipe`. Then either fix it and put it back, or `npx wrangler r2 object delete … --remote` to clear every advisory. Apps keep showing their last good list in the meantime. A hand-edited document is held to the CLI's rules on every read, and an item that breaks one is dropped (its id is logged): a header with spaces at either end, a URL that isn't `https://` plus the host, or a `\ud800`-style escape (an unpaired surrogate, which would make the whole list unreadable on Apple). After a hand edit, `npm run advisory -- list` shows any item as `invalid` with the rule it breaks.
+- **UNVERIFIED.** Only the local path has been run end to end. Staging and production use the same `wrangler r2 object` commands with `--remote` instead of `--local`. "Missing object" is detected by wrangler's `The specified key does not exist` message, which has been confirmed locally only. Bucket names come from `wrangler.api.jsonc` (TODO-owner).
+
 ## Rotate credentials
 
 - **511 token:** get a new token at 511.org → `npx wrangler secret put API_KEY_511 -c wrangler.ingest.jsonc --env production` (staging: `API_KEY_511_NONPROD … --env staging`, with a different token) → applies on the next cron tick → stop using the old one. The budget file `state/realtime-511.json` lives in each environment's bucket and is per provider, not per token; delete it if the new token has a fresh quota and you want the window reset.
@@ -121,6 +165,7 @@ Assumptions: each rider's app fetches the manifest ~4×/day with `If-None-Match`
 Free allowances (checked 2026-12-05): Workers 100k requests/day, 10 ms CPU/invocation; R2 10 GB-month, 1M Class A, 10M Class B per month, free egress, deletes free; Analytics Engine 100k data points/day. Everything above fits the Free plan. Watch-outs:
 
 - At 10,000 riders, if apps also poll `/realtime` (e.g. 10×/day each) requests reach ~170k/day — over the Free limit. Move to Workers Paid before enabling realtime at that scale.
+- `/alerts` (advisories): apps fetch it when a route view opens (at most once a minute) and every 5 minutes while one stays open. That's roughly 1–3 extra Worker requests per rider per day, plus 2 R2 reads (`realtime.json`, `advisories.json`) per cache miss, with at most one miss per data center every 30 s. This is an estimate, not a measurement.
 - API cache-miss CPU measured at ≤ 1.6 ms (`/departures?days=8`), within 10 ms; the static import (20–90 ms CPU, ~125 R2 calls) is not, which is why it runs in GitHub Actions on Free.
 
 ## Release blockers (owner input needed)

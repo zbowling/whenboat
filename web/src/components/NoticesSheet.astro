@@ -1,0 +1,29 @@
+---
+// "Notices for this route": every visible advisory and operator alert for
+// the route, in the engine's order (docs/domain/advisories.md). Opened from
+// the banner above the answer panel; filled by src/lib/client/main.ts.
+---
+
+<dialog id="notices" class="sheet" aria-labelledby="notices-title">
+  <div class="sheet-body">
+    <div class="sheet-head">
+      <h2 id="notices-title">Notices for this route</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close notices">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M6 6l12 12M18 6 6 18"></path>
+        </svg>
+      </button>
+    </div>
+    <p class="sheet-note" id="notices-route"></p>
+    <ul class="adv-list" id="notices-list"></ul>
+  </div>
+</dialog>

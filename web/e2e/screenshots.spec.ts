@@ -7,7 +7,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { blockSnapshot, mockApi } from "./support/api";
 import { headline, openBoard } from "./support/board";
-import { COMMUTE_PREFS } from "./support/mock-data";
+import { COMMUTE_PREFS, HOLIDAY_WEEK, WOODSTOCK_OUT } from "./support/mock-data";
 
 const OUT = fileURLToPath(new URL("../../docs/screenshots/web/", import.meta.url));
 const MOBILE = { width: 390, height: 844 };
@@ -122,12 +122,71 @@ test("settings: the Drive question, and Save blocked by validation", async ({ pa
   await shot(page, "mobile-settings-drive");
 });
 
+test("a fired alert: the notice under the panel", async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T15:30:00-08:00" });
+  await page.locator('#rows tr[data-sailing-row*=":A1:"] button').click();
+  await page.locator("#r-arm").click();
+  await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 5:00 PM");
+  await page.keyboard.press("Escape");
+  await page.clock.runFor("01:30:00");
+  await expect(page.locator("#alert-title")).toHaveText("Time to leave for the ferry");
+  await page.locator("#alert-banner").scrollIntoViewIfNeeded();
+  await shot(page, "mobile-alert-notice");
+});
+
 test("settings, top", async ({ page }) => {
   await page.setViewportSize(MOBILE);
   await board(page, { scheme: "dark" });
   await page.locator("#open-settings").click();
   await expect(page.locator("#settings")).toBeVisible();
   await shot(page, "mobile-settings-dark");
+});
+
+// The water shuttle with its one boat out: an owner advisory (NO_SERVICE,
+// with a link) plus a region-wide one, so the banner shows `More` and
+// `+1 more`. The answer itself is unchanged (banner only).
+const SHUTTLE = "/?from=alameda-bohol-circle&to=jack-london-water-shuttle";
+async function advisory(page: Page, scheme: "light" | "dark" = "light") {
+  await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+  await openBoard(page, { path: SHUTTLE, mock: { advisories: [WOODSTOCK_OUT, HOLIDAY_WEEK] } });
+  await expect(page.locator("#advisory .adv-header")).toHaveText(WOODSTOCK_OUT.header);
+  await expect(headline(page)).toHaveText("Leave in 12 min");
+}
+
+test("advisory banner, light", async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  await advisory(page);
+  await shot(page, "advisory-light");
+});
+
+test("advisory banner, dark", async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  await advisory(page, "dark");
+  await shot(page, "advisory-dark");
+});
+
+test("advisory banner, large text", async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 28, fixed: 22 } });
+  await advisory(page);
+  await shot(page, "advisory-large-text");
+});
+
+test("advisory list: Notices for this route", async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  await advisory(page);
+  await page.locator("#advisory").getByRole("button", { name: "+1 more" }).click();
+  await expect(page.locator("#notices")).toBeVisible();
+  await shot(page, "advisory-list");
+});
+
+test("advisory banner, desktop", async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await advisory(page);
+  await shot(page, "advisory-desktop");
 });
 
 test("legal pages", async ({ page }) => {

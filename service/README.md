@@ -14,6 +14,7 @@ npm run dev            # http://localhost:8787/v1/regions/sfbay/manifest
 - API reference: [../docs/api.md](../docs/api.md) · contract: [contracts/openapi.yaml](contracts/openapi.yaml)
 - Import, versioning, realtime budget, measured costs: [../docs/data-pipeline.md](../docs/data-pipeline.md)
 - Deploy, rollback, secrets, alerts, usage estimates: [../docs/operations.md](../docs/operations.md)
+- Posting an advisory banner (e.g. the water shuttle is out): `npm run advisory -- add …`, see [../docs/operations.md](../docs/operations.md#posting-an-advisory)
 - Agent/contributor map and invariants: [AGENTS.md](AGENTS.md)
 
 Bundled timetable: `npm run bundle` (or `make bundle-timetable`) downloads the live feed and writes

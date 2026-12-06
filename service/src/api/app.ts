@@ -2,6 +2,7 @@
 // same code runs under workerd (src/api/index.ts) and in Node tests. Reads
 // only from the object store: no upstream fetches, no unzipping, no secrets.
 
+import { AdvisoryDocumentError, alertsFeed, readAdvisoryDocument, type StoredAdvisory } from "../lib/advisories.ts";
 import { buildBoard } from "../lib/board.ts";
 import { etagFor } from "../lib/hash.ts";
 import { keys } from "../lib/publish/layout.ts";
@@ -60,6 +61,12 @@ export interface ApiDeps {
   /** Where internal errors are reported (message only, never the request). Default: console.error. */
   log?: (message: string) => void;
 }
+
+const logger = (deps: ApiDeps) =>
+  deps.log ??
+  ((m: string) => {
+    console.error(m);
+  });
 
 const decoder = new TextDecoder();
 
@@ -187,9 +194,54 @@ async function manifest(d: Data, r: RegionConfig): Promise<Payload> {
       terminals: `/v1/regions/${r.id}/terminals`,
       day: `/v1/regions/${r.id}/versions/${p.current.version}/days/{date}`,
       realtime: `/v1/regions/${r.id}/realtime`,
+      alerts: `/v1/regions/${r.id}/alerts`,
     },
   };
   return json(body, CACHE.manifest);
+}
+
+/**
+ * The owner's advisories for a region. A missing object means none. A document
+ * that is unusable as a whole answers 503, never an empty 200, so clients keep
+ * their cached advisories; an invalid item is dropped. Logs hold the message
+ * and advisory ids only.
+ */
+async function advisories(d: Data, r: RegionConfig): Promise<StoredAdvisory[]> {
+  const o = await d.raw(keys.advisories(r.id));
+  if (!o) return [];
+  const log = logger(d.deps);
+  const refuse = (why: string): never => {
+    log(`advisories (${r.id}): ${why.slice(0, 300)}; answering 503`);
+    throw unavailable("advisories are temporarily unavailable; retry later");
+  };
+  let value: unknown;
+  try {
+    value = JSON.parse(decoder.decode(o.body));
+  } catch {
+    return refuse("the document is not valid JSON");
+  }
+  try {
+    const read = readAdvisoryDocument(value, r.id);
+    for (const x of read.dropped)
+      log(`advisories (${r.id}): dropped ${x.id ?? "an item without an id"}: ${x.problems.join("; ").slice(0, 300)}`);
+    return read.advisories;
+  } catch (e) {
+    if (e instanceof AdvisoryDocumentError) return refuse(e.message);
+    throw e;
+  }
+}
+
+/** Operator alerts (only when realtime is configured) plus WhenBoat advisories; needs no snapshot. */
+async function alerts(d: Data, r: RegionConfig): Promise<Payload> {
+  const rt = await d.json<RealtimeDoc>(keys.realtime(r.id));
+  const owner = await advisories(d, r);
+  const body: AlertsResponse = {
+    apiVersion: 1,
+    region: r.id,
+    observedAt: rt?.observedAt ?? null,
+    alerts: alertsFeed(rt?.alerts ?? [], owner, r.timeZone, d.deps.now()),
+  };
+  return json(body, CACHE.realtime);
 }
 
 async function terminals(d: Data, r: RegionConfig): Promise<Payload> {
@@ -375,20 +427,7 @@ function route(url: URL, d: Data): Route | null {
   }
   if (rest.length === 1 && a === "alerts") {
     P.strictQuery(url, []);
-    return {
-      key: `${base}/alerts`,
-      cacheable: true,
-      run: async () => {
-        const rt = await d.json<RealtimeDoc>(keys.realtime(r.id));
-        const body: AlertsResponse = {
-          apiVersion: 1,
-          region: r.id,
-          observedAt: rt?.observedAt ?? null,
-          alerts: rt?.alerts ?? [],
-        };
-        return json(body, CACHE.realtime);
-      },
-    };
+    return { key: `${base}/alerts`, cacheable: true, run: () => alerts(d, r) };
   }
   return null;
 }
@@ -439,12 +478,7 @@ export async function handle(request: Request, deps: ApiDeps): Promise<Response>
  */
 async function internalError(request: Request, url: URL, e: unknown, deps: ApiDeps): Promise<Response> {
   const message = e instanceof Error ? e.message : String(e);
-  const log =
-    deps.log ??
-    ((m: string) => {
-      console.error(m);
-    });
-  log(`internal error: ${message.slice(0, 300)}`);
+  logger(deps)(`internal error: ${message.slice(0, 300)}`);
   let res: Response;
   if (url.pathname === "/health") {
     const body = JSON.stringify({ status: "unavailable", regions: [] } satisfies Health);

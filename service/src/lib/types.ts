@@ -113,7 +113,7 @@ export interface Manifest {
   };
   realtime: { supported: boolean; status: RealtimeStatus; observedAt: ISODateTime | null; pollSeconds?: number };
   operators: Operator[];
-  links: { terminals: string; day: string; realtime: string };
+  links: { terminals: string; day: string; realtime: string; alerts: string };
 }
 
 export interface Health {
@@ -125,12 +125,22 @@ export interface AlertsResponse {
   apiVersion: 1;
   region: string;
   observedAt: ISODateTime | null;
-  alerts: RealtimeAlert[];
+  alerts: FeedAlert[];
 }
 
 export interface RealtimeAlert extends Alert {
   routes: string[];
   terminals: string[];
+}
+
+/** `whenboat`: an owner-written advisory (docs/domain/advisories.md); `operator`: a realtime alert. */
+export type AlertSource = "whenboat" | "operator";
+
+/** An `/alerts` item. Boards and `/realtime` never carry `whenboat` items. */
+export interface FeedAlert extends RealtimeAlert {
+  source: AlertSource;
+  /** The owner's last edit; `whenboat` items only. */
+  updatedAt?: ISODateTime;
 }
 
 export interface RealtimeStop {

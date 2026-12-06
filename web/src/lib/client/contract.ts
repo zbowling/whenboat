@@ -35,7 +35,16 @@ export interface Manifest {
     pollSeconds?: number;
   };
   operators: Operator[];
-  links: { terminals: string; day: string; realtime: string };
+  /** `alerts` is absent on servers that predate advisories (use the default path then). */
+  links: { terminals: string; day: string; realtime: string; alerts?: string };
+}
+
+/** GET /v1/regions/{region}/alerts. Items are validated one by one by the engine (advisory.ts). */
+export interface AlertsDoc {
+  apiVersion: number;
+  region: string;
+  observedAt: string | null;
+  alerts: unknown[];
 }
 
 export interface Terminal {

@@ -2,17 +2,19 @@
 // service/fixtures/boards/cases.json (days + realtime) and shaped to match
 // service/contracts/openapi.yaml. All of it is marked synthetic.
 //
-// Changes from the fixture, so the board matches the Study A screenshot:
+// Changes from the fixture, so the board matches the design studies:
 // - every date in coverage reuses the 2026-12-07 trips (2026-12-08 keeps
 //   the fixture's noService day);
 // - one extra Seaplane trip "A8" SF 18:05 → Alameda Seaplane 18:30, giving
-//   the 5:20 / 6:05 / 7:00 rows.
+//   the 5:20 / 6:05 / 7:00 rows;
+// - a synthetic Oakland Alameda Water Shuttle (route 77075, Alameda Bohol
+//   Circle ↔ Jack London) for the advisory banner, every 30 minutes.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { DayFile, DayTrip, RealtimeDoc } from "../../src/lib/engine/board";
-import type { Coverage, Manifest, TerminalCatalog } from "../../src/lib/client/contract";
+import type { AlertsDoc, Coverage, Manifest, TerminalCatalog } from "../../src/lib/client/contract";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (p: string) => JSON.parse(readFileSync(join(here, p), "utf8"));
@@ -22,6 +24,8 @@ const fallback = read("../../src/data/sfbay-terminals.json") as {
 };
 
 export const REGION = "sfbay";
+/** The Oakland Alameda Water Shuttle's route id (the real feed's). */
+export const SHUTTLE_ROUTE = "77075";
 export const TZ = "America/Los_Angeles";
 const BASE_DAY: DayFile = cases.days["2026-12-07"];
 const NO_SERVICE_DAY: DayFile = cases.days["2026-12-08"];
@@ -54,6 +58,28 @@ const EXTRA: DayTrip = {
   ],
 };
 
+/** Water shuttle trips: Bohol Circle → Jack London at :15/:45, back at :00/:30 (7 minutes). */
+const SHUTTLE: DayTrip[] = ["16:45", "17:15", "17:45", "18:15", "17:00", "17:30", "18:00", "18:30"].map((dep, i) => {
+  const out = i < 4;
+  const [hh, mm] = dep.split(":").map(Number) as [number, number];
+  const arr = `${String(hh).padStart(2, "0")}:${String(mm + 7).padStart(2, "0")}`;
+  const stop = (terminal: string, stopId: string, at: string) => ({
+    terminal,
+    stopId,
+    arrival: `2026-12-07T${at}:00-08:00`,
+    departure: `2026-12-07T${at}:00-08:00`,
+    pickup: "normal" as const,
+    dropOff: "normal" as const,
+  });
+  const bohol = (at: string) => stop("alameda-bohol-circle", "7216", at);
+  const jls = (at: string) => stop("jack-london-water-shuttle", "7215", at);
+  return {
+    tripId: `W${i + 1}`,
+    routeId: SHUTTLE_ROUTE,
+    stops: out ? [bohol(dep), jls(arr)] : [jls(dep), bohol(arr)],
+  };
+});
+
 export interface MockOptions {
   /** Feed coverage in the manifest and day files. Default: the fixture's. */
   coverage?: Coverage | null;
@@ -61,6 +87,12 @@ export interface MockOptions {
   /** "fixture": cases.json realtime re-stamped at `realtimeAt`, plus a 17:28 estimate for the 17:20. */
   realtime?: "none" | "fixture";
   realtimeAt?: string;
+  /** WhenBoat advisories served by GET /alerts (operator alerts join them with `realtime: "fixture"`). */
+  advisories?: unknown[];
+  /** Answer GET /alerts with this status instead (e.g. 503). */
+  alertsStatus?: number;
+  /** Leave `links.alerts` out of the manifest, like a server that predates advisories. */
+  noAlertsLink?: boolean;
 }
 
 const schedule = (o: MockOptions) => ({
@@ -97,12 +129,13 @@ export function manifest(o: MockOptions = {}): Manifest {
       terminals: `/v1/regions/${REGION}/terminals`,
       day: `/v1/regions/${REGION}/versions/${s.version}/days/{date}`,
       realtime: `/v1/regions/${REGION}/realtime`,
+      ...(o.noAlertsLink ? {} : { alerts: `/v1/regions/${REGION}/alerts` }),
     },
   };
 }
 
 function trips(): DayTrip[] {
-  return [...BASE_DAY.trips, EXTRA];
+  return [...BASE_DAY.trips, EXTRA, ...SHUTTLE];
 }
 
 export function catalog(o: MockOptions = {}): TerminalCatalog {
@@ -156,6 +189,47 @@ export function realtime(o: MockOptions = {}): RealtimeDoc {
   });
   return doc;
 }
+
+/** GET /v1/regions/sfbay/alerts, shaped like the service's: operator alerts first, then advisories. */
+export function alertsDoc(o: MockOptions = {}): AlertsDoc {
+  const rt = realtime(o);
+  return {
+    apiVersion: 1,
+    region: REGION,
+    observedAt: rt.observedAt,
+    alerts: [...rt.alerts.map((a) => ({ ...a, source: "operator" })), ...(o.advisories ?? [])],
+  };
+}
+
+/**
+ * Owner advisories for the water shuttle at the screenshot moment (Monday
+ * 2026-12-07 16:48 PT), from docs/domain/advisories.md. Synthetic.
+ */
+export const WOODSTOCK_OUT = {
+  id: "wb-woodstock-out",
+  source: "whenboat",
+  header: "Woodstock is out of service today. SF Bay Ferry expects it back Thursday.",
+  description: "The water shuttle has one boat, so there are no shuttle trips until it’s back.",
+  url: "https://sanfranciscobayferry.com",
+  effect: "NO_SERVICE",
+  activePeriods: [{ start: "2026-12-07T06:00:00-08:00", end: "2026-12-10T00:00:00-08:00" }],
+  updatedAt: "2026-12-07T09:12:00-08:00",
+  routes: [SHUTTLE_ROUTE],
+  terminals: [],
+};
+
+export const HOLIDAY_WEEK = {
+  id: "wb-holiday-week",
+  source: "whenboat",
+  header: "Holiday schedules start Dec 24. Check the times before you travel.",
+  description: null,
+  url: null,
+  effect: "OTHER_EFFECT",
+  activePeriods: [{ start: "2026-12-01T00:00:00-08:00", end: "2027-01-02T00:00:00-08:00" }],
+  updatedAt: "2026-11-30T16:45:00-08:00",
+  routes: [],
+  terminals: [],
+};
 
 /** Saved commute: home Alameda Seaplane, work SF Ferry Building; evening 15 + 5, "work". */
 export const COMMUTE_PREFS = {

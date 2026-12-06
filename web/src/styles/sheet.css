@@ -361,3 +361,43 @@ dialog.sheet::backdrop {
 .confirm:empty {
   display: none;
 }
+
+/* ---------- Notices for this route (the advisory list) ---------- */
+.adv-list {
+  list-style: none;
+  margin-top: 14px;
+  padding: 0;
+}
+
+.adv-item {
+  display: grid;
+  grid-template-columns: 1em minmax(0, 1fr) 44px;
+  column-gap: 10px;
+  align-items: start;
+  padding: 16px 0;
+  border-top: 1px solid var(--rule);
+  font-size: 0.9375rem; /* 15 */
+  line-height: 1.35;
+}
+
+.adv-item:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.adv-title {
+  font-weight: 600;
+}
+
+/* The owner's words, verbatim: line breaks in a description are kept. */
+.adv-desc {
+  margin-top: 4px;
+  white-space: pre-line;
+}
+
+.adv-item .adv-actions {
+  margin-block: calc(0.675em - 16px) calc(0.675em - 22px);
+}
+
+.adv-item .adv-attr {
+  margin-top: 4px;
+}

@@ -23,7 +23,12 @@ publishes data. Product name is exactly **WhenBoat**.
    implementation.
 2. **Strings come from the engine.** UI code never rephrases
    "Leave in 12 min" and friends. Rules:
-   [docs/domain/leave-time.md](docs/domain/leave-time.md).
+   [docs/domain/leave-time.md](docs/domain/leave-time.md). The one exception
+   is owner-written advisory text, which is shown verbatim and always
+   labelled "WhenBoat advisory", never as the operator's words.
+   Advisories are banners only and never change an answer, row or reminder:
+   [docs/domain/advisories.md](docs/domain/advisories.md) (service, owner
+   CLI and web built; Apple and Android not yet).
 3. **Injected clock everywhere.** Nothing calls the system clock directly
    except the clock provider. Work in instants, and render in the terminal's
    time zone.

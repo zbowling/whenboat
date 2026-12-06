@@ -85,3 +85,49 @@ export function infoIcon(): SVGSVGElement {
   svg.append(ring, stem, dot);
   return svg;
 }
+
+/**
+ * The no-service glyph: the ⓘ's ring with a slash (SF Symbol `nosign`,
+ * Material `block`). Same size and color as ⓘ, so NO_SERVICE differs by
+ * shape, never by color, and it is announced as "No service".
+ */
+export function noServiceIcon(label: string): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 20 20");
+  svg.setAttribute("width", "15");
+  svg.setAttribute("height", "15");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", label);
+  svg.setAttribute("class", "info no-service");
+  const ring = document.createElementNS(SVG_NS, "circle");
+  for (const [k, v] of Object.entries({ cx: "10", cy: "10", r: "8.6", fill: "none", stroke: "currentColor" }))
+    ring.setAttribute(k, v);
+  ring.setAttribute("stroke-width", "1.6");
+  const slash = document.createElementNS(SVG_NS, "path");
+  slash.setAttribute("d", "M4.2 4.2 15.8 15.8");
+  slash.setAttribute("stroke", "currentColor");
+  slash.setAttribute("stroke-width", "1.8");
+  slash.setAttribute("stroke-linecap", "round");
+  svg.append(ring, slash);
+  return svg;
+}
+
+/** The ✕ of a dismiss or close button (16 px, in the button's color). */
+export function closeIcon(): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "16");
+  svg.setAttribute("height", "16");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(SVG_NS, "path");
+  for (const [k, v] of Object.entries({
+    d: "M6 6l12 12M18 6 6 18",
+    fill: "none",
+    stroke: "currentColor",
+    "stroke-width": "2",
+    "stroke-linecap": "round",
+  }))
+    path.setAttribute(k, v);
+  svg.append(path);
+  return svg;
+}

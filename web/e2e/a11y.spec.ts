@@ -148,8 +148,11 @@ test("RTL resilience: dir=rtl doesn't break the layout", async ({ page }) => {
 });
 
 test("calm v3 tokens: light, dark and increased contrast dark", async ({ page }) => {
-  const token = (name: string) =>
-    page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
+  // The CSS minifier may shorten #ffffff to #fff; compare the full form.
+  const token = async (name: string) => {
+    const v = await page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
+    return /^#[0-9a-f]{3}$/i.test(v) ? `#${[...v.slice(1)].map((c) => c + c).join("")}` : v;
+  };
   await page.emulateMedia({ colorScheme: "light" });
   await openBoard(page, { prefs: COMMUTE_PREFS });
   expect([await token("--bg"), await token("--panel"), await token("--blue"), await token("--rule")]).toEqual([

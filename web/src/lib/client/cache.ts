@@ -1,6 +1,8 @@
 // Offline timetable cache in localStorage, mirroring what the native apps
 // keep: the manifest (+ETag), the terminal catalog, immutable day files keyed
-// by schedule version, and the latest realtime document (kept at any age). Boards are built
+// by schedule version, the latest realtime document (kept at any age) and the
+// latest alerts list (advisories; its savedAt is when a 200 or 304 last
+// confirmed it). Boards are built
 // locally from this cache with the shared engine, so the page keeps answering
 // when the network drops.
 //
@@ -12,7 +14,7 @@
 import { buildBoard, type DayFile, type RealtimeDoc } from "../engine/board";
 import { addDays, localDate, localParts } from "../engine/time";
 import type { DepartureBoard, TerminalRef } from "../engine/types";
-import type { Coverage, Manifest, TerminalCatalog } from "./contract";
+import type { AlertsDoc, Coverage, Manifest, TerminalCatalog } from "./contract";
 import { isRecord, type KV, keysWithPrefix, readJSON, writeJSON } from "./storage";
 
 /** Bump when the cached shapes change; older cache keys are then dropped. */
@@ -23,8 +25,11 @@ const K = {
   manifest: `${P}manifest`,
   catalog: `${P}terminals`,
   realtime: `${P}realtime`,
+  alerts: `${P}alerts`,
   day: (version: string, date: string) => `${P}day:${version}:${date}`,
 };
+/** The cached GET /alerts list; another tab writing it re-renders this one. */
+export const ALERTS_CACHE_KEY = K.alerts;
 
 export interface Stored<T> {
   body: T;
@@ -72,6 +77,22 @@ export class DataCache {
   }
   setRealtime(body: RealtimeDoc, etag: string | null, now: number) {
     writeJSON(this.kv, K.realtime, { body, etag, savedAt: now } satisfies Stored<RealtimeDoc>);
+  }
+
+  /** The last good GET /alerts body; `savedAt` is `fetchedAt` in docs/domain/advisories.md. */
+  get alerts(): Stored<AlertsDoc> | null {
+    return stored<AlertsDoc>(
+      readJSON(this.kv, K.alerts),
+      (b) => typeof b.region === "string" && Array.isArray(b.alerts),
+    );
+  }
+  setAlerts(body: AlertsDoc, etag: string | null, now: number) {
+    writeJSON(this.kv, K.alerts, { body, etag, savedAt: now } satisfies Stored<AlertsDoc>);
+  }
+  /** A 304: the cached list is confirmed again. */
+  touchAlerts(now: number) {
+    const a = this.alerts;
+    if (a) writeJSON(this.kv, K.alerts, { ...a, savedAt: now });
   }
 
   /** version → sorted cached dates. */

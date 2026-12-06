@@ -9,6 +9,8 @@ export const keys = {
   terminals: (region: string, version: string) => `regions/${region}/versions/${version}/terminals.json`,
   day: (region: string, version: string, date: string) => `regions/${region}/versions/${version}/days/${date}.json`,
   realtime: (region: string) => `regions/${region}/realtime.json`,
+  /** Owner-written advisories (docs/domain/advisories.md); written only by tools/advisory.ts. */
+  advisories: (region: string) => `regions/${region}/advisories.json`,
   ingestStatus: (region: string) => `regions/${region}/status/ingest.json`,
   staticFetchState: (region: string) => `regions/${region}/state/static-fetch.json`,
   /**

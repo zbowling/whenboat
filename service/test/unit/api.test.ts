@@ -135,6 +135,7 @@ describe("every documented 200 matches the contract", () => {
       },
     ]);
     expect(body.links.day).toBe(`/v1/regions/sfbay/versions/${version}/days/{date}`);
+    expect(body.links.alerts).toBe("/v1/regions/sfbay/alerts");
   });
 
   it("departures apply the realtime overlay with the board algorithm", async () => {
@@ -178,6 +179,8 @@ describe("every documented 200 matches the contract", () => {
     const alertsBody = alerts.body as AlertsResponse;
     expect(Object.keys(alertsBody)).toEqual(["apiVersion", "region", "observedAt", "alerts"]);
     expect(alertsBody.alerts).toHaveLength(3);
+    // No advisories stored: realtime operator alerts only, labelled as such.
+    expect(alertsBody.alerts.map((a) => a.source)).toEqual(["operator", "operator", "operator"]);
   });
 
   it("realtime without a published document is `none`, not on-time", async () => {

@@ -40,7 +40,7 @@ Local data comes from `npm run demo:seed` (synthetic demo feed, `schedule.synthe
 | `GET /v1/regions/{r}/days/{date}` | Same, current version. | `public, max-age=300` | 404, 503 |
 | `GET /v1/regions/{r}/departures?from&to[&date][&days]` | Board for one pair, built with the clients' algorithm (`fixtures/boards`) plus the realtime overlay. `date` defaults to today in the region zone; `days` 1–8, default 2. | `public, max-age=60` | 400, 404, 503 |
 | `GET /v1/regions/{r}/realtime` | Normalized trip updates + alerts. `status: none` = no live data configured. | `public, max-age=30` | 404, 503¹ |
-| `GET /v1/regions/{r}/alerts` | Alerts only. | `public, max-age=30` | 404, 503¹ |
+| `GET /v1/regions/{r}/alerts` | Operator alerts (`source: operator`, only with realtime) and WhenBoat advisories (`source: whenboat`) for the whole region. Served with or without realtime and without a timetable snapshot. Also `manifest.links.alerts`. See [Alerts and advisories](#alerts-and-advisories). | `public, max-age=30` | 404, 503¹ (also for an unreadable advisories document) |
 | `POST /v1/telemetry` | Anonymous route counter (below). | — | 400, 413, 503¹ |
 
 `HEAD` works wherever `GET` does. `OPTIONS` answers CORS preflight.
@@ -63,6 +63,7 @@ Local data comes from `npm run demo:seed` (synthetic demo feed, `schedule.synthe
 | No valid snapshot ever published (or production asked to serve synthetic data) | `503 unavailable` + `Retry-After: 300` |
 | Temporary internal error (e.g. storage unreachable) | `503 unavailable` + `Retry-After: 300` |
 | No realtime configured | 200, `status: none` (not "on time") |
+| No advisories and no realtime | `/alerts`: 200, `observedAt: null`, `alerts: []` |
 
 ## Realtime semantics
 
@@ -73,6 +74,17 @@ Local data comes from `npm run demo:seed` (synthetic demo feed, `schedule.synthe
 - Each stop update lands on one visit of the trip: by `stop_sequence` when it agrees with `stop_id` (so a trip that calls at a terminal twice gets each update on the right call), otherwise by `stop_id` searching forward from the previous match. `stop_sequence`-only updates (allowed by GTFS-RT) work against day files that carry `stopSequence`.
 - Known limit: `realtime.trips[].stops[]` has no visit index, so client board builders (and `/departures`) still join a terminal's first visit. Only matters for trips that revisit a terminal; none do in the fixtures or the demo feed (UNVERIFIED for the live SF Bay Ferry feed).
 - Alerts never change predictions or trip status.
+
+## Alerts and advisories
+
+Rules and client behavior: [domain/advisories.md](domain/advisories.md) (pinned by `service/fixtures/advisories`; the service passes its `serve` cases). Posting one: [operations.md](operations.md#posting-an-advisory).
+
+- `/alerts` covers the whole region; clients filter by route and terminal on the device, so the service never learns which route anyone views. Operator alerts come first, in realtime-document order, plus `source: "operator"`. Advisories follow by `id`, with `source: "whenboat"` and `updatedAt`. Clients must not rely on the order.
+- Advisories live in `regions/{r}/advisories.json` in the API's bucket, written only by the owner CLI. The API re-validates the document on every read (it's cached for 30 s), re-renders instants in the region's offset, and leaves out `createdAt`.
+- At serve time the API drops advisories whose every period has ended (`end ≤ now`) and keeps ones that start later, so offline clients show them on time. The ETag changes when one drops out.
+- A document that's unusable as a whole answers `503 unavailable` with `Retry-After: 300`. That covers invalid JSON, a non-object, `schema` ≠ 1, the wrong `region`, a non-array `advisories` or unknown top-level fields. It's never an empty 200, so clients keep their cached advisories. The log line is `advisories (sfbay): <reason>; answering 503`.
+- An invalid item inside a valid document is dropped, and its id is logged (`advisories (sfbay): dropped <id>: <rules>`), never its text. For a repeated id, the first item wins. At most 20 are served. A missing object means no advisories (200).
+- Advisories are banners only. They never appear in `/realtime`, in `/departures` boards or in `sailing.alertIds`, and they never change predictions or trip status.
 
 ## Validation and errors
 

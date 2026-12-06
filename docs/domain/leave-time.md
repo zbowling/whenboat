@@ -175,6 +175,8 @@ files, plus the latest realtime document, and build boards locally:
   `notCovered`, so a phone that has been offline too long says **Timetable
   expired**, never "No boats today".
 - Pinned by [`service/fixtures/boards/cases.json`](../../service/fixtures/boards/cases.json).
+- Owner-written [advisories](advisories.md) never enter boards. They are
+  banners only and don't change anything on this page.
 
 ## Widgets and other surfaces that can't tick
 

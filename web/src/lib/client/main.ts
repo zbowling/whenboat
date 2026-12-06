@@ -3,8 +3,18 @@
 // instants the screen can change (one setTimeout chain, re-checked on
 // visibilitychange/focus). No per-second ticking. When the API can't be
 // reached and the cache can't answer for today, the timetable bundled with
-// the site (snapshot.ts) answers instead.
+// the site (snapshot.ts) answers instead. Advisories (GET /alerts) are
+// fetched on their own schedule, with or without realtime, and shown as one
+// banner above the answer panel; they never change the answer.
 
+import {
+  ADVISORY_LABELS,
+  type AdvisoryGlyph,
+  type AdvisoryItem,
+  type AdvisorySelection,
+  pairRouteIds,
+  selectAdvisories,
+} from "../engine/advisory";
 import { computeAnswer } from "../engine/answer";
 import type { DayFile, RealtimeDoc } from "../engine/board";
 import { chooseDirection, type DirectionChoice } from "../engine/direction";
@@ -22,10 +32,22 @@ import {
   primeAudio,
   saveAlert,
 } from "./alert";
+import {
+  ADVISORY_MIN_GAP_MS,
+  ADVISORY_POLL_MS,
+  addDismissed,
+  advisoryFeed,
+  alertsPath,
+  DISMISSED_KEY,
+  isAlertsDoc,
+  loadDismissed,
+  operatorName,
+  pruneDismissed,
+} from "./advisories";
 import { apiUrl, getJSON } from "./api";
-import { boardFromCache, type CacheView, DataCache, DEFAULT_TIME_ZONE, wantedDates } from "./cache";
+import { ALERTS_CACHE_KEY, boardFromCache, type CacheView, DataCache, DEFAULT_TIME_ZONE, wantedDates } from "./cache";
 import type { Manifest, TerminalCatalog } from "./contract";
-import { $, bellIcon, h, infoIcon, setText, show } from "./dom";
+import { $, bellIcon, closeIcon, h, infoIcon, noServiceIcon, setText, show } from "./dom";
 import {
   assumptions,
   caption,
@@ -299,6 +321,52 @@ export function boot() {
     schedulePoll();
   }
 
+  // ---------- advisories: GET /alerts, whether or not realtime is on ----------
+  let advTried = 0;
+  let advTimer = 0;
+  let advSyncing: Promise<void> | null = null;
+
+  /**
+   * One conditional GET of the region's list. A 200 with a valid document
+   * replaces the cache, a 304 confirms it, and anything else (offline, 4xx,
+   * 5xx, a malformed body) leaves it untouched. `force` skips the 60 s gap.
+   */
+  function syncAdvisories(force = false): Promise<void> {
+    if (!force && Date.now() - advTried < ADVISORY_MIN_GAP_MS) {
+      scheduleAdvisories();
+      return Promise.resolve();
+    }
+    advSyncing ??= (async () => {
+      advTried = Date.now();
+      try {
+        const prev = cache.alerts;
+        const link = cache.manifest?.body.links.alerts ?? alertsPath(REGION);
+        const r = await getJSON<unknown>(apiUrl(API_BASE, link), prev?.etag ?? null);
+        if (r.kind === "ok" && isAlertsDoc(r.body, REGION)) {
+          cache.setAlerts(r.body, r.etag, Date.now());
+          pruneDismissed(kv, r.body.alerts);
+        } else if (r.kind === "notModified") cache.touchAlerts(Date.now());
+      } catch {
+        // Offline or unreadable: keep the last good list.
+      } finally {
+        advSyncing = null;
+        // A timetable sync in flight renders when it's done; drawing now
+        // would show its half-written cache.
+        if (!syncing) render();
+        scheduleAdvisories();
+      }
+    })();
+    return advSyncing;
+  }
+
+  /** Every 5 minutes while the page is visible; nothing in the background. */
+  function scheduleAdvisories() {
+    clearTimeout(advTimer);
+    if (document.visibilityState !== "visible") return;
+    const wait = Math.max(ADVISORY_MIN_GAP_MS, advTried + ADVISORY_POLL_MS - Date.now());
+    advTimer = window.setTimeout(() => void syncAdvisories(), wait);
+  }
+
   // ---------- alert ----------
   let alert: ArmedAlert | null = loadAlert(kv);
   if (alert && alert.state !== "armed" && Date.now() - (alert.handledAt ?? 0) > 3_600_000) {
@@ -504,7 +572,8 @@ export function boot() {
     if (detail.dataset.text !== answer.text.detail) {
       const parts = splitDot(answer.text.detail);
       detail.replaceChildren(
-        ...parts.flatMap((p, i) => (i === 0 ? [p] : [" ", h("span", { class: "dot" }, "·"), " ", p])),
+        // A no-break space keeps the middle dot with the words before it when the line wraps.
+        ...parts.flatMap((p, i) => (i === 0 ? [p] : ["\u00a0", h("span", { class: "dot" }, "·"), " ", p])),
       );
       detail.dataset.text = answer.text.detail;
     }
@@ -512,7 +581,8 @@ export function boot() {
 
     const notes = [...answer.text.notes.map((t) => ({ t, c: "" })), ...extraNotes.map((t) => ({ t, c: "notice" }))];
     if (answer.text.zoneNote) notes.push({ t: answer.text.zoneNote, c: "zone" });
-    for (const a of board.alerts) notes.push({ t: a.header, c: "notice" });
+    // Operator alerts (board.alerts) reach riders only through the advisory
+    // banner above the panel, so nothing is shown twice.
     const ul = $("notes");
     const key = notes.map((n) => n.t).join("\n");
     if (ul.dataset.text !== key) {
@@ -745,6 +815,227 @@ export function boot() {
     }
   }
 
+  // ---------- the advisory banner and "Notices for this route" ----------
+  const advEl = $("advisory");
+  // The same banner above the timetable list. CSS shows it only where the
+  // timetable sits below the answer; from 720 px the timetable is beside the
+  // answer and the banner above the answer serves both.
+  const ttAdvEl = $("tt-advisory");
+  const banners: readonly [HTMLElement, string][] = [
+    [advEl, "adv"],
+    [ttAdvEl, "tt-adv"],
+  ];
+  const noticesDlg = $("notices", HTMLDialogElement);
+  const noticesList = $("notices-list");
+  const NO_ADVISORIES: AdvisorySelection = { list: [], banner: null, more: 0, moreLabel: null, nextChange: null };
+  let advisorySel = NO_ADVISORIES;
+  /** The banner whose header or `+N more` opened the list: focus goes back to it. */
+  let noticesFrom: HTMLElement = advEl;
+  let routeIdsKey = "";
+  let routeIds: string[] = [];
+
+  /** Route ids of the pair from every cached day file (not just today's board). */
+  function routeIdsFor(route: Route): string[] {
+    const c = cacheView();
+    const key = `${route.from}>${route.to}|${[...c.versions].map(([v, d]) => `${v}:${d.join(",")}`).join(";")}`;
+    if (key !== routeIdsKey) {
+      routeIds = pairRouteIds(
+        [...c.versions].flatMap(([v, dates]) => dates.map((d) => c.getDay(v, d))),
+        route.from,
+        route.to,
+      );
+      routeIdsKey = key;
+    }
+    return routeIds;
+  }
+
+  function selectFor(route: Route | null, now: number): AdvisorySelection {
+    if (!route) return NO_ADVISORIES;
+    const feed = advisoryFeed(cache.alerts, REGION);
+    return selectAdvisories({
+      now,
+      timeZone: tz(),
+      clock: clock(),
+      operatorName: operatorName(cacheView().manifest),
+      view: { region: REGION, from: route.from, to: route.to, routeIds: routeIdsFor(route) },
+      fetchedAt: feed.fetchedAt,
+      alerts: feed.alerts,
+      dismissed: loadDismissed(kv),
+    });
+  }
+
+  const glyph = (g: AdvisoryGlyph, id: string) => {
+    const svg = g === "noService" ? noServiceIcon(ADVISORY_LABELS.noServiceGlyph) : infoIcon();
+    svg.setAttribute("id", id);
+    return svg;
+  };
+
+  /**
+   * What a header is described by for assistive tech: the `No service`
+   * glyph (when it's that one; ⓘ is decorative) and the attribution, so a
+   * screen reader tabbing to it hears who wrote it, not only the words.
+   */
+  const describers = (it: AdvisoryItem, glyphId: string, attrId: string) =>
+    it.glyph === "noService" ? `${glyphId} ${attrId}` : attrId;
+
+  /** `More`: the item's https URL, described by its own header. */
+  const moreLink = (url: string, describedBy: string) =>
+    h(
+      "a",
+      { class: "textbtn", href: url, rel: "noreferrer", "aria-describedby": describedBy },
+      ADVISORY_LABELS.moreLink,
+    );
+
+  const dismissBtn = (key: string, describedBy: string) =>
+    h(
+      "button",
+      {
+        type: "button",
+        class: "icon-btn dismiss",
+        "data-adv-dismiss": key,
+        "aria-label": ADVISORY_LABELS.dismiss,
+        "aria-describedby": describedBy,
+      },
+      closeIcon(),
+    );
+
+  /**
+   * One banner: glyph and the header verbatim (it opens the list), then
+   * `More` and `+N more`, then the quiet attribution, with ✕ at the end.
+   * `p` prefixes the ids, so the copy above the timetable has its own.
+   */
+  function bannerContent(sel: AdvisorySelection, b: AdvisoryItem, p: string) {
+    const hid = `${p}-header`;
+    const gid = `${p}-glyph`;
+    const aid = `${p}-attr`;
+    return [
+      glyph(b.glyph, gid),
+      h(
+        "div",
+        { class: "adv-body" },
+        h(
+          "button",
+          {
+            type: "button",
+            class: "adv-header",
+            id: hid,
+            "data-adv-open": true,
+            "aria-haspopup": "dialog",
+            "aria-describedby": describers(b, gid, aid),
+          },
+          b.header,
+        ),
+        b.url || sel.moreLabel
+          ? h(
+              "p",
+              { class: "adv-actions" },
+              b.url ? moreLink(b.url, hid) : null,
+              sel.moreLabel
+                ? h(
+                    "button",
+                    { type: "button", class: "textbtn", "data-adv-open": true, "aria-haspopup": "dialog" },
+                    sel.moreLabel,
+                  )
+                : null,
+            )
+          : null,
+        h("p", { class: "adv-attr", id: aid }, b.attribution),
+      ),
+      dismissBtn(b.dismissKey, hid),
+    ];
+  }
+
+  function drawAdvisory(sel: AdvisorySelection) {
+    advisorySel = sel;
+    const b = sel.banner;
+    const key = b ? JSON.stringify([b.dismissKey, b.header, b.glyph, b.url, b.attribution, sel.moreLabel]) : "";
+    for (const [el, prefix] of banners) {
+      show(el, b !== null);
+      if (el.dataset.key === key) continue;
+      const focused = el.contains(document.activeElement);
+      el.replaceChildren(...(b ? bannerContent(sel, b, prefix) : []));
+      el.dataset.key = key;
+      // A new banner replaced the focused one (e.g. after a refresh): keep focus in it.
+      if (focused && b) el.querySelector<HTMLElement>(".adv-header")?.focus();
+    }
+    if (noticesDlg.open) {
+      if (sel.list.length) drawNotices(sel);
+      else noticesDlg.close(); // everything in it ended meanwhile; the close handler places focus
+    }
+  }
+
+  /** Every visible item, in order, each with its description, link, attribution and ✕. */
+  function drawNotices(sel: AdvisorySelection) {
+    const r = current(Date.now()).route;
+    const f = r && terms.get(r.from);
+    const t = r && terms.get(r.to);
+    setText($("notices-title"), ADVISORY_LABELS.listTitle);
+    setText($("notices-route"), f && t ? `${f.shortName} → ${t.shortName}` : "");
+    const key = JSON.stringify(sel.list);
+    if (noticesList.dataset.key === key) return;
+    noticesList.replaceChildren(
+      ...sel.list.map((it: AdvisoryItem, i) => {
+        const hid = `notice-h-${i}`;
+        const gid = `notice-g-${i}`;
+        const aid = `notice-a-${i}`;
+        return h(
+          "li",
+          { class: "adv-item", "data-key": it.dismissKey },
+          glyph(it.glyph, gid),
+          h(
+            "div",
+            { class: "adv-body" },
+            h("p", { class: "adv-title", id: hid, "aria-describedby": describers(it, gid, aid) }, it.header),
+            it.description ? h("p", { class: "adv-desc" }, it.description) : null,
+            it.url ? h("p", { class: "adv-actions" }, moreLink(it.url, hid)) : null,
+            h("p", { class: "adv-attr", id: aid }, it.attribution),
+          ),
+          // ✕ says which notice it dismisses, and whose it is.
+          dismissBtn(it.dismissKey, `${hid} ${describers(it, gid, aid)}`),
+        );
+      }),
+    );
+    noticesList.dataset.key = key;
+  }
+
+  function openNotices(from: HTMLElement) {
+    if (!advisorySel.list.length) return;
+    noticesFrom = from;
+    drawNotices(advisorySel);
+    if (!noticesDlg.open) noticesDlg.showModal();
+  }
+
+  /** On screen: not hidden, and not switched off by the layout (the timetable copy from 720 px). */
+  const showing = (el: HTMLElement) => !el.hidden && el.getClientRects().length > 0;
+
+  /** That banner's header if it still shows one, else the main banner's, else the answer's headline. */
+  function returnFocus(from: HTMLElement) {
+    const header = [from, advEl]
+      .map((el) => (showing(el) ? el.querySelector<HTMLElement>(".adv-header") : null))
+      .find((x) => x !== null);
+    (header ?? $("headline")).focus();
+  }
+
+  /** Dismissed on this device only; the next visible item, if any, takes the banner. */
+  function dismissAdvisory(key: string, inList: boolean, from: HTMLElement = noticesFrom) {
+    const items = advisorySel.list;
+    const at = items.findIndex((x) => x.dismissKey === key);
+    addDismissed(kv, key);
+    render();
+    if (inList && noticesDlg.open) {
+      if (!advisorySel.list.length) {
+        noticesDlg.close();
+        returnFocus(noticesFrom);
+        return;
+      }
+      // Focus the ✕ of the item that took this one's place (or the new last one).
+      const btns = noticesList.querySelectorAll<HTMLElement>("[data-adv-dismiss]");
+      btns[Math.min(Math.max(at, 0), btns.length - 1)]?.focus();
+      return;
+    }
+    returnFocus(from);
+  }
+
   function drawNoRoute() {
     boardEl.dataset.state = "empty";
     drawHeadline("Choose your route");
@@ -781,10 +1072,14 @@ export function boot() {
 
     runAlert(now);
     drawBanner(now);
+    // The advisory banner never feeds the answer: it is drawn beside it.
+    const advisories = selectFor(route, now);
+    drawAdvisory(advisories);
     const targets: (number | null | undefined)[] = [
       alert?.state === "armed" ? alert.fireAt : null,
       choice?.nextAutoChange,
       choice?.overrideExpiresAt,
+      advisories.nextChange,
     ];
 
     if (!route) {
@@ -972,6 +1267,35 @@ export function boot() {
     net = "loading";
     render();
     void sync();
+    void syncAdvisories(true);
+  });
+
+  // A banner: ✕ dismisses; `More` follows its link; anything else
+  // (the header, `+N more`, the banner itself) opens the list.
+  for (const [el] of banners)
+    el.addEventListener("click", (e) => {
+      const target = e.target as HTMLElement;
+      const dismiss = target.closest<HTMLElement>("[data-adv-dismiss]")?.dataset.advDismiss;
+      if (dismiss) dismissAdvisory(dismiss, false, el);
+      else if (!target.closest("a") && !getSelection()?.toString()) openNotices(el);
+    });
+  noticesList.addEventListener("click", (e) => {
+    const dismiss = (e.target as HTMLElement).closest<HTMLElement>("[data-adv-dismiss]")?.dataset.advDismiss;
+    if (dismiss) dismissAdvisory(dismiss, true);
+  });
+  for (const b of noticesDlg.querySelectorAll("[data-close]")) {
+    b.addEventListener("click", () => {
+      noticesDlg.close();
+    });
+  }
+  // The dialog returns focus to the control that opened it. A dismissal in
+  // the list can redraw the banner and remove that control; then focus would
+  // stay on a hidden ✕ inside the closed dialog. Put it on the banner (or
+  // the answer) instead.
+  noticesDlg.addEventListener("close", () => {
+    const a = document.activeElement;
+    if (a instanceof HTMLElement && a !== document.body && a.isConnected && !noticesDlg.contains(a)) return;
+    returnFocus(noticesFrom);
   });
 
   $("open-settings").addEventListener("click", () => {
@@ -999,13 +1323,20 @@ export function boot() {
       render(); // also catches an alert deadline that passed while hidden
       if (Date.now() - lastFullSync >= FULL_SYNC_EVERY_MS) void sync();
       else schedulePoll();
-    } else clearTimeout(pollTimer);
+      void syncAdvisories(); // if the last attempt was a minute or more ago
+    } else {
+      clearTimeout(pollTimer);
+      clearTimeout(advTimer);
+    }
   });
   addEventListener("focus", () => {
     render();
   });
-  addEventListener("pageshow", (e) => e.persisted && (render(), void sync()));
-  addEventListener("online", () => void sync());
+  addEventListener("pageshow", (e) => e.persisted && (render(), void sync(), void syncAdvisories()));
+  addEventListener("online", () => {
+    void sync();
+    void syncAdvisories();
+  });
   addEventListener("offline", () => {
     net = "offline";
     render();
@@ -1013,10 +1344,11 @@ export function boot() {
   addEventListener("storage", (e) => {
     if (e.key === "wb:prefs") prefs = loadPrefs(kv);
     else if (e.key === "wb:alert") alert = loadAlert(kv);
-    else return;
+    else if (e.key !== DISMISSED_KEY && e.key !== ALERTS_CACHE_KEY) return;
     render();
   });
 
   render();
   void sync();
+  void syncAdvisories(true);
 }

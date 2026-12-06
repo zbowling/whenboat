@@ -214,7 +214,29 @@ paths:
   /v1/regions/{region}/alerts:
     get:
       tags: [realtime]
-      summary: Operator service alerts only
+      summary: Operator alerts and WhenBoat advisories
+      description: |
+        Every current or upcoming notice for the region, from two sources:
+        - `source: operator` — alerts from the operator's realtime feed, the
+          same items as `/realtime` `alerts`. Present only when realtime is
+          configured.
+        - `source: whenboat` — advisories written by the WhenBoat owner, for
+          example an outage the timetable can't show. They are WhenBoat's
+          words, not the operator's, and clients label them that way.
+
+        Items without `source` come from older servers and are operator alerts.
+
+        Served whether or not realtime is configured and independent of the
+        timetable snapshot. `observedAt` is the realtime observation time
+        (null without realtime). Advisories whose every active period has
+        ended are dropped. Ones that start later are included, so offline
+        clients show them on time. The list covers the whole region: clients
+        filter by route/terminal and choose one banner locally
+        (docs/domain/advisories.md, service/fixtures/advisories). Order:
+        operator alerts, then advisories by id. Clients must not rely on it.
+
+        Advisories never change predictions, trip status, boards,
+        `/departures` or `/realtime`.
       parameters: [{ $ref: "#/components/parameters/Region" }]
       responses:
         "200":
@@ -230,9 +252,62 @@ paths:
                   region: { type: string }
                   observedAt: { type: [string, "null"], format: date-time }
                   alerts: { type: array, items: { $ref: "#/components/schemas/RealtimeAlert" } }
+              examples:
+                advisoryWithoutRealtime:
+                  summary: A WhenBoat advisory while realtime is off
+                  value:
+                    apiVersion: 1
+                    region: sfbay
+                    observedAt: null
+                    alerts:
+                      - id: wb-woodstock-out
+                        source: whenboat
+                        header: Woodstock is out of service today. SF Bay Ferry expects it back Thursday.
+                        description: The water shuttle has one boat, so there are no shuttle trips until it’s back.
+                        url: https://sanfranciscobayferry.com
+                        effect: NO_SERVICE
+                        activePeriods: [{ start: "2026-12-07T06:00:00-08:00", end: "2026-12-10T00:00:00-08:00" }]
+                        updatedAt: "2026-12-07T09:12:00-08:00"
+                        routes: ["77075"]
+                        terminals: []
+                operatorAndAdvisory:
+                  summary: An operator alert and a WhenBoat advisory together
+                  value:
+                    apiVersion: 1
+                    region: sfbay
+                    observedAt: "2026-12-07T09:58:00-08:00"
+                    alerts:
+                      - id: "8820"
+                        source: operator
+                        header: "Jack London Square dock: steep ramp at low tide"
+                        description: null
+                        url: null
+                        effect: ACCESSIBILITY_ISSUE
+                        activePeriods: []
+                        routes: []
+                        terminals: [jack-london-water-shuttle]
+                      - id: wb-holiday-week
+                        source: whenboat
+                        header: Holiday schedules start Dec 24. Check the times before you travel.
+                        description: null
+                        url: null
+                        effect: OTHER_EFFECT
+                        activePeriods: [{ start: "2026-12-01T00:00:00-08:00", end: "2027-01-02T00:00:00-08:00" }]
+                        updatedAt: "2026-11-30T16:45:00-08:00"
+                        routes: []
+                        terminals: []
         "304": { $ref: "#/components/responses/NotModified" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "503": { $ref: "#/components/responses/Unavailable" }
+        "503":
+          description: |
+            A temporary internal error, or the stored advisories document is
+            unreadable or invalid. Never an empty 200 in that case: clients
+            keep their cached advisories and retry after `Retry-After` seconds.
+          headers:
+            Retry-After: { schema: { type: integer } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
 
   /v1/telemetry:
     post:
@@ -419,6 +494,13 @@ components:
             terminals: { type: string, examples: [/v1/regions/sfbay/terminals] }
             day: { type: string, description: "URI template with {date}.", examples: ["/v1/regions/sfbay/versions/sb-2026-12-04-89e8822d/days/{date}"] }
             realtime: { type: string }
+            alerts:
+              type: string
+              description: |
+                Operator alerts and WhenBoat advisories. Fetch it whether or not
+                `realtime.supported` is true. Servers that predate it omit it;
+                clients then use `/v1/regions/{region}/alerts`.
+              examples: [/v1/regions/sfbay/alerts]
 
     Terminal:
       type: object
@@ -519,24 +601,43 @@ components:
       type: object
       required: [id, header, description, url, effect, activePeriods]
       properties:
-        id: { type: string }
-        header: { type: string }
+        id: { type: string, description: "Unique within its `source` and region. WhenBoat advisory ids start with `wb-`." }
+        header: { type: string, description: "Shown verbatim." }
         description: { type: [string, "null"] }
-        url: { type: [string, "null"], format: uri }
-        effect: { type: [string, "null"] }
+        url: { type: [string, "null"], format: uri, description: "Clients open only `https` URLs. WhenBoat advisories always use https." }
+        effect:
+          type: [string, "null"]
+          description: |
+            GTFS-Realtime effect name, e.g. NO_SERVICE, REDUCED_SERVICE,
+            SIGNIFICANT_DELAYS, DETOUR, MODIFIED_SERVICE, OTHER_EFFECT. Clients
+            treat unknown values like OTHER_EFFECT.
         activePeriods:
           type: array
+          description: "Each period is `[start, end)`; a null start or end is unbounded. An empty array means always active."
           items:
             type: object
             properties:
               start: { type: [string, "null"], format: date-time }
               end: { type: [string, "null"], format: date-time }
+        source:
+          enum: [whenboat, operator]
+          description: |
+            `whenboat`: an advisory written by the WhenBoat owner (shown as
+            "WhenBoat advisory", never as the operator's words). `operator`: an
+            alert from the operator's realtime feed. Optional for backward
+            compatibility: absent means `operator`. Boards (`/departures`) never
+            contain `whenboat` items.
+        updatedAt:
+          type: [string, "null"]
+          format: date-time
+          description: "When the WhenBoat owner last edited this advisory. Present on `source: whenboat`; operator alerts omit it."
 
     RealtimeAlert:
       allOf:
         - { $ref: "#/components/schemas/Alert" }
         - type: object
           required: [routes, terminals]
+          description: "Scope: matches a view when `routes` shares a day-file `routeId` with it, or `terminals` names either end. Both empty means region-wide."
           properties:
             routes: { type: array, items: { type: string } }
             terminals: { type: array, items: { type: string } }
@@ -598,7 +699,10 @@ components:
               date: { type: string, format: date }
               status: { enum: [service, noService, notCovered, unknown] }
         sailings: { type: array, items: { $ref: "#/components/schemas/Sailing" } }
-        alerts: { type: array, items: { $ref: "#/components/schemas/Alert" } }
+        alerts:
+          type: array
+          description: Operator alerts from the realtime overlay only. WhenBoat advisories are never part of a board.
+          items: { $ref: "#/components/schemas/Alert" }
 
     TerminalRef:
       type: object

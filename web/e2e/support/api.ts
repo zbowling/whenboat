@@ -1,6 +1,7 @@
 // Playwright route handlers that stand in for the WhenBoat API.
 import type { Page } from "@playwright/test";
-import { catalog, dayFile, manifest, type MockOptions, realtime } from "./mock-data";
+import { createHash } from "node:crypto";
+import { alertsDoc, catalog, dayFile, manifest, type MockOptions, realtime } from "./mock-data";
 
 export const API = "https://api.whenboat.test";
 
@@ -11,6 +12,8 @@ export interface MockApi {
   telemetry: unknown[];
   /** Request headers seen for the manifest, in order. */
   manifestHeaders: Record<string, string>[];
+  /** Request headers seen for GET /alerts, in order. */
+  alertsHeaders: Record<string, string>[];
   /** Simulate the network to the API being down. */
   setOffline(off: boolean): void;
   set(opts: MockOptions): void;
@@ -28,6 +31,7 @@ export async function mockApi(page: Page, initial: MockOptions = {}): Promise<Mo
     urls: [],
     telemetry: [],
     manifestHeaders: [],
+    alertsHeaders: [],
     setOffline: (off) => (offline = off),
     set: (o) => (opts = o),
   };
@@ -75,6 +79,19 @@ export async function mockApi(page: Page, initial: MockOptions = {}): Promise<Mo
       return json(f);
     }
     if (p === "/v1/regions/sfbay/realtime") return json(realtime(opts));
+    if (p === "/v1/regions/sfbay/alerts") {
+      api.alertsHeaders.push(req.headers());
+      if (opts.alertsStatus)
+        return route.fulfill({
+          status: opts.alertsStatus,
+          headers: { ...CORS, "content-type": "application/json" },
+          body: JSON.stringify({ error: { code: "unavailable", message: "mock" } }),
+        });
+      const doc = alertsDoc(opts);
+      // Like the service: an ETag of the body.
+      const etag = `"a-${createHash("sha256").update(JSON.stringify(doc)).digest("hex").slice(0, 16)}"`;
+      return json(doc, etag);
+    }
     if (p === "/v1/telemetry" && req.method() === "POST") {
       api.telemetry.push(req.postDataJSON());
       return route.fulfill({ status: 204, headers: CORS });

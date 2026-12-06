@@ -32,7 +32,7 @@
   --t-next: 1rem; /* 16 */
   --t-remind: 0.9375rem; /* 15 */
   --t-stop: 1.0625rem; /* 17 */
-  --t-label: 0.6875rem; /* 11 */
+  --t-label: min(0.6875rem, 20px); /* 11, capped (Caption 2 stops at AX2) */
   --t-row: 1.0625rem; /* 17 */
   --t-link: 1rem; /* 16 */
   --t-foot: 0.75rem; /* 12 */

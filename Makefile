@@ -43,6 +43,10 @@ assets: ## Re-render icons, marks and copy the horn into every platform (from we
 bundle-timetable: ## Rebuild the timetable snapshot every app bundles, from the LIVE operator feed (network)
 	cd service && npm run bundle
 
+.PHONY: advisory
+advisory: ## Post/edit/end/list a WhenBoat advisory banner: make advisory ARGS='list' (local unless ARGS has --env; docs/operations.md)
+	cd service && npm run --silent advisory -- $(ARGS)
+
 .PHONY: test-service
 test-service: ## Service unit + contract tests
 	cd service && npm test
