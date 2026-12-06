@@ -85,6 +85,11 @@ final class AppModel {
         let start = config.clock.now()
         now = start
         var s = settingsStore.load()
+        if !config.demo {
+            // The timetable that ships with the app: a fresh install answers at
+            // once, offline, and an app update can bring a newer one.
+            Self.installBundledTimetable(into: store, now: start)
+        }
         if config.demo {
             DemoData.install(into: store, now: start)
             #if DEBUG
@@ -102,6 +107,15 @@ final class AppModel {
         settings = s
         recompute()
         if let open = config.openSheet { presentedSheet = Self.sheet(from: open, state: state) }
+    }
+
+    /// Installs the bundled snapshot when the cache is empty, or when the
+    /// bundled version is newer than the cached one and covers today.
+    private static func installBundledTimetable(into store: SnapshotStore, now: Date) {
+        let outcome = BundledTimetable.installIfNeeded(into: store, from: .main, now: now)
+        #if DEBUG
+        print("WhenBoat bundled timetable: \(outcome)")
+        #endif
     }
 
     // MARK: Time
@@ -353,6 +367,7 @@ final class AppModel {
         }
         settingsStore.reset()
         store.removeAll()
+        Self.installBundledTimetable(into: store, now: config.clock.now())
         transientRoute = nil
         transientOverride = nil
         reminderNotices = []

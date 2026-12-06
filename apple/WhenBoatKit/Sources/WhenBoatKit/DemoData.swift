@@ -88,7 +88,7 @@ public enum DemoData {
             schedule: .init(version: schedule.version, synthetic: true, coverage: coverage, publishedAt: nil, source: schedule.source),
             realtime: .init(supported: false, status: .none, observedAt: nil, pollSeconds: nil),
             operators: [
-                .init(id: "demo", name: "Demo operator", url: "https://whenboat.example/support", attribution: "Synthetic demo timetable")
+                .init(id: "demo", name: "Demo operator", url: "https://whenboat.com/support", attribution: "Synthetic demo timetable")
             ],
             links: .init(terminals: "", day: "", realtime: ""))
         store.removeAll()

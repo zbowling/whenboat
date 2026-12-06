@@ -48,18 +48,22 @@ struct MenuBarPopover: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ClockScreen(inPopover: true).frame(height: 560)
-            Divider()
+            ClockScreen(inPopover: true).frame(height: 640)
+            Rectangle().fill(WB.rule).frame(height: 1)
             HStack {
                 Button("Open WhenBoat") { showMainWindow() }
+                    .buttonStyle(WBLinkButtonStyle(font: .wbAction))
                 Spacer()
                 Button("Quit") { NSApp.terminate(nil) }
+                    .buttonStyle(.plain)
+                    .font(.wbAction)
+                    .foregroundStyle(WB.ink2)
+                    .keyboardShortcut("q")
             }
-            .buttonStyle(.plain)
-            .font(.footnote)
-            .padding(10)
+            .padding(.horizontal, WB.Metric.narrowGutter)
         }
-        .background(WB.paper)
+        .background(WB.bg)
+        .tint(WB.blue)
         .environment(
             \.presentSheet,
             PresentSheetAction { [model, openWindow] sheet in

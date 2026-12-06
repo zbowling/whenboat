@@ -1,17 +1,20 @@
 // WhenBoat build configuration shared by every Apple target.
 //
-// Owner values. Development-only values are marked DEV:
+// Owner values:
 //   WB_TEAM_ID          Apple Developer Team ID (Zaccariah Bowling, Individual)
 //   WB_BUNDLE_PREFIX    reverse-DNS prefix for whenboat.com
-//   WB_API_BASE         public API origin (DEV: http://localhost:8787)
-//   WB_SITE_BASE        public site for legal/support pages (DEV: https://whenboat.example)
+//   WB_API_BASE         public API origin: https://api.whenboat.com (Release);
+//                       Debug builds use the local Worker on http://localhost:8787
+//   WB_SITE_BASE        public site for legal and support pages: https://whenboat.com
+//                       (whenboat.app redirects to .com at Cloudflare)
 // Override locally without editing this file by creating Config/Local.xcconfig (gitignored).
 
 WB_TEAM_ID = TR92W3L8CQ
 WB_BUNDLE_PREFIX = com.whenboat
 WB_APP_GROUP = group.$(WB_BUNDLE_PREFIX).shared
 WB_WATCH_APP_GROUP = group.$(WB_BUNDLE_PREFIX).watch
-WB_API_BASE = http:/$()/localhost:8787
-WB_SITE_BASE = https:/$()/whenboat.example
+WB_API_BASE = https:/$()/api.whenboat.com
+WB_API_BASE[config=Debug] = http:/$()/localhost:8787
+WB_SITE_BASE = https:/$()/whenboat.com
 
 #include? "Local.xcconfig"

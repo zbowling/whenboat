@@ -22,8 +22,7 @@ struct ReminderSheet: View {
                     let plan = ReminderPlanner.plan(
                         board: s.board, sailingId: sailingId, now: model.now, accessMinutes: access,
                         marginMinutes: margin, sound: sound, style: s.style)
-                    let key = plan.key
-                    let armed = model.scheduler.armed.first { $0.key == key }
+                    let armed = model.scheduler.armed.first { $0.key == plan.key }
                     Section {
                         LabeledContent("From", value: s.from.name)
                         LabeledContent("To", value: s.to.name)
@@ -41,57 +40,56 @@ struct ReminderSheet: View {
                         }
                     }
                     Section {
-                        switch plan.result {
-                        case .armed:
-                            LabeledContent("Alert at", value: WBTime.full(plan.fireAt!, s.board.timeZone, s.style))
-                                .font(.headline)
-                            Text(plan.text.summary ?? "").font(.footnote).foregroundStyle(.secondary)
-                            if let zone = s.answer.text.zoneNote { Text(zone).font(.footnote).foregroundStyle(.secondary) }
-                        case .tooLate, .cancelled, .unknownSailing:
-                            Text(plan.text.message ?? "").font(.headline)
-                            ForEach(plan.alternatives, id: \.self) { alt in
-                                if let a = s.board.sailings.first(where: { $0.id == alt }) {
-                                    Button(
-                                        "Use the \(WBTime.full(WBTime.parse(a.scheduledDeparture)!, s.board.timeZone, s.style)) ferry instead"
-                                    ) {
-                                        model.presentedSheet = .reminder(sailingId: alt)
+                        // Inset from the section's own rounded clip so the block keeps radius 18.
+                        AlertBlock(plan: plan, state: s, outcome: outcome)
+                            .padding(.vertical, 6)
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                    }
+                    Section {
+                        VStack(spacing: 6) {
+                            if plan.result == .armed {
+                                Button(armed == nil ? "Set leave alert" : "Update leave alert") {
+                                    working = true
+                                    Task {
+                                        outcome = await model.armReminder(
+                                            sailingId: sailingId, access: access, margin: margin, sound: sound)
+                                        working = false
                                     }
                                 }
+                                .buttonStyle(WBPrimaryButtonStyle())
+                                .disabled(working)
                             }
-                        }
-                    }
-                    if let outcome { Section { OutcomeText(outcome: outcome) } }
-                    Section {
-                        if plan.result == .armed {
-                            Button(armed == nil ? "Set leave alert" : "Update leave alert") {
-                                working = true
-                                Task {
-                                    outcome = await model.armReminder(sailingId: sailingId, access: access, margin: margin, sound: sound)
-                                    working = false
+                            if let armed {
+                                Button("Remove reminder") {
+                                    model.removeReminder(key: armed.key)
+                                    outcome = nil
                                 }
-                            }
-                            .disabled(working)
-                            .font(.headline)
-                        }
-                        if let armed {
-                            Button("Remove reminder", role: .destructive) {
-                                model.removeReminder(key: armed.key)
-                                outcome = nil
+                                .buttonStyle(WBLinkButtonStyle())
                             }
                         }
+                        // Inset from the section's own rounded clip so the button keeps radius 14.
+                        .padding(.vertical, 12)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                     } footer: {
                         Text(
                             "WhenBoat asks for notification permission the first time you set an alert. Alerts are scheduled on this device and work offline and with the app closed. Your Focus and sound settings still apply."
                         )
                     }
-                    .onAppear { if !loaded { prefill(s, armed: armed); loaded = true } }
+                    .onAppear {
+                        if !loaded {
+                            prefill(s, armed: armed)
+                            loaded = true
+                        }
+                    }
                 } else {
                     Text("That sailing is no longer in the timetable.")
                 }
             }
             .formStyle(.grouped)
-            .scrollContentBackground(.hidden)
-            .background(WB.paper)
+            .font(.wbBody)
+            .tint(WB.blue)
             .navigationTitle("Remind me to leave")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -103,29 +101,91 @@ struct ReminderSheet: View {
     /// The direction's saved values when available; otherwise browsing defaults.
     private func prefill(_ s: ClockState, armed: ArmedReminder?) {
         if let armed {
-            access = armed.accessMinutes; margin = armed.marginMinutes; sound = armed.sound
+            access = armed.accessMinutes
+            margin = armed.marginMinutes
+            sound = armed.sound
         } else {
-            access = s.plan.accessMinutes; margin = s.plan.marginMinutes; sound = model.settings.reminderSound
+            access = s.plan.accessMinutes
+            margin = s.plan.marginMinutes
+            sound = model.settings.reminderSound
         }
     }
 }
 
+/// The alert block on `panel`: `ALERT AT`, the time, the planner's summary,
+/// and the outcome once the OS has accepted (or refused) the request. When
+/// the sailing can't be armed it says why and offers the next sailings.
+struct AlertBlock: View {
+    @Environment(AppModel.self) private var model
+    let plan: ReminderPlan
+    let state: ClockState
+    let outcome: ReminderScheduler.Outcome?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            switch plan.result {
+            case .armed:
+                Text("Alert at").wbLabelStyle()
+                Text(WBTime.full(plan.fireAt!, state.board.timeZone, state.style))
+                    .font(.wbAlertTime).tracking(-0.8).foregroundStyle(WB.ink)
+                    .padding(.top, 2)
+                Text(plan.text.summary ?? "")
+                    .font(.wbSummary).foregroundStyle(WB.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 6)
+                if let zone = state.answer.text.zoneNote {
+                    Text(zone).font(.wbSummary).foregroundStyle(WB.ink2).padding(.top, 4)
+                }
+            case .tooLate, .cancelled, .unknownSailing:
+                NoteLine(text: plan.text.message ?? "")
+                ForEach(plan.alternatives, id: \.self) { alt in
+                    if let a = state.board.sailings.first(where: { $0.id == alt }) {
+                        Button("Use the \(WBTime.full(WBTime.parse(a.scheduledDeparture)!, state.board.timeZone, state.style)) ferry instead") {
+                            model.presentedSheet = .reminder(sailingId: alt)
+                        }
+                        .buttonStyle(WBLinkButtonStyle(font: .wbAction))
+                        .padding(.leading, 23)
+                    }
+                }
+            }
+            if let outcome {
+                OutcomeText(outcome: outcome).padding(.top, 14)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(20)
+        .background(RoundedRectangle(cornerRadius: WB.Metric.alertBlockRadius, style: .continuous).fill(WB.panel))
+    }
+}
+
+/// Shown only after the OS answered: armed, armed without sound, denied, or why not.
 struct OutcomeText: View {
     let outcome: ReminderScheduler.Outcome
+
     var body: some View {
         switch outcome {
-        case .armed(let text): Label(text, systemImage: "bell.fill").foregroundStyle(WB.ink).font(.headline)
-        case .armedSilently(let text): Label(text, systemImage: "bell.slash").foregroundStyle(WB.ink)
+        case .armed(let text): line(text, "bell.fill", .wbAction)
+        case .armedSilently(let text): line(text, "bell.slash", .wbNote)
         case .denied:
-            VStack(alignment: .leading, spacing: 6) {
-                Label("Notifications are off for WhenBoat, so no alert was set.", systemImage: "exclamationmark.triangle")
+            VStack(alignment: .leading, spacing: 4) {
+                line("Notifications are off for WhenBoat, so no alert was set.", "exclamationmark.triangle", .wbNote)
                 #if os(iOS)
                 Button("Open Settings") {
                     if let u = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(u) }
                 }
+                .buttonStyle(WBLinkButtonStyle(font: .wbAction))
+                .padding(.leading, 25)
                 #endif
             }
-        case .tooLate(let text), .cancelled(let text), .failed(let text): Label(text, systemImage: "exclamationmark.triangle")
+        case .tooLate(let text), .cancelled(let text), .failed(let text): line(text, "exclamationmark.triangle", .wbNote)
         }
+    }
+
+    private func line(_ text: String, _ symbol: String, _ font: Font) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: symbol).font(.wbNote).foregroundStyle(WB.blue).accessibilityHidden(true)
+            Text(text).font(font).foregroundStyle(WB.ink).fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
     }
 }

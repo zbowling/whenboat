@@ -28,8 +28,8 @@ struct AppConfig: Sendable {
         let platform = ProcessInfo.processInfo.isiOSAppOnMac ? "macos" : (UIDevice.current.userInterfaceIdiom == .pad ? "ipados" : "ios")
         #endif
         return Self(
-            apiBase: URL(string: info["WBAPIBase"] as? String ?? "http://localhost:8787")!,
-            siteBase: URL(string: info["WBSiteBase"] as? String ?? "https://whenboat.example")!,
+            apiBase: URL(string: info["WBAPIBase"] as? String ?? "https://api.whenboat.com")!,
+            siteBase: URL(string: info["WBSiteBase"] as? String ?? "https://whenboat.com")!,
             appGroup: (group?.isEmpty == false) ? group : nil,
             // Demo mode: `-WBDemo YES` (screenshots, previews, App Review fallback is NOT this).
             demo: args.bool(forKey: "WBDemo"),

@@ -51,6 +51,11 @@ final class WatchModel: NSObject, WCSessionDelegate {
             ? SettingsStore(defaults: UserDefaults(suiteName: "whenboat.demo") ?? .standard)
             : SettingsStore.shared(appGroup: appGroup)
         super.init()
+        if !demo {
+            // The timetable that ships with the app, so the watch answers before
+            // its first download (a week ahead is plenty on the wrist).
+            BundledTimetable.installIfNeeded(into: store, from: .main, now: clock.now(), maxDays: Self.windowDays + 1)
+        }
         if demo {
             DemoData.install(into: store, now: clock.now())
             var s = settingsStore.load()
@@ -89,7 +94,7 @@ final class WatchModel: NSObject, WCSessionDelegate {
 
     func refresh() async {
         if !demo {
-            let base = URL(string: Bundle.main.object(forInfoDictionaryKey: "WBAPIBase") as? String ?? "http://localhost:8787")!
+            let base = URL(string: Bundle.main.object(forInfoDictionaryKey: "WBAPIBase") as? String ?? "https://api.whenboat.com")!
             await SyncEngine(config: .init(baseURL: base, windowDays: Self.windowDays), store: store).refresh(now: clock.now())
         }
         recompute()
@@ -139,28 +144,36 @@ final class WatchModel: NSObject, WCSessionDelegate {
     }
 }
 
+/// The short route, the answer (44 pt number with its unit), the detail and
+/// the next line, then the wave without the boat. Always the dark tokens.
 struct WatchClockView: View {
     @Environment(WatchModel.self) private var model
+
     var body: some View {
         ScrollView {
             if let s = model.state {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("\(s.from.shortName) → \(s.to.shortName)").font(.footnote).foregroundStyle(WB.ink2).lineLimit(2)
-                    Text(s.answer.text.headline).font(.system(.title2, weight: .bold).monospacedDigit()).foregroundStyle(WB.ink)
-                        .minimumScaleFactor(0.7)
-                    Text(s.answer.text.detail).font(.footnote.monospacedDigit()).foregroundStyle(WB.ink)
-                    if let n = s.answer.text.next { Text(n).font(.footnote.monospacedDigit()).foregroundStyle(WB.ink2) }
-                    ForEach(s.answer.text.notes, id: \.self) { Text($0).font(.caption2) }
-                    if let zone = s.answer.text.zoneNote { Text(zone).font(.caption2).foregroundStyle(WB.ink2) }
-                    if s.synthetic { Text("Demo timetable").font(.caption2.weight(.semibold)).foregroundStyle(WB.accent) }
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("\(s.from.shortName) → \(s.to.shortName)")
+                        .font(.helvetica(14, .medium, relativeTo: .footnote))
+                        .foregroundStyle(WB.ink2)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                    AnswerText(answer: s.answer, style: s.style, numberSize: 44, compact: true)
+                        .padding(.top, 6)
+                    WaveFoot(showsBoat: false, height: 18).padding(.top, 6)
+                    if s.synthetic {
+                        Text("Demo timetable").font(.helvetica(12, relativeTo: .caption2)).foregroundStyle(WB.ink2)
+                            .padding(.top, 2)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Engine.spokenSummary(s.answer, style: s.style))
             } else {
-                Text("Open WhenBoat on your iPhone, or wait for the timetable to download.").font(.footnote)
+                Text("Getting the timetable…")
+                    .font(.helvetica(15, .medium, relativeTo: .body))
+                    .foregroundStyle(WB.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .containerBackground(WB.paper, for: .navigation)
+        .background(WB.bg.ignoresSafeArea())
     }
 }

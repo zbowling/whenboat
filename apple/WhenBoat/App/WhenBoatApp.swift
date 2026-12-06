@@ -88,8 +88,8 @@ struct RootView: View {
             if size == .regular { WideClockScreen() } else { ClockScreen() }
             #endif
         }
-        .background(WB.paper.ignoresSafeArea())
-        .tint(WB.ink)
+        .background(WB.bg.ignoresSafeArea())
+        .tint(WB.blue)
         .sheet(item: $model.presentedSheet) { sheet in
             Group {
                 switch sheet {

@@ -7,7 +7,7 @@ public struct WhenBoatMark: View {
     var boat: Color
     var dash: Color
 
-    public init(boat: Color = WB.ink, dash: Color = WB.accent) {
+    public init(boat: Color = WB.ink, dash: Color = WB.blue) {
         self.boat = boat
         self.dash = dash
     }

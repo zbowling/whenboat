@@ -1,4 +1,3 @@
-import AVFoundation
 import SwiftUI
 import WhenBoatKit
 import WhenBoatUI
@@ -6,7 +5,6 @@ import WhenBoatUI
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @State private var player: AVAudioPlayer?
     @State private var confirmReset = false
 
     var body: some View {
@@ -21,10 +19,10 @@ struct SettingsView: View {
                             HStack {
                                 VStack(alignment: .leading) {
                                     Text(c.name)
-                                    Text(terminalName(c.home) + " ⇄ " + terminalName(c.work)).font(.footnote).foregroundStyle(.secondary)
+                                    Text(terminalName(c.home) + " ⇄ " + terminalName(c.work)).font(.wbZone).foregroundStyle(WB.ink2)
                                 }
                                 Spacer()
-                                if c.id == model.settings.defaultCommute?.id { Text("Default").font(.footnote).foregroundStyle(.secondary) }
+                                if c.id == model.settings.defaultCommute?.id { Text("Default").font(.wbZone).foregroundStyle(WB.ink2) }
                             }
                         }
                         .swipeActions {
@@ -58,11 +56,11 @@ struct SettingsView: View {
                     if !model.scheduler.armed.isEmpty {
                         ForEach(model.scheduler.armed) { r in
                             HStack {
-                                Image(systemName: "bell.fill").foregroundStyle(WB.accent)
+                                Image(systemName: "bell.fill").foregroundStyle(WB.blue)
                                 Text(
                                     "\(r.from.shortName) → \(r.to.shortName), \(WBTime.full(r.scheduledDeparture, r.timeZone, model.settings.clockStyle)) ferry · alert \(WBTime.full(r.fireAt, r.timeZone, model.settings.clockStyle))"
                                 )
-                                .font(.footnote)
+                                .font(.wbNote)
                             }
                             .swipeActions { Button("Remove", role: .destructive) { model.removeReminder(key: r.key) } }
                         }
@@ -80,51 +78,59 @@ struct SettingsView: View {
                         Text("12-hour").tag(UserSettings.ClockPreference.h12)
                         Text("24-hour").tag(UserSettings.ClockPreference.h24)
                     }
-                    #if os(macOS)
+                }
+                #if os(macOS)
+                Section {
                     Toggle("Show in Dock", isOn: $model.settings.showInDock)
                     Toggle("Show in menu bar", isOn: $model.settings.showInMenuBar)
                         .disabled(!model.settings.showInDock)
+                } header: {
+                    Text("Menu bar")
+                } footer: {
                     if !model.settings.showInDock {
                         Text("WhenBoat lives in the menu bar. Turn on Show in Dock to use it as a regular windowed app.")
-                            .font(.footnote).foregroundStyle(.secondary)
                     }
-                    #endif
                 }
+                #endif
                 Section {
                     Toggle("Share anonymous route counts", isOn: $model.settings.telemetryEnabled)
+                    NavigationLink("What stays on this device") { PrivacySummaryView() }
+                    Link("Privacy policy", destination: model.config.site("privacy"))
+                } header: {
+                    Text("Privacy")
                 } footer: {
                     Text(
                         "Once a day per route: which two terminals, the app version and platform. Our server adds an approximate area from the network address and doesn't store the address. No account, no ID, no precise location."
                     )
                 }
                 Section("About") {
-                    Link("Privacy", destination: model.config.site("privacy"))
                     Link("Terms", destination: model.config.site("terms"))
                     Link("Licenses & data sources", destination: model.config.site("licenses"))
                     Link("Support", destination: model.config.site("support"))
-                    NavigationLink("What stays on this device") { PrivacySummaryView() }
                     if let m = model.store.manifest {
                         LabeledContent("Timetable", value: m.schedule.synthetic ? "Demo (synthetic)" : m.schedule.source.name)
                         if let c = m.schedule.coverage {
                             LabeledContent("Verified through", value: WBTime.absoluteDate(WBTime.addDays(c.end, -1)))
                         }
                         LabeledContent("Version", value: m.schedule.version)
-                        ForEach(m.operators, id: \.id) { op in Text(op.attribution).font(.footnote).foregroundStyle(.secondary) }
+                        ForEach(m.operators, id: \.id) { op in Text(op.attribution).font(.wbZone).foregroundStyle(WB.ink2) }
                     }
                     Text(
                         "WhenBoat is independent and not affiliated with or endorsed by any ferry operator. Always check official notices."
                     )
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.wbZone).foregroundStyle(WB.ink2)
                 }
                 Section {
                     Button("Reset WhenBoat", role: .destructive) { confirmReset = true }
                 } footer: {
                     Text(
-                        "Removes commutes, reminders, stopwatch samples, preferences and the downloaded timetable from this device. Your choice about anonymous route counts is kept."
+                        "Removes commutes, reminders, stopwatch samples, preferences and the downloaded timetable from this device; the timetable that comes with WhenBoat is put back. Your choice about anonymous route counts is kept."
                     )
                 }
             }
             .formStyle(.grouped)
+            .font(.wbBody)
+            .tint(WB.blue)
             .navigationTitle("Settings")
             .toolbar {
                 #if os(iOS)
@@ -139,15 +145,9 @@ struct SettingsView: View {
 
     private func terminalName(_ id: String) -> String { model.store.terminal(id)?.shortName ?? id }
 
-    /// User-triggered only. Plays through the media channel (respects silent mode on iPhone).
-    private func playHorn() {
-        guard let url = Bundle.main.url(forResource: "horn", withExtension: "caf") else { return }
-        #if os(iOS)
-        try? AVAudioSession.sharedInstance().setCategory(.ambient)
-        #endif
-        player = try? AVAudioPlayer(contentsOf: url)
-        player?.play()
-    }
+    /// User-triggered only. Respects the Ring/Silent switch on iPhone; the
+    /// audio session work runs off the main thread (see `HornPreview`).
+    private func playHorn() { HornPreview.shared.play() }
 }
 
 /// The accessible in-app summary of the privacy policy.
@@ -169,6 +169,8 @@ struct PrivacySummaryView: View {
             Section { Link("Read the full privacy policy", destination: model.config.site("privacy")) }
         }
         .formStyle(.grouped)
+        .font(.wbBody)
+        .tint(WB.blue)
         .navigationTitle("Privacy summary")
     }
 }

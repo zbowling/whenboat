@@ -57,7 +57,7 @@ struct CommuteSetupView: View {
                 Toggle("Make this my default", isOn: $makeDefault)
             }
             Section {
-                Button(editing == nil ? "Save commute" : "Save changes", action: save).font(.headline)
+                Button(editing == nil ? "Save commute" : "Save changes", action: save).font(.wbButton)
                     .disabled(!problems.isEmpty)
             } footer: {
                 // Saving is blocked until every problem is fixed (validateCommute, in order).
@@ -72,6 +72,8 @@ struct CommuteSetupView: View {
             }
         }
         .formStyle(.grouped)
+        .font(.wbBody)
+        .tint(WB.blue)
         .navigationTitle("Set up my commute")
         .onAppear(perform: load)
     }
@@ -157,7 +159,7 @@ struct WindowEditor: View {
                         driveIncludesParking = true
                     }
                 }
-                Text("WhenBoat doesn't predict traffic.").font(.footnote).foregroundStyle(.secondary)
+                Text("WhenBoat doesn't predict traffic.").font(.wbZone).foregroundStyle(WB.ink2)
             }
             Stepper("Boarding margin: \(window.marginMinutes) min", value: $window.marginMinutes, in: 0...60)
             NavigationLink("Time my walk") { StopwatchView(direction: direction, minutes: $window.accessMinutes) }
@@ -210,7 +212,7 @@ struct WalkEstimateView: View {
                 )
             }
             Section {
-                Text(estimate.text).font(.headline)
+                Text(estimate.text).font(.wbButton)
                 switch estimate.kind {
                 case .single:
                     Button("Use \(estimate.minMinutes!) min") {
@@ -229,6 +231,8 @@ struct WalkEstimateView: View {
             }
         }
         .formStyle(.grouped)
+        .font(.wbBody)
+        .tint(WB.blue)
         .navigationTitle("Walking estimate")
     }
 }
@@ -254,11 +258,11 @@ struct StopwatchView: View {
                     }
                     Button("Stop at the terminal") {
                         lastRun = Self.seconds(since: startedAt); self.startedAt = nil
-                    }.font(.headline)
+                    }.font(.wbButton)
                 } else {
                     Button("Start when you leave the door") {
                         startedAt = ContinuousClock.now; lastRun = nil
-                    }.font(.headline)
+                    }.font(.wbButton)
                 }
             } footer: {
                 Text("Keep this screen open while you walk. WhenBoat doesn't use your location.")
@@ -287,6 +291,8 @@ struct StopwatchView: View {
             }
         }
         .formStyle(.grouped)
+        .font(.wbBody)
+        .tint(WB.blue)
         .navigationTitle("Time my walk")
     }
 
@@ -323,6 +329,8 @@ struct RoutePickerView: View {
                 }
             }
             .formStyle(.grouped)
+            .font(.wbBody)
+            .tint(WB.blue)
             .navigationTitle("Choose terminals")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
             .onAppear {
