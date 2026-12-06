@@ -14,8 +14,7 @@ identify the source of schedule data.
 ## Brand assets
 
 - **Logo/mark:** `web/brand/whenboat-wake.svg`, supplied by the owner.
-- **Boat horn:** `web/brand/horn/`, original and synthesized by
-  `synth.py`. Owned by the project; see `PROVENANCE.md`.
+- **Boat horn:** an edit of the Pixabay sound effect "boat horn" (ID 103003, uploaded by freesound_community), under the Pixabay Content License. Commercial use is allowed with no attribution required; redistributing the unaltered file on its own is not. Only our edit ships. See `web/brand/horn/PROVENANCE.md`.
 - **App icons:** generated from the owner's mark by
   `web/brand/sync-assets.mjs`.
 

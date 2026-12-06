@@ -1,31 +1,45 @@
-# Boat horn — provenance
+# Boat horn: provenance
 
-- **What:** the WhenBoat leave-alert sound. It's one steady, warm ferry-horn
-  toot at a single pitch (164.8 Hz), about 1.15 s long, with a soft 80 ms
-  attack, a brass-like brightness bloom and a 350 ms fade. The owner chose it
-  from four single-note candidates ("A: Ferry"). The first version used two
-  voices a fourth apart plus a pitch scoop, and sounded like several notes.
-- **How it was made:** `synth.py` generates it with no samples and no
-  third-party audio, using only the Python standard library. One fundamental
-  feeds a harmonic series shaped by a fixed brass-like spectral envelope
-  (resonances near 550 Hz and 1.8 kHz, so it carries on phone speakers). The
-  pitch never moves: there's no chord, no bend and no vibrato. Fixed random
-  phases, a whisper of breath noise and a raised-cosine attack finish it.
-  The random seed is fixed, so the output is byte-for-byte reproducible.
-- **Rights:** this is an original generated work owned by the project. No
-  recording or sample library was used. No third-party license applies.
-- **Masters and derivatives:**
-  - `horn.wav`: master, 44.1 kHz mono 16-bit PCM, peak −3 dBFS.
-  - `horn.caf`: IMA4 in CAF. Apple notification sound, bundled as
-    `horn.caf` (iOS, watchOS via the paired phone, macOS).
-    `afconvert -f caff -d ima4 horn.wav horn.caf`
-  - `horn.m4a`: AAC 96 kbps for the web board's foreground alert.
-    `afconvert -f m4af -d aac -b 96000 horn.wav horn.m4a`
-  - Android ships `horn.wav` as `res/raw/whenboat_horn.wav`. The leave-alert
-    channel uses it.
-- **Regenerate:** `python3 -I web/brand/horn/synth.py web/brand/horn/horn.wav --pitch 164.8`,
-  then run the two `afconvert` commands on macOS and `node
-  web/brand/sync-assets.mjs` to copy the results into each platform.
-- **Not yet verified:** an audible check on a real device, with the phone
-  locked and the app in the background. It's tracked in
-  [`docs/testing.md`](../../../docs/testing.md).
+- **What:** the WhenBoat leave alert, a real boat horn edited into a short,
+  friendly **"toot-toot"**: two quick blasts, about 1.08 s in total. The owner
+  chose it on 2026-12-05 over a single long toot and a pitched-up "little tug".
+  Earlier synthesized versions were rejected as sounding fake.
+- **Source recording:** "boat horn", Pixabay sound effect ID **103003**,
+  uploaded by the **freesound_community** account. The owner supplied the
+  download (`freesound_community-boat-horn-103003.mp3`, 4.2 s, 24 kHz MP3).
+- **License:** Pixabay Content License.
+  - Allows free commercial and non-commercial use with no attribution
+    required, including inside an app or product.
+  - Prohibits selling or redistributing the sound unaltered as a standalone
+    file.
+  - **Owner to confirm** the license on the item's Pixabay page at release
+    time, and keep a copy of the original download with the date for
+    records. This repo does not include the original recording, only our
+    edit.
+- **Our edit:** `edit.py` (Python standard library only) takes the
+  recording converted to 44.1 kHz mono WAV and produces the edit:
+  - First blast: 0.42 s starting at the horn's onset (0.40 s into the
+    source), with a 12 ms raised-cosine fade-in and a 120 ms smoothstep
+    fade-out.
+  - A 110 ms gap.
+  - Second blast: 0.55 s from 1.30 s into the source, with a 20 ms fade-in
+    and a 220 ms fade-out.
+  - The whole edit is peak-normalized to −3 dBFS.
+- **Files:**
+  - `horn.wav`: the master, 44.1 kHz mono 16-bit PCM.
+  - `horn.caf`: IMA4 in CAF. This is the Apple notification sound (iOS,
+    iPadOS, macOS, and watchOS via the paired phone). Made with
+    `afconvert -f caff -d ima4 horn.wav horn.caf`.
+  - `horn.m4a`: AAC at 96 kbps, for the web board's foreground alert. Made
+    with `afconvert -f m4af -d aac -b 96000 horn.wav horn.m4a`.
+  - Android ships `horn.wav` as `res/raw/whenboat_horn.wav`, the sound of
+    the leave-alert channel.
+- **Regenerate:**
+  1. `afconvert -f WAVE -d LEI16@44100 -c 1 <source.mp3> /tmp/src.wav`
+  2. `python3 -I web/brand/horn/edit.py /tmp/src.wav /tmp/edits`
+  3. Copy `2-toot-toot.wav` to `horn.wav` and run the two `afconvert`
+     commands above.
+  4. `cd web && node brand/sync-assets.mjs`.
+- **Still to verify:** an audible check on a real iPhone and Android phone,
+  locked, with the app in the background. Also on the watch, which plays its
+  own system sound with a haptic. Tracked in `docs/testing.md`.
