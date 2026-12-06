@@ -6,8 +6,13 @@
   "plan": {
     "accessMinutes": 15,
     "marginMinutes": 5,
-    "placeLabel": "work"
+    "placeLabel": "work",
+    "mode": "walk",
+    "parkingMinutes": null,
+    "ownMinutes": true,
+    "accessTo": "terminal"
   },
+  "here": null,
   "board": {
     "apiVersion": 1,
     "region": "sfbay",
@@ -189,6 +194,112 @@
         "detail": "Leave work by 17:45 · 18:05 ferry"
       }
     },
-    "nextChange": "2026-12-07T17:01:00.001-08:00"
+    "nextChange": "2026-12-07T17:01:00.001-08:00",
+    "spoken": {
+      "h12": "Leave in 44 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:20 PM ferry.",
+      "h24": "Leave in 44 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:20 ferry."
+    },
+    "footnoteSegments": {
+      "h12": [
+        {
+          "kind": "plan",
+          "text": "Walk 15 min + 5 min margin",
+          "url": null
+        },
+        {
+          "kind": "operator",
+          "text": null,
+          "url": null
+        }
+      ],
+      "h24": [
+        {
+          "kind": "plan",
+          "text": "Walk 15 min + 5 min margin",
+          "url": null
+        },
+        {
+          "kind": "operator",
+          "text": null,
+          "url": null
+        }
+      ]
+    },
+    "footnoteSpoken": {
+      "h12": [
+        "Walk 15 minutes, plus 5 minutes' margin",
+        null
+      ],
+      "h24": [
+        "Walk 15 minutes, plus 5 minutes' margin",
+        null
+      ]
+    },
+    "rows": {
+      "h12": [
+        {
+          "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+          "status": "past leave time",
+          "spoken": "past leave time"
+        },
+        {
+          "sailingId": "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
+          "status": "leave 5:45",
+          "spoken": "leave by 5:45 PM"
+        },
+        {
+          "sailingId": "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane",
+          "status": "leave 6:40",
+          "spoken": "leave by 6:40 PM"
+        },
+        {
+          "sailingId": "fx:2026-12-07:T2010:sf-ferry-building:alameda-seaplane",
+          "status": "leave 7:50",
+          "spoken": "leave by 7:50 PM"
+        },
+        {
+          "sailingId": "fx:2026-12-08:T0710:sf-ferry-building:alameda-seaplane",
+          "status": "leave 6:50",
+          "spoken": "leave by 6:50 AM"
+        },
+        {
+          "sailingId": "fx:2026-12-08:T0840:sf-ferry-building:alameda-seaplane",
+          "status": "leave 8:20",
+          "spoken": "leave by 8:20 AM"
+        }
+      ],
+      "h24": [
+        {
+          "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+          "status": "past leave time",
+          "spoken": "past leave time"
+        },
+        {
+          "sailingId": "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
+          "status": "leave 17:45",
+          "spoken": "leave by 17:45"
+        },
+        {
+          "sailingId": "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane",
+          "status": "leave 18:40",
+          "spoken": "leave by 18:40"
+        },
+        {
+          "sailingId": "fx:2026-12-07:T2010:sf-ferry-building:alameda-seaplane",
+          "status": "leave 19:50",
+          "spoken": "leave by 19:50"
+        },
+        {
+          "sailingId": "fx:2026-12-08:T0710:sf-ferry-building:alameda-seaplane",
+          "status": "leave 06:50",
+          "spoken": "leave by 06:50"
+        },
+        {
+          "sailingId": "fx:2026-12-08:T0840:sf-ferry-building:alameda-seaplane",
+          "status": "leave 08:20",
+          "spoken": "leave by 08:20"
+        }
+      ]
+    }
   }
 }

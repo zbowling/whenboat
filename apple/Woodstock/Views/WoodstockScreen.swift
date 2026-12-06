@@ -25,7 +25,7 @@ struct WoodstockScreen: View {
                 // At least 16 under the link; at the foot of the screen when it is taller than the content.
                 Spacer(minLength: 16)
                 if let s = model.state {
-                    Footnote(text: WoodstockFooter.text(s)).padding(.horizontal, gutter)
+                    Footnote(WoodstockFooter.content(s)).padding(.horizontal, gutter)
                 }
             }
             .padding(.bottom, 24)
@@ -58,7 +58,7 @@ struct WideWoodstockScreen: View {
                         .padding(.top, 16)
                     WoodstockBody(rowsLimit: nil, showsRows: false, gutter: WB.Metric.gutter, narrow: false)
                     if let s = model.state {
-                        Footnote(text: WoodstockFooter.text(s)).padding(.horizontal, WB.Metric.gutter).padding(.top, 24)
+                        Footnote(WoodstockFooter.content(s)).padding(.horizontal, WB.Metric.gutter).padding(.top, 24)
                     }
                 }
                 .padding(.bottom, 32)
@@ -279,15 +279,13 @@ struct DockRoute: View {
     }
 }
 
-/// `8 min to the dock + 2 min margin`: the rider's time to the FROM dock and
-/// margin, then `Demo timetable` for synthetic data and the realtime state,
-/// as in WhenBoat's footnote. No operator segment: the attribution is in About.
+/// The engine's footnote, `8 min to the dock + 2 min margin` (the rider's
+/// time to the FROM dock and margin), then `Demo timetable` for synthetic
+/// data and the realtime state where the engine leaves its operator
+/// placeholder, as in WhenBoat's footnote. No operator name: the attribution
+/// is in About.
 enum WoodstockFooter {
-    static func text(_ s: ClockState) -> String {
-        [
-            "\(s.plan.accessMinutes) min to the dock + \(s.plan.marginMinutes) min margin", s.synthetic ? "Demo timetable" : nil,
-            Footnote.realtime(s),
-        ]
-        .compactMap { $0 }.joined(separator: " · ")
+    static func content(_ s: ClockState) -> Footnote.Content {
+        Footnote.content(s, operatorWords: [s.synthetic ? "Demo timetable" : nil, Footnote.realtime(s)])
     }
 }

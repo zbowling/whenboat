@@ -31,6 +31,13 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
   fixtures; formatting-only edits are fine, semantic edits are not.
 - Never invent data. Expired / unverified / offline states must stay honest.
 - Preferences live only in localStorage. URLs carry `from`/`to` only.
+- No route counts in v1: `TELEMETRY_AVAILABLE` (`src/lib/config.ts`) is
+  off, so the board never calls `/v1/telemetry`, keeps no once-a-day log
+  and builds no Settings switch or copy about them (`test/client.test.ts`
+  pins the flag; `e2e/data.spec.ts` checks no request and no switch). If
+  they come back they are opt-in only (`Prefs.telemetry` defaults off;
+  `wb:prefs` schema 3 turned every earlier value off), and the privacy
+  policy, the inventory and the store answers change first.
 - Every network call the board makes has a row in
   `../docs/privacy/inventory.md`; `e2e/privacy.spec.ts` fails on any that
   doesn't. Rider pages (`/support`) quote only what the board shows.
@@ -52,20 +59,30 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
 ## Layout
 
 - `src/pages/` — `index.astro` (board), legal/help `.md` pages, `apps`, `404`.
-- `src/lib/engine/` — shared leave-time engine (pure), including
+- `src/lib/engine/` — shared leave-time engine (pure). `computeAnswer`
+  also returns the spoken sentence, the footnote segments and the row
+  status words (pinned by every scenario); `model.ts` takes the row words
+  (`rowStatus`) and the footnote plan (`footnotePlan`) from it. It takes an
+  optional `here` (location), which the board never passes in v1;
+  `travel.ts` is the travel table lookup, band labels and hold (pinned by
+  `../service/fixtures/travel/cases.json`). Also
   `labels.ts` (`dateLine`, `alternativeLabel`, `rowDay`: a date with
   nothing to list, an offered sailing, the day under another day's row;
   pinned by `../service/fixtures/labels/cases.json`), `reminder.ts`
   (`planReminder`, `reconcile` with a renamed trip's `rekey`, `deliver`,
-  pinned by `../service/fixtures/reminders/cases.json`; `sameSailing` for an
+  pinned by `../service/fixtures/reminders/cases.json`, with the sheet's
+  `sheetAccessMinutes` and `remindTarget`; `sameSailing` for an
   open sheet, checked by `test/engine.test.ts`) and `advisory.ts` (which
   advisory banner a view shows; pinned by
   `../service/fixtures/advisories/cases.json`).
 - `src/lib/client/` — board runtime: `main.ts` (orchestration, scheduler),
+  `sync.ts` (the timetable sync: which day files to ask for, what a 404
+  means, retry backoff and `Retry-After`; `test/sync.test.ts`),
   `cache.ts` (offline cache), `snapshot.ts` (bundled-timetable fallback),
   `api.ts`, `prefs.ts` (schema + migration),
   `route.ts` (share links), `alert.ts` + `reminder-ui.ts` (foreground
-  alert), `settings-ui.ts`, `telemetry.ts`, `model.ts` (view model),
+  alert), `settings-ui.ts`, `telemetry.ts` (route counts, behind
+  `TELEMETRY_AVAILABLE`: off in v1), `model.ts` (view model),
   `advisories.ts` (the `/alerts` feed and device-only dismissals).
 - `src/lib/build/terminals.ts` — build-time route pickers.
 - `e2e/support/` — mock API + synthetic data derived from service fixtures.

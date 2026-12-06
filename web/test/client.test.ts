@@ -55,7 +55,8 @@ import {
 } from "../src/lib/client/prefs";
 import { parseShareParams, resolveRetired, shareUrl } from "../src/lib/client/route";
 import { MemoryKV } from "../src/lib/client/storage";
-import { claimRouteEvent, routeBatch, telemetryAllowed } from "../src/lib/client/telemetry";
+import { TELEMETRY_AVAILABLE } from "../src/lib/config";
+import { claimRouteEvent, forgetRouteLog, routeBatch, telemetryAllowed } from "../src/lib/client/telemetry";
 import {
   alertsDoc,
   COMMUTE_PREFS,
@@ -393,6 +394,34 @@ describe("board view model at 16:48 (the design studies)", () => {
     for (const net of ["online", "offline", "error", "loading"] as const)
       for (const bundledAt of [null, built])
         expect(statusLine(board, { ...ok, net, bundledAt }, now, "h12") ?? "").not.toMatch(/sb-|fx-|version/i);
+  });
+  it("status line after a failed sync: 'incomplete' when the API answered, nothing 'saved' when no day is", () => {
+    const ok = { net: "online", bundledAt: null, savedAt: now - 60_000, realtimeSupported: false } as const;
+    const built = parseInstant("2026-12-05T22:49:13-08:00");
+    // The API answered, but day files its manifest covers 404'd: it was reached.
+    const incomplete = { ...ok, net: "error", incomplete: true } as const;
+    expect(statusLine(board, { ...incomplete, bundledAt: built }, now, "h12")).toBe(
+      "WhenBoat’s timetable is incomplete. Using the timetable built into this site on Sat Dec 5.",
+    );
+    expect(statusLine(board, incomplete, now, "h12")).toBe(
+      "WhenBoat’s timetable is incomplete. Using the timetable saved 4:47.",
+    );
+    // Only a manifest saved, no day file: no saved timetable to name.
+    expect(statusLine(board, { ...incomplete, nothingSaved: true }, now, "h12")).toBe(
+      "WhenBoat’s timetable is incomplete.",
+    );
+    expect(statusLine(board, { ...ok, net: "error", nothingSaved: true }, now, "h12")).toBe("Can’t reach WhenBoat.");
+    expect(statusLine(board, { ...ok, net: "offline", nothingSaved: true }, now, "h12")).toBe("Offline.");
+    expect(statusLine(board, { ...ok, net: "error", bundledAt: built, nothingSaved: true }, now, "h12")).toBe(
+      "Can’t reach WhenBoat. Using the timetable built into this site on Sat Dec 5.",
+    );
+    // Nothing degraded, nothing to say; "incomplete" means nothing unless the sync failed.
+    expect(statusLine(board, { ...ok, nothingSaved: true }, now, "h12")).toBeNull();
+    expect(statusLine(board, { ...ok, net: "loading", nothingSaved: true }, now, "h12")).toBeNull();
+    expect(statusLine(board, { ...ok, incomplete: true }, now, "h12")).toBeNull();
+    expect(statusLine(board, { ...ok, net: "offline", incomplete: true }, now, "h12")).toBe(
+      "Offline. Using the timetable saved 4:47.",
+    );
   });
   it("no live updates: no line at all (the footnote names the timetable), never 'Timetable times only'", () => {
     // What /support tells riders: the footnote says "San Francisco Bay Ferry
@@ -772,11 +801,42 @@ describe("foreground alert: what a due alert shows (reminders/cases.json deliver
   });
 });
 
-describe("telemetry", () => {
-  it("is off when disabled or when GPC is on", () => {
-    expect(telemetryAllowed(true, undefined)).toBe(true);
-    expect(telemetryAllowed(false, undefined)).toBe(false);
-    expect(telemetryAllowed(true, true)).toBe(false);
+describe("telemetry (route counts: none in v1, opt-in later)", () => {
+  it("v1 has no route counts: the build flag is off", () => {
+    // Owner decision 2026-12-06: "No telemetry in v1; opt-in later". Turning
+    // it on needs the privacy policy, inventory and store answers first.
+    expect(TELEMETRY_AVAILABLE).toBe(false);
+  });
+  it("nothing is allowed in v1, whatever the saved switch or GPC says", () => {
+    for (const enabled of [true, false])
+      for (const gpc of [undefined, false, true]) expect(telemetryAllowed(enabled, gpc)).toBe(false);
+    // Settings saved by an earlier build that had them on by default.
+    const kv = new MemoryKV();
+    kv.setItem("wb:prefs", JSON.stringify(COMMUTE_PREFS));
+    expect(COMMUTE_PREFS.telemetry).toBe(true);
+    expect(telemetryAllowed(loadPrefs(kv).telemetry, undefined)).toBe(false);
+  });
+  it("in a later build with route counts: only when the rider opted in, never with GPC", () => {
+    expect(telemetryAllowed(true, undefined, true)).toBe(true);
+    expect(telemetryAllowed(false, undefined, true)).toBe(false);
+    expect(telemetryAllowed(true, true, true)).toBe(false);
+    // Opt-in: the default is off.
+    expect(telemetryAllowed(defaultPrefs().telemetry, undefined, true)).toBe(false);
+  });
+  it("opt-in: off by default, and no earlier saved 'on' counts as opting in", () => {
+    expect(defaultPrefs().telemetry).toBe(false);
+    for (const schema of [undefined, 1, 2])
+      expect(migratePrefs({ ...COMMUTE_PREFS, schema, telemetry: true }).telemetry).toBe(false);
+    // A choice saved by an opt-in build is kept.
+    expect(migratePrefs({ ...defaultPrefs(), telemetry: true }).telemetry).toBe(true);
+  });
+  it("a build without route counts removes an earlier build's once-a-day log", () => {
+    const kv = new MemoryKV();
+    claimRouteEvent(kv, "2026-12-07", "a", "b");
+    forgetRouteLog(kv, true);
+    expect(kv.getItem("wb:telemetry")).not.toBeNull();
+    forgetRouteLog(kv);
+    expect(kv.getItem("wb:telemetry")).toBeNull();
   });
   it("claims each pair at most once per day", () => {
     const kv = new MemoryKV();
@@ -785,22 +845,18 @@ describe("telemetry", () => {
     expect(claimRouteEvent(kv, "2026-12-07", "b", "a")).toBe(true);
     expect(claimRouteEvent(kv, "2026-12-08", "a", "b")).toBe(true);
   });
-  it("reset keeps an opt-out (and only that); it never opts anyone back in", () => {
-    const kv = new MemoryKV();
-    savePrefs(kv, { ...migratePrefs(COMMUTE_PREFS), telemetry: false, clock: "h24" });
-    kv.setItem("wb:route", "{}");
-    kv.setItem("wb:alert", "{}");
-    claimRouteEvent(kv, "2026-12-07", "a", "b");
-    expect(resetPrefs(kv, false)).toEqual({ ...defaultPrefs(), telemetry: false });
-    expect(loadPrefs(kv)).toEqual({ ...defaultPrefs(), telemetry: false });
-    expect(Array.from({ length: kv.length }, (_, i) => kv.key(i))).toEqual(["wb:prefs"]);
-    // Left on: nothing at all is stored afterwards (the default is on).
-    const on = new MemoryKV();
-    savePrefs(on, migratePrefs(COMMUTE_PREFS));
-    expect(resetPrefs(on, true)).toEqual(defaultPrefs());
-    expect(on.length).toBe(0);
-    // GPC still wins over the kept switch.
-    expect(telemetryAllowed(loadPrefs(on).telemetry, true)).toBe(false);
+  it("reset removes everything, the log and any opt-in included; nothing is written back", () => {
+    for (const telemetry of [true, false]) {
+      const kv = new MemoryKV();
+      savePrefs(kv, { ...migratePrefs(COMMUTE_PREFS), telemetry, clock: "h24" });
+      kv.setItem("wb:route", "{}");
+      kv.setItem("wb:alert", "{}");
+      claimRouteEvent(kv, "2026-12-07", "a", "b");
+      expect(resetPrefs(kv)).toEqual(defaultPrefs());
+      expect(kv.length).toBe(0);
+      expect(loadPrefs(kv)).toEqual(defaultPrefs());
+      expect(loadPrefs(kv).telemetry).toBe(false);
+    }
   });
   it("matches the contract's TelemetryBatch", () => {
     expect(routeBatch("sfbay", "a", "b", "browse", "1.0.0")).toEqual({

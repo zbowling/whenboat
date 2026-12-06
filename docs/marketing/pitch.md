@@ -215,17 +215,17 @@ badge.
 >   are never uploaded.
 > - **No ads, no tracking, no third-party analytics.**
 >
-> One small thing, out in the open: WhenBoat can send an anonymous count of
-> which route you used, at most once per route per day, with no ID attached.
-> One switch in Settings turns it off. On the web, browsers that send Global
-> Privacy Control never send it.
+> Nothing is counted, either: WhenBoat sends no usage data, not even an
+> anonymous count of the routes you check. If a later version ever offers
+> that, it will be off unless you turn it on.
 >
 > [Read the privacy policy →](/privacy)
 
-*Note: telemetry is on by default today, which is an owner decision still
-open in the [release checklist](../release/checklist.md). If it becomes
-opt-in, change "One switch in Settings turns it off" to "It's off unless you
-turn it on."*
+*Note: owner decision (2026-12-06): no telemetry in v1, opt-in later. No
+v1 app or site sends route counts or shows a switch for them
+([../privacy/telemetry.md](../privacy/telemetry.md#status-not-in-v1)). If a
+later version adds the opt-in, this paragraph says what it sends and that
+it's off unless you turn it on, and the privacy policy changes first.*
 
 ### Free
 
@@ -321,9 +321,9 @@ What it would *not* cover (for the owner):
 > **What does WhenBoat know about me?**
 > Almost nothing. There's no account and no location, and your commute and
 > alerts stay on your device. Like any app or website, our host (Cloudflare)
-> sees your IP address when the timetable downloads. WhenBoat can also send
-> an anonymous count of the route you used, once per route per day; turn it
-> off in Settings. [Privacy policy](/privacy).
+> sees your IP address when the timetable downloads. WhenBoat sends no usage
+> data, not even an anonymous count of the routes you use.
+> [Privacy policy](/privacy).
 >
 > **Is there an Android app? Can I use it on the web?**
 > Both. The apps for iPhone, iPad, Mac, Apple Watch and Android are coming
@@ -425,7 +425,7 @@ repo file supports it, or a decision is still open.
 | 26 | No location permission | docs/privacy/inventory.md (Permissions) | OK |
 | 27 | Commute, times and alerts stay on your device | docs/privacy/inventory.md; web/src/pages/privacy.md | OK |
 | 28 | No ads, no tracking, no third-party analytics | docs/privacy/inventory.md (SDKs); web/src/pages/privacy.md; `web/site/e2e/csp.spec.ts` | OK, caveat: the marketing page must keep this true. Built whenboat.com has no analytics, cookies, storage or third-party requests, and its tests check that ([site.md](site.md)). |
-| 29 | Anonymous route count, at most once per route per day, no ID, can be turned off; GPC honored on the web | [docs/privacy/telemetry.md](../privacy/telemetry.md) | OK, caveat: it's on by default. The default is an open owner decision (checklist, Policy decisions). |
+| 29 | No usage data, not even an anonymous route count; a later version may offer one, off unless you turn it on | [docs/privacy/telemetry.md](../privacy/telemetry.md#status-not-in-v1); [web/src/pages/privacy.md](../../web/src/pages/privacy.md) | OK: owner decision 2026-12-06, "No telemetry in v1; opt-in later" (checklist, Policy decisions). Every platform's build flag is off, so no v1 app or site sends a count or shows the switch. |
 | 30 | The host (Cloudflare) sees your IP address | docs/privacy/inventory.md; web/src/pages/privacy.md | OK |
 | 31 | Free, no subscription, no ads | Owner's brief. No repo file states a price or in-app purchases. | OWNER TO CONFIRM: set Free in both store consoles, with no in-app purchases. |
 | 32 | iPhone and Android apps "coming soon"; not in the stores yet | `web/src/data/store-links.json` (URLs null); README (Status: nothing submitted) | OK |
@@ -449,7 +449,7 @@ repo file supports it, or a decision is still open.
    `/support` on whenboat.com; the API on api.whenboat.com. Buying the
    domains and setting up DNS still need your approval (#33).
 3. **Deploy the board** at whenboat.app before this page goes live (#33).
-4. **Telemetry default** (#29).
+4. **Telemetry** (#29): decided 2026-12-06, none in v1 and opt-in later.
 5. **Open source and a license** (#42).
 6. **Woodstock:** the name, a trademark check, and the fare claim (#39, #41).
 7. **Horn and alerts on real devices** (#14).

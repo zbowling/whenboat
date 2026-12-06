@@ -15,10 +15,18 @@ import java.time.Instant
 const val FRESH_ESTIMATE_SECONDS = 600L
 
 data class Plan(
+    /** `T`: the rider's typed minutes to the terminal (a drive's include its parking). */
     val accessMinutes: Int,
     val marginMinutes: Int,
     /** `"work"`, `"home"`, or null while browsing. */
     val placeLabel: String? = null,
+    /** A commute window's way of getting there; null while browsing and in Woodstock. */
+    val mode: TravelMode? = null,
+    /** The part of a drive's [accessMinutes] that is parking and the walk to the gate, or null. */
+    val parkingMinutes: Int? = null,
+    /** True for a commute window and a Woodstock dock time: minutes the rider set for a known origin. */
+    val ownMinutes: Boolean = false,
+    val accessTo: AccessTo = AccessTo.Terminal,
 )
 
 enum class EstimateKind { None, Fresh, Stale }
@@ -64,6 +72,24 @@ data class Missed(
     val sailing: Sailing,
 )
 
+/** A main-screen row's state, for its styling; the words are [RowStatus.text]. */
+enum class RowKind { Leave, PastLeaveTime, Cancelled, SkipsStop, NoBoarding, NoDropOff, MightMakeIt, CantMakeIt }
+
+/**
+ * A main-screen row's status for a sailing still in port: `leave 5:00` (heard
+ * `leave by 5:00 PM`), `past leave time`, `cancelled`, `skips this stop`,
+ * `no boarding here`, `no drop-off at Alameda Seaplane`, and with location
+ * `leave now · might make it`, `can't walk there in time`.
+ */
+data class RowStatus(
+    val sailingId: String,
+    val kind: RowKind,
+    val text: String,
+    val spoken: String,
+    /** The leave-by the row uses (the from-here basis for today's sailings while near). */
+    val leaveBy: Instant,
+)
+
 data class Answer(
     /** The board's IANA zone: every wall-clock value in the answer is rendered in it. */
     val timeZone: String,
@@ -73,6 +99,16 @@ data class Answer(
     val missed: Missed?,
     val estimate: EstimateKind,
     val text: AnswerText,
+    /** Each instant a fresh estimate on the board stops being fresh (`predictionObservedAt + 601 s`): the answer can change there. */
+    val estimateExpiries: List<Instant> = emptyList(),
+    /** With location: the band's expiry while it shows in the text, and the instant the typed answer comes near. */
+    val hereChanges: List<Instant> = emptyList(),
+    /** One status for each sailing still in port, in board order (how many a surface shows is layout). */
+    val rows: List<RowStatus> = emptyList(),
+    /** The footnote's segments, with an [operator][FootnoteKind.Operator] placeholder for the platform's own. */
+    val footnote: List<FootnoteSegment> = emptyList(),
+    /** The one sentence screen readers hear ([spokenAnswer]). */
+    val spoken: String = "",
 )
 
 /** Whole seconds, rounded toward negative infinity ([Duration.getSeconds] floors). */
@@ -99,17 +135,22 @@ private fun estimateOf(
         else -> EstimateKind.Stale
     }
 
+/**
+ * One sailing's deadline with [accessMinutes] (today's typed `T` unless a
+ * from-here basis applies) plus the plan's margin.
+ */
 fun evaluate(
     s: Sailing,
     now: Instant,
     plan: Plan,
+    accessMinutes: Int = plan.accessMinutes,
 ): Evaluated {
     val scheduled = parseInstant(s.scheduledDeparture)
     val predicted = s.predictedDeparture?.let(::parseInstant)
     val estimate = estimateOf(s, predicted, now)
     val freshPrediction = predicted?.takeIf { estimate == EstimateKind.Fresh }
     val effective = if (freshPrediction != null && freshPrediction < scheduled) freshPrediction else scheduled
-    val leaveBy = effective.minus(Duration.ofMinutes((plan.accessMinutes + plan.marginMinutes).toLong()))
+    val leaveBy = effective.minus(Duration.ofMinutes((accessMinutes + plan.marginMinutes).toLong()))
     val retainUntil = if (freshPrediction != null) maxOf(scheduled, freshPrediction) else scheduled
     val usable = s.status == SailingStatus.Scheduled && s.boarding != StopAccess.None && s.alighting != StopAccess.None
     return Evaluated(s, scheduled, predicted, estimate, effective, leaveBy, retainUntil, usable)
@@ -121,7 +162,21 @@ fun secondsUntil(
     now: Instant,
 ): Long = Duration.between(now, leaveBy).floorSeconds
 
-private val catchableOrder = compareBy<Evaluated>({ it.effectiveDeparture }, { it.scheduled }, { it.sailing.id })
+/**
+ * The instant [s]'s estimate stops being fresh, `predictionObservedAt + 601 s`
+ * (the first instant its age in whole seconds passes 600), or null when it
+ * isn't fresh at [now].
+ */
+fun estimateExpiry(
+    s: Sailing,
+    now: Instant,
+): Instant? {
+    val predicted = s.predictedDeparture?.let(::parseInstant)
+    if (estimateOf(s, predicted, now) != EstimateKind.Fresh) return null
+    return s.predictionObservedAt?.let { parseInstant(it).plusSeconds(FRESH_ESTIMATE_SECONDS + 1) }
+}
+
+internal val catchableOrder = compareBy<Evaluated>({ it.effectiveDeparture }, { it.scheduled }, { it.sailing.id })
 
 /** Catchable sailings in departure order: usable and leave-by at or after now. */
 fun catchable(
@@ -153,7 +208,7 @@ fun headlineFor(
 }
 
 /** Headline, detail and next line before notes and the zone note are added. */
-private data class Lines(
+internal data class Lines(
     val headline: String,
     val detail: String,
     val next: String?,
@@ -161,21 +216,105 @@ private data class Lines(
     val missed: Evaluated? = null,
 )
 
+/** With location, a sailing in port whose deadline has passed: tight (might make it) or cannot. */
+internal enum class Reach { Tight, Cannot }
+
+/**
+ * The location side of one answer (docs/domain/travel-time.md "Engine
+ * rules"): whether the typed answer is near departure, the hold in effect, the
+ * basis today's sailings use, and the usable band. With [here] null every
+ * sailing uses `T`, exactly as without location.
+ */
+internal class HereContext(
+    board: DepartureBoard,
+    val now: Instant,
+    val plan: Plan,
+    val here: Here?,
+) {
+    val tz = board.timeZone
+    val today = localDate(now, tz)
+    private val typedAll = board.sailings.map { evaluate(it, now, plan) }
+
+    /** The answer's primary with `T`, as without location. */
+    val typedPrimary = typedAll.filter { it.usable && it.leaveBy >= now }.minWithOrNull(catchableOrder)
+
+    /** Departs on the terminal-local date of now: the sailings a from-here basis may apply to. */
+    fun departsToday(e: Evaluated) = localDate(e.effectiveDeparture, tz) == today
+
+    private val horizon = now.plus(Duration.ofMinutes(TravelTuning.HERE_HORIZON_MINUTES))
+
+    /** The typed primary departs today within the 90-minute horizon. */
+    val near = here != null && typedPrimary != null && departsToday(typedPrimary) && typedPrimary.effectiveDeparture <= horizon
+
+    /** The hold whose key is this route's from-terminal, mode and `T`; any other counts as none. */
+    val held = here?.held?.takeIf { it.key == HoldKey(board.from.id, here.mode, plan.accessMinutes) }
+
+    /** Minutes today's sailings use: the hold while near, never below `T`. */
+    val basis = held?.takeIf { near }?.let { maxOf(plan.accessMinutes, it.basisMinutes) } ?: plan.accessMinutes
+
+    /** The current band while usable. */
+    val band = here?.band?.takeIf { bandUsable(it, here.mode, now) }
+
+    /** Plainly at the route's other terminal: reach classes are suppressed. */
+    val otherEnd =
+        band != null &&
+            here?.other?.takeIf { bandUsable(it, here.mode, now) }?.let { it.hiMinutes < band.reachMinutes } == true
+
+    /** A sailing that uses the from-here basis (the detail then says `Leave here by`). */
+    fun usesHere(e: Evaluated) = basis > plan.accessMinutes && departsToday(e)
+
+    /** Every sailing on the board, in board order: today's on the basis, other days on `T`. */
+    val all = typedAll.map { if (usesHere(it)) evaluate(it.sailing, now, plan, basis) else it }
+
+    /** The held label: `from here` while its band is the current usable band, else `from where you were at 4:40`. */
+    fun heldLabel(
+        h: Held,
+        clock: ClockFormat,
+    ): Spoken {
+        val from = if (band != null && h.band == band) null else h.band.observedAt
+        return bandLabel(h.band.loMinutes, h.band.hiMinutes, h.key.mode, from, tz, clock)
+    }
+
+    /**
+     * Today's usable sailing in port whose deadline has passed, with a usable
+     * band and not at the other end: `cannot` when a confident band's running
+     * bound, counted from the fix, arrives after it leaves (plus 5 min on the
+     * day's last boat), else `tight`.
+     */
+    fun reach(e: Evaluated): Reach? {
+        val b = band?.takeIf { !otherEnd }
+        val passedInPort = e.usable && e.leaveBy < now && e.retainUntil > now
+        if (b == null || !passedInPort || !departsToday(e)) return null
+        val later = all.any { it.usable && it.sailing.serviceDate == e.sailing.serviceDate && it.scheduled > e.scheduled }
+        val slack = Duration.ofMinutes(if (later) 0 else TravelTuning.LAST_BOAT_SLACK_MINUTES)
+        val arrives = b.observedAt.plus(Duration.ofMinutes(b.reachMinutes.toLong()))
+        return if (b.confident && arrives > e.retainUntil.plus(slack)) Reach.Cannot else Reach.Tight
+    }
+
+    /** Whether any sailing in port shows a reach class. */
+    val reachShown: Boolean by lazy { all.any { it.retainUntil > now && reach(it) != null } }
+
+    /** The walk or drive the cannot wording names. */
+    val modeWord: String get() = if (here?.mode == TravelMode.Drive) "drive" else "walk"
+}
+
 /**
  * One evaluation of a board at an instant; each answer state renders from it.
  * [time] renders a wall-clock time: the compact `5:20` on screen, or with its
  * day period (`5:20 PM`) for speech, where `10:35` alone is ambiguous.
  */
-private class AnswerContext(
+internal class AnswerContext(
     val board: DepartureBoard,
     val now: Instant,
     val plan: Plan,
     val clock: ClockFormat,
+    here: Here? = null,
     val time: (Instant, String, ClockFormat) -> String = ::clockTime,
 ) {
+    val loc = HereContext(board, now, plan, here)
     val tz = board.timeZone
-    val today = localDate(now, tz)
-    val all = board.sailings.map { evaluate(it, now, plan) }
+    val today = loc.today
+    val all = loc.all
     val options = all.filter { it.usable && it.leaveBy >= now }.sortedWith(catchableOrder)
     val primary = options.getOrNull(0)
     val second = options.getOrNull(1)
@@ -197,25 +336,27 @@ private class AnswerContext(
         }
     }
 
+    /** `Leave here by` from a location basis, `Leave work by`, or `Leave by` while browsing. */
+    fun who(p: Evaluated) = if (loc.usesHere(p)) "Leave here by" else plan.placeLabel?.let { "Leave $it by" } ?: "Leave by"
+
+    /** `Next option: leave 5:45` when the next boat has the same service date, else `Last boat of the day`. */
+    fun nextLine(
+        p: Evaluated,
+        at: String = "",
+    ): String {
+        val s = second?.takeIf { it.sailing.serviceDate == p.sailing.serviceDate }
+        return s?.let { "Next option: leave $at${t(it.leaveBy)}" } ?: "Last boat of the day"
+    }
+
     fun leave(p: Evaluated): Lines {
-        val who = plan.placeLabel?.let { "Leave $it by" } ?: "Leave by"
-        val s = second
-        val next =
-            if (s != null &&
-                s.sailing.serviceDate == p.sailing.serviceDate
-            ) {
-                "Next option: leave ${t(s.leaveBy)}"
-            } else {
-                "Last boat of the day"
-            }
         val missed = missed()
         val notes =
             cancellationNotes(p) + listOfNotNull(missed?.let(::missedNote), estimateNote(p)) +
                 listOfNotNull("Timetable coverage unknown".takeIf { coverage == null })
         return Lines(
             headlineFor(secondsUntil(p.leaveBy, now), p.leaveBy, tz, clock),
-            "$who ${t(p.leaveBy)} · ${t(p.scheduled)} ferry",
-            next,
+            "${who(p)} ${t(p.leaveBy)} · ${t(p.scheduled)} ferry",
+            nextLine(p),
             notes,
             missed,
         )
@@ -236,7 +377,7 @@ private class AnswerContext(
             }
 
     /** 2. The outgoing sailing whose leave time has passed but which has not left. */
-    private fun missed(): Evaluated? = all.filter { it.usable && it.leaveBy < now && it.retainUntil > now }.maxByOrNull { it.leaveBy }
+    fun missed(): Evaluated? = all.filter { it.usable && it.leaveBy < now && it.retainUntil > now }.maxByOrNull { it.leaveBy }
 
     private fun missedNote(m: Evaluated): String {
         val est =
@@ -247,7 +388,14 @@ private class AnswerContext(
             } else {
                 ""
             }
-        return "Past your usual leave time for the ${t(m.scheduled)} ferry$est"
+        val ferry = "${t(m.scheduled)} ferry"
+        val note =
+            when (loc.reach(m)) {
+                Reach.Tight -> "Might make the $ferry if you leave now"
+                Reach.Cannot -> "Can't ${loc.modeWord} to the $ferry in time"
+                null -> if (loc.usesHere(m)) "Past your leave time for the $ferry" else "Past your usual leave time for the $ferry"
+            }
+        return note + est
     }
 
     /** 3. The answer's own estimate. */
@@ -285,40 +433,30 @@ private class AnswerContext(
                 .filter { it.sailing.serviceDate == today && it.sailing.status == SailingStatus.Scheduled }
                 .maxByOrNull { it.scheduled }
         val next = if (state == AnswerState.NoMoreToday) last?.let { "Last boat today was ${t(it.scheduled)}" } else null
-        return Lines(headline, detail, next)
+        // Rule 2 shows here only with a reach class (`Can't walk to the 10:35 ferry in time`).
+        val missed = missed()?.takeIf { state == AnswerState.NoMoreToday && loc.reach(it) != null }
+        return Lines(headline, detail, next, listOfNotNull(missed?.let(::missedNote)), missed)
     }
 
     fun expired(end: String) =
         Lines("Timetable expired", "Verified timetable ended ${absoluteDate(addDays(end, -1))}", "Check the operator for current times")
 
     fun unverified() = Lines("Timetable unverified", primary?.let(::nextDetail) ?: "Coverage unknown · check the operator", null)
-}
 
-private fun AnswerContext.lines(state: AnswerState): Lines =
-    when (state) {
-        AnswerState.Leave, AnswerState.LeaveNow -> leave(primary!!)
-        AnswerState.NoMoreToday, AnswerState.NoServiceToday -> noBoats(state)
-        AnswerState.Expired -> expired(board.schedule.coverage!!.end)
-        AnswerState.Unverified -> unverified()
-    }
+    fun lines(state: AnswerState): Lines =
+        when (state) {
+            AnswerState.Leave, AnswerState.LeaveNow -> leave(primary!!)
+            AnswerState.NoMoreToday, AnswerState.NoServiceToday -> noBoats(state)
+            AnswerState.Expired -> expired(board.schedule.coverage!!.end)
+            AnswerState.Unverified -> unverified()
+        }
+}
 
 /**
- * The answer's lines as they are heard: the same words as [computeAnswer]'s,
- * with every time carrying its day period in 12-hour time (`Last boat today
- * was 10:35 PM`, `Past your usual leave time for the 5:00 PM ferry`). For
- * screen readers only; never shown. No zone note (the answer has it).
+ * The answer for [board] at [now]. [here] is the in-memory location state
+ * (docs/domain/travel-time.md); with null every rule is as without location.
+ * Surfaces that can't hold it (widgets, the tile, notifications) never pass it.
  */
-internal fun spokenLines(
-    board: DepartureBoard,
-    now: Instant,
-    plan: Plan,
-    clock: ClockFormat,
-): AnswerText {
-    val ctx = AnswerContext(board, now, plan, clock, ::fullTime)
-    val lines = ctx.lines(ctx.state())
-    return AnswerText(lines.headline, lines.detail, lines.next, lines.notes, zoneNote = null)
-}
-
 fun computeAnswer(
     board: DepartureBoard,
     now: Instant,
@@ -326,22 +464,30 @@ fun computeAnswer(
     deviceTimeZone: String,
     clock: ClockFormat,
     zoneNamer: ZoneNamer = DefaultZoneNamer,
+    here: Here? = null,
 ): Answer {
-    val ctx = AnswerContext(board, now, plan, clock)
+    val ctx = AnswerContext(board, now, plan, clock, here)
     val state = ctx.state()
     val lines = ctx.lines(state)
     val zoneNote = if (deviceTimeZone != board.timeZone) "Times in ${zoneNamer.name(board.timeZone, now)}" else null
     val primary = ctx.primary
     val second = ctx.second
-    return Answer(
-        timeZone = board.timeZone,
-        state = state,
-        primary = primary?.let { Primary(it.sailing.id, it.leaveBy, secondsUntil(it.leaveBy, now), it.sailing) },
-        next = second?.let { NextOption(it.sailing.id, it.leaveBy, it.sailing) },
-        missed = lines.missed?.let { Missed(it.sailing.id, it.sailing) },
-        estimate = primary?.estimate ?: EstimateKind.None,
-        text = AnswerText(lines.headline, lines.detail, lines.next, lines.notes, zoneNote),
-    )
+    val footnote = ctx.footnote()
+    val answer =
+        Answer(
+            timeZone = board.timeZone,
+            state = state,
+            primary = primary?.let { Primary(it.sailing.id, it.leaveBy, secondsUntil(it.leaveBy, now), it.sailing) },
+            next = second?.let { NextOption(it.sailing.id, it.leaveBy, it.sailing) },
+            missed = lines.missed?.let { Missed(it.sailing.id, it.sailing) },
+            estimate = primary?.estimate ?: EstimateKind.None,
+            text = AnswerText(lines.headline, lines.detail, lines.next, lines.notes, zoneNote),
+            estimateExpiries = board.sailings.mapNotNull { estimateExpiry(it, now) },
+            hereChanges = ctx.hereChanges(footnote),
+            rows = ctx.rows(),
+            footnote = footnote.segments,
+        )
+    return answer.copy(spoken = spokenAnswer(answer, board, plan, clock, now, here))
 }
 
 /**
@@ -394,7 +540,10 @@ private const val THREE_HOURS_SECONDS = COUNTDOWN_LIMIT_MINUTES * SECONDS_PER_MI
  * the earliest of the next terminal-local midnight (today/tomorrow labels and
  * the state flip there) and, with a primary sailing, the countdown's next
  * minute boundary (or the 3-hour boundary while the headline is absolute) in
- * leave states, or its leave-by + 1 ms otherwise. Surfaces schedule exactly
+ * leave states, or its leave-by + 1 ms otherwise; every instant a fresh
+ * estimate on the board stops being fresh (an expiring earlier estimate can
+ * make a boat catchable again); and with location the band's expiry while it
+ * shows, or the instant the typed answer comes near. Surfaces schedule exactly
  * one refresh here instead of polling. Pinned by `expect.nextChange`.
  */
 fun nextTextChange(
@@ -404,12 +553,14 @@ fun nextTextChange(
     val midnight = nextMidnight(now, answer.timeZone)
     val p = answer.primary
     val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
-    return when {
-        p == null -> midnight
-        !leaving -> minOf(p.leaveBy.plusMillis(1), midnight)
-        p.secondsRemaining < 0 -> now
-        else -> minOf(countdownBoundary(p, now), midnight)
-    }
+    val base =
+        when {
+            p == null -> midnight
+            !leaving -> minOf(p.leaveBy.plusMillis(1), midnight)
+            p.secondsRemaining < 0 -> return now
+            else -> minOf(countdownBoundary(p, now), midnight)
+        }
+    return (answer.estimateExpiries + answer.hereChanges).filter { it > now }.fold(base, ::minOf)
 }
 
 /**

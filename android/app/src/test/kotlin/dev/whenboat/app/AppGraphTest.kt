@@ -27,6 +27,7 @@ import java.io.File
 import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The composition root end to end (Robolectric): reset, process start, and how alarms are handed to Android. */
@@ -39,10 +40,18 @@ class AppGraphTest {
     private val am = app.getSystemService(AlarmManager::class.java)
     private val graphs = mutableListOf<AppGraph>()
 
+    /** A graph as this build makes it ([telemetryAvailable] off in v1), or one with the later opt-in route counter. */
     private fun open(
         root: File,
         api: FakeService,
-    ) = AppGraph(app, root, api).also { graphs += it }
+        telemetryAvailable: Boolean = BuildConfig.TELEMETRY_AVAILABLE,
+    ) = AppGraph(app, root, api, telemetryAvailable).also { graphs += it }
+
+    /** A build with the route counter (opt-in), as a later version may bring back. */
+    private fun openWithRouteCounts(
+        root: File,
+        api: FakeService,
+    ) = open(root, api, telemetryAvailable = true)
 
     /** The app process ends: its stores let go of their files. */
     private fun close(g: AppGraph) =
@@ -56,20 +65,105 @@ class AppGraphTest {
     fun tearDown() = graphs.forEach { close(it) }
 
     /** What the main screen does when a live route is on screen (AppViewModel.recordRoute). */
-    private suspend fun viewARoute(g: AppGraph) {
+    private suspend fun viewARoute(g: AppGraph): Boolean {
         g.ready()
-        val p = g.live
-        val snap = p.timetable.snapshot.value
-        check(snap.hasData) { "the bundled timetable is in place" }
-        g.telemetry.record(snap.region, "sf-ferry-building", "alameda-seaplane", TelemetrySource.Browse, snap.today(p.now()))
+        check(g.live.timetable.snapshot.value.hasData) { "the bundled timetable is in place" }
+        return g.recordRoute(g.live, "sf-ferry-building", "alameda-seaplane", TelemetrySource.Browse)
     }
+
+    private fun writeStore(
+        root: File,
+        name: String,
+        text: String,
+    ) = File(root, "datastore/$name").apply {
+        parentFile!!.mkdirs()
+        writeText(text)
+    }
+
+    /** What an earlier build (settings v3, route counts on by default) left on the device after counting a route. */
+    private fun anEarlierBuildCountedARoute(root: File) {
+        writeStore(root, "settings.json", """{"schemaVersion":3,"telemetryEnabled":true,"headsUp":true}""")
+        writeStore(root, "telemetry.json", """{"sent":["2026-12-05|sfbay|sf-ferry-building|alameda-seaplane"]}""")
+    }
+
+    /** Owner decision 2026-12-06: no telemetry in v1 (opt-in later). */
+    @Test
+    fun v1HasNoRouteCounter() =
+        runBlocking {
+            assertFalse(BuildConfig.TELEMETRY_AVAILABLE, "v1 ships without the route counter")
+            val g = open(tmp.newFolder(), FakeService())
+            assertFalse(g.telemetryAvailable)
+            assertNull(g.telemetry)
+        }
+
+    /**
+     * An upgrade from a build that counted routes: its stored "on" sends
+     * nothing (the setting is turned off by the v4 migration, and v1 never
+     * reads it anyway) and its record of reported pairs is deleted at start.
+     */
+    @Test
+    fun v1SendsNoRouteCountAfterAnUpgradeFromABuildThatSentThem() =
+        runBlocking {
+            val root = tmp.newFolder()
+            anEarlierBuildCountedARoute(root)
+            val api = FakeService()
+            val g = open(root, api)
+            g.start()
+            assertFalse(File(root, "datastore/telemetry.json").exists(), "an earlier build's route-count state is gone")
+            assertFalse(
+                g.live.settings
+                    .current()
+                    .telemetryEnabled,
+            )
+            assertTrue(
+                g.live.settings
+                    .current()
+                    .headsUp,
+                "the rest of the settings came through",
+            )
+            assertFalse(viewARoute(g))
+            assertTrue(api.telemetry.isEmpty(), "sent ${api.telemetry}")
+            assertTrue(api.requests.none { "telemetry" in it }, "requests ${api.requests}")
+        }
+
+    /** Even a stored opt-in in the current schema (a later build's, after a downgrade or a restore) sends nothing in v1. */
+    @Test
+    fun v1IgnoresAStoredOptIn() =
+        runBlocking {
+            val root = tmp.newFolder()
+            val api = FakeService()
+            val g = open(root, api)
+            g.start()
+            g.live.settings.update { it.copy(telemetryEnabled = true) }
+            assertFalse(viewARoute(g))
+            assertTrue(api.telemetry.isEmpty(), "sent ${api.telemetry}")
+            assertFalse(File(root, "datastore/telemetry.json").exists(), "nothing recorded")
+        }
+
+    /** Reset still clears everything (and writes no route-count state) in a build without the counter. */
+    @Test
+    fun v1ResetStillWorks() =
+        runBlocking {
+            val root = tmp.newFolder()
+            anEarlierBuildCountedARoute(root)
+            val api = FakeService(offline = true)
+            val g = open(root, api)
+            g.installBundledTimetable()
+            g.resetAll()
+            assertEquals(AppSettings(), g.live.settings.current())
+            assertTrue(g.liveTimetable.snapshot.value.hasData, "the bundled timetable is back")
+            assertFalse(File(root, "datastore/telemetry.json").exists())
+            api.offline = false
+            assertFalse(viewARoute(g))
+            assertTrue(api.telemetry.isEmpty(), "sent ${api.telemetry}")
+        }
 
     @Test
     fun resetKeepsTheTelemetryOptOutThroughAReopen() =
         runBlocking {
             val root = tmp.newFolder()
             val api = FakeService(offline = true)
-            val g = open(root, api)
+            val g = openWithRouteCounts(root, api)
             g.installBundledTimetable()
             g.live.settings.update { it.copy(telemetryEnabled = false, headsUp = true) }
             g.resetAll()
@@ -81,7 +175,7 @@ class AppGraphTest {
             )
             close(g)
             // …reopen, view a route: no telemetry request.
-            val reopened = open(root, api)
+            val reopened = openWithRouteCounts(root, api)
             assertFalse(
                 reopened.live.settings
                     .current()
@@ -105,14 +199,14 @@ class AppGraphTest {
         runBlocking {
             val root = tmp.newFolder()
             val api = FakeService(offline = true)
-            val g = open(root, api)
+            val g = openWithRouteCounts(root, api)
             g.installBundledTimetable()
             g.live.settings.update { it.copy(telemetryEnabled = false) }
             assertEquals(AppSettings(telemetryEnabled = false), g.live.settings.current(), "Reset will change nothing")
             g.resetAll()
             g.resetAll()
             close(g)
-            val reopened = open(root, api)
+            val reopened = openWithRouteCounts(root, api)
             assertFalse(
                 reopened.live.settings
                     .current()
@@ -123,16 +217,20 @@ class AppGraphTest {
             assertTrue(api.telemetry.isEmpty(), "sent ${api.telemetry}")
         }
 
+    /** The control, in a build with the counter: off until the rider opts in; an opt-in survives Reset and a reopen and sends. */
     @Test
-    fun withoutAnOptOutTheSameStepsDoSendTheRouteCount() =
+    fun withAnOptInTheSameStepsDoSendTheRouteCount() =
         runBlocking {
             val root = tmp.newFolder()
             val api = FakeService()
-            val g = open(root, api)
+            val g = openWithRouteCounts(root, api)
             g.installBundledTimetable()
+            assertFalse(viewARoute(g), "opt-in: nothing before the rider turns it on")
+            assertTrue(api.telemetry.isEmpty(), "sent ${api.telemetry}")
+            g.live.settings.update { it.copy(telemetryEnabled = true) }
             g.resetAll()
             close(g)
-            viewARoute(open(root, api))
+            assertTrue(viewARoute(openWithRouteCounts(root, api)))
             assertEquals(1, api.telemetry.size)
         }
 

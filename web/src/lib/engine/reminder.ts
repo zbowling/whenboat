@@ -1,10 +1,13 @@
-// "Catch this boat" planning, reconciling and delivering. Pure; pinned by
-// service/fixtures/reminders/cases.json (`cases`, `reconcile`, `deliver`).
+// "Catch this boat" planning, reconciling and delivering, and the reminder
+// sheet's default travel minutes. Pure; pinned by
+// service/fixtures/reminders/cases.json (`cases`, `reconcile`, `deliver`,
+// `sheet`, `remindTarget`).
 
-import { catchable, type Evaluated, evaluate } from "./answer";
+import { attributionSegment, catchable, demoSegments, type Evaluated, evaluate, heldLabel, hereBasis } from "./answer";
 import { alternativeLabel } from "./labels";
-import { fullTime, parseInstant } from "./time";
-import type { Clock, DepartureBoard, Sailing } from "./types";
+import { fullTime, localDate, parseInstant } from "./time";
+import { HERE_HORIZON_MINUTES, type Here } from "./travel";
+import type { Clock, DepartureBoard, FootnoteSegment, Plan, Sailing } from "./types";
 
 export type ReminderSound = "horn" | "quiet";
 
@@ -346,4 +349,100 @@ export function deliver(args: {
     alternatives: [],
     text: { ...NO_TEXT, title: words.title, body: words.body },
   };
+}
+
+// ---------------------------------------------------------------------------
+// The reminder sheet's default: location may only move an alert earlier.
+// ---------------------------------------------------------------------------
+
+export interface SheetDefault {
+  /** The travel stepper's starting minutes. */
+  minutes: number;
+  /** Under the stepper, only when the band set the default: the held label, the attribution, demo markers. */
+  caption: FootnoteSegment[];
+}
+
+/**
+ * The reminder sheet's travel minutes for `sailing` (docs/domain/
+ * travel-time.md, "The reminder sheet"): today's default (`armed`'s saved
+ * minutes when re-arming, else T), raised to the held from-here basis only
+ * near departure, for a boat that departs today within the 90-minute
+ * horizon. So a closer band keeps T, a re-arm never goes below the armed
+ * minutes, and another day's boat gets today's default. `armed` is the
+ * reminder already armed for this sailing, or null.
+ */
+export function sheetAccessMinutes(args: {
+  board: DepartureBoard;
+  sailing: Sailing;
+  plan: Plan;
+  here: Here | null;
+  armed: { accessMinutes: number } | null;
+  now: number;
+  clock: Clock;
+}): SheetDefault {
+  const { board, sailing, plan, here, armed, now, clock } = args;
+  const tz = board.timeZone;
+  const hb = hereBasis(board, now, plan, here);
+  const base = armed?.accessMinutes ?? hb.T;
+  const e = evaluate(sailing, now, plan);
+  const B =
+    here &&
+    hb.near &&
+    hb.held &&
+    hb.held.basisMinutes > hb.T &&
+    localDate(e.effectiveDeparture, tz) === localDate(now, tz) &&
+    e.effectiveDeparture <= now + HERE_HORIZON_MINUTES * 60_000
+      ? hb.held.basisMinutes
+      : null;
+  if (B === null || !here || B <= base) return { minutes: base, caption: [] };
+  const { label } = heldLabel(hb, here, tz, clock);
+  return {
+    minutes: B,
+    caption: [
+      { kind: "here", text: label.text, url: null, spoken: label.spoken },
+      attributionSegment(),
+      ...demoSegments(here, true, true),
+    ],
+  };
+}
+
+/**
+ * The sailing a "Remind me" shortcut opens the sheet for while a hold is in
+ * memory: the first usable sailing, in departure order, still catchable
+ * under the sheet's own default (`sheetAccessMinutes`). Without `here` it
+ * is the typed choice. `armed` is the reminder already armed on this route
+ * (its minutes count only for its own sailing), or null.
+ */
+export function remindTarget(args: {
+  board: DepartureBoard;
+  plan: Plan;
+  here: Here | null;
+  armed: { sailingId: string; accessMinutes: number } | null;
+  now: number;
+  clock: Clock;
+}): { sailingId: string; minutes: number } | null {
+  const { board, plan, here, armed, now, clock } = args;
+  const ordered = board.sailings
+    .map((s) => evaluate(s, now, plan))
+    .filter((e) => e.usable)
+    .sort(
+      (a, b) =>
+        a.effectiveDeparture - b.effectiveDeparture ||
+        a.scheduled - b.scheduled ||
+        (a.sailing.id < b.sailing.id ? -1 : 1),
+    );
+  for (const e of ordered) {
+    const { minutes } = sheetAccessMinutes({
+      board,
+      sailing: e.sailing,
+      plan,
+      here,
+      armed: armed?.sailingId === e.sailing.id ? armed : null,
+      now,
+      clock,
+    });
+    if (e.effectiveDeparture - (minutes + plan.marginMinutes) * 60_000 >= now)
+      return { sailingId: e.sailing.id, minutes };
+  }
+  return null;
 }

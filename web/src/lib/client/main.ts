@@ -17,7 +17,6 @@ import {
   selectAdvisories,
 } from "../engine/advisory";
 import { computeAnswer } from "../engine/answer";
-import type { DayFile, RealtimeDoc } from "../engine/board";
 import { chooseDirection, type DirectionChoice } from "../engine/direction";
 import { alternativeLabel, dateLine } from "../engine/labels";
 import { alternativesAfter, deliver, planReminder, reconcile } from "../engine/reminder";
@@ -52,7 +51,7 @@ import {
   pruneDismissed,
 } from "./advisories";
 import { apiUrl, getJSON } from "./api";
-import { ALERTS_CACHE_KEY, boardFromCache, type CacheView, DataCache, DEFAULT_TIME_ZONE, wantedDates } from "./cache";
+import { ALERTS_CACHE_KEY, boardFromCache, type CacheView, DataCache, DEFAULT_TIME_ZONE } from "./cache";
 import type { Manifest, TerminalCatalog } from "./contract";
 import { $, bellIcon, closeIcon, h, infoIcon, noServiceIcon, setText, show } from "./dom";
 import {
@@ -95,16 +94,15 @@ import {
 import { createSettings } from "./settings-ui";
 import { cacheCoversToday, loadSnapshot, type Snapshot, snapshotPath, snapshotVersion, withSnapshot } from "./snapshot";
 import { openStorage } from "./storage";
-import { claimRouteEvent, routeBatch, sendTelemetry, telemetryAllowed } from "./telemetry";
+import { type Net, TimetableSync } from "./sync";
+import { claimRouteEvent, forgetRouteLog, routeBatch, sendTelemetry, telemetryAllowed } from "./telemetry";
 
 interface Term extends TerminalRef {
   url: string | null;
   destinations: string[];
 }
 type View = { kind: "commute"; id: string } | { kind: "browse"; route: Route; viaLink: boolean } | { kind: "none" };
-type Net = "loading" | "online" | "offline" | "error";
 
-const FULL_SYNC_EVERY_MS = 5 * 60_000;
 /**
  * How long a sync may take before the timetable built into the site answers
  * meanwhile, when nothing cached covers today (a first visit, or a cache
@@ -113,11 +111,11 @@ const FULL_SYNC_EVERY_MS = 5 * 60_000;
  * looking at "Getting the timetable…" until its 15 s timeout.
  */
 const SNAPSHOT_GRACE_MS = 2_000;
-const MANIFEST_POLL_MS = 15 * 60_000;
 const BASE_TITLE = document.title;
 
 export function boot() {
   const kv = openStorage();
+  forgetRouteLog(kv); // no route counts in this build (TELEMETRY_AVAILABLE)
   const cache = new DataCache(kv);
   let prefs: Prefs = loadPrefs(kv);
   const sysClock = systemClock();
@@ -220,7 +218,8 @@ export function boot() {
 
   // ---------- data ----------
   let net: Net = "loading";
-  const missingDays = new Set<string>();
+  /** With net "error": the API answered, but day files its manifest covers are missing (sync.ts). */
+  let incomplete = false;
   const cacheView = (): CacheView =>
     withSnapshot(
       {
@@ -257,15 +256,16 @@ export function boot() {
     boardFromCache(cacheView(), from, to, now, REGION);
 
   let syncing: Promise<void> | null = null;
-  let lastFullSync = 0;
-
-  async function syncRealtime(m: Manifest) {
-    if (!m.realtime.supported) return;
-    const prev = cache.realtime;
-    const r = await getJSON<RealtimeDoc>(apiUrl(API_BASE, m.links.realtime), prev?.etag ?? null);
-    if (r.kind === "ok") cache.setRealtime(r.body, r.etag, Date.now());
-    else if (r.kind === "notModified" && prev) cache.setRealtime(prev.body, prev.etag, Date.now());
-  }
+  // Which files to ask for, what each answer means and when to sync again
+  // (sync.ts); this page only runs it and draws the result.
+  const timetable = new TimetableSync({
+    region: REGION,
+    cache,
+    get: (link, etag) => getJSON(apiUrl(API_BASE, link), etag ?? null),
+    now: () => Date.now(),
+    online: () => navigator.onLine,
+    onCatalog: loadTerms,
+  });
 
   let graceTimer = 0;
   function sync(): Promise<void> {
@@ -282,47 +282,9 @@ export function boot() {
           });
         }, SNAPSHOT_GRACE_MS);
       try {
-        const prev = cache.manifest;
-        const m = await getJSON<Manifest>(apiUrl(API_BASE, `/v1/regions/${REGION}/manifest`), prev?.etag ?? null);
-        if (m.kind === "ok") cache.setManifest(m.body, m.etag, started);
-        else if (m.kind === "notModified" && prev) cache.touchManifest(started);
-        else throw new Error(`manifest: ${m.kind}`);
-        const fresh = cache.manifest;
-        if (!fresh) throw new Error("manifest not stored");
-        const manifest = fresh.body;
-        const version = manifest.schedule.version;
-
-        const cat = cache.catalog;
-        if (cat?.body.scheduleVersion !== version || started - cat.savedAt > 86_400_000) {
-          const r = await getJSON<TerminalCatalog>(apiUrl(API_BASE, manifest.links.terminals), cat?.etag ?? null);
-          if (r.kind === "ok") cache.setCatalog(r.body, r.etag, started);
-          else if (r.kind === "notModified" && cat) cache.setCatalog(cat.body, cat.etag, started);
-          loadTerms();
-        }
-
-        const cov = manifest.schedule.coverage;
-        const want = wantedDates(started, manifest.timeZone).filter(
-          (d) =>
-            (!cov || (d >= cov.start && d < cov.end)) &&
-            !cache.hasDay(version, d) &&
-            !missingDays.has(`${version}:${d}`),
-        );
-        const results = await Promise.allSettled(
-          want.map(async (d) => {
-            const r = await getJSON<DayFile>(apiUrl(API_BASE, manifest.links.day.replace("{date}", d)));
-            if (r.kind === "ok") cache.putDay(version, d, r.body);
-            else if (r.kind === "missing") missingDays.add(`${version}:${d}`);
-            else throw new Error(`day ${d}: ${r.kind}`);
-          }),
-        );
-        cache.prune(localDate(started, manifest.timeZone), version);
-        await syncRealtime(manifest);
-        lastFullSync = started;
-        net = results.some((r) => r.status === "rejected") ? "error" : "online";
-        if (net === "error") await useSnapshotIfNeeded(started);
-      } catch {
-        net = navigator.onLine ? "error" : "offline";
-        await useSnapshotIfNeeded(started);
+        const r = await timetable.run();
+        ({ net, incomplete } = r);
+        if (r.fallback) await useSnapshotIfNeeded(started);
       } finally {
         clearTimeout(graceTimer);
         syncing = null;
@@ -337,24 +299,16 @@ export function boot() {
   function schedulePoll() {
     clearTimeout(pollTimer);
     if (document.visibilityState !== "visible") return;
-    const m = cache.manifest?.body;
-    // Never poll realtime faster than the service polls upstream.
-    const rtEvery = m?.realtime.supported ? Math.max(15, m.realtime.pollSeconds ?? 60) * 1000 : Infinity;
-    pollTimer = window.setTimeout(() => void poll(), Math.min(rtEvery, MANIFEST_POLL_MS));
+    pollTimer = window.setTimeout(() => void poll(), timetable.pollDelay());
   }
 
   async function poll() {
-    const man = cache.manifest?.body;
-    if (Date.now() - lastFullSync >= FULL_SYNC_EVERY_MS || !man) {
+    if (timetable.fullDue()) {
       await sync();
       return;
     }
-    try {
-      await syncRealtime(man);
-      net = "online";
-    } catch {
-      net = navigator.onLine ? "error" : "offline";
-    }
+    // Realtime only; "error" stays until a full sync completes.
+    ({ net, incomplete } = await timetable.refresh());
     render();
     schedulePoll();
   }
@@ -803,6 +757,9 @@ export function boot() {
             net,
             bundledAt: snapshot && onSnapshot(board) ? Date.parse(snapshot.generatedAt) : null,
             savedAt: cache.manifest?.savedAt ?? null,
+            incomplete: net === "error" && incomplete,
+            // A manifest alone is no saved timetable to name.
+            nothingSaved: cache.versions().size === 0,
             // Live updates come from the live manifest only (the bundled one says none).
             realtimeSupported: cache.manifest?.body.realtime.supported ?? false,
           },
@@ -1248,8 +1205,8 @@ export function boot() {
       }
       render();
     },
-    reset: (telemetry) => {
-      resetPrefs(kv, telemetry);
+    reset: () => {
+      resetPrefs(kv);
       location.replace(location.pathname);
     },
     terminals: () => [...terms.values()],
@@ -1395,7 +1352,7 @@ export function boot() {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
       render(); // also catches an alert deadline that passed while hidden
-      if (Date.now() - lastFullSync >= FULL_SYNC_EVERY_MS) void sync();
+      if (timetable.fullDue()) void sync();
       else schedulePoll();
       void syncAdvisories(); // if the last attempt was a minute or more ago
     } else {

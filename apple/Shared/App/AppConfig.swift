@@ -61,7 +61,7 @@ struct AppConfig: Sendable {
         return fixedPair == .waterShuttle ? .waterShuttle : .bay
     }
 
-    /// Where settings, reminders and telemetry markers live. Demo mode uses its
+    /// Where settings and reminders live. Demo mode uses its
     /// own suite so it never touches the rider's real data.
     var settingsSuite: String? { demo ? "whenboat.demo" : appGroup }
 

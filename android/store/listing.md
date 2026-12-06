@@ -52,10 +52,7 @@ out of date.
 TalkBack, dark mode and high contrast, with 12- or 24-hour time.
 
 **Private by design**
-• No account, no ads, no tracking. No location permission.
-• One optional setting shares an anonymous count of which two terminals you
-looked at, at most once a day per route. It is on by default, and you can
-turn it off in Settings.
+• No account, no ads, no tracking, no analytics. No location permission.
 
 Currently covers San Francisco Bay Ferry routes. Timetable data comes from the
 operator's published schedules. WhenBoat is an independent app and is not
@@ -71,6 +68,8 @@ for service changes.
 - Screenshots: `docs/screenshots/android/` show the debug **demo** timetable
   with its "Demo timetable" marker. Capture store screenshots from a release
   build with live data, or say that the times shown are examples.
-- Data safety form: no data collected that is linked to the user. Optional
-  anonymous route counts (two terminal ids, region, app version, platform).
-  No location. No account.
+- Data safety form: no data collected or shared. v1 sends no route counts
+  (`whenboat.telemetryAvailable=false`, docs/platforms/android.md
+  "Telemetry"); if a later version turns the opt-in counter on, declare
+  optional anonymous route counts (two terminal ids, region, app version,
+  platform) and describe the setting here. No location. No account.

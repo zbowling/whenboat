@@ -16,8 +16,9 @@ strict concurrency complete).
 - `WhenBoatKit` is a local Swift package with two products:
   - `WhenBoatKit` is pure domain and data: models, engine, direction,
     reminders, estimates, board builder, snapshot store, sync, settings with
-    migrations, demo data, telemetry and the advisory banner's model
-    (`AdvisoryModel`). It has no UI.
+    migrations, demo data, the advisory banner's model (`AdvisoryModel`)
+    and the route-count sender (`Telemetry`), which is off in v1 (see
+    Privacy and backups). It has no UI.
   - `WhenBoatUI` holds the calm v3 "Sky panel" design
     ([../design/](../design/README.md)): the tokens in `Theme.swift`
     (`WB.bg`, `panel`, `ink`, `ink2`, `blue`, `rule`, with dark and both
@@ -340,14 +341,16 @@ Activity, controls, App Shortcuts, live boat position.
    and watch.
 3. The app and the watch app wake once at `ClockState.nextRefresh`: the
    earliest of `Engine.nextTextChange` (which includes the next
-   terminal-local midnight), the next direction change, and a listed row's
-   leave-by or departure. They never poll. They also recompute whenever they
-   come to the foreground.
+   terminal-local midnight and every fresh estimate going stale), the next
+   direction change, and a listed row's leave-by, departure or fresh
+   estimate going stale (an earlier estimate that expires can make a boat
+   catchable again: code review finding 5). They never poll. They also
+   recompute whenever they come to the foreground.
 4. Widgets and complications precompute one entry per change of what they
    show, stepping through each leave-by, each terminal-local midnight (so
    `No more boats today` turns into the first morning boat at 00:00), each
-   direction change, and each listed row's boat leaving (the large widget's
-   rows). The timeline reloads at
+   direction change, each listed row's boat leaving (the large widget's
+   rows), and each fresh estimate going stale. The timeline reloads at
    the first transition past the precomputed ones (at most 12 h ahead), never
    on a short poll. The app reloads every timeline after new data and after
    any settings change.
@@ -611,7 +614,7 @@ themselves.
 
 | Intent | What it does | Where it runs |
 |---|---|---|
-| `WhenToLeaveIntent` (optional `CommuteEntity`) | Speaks `Engine.spokenSummary` and shows `AnswerSnippet`: the route, the answer in the panel's type, the wave and the boat | app |
+| `WhenToLeaveIntent` (optional `CommuteEntity`) | Speaks the engine's spoken answer (`Answer.spoken`) and shows `AnswerSnippet`: the route, the answer in the panel's type, the wave and the boat | app |
 | `NextFerriesIntent` (optional From and To `TerminalEntity`) | The next sailings as rows (`FerriesSnippet`); speaks the first three as `5:20 PM ferry, leave by 5:00 PM` | app |
 | `RemindMeToLeaveIntent` (optional `SailingEntity`) | Arms the leave alert for the next catchable boat (or the chosen ferry) with the rider's minutes for that direction, re-plans heads-ups, shows the Live Activity, and says the planner's confirmation (`Boat horn set for 6:40 AM`) only after the OS accepted it | app process on iOS (`LiveActivityIntent`), also from the control |
 | `SwitchDirectionIntent` | The persisted flip (`UserSettings.flippingDirection`, unit-tested) | widget extension from the widget's ↕︎; app from Siri/Shortcuts |
@@ -679,10 +682,24 @@ routes (default 10 + 5).
   number, detail, next, then the action (at AX5 the uncapped detail was
   about 85 % of the headline, and later the uncapped action outgrew the
   capped detail).
-- The footnote is `Walk 15 min + 5 min margin · San Francisco Bay Ferry
-  timetable` (or `10 min to the terminal + …` while browsing), with `Demo
-  timetable` as the visible synthetic marker, plus `live estimates` /
-  `estimates delayed` when realtime is fresh or stale.
+- The footnote is the engine's segments (`Answer.footnote`, pinned by every
+  scenario): `Walk 15 min + 5 min margin` (also `Bike`, `Drive`, `Transit`,
+  `Other`), `10 min to the terminal + …` while browsing, Woodstock's `8 min
+  to the dock + 2 min margin`. Where the engine leaves its `operator`
+  placeholder the app puts its own words: `San Francisco Bay Ferry
+  timetable` (Woodstock: none), or `Demo timetable` as the visible synthetic
+  marker, plus `live estimates` / `estimates delayed` when realtime is fresh
+  or stale. VoiceOver hears the engine's spoken segments (`Walk 15 minutes,
+  plus 5 minutes' margin`). Apple keeps a drive window's minutes as one
+  total (parking included), so its plan has no `parkingMinutes` and the
+  footnote never splits out ` + 6 min parking` as Kotlin's and the web's
+  can.
+- The answer panel's VoiceOver label, the Mac menu bar's and Siri's
+  `WhenToLeaveIntent` say the engine's spoken answer (`Answer.spoken`,
+  Kotlin's `Speech.kt` wording): `Leave in 12 minutes. Leave work by 5:00 PM
+  for the 5:20 PM ferry. Next option: leave at 5:45 PM.` Rows show and speak
+  the engine's row words (`Engine.rows`: `leave 5:00` / `leave by 5:00 PM`,
+  `cancelled`, `past leave time`, …).
 - The timetable (the iPhone sheet, the iPad's and the Mac window's
   right-hand column, Woodstock's too) shows `Demo timetable` under its
   subtitle for synthetic data, in `wbFootnote` `ink2`, from the footnote's
@@ -742,23 +759,56 @@ simulator.
   they are in the device's own backups (UserDefaults can't be excluded key
   by key). WhenBoat sends neither anywhere, and `GET /alerts` names no
   route, terminal or rider.
+- **No telemetry in v1.** Owner decision 2026-12-06: "No telemetry in v1;
+  opt-in later". The anonymous route count (`POST /v1/telemetry`) is behind
+  one build-time flag, `Telemetry.available` in WhenBoatKit
+  (`Telemetry.swift`), which is `false`. Every Apple app (WhenBoat on
+  iPhone, iPad, Mac and watch, Woodstock and all the widgets) builds with it
+  off, so:
+  - no request and no once-a-day marker: `Telemetry.routeUsed` returns
+    before either unless the flag is on *and* the rider turned route counts
+    on, and `AppModel` doesn't call it while the flag is off (nor ever in
+    demo mode). Launch removes any markers an earlier build left.
+  - no switch and no words about route counts: the `Share anonymous route
+    counts` switch and its footer (WhenBoat's `SettingsView`, which is also
+    the Mac's Settings window, and `WoodstockSettingsView`) show only when
+    the flag is on, the Reset footers no longer mention them, and the
+    privacy summary (`What stays on this device`) lists only the timetable
+    requests.
+  - stored settings from earlier builds can't opt anyone in. Those builds
+    stored `telemetryEnabled`, on by default; the setting is now
+    `UserSettings.shareRouteCounts`, off by default, and the old key is
+    never read (the next save drops it).
+
+  A later version can bring route counts back by setting the flag to
+  `true`; they are then opt-in: off until the rider turns the switch on.
+  Unit tests (`TelemetryTests`): `routeCountsAreOffInThisBuild` pins the
+  flag; `noRequestWithTheFlagOffEvenWhenStoredSettingsSayOn` sends through
+  a stubbed `URLSession` with an earlier build's `telemetryEnabled: true`,
+  with `shareRouteCounts` on and with `enabled: true` outright, and finds no
+  request and no marker; `withTheFlagOnOnlyARiderWhoOptedInSends` checks
+  the opt-in path itself (one request per pair per day, none for the
+  default or the old key); `earlierMarkersAreRemoved`. UI tests:
+  `SettingsResetTests` (no route counts anywhere in Settings or the privacy
+  summary, and Reset, below) and Woodstock's
+  `testSettingsSayNothingAboutRouteCounts`.
 - Reset removes commutes, reminders, heads-ups, preferences, the cache,
-  the cached advisories, the advisory dismissals and
-  the once-a-day route-count markers. It keeps the rider's choice about
-  anonymous route counts, so a reset never opts anyone back in:
-  `SettingsStore.reset(keepingTelemetry:)` writes that choice back with
-  every other setting at its default in the same step, never leaving the
-  store empty. Until 2026-12-06 it removed the stored settings and the app
-  saved only a change, so when a rider's other settings were already the
-  defaults nothing was written and the next load (activation, the next
-  launch, the Mac's popover or window, which share `AppModel`) found route
-  counts on again (unit tests `resetKeepsRouteCountsOffForTheNextLoad`,
-  which fails with the old store, and `resetStoresTheChoiceItIsGiven`; UI
-  test `SettingsResetTests`).
-- The privacy manifest (`PrivacyInfo.xcprivacy`) declares the UserDefaults
-  required-reason APIs (CA92.1, 1C8F.1). It also declares the optional
-  anonymous telemetry as Product Interaction and Coarse Location: not
-  linked, not tracking, for analytics.
+  the cached advisories, the advisory dismissals and any once-a-day
+  route-count markers. `SettingsStore.reset()` writes every setting at its
+  default (route counts off) in the same step, never leaving the store
+  empty, so whatever loads next (activation, the next launch, the Mac's
+  popover or window, which share `AppModel`) reads what Reset wrote (unit
+  test `resetStoresEveryDefaultAtOnce`; UI test `SettingsResetTests`: the
+  boarding margin set to 6 min goes back to 5, and is still 5 on the next
+  launch). Until 2026-12-06 Reset kept the rider's route-count choice,
+  because route counts were on by default.
+- The privacy manifests (`PrivacyInfo.xcprivacy`, one per app and widget
+  extension: WhenBoat, its widgets, the watch app and its complications,
+  Woodstock and its widgets) collect nothing: `NSPrivacyCollectedDataTypes`
+  is empty, and `NSPrivacyTracking` is false with no tracking domains. They
+  declare the UserDefaults required-reason APIs (CA92.1, 1C8F.1). A version
+  that turns route counts on declares them again: Product Interaction and
+  Coarse Location, not linked, not tracking, for analytics.
 - There's no location permission, no background location and no
   third-party SDKs.
 

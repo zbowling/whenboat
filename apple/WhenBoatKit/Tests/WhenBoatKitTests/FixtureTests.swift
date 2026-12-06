@@ -38,7 +38,9 @@ struct ScenarioTests {
         let board = Fixtures.decode(DepartureBoard.self, sc["board"]!)
         let plan = Fixtures.decode(Plan.self, sc["plan"]!)
         let now = try #require(Fixtures.date(sc["now"]))
-        let a = Engine.answer(board: board, now: now, plan: plan, deviceTimeZone: sc["deviceTimeZone"] as! String, style: c.style)
+        let here = Fixtures.here(sc["here"])
+        let a = Engine.answer(
+            board: board, now: now, plan: plan, here: here, deviceTimeZone: sc["deviceTimeZone"] as! String, style: c.style)
         let e = sc["expect"] as! [String: Any]
 
         #expect(a.state.rawValue == e["state"] as! String)
@@ -67,6 +69,20 @@ struct ScenarioTests {
 
         let nextChange = try #require(Fixtures.date(e["nextChange"]), "every scenario pins expect.nextChange")
         #expect(Fixtures.millis(Engine.nextTextChange(a, now: now)) == Fixtures.millis(nextChange))
+
+        // The engine strings every surface renders unchanged: the spoken
+        // answer, the footnote and, where listed, the row words.
+        #expect(a.spoken == (e["spoken"] as! [String: String])[c.style.rawValue])
+        Fixtures.expectSegments(
+            a.footnote, (e["footnoteSegments"] as! [String: Any])[c.style.rawValue],
+            spoken: (e["footnoteSpoken"] as! [String: Any])[c.style.rawValue], "footnote")
+        if let rows = (e["rows"] as? [String: Any])?[c.style.rawValue] {
+            let got = Engine.rows(board: board, now: now, plan: plan, here: here, style: c.style)
+            let want = Fixtures.cases(rows)
+            #expect(got.map(\.sailingId) == want.map { $0["sailingId"] as! String })
+            #expect(got.map(\.text) == want.map { $0["status"] as! String })
+            #expect(got.map(\.spoken) == want.map { $0["spoken"] as! String })
+        }
     }
 }
 
@@ -229,9 +245,8 @@ struct TimeTests {
         let a = Engine.answer(
             board: Fixtures.decode(DepartureBoard.self, sc["board"]!), now: try #require(Fixtures.date(sc["now"])),
             plan: Fixtures.decode(Plan.self, sc["plan"]!), deviceTimeZone: "America/Los_Angeles", style: .h12)
-        #expect(
-            Engine.spokenSummary(a, style: .h12)
-                == "Leave in 12 minutes. Leave by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.")
+        // The engine's spoken answer (Kotlin's wording): the place word, as on screen.
+        #expect(a.spoken == "Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.")
         let now = try #require(Fixtures.date(sc["now"]))
         let change = Engine.nextTextChange(a, now: now)
         #expect(abs(change.timeIntervalSince(WBTime.parse("2026-12-07T16:48:00-08:00")!) - 0.001) < 0.0001)

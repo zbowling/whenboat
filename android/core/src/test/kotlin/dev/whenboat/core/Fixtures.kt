@@ -1,10 +1,26 @@
 package dev.whenboat.core
 
+import dev.whenboat.core.engine.AccessTo
+import dev.whenboat.core.engine.Band
+import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.FootnoteSegment
+import dev.whenboat.core.engine.Held
+import dev.whenboat.core.engine.Here
+import dev.whenboat.core.engine.HereStatus
+import dev.whenboat.core.engine.HoldKey
+import dev.whenboat.core.engine.OffReason
+import dev.whenboat.core.engine.Plan
+import dev.whenboat.core.engine.TravelDemo
+import dev.whenboat.core.engine.TravelMode
+import dev.whenboat.core.engine.parseInstant
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -21,6 +37,66 @@ object Fixtures {
     fun load(rel: String): JsonObject = json.parseToJsonElement(File(dir, rel).readText()).jsonObject
 
     fun scenarioIds(): List<String> = load("scenarios/index.json")["scenarios"]!!.jsonArray.map { it.jsonPrimitive.content }
+
+    /** A fixture plan: `{ accessMinutes, marginMinutes, placeLabel, mode, parkingMinutes, ownMinutes, accessTo }`. */
+    fun plan(o: JsonObject): Plan =
+        Plan(
+            accessMinutes = o["accessMinutes"]!!.jsonPrimitive.int,
+            marginMinutes = o["marginMinutes"]!!.jsonPrimitive.int,
+            placeLabel = o["placeLabel"].str,
+            mode = TravelMode.of(o["mode"].str),
+            parkingMinutes = o["parkingMinutes"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.intOrNull,
+            ownMinutes = o["ownMinutes"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.boolean ?: false,
+            accessTo = AccessTo.entries.firstOrNull { it.wire == o["accessTo"].str } ?: AccessTo.Terminal,
+        )
+
+    fun band(e: JsonElement?): Band? {
+        val o = (e as? JsonObject) ?: return null
+        return Band(
+            loMinutes = o["loMinutes"]!!.jsonPrimitive.int,
+            hiMinutes = o["hiMinutes"]!!.jsonPrimitive.int,
+            reachMinutes = o["reachMinutes"]!!.jsonPrimitive.int,
+            observedAt = parseInstant(o["observedAt"].str!!),
+            confident = o["confident"]!!.jsonPrimitive.boolean,
+        )
+    }
+
+    fun holdKey(o: JsonObject) = HoldKey(o["terminal"].str!!, TravelMode.of(o["mode"].str)!!, o["T"]!!.jsonPrimitive.int)
+
+    fun held(e: JsonElement?): Held? {
+        val o = (e as? JsonObject) ?: return null
+        return Held(holdKey(o["key"]!!.jsonObject), o["basisMinutes"]!!.jsonPrimitive.int, band(o["band"])!!)
+    }
+
+    /** A scenario's `here`, or null. */
+    fun here(e: JsonElement?): Here? {
+        val o = (e as? JsonObject) ?: return null
+        val demo = o["demo"]?.jsonObject
+        return Here(
+            mode = TravelMode.of(o["mode"].str)!!,
+            status = HereStatus.entries.first { it.name.lowercase() == o["status"].str },
+            offReason = OffReason.of(o["offReason"].str),
+            band = band(o["band"]),
+            other = band(o["other"]),
+            held = held(o["held"]),
+            demo =
+                TravelDemo(
+                    table = demo?.get("table")?.jsonPrimitive?.boolean ?: false,
+                    location = demo?.get("location")?.jsonPrimitive?.boolean ?: false,
+                ),
+        )
+    }
+
+    fun clockKey(clock: ClockFormat) = if (clock == ClockFormat.H12) "h12" else "h24"
+
+    /** Footnote segments as the fixtures write them: `{ kind, text, url }`, and the spoken list beside them. */
+    fun segments(e: JsonElement?): List<Triple<String, String?, String?>> =
+        e!!.jsonArray.map { s ->
+            val o = s.jsonObject
+            Triple(o["kind"].str!!, o["text"].str, o["url"].str)
+        }
+
+    fun wire(s: FootnoteSegment) = Triple(s.kind.wire, s.text, s.url)
 }
 
 val JsonElement?.str: String? get() = if (this == null || this is JsonNull) null else jsonPrimitive.contentOrNull

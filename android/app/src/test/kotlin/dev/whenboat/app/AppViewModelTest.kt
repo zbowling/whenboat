@@ -18,8 +18,10 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The screen's view model over the real graph and the bundled timetable (Robolectric). */
@@ -41,6 +43,15 @@ class AppViewModelTest {
     private fun viewModel(): AppViewModel {
         runBlocking { app.graph.start() }
         return AppViewModel(app, SavedStateHandle())
+    }
+
+    /** No telemetry in v1: a route on screen records nothing and starts no route-count state. */
+    @Test
+    fun aRouteOnScreenCountsNothingInV1() {
+        val vm = viewModel()
+        runMainUntil { vm.main.value?.route != null }
+        assertNull(app.graph.telemetry)
+        assertFalse(java.io.File(app.filesDir, "datastore/telemetry.json").exists())
     }
 
     @Test

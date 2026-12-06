@@ -24,7 +24,8 @@ export interface MockApi {
 
 const CORS = {
   "access-control-allow-origin": "*",
-  "access-control-expose-headers": "ETag",
+  // As the service exposes them (service/src/api/http.ts).
+  "access-control-expose-headers": "ETag, Retry-After",
 };
 
 export async function mockApi(page: Page, initial: MockOptions = {}): Promise<MockApi> {
@@ -75,6 +76,12 @@ export async function mockApi(page: Page, initial: MockOptions = {}): Promise<Mo
       });
     };
     const p = url.pathname;
+    if (opts.unavailable && /^\/v1\/regions\/sfbay\/(manifest$|versions\/)/.test(p))
+      return route.fulfill({
+        status: 503,
+        headers: { ...CORS, "content-type": "application/json", "retry-after": "300" },
+        body: JSON.stringify({ error: { code: "unavailable", message: "storage unreachable" } }),
+      });
     if (p === "/v1/regions/sfbay/manifest") {
       api.manifestHeaders.push(req.headers());
       const m = manifest(opts);
@@ -83,7 +90,7 @@ export async function mockApi(page: Page, initial: MockOptions = {}): Promise<Mo
     if (p === "/v1/regions/sfbay/terminals") return json(catalog(opts), `"t-${opts.version ?? "fx"}"`);
     const day = p.match(/^\/v1\/regions\/sfbay\/versions\/([^/]+)\/days\/(\d{4}-\d{2}-\d{2})$/);
     if (day) {
-      const f = dayFile(day[2]!, opts);
+      const f = opts.missingDays ? null : dayFile(day[2]!, opts);
       if (!f)
         return route.fulfill({
           status: 404,
@@ -135,8 +142,21 @@ export const SNAPSHOT_SIDECAR = JSON.parse(
 
 /** 16:48 PT on the first Tuesday inside the bundled timetable (it moves with every rebuild). */
 export function tuesdayInSnapshot(): string {
+  return weekdayInSnapshot(2);
+}
+
+/**
+ * 16:48 PT on the first Monday inside the bundled timetable: the mock's
+ * commute answer then is "Leave in 12 min" (T0 while the bundled timetable
+ * starts before Monday 2026-12-07).
+ */
+export function mondayInSnapshot(): string {
+  return weekdayInSnapshot(1);
+}
+
+function weekdayInSnapshot(day: number): string {
   const d = new Date(`${SNAPSHOT_SIDECAR.coverage.start}T12:00:00Z`);
   do d.setUTCDate(d.getUTCDate() + 1);
-  while (d.getUTCDay() !== 2);
+  while (d.getUTCDay() !== day);
   return `${d.toISOString().slice(0, 10)}T16:48:00-08:00`;
 }

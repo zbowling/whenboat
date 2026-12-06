@@ -1,6 +1,8 @@
 // "Share anonymous route counts": at most one `route` event per terminal pair
-// per day, only when the rider leaves the setting on. The payload is exactly
-// the contract's TelemetryBatch; nothing else is ever sent.
+// per day, only when the rider has turned the setting on (opt-in). The payload
+// is exactly the contract's TelemetryBatch; nothing else is ever sent.
+// Only a build with BuildConfig.TELEMETRY_AVAILABLE creates a reporter
+// (AppGraph.telemetry); v1 has none, so it sends nothing.
 package dev.whenboat.app.telemetry
 
 import androidx.datastore.core.DataStore

@@ -112,7 +112,43 @@ const baseDates = [
   { date: TUE, status: "service" },
 ];
 const baseBoard = (mut, extra = {}) => board({ dates: baseDates, sailings: baseSailings(mut), ...extra });
-const EVENING = { accessMinutes: 15, marginMinutes: 5, placeLabel: "work" };
+// A plan is the three numbers the answer has always used (accessMinutes,
+// marginMinutes, placeLabel), plus what the typed footnote and location need
+// (docs/domain/travel-time.md "Inputs"): `mode` is the commute window's way of
+// getting there (null while browsing and in Woodstock); `parkingMinutes` is the
+// part of a drive's accessMinutes that is parking and the walk to the gate
+// (null when the rider's minutes include it or said nothing); `ownMinutes` is
+// true for a commute window and a Woodstock dock time; `accessTo` names the
+// place the minutes reach (`terminal`, or Woodstock's `dock`).
+const commutePlan = (accessMinutes, marginMinutes, placeLabel, mode = "walk", parkingMinutes = null) => ({
+  accessMinutes,
+  marginMinutes,
+  placeLabel,
+  mode,
+  parkingMinutes,
+  ownMinutes: true,
+  accessTo: "terminal",
+});
+const browsePlan = (accessMinutes, marginMinutes) => ({
+  accessMinutes,
+  marginMinutes,
+  placeLabel: null,
+  mode: null,
+  parkingMinutes: null,
+  ownMinutes: false,
+  accessTo: "terminal",
+});
+const dockPlan = (accessMinutes, marginMinutes) => ({
+  accessMinutes,
+  marginMinutes,
+  placeLabel: null,
+  mode: null,
+  parkingMinutes: null,
+  ownMinutes: true,
+  accessTo: "dock",
+});
+const EVENING = commutePlan(15, 5, "work");
+const BROWSE_15 = browsePlan(15, 5);
 
 const canonicalText = {
   h12: { headline: "Leave in 12 min", detail: "Leave work by 5:00 · 5:20 ferry", next: "Next option: leave 5:45", notes: [], zoneNote: null },
@@ -366,6 +402,24 @@ const scenarios = [
     },
   },
   {
+    id: "no-boarding-here",
+    title: "A trip that does not pick riders up at this stop is never suggested, and its row says so",
+    now: at(MON, "16:48"),
+    board: baseBoard({ T1720: { boarding: "none" } }),
+    plan: EVENING,
+    expect: {
+      state: "leave",
+      primary: { ...next1805, secondsRemaining: 3420 },
+      next: next1900,
+      missed: null,
+      estimate: "none",
+      text: textBoth(
+        { headline: "Leave in 57 min", detail: "Leave work by 5:45 · 6:05 ferry", next: "Next option: leave 6:40" },
+        { headline: "Leave in 57 min", detail: "Leave work by 17:45 · 18:05 ferry", next: "Next option: leave 18:40" },
+      ),
+    },
+  },
+  {
     id: "hours-away",
     title: "Between one and three hours the headline uses hours and minutes",
     now: at(MON, "15:00"),
@@ -388,7 +442,7 @@ const scenarios = [
     title: "Three or more hours away the headline is an absolute time; no saved commute means no place label",
     now: at(TUE, "02:00"),
     board: baseBoard(),
-    plan: { accessMinutes: 15, marginMinutes: 5, placeLabel: null },
+    plan: BROWSE_15,
     expect: {
       state: "leave",
       primary: { sailingId: id(TUE, "T0710"), leaveBy: at(TUE, "06:50"), secondsRemaining: 17400 },
@@ -406,7 +460,7 @@ const scenarios = [
     title: "Browsing without a saved commute omits the place label",
     now: at(MON, "16:48"),
     board: baseBoard(),
-    plan: { accessMinutes: 15, marginMinutes: 5, placeLabel: null },
+    plan: BROWSE_15,
     expect: {
       state: "leave",
       primary: { ...primary1720, secondsRemaining: 720 },
@@ -694,6 +748,12 @@ const scenarios = [
 // a primary sailing, the next minute boundary of the countdown (leave states;
 // the 3-hour boundary while the headline is absolute) or its leave-by + 1 ms
 // (other states). Notes may lag by at most one minute in leave states.
+// It also includes every instant at which a fresh estimate on the board stops
+// being fresh: predictionObservedAt + 601 s, the first instant its age in
+// whole seconds passes 600 (code-review finding 5: an earlier estimate that
+// expires can make a boat catchable again). With location (the `here`
+// scenarios): the usable band's expiry + 1 ms when the band shows in the text,
+// and, when not near, the instant the typed primary comes near.
 // ---------------------------------------------------------------------------
 const NEXT_CHANGE = {
   "evening-12-min": "2026-12-07T16:48:00.001-08:00",
@@ -728,6 +788,248 @@ const NEXT_CHANGE = {
   "shuttle-monday-no-boats-today": "2026-12-15T00:00:00.000-08:00",
   "seaplane-saturday-no-boats-today": "2026-12-13T00:00:00.000-08:00",
   "weekday-pair-on-a-weekday-unchanged": "2026-12-14T16:48:00.001-08:00",
+  "no-boarding-here": "2026-12-07T16:48:00.001-08:00",
+  // Code-review finding 5: the 17:20's estimate (seen 16:45) stops being fresh
+  // at 16:45:00 + 601 s. Today's engines say midnight, and the board's own
+  // timer said 17:20, after the rider's 17:00 deadline.
+  "expiring-early-estimate-on-the-last-boat": "2026-12-07T16:55:01.000-08:00",
+  "expired-early-estimate-last-boat-catchable-again": "2026-12-07T16:56:00.001-08:00",
+  // The next boat's estimate (seen 12:58) expires at 13:08:01, before the
+  // 3-hour boundary (13:15:00.001) of the absolute headline.
+  "expiring-early-estimate-on-the-next-boat": "2026-12-07T13:08:01.000-08:00",
+  // Location (docs/domain/travel-time.md "Fixture plan" B).
+  "here-browse-farther": "2026-12-07T16:40:00.001-08:00",
+  "here-tight": "2026-12-07T16:58:00.001-08:00",
+  "here-tight-boundary": "2026-12-07T17:15:00.001-08:00",
+  "here-cannot": "2026-12-07T17:15:00.001-08:00",
+  "here-cannot-unconfident": "2026-12-07T17:15:00.001-08:00",
+  "here-cannot-delay-reopens": "2026-12-07T17:16:00.001-08:00",
+  "here-commute-fits": "2026-12-07T16:48:00.001-08:00",
+  "here-commute-closer": "2026-12-07T16:48:00.001-08:00",
+  "here-browse-closer": "2026-12-07T16:48:00.001-08:00",
+  "here-commute-farther": "2026-12-07T16:30:00.001-08:00",
+  "here-typed-with-reach": "2026-12-07T16:30:00.001-08:00",
+  "here-drive": "2026-12-07T16:40:00.001-08:00",
+  "here-held": "2026-12-07T16:43:00.001-08:00",
+  "here-band-expired": "2026-12-07T17:10:00.001-08:00",
+  "here-off-segment": "2026-12-07T16:48:00.001-08:00",
+  "here-pending": "2026-12-07T16:48:00.001-08:00",
+  // The 16:35 comes near at 16:35 − 90 min, 1 ms before the countdown's boundary.
+  "here-beyond-horizon": "2026-12-07T15:05:00.000-08:00",
+  "here-tomorrow-typed": "2026-12-08T00:00:00.000-08:00",
+  // The band (seen 22:20) expires at 22:22:00.001 and takes the note with it.
+  "here-no-more-today-note": "2026-12-07T22:22:00.001-08:00",
+  "here-last-boat-slack": "2026-12-07T22:22:00.001-08:00",
+  "here-woodstock": "2026-12-08T17:00:00.001-08:00",
+  "here-woodstock-other-end": "2026-12-08T17:10:00.001-08:00",
+  "here-demo-location": "2026-12-07T16:40:00.001-08:00",
+  "here-demo-table": "2026-12-07T16:40:00.001-08:00",
+  "here-demo-both": "2026-12-07T16:40:00.001-08:00",
+};
+
+// ---------------------------------------------------------------------------
+// The spoken answer, the footnote and the rows: moved into the engine
+// unchanged (docs/domain/travel-time.md "Build order" step 2), with Kotlin's
+// core/engine/Speech.kt as the reference wording. Written by hand.
+//
+// spokenAnswer, leave states: the headline in words (`Leave in 12 minutes`,
+// `Leave in 1 minute`, `Leave in 1 hour 15 minutes`, `Leave in 2 hours`,
+// `Leave now`, `Leave at 6:50 AM`); `{Leave {place} by | Leave by} {leave-by}
+// for the {departure} ferry`; `Next option: leave at {t}` or `Last boat of the
+// day`; the notes with ` · ` → `, `; the zone note. Other states: the
+// headline, the detail (` · ` → `, `), the next line, the notes, the zone note.
+// Every time carries its day period in 12 h. Parts are joined with `. ` and
+// end with `.`.
+// ---------------------------------------------------------------------------
+const sp = (h12, h24 = h12) => ({ h12, h24 });
+const SPOKEN_1720 = sp(
+  "Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.",
+  "Leave in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45.",
+);
+const SPOKEN_NOW_1720 = sp(
+  "Leave now. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.",
+  "Leave now. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45.",
+);
+const SPOKEN_57 = sp(
+  "Leave in 57 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM.",
+  "Leave in 57 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40.",
+);
+const SPOKEN = {
+  "evening-12-min": SPOKEN_1720,
+  "evening-delay-keeps-leave-time": sp(
+    "Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Estimated 5:28 PM departure, still leave by 5:00 PM.",
+    "Leave in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. Estimated 17:28 departure, still leave by 17:00.",
+  ),
+  "evening-cancelled-selects-next": sp(
+    "Leave in 57 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. 5:20 PM ferry cancelled.",
+    "Leave in 57 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. 17:20 ferry cancelled.",
+  ),
+  "leave-now-25-seconds": SPOKEN_NOW_1720,
+  "deadline-60-seconds": sp(
+    "Leave in 1 minute. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.",
+    "Leave in 1 minute. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45.",
+  ),
+  "deadline-59-seconds": SPOKEN_NOW_1720,
+  "deadline-exact-second": SPOKEN_NOW_1720,
+  "deadline-one-second-after": sp(
+    "Leave in 44 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:20 PM ferry.",
+    "Leave in 44 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:20 ferry.",
+  ),
+  "early-departure-moves-deadline": sp(
+    "Leave in 9 minutes. Leave work by 4:57 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Estimated 5:17 PM departure, leave by 4:57 PM.",
+    "Leave in 9 minutes. Leave work by 16:57 for the 17:20 ferry. Next option: leave at 17:45. Estimated 17:17 departure, leave by 16:57.",
+  ),
+  "stale-estimate-ignored": sp(
+    "Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Estimate of 5:15 PM is 28 min old, using timetable.",
+    "Leave in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. Estimate of 17:15 is 28 min old, using timetable.",
+  ),
+  "missed-with-delay-estimate": sp(
+    "Leave in 40 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:20 PM ferry, est. 5:28 PM.",
+    "Leave in 40 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:20 ferry, est. 17:28.",
+  ),
+  "delay-cleared": sp(
+    "Leave in 40 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:20 PM ferry.",
+    "Leave in 40 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:20 ferry.",
+  ),
+  "skipped-stop": sp(
+    "Leave in 57 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. 5:20 PM ferry skips this stop.",
+    "Leave in 57 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. 17:20 ferry skips this stop.",
+  ),
+  "no-drop-off-at-destination": SPOKEN_57,
+  "no-boarding-here": SPOKEN_57,
+  "hours-away": sp(
+    "Leave in 1 hour 15 minutes. Leave work by 4:15 PM for the 4:35 PM ferry. Next option: leave at 5:00 PM.",
+    "Leave in 1 hour 15 minutes. Leave work by 16:15 for the 16:35 ferry. Next option: leave at 17:00.",
+  ),
+  "far-away-absolute": sp(
+    "Leave at 6:50 AM. Leave by 6:50 AM for the 7:10 AM ferry. Next option: leave at 8:20 AM.",
+    "Leave at 06:50. Leave by 06:50 for the 07:10 ferry. Next option: leave at 08:20.",
+  ),
+  "browsing-without-commute": sp(
+    "Leave in 12 minutes. Leave by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.",
+    "Leave in 12 minutes. Leave by 17:00 for the 17:20 ferry. Next option: leave at 17:45.",
+  ),
+  "device-in-another-time-zone": sp(
+    "Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Times in Pacific Time.",
+    "Leave in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. Times in Pacific Time.",
+  ),
+  "last-boat-of-the-day": sp(
+    "Leave in 20 minutes. Leave work by 7:50 PM for the 8:10 PM ferry. Last boat of the day.",
+    "Leave in 20 minutes. Leave work by 19:50 for the 20:10 ferry. Last boat of the day.",
+  ),
+  "no-more-boats-today": sp(
+    "No more boats today. Next: tomorrow 7:10 AM ferry, leave by 6:50 AM. Last boat today was 8:10 PM.",
+    "No more boats today. Next: tomorrow 07:10 ferry, leave by 06:50. Last boat today was 20:10.",
+  ),
+  "no-verified-timetable-tomorrow": sp(
+    "No more boats today. No verified timetable for tomorrow yet. Last boat today was 8:10 PM.",
+    "No more boats today. No verified timetable for tomorrow yet. Last boat today was 20:10.",
+  ),
+  "weekend-no-service": sp("No boats today. Next: Mon 7:00 AM ferry, leave by 6:40 AM.", "No boats today. Next: Mon 07:00 ferry, leave by 06:40."),
+  "holiday-no-service": sp("No boats today. Next: tomorrow 10:00 AM ferry, leave by 9:40 AM.", "No boats today. Next: tomorrow 10:00 ferry, leave by 09:40."),
+  "expired-coverage": sp("Timetable expired. Verified timetable ended Sun Dec 6. Check the operator for current times."),
+  "unknown-coverage": sp("Timetable unverified. Coverage unknown, check the operator."),
+  "after-midnight-gtfs-over-24h": sp(
+    "Leave in 5 minutes. Leave work by 12:10 AM for the 12:30 AM ferry. Last boat of the day.",
+    "Leave in 5 minutes. Leave work by 00:10 for the 00:30 ferry. Last boat of the day.",
+  ),
+  "dst-spring-forward": sp(
+    "Leave in 10 minutes. Leave work by 3:00 AM for the 3:20 AM ferry. Last boat of the day.",
+    "Leave in 10 minutes. Leave work by 03:00 for the 03:20 ferry. Last boat of the day.",
+  ),
+  "no-verified-timetable-after-no-service-day": sp(
+    "No more boats today. No verified timetable after Tue Dec 8. Last boat today was 8:10 PM.",
+    "No more boats today. No verified timetable after Tue Dec 8. Last boat today was 20:10.",
+  ),
+  "next-ferry-after-midnight": sp(
+    "No boats today. Next: Mon 12:15 AM ferry, leave by tomorrow 11:55 PM.",
+    "No boats today. Next: Mon 00:15 ferry, leave by tomorrow 23:55.",
+  ),
+  "shuttle-monday-no-boats-today": sp("No boats today. Next: tomorrow 7:20 AM ferry, leave by 7:05 AM.", "No boats today. Next: tomorrow 07:20 ferry, leave by 07:05."),
+  "seaplane-saturday-no-boats-today": sp("No boats today. Next: Mon 5:20 PM ferry, leave by 5:00 PM.", "No boats today. Next: Mon 17:20 ferry, leave by 17:00."),
+  "weekday-pair-on-a-weekday-unchanged": SPOKEN_1720,
+  "expiring-early-estimate-on-the-last-boat": sp(
+    "No more boats today. Next: tomorrow 7:10 AM ferry, leave by 6:50 AM. Last boat today was 5:20 PM.",
+    "No more boats today. Next: tomorrow 07:10 ferry, leave by 06:50. Last boat today was 17:20.",
+  ),
+  "expired-early-estimate-last-boat-catchable-again": sp(
+    "Leave in 4 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Last boat of the day. Estimate of 5:10 PM is 10 min old, using timetable.",
+    "Leave in 4 minutes. Leave work by 17:00 for the 17:20 ferry. Last boat of the day. Estimate of 17:10 is 10 min old, using timetable.",
+  ),
+  "expiring-early-estimate-on-the-next-boat": sp(
+    "Leave at 4:15 PM. Leave work by 4:15 PM for the 4:35 PM ferry. Next option: leave at 4:55 PM.",
+    "Leave at 16:15. Leave work by 16:15 for the 16:35 ferry. Next option: leave at 16:55.",
+  ),
+};
+
+// The footnote, as segments in order: the plan, at most one `here` segment,
+// the platform's own segments (`operator`: its operator timetable or `Demo
+// timetable`, and Apple's realtime word, each unchanged and not pinned), the
+// OpenStreetMap attribution, the demo markers. footnoteSpoken is the same list
+// as heard; null where the operator segment is.
+const both = (v) => (v !== null && typeof v === "object" ? v : { h12: v, h24: v });
+const seg = (kind, text, spoken, url = null) => ({ kind, text: both(text), spoken: both(spoken), url });
+const OPERATOR_SEG = seg("operator", null, null);
+const OSM_SEG = seg("attribution", "© OpenStreetMap contributors", "Copyright OpenStreetMap contributors", "https://www.openstreetmap.org/copyright");
+function footnote(...segs) {
+  const segments = (c) => segs.map((s) => ({ kind: s.kind, text: s.text[c], url: s.url }));
+  const spoken = (c) => segs.map((s) => s.spoken[c]);
+  return {
+    footnoteSegments: { h12: segments("h12"), h24: segments("h24") },
+    footnoteSpoken: { h12: spoken("h12"), h24: spoken("h24") },
+  };
+}
+const PLAN_WALK_15 = seg("plan", "Walk 15 min + 5 min margin", "Walk 15 minutes, plus 5 minutes' margin");
+const PLAN_WALK_10 = seg("plan", "Walk 10 min + 5 min margin", "Walk 10 minutes, plus 5 minutes' margin");
+const PLAN_TERMINAL_15 = seg("plan", "15 min to the terminal + 5 min margin", "15 minutes to the terminal, plus 5 minutes' margin");
+const PLAN_TERMINAL_10 = seg("plan", "10 min to the terminal + 5 min margin", "10 minutes to the terminal, plus 5 minutes' margin");
+// Without location the footnote is the typed plan and the platform's own segments.
+const TYPED_FOOTNOTE = new Map([
+  [EVENING, footnote(PLAN_WALK_15, OPERATOR_SEG)],
+  [BROWSE_15, footnote(PLAN_TERMINAL_15, OPERATOR_SEG)],
+]);
+const FOOTNOTES = { "shuttle-monday-no-boats-today": footnote(PLAN_WALK_10, OPERATOR_SEG) };
+
+// The main screen's rows: the status words for every sailing still in port
+// (retainUntil > now), in board order; how many a surface shows is layout.
+// `leave 5:00` (heard `leave by 5:00 PM`), or the state in words. Pinned where
+// a scenario lists them.
+const leaveRow = (sailingId, h12, h24, heardH12) => ({ sailingId, status: { h12: `leave ${h12}`, h24: `leave ${h24}` }, spoken: { h12: `leave by ${heardH12}`, h24: `leave by ${h24}` } });
+const wordRow = (sailingId, words, heard = words) => ({ sailingId, status: both(words), spoken: both(heard) });
+const rowList = (...list) => {
+  const pick = (c) => list.map((r) => ({ sailingId: r.sailingId, status: r.status[c], spoken: r.spoken[c] }));
+  return { h12: pick("h12"), h24: pick("h24") };
+};
+const TUE_ROWS_20 = [leaveRow(id(TUE, "T0710"), "6:50", "06:50", "6:50 AM"), leaveRow(id(TUE, "T0840"), "8:20", "08:20", "8:20 AM")];
+const MON_ROWS_20_FROM_1805 = [
+  leaveRow(id(MON, "T1805"), "5:45", "17:45", "5:45 PM"),
+  leaveRow(id(MON, "T1900"), "6:40", "18:40", "6:40 PM"),
+  leaveRow(id(MON, "T2010"), "7:50", "19:50", "7:50 PM"),
+];
+const ROWS_1720_FIRST = (row1720) => rowList(row1720, ...MON_ROWS_20_FROM_1805, ...TUE_ROWS_20);
+const EVENING_ROWS = ROWS_1720_FIRST(leaveRow(id(MON, "T1720"), "5:00", "17:00", "5:00 PM"));
+const ROWS = {
+  "evening-12-min": EVENING_ROWS,
+  "hours-away": rowList(leaveRow(id(MON, "T1635"), "4:15", "16:15", "4:15 PM"), leaveRow(id(MON, "T1720"), "5:00", "17:00", "5:00 PM"), ...MON_ROWS_20_FROM_1805, ...TUE_ROWS_20),
+  "deadline-one-second-after": ROWS_1720_FIRST(wordRow(id(MON, "T1720"), "past leave time")),
+  "early-departure-moves-deadline": ROWS_1720_FIRST(leaveRow(id(MON, "T1720"), "4:57", "16:57", "4:57 PM")),
+  // The fresh 17:28 keeps the 17:20 in port until then.
+  "missed-with-delay-estimate": ROWS_1720_FIRST(wordRow(id(MON, "T1720"), "past leave time")),
+  "evening-cancelled-selects-next": ROWS_1720_FIRST(wordRow(id(MON, "T1720"), "cancelled")),
+  "skipped-stop": ROWS_1720_FIRST(wordRow(id(MON, "T1720"), "skips this stop")),
+  "no-drop-off-at-destination": ROWS_1720_FIRST(wordRow(id(MON, "T1720"), "no drop-off at Alameda Seaplane")),
+  "no-boarding-here": ROWS_1720_FIRST(wordRow(id(MON, "T1720"), "no boarding here")),
+  "far-away-absolute": rowList(...TUE_ROWS_20),
+  "no-more-boats-today": rowList(...TUE_ROWS_20),
+  "after-midnight-gtfs-over-24h": rowList(leaveRow(id(MON, "T2430"), "12:10", "00:10", "12:10 AM"), leaveRow(id(TUE, "T0710"), "6:50", "06:50", "6:50 AM")),
+  "expiring-early-estimate-on-the-last-boat": rowList(wordRow(id(MON, "T1720"), "past leave time"), ...TUE_ROWS_20),
+  "expired-early-estimate-last-boat-catchable-again": rowList(leaveRow(id(MON, "T1720"), "5:00", "17:00", "5:00 PM"), ...TUE_ROWS_20),
+  "expiring-early-estimate-on-the-next-boat": rowList(
+    leaveRow(id(MON, "T1635"), "4:15", "16:15", "4:15 PM"),
+    leaveRow(id(MON, "T1720"), "4:55", "16:55", "4:55 PM"),
+    ...MON_ROWS_20_FROM_1805,
+    ...TUE_ROWS_20,
+  ),
 };
 
 // ---------------------------------------------------------------------------
@@ -1522,7 +1824,7 @@ const estimates = {
     { id: "rounds-up", input: { pathMeters: 1010, paceKmh: 5 }, expect: { kind: "single", minMinutes: 13, maxMinutes: 13, text: "Roughly 13 min (1.0 km at 5 km/h) before your boarding margin" } },
     {
       id: "bay-crossing-distance-trap",
-      note: "Main Street Alameda terminal and Jack London Square are ~650 m apart in a straight line, across the Oakland Estuary. No walking path is that short. Coordinates alone must never produce an ETA.",
+      note: "Terminals ~650 m apart in a straight line across the Oakland Estuary have no walking path that short, so this manual estimator never uses the straight line and coordinates alone never produce an ETA. Location estimates use the straight line only as a lookup key and a lower bound on a routed path: see travel/cases.json lookup `estuary-trap` (29–59 min from a fix 650 m across the water) and docs/domain/travel-time.md. The pair named here before, Main Street Alameda ↔ Jack London Square, is UNVERIFIED: the ~0.7 km cross-estuary pairs look like Bohol Circle ↔ Oakland or Jack London; re-check once the GTFS stop coordinates are read.",
       input: { pathMeters: null, paceKmh: null, straightLineMeters: 650 },
       expect: { kind: "askMinutes", minMinutes: null, maxMinutes: null, text: "Enter your usual minutes" },
     },
@@ -1953,7 +2255,7 @@ scenarios.push(
     title: "The water shuttle runs nothing on Mondays: at 9:12 AM it says No boats today, never No more boats today",
     now: at(MON14, "09:12"),
     board: asOf(shuttleMondayBoard, at(MON14, "09:12")),
-    plan: { accessMinutes: 10, marginMinutes: 5, placeLabel: "home" },
+    plan: commutePlan(10, 5, "home"),
     expect: {
       state: "noServiceToday",
       primary: { sailingId: `sfbay:${TUE15}:WT1:${BOHOL.id}:${JLWS.id}`, leaveBy: at(TUE15, "07:05"), secondsRemaining: 78780 },
@@ -2002,7 +2304,681 @@ scenarios.push(
 );
 
 // ---------------------------------------------------------------------------
-// Advisories: owner-written banners (docs/domain/advisories.md).
+// Code-review finding 5: the clock could miss the moment a ferry becomes
+// catchable again. A fresh estimate stops being fresh at observedAt + 601 s
+// (its age in whole seconds passes 600), and every such instant on the board
+// is a refresh instant (NEXT_CHANGE). Written by hand.
+// ---------------------------------------------------------------------------
+// The 17:20 is Monday's last boat on this board.
+const lastBoat1720 = (mut) =>
+  board({
+    dates: baseDates,
+    sailings: baseSailings(mut).filter((s) => !["T1805", "T1900", "T2010"].includes(s.tripId)),
+    realtime: { status: "fresh", observedAt: at(MON, "16:45"), fetchedAt: at(MON, "16:45:15") },
+  });
+const EARLY_1710 = { T1720: { predicted: at(MON, "17:10"), observed: at(MON, "16:45") } };
+scenarios.push(
+  {
+    id: "expiring-early-estimate-on-the-last-boat",
+    title: "The last boat's fresh 5:10 estimate (seen 4:45) makes its deadline 4:50, so at 4:52 there are no more boats today; the estimate stops being fresh at 4:55:01, when the 5:00 deadline comes back, so the answer refreshes then (not at midnight, not at 5:20)",
+    now: at(MON, "16:52"),
+    board: lastBoat1720(EARLY_1710),
+    plan: EVENING,
+    expect: {
+      state: "noMoreToday",
+      primary: { sailingId: id(TUE, "T0710"), leaveBy: at(TUE, "06:50"), secondsRemaining: 50280 },
+      next: { sailingId: id(TUE, "T0840"), leaveBy: at(TUE, "08:20") },
+      missed: null,
+      estimate: "none",
+      text: textBoth(
+        { headline: "No more boats today", detail: "Next: tomorrow 7:10 AM ferry · leave by 6:50 AM", next: "Last boat today was 5:20" },
+        { headline: "No more boats today", detail: "Next: tomorrow 07:10 ferry · leave by 06:50", next: "Last boat today was 17:20" },
+      ),
+    },
+  },
+  {
+    id: "expired-early-estimate-last-boat-catchable-again",
+    title: "At 4:55:01 the 5:10 estimate is 601 s old, so stale: the 5:20 is back on its timetable deadline of 5:00, and the answer says Leave in 4 min",
+    now: at(MON, "16:55:01"),
+    board: lastBoat1720(EARLY_1710),
+    plan: EVENING,
+    expect: {
+      state: "leave",
+      primary: { sailingId: id(MON, "T1720"), leaveBy: at(MON, "17:00"), secondsRemaining: 299 },
+      next: { sailingId: id(TUE, "T0710"), leaveBy: at(TUE, "06:50") },
+      missed: null,
+      estimate: "stale",
+      text: textBoth(
+        { headline: "Leave in 4 min", detail: "Leave work by 5:00 · 5:20 ferry", next: "Last boat of the day", notes: ["Estimate of 5:10 is 10 min old · using timetable"] },
+        { headline: "Leave in 4 min", detail: "Leave work by 17:00 · 17:20 ferry", next: "Last boat of the day", notes: ["Estimate of 17:10 is 10 min old · using timetable"] },
+      ),
+    },
+  },
+  {
+    id: "expiring-early-estimate-on-the-next-boat",
+    title: "A fresh earlier estimate on the next boat, not the answer's (5:15, seen 12:58), makes the next option 4:55; it stops being fresh at 13:08:01, before the absolute headline's 3-hour boundary at 13:15:00.001",
+    now: at(MON, "13:00"),
+    board: baseBoard(
+      { T1720: { predicted: at(MON, "17:15"), observed: at(MON, "12:58") } },
+      { realtime: { status: "fresh", observedAt: at(MON, "12:58"), fetchedAt: at(MON, "12:58:15") } },
+    ),
+    plan: EVENING,
+    expect: {
+      state: "leave",
+      primary: { sailingId: id(MON, "T1635"), leaveBy: at(MON, "16:15"), secondsRemaining: 11700 },
+      next: { sailingId: id(MON, "T1720"), leaveBy: at(MON, "16:55") },
+      missed: null,
+      estimate: "none",
+      text: textBoth(
+        { headline: "Leave at 4:15", detail: "Leave work by 4:15 · 4:35 ferry", next: "Next option: leave 4:55" },
+        { headline: "Leave at 16:15", detail: "Leave work by 16:15 · 16:35 ferry", next: "Next option: leave 16:55" },
+      ),
+    },
+  },
+);
+
+// ---------------------------------------------------------------------------
+// Location: answers with `here` (docs/domain/travel-time.md "Engine rules" and
+// "Fixture plan" B). `here` is the in-memory state: the band to the route's
+// from-terminal (`band`), the band to its other terminal (`other`), the hold
+// (`held`, given as holdBasis left it), and the demo flags. Board B0 is
+// baseBoard(). BROWSE: T 10 + 5, no place, not the rider's own minutes.
+// EVENING: T 15 + 5, `work`, a walk window (own minutes). Written by hand.
+// ---------------------------------------------------------------------------
+const BROWSE = browsePlan(10, 5);
+const hband = (lo, hi, reach, observedAt, confident = true) => ({ loMinutes: lo, hiMinutes: hi, reachMinutes: reach, observedAt, confident });
+const holdOf = (terminal, mode, T, basisMinutes, band) => ({ key: { terminal, mode, T }, basisMinutes, band });
+const NO_DEMO = { table: false, location: false };
+const hereState = ({ mode = "walk", status = "band", offReason = null, band = null, other = null, held = null, demo = NO_DEMO }) => ({
+  mode,
+  status,
+  offReason,
+  band,
+  other,
+  held,
+  demo,
+});
+const HERE_SEG = (text, spoken) => seg("here", text, spoken);
+const DEMO_LOCATION = seg("demo", "Demo location", "Demo location");
+const DEMO_TRAVEL = seg("demo", "Demo travel times", "Demo travel times");
+const PLAN_HERE_11_21 = seg("plan", "11–21 min walk from here + 5 min margin", "11 to 21 minutes' walk from here, plus 5 minutes' margin");
+const T1635 = id(MON, "T1635");
+const T1720 = id(MON, "T1720");
+const T1805 = id(MON, "T1805");
+const T1900 = id(MON, "T1900");
+const T2010 = id(MON, "T2010");
+const TUE_ROWS_15 = [leaveRow(id(TUE, "T0710"), "6:55", "06:55", "6:55 AM"), leaveRow(id(TUE, "T0840"), "8:25", "08:25", "8:25 AM")];
+// Today's rows on a from-here basis of 21 (leave = departure − 26 min); other days keep T.
+const MON_ROWS_26_FROM_1805 = [leaveRow(T1805, "5:39", "17:39", "5:39 PM"), leaveRow(T1900, "6:34", "18:34", "6:34 PM"), leaveRow(T2010, "7:44", "19:44", "7:44 PM")];
+const ROWS_26 = (row1720) => rowList(row1720, ...MON_ROWS_26_FROM_1805, ...TUE_ROWS_15);
+const TIGHT_ROW = (sailingId) => wordRow(sailingId, "leave now · might make it", "leave now, might make it");
+const CANNOT_WALK_ROW = (sailingId) => wordRow(sailingId, "can't walk there in time");
+// Today's rows on T 10 (leave = departure − 15 min).
+const MON_ROWS_15_FROM_1720 = [
+  leaveRow(T1720, "5:05", "17:05", "5:05 PM"),
+  leaveRow(T1805, "5:50", "17:50", "5:50 PM"),
+  leaveRow(T1900, "6:45", "18:45", "6:45 PM"),
+  leaveRow(T2010, "7:55", "19:55", "7:55 PM"),
+];
+
+// here-browse-farther and its variants: 16:40, a band of 11–21 held at 21.
+const B1640 = hband(11, 21, 6, at(MON, "16:40"));
+const FARTHER = {
+  state: "leave",
+  primary: { sailingId: T1720, leaveBy: at(MON, "16:54"), secondsRemaining: 840 },
+  next: { sailingId: T1805, leaveBy: at(MON, "17:39") },
+  missed: null,
+  estimate: "none",
+  text: textBoth(
+    { headline: "Leave in 14 min", detail: "Leave here by 4:54 · 5:20 ferry", next: "Next option: leave 5:39" },
+    { headline: "Leave in 14 min", detail: "Leave here by 16:54 · 17:20 ferry", next: "Next option: leave 17:39" },
+  ),
+  spoken: sp(
+    "Leave in 14 minutes. Leave here by 4:54 PM for the 5:20 PM ferry. Next option: leave at 5:39 PM.",
+    "Leave in 14 minutes. Leave here by 16:54 for the 17:20 ferry. Next option: leave at 17:39.",
+  ),
+  rows: ROWS_26(leaveRow(T1720, "4:54", "16:54", "4:54 PM")),
+};
+const farther = (id, title, demo, ...demoSegs) => ({
+  id,
+  title,
+  now: at(MON, "16:40"),
+  board: baseBoard(),
+  plan: BROWSE,
+  here: hereState({ band: B1640, held: holdOf(SF.id, "walk", 10, 21, B1640), demo }),
+  expect: { ...FARTHER, ...footnote(PLAN_HERE_11_21, OPERATOR_SEG, OSM_SEG, ...demoSegs) },
+});
+
+// After the 17:20's from-here deadline (16:54): the 18:05 is the answer and
+// rule 2 talks about the 17:20.
+const after1720 = (secondsRemaining, [headline, heardHeadline], notes12, notes24, heard12, heard24) => ({
+  state: "leave",
+  primary: { sailingId: T1805, leaveBy: at(MON, "17:39"), secondsRemaining },
+  next: { sailingId: T1900, leaveBy: at(MON, "18:34") },
+  missed: { sailingId: T1720 },
+  estimate: "none",
+  text: textBoth(
+    { headline, detail: "Leave here by 5:39 · 6:05 ferry", next: "Next option: leave 6:34", notes: notes12 },
+    { headline, detail: "Leave here by 17:39 · 18:05 ferry", next: "Next option: leave 18:34", notes: notes24 },
+  ),
+  spoken: sp(
+    `${heardHeadline}. Leave here by 5:39 PM for the 6:05 PM ferry. Next option: leave at 6:34 PM. ${heard12}`,
+    `${heardHeadline}. Leave here by 17:39 for the 18:05 ferry. Next option: leave at 18:34. ${heard24}`,
+  ),
+});
+const IN_41 = ["Leave in 41 min", "Leave in 41 minutes"];
+const IN_24 = ["Leave in 24 min", "Leave in 24 minutes"];
+const IN_23 = ["Leave in 23 min", "Leave in 23 minutes"];
+const IN_29 = ["Leave in 29 min", "Leave in 29 minutes"];
+const MIGHT = ["Might make the 5:20 ferry if you leave now"];
+const MIGHT_24 = ["Might make the 17:20 ferry if you leave now"];
+const MIGHT_HEARD = "Might make the 5:20 PM ferry if you leave now.";
+const MIGHT_HEARD_24 = "Might make the 17:20 ferry if you leave now.";
+const CANT = ["Can't walk to the 5:20 ferry in time"];
+const CANT_24 = ["Can't walk to the 17:20 ferry in time"];
+const FROM_HERE_11_21 = footnote(PLAN_HERE_11_21, OPERATOR_SEG, OSM_SEG);
+const browseHeld = (band) => hereState({ band, held: holdOf(SF.id, "walk", 10, 21, band) });
+const evening15 = (band) => hereState({ band, held: holdOf(SF.id, "walk", 15, 15, band) });
+const EVENING_FOOTNOTE = footnote(PLAN_WALK_15, OPERATOR_SEG);
+const EVENING_ANSWER = {
+  state: "leave",
+  primary: { ...primary1720, secondsRemaining: 720 },
+  next: next1805,
+  missed: null,
+  estimate: "none",
+  text: canonicalText,
+  spoken: SPOKEN_1720,
+  rows: EVENING_ROWS,
+};
+// B0 with the 20:10 moved to 22:35: Monday's last boat.
+const lastBoat2235 = () =>
+  board({ dates: baseDates, sailings: byDeparture([...baseSailings().filter((s) => s.tripId !== "T2010"), sailing(SF, SEA, MON, "T2235", at(MON, "22:35"))]) });
+const T2235 = id(MON, "T2235");
+// Mon 22:20, browsing: at T the 22:35's leave-by is 22:20, exactly now, so the
+// typed answer is the 22:35 (near) and the hold applies. Its from-here basis
+// makes the 22:35 uncatchable, so the answer is tomorrow's 7:10 on T and rule 2
+// talks about the 22:35. The panel's times are typed, so the footnote's plan
+// is the typed one and the band's label stands alone.
+const lastBoatNote = (band, basis, notes12, notes24, heard12, heard24, label, heardLabel, row2235) => ({
+  now: at(MON, "22:20"),
+  board: lastBoat2235(),
+  plan: BROWSE,
+  here: hereState({ band, held: holdOf(SF.id, "walk", 10, basis, band) }),
+  expect: {
+    state: "noMoreToday",
+    primary: { sailingId: id(TUE, "T0710"), leaveBy: at(TUE, "06:55"), secondsRemaining: 30900 },
+    next: { sailingId: id(TUE, "T0840"), leaveBy: at(TUE, "08:25") },
+    missed: { sailingId: T2235 },
+    estimate: "none",
+    text: textBoth(
+      { headline: "No more boats today", detail: "Next: tomorrow 7:10 AM ferry · leave by 6:55 AM", next: "Last boat today was 10:35", notes: notes12 },
+      { headline: "No more boats today", detail: "Next: tomorrow 07:10 ferry · leave by 06:55", next: "Last boat today was 22:35", notes: notes24 },
+    ),
+    spoken: sp(
+      `No more boats today. Next: tomorrow 7:10 AM ferry, leave by 6:55 AM. Last boat today was 10:35 PM. ${heard12}`,
+      `No more boats today. Next: tomorrow 07:10 ferry, leave by 06:55. Last boat today was 22:35. ${heard24}`,
+    ),
+    ...footnote(PLAN_TERMINAL_10, HERE_SEG(label, heardLabel), OPERATOR_SEG, OSM_SEG),
+    rows: rowList(row2235, ...TUE_ROWS_15),
+  },
+});
+// The Oakland Alameda Water Shuttle (Woodstock), Tue Dec 8, synthetic.
+const shuttleBoard = (from, to, trips) =>
+  board({ from, to, dates: [{ date: TUE, status: "service" }], sailings: trips.map(([trip, hhmm]) => sailing(from, to, TUE, trip, at(TUE, hhmm))) });
+const shuttleId = (from, to, trip) => id(TUE, trip, from, to);
+const WOODSTOCK_DOCK = dockPlan(8, 2);
+
+scenarios.push(
+  farther("here-browse-farther", "Browsing at 4:40, 11–21 min from the terminal: the 5:20's deadline moves from 5:05 to 4:54 (21 + 5), and the footnote says why", NO_DEMO),
+  {
+    id: "here-tight",
+    title: "At 4:58 the 5:20's from-here deadline (4:54) has passed, but leaving now (reach 6 min, by 5:04) still makes it: Might make the 5:20",
+    now: at(MON, "16:58"),
+    board: baseBoard(),
+    plan: BROWSE,
+    here: browseHeld(hband(11, 21, 6, at(MON, "16:58"))),
+    expect: { ...after1720(2460, IN_41, MIGHT, MIGHT_24, MIGHT_HEARD, MIGHT_HEARD_24), ...FROM_HERE_11_21, rows: ROWS_26(TIGHT_ROW(T1720)) },
+  },
+  {
+    id: "here-tight-boundary",
+    title: "A fix at 17:14:00.000 with a 6-minute reach arrives at exactly 17:20:00, which is not after it (strict): still Might make the 5:20",
+    now: at(MON, "17:14:30"),
+    board: baseBoard(),
+    plan: BROWSE,
+    here: browseHeld(hband(11, 21, 6, at(MON, "17:14:00"))),
+    expect: { ...after1720(1470, IN_24, MIGHT, MIGHT_24, MIGHT_HEARD, MIGHT_HEARD_24), ...FROM_HERE_11_21, rows: ROWS_26(TIGHT_ROW(T1720)) },
+  },
+  {
+    id: "here-cannot",
+    title: "A confident fix at 17:14:00.001 with a 6-minute reach arrives at 17:20:00.001, after the 5:20 leaves: Can't walk to the 5:20 in time",
+    now: at(MON, "17:14:30"),
+    board: baseBoard(),
+    plan: BROWSE,
+    here: browseHeld(hband(11, 21, 6, at(MON, "17:14:00.001"))),
+    expect: {
+      ...after1720(1470, IN_24, CANT, CANT_24, "Can't walk to the 5:20 PM ferry in time.", "Can't walk to the 17:20 ferry in time."),
+      ...FROM_HERE_11_21,
+      rows: ROWS_26(CANNOT_WALK_ROW(T1720)),
+    },
+  },
+  {
+    id: "here-cannot-unconfident",
+    title: "The same fix, not confident: only a confident band can say can't, so it's Might make the 5:20",
+    now: at(MON, "17:14:30"),
+    board: baseBoard(),
+    plan: BROWSE,
+    here: browseHeld(hband(11, 21, 6, at(MON, "17:14:00.001"), false)),
+    expect: { ...after1720(1470, IN_24, MIGHT, MIGHT_24, MIGHT_HEARD, MIGHT_HEARD_24), ...FROM_HERE_11_21, rows: ROWS_26(TIGHT_ROW(T1720)) },
+  },
+  {
+    id: "here-cannot-delay-reopens",
+    title: "A fresh 5:28 estimate keeps the 5:20 in port, so reaching it at 17:21:30 is still possible: Might make it, est. 5:28 (the leave-by still comes from 17:20)",
+    now: at(MON, "17:16"),
+    board: baseBoard({ T1720: { predicted: at(MON, "17:28"), observed: at(MON, "17:10") } }, { realtime: { status: "fresh", observedAt: at(MON, "17:10"), fetchedAt: at(MON, "17:10:20") } }),
+    plan: BROWSE,
+    here: browseHeld(hband(11, 21, 6, at(MON, "17:15:30"))),
+    expect: {
+      ...after1720(
+        1380,
+        IN_23,
+        ["Might make the 5:20 ferry if you leave now · est. 5:28"],
+        ["Might make the 17:20 ferry if you leave now · est. 17:28"],
+        "Might make the 5:20 PM ferry if you leave now, est. 5:28 PM.",
+        "Might make the 17:20 ferry if you leave now, est. 17:28.",
+      ),
+      ...FROM_HERE_11_21,
+      rows: ROWS_26(TIGHT_ROW(T1720)),
+    },
+  },
+  {
+    id: "here-commute-fits",
+    title: "Commuting with 15 min of your own: a band of 11–21 fits them, so the answer is exactly evening-12-min",
+    now: at(MON, "16:48"),
+    board: baseBoard(),
+    plan: EVENING,
+    here: evening15(hband(11, 21, 6, at(MON, "16:48"))),
+    expect: { ...EVENING_ANSWER, ...EVENING_FOOTNOTE },
+  },
+  {
+    id: "here-commute-closer",
+    title: "Closer than your own 15 min (2–6): location never makes a leave-by later, so it's still evening-12-min",
+    now: at(MON, "16:48"),
+    board: baseBoard(),
+    plan: EVENING,
+    here: evening15(hband(2, 6, 1, at(MON, "16:48"))),
+    expect: { ...EVENING_ANSWER, ...EVENING_FOOTNOTE },
+  },
+  {
+    id: "here-browse-closer",
+    title: "Browsing 2–6 min away: never below T, so the typed 10 + 5 answer stands",
+    now: at(MON, "16:48"),
+    board: baseBoard(),
+    plan: BROWSE,
+    here: hereState({ band: hband(2, 6, 1, at(MON, "16:48")), held: holdOf(SF.id, "walk", 10, 10, hband(2, 6, 1, at(MON, "16:48"))) }),
+    expect: {
+      state: "leave",
+      primary: { sailingId: T1720, leaveBy: at(MON, "17:05"), secondsRemaining: 1020 },
+      next: { sailingId: T1805, leaveBy: at(MON, "17:50") },
+      missed: null,
+      estimate: "none",
+      text: textBoth(
+        { headline: "Leave in 17 min", detail: "Leave by 5:05 · 5:20 ferry", next: "Next option: leave 5:50" },
+        { headline: "Leave in 17 min", detail: "Leave by 17:05 · 17:20 ferry", next: "Next option: leave 17:50" },
+      ),
+      spoken: sp(
+        "Leave in 17 minutes. Leave by 5:05 PM for the 5:20 PM ferry. Next option: leave at 5:50 PM.",
+        "Leave in 17 minutes. Leave by 17:05 for the 17:20 ferry. Next option: leave at 17:50.",
+      ),
+      ...footnote(PLAN_TERMINAL_10, OPERATOR_SEG),
+      rows: rowList(...MON_ROWS_15_FROM_1720, ...TUE_ROWS_15),
+    },
+  },
+  {
+    id: "here-commute-farther",
+    title: "Commuting from 22–38 min away: the basis is 38, the 5:20's deadline is 4:37, and the 4:35 (reach 13 min, 16:43 > 16:35) can't be walked to",
+    now: at(MON, "16:30"),
+    board: baseBoard(),
+    plan: EVENING,
+    here: hereState({ band: hband(22, 38, 13, at(MON, "16:30")), held: holdOf(SF.id, "walk", 15, 38, hband(22, 38, 13, at(MON, "16:30"))) }),
+    expect: {
+      state: "leave",
+      primary: { sailingId: T1720, leaveBy: at(MON, "16:37"), secondsRemaining: 420 },
+      next: { sailingId: T1805, leaveBy: at(MON, "17:22") },
+      missed: { sailingId: T1635 },
+      estimate: "none",
+      text: textBoth(
+        { headline: "Leave in 7 min", detail: "Leave here by 4:37 · 5:20 ferry", next: "Next option: leave 5:22", notes: ["Can't walk to the 4:35 ferry in time"] },
+        { headline: "Leave in 7 min", detail: "Leave here by 16:37 · 17:20 ferry", next: "Next option: leave 17:22", notes: ["Can't walk to the 16:35 ferry in time"] },
+      ),
+      spoken: sp(
+        "Leave in 7 minutes. Leave here by 4:37 PM for the 5:20 PM ferry. Next option: leave at 5:22 PM. Can't walk to the 4:35 PM ferry in time.",
+        "Leave in 7 minutes. Leave here by 16:37 for the 17:20 ferry. Next option: leave at 17:22. Can't walk to the 16:35 ferry in time.",
+      ),
+      ...footnote(seg("plan", "22–38 min walk from here + 5 min margin", "22 to 38 minutes' walk from here, plus 5 minutes' margin"), OPERATOR_SEG, OSM_SEG),
+      rows: rowList(
+        CANNOT_WALK_ROW(T1635),
+        leaveRow(T1720, "4:37", "16:37", "4:37 PM"),
+        leaveRow(T1805, "5:22", "17:22", "5:22 PM"),
+        leaveRow(T1900, "6:17", "18:17", "6:17 PM"),
+        leaveRow(T2010, "7:27", "19:27", "7:27 PM"),
+        ...TUE_ROWS_20,
+      ),
+    },
+  },
+  {
+    id: "here-typed-with-reach",
+    title: "Your own 15 min fit the band, so the times are typed; the 4:35 (reach 6 min, 16:36 > 16:35) can't be walked to, so the band's label stands alone in the footnote",
+    now: at(MON, "16:30"),
+    board: baseBoard(),
+    plan: EVENING,
+    here: evening15(hband(11, 21, 6, at(MON, "16:30"))),
+    expect: {
+      state: "leave",
+      primary: { ...primary1720, secondsRemaining: 1800 },
+      next: next1805,
+      missed: { sailingId: T1635 },
+      estimate: "none",
+      text: textBoth(
+        { headline: "Leave in 30 min", detail: "Leave work by 5:00 · 5:20 ferry", next: "Next option: leave 5:45", notes: ["Can't walk to the 4:35 ferry in time"] },
+        { headline: "Leave in 30 min", detail: "Leave work by 17:00 · 17:20 ferry", next: "Next option: leave 17:45", notes: ["Can't walk to the 16:35 ferry in time"] },
+      ),
+      spoken: sp(
+        "Leave in 30 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Can't walk to the 4:35 PM ferry in time.",
+        "Leave in 30 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. Can't walk to the 16:35 ferry in time.",
+      ),
+      ...footnote(PLAN_WALK_15, HERE_SEG("11–21 min walk from here", "11 to 21 minutes' walk from here"), OPERATOR_SEG, OSM_SEG),
+      rows: rowList(CANNOT_WALK_ROW(T1635), leaveRow(T1720, "5:00", "17:00", "5:00 PM"), ...MON_ROWS_20_FROM_1805, ...TUE_ROWS_20),
+    },
+  },
+  {
+    id: "here-drive",
+    title: "Browsing by car, 11–21 min from the terminal (drop-off and parking included): the same times as walking, with the drive label",
+    now: at(MON, "16:40"),
+    board: baseBoard(),
+    plan: BROWSE,
+    here: hereState({ mode: "drive", band: hband(11, 21, 9, at(MON, "16:40")), held: holdOf(SF.id, "drive", 10, 21, hband(11, 21, 9, at(MON, "16:40"))) }),
+    expect: {
+      ...FARTHER,
+      ...footnote(seg("plan", "11–21 min drive from here + 5 min margin", "11 to 21 minutes' drive from here, plus 5 minutes' margin"), OPERATOR_SEG, OSM_SEG),
+    },
+  },
+  {
+    id: "here-held",
+    title: "Held at 21 from a 4:40 fix; a closer band (8–15) at 16:42:30 never lowers it, and the footnote names where the 21 came from",
+    now: at(MON, "16:43"),
+    board: baseBoard(),
+    plan: BROWSE,
+    here: hereState({ band: hband(8, 15, 5, at(MON, "16:42:30")), held: holdOf(SF.id, "walk", 10, 21, B1640) }),
+    expect: {
+      ...FARTHER,
+      primary: { sailingId: T1720, leaveBy: at(MON, "16:54"), secondsRemaining: 660 },
+      text: textBoth(
+        { headline: "Leave in 11 min", detail: "Leave here by 4:54 · 5:20 ferry", next: "Next option: leave 5:39" },
+        { headline: "Leave in 11 min", detail: "Leave here by 16:54 · 17:20 ferry", next: "Next option: leave 17:39" },
+      ),
+      spoken: sp(
+        "Leave in 11 minutes. Leave here by 4:54 PM for the 5:20 PM ferry. Next option: leave at 5:39 PM.",
+        "Leave in 11 minutes. Leave here by 16:54 for the 17:20 ferry. Next option: leave at 17:39.",
+      ),
+      ...footnote(
+        seg(
+          "plan",
+          { h12: "11–21 min walk from where you were at 4:40 + 5 min margin", h24: "11–21 min walk from where you were at 16:40 + 5 min margin" },
+          { h12: "11 to 21 minutes' walk from where you were at 4:40 PM, plus 5 minutes' margin", h24: "11 to 21 minutes' walk from where you were at 16:40, plus 5 minutes' margin" },
+        ),
+        OPERATOR_SEG,
+        OSM_SEG,
+      ),
+    },
+  },
+  {
+    id: "here-band-expired",
+    title: "The 5:05 band expired at 17:07:00.001, but the hold (21) stays: no reach class without a usable band, so rule 2 says Past your leave time (not usual: the deadline came from location)",
+    now: at(MON, "17:10"),
+    board: baseBoard(),
+    plan: BROWSE,
+    here: browseHeld(hband(11, 21, 6, at(MON, "17:05"))),
+    expect: {
+      ...after1720(
+        1740,
+        IN_29,
+        ["Past your leave time for the 5:20 ferry"],
+        ["Past your leave time for the 17:20 ferry"],
+        "Past your leave time for the 5:20 PM ferry.",
+        "Past your leave time for the 17:20 ferry.",
+      ),
+      ...footnote(
+        seg(
+          "plan",
+          { h12: "11–21 min walk from where you were at 5:05 + 5 min margin", h24: "11–21 min walk from where you were at 17:05 + 5 min margin" },
+          { h12: "11 to 21 minutes' walk from where you were at 5:05 PM, plus 5 minutes' margin", h24: "11 to 21 minutes' walk from where you were at 17:05, plus 5 minutes' margin" },
+        ),
+        OPERATOR_SEG,
+        OSM_SEG,
+      ),
+      rows: ROWS_26(wordRow(T1720, "past leave time")),
+    },
+  },
+  {
+    id: "here-off-segment",
+    title: "Near departure, the lookup gave no estimate (outOfArea) and nothing is held: typed times, and the footnote says so",
+    now: at(MON, "16:48"),
+    board: baseBoard(),
+    plan: EVENING,
+    here: hereState({ status: "off", offReason: "outOfArea" }),
+    expect: { ...EVENING_ANSWER, ...footnote(PLAN_WALK_15, HERE_SEG("no estimate from here", "No estimate from here"), OPERATOR_SEG) },
+  },
+  {
+    id: "here-pending",
+    title: "The first fix is still coming: typed times and today's footnote",
+    now: at(MON, "16:48"),
+    board: baseBoard(),
+    plan: EVENING,
+    here: hereState({ status: "pending" }),
+    expect: { ...EVENING_ANSWER, ...EVENING_FOOTNOTE },
+  },
+  {
+    id: "here-beyond-horizon",
+    title: "At 15:04:30 the 4:35 departs more than 90 min from now: not near, nothing held, typed times; it comes near at 15:05:00.000",
+    now: at(MON, "15:04:30"),
+    board: baseBoard(),
+    plan: BROWSE,
+    here: hereState({ band: hband(11, 21, 6, at(MON, "15:04:30")) }),
+    expect: {
+      state: "leave",
+      primary: { sailingId: T1635, leaveBy: at(MON, "16:20"), secondsRemaining: 4530 },
+      next: { sailingId: T1720, leaveBy: at(MON, "17:05") },
+      missed: null,
+      estimate: "none",
+      text: textBoth(
+        { headline: "Leave in 1 hr 15 min", detail: "Leave by 4:20 · 4:35 ferry", next: "Next option: leave 5:05" },
+        { headline: "Leave in 1 hr 15 min", detail: "Leave by 16:20 · 16:35 ferry", next: "Next option: leave 17:05" },
+      ),
+      spoken: sp(
+        "Leave in 1 hour 15 minutes. Leave by 4:20 PM for the 4:35 PM ferry. Next option: leave at 5:05 PM.",
+        "Leave in 1 hour 15 minutes. Leave by 16:20 for the 16:35 ferry. Next option: leave at 17:05.",
+      ),
+      ...footnote(PLAN_TERMINAL_10, OPERATOR_SEG),
+      rows: rowList(leaveRow(T1635, "4:20", "16:20", "4:20 PM"), ...MON_ROWS_15_FROM_1720, ...TUE_ROWS_15),
+    },
+  },
+  {
+    id: "here-tomorrow-typed",
+    title: "At 8:30 PM the next boat is tomorrow's: other days always use T, so a matching hold of 30 changes nothing",
+    now: at(MON, "20:30"),
+    board: baseBoard(),
+    plan: BROWSE,
+    here: hereState({ band: hband(18, 30, 10, at(MON, "20:30")), held: holdOf(SF.id, "walk", 10, 30, hband(18, 30, 10, at(MON, "20:30"))) }),
+    expect: {
+      state: "noMoreToday",
+      primary: { sailingId: id(TUE, "T0710"), leaveBy: at(TUE, "06:55"), secondsRemaining: 37500 },
+      next: { sailingId: id(TUE, "T0840"), leaveBy: at(TUE, "08:25") },
+      missed: null,
+      estimate: "none",
+      text: textBoth(
+        { headline: "No more boats today", detail: "Next: tomorrow 7:10 AM ferry · leave by 6:55 AM", next: "Last boat today was 8:10" },
+        { headline: "No more boats today", detail: "Next: tomorrow 07:10 ferry · leave by 06:55", next: "Last boat today was 20:10" },
+      ),
+      spoken: sp(
+        "No more boats today. Next: tomorrow 7:10 AM ferry, leave by 6:55 AM. Last boat today was 8:10 PM.",
+        "No more boats today. Next: tomorrow 07:10 ferry, leave by 06:55. Last boat today was 20:10.",
+      ),
+      ...footnote(PLAN_TERMINAL_10, OPERATOR_SEG),
+      rows: rowList(...TUE_ROWS_15),
+    },
+  },
+  {
+    id: "here-no-more-today-note",
+    title: "The last boat is 10:35; at 10:20 PM a confident fix 36–60 min away (reach 21, arriving 22:41, more than 5 min after it) says Can't walk to the 10:35, under No more boats today",
+    ...lastBoatNote(
+      hband(36, 60, 21, at(MON, "22:20")),
+      60,
+      ["Can't walk to the 10:35 ferry in time"],
+      ["Can't walk to the 22:35 ferry in time"],
+      "Can't walk to the 10:35 PM ferry in time.",
+      "Can't walk to the 22:35 ferry in time.",
+      "36–60 min walk from here",
+      "36 to 60 minutes' walk from here",
+      CANNOT_WALK_ROW(T2235),
+    ),
+  },
+  {
+    id: "here-last-boat-slack",
+    title: "The last boat gets 5 min of slack: a fix 30–48 min away (reach 18) arrives at 22:38, after 22:35 but not after 22:40, so Might make the 10:35",
+    ...lastBoatNote(
+      hband(30, 48, 18, at(MON, "22:20")),
+      48,
+      ["Might make the 10:35 ferry if you leave now"],
+      ["Might make the 22:35 ferry if you leave now"],
+      "Might make the 10:35 PM ferry if you leave now.",
+      "Might make the 22:35 ferry if you leave now.",
+      "30–48 min walk from here",
+      "30 to 48 minutes' walk from here",
+      TIGHT_ROW(T2235),
+    ),
+  },
+  {
+    id: "here-woodstock",
+    title: "Woodstock, Towards Oakland at 5:00 PM: a dock time of 8 + 2, and a band of 10–18 (8 is below it), so the basis is 18",
+    now: at(TUE, "17:00"),
+    board: shuttleBoard(BOHOL, JLWS, [["O1726", "17:26"], ["O1748", "17:48"], ["O1810", "18:10"]]),
+    plan: WOODSTOCK_DOCK,
+    here: hereState({ band: hband(10, 18, 6, at(TUE, "17:00")), held: holdOf(BOHOL.id, "walk", 8, 18, hband(10, 18, 6, at(TUE, "17:00"))) }),
+    expect: {
+      state: "leave",
+      primary: { sailingId: shuttleId(BOHOL, JLWS, "O1726"), leaveBy: at(TUE, "17:06"), secondsRemaining: 360 },
+      next: { sailingId: shuttleId(BOHOL, JLWS, "O1748"), leaveBy: at(TUE, "17:28") },
+      missed: null,
+      estimate: "none",
+      text: textBoth(
+        { headline: "Leave in 6 min", detail: "Leave here by 5:06 · 5:26 ferry", next: "Next option: leave 5:28" },
+        { headline: "Leave in 6 min", detail: "Leave here by 17:06 · 17:26 ferry", next: "Next option: leave 17:28" },
+      ),
+      spoken: sp(
+        "Leave in 6 minutes. Leave here by 5:06 PM for the 5:26 PM ferry. Next option: leave at 5:28 PM.",
+        "Leave in 6 minutes. Leave here by 17:06 for the 17:26 ferry. Next option: leave at 17:28.",
+      ),
+      ...footnote(seg("plan", "10–18 min walk from here + 2 min margin", "10 to 18 minutes' walk from here, plus 2 minutes' margin"), OPERATOR_SEG, OSM_SEG),
+      rows: rowList(
+        leaveRow(shuttleId(BOHOL, JLWS, "O1726"), "5:06", "17:06", "5:06 PM"),
+        leaveRow(shuttleId(BOHOL, JLWS, "O1748"), "5:28", "17:28", "5:28 PM"),
+        leaveRow(shuttleId(BOHOL, JLWS, "O1810"), "5:50", "17:50", "5:50 PM"),
+      ),
+    },
+  },
+  {
+    id: "here-woodstock-other-end",
+    title: "Standing at the Bohol Circle dock (0–6 min) while Towards Alameda (from Jack London, 30–48 min) is shown: the other end, so no reach class; rule 2 says Past your leave time for the 5:48",
+    now: at(TUE, "17:10"),
+    board: shuttleBoard(JLWS, BOHOL, [["A1726", "17:26"], ["A1748", "17:48"], ["A1810", "18:10"], ["A1832", "18:32"]]),
+    plan: WOODSTOCK_DOCK,
+    here: hereState({
+      band: hband(30, 48, 18, at(TUE, "17:10")),
+      other: hband(0, 6, 0, at(TUE, "17:10")),
+      held: holdOf(JLWS.id, "walk", 8, 48, hband(30, 48, 18, at(TUE, "17:10"))),
+    }),
+    expect: {
+      state: "leave",
+      primary: { sailingId: shuttleId(JLWS, BOHOL, "A1810"), leaveBy: at(TUE, "17:20"), secondsRemaining: 600 },
+      next: { sailingId: shuttleId(JLWS, BOHOL, "A1832"), leaveBy: at(TUE, "17:42") },
+      missed: { sailingId: shuttleId(JLWS, BOHOL, "A1748") },
+      estimate: "none",
+      text: textBoth(
+        { headline: "Leave in 10 min", detail: "Leave here by 5:20 · 6:10 ferry", next: "Next option: leave 5:42", notes: ["Past your leave time for the 5:48 ferry"] },
+        { headline: "Leave in 10 min", detail: "Leave here by 17:20 · 18:10 ferry", next: "Next option: leave 17:42", notes: ["Past your leave time for the 17:48 ferry"] },
+      ),
+      spoken: sp(
+        "Leave in 10 minutes. Leave here by 5:20 PM for the 6:10 PM ferry. Next option: leave at 5:42 PM. Past your leave time for the 5:48 PM ferry.",
+        "Leave in 10 minutes. Leave here by 17:20 for the 18:10 ferry. Next option: leave at 17:42. Past your leave time for the 17:48 ferry.",
+      ),
+      ...footnote(seg("plan", "30–48 min walk from here + 2 min margin", "30 to 48 minutes' walk from here, plus 2 minutes' margin"), OPERATOR_SEG, OSM_SEG),
+      rows: rowList(
+        wordRow(shuttleId(JLWS, BOHOL, "A1726"), "past leave time"),
+        wordRow(shuttleId(JLWS, BOHOL, "A1748"), "past leave time"),
+        leaveRow(shuttleId(JLWS, BOHOL, "A1810"), "5:20", "17:20", "5:20 PM"),
+        leaveRow(shuttleId(JLWS, BOHOL, "A1832"), "5:42", "17:42", "5:42 PM"),
+      ),
+    },
+  },
+  farther("here-demo-location", "here-browse-farther with an injected fix: Demo location", { table: false, location: true }, DEMO_LOCATION),
+  farther("here-demo-table", "here-browse-farther with a synthetic travel table: Demo travel times", { table: true, location: false }, DEMO_TRAVEL),
+  farther("here-demo-both", "here-browse-farther with both: the location marker comes first", { table: true, location: true }, DEMO_LOCATION, DEMO_TRAVEL),
+);
+
+// ---------------------------------------------------------------------------
+// The reminder sheet with location (docs/domain/travel-time.md "The reminder
+// sheet"), on board B0. Written by hand. reconcile and deliver take no
+// location and are unchanged.
+// ---------------------------------------------------------------------------
+const sheetCaption = (...segs) => {
+  const f = footnote(...segs);
+  return { caption: f.footnoteSegments, captionSpoken: f.footnoteSpoken };
+};
+const B2_6_1630 = hband(2, 6, 1, at(MON, "16:30"));
+const B22_38_1630 = hband(22, 38, 13, at(MON, "16:30"));
+const HELD_38 = hereState({ band: B22_38_1630, held: holdOf(SF.id, "walk", 15, 38, B22_38_1630) });
+const sheetCase = (id, title, sailingId, here, armed, expect) => ({ id, title, now: at(MON, "16:30"), board: baseBoard(), plan: EVENING, here, sailingId, armed, expect });
+reminders.sheet = {
+  description:
+    "sheetAccessMinutes(sailing, plan, here, armed, now) → { minutes, caption }: the reminder sheet's travel stepper default. base = armed?.accessMinutes ?? T (T = plan.accessMinutes; armed is the reminder already armed for this sailing, or null). B = held.basisMinutes when near (the typed primary departs today and its effective departure ≤ now + 90 min), a hold with the current key is in effect, held.basisMinutes > T, the sailing departs today and its effective departure ≤ now + 90 min; otherwise none. minutes = max(base, B), or base without B. The caption is [held label, attribution, demo markers] when B > base (B set the default), else empty; segments and their spoken forms as in the scenarios' footnote. It only ever moves an alert earlier than today's sheet would.",
+  cases: [
+    sheetCase("sheet-closer-keeps-T", "Commuting, a closer band (2–6) holds at 15 = T: the 5:20's default is your own 15", T1720, hereState({ band: B2_6_1630, held: holdOf(SF.id, "walk", 15, 15, B2_6_1630) }), null, { minutes: 15, ...sheetCaption() }),
+    sheetCase("sheet-farther-band", "Held at 38 by the current band (22–38): the 5:20's default is 38, and the caption says why", T1720, HELD_38, null, {
+      minutes: 38,
+      ...sheetCaption(HERE_SEG("22–38 min walk from here", "22 to 38 minutes' walk from here"), OSM_SEG),
+    }),
+    sheetCase("sheet-rearm-never-lower", "Re-arming an alert saved with 40 min: the default stays 40, never the band's lower 38", T1720, HELD_38, { accessMinutes: 40 }, { minutes: 40, ...sheetCaption() }),
+    sheetCase("sheet-beyond-horizon", "The 7:00 departs more than 90 min from now: today's default (15)", T1900, HELD_38, null, { minutes: 15, ...sheetCaption() }),
+    sheetCase("sheet-other-day", "Tomorrow's 7:10: other days always use T", id(TUE, "T0710"), HELD_38, null, { minutes: 15, ...sheetCaption() }),
+    sheetCase("sheet-no-here-armed-lower", "No location and an alert armed with 12 min: today's re-arm default (12), unchanged", T1720, null, { accessMinutes: 12 }, { minutes: 12, ...sheetCaption() }),
+  ],
+};
+reminders.remindTarget = {
+  description:
+    "remindTarget(board, plan, here, armed, now): the sailing the Android tile and `Remind me` shortcut open the sheet for while a hold is in memory: the first usable sailing, in departure order, with effectiveDeparture − (sheetAccessMinutes(s).minutes + margin) ≥ now. expect gives its id and that default. Without here it is the typed choice, as today.",
+  cases: [
+    {
+      id: "remind-target-skips-tight",
+      title: "Held at 21 at 4:58: the 5:20's from-here deadline (4:54) has passed, so the sheet opens for the 6:05 (typed T 10 would pick the 5:20)",
+      now: at(MON, "16:58"),
+      board: baseBoard(),
+      plan: BROWSE,
+      here: browseHeld(hband(11, 21, 6, at(MON, "16:58"))),
+      armed: null,
+      expect: { sailingId: T1805, minutes: 21 },
+    },
+    {
+      id: "remind-target-typed-without-here",
+      title: "The same instant without location: the 5:20 (leave by 5:05)",
+      now: at(MON, "16:58"),
+      board: baseBoard(),
+      plan: BROWSE,
+      here: null,
+      armed: null,
+      expect: { sailingId: T1720, minutes: 10 },
+    },
+  ],
+};
 // Banner only: nothing here ever changes an answer, a row or a reminder.
 // The Oakland Alameda Water Shuttle (route 77075, one boat: MV Woodstock) runs
 // no trips on Mondays, and 2026-12-07 is a Monday.
@@ -3241,6 +4217,402 @@ const stayAboard = {
 };
 
 // ---------------------------------------------------------------------------
+// The footnote's typed plan segment, moved into the engine unchanged with
+// Kotlin's wording (android RouteModel.accessPhrase and footnote). Written by
+// hand.
+// ---------------------------------------------------------------------------
+labels.footnotePlans = {
+  description:
+    "The footnote's typed plan segment for a plan (scenario plan fields). A commute window (mode not null): `{Walk|Bike|Drive|Transit|Other} {minutes} min + {margin} min margin`, where minutes = accessMinutes − parkingMinutes, with ` + {parkingMinutes} min parking` after the minutes when parkingMinutes is a positive number. Otherwise `{accessMinutes} min to the {terminal|dock} + {margin} min margin`. Spoken: `{Mode} {n} minutes`, `{n} minutes to the terminal`, then `, plus {p} minutes' parking`, then `, plus {m} minutes' margin`; one minute is `1 minute` and `1 minute's`. Identical in 12 h and 24 h.",
+  cases: [
+    { id: "walk-window", plan: commutePlan(15, 5, "work"), expect: { text: "Walk 15 min + 5 min margin", spoken: "Walk 15 minutes, plus 5 minutes' margin" } },
+    { id: "bike-window", plan: commutePlan(12, 5, "home", "bike"), expect: { text: "Bike 12 min + 5 min margin", spoken: "Bike 12 minutes, plus 5 minutes' margin" } },
+    { id: "drive-minutes-include-parking", plan: commutePlan(14, 5, "work", "drive"), expect: { text: "Drive 14 min + 5 min margin", spoken: "Drive 14 minutes, plus 5 minutes' margin" } },
+    {
+      id: "drive-adds-parking",
+      plan: commutePlan(16, 5, "work", "drive", 6),
+      expect: { text: "Drive 10 min + 6 min parking + 5 min margin", spoken: "Drive 10 minutes, plus 6 minutes' parking, plus 5 minutes' margin" },
+    },
+    { id: "transit-window", plan: commutePlan(20, 5, "work", "transit"), expect: { text: "Transit 20 min + 5 min margin", spoken: "Transit 20 minutes, plus 5 minutes' margin" } },
+    { id: "other-window", plan: commutePlan(10, 5, "work", "other"), expect: { text: "Other 10 min + 5 min margin", spoken: "Other 10 minutes, plus 5 minutes' margin" } },
+    { id: "browsing", plan: browsePlan(10, 5), expect: { text: "10 min to the terminal + 5 min margin", spoken: "10 minutes to the terminal, plus 5 minutes' margin" } },
+    { id: "woodstock-dock", plan: dockPlan(8, 2), expect: { text: "8 min to the dock + 2 min margin", spoken: "8 minutes to the dock, plus 2 minutes' margin" } },
+    { id: "one-minute", plan: browsePlan(1, 1), expect: { text: "1 min to the terminal + 1 min margin", spoken: "1 minute to the terminal, plus 1 minute's margin" } },
+  ],
+};
+
+// ---------------------------------------------------------------------------
+// Travel time from where you are (docs/domain/travel-time.md "Fixture plan"
+// A). A hand-written synthetic table in the shipped format, and the lookup,
+// label and hold rules on it. Every expectation below is written by hand; each
+// lookup's `note` shows the arithmetic.
+//
+// t-dock, walk: 8 × 8 cells of 2250 × 2850 µ° (about 250 m), path metres in
+// units of 50 m, gates A (37797500, −122395700) in cell (3,1) and B
+// (37797500, −122392900) in cell (3,2). Row 0 is the southernmost and is
+// printed first. Rows 1–2 are the estuary (255, no network), row 0 is the far
+// shore (58–72 units), (5,2) is a pond (255), (3,6)–(4,7) a fenced yard
+// (254, no estimate). North of the tracks in cols 4–5 the realistic path
+// detours (hi 55). e6PerKm [8994, 11381].
+// ---------------------------------------------------------------------------
+const W = 255; // no network
+const X = 254; // no estimate
+const DOCK_WALK_LO = [
+  [60, 58, 59, 61, 62, 64, 66, 68], // row 0: the far shore
+  [W, W, W, W, W, W, W, W], // row 1: the estuary
+  [W, W, W, W, W, W, W, W], // row 2: the estuary
+  [3, 0, 0, 3, 8, 13, X, X], // row 3: the waterfront, gates A and B
+  [5, 3, 3, 5, 12, 14, X, X], // row 4
+  [10, 8, W, 12, 14, 15, 20, 24], // row 5: the pond
+  [15, 13, 12, 14, 19, 20, 24, 28], // row 6: north of the tracks
+  [25, 18, 17, 19, 30, 30, 32, 34], // row 7
+];
+const DOCK_WALK_HI = [
+  [70, 72, 70, 71, 72, 72, 72, 72],
+  [W, W, W, W, W, W, W, W],
+  [W, W, W, W, W, W, W, W],
+  [13, 8, 9, 13, 18, 23, X, X],
+  [15, 12, 12, 15, 21, 24, X, X],
+  [20, 17, W, 24, 22, 24, 30, 34],
+  [26, 23, 22, 26, 55, 55, 38, 42],
+  [33, 28, 27, 29, 60, 60, 46, 50],
+];
+// t-dock, drive: 6 × 6 cells of 4500 × 5700 µ° (about 500 m), minutes, the
+// drive point (37797600, −122394300) in cell (3,2). (0,0), (0,1), (1,0) are
+// open water; (4,5), (5,5) are across a listed bridge (254); east of col 4
+// the realistic drive in traffic is a long detour (hi 52).
+const DOCK_DRIVE_LO = [
+  [W, W, 7, 8, 9, 10],
+  [W, 6, 5, 6, 7, 8],
+  [5, 3, 2, 3, 6, 8],
+  [4, 2, 0, 2, 4, 6],
+  [5, 3, 4, 3, 5, X],
+  [7, 5, 6, 5, 7, X],
+];
+const DOCK_DRIVE_HI = [
+  [W, W, 16, 18, 20, 22],
+  [W, 14, 12, 14, 16, 52],
+  [12, 8, 6, 8, 14, 52],
+  [10, 6, 3, 6, 10, 14],
+  [12, 9, 9, 9, 12, X],
+  [16, 13, 14, 13, 16, X],
+];
+// t-shore, the route's other end on the far shore: one gate (37791400,
+// −122395800) in walk cell (1,1); walk 3 × 4 from (37788500, −122400500), drive
+// 2 × 2 from (37786800, −122401600) with its point (37791500, −122395700) in (1,1).
+const SHORE_WALK_LO = [
+  [4, 3, 4, 6],
+  [2, 0, 2, 5],
+  [W, W, W, W],
+];
+const SHORE_WALK_HI = [
+  [9, 8, 9, 11],
+  [7, 4, 7, 10],
+  [W, W, W, W],
+];
+const SHORE_DRIVE_LO = [
+  [3, 2],
+  [2, 0],
+];
+const SHORE_DRIVE_HI = [
+  [9, 7],
+  [7, 3],
+];
+// The shipped encoding of a readable grid: one byte per cell, row-major from
+// row 0, base64 (an encoding of the literal rows above, not a computed value).
+const b64 = (rows) => Buffer.from(rows.flat()).toString("base64");
+const ttLayer = (pointsE6, originE6, stepE6, unit, lo, hi) => ({ pointsE6, originE6, stepE6, rows: lo.length, cols: lo[0].length, unit, lo: b64(lo), hi: b64(hi) });
+const GATE_A = [37797500, -122395700];
+const GATE_B = [37797500, -122392900];
+const TRAVEL_TABLE = {
+  apiVersion: 1,
+  region: "sfbay",
+  version: "tt-261207-00000000",
+  synthetic: true,
+  license: { name: "ODbL-1.0", url: "https://opendatacommons.org/licenses/odbl/1-0/" },
+  attribution: "© OpenStreetMap contributors",
+  attributionUrl: "https://www.openstreetmap.org/copyright",
+  notice: "Contains information from OpenStreetMap, which is made available here under the Open Database License (ODbL).",
+  terminals: {
+    "t-dock": {
+      e6PerKm: [8994, 11381],
+      dropOffMinutes: 2,
+      parkAndWalkMinutes: 10,
+      approachDelayMinutes: 1,
+      crossingDelayMinutes: 2,
+      walk: ttLayer([GATE_A, GATE_B], [37790000, -122400000], [2250, 2850], 50, DOCK_WALK_LO, DOCK_WALK_HI),
+      drive: ttLayer([[37797600, -122394300]], [37784000, -122411000], [4500, 5700], 1, DOCK_DRIVE_LO, DOCK_DRIVE_HI),
+    },
+    "t-shore": {
+      e6PerKm: [8994, 11381],
+      dropOffMinutes: 1,
+      parkAndWalkMinutes: 4,
+      approachDelayMinutes: 0,
+      crossingDelayMinutes: 0,
+      walk: ttLayer([[37791400, -122395800]], [37788500, -122400500], [2250, 2850], 50, SHORE_WALK_LO, SHORE_WALK_HI),
+      drive: ttLayer([[37791500, -122395700]], [37786800, -122401600], [4500, 5700], 1, SHORE_DRIVE_LO, SHORE_DRIVE_HI),
+    },
+  },
+};
+
+const TT_NOW = at(MON, "16:40");
+const ttFix = (latE6, lonE6, accuracyMeters = 20, over = {}) => ({ latE6, lonE6, accuracyMeters, speedMps: null, observedAt: TT_NOW, injected: false, ...over });
+const ttBand = (lo, hi, reach, confident, over = {}) => ({
+  off: null,
+  band: { loMinutes: lo, hiMinutes: hi, reachMinutes: reach, observedAt: over.observedAt ?? TT_NOW, confident, demo: { table: true, location: over.location ?? false } },
+});
+const ttOff = (reason) => ({ off: reason, band: null });
+const look = (id, note, mode, fix, expect, over = {}) => ({ id, note, table: "synthetic", terminal: "t-dock", mode, fix, now: TT_NOW, parking: null, previous: null, ...over, expect });
+const prevBand = (lo, hi, reach, observedAt) => ({ loMinutes: lo, hiMinutes: hi, reachMinutes: reach, observedAt, confident: false });
+const GATE_FIX = ttFix(37797500, -122395700);
+const GATE_BAND = ttBand(0, 11, 0, true);
+const DRIVE_FIX = ttFix(37804250, -122396750);
+const TRAP_FIX = ttFix(37791650, -122395700);
+const FAR_FIX = (accuracyMeters) => ttFix(37806875, -122398575, accuracyMeters);
+
+const travel = {
+  description:
+    "Travel time from where you are (docs/domain/travel-time.md). Clients: Apple, Android, web. tables.synthetic is a hand-written synthetic table in the shipped format (the JSON inside sfbay-travel.deflate); tables.futureFormat is the same with apiVersion 2. decode: each layer's base64 lo and hi, one byte per cell, row-major (index = row × cols + col; row 0 the southernmost, col 0 the westernmost), equal the readable rows. lookup: travelBand(table, terminal, mode, fix, now, parking, previous) → { off: reason, band: null } or { off: null, band }, by the integer rule in travel-time.md \"Lookup: fix → band\", checked in this order: notEstimated (bike, transit, other), noTable, future, stale, moving, rough, outOfArea, noRoute, noNetwork, barrier. labels: the band labels, displayed and spoken. hold: holdBasis sequences. `constants` lists the pinned tuning (UNVERIFIED): engines hard-code it, and the cases pin each value at its boundary.",
+  constants: {
+    walk: { maxAgeSeconds: 120, agePadMinutes: 3, futureToleranceSeconds: 5, movingAboveMps: 3, maxRadiusMeters: 300, maxSpreadUnits: 40, noNetPadUnits: 4 },
+    drive: { maxAgeSeconds: 90, agePadMinutes: 3, futureToleranceSeconds: 5, movingAboveMps: null, maxRadiusMeters: 1500, maxSpreadMinutes: 45, noNetPadMinutes: 2 },
+    confident: { preciseAccuracyMeters: 30, agreeOlderSeconds: 20, agreeReachMinutes: 2, barrierCrowMeters: 1000, barrierReachFactor: 3 },
+    hereHorizonMinutes: 90,
+    holdKeepMinutes: 15,
+    lastBoatSlackMinutes: 5,
+    attribution: { text: "© OpenStreetMap contributors", url: "https://www.openstreetmap.org/copyright", spoken: "Copyright OpenStreetMap contributors" },
+  },
+  tables: { synthetic: TRAVEL_TABLE, futureFormat: { ...TRAVEL_TABLE, apiVersion: 2 } },
+  decode: {
+    description: "Decode table.terminals[terminal][mode]: base64 lo and hi → bytes → rows of cols, row 0 first. Expect rows, cols and the readable grids.",
+    cases: [
+      { id: "t-dock-walk", table: "synthetic", terminal: "t-dock", mode: "walk", expect: { rows: 8, cols: 8, lo: DOCK_WALK_LO, hi: DOCK_WALK_HI } },
+      { id: "t-dock-drive", table: "synthetic", terminal: "t-dock", mode: "drive", expect: { rows: 6, cols: 6, lo: DOCK_DRIVE_LO, hi: DOCK_DRIVE_HI } },
+      { id: "t-shore-walk", table: "synthetic", terminal: "t-shore", mode: "walk", expect: { rows: 3, cols: 4, lo: SHORE_WALK_LO, hi: SHORE_WALK_HI } },
+      { id: "t-shore-drive", table: "synthetic", terminal: "t-shore", mode: "drive", expect: { rows: 2, cols: 2, lo: SHORE_DRIVE_LO, hi: SHORE_DRIVE_HI } },
+    ],
+  },
+  lookup: {
+    description:
+      "Inputs: table (a key of tables, or null for no table), terminal, mode, fix { latE6, lonE6, accuracyMeters, speedMps (null: unknown), observedAt, injected }, now, parking (the rider's parking minutes for drive, or null for the table's parkAndWalkMinutes), previous (the last usable band for this terminal and mode, or null). Every band from this synthetic table has demo.table true; an injected fix gives demo.location true. Notes: r = ⌈2 × accuracy⌉; d = ⌈r × e6PerKm / 1000⌉ µ°; ⌊a/b⌋ is floor division; crow distances are to the nearest access point, in mm, floored at each step; crowM = max(0, ⌊crowMm / 1000⌋ − r). Walk: reach = max(⌊3·loC/10⌋, ⌊3·crowM/500⌋), lo = max(⌊loC/2⌋, ⌊crowM/100⌋), hi = ⌈3·hiC/4⌉ + agePad 3 + crossing delay. Drive: reach = max(loC, ⌊3·crowM/5000⌋), lo = reach + drop-off, hi = hiC + parking + agePad 3 + approach delay. Then lo = max(lo, reach), hi = max(hi, lo).",
+    cases: [
+      look("gate-one-cell", "Gate A, accuracy 20 m: r 40, ±360 µ° by ±456 µ°, one cell (3,1) lo 0 hi 8. crowM = max(0, 0 − 40) = 0. reach 0; lo 0; hi ⌈24/4⌉ 6 + agePad 3 + crossing 2 = 11. Not barrier-dominated (reach 0), precise: confident.", "walk", GATE_FIX, GATE_BAND),
+      look("edge-belongs-to-the-north-cell", "On the edge between water row 2 and row 3 (lat 37796750): the fix is in (3,2), a data cell, so no pad. Disk (2,2) 255 ignored, (3,2) lo 0 hi 9. Gate B 83,388 mm → 83 − 40 = 43 m. reach 0; lo 0; hi ⌈27/4⌉ 7 + 5 = 12 (in the south cell the pad would give ⌈39/4⌉ 10 + 5 = 15).", "walk", ttFix(37796750, -122392900), ttBand(0, 12, 0, true)),
+      look("edge-belongs-to-the-east-cell", "On the edge between the pond (5,2) and (5,3) (lon −122391450): the fix is in (5,3) lo 12 hi 24, so no pad. Gate B 559,505 mm → 559 − 40 = 519 m. reach max(⌊36/10⌋ 3, ⌊1557/500⌋ 3) = 3; lo max(⌊12/2⌋ 6, ⌊519/100⌋ 5) = 6; hi ⌈72/4⌉ 18 + 5 = 23 (in the pond the pad would give ⌈84/4⌉ 21 + 5 = 26).", "walk", ttFix(37802400, -122391450), ttBand(6, 23, 3, true)),
+      look("disk-over-four-cells", "The corner of (3,3) 3/13, (3,4) 8/18, (4,3) 5/15, (4,4) 12/21: loC is the least lo, 3; hiC the greatest hi, 21. Gate B 412,993 mm → 412 − 40 = 372 m. reach max(⌊9/10⌋ 0, ⌊1116/500⌋ 2) = 2; lo max(⌊3/2⌋ 1, ⌊372/100⌋ 3) = 3; hi ⌈63/4⌉ 16 + 5 = 21.", "walk", ttFix(37799000, -122388600), ttBand(3, 21, 2, true)),
+      look("water-cell-ignored", "Rows 2–3 of col 3: (2,3) is 255 and ignored; the fix is in (3,3) lo 3 hi 13. Gate B 261,274 mm → 261 − 40 = 221 m. reach max(0, ⌊663/500⌋ 1) = 1; lo max(1, ⌊221/100⌋ 2) = 2; hi ⌈39/4⌉ 10 + 5 = 15.", "walk", ttFix(37796900, -122390025), ttBand(2, 15, 1, true)),
+      look("centre-in-water-pads-hi", "The fix is in water, (2,1), beside (3,1) lo 0 hi 8: a band, with hiC 8 + 4 = 12. Gate A 100,066 mm → 100 − 40 = 60 m. reach 0; lo 0; hi ⌈36/4⌉ 9 + 5 = 14.", "walk", ttFix(37796600, -122395700), ttBand(0, 14, 0, true)),
+      look("drive-centre-in-water-pads-hi", "Drive: the fix is in open water (1,0), beside (1,1) lo 6 hi 14: hiC 14 + 2 = 16. Drive point 1,244,390 mm → 1244 − 40 = 1204 m. reach max(6, ⌊3612/5000⌋ 0) = 6; lo 6 + drop-off 2 = 8; hi 16 + park-and-walk 10 + 3 + approach 1 = 30. crowM ≥ 1000, precise: confident.", "drive", ttFix(37790750, -122405500), ttBand(8, 30, 6, true)),
+      look("fenced-cell-no-route", "The disk reaches (4,6), 254.", "walk", ttFix(37800125, -122383100), ttOff("noRoute")),
+      look("drive-across-a-bridge-no-route", "Drive: the disk reaches (4,5), 254 (a drive across a listed bridge).", "drive", ttFix(37804250, -122382700), ttOff("noRoute")),
+      look("all-water-no-network", "The disk is all in (2,2), 255.", "walk", ttFix(37795000, -122392900), ttOff("noNetwork")),
+      look("outside-the-grid", "1 km north of the grid.", "walk", ttFix(37810000, -122395700), ttOff("outOfArea")),
+      look("disk-crosses-the-north-edge", "Rows ⌊17440/2250⌋ 7 to ⌊18160/2250⌋ 8: row 8 is outside.", "walk", ttFix(37807800, -122395700), ttOff("outOfArea")),
+      look("half-a-cell-south", "lat − origin = −1125: rows ⌊−1485/2250⌋ −1 to ⌊−765/2250⌋ −1. Truncation toward zero would give row 0 and a band.", "walk", ttFix(37788875, -122395700), ttOff("outOfArea")),
+      look("half-a-cell-west", "lon − origin = −1425: cols ⌊−1881/2850⌋ −1 to ⌊−969/2850⌋ −1. Truncation toward zero would give col 0 and a band.", "walk", ttFix(37797500, -122401425), ttOff("outOfArea")),
+      look("disk-top-on-the-grid-edge", "lat + 360 = 37808000, the grid's north edge, which belongs to the row beyond it (half-open): row 8.", "walk", ttFix(37807640, -122395700), ttOff("outOfArea")),
+      look("disk-top-just-inside", "One µ° south of the last case: rows 7 to 7, cell (7,1) lo 18 hi 28. Gate A 1,127,307 mm → 1127 − 40 = 1087 m. reach max(⌊54/10⌋ 5, ⌊3261/500⌋ 6) = 6; lo max(9, ⌊1087/100⌋ 10) = 10; hi ⌈84/4⌉ 21 + 5 = 26.", "walk", ttFix(37807639, -122395700), ttBand(10, 26, 6, true)),
+      look("walk-accuracy-150-band", "r 300 (±2699 µ° by ±3415 µ°): rows 4–6 by cols 0–2, the pond ignored; loC 3, hiC 26, spread 23. Gate A 542,032 mm → 542 − 300 = 242 m. reach max(0, ⌊726/500⌋ 1) = 1; lo max(1, 2) = 2; hi ⌈78/4⌉ 20 + 5 = 25. Not precise, no previous: not confident.", "walk", ttFix(37802375, -122395725, 150), ttBand(2, 25, 1, false)),
+      look("walk-accuracy-150.5-rough", "r = ⌈301⌉ = 301 > 300.", "walk", ttFix(37802375, -122395725, 150.5), ttOff("rough")),
+      look("approximate-location-walk-rough", "Accuracy 3,000 m: r 6000 > 300.", "walk", ttFix(37797500, -122395700, 3000), ttOff("rough")),
+      look("approximate-location-drive-rough", "Accuracy 3,000 m: r 6000 > 1500.", "drive", ttFix(37804250, -122396750, 3000), ttOff("rough")),
+      look("walk-age-120-s-band", "now − observedAt = 120 s, not more than maxAge.", "walk", ttFix(37797500, -122395700, 20, { observedAt: at(MON, "16:38") }), ttBand(0, 11, 0, true, { observedAt: at(MON, "16:38") })),
+      look("walk-age-120.001-s-stale", "120.001 s > 120 s.", "walk", ttFix(37797500, -122395700, 20, { observedAt: at(MON, "16:37:59.999") }), ttOff("stale")),
+      look("drive-age-90-s-band", "Drive: 90 s, not more than maxAge (the band as drive-default-park-and-walk).", "drive", ttFix(37804250, -122396750, 20, { observedAt: at(MON, "16:38:30") }), ttBand(6, 23, 4, false, { observedAt: at(MON, "16:38:30") })),
+      look("drive-age-90.001-s-stale", "90.001 s > 90 s.", "drive", ttFix(37804250, -122396750, 20, { observedAt: at(MON, "16:38:29.999") }), ttOff("stale")),
+      look("five-seconds-ahead-band", "observedAt 5 s after now is tolerated, and the band is observed at now.", "walk", ttFix(37797500, -122395700, 20, { observedAt: at(MON, "16:40:05") }), GATE_BAND),
+      look("5.001-seconds-ahead-future", "More than 5 s after now.", "walk", ttFix(37797500, -122395700, 20, { observedAt: at(MON, "16:40:05.001") }), ttOff("future")),
+      look("walk-speed-3.0-band", "3.0 m/s is not above the cutoff.", "walk", ttFix(37797500, -122395700, 20, { speedMps: 3.0 }), GATE_BAND),
+      look("walk-speed-3.01-moving", "A walking estimate from something moving at 3.01 m/s means nothing.", "walk", ttFix(37797500, -122395700, 20, { speedMps: 3.01 }), ttOff("moving")),
+      look("drive-at-30-m-s-band", "Drive has no speed cutoff.", "drive", ttFix(37804250, -122396750, 20, { speedMps: 30 }), ttBand(6, 23, 4, false)),
+      look("walk-spread-41-barrier", "Across the tracks in col 4: (5,4) lo 14 hi 22, (6,4) lo 19 hi 55: hiC − loC = 55 − 14 = 41 > 40.", "walk", ttFix(37803500, -122387175), ttOff("barrier")),
+      look("walk-spread-40-band", "Col 5: (5,5) 15/24, (6,5) 20/55, spread 40. Gate B 1,006,340 mm → 1006 − 40 = 966 m. reach max(⌊45/10⌋ 4, ⌊2898/500⌋ 5) = 5; lo max(7, ⌊966/100⌋ 9) = 9; hi ⌈165/4⌉ 42 + 5 = 47.", "walk", ttFix(37803500, -122384325), ttBand(9, 47, 5, true)),
+      look("drive-spread-46-barrier", "Drive (2,4) lo 6 hi 14, (2,5) lo 8 hi 52: 52 − 6 = 46 > 45.", "drive", ttFix(37795250, -122382500), ttOff("barrier")),
+      look("drive-spread-45-band", "Drive (1,4) 7/16, (1,5) 8/52: spread 45. Drive point 1,286,486 mm → 1286 − 40 = 1246 m. reach max(7, ⌊3738/5000⌋ 0) = 7; lo 7 + 2 = 9; hi 52 + 10 + 3 + 1 = 66.", "drive", ttFix(37790750, -122382500), ttBand(9, 66, 7, true)),
+      look("straight-line-floor-nearest-gate", "Cell (6,3) lo 14 hi 26. Gate B, the nearer: 926,177 mm → 926 − 40 = 886 m (gate A would give 998 m). reach max(⌊42/10⌋ 4, ⌊2658/500⌋ 5) = 5; lo max(⌊14/2⌋ 7, ⌊886/100⌋ 8) = 8 (gate A: 9); hi ⌈78/4⌉ 20 + 5 = 25. The straight line raises lo and reach above the table's.", "walk", ttFix(37805300, -122389200), ttBand(8, 25, 5, true)),
+      look("crow-999-m", "9,002 µ° north of gate A, dx 0, accuracy 0.5 m (r 1): ⌊9002·10⁶/8994⌋ = 1,000,889 mm → 1000 − 1 = 999 m. Cell (7,1) lo 18 hi 28. reach max(5, ⌊2997/500⌋ 5) = 5; lo max(9, ⌊999/100⌋ 9) = 9; hi 26.", "walk", ttFix(37806502, -122395700, 0.5), ttBand(9, 26, 5, true)),
+      look("crow-1000-m", "9,003 µ° north: 1,001,000 mm → 1001 − 1 = 1000 m. reach max(5, ⌊3000/500⌋ 6) = 6; lo max(9, 10) = 10; hi 26.", "walk", ttFix(37806503, -122395700, 0.5), ttBand(10, 26, 6, true)),
+      look("rounding-lo-and-reach", "Cell (7,0) lo 25 hi 33. Gate A 1,072,534 mm → 1072 − 40 = 1032 m. reach max(⌊75/10⌋ 7, ⌊3096/500⌋ 6) = 7; lo max(⌊25/2⌋ 12, 10) = 12; hi ⌈99/4⌉ 25 + 5 = 30.", "walk", FAR_FIX(20), ttBand(12, 30, 7, true)),
+      look("rounding-hi", "Cell (4,4) lo 12 hi 21. Gate B 581,569 mm → 581 − 40 = 541 m. reach max(⌊36/10⌋ 3, ⌊1623/500⌋ 3) = 3; lo max(6, 5) = 6; hi ⌈63/4⌉ 16 + 3 + 2 = 21.", "walk", ttFix(37800125, -122387175), ttBand(6, 21, 3, true)),
+      look("drive-default-park-and-walk", "Drive cell (4,2) lo 4 hi 9. Drive point 770,081 mm → 770 − 40 = 730 m. reach = max(loC 4, ⌊2190/5000⌋ 0) = 4; lo = 4 + drop-off 2 = 6; hi = 9 + park-and-walk 10 + agePad 3 + approach 1 = 23. crowM < 1000 and reach 4 > 3 × max(1, 0): barrier-dominated, so precise alone isn't enough: not confident.", "drive", DRIVE_FIX, ttBand(6, 23, 4, false)),
+      look("drive-rider-parking", "The rider's own 5 min of parking: hi = 9 + 5 + 3 + 1 = 18. Drop-off is only in lo.", "drive", DRIVE_FIX, ttBand(6, 18, 4, false), { parking: 5 }),
+      look("estuary-trap", "650 m across the water from gate A: cell (0,1) lo 58 hi 72. 650,433 mm → 650 − 40 = 610 m. reach max(⌊174/10⌋ 17, ⌊1830/500⌋ 3) = 17; lo max(⌊58/2⌋ 29, 6) = 29; hi ⌈216/4⌉ 54 + 5 = 59, never the 4–8 min the straight line suggests. Barrier-dominated (610 < 1000, 17 > 3 × 3) with no previous: not confident.", "walk", TRAP_FIX, ttBand(29, 59, 17, false)),
+      look("estuary-trap-to-the-other-end", "The same fix to t-shore, the route's other end: its gate's cell (1,1) lo 0 hi 4; crow 29,151 mm → max(0, 29 − 40) = 0. reach 0; lo 0; hi ⌈12/4⌉ 3 + 3 + crossing 0 = 6.", "walk", TRAP_FIX, ttBand(0, 6, 0, true), { terminal: "t-shore" }),
+      look("bike-not-estimated", "Only walk and drive have tables.", "bike", GATE_FIX, ttOff("notEstimated")),
+      look("unknown-terminal-no-table", "The terminal isn't in the table.", "walk", GATE_FIX, ttOff("noTable"), { terminal: "t-nowhere" }),
+      look("future-format-no-table", "apiVersion 2 is unknown to this reader.", "walk", GATE_FIX, ttOff("noTable"), { table: "futureFormat" }),
+      look("no-table", "No table loaded.", "walk", GATE_FIX, ttOff("noTable"), { table: null }),
+      look("injected-fix-demo-location", "A debug-injected fix: demo.location.", "walk", ttFix(37797500, -122395700, 20, { injected: true }), ttBand(0, 11, 0, true, { location: true })),
+      look("confident-at-30-m", "Cell (7,0), accuracy 30 (r 60): 1072 − 60 = 1012 m. reach max(7, ⌊3036/500⌋ 6) = 7; lo 12; hi 30. Precise (≤ 30 m).", "walk", FAR_FIX(30), ttBand(12, 30, 7, true)),
+      look("not-confident-at-30.5-m", "Accuracy 30.5 (r 61): 1011 m, the same band. Not precise, no previous.", "walk", FAR_FIX(30.5), ttBand(12, 30, 7, false)),
+      look("agreeing-previous-20-s-older", "A previous band exactly 20 s older whose reach (9) differs by 2: it agrees.", "walk", FAR_FIX(30.5), ttBand(12, 30, 7, true), { previous: prevBand(12, 30, 9, at(MON, "16:39:40")) }),
+      look("previous-reach-differs-by-3", "Reach 10 differs by 3: no agreement.", "walk", FAR_FIX(30.5), ttBand(12, 30, 7, false), { previous: prevBand(12, 30, 10, at(MON, "16:39:40")) }),
+      look("previous-only-19.999-s-older", "Observed 19.999 s before this fix: too soon to agree.", "walk", FAR_FIX(30.5), ttBand(12, 30, 7, false), { previous: prevBand(12, 30, 7, at(MON, "16:39:40.001")) }),
+      look("barrier-dominated-with-agreeing-previous", "The estuary trap at 20 m with a previous band 30 s older and the same reach: precise and agreeing, so confident.", "walk", TRAP_FIX, ttBand(29, 59, 17, true), { previous: prevBand(29, 59, 17, at(MON, "16:39:30")) }),
+    ],
+  },
+  labels: {
+    description:
+      "bandLabel(band, mode, from, timeZone, clock). from is null for `from here`, or the held band's observedAt for `from where you were at {time}` (the time without a day period on screen, with one when heard; h24 `16:40`). `{lo}–{hi} min {walk|drive} …` (an en dash); equal bounds `{n} min …`; lo 0 `up to {hi} min …`. Heard: `{lo} to {hi} minutes' walk …`, `{n} minutes' …`, `1 minute's …`, `up to {hi} minutes' …`. The drive label's numbers already include drop-off and parking.",
+    cases: [
+      { id: "walk", mode: "walk", loMinutes: 11, hiMinutes: 21, from: null, timeZone: PT, expect: sp({ text: "11–21 min walk from here", spoken: "11 to 21 minutes' walk from here" }) },
+      { id: "walk-equal-bounds", mode: "walk", loMinutes: 14, hiMinutes: 14, from: null, timeZone: PT, expect: sp({ text: "14 min walk from here", spoken: "14 minutes' walk from here" }) },
+      { id: "walk-lo-zero", mode: "walk", loMinutes: 0, hiMinutes: 6, from: null, timeZone: PT, expect: sp({ text: "up to 6 min walk from here", spoken: "up to 6 minutes' walk from here" }) },
+      { id: "one-minute", mode: "walk", loMinutes: 1, hiMinutes: 1, from: null, timeZone: PT, expect: sp({ text: "1 min walk from here", spoken: "1 minute's walk from here" }) },
+      { id: "plural-follows-the-upper-bound", mode: "walk", loMinutes: 1, hiMinutes: 5, from: null, timeZone: PT, expect: sp({ text: "1–5 min walk from here", spoken: "1 to 5 minutes' walk from here" }) },
+      { id: "drive", mode: "drive", loMinutes: 11, hiMinutes: 21, from: null, timeZone: PT, expect: sp({ text: "11–21 min drive from here", spoken: "11 to 21 minutes' drive from here" }) },
+      {
+        id: "held-evening",
+        mode: "walk",
+        loMinutes: 11,
+        hiMinutes: 21,
+        from: at(MON, "16:40"),
+        timeZone: PT,
+        expect: sp(
+          { text: "11–21 min walk from where you were at 4:40", spoken: "11 to 21 minutes' walk from where you were at 4:40 PM" },
+          { text: "11–21 min walk from where you were at 16:40", spoken: "11 to 21 minutes' walk from where you were at 16:40" },
+        ),
+      },
+      {
+        id: "held-morning-drive-lo-zero",
+        mode: "drive",
+        loMinutes: 0,
+        hiMinutes: 8,
+        from: at(TUE, "09:05"),
+        timeZone: PT,
+        expect: sp(
+          { text: "up to 8 min drive from where you were at 9:05", spoken: "up to 8 minutes' drive from where you were at 9:05 AM" },
+          { text: "up to 8 min drive from where you were at 09:05", spoken: "up to 8 minutes' drive from where you were at 09:05" },
+        ),
+      },
+    ],
+  },
+};
+
+// holdBasis(held, band, T, ownMinutes, near, now, event) sequences. A call
+// gives the current key { terminal, mode, T }; band is the lookup's band (null
+// when it gave none) and is usable while now − observedAt ≤ maxAge(mode).
+const hk = (terminal, mode, T) => ({ terminal, mode, T });
+const SF_WALK_10 = hk(SF.id, "walk", 10);
+const SF_WALK_15 = hk(SF.id, "walk", 15);
+const lookupCall = (now, key, ownMinutes, near, band) => ({ event: "lookup", now, key, ownMinutes, near, band });
+const showCall = (now, key) => ({ event: "show", now, key, ownMinutes: null, near: null, band: null });
+const heldAs = (key, basisMinutes, band) => ({ key, basisMinutes, band });
+const H1640 = hband(11, 21, 6, at(MON, "16:40"));
+const H1641 = hband(8, 15, 5, at(MON, "16:41:15"));
+const H1642 = hband(14, 26, 8, at(MON, "16:42:30"));
+const HELD_21 = heldAs(SF_WALK_10, 21, H1640);
+travel.hold = {
+  description:
+    "candidate(band) = T when ownMinutes and band.lo ≤ T ≤ band.hi (your own minutes fit), else max(T, band.hi): never below T. A held value whose key differs from the call's counts as none. lookup: none + near + usable band → { key, candidate, band }; some + near + usable band → the larger of held and candidate, and the band that gave it (a candidate equal to the held value renews the band, so a rider standing still keeps `from here`; a lower one never replaces it); not near or no usable band → unchanged. show: some, and now > held.band.observedAt + 15 min → none; otherwise unchanged. Each step's expect is the hold after the call (null for none). The hold is never stored.",
+  sequences: [
+    {
+      id: "browse-farther-then-closer-then-farther",
+      title: "Browsing, T 10, near: 11–21 holds 21; 8–15 never lowers it (the 4:40 band stays); 14–26 raises it to 26; when that band expires, or a lookup gives none, it stays 26",
+      start: null,
+      steps: [
+        { call: lookupCall(at(MON, "16:40"), SF_WALK_10, false, true, H1640), expect: HELD_21 },
+        { call: lookupCall(at(MON, "16:41:15"), SF_WALK_10, false, true, H1641), expect: HELD_21 },
+        { call: lookupCall(at(MON, "16:42:30"), SF_WALK_10, false, true, H1642), expect: heldAs(SF_WALK_10, 26, H1642) },
+        { call: lookupCall(at(MON, "16:44:30.001"), SF_WALK_10, false, true, H1642), expect: heldAs(SF_WALK_10, 26, H1642) },
+        { call: lookupCall(at(MON, "16:45"), SF_WALK_10, false, true, null), expect: heldAs(SF_WALK_10, 26, H1642) },
+      ],
+    },
+    {
+      id: "commute-own-minutes-fit",
+      title: "Commuting, T 15: 11–21 contains 15, so the hold is your own 15",
+      start: null,
+      steps: [{ call: lookupCall(at(MON, "16:30"), SF_WALK_15, true, true, hband(11, 21, 6, at(MON, "16:30"))), expect: heldAs(SF_WALK_15, 15, hband(11, 21, 6, at(MON, "16:30"))) }],
+    },
+    {
+      id: "commute-closer-then-farther",
+      title: "Commuting, T 15: 2–6 holds 15 (never below T), then 22–38 raises it to 38",
+      start: null,
+      steps: [
+        { call: lookupCall(at(MON, "16:30"), SF_WALK_15, true, true, hband(2, 6, 1, at(MON, "16:30"))), expect: heldAs(SF_WALK_15, 15, hband(2, 6, 1, at(MON, "16:30"))) },
+        { call: lookupCall(at(MON, "16:31"), SF_WALK_15, true, true, hband(22, 38, 13, at(MON, "16:31"))), expect: heldAs(SF_WALK_15, 38, hband(22, 38, 13, at(MON, "16:31"))) },
+      ],
+    },
+    {
+      id: "browse-T-above-the-band",
+      title: "Browsing, T 25: a band of 11–21 holds 25",
+      start: null,
+      steps: [{ call: lookupCall(at(MON, "16:40"), hk(SF.id, "walk", 25), false, true, H1640), expect: heldAs(hk(SF.id, "walk", 25), 25, H1640) }],
+    },
+    {
+      id: "same-call-twice",
+      title: "holdBasis is idempotent: the same lookup twice, and the same show twice, give the same hold",
+      start: null,
+      steps: [
+        { call: lookupCall(at(MON, "16:40"), SF_WALK_10, false, true, H1640), expect: HELD_21 },
+        { call: lookupCall(at(MON, "16:40"), SF_WALK_10, false, true, H1640), expect: HELD_21 },
+        { call: showCall(at(MON, "16:40"), SF_WALK_10), expect: HELD_21 },
+        { call: showCall(at(MON, "16:40"), SF_WALK_10), expect: HELD_21 },
+      ],
+    },
+    {
+      id: "changed-T-drops-the-hold",
+      title: "The rider changes T to 15: the 21 held for T 10 counts as none, then a lookup makes a new hold",
+      start: HELD_21,
+      steps: [
+        { call: showCall(at(MON, "16:41"), SF_WALK_15), expect: null },
+        { call: lookupCall(at(MON, "16:41"), SF_WALK_15, false, true, hband(11, 21, 6, at(MON, "16:41"))), expect: heldAs(SF_WALK_15, 21, hband(11, 21, 6, at(MON, "16:41"))) },
+      ],
+    },
+    {
+      id: "changed-mode-drops-the-hold",
+      title: "The browsing mode changes to drive: the walk hold of 21 doesn't carry over, so a drive band of 9–19 holds 19",
+      start: HELD_21,
+      steps: [
+        { call: lookupCall(at(MON, "16:41"), hk(SF.id, "drive", 10), false, true, hband(9, 19, 7, at(MON, "16:41"))), expect: heldAs(hk(SF.id, "drive", 10), 19, hband(9, 19, 7, at(MON, "16:41"))) },
+      ],
+    },
+    {
+      id: "changed-terminal-drops-the-hold",
+      title: "The route's from-terminal changes: the 21 held for San Francisco doesn't carry over, so 2–6 holds T (10)",
+      start: HELD_21,
+      steps: [
+        { call: lookupCall(at(MON, "16:41"), hk(SEA.id, "walk", 10), false, true, hband(2, 6, 1, at(MON, "16:41"))), expect: heldAs(hk(SEA.id, "walk", 10), 10, hband(2, 6, 1, at(MON, "16:41"))) },
+      ],
+    },
+    {
+      id: "show-keeps-then-releases",
+      title: "From a hold of 21 (band at 16:40): a quick reopen at 16:40:30 keeps it, and 8–15 can't lower it; a show at 16:55:00.000 still keeps it; at 16:55:00.001 (more than 15 min after 16:40) it's released, and 8–15 then holds 15",
+      start: HELD_21,
+      steps: [
+        { call: showCall(at(MON, "16:40:30"), SF_WALK_10), expect: HELD_21 },
+        { call: lookupCall(at(MON, "16:40:30"), SF_WALK_10, false, true, hband(8, 15, 5, at(MON, "16:40:30"))), expect: HELD_21 },
+        { call: showCall(at(MON, "16:55"), SF_WALK_10), expect: HELD_21 },
+        { call: showCall(at(MON, "16:55:00.001"), SF_WALK_10), expect: null },
+        { call: lookupCall(at(MON, "16:55:00.001"), SF_WALK_10, false, true, hband(8, 15, 5, at(MON, "16:55"))), expect: heldAs(SF_WALK_10, 15, hband(8, 15, 5, at(MON, "16:55"))) },
+      ],
+    },
+    {
+      id: "not-near-records-nothing",
+      title: "Not near departure: a usable band records nothing",
+      start: null,
+      steps: [{ call: lookupCall(at(MON, "15:00"), SF_WALK_10, false, false, hband(11, 21, 6, at(MON, "15:00"))), expect: null }],
+    },
+    {
+      id: "not-near-keeps-a-hold",
+      title: "A hold from earlier is unchanged by a lookup when not near, even a farther one",
+      start: HELD_21,
+      steps: [{ call: lookupCall(at(MON, "16:41"), SF_WALK_10, false, false, hband(14, 26, 8, at(MON, "16:41"))), expect: HELD_21 }],
+    },
+    {
+      id: "renewal-without-a-gap",
+      title: "The 16:40 band would expire at 16:42:00.001; the 16:41:15 band (the same 11–21) arrives at 16:41:16 and renews the hold's band, so a band is usable throughout and the basis never falls to T",
+      start: null,
+      steps: [
+        { call: lookupCall(at(MON, "16:40"), SF_WALK_10, false, true, H1640), expect: HELD_21 },
+        { call: lookupCall(at(MON, "16:41:16"), SF_WALK_10, false, true, hband(11, 21, 6, at(MON, "16:41:15"))), expect: heldAs(SF_WALK_10, 21, hband(11, 21, 6, at(MON, "16:41:15"))) },
+        { call: showCall(at(MON, "16:42:00.001"), SF_WALK_10), expect: heldAs(SF_WALK_10, 21, hband(11, 21, 6, at(MON, "16:41:15"))) },
+      ],
+    },
+  ],
+};
+
+// ---------------------------------------------------------------------------
 function emit(rel, value) {
   const path = join(here, rel);
   const text = JSON.stringify(value, null, 2) + "\n";
@@ -3259,20 +4631,37 @@ mkdirSync(scenarioDir, { recursive: true });
 if (!CHECK) for (const f of readdirSync(scenarioDir)) if (f.endsWith(".json")) unlinkSync(join(scenarioDir, f));
 const index = [];
 for (const s of scenarios) {
+  const { spoken, footnoteSegments, footnoteSpoken, rows, ...core } = s.expect;
+  const foot = footnoteSegments ? { footnoteSegments, footnoteSpoken } : (FOOTNOTES[s.id] ?? TYPED_FOOTNOTE.get(s.plan));
+  const listed = rows ?? ROWS[s.id];
   const doc = {
     id: s.id,
     title: s.title,
     now: s.now,
     deviceTimeZone: s.deviceTimeZone ?? PT,
     plan: s.plan,
+    here: s.here ?? null,
     board: s.board,
-    expect: { ...s.expect, nextChange: NEXT_CHANGE[s.id] },
+    expect: { ...core, nextChange: NEXT_CHANGE[s.id], spoken: spoken ?? SPOKEN[s.id], ...foot, ...(listed ? { rows: listed } : {}) },
   };
   if (!NEXT_CHANGE[s.id]) throw new Error(`missing NEXT_CHANGE for ${s.id}`);
+  if (!doc.expect.spoken) throw new Error(`missing spoken for ${s.id}`);
+  if (!foot) throw new Error(`missing footnote for ${s.id}`);
   emit(`scenarios/${s.id}.json`, doc);
   index.push(s.id);
 }
-emit("scenarios/index.json", { description: "Leave-time golden scenarios. Every client must pass every case.", scenarios: index });
+emit("scenarios/index.json", {
+  description:
+    "Leave-time golden scenarios. Every client must pass every case. Inputs: now, deviceTimeZone, plan, here and board. plan = { accessMinutes, marginMinutes, placeLabel, mode, parkingMinutes, ownMinutes, accessTo }: mode is the commute window's way of getting there (walk, bike, drive, transit, other), null while browsing and in Woodstock; parkingMinutes is the part of a drive's accessMinutes that is parking and the walk to the gate, or null; ownMinutes is true for a commute window and a Woodstock dock time; accessTo is `terminal`, or `dock` in Woodstock. here is null (no location: the answer is exactly today's) or the in-memory location state of docs/domain/travel-time.md: { mode, status (pending | off | band), offReason, band, other, held, demo }, each band { loMinutes, hiMinutes, reachMinutes, observedAt, confident }, held { key: { terminal, mode, T }, basisMinutes, band } as holdBasis left it. expect pins state, primary, next, missed (the sailing rule 2's note is about, when that note shows), estimate, text (h12, h24), nextChange, spoken (spokenAnswer, h12 and h24), footnoteSegments and footnoteSpoken (the engine's footnote, in order: plan, at most one `here` segment, the `operator` placeholder for the platform's own segments, which stay as each platform has them and are not pinned, the attribution with its url, the demo markers; footnoteSpoken is null at the operator), and, where listed, rows: the status words of the main screen's rows, one for every sailing still in port (retainUntil > now) in board order (how many a surface shows is layout).",
+  rules: {
+    spoken:
+      "Kotlin's core/engine/Speech.kt. Leave states: the headline in words (`Leave in 12 minutes`, `Leave in 1 minute`, `Leave in 1 hour 15 minutes`, `Leave in 2 hours`, `Leave now`, `Leave at 6:50 AM`); `{Leave here by | Leave {place} by | Leave by} {leave-by} for the {departure} ferry`; `Next option: leave at {t}` or `Last boat of the day`; the notes; the zone note. Other states: the headline, the detail, the next line, the notes, the zone note. Every time carries its day period in 12 h (`5:20 PM`; 24 h `17:20`), and ` · ` becomes `, `. Parts are joined with `. ` and end with `.`.",
+    footnote:
+      "plan: when the answer's primary uses a from-here basis (near, basis > T, and it departs today), `{held label} + {margin} min margin`, the held label reading `from here` when the held band is the current usable band and `from where you were at {time}` otherwise; else the typed plan, `{Walk|Bike|Drive|Transit|Other} {minutes} min[ + {parking} min parking] + {margin} min margin` for a commute window (minutes = accessMinutes − parkingMinutes) or `{accessMinutes} min to the {terminal|dock} + {margin} min margin` (labels footnotePlans). here, at most one: the current band's bare label when the plan is typed and a reach class is shown; `no estimate from here` when near, here.status is off and no hold is in effect. Then the operator placeholder. The attribution `© OpenStreetMap contributors` (https://www.openstreetmap.org/copyright) if and only if a band label is shown. Then `Demo location` (here.demo.location and a location segment is shown) and `Demo travel times` (here.demo.table and a band label is shown). Spoken: `{n} to {m} minutes' walk from here, plus 5 minutes' margin`, `Walk 15 minutes, plus 5 minutes' margin`, `No estimate from here`, `Copyright OpenStreetMap contributors`.",
+    rows: "For each sailing still in port, in order: `cancelled`, `skips this stop`, `no boarding here`, `no drop-off at {to.shortName}`; with location, a reach class: `leave now · might make it` (heard `leave now, might make it`), `can't walk there in time`, `can't drive there in time`; `past leave time` when its leave-by has passed; else `leave {leave-by}` (heard `leave by {leave-by with day period}`). Today's sailings use the from-here basis while near; other days use T.",
+  },
+  scenarios: index,
+});
 emit("direction/cases.json", direction);
 emit("reminders/cases.json", reminders);
 emit("estimates/cases.json", estimates);
@@ -3283,6 +4672,7 @@ for (const g of glance.answers) if (!scenarios.some((s) => s.id === g.scenario))
 emit("labels/cases.json", labels);
 emit("glance/cases.json", glance);
 emit("stay-aboard/cases.json", stayAboard);
+emit("travel/cases.json", travel);
 
 if (CHECK && drift) { console.error(`${drift} fixture file(s) differ from build.mjs. Run: node service/fixtures/build.mjs`); process.exit(1); }
-console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard`);
+console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard/travel`);

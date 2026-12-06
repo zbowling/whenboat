@@ -1,0 +1,3333 @@
+{
+  "description": "Travel time from where you are (docs/domain/travel-time.md). Clients: Apple, Android, web. tables.synthetic is a hand-written synthetic table in the shipped format (the JSON inside sfbay-travel.deflate); tables.futureFormat is the same with apiVersion 2. decode: each layer's base64 lo and hi, one byte per cell, row-major (index = row × cols + col; row 0 the southernmost, col 0 the westernmost), equal the readable rows. lookup: travelBand(table, terminal, mode, fix, now, parking, previous) → { off: reason, band: null } or { off: null, band }, by the integer rule in travel-time.md \"Lookup: fix → band\", checked in this order: notEstimated (bike, transit, other), noTable, future, stale, moving, rough, outOfArea, noRoute, noNetwork, barrier. labels: the band labels, displayed and spoken. hold: holdBasis sequences. `constants` lists the pinned tuning (UNVERIFIED): engines hard-code it, and the cases pin each value at its boundary.",
+  "constants": {
+    "walk": {
+      "maxAgeSeconds": 120,
+      "agePadMinutes": 3,
+      "futureToleranceSeconds": 5,
+      "movingAboveMps": 3,
+      "maxRadiusMeters": 300,
+      "maxSpreadUnits": 40,
+      "noNetPadUnits": 4
+    },
+    "drive": {
+      "maxAgeSeconds": 90,
+      "agePadMinutes": 3,
+      "futureToleranceSeconds": 5,
+      "movingAboveMps": null,
+      "maxRadiusMeters": 1500,
+      "maxSpreadMinutes": 45,
+      "noNetPadMinutes": 2
+    },
+    "confident": {
+      "preciseAccuracyMeters": 30,
+      "agreeOlderSeconds": 20,
+      "agreeReachMinutes": 2,
+      "barrierCrowMeters": 1000,
+      "barrierReachFactor": 3
+    },
+    "hereHorizonMinutes": 90,
+    "holdKeepMinutes": 15,
+    "lastBoatSlackMinutes": 5,
+    "attribution": {
+      "text": "© OpenStreetMap contributors",
+      "url": "https://www.openstreetmap.org/copyright",
+      "spoken": "Copyright OpenStreetMap contributors"
+    }
+  },
+  "tables": {
+    "synthetic": {
+      "apiVersion": 1,
+      "region": "sfbay",
+      "version": "tt-261207-00000000",
+      "synthetic": true,
+      "license": {
+        "name": "ODbL-1.0",
+        "url": "https://opendatacommons.org/licenses/odbl/1-0/"
+      },
+      "attribution": "© OpenStreetMap contributors",
+      "attributionUrl": "https://www.openstreetmap.org/copyright",
+      "notice": "Contains information from OpenStreetMap, which is made available here under the Open Database License (ODbL).",
+      "terminals": {
+        "t-dock": {
+          "e6PerKm": [
+            8994,
+            11381
+          ],
+          "dropOffMinutes": 2,
+          "parkAndWalkMinutes": 10,
+          "approachDelayMinutes": 1,
+          "crossingDelayMinutes": 2,
+          "walk": {
+            "pointsE6": [
+              [
+                37797500,
+                -122395700
+              ],
+              [
+                37797500,
+                -122392900
+              ]
+            ],
+            "originE6": [
+              37790000,
+              -122400000
+            ],
+            "stepE6": [
+              2250,
+              2850
+            ],
+            "rows": 8,
+            "cols": 8,
+            "unit": 50,
+            "lo": "PDo7PT5AQkT/////////////////////AwAAAwgN/v4FAwMFDA7+/goI/wwODxQYDw0MDhMUGBwZEhETHh4gIg==",
+            "hi": "RkhGR0hISEj/////////////////////DQgJDRIX/v4PDAwPFRj+/hQR/xgWGB4iGhcWGjc3JiohHBsdPDwuMg=="
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37797600,
+                -122394300
+              ]
+            ],
+            "originE6": [
+              37784000,
+              -122411000
+            ],
+            "stepE6": [
+              4500,
+              5700
+            ],
+            "rows": 6,
+            "cols": 6,
+            "unit": 1,
+            "lo": "//8HCAkK/wYFBgcIBQMCAwYIBAIAAgQGBQMEAwX+BwUGBQf+",
+            "hi": "//8QEhQW/w4MDhA0DAgGCA40CgYDBgoODAkJCQz+EA0ODRD+"
+          }
+        },
+        "t-shore": {
+          "e6PerKm": [
+            8994,
+            11381
+          ],
+          "dropOffMinutes": 1,
+          "parkAndWalkMinutes": 4,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37791400,
+                -122395800
+              ]
+            ],
+            "originE6": [
+              37788500,
+              -122400500
+            ],
+            "stepE6": [
+              2250,
+              2850
+            ],
+            "rows": 3,
+            "cols": 4,
+            "unit": 50,
+            "lo": "BAMEBgIAAgX/////",
+            "hi": "CQgJCwcEBwr/////"
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37791500,
+                -122395700
+              ]
+            ],
+            "originE6": [
+              37786800,
+              -122401600
+            ],
+            "stepE6": [
+              4500,
+              5700
+            ],
+            "rows": 2,
+            "cols": 2,
+            "unit": 1,
+            "lo": "AwICAA==",
+            "hi": "CQcHAw=="
+          }
+        }
+      }
+    },
+    "futureFormat": {
+      "apiVersion": 2,
+      "region": "sfbay",
+      "version": "tt-261207-00000000",
+      "synthetic": true,
+      "license": {
+        "name": "ODbL-1.0",
+        "url": "https://opendatacommons.org/licenses/odbl/1-0/"
+      },
+      "attribution": "© OpenStreetMap contributors",
+      "attributionUrl": "https://www.openstreetmap.org/copyright",
+      "notice": "Contains information from OpenStreetMap, which is made available here under the Open Database License (ODbL).",
+      "terminals": {
+        "t-dock": {
+          "e6PerKm": [
+            8994,
+            11381
+          ],
+          "dropOffMinutes": 2,
+          "parkAndWalkMinutes": 10,
+          "approachDelayMinutes": 1,
+          "crossingDelayMinutes": 2,
+          "walk": {
+            "pointsE6": [
+              [
+                37797500,
+                -122395700
+              ],
+              [
+                37797500,
+                -122392900
+              ]
+            ],
+            "originE6": [
+              37790000,
+              -122400000
+            ],
+            "stepE6": [
+              2250,
+              2850
+            ],
+            "rows": 8,
+            "cols": 8,
+            "unit": 50,
+            "lo": "PDo7PT5AQkT/////////////////////AwAAAwgN/v4FAwMFDA7+/goI/wwODxQYDw0MDhMUGBwZEhETHh4gIg==",
+            "hi": "RkhGR0hISEj/////////////////////DQgJDRIX/v4PDAwPFRj+/hQR/xgWGB4iGhcWGjc3JiohHBsdPDwuMg=="
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37797600,
+                -122394300
+              ]
+            ],
+            "originE6": [
+              37784000,
+              -122411000
+            ],
+            "stepE6": [
+              4500,
+              5700
+            ],
+            "rows": 6,
+            "cols": 6,
+            "unit": 1,
+            "lo": "//8HCAkK/wYFBgcIBQMCAwYIBAIAAgQGBQMEAwX+BwUGBQf+",
+            "hi": "//8QEhQW/w4MDhA0DAgGCA40CgYDBgoODAkJCQz+EA0ODRD+"
+          }
+        },
+        "t-shore": {
+          "e6PerKm": [
+            8994,
+            11381
+          ],
+          "dropOffMinutes": 1,
+          "parkAndWalkMinutes": 4,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37791400,
+                -122395800
+              ]
+            ],
+            "originE6": [
+              37788500,
+              -122400500
+            ],
+            "stepE6": [
+              2250,
+              2850
+            ],
+            "rows": 3,
+            "cols": 4,
+            "unit": 50,
+            "lo": "BAMEBgIAAgX/////",
+            "hi": "CQgJCwcEBwr/////"
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37791500,
+                -122395700
+              ]
+            ],
+            "originE6": [
+              37786800,
+              -122401600
+            ],
+            "stepE6": [
+              4500,
+              5700
+            ],
+            "rows": 2,
+            "cols": 2,
+            "unit": 1,
+            "lo": "AwICAA==",
+            "hi": "CQcHAw=="
+          }
+        }
+      }
+    }
+  },
+  "decode": {
+    "description": "Decode table.terminals[terminal][mode]: base64 lo and hi → bytes → rows of cols, row 0 first. Expect rows, cols and the readable grids.",
+    "cases": [
+      {
+        "id": "t-dock-walk",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "expect": {
+          "rows": 8,
+          "cols": 8,
+          "lo": [
+            [
+              60,
+              58,
+              59,
+              61,
+              62,
+              64,
+              66,
+              68
+            ],
+            [
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255
+            ],
+            [
+              3,
+              0,
+              0,
+              3,
+              8,
+              13,
+              254,
+              254
+            ],
+            [
+              5,
+              3,
+              3,
+              5,
+              12,
+              14,
+              254,
+              254
+            ],
+            [
+              10,
+              8,
+              255,
+              12,
+              14,
+              15,
+              20,
+              24
+            ],
+            [
+              15,
+              13,
+              12,
+              14,
+              19,
+              20,
+              24,
+              28
+            ],
+            [
+              25,
+              18,
+              17,
+              19,
+              30,
+              30,
+              32,
+              34
+            ]
+          ],
+          "hi": [
+            [
+              70,
+              72,
+              70,
+              71,
+              72,
+              72,
+              72,
+              72
+            ],
+            [
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255
+            ],
+            [
+              13,
+              8,
+              9,
+              13,
+              18,
+              23,
+              254,
+              254
+            ],
+            [
+              15,
+              12,
+              12,
+              15,
+              21,
+              24,
+              254,
+              254
+            ],
+            [
+              20,
+              17,
+              255,
+              24,
+              22,
+              24,
+              30,
+              34
+            ],
+            [
+              26,
+              23,
+              22,
+              26,
+              55,
+              55,
+              38,
+              42
+            ],
+            [
+              33,
+              28,
+              27,
+              29,
+              60,
+              60,
+              46,
+              50
+            ]
+          ]
+        }
+      },
+      {
+        "id": "t-dock-drive",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "drive",
+        "expect": {
+          "rows": 6,
+          "cols": 6,
+          "lo": [
+            [
+              255,
+              255,
+              7,
+              8,
+              9,
+              10
+            ],
+            [
+              255,
+              6,
+              5,
+              6,
+              7,
+              8
+            ],
+            [
+              5,
+              3,
+              2,
+              3,
+              6,
+              8
+            ],
+            [
+              4,
+              2,
+              0,
+              2,
+              4,
+              6
+            ],
+            [
+              5,
+              3,
+              4,
+              3,
+              5,
+              254
+            ],
+            [
+              7,
+              5,
+              6,
+              5,
+              7,
+              254
+            ]
+          ],
+          "hi": [
+            [
+              255,
+              255,
+              16,
+              18,
+              20,
+              22
+            ],
+            [
+              255,
+              14,
+              12,
+              14,
+              16,
+              52
+            ],
+            [
+              12,
+              8,
+              6,
+              8,
+              14,
+              52
+            ],
+            [
+              10,
+              6,
+              3,
+              6,
+              10,
+              14
+            ],
+            [
+              12,
+              9,
+              9,
+              9,
+              12,
+              254
+            ],
+            [
+              16,
+              13,
+              14,
+              13,
+              16,
+              254
+            ]
+          ]
+        }
+      },
+      {
+        "id": "t-shore-walk",
+        "table": "synthetic",
+        "terminal": "t-shore",
+        "mode": "walk",
+        "expect": {
+          "rows": 3,
+          "cols": 4,
+          "lo": [
+            [
+              4,
+              3,
+              4,
+              6
+            ],
+            [
+              2,
+              0,
+              2,
+              5
+            ],
+            [
+              255,
+              255,
+              255,
+              255
+            ]
+          ],
+          "hi": [
+            [
+              9,
+              8,
+              9,
+              11
+            ],
+            [
+              7,
+              4,
+              7,
+              10
+            ],
+            [
+              255,
+              255,
+              255,
+              255
+            ]
+          ]
+        }
+      },
+      {
+        "id": "t-shore-drive",
+        "table": "synthetic",
+        "terminal": "t-shore",
+        "mode": "drive",
+        "expect": {
+          "rows": 2,
+          "cols": 2,
+          "lo": [
+            [
+              3,
+              2
+            ],
+            [
+              2,
+              0
+            ]
+          ],
+          "hi": [
+            [
+              9,
+              7
+            ],
+            [
+              7,
+              3
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  "lookup": {
+    "description": "Inputs: table (a key of tables, or null for no table), terminal, mode, fix { latE6, lonE6, accuracyMeters, speedMps (null: unknown), observedAt, injected }, now, parking (the rider's parking minutes for drive, or null for the table's parkAndWalkMinutes), previous (the last usable band for this terminal and mode, or null). Every band from this synthetic table has demo.table true; an injected fix gives demo.location true. Notes: r = ⌈2 × accuracy⌉; d = ⌈r × e6PerKm / 1000⌉ µ°; ⌊a/b⌋ is floor division; crow distances are to the nearest access point, in mm, floored at each step; crowM = max(0, ⌊crowMm / 1000⌋ − r). Walk: reach = max(⌊3·loC/10⌋, ⌊3·crowM/500⌋), lo = max(⌊loC/2⌋, ⌊crowM/100⌋), hi = ⌈3·hiC/4⌉ + agePad 3 + crossing delay. Drive: reach = max(loC, ⌊3·crowM/5000⌋), lo = reach + drop-off, hi = hiC + parking + agePad 3 + approach delay. Then lo = max(lo, reach), hi = max(hi, lo).",
+    "cases": [
+      {
+        "id": "gate-one-cell",
+        "note": "Gate A, accuracy 20 m: r 40, ±360 µ° by ±456 µ°, one cell (3,1) lo 0 hi 8. crowM = max(0, 0 − 40) = 0. reach 0; lo 0; hi ⌈24/4⌉ 6 + agePad 3 + crossing 2 = 11. Not barrier-dominated (reach 0), precise: confident.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37797500,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 0,
+            "hiMinutes": 11,
+            "reachMinutes": 0,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "edge-belongs-to-the-north-cell",
+        "note": "On the edge between water row 2 and row 3 (lat 37796750): the fix is in (3,2), a data cell, so no pad. Disk (2,2) 255 ignored, (3,2) lo 0 hi 9. Gate B 83,388 mm → 83 − 40 = 43 m. reach 0; lo 0; hi ⌈27/4⌉ 7 + 5 = 12 (in the south cell the pad would give ⌈39/4⌉ 10 + 5 = 15).",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37796750,
+          "lonE6": -122392900,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 0,
+            "hiMinutes": 12,
+            "reachMinutes": 0,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "edge-belongs-to-the-east-cell",
+        "note": "On the edge between the pond (5,2) and (5,3) (lon −122391450): the fix is in (5,3) lo 12 hi 24, so no pad. Gate B 559,505 mm → 559 − 40 = 519 m. reach max(⌊36/10⌋ 3, ⌊1557/500⌋ 3) = 3; lo max(⌊12/2⌋ 6, ⌊519/100⌋ 5) = 6; hi ⌈72/4⌉ 18 + 5 = 23 (in the pond the pad would give ⌈84/4⌉ 21 + 5 = 26).",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37802400,
+          "lonE6": -122391450,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 6,
+            "hiMinutes": 23,
+            "reachMinutes": 3,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "disk-over-four-cells",
+        "note": "The corner of (3,3) 3/13, (3,4) 8/18, (4,3) 5/15, (4,4) 12/21: loC is the least lo, 3; hiC the greatest hi, 21. Gate B 412,993 mm → 412 − 40 = 372 m. reach max(⌊9/10⌋ 0, ⌊1116/500⌋ 2) = 2; lo max(⌊3/2⌋ 1, ⌊372/100⌋ 3) = 3; hi ⌈63/4⌉ 16 + 5 = 21.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37799000,
+          "lonE6": -122388600,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 3,
+            "hiMinutes": 21,
+            "reachMinutes": 2,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "water-cell-ignored",
+        "note": "Rows 2–3 of col 3: (2,3) is 255 and ignored; the fix is in (3,3) lo 3 hi 13. Gate B 261,274 mm → 261 − 40 = 221 m. reach max(0, ⌊663/500⌋ 1) = 1; lo max(1, ⌊221/100⌋ 2) = 2; hi ⌈39/4⌉ 10 + 5 = 15.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37796900,
+          "lonE6": -122390025,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 2,
+            "hiMinutes": 15,
+            "reachMinutes": 1,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "centre-in-water-pads-hi",
+        "note": "The fix is in water, (2,1), beside (3,1) lo 0 hi 8: a band, with hiC 8 + 4 = 12. Gate A 100,066 mm → 100 − 40 = 60 m. reach 0; lo 0; hi ⌈36/4⌉ 9 + 5 = 14.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37796600,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 0,
+            "hiMinutes": 14,
+            "reachMinutes": 0,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "drive-centre-in-water-pads-hi",
+        "note": "Drive: the fix is in open water (1,0), beside (1,1) lo 6 hi 14: hiC 14 + 2 = 16. Drive point 1,244,390 mm → 1244 − 40 = 1204 m. reach max(6, ⌊3612/5000⌋ 0) = 6; lo 6 + drop-off 2 = 8; hi 16 + park-and-walk 10 + 3 + approach 1 = 30. crowM ≥ 1000, precise: confident.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "drive",
+        "fix": {
+          "latE6": 37790750,
+          "lonE6": -122405500,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 8,
+            "hiMinutes": 30,
+            "reachMinutes": 6,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "fenced-cell-no-route",
+        "note": "The disk reaches (4,6), 254.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37800125,
+          "lonE6": -122383100,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "noRoute",
+          "band": null
+        }
+      },
+      {
+        "id": "drive-across-a-bridge-no-route",
+        "note": "Drive: the disk reaches (4,5), 254 (a drive across a listed bridge).",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "drive",
+        "fix": {
+          "latE6": 37804250,
+          "lonE6": -122382700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "noRoute",
+          "band": null
+        }
+      },
+      {
+        "id": "all-water-no-network",
+        "note": "The disk is all in (2,2), 255.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37795000,
+          "lonE6": -122392900,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "noNetwork",
+          "band": null
+        }
+      },
+      {
+        "id": "outside-the-grid",
+        "note": "1 km north of the grid.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37810000,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "outOfArea",
+          "band": null
+        }
+      },
+      {
+        "id": "disk-crosses-the-north-edge",
+        "note": "Rows ⌊17440/2250⌋ 7 to ⌊18160/2250⌋ 8: row 8 is outside.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37807800,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "outOfArea",
+          "band": null
+        }
+      },
+      {
+        "id": "half-a-cell-south",
+        "note": "lat − origin = −1125: rows ⌊−1485/2250⌋ −1 to ⌊−765/2250⌋ −1. Truncation toward zero would give row 0 and a band.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37788875,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "outOfArea",
+          "band": null
+        }
+      },
+      {
+        "id": "half-a-cell-west",
+        "note": "lon − origin = −1425: cols ⌊−1881/2850⌋ −1 to ⌊−969/2850⌋ −1. Truncation toward zero would give col 0 and a band.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37797500,
+          "lonE6": -122401425,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "outOfArea",
+          "band": null
+        }
+      },
+      {
+        "id": "disk-top-on-the-grid-edge",
+        "note": "lat + 360 = 37808000, the grid's north edge, which belongs to the row beyond it (half-open): row 8.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37807640,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "outOfArea",
+          "band": null
+        }
+      },
+      {
+        "id": "disk-top-just-inside",
+        "note": "One µ° south of the last case: rows 7 to 7, cell (7,1) lo 18 hi 28. Gate A 1,127,307 mm → 1127 − 40 = 1087 m. reach max(⌊54/10⌋ 5, ⌊3261/500⌋ 6) = 6; lo max(9, ⌊1087/100⌋ 10) = 10; hi ⌈84/4⌉ 21 + 5 = 26.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37807639,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 10,
+            "hiMinutes": 26,
+            "reachMinutes": 6,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "walk-accuracy-150-band",
+        "note": "r 300 (±2699 µ° by ±3415 µ°): rows 4–6 by cols 0–2, the pond ignored; loC 3, hiC 26, spread 23. Gate A 542,032 mm → 542 − 300 = 242 m. reach max(0, ⌊726/500⌋ 1) = 1; lo max(1, 2) = 2; hi ⌈78/4⌉ 20 + 5 = 25. Not precise, no previous: not confident.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37802375,
+          "lonE6": -122395725,
+          "accuracyMeters": 150,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 2,
+            "hiMinutes": 25,
+            "reachMinutes": 1,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": false,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "walk-accuracy-150.5-rough",
+        "note": "r = ⌈301⌉ = 301 > 300.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37802375,
+          "lonE6": -122395725,
+          "accuracyMeters": 150.5,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "rough",
+          "band": null
+        }
+      },
+      {
+        "id": "approximate-location-walk-rough",
+        "note": "Accuracy 3,000 m: r 6000 > 300.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37797500,
+          "lonE6": -122395700,
+          "accuracyMeters": 3000,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "rough",
+          "band": null
+        }
+      },
+      {
+        "id": "approximate-location-drive-rough",
+        "note": "Accuracy 3,000 m: r 6000 > 1500.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "drive",
+        "fix": {
+          "latE6": 37804250,
+          "lonE6": -122396750,
+          "accuracyMeters": 3000,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "rough",
+          "band": null
+        }
+      },
+      {
+        "id": "walk-age-120-s-band",
+        "note": "now − observedAt = 120 s, not more than maxAge.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37797500,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:38:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 0,
+            "hiMinutes": 11,
+            "reachMinutes": 0,
+            "observedAt": "2026-12-07T16:38:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "walk-age-120.001-s-stale",
+        "note": "120.001 s > 120 s.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37797500,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:37:59.999-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "stale",
+          "band": null
+        }
+      },
+      {
+        "id": "drive-age-90-s-band",
+        "note": "Drive: 90 s, not more than maxAge (the band as drive-default-park-and-walk).",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "drive",
+        "fix": {
+          "latE6": 37804250,
+          "lonE6": -122396750,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:38:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 6,
+            "hiMinutes": 23,
+            "reachMinutes": 4,
+            "observedAt": "2026-12-07T16:38:30-08:00",
+            "confident": false,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "drive-age-90.001-s-stale",
+        "note": "90.001 s > 90 s.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "drive",
+        "fix": {
+          "latE6": 37804250,
+          "lonE6": -122396750,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:38:29.999-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "stale",
+          "band": null
+        }
+      },
+      {
+        "id": "five-seconds-ahead-band",
+        "note": "observedAt 5 s after now is tolerated, and the band is observed at now.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37797500,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:05-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 0,
+            "hiMinutes": 11,
+            "reachMinutes": 0,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "5.001-seconds-ahead-future",
+        "note": "More than 5 s after now.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37797500,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:05.001-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "future",
+          "band": null
+        }
+      },
+      {
+        "id": "walk-speed-3.0-band",
+        "note": "3.0 m/s is not above the cutoff.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37797500,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": 3,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 0,
+            "hiMinutes": 11,
+            "reachMinutes": 0,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "walk-speed-3.01-moving",
+        "note": "A walking estimate from something moving at 3.01 m/s means nothing.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37797500,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": 3.01,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "moving",
+          "band": null
+        }
+      },
+      {
+        "id": "drive-at-30-m-s-band",
+        "note": "Drive has no speed cutoff.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "drive",
+        "fix": {
+          "latE6": 37804250,
+          "lonE6": -122396750,
+          "accuracyMeters": 20,
+          "speedMps": 30,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 6,
+            "hiMinutes": 23,
+            "reachMinutes": 4,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": false,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "walk-spread-41-barrier",
+        "note": "Across the tracks in col 4: (5,4) lo 14 hi 22, (6,4) lo 19 hi 55: hiC − loC = 55 − 14 = 41 > 40.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37803500,
+          "lonE6": -122387175,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "barrier",
+          "band": null
+        }
+      },
+      {
+        "id": "walk-spread-40-band",
+        "note": "Col 5: (5,5) 15/24, (6,5) 20/55, spread 40. Gate B 1,006,340 mm → 1006 − 40 = 966 m. reach max(⌊45/10⌋ 4, ⌊2898/500⌋ 5) = 5; lo max(7, ⌊966/100⌋ 9) = 9; hi ⌈165/4⌉ 42 + 5 = 47.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37803500,
+          "lonE6": -122384325,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 9,
+            "hiMinutes": 47,
+            "reachMinutes": 5,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "drive-spread-46-barrier",
+        "note": "Drive (2,4) lo 6 hi 14, (2,5) lo 8 hi 52: 52 − 6 = 46 > 45.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "drive",
+        "fix": {
+          "latE6": 37795250,
+          "lonE6": -122382500,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "barrier",
+          "band": null
+        }
+      },
+      {
+        "id": "drive-spread-45-band",
+        "note": "Drive (1,4) 7/16, (1,5) 8/52: spread 45. Drive point 1,286,486 mm → 1286 − 40 = 1246 m. reach max(7, ⌊3738/5000⌋ 0) = 7; lo 7 + 2 = 9; hi 52 + 10 + 3 + 1 = 66.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "drive",
+        "fix": {
+          "latE6": 37790750,
+          "lonE6": -122382500,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 9,
+            "hiMinutes": 66,
+            "reachMinutes": 7,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "straight-line-floor-nearest-gate",
+        "note": "Cell (6,3) lo 14 hi 26. Gate B, the nearer: 926,177 mm → 926 − 40 = 886 m (gate A would give 998 m). reach max(⌊42/10⌋ 4, ⌊2658/500⌋ 5) = 5; lo max(⌊14/2⌋ 7, ⌊886/100⌋ 8) = 8 (gate A: 9); hi ⌈78/4⌉ 20 + 5 = 25. The straight line raises lo and reach above the table's.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37805300,
+          "lonE6": -122389200,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 8,
+            "hiMinutes": 25,
+            "reachMinutes": 5,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "crow-999-m",
+        "note": "9,002 µ° north of gate A, dx 0, accuracy 0.5 m (r 1): ⌊9002·10⁶/8994⌋ = 1,000,889 mm → 1000 − 1 = 999 m. Cell (7,1) lo 18 hi 28. reach max(5, ⌊2997/500⌋ 5) = 5; lo max(9, ⌊999/100⌋ 9) = 9; hi 26.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37806502,
+          "lonE6": -122395700,
+          "accuracyMeters": 0.5,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 9,
+            "hiMinutes": 26,
+            "reachMinutes": 5,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "crow-1000-m",
+        "note": "9,003 µ° north: 1,001,000 mm → 1001 − 1 = 1000 m. reach max(5, ⌊3000/500⌋ 6) = 6; lo max(9, 10) = 10; hi 26.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37806503,
+          "lonE6": -122395700,
+          "accuracyMeters": 0.5,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 10,
+            "hiMinutes": 26,
+            "reachMinutes": 6,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "rounding-lo-and-reach",
+        "note": "Cell (7,0) lo 25 hi 33. Gate A 1,072,534 mm → 1072 − 40 = 1032 m. reach max(⌊75/10⌋ 7, ⌊3096/500⌋ 6) = 7; lo max(⌊25/2⌋ 12, 10) = 12; hi ⌈99/4⌉ 25 + 5 = 30.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37806875,
+          "lonE6": -122398575,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 12,
+            "hiMinutes": 30,
+            "reachMinutes": 7,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "rounding-hi",
+        "note": "Cell (4,4) lo 12 hi 21. Gate B 581,569 mm → 581 − 40 = 541 m. reach max(⌊36/10⌋ 3, ⌊1623/500⌋ 3) = 3; lo max(6, 5) = 6; hi ⌈63/4⌉ 16 + 3 + 2 = 21.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37800125,
+          "lonE6": -122387175,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 6,
+            "hiMinutes": 21,
+            "reachMinutes": 3,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "drive-default-park-and-walk",
+        "note": "Drive cell (4,2) lo 4 hi 9. Drive point 770,081 mm → 770 − 40 = 730 m. reach = max(loC 4, ⌊2190/5000⌋ 0) = 4; lo = 4 + drop-off 2 = 6; hi = 9 + park-and-walk 10 + agePad 3 + approach 1 = 23. crowM < 1000 and reach 4 > 3 × max(1, 0): barrier-dominated, so precise alone isn't enough: not confident.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "drive",
+        "fix": {
+          "latE6": 37804250,
+          "lonE6": -122396750,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 6,
+            "hiMinutes": 23,
+            "reachMinutes": 4,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": false,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "drive-rider-parking",
+        "note": "The rider's own 5 min of parking: hi = 9 + 5 + 3 + 1 = 18. Drop-off is only in lo.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "drive",
+        "fix": {
+          "latE6": 37804250,
+          "lonE6": -122396750,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": 5,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 6,
+            "hiMinutes": 18,
+            "reachMinutes": 4,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": false,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "estuary-trap",
+        "note": "650 m across the water from gate A: cell (0,1) lo 58 hi 72. 650,433 mm → 650 − 40 = 610 m. reach max(⌊174/10⌋ 17, ⌊1830/500⌋ 3) = 17; lo max(⌊58/2⌋ 29, 6) = 29; hi ⌈216/4⌉ 54 + 5 = 59, never the 4–8 min the straight line suggests. Barrier-dominated (610 < 1000, 17 > 3 × 3) with no previous: not confident.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37791650,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 29,
+            "hiMinutes": 59,
+            "reachMinutes": 17,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": false,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "estuary-trap-to-the-other-end",
+        "note": "The same fix to t-shore, the route's other end: its gate's cell (1,1) lo 0 hi 4; crow 29,151 mm → max(0, 29 − 40) = 0. reach 0; lo 0; hi ⌈12/4⌉ 3 + 3 + crossing 0 = 6.",
+        "table": "synthetic",
+        "terminal": "t-shore",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37791650,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 0,
+            "hiMinutes": 6,
+            "reachMinutes": 0,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "bike-not-estimated",
+        "note": "Only walk and drive have tables.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "bike",
+        "fix": {
+          "latE6": 37797500,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "notEstimated",
+          "band": null
+        }
+      },
+      {
+        "id": "unknown-terminal-no-table",
+        "note": "The terminal isn't in the table.",
+        "table": "synthetic",
+        "terminal": "t-nowhere",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37797500,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "noTable",
+          "band": null
+        }
+      },
+      {
+        "id": "future-format-no-table",
+        "note": "apiVersion 2 is unknown to this reader.",
+        "table": "futureFormat",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37797500,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "noTable",
+          "band": null
+        }
+      },
+      {
+        "id": "no-table",
+        "note": "No table loaded.",
+        "table": null,
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37797500,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "noTable",
+          "band": null
+        }
+      },
+      {
+        "id": "injected-fix-demo-location",
+        "note": "A debug-injected fix: demo.location.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37797500,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": true
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 0,
+            "hiMinutes": 11,
+            "reachMinutes": 0,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": true
+            }
+          }
+        }
+      },
+      {
+        "id": "confident-at-30-m",
+        "note": "Cell (7,0), accuracy 30 (r 60): 1072 − 60 = 1012 m. reach max(7, ⌊3036/500⌋ 6) = 7; lo 12; hi 30. Precise (≤ 30 m).",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37806875,
+          "lonE6": -122398575,
+          "accuracyMeters": 30,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 12,
+            "hiMinutes": 30,
+            "reachMinutes": 7,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "not-confident-at-30.5-m",
+        "note": "Accuracy 30.5 (r 61): 1011 m, the same band. Not precise, no previous.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37806875,
+          "lonE6": -122398575,
+          "accuracyMeters": 30.5,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 12,
+            "hiMinutes": 30,
+            "reachMinutes": 7,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": false,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "agreeing-previous-20-s-older",
+        "note": "A previous band exactly 20 s older whose reach (9) differs by 2: it agrees.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37806875,
+          "lonE6": -122398575,
+          "accuracyMeters": 30.5,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": {
+          "loMinutes": 12,
+          "hiMinutes": 30,
+          "reachMinutes": 9,
+          "observedAt": "2026-12-07T16:39:40-08:00",
+          "confident": false
+        },
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 12,
+            "hiMinutes": 30,
+            "reachMinutes": 7,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "previous-reach-differs-by-3",
+        "note": "Reach 10 differs by 3: no agreement.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37806875,
+          "lonE6": -122398575,
+          "accuracyMeters": 30.5,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": {
+          "loMinutes": 12,
+          "hiMinutes": 30,
+          "reachMinutes": 10,
+          "observedAt": "2026-12-07T16:39:40-08:00",
+          "confident": false
+        },
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 12,
+            "hiMinutes": 30,
+            "reachMinutes": 7,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": false,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "previous-only-19.999-s-older",
+        "note": "Observed 19.999 s before this fix: too soon to agree.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37806875,
+          "lonE6": -122398575,
+          "accuracyMeters": 30.5,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": {
+          "loMinutes": 12,
+          "hiMinutes": 30,
+          "reachMinutes": 7,
+          "observedAt": "2026-12-07T16:39:40.001-08:00",
+          "confident": false
+        },
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 12,
+            "hiMinutes": 30,
+            "reachMinutes": 7,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": false,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "barrier-dominated-with-agreeing-previous",
+        "note": "The estuary trap at 20 m with a previous band 30 s older and the same reach: precise and agreeing, so confident.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37791650,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": {
+          "loMinutes": 29,
+          "hiMinutes": 59,
+          "reachMinutes": 17,
+          "observedAt": "2026-12-07T16:39:30-08:00",
+          "confident": false
+        },
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 29,
+            "hiMinutes": 59,
+            "reachMinutes": 17,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      }
+    ]
+  },
+  "labels": {
+    "description": "bandLabel(band, mode, from, timeZone, clock). from is null for `from here`, or the held band's observedAt for `from where you were at {time}` (the time without a day period on screen, with one when heard; h24 `16:40`). `{lo}–{hi} min {walk|drive} …` (an en dash); equal bounds `{n} min …`; lo 0 `up to {hi} min …`. Heard: `{lo} to {hi} minutes' walk …`, `{n} minutes' …`, `1 minute's …`, `up to {hi} minutes' …`. The drive label's numbers already include drop-off and parking.",
+    "cases": [
+      {
+        "id": "walk",
+        "mode": "walk",
+        "loMinutes": 11,
+        "hiMinutes": 21,
+        "from": null,
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "h12": {
+            "text": "11–21 min walk from here",
+            "spoken": "11 to 21 minutes' walk from here"
+          },
+          "h24": {
+            "text": "11–21 min walk from here",
+            "spoken": "11 to 21 minutes' walk from here"
+          }
+        }
+      },
+      {
+        "id": "walk-equal-bounds",
+        "mode": "walk",
+        "loMinutes": 14,
+        "hiMinutes": 14,
+        "from": null,
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "h12": {
+            "text": "14 min walk from here",
+            "spoken": "14 minutes' walk from here"
+          },
+          "h24": {
+            "text": "14 min walk from here",
+            "spoken": "14 minutes' walk from here"
+          }
+        }
+      },
+      {
+        "id": "walk-lo-zero",
+        "mode": "walk",
+        "loMinutes": 0,
+        "hiMinutes": 6,
+        "from": null,
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "h12": {
+            "text": "up to 6 min walk from here",
+            "spoken": "up to 6 minutes' walk from here"
+          },
+          "h24": {
+            "text": "up to 6 min walk from here",
+            "spoken": "up to 6 minutes' walk from here"
+          }
+        }
+      },
+      {
+        "id": "one-minute",
+        "mode": "walk",
+        "loMinutes": 1,
+        "hiMinutes": 1,
+        "from": null,
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "h12": {
+            "text": "1 min walk from here",
+            "spoken": "1 minute's walk from here"
+          },
+          "h24": {
+            "text": "1 min walk from here",
+            "spoken": "1 minute's walk from here"
+          }
+        }
+      },
+      {
+        "id": "plural-follows-the-upper-bound",
+        "mode": "walk",
+        "loMinutes": 1,
+        "hiMinutes": 5,
+        "from": null,
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "h12": {
+            "text": "1–5 min walk from here",
+            "spoken": "1 to 5 minutes' walk from here"
+          },
+          "h24": {
+            "text": "1–5 min walk from here",
+            "spoken": "1 to 5 minutes' walk from here"
+          }
+        }
+      },
+      {
+        "id": "drive",
+        "mode": "drive",
+        "loMinutes": 11,
+        "hiMinutes": 21,
+        "from": null,
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "h12": {
+            "text": "11–21 min drive from here",
+            "spoken": "11 to 21 minutes' drive from here"
+          },
+          "h24": {
+            "text": "11–21 min drive from here",
+            "spoken": "11 to 21 minutes' drive from here"
+          }
+        }
+      },
+      {
+        "id": "held-evening",
+        "mode": "walk",
+        "loMinutes": 11,
+        "hiMinutes": 21,
+        "from": "2026-12-07T16:40:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "h12": {
+            "text": "11–21 min walk from where you were at 4:40",
+            "spoken": "11 to 21 minutes' walk from where you were at 4:40 PM"
+          },
+          "h24": {
+            "text": "11–21 min walk from where you were at 16:40",
+            "spoken": "11 to 21 minutes' walk from where you were at 16:40"
+          }
+        }
+      },
+      {
+        "id": "held-morning-drive-lo-zero",
+        "mode": "drive",
+        "loMinutes": 0,
+        "hiMinutes": 8,
+        "from": "2026-12-08T09:05:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "h12": {
+            "text": "up to 8 min drive from where you were at 9:05",
+            "spoken": "up to 8 minutes' drive from where you were at 9:05 AM"
+          },
+          "h24": {
+            "text": "up to 8 min drive from where you were at 09:05",
+            "spoken": "up to 8 minutes' drive from where you were at 09:05"
+          }
+        }
+      }
+    ]
+  },
+  "hold": {
+    "description": "candidate(band) = T when ownMinutes and band.lo ≤ T ≤ band.hi (your own minutes fit), else max(T, band.hi): never below T. A held value whose key differs from the call's counts as none. lookup: none + near + usable band → { key, candidate, band }; some + near + usable band → the larger of held and candidate, and the band that gave it (a candidate equal to the held value renews the band, so a rider standing still keeps `from here`; a lower one never replaces it); not near or no usable band → unchanged. show: some, and now > held.band.observedAt + 15 min → none; otherwise unchanged. Each step's expect is the hold after the call (null for none). The hold is never stored.",
+    "sequences": [
+      {
+        "id": "browse-farther-then-closer-then-farther",
+        "title": "Browsing, T 10, near: 11–21 holds 21; 8–15 never lowers it (the 4:40 band stays); 14–26 raises it to 26; when that band expires, or a lookup gives none, it stays 26",
+        "start": null,
+        "steps": [
+          {
+            "call": {
+              "event": "lookup",
+              "now": "2026-12-07T16:40:00-08:00",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "ownMinutes": false,
+              "near": true,
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 21,
+                "reachMinutes": 6,
+                "observedAt": "2026-12-07T16:40:00-08:00",
+                "confident": true
+              }
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "basisMinutes": 21,
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 21,
+                "reachMinutes": 6,
+                "observedAt": "2026-12-07T16:40:00-08:00",
+                "confident": true
+              }
+            }
+          },
+          {
+            "call": {
+              "event": "lookup",
+              "now": "2026-12-07T16:41:15-08:00",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "ownMinutes": false,
+              "near": true,
+              "band": {
+                "loMinutes": 8,
+                "hiMinutes": 15,
+                "reachMinutes": 5,
+                "observedAt": "2026-12-07T16:41:15-08:00",
+                "confident": true
+              }
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "basisMinutes": 21,
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 21,
+                "reachMinutes": 6,
+                "observedAt": "2026-12-07T16:40:00-08:00",
+                "confident": true
+              }
+            }
+          },
+          {
+            "call": {
+              "event": "lookup",
+              "now": "2026-12-07T16:42:30-08:00",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "ownMinutes": false,
+              "near": true,
+              "band": {
+                "loMinutes": 14,
+                "hiMinutes": 26,
+                "reachMinutes": 8,
+                "observedAt": "2026-12-07T16:42:30-08:00",
+                "confident": true
+              }
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "basisMinutes": 26,
+              "band": {
+                "loMinutes": 14,
+                "hiMinutes": 26,
+                "reachMinutes": 8,
+                "observedAt": "2026-12-07T16:42:30-08:00",
+                "confident": true
+              }
+            }
+          },
+          {
+            "call": {
+              "event": "lookup",
+              "now": "2026-12-07T16:44:30.001-08:00",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "ownMinutes": false,
+              "near": true,
+              "band": {
+                "loMinutes": 14,
+                "hiMinutes": 26,
+                "reachMinutes": 8,
+                "observedAt": "2026-12-07T16:42:30-08:00",
+                "confident": true
+              }
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "basisMinutes": 26,
+              "band": {
+                "loMinutes": 14,
+                "hiMinutes": 26,
+                "reachMinutes": 8,
+                "observedAt": "2026-12-07T16:42:30-08:00",
+                "confident": true
+              }
+            }
+          },
+          {
+            "call": {
+              "event": "lookup",
+              "now": "2026-12-07T16:45:00-08:00",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "ownMinutes": false,
+              "near": true,
+              "band": null
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "basisMinutes": 26,
+              "band": {
+                "loMinutes": 14,
+                "hiMinutes": 26,
+                "reachMinutes": 8,
+                "observedAt": "2026-12-07T16:42:30-08:00",
+                "confident": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "commute-own-minutes-fit",
+        "title": "Commuting, T 15: 11–21 contains 15, so the hold is your own 15",
+        "start": null,
+        "steps": [
+          {
+            "call": {
+              "event": "lookup",
+              "now": "2026-12-07T16:30:00-08:00",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 15
+              },
+              "ownMinutes": true,
+              "near": true,
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 21,
+                "reachMinutes": 6,
+                "observedAt": "2026-12-07T16:30:00-08:00",
+                "confident": true
+              }
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 15
+              },
+              "basisMinutes": 15,
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 21,
+                "reachMinutes": 6,
+                "observedAt": "2026-12-07T16:30:00-08:00",
+                "confident": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "commute-closer-then-farther",
+        "title": "Commuting, T 15: 2–6 holds 15 (never below T), then 22–38 raises it to 38",
+        "start": null,
+        "steps": [
+          {
+            "call": {
+              "event": "lookup",
+              "now": "2026-12-07T16:30:00-08:00",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 15
+              },
+              "ownMinutes": true,
+              "near": true,
+              "band": {
+                "loMinutes": 2,
+                "hiMinutes": 6,
+                "reachMinutes": 1,
+                "observedAt": "2026-12-07T16:30:00-08:00",
+                "confident": true
+              }
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 15
+              },
+              "basisMinutes": 15,
+              "band": {
+                "loMinutes": 2,
+                "hiMinutes": 6,
+                "reachMinutes": 1,
+                "observedAt": "2026-12-07T16:30:00-08:00",
+                "confident": true
+              }
+            }
+          },
+          {
+            "call": {
+              "event": "lookup",
+              "now": "2026-12-07T16:31:00-08:00",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 15
+              },
+              "ownMinutes": true,
+              "near": true,
+              "band": {
+                "loMinutes": 22,
+                "hiMinutes": 38,
+                "reachMinutes": 13,
+                "observedAt": "2026-12-07T16:31:00-08:00",
+                "confident": true
+              }
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 15
+              },
+              "basisMinutes": 38,
+              "band": {
+                "loMinutes": 22,
+                "hiMinutes": 38,
+                "reachMinutes": 13,
+                "observedAt": "2026-12-07T16:31:00-08:00",
+                "confident": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "browse-T-above-the-band",
+        "title": "Browsing, T 25: a band of 11–21 holds 25",
+        "start": null,
+        "steps": [
+          {
+            "call": {
+              "event": "lookup",
+              "now": "2026-12-07T16:40:00-08:00",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 25
+              },
+              "ownMinutes": false,
+              "near": true,
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 21,
+                "reachMinutes": 6,
+                "observedAt": "2026-12-07T16:40:00-08:00",
+                "confident": true
+              }
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 25
+              },
+              "basisMinutes": 25,
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 21,
+                "reachMinutes": 6,
+                "observedAt": "2026-12-07T16:40:00-08:00",
+                "confident": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "same-call-twice",
+        "title": "holdBasis is idempotent: the same lookup twice, and the same show twice, give the same hold",
+        "start": null,
+        "steps": [
+          {
+            "call": {
+              "event": "lookup",
+              "now": "2026-12-07T16:40:00-08:00",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "ownMinutes": false,
+              "near": true,
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 21,
+                "reachMinutes": 6,
+                "observedAt": "2026-12-07T16:40:00-08:00",
+                "confident": true
+              }
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "basisMinutes": 21,
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 21,
+                "reachMinutes": 6,
+                "observedAt": "2026-12-07T16:40:00-08:00",
+                "confident": true
+              }
+            }
+          },
+          {
+            "call": {
+              "event": "lookup",
+              "now": "2026-12-07T16:40:00-08:00",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "ownMinutes": false,
+              "near": true,
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 21,
+                "reachMinutes": 6,
+                "observedAt": "2026-12-07T16:40:00-08:00",
+                "confident": true
+              }
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "basisMinutes": 21,
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 21,
+                "reachMinutes": 6,
+                "observedAt": "2026-12-07T16:40:00-08:00",
+                "confident": true
+              }
+            }
+          },
+          {
+            "call": {
+              "event": "show",
+              "now": "2026-12-07T16:40:00-08:00",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "ownMinutes": null,
+              "near": null,
+              "band": null
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "basisMinutes": 21,
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 21,
+                "reachMinutes": 6,
+                "observedAt": "2026-12-07T16:40:00-08:00",
+                "confident": true
+              }
+            }
+          },
+          {
+            "call": {
+              "event": "show",
+              "now": "2026-12-07T16:40:00-08:00",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "ownMinutes": null,
+              "near": null,
+              "band": null
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "basisMinutes": 21,
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 21,
+                "reachMinutes": 6,
+                "observedAt": "2026-12-07T16:40:00-08:00",
+                "confident": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "changed-T-drops-the-hold",
+        "title": "The rider changes T to 15: the 21 held for T 10 counts as none, then a lookup makes a new hold",
+        "start": {
+          "key": {
+            "terminal": "sf-ferry-building",
+            "mode": "walk",
+            "T": 10
+          },
+          "basisMinutes": 21,
+          "band": {
+            "loMinutes": 11,
+            "hiMinutes": 21,
+            "reachMinutes": 6,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true
+          }
+        },
+        "steps": [
+          {
+            "call": {
+              "event": "show",
+              "now": "2026-12-07T16:41:00-08:00",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 15
+              },
+              "ownMinutes": null,
+              "near": null,
+              "band": null
+            },
+            "expect": null
+          },
+          {
+            "call": {
+              "event": "lookup",
+              "now": "2026-12-07T16:41:00-08:00",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 15
+              },
+              "ownMinutes": false,
+              "near": true,
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 21,
+                "reachMinutes": 6,
+                "observedAt": "2026-12-07T16:41:00-08:00",
+                "confident": true
+              }
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 15
+              },
+              "basisMinutes": 21,
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 21,
+                "reachMinutes": 6,
+                "observedAt": "2026-12-07T16:41:00-08:00",
+                "confident": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "changed-mode-drops-the-hold",
+        "title": "The browsing mode changes to drive: the walk hold of 21 doesn't carry over, so a drive band of 9–19 holds 19",
+        "start": {
+          "key": {
+            "terminal": "sf-ferry-building",
+            "mode": "walk",
+            "T": 10
+          },
+          "basisMinutes": 21,
+          "band": {
+            "loMinutes": 11,
+            "hiMinutes": 21,
+            "reachMinutes": 6,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true
+          }
+        },
+        "steps": [
+          {
+            "call": {
+              "event": "lookup",
+              "now": "2026-12-07T16:41:00-08:00",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "drive",
+                "T": 10
+              },
+              "ownMinutes": false,
+              "near": true,
+              "band": {
+                "loMinutes": 9,
+                "hiMinutes": 19,
+                "reachMinutes": 7,
+                "observedAt": "2026-12-07T16:41:00-08:00",
+                "confident": true
+              }
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "drive",
+                "T": 10
+              },
+              "basisMinutes": 19,
+              "band": {
+                "loMinutes": 9,
+                "hiMinutes": 19,
+                "reachMinutes": 7,
+                "observedAt": "2026-12-07T16:41:00-08:00",
+                "confident": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "changed-terminal-drops-the-hold",
+        "title": "The route's from-terminal changes: the 21 held for San Francisco doesn't carry over, so 2–6 holds T (10)",
+        "start": {
+          "key": {
+            "terminal": "sf-ferry-building",
+            "mode": "walk",
+            "T": 10
+          },
+          "basisMinutes": 21,
+          "band": {
+            "loMinutes": 11,
+            "hiMinutes": 21,
+            "reachMinutes": 6,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true
+          }
+        },
+        "steps": [
+          {
+            "call": {
+              "event": "lookup",
+              "now": "2026-12-07T16:41:00-08:00",
+              "key": {
+                "terminal": "alameda-seaplane",
+                "mode": "walk",
+                "T": 10
+              },
+              "ownMinutes": false,
+              "near": true,
+              "band": {
+                "loMinutes": 2,
+                "hiMinutes": 6,
+                "reachMinutes": 1,
+                "observedAt": "2026-12-07T16:41:00-08:00",
+                "confident": true
+              }
+            },
+            "expect": {
+              "key": {
+                "terminal": "alameda-seaplane",
+                "mode": "walk",
+                "T": 10
+              },
+              "basisMinutes": 10,
+              "band": {
+                "loMinutes": 2,
+                "hiMinutes": 6,
+                "reachMinutes": 1,
+                "observedAt": "2026-12-07T16:41:00-08:00",
+                "confident": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "show-keeps-then-releases",
+        "title": "From a hold of 21 (band at 16:40): a quick reopen at 16:40:30 keeps it, and 8–15 can't lower it; a show at 16:55:00.000 still keeps it; at 16:55:00.001 (more than 15 min after 16:40) it's released, and 8–15 then holds 15",
+        "start": {
+          "key": {
+            "terminal": "sf-ferry-building",
+            "mode": "walk",
+            "T": 10
+          },
+          "basisMinutes": 21,
+          "band": {
+            "loMinutes": 11,
+            "hiMinutes": 21,
+            "reachMinutes": 6,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true
+          }
+        },
+        "steps": [
+          {
+            "call": {
+              "event": "show",
+              "now": "2026-12-07T16:40:30-08:00",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "ownMinutes": null,
+              "near": null,
+              "band": null
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "basisMinutes": 21,
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 21,
+                "reachMinutes": 6,
+                "observedAt": "2026-12-07T16:40:00-08:00",
+                "confident": true
+              }
+            }
+          },
+          {
+            "call": {
+              "event": "lookup",
+              "now": "2026-12-07T16:40:30-08:00",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "ownMinutes": false,
+              "near": true,
+              "band": {
+                "loMinutes": 8,
+                "hiMinutes": 15,
+                "reachMinutes": 5,
+                "observedAt": "2026-12-07T16:40:30-08:00",
+                "confident": true
+              }
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "basisMinutes": 21,
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 21,
+                "reachMinutes": 6,
+                "observedAt": "2026-12-07T16:40:00-08:00",
+                "confident": true
+              }
+            }
+          },
+          {
+            "call": {
+              "event": "show",
+              "now": "2026-12-07T16:55:00-08:00",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "ownMinutes": null,
+              "near": null,
+              "band": null
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "basisMinutes": 21,
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 21,
+                "reachMinutes": 6,
+                "observedAt": "2026-12-07T16:40:00-08:00",
+                "confident": true
+              }
+            }
+          },
+          {
+            "call": {
+              "event": "show",
+              "now": "2026-12-07T16:55:00.001-08:00",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "ownMinutes": null,
+              "near": null,
+              "band": null
+            },
+            "expect": null
+          },
+          {
+            "call": {
+              "event": "lookup",
+              "now": "2026-12-07T16:55:00.001-08:00",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "ownMinutes": false,
+              "near": true,
+              "band": {
+                "loMinutes": 8,
+                "hiMinutes": 15,
+                "reachMinutes": 5,
+                "observedAt": "2026-12-07T16:55:00-08:00",
+                "confident": true
+              }
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "basisMinutes": 15,
+              "band": {
+                "loMinutes": 8,
+                "hiMinutes": 15,
+                "reachMinutes": 5,
+                "observedAt": "2026-12-07T16:55:00-08:00",
+                "confident": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "not-near-records-nothing",
+        "title": "Not near departure: a usable band records nothing",
+        "start": null,
+        "steps": [
+          {
+            "call": {
+              "event": "lookup",
+              "now": "2026-12-07T15:00:00-08:00",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "ownMinutes": false,
+              "near": false,
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 21,
+                "reachMinutes": 6,
+                "observedAt": "2026-12-07T15:00:00-08:00",
+                "confident": true
+              }
+            },
+            "expect": null
+          }
+        ]
+      },
+      {
+        "id": "not-near-keeps-a-hold",
+        "title": "A hold from earlier is unchanged by a lookup when not near, even a farther one",
+        "start": {
+          "key": {
+            "terminal": "sf-ferry-building",
+            "mode": "walk",
+            "T": 10
+          },
+          "basisMinutes": 21,
+          "band": {
+            "loMinutes": 11,
+            "hiMinutes": 21,
+            "reachMinutes": 6,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true
+          }
+        },
+        "steps": [
+          {
+            "call": {
+              "event": "lookup",
+              "now": "2026-12-07T16:41:00-08:00",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "ownMinutes": false,
+              "near": false,
+              "band": {
+                "loMinutes": 14,
+                "hiMinutes": 26,
+                "reachMinutes": 8,
+                "observedAt": "2026-12-07T16:41:00-08:00",
+                "confident": true
+              }
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "basisMinutes": 21,
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 21,
+                "reachMinutes": 6,
+                "observedAt": "2026-12-07T16:40:00-08:00",
+                "confident": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "renewal-without-a-gap",
+        "title": "The 16:40 band would expire at 16:42:00.001; the 16:41:15 band (the same 11–21) arrives at 16:41:16 and renews the hold's band, so a band is usable throughout and the basis never falls to T",
+        "start": null,
+        "steps": [
+          {
+            "call": {
+              "event": "lookup",
+              "now": "2026-12-07T16:40:00-08:00",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "ownMinutes": false,
+              "near": true,
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 21,
+                "reachMinutes": 6,
+                "observedAt": "2026-12-07T16:40:00-08:00",
+                "confident": true
+              }
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "basisMinutes": 21,
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 21,
+                "reachMinutes": 6,
+                "observedAt": "2026-12-07T16:40:00-08:00",
+                "confident": true
+              }
+            }
+          },
+          {
+            "call": {
+              "event": "lookup",
+              "now": "2026-12-07T16:41:16-08:00",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "ownMinutes": false,
+              "near": true,
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 21,
+                "reachMinutes": 6,
+                "observedAt": "2026-12-07T16:41:15-08:00",
+                "confident": true
+              }
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "basisMinutes": 21,
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 21,
+                "reachMinutes": 6,
+                "observedAt": "2026-12-07T16:41:15-08:00",
+                "confident": true
+              }
+            }
+          },
+          {
+            "call": {
+              "event": "show",
+              "now": "2026-12-07T16:42:00.001-08:00",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "ownMinutes": null,
+              "near": null,
+              "band": null
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10
+              },
+              "basisMinutes": 21,
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 21,
+                "reachMinutes": 6,
+                "observedAt": "2026-12-07T16:41:15-08:00",
+                "confident": true
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import dev.whenboat.app.BuildConfig
 import dev.whenboat.app.R
 import dev.whenboat.app.reminders.AndroidNotificationGate
 import dev.whenboat.app.reminders.ChannelState
@@ -95,6 +96,29 @@ internal fun LeaveAlertsSection(
     }
 }
 
+/**
+ * `Share anonymous route counts`, opt-in (off until the rider turns it on).
+ * Only a build with the route counter shows it (BuildConfig.TELEMETRY_AVAILABLE);
+ * v1 has none, so there is no switch.
+ */
+@Composable
+internal fun RouteCountsToggle(
+    settings: AppSettings,
+    update: ((AppSettings) -> AppSettings) -> Unit,
+) {
+    if (!BuildConfig.TELEMETRY_AVAILABLE) return
+    Toggle(stringResource(R.string.telemetry), stringResource(R.string.telemetry_explain), settings.telemetryEnabled) { on ->
+        update { it.copy(telemetryEnabled = on) }
+    }
+}
+
+/** What `Reset all data` removes; the route-count choice is named only in a build that offers it. */
+@Composable
+internal fun resetExplain(): String {
+    val text = stringResource(R.string.reset_explain)
+    return if (BuildConfig.TELEMETRY_AVAILABLE) "$text ${stringResource(R.string.reset_keeps_route_counts)}" else text
+}
+
 /** `Reset all data`, confirmed: everything but the route-count choice goes. */
 @Composable
 internal fun ResetDialog(
@@ -104,7 +128,7 @@ internal fun ResetDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.reset_all)) },
-        text = { Text(stringResource(R.string.reset_explain)) },
+        text = { Text(resetExplain()) },
         confirmButton = {
             TextButton({
                 onDismiss()

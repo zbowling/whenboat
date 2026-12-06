@@ -186,6 +186,9 @@ public enum WBTime {
             sign, abs(off) / 3600, (abs(off) % 3600) / 60)
     }
 
+    /// Whole milliseconds since 1970: instants compared at the fixtures' precision.
+    public static func millis(_ date: Date) -> Int64 { Int64((date.timeIntervalSince1970 * 1000).rounded()) }
+
     /// Accessibility: `5:20 PM` always, regardless of compact display style.
     public static func spoken(_ date: Date, _ zone: String, _ style: ClockStyle) -> String { full(date, zone, style) }
 }

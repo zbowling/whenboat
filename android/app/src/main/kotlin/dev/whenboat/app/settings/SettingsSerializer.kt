@@ -2,9 +2,12 @@
 //
 // v1 was the first shape this app wrote: a single optional `commute`, a
 // nullable `use24Hour` flag and `shareRouteCounts`. v2 holds many commutes
-// with a default, a three-way clock preference and reminder prefs. v3
-// (current) adds `minutesToTerminal` (Woodstock's time to each dock), empty
-// for every earlier file.
+// with a default, a three-way clock preference and reminder prefs. v3 adds
+// `minutesToTerminal` (Woodstock's time to each dock), empty for every earlier
+// file. v4 (current) makes route counts opt-in: `telemetryEnabled` defaults
+// off, and every earlier file's value (on unless the rider turned it off,
+// when sharing was opt-out) becomes off, so nobody is opted in by an old
+// default or a restored backup.
 // Each step upgrades one version; add a new step for every schema change and
 // a case to SettingsMigrationTest.
 package dev.whenboat.app.settings
@@ -27,7 +30,7 @@ import java.io.InputStream
 import java.io.OutputStream
 
 object SettingsMigrations {
-    private val steps: Map<Int, (JsonObject) -> JsonObject> = mapOf(1 to ::v1ToV2, 2 to ::v2ToV3)
+    private val steps: Map<Int, (JsonObject) -> JsonObject> = mapOf(1 to ::v1ToV2, 2 to ::v2ToV3, V3 to ::v3ToV4)
 
     fun migrate(raw: JsonObject): JsonObject {
         var obj = raw
@@ -62,7 +65,15 @@ object SettingsMigrations {
     private fun v2ToV3(v2: JsonObject): JsonObject =
         JsonObject(v2 + mapOf("schemaVersion" to JsonPrimitive(V3), "minutesToTerminal" to JsonObject(emptyMap())))
 
+    /**
+     * v4: route counts are opt-in. Before, they were on unless the rider
+     * turned them off, so no stored "on" was ever a choice to share.
+     */
+    private fun v3ToV4(v3: JsonObject): JsonObject =
+        JsonObject(v3 + mapOf("schemaVersion" to JsonPrimitive(V4), "telemetryEnabled" to JsonPrimitive(false)))
+
     private const val V3 = 3
+    private const val V4 = 4
 }
 
 object SettingsSerializer : Serializer<AppSettings> {

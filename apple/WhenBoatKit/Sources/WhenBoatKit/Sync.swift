@@ -307,38 +307,3 @@ public actor SyncEngine {
         return (code == 200 ? data : nil, http?.value(forHTTPHeaderField: "ETag"), code)
     }
 }
-
-/// Anonymous route counts: at most one event per terminal pair per day, no identifiers.
-public actor Telemetry {
-    let baseURL: URL
-    let platform: String
-    let appVersion: String
-    let defaults: UserDefaults
-    let session: URLSession
-
-    /// `suiteName` selects where the once-a-day markers live (nil = standard defaults).
-    public init(baseURL: URL, platform: String, appVersion: String, suiteName: String? = nil, session: URLSession = .shared) {
-        self.baseURL = baseURL; self.platform = platform; self.appVersion = appVersion
-        self.defaults = suiteName.flatMap(UserDefaults.init(suiteName:)) ?? .standard
-        self.session = session
-    }
-
-    /// Prefix of the once-a-day markers (`<prefix><region>.<from>.<to>` = date). Reset removes them.
-    public static let markerPrefix = "whenboat.telemetry.sent."
-
-    public func routeUsed(region: String, from: String, to: String, source: String, today: String, enabled: Bool) async {
-        guard enabled else { return }
-        let key = "\(Self.markerPrefix)\(region).\(from).\(to)"
-        guard defaults.string(forKey: key) != today else { return }
-        defaults.set(today, forKey: key)
-        let body: [String: Any] = [
-            "schema": 1, "platform": platform, "appVersion": appVersion,
-            "events": [["type": "route", "region": region, "from": from, "to": to, "source": source]],
-        ]
-        var req = URLRequest(url: baseURL.appendingPathComponent("v1/telemetry"))
-        req.httpMethod = "POST"
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = try? JSONSerialization.data(withJSONObject: body)
-        _ = try? await session.data(for: req)
-    }
-}

@@ -3,6 +3,7 @@
 // small amount of chrome text (captions, footnotes) the design defines.
 package dev.whenboat.app.ui
 
+import dev.whenboat.app.Variant
 import dev.whenboat.app.data.AdvisoryState
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.reminders.ArmedReminder
@@ -12,6 +13,7 @@ import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.CommuteSettings
 import dev.whenboat.app.settings.WindowSettings
 import dev.whenboat.app.variant.variantRoutes
+import dev.whenboat.core.engine.AccessTo
 import dev.whenboat.core.engine.BROWSING_CAPTION
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Direction
@@ -19,6 +21,7 @@ import dev.whenboat.core.engine.DirectionChoice
 import dev.whenboat.core.engine.Override
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.ReminderSound
+import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.captionName
 import dev.whenboat.core.engine.chooseDirection
 import dev.whenboat.core.engine.directionCaption
@@ -104,8 +107,7 @@ private fun commuteRoute(
     val from = snapshot.terminal(choice.from)
     val to = snapshot.terminal(choice.to)
     if (from == null || to == null) return null
-    val plan = Plan(w.totalAccessMinutes, w.marginMinutes, choice.direction.place())
-    return RouteContext(from, to, plan, commute, choice, w, TelemetrySource.Commute)
+    return RouteContext(from, to, w.plan(choice.direction.place()), commute, choice, w, TelemetrySource.Commute)
 }
 
 private fun browsedRoute(
@@ -120,15 +122,48 @@ private fun browsedRoute(
     val commute = settings.defaultCommute
     val dir = commute?.let { directionOf(it, pair.from, pair.to) }
     val w = dir?.let { commute.window(it) }
-    val plan = if (w != null) Plan(w.totalAccessMinutes, w.marginMinutes, dir.place()) else browsePlan(settings, pair.from)
+    val plan = if (w != null) w.plan(dir.place()) else browsePlan(settings, pair.from)
     return RouteContext(from, to, plan, commute.takeIf { w != null }, null, w, TelemetrySource.Browse)
 }
 
-/** A pair that isn't a commute direction: the rider's minutes to its FROM terminal if they set them, else the browse defaults. */
+/**
+ * A commute window's plan: its total minutes (a drive's with any parking it
+ * leaves out, named for the footnote), margin and mode, minutes of the rider's
+ * own for a known origin.
+ */
+fun WindowSettings.plan(place: String): Plan {
+    val parking = (parkingAndWalkMinutes ?: 0).takeIf { mode == AccessMode.Drive && includesParkingAndWalk == false && it > 0 }
+    return Plan(
+        accessMinutes = totalAccessMinutes,
+        marginMinutes = marginMinutes,
+        placeLabel = place,
+        mode = TravelMode.of(mode.wire),
+        parkingMinutes = parking,
+        ownMinutes = true,
+        accessTo = AccessTo.Terminal,
+    )
+}
+
+/**
+ * A pair that isn't a commute direction: the rider's minutes to its FROM
+ * terminal if they set them, else the browse defaults. WhenBoat's are one
+ * generic value for every route; Woodstock's are the time to each dock
+ * ([Variant.accessTo]), the rider's own once they set it.
+ */
 private fun browsePlan(
     settings: AppSettings,
     fromId: String,
-) = Plan(settings.minutesToTerminal[fromId] ?: settings.browse.accessMinutes, settings.browse.marginMinutes, null)
+): Plan {
+    val accessTo = Variant.current.accessTo
+    val own = settings.minutesToTerminal[fromId]
+    return Plan(
+        accessMinutes = own ?: settings.browse.accessMinutes,
+        marginMinutes = settings.browse.marginMinutes,
+        placeLabel = null,
+        ownMinutes = accessTo == AccessTo.Dock && own != null,
+        accessTo = accessTo,
+    )
+}
 
 /**
  * Which route and plan the main screen shows right now. A commute or saved
@@ -166,7 +201,7 @@ fun planFor(
     val match =
         (listOfNotNull(settings.defaultCommute) + settings.commutes)
             .firstNotNullOfOrNull { c -> directionOf(c, fromId, toId)?.let { c.window(it) to it } }
-    return match?.let { (w, dir) -> Plan(w.totalAccessMinutes, w.marginMinutes, dir.place()) to w.mode }
+    return match?.let { (w, dir) -> w.plan(dir.place()) to w.mode }
         ?: (browsePlan(settings, fromId) to null)
 }
 
@@ -177,28 +212,13 @@ fun caption(
     timeZone: String,
 ): String = route.choice?.let { directionCaption(it, timeZone, clock) } ?: BROWSING_CAPTION
 
-fun accessPhrase(w: WindowSettings): String {
-    val extra = w.parkingAndWalkMinutes ?: 0
-    val parking = if (w.mode == AccessMode.Drive && w.includesParkingAndWalk == false && extra > 0) " + $extra min parking" else ""
-    return "${w.mode.wire} ${w.minutes} min$parking + ${w.marginMinutes} min margin"
-}
-
 /**
- * `Walk 15 min + 5 min margin · San Francisco Bay Ferry timetable` (design
- * footnote). Synthetic data always says `Demo timetable` here.
+ * The footnote's operator segment, which the engine leaves to each platform
+ * (`Walk 15 min + 5 min margin · San Francisco Bay Ferry timetable`, design
+ * footnote): synthetic data always says `Demo timetable` here.
  */
-fun footnote(
-    route: RouteContext,
-    snapshot: TimetableSnapshot,
-): String {
-    val source = if (snapshot.synthetic) "Demo timetable" else "${snapshot.sourceName() ?: "Operator"} timetable"
-    val lead =
-        when {
-            route.window != null -> accessPhrase(route.window).replaceFirstChar { it.uppercase() }
-            else -> "${route.plan.accessMinutes} min to the terminal + ${route.plan.marginMinutes} min margin"
-        }
-    return "$lead · $source"
-}
+fun operatorFootnote(snapshot: TimetableSnapshot): String =
+    if (snapshot.synthetic) "Demo timetable" else "${snapshot.sourceName() ?: "Operator"} timetable"
 
 /** The route as one spoken element: `Evening, automatic. From … to …`. */
 fun spokenRoute(

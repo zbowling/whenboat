@@ -1,8 +1,9 @@
 // Pure view model: board + answer → what the page shows. All rider-facing
-// answer strings come from the engine; this file only adds row labels,
-// captions and the footnote around them.
+// answer strings come from the engine, row status words and the footnote's
+// plan included; this file only lays them out with captions and the
+// operator's name around them.
 
-import { evaluate, nextTextChange } from "../engine/answer";
+import { estimateExpiry, evaluate, footnotePlan, nextTextChange, rowStatus } from "../engine/answer";
 import { BROWSING_CAPTION, directionCaption, type DirectionChoice } from "../engine/direction";
 import { rowDay } from "../engine/labels";
 import { absoluteDate, addDays, clockTime, dayLabel, fullTime, localDate, zonedInstant } from "../engine/time";
@@ -33,19 +34,25 @@ export interface DateOption {
   status: DateStatus;
 }
 
-/** Row words (docs/design/components.md, "Rows"): the word always shows. */
-const ROW_WORDS: Record<Exclude<RowKind, "catchable" | "noAlighting">, string> = {
-  missed: "past leave time",
-  departed: "departed",
-  cancelled: "cancelled",
-  skipped: "skips this stop",
-  noBoarding: "no boarding here",
+/** A row as shown, plus the instants nextChange schedules the board's one timer from. */
+type Row = RowVM & {
+  leaveBy: number;
+  retainUntil: number;
+  scheduled: number;
+  /** When this row's fresh estimate goes stale (its leave-by and `est.` can change then), else null. */
+  estimateExpiresAt: number | null;
 };
 
+/**
+ * Row words (docs/design/components.md, "Rows"): the word always shows. A
+ * sailing still in port takes the engine's `rowStatus` (`leave 5:00`, `past
+ * leave time`, `cancelled`, …); one that has left is the timetable's own
+ * `departed`.
+ */
 export function rowsFor(board: DepartureBoard, now: number, plan: Plan, clock: Clock, answer: Answer | null) {
   const tz = board.timeZone;
   const t = (ms: number) => clockTime(ms, tz, clock);
-  return board.sailings.map((s): RowVM & { leaveBy: number; retainUntil: number; scheduled: number } => {
+  return board.sailings.map((s): Row => {
     const e = evaluate(s, now, plan);
     let kind: RowKind;
     if (e.retainUntil <= now) kind = "departed";
@@ -61,12 +68,7 @@ export function rowsFor(board: DepartureBoard, now: number, plan: Plan, clock: C
       arr: s.scheduledArrival ? t(Date.parse(s.scheduledArrival)) : null,
       day: rowDay(e.scheduled, now, tz),
       depDate: localDate(e.scheduled, tz),
-      label:
-        kind === "catchable"
-          ? `leave ${t(e.leaveBy)}`
-          : kind === "noAlighting"
-            ? `no drop-off at ${board.to.shortName}`
-            : ROW_WORDS[kind],
+      label: kind === "departed" ? "departed" : rowStatus(e, now, board, clock).status,
       estimate:
         e.estimate === "fresh" && e.predicted !== null && e.predicted !== e.scheduled ? `est. ${t(e.predicted)}` : null,
       kind,
@@ -75,6 +77,7 @@ export function rowsFor(board: DepartureBoard, now: number, plan: Plan, clock: C
       leaveBy: e.leaveBy,
       retainUntil: e.retainUntil,
       scheduled: e.scheduled,
+      estimateExpiresAt: estimateExpiry(e),
     };
   });
 }
@@ -110,13 +113,19 @@ export function dateOptions(board: DepartureBoard, now: number): DateOption[] {
     }));
 }
 
-/** The earliest instant anything on screen can change without new data. */
+/**
+ * The earliest instant anything on screen can change without new data. It
+ * includes every fresh estimate going stale (review finding 5): an earlier
+ * estimate that expires can make a boat catchable again, so the board
+ * re-renders then, not at midnight or the next departure.
+ */
 export function nextChange(answer: Answer, rows: ReturnType<typeof rowsFor>, now: number, timeZone: string): number {
-  // nextTextChange already includes the next local midnight.
+  // nextTextChange already includes the next local midnight and the answer's estimate expiries.
   const candidates: number[] = [nextTextChange(answer, now)];
   for (const r of rows) {
     if (r.kind === "catchable") candidates.push(r.leaveBy + 1);
     if (r.kind !== "departed") candidates.push(r.retainUntil);
+    if (r.estimateExpiresAt !== null) candidates.push(r.estimateExpiresAt);
   }
   // Local midnight: "today" moves, so the window and labels do too.
   candidates.push(zonedInstant(addDays(localDate(now, timeZone), 1), 0, 0, timeZone));
@@ -132,12 +141,12 @@ export function caption(choice: DirectionChoice | null, timeZone: string, clock:
   return choice ? directionCaption(choice, timeZone, clock) : BROWSING_CAPTION;
 }
 
-const MODE_WORD: Record<Mode, string> = { walk: "Walk", bike: "Bike", drive: "Drive", transit: "Transit" };
-
 /**
  * The footnote: "Walk 15 min + 5 min margin · San Francisco Bay Ferry timetable"
- * ("10 min to the terminal + …" without a commute). The direction is already
- * in the route's caption, so it isn't repeated here.
+ * ("10 min to the terminal + …" without a commute). The plan part is the
+ * engine's `footnotePlan`; the operator's timetable is the web's own
+ * segment. The direction is already in the route's caption, so it isn't
+ * repeated here.
  */
 export function assumptions(args: {
   mode: Mode | null;
@@ -147,13 +156,14 @@ export function assumptions(args: {
   parkingMinutes?: number | null;
 }): string {
   const { mode, plan, operator } = args;
-  const parking = mode === "drive" && args.parkingMinutes ? args.parkingMinutes : 0;
-  const access = mode
-    ? `${MODE_WORD[mode]} ${plan.accessMinutes - parking} min${parking ? ` + ${parking} min parking` : ""}`
-    : `${plan.accessMinutes} min to the terminal`;
-  return [`${access} + ${plan.marginMinutes} min margin`, operator ? `${operator} timetable` : null]
-    .filter(Boolean)
-    .join(" · ");
+  const planned = footnotePlan({
+    accessMinutes: plan.accessMinutes,
+    marginMinutes: plan.marginMinutes,
+    mode,
+    parkingMinutes: mode === "drive" ? (args.parkingMinutes ?? null) : null,
+    accessTo: "terminal",
+  });
+  return [planned.text, operator ? `${operator} timetable` : null].filter(Boolean).join(" · ");
 }
 
 /**
@@ -231,12 +241,20 @@ export interface SyncState {
   savedAt: number | null;
   /** The live manifest says this region has live updates. */
   realtimeSupported: boolean;
+  /**
+   * With net "error": the API answered, but day files its manifest covers
+   * are missing (404), so it wasn't "can't reach".
+   */
+  incomplete?: boolean;
+  /** No day file is saved (a manifest at most): there's no saved timetable to name. */
+  nothingSaved?: boolean;
 }
 
 /**
  * The footnote's status line, shown only when something is degraded: the
- * board is offline or can't reach WhenBoat, answers from the timetable built
- * into the site, or live updates are delayed or unavailable. Null when all
+ * board is offline, can't reach WhenBoat or got an incomplete timetable from
+ * it, answers from the timetable built into the site, or live updates are
+ * delayed or unavailable. Null when all
  * is well, including a region without live updates. Never an internal
  * version id: riders get times and days, not `sb-2026-12-04-…`.
  */
@@ -244,9 +262,17 @@ export function statusLine(board: DepartureBoard, s: SyncState, now: number, clo
   const tz = board.timeZone;
   const when = (ms: number) =>
     localDate(ms, tz) === localDate(now, tz) ? clockTime(ms, tz, clock) : absoluteDate(localDate(ms, tz));
-  const head = s.net === "offline" ? "Offline. " : s.net === "error" ? "Can’t reach WhenBoat. " : "";
+  const head =
+    s.net === "offline"
+      ? "Offline. "
+      : s.net === "error"
+        ? s.incomplete
+          ? "WhenBoat’s timetable is incomplete. "
+          : "Can’t reach WhenBoat. "
+        : "";
   if (s.bundledAt !== null)
     return `${head}Using the timetable built into this site on ${absoluteDate(localDate(s.bundledAt, tz))}.`;
+  if (head && s.nothingSaved) return head.trimEnd();
   if (head) return `${head}Using the timetable saved ${s.savedAt !== null ? when(s.savedAt) : "earlier"}.`;
   // Live updates: a line only when they're delayed or down, not while fresh
   // or before the first document arrives.

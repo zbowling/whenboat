@@ -398,3 +398,67 @@ public struct ReminderDelivery: Hashable, Sendable {
         self.action = action; self.rekey = rekey; self.alternatives = alternatives; self.text = text
     }
 }
+
+// MARK: The reminder sheet's default (travel-time.md "The reminder sheet")
+
+/// The reminder sheet's travel stepper default and, when a band set it, why.
+public struct SheetDefault: Hashable, Sendable {
+    public var minutes: Int
+    /// `[held label, attribution, demo markers]` when the band set the
+    /// default (it is above today's), else empty. Segments as the footnote's.
+    public var caption: [FootnoteSegment]
+}
+
+extension ReminderPlanner {
+    /// `sheetAccessMinutes(sailing, plan, here, armed, now)`: today's default
+    /// (the armed reminder's minutes, else `T`), raised to the hold only for
+    /// today's sailing within the 90 min horizon while near and held above
+    /// `T`. It only ever moves an alert earlier than today's sheet would.
+    /// Pinned by service/fixtures/reminders `sheet`.
+    public static func sheetAccessMinutes(
+        board: DepartureBoard, sailingId: String, plan: Plan, here: Here?, armedMinutes: Int?, now: Date, style: ClockStyle
+    ) -> SheetDefault {
+        let base = armedMinutes ?? plan.accessMinutes
+        guard let here, let s = board.sailings.first(where: { $0.id == sailingId }) else { return SheetDefault(minutes: base, caption: []) }
+        let ctx = Engine.Context(board: board, now: now, plan: plan, here: here, style: style)
+        let e = Engine.evaluate(s, now: now, plan: plan)
+        let horizon = Int64(TravelConstants.hereHorizonMinutes) * 60_000
+        guard ctx.near, let held = ctx.held, held.basisMinutes > plan.accessMinutes, ctx.departsToday(e),
+            WBTime.millis(e.effectiveDeparture) <= WBTime.millis(now) + horizon
+        else { return SheetDefault(minutes: base, caption: []) }
+        guard held.basisMinutes > base else { return SheetDefault(minutes: base, caption: []) }
+        let l = Travel.heldLabel(held, here: here, now: now, timeZone: board.timeZone, style: style)
+        var caption = [
+            FootnoteSegment(kind: .here, text: l.text, spoken: l.spoken),
+            FootnoteSegment(
+                kind: .attribution, text: TravelConstants.attributionText, spoken: TravelConstants.attributionSpoken,
+                url: TravelConstants.attributionUrl),
+        ]
+        if here.demo.location { caption.append(FootnoteSegment(kind: .demo, text: "Demo location", spoken: "Demo location")) }
+        if here.demo.table { caption.append(FootnoteSegment(kind: .demo, text: "Demo travel times", spoken: "Demo travel times")) }
+        return SheetDefault(minutes: held.basisMinutes, caption: caption)
+    }
+
+    /// `remindTarget(board, plan, here, armed, now)`: the sailing a sheet
+    /// opened over the main screen is for, the first usable one in departure
+    /// order that is catchable under the sheet's own default, and that
+    /// default. Without `here` it is the typed choice, as today. Pinned by
+    /// service/fixtures/reminders `remindTarget`.
+    public static func remindTarget(
+        board: DepartureBoard, plan: Plan, here: Here?, armedMinutes: (Sailing) -> Int?, now: Date, style: ClockStyle
+    ) -> (sailingId: String, minutes: Int)? {
+        let ordered = Engine.evaluateAll(board: board, now: now, plan: plan).filter(\.usable).sorted {
+            if $0.effectiveDeparture != $1.effectiveDeparture { return $0.effectiveDeparture < $1.effectiveDeparture }
+            if $0.scheduled != $1.scheduled { return $0.scheduled < $1.scheduled }
+            return $0.sailing.id < $1.sailing.id
+        }
+        for e in ordered {
+            let d = sheetAccessMinutes(
+                board: board, sailingId: e.sailing.id, plan: plan, here: here, armedMinutes: armedMinutes(e.sailing), now: now, style: style
+            )
+            let leaveBy = e.effectiveDeparture.addingTimeInterval(-Double((d.minutes + plan.marginMinutes) * 60))
+            if leaveBy >= now { return (e.sailing.id, d.minutes) }
+        }
+        return nil
+    }
+}

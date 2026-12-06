@@ -1,21 +1,63 @@
 import Foundation
 
-// The leave-time engine: (board, now, plan) → Answer. Pure and deterministic.
-// Rules: docs/domain/leave-time.md. Pinned by service/fixtures/scenarios.
+// The leave-time engine: (board, now, plan, here) → Answer. Pure and
+// deterministic. Rules: docs/domain/leave-time.md and, with location,
+// docs/domain/travel-time.md. Pinned by service/fixtures/scenarios.
+
+/// Where the rider's minutes take them: a terminal, or Woodstock's dock.
+public enum AccessTarget: String, Codable, Hashable, Sendable { case terminal, dock }
 
 public struct Plan: Codable, Hashable, Sendable {
     public var accessMinutes: Int
     public var marginMinutes: Int
     /// "work", "home", or nil while browsing.
     public var placeLabel: String?
+    /// A commute window's way of getting there; nil while browsing and in Woodstock.
+    public var mode: AccessMode?
+    /// The part of a drive's `accessMinutes` that is parking and the walk to
+    /// the gate, or nil (the footnote's ` + 6 min parking`).
+    public var parkingMinutes: Int?
+    /// True for a commute window and a Woodstock dock time: minutes the rider
+    /// set for a known origin (a band that contains them keeps them).
+    public var ownMinutes: Bool
+    /// `terminal`, or Woodstock's `dock` (`8 min to the dock`).
+    public var accessTo: AccessTarget
 
-    public init(accessMinutes: Int, marginMinutes: Int, placeLabel: String?) {
+    public init(
+        accessMinutes: Int, marginMinutes: Int, placeLabel: String?, mode: AccessMode? = nil, parkingMinutes: Int? = nil,
+        ownMinutes: Bool = false, accessTo: AccessTarget = .terminal
+    ) {
         self.accessMinutes = accessMinutes
         self.marginMinutes = marginMinutes
         self.placeLabel = placeLabel
+        self.mode = mode
+        self.parkingMinutes = parkingMinutes
+        self.ownMinutes = ownMinutes
+        self.accessTo = accessTo
+    }
+
+    enum CodingKeys: String, CodingKey { case accessMinutes, marginMinutes, placeLabel, mode, parkingMinutes, ownMinutes, accessTo }
+
+    /// Tolerant: a plan written without the footnote fields reads as browsing to a terminal.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        accessMinutes = try c.decode(Int.self, forKey: .accessMinutes)
+        marginMinutes = try c.decode(Int.self, forKey: .marginMinutes)
+        placeLabel = try c.decodeIfPresent(String.self, forKey: .placeLabel)
+        mode = try c.decodeIfPresent(AccessMode.self, forKey: .mode)
+        parkingMinutes = try c.decodeIfPresent(Int.self, forKey: .parkingMinutes)
+        ownMinutes = try c.decodeIfPresent(Bool.self, forKey: .ownMinutes) ?? false
+        accessTo = try c.decodeIfPresent(AccessTarget.self, forKey: .accessTo) ?? .terminal
     }
 
     var leadSeconds: TimeInterval { TimeInterval((accessMinutes + marginMinutes) * 60) }
+
+    /// The same plan with `minutes` to get there (a from-here basis).
+    func with(accessMinutes minutes: Int) -> Self {
+        var p = self
+        p.accessMinutes = minutes
+        return p
+    }
 }
 
 public enum EstimateKind: String, Codable, Sendable { case none, fresh, stale }
@@ -42,10 +84,23 @@ public struct Answer: Sendable {
     public var state: AnswerState
     public var primary: Pick?
     public var next: Pick?
+    /// The sailing notes rule 2 is about, when that note shows.
     public var missed: Sailing?
     public var estimate: EstimateKind
     public var text: AnswerText
     public var timeZone: String
+    /// One sentence for screen readers and Siri, every time with its day
+    /// period: `Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM
+    /// ferry. Next option: leave at 5:45 PM.`
+    public var spoken: String
+    /// The footnote's segments, in order (`FootnoteSegment`).
+    public var footnote: [FootnoteSegment]
+    /// True when the primary's leave-by comes from a from-here basis (`Leave here by`).
+    public var fromHere: Bool
+    /// Instants the text changes without new data beyond the countdown and
+    /// midnight: each fresh estimate going stale, the band expiring while it
+    /// shows, the typed primary coming near (`Engine.nextTextChange`).
+    var changes: [Date]
 }
 
 /// A sailing evaluated against the rider's plan at one instant.
@@ -58,6 +113,15 @@ public struct Evaluated: Sendable {
     public var leaveBy: Date
     public var retainUntil: Date
     public var usable: Bool
+    /// The minutes this leave-by used (`T`, or a from-here basis).
+    public var accessMinutes: Int
+
+    /// The first instant a fresh estimate is stale (its age in whole seconds
+    /// passes 600): `predictionObservedAt + 601 s`. Nil unless fresh.
+    public var estimateExpiry: Date? {
+        guard estimate == .fresh, let obs = sailing.predictionObservedAt.flatMap(WBTime.parse) else { return nil }
+        return obs.addingTimeInterval(Double(Engine.freshEstimateSeconds + 1))
+    }
 }
 
 public enum Engine {
@@ -79,7 +143,7 @@ public enum Engine {
         return Evaluated(
             sailing: s, scheduled: scheduled, predicted: predicted, estimate: estimate,
             effectiveDeparture: effective, leaveBy: effective.addingTimeInterval(-plan.leadSeconds),
-            retainUntil: retain, usable: usable)
+            retainUntil: retain, usable: usable, accessMinutes: plan.accessMinutes)
     }
 
     /// Whole seconds until `leaveBy`, rounded down (toward "leave now").
@@ -87,11 +151,15 @@ public enum Engine {
         Int((leaveBy.timeIntervalSince1970 - now.timeIntervalSince1970).rounded(.down))
     }
 
-    /// Usable sailings whose deadline has not passed, in departure order.
+    /// Usable sailings whose deadline has not passed, in departure order,
+    /// with the typed plan (no location).
     public static func catchable(_ board: DepartureBoard, now: Date, plan: Plan) -> [Evaluated] {
-        board.sailings
-            .map { evaluate($0, now: now, plan: plan) }
-            .filter { $0.usable && $0.leaveBy >= now }
+        order(board.sailings.map { evaluate($0, now: now, plan: plan) }, now: now)
+    }
+
+    /// The catchable ones of `all`: by effective departure, then timetable time, then id.
+    static func order(_ all: [Evaluated], now: Date) -> [Evaluated] {
+        all.filter { $0.usable && $0.leaveBy >= now }
             .sorted {
                 if $0.effectiveDeparture != $1.effectiveDeparture { return $0.effectiveDeparture < $1.effectiveDeparture }
                 if $0.scheduled != $1.scheduled { return $0.scheduled < $1.scheduled }
@@ -110,32 +178,84 @@ public enum Engine {
         return "Leave at \(WBTime.clock(leaveBy, zone, style))"
     }
 
-    public static func answer(board: DepartureBoard, now: Date, plan: Plan, deviceTimeZone: String, style: ClockStyle) -> Answer {
+    /// The headline in words: `Leave in 12 minutes`, `Leave in 1 hour 15
+    /// minutes`, `Leave now`, `Leave at 6:50 AM`.
+    static func spokenHeadline(seconds: Int, leaveBy: Date, zone: String, style: ClockStyle) -> String {
+        if seconds < 60 { return "Leave now" }
+        let minutes = seconds / 60
+        if minutes < 60 { return "Leave in \(Words.minutes(minutes))" }
+        if minutes < 180 {
+            let h = minutes / 60, m = minutes % 60
+            return m == 0 ? "Leave in \(Words.hours(h))" : "Leave in \(Words.hours(h)) \(Words.minutes(m))"
+        }
+        return "Leave at \(WBTime.full(leaveBy, zone, style))"
+    }
+
+    public static func answer(
+        board: DepartureBoard, now: Date, plan: Plan, here: Here? = nil, deviceTimeZone: String, style: ClockStyle
+    ) -> Answer {
+        let ctx = Context(board: board, now: now, plan: plan, here: here, style: style)
         let tz = board.timeZone
-        let ctx = Context(
-            board: board, now: now, plan: plan, style: style, today: WBTime.localDate(now, tz),
-            all: board.sailings.map { evaluate($0, now: now, plan: plan) })
-        let options = catchable(board, now: now, plan: plan)
+        let options = order(ctx.all, now: now)
         let primary = options.first
         let second = options.count > 1 ? options[1] : nil
         let state = decideState(ctx, primary: primary)
+        let fromHere = primary.map(ctx.usesHere) ?? false
 
-        var missed: Evaluated?
-        let text: (headline: String, detail: String, next: String?, notes: [String])
+        // Rule 2's sailing: the most recent usable one whose deadline has
+        // passed and which is still in port. In leave states always; under
+        // `No more boats today` only with a reach class.
+        var missed = ctx.all.filter { $0.usable && $0.leaveBy < now && $0.retainUntil > now }.max { $0.leaveBy < $1.leaveBy }
         switch state {
-        case .leave, .leaveNow:
-            missed = ctx.all.filter { $0.usable && $0.leaveBy < now && $0.retainUntil > now }.max { $0.leaveBy < $1.leaveBy }
-            text = leaveText(ctx, primary: primary!, second: second, missed: missed)
-        case .noMoreToday, .noServiceToday:
-            text = noBoatsText(ctx, state: state, primary: primary)
-        case .expired:
-            let end = WBTime.addDays(board.schedule.coverage!.end, -1)
-            text = ("Timetable expired", "Verified timetable ended \(WBTime.absoluteDate(end))", "Check the operator for current times", [])
-        case .unverified:
-            text = ("Timetable unverified", primary.map { nextDetail(ctx, $0) } ?? "Coverage unknown · check the operator", nil, [])
+        case .leave, .leaveNow: break
+        case .noMoreToday: if let m = missed, ctx.reach(m) == nil { missed = nil }
+        default: missed = nil
         }
 
+        func lines(_ t: (Date) -> String) -> (headline: String, detail: String, next: String?, notes: [String]) {
+            switch state {
+            case .leave, .leaveNow:
+                return leaveText(ctx, t, primary: primary!, second: second, missed: missed, fromHere: fromHere)
+            case .noMoreToday, .noServiceToday:
+                return noBoatsText(ctx, t, state: state, primary: primary, missed: missed)
+            case .expired:
+                let end = WBTime.addDays(board.schedule.coverage!.end, -1)
+                return (
+                    "Timetable expired", "Verified timetable ended \(WBTime.absoluteDate(end))", "Check the operator for current times", []
+                )
+            case .unverified:
+                return ("Timetable unverified", primary.map { nextDetail(ctx, $0) } ?? "Coverage unknown · check the operator", nil, [])
+            }
+        }
+        let shown = lines { WBTime.clock($0, tz, style) }
+        let heard = lines { WBTime.full($0, tz, style) }
         let zoneNote = deviceTimeZone != tz ? "Times in \(WBTime.zoneName(tz))" : nil
+
+        // The spoken answer (Kotlin's Speech.kt): ` · ` becomes `, `, parts
+        // are joined with `. ` and it ends with `.`.
+        func said(_ s: String) -> String { s.replacingOccurrences(of: " · ", with: ", ") }
+        var parts: [String]
+        if let p = primary, state == .leave || state == .leaveNow {
+            let full = { WBTime.full($0, tz, style) }
+            parts = [
+                spokenHeadline(seconds: secondsUntil(p.leaveBy, now: now), leaveBy: p.leaveBy, zone: tz, style: style),
+                "\(who(ctx, fromHere: fromHere)) \(full(p.leaveBy)) for the \(full(p.scheduled)) ferry",
+                second.map { $0.sailing.serviceDate == p.sailing.serviceDate } == true
+                    ? "Next option: leave at \(full(second!.leaveBy))" : "Last boat of the day",
+            ]
+        } else {
+            parts = [heard.headline, said(heard.detail)] + [heard.next].compactMap { $0.map(said) }
+        }
+        parts += heard.notes.map(said) + [zoneNote].compactMap { $0 }
+        let spoken = parts.joined(separator: ". ") + "."
+
+        let (footnote, bandInText) = footnoteSegments(ctx, fromHere: fromHere)
+        var changes = ctx.all.compactMap(\.estimateExpiry)
+        if bandInText, let here, let band = ctx.band { changes.append(band.expiry(here.mode)) }
+        if here != nil, !ctx.near, let p = ctx.typedPrimary, ctx.departsToday(p) {
+            changes.append(p.effectiveDeparture.addingTimeInterval(-Double(TravelConstants.hereHorizonMinutes * 60)))
+        }
+
         func pick(_ e: Evaluated?) -> Answer.Pick? {
             e.map {
                 Answer.Pick(
@@ -145,20 +265,104 @@ public enum Engine {
         return Answer(
             state: state, primary: pick(primary), next: pick(second), missed: missed?.sailing,
             estimate: primary?.estimate ?? .none,
-            text: AnswerText(headline: text.headline, detail: text.detail, next: text.next, notes: text.notes, zoneNote: zoneNote),
-            timeZone: tz)
+            text: AnswerText(headline: shown.headline, detail: shown.detail, next: shown.next, notes: shown.notes, zoneNote: zoneNote),
+            timeZone: tz, spoken: spoken, footnote: footnote, fromHere: fromHere, changes: changes)
     }
+
+    /// Every sailing on the board evaluated as the answer evaluates it: today's
+    /// with the from-here basis while near, the rest with the typed minutes.
+    public static func evaluateAll(board: DepartureBoard, now: Date, plan: Plan, here: Here? = nil) -> [Evaluated] {
+        Context(board: board, now: now, plan: plan, here: here, style: .h24).all
+    }
+
+    enum Reach { case tight, cannot }
 
     /// Everything the text composers share for one evaluation.
     struct Context {
         let board: DepartureBoard
         let now: Date
         let plan: Plan
+        let here: Here?
         let style: ClockStyle
         let today: String
+        /// The answer with the typed minutes `T`.
+        let typedPrimary: Evaluated?
+        /// The typed primary departs today and leaves within the horizon.
+        let near: Bool
+        /// `here.held` when its key is the current terminal, mode and `T`.
+        let held: HereHold?
+        /// The minutes today's sailings use: the hold while near, else `T`.
+        let basisMinutes: Int
+        /// The current band while usable.
+        let band: TravelBand?
+        /// The rider is plainly at the route's other terminal.
+        let otherEnd: Bool
         let all: [Evaluated]
         var coverage: Coverage? { board.schedule.coverage }
+
+        init(board: DepartureBoard, now: Date, plan: Plan, here: Here?, style: ClockStyle) {
+            self.board = board
+            self.now = now
+            self.plan = plan
+            self.here = here
+            self.style = style
+            let tz = board.timeZone
+            let today = WBTime.localDate(now, tz)
+            self.today = today
+            let typed = board.sailings.map { Engine.evaluate($0, now: now, plan: plan) }
+            let typedPrimary = Engine.order(typed, now: now).first
+            self.typedPrimary = typedPrimary
+            func departsToday(_ e: Evaluated) -> Bool { WBTime.localDate(e.scheduled, tz) == today }
+            let horizon = Int64(TravelConstants.hereHorizonMinutes) * 60_000
+            let near =
+                here != nil
+                && typedPrimary.map {
+                    departsToday($0) && WBTime.millis($0.effectiveDeparture) <= WBTime.millis(now) + horizon
+                } == true
+            self.near = near
+            let t = plan.accessMinutes
+            let held = here.flatMap { h in
+                h.held?.key == HereHoldKey(terminal: board.from.id, mode: h.mode, typedMinutes: t) ? h.held : nil
+            }
+            self.held = held
+            // Never below T: location only ever moves a leave-by earlier.
+            let basis = near ? max(t, held?.basisMinutes ?? t) : t
+            self.basisMinutes = basis
+            let basisPlan = plan.with(accessMinutes: basis)
+            all =
+                basis == t
+                ? typed : typed.map { departsToday($0) ? Engine.evaluate($0.sailing, now: now, plan: basisPlan) : $0 }
+            let band = here?.usableBand(now: now)
+            self.band = band
+            if let here, let band, let other = here.other, other.usable(here.mode, now: now) {
+                otherEnd = other.hiMinutes < band.reachMinutes
+            } else {
+                otherEnd = false
+            }
+        }
+
         func t(_ d: Date) -> String { WBTime.clock(d, board.timeZone, style) }
+
+        func departsToday(_ e: Evaluated) -> Bool { WBTime.localDate(e.scheduled, board.timeZone) == today }
+
+        /// The sailing's leave-by comes from a from-here basis.
+        func usesHere(_ e: Evaluated) -> Bool { e.accessMinutes > plan.accessMinutes }
+
+        /// The reach class of a sailing whose deadline has passed, with a
+        /// usable band and not at the route's other end: `cannot` when the
+        /// band is confident and its reach, counted from the fix, arrives
+        /// after the boat leaves (plus 5 min on the day's last boat; strict),
+        /// else `tight`. Never for a catchable boat, and never without a band.
+        func reach(_ e: Evaluated) -> Reach? {
+            guard let band, !otherEnd, departsToday(e), e.usable, now < e.retainUntil, e.leaveBy < now else { return nil }
+            let later = all.contains {
+                $0.usable && $0.sailing.serviceDate == e.sailing.serviceDate && $0.scheduled > e.scheduled
+            }
+            let slack = later ? 0 : TravelConstants.lastBoatSlackMinutes * 60
+            let arrives = band.observedAt.addingTimeInterval(Double(band.reachMinutes * 60))
+            let cannot = band.confident && WBTime.millis(arrives) > WBTime.millis(e.retainUntil.addingTimeInterval(Double(slack)))
+            return cannot ? .cannot : .tight
+        }
     }
 
     /// The state table in docs/domain/leave-time.md, evaluated in order.
@@ -175,16 +379,20 @@ public enum Engine {
         }
     }
 
+    /// `Leave here by` (a from-here basis), `Leave work by`, or `Leave by`.
+    static func who(_ ctx: Context, fromHere: Bool) -> String {
+        if fromHere { return "Leave here by" }
+        return ctx.plan.placeLabel.map { "Leave \($0) by" } ?? "Leave by"
+    }
+
     static func leaveText(
-        _ ctx: Context, primary p: Evaluated, second: Evaluated?, missed: Evaluated?
+        _ ctx: Context, _ t: (Date) -> String, primary p: Evaluated, second: Evaluated?, missed: Evaluated?, fromHere: Bool
     )
         -> (headline: String, detail: String, next: String?, notes: [String])
     {
-        let t = ctx.t
         let headline = Self.headline(
             seconds: secondsUntil(p.leaveBy, now: ctx.now), leaveBy: p.leaveBy, zone: ctx.board.timeZone, style: ctx.style)
-        let who = ctx.plan.placeLabel.map { "Leave \($0) by" } ?? "Leave by"
-        let detail = "\(who) \(t(p.leaveBy)) · \(t(p.scheduled)) ferry"
+        let detail = "\(who(ctx, fromHere: fromHere)) \(t(p.leaveBy)) · \(t(p.scheduled)) ferry"
         let next: String
         if let n = second, n.sailing.serviceDate == p.sailing.serviceDate {
             next = "Next option: leave \(t(n.leaveBy))"
@@ -196,10 +404,7 @@ public enum Engine {
         for e in ctx.all where e.sailing.status != .scheduled && e.scheduled > ctx.now && e.scheduled < p.scheduled {
             notes.append(e.sailing.status == .cancelled ? "\(t(e.scheduled)) ferry cancelled" : "\(t(e.scheduled)) ferry skips this stop")
         }
-        if let m = missed {
-            let est = (m.estimate == .fresh && m.predicted != m.scheduled) ? " · est. \(t(m.predicted!))" : ""
-            notes.append("Past your usual leave time for the \(t(m.scheduled)) ferry\(est)")
-        }
+        if let m = missed { notes.append(missedNote(ctx, t, m)) }
         if p.estimate == .fresh, let pred = p.predicted, pred != p.scheduled {
             notes.append(
                 pred > p.scheduled
@@ -213,8 +418,23 @@ public enum Engine {
         return (headline, detail, next, notes)
     }
 
+    /// Notes rule 2 for the sailing whose deadline has passed and which is
+    /// still in port: its reach class, or `Past your leave time` when the
+    /// deadline came from location, else `Past your usual leave time`; each
+    /// with ` · est. 5:28` when a fresh estimate differs.
+    static func missedNote(_ ctx: Context, _ t: (Date) -> String, _ m: Evaluated) -> String {
+        let est = (m.estimate == .fresh && m.predicted != m.scheduled) ? " · est. \(t(m.predicted!))" : ""
+        let ferry = "\(t(m.scheduled)) ferry"
+        switch ctx.reach(m) {
+        case .tight?: return "Might make the \(ferry) if you leave now\(est)"
+        case .cannot?: return "Can't \(ctx.here!.mode.rawValue) to the \(ferry) in time\(est)"
+        case nil:
+            return ctx.usesHere(m) ? "Past your leave time for the \(ferry)\(est)" : "Past your usual leave time for the \(ferry)\(est)"
+        }
+    }
+
     static func noBoatsText(
-        _ ctx: Context, state: AnswerState, primary: Evaluated?
+        _ ctx: Context, _ t: (Date) -> String, state: AnswerState, primary: Evaluated?, missed: Evaluated?
     )
         -> (headline: String, detail: String, next: String?, notes: [String])
     {
@@ -225,9 +445,9 @@ public enum Engine {
             let last = ctx.all.filter { $0.sailing.serviceDate == ctx.today && $0.sailing.status == .scheduled }.max {
                 $0.scheduled < $1.scheduled
             }
-            next = last.map { "Last boat today was \(ctx.t($0.scheduled))" }
+            next = last.map { "Last boat today was \(t($0.scheduled))" }
         }
-        return (headline, detail, next, [])
+        return (headline, detail, next, missed.map { [missedNote(ctx, t, $0)] } ?? [])
     }
 
     /// `Next: Mon 7:00 AM ferry · leave by 6:40 AM`: a sailing on another day.
@@ -255,15 +475,22 @@ public enum Engine {
         return "No verified timetable after \(WBTime.absoluteDate(after[k - 1].date))"
     }
 
+    // MARK: Refresh
+
     /// The next instant the answer's text can change without new data: the
     /// earliest of the next terminal-local midnight ("today" and the state flip
-    /// there) and, with a primary sailing, the countdown's next minute boundary
-    /// (the 3-hour boundary while the headline is absolute) in leave states, or
-    /// its leave-by + 1 ms otherwise. Surfaces schedule exactly one refresh here
-    /// instead of polling. Pinned by `expect.nextChange` in every scenario.
+    /// there); with a primary sailing, the countdown's next minute boundary
+    /// (the 3-hour boundary while the headline is absolute) in leave states,
+    /// or its leave-by + 1 ms otherwise; every fresh estimate on the board
+    /// going stale (`predictionObservedAt + 601 s`, whatever its sailing's
+    /// status or day); and with location, the band's expiry while it shows in
+    /// the text and the instant the typed primary comes near. Surfaces
+    /// schedule exactly one refresh here instead of polling. Pinned by
+    /// `expect.nextChange` in every scenario.
     public static func nextTextChange(_ answer: Answer, now: Date) -> Date {
-        let midnight = WBTime.nextMidnight(after: now, answer.timeZone)
-        guard let p = answer.primary else { return midnight }
+        var wake = WBTime.nextMidnight(after: now, answer.timeZone)
+        for c in answer.changes where c > now && c < wake { wake = c }
+        guard let p = answer.primary else { return wake }
         var candidate: Date
         switch answer.state {
         case .leave, .leaveNow:
@@ -278,31 +505,6 @@ public enum Engine {
         default:
             candidate = p.leaveBy.addingTimeInterval(0.001)
         }
-        return min(candidate, midnight)
-    }
-
-    /// One accessibility sentence for the whole answer.
-    public static func spokenSummary(_ answer: Answer, style: ClockStyle) -> String {
-        let tz = answer.timeZone
-        guard let p = answer.primary, answer.state == .leave || answer.state == .leaveNow else {
-            return [answer.text.headline, answer.text.detail, answer.text.next].compactMap { $0 }.joined(separator: ". ")
-        }
-        var parts: [String] = []
-        let s = p.secondsRemaining
-        if s < 60 {
-            parts.append("Leave now")
-        } else if s / 60 < 60 {
-            parts.append("Leave in \(s / 60) minute\(s / 60 == 1 ? "" : "s")")
-        } else {
-            parts.append(answer.text.headline)
-        }
-        parts.append("Leave by \(WBTime.spoken(p.leaveBy, tz, style)) for the \(WBTime.spoken(p.departure, tz, style)) ferry")
-        if let n = answer.next, n.sailing.serviceDate == p.sailing.serviceDate {
-            parts.append("Next option: leave at \(WBTime.spoken(n.leaveBy, tz, style))")
-        } else {
-            parts.append("Last boat of the day")
-        }
-        parts.append(contentsOf: answer.text.notes)
-        return parts.joined(separator: ". ") + "."
+        return min(candidate, wake)
     }
 }

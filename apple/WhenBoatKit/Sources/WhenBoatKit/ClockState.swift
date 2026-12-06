@@ -15,40 +15,45 @@ public struct ClockState: Sendable {
     public var synthetic: Bool
     /// `Engine.nextTextChange`: when the answer's text can next change.
     public var nextChange: Date
+    /// The in-memory location state the answer was computed with (nil: none,
+    /// every rule is today's). Only the app's main screen ever sets it; the
+    /// widgets, watch, intents and Live Activity are typed-only.
+    public var here: Here?
 
-    /// Upcoming sailings for the rows under the answer (and the timetable).
+    /// Upcoming sailings for the rows under the answer (and the timetable):
+    /// every sailing still in port (a fresh delay keeps it listed, so the
+    /// `Past your usual leave time` note always has its row), with the
+    /// engine's status words (`Engine.rows`).
     public func rows(limit: Int?, armed: Set<String>, now: Date) -> [SailingRowData] {
         let tz = board.timeZone
         let selected = answer.primary?.sailing.id
-        // A sailing stays listed until it has really left (a fresh delay keeps it),
-        // so the "Past your usual leave time" note always has its row.
-        var list = board.sailings
-            .map { Engine.evaluate($0, now: now, plan: plan) }
-            .filter { $0.retainUntil > now }
+        var list = Engine.rowItems(board: board, now: now, plan: plan, here: here, style: style)
         if let limit { list = Array(list.prefix(limit)) }
-        return list.map { e in
+        return list.map { e, row in
             let key = ReminderPlanner.key(
                 region: board.region, serviceDate: e.sailing.serviceDate, tripId: e.sailing.tripId, originId: board.from.id)
-            var status: String?
-            switch e.sailing.status {
-            case .cancelled: status = "cancelled"
-            case .skipped: status = "skips this stop"
-            case .scheduled:
-                if e.sailing.boarding == .none {
-                    status = "no boarding here"
-                } else if e.sailing.alighting == .none {
-                    status = "no drop-off at \(board.to.shortName)"
-                } else if e.leaveBy < now {
-                    status = "past leave time"
-                }
-            }
             return SailingRowData(
                 sailing: e.sailing, departure: WBTime.clock(e.scheduled, tz, style),
                 day: Labels.rowDay(departure: e.scheduled, now: now, timeZone: tz), leaveBy: WBTime.clock(e.leaveBy, tz, style),
                 spokenDeparture: WBTime.full(e.scheduled, tz, style), spokenLeaveBy: WBTime.full(e.leaveBy, tz, style),
-                status: status, selected: e.sailing.id == selected, reminderKey: key, armed: armed.contains(key),
+                status: row.kind == .leave ? nil : row.text, statusText: row.text, spokenStatus: row.spoken, kind: row.kind,
+                selected: e.sailing.id == selected, reminderKey: key, armed: armed.contains(key),
                 serviceDate: e.sailing.serviceDate, departureDate: WBTime.localDate(e.scheduled, tz))
         }
+    }
+
+    /// The footnote's text segments, with the platform's own words (the
+    /// operator's timetable or `Demo timetable`, the realtime word) where
+    /// the engine leaves its `operator` placeholder; nothing there when
+    /// `operatorWords` is empty. The engine's other segments are verbatim.
+    public func footnote(operatorWords: [String]) -> [String] {
+        answer.footnote.flatMap { $0.kind == .operator ? operatorWords : [$0.text].compactMap { $0 } }
+    }
+
+    /// The footnote as heard (`Walk 15 minutes, plus 5 minutes' margin`), the
+    /// platform's words at the `operator` placeholder.
+    public func footnoteSpoken(operatorWords: [String]) -> [String] {
+        answer.footnote.flatMap { $0.kind == .operator ? operatorWords : [$0.spoken].compactMap { $0 } }
     }
 
     /// The menu-bar string: `12 min` within the hour, `Leave 5:00` further out,
@@ -62,15 +67,18 @@ public struct ClockState: Sendable {
     }
 
     /// The earliest instant anything this state shows can change without new
-    /// data: the answer's text (`nextChange`, which includes local midnight), the
-    /// commute's next direction change, and each listed row's leave-by passing
-    /// or its sailing leaving. Surfaces that tick (app, watch app) wake here.
+    /// data: the answer's text (`nextChange`, which includes local midnight and
+    /// every fresh estimate going stale), the commute's next direction change,
+    /// and each listed row's leave-by passing, its sailing leaving, or its
+    /// fresh estimate going stale (an earlier estimate that expires can make a
+    /// boat catchable again). Surfaces that tick (app, watch app) wake here.
     public func nextRefresh(now: Date) -> Date {
         var wake = nextChange
         if let d = direction?.nextAutoChange, d < wake { wake = d }
-        for s in board.sailings {
-            let e = Engine.evaluate(s, now: now, plan: plan)
-            for t in [e.leaveBy.addingTimeInterval(0.001), e.retainUntil] where t > now && t < wake { wake = t }
+        for e in Engine.evaluateAll(board: board, now: now, plan: plan, here: here) {
+            for t in [e.leaveBy.addingTimeInterval(0.001), e.retainUntil, e.estimateExpiry].compactMap({ $0 }) where t > now && t < wake {
+                wake = t
+            }
         }
         return max(wake, now.addingTimeInterval(0.05))
     }
@@ -86,10 +94,21 @@ public struct ClockState: Sendable {
         settings: UserSettings, store: SnapshotStore, now: Date, deviceTimeZone: String = TimeZone.current.identifier,
         routeOverride: UserSettings.Route? = nil
     ) -> Self? {
+        make(settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone, routeOverride: routeOverride, accessTo: .terminal)
+    }
+
+    /// `accessTo` is `.dock` for a single-route companion (Woodstock), whose
+    /// browsed minutes are the rider's own time to that dock.
+    static func make(
+        settings: UserSettings, store: SnapshotStore, now: Date, deviceTimeZone: String, routeOverride: UserSettings.Route?,
+        accessTo: AccessTarget
+    ) -> Self? {
         guard let manifest = store.manifest else { return nil }
         let style = settings.clockStyle
         var route = settings.browseRoute
-        var plan = Plan(accessMinutes: settings.browseAccessMinutes, marginMinutes: settings.browseMarginMinutes, placeLabel: nil)
+        var plan = Plan(
+            accessMinutes: settings.browseAccessMinutes, marginMinutes: settings.browseMarginMinutes, placeLabel: nil,
+            ownMinutes: accessTo == .dock, accessTo: accessTo)
         var choice: DirectionChoice?
         var caption = DirectionChooser.browsingCaption
         if routeOverride == nil, !settings.browsing, let c = settings.defaultCommute {
@@ -111,7 +130,7 @@ public struct ClockState: Sendable {
             return make(
                 settings: {
                     var s = settings; s.browsing = true; s.browseRoute = route; return s
-                }(), store: store, now: now, deviceTimeZone: deviceTimeZone)
+                }(), store: store, now: now, deviceTimeZone: deviceTimeZone, routeOverride: nil, accessTo: accessTo)
         }
         let today = WBTime.localDate(now, manifest.timeZone)
         // Include yesterday so after-midnight trips of the previous service day appear.
@@ -135,7 +154,14 @@ public struct SailingRowData: Identifiable, Hashable, Sendable {
     public var leaveBy: String
     public var spokenDeparture: String
     public var spokenLeaveBy: String
+    /// The engine's status word, or nil when the boat is catchable (the row
+    /// then reads `leave 5:00`): `cancelled`, `past leave time`, …
     public var status: String?
+    /// The engine's row words, always: `leave 5:00`, `cancelled`, `leave now · might make it`, …
+    public var statusText: String
+    /// As heard: `leave by 5:00 PM`, `leave now, might make it`, …
+    public var spokenStatus: String
+    public var kind: RowStatus.Kind
     public var selected: Bool
     public var reminderKey: String
     public var armed: Bool

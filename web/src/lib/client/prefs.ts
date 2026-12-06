@@ -9,7 +9,7 @@ import type { Clock, Plan } from "../engine/types";
 import { clearAll, type KV, readJSON, writeJSON } from "./storage";
 
 export const PREFS_KEY = "wb:prefs";
-export const PREFS_SCHEMA = 2;
+export const PREFS_SCHEMA = 3;
 
 export type ClockPref = "auto" | "h12" | "h24";
 export type Mode = "walk" | "bike" | "drive" | "transit";
@@ -54,7 +54,11 @@ export interface Prefs {
   /** Used for any pair that isn't a saved commute. No place label. */
   browse: { accessMinutes: number; marginMinutes: number };
   clock: ClockPref;
-  /** Anonymous once-a-day route counts. Ignored when GPC is on. */
+  /**
+   * "Share anonymous route counts", opt-in: false until the rider turns it
+   * on. Read only in a build with route counts (TELEMETRY_AVAILABLE, false
+   * in v1, which has no switch), and ignored when GPC is on.
+   */
   telemetry: boolean;
 }
 
@@ -94,7 +98,7 @@ export function defaultPrefs(): Prefs {
     defaultCommuteId: null,
     browse: { accessMinutes: 10, marginMinutes: 5 },
     clock: "auto",
-    telemetry: true,
+    telemetry: false,
   };
 }
 
@@ -141,6 +145,10 @@ const MIGRATIONS: Record<number, (old: Raw) => Raw> = {
       return { ...r, morning: leg(r.morning), evening: leg(r.evening) };
     }),
   }),
+  // Route counts become opt-in (2026-12-06). Earlier builds had them on
+  // unless the rider turned them off, so no saved `true` was ever a choice to
+  // share: every earlier value becomes off.
+  2: (old) => ({ ...old, schema: 3, telemetry: false }),
 };
 
 export function migratePrefs(input: unknown): Prefs {
@@ -245,19 +253,13 @@ export const savePrefs = (kv: KV, p: Prefs): boolean => writeJSON(kv, PREFS_KEY,
 
 /**
  * "Reset WhenBoat on this device": removes every WhenBoat key (commutes,
- * preferences, the alert, saved timetables, the once-a-day telemetry log),
- * except that a rider who turned route counts off stays opted out. Resetting
- * must never opt anyone back in (the Apple apps keep the same choice).
- * Global Privacy Control is separate: it still blocks sending either way.
+ * preferences, the alert, saved timetables, an earlier build's once-a-day
+ * route-count log) and returns the defaults. Route counts are opt-in, so the
+ * defaults have them off: a reset never opts anyone in.
  */
-export function resetPrefs(kv: KV, telemetry: boolean): Prefs {
+export function resetPrefs(kv: KV): Prefs {
   clearAll(kv);
-  const p = defaultPrefs();
-  if (!telemetry) {
-    p.telemetry = false;
-    savePrefs(kv, p);
-  }
-  return p;
+  return defaultPrefs();
 }
 
 // ---------- derived ----------

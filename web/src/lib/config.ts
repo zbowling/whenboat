@@ -29,8 +29,21 @@ export const LEGAL_PAGES = ["/privacy", "/terms", "/licenses", "/support"] as co
 export type LegalPage = (typeof LEGAL_PAGES)[number];
 export const legalUrl = (page: LegalPage): string => `${LEGAL_BASE}${page}`;
 
-/** Sent as `appVersion` with telemetry. */
+/** Shown in Settings → About (and sent as `appVersion` with route counts, when a build has them). */
 export const APP_VERSION: string = version;
+
+/**
+ * The build-time flag for anonymous route counts (`POST /v1/telemetry`,
+ * docs/privacy/telemetry.md). **Off in v1** (owner decision 2026-12-06: "No
+ * telemetry in v1; opt-in later"). While it is false the board sends no
+ * count and keeps no once-a-day log (it removes one an earlier build left),
+ * and Settings has no switch or copy about route counts, whatever the stored
+ * preferences say. A later version may turn it on, as opt-in only: off until
+ * the rider turns it on (`Prefs.telemetry`, false by default), never while the
+ * browser sends Global Privacy Control, and only after the privacy policy says
+ * so.
+ */
+export const TELEMETRY_AVAILABLE = false as boolean;
 
 /** Used only when neither the live manifest nor a terminal names an operator page. */
 export const OPERATOR_FALLBACK = {

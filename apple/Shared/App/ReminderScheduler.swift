@@ -45,8 +45,10 @@ final class ReminderScheduler {
         case failed(String)
     }
 
-    static let hornSound = UNNotificationSoundName("horn.caf")
+    nonisolated static let hornSound = UNNotificationSoundName("horn.caf")
     private let center = UNUserNotificationCenter.current()
+    /// The leave alerts' requests (`ReminderQueue` keeps them in step).
+    private let queue: any AlertQueue = SystemAlertQueue()
     private let defaults: UserDefaults
     private let key = ArmedReminder.defaultsKey
 
@@ -58,6 +60,19 @@ final class ReminderScheduler {
         get { (defaults.data(forKey: key)).flatMap { try? JSONDecoder.wb.decode([ArmedReminder].self, from: $0) } ?? [] }
         set { defaults.set(try? JSONEncoder.wb.encode(newValue), forKey: key) }
     }
+
+    /// Each key the rider armed, edited or removed (or an alert's delivery
+    /// ended), with the revision it changed at, so a reconcile that awaited
+    /// the OS meanwhile leaves those changes as they are (`ReminderPlanner.merge`).
+    private var revision = 0
+    private var changedAt: [String: Int] = [:]
+
+    private func noteChanged(_ keys: [String]) {
+        revision += 1
+        for k in keys { changedAt[k] = revision }
+    }
+
+    private func changed(since start: Int) -> Set<String> { Set(changedAt.filter { $0.value > start }.keys) }
 
     // MARK: Permission
 
@@ -97,8 +112,10 @@ final class ReminderScheduler {
             from: board.from, to: board.to, scheduledDeparture: WBTime.parse(sailing.scheduledDeparture)!, fireAt: fireAt,
             accessMinutes: access, marginMinutes: margin, sound: sound, timeZone: board.timeZone,
             title: plan.text.title, body: plan.text.body)
-        if let failure = await schedule(reminder, trigger: Self.trigger(at: fireAt, zone: board.timeZone)) { return .failed(failure) }
+        // A refused request leaves the alert that was armed, armed (finding 6).
+        if let failure = await schedule(reminder, trigger: .at(fireAt, zone: board.timeZone)) { return .failed(failure) }
         armed = armed.filter { $0.key != plan.key } + [reminder]
+        noteChanged([plan.key])
 
         let settings = await center.notificationSettings()
         if sound == .horn, settings.soundSetting != .enabled {
@@ -109,36 +126,36 @@ final class ReminderScheduler {
         return .armed(confirmation: plan.text.confirmation ?? "")
     }
 
-    /// Hands one reminder to the OS and confirms it is pending. Nil on success.
-    private func schedule(_ r: ArmedReminder, trigger: UNNotificationTrigger) async -> String? {
+    /// Hands one reminder to the OS and confirms it is pending. Nil on
+    /// success. The request it replaces (same key) stays until the OS has
+    /// accepted this one (`ReminderQueue.schedule`).
+    private func schedule(_ r: ArmedReminder, trigger: AlertTrigger) async -> String? {
+        await ReminderQueue.schedule(r, trigger: trigger, in: queue)
+    }
+
+    /// The OS request for a leave alert.
+    nonisolated static func request(_ r: ArmedReminder, trigger: AlertTrigger) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
         content.title = r.title ?? "Time to leave for the ferry"
         content.body = r.body ?? ""
-        content.sound = r.sound == .horn ? UNNotificationSound(named: Self.hornSound) : nil
+        content.sound = r.sound == .horn ? UNNotificationSound(named: hornSound) : nil
         content.interruptionLevel = .timeSensitive
         content.threadIdentifier = "leave-alerts"
-        content.userInfo = Self.userInfo(r)
+        content.userInfo = userInfo(r)
         content.targetContentIdentifier = r.sailingId
-        let request = UNNotificationRequest(identifier: r.key, content: content, trigger: trigger)
-        do {
-            // Same key replaces the earlier request: repeated taps never duplicate.
-            // A routine heads-up for the same sailing gives way to the one-off alert.
-            center.removePendingNotificationRequests(withIdentifiers: [r.key, HeadsUpPlanner.identifierPrefix + r.key])
-            try await center.add(request)
-        } catch {
-            return "Couldn't set the alert: \(error.localizedDescription)"
-        }
-        guard await center.pendingNotificationRequests().contains(where: { $0.identifier == r.key }) else {
-            return "The system didn't keep the alert. Try again."
-        }
-        return nil
+        let t: UNNotificationTrigger =
+            switch trigger {
+            case .at(let instant, let zone): Self.trigger(at: instant, zone: zone)
+            case .after(let seconds): UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false)
+            }
+        return UNNotificationRequest(identifier: r.key, content: content, trigger: t)
     }
 
     /// What a leave alert's request carries: the sailing to open when it's
     /// tapped, and the reminder itself, so the alert can be judged when the OS
     /// hands it over even if nothing is armed under its key any more
     /// (`ReminderPlanner.delivered`).
-    static func userInfo(_ r: ArmedReminder) -> [String: Any] {
+    nonisolated static func userInfo(_ r: ArmedReminder) -> [String: Any] {
         var info: [String: Any] = ["sailingId": r.sailingId, "from": r.from.id, "to": r.to.id, "key": r.key]
         info[ArmedReminder.userInfoKey] = r.userInfoValue
         return info
@@ -146,7 +163,7 @@ final class ReminderScheduler {
 
     /// A calendar trigger at the absolute instant: the components carry the
     /// terminal's calendar and zone, so a device zone change can't move it.
-    static func trigger(at instant: Date, zone: String) -> UNCalendarNotificationTrigger {
+    nonisolated static func trigger(at instant: Date, zone: String) -> UNCalendarNotificationTrigger {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: zone) ?? .current
         let comps = cal.dateComponents([.calendar, .timeZone, .year, .month, .day, .hour, .minute, .second], from: instant)
@@ -156,14 +173,17 @@ final class ReminderScheduler {
     func remove(key: String) {
         center.removePendingNotificationRequests(withIdentifiers: [key])
         armed = armed.filter { $0.key != key }
+        noteChanged([key])
     }
 
     func removeAll() async {
         let routine = await center.pendingNotificationRequests().map(\.identifier).filter {
             $0.hasPrefix(HeadsUpPlanner.identifierPrefix)
         }
-        center.removePendingNotificationRequests(withIdentifiers: armed.map(\.key) + routine)
+        let keys = armed.map(\.key)
+        center.removePendingNotificationRequests(withIdentifiers: keys + routine)
         armed = []
+        noteChanged(keys)
     }
 
     // MARK: Reconcile
@@ -200,100 +220,139 @@ final class ReminderScheduler {
     /// estimate moves it earlier and says so once the OS accepted the new
     /// request; anything else (a delay, an estimate that went away, data that
     /// doesn't cover the date, the same data again) keeps it. A request the OS
-    /// lost is submitted again unchanged.
+    /// lost is submitted again unchanged. A reminder the rider armed, edited
+    /// or removed while this awaited the OS stays as the rider left it, in the
+    /// saved list and in the OS queue (`ReminderPlanner.merge`, finding 7).
     func reconcile(store: SnapshotStore, now: Date, style: ClockStyle) async -> Reconciled {
         let snapshot = armed
         guard !snapshot.isEmpty else { return Reconciled() }
-        var found = Reconciled()
-        var keep: [ArmedReminder] = []
+        let start = revision
+        var pass = Pass()
         let pending = Set(await center.pendingNotificationRequests().map(\.identifier))
         let allowed = Self.allows(await authorizationStatus())
         for saved in snapshot {
+            // Changed by the rider while this awaited the OS: theirs stands.
+            guard !changed(since: start).contains(saved.key) else { continue }
             let board = store.board(from: saved.from.id, to: saved.to.id, windowStart: saved.serviceDate, days: 2, now: now)
             let out = ReminderPlanner.reconcile(saved, board: board, now: now, style: style)
-            // The same sailing under a new trip id: the rules run on it, under its new key.
-            let r = out.rekey.map(saved.rekeyed) ?? saved
-            let rekeyed = r.key != saved.key
-            /// Kept under the new key once the OS holds its request; the old
-            /// request goes then, so the alert is never doubled or lost.
-            func moved(_ kept: ArmedReminder) {
-                if let rekey = out.rekey, rekeyed {
-                    center.removePendingNotificationRequests(withIdentifiers: [saved.key])
-                    found.rekeyed.append(Rekeyed(saved: saved, rekey: rekey))
-                }
-                keep.append(kept)
-            }
-            switch out.action {
-            case .departed:
-                // No "Leave now" for a boat that has gone (it may have left early).
-                center.removePendingNotificationRequests(withIdentifiers: [saved.key, r.key])
-            case .remove:
-                center.removePendingNotificationRequests(withIdentifiers: [saved.key, r.key])
-                found.notices.append(Self.removal(r, out.alternatives, out.text))
-            case .fireNow:
-                // Once, now, with the engine's words; the saved alert becomes now,
-                // so the same data again keeps it.
-                var fired = r
-                fired.title = out.text.title ?? r.title
-                fired.body = out.text.body ?? r.body
-                fired.fireAt = out.fireAt ?? now
-                // Saved first: the OS hands it back within a second (`deliver`
-                // looks it up by its key, which a re-key just changed).
-                if rekeyed { armed = armed.map { $0.key == saved.key ? fired : $0 } }
-                if allowed, await schedule(fired, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)) == nil {
-                    moved(fired)
-                } else {
-                    if rekeyed { armed = armed.map { $0.key == fired.key ? saved : $0 } }
-                    keep.append(saved)  // tried again with the next data, while the boat is still there
-                }
-            case .moveEarlier:
-                var earlier = r
-                earlier.fireAt = out.fireAt ?? r.fireAt
-                earlier.title = out.text.title ?? r.title
-                earlier.body = out.text.body ?? r.body
-                if allowed, await schedule(earlier, trigger: Self.trigger(at: earlier.fireAt, zone: r.timeZone)) == nil {
-                    moved(earlier)
-                    // Said only after the OS accepted the new request.
-                    found.notices.append(
-                        ReminderNotice(
-                            id: earlier.key, message: out.text.confirmation ?? "", detail: out.text.summary, symbol: .bell,
-                            confirms: earlier))
-                } else {
-                    keep.append(saved)  // kept and listed; moved once the OS lets us
-                }
-            case .keep:
-                if rekeyed, r.fireAt > now {
-                    // The identical request under the new key, at the same instant.
-                    if allowed, await schedule(r, trigger: Self.trigger(at: r.fireAt, zone: r.timeZone)) == nil {
-                        moved(r)
-                    } else {
-                        keep.append(saved)  // followed once the OS lets us
-                    }
-                } else if let rekey = out.rekey, rekeyed {
-                    // Sounded, or due this instant: nothing to move. A request
-                    // the OS hands over under the old key carries the reminder,
-                    // so `deliver` still judges it.
-                    found.rekeyed.append(Rekeyed(saved: saved, rekey: rekey))
-                    keep.append(r)
-                } else {
-                    // Re-submit, unchanged, a request the OS lost (a restore); never one in the past.
-                    if r.fireAt > now, !pending.contains(r.key), allowed {
-                        _ = await schedule(r, trigger: Self.trigger(at: r.fireAt, zone: r.timeZone))
-                    }
-                    keep.append(r)
-                }
-            }
+            await carryOut(out, for: saved, pass: &pass, now: now, lost: !pending.contains(saved.key), allowed: allowed)
         }
-        // Merge: a reminder armed while this ran must not be erased.
-        let seen = Set(snapshot.map(\.key)).union(keep.map(\.key))
-        armed = keep + armed.filter { !seen.contains($0.key) }
-        if !allowed, !keep.isEmpty {
-            found.notices.append(
+        // The rider's changes since the snapshot win, and a reminder armed
+        // while this ran is kept; reconcile's outcome applies to the rest.
+        let merged = ReminderPlanner.merge(
+            snapshot: snapshot, outcome: pass.outcome, current: armed, changed: changed(since: start), touched: pass.touched)
+        armed = merged.armed
+        // A request placed for a reminder no longer armed goes, and one the
+        // rider changed meanwhile is theirs again in the OS queue.
+        if !merged.withdraw.isEmpty { center.removePendingNotificationRequests(withIdentifiers: merged.withdraw) }
+        for r in merged.resubmit where r.fireAt > now && allowed {
+            _ = await schedule(r, trigger: .at(r.fireAt, zone: r.timeZone))
+        }
+        if !allowed, !pass.outcome.isEmpty {
+            pass.found.notices.append(
                 ReminderNotice(
                     id: "permission", message: "Notifications are off for \(AppConfig.current.appName), so your leave alerts can't sound.",
                     action: .turnOnNotifications))
         }
-        return found
+        return pass.found
+    }
+
+    /// One reconcile's bookkeeping: what it tells the rider, what it keeps
+    /// for each saved key (absent once ended or removed), and the keys whose
+    /// OS requests it placed or withdrew (`ReminderPlanner.merge`).
+    private struct Pass {
+        var found = Reconciled()
+        var outcome: [String: ArmedReminder] = [:]
+        var touched: Set<String> = []
+    }
+
+    private func withdraw(_ keys: [String], _ pass: inout Pass) {
+        center.removePendingNotificationRequests(withIdentifiers: keys)
+        pass.touched.formUnion(keys)
+    }
+
+    private func place(_ r: ArmedReminder, _ trigger: AlertTrigger, _ pass: inout Pass) async -> Bool {
+        pass.touched.insert(r.key)
+        return await schedule(r, trigger: trigger) == nil
+    }
+
+    /// Carries out reconcile's action for one saved reminder. `lost`: the OS
+    /// held no request under its key when this began.
+    private func carryOut(
+        _ out: ReminderReconcile, for saved: ArmedReminder, pass: inout Pass, now: Date, lost: Bool, allowed: Bool
+    ) async {
+        // The same sailing under a new trip id: the rules run on it, under its new key.
+        let r = out.rekey.map(saved.rekeyed) ?? saved
+        let rekeyed = r.key != saved.key
+        /// Kept under the new key once the OS holds its request; the old
+        /// request goes then, so the alert is never doubled or lost.
+        func moved(_ kept: ArmedReminder) {
+            if let rekey = out.rekey, rekeyed {
+                withdraw([saved.key], &pass)
+                pass.found.rekeyed.append(Rekeyed(saved: saved, rekey: rekey))
+            }
+            pass.outcome[saved.key] = kept
+        }
+        switch out.action {
+        case .departed:
+            // No "Leave now" for a boat that has gone (it may have left early).
+            withdraw([saved.key, r.key], &pass)
+        case .remove:
+            withdraw([saved.key, r.key], &pass)
+            pass.found.notices.append(Self.removal(r, out.alternatives, out.text))
+        case .fireNow:
+            // Once, now, with the engine's words; the saved alert becomes now,
+            // so the same data again keeps it.
+            var fired = r
+            fired.title = out.text.title ?? r.title
+            fired.body = out.text.body ?? r.body
+            fired.fireAt = out.fireAt ?? now
+            // Saved first: the OS hands it back within a second (`deliver`
+            // looks it up by its key, which a re-key just changed).
+            if rekeyed { armed = armed.map { $0.key == saved.key ? fired : $0 } }
+            if allowed, await place(fired, .after(1), &pass) {
+                moved(fired)
+            } else {
+                if rekeyed { armed = armed.map { $0.key == fired.key ? saved : $0 } }
+                pass.outcome[saved.key] = saved  // tried again with the next data, while the boat is still there
+            }
+        case .moveEarlier:
+            var earlier = r
+            earlier.fireAt = out.fireAt ?? r.fireAt
+            earlier.title = out.text.title ?? r.title
+            earlier.body = out.text.body ?? r.body
+            if allowed, await place(earlier, .at(earlier.fireAt, zone: r.timeZone), &pass) {
+                moved(earlier)
+                // Said only after the OS accepted the new request.
+                pass.found.notices.append(
+                    ReminderNotice(
+                        id: earlier.key, message: out.text.confirmation ?? "", detail: out.text.summary, symbol: .bell,
+                        confirms: earlier))
+            } else {
+                pass.outcome[saved.key] = saved  // kept and listed; moved once the OS lets us
+            }
+        case .keep:
+            if rekeyed, r.fireAt > now {
+                // The identical request under the new key, at the same instant.
+                if allowed, await place(r, .at(r.fireAt, zone: r.timeZone), &pass) {
+                    moved(r)
+                } else {
+                    pass.outcome[saved.key] = saved  // followed once the OS lets us
+                }
+            } else if let rekey = out.rekey, rekeyed {
+                // Sounded, or due this instant: nothing to move. A request
+                // the OS hands over under the old key carries the reminder,
+                // so `deliver` still judges it.
+                pass.found.rekeyed.append(Rekeyed(saved: saved, rekey: rekey))
+                pass.outcome[saved.key] = r
+            } else {
+                // Re-submit, unchanged, a request the OS lost (a restore); never one in the past.
+                if r.fireAt > now, lost, allowed {
+                    _ = await place(r, .at(r.fireAt, zone: r.timeZone), &pass)
+                }
+                pass.outcome[saved.key] = r
+            }
+        }
     }
 
     /// Reconcile's removal: its message, with the next sailings as one-tap reminders.
@@ -336,15 +395,18 @@ final class ReminderScheduler {
             guard let rekey = out.rekey else { return .present(nil) }
             if armed.contains(where: { $0.key == saved.key }) {
                 armed = armed.filter { $0.key != r.key }.map { $0.key == saved.key ? r : $0 }
+                noteChanged([saved.key, r.key])
             }
             return .present(Rekeyed(saved: saved, rekey: rekey))
         case .drop:
             center.removePendingNotificationRequests(withIdentifiers: [saved.key, r.key])
             armed = armed.filter { $0.key != saved.key && $0.key != r.key }
+            noteChanged([saved.key, r.key])
             return .drop
         case .remove:
             center.removePendingNotificationRequests(withIdentifiers: [saved.key, r.key])
             armed = armed.filter { $0.key != saved.key && $0.key != r.key }
+            noteChanged([saved.key, r.key])
             return .replace(Self.removal(r, out.alternatives, out.text))
         }
     }
@@ -380,5 +442,21 @@ final class ReminderScheduler {
                 identifier: h.identifier, content: content, trigger: Self.trigger(at: h.fireAt, zone: commute.timeZone))
             try? await center.add(request)
         }
+    }
+}
+
+/// The OS queue of leave alerts: `UNUserNotificationCenter`, with each
+/// reminder's request built by `ReminderScheduler.request`.
+struct SystemAlertQueue: AlertQueue {
+    func add(_ reminder: ArmedReminder, trigger: AlertTrigger) async throws {
+        try await UNUserNotificationCenter.current().add(ReminderScheduler.request(reminder, trigger: trigger))
+    }
+
+    func remove(_ identifiers: [String]) {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: identifiers)
+    }
+
+    func pending() async -> Set<String> {
+        Set(await UNUserNotificationCenter.current().pendingNotificationRequests().map(\.identifier))
     }
 }

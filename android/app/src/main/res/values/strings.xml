@@ -113,8 +113,11 @@
     <string name="heads_up">Commute heads-up</string>
     <string name="heads_up_explain">One quiet notification per commute window, 10 minutes before you\'d leave for the first boat. Skipped when you\'ve set a reminder for that boat.</string>
     <string name="privacy">Privacy</string>
+    <!-- The route-count switch and its Reset line show only in a build with
+         BuildConfig.TELEMETRY_AVAILABLE (none in v1). -->
     <string name="telemetry">Share anonymous route counts</string>
     <string name="telemetry_explain">Once a day per route, sends which two terminals you looked at. No location, no identifiers.</string>
+    <string name="reset_keeps_route_counts">Your choice about anonymous route counts stays as it is.</string>
     <string name="timetable">Timetable</string>
     <string name="update_now">Update now</string>
     <string name="updating">Updating…</string>
@@ -122,7 +125,7 @@
     <string name="sync_failed">Couldn\'t update. The saved timetable still works.</string>
     <string name="today">Today</string>
     <string name="reset_all">Reset all data</string>
-    <string name="reset_explain">Removes your commutes, reminders and settings from this device and puts back the timetable that comes with WhenBoat. Your choice about anonymous route counts stays as it is.</string>
+    <string name="reset_explain">Removes your commutes, reminders and settings from this device and puts back the timetable that comes with WhenBoat.</string>
     <string name="reset_confirm">Reset</string>
     <string name="cancel">Cancel</string>
     <string name="ok">OK</string>

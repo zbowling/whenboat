@@ -160,45 +160,63 @@ test("first visit with no network and no bundled timetable: honest, no fabricate
   await expect(page.locator("#status")).toBeHidden();
 });
 
-test.describe("telemetry", () => {
-  test("one route event per pair per day, JSON body, no query string", async ({ page }) => {
+test.describe("route counts: none in v1", () => {
+  // Owner decision 2026-12-06: no telemetry in v1 (TELEMETRY_AVAILABLE is off).
+  const telemetryCalls = (urls: string[]) => urls.filter((u) => u.includes("/v1/telemetry"));
+
+  test("never sent, even with settings from an earlier build that had them on", async ({ page }) => {
+    const seen: string[] = [];
+    page.on("request", (r) => seen.push(`${r.method()} ${r.url()}`));
+    // COMMUTE_PREFS is schema 1 with `telemetry: true`, the old default.
     const { api } = await openBoard(page, { prefs: COMMUTE_PREFS });
-    await expect.poll(() => api.telemetry.length).toBe(1);
-    expect(api.telemetry[0]).toEqual({
-      schema: 1,
-      platform: "web",
-      appVersion: "1.0.0",
-      events: [
-        { type: "route", region: "sfbay", from: "sf-ferry-building", to: "alameda-seaplane", source: "commute" },
-      ],
-    });
-    const url = api.urls.find((u) => u.includes("/v1/telemetry"))!;
-    expect(new URL(url).search).toBe("");
+    await expect(headline(page)).toHaveText("Leave in 12 min");
     await page.reload();
     await page.clock.pauseAt(new Date("2026-12-07T16:50:00-08:00"));
     await expect(page.locator("#board")).toHaveAttribute("data-state", "ready");
+    await page.locator("#flip").click(); // another pair
     await page.locator("#flip").click();
-    await page.locator("#flip").click();
-    await expect.poll(() => api.telemetry.length).toBe(2); // the flipped pair, once
     await page.waitForTimeout(300);
-    expect(api.telemetry).toHaveLength(2);
+    expect(api.telemetry).toEqual([]);
+    expect(telemetryCalls(api.urls)).toEqual([]);
+    expect(telemetryCalls(seen)).toEqual([]); // no POST, no CORS preflight
+    expect(await page.evaluate(() => localStorage.getItem("wb:telemetry"))).toBeNull();
   });
 
-  test("not sent when Global Privacy Control is on", async ({ page }) => {
+  test("an earlier build's once-a-day log is removed on load", async ({ page }) => {
+    await page.addInitScript(() => {
+      if (!sessionStorage.getItem("seeded")) {
+        sessionStorage.setItem("seeded", "1");
+        localStorage.setItem("wb:telemetry", JSON.stringify({ date: "2026-12-07", pairs: ["a>b"] }));
+      }
+    });
+    const { api } = await openBoard(page, { prefs: COMMUTE_PREFS });
+    await expect(headline(page)).toHaveText("Leave in 12 min");
+    expect(await page.evaluate(() => sessionStorage.getItem("seeded"))).toBe("1"); // the log was there
+    expect(await page.evaluate(() => localStorage.getItem("wb:telemetry"))).toBeNull();
+    expect(api.telemetry).toEqual([]);
+  });
+
+  test("Settings has no route-count switch and no words about route counts", async ({ page }) => {
     await page.addInitScript(() =>
       Object.defineProperty(Navigator.prototype, "globalPrivacyControl", { get: () => true }),
     );
-    const { api } = await openBoard(page, { prefs: COMMUTE_PREFS });
-    await expect(headline(page)).toHaveText("Leave in 12 min");
+    const { api, problems } = await openBoard(page, { prefs: COMMUTE_PREFS });
+    await page.locator("#open-settings").click();
+    const dialog = page.locator("#settings");
+    await expect(dialog).toBeVisible();
+    await expect(page.locator("#s-telemetry")).toHaveCount(0);
+    await expect(page.locator("#s-gpc")).toHaveCount(0);
+    const text = (await dialog.textContent()) ?? "";
+    expect(text).not.toMatch(/route count|anonymous|telemetry|Global Privacy Control/i);
+    // The privacy policy is still one tap away, in About.
+    await expect(dialog.getByRole("link", { name: "Privacy" })).toBeVisible();
+    // GPC changes nothing else: Settings still saves, nothing is sent.
+    await page.locator("input[name=s-clock][value=h24]").check();
+    await page.locator("#s-save").click();
+    await expect(detail(page)).toHaveText("Leave work by 17:00 · 17:20 ferry");
     await page.waitForTimeout(300);
-    expect(api.telemetry).toHaveLength(0);
-  });
-
-  test("not sent when turned off", async ({ page }) => {
-    const { api } = await openBoard(page, { prefs: { ...COMMUTE_PREFS, telemetry: false } });
-    await expect(headline(page)).toHaveText("Leave in 12 min");
-    await page.waitForTimeout(300);
-    expect(api.telemetry).toHaveLength(0);
+    expect(api.telemetry).toEqual([]);
+    expect(problems).toEqual([]);
   });
 });
 
@@ -246,7 +264,8 @@ test("settings: reset clears everything stored on this device", async ({ page })
   await page.locator("#s-browse-access").fill("23");
   await page.locator("#s-save").click(); // writes wb:prefs
   const before = await page.evaluate(() => Object.keys(localStorage));
-  expect(before).toEqual(expect.arrayContaining(["wb:prefs", "wb:route", "wb:telemetry"]));
+  expect(before).toEqual(expect.arrayContaining(["wb:prefs", "wb:route"]));
+  expect(before).not.toContain("wb:telemetry"); // no route counts in v1
   await page.locator("#open-settings").click();
   await page.locator("#s-reset").click();
   await expect(page.locator("#s-reset-q")).toBeVisible();
@@ -257,26 +276,25 @@ test("settings: reset clears everything stored on this device", async ({ page })
   for (const k of ["wb:prefs", "wb:route", "wb:telemetry"]) expect(after).not.toContain(k);
 });
 
-test("reset keeps the telemetry opt-out: opt out, reset, reopen, view a route, nothing is sent", async ({ page }) => {
-  const { api } = await openBoard(page, { path: "/?from=sf-ferry-building&to=alameda-seaplane" });
-  await expect.poll(() => api.telemetry.length).toBe(1); // on by default: this view was counted
-  await page.locator("#open-settings").click();
-  await page.locator("#s-telemetry").uncheck();
-  await page.locator("#s-save").click();
+test("reset with settings from an earlier build (route counts on): everything goes, nothing is sent after", async ({
+  page,
+}) => {
+  // Seed once per tab (openBoard's `prefs` would seed again after the reset).
+  await page.addInitScript((p) => {
+    if (sessionStorage.getItem("seeded")) return;
+    sessionStorage.setItem("seeded", "1");
+    localStorage.setItem("wb:prefs", p);
+  }, JSON.stringify(COMMUTE_PREFS));
+  const { api } = await openBoard(page);
+  await expect(headline(page)).toHaveText("Leave in 12 min");
   await page.locator("#open-settings").click();
   await page.locator("#s-reset").click();
   await page.locator("#s-reset-yes").click();
   await expect(headline(page)).toHaveText("Choose your route");
-  // Everything of the rider's is gone (the reloaded page re-downloads its
-  // timetable cache); only the opt-out is kept.
-  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => !k.startsWith("wb:cache:")))).toEqual([
-    "wb:prefs",
-  ]);
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("wb:prefs")!) as unknown)).toMatchObject({
-    commutes: [],
-    telemetry: false,
-  });
-  // Reopen WhenBoat and view a route (the once-a-day log was reset too).
+  // Nothing of the rider's is written back (the reloaded page re-downloads
+  // its timetable cache).
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => !k.startsWith("wb:cache:")))).toEqual([]);
+  // Reopen WhenBoat and view a route.
   await page.goto("/");
   await expect(page.locator("#board")).toHaveAttribute("data-net", "online");
   await page.locator("#from").selectOption("sf-ferry-building");
@@ -284,24 +302,6 @@ test("reset keeps the telemetry opt-out: opt out, reset, reopen, view a route, n
   await expect(page.locator("#board")).toHaveAttribute("data-state", "ready");
   await expect(headline(page)).toHaveText(/^Leave /);
   await page.waitForTimeout(300);
-  expect(api.telemetry).toHaveLength(1);
-  expect(api.urls.filter((u) => u.includes("/v1/telemetry"))).toHaveLength(1);
-  // The switch still reads off.
-  await page.locator("#open-settings").click();
-  await expect(page.locator("#s-telemetry")).not.toBeChecked();
-});
-
-test("reset after unchecking (without saving) still keeps route counts off", async ({ page }) => {
-  const { api } = await openBoard(page, { prefs: COMMUTE_PREFS });
-  await expect.poll(() => api.telemetry.length).toBe(1);
-  await page.locator("#open-settings").click();
-  await page.locator("#s-telemetry").uncheck();
-  await page.locator("#s-reset").click();
-  await page.locator("#s-reset-yes").click();
-  await expect(headline(page)).toHaveText("Choose your route");
-  await page.locator("#from").selectOption("sf-ferry-building");
-  await page.locator("#to").selectOption("alameda-seaplane");
-  await expect(headline(page)).toHaveText(/^Leave /);
-  await page.waitForTimeout(300);
-  expect(api.telemetry).toHaveLength(1);
+  expect(api.telemetry).toEqual([]);
+  expect(api.urls.filter((u) => u.includes("/v1/telemetry"))).toEqual([]);
 });

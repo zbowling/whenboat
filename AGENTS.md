@@ -37,8 +37,10 @@ publishes data. Product name is exactly **WhenBoat**.
    A cancellation removes a sailing. Missing data is not a cancellation, and
    expired data is never "no service".
 5. **Offline-first, no server state about riders.** No accounts, IDs,
-   addresses or server-side profiles. Telemetry is one anonymous route count
-   per day, and it can be turned off. See [docs/privacy/](docs/privacy/).
+   addresses or server-side profiles. v1 sends no telemetry (each platform's
+   build flag is off). If it comes back, it is one anonymous route count per
+   day and opt-in only: off until the rider turns it on. See
+   [docs/privacy/](docs/privacy/).
 6. **Synthetic data is labelled.** `schedule.synthetic: true` always shows
    a visible "Demo" marker. Production never serves synthetic data.
 7. **Brand assets are generated.** Edit `web/brand/*` and run `make assets`.

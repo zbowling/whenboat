@@ -359,7 +359,7 @@ public struct AnswerText: View {
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: key)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Engine.spokenSummary(answer, style: style))
+        .accessibilityLabel(answer.spoken)
         .accessibilityAddTraits(.updatesFrequently)
     }
 

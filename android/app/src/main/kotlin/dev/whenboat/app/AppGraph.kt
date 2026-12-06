@@ -39,6 +39,7 @@ import dev.whenboat.app.settings.SettingsStore
 import dev.whenboat.app.telemetry.TelemetryReporter
 import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.model.TelemetrySource
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -102,6 +103,12 @@ class AppGraph(
     /** Where the stores and the timetable cache live: filesDir, or a temporary folder in tests. */
     private val root: File? = null,
     val api: WhenBoatApi = HttpWhenBoatApi(BuildConfig.API_BASE, "WhenBoat-Android/${BuildConfig.VERSION_NAME}"),
+    /**
+     * Whether this build has the anonymous route counter at all
+     * (BuildConfig.TELEMETRY_AVAILABLE, off in v1). Tests of the later
+     * opt-in pass true.
+     */
+    val telemetryAvailable: Boolean = BuildConfig.TELEMETRY_AVAILABLE,
 ) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + StorageErrors)
 
@@ -131,13 +138,51 @@ class AppGraph(
         )
     }
 
-    val telemetry by lazy {
+    /** Earlier builds' record of the pairs already reported today. */
+    private val telemetryFile by lazy { File(storeDir, "telemetry.json") }
+
+    /**
+     * The anonymous route counter, or null in a build without it (v1): then
+     * nothing is recorded, stored or sent, whatever the stored setting says.
+     * With it, it sends only while the rider has opted in.
+     */
+    val telemetry: TelemetryReporter? by lazy {
+        if (!telemetryAvailable) return@lazy null
         TelemetryReporter(
-            store = TelemetryReporter.store(File(storeDir, "telemetry.json"), scope),
+            store = TelemetryReporter.store(telemetryFile, scope),
             sender = { api.postTelemetry(it) },
             appVersion = BuildConfig.VERSION_NAME,
             enabled = { liveSettings.current().telemetryEnabled },
         )
+    }
+
+    /**
+     * A route on screen or in a reminder (AppViewModel): counted once per pair
+     * per day, from live data only, and only by a build with the counter.
+     * Returns true when a count was sent.
+     */
+    suspend fun recordRoute(
+        p: Profile,
+        from: String,
+        to: String,
+        source: TelemetrySource,
+    ): Boolean {
+        val reporter = telemetry
+        val snap = p.timetable.snapshot.value
+        return reporter != null &&
+            p.kind == ProfileKind.Live &&
+            snap.hasData &&
+            reporter.record(snap.region, from, to, source, snap.today(p.now()))
+    }
+
+    /**
+     * Forgets route counts: the counter's own reset, or, in a build without
+     * it, the file an earlier build left (its only state: counts were sent
+     * straight away, never queued or retried, and had no background work).
+     */
+    private suspend fun clearRouteCounts() {
+        val reporter = telemetry
+        if (reporter != null) reporter.clear() else telemetryFile.delete()
     }
 
     /** datastore/advisories.json: backup rules exclude it (re-downloadable list, device-only dismissals). */
@@ -276,6 +321,7 @@ class AppGraph(
      */
     suspend fun start() {
         ready()
+        if (!telemetryAvailable) clearRouteCounts()
         installBundledTimetable()
         rearmAll()
         afterDataChange()
@@ -343,7 +389,7 @@ class AppGraph(
 
     /**
      * Settings → Reset all data. The rider's choice about anonymous route counts
-     * is kept, so a reset never opts anyone back in. The timetable that ships
+     * is kept (opt-in, and never offered in v1). The timetable that ships
      * in the app is put back straight away (no network needed), then a sync is
      * queued for when there is a connection.
      */
@@ -353,7 +399,7 @@ class AppGraph(
         liveSettings.reset()
         liveTimetable.clear()
         liveAdvisories.clear()
-        telemetry.clear()
+        clearRouteCounts()
         HeadsUp.cancel(app)
         LiveUpdate.cancelAll(app)
         installBundledTimetable()

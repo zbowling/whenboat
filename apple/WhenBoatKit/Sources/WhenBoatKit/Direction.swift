@@ -55,7 +55,8 @@ public struct Commute: Codable, Hashable, Sendable, Identifiable {
     public func to(_ d: Direction) -> String { d == .morning ? work : home }
     public func plan(_ d: Direction) -> Plan {
         let w = window(d)
-        return Plan(accessMinutes: w.accessMinutes, marginMinutes: w.marginMinutes, placeLabel: w.placeLabel)
+        return Plan(
+            accessMinutes: w.accessMinutes, marginMinutes: w.marginMinutes, placeLabel: w.placeLabel, mode: w.mode, ownMinutes: true)
     }
 }
 

@@ -13,7 +13,7 @@ This policy is published by Zac Bowling, PO Box 994, 1415 Webster St, Alameda, C
 
 - Your commutes, access times, reminders and preferences stay on your device.
 - WhenBoat downloads timetables and, when available, live updates from the WhenBoat API, which runs on Cloudflare. Like any web request, these reveal your IP address to Cloudflare.
-- WhenBoat can send an anonymous count of which terminal pair you used, at most once per pair per day. You can turn it off. On the web, it is never sent if your browser sends Global Privacy Control.
+- This version of WhenBoat sends no usage counts or analytics of any kind. A future version may offer anonymous route counts that stay off unless you turn them on; this policy will say so before that version is released.
 - No ads, no third-party analytics or tracking SDKs, no precise location, and no location permission.
 
 ## What stays on your device
@@ -25,7 +25,7 @@ These are stored only on your device (in the apps' local storage, or in your bro
 - **Place labels** such as "home" and "work".
 - **Stopwatch samples** (apps): if you time your walk to the terminal, the timings stay on the device.
 - **Reminders**: one-off "Remind me to leave" alerts. In the apps only, also the optional quiet heads-up before your routine commutes, which is off unless you turn it on.
-- **Preferences**: 12- or 24-hour clock, the telemetry switch, the last route you viewed, and a manual direction flip.
+- **Preferences**: 12- or 24-hour clock, the last route you viewed, and a manual direction flip.
 - **Cached timetables**: the timetable files and the latest live-update file, so the board works offline.
 - **Service notices**: the latest list of notices for your region, so a notice still shows offline, and the notices you dismissed (their public ids, at most 50).
 
@@ -58,21 +58,16 @@ These requests are the same for everyone. They contain no account, no identifier
 
 The website and the web board are also served by Cloudflare, with the same kind of request metadata. If nothing saved in your browser covers today and the WhenBoat API can't be reached (or hasn't answered within two seconds), the board downloads the timetable built into it (`/data/sfbay-snapshot.deflate`) from whenboat.app itself. It is the same file for everyone, and it is read in your browser without being saved. The WhenBoat home page (whenboat.com) downloads the same timetable file from whenboat.com itself (`/data/sfbay-snapshot.deflate`) each time you open it, for the small working clock at the top of the page. It is read in your browser and not saved by WhenBoat, though your browser may keep it in its ordinary cache for up to a day.
 
-### Anonymous route counts (telemetry)
+### No usage counts
 
-To learn which routes people use, so we know where timetable quality matters most, WhenBoat can send a small anonymous count:
+The apps and the website send nothing else. In particular, this version of WhenBoat sends no anonymous route counts (which routes people view) and no other usage data. If an earlier version stored a route-count setting on your device, this version ignores it, and it deletes any record that earlier version kept of counts it sent.
 
-- **What**: the two terminals of a route (for example, San Francisco Ferry Building → Alameda Seaplane), the platform (`web`, `ios`, `android`, …), the app version, and whether you were viewing a saved commute, browsing, or setting a reminder.
-- **How often**: at most once per terminal pair per day. The device remembers which pairs it has already counted today.
-- **How it's sent on the website**: as a small web request with a JSON body. Because the API is on a different address from the website, your browser first sends a short permission check (a CORS "preflight") to the API. The check carries no count and nothing from your settings, only ordinary request metadata.
-- **Coarse location**: Cloudflare's edge derives an approximate country, region and city from the request's IP address and attaches it to the count. Your IP address itself is not stored with the count. Your device's location is never used.
-- **No identifiers**: no account, device ID, advertising ID, cookie or fingerprint. Counts can't be linked back to you or to each other.
-- **Turning it off**: Settings → Privacy → "Share anonymous route counts". It stays off if you later reset WhenBoat on that device. On the web board, if your browser sends [Global Privacy Control](https://globalprivacycontrol.org/), nothing is sent whatever the switch says, and the API also discards any count that arrives with the `Sec-GPC: 1` header.
+A future version may offer anonymous route counts as an option. It would be off unless you turn it on, it would never include an identifier, and on the web it would respect [Global Privacy Control](https://globalprivacycontrol.org/). Before any version that can send them is released, this policy will describe exactly what is sent, and the app or site will let you choose.
 
 ## What WhenBoat does not do
 
 - No advertising, and no data sold or shared for advertising.
-- No third-party analytics, crash-reporting or tracking SDKs.
+- No third-party analytics, crash-reporting or tracking SDKs, and no usage analytics of our own in this version.
 - No cookies on the website.
 - No precise location, and no request for location permission. Access times are minutes you type or time yourself; WhenBoat never measures distance from your position.
 
@@ -82,15 +77,14 @@ WhenBoat is a general-audience transit tool and is not directed at children unde
 
 ## Your choices and deletion
 
-- **Apps**: Settings → Reset removes your commutes, preferences, reminders, cached timetables and service notices (it keeps your choice about anonymous route counts). Deleting the app removes them too.
+- **Apps**: Settings → Reset removes your commutes, preferences, reminders, cached timetables and service notices. Deleting the app removes them too.
 - **Website**: Settings → "Reset WhenBoat on this device", or clear this site's data in your browser.
-- Route counts are anonymous and aggregated, so we cannot find or delete a particular person's counts. Turn telemetry off to stop sending them.
 
-[OWNER: if the EU/UK GDPR or US state privacy laws apply to you as publisher, add the legal bases (for example, legitimate interests for service delivery and anonymous counts), the controller's details, international transfer safeguards for Cloudflare, and how to contact a supervisory authority.]
+[OWNER: if the EU/UK GDPR or US state privacy laws apply to you as publisher, add the legal bases (for example, legitimate interests for service delivery), the controller's details, international transfer safeguards for Cloudflare, and how to contact a supervisory authority.]
 
 ## Changes to this policy
 
-If this policy changes, we will update the "Last updated" date above and describe significant changes on this page.
+If this policy changes, we will update the "Last updated" date above and describe significant changes on this page. WhenBoat will not start sending anything this page doesn't describe, such as the optional route counts above, until this page has been updated to describe it.
 
 ## Contact
 

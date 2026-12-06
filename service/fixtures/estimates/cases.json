@@ -68,7 +68,7 @@
     },
     {
       "id": "bay-crossing-distance-trap",
-      "note": "Main Street Alameda terminal and Jack London Square are ~650 m apart in a straight line, across the Oakland Estuary. No walking path is that short. Coordinates alone must never produce an ETA.",
+      "note": "Terminals ~650 m apart in a straight line across the Oakland Estuary have no walking path that short, so this manual estimator never uses the straight line and coordinates alone never produce an ETA. Location estimates use the straight line only as a lookup key and a lower bound on a routed path: see travel/cases.json lookup `estuary-trap` (29–59 min from a fix 650 m across the water) and docs/domain/travel-time.md. The pair named here before, Main Street Alameda ↔ Jack London Square, is UNVERIFIED: the ~0.7 km cross-estuary pairs look like Bohol Circle ↔ Oakland or Jack London; re-check once the GTFS stop coordinates are read.",
       "input": {
         "pathMeters": null,
         "paceKmh": null,

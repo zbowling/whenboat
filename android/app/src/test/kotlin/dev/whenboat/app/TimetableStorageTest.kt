@@ -142,7 +142,7 @@ class TimetableStorageTest {
             repo(dir).installBundled()
             // A torn write left today's day file empty and the catalog unreadable.
             File(dir, "days/syn-2/2026-12-07.json").writeText("")
-            File(dir, "terminals.json").writeText("{not json")
+            File(dir, "catalogs/syn-2.json").writeText("{not json")
             val r = repo(dir)
             assertTrue(r.installBundled())
             assertTrue("2026-12-07" in r.snapshot.value.days)
@@ -156,7 +156,36 @@ class TimetableStorageTest {
             val dir = tmp.newFolder()
             repo(dir).installBundled()
             // Every day file is fine; only the terminal catalog was lost.
-            File(dir, "terminals.json").writeText("{not json")
+            File(dir, "catalogs/syn-2.json").writeText("{not json")
+            val r = repo(dir)
+            assertTrue(r.installBundled())
+            assertEquals(
+                "syn-2",
+                r.snapshot.value.catalog
+                    ?.scheduleVersion,
+            )
+            assertEquals(AnswerState.Leave, answer(r)?.state)
+        }
+
+    @Test
+    fun anUnversionedCatalogIsReadOnlyForItsOwnVersion() =
+        runTest {
+            val dir = tmp.newFolder()
+            repo(dir).installBundled()
+            // A cache written before catalogs were versioned: one terminals.json beside the manifest.
+            val catalog = File(dir, "catalogs/syn-2.json")
+            val legacy = File(dir, "terminals.json")
+            catalog.renameTo(legacy)
+            assertEquals(
+                "syn-2",
+                opened(dir)
+                    .snapshot.value.catalog
+                    ?.scheduleVersion,
+            )
+            // Another version's catalog (left by an update that failed before) is never paired with this timetable.
+            legacy.writeText(legacy.readText().replace("\"syn-2\"", "\"syn-3\""))
+            assertNull(opened(dir).snapshot.value.catalog)
+            // The bundle of the manifest's version puts the right one back.
             val r = repo(dir)
             assertTrue(r.installBundled())
             assertEquals(

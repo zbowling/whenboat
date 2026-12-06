@@ -17,7 +17,7 @@ class SettingsStore(
 
     suspend fun update(transform: (AppSettings) -> AppSettings): AppSettings = store.updateData(transform)
 
-    /** Back to defaults, except the rider's choice about anonymous route counts: a reset never opts anyone back in. */
+    /** Back to defaults, except the rider's choice about anonymous route counts (opt-in; a reset never opts anyone in). */
     suspend fun reset() {
         store.updateData { AppSettings(telemetryEnabled = it.telemetryEnabled) }
     }

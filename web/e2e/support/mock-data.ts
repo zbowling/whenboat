@@ -99,6 +99,17 @@ export interface MockOptions {
   alertsStatus?: number;
   /** Leave `links.alerts` out of the manifest, like a server that predates advisories. */
   noAlertsLink?: boolean;
+  /**
+   * Answer every day file with 404 `not_covered`, dates inside coverage
+   * too: what the service sends when a day is missing from its store (an
+   * incomplete publish) although the manifest covers it.
+   */
+  missingDays?: boolean;
+  /**
+   * Answer the manifest and every day file with the service's 503
+   * (`Retry-After: 300`, service/src/api/http.ts): storage unreachable.
+   */
+  unavailable?: boolean;
 }
 
 const schedule = (o: MockOptions) => ({

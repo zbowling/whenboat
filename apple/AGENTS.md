@@ -106,6 +106,28 @@ its flows).
   after `UNUserNotificationCenter.add` succeeds. They stay only while that
   alert is armed as stated (`ReminderNotice.confirms`,
   `ReminderPlanner.confirmationHolds`, checked at every recompute).
+- The scheduler hands requests to the OS through `ReminderQueue.schedule`
+  (an `AlertQueue`; tested with a fake): a request under the same key
+  replaces the old one only once the OS accepts it, so a refused edit
+  leaves the armed alert pending. Reconcile ends with
+  `ReminderPlanner.merge`: a reminder the rider armed, edited or removed
+  while reconcile awaited the OS stays as the rider left it, in the saved
+  list and the OS queue.
+- The spoken answer (`Answer.spoken`), the footnote (`Answer.footnote`;
+  each surface puts its own timetable and realtime words at the `operator`
+  placeholder) and the row words (`Engine.rows`, via `ClockState.rows`)
+  come from the engine, pinned by every scenario. `Travel` (WhenBoatKit) is
+  the from-here travel table, lookup, band labels and hold
+  ([docs/domain/travel-time.md](../docs/domain/travel-time.md)); its
+  location types print redacted. No location UI or CoreLocation yet:
+  every `ClockState` has `here == nil`.
+- No telemetry in v1 (owner decision 2026-12-06): `Telemetry.available`
+  (WhenBoatKit) is the one build-time flag and is `false`, so no
+  `POST /v1/telemetry`, no once-a-day markers, no route counts switch or
+  copy, and every `PrivacyInfo.xcprivacy` collects nothing. A later
+  version may turn it on, opt-in only (`UserSettings.shareRouteCounts`,
+  off by default; earlier builds' `telemetryEnabled` is never read).
+  [docs/platforms/apple.md](../docs/platforms/apple.md#privacy-and-backups).
 - Owner inputs belong in `Config/Base.xcconfig` or the untracked
   `Config/Local.xcconfig`. Release talks to `https://api.whenboat.com`,
   Debug to `http://localhost:8787`; the site is `https://whenboat.com`.

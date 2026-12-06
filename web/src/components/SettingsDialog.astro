@@ -2,9 +2,11 @@
 // Settings: a plain grouped form (docs/design/components.md, "Settings"),
 // in the design's section order: Commutes, Display, Privacy, About, Reset.
 // The web has no separate "Leave alerts" section: its one alert is set from
-// the board and works only while the page is open.
+// the board and works only while the page is open. Privacy (the route-count
+// switch) is built only when TELEMETRY_AVAILABLE, which is off in v1: no
+// switch and no words about route counts.
 import type { PickerTerminal } from "../lib/build/terminals";
-import { APP_VERSION, legalUrl } from "../lib/config";
+import { APP_VERSION, legalUrl, TELEMETRY_AVAILABLE } from "../lib/config";
 
 interface Props {
   terminals: PickerTerminal[];
@@ -270,19 +272,21 @@ const legs = [
       </fieldset>
     </fieldset>
 
-    <fieldset>
-      <legend>Privacy</legend>
-      <label class="choice">
-        <input type="checkbox" id="s-telemetry" /> Share anonymous route counts
-      </label>
-      <p class="help">
-        At most once a day per route: the two terminals, “web” and the app version. No identifiers or location from your
-        device. Resetting WhenBoat keeps this off if you turned it off. <a href={legalUrl("/privacy")}>Privacy</a>
-      </p>
-      <p class="help" id="s-gpc" hidden>
-        Your browser sends Global Privacy Control, so nothing is sent even when this is on.
-      </p>
-    </fieldset>
+    {TELEMETRY_AVAILABLE && (
+      <fieldset>
+        <legend>Privacy</legend>
+        <label class="choice">
+          <input type="checkbox" id="s-telemetry" /> Share anonymous route counts
+        </label>
+        <p class="help">
+          Off unless you turn it on. At most once a day per route: the two terminals, “web” and the app version. No
+          identifiers or location from your device. <a href={legalUrl("/privacy")}>Privacy</a>
+        </p>
+        <p class="help" id="s-gpc" hidden>
+          Your browser sends Global Privacy Control, so nothing is sent even when this is on.
+        </p>
+      </fieldset>
+    )}
 
     <fieldset>
       <legend>About</legend>
@@ -294,17 +298,14 @@ const legs = [
            wrong sailing" on /support; as in the apps' About. Never on the board. -->
       <p class="help" id="s-timetable"></p>
       <p class="help">
-        <a href={legalUrl("/licenses")}>Licenses</a> · <a href={legalUrl("/support")}>Support</a> ·{" "}
-        <a href="/apps">Get the apps</a>
+        <a href={legalUrl("/privacy")}>Privacy</a> · <a href={legalUrl("/licenses")}>Licenses</a> ·{" "}
+        <a href={legalUrl("/support")}>Support</a> · <a href="/apps">Get the apps</a>
       </p>
     </fieldset>
 
     <fieldset>
       <legend>Reset</legend>
-      <p class="help">
-        Removes your commutes, preferences, reminder and saved timetables from this browser. If you turned off anonymous
-        route counts, they stay off.
-      </p>
+      <p class="help">Removes your commutes, preferences, reminder and saved timetables from this browser.</p>
       <button type="button" class="textbtn" id="s-reset">
         Reset WhenBoat on this device…
       </button>

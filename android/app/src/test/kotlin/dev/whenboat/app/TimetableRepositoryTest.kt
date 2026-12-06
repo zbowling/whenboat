@@ -32,6 +32,12 @@ class TimetableRepositoryTest {
     private inner class FakeApi : WhenBoatApi {
         var version = "v1"
         var failDaysFrom: String? = null
+
+        /** The catalog's own version when the service published again between the manifest and catalog requests. */
+        var terminalsVersion: String? = null
+
+        /** A 304 for the catalog (a cache in between), so nothing is stored for the manifest's version. */
+        var terminalsNotModified = false
         val requests = mutableListOf<String>()
 
         private fun manifest() =
@@ -51,7 +57,8 @@ class TimetableRepositoryTest {
                     """{"id":${o["id"]},"name":${o["name"]},"shortName":${o["shortName"]},"operator":"sfbf",""" +
                         """"destinations":["alameda-seaplane","sf-ferry-building"]}"""
                 }
-            return """{"apiVersion":1,"region":"sfbay","scheduleVersion":"$version","terminals":[$refs],"retired":[]}"""
+            val published = terminalsVersion ?: version
+            return """{"apiVersion":1,"region":"sfbay","scheduleVersion":"$published","terminals":[$refs],"retired":[]}"""
         }
 
         private fun day(date: String) = JsonObject(fixtureDay + ("date" to JsonPrimitive(date))).toString()
@@ -68,7 +75,7 @@ class TimetableRepositoryTest {
                 }
 
                 path.endsWith("/terminals") -> {
-                    Fetch.Ok(terminals(), tag)
+                    if (terminalsNotModified) Fetch.NotModified else Fetch.Ok(terminals(), tag)
                 }
 
                 path.endsWith("/realtime") -> {
@@ -96,6 +103,25 @@ class TimetableRepositoryTest {
     private val api = FakeApi()
 
     private fun repo() = TimetableRepository(TimetableCache(tmp.root.resolve("timetable")), api, clock, "sfbay")
+
+    private fun catalogsOnDisk() =
+        tmp.root
+            .resolve("timetable/catalogs")
+            .list()
+            .orEmpty()
+            .sorted()
+
+    /** The manifest, catalog and days in memory and after reopening the cache are all [version]'s. */
+    private suspend fun assertOneVersion(
+        r: TimetableRepository,
+        version: String,
+    ) {
+        for (snap in listOf(r.snapshot.value, repo().also { it.load() }.snapshot.value)) {
+            assertEquals(version, snap.manifest!!.schedule.version)
+            assertEquals(version, snap.catalog!!.scheduleVersion)
+            assertEquals(6, snap.days.size)
+        }
+    }
 
     @Test
     fun firstSyncDownloadsTheContiguousRangeInsideCoverage() =
@@ -138,6 +164,8 @@ class TimetableRepositoryTest {
                     .list()!!
                     .toList(),
             )
+            // The old version's catalog goes with its days.
+            assertEquals(listOf("v2.json"), catalogsOnDisk())
         }
 
     @Test
@@ -159,6 +187,74 @@ class TimetableRepositoryTest {
                 r.snapshot.value.lastSyncError!!
                     .contains("503"),
             )
+        }
+
+    @Test
+    fun aFailedUpdateNeverPairsTheNewCatalogWithTheOldTimetable() =
+        runTest {
+            repo().sync()
+            api.version = "v2"
+            api.failDaysFrom = "2026-12-01" // the v2 catalog downloads, then every v2 day fails
+            val r = repo()
+            assertIs<SyncOutcome.Failed>(r.sync())
+            // The manifest, days and catalog stay one version, in memory and after reopening the cache.
+            for (snap in listOf(r.snapshot.value, repo().also { it.load() }.snapshot.value)) {
+                assertEquals("v1", snap.manifest!!.schedule.version)
+                assertEquals("v1", snap.catalog!!.scheduleVersion)
+                assertEquals(6, snap.days.size)
+            }
+            // A later sync that gets v2's days commits v2's catalog with them.
+            api.failDaysFrom = null
+            assertEquals(SyncOutcome.Updated, r.sync())
+            assertEquals(
+                "v2",
+                r.snapshot.value.catalog!!
+                    .scheduleVersion,
+            )
+            assertEquals(
+                "v2",
+                repo()
+                    .also { it.load() }
+                    .snapshot.value.catalog!!
+                    .scheduleVersion,
+            )
+            assertEquals(listOf("v2.json"), catalogsOnDisk())
+        }
+
+    @Test
+    fun aManifestIsNeverCommittedWithoutItsOwnCatalogOnDisk() =
+        runTest {
+            repo().sync()
+            api.version = "v2"
+            api.terminalsNotModified = true // every v2 day downloads, but no v2 catalog is stored
+            val r = repo()
+            r.sync()
+            // Committing v2 would leave it with no catalog at all (and prune v1's): route selection would lose every dock.
+            assertOneVersion(r, "v1")
+            assertEquals(listOf("v1.json"), catalogsOnDisk())
+            // Once the catalog arrives, v2 commits with it.
+            api.terminalsNotModified = false
+            assertEquals(SyncOutcome.Updated, r.sync())
+            assertOneVersion(r, "v2")
+        }
+
+    @Test
+    fun aCatalogOfAnotherVersionIsRefusedAndNeverStored() =
+        runTest {
+            repo().sync()
+            api.version = "v2"
+            api.terminalsVersion = "v3" // published again between the manifest and the catalog request
+            val r = repo()
+            val outcome = r.sync()
+            assertIs<SyncOutcome.Failed>(outcome)
+            assertEquals("terminals for another version", outcome.reason)
+            assertOneVersion(r, "v1")
+            assertEquals(listOf("v1.json"), catalogsOnDisk())
+            // The next sync gets a matching pair and commits it.
+            api.terminalsVersion = null
+            assertEquals(SyncOutcome.Updated, r.sync())
+            assertOneVersion(r, "v2")
+            assertEquals(listOf("v2.json"), catalogsOnDisk())
         }
 
     @Test

@@ -66,7 +66,8 @@ class SettingsMigrationTest {
             assertEquals(emptyList(), s.commutes)
             assertEquals(null, s.defaultCommuteId)
             assertEquals(ClockPreference.System, s.clock)
-            assertEquals(true, s.telemetryEnabled)
+            // On by default in v1's opt-out days; v4 makes route counts opt-in.
+            assertEquals(false, s.telemetryEnabled)
         }
 
     @Test
@@ -108,6 +109,34 @@ class SettingsMigrationTest {
             val out = ByteArrayOutputStream()
             SettingsSerializer.writeTo(withDocks, out)
             assertEquals(withDocks, read(out.toString()))
+        }
+
+    /**
+     * v4 makes route counts opt-in. Before, they were on unless the rider
+     * turned them off, so an earlier file's "on" (or a restored backup's) is
+     * not a choice to share: it comes back off, and the rest stays. A v4 file
+     * keeps what it says.
+     */
+    @Test
+    fun v3MigratesToV4WithRouteCountsOff() =
+        runTest {
+            val s =
+                read(
+                    """{"schemaVersion":3,"commutes":[],"defaultCommuteId":null,"clock":"h12","telemetryEnabled":true,""" +
+                        """"headsUp":true,"minutesToTerminal":{"alameda-bohol-circle":8}}""",
+                )
+            assertEquals(4, SETTINGS_SCHEMA_VERSION)
+            assertEquals(SETTINGS_SCHEMA_VERSION, s.schemaVersion)
+            assertEquals(false, s.telemetryEnabled)
+            assertEquals(ClockPreference.H12, s.clock)
+            assertEquals(true, s.headsUp)
+            assertEquals(mapOf("alameda-bohol-circle" to 8), s.minutesToTerminal)
+            assertEquals(false, read("""{"schemaVersion":3}""").telemetryEnabled, "absent was on by default; now off")
+            assertEquals(false, AppSettings().telemetryEnabled, "opt-in: off until the rider turns it on")
+            val optedIn = AppSettings(telemetryEnabled = true)
+            val out = ByteArrayOutputStream()
+            SettingsSerializer.writeTo(optedIn, out)
+            assertEquals(optedIn, read(out.toString()))
         }
 
     @Test

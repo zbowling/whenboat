@@ -38,27 +38,31 @@ const unlisted = (calls: Set<string>) => [...calls].filter((c) => !listed.some((
 
 test("the inventory's network table parses (the check below depends on it)", () => {
   expect(listed.map((l) => l.call)).toEqual(
-    expect.arrayContaining(["GET /v1/regions/{r}/manifest", "POST /v1/telemetry", "OPTIONS /v1/telemetry"]),
+    expect.arrayContaining(["GET /v1/regions/{r}/manifest", "GET /v1/regions/{r}/alerts"]),
   );
 });
 
 test("every call a working board makes is in the privacy inventory", async ({ page }) => {
   const seen = recordCalls(page);
+  // COMMUTE_PREFS was saved with route counts on (an earlier build's default).
   const { api } = await openBoard(page, { prefs: COMMUTE_PREFS, mock: { realtime: "fixture" } });
   await expect(headline(page)).toHaveText("Leave in 12 min");
-  await expect.poll(() => api.telemetry.length).toBe(1);
-  // Each path a working board takes: timetable, live updates, alerts, route counts.
-  expect([...seen.calls]).toEqual(
-    expect.arrayContaining([
-      "GET /v1/regions/sfbay/manifest",
-      "GET /v1/regions/sfbay/terminals",
-      "GET /v1/regions/sfbay/versions/sb-fx-0001/days/2026-12-07",
-      "GET /v1/regions/sfbay/realtime",
-      "GET /v1/regions/sfbay/alerts",
-      "POST /v1/telemetry",
-    ]),
-  );
+  // Each path a working board takes: timetable, live updates, alerts.
+  await expect
+    .poll(() => [...seen.calls])
+    .toEqual(
+      expect.arrayContaining([
+        "GET /v1/regions/sfbay/manifest",
+        "GET /v1/regions/sfbay/terminals",
+        "GET /v1/regions/sfbay/versions/sb-fx-0001/days/2026-12-07",
+        "GET /v1/regions/sfbay/realtime",
+        "GET /v1/regions/sfbay/alerts",
+      ]),
+    );
   expect(unlisted(seen.calls)).toEqual([]);
+  // No route counts in v1: neither the POST nor its preflight.
+  expect([...seen.calls].filter((c) => c.includes("/v1/telemetry"))).toEqual([]);
+  expect(api.telemetry).toEqual([]);
   expect([...seen.origins]).toEqual([API]);
 });
 
@@ -77,13 +81,14 @@ test("the built-in timetable's download (stalled API, first visit) is in the pri
   api.setStalled(false);
 });
 
-test("the inventory says what Reset keeps on the web: the route-count opt-out", () => {
-  // e2e/data.spec.ts checks the behavior (opt out, reset, view a route: nothing sent).
+test("the inventory says Reset deletes everything, and that v1 sends no route counts", () => {
+  // e2e/data.spec.ts checks the behavior (reset, reopen, view a route: nothing sent or kept).
   const reset = inventory
     .split(/\n\n/)
     .find((p) => p.startsWith("Reset in Settings"))
     ?.replace(/\s+/g, " ");
-  expect(reset).toMatch(/except the rider's choice about anonymous route counts/);
-  expect(reset).toMatch(/web: `wb:prefs` is written back with only `telemetry: false`/);
-  expect(reset).not.toMatch(/deletes all of it\.$/);
+  expect(reset).toMatch(/deletes all of it\./);
+  expect(reset).not.toMatch(/except/);
+  const row = inventory.split("\n").find((l) => l.startsWith("| `POST /v1/telemetry`"));
+  expect(row).toMatch(/Never in v1/);
 });

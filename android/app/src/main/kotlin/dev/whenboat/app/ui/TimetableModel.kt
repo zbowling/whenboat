@@ -7,6 +7,7 @@ import dev.whenboat.core.engine.absoluteDate
 import dev.whenboat.core.engine.addDays
 import dev.whenboat.core.engine.dateLine
 import dev.whenboat.core.engine.dayLabel
+import dev.whenboat.core.engine.estimateExpiry
 import dev.whenboat.core.engine.evaluate
 import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.localDate
@@ -202,7 +203,8 @@ private fun nextRowChange(
                 ?.sailings
                 .orEmpty()
         }.map { evaluate(it, inputs.now, plan) }
-        .flatMap { listOf(it.leaveBy.plusMillis(1), it.retainUntil) }
+        // A row changes when its deadline passes, when it leaves, and when its fresh estimate expires (`· est.` goes).
+        .flatMap { listOfNotNull(it.leaveBy.plusMillis(1), it.retainUntil, estimateExpiry(it.sailing, inputs.now)) }
         .filter { it > inputs.now }
         .minOrNull()
 

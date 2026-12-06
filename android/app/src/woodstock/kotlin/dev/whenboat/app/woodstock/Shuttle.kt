@@ -9,7 +9,11 @@ import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.MainUiState
 import dev.whenboat.app.ui.planFor
+import dev.whenboat.core.engine.AccessTo
+import dev.whenboat.core.engine.FootnoteSegment
 import dev.whenboat.core.engine.Plan
+import dev.whenboat.core.engine.footnoteLine
+import dev.whenboat.core.engine.typedFootnote
 
 /** The shuttle's two docks: terminal ids from the timetable, never looked up from a label. */
 object Docks {
@@ -71,14 +75,21 @@ enum class ShuttleDirection(
     }
 }
 
-/** `8 min to the dock + 2 min margin`, with WhenBoat's `· Demo timetable` on synthetic data. */
+/**
+ * The footer: the engine's footnote ([segments], or the typed one for [plan]
+ * when there is no answer), `8 min to the dock + 2 min margin`, with
+ * WhenBoat's `· Demo timetable` on synthetic data in the operator's place
+ * (Woodstock names no operator timetable otherwise).
+ */
 fun dockFooter(
     plan: Plan,
     synthetic: Boolean,
-): String {
-    val lead = "${plan.accessMinutes} min to the dock + ${plan.marginMinutes} min margin"
-    return if (synthetic) "$lead · Demo timetable" else lead
-}
+    segments: List<FootnoteSegment>? = null,
+): String =
+    footnoteLine(
+        segments ?: typedFootnote(plan.copy(accessTo = AccessTo.Dock)),
+        operator = "Demo timetable".takeIf { synthetic },
+    )
 
 /** What Woodstock's main screen shows on top of WhenBoat's shared [MainUiState]. */
 data class WoodstockUiState(
@@ -118,6 +129,6 @@ fun woodstockUiState(
         fromLabel = Docks.label(direction.from, fromName),
         toLabel = Docks.label(direction.to, toName),
         spokenRoute = "From ${Docks.spoken(direction.from, fromName)}, to ${Docks.spoken(direction.to, toName)}.",
-        footer = dockFooter(plan, snapshot.synthetic),
+        footer = dockFooter(plan, snapshot.synthetic, shown?.answer?.footnote),
     )
 }

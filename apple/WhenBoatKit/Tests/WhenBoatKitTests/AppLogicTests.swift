@@ -8,18 +8,18 @@ struct AppLogicTests {
     @Test func migratesV1SingleCommuteToV2List() throws {
         let commute = try JSONEncoder.wb.encode(DemoData.commute)
         var v1 = try #require(JSONSerialization.jsonObject(with: commute) as? [String: Any])
-        v1 = ["commute": v1, "telemetryEnabled": false]  // no schemaVersion → v1
+        v1 = ["commute": v1, "routineHeadsUp": true]  // no schemaVersion → v1
         let s = SettingsCodec.decode(try JSONSerialization.data(withJSONObject: v1))
         #expect(s.schemaVersion == UserSettings.currentSchema)
         #expect(s.commutes.map(\.id) == [DemoData.commute.id])
         #expect(s.defaultCommuteId == DemoData.commute.id)
-        #expect(s.telemetryEnabled == false)
+        #expect(s.routineHeadsUp)
     }
 
     @Test func corruptSettingsFallBackToDefaults() {
         let s = SettingsCodec.decode(Data("not json".utf8))
         #expect(s.commutes.isEmpty)
-        #expect(s.telemetryEnabled)
+        #expect(s.shareRouteCounts == false, "route counts are opt-in")
     }
 
     @Test func roundTripsSettings() {
@@ -38,39 +38,37 @@ struct AppLogicTests {
         try body(SettingsStore(defaults: defaults))
     }
 
-    /// Reset forgets every choice but whether route counts are shared. A
-    /// rider whose other settings were already the defaults turned route
-    /// counts off, then Reset: before, Reset emptied the store and the app
-    /// saved only a change (none here), so the next load (the app's next
-    /// activation, the Mac's popover or window) found the default, on.
-    @Test func resetKeepsRouteCountsOffForTheNextLoad() throws {
+    /// Reset puts every choice back to its default, route counts off (they
+    /// are opt-in), and stores that at once: the app saves only a change, so
+    /// the next load (the app's next activation, the Mac's popover or window)
+    /// reads what Reset wrote, never an empty store.
+    @Test func resetStoresEveryDefaultAtOnce() throws {
         try withSettingsStore { store in
-            var off = UserSettings()
-            off.telemetryEnabled = false
-            store.save(off)
-            store.reset()
-            #expect(store.load().telemetryEnabled == false, "the next load finds route counts still off")
-            #expect(store.load() == off)
-
-            var commuter = off
+            var commuter = UserSettings()
             commuter.commutes = [DemoData.commute]
             commuter.defaultCommuteId = DemoData.commute.id
+            commuter.browseMarginMinutes = 9
+            commuter.shareRouteCounts = true
             store.save(commuter)
-            store.reset()
-            #expect(store.load() == off, "every other choice back to its default")
+            let fresh = store.reset()
+            #expect(fresh == UserSettings())
+            #expect(fresh.shareRouteCounts == false, "Reset never leaves route counts on")
+            #expect(store.load() == UserSettings(), "every choice back to its default")
         }
     }
 
-    /// The app passes its own choice (demo mode's off may never have been
-    /// stored), and Reset stores it whether or not anything else changes.
-    @Test func resetStoresTheChoiceItIsGiven() throws {
-        try withSettingsStore { store in
-            let fresh = store.reset(keepingTelemetry: false)
-            #expect(fresh.telemetryEnabled == false)
-            #expect(store.load() == fresh, "stored at once, never left empty")
-            #expect(store.reset(keepingTelemetry: true).telemetryEnabled)
-            #expect(store.load() == UserSettings(), "on, as chosen")
-        }
+    /// Builds before 2026-12-06 stored `telemetryEnabled`, on by default. That
+    /// key is never read: route counts stay off until the rider turns them on
+    /// in a build that offers them, and the next save drops the old key.
+    @Test func anEarlierBuildsRouteCountsOnNeverOptsIn() throws {
+        var raw = try #require(JSONSerialization.jsonObject(with: SettingsCodec.encode(UserSettings())) as? [String: Any])
+        raw.removeValue(forKey: "shareRouteCounts")
+        raw["telemetryEnabled"] = true
+        let loaded = SettingsCodec.decode(try JSONSerialization.data(withJSONObject: raw))
+        #expect(loaded.shareRouteCounts == false)
+        let saved = try #require(JSONSerialization.jsonObject(with: SettingsCodec.encode(loaded)) as? [String: Any])
+        #expect(saved["telemetryEnabled"] == nil, "the old key is gone after the next save")
+        #expect(saved["shareRouteCounts"] as? Bool == false)
     }
 
     /// The demo timetable reproduces the canonical answer at the screenshot instant.

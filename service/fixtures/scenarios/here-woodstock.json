@@ -1,0 +1,252 @@
+{
+  "id": "here-woodstock",
+  "title": "Woodstock, Towards Oakland at 5:00 PM: a dock time of 8 + 2, and a band of 10–18 (8 is below it), so the basis is 18",
+  "now": "2026-12-08T17:00:00-08:00",
+  "deviceTimeZone": "America/Los_Angeles",
+  "plan": {
+    "accessMinutes": 8,
+    "marginMinutes": 2,
+    "placeLabel": null,
+    "mode": null,
+    "parkingMinutes": null,
+    "ownMinutes": true,
+    "accessTo": "dock"
+  },
+  "here": {
+    "mode": "walk",
+    "status": "band",
+    "offReason": null,
+    "band": {
+      "loMinutes": 10,
+      "hiMinutes": 18,
+      "reachMinutes": 6,
+      "observedAt": "2026-12-08T17:00:00-08:00",
+      "confident": true
+    },
+    "other": null,
+    "held": {
+      "key": {
+        "terminal": "alameda-bohol-circle",
+        "mode": "walk",
+        "T": 8
+      },
+      "basisMinutes": 18,
+      "band": {
+        "loMinutes": 10,
+        "hiMinutes": 18,
+        "reachMinutes": 6,
+        "observedAt": "2026-12-08T17:00:00-08:00",
+        "confident": true
+      }
+    },
+    "demo": {
+      "table": false,
+      "location": false
+    }
+  },
+  "board": {
+    "apiVersion": 1,
+    "region": "sfbay",
+    "timeZone": "America/Los_Angeles",
+    "from": {
+      "id": "alameda-bohol-circle",
+      "name": "Alameda Bohol Circle Dock",
+      "shortName": "Alameda Bohol Circle"
+    },
+    "to": {
+      "id": "jack-london-water-shuttle",
+      "name": "Jack London Square Water Shuttle Dock",
+      "shortName": "Jack London Water Shuttle"
+    },
+    "generatedAt": "2026-12-01T00:00:00Z",
+    "schedule": {
+      "version": "fixture-1",
+      "synthetic": true,
+      "source": {
+        "id": "fixture",
+        "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+        "feedVersion": "fixture-1",
+        "url": null
+      },
+      "coverage": {
+        "start": "2026-11-02",
+        "end": "2027-03-01"
+      }
+    },
+    "realtime": {
+      "status": "none",
+      "observedAt": null,
+      "fetchedAt": null
+    },
+    "dates": [
+      {
+        "date": "2026-12-08",
+        "status": "service"
+      }
+    ],
+    "sailings": [
+      {
+        "id": "fx:2026-12-08:O1726:alameda-bohol-circle:jack-london-water-shuttle",
+        "serviceDate": "2026-12-08",
+        "tripId": "O1726",
+        "routeId": "FX",
+        "scheduledDeparture": "2026-12-08T17:26:00-08:00",
+        "scheduledArrival": "2026-12-08T17:51:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      },
+      {
+        "id": "fx:2026-12-08:O1748:alameda-bohol-circle:jack-london-water-shuttle",
+        "serviceDate": "2026-12-08",
+        "tripId": "O1748",
+        "routeId": "FX",
+        "scheduledDeparture": "2026-12-08T17:48:00-08:00",
+        "scheduledArrival": "2026-12-08T18:13:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      },
+      {
+        "id": "fx:2026-12-08:O1810:alameda-bohol-circle:jack-london-water-shuttle",
+        "serviceDate": "2026-12-08",
+        "tripId": "O1810",
+        "routeId": "FX",
+        "scheduledDeparture": "2026-12-08T18:10:00-08:00",
+        "scheduledArrival": "2026-12-08T18:35:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      }
+    ],
+    "alerts": []
+  },
+  "expect": {
+    "state": "leave",
+    "primary": {
+      "sailingId": "fx:2026-12-08:O1726:alameda-bohol-circle:jack-london-water-shuttle",
+      "leaveBy": "2026-12-08T17:06:00-08:00",
+      "secondsRemaining": 360
+    },
+    "next": {
+      "sailingId": "fx:2026-12-08:O1748:alameda-bohol-circle:jack-london-water-shuttle",
+      "leaveBy": "2026-12-08T17:28:00-08:00"
+    },
+    "missed": null,
+    "estimate": "none",
+    "text": {
+      "h12": {
+        "notes": [],
+        "zoneNote": null,
+        "next": "Next option: leave 5:28",
+        "headline": "Leave in 6 min",
+        "detail": "Leave here by 5:06 · 5:26 ferry"
+      },
+      "h24": {
+        "notes": [],
+        "zoneNote": null,
+        "next": "Next option: leave 17:28",
+        "headline": "Leave in 6 min",
+        "detail": "Leave here by 17:06 · 17:26 ferry"
+      }
+    },
+    "nextChange": "2026-12-08T17:00:00.001-08:00",
+    "spoken": {
+      "h12": "Leave in 6 minutes. Leave here by 5:06 PM for the 5:26 PM ferry. Next option: leave at 5:28 PM.",
+      "h24": "Leave in 6 minutes. Leave here by 17:06 for the 17:26 ferry. Next option: leave at 17:28."
+    },
+    "footnoteSegments": {
+      "h12": [
+        {
+          "kind": "plan",
+          "text": "10–18 min walk from here + 2 min margin",
+          "url": null
+        },
+        {
+          "kind": "operator",
+          "text": null,
+          "url": null
+        },
+        {
+          "kind": "attribution",
+          "text": "© OpenStreetMap contributors",
+          "url": "https://www.openstreetmap.org/copyright"
+        }
+      ],
+      "h24": [
+        {
+          "kind": "plan",
+          "text": "10–18 min walk from here + 2 min margin",
+          "url": null
+        },
+        {
+          "kind": "operator",
+          "text": null,
+          "url": null
+        },
+        {
+          "kind": "attribution",
+          "text": "© OpenStreetMap contributors",
+          "url": "https://www.openstreetmap.org/copyright"
+        }
+      ]
+    },
+    "footnoteSpoken": {
+      "h12": [
+        "10 to 18 minutes' walk from here, plus 2 minutes' margin",
+        null,
+        "Copyright OpenStreetMap contributors"
+      ],
+      "h24": [
+        "10 to 18 minutes' walk from here, plus 2 minutes' margin",
+        null,
+        "Copyright OpenStreetMap contributors"
+      ]
+    },
+    "rows": {
+      "h12": [
+        {
+          "sailingId": "fx:2026-12-08:O1726:alameda-bohol-circle:jack-london-water-shuttle",
+          "status": "leave 5:06",
+          "spoken": "leave by 5:06 PM"
+        },
+        {
+          "sailingId": "fx:2026-12-08:O1748:alameda-bohol-circle:jack-london-water-shuttle",
+          "status": "leave 5:28",
+          "spoken": "leave by 5:28 PM"
+        },
+        {
+          "sailingId": "fx:2026-12-08:O1810:alameda-bohol-circle:jack-london-water-shuttle",
+          "status": "leave 5:50",
+          "spoken": "leave by 5:50 PM"
+        }
+      ],
+      "h24": [
+        {
+          "sailingId": "fx:2026-12-08:O1726:alameda-bohol-circle:jack-london-water-shuttle",
+          "status": "leave 17:06",
+          "spoken": "leave by 17:06"
+        },
+        {
+          "sailingId": "fx:2026-12-08:O1748:alameda-bohol-circle:jack-london-water-shuttle",
+          "status": "leave 17:28",
+          "spoken": "leave by 17:28"
+        },
+        {
+          "sailingId": "fx:2026-12-08:O1810:alameda-bohol-circle:jack-london-water-shuttle",
+          "status": "leave 17:50",
+          "spoken": "leave by 17:50"
+        }
+      ]
+    }
+  }
+}

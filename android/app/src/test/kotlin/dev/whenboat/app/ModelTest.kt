@@ -19,6 +19,11 @@ import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.Override
 import dev.whenboat.core.engine.formatInstant
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.model.RealtimeDoc
+import dev.whenboat.core.model.RealtimeStatus
+import dev.whenboat.core.model.RealtimeStop
+import dev.whenboat.core.model.RealtimeTrip
+import dev.whenboat.core.model.RealtimeTripStatus
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -353,6 +358,48 @@ class ModelTest {
         assertEquals(listOf("tomorrow", "tomorrow", "tomorrow"), main.rows.map { it.day })
     }
 
+    /**
+     * Review finding 5: a fresh earlier estimate that expires changes the
+     * answer (its deadline goes back to the timetable's), so the screen's one
+     * wake-up comes then, not at the absolute headline's 3-hour mark.
+     */
+    @Test
+    fun theScreensWakeWhenAFreshEstimateExpires() {
+        val sf = BrowseRoute("sf-ferry-building", "alameda-seaplane")
+        val noon = parseInstant("2026-12-07T13:00:00-08:00")
+        // The 5:20 estimated at 5:15, seen 12:58: fresh until 13:08:00.999, stale from 13:08:01.
+        val estimate =
+            RealtimeDoc(
+                apiVersion = 1,
+                region = "sfbay",
+                status = RealtimeStatus.Fresh,
+                observedAt = "2026-12-07T12:58:00-08:00",
+                fetchedAt = "2026-12-07T12:58:00-08:00",
+                trips =
+                    listOf(
+                        RealtimeTrip(
+                            "2026-12-07",
+                            "T1720",
+                            RealtimeTripStatus.Scheduled,
+                            "2026-12-07T12:58:00-08:00",
+                            listOf(RealtimeStop("sf-ferry-building", "2026-12-07T17:15:00-08:00", skipped = false)),
+                        ),
+                    ),
+                alerts = emptyList(),
+            )
+        val withEstimate = snap.copy(realtime = estimate)
+        val expires = parseInstant("2026-12-07T13:08:01-08:00")
+        // The evening commute's direction: 15 min + 5 min margin.
+        val s = main(browse = sf, now = noon, snapshot = withEstimate)
+        assertEquals("Leave at 4:15", s.answer!!.text.headline)
+        assertEquals("Next option: leave 4:55", s.answer!!.text.next)
+        assertEquals(expires, s.nextChange)
+        // Without the estimate the next change is the 3-hour mark.
+        assertEquals(parseInstant("2026-12-07T13:15:00.001-08:00"), main(browse = sf, now = noon).nextChange)
+        // The full timetable's rows (`leave 5:00 PM · est. 5:15 PM`) wake then too.
+        assertEquals(expires, timetableUiState(inputs(now = noon, snapshot = withEstimate), sf.from, sf.to, null).nextChange)
+    }
+
     @Test
     fun theMainListShowsACancelledBoatInWords() {
         val s = main(snapshot = Demo.snapshot(DemoConfig(cancelledTrips = setOf("T1720"))))
@@ -498,6 +545,33 @@ class ModelTest {
         assertEquals(
             "5:20 PM ferry, leave by 5:00 PM, reminder set for about 5:00 PM",
             timetableRow(Demo.reminder.copy(exact = false)).spoken,
+        )
+    }
+
+    @Test
+    fun aDriveFootnoteNamesParkingOnlyWhenTheRiderSaidTheMinutesLeaveItOut() {
+        fun footnote(evening: dev.whenboat.app.settings.WindowSettings): String {
+            val commute = Demo.settings.commutes.single()
+            return main(settings = Demo.settings.copy(commutes = listOf(commute.copy(evening = evening)))).footnote
+        }
+        val drive =
+            dev.whenboat.app.settings.WindowSettings(
+                start = "16:00",
+                end = "19:30",
+                mode = dev.whenboat.app.settings.AccessMode.Drive,
+                minutes = 10,
+                includesParkingAndWalk = false,
+                parkingAndWalkMinutes = 6,
+            )
+        assertEquals("Drive 10 min + 6 min parking + 5 min margin · Demo timetable", footnote(drive))
+        // Minutes that already include parking, or no answer yet: a parking value left from before is never named.
+        assertEquals("Drive 10 min + 5 min margin · Demo timetable", footnote(drive.copy(includesParkingAndWalk = true)))
+        assertEquals("Drive 10 min + 5 min margin · Demo timetable", footnote(drive.copy(includesParkingAndWalk = null)))
+        assertEquals("Drive 10 min + 5 min margin · Demo timetable", footnote(drive.copy(parkingAndWalkMinutes = 0)))
+        // Only a drive has parking.
+        assertEquals(
+            "Walk 10 min + 5 min margin · Demo timetable",
+            footnote(drive.copy(mode = dev.whenboat.app.settings.AccessMode.Walk)),
         )
     }
 

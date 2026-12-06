@@ -12,8 +12,18 @@ and fixtures disagree, the fixtures win. Fix the prose.
   it offline from cached day files; see [Boards](#boards-offline).
 - **now**: an injected instant. Nothing reads the system clock directly.
 - **Plan**: `accessMinutes`, `marginMinutes` and `placeLabel` (`"work"`,
-  `"home"`, or null while browsing).
+  `"home"`, or null while browsing). For the footnote and location it also
+  carries `mode` (the commute window's way of getting there; null while
+  browsing and in Woodstock), `parkingMinutes` (the part of a drive's minutes
+  that is parking and the walk to the gate, or null), `ownMinutes` (true for
+  a commute window and a Woodstock dock time) and `accessTo` (`terminal`, or
+  Woodstock's `dock`).
 - **deviceTimeZone** and **clock** (`h12` | `h24`).
+- **here** (optional): the in-memory location state of
+  [travel-time.md](travel-time.md). With `here = null` every rule on this page
+  is unchanged. With a usable band near departure, a from-here basis replaces
+  `accessMinutes` for today's sailings; it is never below `accessMinutes`, so
+  location only ever moves a leave-by earlier.
 
 ## Per sailing
 
@@ -86,14 +96,27 @@ order. Only `service` and `noService` count as verified:
 
 Verified no-service days are never stretched over unverified ones.
 
-Notes appear only for `leave` and `leaveNow`, in this order:
+Notes appear for `leave` and `leaveNow` (and rule 2, when it has a reach
+class, also for `noMoreToday`), in this order:
 
 1. `5:20 ferry cancelled` or `5:20 ferry skips this stop`, for each such
    sailing departing between now and the answer.
 2. `Past your usual leave time for the 5:20 ferry`, with ` · est. 5:28`
    appended when a fresh estimate differs. This covers the most recent usable
    sailing whose deadline has passed but which hasn't left yet (now <
-   retainUntil). The rider may already be walking.
+   retainUntil). The rider may already be walking. With location
+   ([travel-time.md](travel-time.md) "Per sailing"), a usable band and not at
+   the route's other end, a reach class replaces the wording:
+   - tight: `Might make the 5:20 ferry if you leave now`;
+   - cannot (a confident band whose running bound, counted from the fix,
+     arrives after `retainUntil`, plus 5 min on the day's last boat): `Can't
+     walk to the 5:20 ferry in time` or `Can't drive to the 5:20 ferry in
+     time`;
+   - no reach class, but the deadline came from location: `Past your leave
+     time for the 5:20 ferry`.
+
+   Each takes ` · est. 5:28` as above. With a reach class, rule 2 also shows
+   under `No more boats today`.
 3. For the answer's own estimate:
    - Later: `Estimated 5:28 departure · still leave by 5:00`.
    - Earlier: `Estimated 5:17 departure · leave by 4:57`.
@@ -102,6 +125,53 @@ Notes appear only for `leave` and `leaveNow`, in this order:
 
 `zoneNote` is `Times in Pacific Time` when the device zone differs from the
 board zone.
+
+### Spoken answer, footnote and rows (engine strings)
+
+These were composed per platform. They now come from the engine, unchanged,
+with Kotlin's wording as the reference, and every scenario pins them
+(`expect.spoken`, `footnoteSegments`, `footnoteSpoken`, and `rows` where
+listed).
+
+- **Spoken answer** (`spokenAnswer`; Kotlin `core/engine/Speech.kt`). It's one
+  sentence for screen readers and Siri, and every time in it carries its day
+  period (`5:20 PM`; 24-hour `17:20`). ` · ` becomes `, `. Parts are joined
+  with `. ` and the sentence ends with `.`.
+  - Leave states:
+    - the headline in words: `Leave in 12 minutes`, `Leave in 1 minute`,
+      `Leave in 1 hour 15 minutes`, `Leave now`, `Leave at 6:50 AM`;
+    - `Leave work by 5:00 PM for the 5:20 PM ferry` (`Leave by …` with no
+      place, `Leave here by …` from a location basis);
+    - `Next option: leave at 5:45 PM` or `Last boat of the day`;
+    - the notes, then the zone note.
+  - Other states: the headline, the detail, the next line, the notes, then
+    the zone note: `No more boats today. Next: tomorrow 7:10 AM ferry, leave
+    by 6:50 AM. Last boat today was 8:10 PM.`
+- **Footnote**, as segments in order:
+  1. The plan:
+     - a commute window: `Walk 15 min + 5 min margin` (also `Bike`, `Drive`,
+       `Transit`, `Other`), with ` + 6 min parking` after a drive's minutes
+       when they leave parking out;
+     - browsing: `10 min to the terminal + 5 min margin`;
+     - Woodstock: `8 min to the dock + 2 min margin`;
+     - with location: the band's label (see travel-time.md).
+
+     Heard: `Walk 15 minutes, plus 5 minutes' margin`.
+  2. At most one location segment (travel-time.md).
+  3. The platform's own segments, unchanged and not pinned: the operator's
+     timetable or `Demo timetable`, and Apple's realtime word.
+  4. The OpenStreetMap attribution and the demo markers, only with location.
+
+  Pinned by `labels/cases.json` `footnotePlans` and every scenario.
+- **Row status** on the main screen, for each sailing still in port
+  (`retainUntil > now`). How many rows a surface shows is layout. In order:
+  - `cancelled`, `skips this stop`, `no boarding here`, `no drop-off at
+    Alameda Seaplane`;
+  - with location, a reach class: `leave now · might make it` (heard `leave
+    now, might make it`), `can't walk there in time`, `can't drive there in
+    time`;
+  - `past leave time`;
+  - otherwise `leave 5:00` (heard `leave by 5:00 PM`).
 
 ## Direction
 
@@ -282,11 +352,23 @@ the terminal-local date of `now`.
   **up**. With no pace, show a 4–5 km/h range: `Roughly 15–18 min (1.2 km at
   4–5 km/h) before your boarding margin`. The rider confirms a number; the
   slow end is used only if they choose it.
-- A missing, zero or >10 km path gives `Enter your usual minutes`.
-  Straight-line distance is never used. Alameda and Oakland are ~650 m apart
-  across the Estuary, and there's no 650 m walk between them.
+- A missing, zero or >10 km path gives `Enter your usual minutes`. This
+  manual estimator never uses straight-line distance. Alameda and Oakland are
+  ~650 m apart across the Estuary, and there's no 650 m walk between them.
 - Drive: ask whether the minutes include parking and the walk to the gate.
   If not, add the extra minutes the rider gives.
+- **From where you are** (optional, off by default;
+  [travel-time.md](travel-time.md)). Near departure, a bundled travel table
+  gives a band of minutes from the phone's position, with no network
+  request.
+  - A straight line is only a lookup key into the table and a lower bound on
+    the routed path, never an ETA. A fix 650 m across the Estuary still gets
+    the routed 29–59 min (`travel/cases.json` lookup `estuary-trap`).
+  - Location only ever moves a leave-by earlier than the typed one. A
+    commute window's or Woodstock dock's own minutes still apply when the
+    band contains them.
+  - Pinned by `service/fixtures/travel/cases.json` and the `here-*`
+    scenarios.
 
 ## Boards (offline)
 
@@ -341,6 +423,24 @@ Surfaces that can't update every minute show the absolute leave-by time
   `leaveBy − ⌊seconds/60⌋·60 s + 1 ms`. While the headline is absolute
   (3 h or more), it's the 3-hour boundary, `leaveBy − 3 h + 1 ms`.
 - In other states with a primary, its `leaveBy + 1 ms`.
+- **Every instant a fresh estimate stops being fresh**: for each sailing on
+  the board whose estimate is fresh at `now`, whatever its status or day,
+  `predictionObservedAt + 601 s`. That's the first instant its age, in whole
+  seconds, passes 600.
+  - An earlier estimate that expires can make a boat catchable again. With
+    the last boat estimated at 5:10 (seen 4:45), its deadline is 4:50, so at
+    4:52 the answer is `No more boats today`. At 4:55:01 the estimate is
+    stale, the deadline is the timetable's 5:00 again, and the answer is
+    `Leave in 4 min`.
+  - Any of these sailings can change the answer, its notes, the next line or
+    the rows when its estimate goes, so all of them count.
+  - Pinned by `expiring-early-estimate-on-the-last-boat` and
+    `expiring-early-estimate-on-the-next-boat`.
+- With location ([travel-time.md](travel-time.md) "nextTextChange"):
+  - the usable band's `observedAt + maxAge + 1 ms`, when the band shows in
+    the text (a reach class, a band label or a `from here` label);
+  - when not near, the instant the typed primary comes near,
+    `effectiveDep − 90 min`.
 
 Notes may lag by at most one minute in leave states. Every scenario pins it
 as `expect.nextChange`. Widgets and complications also add the commute's

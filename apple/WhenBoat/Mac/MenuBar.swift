@@ -15,7 +15,7 @@ struct MenuBarLabel: View {
             Image(nsImage: Self.mark)
             if let title = shortTitle { Text(title).monospacedDigit() }
         }
-        .accessibilityLabel(model.state.map { Engine.spokenSummary($0.answer, style: $0.style) } ?? "WhenBoat")
+        .accessibilityLabel(model.state.map(\.answer.spoken) ?? "WhenBoat")
         // "Times in Pacific Time" when the Mac is in another zone.
         .help(model.state?.answer.text.zoneNote ?? "WhenBoat")
     }

@@ -12,8 +12,8 @@ product flavor: see [Woodstock by WhenBoat](#woodstock-by-whenboat-the-woodstock
 
 | Module | Contents |
 |---|---|
-| `:core` (Kotlin/JVM) | Contract models (kotlinx.serialization, field-for-field with `service/contracts/openapi.yaml`); the leave-time engine: `computeAnswer`, `nextTextChange`, `chooseDirection`, `directionCaption`, `validateCommute`, `planReminder`, `walkEstimate`/`accessTotal`, `buildBoard`/`cachedRange` (per-pair date status), `reconcile` (an armed reminder against new data, re-keying a renamed trip), `deliver` (an alert the OS hands over, maybe late), `dateLine`/`alternativeLabel`/`rowDay` (empty timetable dates, offered sailings, another day's row), `selectAdvisories`/`pairRouteIds`/`advisoryDismissKey` (the advisory banner), plus `glanceText` (title and ferry) / `glanceNextChange` (widgets, tile, heads-up), `liveCountdownText`/`liveUpdateStartsAt` (the live countdown) and `spokenAnswer`/`spokenGlance` (TalkBack, every time with its day period). Instants via `java.time`; display strings are built by hand so they match the web and Apple ports byte for byte. |
-| `:app` | Compose UI, data sync, reminders and the live countdown, widget, Quick Settings tile, app shortcuts, telemetry. |
+| `:core` (Kotlin/JVM) | Contract models (kotlinx.serialization, field-for-field with `service/contracts/openapi.yaml`); the leave-time engine: `computeAnswer`, `nextTextChange`, `chooseDirection`, `directionCaption`, `validateCommute`, `planReminder`, `walkEstimate`/`accessTotal`, `buildBoard`/`cachedRange` (per-pair date status), `reconcile` (an armed reminder against new data, re-keying a renamed trip), `deliver` (an alert the OS hands over, maybe late), `dateLine`/`alternativeLabel`/`rowDay` (empty timetable dates, offered sailings, another day's row), `selectAdvisories`/`pairRouteIds`/`advisoryDismissKey` (the advisory banner), plus `glanceText` (title and ferry) / `glanceNextChange` (widgets, tile, heads-up), `liveCountdownText`/`liveUpdateStartsAt` (the live countdown) and `spokenAnswer`/`spokenGlance` (TalkBack, every time with its day period). The answer also carries the main screen's row status (`Answer.rows`: words as shown and heard), the footnote's segments (`Answer.footnote`, with an operator placeholder each surface fills in through `footnoteLine`) and the spoken answer (`Answer.spoken`). Travel time from where you are (engine only; no location UI or permission yet): `travelBand` (fix → band from the travel table), `bandLabel`, `holdBasis`, `sheetAccessMinutes`/`remindTarget`, and `computeAnswer(…, here)`. Instants via `java.time`; display strings are built by hand so they match the web and Apple ports byte for byte. |
+| `:app` | Compose UI, data sync, reminders and the live countdown, widget, Quick Settings tile, app shortcuts, the route counter (off in v1: [Telemetry](#telemetry)). |
 
 `AppGraph` wires everything by hand (no DI framework). A **profile** bundles a
 timetable source, a settings store, a reminder store, a clock and an advisory
@@ -67,7 +67,8 @@ geometry live in `ui/theme/WhenBoatTheme.kt`. The widget's colour resources
   design's 390 the boat follows the stretched wave's crest
   (`boatEnd`), never closer than 52 dp to the edge.
 - **Rows (main screen):** the first three sailings still in port, in
-  timetable order, as on Apple: a boat past its leave time stays on top as
+  timetable order, as on Apple, with the engine's row status as shown and
+  heard (`Answer.rows`): a boat past its leave time stays on top as
   `past leave time` (bold `ink2`) until it leaves, so the panel's "Past your
   usual leave time" note has its row; a cancelled or skipped boat shows the
   word (struck through). Only catchable rows, and rows with a reminder, open
@@ -106,8 +107,9 @@ geometry live in `ui/theme/WhenBoatTheme.kt`. The widget's colour resources
   from row to row and don't move as digits change. A `Boat horn set for …`
   outcome disappears once the plan is no longer armed (the alert fired, the
   sailing was cancelled or its leave time passed).
-- **Settings:** Commutes, Leave alerts, Display, Privacy, About, Reset (and
-  Debug in debug builds), as plain Material 3 list rows: `ink` titles with an
+- **Settings:** Commutes, Leave alerts, Display, About, Reset (and
+  Debug in debug builds; Privacy, which holds only the route-count switch,
+  only in a build with the route counter, so not in v1), as plain Material 3 list rows: `ink` titles with an
   `ink2` line, `blue` only as the tint of radios, switches and the odd icon
   (`+`, the speaker, ↗ for web pages). One "Notification settings" row opens
   the app's notification page (horn, quiet alerts and the countdown);
@@ -130,7 +132,11 @@ until the earliest of `nextTextChange(answer)`, the next automatic direction
 change or the manual-override expiry, and recomputes once.
 `nextTextChange` already includes the next terminal-local midnight, so
 `No more boats today` turns into the morning's first `Leave …` and
-`tomorrow` labels move on without new data.
+`tomorrow` labels move on without new data. It also includes every instant a
+fresh estimate on the board stops being fresh (`predictionObservedAt + 601
+s`): an expiring earlier estimate can bring a boat back (`No more boats
+today` at 4:52, `Leave in 4 min` at 4:55:01), so the screen wakes then. The
+full timetable's wake-up includes the same instants for its `· est.` rows.
 When the answer moves to a different sailing it cross-fades over 200 ms, or
 switches instantly when `ANIMATOR_DURATION_SCALE` is 0.
 
@@ -205,13 +211,21 @@ crashed the app on every launch there.
 
 1. `GET /v1/regions/sfbay/manifest` with `If-None-Match`.
 2. Terminal catalog, when its `scheduleVersion` differs from the manifest's.
+   It is stored under that version (`catalogs/{version}.json`, like the day
+   files) and read only with the manifest of the same version, so a sync that
+   gets a new catalog and then fails on the days never pairs it with the old
+   timetable. A catalog of another version than the manifest it was fetched
+   for fails the sync (published in between; the next sync gets a matching
+   pair).
 3. Versioned day files (`links.day`), yesterday through today + 13, inside
    feed coverage. Yesterday is kept so trips past midnight (GTFS > 24:00)
    stay visible. Files are immutable per version and only missing ones are
    fetched.
-4. The new manifest is committed only after today's file is on disk, so a
-   failed sync leaves the previous version fully usable. Other versions and
-   days older than yesterday are then pruned.
+4. The new manifest is committed only after its catalog and today's file are
+   on disk, so a failed sync leaves the previous version fully usable. Other
+   versions (catalogs and days) and days older than yesterday are then
+   pruned. A cache from before catalogs were versioned keeps its one
+   `terminals.json` only while it matches the manifest's version.
 5. Realtime is fetched only while the app is visible (`VisibleRefresh`): it
    first waits for a sync of stale data, then follows the manifest, polling at
    its `realtime.pollSeconds` (minimum 30 s) and starting or stopping whenever
@@ -663,32 +677,39 @@ cross-midnight or overlapping window can't be stored.
 ## Settings, persistence, backup
 
 - Settings live in a JSON DataStore (`datastore/settings.json`) with an
-  explicit `schemaVersion` (currently 3). `SettingsMigrations` upgrades one
+  explicit `schemaVersion` (currently 4). `SettingsMigrations` upgrades one
   version per step. The v1 → v2 step (one `commute` and a `use24Hour` flag
   become a list of commutes and a three-way clock preference) was written to
   exercise the migration path. v2 → v3 adds `minutesToTerminal` (empty):
-  Woodstock's time to each dock; WhenBoat doesn't set it. Corrupt files fall back to defaults. A file
+  Woodstock's time to each dock; WhenBoat doesn't set it. v3 → v4 makes route
+  counts opt-in: `telemetryEnabled` defaults off, and every earlier file's
+  value becomes off (it was on unless the rider turned it off, so no stored
+  "on" was a choice to share; a restored backup is migrated the same way).
+  Corrupt files fall back to defaults. A file
   from a newer build is read leniently. `SettingsMigrationTest` covers all of
   these against a real DataStore.
-- Armed reminders: `datastore/reminders.json`. Telemetry de-duplication:
-  `datastore/telemetry.json`. Advisories (the cached `/alerts` list, its ETag
+- Armed reminders: `datastore/reminders.json`. Route-count de-duplication:
+  `datastore/telemetry.json`, only in a build with the route counter; v1
+  deletes one an earlier build left, at every start and on Reset. Advisories (the cached `/alerts` list, its ETag
   and when it was last confirmed, plus dismissal keys):
   `datastore/advisories.json`. The demo has its own `demo-*.json` files and
   no advisories.
 - **Backup** (`data_extraction_rules.xml` for 12+, `backup_rules.xml` for
-  10–11) includes **only `settings.json`**: commutes, clock format, telemetry
-  choice and reminder preferences (sound, heads-up); in Woodstock also the
+  10–11) includes **only `settings.json`**: commutes, clock format, the
+  route-count choice (off in v1) and reminder preferences (sound, heads-up); in Woodstock also the
   remembered direction (`browse`) and the time to each dock. Excluded:
   - the timetable cache, which is re-downloadable and dated;
   - armed reminders, which are alarms tied to this device and expire within
     hours, so restoring them elsewhere would ring for stale sailings;
-  - telemetry state, the advisory cache and dismissals (re-downloadable, and
+  - route-count state, the advisory cache and dismissals (re-downloadable, and
     dismissals belong to this device), and demo data.
 - "Reset all data" clears all stores (advisories included), cancels alarms, the heads-up and the
   demo, deletes the cache (waiting for a running sync, which holds the same
   lock), puts the bundled timetable straight back (no network needed) and
-  queues a sync. It keeps the rider's choice about anonymous route counts,
-  so a reset never opts anyone back in (as on Apple). `SettingsStore.reset`
+  queues a sync. It keeps the rider's choice about anonymous route counts
+  (as on Apple; opt-in since v4, and never offered in v1, where Reset
+  deletes any `telemetry.json` an earlier build left and its explanation
+  doesn't mention route counts). `SettingsStore.reset`
   is a single DataStore `updateData` that writes `AppSettings(telemetryEnabled
   = <the stored choice>)`. The settings file is never deleted or cleared
   first, so Apple's Reset bug can't happen here. That bug: the stored
@@ -697,7 +718,8 @@ cross-midnight or overlapping window can't be stored.
   reset settings equal the stored ones (route counts off was the only
   change), DataStore skips the write and the file still says off. Test:
   AppGraphTest `resetKeepsAnOptOutThatWasTheOnlyChangeThroughAReopen` (two
-  Resets, a reopen, then a route view sends nothing).
+  Resets, a reopen, then a route view sends nothing), run on a graph with
+  the counter; `v1ResetStillWorks` is the v1 case.
 - **Navigation state:** the screen stack, an open reminder sheet and an
   unsaved commute draft are kept in the activity's saved state, so a rider who
   switches apps comes back to the same place even if Android ended the
@@ -736,13 +758,44 @@ debug network security config).
 
 ## Telemetry
 
-"Share anonymous route counts" is on by default and explained in one line,
-and Reset keeps the rider's choice.
-When it's on, at most one `route` event is sent per terminal pair per
-region-local day: `POST /v1/telemetry` with `{schema:1, platform:"android",
-appVersion, events:[{type:"route", region, from, to, source}]}` and nothing
-else. A pair is marked before sending (at-most-once), failures are not
-retried, and demo data is never reported.
+**None in v1** (owner decision 2026-12-06: "No telemetry in v1; opt-in
+later"), in both flavors. One build-time flag, `whenboat.telemetryAvailable`
+in `android/gradle.properties` (`false`), becomes
+`BuildConfig.TELEMETRY_AVAILABLE`. While it's off:
+
+- `AppGraph.telemetry` is null: no `TelemetryReporter`, so no
+  `POST /v1/telemetry`, nothing recorded and no `telemetry.json`.
+  `AppGraph.recordRoute` returns at once and `AppViewModel` doesn't start its
+  route collector.
+- Settings has no `Share anonymous route counts` switch (`RouteCountsToggle`
+  returns nothing). WhenBoat's Privacy section held only that switch, so it's
+  gone (the privacy policy link stays in About); Woodstock's Privacy keeps
+  its policy link. Reset's explanation (row and dialog, `resetExplain()`)
+  doesn't mention route counts: `reset_keeps_route_counts` is appended only
+  when the flag is on.
+- Upgrades: an earlier build's stored "on" sends nothing (v1 never reads it,
+  and the v4 migration turns it off). There never was queued or background
+  telemetry work to cancel: counts were sent inline, at most once and never
+  retried, and the only Worker is the timetable `SyncWorker`. The one piece
+  of state, `datastore/telemetry.json` (the pairs already reported today), is
+  deleted at every start and on Reset.
+
+Bringing it back means setting the flag to `true` (and the Play Data safety
+form, `android/store/listing.md`). It's then opt-in: `telemetryEnabled`
+defaults off and the switch starts off, and Reset keeps the choice. When it's
+on, at most one `route` event is sent per terminal pair per region-local day:
+`POST /v1/telemetry` with `{schema:1, platform:"android", appVersion,
+events:[{type:"route", region, from, to, source}]}` and nothing else. A pair
+is marked before sending (at-most-once), failures are not retried, and demo
+data is never reported. Tests: AppGraphTest (`v1HasNoRouteCounter`,
+`v1SendsNoRouteCountAfterAnUpgradeFromABuildThatSentThem`,
+`v1IgnoresAStoredOptIn`, `v1ResetStillWorks`; with the counter
+`withAnOptInTheSameStepsDoSendTheRouteCount` and the two Reset opt-out
+cases), AppViewModelTest `aRouteOnScreenCountsNothingInV1`,
+RouteCountsOffTest and WoodstockRouteCountsOffTest (no switch, no
+"route count" or "anonymous" text, Reset's dialog included),
+SettingsMigrationTest `v3MigratesToV4WithRouteCountsOff`,
+TelemetryReporterTest (the reporter itself, for later).
 
 ## Accessibility
 
@@ -817,7 +870,7 @@ retried, and demo data is never reported.
 
 | Permission | Why |
 |---|---|
-| `INTERNET` | Download timetable data; optional route counts. |
+| `INTERNET` | Download timetable data (no route counts in v1). |
 | `ACCESS_NETWORK_STATE` | WorkManager waits for a network before background refreshes. |
 | `POST_NOTIFICATIONS` | Leave alerts. Requested in context when setting a reminder. |
 | `SCHEDULE_EXACT_ALARM` | On-time alerts. Optional: denied means inexact, and the app says so. `USE_EXACT_ALARM` is not used. |
@@ -992,7 +1045,8 @@ route; the switch stays above it.
 
 **Settings.** Your timing (`Time to Alameda Landing`, `Time to Jack London
 Square`, `Margin`), WhenBoat's leave-alerts block without the heads-up
-toggle, Privacy (route counts, privacy policy), About (`Woodstock by WhenBoat
+toggle, Privacy (the privacy policy; the route-count switch only in a build
+with the route counter, none in v1), About (`Woodstock by WhenBoat
 0.1.0`, the operator attribution followed by `Not affiliated with San
 Francisco Bay Ferry.`, terms, licenses, support), Reset (also forgets the
 direction and dock times). No timing set yet: WhenBoat's browse defaults
@@ -1284,6 +1338,31 @@ dropping the focus request fails AccessibilityTest.
 - `verify.sh android`: all six checks ok. JVM: WhenBoat 201, Woodstock 58.
   No golden changed.
 
+### No telemetry in v1 (2026-12-06, macOS arm64, JVM only)
+
+- Owner decision: "No telemetry in v1; opt-in later". `whenboat.telemetryAvailable=false`
+  (both flavors); see [Telemetry](#telemetry).
+- Goldens re-recorded only for the switch's removal and the Reset line that
+  named route counts: WhenBoat `src/test/screenshots/settings.png` (the
+  Privacy section is gone, Reset's line ends at "comes with WhenBoat."),
+  Woodstock `src/testWoodstock/screenshots/settings.png` and
+  `settings_dark.png` (Privacy keeps only its policy link; Reset's line ends
+  at "comes with Woodstock."). Recorded with `-Proborazzi.test.record=true`
+  and `--tests` on those three tests only; no other golden changed.
+- The tests fail if the counter comes back by accident: with
+  `-Pwhenboat.telemetryAvailable=true`, AppGraphTest's four `v1*` cases and
+  RouteCountsOffTest fail (checked once, then the flag was put back).
+- `verify.sh android` (11:14): WhenBoat unit + screenshots ok (213),
+  Woodstock unit + screenshots ok (63), Android Lint (both flavors) ok,
+  debug APKs (both) ok. Two checks failed on other work in progress in this
+  checkout, not on this change: spotless (format of `TimetableRepository.kt`,
+  `TimetableRepositoryTest.kt`, `TimetableStorageTest.kt`; detekt alone
+  passes) and `:core:test` (42 ScenarioFixtureTest cases against the
+  `service/fixtures` being rewritten).
+- Not checked on an emulator. `docs/screenshots/android/settings-2.png`
+  (an earlier emulator capture, not referenced by any page) still shows the
+  old switch.
+
 ### JVM tests
 
 | Suite | Count | Result |
@@ -1304,14 +1383,15 @@ dropping the focus request fails AccessibilityTest.
 | `:app` ReminderManagerTest (fake alarm scheduler + fake clock; incl. a late inexact alarm after departure posts nothing, reconcile drops it, a reminder that can't be saved leaves no alarm; moved earlier with the engine's confirmation and summary as a notice, the same data again changes nothing, a refused move keeps the old alarm and says nothing; fire now once; a cancellation after the alert still tells the rider; the idle backup never alerts twice; a sounded reminder ends at departure; a late alert stamped with its delivery instant; a delay never revives a late alert and an earlier estimate ends it sooner; an alert missed while off is checked against the data before it posts; restricted battery use is never confirmed) | 28 | pass |
 | `:app` ReminderRekeyTest (a renamed trip, same fakes: it keeps its reminder and alarm under the new key silently, also when found only as the alarm arrives; renamed and retimed is gone; a refused new alarm keeps the old key and alarm until the next reconcile; a sounded reminder is re-keyed without an alarm, its showing alert retargeted and its notice posted under the alert's id; a moved-earlier notice moves with the key; no alarm set only to be taken back when the same call delivers, removes or departs it; re-arming keeps the notification id; reminders saved before the id existed get their key's) | 9 | pass |
 | `:app` AdvisoryTest (fetch: 200 cached with ETag and confirmed now, 304 confirms with `If-None-Match`, offline/4xx/5xx/wrong region/invalid document leave the cache untouched, 60 s gap, `links.alerts`; dismissals at most 50, pruned after a 200 for this region only, cleared by reset; the banner never changes the answer, rows or notices; the timetable gets the same banner, the widget and tile never; dismissed, 48 h old or never-confirmed lists show nothing; the view redraws when an advisory ends) | 8 | pass |
-| `:app` SettingsMigrationTest (incl. reset keeps the route-count opt-out) | 7 | pass |
+| `:app` SettingsMigrationTest (incl. reset keeps the route-count opt-out; v3 → v4 turns every stored route-count "on" off, a v4 opt-in round-trips) | 9 | pass |
 | `:app` TelemetryReporterTest | 3 | pass |
 | `:app` TimetableRepositoryTest (fake service on fixture data) | 5 | pass |
 | `:app` TimetableStorageTest (Robolectric: unwritable disk answers from memory and never throws; unwritable status file; an older service version replaces the bundle once, no ping-pong, ETag kept; an app update's newer bundle clears the sync time; corrupt day and catalog files repaired from the bundle, and a lost catalog on its own; nothing read until `load()`; Reset waits for a running sync and for a realtime poll) | 9 | pass |
 | `:app` BundledTimetableTest (the shipped asset against its sidecar: sha256, sizes, version, day count and range, an offline answer inside its own coverage, early stop; a synthetic bundle with fixed dates: first launch offline, only wanted days inflated, roll-forward, expired fresh install says `Timetable expired`, offline sync, newer kept / older replaced / never re-installed over the service) | 9 | pass |
 | `:app` VisibleRefreshTest (owner item 6: first launch on the bundle, then the live manifest enables realtime → manifest synced first, then realtime every 30 s with a reconcile each, nothing after hiding; a later manifest turning realtime on starts it) | 2 | pass |
-| `:app` AppGraphTest (Robolectric: opt out → Reset → reopen → view a route → no telemetry request, also when the opt-out was the only change (Reset then writes nothing, twice), and the control that does send; Reset reinstalls the bundle offline; a cold start reads nothing on the thread that builds the graph; WorkManager configured by the app with exception handlers, its startup initializer removed; process start re-arms dropped alarms; inexact alert = window ending at leave-by + idle backup, exact alert + backup; revoking exact alarms leaves the alert's and the widget's backups; widget refresh exact or a short window) | 11 | pass |
-| `:app` AppViewModelTest (Robolectric, real graph and bundle: a clock or zone change recomputes the screen; a board link for a pair the timetable doesn't serve changes nothing, a served one opens; a sailing link on a cold start fills the sheet from the stored commute) | 3 | pass |
+| `:app` AppGraphTest (Robolectric: v1 has no route counter (`BuildConfig.TELEMETRY_AVAILABLE` false, `AppGraph.telemetry` null); an upgrade from a build that sent counts (settings v3 saying on, a `telemetry.json`) sends nothing and the file is gone after start; a stored opt-in sends nothing in v1; v1 Reset clears everything and writes no route-count state; with the counter (a later opt-in build): opt out → Reset → reopen → view a route → no telemetry request, also when the opt-out was the only change (Reset then writes nothing, twice), and the control that sends only after opting in; Reset reinstalls the bundle offline; a cold start reads nothing on the thread that builds the graph; WorkManager configured by the app with exception handlers, its startup initializer removed; process start re-arms dropped alarms; inexact alert = window ending at leave-by + idle backup, exact alert + backup; revoking exact alarms leaves the alert's and the widget's backups; widget refresh exact or a short window) | 15 | pass |
+| `:app` AppViewModelTest (Robolectric, real graph and bundle: a route on screen counts nothing in v1 (no reporter, no `telemetry.json`); a clock or zone change recomputes the screen; a board link for a pair the timetable doesn't serve changes nothing, a served one opens; a sailing link on a cold start fills the sheet from the stored commute) | 4 | pass |
+| `:app` RouteCountsOffTest (WhenBoat's Settings, with a stored "on": no `Share anonymous route counts` switch, no "route count" or "anonymous" text, two switches left (heads-up, demo), Reset's dialog included); Woodstock: WoodstockRouteCountsOffTest, the same on its Settings (one switch left, the demo) | 1 + 1 | pass |
 | `:app` AccessibilityTest (Compose semantics: past-leave-time and cancelled rows are plain text, not disabled buttons; reminders that can't sound or are inexact are read that way on rows and the remind action; the sheet confirms an existing reminder only when it will sound on time, never under restricted battery use; the route picker's current terminal stays an action with a "Selected" state and the hint "choose"; the flip hint names the next direction and the route is a polite live region, the answer isn't; steppers carry their value as state ("1 minute", "2 minutes") and the alert block is a polite live region; the main screen, Settings, the timetable and the commute editor name themselves (one pane title at a time); back from Settings, the commute editor and the timetable, keyboard focus is on the control that opened them; the sheet has no drag-handle node and Material's scrim comes after its content in traversal order; window times say what they set; the editor's validation live region is there before it has a message) | 16 | pass |
 | `:app` ModelTest, DeepLinkTest (captions, countdown and widget splits rejoin to the engine text, the widget's ferry only in leave states, `dateLine` wording on weekends, expired days and the end of saved days, notice alternatives named by `alternativeLabel` in h12/h24, moved notices by delivery, timetable sections incl. departed rows dropped, expired and end-of-saved-days lines, next change; main rows keep the in-port and cancelled boats; main rows name another day's boat (`tomorrow`, `Mon`, and in words for TalkBack) and a timetable row past midnight its day; unknown terminals fall back; honest remind label, rows and timetable rows too; restricted battery use on the panel, rows and tile; rows on another day labelled by `rowDay`; 10 + 5 browse default; no-break times; window times; saved navigation; malformed links) | 33 | pass |
 | `:app` HeadsUpTest (window, commute days, no duplicate of a one-off reminder, absolute glance text) | 4 | pass |

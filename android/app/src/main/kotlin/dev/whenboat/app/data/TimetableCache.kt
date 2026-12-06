@@ -2,6 +2,11 @@
 // locally from these files. Lives in filesDir/timetable/, which backup rules
 // exclude (it is re-downloadable and dated).
 //
+// Day files and terminal catalogs are kept per schedule version
+// (days/{version}/, catalogs/{version}.json), and load() reads only the
+// manifest's version: a newer catalog downloaded by a sync that then failed
+// is never paired with the older manifest and days.
+//
 // Writes go to a temporary file that is synced and then renamed, so a power
 // loss leaves either the old file or the new one. A full or failing disk
 // surfaces as an IOException from the put* calls; callers decide what that
@@ -24,6 +29,10 @@ class TimetableCache(
     private val root: File,
 ) {
     private val days = File(root, "days")
+    private val catalogs = File(root, "catalogs")
+
+    /** Before catalogs were versioned: one unversioned file, read only when it matches the manifest. */
+    private val legacyCatalog = File(root, "terminals.json")
 
     /** Bookkeeping next to the data. Never needed to answer. */
     @Serializable
@@ -71,10 +80,20 @@ class TimetableCache(
         etag: String?,
     ) = putDoc("manifest", body, etag)
 
+    /** The terminal catalog for schedule [version], used only once the manifest of that version is committed. */
     fun putTerminals(
+        version: String,
         body: String,
-        etag: String?,
-    ) = putDoc("terminals", body, etag)
+    ) = write(catalogFile(version), body)
+
+    private fun catalogFile(version: String) = File(catalogs, "${safe(version)}.json")
+
+    /** Whether [version]'s catalog is on disk (an unversioned one counts only when it is that version's). */
+    fun hasTerminals(version: String): Boolean =
+        catalogFile(version).isFile ||
+            read(legacyCatalog)
+                ?.let { runCatching { WireJson.decodeFromString(TerminalCatalog.serializer(), it) }.getOrNull() }
+                ?.scheduleVersion == version
 
     fun putRealtime(
         body: String,
@@ -101,12 +120,17 @@ class TimetableCache(
         body: String,
     ) = write(File(File(days, safe(version)), "$date.json"), body)
 
-    /** Keeps only [version]'s files from [oldest] onward, plus any dates in [keep]. */
+    /** Keeps only [version]'s files (its catalog, and its days from [oldest] onward plus any dates in [keep]). */
     fun prune(
         version: String,
         oldest: String,
         keep: Set<String> = emptySet(),
     ) {
+        catalogs.listFiles()?.filter { it.name != catalogFile(version).name }?.forEach { it.delete() }
+        if (catalogFile(version).isFile) {
+            legacyCatalog.delete()
+            File(root, "terminals.etag").delete()
+        }
         days.listFiles()?.forEach { dir ->
             if (dir.name != safe(version)) {
                 dir.deleteRecursively()
@@ -162,7 +186,7 @@ class TimetableCache(
      */
     fun load(): TimetableSnapshot {
         val manifest = decodeOrDrop(file("manifest.json")) { WireJson.decodeFromString(Manifest.serializer(), it) }
-        val catalog = decodeOrDrop(file("terminals.json")) { WireJson.decodeFromString(TerminalCatalog.serializer(), it) }
+        val catalog = manifest?.let(::catalogFor)
         val realtime = decodeOrDrop(file("realtime.json")) { WireJson.decodeFromString(RealtimeDoc.serializer(), it) }
         val meta = meta()
         val dayFiles =
@@ -183,6 +207,16 @@ class TimetableCache(
             lastSyncAt = meta.lastSyncAt?.let(Instant::ofEpochMilli),
             lastSyncError = meta.lastSyncError,
         )
+    }
+
+    /** The manifest's own catalog: its version's file, else an unversioned one of the same version; never another version's. */
+    private fun catalogFor(manifest: Manifest): TerminalCatalog? {
+        val version = manifest.schedule.version
+
+        fun decode(f: File) =
+            decodeOrDrop(f) { WireJson.decodeFromString(TerminalCatalog.serializer(), it) }
+                ?.takeIf { it.scheduleVersion == version && it.region == manifest.region }
+        return decode(catalogFile(version)) ?: decode(legacyCatalog)
     }
 
     private fun <T> decodeOrDrop(

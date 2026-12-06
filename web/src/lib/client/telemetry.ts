@@ -1,14 +1,31 @@
-// Anonymous route counts (see /v1/telemetry in the API contract): at most one
-// `route` event per terminal pair per day, only when the rider left it on,
+// Anonymous route counts (see /v1/telemetry in the API contract). Off in v1:
+// TELEMETRY_AVAILABLE (lib/config.ts) is false, so nothing here sends or
+// records anything. The code stays for a later opt-in version: at most one
+// `route` event per terminal pair per day, only when the rider turned it on,
 // never when the browser sends Global Privacy Control. JSON body only — no
 // query strings, no identifiers, no cookies.
 
+import { TELEMETRY_AVAILABLE } from "../config";
 import type { TelemetryBatch } from "./contract";
 import { isRecord, type KV, readJSON, writeJSON } from "./storage";
 
 const SENT_KEY = "wb:telemetry";
 
-export const telemetryAllowed = (enabled: boolean, gpc: unknown): boolean => enabled && gpc !== true;
+/**
+ * Whether a route count may be sent: only in a build that has them
+ * (`available`, TELEMETRY_AVAILABLE: false in v1), when the rider opted in,
+ * and never with Global Privacy Control.
+ */
+export const telemetryAllowed = (enabled: boolean, gpc: unknown, available = TELEMETRY_AVAILABLE): boolean =>
+  available && enabled && gpc !== true;
+
+/**
+ * A build without route counts removes the once-a-day log an earlier build
+ * may have left (`wb:telemetry`), so nothing about sent counts stays behind.
+ */
+export function forgetRouteLog(kv: KV, available = TELEMETRY_AVAILABLE): void {
+  if (!available) kv.removeItem(SENT_KEY);
+}
 
 /** Records the pair for `date`; false if it was already sent that day. */
 export function claimRouteEvent(kv: KV, date: string, from: string, to: string): boolean {
@@ -38,6 +55,8 @@ export function routeBatch(
 }
 
 export function sendTelemetry(url: string, batch: TelemetryBatch): void {
+  // Belt and braces: a build without route counts never makes the request.
+  if (!TELEMETRY_AVAILABLE) return;
   // keepalive lets the request finish if the tab closes; failures are ignored.
   fetch(url, {
     method: "POST",

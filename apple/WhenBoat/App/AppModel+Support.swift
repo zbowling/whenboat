@@ -45,13 +45,11 @@ extension AppModel {
         if config.fixedPair != nil {
             if s.accessMinutesByTerminal == nil {
                 s = DemoData.waterShuttleSettings(s)
-                s.telemetryEnabled = false
             }
         } else {
             if s.commutes.isEmpty {
                 s.commutes = [DemoData.commute]
                 s.defaultCommuteId = DemoData.commute.id
-                s.telemetryEnabled = false
             }
             s.directionOverride = nil
             s.browsing = false

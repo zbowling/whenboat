@@ -176,11 +176,11 @@ public extension UserSettings {
 }
 
 public extension SailingRowData {
-    /// `5:20 PM ferry, leave by 5:00 PM` (or the row's status word): one row as
+    /// `5:20 PM ferry, leave by 5:00 PM` (or the engine's heard status): one row as
     /// a sentence, for VoiceOver and spoken intent answers. A boat on another
     /// day says which, as an alternative does: `7:10 AM ferry tomorrow, …`,
     /// `… ferry on Mon, …`.
-    var spoken: String { "\(spokenDeparture) ferry\(spokenDay), \(status ?? "leave by \(spokenLeaveBy)")" }
+    var spoken: String { "\(spokenDeparture) ferry\(spokenDay), \(spokenStatus)" }
 
     /// ` tomorrow`, ` on Mon`, ` on Mon Dec 14`, or nothing today.
     var spokenDay: String {

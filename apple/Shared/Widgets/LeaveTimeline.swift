@@ -65,7 +65,8 @@ struct LeaveProvider: TimelineProvider {
     /// Precomputes one entry per change of what a widget shows, from local
     /// data: the answer's sailing or state passing, terminal-local midnight
     /// ("today" moves and "No more boats today" becomes the first morning
-    /// boat), the commute's direction change, and a listed row's boat leaving.
+    /// boat), the commute's direction change, a listed row's boat leaving,
+    /// and a fresh estimate going stale.
     func entries(now: Date, limit: Int) -> Plan {
         let defaults = appGroup.flatMap(UserDefaults.init(suiteName:)) ?? .standard
         var settings = SettingsStore(defaults: defaults).load()
@@ -100,6 +101,11 @@ struct LeaveProvider: TimelineProvider {
             for r in rows {
                 let gone = Engine.evaluate(r.sailing, now: t, plan: s.plan).retainUntil
                 if gone > t, gone < next { next = gone }
+            }
+            // A fresh estimate going stale can bring a boat back (an earlier
+            // estimate's deadline gives way to the timetable's).
+            for e in Engine.evaluateAll(board: s.board, now: t, plan: s.plan) {
+                if let x = e.estimateExpiry, x > t, x < next { next = x }
             }
             if next <= t { next = t.addingTimeInterval(60) }
             if next.timeIntervalSince(now) > 18 * 3600 { return Plan(entries: out, resume: next) }

@@ -6,8 +6,13 @@
   "plan": {
     "accessMinutes": 15,
     "marginMinutes": 5,
-    "placeLabel": "work"
+    "placeLabel": "work",
+    "mode": "walk",
+    "parkingMinutes": null,
+    "ownMinutes": true,
+    "accessTo": "terminal"
   },
+  "here": null,
   "board": {
     "apiVersion": 1,
     "region": "sfbay",
@@ -113,6 +118,46 @@
         "detail": "Leave work by 03:00 · 03:20 ferry"
       }
     },
-    "nextChange": "2027-03-14T01:50:00.001-08:00"
+    "nextChange": "2027-03-14T01:50:00.001-08:00",
+    "spoken": {
+      "h12": "Leave in 10 minutes. Leave work by 3:00 AM for the 3:20 AM ferry. Last boat of the day.",
+      "h24": "Leave in 10 minutes. Leave work by 03:00 for the 03:20 ferry. Last boat of the day."
+    },
+    "footnoteSegments": {
+      "h12": [
+        {
+          "kind": "plan",
+          "text": "Walk 15 min + 5 min margin",
+          "url": null
+        },
+        {
+          "kind": "operator",
+          "text": null,
+          "url": null
+        }
+      ],
+      "h24": [
+        {
+          "kind": "plan",
+          "text": "Walk 15 min + 5 min margin",
+          "url": null
+        },
+        {
+          "kind": "operator",
+          "text": null,
+          "url": null
+        }
+      ]
+    },
+    "footnoteSpoken": {
+      "h12": [
+        "Walk 15 minutes, plus 5 minutes' margin",
+        null
+      ],
+      "h24": [
+        "Walk 15 minutes, plus 5 minutes' margin",
+        null
+      ]
+    }
   }
 }

@@ -93,15 +93,20 @@ struct SettingsView: View {
                 }
                 #endif
                 Section {
-                    Toggle("Share anonymous route counts", isOn: $model.settings.telemetryEnabled)
+                    // Route counts are off in v1 (`Telemetry.available`); a later build may offer them, opt-in.
+                    if Telemetry.available {
+                        Toggle("Share anonymous route counts", isOn: $model.settings.shareRouteCounts)
+                    }
                     NavigationLink("What stays on this device") { PrivacySummaryView() }
                     Link("Privacy policy", destination: model.config.site("privacy"))
                 } header: {
                     Text("Privacy")
                 } footer: {
-                    Text(
-                        "Once a day per route: which two terminals, the app version and platform. Our server adds an approximate area from the network address and doesn't store the address. No account, no ID, no precise location."
-                    ).font(.wbZone)
+                    if Telemetry.available {
+                        Text(
+                            "Off unless you turn it on. Once a day per route: which two terminals, the app version and platform. Our server adds an approximate area from the network address and doesn't store the address. No account, no ID, no precise location."
+                        ).font(.wbZone)
+                    }
                 }
                 Section("About") {
                     Link("Terms", destination: model.config.site("terms"))
@@ -124,7 +129,7 @@ struct SettingsView: View {
                     Button("Reset WhenBoat", role: .destructive) { confirmReset = true }
                 } footer: {
                     Text(
-                        "Removes commutes, reminders, stopwatch samples, preferences and the downloaded timetable from this device; the timetable that comes with WhenBoat is put back. Your choice about anonymous route counts is kept."
+                        "Removes commutes, reminders, stopwatch samples, preferences and the downloaded timetable from this device; the timetable that comes with WhenBoat is put back."
                     ).font(.wbZone)
                 }
             }
@@ -161,7 +166,10 @@ struct PrivacySummaryView: View {
                 )
             }
             Section("Sent to the WhenBoat service") {
-                Text("Requests for the public timetable (no personal data in them). If enabled, one anonymous count per route per day.")
+                Text(
+                    Telemetry.available
+                        ? "Requests for the public timetable (no personal data in them). If you turn it on, one anonymous count per route per day."
+                        : "Requests for the public timetable (no personal data in them).")
             }
             Section("Never") {
                 Text("No account, no advertising, no third-party analytics, no precise location, no tracking across apps.")

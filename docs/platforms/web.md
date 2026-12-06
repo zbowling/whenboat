@@ -46,8 +46,13 @@ static HTML (pickers, "Getting the timetable…", noscript)
    trips) to today + 7. Date status is per pair: a covered service day on
    which no trip runs from → to is `noService` for that pair, so a pair
    with no boats today says `No boats today`, never `No more boats today`.
-   The engine's `computeAnswer` produces every rider-facing string; UI code
-   only adds row labels, captions and the footnote.
+   The engine's `computeAnswer` produces every rider-facing string,
+   including the row status words (`rowStatus`) and the footnote's plan
+   (`footnotePlan`, `Walk 15 min + 5 min margin`); UI code only lays them
+   out and adds captions and the operator's `… timetable` segment. The
+   answer also carries the engine's spoken sentence (`spoken`), footnote
+   segments and row statuses, pinned by every scenario; the board doesn't
+   read those yet (see Platform differences).
 
 ### Offline cache and invalidation
 
@@ -98,8 +103,9 @@ exactly what `/v1` serves for that schedule version. A sidecar,
 file's SHA-256.
 
 - **When.** Only when no cached version has a day file for today *and*
-  either a sync failed (`net` is `error` or `offline`) or the sync in
-  flight hasn't finished within `SNAPSHOT_GRACE_MS` (2 s). So a first visit
+  either a sync failed (`net` is `error` or `offline`; a 404 for a day
+  file the manifest covers is a failure, see [Network](#network)) or the
+  sync in flight hasn't finished within `SNAPSHOT_GRACE_MS` (2 s). So a first visit
   with a stalled API answers in about two seconds instead of showing
   `Getting the timetable…` until the API's 15 s timeout (measured before:
   15.1 s), and an API that answers within the grace never fetches it
@@ -122,7 +128,9 @@ file's SHA-256.
   to localStorage.
 - **Honest labels.** The status line says `Can't reach WhenBoat. Using the
   timetable built into this site on Sat Dec 5.` (`Offline.` when offline,
-  nothing before "Using" while the first sync is still trying). Internal
+  `WhenBoat's timetable is incomplete.` when the API answered but day files
+  its manifest covers 404'd, nothing before "Using" while the first sync is
+  still trying). Internal
   version ids are never shown. Its manifest says realtime isn't supported,
   so no live-updates line appears for it. After its coverage ends it reads
   **Timetable expired**, like any other data.
@@ -136,7 +144,42 @@ file's SHA-256.
   service's CORS allows `If-None-Match` and exposes `ETag`; if a deployment's
   preflight ever refuses the header, the client falls back to plain GETs for
   the session instead of going dark.
-- Day files: the versioned, immutable URL from `links.day`.
+- Day files: the versioned, immutable URL from `links.day`, today..+7
+  (and yesterday before 04:00) inside the manifest's coverage, each asked
+  for until it is cached. `src/lib/client/sync.ts` holds these rules;
+  `main.ts` runs it and draws the result.
+  - **A 404 inside coverage is a failed download**, like a 503: the
+    manifest promised that day, so it's an incomplete publish or a store
+    miss (the service answers `404 not_covered` for a day missing from its
+    store). It is never "no boats", never remembered: the board reports
+    `error`, the bundled timetable answers if nothing cached covers today,
+    and every later sync asks for the day again. When 404s like these were
+    the only failures, the status line says
+    `WhenBoat's timetable is incomplete.`, not `Can't reach WhenBoat.`
+  - Only a `404 not_covered` while the manifest gives no coverage at all
+    is taken as the service's answer; that date isn't asked for again
+    until the schedule version changes. Any other 404 there (an unknown
+    version, a bare 404) is a failure.
+- **Retry after a failure.** A sync that fails (no manifest, a day file
+  that doesn't arrive, a request that can't be made) is retried 30 s after
+  it ends, doubling with each failure in a row (1, 2, 4 min) up to every
+  5 minutes, until one completes; then the normal schedule resumes.
+  Offline (`navigator.onLine` false) waits for the `online` event instead.
+  A sync for any other reason (`online`, `Try again`, becoming visible
+  when one is due) asks for every missing day file too.
+  - **`Retry-After` is a floor.** The contract's 503 says "Retry after
+    `Retry-After` seconds; keep using cached data meanwhile", and the
+    service sends `Retry-After: 300` with every 503 (its CORS exposes the
+    header). The retry after such a failure waits the longer of the
+    backoff and the longest `Retry-After` in that sync (seconds or an HTTP
+    date), at most 15 minutes, the poll the board would make anyway; until
+    then nothing is asked for on schedule, realtime and becoming visible
+    included. `online`, `Try again` and a page restored from the
+    back/forward cache aren't held. A 404 or a network
+    failure has no `Retry-After`, so it keeps the 30 s backoff.
+  - **Between retries the board stays `error`.** A realtime refresh while
+    the last full sync failed keeps `error` (and the status line) however
+    realtime answers; only a completed full sync reports `online`.
 - Realtime: only if `manifest.realtime.supported`, only while the page is
   visible, never faster than `realtime.pollSeconds`. In this release 511
   realtime is not enabled, so there is no live-updates line at all: the
@@ -147,7 +190,8 @@ file's SHA-256.
   including the same-origin `GET /data/sfbay-snapshot.deflate`;
   `e2e/privacy.spec.ts` fails on any request the inventory doesn't name.
 - A full sync runs at most every 5 minutes while visible (manifest polling
-  every 15 minutes otherwise), on `online`, and on becoming visible.
+  every 15 minutes otherwise), on `online`, and on becoming visible, and
+  sooner only to retry a failed one (above).
 - Alerts (`manifest.links.alerts`, else `/v1/regions/{region}/alerts`):
   fetched whether or not realtime is supported, on load, when the page
   becomes visible or comes back online if the last attempt was at least
@@ -224,18 +268,21 @@ trip id doesn't fade or re-announce the answer.
 
 ## Preferences and URLs
 
-`wb:prefs` (schema 2, migrated and sanitized on every load,
+`wb:prefs` (schema 3, migrated and sanitized on every load,
 `src/lib/client/prefs.ts`): saved commutes (home/work terminals, days,
 morning and evening windows, and per direction the typed minutes, margin,
 mode, place label, and for Drive the answer to "Does that include parking
 and walking to the gate?" plus the extra minutes when it doesn't), the
 default commute, browsing access/margin, clock (`auto` from
 `Intl.DateTimeFormat(…, {hour}).resolvedOptions().hourCycle`, or forced
-12/24 h) and the telemetry switch. Each leg stores `accessMinutes`, the
+12/24 h) and the route-count choice (`telemetry`: opt-in, so off; v1 has
+no switch for it). Each leg stores `accessMinutes`, the
 engine's `accessTotal()` of those parts, recomputed on every load so it
 can't drift; the footnote names the parking part (`Drive 15 min + 8 min
 parking + 5 min margin`). Schema 1 legs migrate with their minutes as the
-typed minutes and the parking question unanswered.
+typed minutes and the parking question unanswered. Schema 3 (2026-12-06)
+turns every earlier `telemetry` value off: route counts became opt-in, so
+no earlier "on" (the old default) counts as opting in.
 
 Direction is chosen by the engine's `chooseDirection`; a manual flip lasts
 until the next window end. The caption above the route is the engine's
@@ -244,11 +291,9 @@ until the next window end. The caption above the route is the engine's
 for a route the rider picked without a commute. The caption is drawn with
 a no-break space before each `·` (`keepDots`) and no whitespace before the
 `· FROM` that follows it, so a wrapped line never starts with a dot.
-Settings is a `<dialog>`; Reset removes every `wb:` key, except that a
-rider who turned anonymous route counts off (saved, or unchecked in the
-open dialog) stays opted out: `wb:prefs` is written back with only
-`telemetry: false` (`resetPrefs`). Resetting never opts anyone back in, as
-on Apple. Global Privacy Control still blocks sending either way.
+Settings is a `<dialog>`; Reset removes every `wb:` key and writes nothing
+back (`resetPrefs`). Route counts are opt-in, so the defaults it leaves
+have them off.
 
 The Saved commute, Home terminal and Work terminal pickers are native
 `<select>`s laid over a face (`.pick-face`) that shows the chosen option's
@@ -389,16 +434,37 @@ asserts no request, navigation, copied link or telemetry body contains them.
 
 ## Telemetry
 
-At most one `route` event per terminal pair per day (terminal-local date,
-deduplicated in `wb:telemetry`), `platform: "web"`, the app version and a
-`source`, sent with `fetch(…, {keepalive: true})` and a JSON body — never a
-query string, never cookies. Only when the switch is on, and never when
-`navigator.globalPrivacyControl === true`. Reset keeps the switch off if
-the rider turned it off (e2e: opt out, reset, reopen, view a route, no
-request). The API is cross-origin and
-`Content-Type: application/json` isn't CORS-safelisted, so the browser
-sends a bodyless `OPTIONS /v1/telemetry` preflight first (cacheable per
-the API's `Access-Control-Max-Age`); see
+**None in v1** (owner decision 2026-12-06: "No telemetry in v1; opt-in
+later"). `TELEMETRY_AVAILABLE` in `src/lib/config.ts` is the build-time
+flag, and it is `false`:
+
+- `telemetryAllowed` is false whatever `wb:prefs` says (a schema 1 or 2
+  value of `true`, the old default, is migrated off anyway) and whatever
+  Global Privacy Control says, so `main.ts` never claims a pair or calls
+  `sendTelemetry`, which also returns early without the flag. No
+  `POST /v1/telemetry` and no CORS preflight.
+- `forgetRouteLog` removes `wb:telemetry` (the once-a-day log an earlier
+  build kept) on every load.
+- `SettingsDialog.astro` builds no Privacy section: no "Share anonymous
+  route counts" switch, no GPC note and no words about route counts. The
+  privacy policy link is in About (and the footer).
+
+Tests: `test/client.test.ts` pins the flag to `false` and checks the
+migration, reset and the opt-in rules behind the flag; `e2e/data.spec.ts`
+checks no request even with an earlier build's "on", the old log removed,
+and no switch or copy in Settings (with GPC on); `e2e/privacy.spec.ts`
+checks a working board's calls include neither the POST nor the preflight.
+
+If a later version brings route counts back, it is opt-in only: off until
+the rider turns the switch on, never with GPC, at most one `route` event per
+terminal pair per day (terminal-local date, deduplicated in
+`wb:telemetry`), `platform: "web"`, the app version and a `source`, sent
+with `fetch(…, {keepalive: true})` and a JSON body, never a query string or
+cookies. The API is cross-origin and `Content-Type: application/json` isn't
+CORS-safelisted, so the browser would send a bodyless
+`OPTIONS /v1/telemetry` preflight first (cacheable per the API's
+`Access-Control-Max-Age`). The privacy policy, the inventory and the store
+answers change before that build ships; see
 [privacy/telemetry.md](../privacy/telemetry.md).
 
 ## Platform differences
@@ -417,6 +483,21 @@ the API's `Access-Control-Max-Age`); see
   meanwhile ends its alert silently).
 - **Backups.** The timetable cache is excluded from OS backups in the apps;
   on the web everything is browser storage that WhenBoat never backs up.
+- **Screen readers hear the screen's words.** The answer's live region
+  announces `{headline}. {detail}` with the times as shown, and a row's
+  button is `5:20 ferry, leave 5:00. Remind me to leave` (no `by`, no day
+  period). Apple and Android speak the engine's `spokenAnswer` (`Leave in
+  12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. …`) and `leave
+  by 5:00 PM` for a row. The engine computes the same sentence
+  (`answer.spoken`) and each row's heard form here too; the board's live
+  region and row labels don't use them yet.
+- **No location in v1.** The engine takes the optional `here` input and
+  passes every travel and `here-*` fixture (`src/lib/engine/travel.ts`:
+  lookup, band labels, the hold; `sheetAccessMinutes`, `remindTarget`),
+  but the board never asks for a position and never passes `here`, so its
+  answer is always the typed one. Its footnote has no location segment and
+  its settings have no `Other` mode (the engine's footnote says `Other 10
+  min + …` for it). The browser's `Permissions-Policy` denies geolocation.
 - **One advisory banner per view, and the board is one page.** From
   720 px the timetable is beside the answer, so the banner above the answer
   serves both views and isn't repeated above the list. Under 720 px, where
@@ -506,11 +587,17 @@ holds all of them:
 ## Tests
 
 - Vitest: the shared golden fixtures (engine: scenarios with
-  `expect.nextChange`, direction cases with captions, `validateCommute`,
-  boards with per-pair date status, reminders with their `reconcile` cases
-  (`rekey` asserted on every one) and `deliver` cases, labels
-  (`dateLines`, `alternatives`, `rowDays`), estimates; not `glance`, which
-  has no web surface) plus `test/client.test.ts` (prefs migration
+  `expect.nextChange`, `spoken`, `footnoteSegments`, `footnoteSpoken` and
+  `rows`, the `here-*` ones with their location input, direction cases with
+  captions, `validateCommute`, boards with per-pair date status, reminders
+  with their `reconcile` cases (`rekey` asserted on every one), `deliver`,
+  `sheet` and `remindTarget` cases, labels (`dateLines`, `alternatives`,
+  `rowDays`, `footnotePlans`), travel (`decode`, `lookup`, `labels`,
+  `hold`), estimates; not `glance`, which has no web surface), plus
+  `test/model.test.ts` (the board's row words and footnote plan are the
+  engine's on every scenario without location, and its one timer wakes
+  when a fresh estimate goes stale: 4:55:01 for the last boat's early
+  estimate, then `Leave in 4 min`) and `test/client.test.ts` (prefs migration
   1 → 2, Drive totals, cache coverage, realtime at any age, share links,
   alert timing, what `applyReconcile` makes of the stored alert (moved once,
   sounded now once, removed after sounding, ended when the boat has gone
@@ -525,7 +612,9 @@ holds all of them:
   saved body only with no board),
   when the board wakes for it (`alertWakeAt`: the alert instant, then the
   boat's effective departure, the saved one when the board doesn't list
-  it), telemetry, engine captions and the 16:48 view model) and
+  it), route counts (the v1 flag off, nothing allowed whatever the saved
+  choice, the migration that turns earlier values off, the opt-in rules
+  behind the flag), engine captions and the 16:48 view model) and
   `test/time.test.ts` (`zonedInstant` across DST gaps and overlaps east and
   west of UTC, including a midnight gap; it follows java.time: an overlap
   takes the earlier instant, a gap moves forward by its length).
@@ -550,6 +639,21 @@ holds all of them:
   `alert-due-exactly-now-is-not-sounded-twice`,
   `alternatives-start-after-the-reminders-sailing`), and each of their
   mutants fails them.
+- `test/sync.test.ts`: the timetable sync (`sync.ts`) against a fake API
+  and clock. A healthy sync caches today..+7 and keeps the normal
+  schedule; a 404 inside coverage is `error` with the fallback, never
+  remembered (the retry and a sync after recovery ask for the same days
+  and take them); the backoff is 30 s, 1, 2, 4, 5, 5 min and resets after
+  a completed sync; a later covered day missing leaves today's answer to
+  the cache (no fallback) and the retry asks only for that day; a new
+  version whose days 404 leaves the cached version answering; with no
+  coverage a `not_covered` 404 is remembered per version, any other 404
+  retried; `incomplete` only when every failure was such a 404; a 503
+  waits for its `Retry-After` (seconds or an HTTP date, the longest in the
+  sync, a floor on the backoff, at most 15 min; nothing on schedule,
+  realtime included, before the retry), a network failure and an offline
+  device; between retries a realtime refresh stays `error`; a due retry
+  beats the realtime poll.
 - `test/snapshot.test.ts`: the committed `public/data/sfbay-snapshot.deflate`
   inflates through `DecompressionStream("deflate-raw")`, matches its sidecar
   (SHA-256, sizes), is real and contiguous, answers an ordinary weekday on
@@ -571,11 +675,13 @@ holds all of them:
   flip, pickers, share link/no-preference-in-URL, offline after load,
   reload with API down, ETag 304, expired/unverified/no-timetable-tomorrow,
   realtime overlay (no status line while fresh, one line when delayed), the
-  status line (only when degraded, never a version id), a stalled API (the
+  status line (only when degraded, never a version id; `incomplete` and
+  no day saved in `test/client.test.ts`), a stalled API (the
   bundled timetable answers within the 2 s grace, then the API's replaces
-  it), 24 h, other time zone, telemetry rules, reset (and that it keeps an
-  opt-out: opt out, reset, reopen, view a route, no telemetry request; also
-  when unchecked without saving), the domains (legal links to whenboat.com,
+  it), 24 h, other time zone, no route counts (no request or preflight even
+  with an earlier build's "on", the old once-a-day log removed, no switch or
+  copy in Settings, GPC harmless), reset (everything goes and nothing is
+  written back; reopen, view a route, no request), the domains (legal links to whenboat.com,
   canonicals), `/support` quoting only what the board shows (the footnote's
   source, the version in Settings → About), the status line as a live
   region that is in the accessibility tree while empty, every network call
@@ -620,7 +726,15 @@ holds all of them:
   for Thu yet`),
   the bundled timetable (answers a first visit with the API down; never
   fetched while the API works; with it blocked too, the honest "nodata"
-  panel and Try again), axe on every page and dialog (light and dark), the
+  panel and Try again), day files the manifest covers answered with 404
+  (`e2e/sync.spec.ts`: the bundled timetable answers, labelled
+  `WhenBoat's timetable is incomplete.`; once the files are there, the retry 30 s later
+  or an `online` event brings in the API's answer without a reload; while
+  they stay missing every retry asks again; with the bundled timetable
+  blocked too, no saved timetable is claimed; with live updates, `data-net`
+  never reads `online` between retries), a 503 with `Retry-After: 300`
+  (no request for five minutes, then the API's answer), axe on every page
+  and dialog (light and dark), the
   v3 token values (light, dark, increased contrast), keyboard-only use,
   200 % zoom and large text at 390 px (answer first), RTL, headers and 404.
 - `test/advisory.test.ts`: the advisory fixture (FNV-1a vectors,
@@ -689,8 +803,12 @@ follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
   operator name comes from the manifest). A second `ink2` line, the status
   line (`#net`, `role="status"`), appears only when something is degraded:
   `Offline. Using the timetable saved 4:47.`, `Can't reach WhenBoat. …`,
-  the built-in timetable, or live updates delayed or unavailable
-  (`statusLine()` in `model.ts`). It never shows an internal version id or
+  `WhenBoat's timetable is incomplete. …` (the API answered, covered day
+  files 404'd), the built-in timetable, or live updates delayed or
+  unavailable (`statusLine()` in `model.ts`). With no day file saved (a
+  manifest at most) and no built-in timetable answering, it names no saved
+  timetable: just `Can't reach WhenBoat.`, `Offline.` or
+  `WhenBoat's timetable is incomplete.` It never shows an internal version id or
   "checked 4:47". The line is never `hidden`: empty, it takes no space but
   stays in the accessibility tree, so its first sentence (say, after the
   2 s grace on a first visit) is announced; a live region that appears

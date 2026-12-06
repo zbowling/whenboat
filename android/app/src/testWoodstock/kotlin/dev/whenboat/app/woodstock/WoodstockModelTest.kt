@@ -22,6 +22,7 @@ import dev.whenboat.app.ui.theme.tokens
 import dev.whenboat.app.ui.timetableUiState
 import dev.whenboat.app.variant.variantRoutes
 import dev.whenboat.app.variant.variantTimetable
+import dev.whenboat.core.engine.AccessTo
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Plan
@@ -141,12 +142,15 @@ class WoodstockModelTest {
     fun theTimeToTheDockFollowsTheFromDock() {
         val settings = ShuttleFixture.settings(ShuttleDirection.TowardsAlameda, toAlameda = 8, toJackLondon = 12, margin = 3)
         val ui = ShuttleFixture.ui(ShuttleFixture.inputs(settings = settings))
-        assertEquals(Plan(12, 3, null), ui.main?.route?.plan)
+
+        // The rider's own time to the dock (ownMinutes), named `to the dock` in the footer.
+        fun own(minutes: Int) = Plan(minutes, 3, null, ownMinutes = true, accessTo = AccessTo.Dock)
+        assertEquals(own(12), ui.main?.route?.plan)
         assertEquals("12 min to the dock + 3 min margin · Demo timetable", ui.footer)
         // The reminder sheet's pre-filled minutes come from the same place.
-        assertEquals(Plan(8, 3, null), planFor(settings, Docks.ALAMEDA, Docks.JACK_LONDON).first)
-        // No time set for a dock yet: WhenBoat's browse defaults (10 + 5), not the study's examples.
-        assertEquals(Plan(10, 5, null), planFor(AppSettings(), Docks.JACK_LONDON, Docks.ALAMEDA).first)
+        assertEquals(own(8), planFor(settings, Docks.ALAMEDA, Docks.JACK_LONDON).first)
+        // No time set for a dock yet: WhenBoat's browse defaults (10 + 5), not the study's examples, and not the rider's own.
+        assertEquals(Plan(10, 5, null, accessTo = AccessTo.Dock), planFor(AppSettings(), Docks.JACK_LONDON, Docks.ALAMEDA).first)
     }
 
     @Test

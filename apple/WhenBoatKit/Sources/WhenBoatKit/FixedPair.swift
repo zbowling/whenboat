@@ -112,8 +112,11 @@ extension ClockState {
         settings: UserSettings, store: SnapshotStore, now: Date, deviceTimeZone: String = TimeZone.current.identifier,
         routeOverride: UserSettings.Route? = nil, only pair: FixedPair?
     ) -> Self? {
-        let state = make(settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone, routeOverride: routeOverride)
-        guard let pair else { return state }
-        return pair.only(state)
+        guard let pair else {
+            return make(settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone, routeOverride: routeOverride)
+        }
+        // The companion's minutes are the rider's own time to the FROM dock.
+        return pair.only(
+            make(settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone, routeOverride: routeOverride, accessTo: .dock))
     }
 }

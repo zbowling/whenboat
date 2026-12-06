@@ -43,12 +43,14 @@ import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.ui.FALLBACK_ATTRIBUTION
 import dev.whenboat.app.ui.LeaveAlertsSection
 import dev.whenboat.app.ui.ResetDialog
+import dev.whenboat.app.ui.RouteCountsToggle
 import dev.whenboat.app.ui.Section
 import dev.whenboat.app.ui.SettingsActions
 import dev.whenboat.app.ui.SettingsRow
 import dev.whenboat.app.ui.Stepper
 import dev.whenboat.app.ui.Toggle
 import dev.whenboat.app.ui.WhenBoatIcons
+import dev.whenboat.app.ui.resetExplain
 import dev.whenboat.app.ui.theme.MAX_COLUMN
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
@@ -107,11 +109,9 @@ fun WoodstockSettingsScreen(
             // 2. Leave alerts: WhenBoat's, without the commute heads-up.
             LeaveAlertsSection(settings, actions.update, resumed)
 
-            // 3. Privacy
+            // 3. Privacy: the route-count switch (only in a build with the counter, not v1) and the policy.
             Section(stringResource(R.string.privacy))
-            Toggle(stringResource(R.string.telemetry), stringResource(R.string.telemetry_explain), settings.telemetryEnabled) { on ->
-                actions.update { it.copy(telemetryEnabled = on) }
-            }
+            RouteCountsToggle(settings, actions.update)
             SettingsRow(
                 stringResource(R.string.privacy_policy),
                 { uri.openUri(BuildConfig.PRIVACY_URL) },
@@ -140,7 +140,7 @@ fun WoodstockSettingsScreen(
             Section(stringResource(R.string.reset))
             SettingsRow(stringResource(R.string.reset_all), {
                 confirmReset = true
-            }, supporting = stringResource(R.string.reset_explain), trailing = null)
+            }, supporting = resetExplain(), trailing = null)
 
             if (BuildConfig.DEMO_ALLOWED) {
                 Section(stringResource(R.string.debug))

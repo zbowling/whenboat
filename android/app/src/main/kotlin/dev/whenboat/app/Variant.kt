@@ -7,6 +7,8 @@
 // variant/VariantUi.kt which routes the product shows (variantRoutes).
 package dev.whenboat.app
 
+import dev.whenboat.core.engine.AccessTo
+
 enum class Variant(
     /** The Gradle product flavor (BuildConfig.FLAVOR). */
     val flavor: String,
@@ -27,9 +29,15 @@ enum class Variant(
      * Woodstock v1 (docs/design/woodstock.md, "Not in v1").
      */
     val commuteSurfaces: Boolean,
+    /**
+     * Where the browsing minutes take the rider: WhenBoat's one generic value
+     * to any `terminal`; Woodstock's own time to each `dock` (the footnote's
+     * `8 min to the dock`, and minutes of the rider's own for location).
+     */
+    val accessTo: AccessTo,
 ) {
-    WhenBoat("whenboat", "whenboat", webLinks = true, commuteSurfaces = true),
-    Woodstock("woodstock", "woodstock", webLinks = false, commuteSurfaces = false),
+    WhenBoat("whenboat", "whenboat", webLinks = true, commuteSurfaces = true, accessTo = AccessTo.Terminal),
+    Woodstock("woodstock", "woodstock", webLinks = false, commuteSurfaces = false, accessTo = AccessTo.Dock),
     ;
 
     companion object {

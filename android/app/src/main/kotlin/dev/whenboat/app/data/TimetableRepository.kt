@@ -4,7 +4,9 @@
 //   versioned day files for yesterday..today+13 inside feed coverage →
 //   realtime only while the app is visible, never faster than pollSeconds.
 // New files are written before the manifest that points at them, so a failed
-// sync never leaves a manifest without its days. A disk that can't be written
+// sync never leaves a manifest without its days. Day files and catalogs are
+// stored per schedule version, so a failed sync never pairs a newer catalog
+// with the older manifest and days either: the cache reads the manifest's own. A disk that can't be written
 // (full, read-only) never crashes the app: the previous files stay in use, the
 // sync reports Failed("storage"), and a bundle that can't be copied in is
 // answered from memory.
@@ -172,7 +174,7 @@ class TimetableRepository(
         val version = contents.manifest.schedule.version
         val terminals = contents.terminalsJson
         if (terminals != null && (action == BundleAction.Install || state.value.catalog?.scheduleVersion != version)) {
-            cache.putTerminals(terminals, null)
+            cache.putTerminals(version, terminals)
         }
         contents.days.forEach { (date, body) -> cache.putDay(version, date, body) }
         // Like a sync: days and catalog first, then the manifest that points at them. No ETag, so the next sync fetches it in full.
@@ -218,8 +220,10 @@ class TimetableRepository(
         val manifest = fetched.manifest
         val (daysChanged, failure) = fetchDays(manifest)
         val today = localDate(clock.instant(), manifest.timeZone)
-        // Commit the manifest once today's file (or nothing at all is covered) is on disk.
-        val usable = cache.hasDay(manifest.schedule.version, today) || wantedDates(manifest, today).none { it >= today }
+        // Commit the manifest once its catalog and today's file (or nothing at all is covered) are on disk.
+        val usable =
+            cache.hasTerminals(manifest.schedule.version) &&
+                (cache.hasDay(manifest.schedule.version, today) || wantedDates(manifest, today).none { it >= today })
         if (usable) {
             if (fetched.body != null) cache.putManifest(fetched.body, fetched.etag)
             cache.prune(manifest.schedule.version, oldest = addDays(today, -1), keep = expiredKeep(manifest, today))
@@ -264,8 +268,14 @@ class TimetableRepository(
                 val catalog = runCatching { WireJson.decodeFromString(TerminalCatalog.serializer(), r.body) }.getOrNull()
                 when {
                     catalog == null -> Step.Stop(SyncOutcome.Failed("bad terminals"))
+
                     catalog.region != manifest.region -> Step.Stop(SyncOutcome.Failed("terminals for another region"))
-                    else -> Step.Go(true).also { cache.putTerminals(r.body, r.etag) }
+
+                    // Published between the two requests: the next sync gets a matching pair.
+                    catalog.scheduleVersion != manifest.schedule.version -> Step.Stop(SyncOutcome.Failed("terminals for another version"))
+
+                    // Stored under its version; it's read only once that version's manifest is committed.
+                    else -> Step.Go(true).also { cache.putTerminals(catalog.scheduleVersion, r.body) }
                 }
             }
 

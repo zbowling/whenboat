@@ -10,15 +10,15 @@ import dev.whenboat.core.engine.BROWSING_CAPTION
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.DateWindow
 import dev.whenboat.core.engine.ReminderSound
+import dev.whenboat.core.engine.RowKind
 import dev.whenboat.core.engine.alternativeLabel
 import dev.whenboat.core.engine.clockTime
 import dev.whenboat.core.engine.computeAnswer
-import dev.whenboat.core.engine.evaluate
+import dev.whenboat.core.engine.footnoteLine
 import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.nextTextChange
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.rowDay
-import dev.whenboat.core.engine.spokenAnswer
 import dev.whenboat.core.model.DepartureBoard
 import java.time.Instant
 
@@ -144,14 +144,29 @@ data class MainUiState(
 )
 
 /**
+ * The app's row styling for the engine's row status (`:core` RowStatus.kind).
+ * Location's `leave now · might make it` and `can't walk there in time` are
+ * past their leave time too.
+ */
+private fun RowKind.state(): RowState =
+    when (this) {
+        RowKind.Leave -> RowState.Catchable
+        RowKind.PastLeaveTime, RowKind.MightMakeIt, RowKind.CantMakeIt -> RowState.PastLeaveTime
+        RowKind.Cancelled -> RowState.Cancelled
+        RowKind.SkipsStop -> RowState.SkipsStop
+        RowKind.NoBoarding -> RowState.NoBoarding
+        RowKind.NoDropOff -> RowState.NoDropOff
+    }
+
+/**
  * Up to three sailings still in port, in timetable order (as on Apple): the one
  * whose leave time just passed stays on top as `past leave time` while it
  * hasn't left, so the "Past your usual leave time" note has its row, and a
- * cancelled or skipped boat shows the word.
+ * cancelled or skipped boat shows the word. The words, as shown and heard, are
+ * the engine's row status ([Answer.rows]); this adds the time, day and reminder.
  */
 private fun rows(
     board: DepartureBoard,
-    route: RouteContext,
     answer: Answer,
     inputs: UiInputs,
 ): List<RowUi> {
@@ -159,35 +174,25 @@ private fun rows(
     val clock = inputs.clock
     val now = inputs.now
     val armed = inputs.reminders.associateBy { it.sailingId }
+    val sailings = board.sailings.associateBy { it.id }
     val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
-    return board.sailings
-        .map { evaluate(it, now, route.plan) }
-        .filter { it.retainUntil > now }
+    return answer.rows
         .take(UPCOMING_ROWS)
-        .map { e ->
-            val state = rowState(e, now)
-            val middle =
-                when (state) {
-                    RowState.Catchable -> "leave ${clockTime(e.leaveBy, tz, clock)}"
-                    RowState.PastLeaveTime -> "past leave time"
-                    RowState.Cancelled -> "cancelled"
-                    RowState.SkipsStop -> "skips this stop"
-                    RowState.NoBoarding -> "no boarding here"
-                    RowState.NoDropOff -> "no drop-off at ${board.to.shortName}"
-                }
-            val spokenMiddle = if (state == RowState.Catchable) "leave by ${fullTime(e.leaveBy, tz, clock)}" else middle
-            val reminder = armed[e.sailing.id]
+        .mapNotNull { row ->
+            val sailing = sailings[row.sailingId] ?: return@mapNotNull null
+            val scheduled = parseInstant(sailing.scheduledDeparture)
+            val reminder = armed[row.sailingId]
             // :core rowDay: the day it departs when that isn't today (`tomorrow`, `Mon`), null for today.
-            val day = rowDay(e.scheduled, now, tz)
+            val day = rowDay(scheduled, now, tz)
             RowUi(
-                sailingId = e.sailing.id,
-                departs = clockTime(e.scheduled, tz, clock),
+                sailingId = row.sailingId,
+                departs = clockTime(scheduled, tz, clock),
                 day = day,
-                leave = middle,
-                selected = leaving && e.sailing.id == answer.primary?.sailingId,
+                leave = row.text,
+                selected = leaving && row.sailingId == answer.primary?.sailingId,
                 reminderAt = reminder?.let { fullTime(Instant.ofEpochMilli(it.fireAt), tz, clock) },
-                spokenDeparture = "${fullTime(e.scheduled, tz, clock)} ferry${spokenDay(day)}, $spokenMiddle",
-                state = state,
+                spokenDeparture = "${fullTime(scheduled, tz, clock)} ferry${spokenDay(day)}, ${row.spoken}",
+                state = row.kind.state(),
                 reminderDelivery =
                     reminder?.let { reminderDelivery(it, inputs.silencedSounds, inputs.backgroundRestricted) } ?: ReminderDelivery.OnTime,
             )
@@ -296,10 +301,12 @@ fun mainUiState(
     if (route == null || board == null) {
         return MainUiState(hasData = false, demo = snapshot.synthetic, hasCommute = settings.commutes.isNotEmpty())
     }
+    // No location yet: the answer is the typed one (here = null), and so are its rows and footnote.
     val answer = computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock)
     val armedForAnswer = answer.primary?.let { p -> inputs.reminders.firstOrNull { it.sailingId == p.sailingId } }
     val advisory = advisoryPick(snapshot, inputs.advisories, BrowseRoute(route.from.id, route.to.id), now, inputs.clock)
-    // nextTextChange already includes the next terminal-local midnight; the banner changes at its own instants.
+    // nextTextChange already includes the next terminal-local midnight and every instant a fresh estimate
+    // on the board expires (an expiring earlier estimate can bring a boat back); the banner changes at its own instants.
     val nextChange =
         listOfNotNull(
             nextTextChange(answer, now),
@@ -323,9 +330,9 @@ fun mainUiState(
         reminderDelivery =
             armedForAnswer?.let { reminderDelivery(it, inputs.silencedSounds, inputs.backgroundRestricted) } ?: ReminderDelivery.OnTime,
         answerKey = "${answer.state}|${answer.primary?.sailingId}",
-        spoken = spokenAnswer(answer, board, route.plan, inputs.clock, now),
-        rows = rows(board, route, answer, inputs),
-        footnote = footnote(route, snapshot),
+        spoken = answer.spoken,
+        rows = rows(board, answer, inputs),
+        footnote = footnoteLine(answer.footnote, operatorFootnote(snapshot)),
         notices =
             noticeUi(
                 inputs.notices,

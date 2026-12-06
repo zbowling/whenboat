@@ -460,18 +460,17 @@ final class TimetableDemoMarkerTests: XCTestCase {
     }
 }
 
-/// Reset keeps the rider's choice about anonymous route counts. On a new
-/// install (every other setting at its default) route counts are turned off,
-/// then Reset: the next launch still has them off. Before the fix the store
-/// was left empty (the app saves only a change, and nothing else changed),
-/// so the next load found the default, on. Real data: demo mode always
-/// starts with them off.
+/// Reset puts every choice back to its default and stores that at once, and
+/// Settings says nothing about route counts: no telemetry in v1 (owner
+/// decision 2026-12-06, `Telemetry.available` is false), so no switch, no
+/// footer, no Reset sentence and no line in the privacy summary. The boarding
+/// margin goes from its default 5 min to 6, then Reset: 5 again, and still 5
+/// on the next launch. Real data, on whatever the simulator holds: a Reset
+/// first gives the known defaults.
 @MainActor
 final class SettingsResetTests: XCTestCase {
     override func setUp() async throws { continueAfterFailure = false }
 
-    /// No `-WBClock`: a forced clock format differs from the default, so
-    /// Reset would change something and save, hiding the bug.
     private func openSettings() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-WBFixedNow", "2026-12-07T16:48:00-08:00", "-WBOpen", "settings"]
@@ -479,12 +478,61 @@ final class SettingsResetTests: XCTestCase {
         return app
     }
 
-    func testResetKeepsRouteCountsOff() throws {
+    func testResetPutsEveryChoiceBackAndThereAreNoRouteCounts() throws {
         var app = openSettings()
         XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10), "the Settings sheet")
-        var counts = app.switches["Share anonymous route counts"]
-        scroll(app, to: counts, up: true)
-        setSwitch(counts, on: false)
+        expectNoRouteCounts(app)
+        resetEverything(app)
+
+        var margin = marginStepper(app, minutes: 5)
+        scroll(app, to: margin, up: false)
+        margin.buttons["Increment"].tap()
+        XCTAssertTrue(marginStepper(app, minutes: 6).waitForExistence(timeout: 5), "the margin is 6 min")
+
+        resetEverything(app)
+        margin = marginStepper(app, minutes: 5)
+        scroll(app, to: margin, up: false)
+        XCTAssertTrue(margin.exists, "back to 5 min after Reset")
+
+        app.terminate()
+        app = openSettings()
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10))
+        XCTAssertTrue(marginStepper(app, minutes: 5).waitForExistence(timeout: 5), "the next launch finds the default")
+        expectNoRouteCounts(app)
+
+        // The privacy summary names only the timetable requests.
+        let summary = app.buttons["What stays on this device"]
+        scroll(app, to: summary, up: false)
+        summary.tap()
+        let sent = app.staticTexts["Requests for the public timetable (no personal data in them)."]
+        XCTAssertTrue(sent.waitForExistence(timeout: 5), "what is sent: the timetable requests, nothing more")
+        XCTAssertEqual(routeCountMentions(app).count, 0, "the privacy summary says nothing about route counts")
+    }
+
+    private func marginStepper(_ app: XCUIApplication, minutes: Int) -> XCUIElement {
+        app.steppers["Boarding margin: \(minutes) min"]
+    }
+
+    private func routeCountMentions(_ app: XCUIApplication) -> XCUIElementQuery {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "route count"))
+    }
+
+    /// Nothing about route counts anywhere in the form, which loads lazily:
+    /// each screenful is checked from the top down to the Reset footer.
+    private func expectNoRouteCounts(_ app: XCUIApplication) {
+        let reset = app.buttons["Reset WhenBoat"]
+        for _ in 0..<12 {
+            XCTAssertEqual(routeCountMentions(app).count, 0, "nothing about route counts")
+            if reset.exists && reset.isHittable { break }
+            app.swipeUp()
+        }
+        app.swipeUp()  // the Reset footer sits under the button
+        XCTAssertTrue(reset.exists, "scrolled to Reset")
+        XCTAssertEqual(routeCountMentions(app).count, 0, "nothing about route counts")
+        XCTAssertFalse(app.switches["Share anonymous route counts"].exists, "no route counts switch")
+    }
+
+    private func resetEverything(_ app: XCUIApplication) {
         let reset = app.buttons["Reset WhenBoat"]
         scroll(app, to: reset, up: true)
         reset.tap()
@@ -492,35 +540,11 @@ final class SettingsResetTests: XCTestCase {
         XCTAssertTrue(confirm.waitForExistence(timeout: 5), "the confirmation")
         confirm.tap()
         XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
-        scroll(app, to: counts, up: false)
-        XCTAssertEqual(counts.value as? String, "0", "still off after Reset")
-
-        app.terminate()
-        app = openSettings()
-        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10))
-        counts = app.switches["Share anonymous route counts"]
-        scroll(app, to: counts, up: true)
-        XCTAssertEqual(counts.value as? String, "0", "the next launch finds route counts still off")
-        setSwitch(counts, on: true)
     }
 
     /// Swipes the Settings form (lazily loaded) until `element` is on screen.
     private func scroll(_ app: XCUIApplication, to element: XCUIElement, up: Bool) {
         for _ in 0..<10 where !(element.exists && element.isHittable) { up ? app.swipeUp() : app.swipeDown() }
         XCTAssertTrue(element.exists && element.isHittable, "\(element) on screen")
-    }
-
-    /// Sets a switch, tapping its toggle at the trailing edge when a tap on
-    /// the middle of the row doesn't change it.
-    private func setSwitch(_ toggle: XCUIElement, on: Bool) {
-        let wanted = on ? "1" : "0"
-        guard toggle.value as? String != wanted else { return }
-        toggle.tap()
-        let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", wanted), object: toggle)
-        if XCTWaiter().wait(for: [changed], timeout: 3) != .completed {
-            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
-        }
-        let done = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", wanted), object: toggle)
-        XCTAssertEqual(XCTWaiter().wait(for: [done], timeout: 5), .completed, "\(toggle.label) \(wanted)")
     }
 }

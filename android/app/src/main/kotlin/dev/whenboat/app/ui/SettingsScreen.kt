@@ -194,10 +194,10 @@ fun SettingsScreen(
                 )
             }
 
-            // 4. Privacy
-            Section(stringResource(R.string.privacy))
-            Toggle(stringResource(R.string.telemetry), stringResource(R.string.telemetry_explain), settings.telemetryEnabled) { on ->
-                actions.update { it.copy(telemetryEnabled = on) }
+            // 4. Privacy: only the route-count switch, so only in a build with the counter (not v1).
+            if (BuildConfig.TELEMETRY_AVAILABLE) {
+                Section(stringResource(R.string.privacy))
+                RouteCountsToggle(settings, actions.update)
             }
 
             // 5. About: the timetable, attribution and links
@@ -232,7 +232,7 @@ fun SettingsScreen(
             Section(stringResource(R.string.reset))
             SettingsRow(stringResource(R.string.reset_all), {
                 confirmReset = true
-            }, supporting = stringResource(R.string.reset_explain), trailing = null)
+            }, supporting = resetExplain(), trailing = null)
 
             if (BuildConfig.DEMO_ALLOWED) {
                 Section(stringResource(R.string.debug))

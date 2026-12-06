@@ -4,14 +4,13 @@ import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.AnswerText
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.EstimateKind
-import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.glanceNextChange
 import dev.whenboat.core.engine.nextTextChange
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.engine.spokenAnswer
 import dev.whenboat.core.model.DepartureBoard
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -40,12 +39,12 @@ class ScenarioFixtureTest(
     fun matchesGolden() {
         val sc = Fixtures.load("scenarios/$id.json")
         val board = Fixtures.json.decodeFromJsonElement(DepartureBoard.serializer(), sc["board"]!!)
-        val planJson = sc["plan"]!!.jsonObject
-        val plan =
-            Plan(planJson["accessMinutes"]!!.jsonPrimitive.int, planJson["marginMinutes"]!!.jsonPrimitive.int, planJson["placeLabel"].str)
+        val plan = Fixtures.plan(sc["plan"]!!.jsonObject)
+        val here = Fixtures.here(sc["here"])
         val now = parseInstant(sc["now"].str!!)
-        val a = computeAnswer(board, now, plan, sc["deviceTimeZone"].str!!, clock)
+        val a = computeAnswer(board, now, plan, sc["deviceTimeZone"].str!!, clock, here = here)
         val e = sc["expect"]!!.jsonObject
+        val key = Fixtures.clockKey(clock)
 
         assertEquals(e["state"].str, a.state.wire(), "state")
         val ep = e["primary"] as? JsonObject
@@ -58,7 +57,7 @@ class ScenarioFixtureTest(
         assertEquals((e["missed"] as? JsonObject)?.get("sailingId").str, a.missed?.sailingId, "missed")
         assertEquals(e["estimate"].str, a.estimate.name.lowercase(), "estimate")
 
-        val t = e["text"]!!.jsonObject[if (clock == ClockFormat.H12) "h12" else "h24"]!!.jsonObject
+        val t = e["text"]!!.jsonObject[key]!!.jsonObject
         val expected =
             AnswerText(
                 headline = t["headline"].str!!,
@@ -69,13 +68,32 @@ class ScenarioFixtureTest(
             )
         assertEquals(expected, a.text, "text")
 
-        // The single refresh instant: next local midnight or the countdown/leave-by boundary.
+        // The single refresh instant: next local midnight, the countdown/leave-by boundary, an estimate's expiry, or location's.
         val nextChange = parseInstant(e["nextChange"].str!!)
         assertEquals(nextChange, nextTextChange(a, now), "nextChange")
-        // Glance surfaces drop only the minute countdown, which they never show.
-        val glance = glanceNextChange(a, now)
-        val leaving = a.state == AnswerState.Leave || a.state == AnswerState.LeaveNow
-        if (leaving) assertTrue(glance >= nextChange, "glanceNextChange") else assertEquals(nextChange, glance, "glanceNextChange")
+        // Glance surfaces never take location, and drop only the minute countdown, which they never show.
+        val typed = if (here == null) a else computeAnswer(board, now, plan, sc["deviceTimeZone"].str!!, clock)
+        val glance = glanceNextChange(typed, now)
+        val leaving = typed.state == AnswerState.Leave || typed.state == AnswerState.LeaveNow
+        if (leaving) {
+            assertTrue(glance >= nextTextChange(typed, now), "glanceNextChange")
+        } else {
+            assertEquals(nextTextChange(typed, now), glance, "glanceNextChange")
+        }
+
+        // The engine's spoken answer, footnote and rows (the UI renders them unchanged).
+        assertEquals(e["spoken"]!!.jsonObject[key].str, a.spoken, "spoken")
+        assertEquals(a.spoken, spokenAnswer(a, board, plan, clock, now, here), "spokenAnswer")
+        assertEquals(Fixtures.segments(e["footnoteSegments"]!!.jsonObject[key]), a.footnote.map(Fixtures::wire), "footnoteSegments")
+        assertEquals(e["footnoteSpoken"]!!.jsonObject[key]!!.jsonArray.map { it.str }, a.footnote.map { it.spoken }, "footnoteSpoken")
+        (e["rows"] as? JsonObject)?.let { rows ->
+            val expected =
+                rows[key]!!.jsonArray.map {
+                    val r = it.jsonObject
+                    Triple(r["sailingId"].str, r["status"].str, r["spoken"].str)
+                }
+            assertEquals(expected, a.rows.map { Triple(it.sailingId, it.text, it.spoken) }, "rows")
+        }
         // Sanity: the estimate enum round-trips to the fixture vocabulary.
         assert(EstimateKind.entries.any { it.name.lowercase() == e["estimate"].str })
     }

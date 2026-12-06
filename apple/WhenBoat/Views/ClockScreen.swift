@@ -130,7 +130,7 @@ struct ClockBody: View {
                 }
                 ClockFooter(
                     state: s, rowsLimit: rowsLimit, showsRows: showsRows, gutter: gutter,
-                    footnote: Footnote.text(s, model.settings))
+                    footnote: Footnote.content(s))
             }
         } else {
             EmptyClock().padding(.horizontal, WB.Metric.panelMargin).padding(.top, WB.Metric.mastheadToRoute)
@@ -253,7 +253,7 @@ struct ClockFooter: View {
     /// `.more`). WhenBoat lists its rows in every state.
     var listsRows = true
     var gutter: CGFloat = WB.Metric.gutter
-    let footnote: String?
+    let footnote: Footnote.Content?
     /// `Full timetable ›`: Woodstock's link ends in an `ink2` chevron.
     var linkChevron = false
 
@@ -291,7 +291,7 @@ struct ClockFooter: View {
             .padding(.top, listsRows ? WB.Metric.rowsToLink - 11 : Self.linkUnderPanel)
         }
         if let footnote {
-            Footnote(text: footnote)
+            Footnote(footnote)
                 .padding(.horizontal, gutter)
                 .padding(.top, showsRows ? 16 : 24)
         }
@@ -336,39 +336,49 @@ extension SailingRowData {
         var row = self
         row.day = day
         return SailingRowModel(
-            id: id, departure: departure, day: day, leaveBy: leaveBy, status: status,
+            id: id, departure: departure, day: day, leaveBy: leaveBy, status: status, statusText: statusText, spokenStatus: spokenStatus,
             struck: sailing.status == .cancelled || sailing.status == .skipped,
             selected: selected, armed: armed, spokenDeparture: spokenDeparture, spokenDay: row.spokenDay,
             spokenLeaveBy: spokenLeaveBy, armedAt: armed ? spokenLeaveBy : nil)
     }
 }
 
-/// `Walk 15 min + 5 min margin · San Francisco Bay Ferry timetable`, with
-/// `Demo timetable` (the visible synthetic marker) for demo data. Broken only
-/// at a dot.
+/// The engine's footnote (`Walk 15 min + 5 min margin`, …) with this
+/// platform's own segments where the engine leaves its `operator`
+/// placeholder: `San Francisco Bay Ferry timetable`, or `Demo timetable`
+/// (the visible synthetic marker) for demo data, and the realtime word.
+/// Broken only at a dot; heard as the engine's spoken segments.
 struct Footnote: View {
-    let text: String
-
-    var body: some View {
-        DotSeparatedText(text)
-            .font(.wbFootnote).foregroundStyle(WB.ink2)
-            .lineSpacing(2.4)
+    struct Content: Hashable {
+        var text: String
+        var spoken: String
     }
 
-    static func text(_ state: ClockState, _ settings: UserSettings) -> String {
-        let mode = state.direction.flatMap { settings.defaultCommute?.window($0.direction).mode }
-        let access =
-            switch mode {
-            case .walk?: "Walk \(state.plan.accessMinutes) min"
-            case .bike?: "Bike \(state.plan.accessMinutes) min"
-            case .drive?: "Drive \(state.plan.accessMinutes) min"
-            case .transit?: "Transit \(state.plan.accessMinutes) min"
-            case .other?: "Travel \(state.plan.accessMinutes) min"
-            case nil: "\(state.plan.accessMinutes) min to the terminal"
-            }
-        let source = state.synthetic ? "Demo timetable" : "\(state.board.schedule.source.name) timetable"
-        return ["\(access) + \(state.plan.marginMinutes) min margin", source, realtime(state)].compactMap { $0 }
-            .joined(separator: " · ")
+    let content: Content
+
+    init(_ content: Content) { self.content = content }
+
+    var body: some View {
+        DotSeparatedText(content.text)
+            .font(.wbFootnote).foregroundStyle(WB.ink2)
+            .lineSpacing(2.4)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(content.spoken)
+    }
+
+    /// WhenBoat's: the operator's timetable (or `Demo timetable`) and the realtime word.
+    nonisolated static func content(_ state: ClockState) -> Content {
+        content(
+            state, operatorWords: [state.synthetic ? "Demo timetable" : "\(state.board.schedule.source.name) timetable", realtime(state)])
+    }
+
+    /// The engine's segments, `operatorWords` at its placeholder: shown
+    /// joined with ` · `, heard as sentences.
+    nonisolated static func content(_ state: ClockState, operatorWords: [String?]) -> Content {
+        let words = operatorWords.compactMap { $0 }
+        return Content(
+            text: state.footnote(operatorWords: words).joined(separator: " · "),
+            spoken: state.footnoteSpoken(operatorWords: words).joined(separator: ". "))
     }
 
     /// `live estimates` or `estimates delayed` while the overlay is on.

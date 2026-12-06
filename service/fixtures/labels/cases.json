@@ -206,5 +206,154 @@
         "expect": "tomorrow"
       }
     ]
+  },
+  "footnotePlans": {
+    "description": "The footnote's typed plan segment for a plan (scenario plan fields). A commute window (mode not null): `{Walk|Bike|Drive|Transit|Other} {minutes} min + {margin} min margin`, where minutes = accessMinutes − parkingMinutes, with ` + {parkingMinutes} min parking` after the minutes when parkingMinutes is a positive number. Otherwise `{accessMinutes} min to the {terminal|dock} + {margin} min margin`. Spoken: `{Mode} {n} minutes`, `{n} minutes to the terminal`, then `, plus {p} minutes' parking`, then `, plus {m} minutes' margin`; one minute is `1 minute` and `1 minute's`. Identical in 12 h and 24 h.",
+    "cases": [
+      {
+        "id": "walk-window",
+        "plan": {
+          "accessMinutes": 15,
+          "marginMinutes": 5,
+          "placeLabel": "work",
+          "mode": "walk",
+          "parkingMinutes": null,
+          "ownMinutes": true,
+          "accessTo": "terminal"
+        },
+        "expect": {
+          "text": "Walk 15 min + 5 min margin",
+          "spoken": "Walk 15 minutes, plus 5 minutes' margin"
+        }
+      },
+      {
+        "id": "bike-window",
+        "plan": {
+          "accessMinutes": 12,
+          "marginMinutes": 5,
+          "placeLabel": "home",
+          "mode": "bike",
+          "parkingMinutes": null,
+          "ownMinutes": true,
+          "accessTo": "terminal"
+        },
+        "expect": {
+          "text": "Bike 12 min + 5 min margin",
+          "spoken": "Bike 12 minutes, plus 5 minutes' margin"
+        }
+      },
+      {
+        "id": "drive-minutes-include-parking",
+        "plan": {
+          "accessMinutes": 14,
+          "marginMinutes": 5,
+          "placeLabel": "work",
+          "mode": "drive",
+          "parkingMinutes": null,
+          "ownMinutes": true,
+          "accessTo": "terminal"
+        },
+        "expect": {
+          "text": "Drive 14 min + 5 min margin",
+          "spoken": "Drive 14 minutes, plus 5 minutes' margin"
+        }
+      },
+      {
+        "id": "drive-adds-parking",
+        "plan": {
+          "accessMinutes": 16,
+          "marginMinutes": 5,
+          "placeLabel": "work",
+          "mode": "drive",
+          "parkingMinutes": 6,
+          "ownMinutes": true,
+          "accessTo": "terminal"
+        },
+        "expect": {
+          "text": "Drive 10 min + 6 min parking + 5 min margin",
+          "spoken": "Drive 10 minutes, plus 6 minutes' parking, plus 5 minutes' margin"
+        }
+      },
+      {
+        "id": "transit-window",
+        "plan": {
+          "accessMinutes": 20,
+          "marginMinutes": 5,
+          "placeLabel": "work",
+          "mode": "transit",
+          "parkingMinutes": null,
+          "ownMinutes": true,
+          "accessTo": "terminal"
+        },
+        "expect": {
+          "text": "Transit 20 min + 5 min margin",
+          "spoken": "Transit 20 minutes, plus 5 minutes' margin"
+        }
+      },
+      {
+        "id": "other-window",
+        "plan": {
+          "accessMinutes": 10,
+          "marginMinutes": 5,
+          "placeLabel": "work",
+          "mode": "other",
+          "parkingMinutes": null,
+          "ownMinutes": true,
+          "accessTo": "terminal"
+        },
+        "expect": {
+          "text": "Other 10 min + 5 min margin",
+          "spoken": "Other 10 minutes, plus 5 minutes' margin"
+        }
+      },
+      {
+        "id": "browsing",
+        "plan": {
+          "accessMinutes": 10,
+          "marginMinutes": 5,
+          "placeLabel": null,
+          "mode": null,
+          "parkingMinutes": null,
+          "ownMinutes": false,
+          "accessTo": "terminal"
+        },
+        "expect": {
+          "text": "10 min to the terminal + 5 min margin",
+          "spoken": "10 minutes to the terminal, plus 5 minutes' margin"
+        }
+      },
+      {
+        "id": "woodstock-dock",
+        "plan": {
+          "accessMinutes": 8,
+          "marginMinutes": 2,
+          "placeLabel": null,
+          "mode": null,
+          "parkingMinutes": null,
+          "ownMinutes": true,
+          "accessTo": "dock"
+        },
+        "expect": {
+          "text": "8 min to the dock + 2 min margin",
+          "spoken": "8 minutes to the dock, plus 2 minutes' margin"
+        }
+      },
+      {
+        "id": "one-minute",
+        "plan": {
+          "accessMinutes": 1,
+          "marginMinutes": 1,
+          "placeLabel": null,
+          "mode": null,
+          "parkingMinutes": null,
+          "ownMinutes": false,
+          "accessTo": "terminal"
+        },
+        "expect": {
+          "text": "1 min to the terminal + 1 min margin",
+          "spoken": "1 minute to the terminal, plus 1 minute's margin"
+        }
+      }
+    ]
   }
 }

@@ -116,14 +116,19 @@ struct ReminderSheet: View {
         }
     }
 
-    /// The direction's saved values when available; otherwise browsing defaults.
+    /// The direction's saved values when available; otherwise browsing
+    /// defaults. The travel minutes are the engine's sheet default
+    /// (`ReminderPlanner.sheetAccessMinutes`): the armed alert's, else the plan's.
     private func prefill(_ s: ClockState, armed: ArmedReminder?) {
+        access =
+            ReminderPlanner.sheetAccessMinutes(
+                board: s.board, sailingId: sailingId, plan: s.plan, here: s.here, armedMinutes: armed?.accessMinutes, now: model.now,
+                style: s.style
+            ).minutes
         if let armed {
-            access = armed.accessMinutes
             margin = armed.marginMinutes
             sound = armed.sound
         } else {
-            access = s.plan.accessMinutes
             margin = s.plan.marginMinutes
             sound = model.settings.reminderSound
         }

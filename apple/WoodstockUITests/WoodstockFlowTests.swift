@@ -81,7 +81,8 @@ final class WoodstockFlowTests: XCTestCase {
             "no remind action")
         let link = app.buttons["Full timetable"]
         XCTAssertTrue(link.exists, "Full timetable stays")
-        XCTAssertTrue(answer(app, containing: "8 min to the dock + 2 min margin").exists, "the footer stays")
+        // The footer, as heard: the engine's spoken footnote.
+        XCTAssertTrue(answer(app, containing: "8 minutes to the dock, plus 2 minutes' margin").exists, "the footer stays")
         // The words, 30 to the wave, the 34 pt wave (the panel's foot), then 6 to the link.
         XCTAssertEqual(link.frame.minY - words.frame.maxY, 30 + 34 + 6, accuracy: 1, "words \(words.frame), link \(link.frame)")
         attach("monday-0-no-rows")
@@ -146,14 +147,16 @@ final class WoodstockFlowTests: XCTestCase {
         XCTAssertTrue(control.waitForExistence(timeout: 5))
         XCTAssertTrue(control.buttons["Towards Alameda"].isSelected, "the switch shows the alert's direction")
         XCTAssertTrue(answer(app, containing: "Leave by 5:15 PM for the 5:37 PM ferry").waitForExistence(timeout: 5))
-        XCTAssertTrue(answer(app, containing: "20 min to the dock + 2 min margin").exists, "Jack London Square's minutes")
-        XCTAssertFalse(answer(app, containing: "for the 5:15 PM ferry").exists, "never Alameda Landing's 8 minutes")
+        XCTAssertTrue(answer(app, containing: "20 minutes to the dock, plus 2 minutes' margin").exists, "Jack London Square's minutes")
+        // The spoken answer still names the 5:15, in its note (`Past your
+        // usual leave time for the 5:15 PM ferry`), never as the boat to leave for.
+        XCTAssertFalse(answer(app, containing: "Leave by 5:05 PM for the 5:15 PM ferry").exists, "never Alameda Landing's 8 minutes")
         attach("transient-0-alert")
 
         control.buttons["Towards Oakland"].tap()
         XCTAssertTrue(control.buttons["Towards Oakland"].waitForSelection(), "the remembered half goes back at once")
         XCTAssertTrue(answer(app, containing: "Leave by 5:16 PM for the 5:26 PM ferry").waitForExistence(timeout: 5))
-        XCTAssertTrue(answer(app, containing: "8 min to the dock + 2 min margin").exists)
+        XCTAssertTrue(answer(app, containing: "8 minutes to the dock, plus 2 minutes' margin").exists)
         attach("transient-1-back")
     }
 
@@ -182,6 +185,27 @@ final class WoodstockFlowTests: XCTestCase {
             XCTAssertFalse(answer(app, containing: text).exists, "\(text): another route's answer")
         }
         XCTAssertFalse(app.buttons["Remind me to leave"].exists, "no alert for another route's boat")
+    }
+
+    /// No telemetry in v1 (owner decision 2026-12-06, `Telemetry.available`
+    /// is false): Settings has no route counts switch and says nothing about
+    /// route counts, the Privacy footer and the Reset footer included. The
+    /// form loads lazily, so each screenful is checked on the way down.
+    func testSettingsSayNothingAboutRouteCounts() throws {
+        let app = launch(["-WBOpen", "settings"])
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10), "the Settings sheet")
+        let mentions = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "route count"))
+        let reset = app.buttons["Reset Woodstock"]
+        for _ in 0..<12 {
+            XCTAssertEqual(mentions.count, 0, "nothing about route counts")
+            if reset.exists && reset.isHittable { break }
+            app.swipeUp()
+        }
+        app.swipeUp()  // the Reset footer sits under the button
+        XCTAssertTrue(reset.exists, "scrolled to Reset")
+        XCTAssertEqual(mentions.count, 0, "nothing about route counts")
+        XCTAssertFalse(app.switches["Share anonymous route counts"].exists, "no route counts switch")
+        attach("settings-no-route-counts")
     }
 
     /// Settings' `Notifications are off for Woodstock` row follows iOS

@@ -7,7 +7,7 @@ export type Fetched<T> =
   | { kind: "ok"; body: T; etag: string | null }
   | { kind: "notModified" }
   | { kind: "missing"; code: string | null } // 404 (incl. not_covered)
-  | { kind: "error"; status: number };
+  | { kind: "error"; status: number; retryAfter: string | null }; // Retry-After as sent (every service 503 has one)
 
 let conditionalAllowed = true;
 
@@ -36,7 +36,7 @@ export async function getJSON<T>(url: string, etag: string | null = null, timeou
     const body = (await res.json().catch(() => null)) as { error?: { code?: string } } | null;
     return { kind: "missing", code: body?.error?.code ?? null };
   }
-  if (!res.ok) return { kind: "error", status: res.status };
+  if (!res.ok) return { kind: "error", status: res.status, retryAfter: res.headers.get("retry-after") };
   return { kind: "ok", body: (await res.json()) as T, etag: res.headers.get("etag") };
 }
 

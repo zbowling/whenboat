@@ -113,7 +113,7 @@ struct WidgetRows: View {
                         }
                     }
                     .frame(width: 56, alignment: .leading)
-                    Text(r.status ?? "leave \(r.leaveBy)")
+                    Text(r.statusText)
                         .font(.helvetica(fixed: 15, r.selected && r.status == nil ? .medium : .regular).monospacedDigit())
                         .foregroundStyle(r.selected && r.status == nil ? WB.ink : WB.ink2)
                         .lineLimit(1)

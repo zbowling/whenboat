@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 12+. Only the rider's settings travel: commutes, clock format,
-     telemetry choice and reminder preferences (all in settings.json).
+     the route-count choice (opt-in; a restored file from before v4 comes
+     back off) and reminder preferences (all in settings.json).
      Excluded by omission: the timetable cache (re-downloadable and dated),
      armed reminders (alarms belong to this device and expire within hours),
-     telemetry de-duplication state, the advisory list and dismissals
+     route-count de-duplication state (none in v1), the advisory list and dismissals
      (datastore/advisories.json: re-downloadable, and dismissals belong to
      this device) and anything from the debug demo mode. -->
 <data-extraction-rules>

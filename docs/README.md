@@ -36,8 +36,8 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
 6. **Privacy and legal**
    - [Data inventory](privacy/inventory.md): every network call, store,
      permission and SDK.
-   - [Telemetry](privacy/telemetry.md): what the anonymous route count is
-     and isn't.
+   - [Telemetry](privacy/telemetry.md): none in v1; what the opt-in
+     anonymous route count would be, and isn't.
    - Public drafts live in `web/src/pages/{privacy,terms,licenses,support}`.
 7. **Release**
    - [Checklist and owner inputs](release/checklist.md): blockers only the

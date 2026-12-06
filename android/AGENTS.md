@@ -19,12 +19,18 @@ snapshot, API and shared code paths.
   rowDay), Advisory (banner selection), Estimate, Format, Time, GlanceText
   (title/ferry, live-countdown text: `liveCountdownText`, the one the app
   shows, is the one the `live` fixtures pin), Speech (spokenAnswer,
-  spokenGlance: every time with its day period)). No Android imports.
+  spokenGlance: every time with its day period), AnswerParts (the main
+  screen's row status, the footnote's segments: `Answer.rows`,
+  `Answer.footnote`, `Answer.spoken`, which the UI renders unchanged),
+  Footnote (`footnotePlan`, `footnoteLine`), Travel (`travelBand`,
+  `bandLabel`: fix → band from the travel table), Here (`holdBasis`,
+  `sheetAccessMinutes`, `remindTarget`; the answer's optional `here`)). No
+  Android imports.
 - `app/` Compose app. `data/` (HTTP, file cache, bundled snapshot, sync,
   WorkManager, `Advisories.kt`: the `/alerts` cache and dismissals), `settings/` (DataStore + schema migrations), `reminders/`
   (alarms, channels, receivers, heads-up, `LiveUpdate` countdown), `widget/`
   (RemoteViews), `tile/` (Quick Settings), `shortcuts/` (+ `res/xml/shortcuts.xml`),
-  `telemetry/`, `ui/` (pure models `*Model.kt`/`WidgetUiState.kt`, screens),
+  `telemetry/` (off in v1), `ui/` (pure models `*Model.kt`/`WidgetUiState.kt`, screens),
   `ui/theme/WhenBoatTheme.kt` (the ONLY place for colours, type and shapes;
   widget colours mirror it in `res/values*/colors.xml`). Fonts: Arimo
   (SIL OFL 1.1) in `res/font/`.
@@ -189,7 +195,7 @@ advisory banner").
 - Nothing reads the disk on the main thread at launch: `TimetableRepository`
   is empty until `load()` (IO, under its lock); anything that reads a snapshot
   outside the screen waits for `AppGraph.ready()` (receivers via `async`).
-- Reset keeps `telemetryEnabled` and reinstalls the bundle; the bundle never
+- Reset keeps `telemetryEnabled` (opt-in since settings v4) and reinstalls the bundle; the bundle never
   goes back over a service timetable that replaced the same bundle version.
 - Tests needing fixed dates use `Synthetic` (test bundle + `FakeService`);
   only `BundledTimetableTest` reads the shipped asset, via its sidecar.
@@ -202,8 +208,24 @@ advisory banner").
   notifications are one static map, so a leftover startup could cancel a
   later test's countdown (Linux CI flake). Keep `WhenBoatApplication` open;
   `TestHarnessTest` fails if `robolectric.properties` goes missing.
-- No location permission, no third-party SDKs, no analytics beyond the opt-out
-  route counter (`telemetry/`).
+- No location permission, no third-party SDKs, no analytics. No telemetry in
+  v1 (owner decision 2026-12-06): `whenboat.telemetryAvailable=false` in
+  `gradle.properties` → `BuildConfig.TELEMETRY_AVAILABLE`. Off means
+  `AppGraph.telemetry` is null (no `POST /v1/telemetry`, no
+  `telemetry.json`; an earlier build's is deleted at start and on Reset), no
+  `Share anonymous route counts` switch (`RouteCountsToggle`) and no
+  route-count copy (`resetExplain()`). A later build may turn it on, opt-in
+  only (`telemetryEnabled` defaults off; v4 turned every older "on" off).
+  `RouteCountsOffTest`, `WoodstockRouteCountsOffTest` and AppGraphTest's
+  `v1*` cases fail if it comes back by accident.
+- The footnote, the main rows' words and the spoken answer come from
+  `:core` (`Answer.footnote`/`rows`/`spoken`); the app only fills the
+  footnote's operator segment (`operatorFootnote`: `Demo timetable` or
+  `{source} timetable`; Woodstock `Demo timetable` or nothing). No surface
+  passes `here` yet (location UI and permission are the next step).
+- Timetable cache: day files and catalogs are per schedule version
+  (`days/{v}/`, `catalogs/{v}.json`); `load()` reads only the manifest's
+  version, so a failed update never pairs a new catalog with old days.
 - Versions: `gradle/libs.versions.toml` (pinned) + `*/gradle.lockfile`.
   compileSdk/targetSdk 36 caps Compose BOM at 2026.06.01 (see catalog note);
   `androidx.appfunctions` needs compileSdk 37 (see docs, follow-up).

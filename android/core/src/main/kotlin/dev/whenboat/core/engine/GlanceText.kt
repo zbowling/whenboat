@@ -42,18 +42,23 @@ fun glanceText(
 /**
  * When absolute-time surfaces must redraw: the earliest of the next
  * terminal-local midnight and just after the chosen sailing's leave-by passes
- * (a different sailing becomes the answer). These are [nextTextChange]'s
- * midnight and leave-by instants without its minute countdown, which glance
- * surfaces never show; outside leave states the two are identical. Callers
- * also redraw at the next direction change.
+ * (a different sailing becomes the answer), and every instant a fresh
+ * estimate stops being fresh. These are [nextTextChange]'s instants without
+ * its minute countdown, which glance surfaces never show; outside leave states
+ * the two are identical. Glance surfaces never take location. Callers also
+ * redraw at the next direction change.
  */
 fun glanceNextChange(
     answer: Answer,
     now: Instant,
 ): Instant {
     val midnight = nextMidnight(now, answer.timeZone)
-    val leaveBy = answer.primary?.leaveBy?.plusMillis(1) ?: return midnight
-    return minOf(leaveBy, midnight)
+    val base =
+        answer.primary
+            ?.leaveBy
+            ?.plusMillis(1)
+            ?.let { minOf(it, midnight) } ?: midnight
+    return answer.estimateExpiries.filter { it > now }.fold(base, ::minOf)
 }
 
 /**

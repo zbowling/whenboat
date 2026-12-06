@@ -6,8 +6,13 @@
   "plan": {
     "accessMinutes": 15,
     "marginMinutes": 5,
-    "placeLabel": null
+    "placeLabel": null,
+    "mode": null,
+    "parkingMinutes": null,
+    "ownMinutes": false,
+    "accessTo": "terminal"
   },
+  "here": null,
   "board": {
     "apiVersion": 1,
     "region": "sfbay",
@@ -183,6 +188,46 @@
         "detail": "Leave by 17:00 · 17:20 ferry"
       }
     },
-    "nextChange": "2026-12-07T16:48:00.001-08:00"
+    "nextChange": "2026-12-07T16:48:00.001-08:00",
+    "spoken": {
+      "h12": "Leave in 12 minutes. Leave by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.",
+      "h24": "Leave in 12 minutes. Leave by 17:00 for the 17:20 ferry. Next option: leave at 17:45."
+    },
+    "footnoteSegments": {
+      "h12": [
+        {
+          "kind": "plan",
+          "text": "15 min to the terminal + 5 min margin",
+          "url": null
+        },
+        {
+          "kind": "operator",
+          "text": null,
+          "url": null
+        }
+      ],
+      "h24": [
+        {
+          "kind": "plan",
+          "text": "15 min to the terminal + 5 min margin",
+          "url": null
+        },
+        {
+          "kind": "operator",
+          "text": null,
+          "url": null
+        }
+      ]
+    },
+    "footnoteSpoken": {
+      "h12": [
+        "15 minutes to the terminal, plus 5 minutes' margin",
+        null
+      ],
+      "h24": [
+        "15 minutes to the terminal, plus 5 minutes' margin",
+        null
+      ]
+    }
   }
 }

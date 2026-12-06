@@ -1,13 +1,45 @@
 import { describe, expect, it } from "vitest";
-import { computeAnswer, nextTextChange } from "../src/lib/engine/answer";
+import { computeAnswer, footnotePlan, nextTextChange } from "../src/lib/engine/answer";
 import { chooseDirection, directionCaption, validateCommute } from "../src/lib/engine/direction";
-import { deliver, planReminder, reconcile, sameSailing } from "../src/lib/engine/reminder";
+import {
+  deliver,
+  planReminder,
+  reconcile,
+  remindTarget,
+  sameSailing,
+  sheetAccessMinutes,
+} from "../src/lib/engine/reminder";
 import { accessTotal, walkEstimate } from "../src/lib/engine/estimate";
 import { alternativeLabel, dateLine, rowDay } from "../src/lib/engine/labels";
 import { parseInstant } from "../src/lib/engine/time";
+import {
+  type Band,
+  bandLabel,
+  type Here,
+  holdBasis,
+  type HoldCall,
+  isqrt,
+  layerGrid,
+  travelBand,
+  type TravelTable,
+} from "../src/lib/engine/travel";
+import type { FootnoteSegment } from "../src/lib/engine/types";
 import { loadJSON, scenarioIds } from "./fixtures";
 
 const inst = (s: string | null) => (s === null ? null : parseInstant(s));
+
+// Fixture JSON carries instants as ISO strings; the engine takes epoch ms.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
+type Json = any;
+const bandIn = (b: Json): Band | null => (b ? { ...b, observedAt: parseInstant(b.observedAt) } : null);
+const heldIn = (h: Json) => (h ? { ...h, band: bandIn(h.band)! } : null);
+const hereIn = (h: Json): Here | null =>
+  h ? { ...h, band: bandIn(h.band), other: bandIn(h.other), held: heldIn(h.held) } : null;
+/** A footnote or caption as the fixtures pin it: segments without the spoken form, and the spoken forms. */
+const pinned = (segments: FootnoteSegment[]) => ({
+  segments: segments.map(({ kind, text, url }) => ({ kind, text, url })),
+  spoken: segments.map((s) => s.spoken),
+});
 
 describe("golden leave-time scenarios", () => {
   for (const id of scenarioIds()) {
@@ -20,6 +52,7 @@ describe("golden leave-time scenarios", () => {
           plan: sc.plan,
           deviceTimeZone: sc.deviceTimeZone,
           clock,
+          here: hereIn(sc.here),
         });
         const e = sc.expect;
         expect(a.state).toBe(e.state);
@@ -43,6 +76,10 @@ describe("golden leave-time scenarios", () => {
         expect(a.estimate).toBe(e.estimate);
         expect(a.text).toEqual(e.text[clock]);
         expect(nextTextChange(a, parseInstant(sc.now))).toBe(parseInstant(e.nextChange));
+        expect(a.spoken).toBe(e.spoken[clock]);
+        expect(pinned(a.footnote)).toEqual({ segments: e.footnoteSegments[clock], spoken: e.footnoteSpoken[clock] });
+        if (e.rows)
+          expect(a.rows.map(({ sailingId, status, spoken }) => ({ sailingId, status, spoken }))).toEqual(e.rows[clock]);
       });
     }
   }
@@ -133,6 +170,42 @@ describe("delivering a due alert, maybe late", () => {
         expect(d.text).toEqual(c.expect.text[clock]);
       });
     }
+  }
+});
+
+describe("the reminder sheet's default travel minutes", () => {
+  const doc = loadJSON("reminders/cases.json");
+  for (const c of doc.sheet.cases) {
+    for (const clock of ["h12", "h24"] as const) {
+      it(`${c.id} [${clock}]`, () => {
+        const sailing = c.board.sailings.find((s: Json) => s.id === c.sailingId);
+        const d = sheetAccessMinutes({
+          board: c.board,
+          sailing,
+          plan: c.plan,
+          here: hereIn(c.here),
+          armed: c.armed,
+          now: parseInstant(c.now),
+          clock,
+        });
+        expect(d.minutes).toBe(c.expect.minutes);
+        expect(pinned(d.caption)).toEqual({ segments: c.expect.caption[clock], spoken: c.expect.captionSpoken[clock] });
+      });
+    }
+  }
+  for (const c of doc.remindTarget.cases) {
+    it(c.id, () =>
+      expect(
+        remindTarget({
+          board: c.board,
+          plan: c.plan,
+          here: hereIn(c.here),
+          armed: c.armed,
+          now: parseInstant(c.now),
+          clock: "h12",
+        }),
+      ).toEqual(c.expect),
+    );
   }
 });
 
@@ -280,6 +353,70 @@ describe("the day under a row from another day", () => {
   const doc = loadJSON("labels/cases.json");
   for (const c of doc.rowDays.cases)
     it(c.id, () => expect(rowDay(parseInstant(c.departure), parseInstant(c.now), c.timeZone)).toBe(c.expect));
+});
+
+describe("the footnote's typed plan", () => {
+  const doc = loadJSON("labels/cases.json");
+  for (const c of doc.footnotePlans.cases) it(c.id, () => expect(footnotePlan(c.plan)).toEqual(c.expect));
+});
+
+describe("travel time from where you are", () => {
+  const doc = loadJSON("travel/cases.json");
+  const tables: Record<string, TravelTable> = doc.tables;
+
+  for (const c of doc.decode.cases) {
+    it(`decode: ${c.id}`, () => {
+      const layer = tables[c.table]!.terminals[c.terminal]![c.mode as "walk" | "drive"];
+      expect({ rows: layer.rows, cols: layer.cols, lo: layerGrid(layer, "lo"), hi: layerGrid(layer, "hi") }).toEqual(
+        c.expect,
+      );
+    });
+  }
+
+  for (const c of doc.lookup.cases) {
+    it(`lookup: ${c.id}`, () => {
+      const r = travelBand({
+        table: c.table === null ? null : tables[c.table]!,
+        terminal: c.terminal,
+        mode: c.mode,
+        fix: { ...c.fix, observedAt: parseInstant(c.fix.observedAt) },
+        now: parseInstant(c.now),
+        parking: c.parking,
+        previous: bandIn(c.previous),
+      });
+      expect(r).toEqual({ off: c.expect.off, band: c.expect.band && bandIn(c.expect.band) });
+    });
+  }
+
+  for (const c of doc.labels.cases) {
+    for (const clock of ["h12", "h24"] as const) {
+      it(`label: ${c.id} [${clock}]`, () =>
+        expect(bandLabel(c, c.mode, inst(c.from), c.timeZone, clock)).toEqual(c.expect[clock]));
+    }
+  }
+
+  for (const seq of doc.hold.sequences) {
+    it(`hold: ${seq.id}`, () => {
+      let held = heldIn(seq.start);
+      seq.steps.forEach((step: Json, i: number) => {
+        const call = { ...step.call, now: parseInstant(step.call.now), band: bandIn(step.call.band) } as HoldCall;
+        held = holdBasis(held, call);
+        expect(held, `step ${i + 1}`).toEqual(heldIn(step.expect));
+      });
+    });
+  }
+
+  it("constants match the engine", () => {
+    // The lookup cases pin each value at its boundary; this keeps the list honest too.
+    expect(doc.constants.hereHorizonMinutes).toBe(90);
+    expect(doc.constants.holdKeepMinutes).toBe(15);
+    expect(doc.constants.lastBoatSlackMinutes).toBe(5);
+  });
+
+  it("isqrt is exact around perfect squares", () => {
+    for (const n of [0, 1, 2, 3, 4, 15, 16, 17, 999_999, 1_000_000, 94906265 ** 2 - 1, 94906265 ** 2])
+      expect([isqrt(n) ** 2 <= n, (isqrt(n) + 1) ** 2 > n], String(n)).toEqual([true, true]);
+  });
 });
 
 describe("access estimates", () => {

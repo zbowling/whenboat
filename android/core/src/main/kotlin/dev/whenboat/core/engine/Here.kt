@@ -1,0 +1,174 @@
+// The in-memory location state the answer may take (docs/domain/travel-time.md
+// "Engine rules"): the current band, the hold that keeps a leave-by from
+// moving back and forth, and the reminder sheet's default. Never stored: a
+// platform keeps it in process memory only. Pinned by
+// service/fixtures/travel/cases.json `hold`, the `here-*` scenarios and
+// reminders `sheet` / `remindTarget`.
+package dev.whenboat.core.engine
+
+import dev.whenboat.core.model.DepartureBoard
+import dev.whenboat.core.model.Sailing
+import java.time.Duration
+import java.time.Instant
+
+enum class HereStatus { Pending, Off, Band }
+
+/** What a hold is for: the route's from-terminal, the mode, and today's typed minutes `T`. */
+data class HoldKey(
+    val terminal: String,
+    val mode: TravelMode,
+    val accessMinutes: Int,
+)
+
+/** The basis a band set, never below `T`; [band] is the band that set (or last renewed) it. */
+data class Held(
+    val key: HoldKey,
+    val basisMinutes: Int,
+    val band: Band,
+)
+
+/**
+ * Location for one answer. [band] is to the route's from-terminal, [other] to
+ * its other terminal (the other-end rule), [held] as [holdBasis] left it.
+ */
+data class Here(
+    val mode: TravelMode,
+    val status: HereStatus,
+    val offReason: OffReason? = null,
+    val band: Band? = null,
+    val other: Band? = null,
+    val held: Held? = null,
+    val demo: TravelDemo = TravelDemo(),
+)
+
+enum class HoldEvent { Lookup, Show }
+
+/** A band is usable while `now − observedAt ≤ maxAge(mode)`; the engine checks this itself. */
+fun bandUsable(
+    band: Band?,
+    mode: TravelMode,
+    now: Instant,
+): Boolean = band != null && Duration.between(band.observedAt, now) <= TravelTuning.maxAge(mode)
+
+/** `T` when the rider's own minutes fit the band, else the band's upper bound, never below `T`. */
+fun holdCandidate(
+    band: Band,
+    accessMinutes: Int,
+    ownMinutes: Boolean,
+): Int =
+    if (ownMinutes && band.loMinutes <= accessMinutes && accessMinutes <= band.hiMinutes) {
+        accessMinutes
+    } else {
+        maxOf(accessMinutes, band.hiMinutes)
+    }
+
+/**
+ * The hold after a [Lookup][HoldEvent.Lookup] (a lookup finished with [band],
+ * or none) or a [Show][HoldEvent.Show] (the main screen became visible). Pure
+ * and idempotent. A hold with another key counts as none. Near departure a
+ * usable band records its candidate, or raises the hold to it (an equal one
+ * renews the band, so a rider standing still keeps `from here`); a lower one
+ * never replaces it. A show more than 15 min after the hold's band releases
+ * it. Pinned by travel `hold`.
+ */
+fun holdBasis(
+    held: Held?,
+    key: HoldKey,
+    event: HoldEvent,
+    now: Instant,
+    ownMinutes: Boolean = false,
+    near: Boolean = false,
+    band: Band? = null,
+): Held? {
+    val current = held?.takeIf { it.key == key }
+    return when (event) {
+        HoldEvent.Show -> {
+            current?.takeIf { now <= it.band.observedAt.plus(Duration.ofMinutes(TravelTuning.HOLD_KEEP_MINUTES)) }
+        }
+
+        HoldEvent.Lookup -> {
+            if (!near || band == null || !bandUsable(band, key.mode, now)) {
+                current
+            } else {
+                val candidate = holdCandidate(band, key.accessMinutes, ownMinutes)
+                if (current == null || candidate >= current.basisMinutes) Held(key, candidate, band) else current
+            }
+        }
+    }
+}
+
+/** The reminder sheet's travel stepper default, and the caption that says why when location set it. */
+data class SheetAccess(
+    val minutes: Int,
+    /** Empty unless the hold set the default: the held label, the attribution, the demo markers. */
+    val caption: List<FootnoteSegment>,
+)
+
+/**
+ * The reminder sheet's default minutes for [sailing]: the armed minutes, else
+ * `T`, raised to the hold only for a sailing today within the horizon while
+ * the typed answer is near. It only ever moves an alert earlier than the sheet
+ * would without location. Pinned by reminders `sheet`.
+ */
+@Suppress("LongParameterList") // The spec's sheetAccessMinutes(sailing, plan, here, armed, now), with the board and clock.
+fun sheetAccessMinutes(
+    board: DepartureBoard,
+    sailing: Sailing,
+    plan: Plan,
+    here: Here?,
+    armedMinutes: Int?,
+    now: Instant,
+    clock: ClockFormat,
+): SheetAccess {
+    val base = armedMinutes ?: plan.accessMinutes
+    val location = HereContext(board, now, plan, here)
+    val e = evaluate(sailing, now, plan)
+    val held = location.held
+    val b =
+        held?.basisMinutes?.takeIf {
+            location.near &&
+                it > plan.accessMinutes &&
+                location.departsToday(e) &&
+                e.effectiveDeparture <= now.plus(Duration.ofMinutes(TravelTuning.HERE_HORIZON_MINUTES))
+        }
+    if (held == null || b == null || b <= base) return SheetAccess(base, emptyList())
+    val label = location.heldLabel(held, clock)
+    val caption =
+        listOfNotNull(
+            FootnoteSegment(FootnoteKind.Here, label.text, label.spoken),
+            attributionSegment(),
+            demoLocationSegment().takeIf { here?.demo?.location == true },
+            demoTableSegment().takeIf { here?.demo?.table == true },
+        )
+    return SheetAccess(b, caption)
+}
+
+/** The sailing the tile and the `Remind me` shortcut open the sheet for, with its default minutes. */
+data class RemindTarget(
+    val sailing: Sailing,
+    val minutes: Int,
+)
+
+/**
+ * The first usable sailing, in departure order, whose leave-by under the
+ * sheet's own default ([sheetAccessMinutes]) is still ahead; without location
+ * the typed choice, as before. [armedMinutes] gives a sailing's armed minutes,
+ * if any. Pinned by reminders `remindTarget`.
+ */
+fun remindTarget(
+    board: DepartureBoard,
+    plan: Plan,
+    here: Here?,
+    now: Instant,
+    clock: ClockFormat,
+    armedMinutes: (Sailing) -> Int? = { null },
+): RemindTarget? =
+    board.sailings
+        .map { evaluate(it, now, plan) }
+        .filter { it.usable }
+        .sortedWith(catchableOrder)
+        .firstNotNullOfOrNull { e ->
+            val minutes = sheetAccessMinutes(board, e.sailing, plan, here, armedMinutes(e.sailing), now, clock).minutes
+            val leaveBy = e.effectiveDeparture.minus(Duration.ofMinutes((minutes + plan.marginMinutes).toLong()))
+            RemindTarget(e.sailing, minutes).takeIf { leaveBy >= now }
+        }

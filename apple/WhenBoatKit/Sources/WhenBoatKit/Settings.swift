@@ -39,7 +39,11 @@ public struct UserSettings: Codable, Hashable, Sendable {
     public var reminderSound: ReminderSound = .horn
     /// Optional quiet heads-up before routine commute departures (off by default).
     public var routineHeadsUp: Bool = false
-    public var telemetryEnabled: Bool = true
+    /// Anonymous route counts, opt-in: off until the rider turns them on, and
+    /// read only when the build has them (`Telemetry.available`, false in v1).
+    /// Builds before 2026-12-06 stored `telemetryEnabled`, on by default; that
+    /// key is never read, so no earlier setting opts anyone in.
+    public var shareRouteCounts: Bool = false
     public var showInMenuBar: Bool = true
     /// macOS: WhenBoat is a menu-bar app by default; this brings back the Dock icon and window.
     public var showInDock: Bool = false
@@ -69,7 +73,7 @@ public struct UserSettings: Codable, Hashable, Sendable {
         clock = try c.decodeIfPresent(ClockPreference.self, forKey: .clock) ?? d.clock
         reminderSound = try c.decodeIfPresent(ReminderSound.self, forKey: .reminderSound) ?? d.reminderSound
         routineHeadsUp = try c.decodeIfPresent(Bool.self, forKey: .routineHeadsUp) ?? d.routineHeadsUp
-        telemetryEnabled = try c.decodeIfPresent(Bool.self, forKey: .telemetryEnabled) ?? d.telemetryEnabled
+        shareRouteCounts = try c.decodeIfPresent(Bool.self, forKey: .shareRouteCounts) ?? d.shareRouteCounts
         showInMenuBar = try c.decodeIfPresent(Bool.self, forKey: .showInMenuBar) ?? d.showInMenuBar
         showInDock = try c.decodeIfPresent(Bool.self, forKey: .showInDock) ?? d.showInDock
         walkSamples = try c.decodeIfPresent([WalkSample].self, forKey: .walkSamples) ?? d.walkSamples
@@ -154,18 +158,14 @@ public final class SettingsStore: @unchecked Sendable {
         lock.withLock { defaults.set(SettingsCodec.encode(s), forKey: key) }
     }
 
-    /// Reset: every stored choice back to its default except whether
-    /// anonymous route counts are shared, which Reset keeps (`telemetry`, or
-    /// the stored choice when nil) and writes back at once. The store is never
-    /// left empty: whatever loads next (the app's next activation, a widget,
-    /// the next launch) finds the rider's choice, never the default (on).
-    /// Returns what it stored.
+    /// Reset: every stored choice back to its default (route counts off, as
+    /// they are opt-in), written at once so the store is never left empty:
+    /// whatever loads next (the app's next activation, a widget, the next
+    /// launch) finds the defaults. Returns what it stored.
     @discardableResult
-    public func reset(keepingTelemetry telemetry: Bool? = nil) -> UserSettings {
+    public func reset() -> UserSettings {
         lock.withLock {
-            var fresh = UserSettings()
-            fresh.telemetryEnabled =
-                telemetry ?? (defaults.data(forKey: key).map(SettingsCodec.decode) ?? UserSettings()).telemetryEnabled
+            let fresh = UserSettings()
             defaults.set(SettingsCodec.encode(fresh), forKey: key)
             return fresh
         }

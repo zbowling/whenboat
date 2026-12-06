@@ -3,6 +3,7 @@
 // placed in a URL. A commute the engine's validateCommute() rejects can't be
 // saved: the dialog shows the engine's messages and stays open.
 
+import { TELEMETRY_AVAILABLE } from "../config";
 import { validateCommute } from "../engine/direction";
 import type { Clock } from "../engine/types";
 import { $, h, one, setText, show } from "./dom";
@@ -21,12 +22,13 @@ import {
 export interface SettingsDeps {
   prefs(): Prefs;
   save(p: Prefs): void;
-  /** `telemetry`: whether route counts stay on; an opt-out (saved or just unchecked) survives the reset. */
-  reset(telemetry: boolean): void;
+  /** Removes everything WhenBoat stored in this browser (route counts, being opt-in, end up off). */
+  reset(): void;
   terminals(): { id: string; name: string; shortName: string }[];
   /** Suggested pair for "Add a commute": the route on screen. */
   suggest(): { home: string; work: string } | null;
   systemClock: Clock;
+  /** The browser sends Global Privacy Control (noted under the route-count switch, when a build has one). */
   gpc: boolean;
   /** About: which timetable this browser has (`timetableAbout()`), read when the dialog opens. */
   timetable(): string;
@@ -44,6 +46,8 @@ export function createSettings(deps: SettingsDeps) {
   const isDefault = $("s-default", HTMLInputElement);
   const errorsBox = $("s-errors");
   const errorsList = $("s-errors-list");
+  // The route-count switch exists only in a build with route counts (none in v1).
+  const shareRoutes = TELEMETRY_AVAILABLE ? $("s-telemetry", HTMLInputElement) : null;
   let draft: Prefs = deps.prefs();
   let selected: string | null = null;
 
@@ -206,7 +210,7 @@ export function createSettings(deps: SettingsDeps) {
     );
     const clock = form.querySelector<HTMLInputElement>('input[name="s-clock"]:checked')?.value;
     if (clock === "auto" || clock === "h12" || clock === "h24") draft.clock = clock;
-    draft.telemetry = $("s-telemetry", HTMLInputElement).checked;
+    if (shareRoutes) draft.telemetry = shareRoutes.checked;
   }
 
   pick.addEventListener("change", () => {
@@ -251,9 +255,7 @@ export function createSettings(deps: SettingsDeps) {
     $("s-reset").focus();
   });
   $("s-reset-yes").addEventListener("click", () => {
-    // Resetting never opts anyone back in: off if it's off in the saved
-    // settings or in the dialog right now.
-    deps.reset(deps.prefs().telemetry && $("s-telemetry", HTMLInputElement).checked);
+    deps.reset();
   });
 
   form.addEventListener("submit", (e) => {
@@ -292,8 +294,10 @@ export function createSettings(deps: SettingsDeps) {
     for (const r of form.querySelectorAll<HTMLInputElement>('input[name="s-clock"]'))
       r.checked = r.value === draft.clock;
     setText($("s-clock-auto"), deps.systemClock === "h24" ? "24-hour" : "12-hour");
-    $("s-telemetry", HTMLInputElement).checked = draft.telemetry;
-    show($("s-gpc"), deps.gpc);
+    if (shareRoutes) {
+      shareRoutes.checked = draft.telemetry;
+      show($("s-gpc"), deps.gpc);
+    }
     setText($("s-timetable"), deps.timetable());
     show(resetConfirm, false);
     dlg.showModal();

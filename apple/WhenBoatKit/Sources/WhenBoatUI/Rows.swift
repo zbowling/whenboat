@@ -3,7 +3,8 @@ import WhenBoatKit
 
 // MARK: Rows
 
-/// One upcoming sailing: departure, leave-by (or the status word), optional bell.
+/// One upcoming sailing: departure, the engine's row words (`leave 5:00`,
+/// `cancelled`, `leave now · might make it`, …), optional bell.
 public struct SailingRowModel: Identifiable, Hashable, Sendable {
     public var id: String
     public var departure: String
@@ -11,7 +12,12 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
     /// boat departs on another day than today (`Labels.rowDay`); nil today.
     public var day: String?
     public var leaveBy: String
+    /// The engine's status word, or nil when the boat is catchable.
     public var status: String?
+    /// The engine's row words, shown verbatim (`Engine.rows`).
+    public var statusText: String
+    /// As heard: `leave by 5:00 PM`, `leave now, might make it`, …
+    public var spokenStatus: String
     /// Cancelled or skipping this stop: the time is struck through.
     public var struck: Bool
     public var selected: Bool
@@ -23,14 +29,17 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
     public var armedAt: String?
 
     public init(
-        id: String, departure: String, day: String? = nil, leaveBy: String, status: String?, struck: Bool = false, selected: Bool,
-        armed: Bool, spokenDeparture: String, spokenDay: String = "", spokenLeaveBy: String, armedAt: String?
+        id: String, departure: String, day: String? = nil, leaveBy: String, status: String?, statusText: String? = nil,
+        spokenStatus: String? = nil, struck: Bool = false, selected: Bool, armed: Bool, spokenDeparture: String, spokenDay: String = "",
+        spokenLeaveBy: String, armedAt: String?
     ) {
         self.id = id
         self.departure = departure
         self.day = day
         self.leaveBy = leaveBy
         self.status = status
+        self.statusText = statusText ?? status ?? "leave \(leaveBy)"
+        self.spokenStatus = spokenStatus ?? status ?? "leave by \(spokenLeaveBy)"
         self.struck = struck
         self.selected = selected
         self.armed = armed
@@ -69,7 +78,7 @@ public struct SailingRow: View {
                     }
                 }
                 .frame(minWidth: typeSize.isAccessibilitySize ? nil : timeColumn, alignment: .leading)
-                Text(row.status ?? "leave \(row.leaveBy)")
+                Text(row.statusText)
                     .font(.wbRowLeave(selected: row.selected && row.status == nil))
                     .foregroundStyle(row.selected && row.status == nil ? WB.ink : WB.ink2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -90,7 +99,7 @@ public struct SailingRow: View {
         .accessibilityLabel(
             [
                 "\(row.spokenDeparture) ferry\(row.spokenDay)",
-                row.status ?? "leave by \(row.spokenLeaveBy)",
+                row.spokenStatus,
                 row.armedAt.map { "Reminder set for \($0)" },
             ].compactMap { $0 }.joined(separator: ", "))
     }

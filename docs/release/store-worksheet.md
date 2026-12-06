@@ -52,13 +52,24 @@ a separate store app, is at the end:
 
 ## Apple: App Privacy ("nutrition label")
 
+v1 sends no route counts (owner decision 2026-12-06: "No telemetry in v1;
+opt-in later"; [../privacy/telemetry.md](../privacy/telemetry.md#status-not-in-v1)),
+so the label is **Data Not Collected**.
+
 | Question | Answer |
 |---|---|
-| Do you or your third-party partners collect data? | **Yes.** Optional anonymous route counts. |
-| Data types | **Product Interaction** (which terminal pair was used); **Coarse Location** (derived server-side from the IP address, which is not stored) |
-| Linked to the user's identity? | **No** |
+| Do you or your third-party partners collect data? | **No** → the label shows **Data Not Collected**. The apps only download the public timetable; Cloudflare sees request metadata (IP, user agent) as the host and nothing is collected from the app. |
 | Used for tracking? | **No** |
-| Purposes | **Analytics** |
+
+Both stores' "no data" answers assume Workers Logs stays off; if the owner
+enables request logs ([checklist.md](checklist.md#policy-decisions), Log
+retention), revisit them.
+
+If a later version adds the opt-in route counts, change the answers before
+that build is submitted: **Yes**, *Product Interaction* and *Coarse
+Location* (IP-derived, server-side), not linked to the user, not tracking,
+purpose *Analytics*
+([../privacy/telemetry.md](../privacy/telemetry.md#disclosures-it-would-create-owner-must-confirm-before-it-ships)).
 
 - Privacy manifest: `apple/WhenBoat/Resources/PrivacyInfo.xcprivacy`, with
   copies in each extension.
@@ -71,13 +82,16 @@ a separate store app, is at the end:
 
 | Section | Answer |
 |---|---|
-| Data collected | **App activity → App interactions** (route used); **Location → Approximate location** (IP-derived, server-side) |
-| Shared with third parties | **No.** Cloudflare acts as a service provider. |
-| Processing | Collection is optional (Settings toggle); not required to use the app |
-| Purposes | Analytics |
+| Does your app collect or share any of the required user data types? | **No.** v1 sends no route counts and no other user data; it only downloads the public timetable. The listing shows **No data collected** and **No data shared with third parties**. Cloudflare processes request metadata as the host (a service provider). |
 | Encrypted in transit | Yes (HTTPS in production) |
-| Users can request deletion | Data isn't linked to a user. Turning the toggle off stops collection; reset clears local data. |
+| Users can request deletion | Nothing is collected. Reset in Settings, or uninstalling, clears the data on the device. |
 | Independent security review | No |
+
+If a later version adds the opt-in route counts, update Data safety before
+that build is submitted: **App activity → App interactions** and
+**Location → Approximate location** (IP-derived, server-side), collected,
+not shared, optional (off unless the rider turns it on), purpose
+Analytics.
 
 - Permissions to justify:
   - `POST_NOTIFICATIONS`
@@ -102,8 +116,7 @@ a separate store app, is at the end:
 > is. To test a leave alert, tap any upcoming sailing → "Remind me to
 > leave". The app downloads the public San Francisco Bay Ferry timetable
 > from our API and works offline afterwards. There is no account and no
-> server-side user data. Optional anonymous route counts can be turned off
-> in Settings.
+> server-side user data.
 
 ## Screenshot recipe
 
@@ -183,18 +196,18 @@ still an open owner decision (engine strings say `ferry`); this draft says
 
 ### Privacy answers: the same as WhenBoat
 
-Woodstock collects and sends exactly what WhenBoat does: the same optional
-anonymous route count, only ever for the shuttle's two directions
-([../privacy/inventory.md](../privacy/inventory.md#woodstock-by-whenboat)).
+Woodstock collects and sends exactly what WhenBoat does: in v1, nothing
+(no route counts; the same build flag is off,
+[../privacy/inventory.md](../privacy/inventory.md#woodstock-by-whenboat)).
 Use WhenBoat's answers unchanged:
 
-- **App Store privacy label:** as [Apple: App Privacy](#apple-app-privacy-nutrition-label)
-  (Product Interaction and Coarse Location, not linked, not tracking,
-  Analytics). Privacy manifests: `apple/Woodstock/Resources/PrivacyInfo.xcprivacy`
+- **App Store privacy label:** as [Apple: App Privacy](#apple-app-privacy-nutrition-label):
+  **Data Not Collected**. Privacy manifests: `apple/Woodstock/Resources/PrivacyInfo.xcprivacy`
   and `apple/WoodstockWidgets/PrivacyInfo.xcprivacy`, identical to
   WhenBoat's apart from their comment line. EULA, export compliance and
   required-reason APIs as WhenBoat.
-- **Play Data safety:** as [Google Play: Data safety](#google-play-data-safety).
+- **Play Data safety:** as [Google Play: Data safety](#google-play-data-safety):
+  no data collected, no data shared.
   Permissions to justify: WhenBoat's list **without**
   `POST_PROMOTED_NOTIFICATIONS` (no live countdown in Woodstock). Its
   merged release manifest asks for `POST_NOTIFICATIONS`,
@@ -212,8 +225,7 @@ Use WhenBoat's answers unchanged:
 > shuttle doesn't run on Mondays, so on a Monday the app says "No boats
 > today" and shows Tuesday's first boats. It downloads the public San
 > Francisco Bay Ferry timetable from our API and works offline afterwards.
-> There is no account and no server-side user data. Optional anonymous
-> route counts can be turned off in Settings.
+> There is no account and no server-side user data.
 
 ### Screenshots to shoot
 

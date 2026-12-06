@@ -148,13 +148,16 @@ class AppViewModel(
                     }
                 }
         }
-        // Anonymous route counts (live data only, setting on, once per pair per day).
-        scope.launch {
-            main
-                .filterNotNull()
-                .map { m -> m.route?.let { Triple(it.from.id, it.to.id, it.source) } }
-                .distinctUntilChanged()
-                .collectLatest { r -> if (r != null) recordRoute(r.first, r.second, r.third) }
+        // Anonymous route counts: only in a build with the counter (none in
+        // v1), then live data only, opted in, once per pair per day.
+        if (g.telemetryAvailable) {
+            scope.launch {
+                main
+                    .filterNotNull()
+                    .map { m -> m.route?.let { Triple(it.from.id, it.to.id, it.source) } }
+                    .distinctUntilChanged()
+                    .collectLatest { r -> if (r != null) recordRoute(r.first, r.second, r.third) }
+            }
         }
     }
 
@@ -163,9 +166,7 @@ class AppViewModel(
         to: String,
         source: TelemetrySource,
     ) {
-        val p = profile.value
-        val snap = snapshot.value
-        if (p.kind == ProfileKind.Live && snap.hasData) g.telemetry.record(snap.region, from, to, source, snap.today(p.now()))
+        g.recordRoute(profile.value, from, to, source)
     }
 
     /**

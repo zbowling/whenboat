@@ -105,6 +105,9 @@ final class AppModel {
         scheduler = ReminderScheduler(defaults: defaults)
         telemetry = Telemetry(
             baseURL: config.apiBase, platform: config.platform, appVersion: config.appVersion, suiteName: config.settingsSuite)
+        // No route counts in this build (`Telemetry.available`): an earlier
+        // build's once-a-day markers go too.
+        if !Telemetry.available { Telemetry.removeMarkers(from: defaults) }
         let start = config.clock.now()
         now = start
         var s = settingsStore.load()
@@ -314,11 +317,13 @@ final class AppModel {
         recompute()
         await reconcileReminders()
         reloadWidgets()
-        if let s = state {
+        // Route counts: never in v1 (`Telemetry.available` is false), opt-in
+        // when a build has them (`routeUsed` checks both), never in demo mode.
+        if Telemetry.available, settings.shareRouteCounts, !config.demo, let s = state {
             await telemetry.routeUsed(
                 region: s.board.region, from: s.from.id, to: s.to.id,
                 source: s.direction == nil ? "browse" : "commute",
-                today: WBTime.localDate(now, s.board.timeZone), enabled: settings.telemetryEnabled)
+                today: WBTime.localDate(now, s.board.timeZone), enabled: settings.shareRouteCounts)
         }
     }
 
@@ -468,11 +473,10 @@ final class AppModel {
         }
     }
 
-    /// Removes everything this device stored for the rider. The telemetry
-    /// choice is kept (resetting must never opt anyone back in), and the
-    /// once-a-day route markers go too.
+    /// Removes everything this device stored for the rider, the once-a-day
+    /// route-count markers included. Every choice goes back to its default
+    /// (route counts off: they are opt-in).
     func resetEverything() {
-        let keepTelemetry = settings.telemetryEnabled
         Task {
             await scheduler.removeAll()
             recompute()
@@ -483,14 +487,11 @@ final class AppModel {
             lockScreenKeys = []
         }
         #endif
-        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(Telemetry.markerPrefix) {
-            defaults.removeObject(forKey: key)
-        }
-        // Every choice back to its default but the route counts', stored at
-        // once: `settings` saves only a change, so when nothing else differs
-        // no save follows, and the next load (`reloadSettings` on activation,
-        // the Mac's popover and window too) would find the default, on.
-        let fresh = settingsStore.reset(keepingTelemetry: keepTelemetry)
+        Telemetry.removeMarkers(from: defaults)
+        // Every choice back to its default, stored at once: `settings` saves
+        // only a change, so the store is written here, never left to the next
+        // load (`reloadSettings` on activation, the Mac's popover and window too).
+        let fresh = settingsStore.reset()
         advisoryModel.reset()
         // Back to the timetable the app ships with, switched in one step: a
         // widget or App Intent reading meanwhile never finds an empty store.

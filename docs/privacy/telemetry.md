@@ -1,14 +1,58 @@
 # Telemetry: anonymous route counts
 
+## Status: not in v1
+
+**Version 1 sends no route counts, on any app or site.** Owner decision
+(2026-12-06): "No telemetry in v1; opt-in later". That covers WhenBoat on
+iPhone, iPad, Mac and Apple Watch, WhenBoat for Android, Woodstock by
+WhenBoat on Apple and Android, the web board (whenboat.app) and
+whenboat.com.
+
+Each platform keeps the code behind one build-time flag, **off** in v1:
+
+| Platform | Flag |
+|---|---|
+| Web board | `TELEMETRY_AVAILABLE` in `web/src/lib/config.ts` |
+| Apple (WhenBoat and Woodstock) | `Telemetry.available` in `apple/WhenBoatKit/Sources/WhenBoatKit/Telemetry.swift` |
+| Android (WhenBoat and Woodstock) | `BuildConfig.TELEMETRY_AVAILABLE`, from `whenboat.telemetryAvailable` in `android/gradle.properties` |
+
+While the flag is off:
+
+- No `POST /v1/telemetry` request (and on the web no CORS preflight
+  either), and no once-a-day "sent" log. A log left by an earlier build is
+  removed (web: `wb:telemetry` on load; Apple: the
+  `whenboat.telemetry.sent.*` markers at launch; Android: at start).
+- No "Share anonymous route counts" switch, and no Settings or About copy
+  that mentions route counts.
+- A stored setting from an earlier build that says "on" sends nothing.
+  It never counts as opting in later either: the web's `wb:prefs` schema 3
+  and Android's settings schema 4 turn every earlier value off, and Apple
+  stores the choice under a new key (`shareRouteCounts`) and never reads the
+  old one (`telemetryEnabled`).
+- Reset removes everything, as before.
+- Global Privacy Control changes nothing: there is nothing to block.
+
+The service endpoint (`POST /v1/telemetry`, [../api.md](../api.md#telemetry))
+stays deployed and unchanged; no v1 client calls it.
+
+## If a later version brings it back
+
+It comes back as **opt-in only**: off until the rider turns it on, and
+reset turns it off again. Before that build ships, update the privacy
+policy (`web/src/pages/privacy.md`, which says it will say so first), the
+[data inventory](inventory.md), the store answers
+([../release/store-worksheet.md](../release/store-worksheet.md): the App
+Store label and Play Data safety change from "no data collected") and the
+marketing copy. The design below is what the code behind the flags does.
+
 **Purpose.** The owner wants to know which terminal pairs people use and
 roughly where they use WhenBoat. The design answers exactly those two
 questions and nothing else.
 
-## What is sent
+### What would be sent
 
 At most one event per terminal pair per device per day, and only while
-"Share anonymous route counts" is on. It's on by default, with a toggle in
-Settings (an owner decision, listed in the release checklist).
+"Share anonymous route counts" is on, which the rider has to turn on.
 
 ```http
 POST /v1/telemetry
@@ -33,7 +77,7 @@ Content-Type: application/json
 - The web skips sending when `navigator.globalPrivacyControl` is true, and
   the server also drops requests carrying `Sec-GPC: 1`.
 
-## What the edge adds
+### What the edge adds
 
 `whenboat-api` writes one Workers Analytics Engine data point with:
 
@@ -47,7 +91,7 @@ Workers Logs is off by default in production; if the owner enables it,
 request metadata for the preflight and the POST is logged for the
 configured retention (never the body).
 
-## What this does not do
+### What this does not do
 
 - It doesn't link events across days or routes. There is no identifier to
   link them with.
@@ -56,16 +100,17 @@ configured retention (never the body).
 - It doesn't track across apps. There's no ATT prompt because there's
   nothing to track.
 
-## Disclosures this creates (owner must confirm)
+### Disclosures it would create (owner must confirm before it ships)
 
 - **App Store privacy:** "Data Not Linked to You". It covers *Product
   Interaction* (analytics) and *Coarse Location* (analytics; IP-derived,
   server-side). Tracking: **No**.
 - **Google Play Data safety:** Approximate location and App interactions
-  are collected, not shared, processed ephemerally where possible, and the
-  user can turn collection off. Data is encrypted in transit (HTTPS in
-  production).
-- **Privacy policy:** a telemetry section describes exactly this.
+  are collected, not shared, processed ephemerally where possible, and
+  collection is optional (the rider turns it on). Data is encrypted in
+  transit (HTTPS in production).
+- **Privacy policy:** a telemetry section describes exactly this, published
+  before the build that sends it.
 - **Retention:** whatever the Workers Analytics Engine plan retains. Verify
   the current retention on Cloudflare's docs at release time and state it.
   Don't guess.

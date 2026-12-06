@@ -38,6 +38,9 @@ android {
         buildConfigField("String", "LICENSES_URL", "\"https://$web/licenses\"")
         buildConfigField("String", "SUPPORT_URL", "\"https://$web/support\"")
         buildConfigField("String", "REGION", "\"sfbay\"")
+        // The anonymous route counter (telemetry/), off in v1: no request, no
+        // stored counts, no switch, no copy. See gradle.properties.
+        buildConfigField("boolean", "TELEMETRY_AVAILABLE", prop("whenboat.telemetryAvailable").toBooleanStrict().toString())
     }
 
     signingConfigs {

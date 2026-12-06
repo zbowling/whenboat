@@ -13,7 +13,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
 
-const val SETTINGS_SCHEMA_VERSION = 3
+const val SETTINGS_SCHEMA_VERSION = 4
 
 /** ISO Monday..Friday, the default commute days. */
 val WEEKDAYS: List<Int> = (DayOfWeek.MONDAY.value..DayOfWeek.FRIDAY.value).toList()
@@ -122,7 +122,13 @@ data class AppSettings(
     val overrides: Map<String, Override> = emptyMap(),
     val browse: BrowseSettings = BrowseSettings(),
     val clock: ClockPreference = ClockPreference.System,
-    val telemetryEnabled: Boolean = true,
+    /**
+     * "Share anonymous route counts": opt-in, so off until the rider turns it
+     * on (since v4; earlier builds defaulted it on, and v4 turns every stored
+     * value off). Read only when BuildConfig.TELEMETRY_AVAILABLE; v1 has no
+     * switch, so it stays off.
+     */
+    val telemetryEnabled: Boolean = false,
     /** Reminder preference: horn or quiet alerts by default. */
     val reminderSound: ReminderSound = ReminderSound.Horn,
     /** Optional quiet routine heads-up inside commute windows. Off by default. */

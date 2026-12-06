@@ -33,7 +33,7 @@ struct WhenToLeaveIntent: AppIntent {
         }
         // Spoken: the engine's accessibility sentence. Shown: the panel.
         return .result(
-            dialog: IntentDialog(stringLiteral: Engine.spokenSummary(state.answer, style: state.style)),
+            dialog: IntentDialog(stringLiteral: state.answer.spoken),
             view: AnswerSnippet(state: state))
     }
 }
