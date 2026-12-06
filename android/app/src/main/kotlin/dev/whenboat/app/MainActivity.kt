@@ -234,10 +234,7 @@ private fun Root(vm: AppViewModel) {
                     isNew = screen.id == null,
                     isDefault = settings.defaultCommute?.id == draft.id,
                     onChange = { vm.editing.value = it },
-                    onSave = { makeDefault ->
-                        vm.editor.saveCommute(draft, makeDefault)
-                        vm.nav.pop()
-                    },
+                    onSave = { makeDefault -> if (vm.editor.saveCommute(draft, makeDefault)) vm.nav.pop() },
                     onDelete = {
                         vm.editor.deleteCommute(draft.id)
                         vm.nav.pop()

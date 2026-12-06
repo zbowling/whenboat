@@ -25,15 +25,18 @@ class SettingsEditor(
         }
     }
 
+    /** Saves [c] unless the engine's commute validation finds a problem. Returns whether it saved. */
     fun saveCommute(
         c: CommuteSettings,
         makeDefault: Boolean,
-    ) {
+    ): Boolean {
+        if (c.problems().isNotEmpty()) return false
         update { s ->
             val list = if (s.commutes.any { it.id == c.id }) s.commutes.map { if (it.id == c.id) c else it } else s.commutes + c
             s.copy(commutes = list, defaultCommuteId = if (makeDefault || s.defaultCommuteId == null) c.id else s.defaultCommuteId)
         }
         onRouteReset()
+        return true
     }
 
     fun deleteCommute(id: String) {

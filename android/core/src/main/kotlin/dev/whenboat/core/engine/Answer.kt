@@ -65,6 +65,8 @@ data class Missed(
 )
 
 data class Answer(
+    /** The board's IANA zone: every wall-clock value in the answer is rendered in it. */
+    val timeZone: String,
     val state: AnswerState,
     val primary: Primary?,
     val next: NextOption?,
@@ -268,35 +270,11 @@ private class AnswerContext(
         }
     }
 
-    private fun nextDetail(p: Evaluated) =
-        "Next: ${dayLabel(p.sailing.serviceDate, today)} ${t(p.scheduled)} ferry · leave by ${t(p.leaveBy)}"
+    private fun nextDetail(p: Evaluated) = nextDetail(p, today, tz, clock)
 
     fun noBoats(state: AnswerState): Lines {
         val headline = if (state == AnswerState.NoMoreToday) "No more boats today" else "No boats today"
-        val p = primary
-        val tomorrow = addDays(today, 1)
-        val detail =
-            when {
-                p != null -> {
-                    nextDetail(p)
-                }
-
-                coverage == null || coverage.end <= tomorrow -> {
-                    "No verified timetable for tomorrow yet"
-                }
-
-                else -> {
-                    board.dates.count { it.date > today }.let { n ->
-                        if (n <=
-                            1
-                        ) {
-                            "No boats tomorrow"
-                        } else {
-                            "No boats in the next $n days"
-                        }
-                    }
-                }
-            }
+        val detail = primary?.let(::nextDetail) ?: noBoatsAhead(board, today)
         val last =
             all
                 .filter { it.sailing.serviceDate == today && it.sailing.status == SailingStatus.Scheduled }
@@ -332,6 +310,7 @@ fun computeAnswer(
     val primary = ctx.primary
     val second = ctx.second
     return Answer(
+        timeZone = board.timeZone,
         state = state,
         primary = primary?.let { Primary(it.sailing.id, it.leaveBy, secondsUntil(it.leaveBy, now), it.sailing) },
         next = second?.let { NextOption(it.sailing.id, it.leaveBy, it.sailing) },
@@ -342,21 +321,83 @@ fun computeAnswer(
 }
 
 /**
- * The next instant at which the answer's text can change without new data.
- * Surfaces schedule exactly one refresh at this instant instead of polling.
+ * `Next: Mon 7:00 AM ferry · leave by 6:40 AM`: a sailing on another day.
+ * Labelled by the terminal-local day it departs (not its service date), with
+ * the day period in 12-hour time, and the leave-by day when that differs.
+ */
+internal fun nextDetail(
+    p: Evaluated,
+    today: String,
+    timeZone: String,
+    clock: ClockFormat,
+): String {
+    val depDay = localDate(p.scheduled, timeZone)
+    val leaveDay = localDate(p.leaveBy, timeZone)
+    val leavePrefix = if (leaveDay == depDay) "" else "${dayLabel(leaveDay, today)} "
+    return "Next: ${dayLabel(depDay, today)} ${fullTime(p.scheduled, timeZone, clock)} ferry · " +
+        "leave by $leavePrefix${fullTime(p.leaveBy, timeZone, clock)}"
+}
+
+/**
+ * With no catchable sailing ahead, count only verified dates (service or
+ * noService) after [today], in order. "No boats" is never stretched over
+ * dates without a verified timetable.
+ */
+fun noBoatsAhead(
+    board: DepartureBoard,
+    today: String,
+): String {
+    val after = board.dates.filter { it.date > today }.sortedBy { it.date }
+    val verified = after.takeWhile { it.status == DateStatus.Service || it.status == DateStatus.NoService }
+    return when {
+        verified.isEmpty() -> "No verified timetable for tomorrow yet"
+        verified.size < after.size -> "No verified timetable after ${absoluteDate(verified.last().date)}"
+        verified.size == 1 -> "No boats tomorrow"
+        else -> "No boats in the next ${verified.size} days"
+    }
+}
+
+/** The next terminal-local midnight after [now]: "today" changes there. */
+fun nextMidnight(
+    now: Instant,
+    timeZone: String,
+): Instant = zonedInstant(addDays(localDate(now, timeZone), 1), 0, 0, timeZone)
+
+private const val THREE_HOURS_SECONDS = COUNTDOWN_LIMIT_MINUTES * SECONDS_PER_MINUTE
+
+/**
+ * The next instant at which the answer's text can change without new data:
+ * the earliest of the next terminal-local midnight (today/tomorrow labels and
+ * the state flip there) and, with a primary sailing, the countdown's next
+ * minute boundary (or the 3-hour boundary while the headline is absolute) in
+ * leave states, or its leave-by + 1 ms otherwise. Surfaces schedule exactly
+ * one refresh here instead of polling. Pinned by `expect.nextChange`.
  */
 fun nextTextChange(
     answer: Answer,
     now: Instant,
-): Instant? {
-    val p = answer.primary ?: return null
-    val countingDown = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
-    // The minute count drops one millisecond after leaveBy − m·60 s.
-    val boundary = p.leaveBy.minusSeconds(p.secondsRemaining / SECONDS_PER_MINUTE * SECONDS_PER_MINUTE).plusMillis(1)
+): Instant {
+    val midnight = nextMidnight(now, answer.timeZone)
+    val p = answer.primary
+    val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
     return when {
-        !countingDown -> p.leaveBy.plusMillis(1)
+        p == null -> midnight
+        !leaving -> minOf(p.leaveBy.plusMillis(1), midnight)
         p.secondsRemaining < 0 -> now
-        boundary > now -> boundary
-        else -> now.plusSeconds(1)
+        else -> minOf(countdownBoundary(p, now), midnight)
     }
+}
+
+/**
+ * The minute count drops one millisecond after `leaveBy − m·60 s`. From 3 h out
+ * the headline is a clock time until it crosses the 3-hour mark.
+ */
+private fun countdownBoundary(
+    p: Primary,
+    now: Instant,
+): Instant {
+    val m = p.secondsRemaining / SECONDS_PER_MINUTE
+    val before = if (m >= COUNTDOWN_LIMIT_MINUTES) THREE_HOURS_SECONDS else m * SECONDS_PER_MINUTE
+    val boundary = p.leaveBy.minusSeconds(before).plusMillis(1)
+    return if (boundary > now) boundary else now.plusSeconds(1)
 }

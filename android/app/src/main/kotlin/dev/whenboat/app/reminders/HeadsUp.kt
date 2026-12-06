@@ -1,13 +1,18 @@
 // Optional routine heads-up (off by default): one quiet notification per
 // commute window, ten minutes before the leave time of the first boat you can
 // catch once the window opens. Only on commute days, only inside the window,
-// on the low-importance "Heads-up" channel. Inexact by design.
+// on the low-importance "Heads-up" channel. Inexact by design. It never
+// duplicates a one-off "Catch this boat" reminder for the same sailing: it is
+// skipped when one is armed, and removed when one is armed after it posted.
+// A tap opens that sailing, like a leave alert, without changing the route.
 package dev.whenboat.app.reminders
 
 import android.app.AlarmManager
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -19,6 +24,7 @@ import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.graph
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.core.engine.AnswerState
+import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Commute
 import dev.whenboat.core.engine.DateWindow
 import dev.whenboat.core.engine.Direction
@@ -34,7 +40,6 @@ import dev.whenboat.core.engine.zonedInstant
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
-import java.time.ZoneId
 
 object HeadsUp {
     private const val LEAD_MINUTES = 10L
@@ -112,6 +117,35 @@ object HeadsUp {
         if (at == null) am.cancel(pi) else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilli(), pi)
     }
 
+    /** What a heads-up firing at [now] says, for which sailing; null when it must stay silent. Pure. */
+    data class Message(
+        val sailingId: String,
+        val title: String,
+        val body: String,
+    )
+
+    fun message(
+        commute: Commute,
+        snapshot: TimetableSnapshot,
+        now: Instant,
+        armedSailingIds: Set<String>,
+        clock: ClockFormat,
+    ): Message? {
+        val choice = chooseDirection(commute, now, null)
+        val w = commute.window(choice.direction)
+        // Only on commute days, only inside the window.
+        val board = snapshot.mainBoard(choice.from, choice.to, now)?.takeIf { inWindow(commute, choice.direction, now) }
+        // The zone note isn't part of a heads-up, so the terminal's zone stands in for the device's.
+        val a =
+            board
+                ?.let { computeAnswer(it, now, Plan(w.accessMinutes, w.marginMinutes, w.placeLabel), commute.timeZone, clock) }
+                ?.takeIf { it.state == AnswerState.Leave || it.state == AnswerState.LeaveNow }
+                // A one-off reminder for this sailing already covers it.
+                ?.takeIf { it.primary?.sailingId !in armedSailingIds }
+        val p = a?.primary ?: return null
+        return Message(p.sailingId, a.text.headline, a.text.detail)
+    }
+
     suspend fun onFire(
         context: Context,
         profile: Profile,
@@ -121,36 +155,29 @@ object HeadsUp {
         val commuteSettings = s.defaultCommute
         val snapshot = profile.timetable.snapshot.value
         if (s.headsUp && commuteSettings != null) {
-            val commute = commuteSettings.toCommute(snapshot.timeZone)
-            val now = profile.now()
-            val choice = chooseDirection(commute, now, null)
-            val w = commute.window(choice.direction)
-            val board = snapshot.mainBoard(choice.from, choice.to, now)
-            if (board != null && inWindow(commute, choice.direction, now)) {
-                val a =
-                    computeAnswer(
-                        board,
-                        now,
-                        Plan(w.accessMinutes, w.marginMinutes, w.placeLabel),
-                        ZoneId.systemDefault().id,
-                        g.clockFormat(s),
-                    )
-                if (a.state == AnswerState.Leave ||
-                    a.state == AnswerState.LeaveNow
-                ) {
-                    post(context, a.text.headline, a.text.detail, choice.from, choice.to)
-                }
-            }
+            val armed =
+                profile.reminderStore
+                    .current()
+                    .reminders
+                    .map { it.sailingId }
+                    .toSet()
+            message(commuteSettings.toCommute(snapshot.timeZone), snapshot, profile.now(), armed, g.clockFormat(s))
+                ?.let { post(context, it) }
         }
         reschedule(context, profile, s)
     }
 
+    /** Removes a posted heads-up for [sailingId]: a one-off reminder for that sailing replaces it. */
+    fun dismissFor(
+        context: Context,
+        sailingId: String,
+    ) {
+        NotificationManagerCompat.from(context).cancel(sailingId, NOTIFICATION_ID)
+    }
+
     private fun post(
         context: Context,
-        title: String,
-        body: String,
-        from: String,
-        to: String,
+        m: Message,
     ) {
         if (!AndroidNotificationGate(context).notificationsAllowed()) return
         Channels.ensure(context)
@@ -158,7 +185,7 @@ object HeadsUp {
             PendingIntent.getActivity(
                 context,
                 2,
-                Intent(Intent.ACTION_VIEW, "whenboat://board?from=$from&to=$to".toUri(), context, MainActivity::class.java),
+                Intent(Intent.ACTION_VIEW, "whenboat://sailing/${Uri.encode(m.sailingId)}".toUri(), context, MainActivity::class.java),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
         val n =
@@ -166,13 +193,21 @@ object HeadsUp {
                 .Builder(context, Channels.HEADS_UP)
                 .setSmallIcon(R.drawable.ic_stat_whenboat)
                 .setColor(ContextCompat.getColor(context, R.color.accent))
-                .setContentTitle(title)
-                .setContentText(body)
+                .setContentTitle(m.title)
+                .setContentText(m.body)
                 .setAutoCancel(true)
                 .setContentIntent(open)
                 .build()
+        val nm = NotificationManagerCompat.from(context)
         try {
-            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, n)
+            // One heads-up at a time: a newer one replaces any still showing. Tagged by
+            // sailing so arming a one-off reminder for it can remove it.
+            context
+                .getSystemService(NotificationManager::class.java)
+                .activeNotifications
+                .filter { it.id == NOTIFICATION_ID }
+                .forEach { nm.cancel(it.tag, it.id) }
+            nm.notify(m.sailingId, NOTIFICATION_ID, n)
         } catch (_: SecurityException) {
             // Notifications withdrawn; heads-ups are optional.
         }

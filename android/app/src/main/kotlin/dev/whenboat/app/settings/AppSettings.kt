@@ -8,6 +8,7 @@ import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.Override
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.accessTotal
+import dev.whenboat.core.engine.validateCommute
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
@@ -98,6 +99,9 @@ data class CommuteSettings(
             morning = morning.toWindow(placeLabel = "home"),
             evening = evening.toWindow(placeLabel = "work"),
         )
+
+    /** The engine's reasons this commute can't be saved, in display order; empty when it can. */
+    fun problems(): List<String> = validateCommute(days, home, work, morning.toWindow("home"), evening.toWindow("work"))
 }
 
 @Serializable

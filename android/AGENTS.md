@@ -37,7 +37,12 @@ Demo extras (debug only): `whenboat.demo` true/false, `whenboat.fixedNow`
 - Every rider-facing answer/notification string comes from `:core`; don't
   rephrase in UI. Engine changes must keep all fixtures green in h12 and h24.
 - Nothing reads the system clock directly: use `Profile.clock` / injected `Clock`.
-- No per-second ticking: recompute at `nextTextChange`/`glanceNextChange` only.
+- No per-second ticking: recompute at `nextTextChange`/`glanceNextChange` only
+  (both already include the next terminal-local midnight).
+- The route caption is `:core directionCaption` (or `BROWSING_CAPTION`); the
+  commute editor shows `validateCommute` messages and can't save until empty.
+- The heads-up never duplicates a one-off reminder for the same sailing, and
+  every notification tap opens its sailing without entering browsing mode.
 - Widgets show absolute leave-by ("Leave 5:00"), never a countdown.
 - "Boat horn set for …" only after AlarmManager accepted an exact alarm on an
   enabled horn channel; otherwise show the real state.

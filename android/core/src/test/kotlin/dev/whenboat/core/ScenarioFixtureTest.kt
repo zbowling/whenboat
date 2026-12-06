@@ -6,6 +6,8 @@ import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.EstimateKind
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.computeAnswer
+import dev.whenboat.core.engine.glanceNextChange
+import dev.whenboat.core.engine.nextTextChange
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.model.DepartureBoard
 import kotlinx.serialization.json.JsonObject
@@ -18,6 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @RunWith(Parameterized::class)
 class ScenarioFixtureTest(
@@ -40,7 +43,8 @@ class ScenarioFixtureTest(
         val planJson = sc["plan"]!!.jsonObject
         val plan =
             Plan(planJson["accessMinutes"]!!.jsonPrimitive.int, planJson["marginMinutes"]!!.jsonPrimitive.int, planJson["placeLabel"].str)
-        val a = computeAnswer(board, parseInstant(sc["now"].str!!), plan, sc["deviceTimeZone"].str!!, clock)
+        val now = parseInstant(sc["now"].str!!)
+        val a = computeAnswer(board, now, plan, sc["deviceTimeZone"].str!!, clock)
         val e = sc["expect"]!!.jsonObject
 
         assertEquals(e["state"].str, a.state.wire(), "state")
@@ -64,6 +68,14 @@ class ScenarioFixtureTest(
                 zoneNote = t["zoneNote"].str,
             )
         assertEquals(expected, a.text, "text")
+
+        // The single refresh instant: next local midnight or the countdown/leave-by boundary.
+        val nextChange = parseInstant(e["nextChange"].str!!)
+        assertEquals(nextChange, nextTextChange(a, now), "nextChange")
+        // Glance surfaces drop only the minute countdown, which they never show.
+        val glance = glanceNextChange(a, now)
+        val leaving = a.state == AnswerState.Leave || a.state == AnswerState.LeaveNow
+        if (leaving) assertTrue(glance >= nextChange, "glanceNextChange") else assertEquals(nextChange, glance, "glanceNextChange")
         // Sanity: the estimate enum round-trips to the fixture vocabulary.
         assert(EstimateKind.entries.any { it.name.lowercase() == e["estimate"].str })
     }

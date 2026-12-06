@@ -6,6 +6,7 @@ import dev.whenboat.core.engine.DefaultZoneNamer
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.cachedRange
 import dev.whenboat.core.engine.computeAnswer
+import dev.whenboat.core.engine.glanceNextChange
 import dev.whenboat.core.engine.glanceText
 import dev.whenboat.core.engine.nextTextChange
 import dev.whenboat.core.engine.parseInstant
@@ -56,6 +57,17 @@ class EngineExtrasTest {
         assertEquals("Leave in 11 min", b.text.headline)
         assertEquals(parseInstant("2026-12-07T16:49:00-08:00").plusMillis(1), nextTextChange(b, later))
         assertEquals(AnswerState.Leave, a.state)
+    }
+
+    @Test
+    fun glanceNextChangeIsLeaveByOrMidnightNeverEachMinute() {
+        val a = computeAnswer(board, now, plan, "America/Los_Angeles", ClockFormat.H12)
+        assertEquals(parseInstant("2026-12-07T17:00:00.001-08:00"), glanceNextChange(a, now))
+        // After the last catchable boat the next redraw is local midnight, when "today" moves.
+        val late = parseInstant("2026-12-07T23:30:00-08:00")
+        val b = computeAnswer(board, late, plan, "America/Los_Angeles", ClockFormat.H12)
+        assertEquals(parseInstant("2026-12-08T00:00:00-08:00"), glanceNextChange(b, late))
+        assertEquals(parseInstant("2026-12-08T00:00:00-08:00"), nextTextChange(b, late))
     }
 
     @Test

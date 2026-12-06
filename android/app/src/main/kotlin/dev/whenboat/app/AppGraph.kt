@@ -191,6 +191,9 @@ class AppGraph(
         }
     }
 
+    /** A one-off reminder replaces the routine heads-up for the same sailing. */
+    fun reminderArmed(sailingId: String) = HeadsUp.dismissFor(app, sailingId)
+
     /** Settings → Reset all data. */
     suspend fun resetAll() {
         setDemo(null)

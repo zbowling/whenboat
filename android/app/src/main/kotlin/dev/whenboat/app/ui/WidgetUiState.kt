@@ -38,12 +38,12 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
             val g = glanceText(answer, board, inputs.clock)
             val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
             val sameDay = answer.next?.takeIf { leaving && it.sailing.serviceDate == answer.primary?.sailing?.serviceDate }
+            // glanceNextChange already includes the next terminal-local midnight.
             val nextUpdate =
                 listOfNotNull(
-                    glanceNextChange(answer),
+                    glanceNextChange(answer, now),
                     route.choice?.nextAutoChange,
                     route.choice?.overrideExpiresAt,
-                    nextLocalMidnight(now, board.timeZone),
                 ).filter { it > now }
                     .minOrNull()
             WidgetUiState(

@@ -4,6 +4,7 @@ import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.reminders.ReminderNotice
 import dev.whenboat.core.engine.Answer
 import dev.whenboat.core.engine.AnswerState
+import dev.whenboat.core.engine.BROWSING_CAPTION
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.DateWindow
 import dev.whenboat.core.engine.catchable
@@ -40,7 +41,7 @@ data class MainUiState(
     val demo: Boolean,
     val fromName: String = "",
     val toName: String = "",
-    val caption: String = "BROWSING",
+    val caption: String = BROWSING_CAPTION,
     val answer: Answer? = null,
     /** Changes only when the answer switches to a different sailing (drives the cross-fade). */
     val answerKey: String = "none",
@@ -52,7 +53,7 @@ data class MainUiState(
     val browsingAwayFromCommute: Boolean = false,
     val route: RouteContext? = null,
     val board: DepartureBoard? = null,
-    /** The single instant the visible text can next change; null when it can't. */
+    /** The single instant the visible text can next change (local midnight at the latest). */
     val nextChange: Instant? = null,
 )
 
@@ -108,12 +109,12 @@ fun mainUiState(
         return MainUiState(hasData = false, demo = snapshot.synthetic, hasCommute = settings.commutes.isNotEmpty())
     }
     val answer = computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock)
+    // nextTextChange already includes the next terminal-local midnight.
     val nextChange =
         listOfNotNull(
             nextTextChange(answer, now),
             route.choice?.nextAutoChange,
             route.choice?.overrideExpiresAt,
-            nextLocalMidnight(now, board.timeZone),
         ).filter { it > now }
             .minOrNull()
     return MainUiState(

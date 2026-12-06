@@ -69,6 +69,7 @@ class ReminderSheetController(
                 board?.let { p.reminders.arm(it, request, graph.clockFormat(settings.value)) }
                     ?: ArmOutcome.Unknown("That sailing is no longer in the timetable")
             if (outcome is ArmOutcome.Armed) {
+                graph.reminderArmed(st.sailingId)
                 p.settings.update { it.copy(reminderSound = st.sound) }
                 onArmed(st.fromId, st.toId)
             }

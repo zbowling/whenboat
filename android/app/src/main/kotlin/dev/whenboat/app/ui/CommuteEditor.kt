@@ -7,6 +7,7 @@ package dev.whenboat.app.ui
 
 import android.os.SystemClock
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -52,8 +53,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -192,14 +195,32 @@ fun CommuteEditor(
                 colors = fieldColors(),
             )
             Toggle(stringResource(R.string.make_default), null, makeDefault) { makeDefault = it }
+            val problems = draft.problems()
+            if (problems.isNotEmpty()) Problems(problems)
             RuleButton(
                 stringResource(R.string.save),
                 { onSave(makeDefault) },
                 Modifier.padding(top = 16.dp),
-                enabled = draft.home.isNotEmpty() && draft.work.isNotEmpty() && draft.days.isNotEmpty(),
+                enabled = draft.home.isNotEmpty() && draft.work.isNotEmpty() && problems.isEmpty(),
             )
             if (!isNew) TextLink(stringResource(R.string.delete_commute), onDelete, color = WB.colors.accent)
         }
+    }
+}
+
+/** The engine's `validateCommute` messages; saving stays blocked until there are none. */
+@Composable
+private fun Problems(problems: List<String>) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp)
+            .border(WB.shapes.hairline, WB.colors.accent, WB.shapes.tag)
+            .padding(12.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        problems.forEach { Text(it, style = WB.type.body, color = WB.colors.ink) }
     }
 }
 

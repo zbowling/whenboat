@@ -60,6 +60,44 @@ class ModelTest {
     }
 
     @Test
+    fun outsideCommuteHoursIsCaptionedNotBrowsing() {
+        // Monday noon: the evening direction, but outside its window.
+        val noon = parseInstant("2026-12-07T12:00:00-08:00")
+        assertEquals("EVENING · OUTSIDE COMMUTE HOURS", main(now = noon).caption)
+        // Saturday is not a commute day.
+        assertEquals("EVENING · OUTSIDE COMMUTE HOURS", main(now = parseInstant("2026-12-12T17:00:00-08:00")).caption)
+        // A route the rider picked without a commute.
+        val none = Demo.settings.copy(commutes = emptyList(), defaultCommuteId = null)
+        assertEquals("BROWSING", main(settings = none).caption)
+    }
+
+    @Test
+    fun manualFlipCaptionUsesTheClockFormat() {
+        val flipped = Demo.settings.copy(overrides = mapOf("demo-commute" to Override(Direction.Morning, Demo.now.toEpochMilli())))
+        val s = mainUiState(UiInputs(snap, flipped, emptyList(), Demo.now, tz, ClockFormat.H24), null)
+        assertEquals("MORNING · UNTIL 19:30", s.caption)
+    }
+
+    @Test
+    fun afterTheLastBoatTheMainScreenAndWidgetRefreshAtLocalMidnight() {
+        val late = parseInstant("2026-12-07T23:30:00-08:00")
+        val midnight = parseInstant("2026-12-08T00:00:00-08:00")
+        assertEquals(midnight, main(now = late).nextChange)
+        assertEquals(midnight, widgetUiState(inputs(now = late)).nextUpdate)
+    }
+
+    @Test
+    fun commuteValidationUsesTheEngineMessages() {
+        val c = Demo.settings.commutes.single()
+        assertEquals(emptyList(), c.problems())
+        val crossesMidnight = c.copy(evening = c.evening.copy(start = "22:00", end = "01:00"))
+        assertEquals(listOf("The evening window must end after it starts, on the same day"), crossesMidnight.problems())
+        val overlapping = c.copy(morning = c.morning.copy(end = "17:00"))
+        assertEquals(listOf("The evening window must start after the morning window ends"), overlapping.problems())
+        assertEquals(listOf("Pick at least one day"), c.copy(days = emptyList()).problems())
+    }
+
+    @Test
     fun twentyFourHourClock() {
         val s = mainUiState(UiInputs(snap, Demo.settings, emptyList(), Demo.now, tz, ClockFormat.H24), null)
         assertEquals("Leave work by 17:00 · 17:20 ferry", s.answer!!.text.detail)

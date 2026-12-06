@@ -8,7 +8,7 @@ minSdk 29, compile/target SDK 36. Code: [`android/`](../../android/). Commands:
 
 | Module | Contents |
 |---|---|
-| `:core` (Kotlin/JVM) | Contract models (kotlinx.serialization, field-for-field with `service/contracts/openapi.yaml`); the leave-time engine: `computeAnswer`, `nextTextChange`, `chooseDirection`, `planReminder`, `walkEstimate`/`accessTotal`, `buildBoard`/`cachedRange`, plus `glanceText` (widgets) and `spokenAnswer` (TalkBack). Instants via `java.time`; display strings are built by hand so they match the web and Apple ports byte for byte. |
+| `:core` (Kotlin/JVM) | Contract models (kotlinx.serialization, field-for-field with `service/contracts/openapi.yaml`); the leave-time engine: `computeAnswer`, `nextTextChange`, `chooseDirection`, `directionCaption`, `validateCommute`, `planReminder`, `walkEstimate`/`accessTotal`, `buildBoard`/`cachedRange`, plus `glanceText`/`glanceNextChange` (widgets) and `spokenAnswer` (TalkBack). Instants via `java.time`; display strings are built by hand so they match the web and Apple ports byte for byte. |
 | `:app` | Compose UI, data sync, reminders, widget, telemetry. |
 
 `AppGraph` wires everything by hand (no DI framework). A **profile** bundles a
@@ -25,7 +25,10 @@ widget's colour resources (`res/values*/colors.xml`) mirror those tokens.
 
 The main screen doesn't tick. The ViewModel computes the answer, then sleeps
 until the earliest of `nextTextChange(answer)`, the next automatic direction
-change, the manual-override expiry, or local midnight, and recomputes once.
+change or the manual-override expiry, and recomputes once.
+`nextTextChange` already includes the next terminal-local midnight, so
+`No more boats today` turns into the morning's first `Leave …` and
+`tomorrow` labels move on without new data.
 When the answer moves to a different sailing it cross-fades over 200 ms, or
 switches instantly when `ANIMATOR_DURATION_SCALE` is 0.
 
@@ -112,7 +115,12 @@ horn through resource shrinking.
 **Heads-up** is optional and off by default. On commute days, at most one
 quiet notification per commute window, 10 minutes before the leave time of
 the first boat you can catch once the window opens. It posts only when the
-fire time is inside the window and uses an inexact alarm.
+fire time is inside the window and uses an inexact alarm. It never duplicates
+a one-off reminder for the same sailing: it stays silent when one is armed,
+and arming one removes a heads-up already showing for that sailing (each is
+tagged by sailing id). Tapping it opens that sailing (`whenboat://sailing/{id}`),
+like a leave alert, and never switches the main screen into browsing.
+`HeadsUp.message` is pure and covered by `HeadsUpTest`.
 
 ## Widget
 
@@ -121,15 +129,29 @@ fire time is inside the window and uses an inexact alarm.
 route caption and the next option. On Android 12+ it uses responsive
 `RemoteViews(Map<SizeF, RemoteViews>)`; on 10–11 it picks a layout from the
 widget options. It never shows a countdown. `updatePeriodMillis="0"`: the
-widget redraws on data changes and once at `glanceNextChange` (just after the
-leave-by passes), the next direction change or local midnight, via a
-non-waking `AlarmManager.RTC` alarm. It never polls.
+widget redraws on data changes and once at the earliest of
+`glanceNextChange` (the next terminal-local midnight, or just after the
+leave-by passes: `nextTextChange` without its minute countdown, which the
+widget never shows), the next direction change or the override expiry, via a
+non-waking `AlarmManager.RTC` alarm. It never polls. The medium layout's
+caption is the engine's direction name (`EVENING`) and the route.
 
 States: no commute ("Set up your commute"), no data, expired, no service and
 the demo marker. A tap opens `whenboat://board?from&to&commute`, which shows
 the automatic commute view when it still matches. Android 12+ uses the
 `previewLayout` from `res/xml-v31/`. Settings → "Add the widget to your home
 screen" uses `requestPinAppWidget`.
+
+## Commute setup
+
+The caption above the route comes from `:core directionCaption`:
+`EVENING · AUTOMATIC`, `MORNING · UNTIL 7:30` (`UNTIL 19:30` in 24-hour
+time) or `EVENING · OUTSIDE COMMUTE HOURS`; a route the rider picked instead
+of the commute shows `BROWSING`. The commute editor runs
+`:core validateCommute` on every change, shows its messages above "Save
+commute" (a polite live region) and keeps the button disabled until the list
+is empty. `SettingsEditor.saveCommute` refuses an invalid commute too, so a
+cross-midnight or overlapping window can't be stored.
 
 ## Settings, persistence, backup
 
@@ -211,17 +233,19 @@ verification, then the debug APK.
 
 | Suite | Count | Result |
 |---|---|---|
-| `:core` ScenarioFixtureTest: 27 scenarios × h12/h24 | 54 | pass |
-| `:core` DirectionFixtureTest | 10 | pass |
+| `:core` ScenarioFixtureTest: 29 scenarios × h12/h24, incl. `expect.nextChange` | 58 | pass |
+| `:core` DirectionFixtureTest, incl. h12/h24 captions | 11 | pass |
+| `:core` CommuteValidationFixtureTest (`validation`) | 5 | pass |
 | `:core` ReminderFixtureTest: 7 × h12/h24 | 14 | pass |
 | `:core` EstimateFixtureTest: 8 walk + 5 access | 13 | pass |
 | `:core` BoardFixtureTest | 5 | pass |
-| `:core` EngineExtrasTest: speech, glance, nextTextChange, zone name, cachedRange | 6 | pass |
+| `:core` EngineExtrasTest: speech, glance, nextTextChange, glanceNextChange, zone name, cachedRange | 7 | pass |
 | `:app` ReminderManagerTest (fake alarm scheduler + fake clock) | 17 | pass |
 | `:app` SettingsMigrationTest | 7 | pass |
 | `:app` TelemetryReporterTest | 3 | pass |
 | `:app` TimetableRepositoryTest (fake service on fixture data) | 5 | pass |
-| `:app` ModelTest, DeepLinkTest | 10 | pass |
+| `:app` ModelTest, DeepLinkTest (captions, midnight refresh, commute validation) | 14 | pass |
+| `:app` HeadsUpTest (window, commute days, no duplicate of a one-off reminder) | 4 | pass |
 | `:app` ScreenshotTest (Roborazzi + Robolectric native graphics, SDK 36) | 9 | pass |
 
 The screenshot goldens in `android/app/src/test/screenshots/` cover the main
@@ -263,13 +287,21 @@ debug build in demo mode.
   `leave_alerts_quiet` importance 4 with no sound; `heads_up` importance 2.
 - **Zone**: with the device in America/New_York the answer adds "Times in
   Pacific Time", so Android's `ZoneId` display name matches the fixture.
+- **Captions and other-day details** (2026-12-05, after the spec change):
+  demo at Mon 12:00 showed `EVENING · OUTSIDE COMMUTE HOURS`; at Sat 10:00
+  it showed "No boats today" with `Next: Mon 7:10 AM ferry · leave by 6:50 AM`.
+- **Commute validation**: unticking every day in "Edit commute" showed
+  "Pick at least one day" above "Save commute", and the button was disabled
+  (uiautomator `enabled=false`).
 - **Widget**: pinned from Settings. It showed "Leave 5:00 / 5:20 ferry to
   Alameda Seaplane / DEMO TIMETABLE". Tapping it opened the
   "EVENING · AUTOMATIC" view.
 
 Screenshots are in [`docs/screenshots/android/`](../screenshots/android/):
 `main-light`, `main-dark`, `main-24h`, `main-large-font`, `timetable`,
-`reminder-sheet-armed`, `widget-home`, `widget-picker-preview`.
+`reminder-sheet-armed`, `widget-home`, `widget-picker-preview`,
+`main-outside-commute-hours`, `main-next-another-day`,
+`commute-editor-validation`.
 
 ### Not verified
 
@@ -280,7 +312,12 @@ Screenshots are in [`docs/screenshots/android/`](../screenshots/android/):
   data.
 - A real reboot (`BOOT_COMPLETED`) and Doze behaviour. The re-arm logic is
   covered by JVM tests, and `TIME_SET` re-arm was exercised on the emulator.
-- Heads-up notifications on a device. Only the scheduling logic was checked.
+- Heads-up notifications on a device. Only the scheduling and message logic
+  was checked (`HeadsUpTest`). Removing a showing heads-up when a reminder is
+  armed was checked only by reading the code.
+- The midnight refresh on a device (the instant is covered by the fixtures
+  and `ModelTest`). The window-order validation messages were checked only in
+  JVM tests; on the emulator only "Pick at least one day" was exercised.
 - TalkBack navigation by a person. The merged node text was checked with
   uiautomator.
 - Android 10–11 devices. The widget layout picking and the

@@ -10,15 +10,14 @@ import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.CommuteSettings
 import dev.whenboat.app.settings.WindowSettings
+import dev.whenboat.core.engine.BROWSING_CAPTION
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.DirectionChoice
 import dev.whenboat.core.engine.Plan
-import dev.whenboat.core.engine.addDays
+import dev.whenboat.core.engine.captionName
 import dev.whenboat.core.engine.chooseDirection
-import dev.whenboat.core.engine.clockTime
-import dev.whenboat.core.engine.localDate
-import dev.whenboat.core.engine.zonedInstant
+import dev.whenboat.core.engine.directionCaption
 import dev.whenboat.core.model.TelemetrySource
 import dev.whenboat.core.model.Terminal
 import java.time.Instant
@@ -131,20 +130,12 @@ fun planFor(
     return match?.let { (w, dir) -> Plan(w.totalAccessMinutes, w.marginMinutes, dir.place()) to w.mode } ?: (browsePlan(settings) to null)
 }
 
+/** The engine's caption above the route; a route the rider picked shows `BROWSING`. */
 fun caption(
     route: RouteContext,
     clock: ClockFormat,
     timeZone: String,
-): String {
-    val choice = route.choice ?: return "BROWSING"
-    val dir = choice.direction.label().uppercase()
-    val until = choice.overrideExpiresAt
-    return when {
-        choice.overridden && until != null -> "$dir · UNTIL ${clockTime(until, timeZone, clock)}"
-        choice.inWindow -> "$dir · AUTOMATIC"
-        else -> "BROWSING"
-    }
-}
+): String = route.choice?.let { directionCaption(it, timeZone, clock) } ?: BROWSING_CAPTION
 
 fun accessPhrase(w: WindowSettings): String {
     val extra = w.parkingAndWalkMinutes ?: 0
@@ -166,10 +157,5 @@ fun footnote(
     return "$lead · $source"
 }
 
-fun nextLocalMidnight(
-    now: Instant,
-    timeZone: String,
-): Instant = zonedInstant(addDays(localDate(now, timeZone), 1), 0, 0, timeZone).plusMillis(1)
-
 /** A direction's label for widgets: `EVENING`. */
-fun directionLabel(choice: DirectionChoice?): String? = choice?.direction?.label()?.uppercase()
+fun directionLabel(choice: DirectionChoice?): String? = choice?.direction?.captionName

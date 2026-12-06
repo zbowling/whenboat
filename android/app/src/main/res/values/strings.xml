@@ -82,7 +82,7 @@
     <string name="status_horn_silent">The Leave alerts channel has no sound.</string>
     <string name="status_inexact">Exact alarms aren\'t allowed; alerts may be a few minutes late.</string>
     <string name="heads_up">Commute heads-up</string>
-    <string name="heads_up_explain">One quiet notification per commute window, 10 minutes before you\'d leave for the first boat.</string>
+    <string name="heads_up_explain">One quiet notification per commute window, 10 minutes before you\'d leave for the first boat. Skipped when you\'ve set a reminder for that boat.</string>
     <string name="privacy">Privacy</string>
     <string name="telemetry">Share anonymous route counts</string>
     <string name="telemetry_explain">Once a day per route, sends which two terminals you looked at. No location, no identifiers.</string>
