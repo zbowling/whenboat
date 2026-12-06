@@ -56,6 +56,8 @@ final class AppModel {
     var reminderToast: String?
     var focusedSailingId: String?
     var presentedSheet: Sheet?
+    /// Reminder keys with a Live Activity on the Lock Screen (iOS).
+    private(set) var lockScreenKeys: Set<String> = []
 
     /// A route or direction shown for a moment (a tapped alert, a reminder
     /// alternative) without persisting browsing or a flip: widgets and the watch
@@ -70,6 +72,7 @@ final class AppModel {
     }
 
     private var tick: Task<Void, Never>?
+    private var intentObserver: (any NSObjectProtocol)?
 
     init(config: AppConfig = .current) {
         self.config = config
@@ -104,9 +107,21 @@ final class AppModel {
             s.browsing = false
         }
         if let forced = config.forcedClock { s.clock = forced }
+        #if DEBUG
+        Diagnostics.applyWidgetDemo(appGroup: config.appGroup)
+        #endif
         settings = s
         recompute()
         if let open = config.openSheet { presentedSheet = Self.sheet(from: open, state: state) }
+        // An App Intent that ran in this process (Siri, Shortcuts, the control)
+        // changed settings or reminders: show it.
+        let center = NotificationCenter.default
+        intentObserver = center.addObserver(forName: .whenBoatIntentChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.intentChanged() }
+        }
+        #if os(iOS)
+        lockScreenKeys = LiveActivities.keys
+        #endif
     }
 
     /// Installs the bundled snapshot when the cache is empty, or when the
@@ -158,6 +173,7 @@ final class AppModel {
     // MARK: Data
 
     func becameActive() async {
+        reloadSettings()
         recompute()
         if !config.demo {
             let stale = store.state.lastSync.map { now.timeIntervalSince($0) > 3 * 3600 } ?? true
@@ -165,8 +181,35 @@ final class AppModel {
             await sync.refreshRealtime()
         }
         await afterDataChange()
+        #if os(iOS)
+        // A leave alert armed for a boat more than 8 hours away gets its Live
+        // Activity once it comes within reach (only the foreground app can start one).
+        await LiveActivities.showDue(armed: scheduler.armed, store: store, at: liveMoment, defaults: defaults)
+        lockScreenKeys = LiveActivities.keys
+        #endif
         scheduleBackgroundRefresh()
     }
+
+    /// Picks up what another process saved: the widget's flip button, an App
+    /// Intent. Demo mode keeps its own settings.
+    func reloadSettings() {
+        guard !config.demo else { return }
+        var stored = settingsStore.load()
+        if let forced = config.forcedClock { stored.clock = forced }
+        if stored != settings { settings = stored }
+    }
+
+    private func intentChanged() {
+        reloadSettings()
+        #if os(iOS)
+        lockScreenKeys = LiveActivities.keys
+        #endif
+        recompute()
+    }
+
+    /// Moves Live Activity timers onto the real clock while the app's clock is
+    /// pinned (`-WBFixedNow` screenshots); 0 otherwise.
+    private var timerOffset: TimeInterval { config.fixedNow.map { WBClock.system.now().timeIntervalSince($0) } ?? 0 }
 
     /// The app left the screen: transient views end, the commute comes back.
     func movedToBackground() {
@@ -206,6 +249,11 @@ final class AppModel {
         let ids = Set(found.map(\.id))
         reminderNotices = found + reminderNotices.filter { !ids.contains($0.id) && $0.action == .none }
         await rescheduleHeadsUps()
+        #if os(iOS)
+        // The same data moves, ends or cancels the Lock Screen activities.
+        await LiveActivities.reconcile(store: store, at: liveMoment)
+        lockScreenKeys = LiveActivities.keys
+        #endif
         recompute()
         #if DEBUG
         await Diagnostics.dumpPendingNotifications()
@@ -235,7 +283,12 @@ final class AppModel {
         #if os(iOS)
         guard !config.demo else { return }
         let request = BGAppRefreshTaskRequest(identifier: Self.backgroundRefreshIdentifier)
-        request.earliestBeginDate = config.clock.now().addingTimeInterval(4 * 3600)
+        // A few times a day, and right after a Live Activity's boat leaves so it can end.
+        var earliest = config.clock.now().addingTimeInterval(4 * 3600)
+        if let gone = LiveActivities.nextDeparture?.addingTimeInterval(-timerOffset), gone < earliest {
+            earliest = max(gone, config.clock.now().addingTimeInterval(60))
+        }
+        request.earliestBeginDate = earliest
         try? BGTaskScheduler.shared.submit(request)
         #endif
     }
@@ -342,6 +395,12 @@ final class AppModel {
             plan: plan, board: s.board, sailing: sailing, access: access, margin: margin, sound: sound, now: now)
         if case .armed(let text) = outcome { reminderToast = text }
         if case .armed = outcome { remindersDeliverable = true }
+        switch outcome {
+        case .armed, .armedSilently:
+            // Setting a leave alert also puts the sailing on the Lock Screen.
+            await showLiveActivity(key: plan.key, board: s.board, sailingId: sailingId, access: access, margin: margin)
+        default: break
+        }
         recompute()
         await rescheduleHeadsUps()
         #if DEBUG
@@ -353,7 +412,10 @@ final class AppModel {
     func removeReminder(key: String) {
         scheduler.remove(key: key)
         recompute()
-        Task { await rescheduleHeadsUps() }
+        Task {
+            await rescheduleHeadsUps()
+            await endLiveActivity(key: key)
+        }
     }
 
     /// Removes everything this device stored for the rider. The telemetry
@@ -362,6 +424,12 @@ final class AppModel {
     func resetEverything() {
         let keepTelemetry = settings.telemetryEnabled
         Task { await scheduler.removeAll() }
+        #if os(iOS)
+        Task { [defaults] in
+            await LiveActivities.endAll(defaults: defaults)
+            lockScreenKeys = []
+        }
+        #endif
         for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(Telemetry.markerPrefix) {
             defaults.removeObject(forKey: key)
         }
@@ -405,6 +473,62 @@ final class AppModel {
         default: break
         }
     }
+}
+
+// MARK: Live Activity (iOS)
+
+extension AppModel {
+    /// Whether "Show on Lock Screen" can be offered for a boat leaving then.
+    func canShowOnLockScreen(departure: Date) -> Bool {
+        #if os(iOS)
+        LiveActivities.canShow(departure: departure, now: config.clock.now())
+        #else
+        false
+        #endif
+    }
+
+    /// "Show on Lock Screen" from the reminder sheet: the activity without a leave alert.
+    @discardableResult
+    func showOnLockScreen(sailingId: String, access: Int, margin: Int) async -> Bool {
+        guard let s = state else { return false }
+        let key = s.board.sailings.first { $0.id == sailingId }.map {
+            ReminderPlanner.key(region: s.board.region, serviceDate: $0.serviceDate, tripId: $0.tripId, originId: s.board.from.id)
+        }
+        guard let key else { return false }
+        return await showLiveActivity(key: key, board: s.board, sailingId: sailingId, access: access, margin: margin)
+    }
+
+    func removeFromLockScreen(key: String) {
+        Task { await endLiveActivity(key: key) }
+    }
+
+    @discardableResult
+    fileprivate func showLiveActivity(key: String, board: DepartureBoard, sailingId: String, access: Int, margin: Int) async -> Bool {
+        #if os(iOS)
+        let shown = await LiveActivities.show(
+            key: key, board: board, sailingId: sailingId, plan: Plan(accessMinutes: access, marginMinutes: margin, placeLabel: nil),
+            at: liveMoment, defaults: defaults)
+        lockScreenKeys = LiveActivities.keys
+        scheduleBackgroundRefresh()
+        return shown
+        #else
+        return false
+        #endif
+    }
+
+    fileprivate func endLiveActivity(key: String) async {
+        #if os(iOS)
+        await LiveActivities.end(key: key)
+        lockScreenKeys = LiveActivities.keys
+        #endif
+    }
+
+    #if os(iOS)
+    /// The app's instant, the rider's clock style and the timer offset.
+    fileprivate var liveMoment: LiveActivityMoment {
+        LiveActivityMoment(now: config.clock.now(), style: settings.clockStyle, offset: timerOffset)
+    }
+    #endif
 }
 
 /// Opens the right sailing when a leave alert or heads-up is tapped, without

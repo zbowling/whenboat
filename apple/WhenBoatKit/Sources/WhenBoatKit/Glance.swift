@@ -1,0 +1,140 @@
+import Foundation
+
+// Text and small decisions for the surfaces beyond the main screen
+// (docs/design/surfaces.md): the Live Activity and Dynamic Island, the
+// widgets' flip button and the App Intents. Built here, beside the engine,
+// so views and intents only lay the strings out and never compose them.
+
+/// One sailing the rider is catching, as the Live Activity shows it:
+/// `San Francisco → Alameda Seaplane`, `Leave by 5:00 · 5:20 ferry`, and a
+/// system timer to leave-by. After leave-by it says `Time to leave` until the
+/// boat leaves; a cancellation says `5:20 ferry cancelled`.
+public struct CatchGlance: Hashable, Sendable {
+    public enum Phase: String, Codable, Hashable, Sendable {
+        /// Counting down to leave-by.
+        case leave
+        /// Leave-by has passed and the boat hasn't left yet.
+        case timeToLeave
+        /// Cancelled, skipping this stop, or no longer boarding here.
+        case cancelled
+        /// The boat has left: the activity ends.
+        case departed
+    }
+
+    /// Shown once leave-by has passed, until departure.
+    public static let timeToLeave = "Time to leave"
+    /// How long a cancelled sailing stays on the Lock Screen before it ends.
+    public static let cancelledLinger: TimeInterval = 600
+
+    public var phase: Phase
+    /// The engine's conservative leave-by (a fresh earlier estimate moves it
+    /// earlier; a delay never moves it later).
+    public var leaveBy: Date
+    /// When the boat really leaves: the timetable time, or a fresh later estimate.
+    public var departure: Date
+    /// Short terminal names.
+    public var from: String
+    public var to: String
+    /// `Leave by 5:00`.
+    public var leaveByText: String
+    /// `5:20`: the timetable departure, compact.
+    public var departureTime: String
+    /// `5:20 ferry`.
+    public var ferry: String { "\(departureTime) ferry" }
+    /// `Time to leave`, `5:20 ferry cancelled`, `5:20 ferry skips this stop`;
+    /// nil while counting down.
+    public var message: String?
+    public var synthetic: Bool
+
+    /// `San Francisco → Alameda Seaplane`.
+    public var route: String { "\(from) → \(to)" }
+    /// `Leave by 5:00 · 5:20 ferry`.
+    public var line: String { "\(leaveByText) · \(ferry)" }
+
+    /// Nil when the board doesn't list the sailing (missing data is not a
+    /// cancellation: the caller keeps what it showed).
+    public static func make(board: DepartureBoard, sailingId: String, plan: Plan, now: Date, style: ClockStyle) -> Self? {
+        guard let s = board.sailings.first(where: { $0.id == sailingId }) else { return nil }
+        let e = Engine.evaluate(s, now: now, plan: plan)
+        let tz = board.timeZone
+        let time = WBTime.clock(e.scheduled, tz, style)
+        let ferry = "\(time) ferry"
+        var phase = Phase.leave
+        var message: String?
+        if s.status == .cancelled {
+            phase = .cancelled
+            message = "\(ferry) cancelled"
+        } else if s.status == .skipped {
+            phase = .cancelled
+            message = "\(ferry) skips this stop"
+        } else if s.boarding == .none {
+            phase = .cancelled
+            message = "\(ferry) · no boarding here"
+        } else if s.alighting == .none {
+            phase = .cancelled
+            message = "\(ferry) · no drop-off at \(board.to.shortName)"
+        } else if e.retainUntil <= now {
+            phase = .departed
+        } else if e.leaveBy <= now {
+            phase = .timeToLeave
+            message = timeToLeave
+        }
+        return Self(
+            phase: phase, leaveBy: e.leaveBy, departure: e.retainUntil, from: board.from.shortName, to: board.to.shortName,
+            leaveByText: "Leave by \(WBTime.clock(e.leaveBy, tz, style))", departureTime: time, message: message,
+            synthetic: board.schedule.synthetic)
+    }
+}
+
+/// The parts of a sailing id (`region:date:trip:from:to`, written by
+/// `BoardBuilder`), so an intent can find a chosen sailing again.
+public struct SailingAddress: Hashable, Sendable {
+    public var region: String
+    public var serviceDate: String
+    public var tripId: String
+    public var from: String
+    public var to: String
+
+    public init?(sailingId: String) {
+        let parts = sailingId.split(separator: ":", omittingEmptySubsequences: false).map(String.init)
+        guard parts.count >= 5, parts[1].count == 10 else { return nil }
+        region = parts[0]
+        serviceDate = parts[1]
+        tripId = parts[2..<(parts.count - 2)].joined(separator: ":")
+        from = parts[parts.count - 2]
+        to = parts[parts.count - 1]
+    }
+}
+
+public extension UserSettings {
+    /// The flip button, persisted (the widget's ↕︎ and the Switch Direction
+    /// intent): the commute's other direction until the next window end, or the
+    /// browsed pair reversed. Flipping back to the automatic direction clears
+    /// the override's effect, exactly as in the app.
+    func flippingDirection(now: Date) -> Self {
+        var s = self
+        guard !s.browsing, let c = s.defaultCommute else {
+            s.browseRoute = s.browseRoute.flipped
+            return s
+        }
+        let current = DirectionChooser.choose(c, now: now, override: s.directionOverride)
+        s.directionOverride = DirectionOverride(direction: current.direction.flipped, setAt: now)
+        return s
+    }
+}
+
+public extension SailingRowData {
+    /// `5:20 PM ferry, leave by 5:00 PM` (or the row's status word): one row as
+    /// a sentence, for VoiceOver and spoken intent answers.
+    var spoken: String { "\(spokenDeparture) ferry, \(status ?? "leave by \(spokenLeaveBy)")" }
+}
+
+public extension ArmedReminder {
+    /// Where the armed reminders live in the shared settings defaults, so
+    /// widgets can show the bell without the app's scheduler.
+    static let defaultsKey = "whenboat.reminders"
+
+    static func load(from defaults: UserDefaults) -> [ArmedReminder] {
+        defaults.data(forKey: defaultsKey).flatMap { try? JSONDecoder.wb.decode([ArmedReminder].self, from: $0) } ?? []
+    }
+}

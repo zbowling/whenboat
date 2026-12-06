@@ -36,7 +36,8 @@ struct CommuteSetupView: View {
             } header: {
                 Text("Terminals")
             } footer: {
-                Text("A terminal is not a direction: Alameda Seaplane, Harbor Bay and Main Street Alameda are different terminals.")
+                Text("A terminal is not a direction: Alameda Seaplane, Harbor Bay and Main Street Alameda are different terminals.").font(
+                    .wbZone)
             }
             Section("Days") {
                 HStack {
@@ -67,6 +68,7 @@ struct CommuteSetupView: View {
                             Label(p, systemImage: "exclamationmark.triangle").foregroundStyle(WB.ink)
                         }
                     }
+                    .font(.wbZone)
                     .accessibilityElement(children: .combine)
                 }
             }
@@ -209,7 +211,7 @@ struct WalkEstimateView: View {
             } footer: {
                 Text(
                     "Use the distance along the path you actually walk — not a straight line. Across the Estuary, a locked gate or a freeway, a straight line means nothing."
-                )
+                ).font(.wbZone)
             }
             Section {
                 Text(estimate.text).font(.wbButton)
@@ -265,7 +267,7 @@ struct StopwatchView: View {
                     }.font(.wbButton)
                 }
             } footer: {
-                Text("Keep this screen open while you walk. WhenBoat doesn't use your location.")
+                Text("Keep this screen open while you walk. WhenBoat doesn't use your location.").font(.wbZone)
             }
             if let lastRun {
                 Section("This run: \(format(lastRun))") {

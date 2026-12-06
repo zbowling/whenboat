@@ -2,7 +2,9 @@ import Foundation
 import WhenBoatKit
 
 /// Build-time configuration (Config/Base.xcconfig → Info.plist) and launch
-/// arguments used for demo mode, previews and screenshots.
+/// arguments used for demo mode, previews and screenshots. Shared by the app
+/// and its widget extension (App Intents run in either), which read the same
+/// App Group: `group.com.whenboat.shared` on iOS and macOS alike.
 struct AppConfig: Sendable {
     let apiBase: URL
     let siteBase: URL
@@ -17,11 +19,8 @@ struct AppConfig: Sendable {
     @MainActor static let current: AppConfig = {
         let info = Bundle.main.infoDictionary ?? [:]
         let args = UserDefaults.standard
-        #if os(macOS)
-        let group: String? = nil  // no Mac widgets yet: the sandbox container is enough
-        #else
+        // The Mac shares the group too, with its desktop and Notification Center widgets.
         let group = info["WBAppGroup"] as? String
-        #endif
         #if os(macOS)
         let platform = "macos"
         #else

@@ -67,6 +67,20 @@ struct ReminderSheet: View {
                                 }
                                 .buttonStyle(WBLinkButtonStyle())
                             }
+                            // The Live Activity on its own, without an alert (iOS, boats within 8 hours).
+                            if plan.result == .armed, let departure = WBTime.parse(sailing.scheduledDeparture),
+                                model.canShowOnLockScreen(departure: departure)
+                            {
+                                if model.lockScreenKeys.contains(plan.key) {
+                                    Button("Remove from Lock Screen") { model.removeFromLockScreen(key: plan.key) }
+                                        .buttonStyle(WBLinkButtonStyle())
+                                } else {
+                                    Button("Show on Lock Screen") {
+                                        Task { await model.showOnLockScreen(sailingId: sailingId, access: access, margin: margin) }
+                                    }
+                                    .buttonStyle(WBLinkButtonStyle())
+                                }
+                            }
                         }
                         // Inset from the section's own rounded clip so the button keeps radius 14.
                         .padding(.vertical, 12)
@@ -75,7 +89,7 @@ struct ReminderSheet: View {
                     } footer: {
                         Text(
                             "WhenBoat asks for notification permission the first time you set an alert. Alerts are scheduled on this device and work offline and with the app closed. Your Focus and sound settings still apply."
-                        )
+                        ).font(.wbZone)
                     }
                     .onAppear {
                         if !loaded {
@@ -140,7 +154,9 @@ struct AlertBlock: View {
                 NoteLine(text: plan.text.message ?? "")
                 ForEach(plan.alternatives, id: \.self) { alt in
                     if let a = state.board.sailings.first(where: { $0.id == alt }) {
-                        Button("Use the \(WBTime.full(WBTime.parse(a.scheduledDeparture)!, state.board.timeZone, state.style)) ferry instead") {
+                        Button(
+                            "Use the \(WBTime.full(WBTime.parse(a.scheduledDeparture)!, state.board.timeZone, state.style)) ferry instead"
+                        ) {
                             model.presentedSheet = .reminder(sailingId: alt)
                         }
                         .buttonStyle(WBLinkButtonStyle(font: .wbAction))

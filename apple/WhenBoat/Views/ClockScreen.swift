@@ -27,7 +27,11 @@ struct ClockScreen: View {
             }
             .padding(.bottom, 24)
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            width = $0
+        }
         .scrollBounceBehavior(.basedOnSize)
         .background(WB.bg)
         .refreshable { await model.refresh() }

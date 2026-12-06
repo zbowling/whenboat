@@ -2,6 +2,7 @@
 import Foundation
 import UserNotifications
 import WhenBoatKit
+import WidgetKit
 
 /// Debug-only hooks used by the simulator acceptance tests (docs/testing.md).
 /// Never compiled into release builds.
@@ -58,6 +59,19 @@ enum Diagnostics {
         }
         if data.range(of: Data("horn.caf".utf8)) != nil { return "horn.caf" }
         return sound == .default ? "default" : "other"
+    }
+
+    /// `-WBWidgetDemo YES|NO`: tells the widget extension (through the App
+    /// Group) to show the demo timetable at the screenshot instant, for Home
+    /// Screen screenshots. It writes one flag; real data is never touched.
+    @MainActor
+    static func applyWidgetDemo(appGroup: String?) {
+        // Launch arguments arrive as strings ("YES"); `bool(forKey:)` reads them.
+        guard UserDefaults.standard.object(forKey: "WBWidgetDemo") != nil,
+            let shared = appGroup.flatMap(UserDefaults.init(suiteName:))
+        else { return }
+        shared.set(UserDefaults.standard.bool(forKey: "WBWidgetDemo"), forKey: "WBWidgetDemo")
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     /// `-WBDemoCancel <tripId>`: publishes a synthetic realtime document that

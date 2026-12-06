@@ -42,7 +42,7 @@ struct BundledTimetableTests {
         #expect(doc.manifest.schedule.version == s.version)
         #expect(doc.manifest.schedule.synthetic == false)
         #expect(doc.days.count == s.days)
-        #expect(doc.days.keys.sorted().first == s.coverage.start)
+        #expect(doc.days.keys.min() == s.coverage.start)
         #expect(doc.terminals.terminals.contains { $0.id == "sf-ferry-building" })
     }
 

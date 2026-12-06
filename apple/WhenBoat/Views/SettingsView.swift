@@ -42,7 +42,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Browsing other routes")
                 } footer: {
-                    Text("Used for routes you pick yourself. Your commute keeps its own minutes for each direction.")
+                    Text("Used for routes you pick yourself. Your commute keeps its own minutes for each direction.").font(.wbZone)
                 }
                 Section {
                     Picker("Default sound", selection: $model.settings.reminderSound) {
@@ -70,7 +70,7 @@ struct SettingsView: View {
                 } footer: {
                     Text(
                         "The heads-up is one silent notification per commute window on your commute days, 10 minutes before you'd leave for the first boat. It's skipped when you've set a leave alert for that boat."
-                    )
+                    ).font(.wbZone)
                 }
                 Section("Display") {
                     Picker("Clock", selection: $model.settings.clock) {
@@ -88,7 +88,7 @@ struct SettingsView: View {
                     Text("Menu bar")
                 } footer: {
                     if !model.settings.showInDock {
-                        Text("WhenBoat lives in the menu bar. Turn on Show in Dock to use it as a regular windowed app.")
+                        Text("WhenBoat lives in the menu bar. Turn on Show in Dock to use it as a regular windowed app.").font(.wbZone)
                     }
                 }
                 #endif
@@ -101,7 +101,7 @@ struct SettingsView: View {
                 } footer: {
                     Text(
                         "Once a day per route: which two terminals, the app version and platform. Our server adds an approximate area from the network address and doesn't store the address. No account, no ID, no precise location."
-                    )
+                    ).font(.wbZone)
                 }
                 Section("About") {
                     Link("Terms", destination: model.config.site("terms"))
@@ -125,7 +125,7 @@ struct SettingsView: View {
                 } footer: {
                     Text(
                         "Removes commutes, reminders, stopwatch samples, preferences and the downloaded timetable from this device; the timetable that comes with WhenBoat is put back. Your choice about anonymous route counts is kept."
-                    )
+                    ).font(.wbZone)
                 }
             }
             .formStyle(.grouped)

@@ -6,5 +6,10 @@
 	<true/>
 	<key>com.apple.security.network.client</key>
 	<true/>
+	<!-- Shared with the Mac widgets: settings, reminders and the timetable cache. -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>$(WB_APP_GROUP)</string>
+	</array>
 </dict>
 </plist>

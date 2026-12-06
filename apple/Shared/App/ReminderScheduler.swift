@@ -40,7 +40,7 @@ final class ReminderScheduler {
     static let maxAlternatives = 2
     private let center = UNUserNotificationCenter.current()
     private let defaults: UserDefaults
-    private let key = "whenboat.reminders"
+    private let key = ArmedReminder.defaultsKey
 
     init(defaults: UserDefaults) { self.defaults = defaults }
 

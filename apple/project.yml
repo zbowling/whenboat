@@ -34,13 +34,15 @@ targets:
     supportedDestinations: [iOS, macOS]
     sources:
       - path: WhenBoat
+      # Shared with the widget extension: config, reminders, Live Activity, intents it needs.
+      - path: Shared/App
     dependencies:
       - package: WhenBoatKit
         product: WhenBoatKit
       - package: WhenBoatKit
         product: WhenBoatUI
+      # Widgets on iPhone, iPad and the Mac (desktop + Notification Center).
       - target: WhenBoatWidgets
-        destinationFilters: [iOS]
       - target: WhenBoatWatch
         destinationFilters: [iOS]
     info:
@@ -71,6 +73,8 @@ targets:
         # Background app refresh (AppModel.backgroundRefresh): data, reminder reconcile, widgets.
         BGTaskSchedulerPermittedIdentifiers: [$(PRODUCT_BUNDLE_IDENTIFIER).refresh]
         UIBackgroundModes: [fetch]
+        # The catch Live Activity (iOS): local updates only, no push.
+        NSSupportsLiveActivities: true
     settings:
       base:
         PRODUCT_NAME: WhenBoat
@@ -85,9 +89,12 @@ targets:
 
   WhenBoatWidgets:
     type: app-extension
-    platform: iOS
+    # iPhone and iPad (Home Screen, Lock Screen, Live Activity, control) and the
+    # Mac (desktop and Notification Center), sharing the app's App Group.
+    supportedDestinations: [iOS, macOS]
     sources:
       - path: Shared/Widgets
+      - path: Shared/App
       - path: WhenBoatWidgets
     dependencies:
       - package: WhenBoatKit
@@ -103,15 +110,16 @@ targets:
         WBAppGroup: $(WB_APP_GROUP)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
-    entitlements:
-      path: WhenBoatWidgets/WhenBoatWidgets.entitlements
-      properties:
-        com.apple.security.application-groups: [$(WB_APP_GROUP)]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(WB_BUNDLE_PREFIX).app.widgets
         TARGETED_DEVICE_FAMILY: "1,2"
         SKIP_INSTALL: YES
+        SUPPORTS_MACCATALYST: NO
+        # iOS: the App Group. macOS: the App Sandbox (required for a widget) + the same App Group.
+        CODE_SIGN_ENTITLEMENTS[sdk=iphone*]: WhenBoatWidgets/WhenBoatWidgets.entitlements
+        CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: WhenBoatWidgets/WhenBoatWidgets-macOS.entitlements
+        ENABLE_HARDENED_RUNTIME[sdk=macosx*]: YES
 
   WhenBoatWatch:
     type: application
