@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# WhenBoat verification runner. Runs the same checks CI runs, per product, and
+# prints one summary table at the end. Safe to run repeatedly; it never deploys.
+#
+#   .agents/skills/whenboat-verify/scripts/verify.sh            # products touched vs origin/main (+ uncommitted)
+#   .agents/skills/whenboat-verify/scripts/verify.sh all        # everything this machine can run
+#   .agents/skills/whenboat-verify/scripts/verify.sh web apple  # just these
+#   FAST=1 …                                                    # skip slow steps (builds, e2e)
+#
+# Products: fixtures web service apple android. A product whose toolchain is
+# missing is reported as SKIPPED with the reason, never silently passed.
+
+set -uo pipefail
+ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
+cd "$ROOT"
+export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
+FAST="${FAST:-0}"
+RESULTS=()
+FAILED=0
+
+note() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
+record() { RESULTS+=("$(printf '%-9s %-34s %s' "$1" "$2" "$3")"); [ "$3" = "FAIL" ] && FAILED=1; return 0; }
+step() { # product, label, command…
+  local product=$1 label=$2; shift 2
+  note "$product: $label"
+  if "$@"; then record "$product" "$label" "ok"; else record "$product" "$label" "FAIL"; fi
+}
+
+changed_products() {
+  local base
+  base=$(git merge-base HEAD origin/main 2>/dev/null || git rev-list --max-parents=0 HEAD | tail -1)
+  { git diff --name-only "$base"...HEAD; git diff --name-only; git diff --name-only --cached; git ls-files --others --exclude-standard; } 2>/dev/null |
+    awk -F/ '{print $1"/"$2}' | sort -u | while read -r p; do
+      case "$p" in
+        service/fixtures|service/contracts) echo fixtures; echo web; echo service; echo apple; echo android ;;
+        service/*) echo service ;;
+        web/*) echo web ;;
+        apple/*) echo apple ;;
+        android/*) echo android ;;
+      esac
+    done | sort -u
+}
+
+if [ $# -eq 0 ]; then
+  set -- $(changed_products)
+  [ $# -eq 0 ] && { echo "Nothing changed relative to origin/main. Pass 'all' or product names."; exit 0; }
+elif [ "$1" = "all" ]; then
+  set -- fixtures web service apple android
+fi
+echo "Verifying: $*"
+
+for product in "$@"; do
+  case "$product" in
+    fixtures)
+      step fixtures "fixtures in sync with build.mjs" node service/fixtures/build.mjs --check
+      ;;
+    web)
+      if ! command -v node >/dev/null; then record web "node toolchain" "SKIPPED (no node; cd web && mise install)"; continue; fi
+      [ -d web/node_modules ] || (cd web && npm ci --no-audit --no-fund >/dev/null)
+      step web "lint (eslint + prettier)" bash -c "cd web && npm run lint --silent"
+      step web "astro check" bash -c "cd web && npm run check --silent"
+      step web "unit + golden fixtures" bash -c "cd web && npm test --silent"
+      if [ "$FAST" != 1 ]; then
+        step web "build" bash -c "cd web && npm run build --silent"
+        step web "playwright e2e" bash -c "cd web && npm run test:e2e --silent"
+      fi
+      ;;
+    service)
+      if ! command -v node >/dev/null; then record service "node toolchain" "SKIPPED (no node)"; continue; fi
+      [ -d service/node_modules ] || (cd service && npm ci --no-audit --no-fund >/dev/null)
+      step service "lint (eslint + prettier)" bash -c "cd service && npm run lint --silent"
+      step service "typecheck" bash -c "cd service && npm run typecheck --silent"
+      step service "unit + contract + workerd" bash -c "cd service && npm test --silent"
+      ;;
+    apple)
+      if ! xcrun --find xcodebuild >/dev/null 2>&1 || ! xcodebuild -version >/dev/null 2>&1; then
+        record apple "Xcode toolchain" "SKIPPED (needs Xcode 27.2 with license accepted)"; continue
+      fi
+      step apple "lint (swift-format + SwiftLint)" make -s lint-apple
+      step apple "WhenBoatKit vs golden fixtures" bash -c "cd apple/WhenBoatKit && swift test 2>&1 | tail -3"
+      step apple "xcodeproj in sync with project.yml" bash -c "cd apple && mise exec -- xcodegen -q && git diff --quiet -- WhenBoat.xcodeproj"
+      if [ "$FAST" != 1 ]; then
+        for dest in 'generic/platform=iOS Simulator' 'platform=macOS'; do
+          step apple "build ${dest#*=}" bash -c "cd apple && xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoat -destination '$dest' -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build -quiet"
+        done
+        step apple "build watchOS" bash -c "cd apple && xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoatWatch -destination 'generic/platform=watchOS Simulator' -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build -quiet"
+      fi
+      ;;
+    android)
+      JAVA_HOME_CANDIDATE=$(cd android && mise where java 2>/dev/null || true)
+      [ -n "$JAVA_HOME_CANDIDATE" ] && export JAVA_HOME="$JAVA_HOME_CANDIDATE"
+      export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+      if [ -z "${JAVA_HOME:-}" ] || [ ! -d "$ANDROID_HOME" ]; then
+        record android "JDK + Android SDK" "SKIPPED (cd android && mise install; install SDK 36)"; continue
+      fi
+      step android "lint (spotless/ktlint + detekt)" bash -c "cd android && ./gradlew -q spotlessCheck detekt"
+      step android "core vs golden fixtures" bash -c "cd android && ./gradlew -q :core:test"
+      step android "app unit + screenshot tests" bash -c "cd android && ./gradlew -q :app:testDebugUnitTest"
+      if [ "$FAST" != 1 ]; then
+        step android "Android Lint" bash -c "cd android && ./gradlew -q :app:lintDebug"
+        step android "assemble debug APK" bash -c "cd android && ./gradlew -q :app:assembleDebug"
+      fi
+      ;;
+    *) echo "unknown product: $product (use fixtures web service apple android all)"; exit 2 ;;
+  esac
+done
+
+printf '\n\033[1m%-9s %-34s %s\033[0m\n' PRODUCT CHECK RESULT
+printf '%s\n' "${RESULTS[@]}"
+exit $FAILED

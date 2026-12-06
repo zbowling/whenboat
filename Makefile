@@ -85,5 +85,9 @@ test-android: ## Android core fixtures + app unit tests
 build-android: ## Assemble the Android debug APK
 	cd android && ./gradlew :app:assembleDebug
 
+.PHONY: verify
+verify: ## Lint + tests + builds for every product changed vs origin/main (VERIFY_ARGS=all for everything)
+	.agents/skills/whenboat-verify/scripts/verify.sh $(VERIFY_ARGS)
+
 .PHONY: test
 test: test-contracts test-apple test-android ## Everything that runs without a device

@@ -40,6 +40,18 @@ publishes data. Product name is exactly **WhenBoat**.
 8. **No secrets in git.** Owner-only inputs are listed in
    [docs/release/checklist.md](docs/release/checklist.md).
 
+## Skills (agent-neutral, `.agents/skills/`)
+
+Read the matching `SKILL.md` before starting. Each one follows the open
+SKILL.md format (frontmatter + instructions + `references/`), and nothing in
+it is tied to a particular agent.
+
+| Skill | Use it when |
+|---|---|
+| [`whenboat-feature`](.agents/skills/whenboat-feature/SKILL.md) | Any user-visible change: rules, strings, screens, settings, reminders, widgets, the API contract. It keeps Apple, Android and web in lockstep, starting from the spec and fixtures. |
+| [`whenboat-verify`](.agents/skills/whenboat-verify/SKILL.md) | After any change, before committing or pushing, and when CI fails. It runs lint, tests and builds for whatever you touched, plus the simulator, emulator and web acceptance recipes. |
+| [`whenboat-design`](.agents/skills/whenboat-design/SKILL.md) | Any visual or interaction work. It applies the design system (tokens, components, motifs, motion, accessibility) on each platform. |
+
 ## Commands
 
 ```bash
@@ -49,6 +61,7 @@ make test-contracts  # fixtures in sync + service + web against fixtures/OpenAPI
 make dev             # API :8787 + web board :4321
 make test-apple      # Swift fixtures (Xcode)
 make test-android    # Kotlin fixtures + unit tests
+make verify          # lint + tests + builds for everything changed vs origin/main
 ```
 
 ## Conventions

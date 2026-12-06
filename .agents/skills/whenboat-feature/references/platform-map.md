@@ -1,0 +1,39 @@
+# Where each concern lives
+
+Paths are relative to the repo root. Kotlin packages are abbreviated:
+`core/…` means `android/core/src/main/kotlin/dev/whenboat/core/`, and
+`app/…` means `android/app/src/main/kotlin/dev/whenboat/app/`. If a path has
+moved, search for the type name. Keep this table current when you move
+things.
+
+| Concern | Spec / guard | Swift (apple/) | Kotlin (android/) | TypeScript (web/) | Service |
+|---|---|---|---|---|---|
+| Leave-time answer, strings | `docs/domain/leave-time.md`, `service/fixtures/scenarios/` | `WhenBoatKit/Sources/WhenBoatKit/Engine.swift` | `core/…/engine/Answer.kt` | `src/lib/engine/answer.ts` | — |
+| Time and formatting | scenarios (h12/h24, DST, zones) | `WhenBoatKit/…/Time.swift` | `core/…/engine/` (time helpers) | `src/lib/engine/time.ts` | `src/lib/gtfs/` (GTFS time expansion) |
+| Direction / commute windows | `service/fixtures/direction/` | `WhenBoatKit/…/Direction.swift` | `core/…/engine/Direction.kt` | `src/lib/engine/direction.ts` | — |
+| Reminder planning (key, fireAt, text) | `service/fixtures/reminders/` | `WhenBoatKit/…/Reminders.swift` | `core/…/engine/` (reminder planner) | `src/lib/engine/reminder.ts` | — |
+| Walking / drive estimates | `service/fixtures/estimates/` | `WhenBoatKit/…/Estimates.swift` | `core/…/engine/Estimate.kt` | `src/lib/engine/estimate.ts` | — |
+| Offline board builder | `service/fixtures/boards/` | `WhenBoatKit/…/BoardBuilder.swift` | `core/…/engine/Board.kt` | `src/lib/engine/board.ts` | `src/lib/board.ts` (`/departures`) |
+| Wire models | `service/contracts/openapi.yaml` | `WhenBoatKit/…/Models.swift` | `core/…` models | `src/lib/engine/types.ts` | `src/` contract types + contract tests |
+| Local cache + sync | `docs/architecture.md` | `WhenBoatKit/…/SnapshotStore.swift`, `Sync.swift` | `app/…/data/TimetableRepository.kt`, `TimetableCache.kt`, `SyncWorker.kt` | board island cache (`src/`) | — |
+| Settings + migration | — | `WhenBoatKit/…/Settings.swift` (tests: `AppLogicTests`) | `app/…/settings/` (test: `SettingsMigrationTest`) | localStorage prefs module | — |
+| Surface state (route, plan, rows) | — | `WhenBoatKit/…/ClockState.swift` | `app/…/ui/MainModel.kt`, `RouteModel.kt` | board island | — |
+| OS reminders | `docs/platforms/*` | `WhenBoat/Services/ReminderScheduler.swift` (+ `WhenBoatUITests`) | `app/…/reminders/` (test: `ReminderManagerTest`) | foreground alert module (e2e) | — |
+| Widgets / complications | design docs | `Shared/Widgets/WhenBoatWidget.swift` | `app/…/widget/Widget.kt` | — | — |
+| Telemetry | `docs/privacy/telemetry.md`, contract | `WhenBoatKit/…/Sync.swift` (`Telemetry`) | `app/…/telemetry/Telemetry.kt` | telemetry module | `src/api` telemetry handler |
+| Demo data | — | `WhenBoatKit/…/DemoData.swift` | `app/…/data/DemoTimetableFactory.kt` | e2e mocks | `fixtures/feeds/` demo feed |
+| Theme / tokens | `docs/design/` | `WhenBoatKit/Sources/WhenBoatUI/Theme.swift` | `app/…/ui/theme/WhenBoatTheme.kt` | `src/styles` / CSS custom properties | — |
+| Main screen | `docs/design/` | `WhenBoat/Views/ClockScreen.swift` | `app/…/ui/MainScreen.kt` | `src/pages/index.astro` + components | — |
+| Timetable | `docs/design/` | `WhenBoat/Views/TimetableView.swift` | `app/…/ui/TimetableScreen.kt` | board components | — |
+| Settings UI | — | `WhenBoat/Views/SettingsView.swift`, `CommuteSetupView.swift` | `app/…/ui/SettingsScreen.kt`, `CommuteEditor.kt` | settings dialog | — |
+| Brand assets (icons, mark, horn) | `web/brand/` | generated into `WhenBoat/Resources/`, `WhenBoatUI/MarkPaths.swift` | generated into `app/src/main/res/` | generated into `public/` | — |
+
+## Brand assets
+
+Never edit generated icons, marks or sounds in a platform folder. Change
+`web/brand/` instead, then run `make assets`. That regenerates all of these:
+
+- the Apple icons, the `Mark` image and `MarkPaths.swift`
+- the Android adaptive and monochrome icons, the status-bar icon,
+  `whenboat_mark.xml` and the horn
+- the web favicon, the touch and manifest icons, `mark.svg` and the horn
