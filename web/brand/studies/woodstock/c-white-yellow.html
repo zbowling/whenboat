@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Woodstock — C · White, yellow boat</title>
+<style>
+  /* Direction C · White, yellow boat (polish pass 2).
+     Maximum calm: a white page and ink text, no answer panel.
+     One rule for colour: saturated yellow is only ever the boat (the
+     masthead mark and the boat on the wave, drawn the same way as in the
+     parent app). Everything the rider taps is ink. The selected direction
+     is a pale butter half with an ink ring, so the state never rests on
+     colour alone and never outshouts the number.
+     Yellow never carries text on a light ground; nothing sits on yellow
+     except the boat's ink windows. */
+
+  /* ---- Tokens (light) ---- */
+  .light {
+    --bg:     #FFFFFF; /* page                                                    */
+    --track:  #F4F3EF; /* the one surface: the direction switch track             */
+    --ink:    #1C1A16; /* text, the number, actions, selected-switch text          */
+    --ink2:   #67625A; /* secondary text, labels, footnote, gear, unselected half  */
+    --rule:   #E8E6E0; /* row hairlines (decorative; rows also separate by space) */
+    --sea:    #8F897E; /* the wave and the route line: water, graphic only 3.47:1  */
+    --yellow: #FFC72C; /* the boat, and only the boat (never text)                */
+    --butter: #FFF0C4; /* selected switch half (a tint, ink text 15.3:1)          */
+    --ring:   #1C1A16; /* 1.5 px ring on the selected half, 15.7:1 vs track       */
+    --onyel:  #1C1A16; /* the boat's outline and windows                          */
+  }
+  /* ---- Tokens (dark): night on the estuary, warm charcoal, the boat lit up ---- */
+  .dark {
+    --bg:     #12110F; /* page                                                    */
+    --track:  #201E1A; /* switch track                                            */
+    --ink:    #F3F0E8; /* text                                                    */
+    --ink2:   #A8A296; /* secondary text                                          */
+    --rule:   #2B2924; /* row hairlines                                           */
+    --sea:    #6A665D; /* the wave and the route line, 3.3:1                      */
+    --yellow: #FFCB3D; /* the boat                                                */
+    --butter: #3A3118; /* selected half: a dim amber, like a lit cabin from afar  */
+    --ring:   #FFCB3D; /* ring on the selected half, 11:1 vs track                */
+    --onyel:  #1C1A16; /* the boat's outline and windows                          */
+  }
+  /* ---- Increased contrast (documented, not rendered here) ----
+     light: bg #FFFFFF, track #ECEAE4, ink #0F0E0B, ink2 #4A463F (9.4:1),
+            rule #9C978C, sea #6F6A60 (5.4:1), butter #FFE9A6, ring #0F0E0B
+     dark:  bg #000000, track #1A1916, ink #FFFFFF, ink2 #CFC9BD (12.7:1),
+            rule #5A564E, sea #8A857B (5.7:1), butter #4A3D14, ring #FFD24D  */
+  .light.hc { --track:#ECEAE4; --ink:#0F0E0B; --ink2:#4A463F; --rule:#9C978C; --sea:#6F6A60; --butter:#FFE9A6; --ring:#0F0E0B; }
+  .dark.hc  { --bg:#000000; --track:#1A1916; --ink:#FFFFFF; --ink2:#CFC9BD; --rule:#5A564E; --sea:#8A857B; --butter:#4A3D14; --ring:#FFD24D; }
+
+  body { margin: 0; padding: 28px; background: #6E6C66; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  .row { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { color: #fff; font-weight: 600; margin-top: 8px; font-size: 14px; }
+  .phone { width: 390px; height: 844px; border-radius: 48px; overflow: hidden; position: relative; background: var(--bg); color: var(--ink); }
+  .num { font-variant-numeric: tabular-nums; }
+
+  .status { height: 54px; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 30px 6px; font-weight: 600; font-size: 16px; }
+
+  /* The boat, one drawing for the mark and the wave: yellow body, ink outline,
+     solid ink windows, speed dash in sea. Outline width is in screen px. */
+  .yb .body { fill: var(--yellow); stroke: var(--onyel); stroke-linejoin: round; }
+  .yb .win  { fill: var(--onyel); }
+  .yb .dash { fill: var(--sea); }
+
+  /* Masthead: the yellow mark + "Where's Woodstock", quiet "by WhenBoat", gear. */
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 0 24px; height: 44px; }
+  .brand { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+  .brand svg { width: 34px; height: 17px; margin-right: 2px; align-self: center; overflow: visible; }
+  .brand b { font-weight: 700; font-size: 17px; letter-spacing: -0.2px; }
+  .brand span { font-size: 15px; color: var(--ink2); }
+  .gear { width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink2); }
+
+  /* Direction switch: one tap, two halves, 44 px. Selected = butter + ink ring + bold. */
+  .switch { margin: 18px 24px 0; height: 44px; box-sizing: border-box; padding: 3px; border-radius: 22px; background: var(--track); display: grid; grid-template-columns: 1fr 1fr; }
+  .seg { display: grid; place-items: center; border-radius: 19px; font-size: 16px; font-weight: 400; color: var(--ink2); }
+  .seg.on { background: var(--butter); box-shadow: inset 0 0 0 1.5px var(--ring); color: var(--ink); font-weight: 700; }
+
+  /* Landings: transit-map itinerary, hollow = from, filled = to, dashed water line. */
+  .route { display: grid; grid-template-columns: 12px 1fr; column-gap: 14px; margin: 26px 24px 0; }
+  .line { grid-row: 1 / span 3; position: relative; }
+  .line::before { content: ""; position: absolute; left: 5px; top: 15px; bottom: 15px; border-left: 2px dashed var(--sea); }
+  .dot { position: absolute; left: 0; width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; }
+  .dot.from { top: 5px; border: 2.5px solid var(--ink); background: var(--bg); }
+  .dot.to { bottom: 5px; background: var(--ink); }
+  .stop { font-size: 17px; line-height: 22px; font-weight: 500; }
+  .ride { font-size: 13px; line-height: 16px; color: var(--ink2); margin: 4px 0; }
+
+  /* The answer: three levels, nothing else competing. */
+  .answer { margin: 34px 24px 0; }
+  .lead { font-size: 22px; font-weight: 500; color: var(--ink2); letter-spacing: -0.2px; }
+  .big { font-size: 96px; line-height: .95; font-weight: 700; letter-spacing: -3.5px; margin-top: 2px; }
+  .big span { font-size: 44px; letter-spacing: -0.5px; font-weight: 600; margin-left: 14px; }
+  .headline { font-size: 40px; line-height: 1.05; font-weight: 700; letter-spacing: -0.8px; }
+  .detail { margin-top: 14px; font-size: 20px; line-height: 1.25; font-weight: 500; }
+  .detail i { font-style: normal; color: var(--ink2); padding: 0 .15em; }
+  /* When the detail wraps, it breaks at the middle dot and the dot is dropped. */
+  .detail .ln { display: block; }
+  .next { margin-top: 6px; font-size: 16px; color: var(--ink2); }
+  .remind { margin-top: 6px; height: 44px; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--ink); }
+  .remind svg { margin-left: -4px; } /* optical: the bell's stroke starts on the 24 px gutter */
+
+  /* The one playful element: the yellow boat riding one wave, inset to the gutters. */
+  .wave { margin: 14px 24px 0; height: 34px; position: relative; }
+  .wave.after-text { margin-top: 40px; } /* no action row above: keep the boat clear of the text */
+  .wave svg.sea { position: absolute; inset: 0; width: 100%; height: 34px; overflow: visible; }
+  /* 40 × 20, hull on a crest. Crests sit at 100/390 and 300/390 of the wave. */
+  .wave .yb { position: absolute; top: -5px; width: 40px; height: 20px; overflow: visible; }
+  .wave .yb.right { left: calc(300 / 390 * 100% - 20px); } /* sailing */
+  .wave .yb.left  { left: calc(100 / 390 * 100% - 20px); } /* waiting, no boats today */
+
+  .rows { margin: 4px 24px 0; }
+  .r { display: grid; grid-template-columns: 64px 1fr; align-items: center; height: 48px; border-bottom: 1px solid var(--rule); font-size: 17px; }
+  .r b { font-weight: 700; }
+  .r span { color: var(--ink2); }
+  .r.sel span { color: var(--ink); font-weight: 500; }
+  .more { margin: 6px 24px 0; height: 44px; display: inline-flex; align-items: center; gap: 4px; font-size: 16px; font-weight: 600; color: var(--ink); }
+  .more svg { color: var(--ink2); }
+  .foot { position: absolute; left: 24px; right: 24px; bottom: 28px; font-size: 12px; color: var(--ink2); line-height: 1.4; }
+
+  /* App icon tiles: the 1024 icon at 180 px on a light and a dark wallpaper. */
+  .icons { display: flex; flex-direction: column; gap: 28px; }
+  .icon { width: 390px; height: 408px; border-radius: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+  .icon.wall-light { background: #D8DDE3; }
+  .icon.wall-dark  { background: #1D2129; }
+  .icon svg { width: 180px; height: 180px; border-radius: 40px; display: block; }
+  .icon .label { font-size: 30px; font-weight: 500; letter-spacing: -0.2px; }
+  .icon.wall-light .label { color: #1C1A16; }
+  .icon.wall-dark  .label { color: #FFFFFF; }
+</style>
+</head>
+<body>
+<div class="row" id="row"></div>
+<!-- The owner's mark, split so the windows can be filled solid instead of punched out. -->
+<template id="mark"><svg viewBox="0 30 100 50" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"/><path fill="currentColor" d="M42 32h11l5 8H47z"/><path fill="var(--accent)" d="M7 74h17l-2 3H5z"/></svg></template>
+<script>
+const OUTER = "M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z";
+const WINDOWS = "M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z";
+const TOPP = "M42 32h11l5 8H47z";
+const DASH = "M7 74h17l-2 3H5z";
+const WAVE = "M0 22 C 40 22, 60 14, 100 14 S 160 22, 200 22 S 260 14, 300 14 S 360 22, 390 22";
+const gear = `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.32 5L10.61 2.7A9.4 9.4 0 0 1 13.39 2.7L13.68 5A7.2 7.2 0 0 1 15.76 5.86L17.59 4.44A9.4 9.4 0 0 1 19.56 6.41L18.14 8.24A7.2 7.2 0 0 1 19 10.32L21.3 10.61A9.4 9.4 0 0 1 21.3 13.39L19 13.68A7.2 7.2 0 0 1 18.14 15.76L19.56 17.59A9.4 9.4 0 0 1 17.59 19.56L15.76 18.14A7.2 7.2 0 0 1 13.68 19L13.39 21.3A9.4 9.4 0 0 1 10.61 21.3L10.32 19A7.2 7.2 0 0 1 8.24 18.14L6.41 19.56A9.4 9.4 0 0 1 4.44 17.59L5.86 15.76A7.2 7.2 0 0 1 5 13.68L2.7 13.39A9.4 9.4 0 0 1 2.7 10.61L5 10.32A7.2 7.2 0 0 1 5.86 8.24L4.44 6.41A9.4 9.4 0 0 1 6.41 4.44L8.24 5.86A7.2 7.2 0 0 1 10.32 5Z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const bell = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>`;
+const chev = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>`;
+
+// The yellow boat. `px` is the outline width on screen (non-scaling).
+const yb = (cls, px) => `<svg class="yb ${cls}" viewBox="0 30 100 50" aria-hidden="true">
+  <path class="dash" d="${DASH}"/>
+  <path class="body" stroke-width="${px}" vector-effect="non-scaling-stroke" d="${OUTER}"/>
+  <path class="body" stroke-width="${px}" vector-effect="non-scaling-stroke" d="${TOPP}"/>
+  <path class="win" d="${WINDOWS}"/></svg>`;
+
+const screen = (mode, state) => {
+  const monday = state === 'none';
+  // Engine strings, verbatim. The Monday detail wraps at its middle dot, which is dropped at the break.
+  const answer = monday ? `
+    <div class="headline">No boats today</div>
+    <div class="detail num" aria-label="Next: Tue 7:20 AM ferry · leave by 7:10 AM"><span class="ln">Next: Tue 7:20 AM ferry</span><span class="ln">leave by 7:10 AM</span></div>` : `
+    <div class="lead">Leave in</div>
+    <div class="big num">12<span>min</span></div>
+    <div class="detail num">Leave by 5:16<i>·</i>5:26 ferry</div>
+    <div class="next num">Next option: leave 5:38</div>
+    <div class="remind">${bell} Remind me to leave</div>`;
+  const rows = monday ? '' : `
+  <div class="rows num">
+    <div class="r sel"><b>5:26</b><span>leave 5:16</span></div>
+    <div class="r"><b>5:48</b><span>leave 5:38</span></div>
+    <div class="r"><b>6:10</b><span>leave 6:00</span></div>
+  </div>`;
+  const label = monday ? 'Monday, no service' : 'Tuesday 5:04 PM';
+  return `
+<figure><div class="phone ${mode}">
+  <div class="status num"><span>${monday ? '9:12' : '5:04'}</span><span>●●● ▮</span></div>
+  <div class="top">
+    <div class="brand">${yb('mark', 1)}<b>Where’s Woodstock</b><span>by WhenBoat</span></div>
+    <div class="gear" aria-label="Settings">${gear}</div>
+  </div>
+  <div class="switch" role="radiogroup" aria-label="Direction">
+    <div class="seg on" role="radio" aria-checked="true">Towards Oakland</div>
+    <div class="seg" role="radio" aria-checked="false">Towards Alameda</div>
+  </div>
+  <div class="route" aria-label="From Alameda Landing to Jack London Square, 7 minute ride">
+    <div class="line"><span class="dot from"></span><span class="dot to"></span></div>
+    <div class="stop">Alameda Landing</div>
+    <div class="ride">7 min ride</div>
+    <div class="stop">Jack London Square</div>
+  </div>
+  <div class="answer">${answer}
+  </div>
+  <div class="wave${monday ? ' after-text' : ''}">
+    <svg class="sea" viewBox="0 0 390 34" preserveAspectRatio="none" aria-hidden="true"><path d="${WAVE}" fill="none" stroke="var(--sea)" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+    ${yb(monday ? 'left' : 'right', 1.2)}
+  </div>${rows}
+  <div class="more">Full timetable ${chev}</div>
+  <div class="foot">8 min to the dock + 2 min margin</div>
+</div><figcaption>C · White, yellow boat — ${label} — ${mode}</figcaption></figure>`;
+};
+
+// App icon, 1024 master drawn on a 100-unit grid: white tile, one wave
+// (one period of the app's wave, in light sea), and the yellow boat at
+// 0.9 scale (hull ≈ 74 % of the tile) with an ink outline and solid ink
+// windows, its keel on the crest. The wave does the speed dash's job here,
+// so the dash is left out (a gray dash over a gray wave read as a double line).
+const iconSvg = `<svg viewBox="0 0 100 100" role="img" aria-label="Woodstock app icon">
+  <rect width="100" height="100" fill="#FFFFFF"/>
+  <path d="M-2 70.2 C 18 70.2, 28 66.6, 50 66.6 S 82 70.2, 102 70.2" fill="none" stroke="#8F897E" stroke-width="2.4" stroke-linecap="round"/>
+  <g transform="translate(5 -3.3) scale(0.9)">
+    <g fill="#FFC72C" stroke="#1C1A16" stroke-width="3.2" stroke-linejoin="round"><path d="${OUTER}"/><path d="${TOPP}"/></g>
+    <path fill="#1C1A16" d="${WINDOWS}"/>
+  </g>
+</svg>`;
+const icons = `
+<figure class="icons">
+  <div class="icon wall-light">${iconSvg}<div class="label">Woodstock</div></div>
+  <div class="icon wall-dark">${iconSvg}<div class="label">Woodstock</div></div>
+  <figcaption>C · White, yellow boat — app icon on light and dark wallpaper</figcaption>
+</figure>`;
+
+document.getElementById('row').innerHTML =
+  screen('light', 'leave') + screen('dark', 'leave') + screen('light', 'none') + icons;
+</script>
+</body>
+</html>

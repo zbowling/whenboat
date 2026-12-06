@@ -9,6 +9,12 @@ The mark (34 × 17) sits 8 pt from the wordmark "WhenBoat" (17 bold `ink`).
 A gear (21 pt line icon, `ink2`, in a 44 pt target labelled "Settings")
 sits trailing. It caps at Dynamic Type xxxLarge.
 
+The gear is an **eight-tooth outline gear with a round hub**: SF Symbol
+`gearshape` on Apple, and the same silhouette drawn as one closed path on
+Android (`WhenBoatIcons.Settings`) and the web (`index.astro`). Never use a
+circle with separate rays: it reads as a sun, which riders take for a
+light/dark toggle. (The owner flagged exactly that on Android.)
+
 ## Route
 - A 3-column grid: line (18) | stops (flex) | flip (44).
 - **Line:** a 2 pt dashed `blue` stroke at 55 % opacity between the dots.

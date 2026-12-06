@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Woodstock — A · Sunny panel</title>
+<style>
+  /* ================================================================
+     Where's Woodstock by WhenBoat · direction A · "Sunny panel"
+     The calm v3 "Sky panel" layout with the sky swapped for butter.
+     White page, one pale butter panel, ink text, deep amber as the one
+     accent, and the yellow boat on the single wave. Yellow is never
+     used for text on a light ground: it is the boat's hull and, at
+     night, the accent on a dark ground.
+     ================================================================ */
+
+  /* ---- Light tokens (measured on bg / panel) ----------------------- */
+  .light {
+    --bg:    #FFFFFF;  /* page */
+    --panel: #FFF6DA;  /* pale butter: the ONE surface (answer panel; the selected direction's fill) */
+    --ink:   #221E14;  /* warm near-black: text, the number, the mark   16.62 / 15.39 */
+    --ink2:  #605745;  /* warm grey: secondary text, footnote, gear      7.13 /  6.60 */
+    --amber: #7A4800;  /* deep amber, the one accent: lead, links, bell,
+                          route dots, switch edge, speed dash            7.62 /  7.06 */
+    --wave:  #C9871A;  /* golden amber, graphics only: the wave and the
+                          route's dashed line (never text)               3.02 on bg */
+    --sun:   #FFC629;  /* Woodstock yellow: the boat's hull only (outlined in ink) */
+    --rule:  #EFE7D3;  /* row hairlines */
+    --edge:  #7A4800;  /* the selected direction's 1.5 pt edge (= amber) 7.62 / 7.06 */
+  }
+  /* ---- Dark tokens (designed, not inverted: lamplit charcoal; the
+          yellow itself becomes the accent on a dark ground) ------------ */
+  .dark {
+    --bg:    #13110C;  /* warm night */
+    --panel: #29251D;  /* lamplit charcoal: the ONE surface */
+    --ink:   #FFF8E6;  /* warm white (less halation than #FFF)           17.81 / 14.40 */
+    --ink2:  #C2B79E;  /* warm grey                                       9.49 /  7.67 */
+    --amber: #FFD24A;  /* the accent IS the yellow at night              13.09 / 10.58 */
+    --wave:  #D6A73A;  /* a softer gold for the wave and route line       8.49 on bg */
+    --sun:   #FFC629;  /* the boat's hull (no outline needed: 9.71 on panel) */
+    --rule:  #2E2819;  /* row hairlines */
+    --edge:  #D6A73A;  /* the selected direction's edge: the softer gold,
+                          so the switch never outshines the number      8.49 / 6.86 */
+  }
+  /* ---- Increased-contrast sets (tokens.md requires them; not shown) - */
+  .light.hc { --ink: #14110A; --ink2: #4A4335; --amber: #6A3E00; --wave: #9A6410; --rule: #B8A887; }
+  .dark.hc  { --bg: #000000; --panel: #1E1B15; --ink: #FFFFFF; --ink2: #E2D9C4; --amber: #FFDC6B; --wave: #FFD24A; --rule: #6B5D3F; }
+
+  body { margin: 0; padding: 28px; background: #A8A49C; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  .row { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { color: #fff; font-weight: 600; margin-top: 8px; font-size: 14px; }
+  .phone { width: 390px; height: 844px; border-radius: 48px; overflow: hidden; position: relative; background: var(--bg); color: var(--ink); }
+  .num { font-variant-numeric: tabular-nums; }
+
+  .status { height: 54px; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 30px 6px; font-weight: 600; font-size: 16px; }
+
+  /* Masthead: the owner's mark in solid ink (as in v3), "Where's Woodstock",
+     a quiet "by WhenBoat", and the gear (44 pt target, glyph on the gutter). */
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 10px 24px 0; }
+  .brand { display: flex; align-items: center; gap: 8px; }
+  .brand svg { width: 34px; height: 17px; color: var(--ink); --accent: var(--amber); }
+  .brand .name { display: flex; align-items: baseline; gap: 6px; }
+  .brand b { font-weight: 700; font-size: 17px; letter-spacing: -0.2px; }
+  .brand em { font-style: normal; font-size: 13px; color: var(--ink2); }
+  .gear { width: 44px; height: 44px; margin-right: -13px; display: grid; place-items: center; color: var(--ink2); }
+
+  /* The yellow boat in the panel: the owner's silhouette, hull in sun with
+     a centred ink outline (~1.4 pt visible), ink windows, amber speed dash. */
+  .yboat .hull { fill: var(--sun); stroke: var(--ink); stroke-width: 3.4; stroke-linejoin: round; }
+  .yboat .win  { fill: var(--ink); }
+  .yboat .dash { fill: var(--amber); }
+  .dark .yboat .hull { stroke: none; }
+  .dark .yboat .win  { fill: var(--panel); }
+
+  /* Direction switch: two equal halves, one tap. No track outline; the
+     selected half carries the panel fill, a 1.5 pt edge and 600. */
+  .switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 24px 0; }
+  .seg { height: 44px; border-radius: 22px; display: grid; place-items: center; font-size: 16px; font-weight: 500; color: var(--ink2); }
+  .seg.on { background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--edge); color: var(--ink); font-weight: 600; }
+
+  /* Landings: transit-map line, ride time on the line. */
+  .route { display: grid; grid-template-columns: 18px 1fr; column-gap: 12px; margin: 22px 24px 0; }
+  .line { grid-row: 1 / span 3; position: relative; }
+  .line::before { content: ""; position: absolute; left: 8px; top: 11px; bottom: 11px; border-left: 2px dashed var(--wave); }
+  .dot { position: absolute; left: 3px; width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; }
+  .dot.from { top: 5px; border: 2.5px solid var(--amber); background: var(--bg); }
+  .dot.to { bottom: 5px; background: var(--amber); }
+  .stop { font-size: 17px; line-height: 22px; font-weight: 500; }
+  .ride { font-size: 13px; line-height: 16px; color: var(--ink2); margin: 4px 0; }
+
+  /* The answer panel: the one butter surface. Padding 24 top, 22 sides. */
+  .answer { margin: 26px 16px 0; padding: 24px 22px 0; background: var(--panel); border-radius: 26px; overflow: hidden; }
+  .lead { font-size: 22px; font-weight: 500; color: var(--amber); letter-spacing: -0.2px; }
+  .big { font-size: 96px; line-height: .95; font-weight: 700; letter-spacing: -3.5px; margin-top: 2px; }
+  .big span { font-size: 44px; letter-spacing: -0.5px; font-weight: 600; margin-left: 14px; }
+  .headline { font-size: 40px; line-height: 1.05; font-weight: 700; letter-spacing: -0.8px; }
+  .detail { margin-top: 14px; font-size: 20px; line-height: 1.25; font-weight: 500; }
+  .detail i { font-style: normal; color: var(--amber); padding: 0 .15em; }
+  .detail .part { white-space: nowrap; }
+  .detail.wrapped i { display: none; }   /* the separator hides when the line breaks at it */
+  .next { margin-top: 6px; font-size: 16px; color: var(--ink2); }
+  .remind { margin-top: 4px; height: 44px; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--amber); }
+
+  /* The one playful touch: the yellow boat riding the single wave.
+     Boat 40 x 20, 52 from the trailing edge. It sits 6 (not v3's 9) above
+     the wave box so the hull actually rests on the 2 pt line at the crest. */
+  .wave { margin: 6px -22px 0; height: 34px; position: relative; }
+  .wave svg.sea { position: absolute; inset: 0; width: 100%; height: 34px; }
+  .wave .yboat { position: absolute; right: 52px; top: -6px; width: 40px; height: 20px; }
+  .wave.calm-state { margin-top: 26px; }
+
+  .rows { margin: 10px 24px 0; }
+  .r { display: grid; grid-template-columns: 64px 1fr; align-items: center; height: 48px; border-bottom: 1px solid var(--rule); font-size: 17px; }
+  .r b { font-weight: 700; }
+  .r span { color: var(--ink2); }
+  .r.sel span { color: var(--ink); font-weight: 500; }
+  .more { margin: 0 24px; height: 44px; display: flex; align-items: center; font-size: 16px; font-weight: 600; color: var(--amber); }
+  .rows + .more { margin-top: 6px; }
+  .answer + .more { margin-top: 12px; }
+  .foot { position: absolute; left: 24px; right: 24px; bottom: 26px; font-size: 12px; color: var(--ink2); line-height: 1.4; }
+
+  /* App icon tiles: the 1024 master shown at 180 on a wallpaper. */
+  .icon { width: 390px; height: 330px; border-radius: 32px; display: grid; place-content: center; justify-items: center; gap: 12px; }
+  .icon.wall-light { background: #E7E1D4; }
+  .icon.wall-dark { background: #1C1F27; }
+  .icon svg { width: 180px; height: 180px; border-radius: 40px; display: block; }
+  .icon.wall-light svg { box-shadow: 0 1px 3px rgba(40,30,10,.18); }
+  .icon .label { font-size: 15px; font-weight: 500; }
+  .icon.wall-light .label { color: #221E14; }
+  .icon.wall-dark .label { color: #FFFFFF; }
+</style>
+</head>
+<body>
+<div class="row" id="row"></div>
+<!-- The owner's mark (calm.html), kept verbatim: the masthead uses it as is. -->
+<template id="mark"><svg viewBox="0 30 100 50" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"/><path fill="currentColor" d="M42 32h11l5 8H47z"/><path fill="var(--accent)" d="M7 74h17l-2 3H5z"/></svg></template>
+<script>
+const mark = document.getElementById('mark').innerHTML;
+// The same mark split so the hull can be yellow: the outer hull (with its
+// deck line) is filled and outlined; the windows are drawn on top in ink,
+// so the outline never closes them up.
+const HULL = 'M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z';
+const FUNNEL = 'M42 32h11l5 8H47z';
+const WINDOWS = 'M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z';
+const DASH = 'M7 74h17l-2 3H5z';
+const yboat = () => `<svg class="yboat" viewBox="0 30 100 50" aria-hidden="true"><path class="hull" fill-rule="evenodd" d="${HULL}"/><path class="hull" d="${FUNNEL}"/><path class="win" d="${WINDOWS}"/><path class="dash" d="${DASH}"/></svg>`;
+const WAVE = 'M0 22 C 40 22, 60 14, 100 14 S 160 22, 200 22 S 260 14, 300 14 S 360 22, 390 22';
+const GEAR = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.32 5L10.61 2.7A9.4 9.4 0 0 1 13.39 2.7L13.68 5A7.2 7.2 0 0 1 15.76 5.86L17.59 4.44A9.4 9.4 0 0 1 19.56 6.41L18.14 8.24A7.2 7.2 0 0 1 19 10.32L21.3 10.61A9.4 9.4 0 0 1 21.3 13.39L19 13.68A7.2 7.2 0 0 1 18.14 15.76L19.56 17.59A9.4 9.4 0 0 1 17.59 19.56L15.76 18.14A7.2 7.2 0 0 1 13.68 19L13.39 21.3A9.4 9.4 0 0 1 10.61 21.3L10.32 19A7.2 7.2 0 0 1 8.24 18.14L6.41 19.56A9.4 9.4 0 0 1 4.44 17.59L5.86 15.76A7.2 7.2 0 0 1 5 13.68L2.7 13.39A9.4 9.4 0 0 1 2.7 10.61L5 10.32A7.2 7.2 0 0 1 5.86 8.24L4.44 6.41A9.4 9.4 0 0 1 6.41 4.44L8.24 5.86A7.2 7.2 0 0 1 10.32 5Z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const bell = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>`;
+const FOOT = '8 min to the dock + 2 min margin · SF Bay Ferry timetable';
+
+const head = (time) => `
+  <div class="status num"><span>${time}</span><span>●●● ▮</span></div>
+  <div class="top">
+    <div class="brand">${mark}<span class="name"><b>Where’s Woodstock</b><em>by WhenBoat</em></span></div>
+    <div class="gear" role="button" aria-label="Settings">${GEAR}</div>
+  </div>
+  <div class="switch" role="radiogroup" aria-label="Direction">
+    <div class="seg on" role="radio" aria-checked="true">Towards Oakland</div>
+    <div class="seg" role="radio" aria-checked="false">Towards Alameda</div>
+  </div>
+  <div class="route" aria-label="From Alameda Landing to Jack London Square, 7 minute ride">
+    <div class="line"><span class="dot from"></span><span class="dot to"></span></div>
+    <div class="stop">Alameda Landing</div>
+    <div class="ride" style="grid-column:2">7 min ride</div>
+    <div class="stop" style="grid-column:2">Jack London Square</div>
+  </div>`;
+
+const wave = (extra = '') => `
+    <div class="wave ${extra}">
+      <svg class="sea" viewBox="0 0 390 34" preserveAspectRatio="none"><path d="${WAVE}" fill="none" stroke="var(--wave)" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+      ${yboat()}
+    </div>`;
+
+// Engine detail "A · B": the line may break only at the separator, and the dot hides when it does.
+const detail = (a, b) => `<div class="detail num" aria-label="${a} · ${b}"><span class="part">${a}</span><i aria-hidden="true">·</i><wbr><span class="part">${b}</span></div>`;
+
+const leave = (mode) => `
+<figure><div class="phone ${mode}">
+  ${head('5:04')}
+  <div class="answer">
+    <div class="lead">Leave in</div>
+    <div class="big num">12<span>min</span></div>
+    ${detail('Leave by 5:16', '5:26 ferry')}
+    <div class="next num">Next option: leave 5:38</div>
+    <div class="remind" role="button">${bell} Remind me to leave</div>
+    ${wave()}
+  </div>
+  <div class="rows num">
+    <div class="r sel"><b>5:26</b><span>leave 5:16</span></div>
+    <div class="r"><b>5:48</b><span>leave 5:38</span></div>
+    <div class="r"><b>6:10</b><span>leave 6:00</span></div>
+  </div>
+  <div class="more" role="link">Full timetable</div>
+  <div class="foot num">${FOOT}</div>
+</div><figcaption>A · Sunny panel — Tue 5:04 PM, ${mode}</figcaption></figure>`;
+
+const monday = `
+<figure><div class="phone light">
+  ${head('9:12')}
+  <div class="answer">
+    <div class="headline">No boats today</div>
+    ${detail('Next: Tue 7:20 AM ferry', 'leave by 7:10 AM')}
+    ${wave('calm-state')}
+  </div>
+  <div class="more" role="link">Full timetable</div>
+  <div class="foot num">${FOOT}</div>
+</div><figcaption>A · Sunny panel — Mon 9:12 AM (no service), light</figcaption></figure>`;
+
+// App icon, 1024 master on a 100-unit grid: the butter panel as the tile, the
+// golden wave, and the yellow boat (3.5-unit ink outline) sitting on its crest.
+const ICON_WAVE = 'M-4 75 C 14 75, 28 69, 49 69 S 80 75, 104 75';
+const S = 0.74, SW = 3.5;
+const TX = (100 - 93 * S) / 2 - 5 * S;           // centre the 5..98 silhouette
+const TY = (69 - 1.2 - SW / 2) - 77 * S;          // hull bottom (with outline) on the crest
+const iconSVG = `<svg viewBox="0 0 100 100" role="img" aria-label="Where's Woodstock app icon">
+  <rect width="100" height="100" fill="#FFF6DA"/>
+  <path d="${ICON_WAVE}" fill="none" stroke="#C9871A" stroke-width="2.4" stroke-linecap="round"/>
+  <g transform="translate(${TX} ${TY}) scale(${S})">
+    <g fill="#FFC629" stroke="#221E14" stroke-width="${SW / S}" stroke-linejoin="round">
+      <path fill-rule="evenodd" d="${HULL}"/><path d="${FUNNEL}"/>
+    </g>
+    <path fill="#221E14" d="${WINDOWS}"/>
+    <path fill="#7A4800" d="${DASH}"/>
+  </g>
+</svg>`;
+const icon = (wall) => `
+<figure><div class="icon wall-${wall}">${iconSVG}<div class="label">Woodstock</div></div><figcaption>A · Sunny panel — app icon, ${wall} wallpaper</figcaption></figure>`;
+
+document.getElementById('row').innerHTML = leave('light') + leave('dark') + monday + icon('light') + icon('dark');
+
+// Hide the separator wherever the detail wrapped at it (layout only; the string is unchanged).
+for (const d of document.querySelectorAll('.detail')) {
+  const [a, b] = d.querySelectorAll('.part');
+  if (b.offsetTop > a.offsetTop) d.classList.add('wrapped');
+}
+</script>
+</body>
+</html>

@@ -77,7 +77,9 @@ for product in "$@"; do
         record apple "Xcode toolchain" "SKIPPED (needs Xcode 27.2 with license accepted)"; continue
       fi
       step apple "lint (swift-format + SwiftLint)" make -s lint-apple
-      step apple "WhenBoatKit vs golden fixtures" bash -c "cd apple/WhenBoatKit && swift test 2>&1 | tail -3"
+      # pipefail: without it the pipeline reports tail's status and a compiler or
+      # test failure would pass.
+      step apple "WhenBoatKit vs golden fixtures" bash -o pipefail -c "cd apple/WhenBoatKit && swift test 2>&1 | tail -3"
       step apple "xcodeproj in sync with project.yml" bash -c "cd apple && mise exec -- xcodegen -q && git diff --quiet -- WhenBoat.xcodeproj"
       if [ "$FAST" != 1 ]; then
         for dest in 'generic/platform=iOS Simulator' 'platform=macOS'; do
@@ -95,7 +97,8 @@ for product in "$@"; do
       fi
       step android "lint (spotless/ktlint + detekt)" bash -c "cd android && ./gradlew -q spotlessCheck detekt"
       step android "core vs golden fixtures" bash -c "cd android && ./gradlew -q :core:test"
-      step android "app unit + screenshot tests" bash -c "cd android && ./gradlew -q :app:testDebugUnitTest"
+      # Same as CI: unit tests plus the Roborazzi golden comparison.
+      step android "app unit + screenshot goldens" bash -c "cd android && ./gradlew -q :app:testDebugUnitTest :app:verifyRoborazziDebug"
       if [ "$FAST" != 1 ]; then
         step android "Android Lint" bash -c "cd android && ./gradlew -q :app:lintDebug"
         step android "assemble debug APK" bash -c "cd android && ./gradlew -q :app:assembleDebug"
