@@ -35,7 +35,7 @@ The WhenBoat API (`api.whenboat.com`) serves read-only timetable data. No key is
 - Use it for any lawful purpose, including in your own apps, subject to the data licenses below.
 - Respect the `Cache-Control` and `ETag` headers, and don't poll realtime faster than the `realtime.pollSeconds` value in the manifest.
 - Don't overload or disrupt the service. We may rate-limit, block abusive traffic, change the API with notice in the manifest's `apiVersion`, or discontinue it.
-- Keep the attribution required by the data license (for example, "Schedule data: San Francisco Bay Ferry") wherever you display the data.
+- Keep the attribution required by the data license ("Timetable data from San Francisco Bay Ferry") wherever you display the data.
 - The API comes with no warranty and no uptime commitment.
 - Data marked `synthetic: true` is demo data and must never be presented as a real timetable. Production never serves it.
 
@@ -51,7 +51,7 @@ Upstream terms apply to the data WhenBoat redistributes:
 This section applies to the WhenBoat app for Android, however you obtained it.
 
 1. **License.** We grant you a personal, non-exclusive, non-transferable, revocable license to install and use the app on Android devices you own or control, for your own use.
-2. **Restrictions.** You may not sell, rent or sublicense the app; remove notices; or reverse engineer it except where the law allows you to despite this restriction. Open-source components are licensed under their own terms, listed in the app under Settings → Licenses, and nothing here limits your rights under those licenses.
+2. **Restrictions.** You may not sell, rent or sublicense the app; remove notices; or reverse engineer it except where the law allows you to despite this restriction. Open-source components are licensed under their own terms (Settings → Open-source licenses), and nothing here limits your rights under those licenses.
 3. **Google Play.** If you got the app from Google Play, Google Play's terms also apply. Google is not responsible for the app or its support.
 4. **Updates.** Updates may be installed through your app store and are covered by this license.
 5. **Termination.** This license ends if you breach it. You can end it at any time by uninstalling the app.

@@ -87,6 +87,10 @@ export interface MockOptions {
   /** "fixture": cases.json realtime re-stamped at `realtimeAt`, plus a 17:28 estimate for the 17:20. */
   realtime?: "none" | "fixture";
   realtimeAt?: string;
+  /** With `realtime: "fixture"`: the 17:20 (trip A1) estimated at this instant instead of 17:28, or cancelled. */
+  a1?: { predicted?: string; cancelled?: boolean };
+  /** Trip ids a new timetable leaves out of every day file (pair it with a new `version`). */
+  drop?: string[];
   /** WhenBoat advisories served by GET /alerts (operator alerts join them with `realtime: "fixture"`). */
   advisories?: unknown[];
   /** Answer GET /alerts with this status instead (e.g. 503). */
@@ -168,7 +172,8 @@ export function dayFile(date: string, o: MockOptions = {}): DayFile | null {
   const s = schedule(o);
   if (!s.coverage || date < s.coverage.start || date >= s.coverage.end) return null;
   if (date === NO_SERVICE_DAY.date) return { ...NO_SERVICE_DAY, schedule: s };
-  const shifted = JSON.parse(JSON.stringify(trips()).replaceAll("2026-12-07T", `${date}T`)) as DayTrip[];
+  const kept = trips().filter((t) => !o.drop?.includes(t.tripId));
+  const shifted = JSON.parse(JSON.stringify(kept).replaceAll("2026-12-07T", `${date}T`)) as DayTrip[];
   return { ...BASE_DAY, date, schedule: s, trips: shifted };
 }
 
@@ -183,9 +188,17 @@ export function realtime(o: MockOptions = {}): RealtimeDoc {
   doc.trips.push({
     serviceDate: "2026-12-07",
     tripId: "A1",
-    status: "scheduled",
+    status: o.a1?.cancelled ? "cancelled" : "scheduled",
     observedAt: at,
-    stops: [{ terminal: "sf-ferry-building", predictedDeparture: "2026-12-07T17:28:00-08:00", skipped: false }],
+    stops: o.a1?.cancelled
+      ? []
+      : [
+          {
+            terminal: "sf-ferry-building",
+            predictedDeparture: o.a1?.predicted ?? "2026-12-07T17:28:00-08:00",
+            skipped: false,
+          },
+        ],
   });
   return doc;
 }

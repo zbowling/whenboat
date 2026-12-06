@@ -1,5 +1,5 @@
 {
-  "description": "Client-side board building. Inputs: terminal catalog entries, cached day files, the cached range, the feed coverage, an optional realtime document and now. A sailing exists for (from, to) when a trip visits `from` and later visits `to`; boarding/alighting come from that stop's pickup/dropOff. Realtime joins on (serviceDate, tripId) only; unknown trips are ignored. Board coverage = feed coverage ∩ cached range; window dates outside it are notCovered. Board realtime status is recomputed at now (fresh ≤ 600 s). Sailing alertIds = alerts whose routes include the sailing's routeId. Board alerts = alerts referenced by a sailing, alerts naming the from/to terminal, and alerts with no routes and no terminals (agency-wide). Sailings sort by scheduled departure, then trip id. generatedAt = now.",
+  "description": "Client-side board building. Inputs: terminal catalog entries, cached day files, the cached range, the feed coverage, an optional realtime document and now. A sailing exists for (from, to) when a trip visits `from` and later visits `to`; boarding/alighting come from that stop's pickup/dropOff. Realtime joins on (serviceDate, tripId) only; unknown trips are ignored. Board coverage = feed coverage ∩ cached range; window dates outside it are notCovered. Date status is per pair: a covered date takes its day file's status, except that a `service` date on which no trip visits `from` and later `to` (whatever the pickup, drop-off or realtime status) is noService for the pair. Realtime never changes a date's status, and a date outside coverage stays notCovered (unknown without coverage) however few trips the pair has. Board realtime status is recomputed at now (fresh ≤ 600 s). Sailing alertIds = alerts whose routes include the sailing's routeId. Board alerts = alerts referenced by a sailing, alerts naming the from/to terminal, and alerts with no routes and no terminals (agency-wide). Sailings sort by scheduled departure, then trip id. generatedAt = now.",
   "terminals": [
     {
       "id": "sf-ferry-building",
@@ -25,6 +25,16 @@
       "id": "harbor-bay",
       "name": "Harbor Bay Ferry Terminal",
       "shortName": "Harbor Bay"
+    },
+    {
+      "id": "alameda-bohol-circle",
+      "name": "Alameda Bohol Circle Dock",
+      "shortName": "Alameda Bohol Circle"
+    },
+    {
+      "id": "jack-london-water-shuttle",
+      "name": "Jack London Square Water Shuttle Dock",
+      "shortName": "Jack London Water Shuttle"
     }
   ],
   "days": {
@@ -250,6 +260,452 @@
         }
       },
       "trips": []
+    },
+    "2026-12-12": {
+      "apiVersion": 1,
+      "region": "sfbay",
+      "date": "2026-12-12",
+      "status": "service",
+      "timeZone": "America/Los_Angeles",
+      "schedule": {
+        "version": "sb-fx-0001",
+        "synthetic": true,
+        "source": {
+          "id": "fixture",
+          "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+          "feedVersion": "fixture-1",
+          "url": null
+        },
+        "coverage": {
+          "start": "2026-11-02",
+          "end": "2027-03-01"
+        }
+      },
+      "trips": [
+        {
+          "tripId": "WS1",
+          "routeId": "77075",
+          "stops": [
+            {
+              "terminal": "alameda-bohol-circle",
+              "stopId": "7216",
+              "arrival": "2026-12-12T09:00:00-08:00",
+              "departure": "2026-12-12T09:00:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            },
+            {
+              "terminal": "jack-london-water-shuttle",
+              "stopId": "7215",
+              "arrival": "2026-12-12T09:07:00-08:00",
+              "departure": "2026-12-12T09:07:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            }
+          ]
+        },
+        {
+          "tripId": "WS2",
+          "routeId": "77075",
+          "stops": [
+            {
+              "terminal": "jack-london-water-shuttle",
+              "stopId": "7215",
+              "arrival": "2026-12-12T09:15:00-08:00",
+              "departure": "2026-12-12T09:15:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            },
+            {
+              "terminal": "alameda-bohol-circle",
+              "stopId": "7216",
+              "arrival": "2026-12-12T09:22:00-08:00",
+              "departure": "2026-12-12T09:22:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            }
+          ]
+        },
+        {
+          "tripId": "OS1",
+          "routeId": "11114",
+          "stops": [
+            {
+              "terminal": "sf-ferry-building",
+              "stopId": "72011",
+              "arrival": "2026-12-12T10:30:00-08:00",
+              "departure": "2026-12-12T10:30:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            },
+            {
+              "terminal": "main-street-alameda",
+              "stopId": "7208",
+              "arrival": "2026-12-12T10:50:00-08:00",
+              "departure": "2026-12-12T10:50:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            },
+            {
+              "terminal": "oakland",
+              "stopId": "7209",
+              "arrival": "2026-12-12T11:05:00-08:00",
+              "departure": "2026-12-12T11:05:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            }
+          ]
+        }
+      ]
+    },
+    "2026-12-13": {
+      "apiVersion": 1,
+      "region": "sfbay",
+      "date": "2026-12-13",
+      "status": "service",
+      "timeZone": "America/Los_Angeles",
+      "schedule": {
+        "version": "sb-fx-0001",
+        "synthetic": true,
+        "source": {
+          "id": "fixture",
+          "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+          "feedVersion": "fixture-1",
+          "url": null
+        },
+        "coverage": {
+          "start": "2026-11-02",
+          "end": "2027-03-01"
+        }
+      },
+      "trips": [
+        {
+          "tripId": "WU1",
+          "routeId": "77075",
+          "stops": [
+            {
+              "terminal": "alameda-bohol-circle",
+              "stopId": "7216",
+              "arrival": "2026-12-13T09:00:00-08:00",
+              "departure": "2026-12-13T09:00:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            },
+            {
+              "terminal": "jack-london-water-shuttle",
+              "stopId": "7215",
+              "arrival": "2026-12-13T09:07:00-08:00",
+              "departure": "2026-12-13T09:07:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            }
+          ]
+        },
+        {
+          "tripId": "WU2",
+          "routeId": "77075",
+          "stops": [
+            {
+              "terminal": "jack-london-water-shuttle",
+              "stopId": "7215",
+              "arrival": "2026-12-13T09:15:00-08:00",
+              "departure": "2026-12-13T09:15:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            },
+            {
+              "terminal": "alameda-bohol-circle",
+              "stopId": "7216",
+              "arrival": "2026-12-13T09:22:00-08:00",
+              "departure": "2026-12-13T09:22:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            }
+          ]
+        },
+        {
+          "tripId": "OU1",
+          "routeId": "11114",
+          "stops": [
+            {
+              "terminal": "sf-ferry-building",
+              "stopId": "72011",
+              "arrival": "2026-12-13T10:30:00-08:00",
+              "departure": "2026-12-13T10:30:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            },
+            {
+              "terminal": "main-street-alameda",
+              "stopId": "7208",
+              "arrival": "2026-12-13T10:50:00-08:00",
+              "departure": "2026-12-13T10:50:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            },
+            {
+              "terminal": "oakland",
+              "stopId": "7209",
+              "arrival": "2026-12-13T11:05:00-08:00",
+              "departure": "2026-12-13T11:05:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            }
+          ]
+        }
+      ]
+    },
+    "2026-12-14": {
+      "apiVersion": 1,
+      "region": "sfbay",
+      "date": "2026-12-14",
+      "status": "service",
+      "timeZone": "America/Los_Angeles",
+      "schedule": {
+        "version": "sb-fx-0001",
+        "synthetic": true,
+        "source": {
+          "id": "fixture",
+          "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+          "feedVersion": "fixture-1",
+          "url": null
+        },
+        "coverage": {
+          "start": "2026-11-02",
+          "end": "2027-03-01"
+        }
+      },
+      "trips": [
+        {
+          "tripId": "SM1",
+          "routeId": "19417",
+          "stops": [
+            {
+              "terminal": "alameda-seaplane",
+              "stopId": "7207",
+              "arrival": "2026-12-14T07:00:00-08:00",
+              "departure": "2026-12-14T07:00:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            },
+            {
+              "terminal": "sf-ferry-building",
+              "stopId": "72012",
+              "arrival": "2026-12-14T07:25:00-08:00",
+              "departure": "2026-12-14T07:25:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            }
+          ]
+        },
+        {
+          "tripId": "SM2",
+          "routeId": "19417",
+          "stops": [
+            {
+              "terminal": "sf-ferry-building",
+              "stopId": "72012",
+              "arrival": "2026-12-14T17:20:00-08:00",
+              "departure": "2026-12-14T17:20:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            },
+            {
+              "terminal": "alameda-seaplane",
+              "stopId": "7207",
+              "arrival": "2026-12-14T17:45:00-08:00",
+              "departure": "2026-12-14T17:45:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            }
+          ]
+        },
+        {
+          "tripId": "SM3",
+          "routeId": "19417",
+          "stops": [
+            {
+              "terminal": "sf-ferry-building",
+              "stopId": "72012",
+              "arrival": "2026-12-14T18:05:00-08:00",
+              "departure": "2026-12-14T18:05:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            },
+            {
+              "terminal": "alameda-seaplane",
+              "stopId": "7207",
+              "arrival": "2026-12-14T18:30:00-08:00",
+              "departure": "2026-12-14T18:30:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            }
+          ]
+        },
+        {
+          "tripId": "OM1",
+          "routeId": "11114",
+          "stops": [
+            {
+              "terminal": "sf-ferry-building",
+              "stopId": "72011",
+              "arrival": "2026-12-14T18:05:00-08:00",
+              "departure": "2026-12-14T18:05:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            },
+            {
+              "terminal": "main-street-alameda",
+              "stopId": "7208",
+              "arrival": "2026-12-14T18:25:00-08:00",
+              "departure": "2026-12-14T18:25:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            },
+            {
+              "terminal": "oakland",
+              "stopId": "7209",
+              "arrival": "2026-12-14T18:40:00-08:00",
+              "departure": "2026-12-14T18:40:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            }
+          ]
+        }
+      ]
+    },
+    "2026-12-15": {
+      "apiVersion": 1,
+      "region": "sfbay",
+      "date": "2026-12-15",
+      "status": "service",
+      "timeZone": "America/Los_Angeles",
+      "schedule": {
+        "version": "sb-fx-0001",
+        "synthetic": true,
+        "source": {
+          "id": "fixture",
+          "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+          "feedVersion": "fixture-1",
+          "url": null
+        },
+        "coverage": {
+          "start": "2026-11-02",
+          "end": "2027-03-01"
+        }
+      },
+      "trips": [
+        {
+          "tripId": "WT1",
+          "routeId": "77075",
+          "stops": [
+            {
+              "terminal": "alameda-bohol-circle",
+              "stopId": "7216",
+              "arrival": "2026-12-15T07:20:00-08:00",
+              "departure": "2026-12-15T07:20:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            },
+            {
+              "terminal": "jack-london-water-shuttle",
+              "stopId": "7215",
+              "arrival": "2026-12-15T07:27:00-08:00",
+              "departure": "2026-12-15T07:27:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            }
+          ]
+        },
+        {
+          "tripId": "WT2",
+          "routeId": "77075",
+          "stops": [
+            {
+              "terminal": "jack-london-water-shuttle",
+              "stopId": "7215",
+              "arrival": "2026-12-15T07:35:00-08:00",
+              "departure": "2026-12-15T07:35:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            },
+            {
+              "terminal": "alameda-bohol-circle",
+              "stopId": "7216",
+              "arrival": "2026-12-15T07:42:00-08:00",
+              "departure": "2026-12-15T07:42:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            }
+          ]
+        },
+        {
+          "tripId": "WT3",
+          "routeId": "77075",
+          "stops": [
+            {
+              "terminal": "alameda-bohol-circle",
+              "stopId": "7216",
+              "arrival": "2026-12-15T07:50:00-08:00",
+              "departure": "2026-12-15T07:50:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            },
+            {
+              "terminal": "jack-london-water-shuttle",
+              "stopId": "7215",
+              "arrival": "2026-12-15T07:57:00-08:00",
+              "departure": "2026-12-15T07:57:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            }
+          ]
+        },
+        {
+          "tripId": "ST1",
+          "routeId": "19417",
+          "stops": [
+            {
+              "terminal": "alameda-seaplane",
+              "stopId": "7207",
+              "arrival": "2026-12-15T07:00:00-08:00",
+              "departure": "2026-12-15T07:00:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            },
+            {
+              "terminal": "sf-ferry-building",
+              "stopId": "72012",
+              "arrival": "2026-12-15T07:25:00-08:00",
+              "departure": "2026-12-15T07:25:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            }
+          ]
+        },
+        {
+          "tripId": "ST2",
+          "routeId": "19417",
+          "stops": [
+            {
+              "terminal": "sf-ferry-building",
+              "stopId": "72012",
+              "arrival": "2026-12-15T17:20:00-08:00",
+              "departure": "2026-12-15T17:20:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            },
+            {
+              "terminal": "alameda-seaplane",
+              "stopId": "7207",
+              "arrival": "2026-12-15T17:45:00-08:00",
+              "departure": "2026-12-15T17:45:00-08:00",
+              "pickup": "normal",
+              "dropOff": "normal"
+            }
+          ]
+        }
+      ]
     }
   },
   "realtime": {
@@ -754,6 +1210,385 @@
         ],
         "sailings": [],
         "alerts": []
+      }
+    },
+    {
+      "id": "shuttle-monday-pair-has-no-trips",
+      "now": "2026-12-14T09:12:00-08:00",
+      "from": "alameda-bohol-circle",
+      "to": "jack-london-water-shuttle",
+      "window": {
+        "start": "2026-12-14",
+        "days": 3
+      },
+      "cached": {
+        "start": "2026-12-12",
+        "end": "2026-12-16"
+      },
+      "useRealtime": false,
+      "expect": {
+        "apiVersion": 1,
+        "region": "sfbay",
+        "timeZone": "America/Los_Angeles",
+        "from": {
+          "id": "alameda-bohol-circle",
+          "name": "Alameda Bohol Circle Dock",
+          "shortName": "Alameda Bohol Circle"
+        },
+        "to": {
+          "id": "jack-london-water-shuttle",
+          "name": "Jack London Square Water Shuttle Dock",
+          "shortName": "Jack London Water Shuttle"
+        },
+        "generatedAt": "2026-12-14T09:12:00-08:00",
+        "schedule": {
+          "version": "sb-fx-0001",
+          "synthetic": true,
+          "source": {
+            "id": "fixture",
+            "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+            "feedVersion": "fixture-1",
+            "url": null
+          },
+          "coverage": {
+            "start": "2026-12-12",
+            "end": "2026-12-16"
+          }
+        },
+        "realtime": {
+          "status": "none",
+          "observedAt": null,
+          "fetchedAt": null
+        },
+        "dates": [
+          {
+            "date": "2026-12-14",
+            "status": "noService"
+          },
+          {
+            "date": "2026-12-15",
+            "status": "service"
+          },
+          {
+            "date": "2026-12-16",
+            "status": "notCovered"
+          }
+        ],
+        "sailings": [
+          {
+            "id": "sfbay:2026-12-15:WT1:alameda-bohol-circle:jack-london-water-shuttle",
+            "serviceDate": "2026-12-15",
+            "tripId": "WT1",
+            "routeId": "77075",
+            "scheduledDeparture": "2026-12-15T07:20:00-08:00",
+            "scheduledArrival": "2026-12-15T07:27:00-08:00",
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          },
+          {
+            "id": "sfbay:2026-12-15:WT3:alameda-bohol-circle:jack-london-water-shuttle",
+            "serviceDate": "2026-12-15",
+            "tripId": "WT3",
+            "routeId": "77075",
+            "scheduledDeparture": "2026-12-15T07:50:00-08:00",
+            "scheduledArrival": "2026-12-15T07:57:00-08:00",
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          }
+        ],
+        "alerts": []
+      }
+    },
+    {
+      "id": "seaplane-saturday-pair-has-no-trips",
+      "now": "2026-12-12T10:00:00-08:00",
+      "from": "sf-ferry-building",
+      "to": "alameda-seaplane",
+      "window": {
+        "start": "2026-12-12",
+        "days": 3
+      },
+      "cached": {
+        "start": "2026-12-12",
+        "end": "2026-12-16"
+      },
+      "useRealtime": false,
+      "expect": {
+        "apiVersion": 1,
+        "region": "sfbay",
+        "timeZone": "America/Los_Angeles",
+        "from": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco"
+        },
+        "to": {
+          "id": "alameda-seaplane",
+          "name": "Alameda Seaplane Lagoon Ferry Terminal",
+          "shortName": "Alameda Seaplane"
+        },
+        "generatedAt": "2026-12-12T10:00:00-08:00",
+        "schedule": {
+          "version": "sb-fx-0001",
+          "synthetic": true,
+          "source": {
+            "id": "fixture",
+            "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+            "feedVersion": "fixture-1",
+            "url": null
+          },
+          "coverage": {
+            "start": "2026-12-12",
+            "end": "2026-12-16"
+          }
+        },
+        "realtime": {
+          "status": "none",
+          "observedAt": null,
+          "fetchedAt": null
+        },
+        "dates": [
+          {
+            "date": "2026-12-12",
+            "status": "noService"
+          },
+          {
+            "date": "2026-12-13",
+            "status": "noService"
+          },
+          {
+            "date": "2026-12-14",
+            "status": "service"
+          }
+        ],
+        "sailings": [
+          {
+            "id": "sfbay:2026-12-14:SM2:sf-ferry-building:alameda-seaplane",
+            "serviceDate": "2026-12-14",
+            "tripId": "SM2",
+            "routeId": "19417",
+            "scheduledDeparture": "2026-12-14T17:20:00-08:00",
+            "scheduledArrival": "2026-12-14T17:45:00-08:00",
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          },
+          {
+            "id": "sfbay:2026-12-14:SM3:sf-ferry-building:alameda-seaplane",
+            "serviceDate": "2026-12-14",
+            "tripId": "SM3",
+            "routeId": "19417",
+            "scheduledDeparture": "2026-12-14T18:05:00-08:00",
+            "scheduledArrival": "2026-12-14T18:30:00-08:00",
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          }
+        ],
+        "alerts": []
+      }
+    },
+    {
+      "id": "weekday-pair-on-a-weekday-unchanged",
+      "now": "2026-12-14T16:48:00-08:00",
+      "from": "sf-ferry-building",
+      "to": "alameda-seaplane",
+      "window": {
+        "start": "2026-12-14",
+        "days": 2
+      },
+      "cached": {
+        "start": "2026-12-12",
+        "end": "2026-12-16"
+      },
+      "useRealtime": false,
+      "expect": {
+        "apiVersion": 1,
+        "region": "sfbay",
+        "timeZone": "America/Los_Angeles",
+        "from": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco"
+        },
+        "to": {
+          "id": "alameda-seaplane",
+          "name": "Alameda Seaplane Lagoon Ferry Terminal",
+          "shortName": "Alameda Seaplane"
+        },
+        "generatedAt": "2026-12-14T16:48:00-08:00",
+        "schedule": {
+          "version": "sb-fx-0001",
+          "synthetic": true,
+          "source": {
+            "id": "fixture",
+            "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+            "feedVersion": "fixture-1",
+            "url": null
+          },
+          "coverage": {
+            "start": "2026-12-12",
+            "end": "2026-12-16"
+          }
+        },
+        "realtime": {
+          "status": "none",
+          "observedAt": null,
+          "fetchedAt": null
+        },
+        "dates": [
+          {
+            "date": "2026-12-14",
+            "status": "service"
+          },
+          {
+            "date": "2026-12-15",
+            "status": "service"
+          }
+        ],
+        "sailings": [
+          {
+            "id": "sfbay:2026-12-14:SM2:sf-ferry-building:alameda-seaplane",
+            "serviceDate": "2026-12-14",
+            "tripId": "SM2",
+            "routeId": "19417",
+            "scheduledDeparture": "2026-12-14T17:20:00-08:00",
+            "scheduledArrival": "2026-12-14T17:45:00-08:00",
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          },
+          {
+            "id": "sfbay:2026-12-14:SM3:sf-ferry-building:alameda-seaplane",
+            "serviceDate": "2026-12-14",
+            "tripId": "SM3",
+            "routeId": "19417",
+            "scheduledDeparture": "2026-12-14T18:05:00-08:00",
+            "scheduledArrival": "2026-12-14T18:30:00-08:00",
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          },
+          {
+            "id": "sfbay:2026-12-15:ST2:sf-ferry-building:alameda-seaplane",
+            "serviceDate": "2026-12-15",
+            "tripId": "ST2",
+            "routeId": "19417",
+            "scheduledDeparture": "2026-12-15T17:20:00-08:00",
+            "scheduledArrival": "2026-12-15T17:45:00-08:00",
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          }
+        ],
+        "alerts": []
+      }
+    },
+    {
+      "id": "realtime-never-changes-a-date-status",
+      "now": "2026-12-07T20:00:00-08:00",
+      "from": "main-street-alameda",
+      "to": "alameda-seaplane",
+      "window": {
+        "start": "2026-12-07",
+        "days": 1
+      },
+      "cached": {
+        "start": "2026-12-07",
+        "end": "2026-12-08"
+      },
+      "useRealtime": true,
+      "expect": {
+        "apiVersion": 1,
+        "region": "sfbay",
+        "timeZone": "America/Los_Angeles",
+        "from": {
+          "id": "main-street-alameda",
+          "name": "Main Street Alameda Ferry Terminal",
+          "shortName": "Main Street Alameda"
+        },
+        "to": {
+          "id": "alameda-seaplane",
+          "name": "Alameda Seaplane Lagoon Ferry Terminal",
+          "shortName": "Alameda Seaplane"
+        },
+        "generatedAt": "2026-12-07T20:00:00-08:00",
+        "schedule": {
+          "version": "sb-fx-0001",
+          "synthetic": true,
+          "source": {
+            "id": "fixture",
+            "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+            "feedVersion": "fixture-1",
+            "url": null
+          },
+          "coverage": {
+            "start": "2026-12-07",
+            "end": "2026-12-08"
+          }
+        },
+        "realtime": {
+          "status": "fresh",
+          "observedAt": "2026-12-07T19:58:00-08:00",
+          "fetchedAt": "2026-12-07T19:58:30-08:00"
+        },
+        "dates": [
+          {
+            "date": "2026-12-07",
+            "status": "service"
+          }
+        ],
+        "sailings": [
+          {
+            "id": "sfbay:2026-12-07:A7:main-street-alameda:alameda-seaplane",
+            "serviceDate": "2026-12-07",
+            "tripId": "A7",
+            "routeId": "SEA",
+            "scheduledDeparture": "2026-12-07T21:25:00-08:00",
+            "scheduledArrival": "2026-12-07T21:40:00-08:00",
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "skipped",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": [
+              "a-sea"
+            ]
+          }
+        ],
+        "alerts": [
+          {
+            "id": "a-sea",
+            "header": "Seaplane route: reduced service",
+            "description": null,
+            "url": null,
+            "effect": "REDUCED_SERVICE",
+            "activePeriods": []
+          }
+        ]
       }
     }
   ]

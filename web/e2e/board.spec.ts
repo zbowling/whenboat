@@ -113,6 +113,33 @@ test("recomputes only at minute boundaries and fades once when the sailing chang
   await expect(page.locator("#answer")).toHaveClass(/fade/);
 });
 
+test("timetable: an empty date carries the engine's one line, with its day", async ({ page }) => {
+  await openBoard(page, { path: LINK });
+  // Tuesday Dec 8 has no service; every other date lists its boats.
+  await expect(page.locator("#tt-days .tt-note")).toHaveText(["No boats tomorrow"]);
+  await expect(page.locator('#tt-days [data-date="2026-12-08"] .tt-note')).toHaveText("No boats tomorrow");
+});
+
+test("per-pair date status: a pair with no trips says 'No boats today', never 'No more boats today'", async ({
+  page,
+}) => {
+  // The region runs boats every day but Tuesday; none of them goes from Oakland to Alameda Seaplane.
+  await openBoard(page, { path: "/?from=oakland&to=alameda-seaplane" });
+  await expect(headline(page)).toHaveText("No boats today");
+  await expect(detail(page)).toHaveText("No boats in the next 7 days");
+  await expect(next(page)).toHaveText("");
+  await expect(page.locator("#tt-days .tt-note")).toHaveText([
+    "No boats today",
+    "No boats tomorrow",
+    "No boats on Wed",
+    "No boats on Thu",
+    "No boats on Fri",
+    "No boats on Sat",
+    "No boats on Sun",
+    "No boats on Mon Dec 14",
+  ]);
+});
+
 test("reduced motion: no fade animation", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T16:59:59-08:00" });

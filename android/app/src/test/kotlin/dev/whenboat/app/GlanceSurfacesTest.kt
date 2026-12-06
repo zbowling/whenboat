@@ -27,6 +27,11 @@ import dev.whenboat.app.ui.withDirection
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.model.RealtimeDoc
+import dev.whenboat.core.model.RealtimeStatus
+import dev.whenboat.core.model.RealtimeStop
+import dev.whenboat.core.model.RealtimeTrip
+import dev.whenboat.core.model.RealtimeTripStatus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -51,9 +56,16 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** App shortcuts, the Quick Settings tile and the live countdown (docs/design/surfaces.md, "Android extras"). */
+/**
+ * App shortcuts, the Quick Settings tile and the live countdown (docs/design/surfaces.md, "Android extras").
+ *
+ * A plain [Application]: WhenBoatApplication starts the graph in the
+ * background, and its startup ends in a countdown refresh for the live profile
+ * (no reminders), which cancels whatever countdown a test has just posted.
+ * That race was the intermittent "Array is empty" in these tests.
+ */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [36])
+@Config(sdk = [36], application = Application::class)
 class GlanceSurfacesTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -296,6 +308,65 @@ class GlanceSurfacesTest {
             assertEquals(0, nm.activeNotifications.size)
         }
 
+    /**
+     * The countdown is the per-sailing line the `live` fixtures pin, read from
+     * the cached data: a fresh 5:17 estimate brings it to 4:57 even while the
+     * stored alert still says 5:00 (reconcile hasn't moved it, or AlarmManager
+     * refused). Once the alert has moved to 4:57 it never runs later than the
+     * alert: the estimate clearing leaves 4:57, as the alert stays at 4:57.
+     */
+    @Test
+    fun countdownFollowsTheCachedEstimateButNeverRunsLaterThanTheAlert() =
+        runBlocking {
+            shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+            val nm = app.getSystemService(NotificationManager::class.java)
+            val observed = "2026-12-07T16:45:00-08:00"
+            val early =
+                snap.copy(
+                    realtime =
+                        RealtimeDoc(
+                            1,
+                            "sfbay",
+                            RealtimeStatus.Fresh,
+                            observed,
+                            observed,
+                            listOf(
+                                RealtimeTrip(
+                                    "2026-12-07",
+                                    "T1720",
+                                    RealtimeTripStatus.Scheduled,
+                                    observed,
+                                    listOf(RealtimeStop("sf-ferry-building", "2026-12-07T17:17:00-08:00", false)),
+                                ),
+                            ),
+                            emptyList(),
+                        ),
+                )
+
+            fun shown(): Notification = nm.activeNotifications.single().notification
+
+            // 16:48, alert stored at 5:00, a fresh 5:17 estimate cached.
+            LiveUpdate.refresh(
+                app,
+                profile(InMemoryReminderStore(ReminderState(reminders = listOf(Demo.reminder))), early),
+                ClockFormat.H12,
+            ) { it }
+            assertEquals("Leave by 4:57 · 5:20 ferry", shown().extras.getString(Notification.EXTRA_TITLE))
+            assertEquals(at("2026-12-07T16:57:00-08:00").toEpochMilli(), shown().`when`)
+
+            // The alert moved to 4:57; then the estimate cleared: still 4:57, never back to 5:00.
+            val moved = Demo.reminder.copy(fireAt = at("2026-12-07T16:57:00-08:00").toEpochMilli())
+            LiveUpdate.refresh(app, profile(InMemoryReminderStore(ReminderState(reminders = listOf(moved))), snap), ClockFormat.H24) { it }
+            assertEquals("Leave by 16:57 · 17:20 ferry", shown().extras.getString(Notification.EXTRA_TITLE))
+            assertEquals("San Francisco → Alameda Seaplane", shown().extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+            assertEquals(at("2026-12-07T16:57:00-08:00").toEpochMilli(), shown().`when`)
+
+            // Data that no longer lists the sailing (missing data, not a cancellation): the stored alert.
+            val none = snap.copy(days = emptyMap())
+            LiveUpdate.refresh(app, profile(InMemoryReminderStore(ReminderState(reminders = listOf(moved))), none), ClockFormat.H12) { it }
+            assertEquals("Leave by 4:57 · 5:20 ferry", shown().extras.getString(Notification.EXTRA_TITLE))
+        }
+
     @Test
     fun noCountdownWithoutNotificationPermission() =
         runBlocking {
@@ -305,11 +376,14 @@ class GlanceSurfacesTest {
             assertEquals(0, app.getSystemService(NotificationManager::class.java).activeNotifications.size)
         }
 
-    private fun profile(store: InMemoryReminderStore): Profile {
+    private fun profile(
+        store: InMemoryReminderStore,
+        snapshot: TimetableSnapshot = snap,
+    ): Profile {
         val clock = Clock.fixed(Demo.now, ZoneOffset.UTC)
         return Profile(
             kind = ProfileKind.Demo,
-            timetable = StaticSource(snap),
+            timetable = StaticSource(snapshot),
             settings = SettingsStore.create(tmp.newFile("settings.json").also { it.delete() }, scope),
             reminderStore = store,
             reminders = ReminderManager(store, FakeAlarmScheduler(), FakeGate(), RecordingPoster(), clock),

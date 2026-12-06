@@ -303,6 +303,8 @@ data class ManifestLinks(
     /** URI template containing `{date}`. */
     val day: String,
     val realtime: String,
+    /** Operator alerts and WhenBoat advisories; absent on older servers (clients then use `/v1/regions/{region}/alerts`). */
+    val alerts: String? = null,
 )
 
 @Serializable

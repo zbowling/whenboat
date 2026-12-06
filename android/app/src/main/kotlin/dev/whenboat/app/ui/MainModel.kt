@@ -2,6 +2,7 @@ package dev.whenboat.app.ui
 
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.reminders.ArmedReminder
+import dev.whenboat.app.reminders.NoticeKind
 import dev.whenboat.app.reminders.ReminderNotice
 import dev.whenboat.core.engine.Answer
 import dev.whenboat.core.engine.AnswerState
@@ -9,10 +10,13 @@ import dev.whenboat.core.engine.BROWSING_CAPTION
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.DateWindow
 import dev.whenboat.core.engine.ReminderSound
+import dev.whenboat.core.engine.alternativeLabel
 import dev.whenboat.core.engine.clockTime
 import dev.whenboat.core.engine.computeAnswer
+import dev.whenboat.core.engine.dayLabel
 import dev.whenboat.core.engine.evaluate
 import dev.whenboat.core.engine.fullTime
+import dev.whenboat.core.engine.localDate
 import dev.whenboat.core.engine.nextTextChange
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.spokenAnswer
@@ -59,6 +63,12 @@ fun countdown(headline: String): Countdown? {
 data class RowUi(
     val sailingId: String,
     val departs: String,
+    /**
+     * `tomorrow`, `Sun`, `Mon Dec 14` (:core dayLabel) when the boat departs on
+     * another terminal-local day than today, as the web's rows say it; null
+     * for today. A time with no day label never describes another day's boat.
+     */
+    val day: String? = null,
     /** `leave 5:00`, or the state in words: `past leave time`, `cancelled`, `skips this stop`, … */
     val leave: String,
     val selected: Boolean,
@@ -90,8 +100,16 @@ enum class ReminderDelivery {
 
 data class NoticeUi(
     val key: String,
+    /** Removed: the engine's message. Moved: the engine's confirmation (`Boat horn set for 4:57 PM`). */
     val message: String,
+    /** (sailing id, `Use the 6:05 PM ferry`): the engine's alternativeLabel, relative to now. */
     val alternatives: List<Pair<String, String>>,
+    val kind: NoticeKind = NoticeKind.Removed,
+    /** Moved: the engine's summary (`San Francisco → … · alert at 4:57 PM`). */
+    val detail: String? = null,
+    /** Moved: `4:57 PM`, and how the moved alert can actually arrive. */
+    val at: String? = null,
+    val delivery: ReminderDelivery = ReminderDelivery.OnTime,
 )
 
 data class MainUiState(
@@ -112,6 +130,8 @@ data class MainUiState(
     val rows: List<RowUi> = emptyList(),
     val footnote: String = "",
     val notices: List<NoticeUi> = emptyList(),
+    /** The advisory banner above the answer panel (never part of the answer). */
+    val advisory: AdvisoryUi? = null,
     val hasCommute: Boolean = false,
     val browsingAwayFromCommute: Boolean = false,
     val route: RouteContext? = null,
@@ -135,6 +155,7 @@ private fun rows(
     val tz = board.timeZone
     val clock = inputs.clock
     val now = inputs.now
+    val today = localDate(now, tz)
     val armed = inputs.reminders.associateBy { it.sailingId }
     val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
     return board.sailings
@@ -154,18 +175,38 @@ private fun rows(
                 }
             val spokenMiddle = if (state == RowState.Catchable) "leave by ${fullTime(e.leaveBy, tz, clock)}" else middle
             val reminder = armed[e.sailing.id]
+            val day = departureDay(e.scheduled, today, tz)
             RowUi(
                 sailingId = e.sailing.id,
                 departs = clockTime(e.scheduled, tz, clock),
+                day = day,
                 leave = middle,
                 selected = leaving && e.sailing.id == answer.primary?.sailingId,
                 reminderAt = reminder?.let { fullTime(Instant.ofEpochMilli(it.fireAt), tz, clock) },
-                spokenDeparture = "${fullTime(e.scheduled, tz, clock)} ferry, $spokenMiddle",
+                spokenDeparture = "${fullTime(e.scheduled, tz, clock)} ferry${spokenDay(day)}, $spokenMiddle",
                 state = state,
                 reminderDelivery = reminder?.let { reminderDelivery(it, inputs.silencedSounds) } ?: ReminderDelivery.OnTime,
             )
         }
 }
+
+/**
+ * The :core dayLabel of the terminal-local date a boat departs, relative to
+ * [today]; null when it departs today. A GTFS 24:30 trip is `tomorrow`.
+ */
+fun departureDay(
+    departure: Instant,
+    today: String,
+    timeZone: String,
+): String? = localDate(departure, timeZone).takeIf { it != today }?.let { dayLabel(it, today) }
+
+/** The day after `5:20 PM ferry` for TalkBack, worded as alternativeLabel does: ` tomorrow`, ` on Sun`. */
+fun spokenDay(day: String?): String =
+    when (day) {
+        null -> ""
+        "tomorrow" -> " tomorrow"
+        else -> " on $day"
+    }
 
 /**
  * Whether an armed reminder can be heard ([silenced]: notifications off, or
@@ -194,21 +235,55 @@ fun spokenReminder(
         ReminderDelivery.NotificationsOff -> "reminder set for $at, but notifications are off"
     }
 
-/** Notices about removed reminders, with the alternatives the rider may pick. */
+/**
+ * Notices about reminders: removed ones with the alternatives the rider may
+ * pick (named by the engine's alternativeLabel, relative to now), and an alert
+ * a fresh earlier estimate moved earlier (shown only while that reminder is
+ * still waiting to sound).
+ */
 fun noticeUi(
     notices: List<ReminderNotice>,
+    reminders: List<ArmedReminder>,
     snapshot: TimetableSnapshot,
     now: Instant,
     clock: ClockFormat,
+    silenced: Set<ReminderSound> = emptySet(),
 ): List<NoticeUi> =
-    notices.map { n ->
-        val alts =
-            n.alternatives.mapNotNull { id ->
-                val date = id.split(":").getOrNull(1)
-                val s = date?.let { snapshot.board(n.fromId, n.toId, DateWindow(it, 1), now) }?.sailings?.firstOrNull { it.id == id }
-                s?.let { id to "Use the ${fullTime(parseInstant(it.scheduledDeparture), snapshot.timeZone, clock)} ferry" }
+    notices.mapNotNull { n ->
+        when (n.kind) {
+            NoticeKind.Moved -> {
+                val r = reminders.firstOrNull { it.key == n.key } ?: return@mapNotNull null
+                NoticeUi(
+                    n.key,
+                    n.message,
+                    emptyList(),
+                    NoticeKind.Moved,
+                    n.detail,
+                    fullTime(Instant.ofEpochMilli(r.fireAt), r.timeZone, clock),
+                    reminderDelivery(r, silenced),
+                )
             }
-        NoticeUi(n.key, n.message, alts)
+
+            NoticeKind.Removed -> {
+                val alts =
+                    n.alternatives.mapNotNull { id ->
+                        val date = id.split(":").getOrNull(1)
+                        val s =
+                            date
+                                ?.let {
+                                    snapshot.board(
+                                        n.fromId,
+                                        n.toId,
+                                        DateWindow(it, 1),
+                                        now,
+                                    )
+                                }?.sailings
+                                ?.firstOrNull { it.id == id }
+                        s?.let { id to alternativeLabel(parseInstant(it.scheduledDeparture), now, snapshot.timeZone, clock) }
+                    }
+                NoticeUi(n.key, n.message, alts)
+            }
+        }
     }
 
 fun mainUiState(
@@ -225,12 +300,14 @@ fun mainUiState(
     }
     val answer = computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock)
     val armedForAnswer = answer.primary?.let { p -> inputs.reminders.firstOrNull { it.sailingId == p.sailingId } }
-    // nextTextChange already includes the next terminal-local midnight.
+    val advisory = advisoryPick(snapshot, inputs.advisories, BrowseRoute(route.from.id, route.to.id), now, inputs.clock)
+    // nextTextChange already includes the next terminal-local midnight; the banner changes at its own instants.
     val nextChange =
         listOfNotNull(
             nextTextChange(answer, now),
             route.choice?.nextAutoChange,
             route.choice?.overrideExpiresAt,
+            advisory.nextChange,
         ).filter { it > now }
             .minOrNull()
     return MainUiState(
@@ -250,7 +327,8 @@ fun mainUiState(
         spoken = spokenAnswer(answer, board, route.plan, inputs.clock),
         rows = rows(board, route, answer, inputs),
         footnote = footnote(route, snapshot),
-        notices = noticeUi(inputs.notices, snapshot, now, inputs.clock),
+        notices = noticeUi(inputs.notices, inputs.reminders, snapshot, now, inputs.clock, inputs.silencedSounds),
+        advisory = advisory.ui,
         hasCommute = settings.commutes.isNotEmpty(),
         browsingAwayFromCommute = browse != null && settings.commutes.isNotEmpty(),
         route = route,

@@ -49,15 +49,19 @@ final class AppModel {
     private(set) var syncing = false
     var notice: String?
     /// What the last reminder reconcile has to say (cancellations with their
-    /// alternatives, permission problems). Each is shown until dismissed.
+    /// alternatives, permission problems, an alert moved earlier). Each is
+    /// shown until dismissed; a confirmation also ends with its alert.
     var reminderNotices: [ReminderNotice] = []
     /// False when armed reminders can't be delivered (notifications are off).
     private(set) var remindersDeliverable = true
-    var reminderToast: String?
+    /// `Boat horn set for 5:00 PM` after arming, shown while that alert is set.
+    var reminderToast: ReminderNotice?
     var focusedSailingId: String?
     var presentedSheet: Sheet?
     /// Reminder keys with a Live Activity on the Lock Screen (iOS).
     private(set) var lockScreenKeys: Set<String> = []
+    /// The owner's advisories for the pair on screen (docs/domain/advisories.md).
+    let advisoryModel: AdvisoryModel
 
     /// A route or direction shown for a moment (a tapped alert, a reminder
     /// alternative) without persisting browsing or a flip: widgets and the watch
@@ -65,13 +69,9 @@ final class AppModel {
     private(set) var transientRoute: UserSettings.Route?
     private(set) var transientOverride: DirectionOverride?
 
-    enum Sheet: Identifiable, Hashable {
-        case timetable, settings, setup, route
-        case reminder(sailingId: String)
-        var id: String { "\(self)" }
-    }
-
     private var tick: Task<Void, Never>?
+    /// When the next confirmation on screen ends (its boat leaves).
+    private var confirmationsEnd: Date?
     private var intentObserver: (any NSObjectProtocol)?
     /// The realtime overlay is polled only while something shows the answer:
     /// the iPhone/iPad scene while active, the Mac window or menu-bar popover.
@@ -91,6 +91,7 @@ final class AppModel {
         settingsStore = SettingsStore(defaults: defaults)
         store = SnapshotStore.shared(appGroup: config.appGroup, demo: config.demo)
         sync = SyncEngine(config: .init(baseURL: config.apiBase), store: store)
+        advisoryModel = AdvisoryModel(store: store, sync: sync, defaults: defaults, clock: config.clock, fetches: !config.demo)
         scheduler = ReminderScheduler(defaults: defaults)
         telemetry = Telemetry(
             baseURL: config.apiBase, platform: config.platform, appVersion: config.appVersion, suiteName: config.settingsSuite)
@@ -106,6 +107,8 @@ final class AppModel {
             DemoData.install(into: store, now: start)
             #if DEBUG
             Diagnostics.injectDemoCancellation(into: store, now: start)
+            Diagnostics.injectDemoEarlierEstimate(into: store, now: start)
+            Diagnostics.injectDemoAdvisories(into: store, now: start)
             #endif
             if s.commutes.isEmpty {
                 s.commutes = [DemoData.commute]
@@ -120,8 +123,12 @@ final class AppModel {
         Diagnostics.applyWidgetDemo(appGroup: config.appGroup)
         #endif
         settings = s
+        advisoryModel.onChange = { [weak self] in self?.recompute() }
         recompute()
         if let open = config.openSheet { presentedSheet = Self.sheet(from: open, state: state) }
+        #if DEBUG
+        Diagnostics.openURLIfAsked(self)
+        #endif
         // An App Intent that ran in this process (Siri, Shortcuts, the control)
         // changed settings or reminders: show it.
         let center = NotificationCenter.default
@@ -147,6 +154,8 @@ final class AppModel {
         now = config.clock.now()
         store.invalidate()
         state = ClockState.make(settings: shownSettings, store: store, now: now, routeOverride: transientRoute)
+        advisoryModel.update(state: state, now: now)
+        confirmationsEnd = endStaleConfirmations()
         scheduleNextTick()
     }
 
@@ -155,7 +164,11 @@ final class AppModel {
     private func scheduleNextTick() {
         tick?.cancel()
         guard config.fixedNow == nil else { return }
-        let wake = state?.nextRefresh(now: now) ?? now.addingTimeInterval(3600)
+        var wake = state?.nextRefresh(now: now) ?? now.addingTimeInterval(3600)
+        // An advisory starts, ends, or its cached list reaches 48 hours.
+        if let change = advisories.nextChange, change < wake { wake = change }
+        // A confirmation's boat leaves.
+        if let end = confirmationsEnd, end < wake { wake = end }
         let delay = max(0.05, wake.timeIntervalSince(now))
         tick = Task { [weak self] in
             try? await Task.sleep(for: .seconds(delay))
@@ -209,6 +222,8 @@ final class AppModel {
     /// not at all otherwise.
     func setVisible(_ surface: String, _ visible: Bool) {
         if visible { visibleSurfaces.insert(surface) } else { visibleSurfaces.remove(surface) }
+        // Advisories show in the main view only (not in the menu-bar popover).
+        if surface == WhenBoatApp.sceneSurface { advisoryModel.setPolling(visible) }
         if visibleSurfaces.isEmpty {
             realtimePoll?.cancel()
             realtimePoll = nil
@@ -405,10 +420,6 @@ final class AppModel {
         presentedSheet = .timetable
     }
 
-    func dismissNotice(_ n: ReminderNotice) {
-        reminderNotices.removeAll { $0.id == n.id }
-    }
-
     /// Asks in context when undecided; otherwise opens the system settings.
     func turnOnNotifications() async {
         if await scheduler.authorizationStatus() == .notDetermined {
@@ -433,8 +444,6 @@ final class AppModel {
         }
     }
 
-    var armedKeys: Set<String> { Set(scheduler.armed.map(\.key)) }
-
     func armReminder(sailingId: String, access: Int, margin: Int, sound: ReminderSound) async -> ReminderScheduler.Outcome {
         guard let s = state, let sailing = s.board.sailings.first(where: { $0.id == sailingId }) else {
             return .failed("That sailing is no longer in the timetable")
@@ -445,7 +454,7 @@ final class AppModel {
             style: settings.clockStyle)
         let outcome = await scheduler.arm(
             plan: plan, board: s.board, sailing: sailing, access: access, margin: margin, sound: sound, now: now)
-        if case .armed(let text) = outcome { reminderToast = text }
+        if case .armed(let text) = outcome { showArmedConfirmation(text, key: plan.key) }
         if case .armed = outcome { remindersDeliverable = true }
         switch outcome {
         case .armed, .armedSilently:
@@ -467,6 +476,9 @@ final class AppModel {
         Task {
             await rescheduleHeadsUps()
             await endLiveActivity(key: key)
+            #if DEBUG
+            await Diagnostics.dumpPendingNotifications()
+            #endif
         }
     }
 
@@ -486,6 +498,7 @@ final class AppModel {
             defaults.removeObject(forKey: key)
         }
         settingsStore.reset()
+        advisoryModel.reset()
         // Back to the timetable the app ships with, switched in one step: a
         // widget or App Intent reading meanwhile never finds an empty store.
         if config.demo {
@@ -496,6 +509,7 @@ final class AppModel {
         transientRoute = nil
         transientOverride = nil
         reminderNotices = []
+        reminderToast = nil
         var fresh = UserSettings()
         fresh.telemetryEnabled = keepTelemetry
         settings = fresh

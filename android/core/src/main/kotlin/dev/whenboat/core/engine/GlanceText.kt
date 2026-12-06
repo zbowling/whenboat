@@ -1,33 +1,41 @@
-// Text for surfaces that cannot tick every minute (home-screen widgets): they
-// show the absolute leave-by time and redraw once when it changes.
+// Text for surfaces that cannot tick every minute (home-screen widgets, the
+// tile, the heads-up, the live countdown): they show the absolute leave-by
+// time and redraw once when it changes.
 package dev.whenboat.core.engine
 
 import dev.whenboat.core.model.DepartureBoard
 import java.time.Instant
 
+/**
+ * The glance strings (pinned by service/fixtures/glance/cases.json `answers`).
+ * Layout joins (`Leave 5:00 · 5:20 ferry`) and the widget's `to Alameda
+ * Seaplane` line are not engine strings: surfaces add them.
+ */
 data class GlanceText(
-    val headline: String,
-    val detail: String?,
+    /** `Leave 5:00` in leave and leaveNow (never a countdown, never `Leave now`); otherwise the engine headline. */
+    val title: String,
+    /**
+     * `5:20 ferry`, the scheduled departure (never the estimate), in leave and
+     * leaveNow only. Otherwise null: a time with no day label must not
+     * describe another day's boat.
+     */
+    val ferry: String?,
 )
 
-/**
- * `Leave 5:00` / `5:20 ferry to Alameda Seaplane` while a boat is catchable
- * today; otherwise the engine's own headline and detail. Never a countdown.
- */
+/** Absolute text for surfaces that can't tick every minute. Never a countdown. */
 fun glanceText(
     answer: Answer,
-    board: DepartureBoard,
     clock: ClockFormat,
 ): GlanceText {
     val p = answer.primary
     return if (p != null && (answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow)) {
-        val tz = board.timeZone
+        val tz = answer.timeZone
         GlanceText(
-            headline = "Leave ${clockTime(p.leaveBy, tz, clock)}",
-            detail = "${clockTime(parseInstant(p.sailing.scheduledDeparture), tz, clock)} ferry to ${board.to.shortName}",
+            title = "Leave ${clockTime(p.leaveBy, tz, clock)}",
+            ferry = "${clockTime(parseInstant(p.sailing.scheduledDeparture), tz, clock)} ferry",
         )
     } else {
-        GlanceText(answer.text.headline, answer.text.detail)
+        GlanceText(answer.text.headline, ferry = null)
     }
 }
 
@@ -58,6 +66,8 @@ data class LiveUpdateText(
     val title: String,
     /** `San Francisco → Alameda Seaplane`; null when a terminal is unknown. */
     val route: String?,
+    /** The leave-by [title] names: what the chronometer counts down to. */
+    val leaveBy: Instant,
 )
 
 /** [stops] are the FROM and TO short names, when both are known. */
@@ -71,7 +81,55 @@ fun liveUpdateText(
     LiveUpdateText(
         title = "Leave by ${clockTime(leaveBy, timeZone, clock)} · ${clockTime(departure, timeZone, clock)} ferry",
         route = stops?.let { (from, to) -> "$from → $to" },
+        leaveBy = leaveBy,
     )
+
+/**
+ * The live countdown for [sailingId] on [board] with [plan]: leave-by from the
+ * per-sailing rule (a fresh earlier estimate moves it, a delay doesn't) and
+ * the scheduled departure. Pinned by service/fixtures/glance/cases.json
+ * `live`. Null when the board doesn't list the sailing.
+ */
+fun liveUpdateText(
+    board: DepartureBoard,
+    sailingId: String,
+    plan: Plan,
+    now: Instant,
+    clock: ClockFormat,
+): LiveUpdateText? {
+    val s = board.sailings.firstOrNull { it.id == sailingId } ?: return null
+    val e = evaluate(s, now, plan)
+    return liveUpdateText(e.leaveBy, e.scheduled, board.from.shortName to board.to.shortName, board.timeZone, clock)
+}
+
+/**
+ * The live countdown the app shows for an armed alert ([saved]: its sailing,
+ * saved minutes and alert instant). It is the pinned per-sailing line above
+ * for that sailing on [board], with leave-by never later than the alert
+ * itself: once a fresh earlier estimate has moved the alert to 4:57, the
+ * countdown keeps counting to 4:57 after the estimate clears, like the alert
+ * ("Never later", docs/domain/leave-time.md) and like the iOS Live Activity,
+ * which never moves an earlier leave-by later. An earlier per-sailing
+ * leave-by than the alert (a move reconcile hasn't made, or AlarmManager
+ * refused) shows as is. When [board] doesn't list the sailing (missing data
+ * is never a cancellation; reconcile alone removes reminders), the saved
+ * alert and departure in [timeZone], with the board's route; without a board
+ * (a terminal the data no longer knows), no route.
+ */
+fun liveCountdownText(
+    saved: SavedReminder,
+    board: DepartureBoard?,
+    now: Instant,
+    clock: ClockFormat,
+    timeZone: String,
+): LiveUpdateText {
+    val stops = board?.let { it.from.shortName to it.to.shortName }
+    val s =
+        board?.sailings?.firstOrNull { it.id == saved.sailingId }
+            ?: return liveUpdateText(saved.fireAt, saved.scheduledDeparture, stops, timeZone, clock)
+    val e = evaluate(s, now, saved.plan)
+    return liveUpdateText(minOf(e.leaveBy, saved.fireAt), e.scheduled, stops, board.timeZone, clock)
+}
 
 /**
  * A live countdown starts this long before its leave-by, the same horizon

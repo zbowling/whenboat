@@ -1,30 +1,34 @@
 // "Catch this boat": arms, reconciles and fires one-off leave reminders.
-// Planning (key, alert instant, text) comes from :core planReminder; this class
-// owns the side effects and the honesty rules:
+// Planning (key, alert instant, text) comes from :core planReminder, and what
+// new data does to an armed reminder from :core reconcile; this class owns the
+// side effects and the honesty rules:
 //  - a confirmation is only shown after the OS accepted the alarm;
 //  - the same key replaces, never duplicates;
 //  - fresh earlier estimates move an alert earlier; delays never move it later;
-//  - cancellations remove the alarm and explain, with alternatives to pick.
+//  - cancellations remove the alarm and explain, with alternatives to pick;
+//  - an alert sounds once; the reminder stays (without an alarm) until its boat
+//    leaves, so a cancellation after the alert still reaches the rider.
 package dev.whenboat.app.reminders
 
+import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.DateWindow
 import dev.whenboat.core.engine.Plan
+import dev.whenboat.core.engine.ReconcileKind
 import dev.whenboat.core.engine.ReminderPlan
 import dev.whenboat.core.engine.ReminderRequest
 import dev.whenboat.core.engine.ReminderResult
 import dev.whenboat.core.engine.ReminderSound
-import dev.whenboat.core.engine.catchable
-import dev.whenboat.core.engine.evaluate
 import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.planReminder
-import dev.whenboat.core.model.DateStatus
 import dev.whenboat.core.model.DepartureBoard
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.IOException
 import java.time.Clock
 import java.time.Instant
+import dev.whenboat.core.engine.reconcile as reconcileReminder
 
 sealed interface ArmOutcome {
     /** The OS accepted the alarm. */
@@ -69,14 +73,21 @@ sealed interface ArmOutcome {
 sealed interface ReconcileAction {
     val key: String
 
+    /** Nothing changed: no alert, no re-arm, no confirmation (also while the data doesn't verify the date). */
     data class Kept(
         override val key: String,
     ) : ReconcileAction
 
+    /** The OS accepted the earlier alert. [confirmation] and [summary] are the engine's. */
     data class MovedEarlier(
         override val key: String,
         val from: Instant,
         val to: Instant,
+        /** `Boat horn set for 4:57 PM` / `Quiet alert set for 4:57 PM`. */
+        val confirmation: String,
+        val summary: String,
+        /** False when Android only accepted an inexact alarm (the confirmation then can't be shown as-is). */
+        val exact: Boolean,
     ) : ReconcileAction
 
     data class Removed(
@@ -85,15 +96,12 @@ sealed interface ReconcileAction {
         val alternatives: List<String>,
     ) : ReconcileAction
 
+    /** A fresh earlier estimate pulled the deadline into the past: the alert was delivered once, now. */
     data class FiredNow(
         override val key: String,
     ) : ReconcileAction
 
-    data class Unverifiable(
-        override val key: String,
-    ) : ReconcileAction
-
-    /** The boat left before the (inexact) alarm arrived: removed without a "Leave now". */
+    /** The boat left: removed without a "Leave now". */
     data class Departed(
         override val key: String,
     ) : ReconcileAction
@@ -102,11 +110,17 @@ sealed interface ReconcileAction {
 /** Board covering a reminder's service date, built from local data. Null when unknown. */
 typealias BoardLookup = (ArmedReminder) -> DepartureBoard?
 
+/**
+ * The board reconcile and the live countdown read for [r]: its pair, from its
+ * service date for two days (trips past midnight), with the cached realtime.
+ */
+fun TimetableSnapshot.boardFor(
+    r: ArmedReminder,
+    now: Instant,
+): DepartureBoard? = board(r.fromId, r.toId, DateWindow(r.serviceDate, 2), now)
+
 /** The request a stored reminder was armed with. */
 val ArmedReminder.request: ReminderRequest get() = ReminderRequest(sailingId, Plan(accessMinutes, marginMinutes), sound)
-
-/** Up to this many later catchable sailings are offered when a reminder is removed. */
-private const val MAX_ALTERNATIVES = 2
 
 class ReminderManager(
     private val store: ReminderStore,
@@ -233,7 +247,12 @@ class ReminderManager(
 
     private suspend fun removeLocked(key: String) {
         scheduler.cancel(key)
-        store.update { st -> st.copy(reminders = st.reminders.filterNot { it.key == key }) }
+        store.update { st ->
+            st.copy(
+                reminders = st.reminders.filterNot { it.key == key },
+                notices = st.notices.filterNot { it.key == key && it.kind == NoticeKind.Moved },
+            )
+        }
     }
 
     suspend fun dismissNotice(key: String) {
@@ -246,7 +265,10 @@ class ReminderManager(
             store.update { ReminderState() }
         }
 
-    /** Brings every stored reminder in line with freshly loaded data. */
+    /**
+     * Brings every stored reminder in line with freshly loaded data, with its
+     * saved minutes and sound (:core reconcile, docs/domain/leave-time.md).
+     */
     suspend fun reconcile(
         boardFor: BoardLookup,
         clockFormat: ClockFormat,
@@ -262,67 +284,67 @@ class ReminderManager(
         now: Instant,
         clockFormat: ClockFormat,
     ): ReconcileAction {
-        if (board == null || !covers(board, r.serviceDate)) return ReconcileAction.Unverifiable(r.key)
-        val plan = planReminder(board, r.request, now, clockFormat)
-        return when (plan.result) {
-            ReminderResult.Cancelled, ReminderResult.UnknownSailing -> {
-                val alternatives = if (plan.result == ReminderResult.Cancelled) plan.alternatives else laterOptions(board, r, now)
-                drop(r, plan.text.message.orEmpty(), alternatives, now)
-                ReconcileAction.Removed(r.key, plan.text.message.orEmpty(), alternatives)
+        val out = reconcileReminder(r.saved, board, now, clockFormat)
+        return when (out.action) {
+            ReconcileKind.Keep -> {
+                ReconcileAction.Kept(r.key)
             }
 
-            ReminderResult.TooLate -> {
-                if (now >= departure(r, board, now)) {
-                    removeLocked(r.key)
-                    ReconcileAction.Departed(r.key)
-                } else {
-                    deadlinePassed(r, now)
-                }
+            ReconcileKind.Departed -> {
+                removeLocked(r.key)
+                ReconcileAction.Departed(r.key)
             }
 
-            ReminderResult.Armed -> {
-                moveEarlierIfNeeded(r, plan.fireAt!!)
+            ReconcileKind.Remove -> {
+                val message = out.text.message.orEmpty()
+                drop(r, message, out.alternatives, now)
+                ReconcileAction.Removed(r.key, message, out.alternatives)
+            }
+
+            ReconcileKind.FireNow -> {
+                fire(r, out.text.title ?: r.title, out.text.body ?: r.body, now)
+                ReconcileAction.FiredNow(r.key)
+            }
+
+            ReconcileKind.MoveEarlier -> {
+                moveEarlier(r, out.fireAt!!, out.text.confirmation.orEmpty(), out.text.summary.orEmpty(), now)
             }
         }
     }
 
-    private fun laterOptions(
-        board: DepartureBoard,
+    /**
+     * Replaces the alarm with the earlier one. The move (and its confirmation)
+     * exists only once the OS accepted it; otherwise the old alarm stays.
+     */
+    private suspend fun moveEarlier(
         r: ArmedReminder,
-        now: Instant,
-    ): List<String> =
-        catchable(board, now, r.request.plan)
-            .filter { it.scheduled > parseInstant(r.scheduledDeparture) }
-            .take(MAX_ALTERNATIVES)
-            .map { it.sailing.id }
-
-    /** A fresh earlier estimate pulled the deadline into the past: say so now. */
-    private suspend fun deadlinePassed(
-        r: ArmedReminder,
+        to: Instant,
+        confirmation: String,
+        summary: String,
         now: Instant,
     ): ReconcileAction {
-        if (r.fireAt <= now.toEpochMilli()) return ReconcileAction.Kept(r.key) // already due; the alarm delivers it
-        fire(r)
-        return ReconcileAction.FiredNow(r.key)
-    }
-
-    /** Fresh earlier estimates move the alert earlier; delays never move it later. */
-    private suspend fun moveEarlierIfNeeded(
-        r: ArmedReminder,
-        planned: Instant,
-    ): ReconcileAction {
-        val stored = Instant.ofEpochMilli(r.fireAt)
-        val result = if (planned < stored) scheduler.schedule(r.key, planned) else ScheduleResult.Failed
+        val result = scheduler.schedule(r.key, to)
         if (result == ScheduleResult.Failed) return ReconcileAction.Kept(r.key)
+        val exact = result == ScheduleResult.Exact
+        val notice =
+            ReminderNotice(
+                r.key,
+                r.sailingId,
+                r.fromId,
+                r.toId,
+                confirmation,
+                emptyList(),
+                now.toEpochMilli(),
+                kind = NoticeKind.Moved,
+                detail = summary,
+            )
         store.update { st ->
             st.copy(
-                reminders =
-                    st.reminders.map {
-                        if (it.key == r.key) it.copy(fireAt = planned.toEpochMilli(), exact = result == ScheduleResult.Exact) else it
-                    },
+                reminders = st.reminders.map { if (it.key == r.key) it.copy(fireAt = to.toEpochMilli(), exact = exact) else it },
+                notices = st.notices.filterNot { it.key == r.key } + notice,
             )
         }
-        return ReconcileAction.MovedEarlier(r.key, stored, planned)
+        return ReconcileAction.MovedEarlier(r.key, Instant.ofEpochMilli(r.fireAt), to, confirmation, summary, exact)
     }
 
     /** After boot, a clock change or a permission change: put every alarm back. */
@@ -330,11 +352,15 @@ class ReminderManager(
         lock.withLock {
             val now = clock.instant()
             store.current().reminders.count { r ->
+                val departed = now >= parseInstant(r.scheduledDeparture)
                 when {
+                    // Already sounded: kept without an alarm until its boat leaves.
+                    r.sounded -> false.also { if (departed) removeLocked(r.key) }
+
                     r.fireAt > now.toEpochMilli() -> rearm(r)
 
                     // Missed while the phone was off, but the boat hasn't left: alert now.
-                    now < parseInstant(r.scheduledDeparture) -> false.also { fire(r) }
+                    !departed -> false.also { fire(r, r.title, r.body, now) }
 
                     else -> false.also { removeLocked(r.key) }
                 }
@@ -351,51 +377,58 @@ class ReminderManager(
     }
 
     /**
-     * The alarm went off. Re-checks local data before posting. An inexact alarm
-     * can arrive late; once the boat has left (its earliest expected departure),
-     * the reminder is removed without telling the rider to leave for it, as a
-     * reminder missed while the phone was off is.
+     * The alarm went off. Re-checks local data before posting (:core
+     * reconcile). An inexact alarm can arrive up to 10 minutes early or, while
+     * the phone is idle, late; once the boat has left (its earliest expected
+     * departure), the reminder is removed without telling the rider to leave
+     * for it, as a reminder missed while the phone was off is. An alert sounds
+     * once: the idle backup of an alert already delivered posts nothing.
      */
     suspend fun onAlarm(
         key: String,
         boardFor: BoardLookup,
         clockFormat: ClockFormat,
     ) = lock.withLock {
-        val r = store.current().reminders.firstOrNull { it.key == key } ?: return@withLock
+        val r =
+            store
+                .current()
+                .reminders
+                .firstOrNull { it.key == key }
+                ?.takeUnless { it.sounded } ?: return@withLock
         val now = clock.instant()
-        val board = boardFor(r)?.takeIf { covers(it, r.serviceDate) }
-        val plan = board?.let { planReminder(it, r.request, now, clockFormat) }
-        when {
-            plan != null && (plan.result == ReminderResult.Cancelled || plan.result == ReminderResult.UnknownSailing) -> {
-                drop(r, plan.text.message.orEmpty(), plan.alternatives, now)
-            }
+        val out = reconcileReminder(r.saved, boardFor(r), now, clockFormat)
+        when (out.action) {
+            ReconcileKind.Departed -> removeLocked(r.key)
 
-            now >= departure(r, board, now) -> {
-                removeLocked(r.key)
-            }
+            ReconcileKind.Remove -> drop(r, out.text.message.orEmpty(), out.alternatives, now)
 
-            else -> {
-                fire(r)
-            }
+            // Due (or an inexact alarm a little early): deliver it.
+            ReconcileKind.Keep, ReconcileKind.FireNow, ReconcileKind.MoveEarlier -> fire(r, r.title, r.body, now)
         }
     }
 
-    /** The sailing's earliest expected departure: a fresh earlier estimate, else the timetable time. */
-    private fun departure(
+    /**
+     * Delivers the alert once, now. The reminder stays, marked sounded and
+     * without an alarm, so new data can still tell the rider about a
+     * cancellation until the boat leaves. A "moved earlier" notice has done its job.
+     */
+    private suspend fun fire(
         r: ArmedReminder,
-        board: DepartureBoard?,
+        title: String,
+        body: String,
         now: Instant,
-    ): Instant =
-        board
-            ?.sailings
-            ?.firstOrNull { it.id == r.sailingId }
-            ?.let { evaluate(it, now, r.request.plan).effectiveDeparture }
-            ?: parseInstant(r.scheduledDeparture)
-
-    private suspend fun fire(r: ArmedReminder) {
-        poster.postLeave(r, r.title, r.body)
+    ) {
+        poster.postLeave(r, title, body)
         scheduler.cancel(r.key)
-        store.update { st -> st.copy(reminders = st.reminders.filterNot { it.key == r.key }) }
+        store.update { st ->
+            st.copy(
+                reminders =
+                    st.reminders.map {
+                        if (it.key == r.key) it.copy(sounded = true, fireAt = minOf(it.fireAt, now.toEpochMilli())) else it
+                    },
+                notices = st.notices.filterNot { it.key == r.key && it.kind == NoticeKind.Moved },
+            )
+        }
     }
 
     private suspend fun drop(
@@ -414,13 +447,4 @@ class ReminderManager(
         }
         poster.postNotice(r, message)
     }
-
-    private fun covers(
-        board: DepartureBoard,
-        date: String,
-    ): Boolean =
-        board.dates
-            .firstOrNull { it.date == date }
-            ?.status
-            .let { it == DateStatus.Service || it == DateStatus.NoService }
 }

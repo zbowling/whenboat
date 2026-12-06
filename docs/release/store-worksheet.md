@@ -41,11 +41,12 @@ Every answer below matches the shipped feature set and
 - **Keywords (Apple):** ferry, commute, Alameda, San Francisco, bay,
   timetable, leave, boat, schedule, reminder
 - **Category:** Travel (primary), Navigation (secondary). Owner to confirm.
-- **Screenshots:** `docs/screenshots/{ios,ipad,mac,watch,android,web}`,
-  all at the fixed instant Mon 2026-12-07 16:48 PT, using demo data. Store
-  screenshots must use real data or be clearly representative. Re-shoot
-  with the production timetable before submission. The demo marker is
-  visible in demo shots.
+- **Screenshots:** `docs/screenshots/{ios,ipad,watch,android,web}`,
+  mostly at the fixed instant Mon 2026-12-07 16:48 PT, using demo data
+  (there is no `mac/` capture yet). Store screenshots must use real data or
+  be clearly representative. Re-shoot with the production timetable before
+  submission. The demo marker is visible in demo shots. Some checked-in
+  shots are stale; see [../testing.md](../testing.md#screenshots).
 
 ## Apple: App Privacy ("nutrition label")
 
@@ -81,9 +82,16 @@ Every answer below matches the shipped feature set and
   - `SCHEDULE_EXACT_ALARM`: leave alerts are rider-requested, time-critical
     alarms. Play's policy on exact-alarm use applies; the app falls back to
     inexact alarms and labels them honestly.
+  - `POST_PROMOTED_NOTIFICATIONS` (Android 16+): the leave countdown asks
+    to be shown as a Live Update (a status-bar chip). A normal permission
+    granted at install; riders can turn Live Updates off per app.
   - `RECEIVE_BOOT_COMPLETED`
+  - `ACCESS_NETWORK_STATE`: background refreshes wait for a network.
   - `INTERNET`
 - No location permission.
+- The leave countdown notification is public on the Lock Screen (a leave
+  time isn't private). It shows nothing beyond the route, the leave-by time
+  and the ferry, all from the device.
 
 ## Reviewer notes (both stores)
 

@@ -38,7 +38,7 @@ Local data comes from `npm run demo:seed` (synthetic demo feed, `schedule.synthe
 | `GET /v1/regions/{r}/terminals` | Terminal catalog with `destinations` and `retired`. | `public, max-age=3600` | 404, 503 |
 | `GET /v1/regions/{r}/versions/{v}/days/{date}` | Every trip on one service date. Immutable. Each stop carries `stopSequence` (GTFS `stop_sequence`) from importer 2 on; older versions omit it. | `public, max-age=31536000, immutable` | 404 `not_found` / `not_covered`, 503¹ |
 | `GET /v1/regions/{r}/days/{date}` | Same, current version. | `public, max-age=300` | 404, 503 |
-| `GET /v1/regions/{r}/departures?from&to[&date][&days]` | Board for one pair, built with the clients' algorithm (`fixtures/boards`) plus the realtime overlay. `date` defaults to today in the region zone; `days` 1–8, default 2. | `public, max-age=60` | 400, 404, 503 |
+| `GET /v1/regions/{r}/departures?from&to[&date][&days]` | Board for one pair, built with the clients' algorithm (`fixtures/boards`) plus the realtime overlay. `dates[].status` is per pair: a covered `service` day with no trip for the pair is `noService`. `date` defaults to today in the region zone; `days` 1–8, default 2. | `public, max-age=60` | 400, 404, 503 |
 | `GET /v1/regions/{r}/realtime` | Normalized trip updates + alerts. `status: none` = no live data configured. | `public, max-age=30` | 404, 503¹ |
 | `GET /v1/regions/{r}/alerts` | Operator alerts (`source: operator`, only with realtime) and WhenBoat advisories (`source: whenboat`) for the whole region. Served with or without realtime and without a timetable snapshot. Also `manifest.links.alerts`. See [Alerts and advisories](#alerts-and-advisories). | `public, max-age=30` | 404, 503¹ (also for an unreadable advisories document) |
 | `POST /v1/telemetry` | Anonymous route counter (below). | — | 400, 413, 503¹ |
@@ -59,6 +59,7 @@ Local data comes from `npm run demo:seed` (synthetic demo feed, `schedule.synthe
 | Situation | Response |
 |---|---|
 | Covered date, no sailings (holiday) | 200, `status: noService` |
+| Covered date, the region runs boats but none for this pair (the water shuttle on a Monday) | day files: `status: service` (region-wide); `/departures`: `dates[].status: noService` (per pair) |
 | Date outside coverage | day files: `404 not_covered`; boards: `dates[].status: notCovered` |
 | No valid snapshot ever published (or production asked to serve synthetic data) | `503 unavailable` + `Retry-After: 300` |
 | Temporary internal error (e.g. storage unreachable) | `503 unavailable` + `Retry-After: 300` |

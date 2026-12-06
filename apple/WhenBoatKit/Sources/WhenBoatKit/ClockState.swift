@@ -74,12 +74,12 @@ public struct ClockState: Sendable {
         return max(wake, now.addingTimeInterval(0.05))
     }
 
-    /// Stable absolute text for surfaces that cannot update every minute.
-    public var absoluteTitle: String {
-        guard let p = answer.primary else { return answer.text.headline }
-        if answer.state == .leave || answer.state == .leaveNow { return "Leave \(WBTime.clock(p.leaveBy, board.timeZone, style))" }
-        return answer.text.headline
-    }
+    /// Stable absolute text for surfaces that cannot update every minute
+    /// (`Leave 5:00`, or the engine's headline): `Answer.absoluteTitle`.
+    public var absoluteTitle: String { answer.absoluteTitle(style: style) }
+
+    /// `5:20 ferry` in leave states, otherwise nil: `Answer.ferry`.
+    public var ferry: String? { answer.ferry(style: style) }
 
     public static func make(
         settings: UserSettings, store: SnapshotStore, now: Date, deviceTimeZone: String = TimeZone.current.identifier,

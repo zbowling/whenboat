@@ -10,9 +10,9 @@ import { recordFailure } from "../../src/lib/publish/status.ts";
 import { pollRealtime } from "../../src/lib/realtime/poll.ts";
 import { MemoryStore } from "../../src/lib/store/memory.ts";
 import { putJSON } from "../../src/lib/store/types.ts";
-import type { AlertsResponse, DepartureBoard, Health, Manifest, RealtimeDoc } from "../../src/lib/types.ts";
+import type { AlertsResponse, DayFile, DepartureBoard, Health, Manifest, RealtimeDoc } from "../../src/lib/types.ts";
 import { sfbay } from "../../src/regions/sfbay.ts";
-import { encodeFeed } from "../shared/gtfsrt-encode.ts";
+import { encodeFeed, type FixtureFeed } from "../shared/gtfsrt-encode.ts";
 import { anyString } from "../shared/matchers.ts";
 import { assertMatches, CONTRACT_CACHE, documentedStatuses } from "./contract.ts";
 import { SERVICE_ROOT } from "./feeds.ts";
@@ -167,6 +167,35 @@ describe("every documented 200 matches the contract", () => {
     expect(body.dates).toEqual([
       { date: "2027-10-30", status: "service" },
       { date: "2027-10-31", status: "service" },
+      { date: "2027-11-01", status: "notCovered" },
+      { date: "2027-11-02", status: "notCovered" },
+    ]);
+  });
+
+  it("departures give each pair its own date status; day files keep the region's", async () => {
+    // Demo feed: Harbor Bay runs weekdays only, Oakland & Alameda and Seaplane
+    // also run on weekends, so the region's Saturday is `service`.
+    const board = (
+      await get("/v1/regions/sfbay/departures?from=sf-ferry-building&to=harbor-bay&date=2026-12-11&days=3")
+    ).body as DepartureBoard;
+    assertMatches("/v1/regions/{region}/departures", "get", 200, board);
+    expect(board.dates).toEqual([
+      { date: "2026-12-11", status: "service" },
+      { date: "2026-12-12", status: "noService" },
+      { date: "2026-12-13", status: "noService" },
+    ]);
+    expect(board.sailings.length).toBeGreaterThan(0);
+    expect(board.sailings.every((s) => s.serviceDate === "2026-12-11")).toBe(true);
+    const saturday = (await get("/v1/regions/sfbay/days/2026-12-12")).body as DayFile;
+    expect(saturday.status).toBe("service");
+    expect(saturday.trips.length).toBeGreaterThan(0);
+
+    // Past coverage stays notCovered however few trips the pair has there.
+    const edge = (await get("/v1/regions/sfbay/departures?from=sf-ferry-building&to=harbor-bay&date=2027-10-30&days=4"))
+      .body as DepartureBoard;
+    expect(edge.dates).toEqual([
+      { date: "2027-10-30", status: "noService" },
+      { date: "2027-10-31", status: "noService" },
       { date: "2027-11-01", status: "notCovered" },
       { date: "2027-11-02", status: "notCovered" },
     ]);
@@ -676,5 +705,129 @@ describe("realtime outage", () => {
     const after = await rows(store, "2026-12-07T17:10:30-08:00");
     expect(after).toContain("2026-12-07 17:25 scheduled 17:27");
     expect(after.filter((s) => !s.endsWith(" -"))).toEqual(["2026-12-07 17:25 scheduled 17:27"]);
+  });
+});
+
+describe("realtime reaches /departures as data; only the timetable sets a date's status", () => {
+  const pollFeed = (store: MemoryStore, iso: string, header: string, entities: FixtureFeed["entities"]) =>
+    pollRealtime(store, sfbay, {
+      apiKey: "k",
+      now: () => at(iso),
+      random: () => 0.5,
+      fetch: fake511({
+        tu: () =>
+          new Response(encodeFeed({ header: { timestamp: at(header) / 1000 }, entities }) as Uint8Array<ArrayBuffer>),
+      }).fetch,
+    });
+  async function board(store: MemoryStore, path: string, iso: string): Promise<DepartureBoard> {
+    const r = await get(path, deps({ store, now: () => at(iso) }));
+    expect(r.status).toBe(200);
+    assertMatches("/v1/regions/{region}/departures", "get", 200, r.body);
+    return r.body as DepartureBoard;
+  }
+
+  it("cancelling every sailing a pair has keeps the date `service`, through an outage too", async () => {
+    // Demo feed: SF → Harbor Bay runs four weekday sailings, 16:25 to 19:25.
+    const SF_HB = "/v1/regions/sfbay/departures?from=sf-ferry-building&to=harbor-bay&date=2026-12-07&days=1";
+    const { store } = await seededStore();
+    const cancel = (tripId: string) => ({
+      id: tripId,
+      tripUpdate: { trip: { tripId, startDate: "20261207", scheduleRelationship: "CANCELED" } },
+    });
+    const ok = await pollFeed(store, "2026-12-07T16:10:30-08:00", "2026-12-07T16:10:00-08:00", [
+      cancel("HB-WD-1625"),
+      cancel("HB-WD-1725"),
+      cancel("HB-WD-1825"),
+      cancel("HB-WD-1925"),
+    ]);
+    expect(ok.status).toBe("updated");
+    const rows = (b: DepartureBoard) => b.sailings.map((s) => `${s.scheduledDeparture.slice(11, 16)} ${s.status}`);
+    const all = ["16:25 cancelled", "17:25 cancelled", "18:25 cancelled", "19:25 cancelled"];
+
+    const fresh = await board(store, SF_HB, "2026-12-07T16:11:00-08:00");
+    expect(fresh.realtime.status).toBe("fresh");
+    expect(fresh.dates).toEqual([{ date: "2026-12-07", status: "service" }]);
+    expect(rows(fresh)).toEqual(all);
+
+    // 511 fails 12 minutes later: the explicit cancellations stay, and so does the date.
+    const down = await pollRealtime(store, sfbay, {
+      apiKey: "k",
+      now: () => at("2026-12-07T16:22:00-08:00"),
+      random: () => 0.5,
+      fetch: fake511({ tu: () => new Response("", { status: 500 }) }).fetch,
+    });
+    expect(down.status).toBe("failed");
+    const rt = await get("/v1/regions/sfbay/realtime", deps({ store, now: () => at("2026-12-07T16:22:30-08:00") }));
+    expect((rt.body as RealtimeDoc).status).toBe("unavailable");
+    const outage = await board(store, SF_HB, "2026-12-07T16:22:30-08:00");
+    // The board labels realtime by the age of the kept 16:10 observation.
+    expect(outage.realtime).toMatchObject({ status: "stale", observedAt: "2026-12-07T16:10:00-08:00" });
+    expect(outage.dates).toEqual([{ date: "2026-12-07", status: "service" }]);
+    expect(rows(outage)).toEqual(all);
+  });
+
+  it("delivers a fresh earlier estimate as is, and the next feed's estimate replaces it", async () => {
+    // The service's half of `earlier-estimate-moves-alert-earlier`: the clients
+    // move an armed reminder earlier only if /departures carries the earlier
+    // estimate with its observation time. Never-later is the clients' rule.
+    const SF_SEA = "/v1/regions/sfbay/departures?from=sf-ferry-building&to=alameda-seaplane&date=2026-12-07&days=1";
+    const SF_OAK = "/v1/regions/sfbay/departures?from=sf-ferry-building&to=oakland&date=2026-12-07&days=1";
+    const { store } = await seededStore();
+    const at1730 = at("2026-12-07T17:27:00-08:00") / 1000;
+    await pollFeed(store, "2026-12-07T16:44:30-08:00", "2026-12-07T16:44:00-08:00", [
+      // An absolute time 3 min before the 17:30, and a 3 min early delay on the 17:05.
+      {
+        id: "sea",
+        tripUpdate: {
+          trip: { tripId: "SEA-WD-1730", startDate: "20261207" },
+          stopTimeUpdates: [{ stopId: "72012", departure: { time: at1730 } }],
+        },
+      },
+      {
+        id: "oa",
+        tripUpdate: {
+          trip: { tripId: "OA-WD-1705", startDate: "20261207" },
+          stopTimeUpdates: [{ stopId: "72011", departure: { delay: -180 } }],
+        },
+      },
+    ]);
+    const sea = await board(store, SF_SEA, "2026-12-07T16:45:00-08:00");
+    expect(sea.realtime).toMatchObject({ status: "fresh", observedAt: "2026-12-07T16:44:00-08:00" });
+    expect(sea.dates).toEqual([{ date: "2026-12-07", status: "service" }]);
+    expect(sea.sailings.find((s) => s.tripId === "SEA-WD-1730")).toMatchObject({
+      status: "scheduled",
+      scheduledDeparture: "2026-12-07T17:30:00-08:00",
+      predictedDeparture: "2026-12-07T17:27:00-08:00",
+      predictionObservedAt: "2026-12-07T16:44:00-08:00",
+    });
+    const oak = await board(store, SF_OAK, "2026-12-07T16:45:00-08:00");
+    expect(oak.sailings.find((s) => s.tripId === "OA-WD-1705")).toMatchObject({
+      scheduledDeparture: "2026-12-07T17:05:00-08:00",
+      predictedDeparture: "2026-12-07T17:02:00-08:00",
+      predictionObservedAt: "2026-12-07T16:44:00-08:00",
+    });
+
+    // 16:47: the boat now runs late. The service publishes that as is (the
+    // clients never let a delay postpone the alert); an estimate that is gone
+    // from the feed leaves no prediction behind.
+    await pollFeed(store, "2026-12-07T16:47:30-08:00", "2026-12-07T16:47:00-08:00", [
+      {
+        id: "sea",
+        tripUpdate: {
+          trip: { tripId: "SEA-WD-1730", startDate: "20261207" },
+          stopTimeUpdates: [{ stopId: "72012", departure: { delay: 180 } }],
+        },
+      },
+    ]);
+    const later = await board(store, SF_SEA, "2026-12-07T16:48:00-08:00");
+    expect(later.sailings.find((s) => s.tripId === "SEA-WD-1730")).toMatchObject({
+      predictedDeparture: "2026-12-07T17:33:00-08:00",
+      predictionObservedAt: "2026-12-07T16:47:00-08:00",
+    });
+    const gone = await board(store, SF_OAK, "2026-12-07T16:48:00-08:00");
+    expect(gone.sailings.find((s) => s.tripId === "OA-WD-1705")).toMatchObject({
+      predictedDeparture: null,
+      predictionObservedAt: null,
+    });
   });
 });

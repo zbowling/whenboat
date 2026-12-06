@@ -91,10 +91,11 @@ public enum DemoData {
                 .init(id: "demo", name: "Demo operator", url: "https://whenboat.com/support", attribution: "Synthetic demo timetable")
             ],
             links: .init(terminals: "", day: "", realtime: ""))
-        // The demo store is its own directory: start it fresh (realtime and sync
-        // markers included), switching to the new timetable in one step like any
-        // other install, so a reader never finds it empty.
+        // The demo store is its own directory: start it fresh (realtime, cached
+        // advisories and sync markers included), switching to the new timetable
+        // in one step like any other install, so a reader never finds it empty.
         store.removeRealtime()
+        store.removeAdvisoryFeeds()
         do {
             let staging = try store.stage(version: schedule.version)
             try staging.write(

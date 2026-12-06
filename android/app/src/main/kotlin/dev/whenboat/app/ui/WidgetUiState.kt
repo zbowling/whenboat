@@ -11,13 +11,13 @@ import java.time.Instant
 private const val DEMO_MARKER = "Demo timetable"
 
 data class WidgetUiState(
-    /** The engine's glance headline: `Leave 5:00`, `No more boats today`. */
+    /** The engine's glance title: `Leave 5:00`, `No more boats today`. */
     val headline: String,
-    /** The engine's glance detail: `5:20 ferry to Alameda Seaplane`. */
+    /** `5:20 ferry to Alameda Seaplane` (the engine's ferry plus the destination), or the engine's detail outside leave states. */
     val detail: String?,
     /** `Leave 5:00` split for the design's stack (`Leave` / `5:00`); null outside leave states. */
     val leave: LeaveParts?,
-    /** `5:20 ferry to Alameda Seaplane` split into `5:20 ferry` / `to Alameda Seaplane`. */
+    /** The engine's `5:20 ferry` and the widget's `to Alameda Seaplane`; null outside leave states. */
     val ferry: FerryParts?,
     /** `EVENING · FROM` for the medium widget's route; `FROM` when browsing. */
     val fromLabel: String?,
@@ -50,18 +50,6 @@ fun leaveParts(headline: String): LeaveParts? {
     return if (time.isNotEmpty() && time.first().isDigit() && ' ' !in time) LeaveParts("Leave", time) else null
 }
 
-/** `5:20 ferry to Alameda Seaplane` → `5:20 ferry` + `to Alameda Seaplane`. */
-fun ferryParts(detail: String?): FerryParts? {
-    val i = detail?.indexOf(" ferry to ") ?: -1
-    return if (detail == null ||
-        i <= 0
-    ) {
-        null
-    } else {
-        FerryParts(detail.substring(0, i + " ferry".length), detail.substring(i + " ferry ".length))
-    }
-}
-
 /** Absolute leave-by text for the home-screen widget. Never a countdown. */
 fun widgetUiState(inputs: UiInputs): WidgetUiState {
     val snapshot = inputs.snapshot
@@ -86,8 +74,11 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
 
         else -> {
             val answer = computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock)
-            val g = glanceText(answer, board, inputs.clock)
+            val g = glanceText(answer, inputs.clock)
             val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
+            // `5:20 ferry` + ` to Alameda Seaplane` is a layout join (the `to …` line is the widget's, pending the
+            // owner's decision); outside leave states the engine's own detail.
+            val detail = g.ferry?.let { "$it to ${route.to.shortName}" } ?: answer.text.detail
             // glanceNextChange already includes the next terminal-local midnight.
             val nextUpdate =
                 listOfNotNull(
@@ -97,10 +88,10 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
                 ).filter { it > now }
                     .minOrNull()
             WidgetUiState(
-                headline = g.headline,
-                detail = g.detail,
-                leave = if (leaving) leaveParts(g.headline) else null,
-                ferry = if (leaving) ferryParts(g.detail) else null,
+                headline = g.title,
+                detail = detail,
+                leave = if (leaving) leaveParts(g.title) else null,
+                ferry = g.ferry?.let { FerryParts(it, "to ${route.to.shortName}") },
                 fromLabel = listOfNotNull(directionLabel(route.choice), "FROM").joinToString(" · "),
                 fromName = route.from.shortName,
                 toName = route.to.shortName,

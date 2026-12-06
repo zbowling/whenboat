@@ -9,7 +9,6 @@ import dev.whenboat.app.ui.Quantity
 import dev.whenboat.app.ui.RowState
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.countdown
-import dev.whenboat.app.ui.ferryParts
 import dev.whenboat.app.ui.forWrapping
 import dev.whenboat.app.ui.leaveParts
 import dev.whenboat.app.ui.mainUiState
@@ -18,6 +17,7 @@ import dev.whenboat.app.ui.widgetUiState
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.Override
+import dev.whenboat.core.engine.formatInstant
 import dev.whenboat.core.engine.parseInstant
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -189,9 +189,22 @@ class ModelTest {
         assertEquals(LeaveParts("Leave", "17:00"), leaveParts("Leave 17:00"))
         assertNull(leaveParts("No more boats today"))
         assertNull(leaveParts("Leave now"))
-        val f = ferryParts("5:20 ferry to Alameda Seaplane")!!
+        // The engine's `5:20 ferry` plus the widget's own `to Alameda Seaplane`.
+        val w =
+            dev.whenboat.app.ui
+                .widgetUiState(inputs())
+        val f = w.ferry!!
+        assertEquals("5:20 ferry", f.ferry)
         assertEquals("5:20 ferry to Alameda Seaplane", "${f.ferry} ${f.destination}")
-        assertNull(ferryParts("Next: tomorrow 6:30 AM ferry · leave by 6:10 AM"))
+        assertEquals(w.detail, "${f.ferry} ${f.destination}")
+        // Outside leave states there's no dayless `7:10 ferry`: the engine's own detail instead.
+        val late =
+            dev.whenboat.app.ui
+                .widgetUiState(inputs(now = parseInstant("2026-12-07T21:00:00-08:00")))
+        assertNull(late.ferry)
+        assertEquals("No more boats today", late.headline)
+        assertEquals(main(now = parseInstant("2026-12-07T21:00:00-08:00")).answer!!.text.detail, late.detail)
+        assertEquals("Next: tomorrow 7:00 AM ferry · leave by 6:43 AM", late.detail)
     }
 
     @Test
@@ -203,14 +216,73 @@ class ModelTest {
         assertEquals("Tomorrow · Tue Dec 8", t.sections[1].header)
         assertEquals("2026-12-07", t.focusDate)
         assertEquals("San Francisco → Alameda Seaplane", t.subtitle)
-        // Weekends are verified no-service days in the demo: one line says so.
-        assertEquals("No boats on this date", t.sections.first { it.date == "2026-12-12" }.message)
+        // Weekends are verified no-service days in the demo: the engine's one line says so.
+        assertEquals("No boats on Sat", t.sections.first { it.date == "2026-12-12" }.message)
+        assertNull(first.message)
         val today = first.rows
         // Boats that have left are gone (as on Apple), so today starts at the boats still in port.
         assertTrue(today.none { it.departs == "4:35 PM" })
         assertEquals("leave 5:00 PM", today.first().middle)
         assertEquals("5:20 PM", today.first().departs)
         assertEquals(timetableUiState(inputs(), "sf-ferry-building", "alameda-seaplane", "2026-12-09").focusDate, "2026-12-09")
+    }
+
+    @Test
+    fun noticesNameAlternativesInTheEngineWordsAndMovesSayHowTheyWillArrive() {
+        val removed =
+            dev.whenboat.app.reminders.ReminderNotice(
+                key = "k",
+                sailingId = Demo.reminder.sailingId,
+                fromId = "sf-ferry-building",
+                toId = "alameda-seaplane",
+                message = "The 5:20 PM ferry was cancelled, so its reminder was removed.",
+                alternatives =
+                    listOf(
+                        "sfbay:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
+                        "sfbay:2026-12-08:T0710:sf-ferry-building:alameda-seaplane",
+                    ),
+                createdAt = 0,
+            )
+        val ui =
+            dev.whenboat.app.ui
+                .noticeUi(listOf(removed), emptyList(), snap, Demo.now, ClockFormat.H12)
+                .single()
+        assertEquals(listOf("Use the 6:05 PM ferry", "Use the 7:10 AM ferry tomorrow"), ui.alternatives.map { it.second })
+        val h24 =
+            dev.whenboat.app.ui
+                .noticeUi(listOf(removed), emptyList(), snap, Demo.now, ClockFormat.H24)
+                .single()
+        assertEquals(listOf("Use the 18:05 ferry", "Use the 07:10 ferry tomorrow"), h24.alternatives.map { it.second })
+
+        val moved =
+            removed.copy(
+                key = Demo.reminder.key,
+                message = "Boat horn set for 4:57 PM",
+                alternatives = emptyList(),
+                kind = dev.whenboat.app.reminders.NoticeKind.Moved,
+                detail = "summary",
+            )
+        val atFourFiftySeven = Demo.reminder.copy(fireAt = parseInstant("2026-12-07T16:57:00-08:00").toEpochMilli())
+        val m =
+            dev.whenboat.app.ui
+                .noticeUi(listOf(moved), listOf(atFourFiftySeven), snap, Demo.now, ClockFormat.H12)
+                .single()
+        assertEquals("4:57 PM", m.at)
+        assertEquals(dev.whenboat.app.ui.ReminderDelivery.OnTime, m.delivery)
+        val inexact = listOf(atFourFiftySeven.copy(exact = false))
+        assertEquals(
+            dev.whenboat.app.ui.ReminderDelivery.About,
+            dev.whenboat.app.ui
+                .noticeUi(listOf(moved), inexact, snap, Demo.now, ClockFormat.H12)
+                .single()
+                .delivery,
+        )
+        // Once the alert has sounded (or the reminder is gone), the move has nothing left to say.
+        assertTrue(
+            dev.whenboat.app.ui
+                .noticeUi(listOf(moved), emptyList(), snap, Demo.now, ClockFormat.H12)
+                .isEmpty(),
+        )
     }
 
     @Test
@@ -224,6 +296,61 @@ class ModelTest {
         assertEquals(listOf(false, true, false), s.rows.map { it.selected })
         assertEquals(listOf(false, true, true), s.rows.map { it.enabled })
         assertEquals("5:20 PM ferry, past leave time", s.rows.first().spokenDeparture)
+    }
+
+    /**
+     * The main list runs on past today's last boat (as on Apple and the web),
+     * so a boat that departs on another day says which under its time, as the
+     * web's rows do: a time with no day label never describes another day's
+     * boat (found on a device: Sat 10:00 showed `10:15 / 10:15 / 6:25` for
+     * Sat, Sun and Mon under `Last boat of the day`).
+     */
+    @Test
+    fun mainRowsNameTheDayOfABoatThatLeavesAnotherDay() {
+        val sf = BrowseRoute("sf-ferry-building", "alameda-seaplane")
+        // Mon 20:30: today's last boat, then tomorrow's first two.
+        val evening = main(browse = sf, now = parseInstant("2026-12-07T20:30:00-08:00"))
+        assertEquals("Last boat of the day", evening.answer!!.text.next)
+        assertEquals(listOf("9:05", "7:10", "8:40"), evening.rows.map { it.departs })
+        assertEquals(listOf(null, "tomorrow", "tomorrow"), evening.rows.map { it.day })
+        assertEquals("9:05 PM ferry, leave by 8:45 PM", evening.rows[0].spokenDeparture)
+        assertEquals("7:10 AM ferry tomorrow, leave by 6:50 AM", evening.rows[1].spokenDeparture)
+        // Fri 21:30: no weekend boats (verified no-service days), so all three are Monday's.
+        val friday = main(browse = sf, now = parseInstant("2026-12-11T21:30:00-08:00"))
+        assertEquals(listOf("7:10", "8:40", "4:35"), friday.rows.map { it.departs })
+        assertEquals(listOf("Mon", "Mon", "Mon"), friday.rows.map { it.day })
+        assertEquals("4:35 PM ferry on Mon, leave by 4:15 PM", friday.rows[2].spokenDeparture)
+        // Today's boats carry no day (the design study is unchanged).
+        assertTrue(main().rows.all { it.day == null })
+    }
+
+    /** A GTFS 24:30 trip is listed under its service date but departs the next day, and says so. */
+    @Test
+    fun aBoatPastMidnightSaysItsDayInTheTimetableAndTheMainList() {
+        val mon = snap.days.getValue("2026-12-07")
+        val shift = { iso: String? -> iso?.let { formatInstant(parseInstant(it).plus(java.time.Duration.ofMinutes(260)), tz) } }
+        val t2010 = mon.trips.first { it.tripId == "T2010" }
+        // 20:10 + 4 h 20 min: departs 00:30 on Tue, still on Monday's service date.
+        val late =
+            t2010.copy(
+                tripId = "T2430",
+                stops = t2010.stops.map { it.copy(arrival = shift(it.arrival), departure = shift(it.departure)) },
+            )
+        val withLate = snap.copy(days = snap.days + ("2026-12-07" to mon.copy(trips = mon.trips + late)))
+        val rows =
+            timetableUiState(inputs(snapshot = withLate), "sf-ferry-building", "alameda-seaplane", null)
+                .sections
+                .first { it.date == "2026-12-07" }
+                .rows
+        val past = rows.last()
+        assertEquals("12:30 AM", past.departs)
+        assertEquals("tomorrow", past.day)
+        assertEquals("12:30 AM ferry tomorrow, leave by 12:10 AM", past.spoken)
+        assertTrue(rows.dropLast(1).all { it.day == null })
+        val sf = BrowseRoute("sf-ferry-building", "alameda-seaplane")
+        val main = main(browse = sf, now = parseInstant("2026-12-07T21:30:00-08:00"), snapshot = withLate)
+        assertEquals(listOf("12:30", "7:10", "8:40"), main.rows.map { it.departs })
+        assertEquals(listOf("tomorrow", "tomorrow", "tomorrow"), main.rows.map { it.day })
     }
 
     @Test
@@ -256,14 +383,15 @@ class ModelTest {
         val t = timetableUiState(inputs(now = later), "sf-ferry-building", "alameda-seaplane", null)
         val today = t.sections.single()
         assertEquals("2027-03-05", today.date)
-        assertEquals("No verified timetable for this date", today.message)
+        assertEquals("No verified timetable for today yet", today.message)
     }
 
     @Test
     fun theFullTimetableSaysWhereTheSavedDaysStop() {
         val t = timetableUiState(inputs(), "sf-ferry-building", "alameda-seaplane", null)
         val last = t.sections.last()
-        assertEquals("No verified timetable for this date", last.message)
+        assertEquals("2027-01-04", last.date)
+        assertEquals("No verified timetable for Mon Jan 4 yet", last.message)
         assertTrue(last.rows.isEmpty())
         // And it recomputes when the next leave-by passes: the 5:20's 5:00 PM.
         assertEquals(parseInstant("2026-12-07T17:00:00.001-08:00"), t.nextChange)

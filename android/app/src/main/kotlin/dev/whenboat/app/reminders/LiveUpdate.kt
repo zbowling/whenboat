@@ -12,7 +12,8 @@
 // use the reminder's notification id without the countdown's tag, and remove
 // the countdown before they post, so the rider sees one notification at a time
 // and a countdown cleanup can never remove an alert. Only the soonest alert
-// gets a countdown. Text: :core liveUpdateText.
+// gets a countdown. Text: :core liveCountdownText (the per-sailing line the
+// `live` fixtures pin, with leave-by never later than the alert).
 package dev.whenboat.app.reminders
 
 import android.app.AlarmManager
@@ -33,8 +34,8 @@ import dev.whenboat.app.MainActivity
 import dev.whenboat.app.Profile
 import dev.whenboat.app.R
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.liveCountdownText
 import dev.whenboat.core.engine.liveUpdateStartsAt
-import dev.whenboat.core.engine.liveUpdateText
 import dev.whenboat.core.engine.parseInstant
 import java.time.Duration
 import java.time.Instant
@@ -131,11 +132,9 @@ object LiveUpdate {
     ) {
         val now = profile.now()
         val snapshot = profile.timetable.snapshot.value
-        val leaveBy = Instant.ofEpochMilli(r.fireAt)
         val departs = parseInstant(r.scheduledDeparture)
-        val from = snapshot.terminal(r.fromId)?.shortName
-        val to = snapshot.terminal(r.toId)?.shortName
-        val text = liveUpdateText(leaveBy, departs, if (from != null && to != null) from to to else null, r.timeZone, clock)
+        // The per-sailing line the `live` fixtures pin, never later than this alert.
+        val text = liveCountdownText(r.saved, snapshot.boardFor(r, now), now, clock, r.timeZone)
         Channels.ensure(context)
         val b =
             NotificationCompat
@@ -150,7 +149,7 @@ object LiveUpdate {
                 .setSilent(true)
                 // A system timer counts down; the app never redraws it per minute.
                 .setShowWhen(true)
-                .setWhen(wallTime(leaveBy).toEpochMilli())
+                .setWhen(wallTime(text.leaveBy).toEpochMilli())
                 .setUsesChronometer(true)
                 .setChronometerCountDown(true)
                 // Ends by itself when the boat leaves, whatever else happens.

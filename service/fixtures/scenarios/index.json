@@ -29,6 +29,9 @@
     "after-midnight-gtfs-over-24h",
     "dst-spring-forward",
     "no-verified-timetable-after-no-service-day",
-    "next-ferry-after-midnight"
+    "next-ferry-after-midnight",
+    "shuttle-monday-no-boats-today",
+    "seaplane-saturday-no-boats-today",
+    "weekday-pair-on-a-weekday-unchanged"
   ]
 }

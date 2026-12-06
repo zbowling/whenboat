@@ -7,10 +7,13 @@ component class names) stays `dev.whenboat.app`.
 
 ## Layout
 - `core/` pure Kotlin/JVM: contract models (`model/Contract.kt`) and the engine
-  (`engine/`: Answer, Board, Direction, Reminder, Estimate, Format, Time,
-  GlanceText incl. the live-countdown text, Speech). No Android imports.
+  (`engine/`: Answer, Board (per-pair date status), Direction, Reminder (plan +
+  reconcile), Labels (dateLine, alternativeLabel), Advisory (banner selection),
+  Estimate, Format, Time, GlanceText (title/ferry, live-countdown text:
+  `liveCountdownText` is what the app shows),
+  Speech). No Android imports.
 - `app/` Compose app. `data/` (HTTP, file cache, bundled snapshot, sync,
-  WorkManager), `settings/` (DataStore + schema migrations), `reminders/`
+  WorkManager, `Advisories.kt`: the `/alerts` cache and dismissals), `settings/` (DataStore + schema migrations), `reminders/`
   (alarms, channels, receivers, heads-up, `LiveUpdate` countdown), `widget/`
   (RemoteViews), `tile/` (Quick Settings), `shortcuts/` (+ `res/xml/shortcuts.xml`),
   `telemetry/`, `ui/` (pure models `*Model.kt`/`WidgetUiState.kt`, screens),
@@ -40,7 +43,10 @@ adb shell cmd shortcut get-shortcuts --flags 15 com.whenboat.app
 Demo extras (debug only): `whenboat.demo` true/false, `whenboat.fixedNow`
 (RFC 3339), `whenboat.demo.cancel=T1720` (synthetic realtime cancellation).
 Live Updates (promoted countdown, status-bar chip) need an API 36.1 image;
-36.0 shows the notification unpromoted.
+36.0 shows the notification unpromoted. The demo has no advisories; to see the
+banner on a device, serve `/alerts` to the debug build (see
+`docs/platforms/android.md`, "Emulator: reconcile, per-pair status and
+advisory banner").
 
 ## Invariants
 - Every rider-facing answer/notification string comes from `:core`; don't
@@ -57,6 +63,13 @@ Live Updates (promoted countdown, status-bar chip) need an API 36.1 image;
   every notification tap opens its sailing without entering browsing mode.
 - Widgets and the tile show absolute leave-by ("Leave 5:00"), never a
   countdown. Glance surfaces show the mark, not the app name.
+- The live countdown's text and chronometer target are `:core
+  liveCountdownText`: the `live`-fixture line for the alert's sailing on
+  `boardFor(r)` with its saved minutes, never later than the alert; the stored
+  alert only when the board doesn't list the sailing.
+- A row time never describes another day's boat without its day: main rows
+  and timetable rows (after midnight) show `:core dayLabel` under the time
+  (`departureDay`), as on the web.
 - "Boat horn set for …" only after AlarmManager accepted an exact alarm on an
   enabled horn channel; otherwise show the real state. Every "Reminder set"
   (remind action, rows, timetable rows, sheet, tile) goes through
@@ -68,7 +81,19 @@ Live Updates (promoted countdown, status-bar chip) need an API 36.1 image;
   window alarm; the medium layout is only used where `mediumMinSize` says every
   line fits (ScreenshotTest's fit check).
 - Reminder key `{region}|{serviceDate}|{tripId}|{originId}`; re-arming replaces.
-  Delays never move an alert later; cancellations remove + explain.
+  New data goes through `:core reconcile` for every stored reminder (saved
+  minutes and sound): never later, never twice; cancellations, skipped stops
+  and sailings gone from a verifying timetable remove + explain with
+  `alternativeLabel`s; a move earlier shows the engine confirmation only after
+  AlarmManager accepted it. An alert sounds once: the reminder is then kept
+  `sounded` (no alarm) until departure, and screens/tile/countdown use
+  `ReminderState.armed` (not yet sounded) only.
+- Advisory banners (`docs/domain/advisories.md`): one per view, above the
+  answer panel and above the timetable list, chosen by `:core
+  selectAdvisories` from the cached `/alerts` list only. Fetched only while
+  visible (≥ 60 s gap, then every 5 min). Never on widgets, the tile, the live
+  countdown, shortcuts or notifications, and never part of the answer. Header
+  and description are shown verbatim.
 - The live countdown, the leave alert and the cancellation notice share one
   notification id per reminder; the countdown alone has the tag `countdown`.
   The alert and notice cancel the countdown before posting, and refreshes only
@@ -96,6 +121,10 @@ Live Updates (promoted countdown, status-bar chip) need an API 36.1 image;
   goes back over a service timetable that replaced the same bundle version.
 - Tests needing fixed dates use `Synthetic` (test bundle + `FakeService`);
   only `BundledTimetableTest` reads the shipped asset, via its sidecar.
+- Robolectric tests that read posted notifications run on a plain
+  `Application` (`@Config(application = Application::class)`):
+  `WhenBoatApplication` starts the graph in the background and its startup
+  cancels countdowns, racing the test.
 - No location permission, no third-party SDKs, no analytics beyond the opt-out
   route counter (`telemetry/`).
 - Versions: `gradle/libs.versions.toml` (pinned) + `*/gradle.lockfile`.

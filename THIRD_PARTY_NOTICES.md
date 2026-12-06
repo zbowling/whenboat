@@ -37,13 +37,21 @@ Each product lists its exact dependencies in its lockfile:
 | Product | Runtime components shipped to users | License |
 |---|---|---|
 | Apple apps | Apple system frameworks only | Apple SDK terms |
-| Android app | AndroidX (Compose, Glance, WorkManager, DataStore, core), Kotlin stdlib, kotlinx.coroutines, kotlinx.serialization. See `android/` for the exact list | Apache-2.0 |
-| Web | Astro-built static HTML/CSS and a small amount of first-party JavaScript; no runtime framework | n/a (Astro: MIT, build-time only) |
+| Android app | AndroidX (Compose UI, Foundation and Material 3, Activity, Lifecycle, WorkManager, DataStore, core), the Kotlin standard library, kotlinx.coroutines, kotlinx.serialization. No Glance: the widget is RemoteViews. See `android/gradle/libs.versions.toml` for the exact list | Apache-2.0 |
+| Web: departure board (whenboat.app) | Astro-built static HTML/CSS and one first-party script (the board and its leave-time engine); no third-party code | n/a |
+| Web: whenboat.com | First-party code (the same engine and board code, for the home page's working clock) plus React, React DOM and React's Scheduler (MIT); components adapted from shadcn/ui source (MIT), using Radix UI Slot and its Compose Refs helper (MIT), class-variance-authority (Apache-2.0) and clsx (MIT); a stylesheet generated with Tailwind CSS, including its base styles (MIT). The build writes every shipped package's copyright notice and full license text to `/third-party-notices.txt` (from the browser build's module list, never typed by hand) and keeps the libraries' own license banners in the scripts; `web/site/e2e/licenses.spec.ts` checks that `/licenses` names exactly these | MIT, Apache-2.0 |
 | Service | First-party TypeScript, fflate (MIT) for unzip in the ingest Worker | MIT |
 
 Build-time tools aren't redistributed in user-facing artifacts. They are
-Astro, Vite, esbuild, wrangler and workerd, Vitest, Playwright,
+Astro (with its React integration), Vite, esbuild, TypeScript, the Tailwind
+CSS Vite plugin, sharp, wrangler and workerd, Vitest, Playwright,
 @resvg/resvg-js, XcodeGen, Gradle and the Android Gradle Plugin.
 
-The public notices page (`/licenses`) and the in-app links present this
-information to riders.
+The public notices page (`/licenses` on whenboat.com) presents this
+information to riders, and each app's Settings links to it (Apple: Licenses
+& data sources; Android: Open-source licenses). **Gap before release:**
+`/licenses` covers the data, the sound, the mark and the websites' code, and
+says the apps list their own notices, but neither app shows any in-app
+notices yet: the Android app's Apache-2.0 components and Arimo's OFL text
+(`assets/licenses/arimo-OFL.txt`, which ships in the APK) are never shown
+to riders. Listed in [docs/release/checklist.md](docs/release/checklist.md).

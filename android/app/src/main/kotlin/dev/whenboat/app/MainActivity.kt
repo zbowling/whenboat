@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -50,6 +51,9 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.shortcuts.Shortcuts
+import dev.whenboat.app.ui.AdvisoryActions
+import dev.whenboat.app.ui.AdvisoryListSheet
+import dev.whenboat.app.ui.AdvisoryUi
 import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.CommuteEditor
@@ -69,8 +73,8 @@ import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.app.ui.theme.animationsDisabled
 import dev.whenboat.app.ui.timetableUiState
 import dev.whenboat.core.engine.Plan
+import dev.whenboat.core.engine.alternativeLabel
 import dev.whenboat.core.engine.catchable
-import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.parseInstant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -154,7 +158,19 @@ private fun Root(vm: AppViewModel) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val reduceMotion = remember { animationsDisabled(context) }
     val clockTick by vm.clockTick.collectAsStateWithLifecycle()
+    val advisories by vm.advisories.state.collectAsStateWithLifecycle()
     var routePicker by rememberSaveable { mutableStateOf(false) }
+    // "Notices for this route": the list behind the banner of the screen on top.
+    var advisoryList by rememberSaveable { mutableStateOf(false) }
+    val uriHandler = LocalUriHandler.current
+    val advisoryActions =
+        AdvisoryActions(
+            onOpenList = { advisoryList = true },
+            onDismiss = vm.advisories::dismiss,
+            // `More` opens the owner's https link in the browser; no browser, no harm.
+            onOpenUrl = { url -> runCatching { uriHandler.openUri(url) } },
+        )
+    var shownAdvisory: AdvisoryUi? = null
 
     LaunchedEffect(lifecycle, profile) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.whileVisible() }
@@ -172,10 +188,12 @@ private fun Root(vm: AppViewModel) {
 
     when (val screen = stack.last()) {
         Screen.Main -> {
+            shownAdvisory = main?.advisory
             MainScreen(
                 state = main,
                 syncing = syncing,
                 reduceMotion = reduceMotion,
+                advisoryActions = advisoryActions,
                 actions =
                     MainActions(
                         onSettings = { vm.nav.push(Screen.Settings) },
@@ -211,15 +229,17 @@ private fun Root(vm: AppViewModel) {
                 UiInputs(
                     snapshot,
                     settings,
-                    reminders.reminders,
+                    reminders.armed,
                     now,
                     java.time.ZoneId
                         .systemDefault()
                         .id,
                     clock,
                     silencedSounds = vm.silencedSounds(),
+                    advisories = advisories,
                 )
             val state = timetableUiState(inputs, screen.from, screen.to, date)
+            shownAdvisory = state.advisory
             LaunchedEffect(state.nextChange, profile) {
                 val next = state.nextChange ?: return@LaunchedEffect
                 if (profile.clockFrozen) return@LaunchedEffect
@@ -235,6 +255,7 @@ private fun Root(vm: AppViewModel) {
                 state = state,
                 onBack = { vm.nav.pop() },
                 onRow = { day, id -> vm.sheets.open(screen.from, screen.to, day, id) },
+                advisoryActions = advisoryActions,
             )
         }
 
@@ -298,11 +319,9 @@ private fun Root(vm: AppViewModel) {
                                     }?.let { s -> instant(s.scheduledDeparture) } ?: Instant.MIN
                             )
                     }.take(2)
-                    .map {
-                        it.sailing.id to
-                            "${fullTime(it.scheduled, board.timeZone, clock)} ferry · leave ${fullTime(it.leaveBy, board.timeZone, clock)}"
-                    }
-            val existing = reminders.reminders.firstOrNull { it.sailingId == st.sailingId }
+                    // The engine's one wording for an offered sailing: `Use the 6:05 PM ferry`.
+                    .map { it.sailing.id to alternativeLabel(it.scheduled, now, board.timeZone, clock) }
+            val existing = reminders.armed.firstOrNull { it.sailingId == st.sailingId }
             ReminderSheet(
                 view =
                     SheetView(
@@ -321,6 +340,14 @@ private fun Root(vm: AppViewModel) {
                 onPickAlternative = { id -> vm.sheets.open(st.fromId, st.toId, id.split(":")[1], id) },
             )
         }
+    }
+
+    val listed = shownAdvisory
+    if (advisoryList && listed != null) {
+        AdvisoryListSheet(listed, advisoryActions, onClose = { advisoryList = false })
+    } else if (advisoryList) {
+        // Every notice was dismissed (or they ended): the list closes itself.
+        LaunchedEffect(Unit) { advisoryList = false }
     }
 
     if (routePicker) {

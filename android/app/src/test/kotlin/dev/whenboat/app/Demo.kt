@@ -1,12 +1,16 @@
 package dev.whenboat.app
 
+import dev.whenboat.app.data.AdvisoryState
+import dev.whenboat.app.data.CachedAlerts
 import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.data.DemoTimetable
 import dev.whenboat.app.data.TimetableSnapshot
+import dev.whenboat.app.data.WireJson
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.parseInstant
+import kotlinx.serialization.json.jsonArray
 
 /** The same synthetic snapshot the debug demo mode shows, built from the golden fixtures on disk. */
 object Demo {
@@ -38,4 +42,31 @@ object Demo {
             body = "Leave now for the 5:20 PM ferry from San Francisco to Alameda Seaplane.",
             createdAt = parseInstant("2026-12-07T15:30:00-08:00").toEpochMilli(),
         )
+
+    /**
+     * A cached GET /alerts list, as confirmed a few minutes before [now]: a
+     * NO_SERVICE advisory scoped to the San Francisco terminal (another
+     * route's boats; the demo answer is unchanged, as always), with a link,
+     * and a region-wide one, so the banner shows its glyph, `More`, `+1 more`
+     * and the attribution.
+     */
+    val advisories: AdvisoryState by lazy {
+        val alerts =
+            WireJson
+                .parseToJsonElement(
+                    """
+                    [{"id":"wb-ssf-off","source":"whenboat","effect":"NO_SERVICE","routes":[],"terminals":["sf-ferry-building"],
+                      "header":"No South San Francisco boats tonight. Other routes run as usual.",
+                      "description":"The South San Francisco boat is in for repairs. SF Bay Ferry expects it back tomorrow.",
+                      "url":"https://sanfranciscobayferry.com",
+                      "activePeriods":[{"start":"2026-12-07T15:00:00-08:00","end":"2026-12-07T21:00:00-08:00"}],
+                      "updatedAt":"2026-12-07T14:55:00-08:00"},
+                     {"id":"wb-holiday-week","source":"whenboat","effect":"OTHER_EFFECT","routes":[],"terminals":[],
+                      "header":"Holiday schedules start Dec 24. Check the times before you travel.","description":null,"url":null,
+                      "activePeriods":[{"start":"2026-12-01T00:00:00-08:00","end":"2027-01-02T00:00:00-08:00"}],
+                      "updatedAt":"2026-11-30T16:45:00-08:00"}]
+                    """.trimIndent(),
+                ).jsonArray
+        AdvisoryState(lists = mapOf("sfbay" to CachedAlerts(alerts, "\"demo\"", now.minusSeconds(300).toEpochMilli())))
+    }
 }

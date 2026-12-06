@@ -38,7 +38,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.whenboat.app.R
@@ -51,6 +50,7 @@ fun TimetableScreen(
     state: TimetableUiState,
     onBack: () -> Unit,
     onRow: (date: String, sailingId: String) -> Unit,
+    advisoryActions: AdvisoryActions = AdvisoryActions(),
 ) {
     val width =
         with(LocalDensity.current) {
@@ -58,11 +58,16 @@ fun TimetableScreen(
                 .toDp()
         }
     val gutter = if (width <= NARROW_WIDTH) Space.gutterNarrow else Space.gutter
-    val timeWidth = timeColumnWidth(remember(state) { state.sections.flatMap { s -> s.rows.map { it.departs } }.distinct() })
-    // Items before the sections: the title block. Each section is a header item, then its rows.
+    val timeWidth =
+        timeColumnWidth(
+            remember(state) { state.sections.flatMap { s -> s.rows.map { it.departs } }.distinct() },
+            remember(state) { state.sections.flatMap { s -> s.rows.mapNotNull { it.day } }.distinct() },
+        )
+    // Items before the sections: the title block and the advisory banner. Each section is a header item, then its rows.
+    val lead = if (state.advisory != null) 2 else 1
     val focusIndex =
         remember(state) {
-            var i = 1
+            var i = lead
             for (s in state.sections) {
                 if (s.date == state.focusDate) break
                 i += 1 + s.rows.size + (if (s.message != null) 1 else 0)
@@ -70,7 +75,7 @@ fun TimetableScreen(
             i
         }
     val list = rememberLazyListState()
-    LaunchedEffect(state.focusDate) { if (focusIndex > 1) list.scrollToItem(focusIndex) }
+    LaunchedEffect(state.focusDate) { if (focusIndex > lead) list.scrollToItem(focusIndex) }
     Column(Modifier.fillMaxSize().background(WB.colors.bg).windowInsetsPadding(WindowInsets.safeDrawing)) {
         Row(Modifier.fillMaxWidth().padding(start = gutter - 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack, modifier = Modifier.size(Space.target)) {
@@ -97,6 +102,8 @@ fun TimetableScreen(
                     }
                 }
             }
+            // One advisory banner, above the list (never part of the rows).
+            state.advisory?.let { banner -> item(key = "advisory") { AdvisoryBanner(banner, gutter, advisoryActions) } }
             state.sections.forEach { section ->
                 item(key = "h-${section.date}") {
                     Label(
@@ -148,12 +155,7 @@ private fun TimetableRow(
             Modifier.fillMaxWidth().heightIn(min = Space.rowHeight).padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                row.departs,
-                Modifier.width(timeWidth),
-                style = WB.type.rowTime.copy(textDecoration = if (struck) TextDecoration.LineThrough else null),
-                color = if (muted) WB.colors.ink2 else WB.colors.ink,
-            )
+            RowTime(row.departs, row.day, timeWidth, muted, struck)
             Text(row.middle, Modifier.weight(1f), style = WB.type.rowLeave, color = WB.colors.ink2)
             Box(Modifier.width(Space.rowTrailingColumn), contentAlignment = Alignment.CenterEnd) {
                 reminderIcon(row.reminderAt != null, row.reminderDelivery)?.let { icon ->

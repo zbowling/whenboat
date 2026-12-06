@@ -43,9 +43,11 @@ static HTML (pickers, "Getting the timetable…", noscript)
 3. **Sync in the background**, then re-render.
 4. **Boards are built locally** with the shared engine's `buildBoard` for
    any terminal pair, over a window from yesterday (for after-midnight
-   trips) to today + 7. The engine's `computeAnswer` produces every
-   rider-facing string; UI code only adds row labels, captions and the
-   footnote.
+   trips) to today + 7. Date status is per pair: a covered service day on
+   which no trip runs from → to is `noService` for that pair, so a pair
+   with no boats today says `No boats today`, never `No more boats today`.
+   The engine's `computeAnswer` produces every rider-facing string; UI code
+   only adds row labels, captions and the footnote.
 
 ### Offline cache and invalidation
 
@@ -306,16 +308,53 @@ asserts no request, navigation, copied link or telemetry body contains them.
   the engine's title and body (always, and it says so if the browser blocked
   sound), the tab title becomes "Leave now · …", and a system notification
   appears only if permission was already granted. The page never asks.
+  The notice and the tab title end when the boat goes (see Reconcile).
 - More than 2 min late (tab hidden or closed): no horn; the banner reads
-  **Time to leave now** with up to two alternatives from `planReminder`. A
-  sailing cancelled by realtime turns into the engine's cancellation message
-  (`The 7:00 PM ferry was cancelled, so its reminder was removed.`) with
-  the same alternatives. Each alternative is a one-tap action named by its
-  day (`Remind me for the 5:20 PM ferry on Wed`): the tap arms it with the
-  same travel time and margin, primes the horn, announces the engine's
-  confirmation and moves focus to the answer's `Reminder set` action (or
-  the armed line when it's for another sailing). Nothing re-arms on its
-  own.
+  **Time to leave now** with up to two later boats, until the boat goes. A
+  page opened after that shows nothing for it. A sailing that realtime
+  cancels, that now skips the stop, or that a new timetable drops turns
+  into the engine's removal message (`The 7:00 PM ferry was cancelled, so
+  its reminder was removed.`, `That sailing is no longer in the
+  timetable`) with the same kind of offer (`mobile-alert-removed.png`).
+  Each offered boat is the engine's `alternativeLabel`, named by the day it
+  departs (`Use the 6:05 PM ferry`, `Use the 5:20 PM ferry on Wed`): one tap
+  arms it with the same travel time and margin, primes the horn, announces
+  the engine's confirmation and moves focus to the answer's `Reminder set`
+  action (or the armed line when it's for another sailing). Nothing
+  re-arms on its own. The reminder sheet names its offers the same way,
+  and a sheet open on a sailing a new timetable dropped offers the boats
+  the notice offers: the ones after its last-known departure (engine
+  `alternativesAfter`; `planReminder` has no sailing to anchor to;
+  `mobile-reminder-gone.png`).
+- **Reconcile.** Every render follows new data (a sync, a realtime poll,
+  the cache on load) or a timer, and first runs the engine's `reconcile()`
+  on the stored alert against a board built for the alert's own pair, with
+  its saved minutes and sound (`applyReconcile` in `alert.ts` stores the
+  outcome):
+  - a fresh earlier estimate moves it earlier (`5:00` → `4:57`): the timer
+    holds the new instant, the answer's action reads `Reminder set ·
+    4:57 PM` and the live region announces `Boat horn set for 4:57 PM` once;
+  - a deadline pulled into the past while the alert is still ahead sounds
+    it now, once;
+  - never later: a delay, an estimate that goes stale or disappears, or the
+    same data again leaves it where it is (no second confirmation, no
+    second horn);
+  - a cancellation, a skipped stop or a sailing gone from a timetable that
+    verifies its date removes it, with the message above, even after it
+    sounded (the rider may be walking); data that doesn't cover the date
+    never does;
+  - a boat that has gone (`now ≥` its effective departure: a fresh earlier
+    estimate, else the timetable time, else the saved time) ends the alert
+    silently, whatever it showed: an armed alert never sounds, and a
+    sounded or late notice and the "Leave now" tab title go (rule 1: never
+    `Leave now` for a boat that has gone). The board wakes for this on its
+    own timer (`alertWakeAt`: the alert instant while armed, then the
+    engine's `reminderDeparture`), so it happens on time on a view whose
+    answer doesn't change for hours. A removal notice says no `Leave now`
+    and offers later boats, so like the apps' notices it stays until
+    dismissed (or an hour after it was shown, on the next load). A system
+    notification already shown belongs to the browser, as the apps'
+    delivered notifications belong to the OS.
 - A click on the system notification focuses the page and shows the
   alert's route and day without persisting it: `wb:route` and the default
   commute are untouched, and "Show my commute" goes back.
@@ -341,6 +380,10 @@ the API's `Access-Control-Max-Age`); see
   foreground "Remind me to leave" alert.
 - **No background refresh.** The board syncs only while it's open (on load,
   while visible, on `online`). The apps refresh in the background.
+- **Reconcile only while the page is open.** The one foreground alert is
+  reconciled on every render, so new data reaches it only while the page
+  is open; a closed page catches up on its next load (a boat that left
+  meanwhile ends its alert silently).
 - **Backups.** The timetable cache is excluded from OS backups in the apps;
   on the web everything is browser storage that WhenBoat never backs up.
 - **One advisory banner per view, and the board is one page.** From
@@ -430,12 +473,31 @@ holds all of them:
 
 - Vitest: the shared golden fixtures (engine: scenarios with
   `expect.nextChange`, direction cases with captions, `validateCommute`,
-  boards, reminders, estimates) plus `test/client.test.ts` (prefs migration
+  boards with per-pair date status, reminders and their `reconcile` cases,
+  labels (`dateLines`, `alternatives`), estimates; not `glance`, which has
+  no web surface) plus `test/client.test.ts` (prefs migration
   1 → 2, Drive totals, cache coverage, realtime at any age, share links,
-  alert timing, telemetry, engine captions and the 16:48 view model) and
+  alert timing, what `applyReconcile` makes of the stored alert (moved once,
+  sounded now once, removed after sounding, ended when the boat has gone
+  whether armed, sounded or late; a removal notice left alone), when the
+  board wakes for it (`alertWakeAt`: the alert instant, then the boat's
+  effective departure, the saved one when the board doesn't list it),
+  telemetry, engine captions and the 16:48 view model) and
   `test/time.test.ts` (`zonedInstant` across DST gaps and overlaps east and
   west of UTC, including a midnight gap; it follows java.time: an overlap
   takes the earlier instant, a gap moves forward by its length).
+- Reconcile edges the shared fixtures don't pin yet (`test/engine.test.ts`,
+  "reconcile edges"; inputs are fixture boards with one change, the
+  expectations hand-written from leave-time.md). Each one fails a wrong
+  implementation that passes every fixture: rule 1 at exactly the
+  departure (`now > departure` is wrong) and at a fresh earlier estimate;
+  rule 1 with the saved departure when the board doesn't list the sailing
+  (gone, `noService`, not covered, no board); rule 1 before removal (a
+  cancelled or skipped boat whose time has passed ends silently, with no
+  message); rule 5′ with the saved alert exactly at now (`keep`, not a
+  second alert); alternatives after the sailing's departure, not after its
+  alert (a 5:10 boat isn't offered for a cancelled 5:20 alerted at 5:00).
+  They belong in `service/fixtures/build.mjs` for all three clients.
 - `test/snapshot.test.ts`: the committed `public/data/sfbay-snapshot.deflate`
   inflates through `DecompressionStream("deflate-raw")`, matches its sidecar
   (SHA-256, sizes), is real and contiguous, answers an ordinary weekday on
@@ -473,6 +535,23 @@ holds all of them:
   suppressed when > 2 min late, survives route change, edit/cancel,
   notifications, notification tap without persisting the route, one-tap
   alternatives after a late alert or a realtime cancellation, Quiet alerts),
+  reconcile in `e2e/alert.spec.ts` (a 5:17 estimate moves the 5:00 alert to
+  4:57: nothing at 16:56:59, the horn and notification at 16:57:00, once,
+  and still at 4:57 after the estimate goes stale; the same data delivered
+  again announces nothing and sounds nothing; a 5:15 estimate at 16:58
+  sounds it at 16:58, once; a cancellation at 17:05 after it sounded turns
+  the notice into the removal message with `Use the … ferry` offers; each
+  of these fails with reconcile switched off), the end of a notice when its
+  boat goes (a sounded one at 17:20:00 and not at 17:19:59, a late one, one
+  at a fresh 5:17 estimate, the "Leave now" tab title gone with it; at
+  17:20 on a flipped view whose answer next changes at 7:30 PM, so only the
+  alert's own timer can end it; each of these fails with the old
+  behaviour; and a page reopened at 17:25 shows nothing for it), a sheet
+  open on a sailing a new timetable drops (the same message and the same
+  two offers as the notice), per-pair status (Oakland → Alameda Seaplane:
+  `No boats today`, a `No boats …` line on every date) and
+  the timetable's date lines (`No boats tomorrow`, `No verified timetable
+  for Thu yet`),
   the bundled timetable (answers a first visit with the API down; never
   fetched while the API works; with it blocked too, the honest "nodata"
   panel and Try again), axe on every page and dialog (light and dark), the
@@ -498,8 +577,11 @@ holds all of them:
   the list; `desktop-720/768/834/1024.png` for the two columns from 720 px;
   `mobile-zoom-200.png` / `-full.png` (195 CSS px at 4×),
   `mobile-text-22.png`, `mobile-offline-foot.png` (the one status line),
-  `mobile-settings-terminals.png` (whole terminal names) and
-  `mobile-settings-about.png` (the timetable version /support asks for).
+  `mobile-settings-terminals.png` (whole terminal names),
+  `mobile-settings-about.png` (the timetable version /support asks for),
+  `mobile-alert-removed.png` (a removed alert with its `Use the … ferry`
+  offers) and `mobile-reminder-gone.png` (the reminder sheet on a sailing
+  a new timetable dropped, with the notice's two offers).
 
 ## Design (calm v3 "Sky panel") and web-specific choices
 
@@ -551,18 +633,24 @@ follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
   HTML says exactly the same before any manifest is known, so it's worded
   once. `/licenses` carries it too.
 - **Timetable.** One section per service date for today and the next week
-  (`TODAY · MON DEC 7`), in the right column from `45em` (720 px at the
-  default text size) and below the footnote on phones, reached by "Full
-  timetable". The columns are `minmax(0, 480px) minmax(17.5rem, 1fr)`: the
-  timetable never gets less than 280 px, so the left column gives way
-  first. From `60em` (960 px) the gap is calm v3's `clamp(48px, 8vw,
-  104px)`, unchanged (102 px at 1280, 104 from 1300). From 720 to 960 px it
-  is `clamp(32px, 6vw, 104px)` (43 px at 720): with the calm v3 gap the
-  left column is 302 px at 720 and the detail wraps to `Leave work by 5:00
-  · 5:20 / ferry`; with this one it keeps one line (`e2e/layout.spec.ts`
-  checks the gap at 720–1440 and the detail on one line). Before, at 720–1000 px (iPad
-  portrait) the timetable got 102–207 px and broke "Timeta / ble" and every
-  row. Screenshots: `desktop-720/768/834/1024.png`.
+  (`TODAY · MON DEC 7`). A date with nothing to list carries the engine's
+  `dateLine`, with its day: `No boats tomorrow` (`mobile-timetable.png`
+  shows it), `No boats on Sat`, `No verified timetable for Thu yet` (no
+  screenshot; `e2e/data.spec.ts` and `e2e/board.spec.ts` check the lines).
+  There's no "no direct ferries on this date" line: per-pair status makes
+  every `service` date list at least one boat. It sits in the right column
+  from `45em` (720 px at the default text size) and below the footnote on
+  phones, reached by "Full timetable". The columns are `minmax(0, 480px)
+  minmax(17.5rem, 1fr)`: the timetable never gets less than 280 px, so the
+  left column gives way first. From `60em` (960 px) the gap is calm v3's
+  `clamp(48px, 8vw, 104px)`, unchanged (102 px at 1280, 104 from 1300).
+  From 720 to 960 px it is `clamp(32px, 6vw, 104px)` (43 px at 720): with
+  the calm v3 gap the left column is 302 px at 720 and the detail wraps to
+  `Leave work by 5:00 · 5:20 / ferry`; with this one it keeps one line
+  (`e2e/layout.spec.ts` checks the gap at 720–1440 and the detail on one
+  line). Before, at 720–1000 px (iPad portrait) the timetable got
+  102–207 px and broke "Timeta / ble" and every row. Screenshots:
+  `desktop-720/768/834/1024.png`.
 - **Primary button text** uses `--bg` on `--blue` (white on blue in light,
   navy on blue in dark): white on the dark-mode blue would fail AA.
 - **Very large text.** An em-based media query (`max-width: 17em`, about

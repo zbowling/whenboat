@@ -25,6 +25,7 @@ import dev.whenboat.core.model.TelemetrySource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -71,6 +72,9 @@ class AppViewModel(
     val snapshot: StateFlow<TimetableSnapshot> =
         profile.flatMapLatest { it.timetable.snapshot }.stateIn(viewModelScope, SharingStarted.Eagerly, g.current.timetable.snapshot.value)
 
+    /** The cached advisory list and dismissals: banners only, never the answer. */
+    val advisories = AdvisoryController(profile, viewModelScope, scope)
+
     private val browse = MutableStateFlow<BrowseRoute?>(null)
 
     /** Bumped only at the instant the visible text can change (and on return, and on a clock change): no per-second ticking. */
@@ -98,8 +102,10 @@ class AppViewModel(
             reminders,
             browse,
             clockTick,
-        ) { (p, snap, s), r, b, _ ->
-            val inputs = UiInputs(snap, s, r.reminders, p.now(), ZoneId.systemDefault().id, g.clockFormat(s), r.notices, silencedSounds())
+            advisories.state,
+        ) { (p, snap, s), r, b, _, adv ->
+            val inputs =
+                UiInputs(snap, s, r.armed, p.now(), ZoneId.systemDefault().id, g.clockFormat(s), r.notices, silencedSounds(), adv)
             mainUiState(inputs, b)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
@@ -163,12 +169,16 @@ class AppViewModel(
         // The widget's text sizes follow the system font size when it is drawn: coming back
         // from Settings → Font size, redraw it now rather than at its next change.
         WidgetUpdater.updateAll(getApplication())
-        VisibleRefresh(
-            source = p.timetable,
-            needsSync = { p.kind == ProfileKind.Live && isStale(p.timetable.snapshot.value, p) },
-            sync = { syncNow().join() },
-            afterRealtime = { g.afterDataChange(p) },
-        ).run()
+        coroutineScope {
+            // Advisories: as the view becomes visible (if the last try was ≥ 60 s ago), then every 5 minutes.
+            launch { advisories.pollWhileVisible(p) }
+            VisibleRefresh(
+                source = p.timetable,
+                needsSync = { p.kind == ProfileKind.Live && isStale(p.timetable.snapshot.value, p) },
+                sync = { syncNow().join() },
+                afterRealtime = { g.afterDataChange(p) },
+            ).run()
+        }
     }
 
     /** The app went to the background: like Apple, it comes back to the commute, not a pair browsed earlier. */
@@ -320,11 +330,11 @@ class AppViewModel(
         val r = p.reminderStore.current()
         val id =
             sailingId ?: mainUiState(
-                UiInputs(p.timetable.snapshot.value, s, r.reminders, p.now(), ZoneId.systemDefault().id, g.clockFormat(s)),
+                UiInputs(p.timetable.snapshot.value, s, r.armed, p.now(), ZoneId.systemDefault().id, g.clockFormat(s)),
                 null,
             ).answer?.primary?.sailingId
         val parts = id?.let(DeepLink::sailingParts) ?: return
-        sheets.open(parts.from, parts.to, parts.date, id, s, r.reminders)
+        sheets.open(parts.from, parts.to, parts.date, id, s, r.armed)
         Shortcuts.reportUsed(getApplication(), Shortcuts.REMIND_NEXT)
     }
 
@@ -353,7 +363,7 @@ class AppViewModel(
     ) {
         val parts = DeepLink.sailingParts(sailingId)?.takeIf { servesSailing(sailingId) } ?: return
         val s = p.settings.current()
-        val r = p.reminderStore.current().reminders
+        val r = p.reminderStore.current().armed
         nav.reset(Screen.Timetable(parts.from, parts.to, parts.date))
         sheets.open(parts.from, parts.to, parts.date, sailingId, s, r)
     }

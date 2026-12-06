@@ -47,7 +47,10 @@ scheduled departure, then id. `next` is the second.
 | coverage end ≤ today | `expired` |
 | otherwise | `unverified` |
 
-"Today" means the terminal-local date of `now`.
+"Today" means the terminal-local date of `now`. Date statuses are the
+board's, which are **per pair** (see [Boards](#boards-offline)): a day the
+region runs boats but this pair has none is `noService`, so the water
+shuttle on a Monday says `No boats today`, never `No more boats today`.
 
 ## Text (English, identical on every platform)
 
@@ -139,12 +142,81 @@ its own access minutes, margin, mode and place label.
   catchable sailings departing after the chosen one.
 - A cancelled sailing returns `cancelled`, with the message `The 5:20 PM
   ferry was cancelled, so its reminder was removed.` and up to two
-  alternatives. Pick one explicitly; nothing re-arms automatically.
+  alternatives. Pick one explicitly; nothing re-arms automatically. A
+  sailing that skips the stop uses the same words.
+- Every offered alternative (reminder sheet, notices) is named with
+  `alternativeLabel`: `Use the 6:05 PM ferry`, `Use the 7:10 AM ferry
+  tomorrow` (see [Timetable lines and alternatives](#timetable-lines-and-alternatives)).
 - Notification title: `Time to leave for the ferry`. Body: `Leave now for the
   5:20 PM ferry from San Francisco to Alameda Seaplane.`
 - Show the confirmation `Boat horn set for 5:00 PM` (or `Quiet alert set
   for 5:00 PM`) **only after the OS accepted the schedule request**.
   Otherwise show the real permission or scheduling state.
+
+### Reconcile (new data for an armed reminder)
+
+Every platform reconciles **every** armed reminder whenever new timetable or
+realtime data arrives (a sync, a realtime poll, a cache load, an overlay),
+against a board built from that data for the reminder's pair. It uses the
+reminder's **saved** travel time, margin and sound, never the current
+commute's. `reconcile(reminder, board, now)` is pure. The first matching rule
+wins:
+
+| # | Condition | Action | Rider sees |
+|---|---|---|---|
+| 1 | `now ≥` the sailing's effective departure (a fresh earlier estimate, else the timetable time; the saved departure when the board doesn't list the sailing) | `departed`: end it, no alert | nothing (never `Leave now` for a boat that has gone) |
+| 2 | the board doesn't verify the reminder's service date (status not `service`/`noService`, or no board) | `keep` | nothing. Missing data is never a cancellation. |
+| 3 | the sailing isn't on a board that verifies its date (a new timetable dropped it, or made the date `noService`) | `remove` | `That sailing is no longer in the timetable`, plus alternatives |
+| 4 | the sailing is `cancelled` or `skipped` | `remove` | `The 5:20 PM ferry was cancelled, so its reminder was removed.`, plus alternatives |
+| 5 | new `leaveBy ≤ now` and the saved alert is still ahead | `fireNow`: deliver the alert **once, now**, with the engine's title and body; the saved `fireAt` becomes `now` | `Time to leave for the ferry` / `Leave now for the 5:20 PM ferry from …` |
+| 5′ | new `leaveBy ≤ now` and the saved alert is at or before now | `keep` | nothing (it has sounded, or the OS delivers it this instant) |
+| 6 | new `leaveBy` earlier than the saved alert (only a fresh earlier estimate does that) | `moveEarlier` to `leaveBy`: replace the OS request | the new confirmation and summary (`Boat horn set for 4:57 PM`), shown only after the OS accepted it |
+| 6′ | otherwise | `keep` | nothing |
+
+- New `leaveBy` is the per-sailing rule above with the saved minutes.
+  Alternatives are up to two catchable sailings departing after the
+  reminder's sailing.
+- **Never later.** A delay, an estimate that expires or goes stale, a
+  realtime outage or a timetable time later than the saved alert all give
+  `keep`. Once moved to 4:57, an alert stays at 4:57.
+- **Idempotent.** The same data delivered twice gives `keep` the second
+  time: no second alert, no re-arm, no repeated confirmation. A platform may
+  still re-submit an identical request the OS lost (after a restore); that
+  isn't a new alert.
+- The removal message is shown even after the alert sounded (the rider may
+  be walking), until rule 1 ends the reminder.
+- Pinned by `service/fixtures/reminders/cases.json` `reconcile`.
+
+## Timetable lines and alternatives
+
+One wording on every platform, from the engine, with a day label. The day
+label is the one the `Next: …` detail uses: `today`, `tomorrow`, the weekday
+(`Sat`) 2–6 days ahead, otherwise the date (`Mon Dec 14`), all relative to
+the terminal-local date of `now`.
+
+- **`dateLine(date, status, today)`**: the one line under a timetable date
+  that has nothing to list. It uses the board's per-pair status:
+  - `service`: no line (the rows speak).
+  - `noService`: `No boats today`, `No boats tomorrow`, `No boats on Sat`,
+    `No boats on Mon Dec 14`.
+  - `notCovered` or `unknown`: `No verified timetable for today yet`, `… for
+    tomorrow yet`, `… for Thu yet`, `… for Fri Dec 25 yet`.
+- **`alternativeLabel(departure, now, timeZone, clock)`**: a sailing
+  offered instead of one that was cancelled, skipped, gone or too late (the
+  reminder sheet and the notices). `Use the 6:05 PM ferry`, `Use the 7:10 AM
+  ferry tomorrow`, `Use the 7:00 AM ferry on Mon`, `Use the 5:20 PM ferry on
+  Mon Dec 14`. The time carries the day period in 12-hour time (`18:05` in
+  24-hour). The day is the date the boat **departs**, so a GTFS 24:30 trip
+  is `tomorrow`.
+- These replace the per-platform lines (`No boats on this date`, `no boats on
+  this route`, `No direct ferries between these terminals on this date`,
+  `No verified timetable for this date`, `Remind me for the … ferry`, `Use
+  the … ferry instead`). With per-pair status, a `service` date always has
+  at least one sailing for the pair, so there's no "between these
+  terminals" case left. (Today's boats that have all left are the
+  timetable's own departed handling, not a date line.)
+- Pinned by `service/fixtures/labels/cases.json` (`dateLines`,
+  `alternatives`) and by the `reconcile` removals.
 
 ## Access estimates (optional)
 
@@ -174,6 +246,17 @@ files, plus the latest realtime document, and build boards locally:
 - Board coverage is feed coverage ∩ cached range. Window dates outside it are
   `notCovered`, so a phone that has been offline too long says **Timetable
   expired**, never "No boats today".
+- **Date status is per pair.** A covered date takes its day file's status,
+  except that a `service` date on which no trip visits `from` and later
+  `to` (whatever the pickup, drop-off or realtime status, the same test as a
+  sailing) is `noService` **for this pair**. In the bundled timetable
+  (checked for Dec 4–12, 2026) the water shuttle has no trips on Mondays,
+  and Seaplane, Harbor Bay and South San Francisco have none on weekends,
+  while other routes run; those days are `noService` on those pairs. Only the timetable decides: realtime never changes a date's
+  status. Dates outside coverage stay `notCovered` (`unknown` without
+  coverage) however few trips the pair has there, so expired data still
+  never reads as no service. The service's `/departures` follows the same
+  rule; day files keep the region's status.
 - Pinned by [`service/fixtures/boards/cases.json`](../../service/fixtures/boards/cases.json).
 - Owner-written [advisories](advisories.md) never enter boards. They are
   banners only and don't change anything on this page.
@@ -196,3 +279,23 @@ Surfaces that can't update every minute show the absolute leave-by time
 Notes may lag by at most one minute in leave states. Every scenario pins it
 as `expect.nextChange`. Widgets and complications also add the commute's
 next direction change (`nextAutoChange`).
+
+Glance strings (engine-built on Apple and Android, rendered verbatim;
+pinned by `service/fixtures/glance/cases.json`):
+
+- **Absolute title**: `Leave 5:00` (time without day period) in `leave`
+  **and** `leaveNow`, never a countdown and never `Leave now`; otherwise the
+  engine headline (`No more boats today`, `Timetable expired`, …).
+- **Ferry**: `5:20 ferry`, the scheduled departure (never the estimate), in
+  `leave` and `leaveNow` only. Otherwise there is none: a time with no day
+  label must not describe another day's boat.
+- **Live countdown** (iOS Live Activity, Android live update): `Leave by
+  5:00 · 5:20 ferry` over the route `San Francisco → Alameda Seaplane`, with
+  leave-by from the per-sailing rule (an earlier estimate moves it, a delay
+  doesn't).
+- Not engine strings, so not pinned: layout joins of the pieces above
+  (`Leave 5:00 · 5:20 ferry`, `5:20 ferry · Alameda Seaplane`), the static
+  `LEAVE` / `Leave` / `Leave by` labels, the `to Alameda Seaplane` line
+  (owner decision pending), Demo markers (placement pending), the Live
+  Activity's `Time to leave` / `5:20 ferry cancelled` phases (Apple only;
+  lifecycle pending) and the Mac menu bar's `12 min` (Apple only).

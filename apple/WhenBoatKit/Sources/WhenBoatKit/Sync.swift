@@ -227,6 +227,72 @@ public actor SyncEngine {
         }
     }
 
+    // MARK: Advisories
+
+    /// What one `/alerts` request did to the cache.
+    public enum AdvisoryRefresh: Sendable, Equatable {
+        /// A 200 with a valid document replaced the list; `live` holds every
+        /// `(source, id)` in it (dismissal keys for anything else are dropped).
+        case replaced(live: Set<String>)
+        /// A 304: the cached list was confirmed.
+        case confirmed
+        /// Offline, any other status, or an invalid document: the cache is untouched.
+        case failed
+    }
+
+    /// When `/alerts` was last requested (`uptime`).
+    private var lastAdvisoryFetch: TimeInterval?
+    /// As a view becomes visible, ask again only if the last try was at least this long ago.
+    public static let advisoryMinGap: TimeInterval = 60
+    /// While it stays visible.
+    public static let advisoryInterval: TimeInterval = 300
+
+    /// Fetches the region's advisories (`manifest.links.alerts`, or
+    /// `/v1/regions/{region}/alerts` when the manifest predates it), whether
+    /// or not the region has realtime, with `If-None-Match`. A 200 with a
+    /// valid document replaces the cached list and sets `fetchedAt = now`; a
+    /// 304 sets `fetchedAt = now`; anything else leaves the cache untouched.
+    /// The request names no route, terminal or rider.
+    @discardableResult
+    public func refreshAdvisories(now: Date) async -> AdvisoryRefresh {
+        lastAdvisoryFetch = uptime()
+        let region = store.manifest?.region ?? config.region
+        let path = store.manifest?.links.alerts ?? "/v1/regions/\(region)/alerts"
+        let cached = store.advisoryFeed(region: region)
+        guard let (data, etag, status) = try? await get(path, etag: cached?.etag) else { return .failed }
+        if status == 304, var feed = cached {
+            feed.fetchedAt = now
+            try? store.writeAdvisoryFeed(feed)
+            return .confirmed
+        }
+        guard status == 200, let data, let alerts = AdvisoryFeed.items(of: data, region: region) else { return .failed }
+        do {
+            try store.writeAdvisoryFeed(AdvisoryFeed(region: region, alerts: alerts, etag: etag, fetchedAt: now))
+        } catch {
+            return .failed
+        }
+        return .replaced(live: Advisories.liveSourceIds(alerts))
+    }
+
+    /// Fetches advisories while a view that shows them is visible: at once
+    /// when the last try was at least a minute ago (otherwise when the
+    /// interval since it is up), then every 5 minutes, until the task is
+    /// cancelled. `now` is the injected clock; `onResult` runs after each try.
+    public func pollAdvisories(
+        now: @Sendable () -> Date,
+        sleep: @Sendable (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) },
+        onResult: @Sendable (AdvisoryRefresh) async -> Void
+    ) async {
+        if let last = lastAdvisoryFetch, case let since = uptime() - last, since < Self.advisoryMinGap {
+            do { try await sleep(Self.advisoryInterval - since) } catch { return }
+        }
+        while !Task.isCancelled {
+            let result = await refreshAdvisories(now: now())
+            await onResult(result)
+            do { try await sleep(Self.advisoryInterval) } catch { return }
+        }
+    }
+
     private func get(_ path: String, etag: String?) async throws -> (Data?, String?, Int) {
         let url =
             path.hasPrefix("http") ? URL(string: path)! : config.baseURL.appendingPathComponent(String(path.drop(while: { $0 == "/" })))

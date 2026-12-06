@@ -137,17 +137,7 @@ fun buildBoard(input: BuildInput): DepartureBoard {
     fun covered(date: String) = coverage != null && date >= coverage.start && date < coverage.end
     val window = input.window.dates()
     val days = window.mapNotNull { date -> input.days[date]?.takeIf { covered(date) }?.let { date to it } }
-    val dates =
-        window.map { date ->
-            val day = days.firstOrNull { it.first == date }?.second
-            val status =
-                when {
-                    day != null -> if (day.status == DayStatus.Service) DateStatus.Service else DateStatus.NoService
-                    coverage == null -> DateStatus.Unknown
-                    else -> DateStatus.NotCovered
-                }
-            DateEntry(date, status)
-        }
+    val dates = window.map { date -> DateEntry(date, dateStatus(days.firstOrNull { it.first == date }?.second, coverage, from.id, to.id)) }
     val sailings =
         days
             .flatMap { (date, day) ->
@@ -175,6 +165,39 @@ fun buildBoard(input: BuildInput): DepartureBoard {
         sailings = sailings,
         alerts = boardAlerts(alerts, sailings, from.id, to.id),
     )
+}
+
+/**
+ * A window date's status for the pair: a covered [day] keeps its day file's
+ * status, except that a `service` day on which no trip visits `from` and later
+ * `to` is noService for this pair. Only the timetable decides; realtime never
+ * changes a date's status. Outside coverage: notCovered (unknown without it).
+ */
+private fun dateStatus(
+    day: DayFile?,
+    coverage: Coverage?,
+    fromId: String,
+    toId: String,
+): DateStatus =
+    when {
+        day != null && day.status == DayStatus.Service && day.trips.any { visitsInOrder(it, fromId, toId) } -> DateStatus.Service
+        day != null -> DateStatus.NoService
+        coverage == null -> DateStatus.Unknown
+        else -> DateStatus.NotCovered
+    }
+
+/**
+ * The trip visits [fromId] and later visits [toId], whatever the pickup,
+ * drop-off or realtime status: the test behind a sailing, a pair's per-date
+ * status and an advisory's route ids.
+ */
+fun visitsInOrder(
+    trip: DayTrip,
+    fromId: String,
+    toId: String,
+): Boolean {
+    val i = trip.stops.indexOfFirst { it.terminal == fromId }
+    return i >= 0 && trip.stops.drop(i + 1).any { it.terminal == toId }
 }
 
 /** A sailing exists when the trip visits `from` and later visits `to`. */

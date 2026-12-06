@@ -23,7 +23,8 @@ struct ClockScreen: View {
                     .padding(.leading, gutter)
                     .padding(.trailing, gutter - 4)
                     .padding(.top, inPopover ? 12 : 8)
-                ClockBody(rowsLimit: 3, gutter: gutter, narrow: narrow)
+                // The menu-bar popover shows no advisories (docs/domain/advisories.md).
+                ClockBody(rowsLimit: 3, gutter: gutter, narrow: narrow, showsAdvisory: !inPopover)
             }
             .padding(.bottom, 24)
         }
@@ -88,15 +89,16 @@ struct WideClockScreen: View {
             .scrollBounceBehavior(.basedOnSize)
             .frame(minWidth: 360, idealWidth: 460, maxWidth: 480)
             Rectangle().fill(WB.rule).frame(width: 1).ignoresSafeArea()
-            TimetableView(showsClose: false)
+            TimetableView(showsClose: false, showsAdvisory: false)
                 .frame(minWidth: 320, maxWidth: .infinity)
         }
         .background(WB.bg)
     }
 }
 
-/// Route → answer panel → notices → rows → link → footnote. At accessibility
-/// text sizes the answer panel leads and the route follows it.
+/// Route → advisory → answer panel → notices → rows → link → footnote. At
+/// accessibility text sizes the advisory and the answer panel lead and the
+/// route follows them.
 struct ClockBody: View {
     @Environment(AppModel.self) private var model
     @Environment(\.presentSheet) private var present
@@ -105,6 +107,8 @@ struct ClockBody: View {
     var showsRows = true
     var gutter: CGFloat = WB.Metric.gutter
     var narrow = false
+    /// The owner's advisory banner, directly above the answer panel.
+    var showsAdvisory = true
 
     /// Sheets go through the environment's action when there is one (the Mac popover).
     private func show(_ sheet: AppModel.Sheet) {
@@ -115,11 +119,13 @@ struct ClockBody: View {
         if let s = model.state {
             VStack(alignment: .leading, spacing: 0) {
                 if typeSize.isAccessibilitySize {
-                    panel(s).padding(.top, 16)
+                    advisory.padding(.top, 16)
+                    panel(s).padding(.top, banner == nil ? 16 : 12)
                     route(s).padding(.top, WB.Metric.routeToPanel)
                 } else {
                     route(s).padding(.top, WB.Metric.mastheadToRoute)
-                    panel(s).padding(.top, WB.Metric.routeToPanel)
+                    advisory.padding(.top, WB.Metric.routeToPanel - 8)
+                    panel(s).padding(.top, banner == nil ? WB.Metric.routeToPanel : 12)
                 }
                 notices.padding(.horizontal, gutter)
                 if showsRows {
@@ -135,6 +141,20 @@ struct ClockBody: View {
             }
         } else {
             EmptyClock().padding(.horizontal, WB.Metric.panelMargin).padding(.top, WB.Metric.mastheadToRoute)
+        }
+    }
+
+    private var banner: AdvisoryItem? { showsAdvisory ? model.advisories.banner : nil }
+
+    /// One banner per view: the first visible advisory, `+N more` for the rest.
+    @ViewBuilder private var advisory: some View {
+        if let item = banner {
+            AdvisoryNotice(
+                banner: item, moreLabel: model.advisories.moreLabel, onOpenList: { show(.notices) },
+                onDismiss: { model.dismissAdvisory(item) }
+            )
+            .padding(.horizontal, gutter)
+            .id(item.dismissKey)
         }
     }
 
@@ -205,7 +225,7 @@ struct ClockBody: View {
             ReminderNoticeView(notice: n).padding(.top, 14)
         }
         if let toast = model.reminderToast {
-            NoticeView(text: toast, symbol: "bell.fill") { model.reminderToast = nil }.padding(.top, 14)
+            NoticeView(text: toast.message, symbol: "bell.fill") { model.reminderToast = nil }.padding(.top, 14)
         }
     }
 
@@ -275,32 +295,42 @@ struct ReminderNoticeView: View {
     let notice: ReminderNotice
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                NoteLine(text: notice.message, symbol: notice.action == .turnOnNotifications ? "bell.slash" : "info.circle")
-                Spacer(minLength: 0)
-                DismissButton { model.dismissNotice(notice) }
-            }
-            ForEach(notice.alternatives, id: \.self) { alt in
-                Button(alt.label) {
-                    model.dismissNotice(notice)
-                    if let from = notice.from, let to = notice.to { model.show(from: from, to: to) }
-                    if let present {
-                        present(.reminder(sailingId: alt.sailingId))
-                    } else {
-                        model.presentedSheet = .reminder(sailingId: alt.sailingId)
-                    }
+        // The summary and the actions sit in the sentence's column (under its
+        // first letter, whatever the glyph), with ✕ at the trailing edge.
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            NoteLine(text: notice.message, symbol: symbol) {
+                if let detail = notice.detail {
+                    // The planner's summary after an alert moved earlier.
+                    DotSeparatedText(detail)
+                        .font(.wbSummary).foregroundStyle(WB.ink2)
+                        .padding(.top, 2)
                 }
-                .buttonStyle(WBLinkButtonStyle(font: .wbAction))
-                .padding(.leading, 23)
-            }
-            if notice.action == .turnOnNotifications {
-                Button("Turn on notifications") { Task { await model.turnOnNotifications() } }
+                ForEach(notice.alternatives, id: \.self) { alt in
+                    Button(alt.label) {
+                        model.dismissNotice(notice)
+                        if let from = notice.from, let to = notice.to { model.show(from: from, to: to) }
+                        if let present {
+                            present(.reminder(sailingId: alt.sailingId))
+                        } else {
+                            model.presentedSheet = .reminder(sailingId: alt.sailingId)
+                        }
+                    }
                     .buttonStyle(WBLinkButtonStyle(font: .wbAction))
-                    .padding(.leading, 23)
+                }
+                if notice.action == .turnOnNotifications {
+                    Button("Turn on notifications") { Task { await model.turnOnNotifications() } }
+                        .buttonStyle(WBLinkButtonStyle(font: .wbAction))
+                }
             }
+            Spacer(minLength: 0)
+            DismissButton { model.dismissNotice(notice) }
         }
         .accessibilityElement(children: .contain)
+    }
+
+    private var symbol: String {
+        if notice.action == .turnOnNotifications { return "bell.slash" }
+        return notice.symbol == .bell ? "bell.fill" : "info.circle"
     }
 }
 
@@ -316,19 +346,6 @@ struct NoticeView: View {
             DismissButton(action: dismiss)
         }
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// ✕ in `ink2`, labelled "Dismiss".
-struct DismissButton: View {
-    let action: () -> Void
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: "xmark").font(.system(size: 13, weight: .medium)).foregroundStyle(WB.ink2)
-                .frame(width: 32, height: 32).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Dismiss")
     }
 }
 

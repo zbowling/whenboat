@@ -1,7 +1,11 @@
 package dev.whenboat.app.reminders
 
 import dev.whenboat.core.engine.ReminderSound
+import dev.whenboat.core.engine.SavedReminder
+import dev.whenboat.core.engine.parseInstant
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.time.Instant
 
 /**
  * A "catch this boat" reminder the OS accepted. Keyed by
@@ -30,7 +34,41 @@ data class ArmedReminder(
     val title: String,
     val body: String,
     val createdAt: Long,
-)
+    /**
+     * The alert has been delivered. The reminder is kept (without an alarm)
+     * until its boat leaves, so a cancellation after the alert still reaches
+     * the rider; screens show only reminders still waiting to sound.
+     */
+    val sounded: Boolean = false,
+) {
+    /** What the engine reconciles: the saved sailing, alert instant, minutes and sound. */
+    val saved: SavedReminder
+        get() =
+            SavedReminder(
+                key = key,
+                sailingId = sailingId,
+                serviceDate = serviceDate,
+                tripId = tripId,
+                fromId = fromId,
+                toId = toId,
+                scheduledDeparture = parseInstant(scheduledDeparture),
+                fireAt = Instant.ofEpochMilli(fireAt),
+                accessMinutes = accessMinutes,
+                marginMinutes = marginMinutes,
+                sound = sound,
+            )
+}
+
+@Serializable
+enum class NoticeKind {
+    /** The reminder was removed (cancelled, skips the stop, gone from the timetable): the message and alternatives. */
+    @SerialName("removed")
+    Removed,
+
+    /** A fresh earlier estimate moved the alert earlier and the OS accepted it: the engine's confirmation and summary. */
+    @SerialName("moved")
+    Moved,
+}
 
 /** Something happened to a reminder that the rider must hear about. */
 @Serializable
@@ -43,6 +81,9 @@ data class ReminderNotice(
     /** Sailing ids the rider can pick explicitly. Nothing re-arms automatically. */
     val alternatives: List<String>,
     val createdAt: Long,
+    val kind: NoticeKind = NoticeKind.Removed,
+    /** [NoticeKind.Moved]: the engine's summary (`San Francisco → … · alert at 4:57 PM`). */
+    val detail: String? = null,
 )
 
 @Serializable
@@ -50,4 +91,7 @@ data class ReminderState(
     val schemaVersion: Int = 1,
     val reminders: List<ArmedReminder> = emptyList(),
     val notices: List<ReminderNotice> = emptyList(),
-)
+) {
+    /** Reminders still waiting to sound: what every screen, the widget and the tile show as "Reminder set". */
+    val armed: List<ArmedReminder> get() = reminders.filterNot { it.sounded }
+}

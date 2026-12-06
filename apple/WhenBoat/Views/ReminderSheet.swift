@@ -151,16 +151,15 @@ struct AlertBlock: View {
                     Text(zone).font(.wbSummary).foregroundStyle(WB.ink2).padding(.top, 4)
                 }
             case .tooLate, .cancelled, .unknownSailing:
-                NoteLine(text: plan.text.message ?? "")
-                ForEach(plan.alternatives, id: \.self) { alt in
-                    if let a = state.board.sailings.first(where: { $0.id == alt }) {
-                        Button(
-                            "Use the \(WBTime.full(WBTime.parse(a.scheduledDeparture)!, state.board.timeZone, state.style)) ferry instead"
-                        ) {
-                            model.presentedSheet = .reminder(sailingId: alt)
+                NoteLine(text: plan.text.message ?? "") {
+                    ForEach(plan.alternatives, id: \.self) { alt in
+                        if let a = state.board.sailings.first(where: { $0.id == alt }), let dep = WBTime.parse(a.scheduledDeparture) {
+                            // The engine's `Use the 6:05 PM ferry` (`… tomorrow`, `… on Mon`), under the sentence.
+                            Button(Labels.alternative(departure: dep, now: model.now, timeZone: state.board.timeZone, style: state.style)) {
+                                model.presentedSheet = .reminder(sailingId: alt)
+                            }
+                            .buttonStyle(WBLinkButtonStyle(font: .wbAction))
                         }
-                        .buttonStyle(WBLinkButtonStyle(font: .wbAction))
-                        .padding(.leading, 23)
                     }
                 }
             }

@@ -129,6 +129,7 @@ struct RootView: View {
                     }
                 case .route: RoutePickerView()
                 case .reminder(let id): ReminderSheet(sailingId: id)
+                case .notices: NoticesView()
                 }
             }
             .environment(model)

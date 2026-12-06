@@ -3,19 +3,31 @@ package dev.whenboat.core
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.DefaultZoneNamer
+import dev.whenboat.core.engine.LiveUpdateText
 import dev.whenboat.core.engine.Plan
+import dev.whenboat.core.engine.ReconcileKind
+import dev.whenboat.core.engine.ReminderSound
+import dev.whenboat.core.engine.SavedReminder
 import dev.whenboat.core.engine.cachedRange
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.glanceNextChange
 import dev.whenboat.core.engine.glanceText
+import dev.whenboat.core.engine.liveCountdownText
 import dev.whenboat.core.engine.liveUpdateStartsAt
 import dev.whenboat.core.engine.liveUpdateText
 import dev.whenboat.core.engine.nextTextChange
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.engine.reconcile
 import dev.whenboat.core.engine.spokenAnswer
 import dev.whenboat.core.engine.suggestedMinutes
 import dev.whenboat.core.model.Coverage
 import dev.whenboat.core.model.DepartureBoard
+import dev.whenboat.core.model.RealtimeStatus
+import dev.whenboat.core.model.Sailing
+import dev.whenboat.core.model.SailingStatus
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -42,10 +54,10 @@ class EngineExtrasTest {
     @Test
     fun glanceTextIsAbsoluteNeverACountdown() {
         val a = computeAnswer(board, now, plan, "America/Los_Angeles", ClockFormat.H12)
-        val g = glanceText(a, board, ClockFormat.H12)
-        assertEquals("Leave 5:00", g.headline)
-        assertEquals("5:20 ferry to Alameda Seaplane", g.detail)
-        assertEquals("Leave 17:00", glanceText(a, board, ClockFormat.H24).headline)
+        val g = glanceText(a, ClockFormat.H12)
+        assertEquals("Leave 5:00", g.title)
+        assertEquals("5:20 ferry", g.ferry)
+        assertEquals("Leave 17:00", glanceText(a, ClockFormat.H24).title)
     }
 
     @Test
@@ -60,6 +72,136 @@ class EngineExtrasTest {
         assertNull(h24.route)
         // It starts three hours before leave-by: where the headline stops counting down.
         assertEquals(parseInstant("2026-12-07T14:00:00-08:00"), liveUpdateStartsAt(leaveBy))
+    }
+
+    @Test
+    fun theAppsCountdownFollowsTheSailingButNeverRunsLaterThanItsAlert() {
+        val live = Fixtures.load("glance/cases.json")["live"]!!.jsonArray.map { it.jsonObject }
+
+        fun board(id: String) =
+            Fixtures.json.decodeFromJsonElement(
+                DepartureBoard.serializer(),
+                live.first { it["id"]!!.jsonPrimitive.content == id }["board"]!!,
+            )
+        val timetable = board("canonical")
+        val early = board("earlier-estimate-moves-leave-by-not-the-ferry") // fresh 5:17 estimate
+        val delayed = board("delay-changes-nothing") // fresh 5:28 estimate
+        val id = "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane"
+        val tz = "America/Los_Angeles"
+        val at = { t: String -> parseInstant("2026-12-07T$t:00-08:00") }
+        val armed =
+            SavedReminder(
+                key = "sfbay|2026-12-07|T1720|sf-ferry-building",
+                sailingId = id,
+                serviceDate = "2026-12-07",
+                tripId = "T1720",
+                fromId = "sf-ferry-building",
+                toId = "alameda-seaplane",
+                scheduledDeparture = at("17:20"),
+                fireAt = at("17:00"),
+                accessMinutes = 15,
+                marginMinutes = 5,
+                sound = ReminderSound.Horn,
+            )
+        val moved = armed.copy(fireAt = at("16:57"))
+        val route = "San Francisco → Alameda Seaplane"
+
+        // The fresh estimate brings it forward even before reconcile has moved the alert (or when AlarmManager refused).
+        assertEquals(
+            LiveUpdateText("Leave by 4:57 · 5:20 ferry", route, at("16:57")),
+            liveCountdownText(armed, early, now, ClockFormat.H12, tz),
+        )
+        // The estimate clears after the move: the alert stays at 4:57, and so does the countdown.
+        assertEquals(
+            LiveUpdateText("Leave by 4:57 · 5:20 ferry", route, at("16:57")),
+            liveCountdownText(moved, timetable, now, ClockFormat.H12, tz),
+        )
+        // A delay never moves it later.
+        assertEquals(
+            LiveUpdateText("Leave by 5:00 · 5:20 ferry", route, at("17:00")),
+            liveCountdownText(armed, delayed, now, ClockFormat.H12, tz),
+        )
+        assertEquals(
+            LiveUpdateText("Leave by 4:57 · 5:20 ferry", route, at("16:57")),
+            liveCountdownText(moved, delayed, now, ClockFormat.H12, tz),
+        )
+        // Missing data is not a cancellation: with a board that doesn't list the sailing, or none, the saved alert.
+        val without = timetable.copy(sailings = timetable.sailings.filterNot { it.id == id })
+        assertEquals(
+            LiveUpdateText("Leave by 16:57 · 17:20 ferry", route, at("16:57")),
+            liveCountdownText(moved, without, now, ClockFormat.H24, tz),
+        )
+        // No board at all (a terminal the data no longer knows): no route to show.
+        assertEquals(
+            LiveUpdateText("Leave by 5:00 · 5:20 ferry", null, at("17:00")),
+            liveCountdownText(armed, null, now, ClockFormat.H12, tz),
+        )
+    }
+
+    /**
+     * Reconcile edges service/fixtures doesn't pin yet (docs/testing.md lists
+     * them as web-only), written by hand from leave-time.md "Reconcile": rule 1
+     * at exactly the departure, rule 1 with the saved departure when the board
+     * doesn't list the sailing, rule 1 before a removal, rule 5′ at
+     * `fireAt == now`, and alternatives that depart after the sailing (not
+     * merely after its alert).
+     */
+    @Test
+    fun reconcileEdgesTheFixturesDontPinYet() {
+        val live = Fixtures.load("glance/cases.json")["live"]!!.jsonArray.map { it.jsonObject }
+        val timetable =
+            Fixtures.json.decodeFromJsonElement(
+                DepartureBoard.serializer(),
+                live.first { it["id"]!!.jsonPrimitive.content == "canonical" }["board"]!!,
+            )
+        val id = "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane"
+        val at = { t: String -> parseInstant("2026-12-07T$t-08:00") }
+        val saved =
+            SavedReminder(
+                key = "sfbay|2026-12-07|T1720|sf-ferry-building",
+                sailingId = id,
+                serviceDate = "2026-12-07",
+                tripId = "T1720",
+                fromId = "sf-ferry-building",
+                toId = "alameda-seaplane",
+                scheduledDeparture = at("17:20:00"),
+                fireAt = at("17:00:00"),
+                accessMinutes = 15,
+                marginMinutes = 5,
+                sound = ReminderSound.Horn,
+            )
+
+        fun with(change: (Sailing) -> Sailing) = timetable.copy(sailings = timetable.sailings.map { if (it.id == id) change(it) else it })
+        val cancelled = with { it.copy(status = SailingStatus.Cancelled) }
+        val gone = timetable.copy(sailings = timetable.sailings.filterNot { it.id == id })
+        val h12 = ClockFormat.H12
+
+        // Rule 1 at exactly the departure: departed, one instant earlier it isn't.
+        assertEquals(ReconcileKind.Departed, reconcile(saved, timetable, at("17:20:00"), h12).action)
+        assertEquals(ReconcileKind.Keep, reconcile(saved.copy(fireAt = at("17:19:59")), timetable, at("17:19:59"), h12).action)
+        // Rule 1 from the saved departure when the board no longer lists it: ended, not "no longer in the timetable".
+        assertEquals(ReconcileKind.Departed, reconcile(saved, gone, at("17:20:00"), h12).action)
+        assertEquals(ReconcileKind.Remove, reconcile(saved, gone, at("17:19:59"), h12).action)
+        // Rule 1 before a removal: a cancellation seen after the boat's time ends it silently.
+        assertEquals(ReconcileKind.Departed, reconcile(saved, cancelled, at("17:20:00"), h12).action)
+        // Rule 5′: a fresh 5:17 estimate (leave-by 4:57) seen at exactly the saved 5:00 alert is a keep, a second earlier fires now.
+        val early =
+            with { it.copy(predictedDeparture = "2026-12-07T17:17:00-08:00", predictionObservedAt = "2026-12-07T16:55:00-08:00") }
+                .let { b -> b.copy(realtime = b.realtime.copy(status = RealtimeStatus.Fresh)) }
+        assertEquals(ReconcileKind.Keep, reconcile(saved, early, at("17:00:00"), h12).action)
+        assertEquals(ReconcileKind.FireNow, reconcile(saved, early, at("16:59:59"), h12).action)
+        // Alternatives depart after the sailing, not merely after its 5:00 alert: a 5:10 boat isn't offered.
+        val t1710 =
+            timetable.sailings.first { it.tripId == "T1805" }.copy(
+                id = "fx:2026-12-07:T1710:sf-ferry-building:alameda-seaplane",
+                tripId = "T1710",
+                scheduledDeparture = "2026-12-07T17:10:00-08:00",
+                scheduledArrival = "2026-12-07T17:35:00-08:00",
+            )
+        val withEarlierBoat = cancelled.copy(sailings = (cancelled.sailings + t1710).sortedBy { parseInstant(it.scheduledDeparture) })
+        val removed = reconcile(saved, withEarlierBoat, now, h12)
+        assertEquals(ReconcileKind.Remove, removed.action)
+        assertEquals(listOf("Use the 6:05 PM ferry", "Use the 7:00 PM ferry"), removed.text.alternatives)
     }
 
     @Test

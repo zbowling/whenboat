@@ -38,7 +38,7 @@ class ReminderSheetController(
         date: String,
         sailingId: String,
         loadedSettings: AppSettings = settings.value,
-        loadedReminders: List<ArmedReminder> = reminders.value.reminders,
+        loadedReminders: List<ArmedReminder> = reminders.value.armed,
     ) {
         val existing = loadedReminders.firstOrNull { it.sailingId == sailingId }
         val (plan, mode) = planFor(loadedSettings, fromId, toId)

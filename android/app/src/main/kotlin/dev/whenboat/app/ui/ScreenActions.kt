@@ -22,6 +22,13 @@ data class MainActions(
     val onDismissNotice: (String) -> Unit = {},
 )
 
+/** What an advisory banner or `Notices for this route` can do. */
+data class AdvisoryActions(
+    val onOpenList: () -> Unit = {},
+    val onDismiss: (String) -> Unit = {},
+    val onOpenUrl: (String) -> Unit = {},
+)
+
 data class SettingsActions(
     val onBack: () -> Unit,
     val onEditCommute: (String?) -> Unit,

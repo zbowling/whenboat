@@ -1,0 +1,188 @@
+import Foundation
+import Testing
+
+@testable import WhenBoatKit
+
+// The remaining golden fixture families: reminder reconcile, timetable date
+// lines and alternatives, glance strings and advisories. Hand-written; see
+// service/fixtures/README.md.
+
+struct StyledCase: CustomTestStringConvertible, Sendable {
+    let id: String
+    let style: ClockStyle
+    var testDescription: String { "\(id) [\(style.rawValue)]" }
+    static func all(_ ids: [String]) -> [Self] { ids.flatMap { id in ClockStyle.allCases.map { Self(id: id, style: $0) } } }
+}
+
+extension Fixtures {
+    static func cases(_ list: Any?) -> [[String: Any]] { list as! [[String: Any]] }
+    static func find(_ list: Any?, _ id: String, key: String = "id") -> [String: Any] {
+        cases(list).first { $0[key] as! String == id }!
+    }
+    static func ids(_ list: Any?, key: String = "id") -> [String] { cases(list).map { $0[key] as! String } }
+}
+
+@Suite("Reminder reconcile")
+struct ReconcileTests {
+    nonisolated(unsafe) static let doc = (Fixtures.json("reminders/cases.json")["reconcile"] as! [String: Any])
+    static var all: [StyledCase] { StyledCase.all(Fixtures.ids(doc["cases"])) }
+
+    @Test(arguments: all)
+    func reconcile(_ rc: StyledCase) throws {
+        let c = Fixtures.find(Self.doc["cases"], rc.id)
+        let board = (c["board"] is NSNull) ? nil : Fixtures.decode(DepartureBoard.self, c["board"]!)
+        let r = c["reminder"] as! [String: Any]
+        func terminal(_ id: String, _ ref: TerminalRef?) -> TerminalRef {
+            ref?.id == id ? ref! : TerminalRef(id: id, name: id, shortName: id)
+        }
+        let reminder = ArmedReminder(
+            key: r["key"] as! String, region: board?.region ?? "sfbay", sailingId: r["sailingId"] as! String,
+            serviceDate: r["serviceDate"] as! String, tripId: r["tripId"] as! String,
+            from: terminal(r["from"] as! String, board?.from), to: terminal(r["to"] as! String, board?.to),
+            scheduledDeparture: try #require(Fixtures.date(r["scheduledDeparture"])), fireAt: try #require(Fixtures.date(r["fireAt"])),
+            accessMinutes: r["accessMinutes"] as! Int, marginMinutes: r["marginMinutes"] as! Int,
+            sound: ReminderSound(rawValue: r["sound"] as! String)!, timeZone: board?.timeZone ?? "America/Los_Angeles")
+        let out = ReminderPlanner.reconcile(reminder, board: board, now: try #require(Fixtures.date(c["now"])), style: rc.style)
+        let e = c["expect"] as! [String: Any]
+        #expect(out.action.rawValue == e["action"] as! String)
+        #expect(Fixtures.millis(out.fireAt) == Fixtures.millis(Fixtures.date(e["fireAt"])))
+        #expect(out.alternatives == e["alternatives"] as! [String])
+        let t = (e["text"] as! [String: Any])[rc.style.rawValue] as! [String: Any]
+        #expect(out.text.title == t["title"] as? String)
+        #expect(out.text.body == t["body"] as? String)
+        #expect(out.text.confirmation == t["confirmation"] as? String)
+        #expect(out.text.summary == t["summary"] as? String)
+        #expect(out.text.message == t["message"] as? String)
+        #expect(out.text.alternatives == t["alternatives"] as! [String])
+    }
+}
+
+@Suite("Timetable date lines and alternatives")
+struct LabelTests {
+    nonisolated(unsafe) static let doc = Fixtures.json("labels/cases.json")
+    static var dateLines: Any? { (doc["dateLines"] as! [String: Any])["cases"] }
+    static var alternatives: Any? { (doc["alternatives"] as! [String: Any])["cases"] }
+
+    @Test(arguments: Fixtures.ids(dateLines))
+    func dateLine(_ id: String) {
+        let c = Fixtures.find(Self.dateLines, id)
+        let line = Labels.dateLine(
+            date: c["date"] as! String, status: DateStatus(rawValue: c["status"] as! String)!, today: c["today"] as! String)
+        #expect(line == c["expect"] as? String)
+    }
+
+    @Test(arguments: StyledCase.all(Fixtures.ids(alternatives)))
+    func alternative(_ sc: StyledCase) throws {
+        let c = Fixtures.find(Self.alternatives, sc.id)
+        let label = Labels.alternative(
+            departure: try #require(Fixtures.date(c["departure"])), now: try #require(Fixtures.date(c["now"])),
+            timeZone: c["timeZone"] as! String, style: sc.style)
+        #expect(label == (c["expect"] as! [String: String])[sc.style.rawValue])
+    }
+}
+
+@Suite("Glance strings")
+struct GlanceFixtureTests {
+    nonisolated(unsafe) static let doc = Fixtures.json("glance/cases.json")
+
+    @Test(arguments: StyledCase.all(Fixtures.ids(doc["answers"], key: "scenario")))
+    func answer(_ sc: StyledCase) throws {
+        let c = Fixtures.find(Self.doc["answers"], sc.id, key: "scenario")
+        let s = Fixtures.json("scenarios/\(sc.id).json")
+        let a = Engine.answer(
+            board: Fixtures.decode(DepartureBoard.self, s["board"]!), now: try #require(Fixtures.date(s["now"])),
+            plan: Fixtures.decode(Plan.self, s["plan"]!), deviceTimeZone: s["deviceTimeZone"] as! String, style: sc.style)
+        let e = (c["expect"] as! [String: Any])[sc.style.rawValue] as! [String: Any]
+        #expect(a.absoluteTitle(style: sc.style) == e["title"] as! String)
+        #expect(a.ferry(style: sc.style) == e["ferry"] as? String)
+    }
+
+    @Test(arguments: StyledCase.all(Fixtures.ids(doc["live"])))
+    func live(_ sc: StyledCase) throws {
+        let c = Fixtures.find(Self.doc["live"], sc.id)
+        let p = c["plan"] as! [String: Any]
+        let now = try #require(Fixtures.date(c["now"]))
+        let g = try #require(
+            CatchGlance.make(
+                board: Fixtures.decode(DepartureBoard.self, c["board"]!), sailingId: c["sailingId"] as! String,
+                plan: Plan(accessMinutes: p["accessMinutes"] as! Int, marginMinutes: p["marginMinutes"] as! Int, placeLabel: nil),
+                now: now, style: sc.style))
+        let e = c["expect"] as! [String: Any]
+        #expect(Fixtures.millis(g.leaveBy) == Fixtures.millis(Fixtures.date(e["leaveBy"])))
+        let t = e[sc.style.rawValue] as! [String: String]
+        #expect(g.line == t["line"])
+        #expect(g.route == t["route"])
+    }
+}
+
+@Suite("Advisories")
+struct AdvisoryTests {
+    nonisolated(unsafe) static let doc = Fixtures.json("advisories/cases.json")
+
+    @Test func labels() {
+        let l = Self.doc["labels"] as! [String: String]
+        #expect(Advisories.moreLink == l["moreLink"])
+        #expect(Advisories.dismiss == l["dismiss"])
+        #expect(Advisories.listTitle == l["listTitle"])
+        #expect(Advisories.noServiceGlyph == l["noServiceGlyph"])
+    }
+
+    @Test func hashVectors() {
+        for v in Fixtures.cases(Self.doc["hashVectors"]) {
+            #expect(Advisories.fnv1a32(v["input"] as! String) == v["fnv1a32"] as! String, "\(v["note"] ?? "")")
+        }
+    }
+
+    @Test func dismissKeys() {
+        for v in Fixtures.cases(Self.doc["dismissKeys"]) {
+            let key = Advisories.dismissKey(
+                region: v["region"] as! String, source: AdvisorySource(rawValue: v["source"] as! String)!, id: v["id"] as! String,
+                header: v["header"] as! String, description: v["description"] as? String)
+            #expect(key == v["expect"] as! String)
+            #expect(Advisories.sourceAndId(ofKey: key) == "\(v["source"]!)|\(v["id"]!)")
+        }
+    }
+
+    static var routeIdCases: Any? { (doc["routeIds"] as! [String: Any])["cases"] }
+
+    @Test(arguments: Fixtures.ids(routeIdCases))
+    func routeIds(_ id: String) {
+        let r = Self.doc["routeIds"] as! [String: Any]
+        let days = Fixtures.decode([String: DayFile].self, r["days"]!)
+        let c = Fixtures.find(Self.routeIdCases, id)
+        let ids = Advisories.pairRouteIds(days: days.values, from: c["from"] as! String, to: c["to"] as! String)
+        #expect(ids == c["expect"] as! [String])
+    }
+
+    @Test(arguments: StyledCase.all(Fixtures.ids(doc["cases"])))
+    func selection(_ sc: StyledCase) throws {
+        let c = Fixtures.find(Self.doc["cases"], sc.id)
+        let v = c["view"] as! [String: Any]
+        let alerts = try JSONDecoder().decode([JSONValue].self, from: JSONSerialization.data(withJSONObject: c["alerts"]!))
+        let sel = Advisories.select(
+            .init(
+                now: try #require(Fixtures.date(c["now"])), timeZone: Self.doc["timeZone"] as! String, style: sc.style,
+                operatorName: Self.doc["operatorName"] as! String,
+                view: AdvisoryView(
+                    region: v["region"] as! String, from: v["from"] as! String, to: v["to"] as! String,
+                    routeIds: v["routeIds"] as! [String]),
+                fetchedAt: Fixtures.date(c["fetchedAt"]), alerts: alerts, dismissed: c["dismissed"] as! [String]))
+        let e = c["expect"] as! [String: Any]
+        #expect(sel.banner?.id == e["banner"] as? String)
+        #expect(sel.more == e["more"] as! Int)
+        #expect(sel.moreLabel == e["moreLabel"] as? String)
+        #expect(Fixtures.millis(sel.nextChange) == Fixtures.millis(Fixtures.date(e["nextChange"])))
+        let list = Fixtures.cases(e["list"])
+        #expect(sel.list.count == list.count)
+        for (item, x) in zip(sel.list, list) {
+            #expect(item.source.rawValue == x["source"] as! String)
+            #expect(item.id == x["id"] as! String)
+            #expect(item.glyph.rawValue == x["glyph"] as! String)
+            #expect(item.header == x["header"] as! String)
+            #expect(item.description == x["description"] as? String)
+            #expect(item.url == x["url"] as? String)
+            #expect(item.attribution == (x["attribution"] as! [String: String])[sc.style.rawValue])
+            #expect(item.dismissKey == x["dismissKey"] as! String)
+        }
+    }
+}

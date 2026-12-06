@@ -89,6 +89,26 @@ public struct CatchGlance: Hashable, Sendable {
     }
 }
 
+public extension Answer {
+    /// The glance title for surfaces that can't tick (widgets, complications,
+    /// the Lock Screen): `Leave 5:00` (leave-by without day period, never a
+    /// countdown) in `leave` **and** `leaveNow`; otherwise the engine headline
+    /// (`No more boats today`, `Timetable expired`, …). Pinned by
+    /// service/fixtures/glance `answers`.
+    func absoluteTitle(style: ClockStyle) -> String {
+        guard let p = primary, state == .leave || state == .leaveNow else { return text.headline }
+        return "Leave \(WBTime.clock(p.leaveBy, timeZone, style))"
+    }
+
+    /// `5:20 ferry`: the primary's timetable departure (never the estimate),
+    /// in `leave` and `leaveNow` only. Otherwise nil: a time with no day label
+    /// must not describe another day's boat.
+    func ferry(style: ClockStyle) -> String? {
+        guard let p = primary, state == .leave || state == .leaveNow else { return nil }
+        return "\(WBTime.clock(p.departure, timeZone, style)) ferry"
+    }
+}
+
 /// The parts of a sailing id (`region:date:trip:from:to`, written by
 /// `BoardBuilder`), so an intent can find a chosen sailing again.
 public struct SailingAddress: Hashable, Sendable {

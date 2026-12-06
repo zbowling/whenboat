@@ -36,6 +36,9 @@ public final class SnapshotStore: @unchecked Sendable {
     public let directory: URL
     private let lock = NSLock()
     private var memo: [String: Any] = [:]
+    /// Values derived from files that never change under their key (the key
+    /// names the generation and range): kept across `invalidate`.
+    private var derived: [String: Any] = [:]
 
     public init(directory: URL) {
         self.directory = directory
@@ -191,7 +194,10 @@ public final class SnapshotStore: @unchecked Sendable {
         try? FileManager.default.removeItem(at: directory)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         Self.excludeFromBackup(directory)
-        lock.withLock { memo.removeAll() }
+        lock.withLock {
+            memo.removeAll()
+            derived.removeAll()
+        }
     }
 
     // MARK: Staged replacement
@@ -351,7 +357,26 @@ public final class SnapshotStore: @unchecked Sendable {
         }
     }
 
-    private func read<T: Decodable>(_ name: String) -> T? {
+    /// The dates of the live timetable's day files, in order.
+    func dayDates() -> [String] {
+        let dir = directory.appendingPathComponent(String(path("days/x.json").dropLast("/x.json".count)))
+        return ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [])
+            .filter { $0.hasSuffix(".json") }.map { String($0.dropLast(5)) }.sorted()
+    }
+
+    /// A day file's path relative to the store directory.
+    func dayPath(_ date: String) -> String { path("days/\(date).json") }
+
+    func memoized<T>(_ key: String) -> T? { lock.withLock { derived[key] as? T } }
+    func memoize(_ key: String, _ value: Any) { lock.withLock { derived[key] = value } }
+
+    /// Removes a file or folder at the top of the store (not a timetable file).
+    func remove(_ name: String) {
+        try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
+        lock.withLock { memo = memo.filter { !$0.key.hasPrefix(name) } }
+    }
+
+    func read<T: Decodable>(_ name: String) -> T? {
         if let cached = lock.withLock({ memo[name] }) as? T { return cached }
         guard let data = try? Data(contentsOf: directory.appendingPathComponent(name)),
             let value = try? JSONDecoder.wb.decode(T.self, from: data)

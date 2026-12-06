@@ -7,17 +7,26 @@ import WhenBoatKit
 struct ReminderNotice: Identifiable, Hashable, Sendable {
     struct Alternative: Hashable, Sendable {
         var sailingId: String
+        /// The engine's `Use the 6:05 PM ferry` (`Labels.alternative`).
         var label: String
     }
     enum Action: Hashable, Sendable { case none, turnOnNotifications }
+    enum Symbol: Hashable, Sendable { case info, bell }
 
     var id: String
     var message: String
+    /// A quiet second line: the planner's summary after an alert moved earlier.
+    var detail: String?
+    var symbol: Symbol = .info
     /// The pair the alternatives belong to.
     var from: String?
     var to: String?
     var alternatives: [Alternative] = []
     var action: Action = .none
+    /// For a confirmation (`Boat horn set for 4:57 PM`): the alert it states.
+    /// It's shown only while that alert is armed as stated and its boat hasn't
+    /// gone (`ReminderPlanner.confirmationHolds`).
+    var confirms: ArmedReminder?
 }
 
 /// Local "Catch this boat" alerts. Works with the app closed and offline:
@@ -37,7 +46,6 @@ final class ReminderScheduler {
     }
 
     static let hornSound = UNNotificationSoundName("horn.caf")
-    static let maxAlternatives = 2
     private let center = UNUserNotificationCenter.current()
     private let defaults: UserDefaults
     private let key = ArmedReminder.defaultsKey
@@ -148,11 +156,18 @@ final class ReminderScheduler {
 
     // MARK: Reconcile
 
-    /// Re-plans every armed reminder against fresh data. A cancellation removes
-    /// the alert and explains why, offering the next sailings; earlier
-    /// estimates move it earlier (or fire it now if its deadline has passed);
-    /// delays never move it later; a request the OS lost is re-armed; data
-    /// that doesn't cover the date keeps it. Returns what to tell the rider.
+    /// Reconciles every armed reminder with a board built from the data that
+    /// just arrived for its pair, with the reminder's own minutes and sound
+    /// (`ReminderPlanner.reconcile`, docs/domain/leave-time.md "Reconcile"):
+    /// a boat that has gone ends its reminder silently (its pending request is
+    /// withdrawn); a cancellation, a skipped stop or a sailing gone from a
+    /// timetable that verifies its date removes the alert and says why, with
+    /// the next sailings; a revised deadline that has passed sounds the alert
+    /// once, now; a fresh earlier estimate moves it earlier and says so once
+    /// the OS accepted the new request; anything else (a delay, an estimate
+    /// that went away, data that doesn't cover the date, the same data again)
+    /// keeps it. A request the OS lost is submitted again unchanged. Returns
+    /// what to tell the rider.
     func reconcile(store: SnapshotStore, now: Date, style: ClockStyle) async -> [ReminderNotice] {
         let snapshot = armed
         guard !snapshot.isEmpty else { return [] }
@@ -161,45 +176,53 @@ final class ReminderScheduler {
         let pending = Set(await center.pendingNotificationRequests().map(\.identifier))
         let allowed = Self.allows(await authorizationStatus())
         for r in snapshot {
-            if r.scheduledDeparture < now { continue }  // done
-            guard let board = store.board(from: r.from.id, to: r.to.id, windowStart: r.serviceDate, days: 2, now: now),
-                Self.covers(board, r.serviceDate)
-            else { keep.append(r); continue }  // missing data ≠ cancellation
-            let plan = ReminderPlanner.plan(
-                board: board, sailingId: r.sailingId, now: now, accessMinutes: r.accessMinutes,
-                marginMinutes: r.marginMinutes, sound: r.sound, style: style)
-            switch plan.result {
-            case .cancelled, .unknownSailing:
+            let board = store.board(from: r.from.id, to: r.to.id, windowStart: r.serviceDate, days: 2, now: now)
+            let out = ReminderPlanner.reconcile(r, board: board, now: now, style: style)
+            switch out.action {
+            case .departed:
+                // No "Leave now" for a boat that has gone (it may have left early).
                 center.removePendingNotificationRequests(withIdentifiers: [r.key])
-                let alternatives = plan.result == .cancelled ? plan.alternatives : Self.laterOptions(board, r, now: now)
+            case .remove:
+                center.removePendingNotificationRequests(withIdentifiers: [r.key])
+                let alternatives = zip(out.alternatives, out.text.alternatives).map {
+                    ReminderNotice.Alternative(sailingId: $0, label: $1)
+                }
                 notices.append(
-                    Self.notice(
-                        r, message: plan.text.message ?? "A sailing you set a reminder for was cancelled.", alternatives: alternatives,
-                        board: board, style: style))
-            case .tooLate:
-                // A fresh earlier estimate pulled the deadline into the past: alert now.
-                if r.fireAt > now, allowed,
-                    await schedule(r, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)) == nil
-                {
-                    var moved = r
-                    moved.fireAt = now
-                    keep.append(moved)
-                } else if pending.contains(r.key) || r.fireAt > now {
-                    keep.append(r)
-                }
-            case .armed:
-                guard let fire = plan.fireAt else { keep.append(r); continue }
-                var target = r
-                if fire < r.fireAt { target.fireAt = fire }  // earlier estimates move it earlier; delays never later
-                // Re-arm when the instant moved or the OS lost the request (never in the past).
-                let needsRequest = target.fireAt > now && (target.fireAt != r.fireAt || !pending.contains(r.key))
-                if needsRequest, allowed,
-                    await schedule(target, trigger: Self.trigger(at: target.fireAt, zone: r.timeZone)) == nil
-                {
-                    keep.append(target)
+                    ReminderNotice(
+                        id: r.key, message: out.text.message ?? "", from: r.from.id, to: r.to.id, alternatives: alternatives))
+            case .fireNow:
+                // Once, now, with the engine's words; the saved alert becomes now,
+                // so the same data again keeps it.
+                var fired = r
+                fired.title = out.text.title ?? r.title
+                fired.body = out.text.body ?? r.body
+                fired.fireAt = out.fireAt ?? now
+                if allowed, await schedule(fired, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)) == nil {
+                    keep.append(fired)
                 } else {
-                    keep.append(r)  // kept and listed; re-armed once the OS lets us
+                    keep.append(r)  // tried again with the next data, while the boat is still there
                 }
+            case .moveEarlier:
+                var moved = r
+                moved.fireAt = out.fireAt ?? r.fireAt
+                moved.title = out.text.title ?? r.title
+                moved.body = out.text.body ?? r.body
+                if allowed, await schedule(moved, trigger: Self.trigger(at: moved.fireAt, zone: r.timeZone)) == nil {
+                    keep.append(moved)
+                    // Said only after the OS accepted the new request.
+                    notices.append(
+                        ReminderNotice(
+                            id: r.key, message: out.text.confirmation ?? "", detail: out.text.summary, symbol: .bell,
+                            confirms: moved))
+                } else {
+                    keep.append(r)  // kept and listed; moved once the OS lets us
+                }
+            case .keep:
+                // Re-submit, unchanged, a request the OS lost (a restore); never one in the past.
+                if r.fireAt > now, !pending.contains(r.key), allowed {
+                    _ = await schedule(r, trigger: Self.trigger(at: r.fireAt, zone: r.timeZone))
+                }
+                keep.append(r)
             }
         }
         // Merge: a reminder armed while this ran must not be erased.
@@ -215,30 +238,7 @@ final class ReminderScheduler {
     }
 
     /// The board verifies the reminder's date (service or no service).
-    static func covers(_ board: DepartureBoard, _ date: String) -> Bool {
-        guard let status = board.dates.first(where: { $0.date == date })?.status else { return false }
-        return status == .service || status == .noService
-    }
-
-    /// Catchable sailings after a reminder's sailing that vanished from the timetable.
-    static func laterOptions(_ board: DepartureBoard, _ r: ArmedReminder, now: Date) -> [String] {
-        let plan = Plan(accessMinutes: r.accessMinutes, marginMinutes: r.marginMinutes, placeLabel: nil)
-        return Engine.catchable(board, now: now, plan: plan)
-            .filter { $0.scheduled > r.scheduledDeparture }
-            .prefix(maxAlternatives).map(\.sailing.id)
-    }
-
-    static func notice(
-        _ r: ArmedReminder, message: String, alternatives: [String], board: DepartureBoard, style: ClockStyle
-    )
-        -> ReminderNotice
-    {
-        let options = alternatives.compactMap { id -> ReminderNotice.Alternative? in
-            guard let s = board.sailings.first(where: { $0.id == id }), let dep = WBTime.parse(s.scheduledDeparture) else { return nil }
-            return .init(sailingId: id, label: "Remind me for the \(WBTime.full(dep, board.timeZone, style)) ferry")
-        }
-        return ReminderNotice(id: r.key, message: message, from: r.from.id, to: r.to.id, alternatives: options)
-    }
+    static func covers(_ board: DepartureBoard, _ date: String) -> Bool { ReminderPlanner.verifies(board, date) }
 
     // MARK: Routine heads-up
 

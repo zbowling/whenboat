@@ -9,10 +9,13 @@ import android.text.format.DateFormat
 import android.util.Log
 import androidx.core.content.edit
 import androidx.work.Configuration
+import dev.whenboat.app.data.AdvisoryRepository
+import dev.whenboat.app.data.AdvisorySource
 import dev.whenboat.app.data.BundledTimetable
 import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.data.DemoSupport
 import dev.whenboat.app.data.HttpWhenBoatApi
+import dev.whenboat.app.data.NoAdvisories
 import dev.whenboat.app.data.SyncOutcome
 import dev.whenboat.app.data.SyncWorker
 import dev.whenboat.app.data.TimetableCache
@@ -29,13 +32,13 @@ import dev.whenboat.app.reminders.HeadsUp
 import dev.whenboat.app.reminders.LiveUpdate
 import dev.whenboat.app.reminders.ReminderManager
 import dev.whenboat.app.reminders.ReminderStore
+import dev.whenboat.app.reminders.boardFor
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.ClockPreference
 import dev.whenboat.app.settings.SettingsStore
 import dev.whenboat.app.telemetry.TelemetryReporter
 import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.ClockFormat
-import dev.whenboat.core.engine.DateWindow
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,6 +69,8 @@ class Profile(
     val reminderStore: ReminderStore,
     val reminders: ReminderManager,
     val clock: Clock,
+    /** Advisory banners: the live service's list, or none for the demo. */
+    val advisories: AdvisorySource = NoAdvisories(),
 ) {
     /** True for the demo's pinned clock: nothing should wait for time to pass. */
     val clockFrozen: Boolean get() = kind == ProfileKind.Demo
@@ -135,7 +140,19 @@ class AppGraph(
         )
     }
 
-    val live: Profile by lazy { profile(ProfileKind.Live, liveTimetable, liveSettings, liveReminderStore, systemClock) }
+    /** datastore/advisories.json: backup rules exclude it (re-downloadable list, device-only dismissals). */
+    val liveAdvisories: AdvisorySource by lazy {
+        AdvisoryRepository(
+            AdvisoryRepository.store(File(storeDir, "advisories.json"), scope),
+            api,
+            systemClock,
+            BuildConfig.REGION,
+        ) { liveTimetable.snapshot.value.manifest }
+    }
+
+    val live: Profile by lazy {
+        profile(ProfileKind.Live, liveTimetable, liveSettings, liveReminderStore, systemClock, liveAdvisories)
+    }
 
     private val demoPrefs by lazy { app.getSharedPreferences("demo-mode", Context.MODE_PRIVATE) }
 
@@ -160,6 +177,7 @@ class AppGraph(
         s: SettingsStore,
         r: ReminderStore,
         clock: Clock,
+        advisories: AdvisorySource = NoAdvisories(),
     ) = Profile(
         kind = kind,
         timetable = t,
@@ -174,6 +192,7 @@ class AppGraph(
                 clock,
             ),
         clock = clock,
+        advisories = advisories,
     )
 
     fun demoConfig(): DemoConfig? {
@@ -230,7 +249,7 @@ class AppGraph(
     fun boardLookup(p: Profile): BoardLookup =
         { r ->
             p.timetable.snapshot.value
-                .board(r.fromId, r.toId, DateWindow(r.serviceDate, 2), p.now())
+                .boardFor(r, p.now())
         }
 
     private val installing = MutableStateFlow(true)
@@ -322,6 +341,7 @@ class AppGraph(
         live.reminders.clearAll()
         liveSettings.reset()
         liveTimetable.clear()
+        liveAdvisories.clear()
         telemetry.clear()
         HeadsUp.cancel(app)
         LiveUpdate.cancelAll(app)

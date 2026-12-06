@@ -1,39 +1,52 @@
 # Data inventory
 
-This page lists everything WhenBoat stores, sends, asks for or embeds,
-reconciled against the builds. Update it in the same change as any code that
-adds a network call, a store, a permission or a dependency.
+This page lists everything WhenBoat stores, sends, asks for, shows outside
+the app or embeds, reconciled against the builds (last on 2026-12-06).
+Update it in the same change as any code that adds a network call, a store,
+a permission, a surface outside the app or a dependency.
+`web/e2e/privacy.spec.ts` checks every call the web board makes against the
+`METHOD /path` entries below.
 
 ## Network calls (all clients)
 
 | Call | When | Contains personal data? |
 |---|---|---|
-| `GET /v1/regions/{r}/manifest` | App launch/foreground (if > 3 h since last sync); background refresh in the apps (iOS and watchOS: system-scheduled background refresh, a few times a day at the system's discretion; Android: WorkManager); the web board on load and while visible | No. Standard request metadata (IP, user agent) is seen by Cloudflare. |
+| `GET /v1/regions/{r}/manifest` | iPhone and iPad: on launch and when the app comes forward, if the last sync is more than 3 h old; system-scheduled background refresh (asked for at least 4 h apart, run at the system's discretion, a few times a day). Apple Watch: the watch app syncs its own 7-day window the same way, with its own background refreshes. Mac: when the app becomes active; no background refresh. Android: when the app opens with data more than 6 h old; WorkManager every 6 h (1 h flex) with a network constraint. Web board: on load and while visible. Widgets, complications, the Quick Settings tile, Live Activities and the live countdown never make a request: they read what the app stored. Demo mode never syncs. | No. Standard request metadata (IP, user agent) is seen by Cloudflare. |
 | `GET /v1/regions/{r}/terminals` | When the schedule version changes | No |
-| `GET /v1/regions/{r}/versions/{v}/days/{date}` | Missing or new-version day files only | No |
-| `GET /v1/regions/{r}/realtime` | Only while the app/board is visible, never faster than the service's poll interval | No |
-| `GET /v1/regions/{r}/alerts` | Advisories and operator alerts ([domain/advisories.md](../domain/advisories.md)), with or without realtime. Web board: on load, when it becomes visible or comes back online (if the last try was ≥ 60 s ago), then every 5 minutes while visible. The apps follow the same rule once built. Never in the background. | No. It carries no route, terminal or identifier: the list covers the whole region and is filtered on the device. |
+| `GET /v1/regions/{r}/versions/{v}/days/{date}` | Missing or new-version day files only (yesterday through about two weeks out on the iPhone, iPad, Mac and Android apps; 7 days on the watch) | No |
+| `GET /v1/regions/{r}/realtime` | Only while the answer is on screen, at the manifest's `realtime.pollSeconds` and never faster. Apple (at least 15 s apart): the iPhone and iPad app while active, the Mac window while visible and the menu-bar popover while open, the watch app while active. Android (at least 30 s apart): while the app is visible. Web board: while visible. Never in the background and never in demo mode. | No |
+| `GET /v1/regions/{r}/alerts` | Advisories and operator alerts ([domain/advisories.md](../domain/advisories.md)), with or without realtime. Web board: on load, when it becomes visible or comes back online (if the last try was ≥ 60 s ago), then every 5 minutes while visible. Android: the same rule while the app is in the foreground (when it comes forward if the last try was ≥ 60 s ago, then every 5 minutes; `manifest.links.alerts` when present, `If-None-Match`). Apple: the same rule while the iPhone or iPad app is on screen or the Mac window is visible (as it appears if the last try was ≥ 60 s ago, then every 5 minutes; `manifest.links.alerts` when present, `If-None-Match`); never from the watch, widgets, the Lock Screen or the Mac menu-bar popover, and never in demo mode. Never in the background. | No. It carries no route, terminal or identifier: the list covers the whole region and is filtered on the device. |
 | `POST /v1/telemetry` | ≤ 1 per terminal pair per day, if enabled | Anonymous route count; IP-derived coarse area added at the edge, IP not stored. See [telemetry.md](telemetry.md). |
 | `OPTIONS /v1/telemetry` (web only) | Browser CORS preflight before the telemetry POST, because the JSON body isn't a CORS "simple" request; browsers may cache the answer | No body. Request metadata only (IP, user agent, `Origin`). |
-| `GET /data/sfbay-snapshot.deflate` (websites only, from the site's own origin, not the API) | The timetable built into the site. Web board (whenboat.app): only when nothing saved in the browser covers today and the API failed or hasn't answered within 2 s; it is read in memory, never stored. The whenboat.com home page's clock: on every visit. The apps carry the same timetable inside the app and never download it. | No. A static file, the same for everyone. Request metadata only (IP, user agent), seen by Cloudflare as the host. |
+| `GET /data/sfbay-snapshot.deflate` (websites only, from the site's own origin, not the API) | The timetable built into the sites. Web board (whenboat.app): only when nothing saved in the browser covers today and the API failed or hasn't answered within 2 s; it is read in memory, never stored. The whenboat.com home page's clock: on every visit, from whenboat.com itself (the page's only fetch beyond its own scripts, styles, images and sound; its CSP allows `connect-src 'self'` alone); the browser may answer from its own HTTP cache, which the site allows for a day (`Cache-Control: max-age=86400`). It is read in memory; the site stores nothing in the browser. The apps carry the same timetable inside the app and never download it. | No. A static file, the same for everyone. Request metadata only (IP, user agent), seen by Cloudflare as the host. |
 | Links to privacy, terms, licenses, support and operator pages | User taps | The browser handles them. |
 
 No request ever contains commute times, access minutes, place labels,
 addresses, coordinates, or any account or device identifier. Shared web
 links carry only `from` and `to` terminal slugs.
 
+## Embedded in the apps and sites
+
+| What | Where it ships | Personal data? |
+|---|---|---|
+| San Francisco Bay Ferry timetable snapshot (`sfbay-snapshot.deflate`, the operator's published timetable for the coming weeks, plus the `sfbay-snapshot.json` sidecar with its version, dates and checksum) | iPhone, iPad and Mac app bundle (`apple/WhenBoat/Resources/Timetable/`), watch app (`apple/WhenBoatWatch/Timetable/`), Android APK assets (`android/app/src/main/assets/timetable/`), and `web/public/data/`, served by whenboat.app and copied to whenboat.com | No. Public operator data. On first launch (and after Reset) the apps copy it into the timetable cache below with no network request; demo mode never installs it. Attribution and the unverified license: [../../THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md). |
+| Boat-horn sound (our edit of a Pixabay recording) | Every app and both websites | No |
+| Arimo font (SIL OFL 1.1) and its license text | Android APK only | No |
+
 ## Stored on the device
 
 | Data | Apple | Android | Web | Backed up? |
 |---|---|---|---|---|
-| Commutes, windows, access minutes, margins (and, for Drive, whether parking is included plus its minutes) | App Group UserDefaults | DataStore | localStorage | iOS: yes (iCloud/device backup). Android: yes (Auto Backup / device transfer). Web: no. |
-| Stopwatch samples (seconds only) | same | same | — | same as above |
-| Armed reminders | UserDefaults + system notification queue | DataStore + AlarmManager | page memory/localStorage | settings yes; OS alarm queue no (re-armed from settings) |
-| Routine heads-up switch (optional, off by default) | UserDefaults | DataStore | — (apps only) | same as settings |
-| Timetable cache (manifest, terminals, day files, realtime) | App Group container | app files dir | localStorage | **Excluded** on Apple (iOS, iPadOS, macOS, watchOS) and Android: it's re-downloadable. Web: browser storage, not backed up by WhenBoat. |
-| Telemetry de-dupe ("sent today for pair X") | UserDefaults | DataStore | localStorage | n/a |
-| Advisory list cache (the region's `/alerts` body, ETag, when last confirmed) | App Group container (not built yet) | app files dir (not built yet) | localStorage | Excluded like the timetable cache: it's re-downloadable. Web: browser storage, not backed up by WhenBoat. |
-| Dismissed advisories (public advisory ids plus a content hash, at most 50) | App Group UserDefaults (not built yet) | DataStore (not built yet) | localStorage | Web: browser storage, not backed up by WhenBoat. Apps: UNVERIFIED until built. Never sent anywhere. |
+| Commutes, windows, access minutes, margins (and, for Drive, whether parking is included plus its minutes), clock format, telemetry choice, reminder preferences (sound, heads-up switch) | App Group UserDefaults (`whenboat.settings`) | DataStore `datastore/settings.json` | localStorage `wb:prefs` | Apple: yes (iCloud and device backups). Android: yes, only this file (Auto Backup and device transfer). Web: no. |
+| Stopwatch samples (seconds only) | same as settings | same as settings | — | same as settings |
+| Armed reminders | App Group UserDefaults (`whenboat.reminders`) + the system notification queue | DataStore `datastore/reminders.json` + AlarmManager | page memory and localStorage `wb:alert` (the web alert works only while the page is open) | Apple: yes, with the settings; the OS queue isn't, and the first reconcile after a restore re-arms it. Android: **no**, excluded from backup and device transfer (alarms belong to this device and expire within hours). Web: no. |
+| Routine heads-up schedule (optional, off by default) | system notification queue | AlarmManager | — (apps only) | No; re-planned from the settings |
+| Timetable cache (manifest, terminals, day files, realtime) | App Group container (`group.<prefix>.shared` on iPhone, iPad and Mac, read by the widgets; `group.<prefix>.watch` on the watch) | app files dir `timetable/` | localStorage `wb:cache:*` | **Excluded** on Apple (iOS, iPadOS, macOS, watchOS) and Android: it's re-downloadable. Web: browser storage, not backed up by WhenBoat. |
+| Telemetry de-dupe ("sent today for pair X") | App Group UserDefaults (`whenboat.telemetry.sent.*`) | DataStore `datastore/telemetry.json` | localStorage `wb:telemetry` | Apple: in device backups with the settings (UserDefaults can't be excluded key by key). Android: excluded. Web: no. |
+| Advisory list cache (the region's `/alerts` body, ETag, when last confirmed) | App Group container, `WhenBoat/advisories/<region>.json` beside the timetable cache | DataStore file `datastore/advisories.json` in the app files dir | localStorage | Excluded like the timetable cache: it's re-downloadable (Apple: inside the timetable cache's folder, which is marked excluded from backup; Android: not in the backup and device-transfer include lists). Web: browser storage, not backed up by WhenBoat. |
+| Dismissed advisories (public advisory ids plus a content hash, at most 50) | App Group UserDefaults, key `whenboat.advisories.dismissed` (oldest dropped past 50; pruned to the current list after a new one arrives) | DataStore, the same `datastore/advisories.json` (oldest dropped past 50; pruned to the current list after a new one arrives) | localStorage `wb:advisories:dismissed` | Web: browser storage, not backed up by WhenBoat. Android: excluded from backup and device transfer (they belong to this device). Apple: in the device's own backups (iCloud, a computer, Time Machine) with the settings, because UserDefaults can't be excluded key by key. Never sent anywhere by WhenBoat. |
+
+whenboat.com stores nothing in the browser.
 
 Reset in Settings deletes all of it, except the rider's choice about
 anonymous route counts: on every platform a reset never opts anyone back in
@@ -47,30 +60,59 @@ duplicating a one-off reminder for the same sailing) exists only in the
 Apple and Android apps. It is scheduled locally and sends nothing. The web
 board has no heads-up.
 
+## Shown outside the app
+
+All of these are drawn by the device from data already on it. None makes a
+network request, and none involves a push server (there is none).
+
+| Surface | What it shows | Who can see it |
+|---|---|---|
+| Leave alerts and cancellation notices (all apps; the web only while the page is open, and only if notifications were already allowed for the site) | `Time to leave for the ferry`, the sailing and route; a removal message with alternatives | Wherever the OS shows notifications, the Lock Screen included, per the rider's notification settings |
+| Live Activity and Dynamic Island (iPhone) | The route, `Leave by 5:00 · 5:20 ferry` and a countdown | The Lock Screen, while a leave alert is set for a boat within 8 hours or after Show on Lock Screen. The rider can end it (Remove from Lock Screen, removing the reminder, swiping it away) or switch Live Activities off in iOS Settings → WhenBoat. |
+| Live countdown (Android ongoing notification on `leave_countdown`) | Title `Leave by 5:00 · 5:20 ferry`, the route, a countdown | The shade and the Lock Screen. It is `VISIBILITY_PUBLIC`, so it shows even on a Lock Screen set to hide sensitive notification content. On Android 16+ it asks to be promoted (`POST_PROMOTED_NOTIFICATIONS`): a status-bar chip with the countdown. Starts when the alert is set, or 3 h before leave-by for a later one; ends at departure, on removal, on Reset, or when the alert or a cancellation notice replaces it. Riders can turn off Live Updates per app or silence the channel. |
+| Widgets (iPhone, iPad, Mac home screens; Android home screen) | The leave-by time, the ferry and the destination | Anyone who sees the home screen. Apple: WidgetKit timelines; Android: RemoteViews redrawn on data changes and at the next change through a non-waking `AlarmManager.RTC` alarm (exact when allowed, with a 10-minute window backup). No polling. |
+| Lock Screen accessories (iPhone) and watch complications | `Leave 5:00`, the ferry and destination, the next option | The Lock Screen and the watch face |
+| Quick Settings tile (Android) | `Leave 5:00` and the ferry | The Quick Settings panel, including over the Lock Screen; opening the app from it needs an unlock |
+| Mac menu-bar label | The mark and one short time (`12 min`, `Leave 5:00`, `Leave now`) | Anyone who sees the screen |
+
+Advisory banners never appear on any of these surfaces
+([domain/advisories.md](../domain/advisories.md#presentation)).
+
 ## Permissions
 
 | Permission | Platform | Why | When asked |
 |---|---|---|---|
-| Notifications | iOS, macOS, watchOS (via phone), Android 13+ `POST_NOTIFICATIONS` | Leave alerts | In context, the first time a rider arms an alert |
+| Notifications | iOS, iPadOS, macOS, watchOS (via phone), Android 13+ `POST_NOTIFICATIONS` | Leave alerts, the live countdown, the optional heads-up | In context, the first time a rider arms an alert. The web board never asks; it uses a permission the site already has. |
 | Time Sensitive notifications (entitlement) | iOS | Leave alerts are time-bound; Focus still decides | — (entitlement) |
+| Live Activities (Info.plist `NSSupportsLiveActivities`, not a permission) | iOS | The Lock Screen countdown | iOS offers the choice on the Lock Screen after the first activity; Settings → WhenBoat → Live Activities |
 | Exact alarms `SCHEDULE_EXACT_ALARM` | Android | Fire the leave alert at the exact minute | Explained in context; falls back to inexact with an honest label |
-| `RECEIVE_BOOT_COMPLETED` | Android | Re-arm alerts after reboot | — |
-| Network | all | Download timetable | — |
+| `RECEIVE_BOOT_COMPLETED` | Android | Re-arm alerts, the widget refresh and the countdown after a reboot | — (install time) |
+| `POST_PROMOTED_NOTIFICATIONS` | Android 16+ | Lets the live countdown show as a Live Update (status-bar chip) | — (normal permission, granted at install; riders can switch Live Updates off per app) |
+| `ACCESS_NETWORK_STATE` | Android | WorkManager waits for a network before a background refresh | — (install time) |
+| Network (`INTERNET`) | all | Download timetable data; optional route counts | — |
 | **Location** | **none** | not requested on any platform | — |
 
 ## Third-party SDKs and services
 
 - **SDKs:** none for analytics, ads, crash reporting or attribution.
-- **Libraries:** Apple frameworks only. On Android: AndroidX, Jetpack
-  Compose, kotlinx, WorkManager and Glance. See `android/` for the exact
-  locked list. The web ships no runtime framework.
+- **Libraries:** Apple frameworks only. On Android: AndroidX (Compose UI,
+  Foundation and Material 3, Activity, Lifecycle, WorkManager, DataStore,
+  core), the Kotlin standard library, kotlinx.coroutines and
+  kotlinx.serialization; the widget is RemoteViews (no Glance). See
+  `android/gradle/libs.versions.toml` for the exact locked list. The web
+  board (whenboat.app) ships only WhenBoat's own JavaScript. The whenboat.com
+  home page also ships React, React DOM and Scheduler, Radix UI Slot and
+  Compose Refs, class-variance-authority, clsx, a Tailwind CSS stylesheet
+  and components adapted from shadcn/ui; none of them makes a request or
+  stores anything. See [../../THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
 - **Hosting:** Cloudflare (Workers, R2, Workers Analytics Engine, Workers
   Static Assets). Cloudflare processes request metadata as the host.
   Workers Logs is **off by default** in the production configuration; the
   owner may enable it and then states it, with its retention, in the
   privacy policy.
 - **Upstream data:** San Francisco Bay Ferry GTFS (operator-direct). 511.org
-  GTFS-Realtime is disabled until MTC authorizes redistribution.
+  GTFS-Realtime is disabled until MTC authorizes redistribution. There is no
+  Swiftly integration or key. Advisories are written by the owner.
 
 ## Infrastructure logs
 

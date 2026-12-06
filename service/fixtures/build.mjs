@@ -725,6 +725,9 @@ const NEXT_CHANGE = {
   "dst-spring-forward": "2027-03-14T01:50:00.001-08:00",
   "no-verified-timetable-after-no-service-day": "2026-12-08T00:00:00.000-08:00",
   "next-ferry-after-midnight": "2026-12-13T00:00:00.000-08:00",
+  "shuttle-monday-no-boats-today": "2026-12-15T00:00:00.000-08:00",
+  "seaplane-saturday-no-boats-today": "2026-12-13T00:00:00.000-08:00",
+  "weekday-pair-on-a-weekday-unchanged": "2026-12-14T16:48:00.001-08:00",
 };
 
 // ---------------------------------------------------------------------------
@@ -958,6 +961,258 @@ const reminders = {
 };
 
 // ---------------------------------------------------------------------------
+// Reconcile: an armed reminder meets new timetable or realtime data.
+// `reminder` is what the platform saved when it armed (its fireAt is the
+// alert instant it holds now); `board` is built from the newly arrived data for
+// the reminder's pair. Every expectation below is written by hand.
+// ---------------------------------------------------------------------------
+const armedReminder = (trip, departure, fireAt, over = {}) => ({
+  key: `sfbay|${MON}|${trip}|sf-ferry-building`,
+  sailingId: id(MON, trip),
+  serviceDate: MON,
+  tripId: trip,
+  from: SF.id,
+  to: SEA.id,
+  scheduledDeparture: departure,
+  fireAt,
+  accessMinutes: 15,
+  marginMinutes: 5,
+  sound: "horn",
+  ...over,
+});
+const armed1720 = (fireAt, over) => armedReminder("T1720", at(MON, "17:20"), fireAt, over);
+const rtSeen = (hhmm) => ({ status: "fresh", observedAt: at(MON, hhmm), fetchedAt: at(MON, `${hhmm}:20`) });
+const NO_TEXT = { title: null, body: null, confirmation: null, summary: null, message: null, alternatives: [] };
+const reconcileText = (h12, h24) => ({ h12: { ...NO_TEXT, ...h12 }, h24: { ...NO_TEXT, ...h24 } });
+const SAYS_NOTHING = reconcileText({}, {});
+const LEAVE_1720 = {
+  h12: { title: "Time to leave for the ferry", body: "Leave now for the 5:20 PM ferry from San Francisco to Alameda Seaplane." },
+  h24: { title: "Time to leave for the ferry", body: "Leave now for the 17:20 ferry from San Francisco to Alameda Seaplane." },
+};
+const CANCELLED_1720 = reconcileText(
+  { message: "The 5:20 PM ferry was cancelled, so its reminder was removed.", alternatives: ["Use the 6:05 PM ferry", "Use the 7:00 PM ferry"] },
+  { message: "The 17:20 ferry was cancelled, so its reminder was removed.", alternatives: ["Use the 18:05 ferry", "Use the 19:00 ferry"] },
+);
+// The same instant the earlier estimate gave in the first case (17:17 seen at 16:45).
+const early1717 = () => baseBoard({ T1720: { predicted: at(MON, "17:17"), observed: at(MON, "16:45") } }, { realtime: rtSeen("16:45") });
+// 17:15 seen at `seen`: leave-by 16:55.
+const early1715 = (seen) => baseBoard({ T1720: { predicted: at(MON, "17:15"), observed: at(MON, seen) } }, { realtime: rtSeen(seen) });
+
+reminders.reconcile = {
+  description:
+    "Whenever new timetable or realtime data arrives, every armed reminder is reconciled against a board built from it, with the reminder's saved travel time, margin and sound. In order: (1) departed — now ≥ the sailing's effective departure (a fresh earlier estimate, else the timetable time; the saved scheduled departure when the board doesn't list it): end it silently. (2) keep — the board doesn't verify the reminder's service date (status not service/noService): missing data is never a cancellation. (3) remove — the sailing is gone from a board that verifies its date: `That sailing is no longer in the timetable`. (4) remove — cancelled or skips the stop: the existing cancelled message. Both removals offer up to two catchable sailings departing after it, as `Use the … ferry` labels. (5) the new leave-by (only a fresh earlier estimate moves it) is at or before now: fireNow when the saved alert is still ahead (deliver the engine's title and body once, now; fireAt becomes now), else keep (it already sounded or is due this instant). (6) the new leave-by is earlier than the saved alert: moveEarlier, with the new confirmation and summary; otherwise keep — a delay, a cleared or stale estimate, or the same data again never postpones, re-arms or repeats an alert. fireAt is the alert instant after reconciling (null once removed or ended).",
+  cases: [
+    {
+      id: "earlier-estimate-moves-alert-earlier",
+      title: "The board moves to Leave work by 4:57, so the 5:00 alert moves to 4:57 and its confirmation says so",
+      now: at(MON, "16:46"),
+      reminder: armed1720(at(MON, "17:00")),
+      board: early1717(),
+      expect: {
+        action: "moveEarlier",
+        fireAt: at(MON, "16:57"),
+        alternatives: [],
+        text: reconcileText(
+          {
+            ...LEAVE_1720.h12,
+            confirmation: "Boat horn set for 4:57 PM",
+            summary: "San Francisco → Alameda Seaplane · 5:20 PM ferry · 15 min travel + 5 min margin · alert at 4:57 PM",
+          },
+          {
+            ...LEAVE_1720.h24,
+            confirmation: "Boat horn set for 16:57",
+            summary: "San Francisco → Alameda Seaplane · 17:20 ferry · 15 min travel + 5 min margin · alert at 16:57",
+          },
+        ),
+      },
+    },
+    {
+      id: "quiet-alert-moves-earlier-in-its-own-words",
+      title: "A quiet alert keeps its sound when it moves",
+      now: at(MON, "16:46"),
+      reminder: armed1720(at(MON, "17:00"), { sound: "quiet" }),
+      board: baseBoard({ T1720: { predicted: at(MON, "17:18"), observed: at(MON, "16:45") } }, { realtime: rtSeen("16:45") }),
+      expect: {
+        action: "moveEarlier",
+        fireAt: at(MON, "16:58"),
+        alternatives: [],
+        text: reconcileText(
+          {
+            ...LEAVE_1720.h12,
+            confirmation: "Quiet alert set for 4:58 PM",
+            summary: "San Francisco → Alameda Seaplane · 5:20 PM ferry · 15 min travel + 5 min margin · alert at 4:58 PM",
+          },
+          {
+            ...LEAVE_1720.h24,
+            confirmation: "Quiet alert set for 16:58",
+            summary: "San Francisco → Alameda Seaplane · 17:20 ferry · 15 min travel + 5 min margin · alert at 16:58",
+          },
+        ),
+      },
+    },
+    {
+      id: "same-data-again-changes-nothing",
+      title: "The same estimate delivered again after the move: no re-arm, no new confirmation",
+      now: at(MON, "16:47"),
+      reminder: armed1720(at(MON, "16:57")),
+      board: early1717(),
+      expect: { action: "keep", fireAt: at(MON, "16:57"), alternatives: [], text: SAYS_NOTHING },
+    },
+    {
+      id: "delay-never-postpones-the-alert",
+      title: "A fresh estimate of 5:28 leaves the 5:00 alert where it is",
+      now: at(MON, "16:52"),
+      reminder: armed1720(at(MON, "17:00")),
+      board: baseBoard({ T1720: { predicted: at(MON, "17:28"), observed: at(MON, "16:50") } }, { realtime: rtSeen("16:50") }),
+      expect: { action: "keep", fireAt: at(MON, "17:00"), alternatives: [], text: SAYS_NOTHING },
+    },
+    {
+      id: "estimate-gone-keeps-the-earlier-alert",
+      title: "After the move to 4:57, realtime goes unavailable and the timetable says 5:00: the alert stays at 4:57",
+      now: at(MON, "16:50"),
+      reminder: armed1720(at(MON, "16:57")),
+      board: baseBoard({}, { realtime: { status: "unavailable", observedAt: null, fetchedAt: at(MON, "16:49:30") } }),
+      expect: { action: "keep", fireAt: at(MON, "16:57"), alternatives: [], text: SAYS_NOTHING },
+    },
+    {
+      id: "stale-earlier-estimate-does-not-move-the-alert",
+      title: "An earlier estimate observed 28 minutes ago doesn't move anything",
+      now: at(MON, "16:48"),
+      reminder: armed1720(at(MON, "17:00")),
+      board: baseBoard({ T1720: { predicted: at(MON, "17:15"), observed: at(MON, "16:20") } }, { realtime: { status: "stale", observedAt: at(MON, "16:20"), fetchedAt: at(MON, "16:47") } }),
+      expect: { action: "keep", fireAt: at(MON, "17:00"), alternatives: [], text: SAYS_NOTHING },
+    },
+    {
+      id: "revised-deadline-passed-fires-now",
+      title: "At 4:58 an estimate of 5:15 makes the deadline 4:55: the 5:00 alert sounds now, once, with the leave-now text",
+      now: at(MON, "16:58"),
+      reminder: armed1720(at(MON, "17:00")),
+      board: early1715("16:57"),
+      expect: { action: "fireNow", fireAt: at(MON, "16:58"), alternatives: [], text: reconcileText(LEAVE_1720.h12, LEAVE_1720.h24) },
+    },
+    {
+      id: "revised-deadline-exactly-now-fires-now",
+      title: "A revised deadline of exactly now is never armed: it sounds now",
+      now: at(MON, "16:55:00"),
+      reminder: armed1720(at(MON, "17:00")),
+      board: early1715("16:54"),
+      expect: { action: "fireNow", fireAt: at(MON, "16:55"), alternatives: [], text: reconcileText(LEAVE_1720.h12, LEAVE_1720.h24) },
+    },
+    {
+      id: "fired-now-then-same-data-changes-nothing",
+      title: "The alert sounded at 4:58; the same data again at 4:58:30 doesn't sound it a second time",
+      now: at(MON, "16:58:30"),
+      reminder: armed1720(at(MON, "16:58")),
+      board: early1715("16:57"),
+      expect: { action: "keep", fireAt: at(MON, "16:58"), alternatives: [], text: SAYS_NOTHING },
+    },
+    {
+      id: "alert-already-sounded-no-second-alert",
+      title: "The 5:00 alert sounded; an earlier estimate at 5:02 doesn't sound it again",
+      now: at(MON, "17:02"),
+      reminder: armed1720(at(MON, "17:00")),
+      board: early1715("17:01"),
+      expect: { action: "keep", fireAt: at(MON, "17:00"), alternatives: [], text: SAYS_NOTHING },
+    },
+    {
+      id: "boat-leaving-early-ends-the-reminder-silently",
+      title: "A 3-minute walk, alert at 5:17; the boat is estimated to leave at 5:16 and it's 5:16:30: no Leave now for a boat that has gone",
+      now: at(MON, "17:16:30"),
+      reminder: armed1720(at(MON, "17:17"), { accessMinutes: 3, marginMinutes: 0 }),
+      board: baseBoard({ T1720: { predicted: at(MON, "17:16"), observed: at(MON, "17:15") } }, { realtime: rtSeen("17:15") }),
+      expect: { action: "departed", fireAt: null, alternatives: [], text: SAYS_NOTHING },
+    },
+    {
+      id: "cancelled-removes-and-offers-alternatives",
+      title: "Cancelling the 17:20 removes its alert and offers the next two boats",
+      now: at(MON, "16:10"),
+      reminder: armed1720(at(MON, "17:00")),
+      board: baseBoard({ T1720: { status: "cancelled" } }),
+      expect: { action: "remove", fireAt: null, alternatives: [id(MON, "T1805"), id(MON, "T1900")], text: CANCELLED_1720 },
+    },
+    {
+      id: "skipped-stop-removes-in-the-cancelled-words",
+      title: "A sailing that now skips this stop is removed with the same words as a cancellation",
+      now: at(MON, "16:10"),
+      reminder: armed1720(at(MON, "17:00")),
+      board: baseBoard({ T1720: { status: "skipped" } }),
+      expect: { action: "remove", fireAt: null, alternatives: [id(MON, "T1805"), id(MON, "T1900")], text: CANCELLED_1720 },
+    },
+    {
+      id: "cancelled-after-the-alert-sounded-still-tells-the-rider",
+      title: "The rider is already walking when the 17:20 is cancelled at 17:05: say so",
+      now: at(MON, "17:05"),
+      reminder: armed1720(at(MON, "17:00")),
+      board: baseBoard({ T1720: { status: "cancelled" } }),
+      expect: { action: "remove", fireAt: null, alternatives: [id(MON, "T1805"), id(MON, "T1900")], text: CANCELLED_1720 },
+    },
+    {
+      id: "cancelled-last-boat-offers-tomorrow-by-day",
+      title: "The last boat is cancelled: tomorrow's boats are offered with their day",
+      now: at(MON, "19:30"),
+      reminder: armedReminder("T2010", at(MON, "20:10"), at(MON, "19:50")),
+      board: baseBoard({ T2010: { status: "cancelled" } }),
+      expect: {
+        action: "remove",
+        fireAt: null,
+        alternatives: [id(TUE, "T0710"), id(TUE, "T0840")],
+        text: reconcileText(
+          { message: "The 8:10 PM ferry was cancelled, so its reminder was removed.", alternatives: ["Use the 7:10 AM ferry tomorrow", "Use the 8:40 AM ferry tomorrow"] },
+          { message: "The 20:10 ferry was cancelled, so its reminder was removed.", alternatives: ["Use the 07:10 ferry tomorrow", "Use the 08:40 ferry tomorrow"] },
+        ),
+      },
+    },
+    {
+      id: "gone-from-the-timetable-removes-and-offers-later-boats",
+      title: "A new timetable that covers Monday no longer lists the 17:20: removed, with the boats after it",
+      now: at(MON, "16:10"),
+      reminder: armed1720(at(MON, "17:00")),
+      board: board({ dates: baseDates, sailings: baseSailings().filter((s) => s.tripId !== "T1720") }),
+      expect: {
+        action: "remove",
+        fireAt: null,
+        alternatives: [id(MON, "T1805"), id(MON, "T1900")],
+        text: reconcileText(
+          { message: "That sailing is no longer in the timetable", alternatives: ["Use the 6:05 PM ferry", "Use the 7:00 PM ferry"] },
+          { message: "That sailing is no longer in the timetable", alternatives: ["Use the 18:05 ferry", "Use the 19:00 ferry"] },
+        ),
+      },
+    },
+    {
+      id: "date-now-no-service-removes",
+      title: "A new timetable makes Monday a no-service day: verified, so the reminder is removed and tomorrow is offered",
+      now: at(MON, "16:10"),
+      reminder: armed1720(at(MON, "17:00")),
+      board: board({
+        dates: [{ date: MON, status: "noService" }, { date: TUE, status: "service" }],
+        sailings: baseSailings().filter((s) => s.serviceDate === TUE),
+      }),
+      expect: {
+        action: "remove",
+        fireAt: null,
+        alternatives: [id(TUE, "T0710"), id(TUE, "T0840")],
+        text: reconcileText(
+          { message: "That sailing is no longer in the timetable", alternatives: ["Use the 7:10 AM ferry tomorrow", "Use the 8:40 AM ferry tomorrow"] },
+          { message: "That sailing is no longer in the timetable", alternatives: ["Use the 07:10 ferry tomorrow", "Use the 08:40 ferry tomorrow"] },
+        ),
+      },
+    },
+    {
+      id: "data-not-covering-the-date-keeps-the-alert",
+      title: "Data that doesn't verify Monday (an expired or evicted cache) is not a cancellation: the alert stays",
+      now: at(MON, "16:10"),
+      reminder: armed1720(at(MON, "17:00")),
+      board: board({
+        coverage: { start: "2026-09-01", end: MON },
+        dates: [{ date: MON, status: "notCovered" }, { date: TUE, status: "notCovered" }],
+        sailings: [],
+      }),
+      expect: { action: "keep", fireAt: at(MON, "17:00"), alternatives: [], text: SAYS_NOTHING },
+    },
+  ],
+};
+
+// ---------------------------------------------------------------------------
 // Access-time estimates (no maps, no location, no straight-line ETAs)
 // ---------------------------------------------------------------------------
 const estimates = {
@@ -995,6 +1250,14 @@ const estimates = {
 // ---------------------------------------------------------------------------
 const MSA = { id: "main-street-alameda", name: "Main Street Alameda Ferry Terminal", shortName: "Main Street Alameda" };
 const OAK = { id: "oakland", name: "Oakland Ferry Terminal", shortName: "Oakland" };
+// The Oakland Alameda Water Shuttle's two docks, and the operator's route ids
+// (also used by the advisories below).
+const BOHOL = { id: "alameda-bohol-circle", name: "Alameda Bohol Circle Dock", shortName: "Alameda Bohol Circle" };
+const JLWS = { id: "jack-london-water-shuttle", name: "Jack London Square Water Shuttle Dock", shortName: "Jack London Water Shuttle" };
+const SHUTTLE = "77075";
+const SEAPLANE_ROUTE = "19417";
+const HARBOR_ROUTE = "11113";
+const OAK_ALAMEDA_ROUTE = "11114";
 const REAL_SCHEDULE = {
   version: "sb-fx-0001",
   synthetic: true,
@@ -1031,6 +1294,40 @@ const dayMon = {
   ],
 };
 const dayTueNoService = { apiVersion: 1, region: "sfbay", date: TUE, status: "noService", timeZone: PT, schedule: REAL_SCHEDULE, trips: [] };
+// A later week in which the REGION has service every day, but not every pair
+// does: the water shuttle runs nothing on Monday, and Seaplane runs nothing on
+// the weekend. Each of these day files says `service`.
+const SAT12 = "2026-12-12";
+const SUN13 = "2026-12-13";
+const MON14 = "2026-12-14";
+const TUE15 = "2026-12-15";
+const regionDay = (date, trips) => ({ apiVersion: 1, region: "sfbay", date, status: "service", timeZone: PT, schedule: REAL_SCHEDULE, trips });
+const shuttleTrip = (tripId, date, a, b, dep, arr) => ({ tripId, routeId: SHUTTLE, stops: [stop(a, a === BOHOL ? "7216" : "7215", at(date, dep)), stop(b, b === BOHOL ? "7216" : "7215", at(date, arr))] });
+const seaplaneTrip = (tripId, date, a, b, dep, arr) => ({ tripId, routeId: SEAPLANE_ROUTE, stops: [stop(a, a === SF ? "72012" : "7207", at(date, dep)), stop(b, b === SF ? "72012" : "7207", at(date, arr))] });
+const oakAlamedaTrip = (tripId, date) => ({ tripId, routeId: OAK_ALAMEDA_ROUTE, stops: [stop(SF, "72011", at(date, "10:30")), stop(MSA, "7208", at(date, "10:50")), stop(OAK, "7209", at(date, "11:05"))] });
+const daySat12 = regionDay(SAT12, [
+  shuttleTrip("WS1", SAT12, BOHOL, JLWS, "09:00", "09:07"),
+  shuttleTrip("WS2", SAT12, JLWS, BOHOL, "09:15", "09:22"),
+  oakAlamedaTrip("OS1", SAT12),
+]);
+const daySun13 = regionDay(SUN13, [
+  shuttleTrip("WU1", SUN13, BOHOL, JLWS, "09:00", "09:07"),
+  shuttleTrip("WU2", SUN13, JLWS, BOHOL, "09:15", "09:22"),
+  oakAlamedaTrip("OU1", SUN13),
+]);
+const dayMon14 = regionDay(MON14, [
+  seaplaneTrip("SM1", MON14, SEA, SF, "07:00", "07:25"),
+  seaplaneTrip("SM2", MON14, SF, SEA, "17:20", "17:45"),
+  seaplaneTrip("SM3", MON14, SF, SEA, "18:05", "18:30"),
+  { tripId: "OM1", routeId: OAK_ALAMEDA_ROUTE, stops: [stop(SF, "72011", at(MON14, "18:05")), stop(MSA, "7208", at(MON14, "18:25")), stop(OAK, "7209", at(MON14, "18:40"))] },
+]);
+const dayTue15 = regionDay(TUE15, [
+  shuttleTrip("WT1", TUE15, BOHOL, JLWS, "07:20", "07:27"),
+  shuttleTrip("WT2", TUE15, JLWS, BOHOL, "07:35", "07:42"),
+  shuttleTrip("WT3", TUE15, BOHOL, JLWS, "07:50", "07:57"),
+  seaplaneTrip("ST1", TUE15, SEA, SF, "07:00", "07:25"),
+  seaplaneTrip("ST2", TUE15, SF, SEA, "17:20", "17:45"),
+]);
 const realtimeDoc = {
   apiVersion: 1,
   region: "sfbay",
@@ -1078,11 +1375,58 @@ const builtBoard = (from, to, { dates, coverage, sailings, alerts, realtime }) =
   alerts,
 });
 const rtFresh = { status: "fresh", observedAt: at(MON, "19:58"), fetchedAt: at(MON, "19:58:30") };
+// Per-pair date status, written by hand. The region has service every day of
+// this week; a pair with no trip on a date says noService for that date.
+const WEEK = { start: SAT12, end: "2026-12-16" };
+const noRealtime = { status: "none", observedAt: null, fetchedAt: null };
+const shuttleMondayBoard = builtBoard(BOHOL, JLWS, {
+  coverage: WEEK,
+  dates: [
+    { date: MON14, status: "noService" },
+    { date: TUE15, status: "service" },
+    { date: "2026-12-16", status: "notCovered" },
+  ],
+  realtime: noRealtime,
+  sailings: [
+    builtSailing(BOHOL, JLWS, TUE15, "WT1", SHUTTLE, at(TUE15, "07:20"), at(TUE15, "07:27")),
+    builtSailing(BOHOL, JLWS, TUE15, "WT3", SHUTTLE, at(TUE15, "07:50"), at(TUE15, "07:57")),
+  ],
+  alerts: [],
+});
+const seaplaneSaturdayBoard = builtBoard(SF, SEA, {
+  coverage: WEEK,
+  dates: [
+    { date: SAT12, status: "noService" },
+    { date: SUN13, status: "noService" },
+    { date: MON14, status: "service" },
+  ],
+  realtime: noRealtime,
+  sailings: [
+    builtSailing(SF, SEA, MON14, "SM2", SEAPLANE_ROUTE, at(MON14, "17:20"), at(MON14, "17:45")),
+    builtSailing(SF, SEA, MON14, "SM3", SEAPLANE_ROUTE, at(MON14, "18:05"), at(MON14, "18:30")),
+  ],
+  alerts: [],
+});
+const seaplaneWeekdayBoard = builtBoard(SF, SEA, {
+  coverage: WEEK,
+  dates: [
+    { date: MON14, status: "service" },
+    { date: TUE15, status: "service" },
+  ],
+  realtime: noRealtime,
+  sailings: [
+    builtSailing(SF, SEA, MON14, "SM2", SEAPLANE_ROUTE, at(MON14, "17:20"), at(MON14, "17:45")),
+    builtSailing(SF, SEA, MON14, "SM3", SEAPLANE_ROUTE, at(MON14, "18:05"), at(MON14, "18:30")),
+    builtSailing(SF, SEA, TUE15, "ST2", SEAPLANE_ROUTE, at(TUE15, "17:20"), at(TUE15, "17:45")),
+  ],
+  alerts: [],
+});
+
 const boards = {
   description:
-    "Client-side board building. Inputs: terminal catalog entries, cached day files, the cached range, the feed coverage, an optional realtime document and now. A sailing exists for (from, to) when a trip visits `from` and later visits `to`; boarding/alighting come from that stop's pickup/dropOff. Realtime joins on (serviceDate, tripId) only; unknown trips are ignored. Board coverage = feed coverage ∩ cached range; window dates outside it are notCovered. Board realtime status is recomputed at now (fresh ≤ 600 s). Sailing alertIds = alerts whose routes include the sailing's routeId. Board alerts = alerts referenced by a sailing, alerts naming the from/to terminal, and alerts with no routes and no terminals (agency-wide). Sailings sort by scheduled departure, then trip id. generatedAt = now.",
-  terminals: [SF, SEA, MSA, OAK, HB],
-  days: { [MON]: dayMon, [TUE]: dayTueNoService },
+    "Client-side board building. Inputs: terminal catalog entries, cached day files, the cached range, the feed coverage, an optional realtime document and now. A sailing exists for (from, to) when a trip visits `from` and later visits `to`; boarding/alighting come from that stop's pickup/dropOff. Realtime joins on (serviceDate, tripId) only; unknown trips are ignored. Board coverage = feed coverage ∩ cached range; window dates outside it are notCovered. Date status is per pair: a covered date takes its day file's status, except that a `service` date on which no trip visits `from` and later `to` (whatever the pickup, drop-off or realtime status) is noService for the pair. Realtime never changes a date's status, and a date outside coverage stays notCovered (unknown without coverage) however few trips the pair has. Board realtime status is recomputed at now (fresh ≤ 600 s). Sailing alertIds = alerts whose routes include the sailing's routeId. Board alerts = alerts referenced by a sailing, alerts naming the from/to terminal, and alerts with no routes and no terminals (agency-wide). Sailings sort by scheduled departure, then trip id. generatedAt = now.",
+  terminals: [SF, SEA, MSA, OAK, HB, BOHOL, JLWS],
+  days: { [MON]: dayMon, [TUE]: dayTueNoService, [SAT12]: daySat12, [SUN13]: daySun13, [MON14]: dayMon14, [TUE15]: dayTue15 },
   realtime: realtimeDoc,
   cases: [
     {
@@ -1177,8 +1521,120 @@ const boards = {
         alerts: [],
       }),
     },
+    {
+      id: "shuttle-monday-pair-has-no-trips",
+      // Monday's day file says `service` (Seaplane and Oakland boats run), but
+      // no shuttle trip runs: noService for this pair. Dec 16 is past the
+      // cached range and stays notCovered, though the pair has no trip there.
+      now: at(MON14, "09:12"),
+      from: BOHOL.id,
+      to: JLWS.id,
+      window: { start: MON14, days: 3 },
+      cached: WEEK,
+      useRealtime: false,
+      expect: shuttleMondayBoard,
+    },
+    {
+      id: "seaplane-saturday-pair-has-no-trips",
+      // The shuttle and Oakland boats run on the weekend; Seaplane doesn't.
+      now: at(SAT12, "10:00"),
+      from: SF.id,
+      to: SEA.id,
+      window: { start: SAT12, days: 3 },
+      cached: WEEK,
+      useRealtime: false,
+      expect: seaplaneSaturdayBoard,
+    },
+    {
+      id: "weekday-pair-on-a-weekday-unchanged",
+      now: at(MON14, "16:48"),
+      from: SF.id,
+      to: SEA.id,
+      window: { start: MON14, days: 2 },
+      cached: WEEK,
+      useRealtime: false,
+      expect: seaplaneWeekdayBoard,
+    },
+    {
+      id: "realtime-never-changes-a-date-status",
+      // Main Street Alameda → Seaplane has one trip on Monday (A7), and
+      // realtime says it skips Seaplane. The date is still `service`: the
+      // timetable has a trip; realtime only marks the sailing.
+      now: at(MON, "20:00"),
+      from: MSA.id,
+      to: SEA.id,
+      window: { start: MON, days: 1 },
+      cached: { start: MON, end: TUE },
+      useRealtime: true,
+      expect: builtBoard(MSA, SEA, {
+        coverage: { start: MON, end: TUE },
+        dates: [{ date: MON, status: "service" }],
+        realtime: rtFresh,
+        sailings: [builtSailing(MSA, SEA, MON, "A7", "SEA", at(MON, "21:25"), at(MON, "21:40"), { status: "skipped", alertIds: ["a-sea"] })],
+        alerts: [boardAlert(realtimeDoc.alerts[0])],
+      }),
+    },
   ],
 };
+
+// ---------------------------------------------------------------------------
+// Per-pair "No boats today": the answers for the boards above (the board is
+// the boards case's expectation, as of the scenario's now).
+// ---------------------------------------------------------------------------
+const asOf = (b, now) => ({ ...b, generatedAt: now });
+scenarios.push(
+  {
+    id: "shuttle-monday-no-boats-today",
+    title: "The water shuttle runs nothing on Mondays: at 9:12 AM it says No boats today, never No more boats today",
+    now: at(MON14, "09:12"),
+    board: asOf(shuttleMondayBoard, at(MON14, "09:12")),
+    plan: { accessMinutes: 10, marginMinutes: 5, placeLabel: "home" },
+    expect: {
+      state: "noServiceToday",
+      primary: { sailingId: `sfbay:${TUE15}:WT1:${BOHOL.id}:${JLWS.id}`, leaveBy: at(TUE15, "07:05"), secondsRemaining: 78780 },
+      next: { sailingId: `sfbay:${TUE15}:WT3:${BOHOL.id}:${JLWS.id}`, leaveBy: at(TUE15, "07:35") },
+      missed: null,
+      estimate: "none",
+      text: textBoth(
+        { headline: "No boats today", detail: "Next: tomorrow 7:20 AM ferry · leave by 7:05 AM" },
+        { headline: "No boats today", detail: "Next: tomorrow 07:20 ferry · leave by 07:05" },
+      ),
+    },
+  },
+  {
+    id: "seaplane-saturday-no-boats-today",
+    title: "Seaplane runs nothing on the weekend while other routes do: Saturday says No boats today, next is Monday",
+    now: at(SAT12, "10:00"),
+    board: asOf(seaplaneSaturdayBoard, at(SAT12, "10:00")),
+    plan: EVENING,
+    expect: {
+      state: "noServiceToday",
+      primary: { sailingId: `sfbay:${MON14}:SM2:${SF.id}:${SEA.id}`, leaveBy: at(MON14, "17:00"), secondsRemaining: 198000 },
+      next: { sailingId: `sfbay:${MON14}:SM3:${SF.id}:${SEA.id}`, leaveBy: at(MON14, "17:45") },
+      missed: null,
+      estimate: "none",
+      text: textBoth(
+        { headline: "No boats today", detail: "Next: Mon 5:20 PM ferry · leave by 5:00 PM" },
+        { headline: "No boats today", detail: "Next: Mon 17:20 ferry · leave by 17:00" },
+      ),
+    },
+  },
+  {
+    id: "weekday-pair-on-a-weekday-unchanged",
+    title: "Per-pair status leaves a pair with trips alone: the canonical evening answer on a built board",
+    now: at(MON14, "16:48"),
+    board: asOf(seaplaneWeekdayBoard, at(MON14, "16:48")),
+    plan: EVENING,
+    expect: {
+      state: "leave",
+      primary: { sailingId: `sfbay:${MON14}:SM2:${SF.id}:${SEA.id}`, leaveBy: at(MON14, "17:00"), secondsRemaining: 720 },
+      next: { sailingId: `sfbay:${MON14}:SM3:${SF.id}:${SEA.id}`, leaveBy: at(MON14, "17:45") },
+      missed: null,
+      estimate: "none",
+      text: canonicalText,
+    },
+  },
+);
 
 // ---------------------------------------------------------------------------
 // Advisories: owner-written banners (docs/domain/advisories.md).
@@ -1190,13 +1646,8 @@ const boards = {
 // published FNV-1a vectors (see hashVectors) with two independent reference
 // computations, not with any WhenBoat implementation.
 // ---------------------------------------------------------------------------
+// BOHOL, JLWS and the route ids are defined with the boards above.
 const SUN = "2026-12-06";
-const BOHOL = { id: "alameda-bohol-circle", name: "Alameda Bohol Circle Dock", shortName: "Alameda Bohol Circle" };
-const JLWS = { id: "jack-london-water-shuttle", name: "Jack London Square Water Shuttle Dock", shortName: "Jack London Water Shuttle" };
-const SHUTTLE = "77075";
-const SEAPLANE_ROUTE = "19417";
-const HARBOR_ROUTE = "11113";
-const OAK_ALAMEDA_ROUTE = "11114";
 const THU_MIDNIGHT = "2026-12-10T00:00:00-08:00";
 const FETCHED = at(MON, "09:55");
 const CUTOFF = "2026-12-09T09:55:00-08:00"; // FETCHED + 48 h
@@ -2123,6 +2574,138 @@ const advisories = {
 };
 
 // ---------------------------------------------------------------------------
+// One wording for empty timetable dates and for offered alternatives
+// (docs/domain/leave-time.md "Timetable lines and alternatives"). Both carry
+// a day label, like the answer's "Next: …" detail: today, tomorrow, the
+// weekday for 2–6 days ahead, else the date. Written by hand.
+// ---------------------------------------------------------------------------
+const labels = {
+  description:
+    "Engine strings the timetable, the reminder sheet and the notices render verbatim. dateLine(date, status, today) labels a timetable date with nothing to list; alternativeLabel(departure, now, timeZone, clock) names a sailing offered instead of one that was cancelled, skipped, gone or too late.",
+  dateLines: {
+    description:
+      "today = the terminal-local date of now; date = the service date; status = the board's per-pair date status. service → null (the rows say it). noService → `No boats {today|tomorrow|on Mon|on Mon Dec 14}`. notCovered and unknown → `No verified timetable for {today|tomorrow|Mon|Mon Dec 14} yet`. The day is the engine's day label: today, tomorrow, the weekday for 2–6 days ahead, else the date. Identical in 12 h and 24 h.",
+    cases: [
+      { id: "service-has-no-line", today: MON, date: MON, status: "service", expect: null },
+      { id: "no-service-today", today: MON, date: MON, status: "noService", expect: "No boats today" },
+      { id: "no-service-tomorrow", today: MON, date: TUE, status: "noService", expect: "No boats tomorrow" },
+      { id: "no-service-later-this-week", today: MON, date: "2026-12-12", status: "noService", expect: "No boats on Sat" },
+      { id: "no-service-six-days-ahead", today: MON, date: "2026-12-13", status: "noService", expect: "No boats on Sun" },
+      { id: "no-service-a-week-ahead-names-the-date", today: MON, date: "2026-12-14", status: "noService", expect: "No boats on Mon Dec 14" },
+      { id: "no-service-across-new-year", today: "2026-12-28", date: "2027-01-01", status: "noService", expect: "No boats on Fri" },
+      { id: "not-covered-today", today: MON, date: MON, status: "notCovered", expect: "No verified timetable for today yet" },
+      { id: "not-covered-tomorrow", today: MON, date: TUE, status: "notCovered", expect: "No verified timetable for tomorrow yet" },
+      { id: "unknown-later-this-week", today: MON, date: "2026-12-10", status: "unknown", expect: "No verified timetable for Thu yet" },
+      { id: "not-covered-far-ahead", today: MON, date: "2026-12-25", status: "notCovered", expect: "No verified timetable for Fri Dec 25 yet" },
+    ],
+  },
+  alternatives: {
+    description:
+      "`Use the {time with day period} ferry`, then ` tomorrow`, ` on Mon` (2–6 days ahead) or ` on Mon Dec 14` (further) when the sailing departs on another terminal-local date than now. Labelled by the date it departs, never its service date. timeZone is the board's zone.",
+    cases: [
+      { id: "same-day", now: at(MON, "16:10"), timeZone: PT, departure: at(MON, "18:05"), expect: { h12: "Use the 6:05 PM ferry", h24: "Use the 18:05 ferry" } },
+      { id: "tomorrow", now: at(MON, "19:30"), timeZone: PT, departure: at(TUE, "07:10"), expect: { h12: "Use the 7:10 AM ferry tomorrow", h24: "Use the 07:10 ferry tomorrow" } },
+      {
+        id: "after-midnight-is-labelled-by-the-day-it-departs",
+        note: "A GTFS 24:30 trip on Monday's service date departs 00:30 Tuesday.",
+        now: at(MON, "23:50"),
+        timeZone: PT,
+        departure: at(TUE, "00:30"),
+        expect: { h12: "Use the 12:30 AM ferry tomorrow", h24: "Use the 00:30 ferry tomorrow" },
+      },
+      { id: "later-this-week", now: at("2026-12-12", "10:00"), timeZone: PT, departure: at("2026-12-14", "07:00"), expect: { h12: "Use the 7:00 AM ferry on Mon", h24: "Use the 07:00 ferry on Mon" } },
+      { id: "a-week-ahead-names-the-date", now: at(MON, "10:00"), timeZone: PT, departure: at("2026-12-14", "17:20"), expect: { h12: "Use the 5:20 PM ferry on Mon Dec 14", h24: "Use the 17:20 ferry on Mon Dec 14" } },
+      {
+        id: "days-come-from-the-terminal-zone",
+        note: "now is 1:30 AM Tuesday in New York but 10:30 PM Monday at the terminal, so Tuesday's 7:10 is tomorrow.",
+        now: "2026-12-08T01:30:00-05:00",
+        timeZone: PT,
+        departure: at(TUE, "07:10"),
+        expect: { h12: "Use the 7:10 AM ferry tomorrow", h24: "Use the 07:10 ferry tomorrow" },
+      },
+    ],
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Glance strings: surfaces that can't tick (widgets, Lock Screen, Quick
+// Settings tile, complications) and the live countdown (iOS Live Activity,
+// Android live update). Apple and Android build these in the engine package
+// and render them verbatim. Not pinned (see README): the `to …` destination
+// line (owner decision pending), Demo markers, layout joins, Live Activity
+// phase messages. Written by hand.
+// ---------------------------------------------------------------------------
+const glanceLeave = (h12, h24) => ({ h12, h24 });
+const glance = {
+  description:
+    "answers: for the scenario's answer, `title` is `Leave {leave-by}` (time without day period, never a countdown, also in leaveNow) in leave and leaveNow, else the engine headline; `ferry` is `{scheduled departure} ferry` in leave and leaveNow (never the estimate), else null (a time with no day label can't describe another day's boat). live: for one sailing, `line` is `Leave by {leave-by} · {scheduled departure} ferry` and `route` is `{from shortName} → {to shortName}`, with leave-by from the engine's per-sailing rule.",
+  answers: [
+    { scenario: "evening-12-min", expect: glanceLeave({ title: "Leave 5:00", ferry: "5:20 ferry" }, { title: "Leave 17:00", ferry: "17:20 ferry" }) },
+    { scenario: "leave-now-25-seconds", expect: glanceLeave({ title: "Leave 5:00", ferry: "5:20 ferry" }, { title: "Leave 17:00", ferry: "17:20 ferry" }) },
+    { scenario: "early-departure-moves-deadline", expect: glanceLeave({ title: "Leave 4:57", ferry: "5:20 ferry" }, { title: "Leave 16:57", ferry: "17:20 ferry" }) },
+    { scenario: "evening-delay-keeps-leave-time", expect: glanceLeave({ title: "Leave 5:00", ferry: "5:20 ferry" }, { title: "Leave 17:00", ferry: "17:20 ferry" }) },
+    { scenario: "evening-cancelled-selects-next", expect: glanceLeave({ title: "Leave 5:45", ferry: "6:05 ferry" }, { title: "Leave 17:45", ferry: "18:05 ferry" }) },
+    { scenario: "far-away-absolute", expect: glanceLeave({ title: "Leave 6:50", ferry: "7:10 ferry" }, { title: "Leave 06:50", ferry: "07:10 ferry" }) },
+    { scenario: "after-midnight-gtfs-over-24h", expect: glanceLeave({ title: "Leave 12:10", ferry: "12:30 ferry" }, { title: "Leave 00:10", ferry: "00:30 ferry" }) },
+    { scenario: "no-more-boats-today", expect: glanceLeave({ title: "No more boats today", ferry: null }, { title: "No more boats today", ferry: null }) },
+    { scenario: "weekend-no-service", expect: glanceLeave({ title: "No boats today", ferry: null }, { title: "No boats today", ferry: null }) },
+    { scenario: "shuttle-monday-no-boats-today", expect: glanceLeave({ title: "No boats today", ferry: null }, { title: "No boats today", ferry: null }) },
+    { scenario: "expired-coverage", expect: glanceLeave({ title: "Timetable expired", ferry: null }, { title: "Timetable expired", ferry: null }) },
+    { scenario: "unknown-coverage", expect: glanceLeave({ title: "Timetable unverified", ferry: null }, { title: "Timetable unverified", ferry: null }) },
+  ],
+  live: [
+    {
+      id: "canonical",
+      now: at(MON, "16:48"),
+      board: baseBoard(),
+      sailingId: id(MON, "T1720"),
+      plan: { accessMinutes: 15, marginMinutes: 5 },
+      expect: {
+        leaveBy: at(MON, "17:00"),
+        h12: { line: "Leave by 5:00 · 5:20 ferry", route: "San Francisco → Alameda Seaplane" },
+        h24: { line: "Leave by 17:00 · 17:20 ferry", route: "San Francisco → Alameda Seaplane" },
+      },
+    },
+    {
+      id: "earlier-estimate-moves-leave-by-not-the-ferry",
+      now: at(MON, "16:48"),
+      board: early1717(),
+      sailingId: id(MON, "T1720"),
+      plan: { accessMinutes: 15, marginMinutes: 5 },
+      expect: {
+        leaveBy: at(MON, "16:57"),
+        h12: { line: "Leave by 4:57 · 5:20 ferry", route: "San Francisco → Alameda Seaplane" },
+        h24: { line: "Leave by 16:57 · 17:20 ferry", route: "San Francisco → Alameda Seaplane" },
+      },
+    },
+    {
+      id: "delay-changes-nothing",
+      now: at(MON, "16:48"),
+      board: baseBoard({ T1720: { predicted: at(MON, "17:28"), observed: at(MON, "16:46") } }, { realtime: rtSeen("16:46") }),
+      sailingId: id(MON, "T1720"),
+      plan: { accessMinutes: 15, marginMinutes: 5 },
+      expect: {
+        leaveBy: at(MON, "17:00"),
+        h12: { line: "Leave by 5:00 · 5:20 ferry", route: "San Francisco → Alameda Seaplane" },
+        h24: { line: "Leave by 17:00 · 17:20 ferry", route: "San Francisco → Alameda Seaplane" },
+      },
+    },
+    {
+      id: "morning-keeps-the-leading-zero-in-24h",
+      now: at(TUE, "06:00"),
+      board: baseBoard(),
+      sailingId: id(TUE, "T0710"),
+      plan: { accessMinutes: 15, marginMinutes: 5 },
+      expect: {
+        leaveBy: at(TUE, "06:50"),
+        h12: { line: "Leave by 6:50 · 7:10 ferry", route: "San Francisco → Alameda Seaplane" },
+        h24: { line: "Leave by 06:50 · 07:10 ferry", route: "San Francisco → Alameda Seaplane" },
+      },
+    },
+  ],
+};
+
+// ---------------------------------------------------------------------------
 function emit(rel, value) {
   const path = join(here, rel);
   const text = JSON.stringify(value, null, 2) + "\n";
@@ -2161,6 +2744,9 @@ emit("estimates/cases.json", estimates);
 for (const c of boards.cases) c.expect.generatedAt = c.now;
 emit("boards/cases.json", boards);
 emit("advisories/cases.json", advisories);
+for (const g of glance.answers) if (!scenarios.some((s) => s.id === g.scenario)) throw new Error(`glance names unknown scenario ${g.scenario}`);
+emit("labels/cases.json", labels);
+emit("glance/cases.json", glance);
 
 if (CHECK && drift) { console.error(`${drift} fixture file(s) differ from build.mjs. Run: node service/fixtures/build.mjs`); process.exit(1); }
-console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories`);
+console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance`);

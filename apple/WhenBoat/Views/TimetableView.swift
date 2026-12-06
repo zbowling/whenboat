@@ -8,6 +8,9 @@ struct TimetableView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let showsClose: Bool
+    /// The advisory banner above the list. Off in the right-hand column, where
+    /// the banner above the answer beside it serves both.
+    var showsAdvisory = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -28,6 +31,16 @@ struct TimetableView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, WB.Metric.gutter)
                     .padding(.top, 2)
+                if showsAdvisory, let item = model.advisories.banner {
+                    AdvisoryNotice(
+                        banner: item, moreLabel: model.advisories.moreLabel,
+                        onOpenList: { model.presentedSheet = .notices },
+                        onDismiss: { model.dismissAdvisory(item) }
+                    )
+                    .padding(.horizontal, WB.Metric.gutter)
+                    .padding(.top, 14)
+                    .id(item.dismissKey)
+                }
                 list(s)
             }
         }
@@ -37,12 +50,28 @@ struct TimetableView: View {
 
     private func list(_ s: ClockState) -> some View {
         let rows = s.rows(limit: nil, armed: model.armedKeys, now: model.now)
-        let dates = Array(Set(rows.map(\.serviceDate))).sorted()
+        let today = WBTime.localDate(model.now, s.board.timeZone)
+        // Each date in order: its rows, or the engine's one line when it has
+        // nothing to list (`No boats tomorrow`, `No verified timetable for Thu yet`).
+        let lines = Dictionary(
+            s.board.dates.filter { $0.date >= today }.compactMap { d in
+                Labels.dateLine(date: d.date, status: d.status, today: today).map { (d.date, $0) }
+            }, uniquingKeysWith: { a, _ in a })
+        let dates = Set(rows.map(\.serviceDate)).union(lines.keys).sorted()
         let inset = EdgeInsets(top: 0, leading: WB.Metric.gutter, bottom: 0, trailing: WB.Metric.gutter)
         return ScrollViewReader { proxy in
             List {
                 ForEach(dates, id: \.self) { date in
                     Section {
+                        if let line = lines[date], !rows.contains(where: { $0.serviceDate == date }) {
+                            Text(line)
+                                .font(.wbNext).foregroundStyle(WB.ink2)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.vertical, 8)
+                                .listRowInsets(inset)
+                                .listRowBackground(WB.bg)
+                                .listRowSeparator(.hidden)
+                        }
                         ForEach(rows.filter { $0.serviceDate == date }) { r in
                             Button {
                                 model.presentedSheet = .reminder(sailingId: r.sailing.id)
@@ -66,15 +95,6 @@ struct TimetableView: View {
                             .accessibilityAddTraits(.isHeader)
                     }
                 }
-                ForEach(s.board.dates.filter { $0.status != .service }, id: \.date) { d in
-                    Text(statusLine(d))
-                        .font(.wbNext).foregroundStyle(WB.ink2)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.vertical, 8)
-                        .listRowInsets(inset)
-                        .listRowBackground(WB.bg)
-                        .listRowSeparator(.hidden)
-                }
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
@@ -88,13 +108,5 @@ struct TimetableView: View {
         let today = WBTime.localDate(model.now, s.board.timeZone)
         let label = WBTime.dayLabel(date, today: today)
         return label == "today" || label == "tomorrow" ? "\(label) · \(WBTime.absoluteDate(date))" : WBTime.absoluteDate(date)
-    }
-
-    private func statusLine(_ d: DatedStatus) -> String {
-        switch d.status {
-        case .noService: "\(WBTime.absoluteDate(d.date)): no boats on this route"
-        case .notCovered: "\(WBTime.absoluteDate(d.date)): no verified timetable yet"
-        default: "\(WBTime.absoluteDate(d.date)): timetable unverified"
-        }
     }
 }

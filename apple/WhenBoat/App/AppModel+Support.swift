@@ -4,6 +4,12 @@ import WhenBoatKit
 
 // AppModel's helpers that need nothing of its state.
 extension AppModel {
+    enum Sheet: Identifiable, Hashable {
+        case timetable, settings, setup, route, notices
+        case reminder(sailingId: String)
+        var id: String { "\(self)" }
+    }
+
     /// Installs the bundled snapshot when the cache is empty, or when the
     /// bundled version is newer than the cached one and covers today.
     static func installBundledTimetable(into store: SnapshotStore, now: Date) {
@@ -29,6 +35,7 @@ extension AppModel {
         case "timetable": return .timetable
         case "settings": return .settings
         case "setup": return .setup
+        case "notices": return .notices
         case "reminder": return state?.answer.primary.map { .reminder(sailingId: $0.sailing.id) }
         default: return nil
         }

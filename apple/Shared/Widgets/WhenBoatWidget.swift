@@ -221,12 +221,15 @@ struct LeaveWidgetView: View {
 
 /// What every widget shows: the stable `Leave 5:00` cut for layout, the ferry
 /// and the destination. Widgets can't promise minute updates, so no countdown.
+/// The title and ferry are the engine's glance strings (`Answer.absoluteTitle`,
+/// `Answer.ferry`, pinned by service/fixtures/glance).
 struct WidgetGlance {
     /// `Leave 5:00`, or the engine's headline in every other state.
     let title: String
-    /// `5:00` when there is a sailing to leave for.
+    /// `5:00` when there is a sailing to leave for (the title's time, for layout).
     let leaveTime: String?
-    /// `5:20 ferry`.
+    /// `5:20 ferry` in leave states only: a time with no day label never
+    /// describes another day's boat.
     let ferry: String?
     let destination: String
     let synthetic: Bool
@@ -237,7 +240,7 @@ struct WidgetGlance {
         headline = s.answer.text.headline
         let leaving = s.answer.state == .leave || s.answer.state == .leaveNow
         leaveTime = leaving ? s.answer.primary.map { WBTime.clock($0.leaveBy, s.board.timeZone, s.style) } : nil
-        ferry = s.answer.primary.map { "\(WBTime.clock($0.departure, s.board.timeZone, s.style)) ferry" }
+        ferry = s.ferry
         destination = s.to.shortName
         synthetic = s.synthetic
     }

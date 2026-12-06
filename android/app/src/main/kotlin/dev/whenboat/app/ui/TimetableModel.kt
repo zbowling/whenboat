@@ -5,8 +5,11 @@ import dev.whenboat.core.engine.Evaluated
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.absoluteDate
 import dev.whenboat.core.engine.addDays
+import dev.whenboat.core.engine.dateLine
+import dev.whenboat.core.engine.dayLabel
 import dev.whenboat.core.engine.evaluate
 import dev.whenboat.core.engine.fullTime
+import dev.whenboat.core.engine.localDate
 import dev.whenboat.core.engine.nextMidnight
 import dev.whenboat.core.model.DateStatus
 import dev.whenboat.core.model.DepartureBoard
@@ -28,6 +31,8 @@ data class TimetableRowUi(
     val sailingId: String,
     val date: String,
     val departs: String,
+    /** The day (`tomorrow`, `Sun`) of a boat that departs after midnight, on another day than its section's date. */
+    val day: String? = null,
     /** `leave 5:00 PM`, `past leave time`, `cancelled`, `skips this stop`, `no boarding here`, `no drop-off at …`. */
     val middle: String,
     val state: RowState,
@@ -40,7 +45,7 @@ data class TimetableRowUi(
     val reminderDelivery: ReminderDelivery = ReminderDelivery.OnTime,
 )
 
-/** One service date: `TODAY · MON DEC 7`, then its rows or one line saying why there are none. */
+/** One service date: `TODAY · MON DEC 7`, then its rows or the engine's dateLine saying why there are none. */
 data class TimetableSection(
     val date: String,
     val header: String,
@@ -62,8 +67,10 @@ data class TimetableUiState(
     val focusDate: String,
     val plan: Plan,
     val demo: Boolean,
-    /** The next instant a row can change state (a leave-by or a departure passes), or local midnight. */
+    /** The next instant a row can change state (a leave-by or a departure passes), the banner changes, or local midnight. */
     val nextChange: Instant? = null,
+    /** The advisory banner above the list (never part of the rows). */
+    val advisory: AdvisoryUi? = null,
 )
 
 /** `Today`, `Tomorrow`, `Yesterday`, or null for other dates. */
@@ -131,9 +138,12 @@ private fun row(
             RowState.NoDropOff -> "no drop-off at ${board.to.shortName}"
         }
     val (reminderAt, delivery) = armedFor(e, inputs, t)
+    // A boat past midnight departs on another day than its section's date: it says which (`tomorrow`, `Wed`).
+    val departs = localDate(e.scheduled, board.timeZone)
+    val day = if (departs == date) null else dayLabel(departs, localDate(inputs.now, board.timeZone))
     val spoken =
         listOfNotNull(
-            "${t(e.scheduled)} ferry",
+            "${t(e.scheduled)} ferry${spokenDay(day)}",
             if (st == RowState.Catchable) "leave by ${t(e.leaveBy)}${estimate.replace(" · est.", ", estimated")}" else middle,
             reminderAt?.let { spokenReminder(it, delivery) },
         ).joinToString(", ")
@@ -141,6 +151,7 @@ private fun row(
         sailingId = e.sailing.id,
         date = date,
         departs = t(e.scheduled),
+        day = day,
         middle = middle,
         state = st,
         reminderAt = reminderAt,
@@ -161,12 +172,9 @@ private fun section(
     val evaluated = board?.sailings.orEmpty().map { evaluate(it, inputs.now, plan) }
     // Like the main list: a boat stays listed until it has really left (a fresh delay keeps it).
     val rows = board?.let { b -> evaluated.filter { it.retainUntil > inputs.now }.map { row(it, b, date, inputs) } }.orEmpty()
-    val message =
-        when (board?.dates?.firstOrNull { it.date == date }?.status) {
-            DateStatus.NoService -> "No boats on this date"
-            DateStatus.Service -> if (evaluated.isEmpty()) "No boats between these terminals on this date" else null
-            else -> "No verified timetable for this date"
-        }
+    // The engine's one line for a date with nothing to list, from the pair's own status:
+    // `No boats today`, `No boats on Sat`, `No verified timetable for tomorrow yet`.
+    val message = dateLine(date, board?.dates?.firstOrNull { it.date == date }?.status ?: DateStatus.Unknown, today)
     val upcoming = rows.isNotEmpty()
     return TimetableSection(
         date,
@@ -231,6 +239,7 @@ fun timetableUiState(
     val from = snapshot.terminal(fromId)
     val to = snapshot.terminal(toId)
     val focus = focusDate?.takeIf { d -> sections.any { it.date == d } } ?: sections.firstOrNull { it.date >= today }?.date ?: today
+    val advisory = advisoryPick(snapshot, inputs.advisories, route, inputs.now, inputs.clock)
     return TimetableUiState(
         fromName = from?.name.orEmpty(),
         toName = to?.name.orEmpty(),
@@ -251,7 +260,9 @@ fun timetableUiState(
                     },
                 ),
                 nextMidnight(inputs.now, snapshot.timeZone),
+                advisory.nextChange,
             ).filter { it > inputs.now }
                 .minOrNull(),
+        advisory = advisory.ui,
     )
 }

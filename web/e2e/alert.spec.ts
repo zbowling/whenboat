@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
-import { headline, openBoard } from "./support/board";
-import { COMMUTE_PREFS } from "./support/mock-data";
+import type { MockApi } from "./support/api";
+import { detail, headline, openBoard } from "./support/board";
+import { COMMUTE_PREFS, type MockOptions } from "./support/mock-data";
 
 declare global {
   interface Window {
@@ -8,6 +9,8 @@ declare global {
     __notes: string[];
     __noteObjs: { onclick?: () => void; close(): void }[];
     __asked: number;
+    /** Every text the polite live region (#live) took, in order. */
+    __live: string[];
     __setHidden(hidden: boolean): void;
   }
 }
@@ -19,6 +22,16 @@ async function instrument(page: Page, notificationPermission: NotificationPermis
     window.__notes = [];
     window.__noteObjs = [];
     window.__asked = 0;
+    window.__live = [];
+    document.addEventListener("DOMContentLoaded", () => {
+      const live = document.getElementById("live");
+      if (live)
+        new MutationObserver(() => window.__live.push(live.textContent ?? "")).observe(live, {
+          childList: true,
+          characterData: true,
+          subtree: true,
+        });
+    });
     const play = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
       window.__plays.push({ muted: this.muted });
@@ -129,11 +142,10 @@ test("deadline passed while the tab was hidden: no obsolete horn, 'Time to leave
   await page.evaluate(() => window.__setHidden(false));
   await expect(page.locator("#alert-title")).toHaveText("Time to leave now");
   await expect(page.locator("#alert-body")).toContainText("no horn played");
-  await expect(page.locator("#alert-alts button")).toHaveText([
-    "Remind me for the 6:05 PM ferry",
-    "Remind me for the 7:00 PM ferry",
-  ]);
-  await page.clock.runFor("00:30:00");
+  await expect(page.locator("#alert-alts button")).toHaveText(["Use the 6:05 PM ferry", "Use the 7:00 PM ferry"]);
+  // It stays while the 5:20 is still in port (until 17:19:59), with no horn.
+  await page.clock.runFor("00:16:59");
+  await expect(page.locator("#alert-title")).toHaveText("Time to leave now");
   expect(await audible(page)).toBe(0);
   // Picking an alternative is explicit, and one tap arms it with the same 15 + 5.
   await page.locator("#alert-alts button").first().click();
@@ -161,10 +173,10 @@ test("a cancelled sailing removes its alert and offers later sailings as one-tap
   await expect(page.locator("#alert-title")).toHaveText(
     "The 7:00 PM ferry was cancelled, so its reminder was removed.",
   );
-  // Later sailings, named by day (Tuesday has no service).
+  // Later sailings, in the engine's words and named by day (Tuesday has no service).
   await expect(page.locator("#alert-alts button")).toHaveText([
-    "Remind me for the 8:10 PM ferry",
-    "Remind me for the 5:20 PM ferry on Wed",
+    "Use the 8:10 PM ferry",
+    "Use the 5:20 PM ferry on Wed",
   ]);
   await page.locator("#alert-alts button").first().click();
   await expect(page.locator("#alert-banner")).toBeHidden();
@@ -256,4 +268,240 @@ test("Quiet: the alert shows at 5:00 PM without the horn, and never unlocks audi
   await expect(page.locator("#alert-title")).toHaveText("Time to leave for the ferry");
   await expect(page.locator("#alert-sound")).toBeHidden();
   expect(await page.evaluate(() => window.__plays.length)).toBe(0);
+});
+
+// ---------------------------------------------------------------------------
+// Reconcile (owner item 5): the armed alert follows new data, earlier only,
+// once. The engine's rules are pinned by reminders/cases.json `reconcile`;
+// these check WHEN the alert really sounds on the board.
+// ---------------------------------------------------------------------------
+
+const at = (hhmmss: string) => `2026-12-07T${hhmmss}-08:00`;
+
+/**
+ * Deliver realtime data now: the board syncs on `online`. The cached
+ * document is dropped first, so its return proves the sync finished; the
+ * render runs in the same microtask chain, before this resolves.
+ */
+async function deliver(page: Page, api: MockApi, opts: MockOptions) {
+  api.set(opts);
+  await page.evaluate(() => {
+    localStorage.removeItem("wb:cache:realtime");
+    window.dispatchEvent(new Event("online"));
+  });
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("wb:cache:realtime") !== null)).toBe(true);
+}
+
+const sounded = (page: Page) => page.evaluate(() => window.__notes.length);
+
+test("reconcile: an earlier estimate moves the 5:00 alert to 4:57; it sounds at 4:57, once, and never moves back", async ({
+  page,
+}) => {
+  await instrument(page, "granted");
+  const { api } = await openBoard(page, { prefs: COMMUTE_PREFS, at: at("15:30:00") });
+  await armFor520(page);
+  await page.clock.runFor("01:15:00"); // 16:45
+  await expect(page.locator("#remind-answer")).toHaveText("Reminder set · 5:00 PM");
+
+  // Live updates: the 5:20 is expected to leave at 5:17 (seen 16:45). The board says 4:57 …
+  const early = { realtime: "fixture", realtimeAt: at("16:45:00"), a1: { predicted: at("17:17:00") } } as const;
+  await deliver(page, api, early);
+  await expect(detail(page)).toHaveText("Leave work by 4:57 · 5:20 ferry");
+  // … and so does the alert, confirmed once the timer holds it.
+  await expect(page.locator("#remind-answer")).toHaveText("Reminder set · 4:57 PM");
+  await expect(page.locator("#live")).toHaveText("Boat horn set for 4:57 PM");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("wb:alert") ?? "{}").fireAt)).toBe(
+    Date.parse(at("16:57:00")),
+  );
+
+  // The same data again: no re-arm, no second confirmation.
+  await page.evaluate(() => (document.getElementById("live")!.textContent = ""));
+  await deliver(page, api, early);
+  await expect(page.locator("#remind-answer")).toHaveText("Reminder set · 4:57 PM");
+  await expect(page.locator("#live")).toHaveText("");
+  expect(await page.evaluate(() => window.__live.filter((t) => t === "Boat horn set for 4:57 PM").length)).toBe(1);
+
+  // The estimate goes stale at 4:55 and the answer says 5:00 again; the alert stays at 4:57.
+  await page.clock.runFor("00:11:59"); // 16:56:59
+  await expect(detail(page)).toHaveText("Leave work by 5:00 · 5:20 ferry");
+  await expect(page.locator("#remind-answer")).toHaveText("Reminder set · 4:57 PM");
+  await expect(page.locator("#alert-banner")).toBeHidden();
+  expect([await audible(page), await sounded(page)]).toEqual([0, 0]);
+
+  await page.clock.runFor(1_000); // 16:57:00
+  await expect(page.locator("#alert-title")).toHaveText("Time to leave for the ferry");
+  await expect(page.locator("#alert-body")).toHaveText(
+    "Leave now for the 5:20 PM ferry from San Francisco to Alameda Seaplane.",
+  );
+  await expect.poll(() => audible(page)).toBe(1);
+  expect(await sounded(page)).toBe(1);
+
+  // 5:00 passes, and the data arrives once more: nothing sounds again.
+  await page.clock.runFor("00:05:00"); // 17:02
+  await deliver(page, api, early);
+  expect([await audible(page), await sounded(page)]).toEqual([1, 1]);
+});
+
+test("reconcile: a deadline pulled into the past sounds the alert now, once", async ({ page }) => {
+  await instrument(page, "granted");
+  const { api } = await openBoard(page, { prefs: COMMUTE_PREFS, at: at("15:30:00") });
+  await armFor520(page);
+  await page.clock.runFor("01:28:00"); // 16:58, the 5:00 alert still ahead
+  expect([await audible(page), await sounded(page)]).toEqual([0, 0]);
+
+  // A 5:15 estimate (seen 16:57) makes the deadline 4:55, already gone: sound now.
+  const passed = { realtime: "fixture", realtimeAt: at("16:57:00"), a1: { predicted: at("17:15:00") } } as const;
+  await deliver(page, api, passed);
+  await expect(page.locator("#alert-title")).toHaveText("Time to leave for the ferry");
+  await expect(page.locator("#alert-body")).toHaveText(
+    "Leave now for the 5:20 PM ferry from San Francisco to Alameda Seaplane.",
+  );
+  await expect.poll(() => audible(page)).toBe(1);
+  expect(await sounded(page)).toBe(1);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("wb:alert") ?? "{}").fireAt)).toBe(
+    Date.parse(at("16:58:00")),
+  );
+
+  // The same data again at 16:58:30, then 5:00 passes: no second alert.
+  await page.clock.runFor(30_000);
+  await deliver(page, api, passed);
+  await page.clock.runFor("00:03:00"); // 17:01:30
+  expect([await audible(page), await sounded(page)]).toEqual([1, 1]);
+});
+
+test("reconcile: a cancellation after the alert sounded still tells the rider, with later boats", async ({ page }) => {
+  await instrument(page);
+  const { api } = await openBoard(page, { prefs: COMMUTE_PREFS, at: at("15:30:00") });
+  await armFor520(page);
+  await page.clock.runFor("01:30:00"); // 17:00: it sounds
+  await expect(page.locator("#alert-title")).toHaveText("Time to leave for the ferry");
+  await expect.poll(() => audible(page)).toBe(1);
+
+  await page.clock.runFor("00:05:00"); // 17:05: the rider is walking; the 5:20 is cancelled
+  await deliver(page, api, { realtime: "fixture", realtimeAt: at("17:05:00"), a1: { cancelled: true } });
+  await expect(page.locator("#alert-title")).toHaveText(
+    "The 5:20 PM ferry was cancelled, so its reminder was removed.",
+  );
+  // The fixture's live updates also cancel the 7:00 PM, so the later boats are 6:05 and 8:10.
+  await expect(page.locator("#alert-alts button")).toHaveText(["Use the 6:05 PM ferry", "Use the 8:10 PM ferry"]);
+  await expect(page).not.toHaveTitle(/^Leave now/);
+  await page.clock.runFor("00:10:00");
+  expect(await audible(page)).toBe(1);
+});
+
+// Reconcile rule 1: never "Leave now" for a boat that has gone. A sounded or
+// late notice ends with its boat (the timetable time, or a fresh earlier
+// estimate), and so does the "Leave now" tab title.
+test("a sounded notice ends when its boat goes at 5:20: no 'Leave now' for a boat that has gone", async ({ page }) => {
+  await instrument(page);
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: at("15:30:00") });
+  await armFor520(page);
+  await page.clock.runFor("01:30:00"); // 17:00: it sounds
+  await expect(page.locator("#alert-title")).toHaveText("Time to leave for the ferry");
+  await expect(page).toHaveTitle(/^Leave now · /);
+  await page.clock.runFor("00:19:59"); // 17:19:59: the boat is still in port
+  await expect(page.locator("#alert-title")).toHaveText("Time to leave for the ferry");
+  await expect(page).toHaveTitle(/^Leave now · /);
+  await page.clock.runFor(1_000); // 17:20:00
+  await expect(page.locator("#alert-banner")).toBeHidden();
+  await expect(page).not.toHaveTitle(/Leave now/);
+  expect(await page.evaluate(() => localStorage.getItem("wb:alert"))).toBeNull();
+  await page.clock.runFor("00:05:00"); // 17:25: nothing comes back, nothing sounds again
+  await expect(page.locator("#alert-banner")).toBeHidden();
+  expect(await audible(page)).toBe(1);
+});
+
+test("a late notice ends when its boat goes: 'Time to leave now' never outlives the 5:20", async ({ page }) => {
+  await instrument(page);
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: at("15:30:00") });
+  await armFor520(page);
+  await page.evaluate(() => window.__setHidden(true));
+  await page.clock.setSystemTime(new Date(at("17:03:00")));
+  await page.evaluate(() => window.__setHidden(false));
+  await expect(page.locator("#alert-title")).toHaveText("Time to leave now");
+  await expect(page).toHaveTitle(/^Leave now · /);
+  await page.clock.runFor("00:16:59"); // 17:19:59
+  await expect(page.locator("#alert-title")).toHaveText("Time to leave now");
+  await page.clock.runFor(1_000); // 17:20:00
+  await expect(page.locator("#alert-banner")).toBeHidden();
+  await expect(page).not.toHaveTitle(/Leave now/);
+  expect(await page.evaluate(() => localStorage.getItem("wb:alert"))).toBeNull();
+  expect(await audible(page)).toBe(0);
+});
+
+test("a page reopened after the boat left shows no notice for it", async ({ page }) => {
+  await instrument(page);
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: at("15:30:00") });
+  await armFor520(page);
+  await page.evaluate(() => window.__setHidden(true));
+  await page.clock.setSystemTime(new Date(at("17:25:00")));
+  await page.evaluate(() => window.__setHidden(false));
+  await expect(page.locator("#remind-answer")).toHaveText("Remind me to leave");
+  await expect(page.locator("#alert-banner")).toBeHidden();
+  await expect(page).not.toHaveTitle(/Leave now/);
+  expect(await page.evaluate(() => localStorage.getItem("wb:alert"))).toBeNull();
+  expect(await audible(page)).toBe(0);
+});
+
+test("a sounded notice ends at a fresh earlier estimate (5:17), not at the timetable's 5:20", async ({ page }) => {
+  await instrument(page);
+  const { api } = await openBoard(page, { prefs: COMMUTE_PREFS, at: at("15:30:00") });
+  await armFor520(page);
+  await page.clock.runFor("01:30:00"); // 17:00: it sounds
+  await expect(page.locator("#alert-title")).toHaveText("Time to leave for the ferry");
+  await page.clock.runFor("00:10:00"); // 17:10: the 5:20 is expected at 5:17 (seen 17:10)
+  await deliver(page, api, { realtime: "fixture", realtimeAt: at("17:10:00"), a1: { predicted: at("17:17:00") } });
+  await expect(page.locator("#alert-title")).toHaveText("Time to leave for the ferry");
+  await page.clock.runFor("00:06:59"); // 17:16:59
+  await expect(page.locator("#alert-title")).toHaveText("Time to leave for the ferry");
+  await page.clock.runFor(1_000); // 17:17:00
+  await expect(page.locator("#alert-banner")).toBeHidden();
+  await expect(page).not.toHaveTitle(/Leave now/);
+  expect(await audible(page)).toBe(1);
+});
+
+test("a sailing gone from a new timetable: the open sheet offers the same later boats as the notice", async ({
+  page,
+}) => {
+  await instrument(page);
+  const { api } = await openBoard(page, { prefs: COMMUTE_PREFS, at: at("15:30:00") });
+  await armFor520(page);
+  await row520(page).getByRole("button").click(); // the sheet, open on the armed 5:20
+  await expect(page.locator("#r-arm")).toHaveText("Update leave alert");
+
+  // A new timetable without the 5:20 (trip A1).
+  api.set({ version: "fixture-2", drop: ["A1"] });
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(page.locator("#alert-title")).toHaveText("That sailing is no longer in the timetable");
+  const offers = ["Use the 6:05 PM ferry", "Use the 7:00 PM ferry"];
+  await expect(page.locator("#alert-alts button")).toHaveText(offers);
+  // The sheet says the same, about the same sailing, and offers the same boats.
+  await expect(page.locator("#r-message p")).toHaveText("That sailing is no longer in the timetable");
+  await expect(page.locator("#r-sailing")).toHaveText("5:20 PM · Mon Dec 7");
+  await expect(page.locator("#r-message .alts button")).toHaveText(offers);
+  await expect(page.locator("#r-arm")).toBeDisabled();
+  await expect(page.locator("#r-cancel")).toBeHidden();
+  // One of them opens that sailing in the sheet, ready to arm with the same 15 + 5.
+  await page.locator("#r-message .alts button").first().click();
+  await expect(page.locator("#r-sailing")).toHaveText("6:05 PM · Mon Dec 7");
+  await expect(page.locator("#r-fire")).toHaveText("Alert at 5:45 PM");
+  await expect(page.locator("#r-arm")).toBeEnabled();
+});
+
+test("the notice ends on its own timer, even on a view that doesn't change until 7:30 PM", async ({ page }) => {
+  await instrument(page);
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: at("15:30:00") });
+  await armFor520(page);
+  // The morning trip has no more boats today: that view next changes when the flip ends (7:30 PM).
+  await page.locator("#flip").click();
+  await expect(headline(page)).toHaveText("No more boats today");
+  // Hidden: no timetable or advisory polls, so only the board's own timers draw the page.
+  await page.evaluate(() => window.__setHidden(true));
+  await page.clock.runFor("01:30:00"); // 17:00: it sounds
+  await expect(page.locator("#alert-title")).toHaveText("Time to leave for the ferry");
+  await page.clock.runFor("00:19:59"); // 17:19:59
+  await expect(page.locator("#alert-title")).toHaveText("Time to leave for the ferry");
+  await page.clock.runFor(1_000); // 17:20:00: the 5:20 goes, and the notice with it
+  await expect(page.locator("#alert-banner")).toBeHidden();
+  await expect(page).not.toHaveTitle(/Leave now/);
 });

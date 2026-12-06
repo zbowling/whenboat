@@ -64,6 +64,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.whenboat.app.R
+import dev.whenboat.app.reminders.NoticeKind
 import dev.whenboat.app.ui.theme.MAX_COLUMN
 import dev.whenboat.app.ui.theme.NARROW_WIDTH
 import dev.whenboat.app.ui.theme.Space
@@ -91,6 +92,7 @@ fun MainScreen(
     reduceMotion: Boolean,
     actions: MainActions,
     modifier: Modifier = Modifier,
+    advisoryActions: AdvisoryActions = AdvisoryActions(),
 ) {
     val window = LocalWindowInfo.current.containerSize
     val (width, height) = with(LocalDensity.current) { window.width.toDp() to window.height.toDp() }
@@ -106,7 +108,7 @@ fun MainScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(Modifier.widthIn(max = MAX_COLUMN).fillMaxWidth()) {
-            MainContent(state, syncing, narrow, gutter, answerFirst, reduceMotion, actions)
+            MainContent(state, syncing, narrow, gutter, answerFirst, reduceMotion, actions, advisoryActions)
         }
     }
 }
@@ -120,6 +122,7 @@ private fun MainContent(
     answerFirst: Boolean,
     reduceMotion: Boolean,
     actions: MainActions,
+    advisoryActions: AdvisoryActions,
 ) {
     Column {
         Masthead(gutter, actions.onSettings)
@@ -128,15 +131,27 @@ private fun MainContent(
             EmptyPanel(syncing, gutter, actions.onRetry)
             return@Column
         }
+        // One advisory banner, directly above the answer panel. It is never part of the answer.
+        val banner = state.advisory
         if (answerFirst) {
             Spacer(Modifier.height(16.dp))
+            banner?.let {
+                AdvisoryBanner(it, gutter, advisoryActions)
+                Spacer(Modifier.height(16.dp))
+            }
             AnswerPanel(state, narrow, gutter, reduceMotion, actions)
             Spacer(Modifier.height(Space.mastheadToRoute))
             Route(state, gutter, actions)
         } else {
             Spacer(Modifier.height(Space.mastheadToRoute))
             Route(state, gutter, actions)
-            Spacer(Modifier.height(Space.routeToPanel))
+            if (banner != null) {
+                Spacer(Modifier.height(Space.routeToBanner))
+                AdvisoryBanner(banner, gutter, advisoryActions)
+                Spacer(Modifier.height(Space.bannerToPanel))
+            } else {
+                Spacer(Modifier.height(Space.routeToPanel))
+            }
             AnswerPanel(state, narrow, gutter, reduceMotion, actions)
         }
         state.notices.forEach { n -> Notice(n, gutter, actions) }
@@ -387,27 +402,52 @@ private fun RemindAction(
     )
 }
 
-/** Up to three upcoming sailings as plain rows: `5:20   leave 5:00   🔔`. */
+/** Up to three upcoming sailings as plain rows: `5:20   leave 5:00   🔔`, another day's boat with its day under the time. */
 @Composable
 private fun Rows(
     rows: List<RowUi>,
     gutter: Dp,
     onRow: (String) -> Unit,
 ) {
-    val timeWidth = timeColumnWidth(rows.map { it.departs })
+    val timeWidth = timeColumnWidth(rows.map { it.departs }, rows.mapNotNull { it.day })
     Column(Modifier.padding(horizontal = gutter)) {
         rows.forEach { row -> UpcomingRow(row, timeWidth) { onRow(row.sailingId) } }
     }
 }
 
-/** The time column: 64 dp, or wider when large text needs it, the same for every row. */
+/** The time column: 64 dp, or wider when large text (or a day such as `Mon Dec 14`) needs it, the same for every row. */
 @Composable
-fun timeColumnWidth(times: List<String>): Dp {
+fun timeColumnWidth(
+    times: List<String>,
+    days: List<String> = emptyList(),
+): Dp {
     val measurer = rememberTextMeasurer()
-    val style = WB.type.rowTime
-    val widest = times.maxOfOrNull { measurer.measure(it, style, softWrap = false).size.width } ?: 0
+    val widest =
+        maxOf(
+            times.maxOfOrNull { measurer.measure(it, WB.type.rowTime, softWrap = false).size.width } ?: 0,
+            days.maxOfOrNull { measurer.measure(it, WB.type.footnote, softWrap = false).size.width } ?: 0,
+        )
     val needed = with(LocalDensity.current) { widest.toDp() } + 16.dp
     return maxOf(Space.rowTimeColumn, needed)
+}
+
+/** A row's time, and under it the day when the boat departs on another day (`tomorrow`, `Sun`), as on the web. */
+@Composable
+fun RowTime(
+    time: String,
+    day: String?,
+    width: Dp,
+    muted: Boolean,
+    struck: Boolean,
+) {
+    Column(Modifier.width(width)) {
+        Text(
+            time,
+            style = WB.type.rowTime.copy(textDecoration = if (struck) TextDecoration.LineThrough else null),
+            color = if (muted) WB.colors.ink2 else WB.colors.ink,
+        )
+        if (day != null) Text(day, Modifier.padding(top = 2.dp), style = WB.type.footnote, color = WB.colors.ink2)
+    }
 }
 
 @Composable
@@ -431,12 +471,7 @@ private fun UpcomingRow(
             Modifier.fillMaxWidth().heightIn(min = Space.rowHeight).padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                row.departs,
-                Modifier.width(timeWidth),
-                style = WB.type.rowTime.copy(textDecoration = if (struck) TextDecoration.LineThrough else null),
-                color = if (muted) WB.colors.ink2 else WB.colors.ink,
-            )
+            RowTime(row.departs, row.day, timeWidth, muted, struck)
             Text(
                 row.leave,
                 Modifier.weight(1f),
@@ -453,7 +488,12 @@ private fun UpcomingRow(
     }
 }
 
-/** After a cancellation: an ⓘ sentence, up to two one-tap alternatives, and a dismiss ✕. */
+/**
+ * After a cancellation: an ⓘ sentence, up to two one-tap alternatives, and a
+ * dismiss ✕. After a fresh earlier estimate moved an alert: the engine's
+ * confirmation (only as-is when the alert will really sound on time) and its
+ * summary.
+ */
 @Composable
 private fun Notice(
     n: NoticeUi,
@@ -468,7 +508,11 @@ private fun Notice(
             .semantics { liveRegion = LiveRegionMode.Polite },
     ) {
         Column(Modifier.weight(1f).padding(top = 12.dp)) {
-            InfoLine(n.message.forWrapping())
+            if (n.kind == NoticeKind.Moved) {
+                MovedLine(n)
+            } else {
+                InfoLine(n.message.forWrapping())
+            }
             n.alternatives.forEach { (id, label) ->
                 TextLink(
                     label.keepTimesTogether(),
@@ -485,6 +529,38 @@ private fun Notice(
                 tint = WB.colors.ink2,
                 modifier = Modifier.size(20.dp),
             )
+        }
+    }
+}
+
+/**
+ * `Boat horn set for 4:57 PM` with the bell it has in the reminder sheet, then
+ * the engine's summary in `ink2`. An inexact alert or one that can't sound says
+ * so instead, in the words the answer panel's remind action uses.
+ */
+@Composable
+private fun MovedLine(n: NoticeUi) {
+    val at = n.at.orEmpty()
+    val text =
+        when (n.delivery) {
+            ReminderDelivery.OnTime -> n.message
+            ReminderDelivery.About -> stringResource(R.string.reminder_set_short_inexact, at)
+            ReminderDelivery.NotificationsOff -> stringResource(R.string.reminder_set_notifications_off)
+        }.keepTimesTogether()
+    val style = WB.type.note
+    val density = LocalDensity.current
+    val size = maxOf(16.dp, with(density) { style.fontSize.toDp() } * 1.05f)
+    val line = with(density) { style.lineHeight.toDp() }
+    Row {
+        Icon(
+            reminderIcon(true, n.delivery) ?: WhenBoatIcons.BellFilled,
+            contentDescription = null,
+            tint = WB.colors.blue,
+            modifier = Modifier.padding(top = ((line - size) / 2).coerceAtLeast(0.dp)).size(size),
+        )
+        Column(Modifier.padding(start = 8.dp)) {
+            Text(text, style = style, color = WB.colors.ink)
+            n.detail?.let { Text(it.forWrapping(), Modifier.padding(top = 4.dp), style = WB.type.zoneNote, color = WB.colors.ink2) }
         }
     }
 }

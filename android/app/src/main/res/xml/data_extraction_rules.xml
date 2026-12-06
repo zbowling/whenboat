@@ -3,7 +3,9 @@
      telemetry choice and reminder preferences (all in settings.json).
      Excluded by omission: the timetable cache (re-downloadable and dated),
      armed reminders (alarms belong to this device and expire within hours),
-     telemetry de-duplication state and anything from the debug demo mode. -->
+     telemetry de-duplication state, the advisory list and dismissals
+     (datastore/advisories.json: re-downloadable, and dismissals belong to
+     this device) and anything from the debug demo mode. -->
 <data-extraction-rules>
     <cloud-backup>
         <include domain="file" path="datastore/settings.json" />

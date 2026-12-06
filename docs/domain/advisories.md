@@ -1,13 +1,25 @@
 # Advisories (owner-written banners)
 
-**Status: service, CLI and web built; Apple and Android not yet.** Built:
+**Status: service, CLI, web, Android and Apple built.** Built:
 the service read path (validation on read, the `/alerts` merge, the
 `manifest.links.alerts` link), the owner CLI (`npm run advisory`, verified
 against local miniflare state; staging and production through
-`wrangler --remote` are UNVERIFIED), and the web board's banner and list
-(`web/src/lib/engine/advisory.ts`). Not built: the Apple and Android
-banners. Their fixture runners (`hashVectors`, `dismissKeys`, `routeIds`,
-`cases`) aren't wired up yet. Pinned by
+`wrangler --remote` are UNVERIFIED), the web board's banner and list
+(`web/src/lib/engine/advisory.ts`), and the Android banner, list and
+`/alerts` cache (`:core` `Advisory.kt`, `app` `data/Advisories.kt` and
+`ui/AdvisoryBanner.kt`; see
+[platforms/android.md](../platforms/android.md#advisory-banners)). Android's
+`:core` runs `hashVectors`, `dismissKeys`, `routeIds` and `cases`
+(`AdvisoryFixtureTest`); on a device it was checked against an on-device
+`/alerts` stub, not yet against the service. And the Apple banner, list
+and `/alerts` cache on iPhone, iPad and the Mac window (WhenBoatKit
+`Advisories.swift`, `AdvisoryStore.swift`, `AdvisoryModel.swift`, WhenBoatUI
+`Advisory.swift`; see
+[platforms/apple.md](../platforms/apple.md#advisories-owner-written-banners)).
+WhenBoatKit runs `hashVectors`, `dismissKeys`, `routeIds` and `cases`
+(`MoreFixtureTests.swift`); fetching is tested against a stubbed
+`URLSession`, and on a simulator with cached synthetic advisories
+(`-WBDemoAdvisory`), not yet against the service. Pinned by
 [`service/fixtures/advisories/cases.json`](../../service/fixtures/advisories/cases.json).
 If prose and fixtures disagree, the fixtures win. Fix the prose.
 

@@ -16,7 +16,8 @@ strict concurrency complete).
 - `WhenBoatKit` is a local Swift package with two products:
   - `WhenBoatKit` is pure domain and data: models, engine, direction,
     reminders, estimates, board builder, snapshot store, sync, settings with
-    migrations, demo data and telemetry. It has no UI.
+    migrations, demo data, telemetry and the advisory banner's model
+    (`AdvisoryModel`). It has no UI.
   - `WhenBoatUI` holds the calm v3 "Sky panel" design
     ([../design/](../design/README.md)): the tokens in `Theme.swift`
     (`WB.bg`, `panel`, `ink`, `ink2`, `blue`, `rule`, with dark and both
@@ -25,8 +26,9 @@ strict concurrency complete).
     (`Masthead`, `GearIcon`, `RouteView` + `FlipButton`, `SkyPanel`,
     `AnswerPanel`/`AnswerText`, `NoteLine`, `WaveFoot`/`WaveShape`,
     `SailingRow`, `MiniRoute`, `DotSeparatedText`, `WBPrimaryButtonStyle`,
-    `WBLinkButtonStyle`, `WhenBoatMark`). The app, widgets, menu bar and
-    watch share them.
+    `WBLinkButtonStyle`, `WhenBoatMark`, and the advisory Notice:
+    `AdvisoryNotice`, `AdvisoryGlyphView`, `DismissButton`). The app,
+    widgets, menu bar and watch share them.
 - `WhenBoat` is one multiplatform app target for iOS, iPadOS and macOS:
   - **iPhone**: the compact screen. The timetable, reminder, settings and
     setup open as sheets.
@@ -49,7 +51,11 @@ strict concurrency complete).
   (`supportedDestinations: [iOS, macOS]`, embedded in the app on both), styled
   per [../design/surfaces.md](../design/surfaces.md). It holds:
   - **Small**: `Leave` / `5:00` / `5:20 ferry` / `to Alameda Seaplane` on
-    `panel` with the wave (and the boat) along the bottom edge.
+    `panel` with the wave (and the boat) along the bottom edge. Title and
+    ferry are the engine's glance strings (`Answer.absoluteTitle`,
+    `Answer.ferry`, pinned by `service/fixtures/glance`): outside the leave
+    states the title is the engine's headline and there is no ferry line on
+    any widget (a time with no day label must not describe tomorrow's boat).
   - **Medium (interactive)**: the small layout in a fixed 120 pt column
     (`to Alameda Seaplane` included, as surfaces.md specifies and Android
     shows), then the route in miniature with a ↕︎ flip button, the next line
@@ -170,6 +176,20 @@ strict concurrency complete).
      new document recomputes the answer, reconciles reminders and Live
      Activities, and reloads widgets. Demo mode never polls; offline a
      failed fetch just waits for the next turn.
+   - **Advisories while visible.** `GET /alerts` (`manifest.links.alerts`,
+     or `/v1/regions/{region}/alerts` for a manifest without it) is fetched
+     only while the main view is visible: the iPhone and iPad scene while
+     active, the Mac window while on screen (not the menu-bar popover,
+     which shows no advisories). At once when the last try was at least
+     60 s ago, then every 5 minutes, with `If-None-Match`
+     (`SyncEngine.pollAdvisories`). A 200 with a valid document (an object
+     for the region whose `alerts` is an array) replaces the cached list
+     and sets `fetchedAt`, and drops dismissal keys whose `(source, id)` is
+     gone; a 304 sets `fetchedAt`; anything else (offline, 404, 503, an
+     invalid document) leaves the cache untouched. No background fetches,
+     and never in demo mode. The list is cached per region in the store
+     directory (`advisories/<region>.json`: the items as received, the ETag
+     and `fetchedAt`), so it's excluded from backups like the timetable.
 2. `ClockState.make(settings:store:now:)` builds the board locally and runs
    the engine. Every surface calls it: app, widgets, menu bar, App Intent
    and watch.
@@ -223,22 +243,45 @@ strict concurrency complete).
   `add()` succeeds and the request appears in the pending list. If sounds
   are off for the app, the confirmation says so. If permission is denied,
   the sheet says so and offers Settings.
+- A confirmation on the main screen (after arming, or after reconcile moved
+  the alert earlier) is shown only while the alert it states is armed as
+  stated (`ReminderNotice.confirms`, checked with the engine's
+  `ReminderPlanner.confirmationHolds` at every recompute): Remove reminder
+  (the sheet or Settings), arming the sailing again with other minutes or
+  another sound, an alert sounded early (`fireNow`), a cancellation, Reset
+  or the reminder's end (rule 1, `ReminderPlanner.departure`: the app also
+  wakes then) take it away, along with the bell. ✕ dismisses it sooner.
 - The same key replaces the earlier request, so repeated taps never
   duplicate. A routine heads-up for the same sailing is removed when a
   one-off reminder is armed.
-- On every data refresh (foreground and background), `reconcile` checks
-  each armed reminder and returns structured notices:
-  - Cancelled: the alert is removed. The main screen shows the engine's
-    message and the next (up to two) catchable sailings as one-tap
-    `Remind me for the 6:05 PM ferry` actions. Nothing re-arms by itself.
-  - Gone from a timetable that covers its date: removed the same way, with
-    the later sailings offered.
-  - A fresh earlier estimate: the alert moves earlier. If that puts the
-    deadline in the past, the alert fires now.
-  - A delay: nothing changes.
-  - Data that doesn't cover the date: the alert is kept.
-  - A request the OS no longer has (a restore, a dropped request): re-armed
-    from the stored reminder.
+- On every data refresh (foreground and background, a realtime poll, a
+  cache load), `ReminderScheduler.reconcile` runs the engine's pure
+  `ReminderPlanner.reconcile(reminder, board, now)` for each armed reminder
+  (docs/domain/leave-time.md "Reconcile", pinned by the `reconcile`
+  fixtures), on a board built for the reminder's pair with its **saved**
+  minutes and sound, and acts on the result:
+  - `departed` (now at or past the effective departure: a fresh earlier
+    estimate, else the timetable time): the reminder ends silently and its
+    pending request is withdrawn, so a boat that left early never gets a
+    `Leave now`.
+  - `remove` (cancelled, skipping the stop, or gone from a timetable that
+    verifies its date): the request is removed. The main screen shows the
+    engine's message and its alternatives as one-tap actions in the
+    engine's words (`Use the 6:05 PM ferry`, `Use the 7:10 AM ferry
+    tomorrow`, `Labels.alternative`). Nothing re-arms by itself. The
+    message is shown even after the alert sounded.
+  - `fireNow` (a revised deadline already passed while the saved alert is
+    still ahead): delivered once, now (a 1 s trigger), with the engine's
+    title and body; the saved alert time becomes now, so the same data
+    again changes nothing.
+  - `moveEarlier` (a fresh earlier estimate): the request is replaced at
+    the earlier instant, and only after the OS accepted it a notice shows
+    the engine's confirmation (`Boat horn set for 4:57 PM`, with the bell)
+    and summary. Checked by the reminder acceptance run (see below).
+  - `keep` (a delay, an estimate that went stale or away, data that doesn't
+    verify the date, the same data again): nothing changes and nothing is
+    said; a request the OS no longer has (a restore) is re-submitted
+    unchanged, never in the past.
   - Notifications turned off: reminders stay listed, the bell reads
     `Reminder set · notifications are off`, and a notice offers to turn them
     on. Nothing is re-armed until they are.
@@ -254,6 +297,60 @@ strict concurrency complete).
 - The watch receives the phone's notifications through the system's normal
   routing, with a haptic. The custom horn plays on the phone; the watch
   plays its own system sound.
+
+## Timetable
+
+One section per date from today, in order: the date header, then its rows,
+or, for a date with nothing to list, the engine's one line from the
+board's per-pair status (`Labels.dateLine`): `No boats today`, `No boats
+on Sat`, `No verified timetable for Thu yet`. A `service` date always has
+rows (status is per pair), and today's boats that have all left are the
+rows' own departed handling, not a line. The reminder sheet names offered
+sailings with `Labels.alternative` (`Use the 6:05 PM ferry`).
+
+## Advisories (owner-written banners)
+
+Rules: [../domain/advisories.md](../domain/advisories.md). Pinned in
+`WhenBoatKitTests` by `service/fixtures/advisories/cases.json`
+(`hashVectors`, `dismissKeys`, `routeIds`, `cases`).
+
+- `Advisories.select` (WhenBoatKit, pure) picks the banner, the list,
+  `+N more` and `nextChange` from the cached list at the injected instant;
+  `AdvisoryModel` (WhenBoatKit, `@MainActor @Observable`) feeds it the
+  board's zone, the clock style, the manifest's operator name, the pair,
+  the dismissal keys and the cache. The app wakes at the earlier of
+  `ClockState.nextRefresh` and the selection's `nextChange`; nothing polls.
+  Whatever changes the selection outside the app's own recompute (a fetch,
+  the full route ids arriving from the background scan, a dismissal) calls
+  the model's `onChange`, so the app recomputes and reschedules that wake
+  (`AdvisoryModelTests`: a Harbor Bay notice that starts later on a Sunday
+  is found only by the scan, and its start becomes the next wake).
+- **Route ids** come from every cached day file of the live timetable
+  (`SnapshotStore.pairRouteIds`, reading only the trips' routes and stops,
+  remembered per generation, cached range and pair). The scan runs off the
+  main thread (about 45 ms for the 84 bundled days on a Mac, debug); until
+  it's back the board's own sailings give a subset, so nothing shows that
+  shouldn't.
+- **Banner**: the `AdvisoryNotice` component, directly above the answer
+  panel (above the panel and the route at accessibility sizes), in the
+  iPhone compact screen, the iPad and Mac window's answer column, and above
+  the list in the timetable sheet. In the two-column layout the timetable
+  column has no copy: the banner above the answer beside it serves both.
+  The glyph (`info.circle`, or `nosign` labelled `No service` for
+  `NO_SERVICE`) and the 15 pt header verbatim, then `More` (opens the
+  `https://` URL) and `+N more` side by side (stacked when they don't fit),
+  then the attribution broken at its dot, ✕ (`Dismiss`) trailing. It stops
+  growing at AX3, like the panel's supporting text. VoiceOver reads the
+  header with the glyph's label and the attribution as its value; tapping
+  the banner or `+N more` opens the list.
+- **List**: `Notices for this route` (a sheet): every visible item with its
+  header, description, `More`, attribution and ✕.
+- **Dismissal**: `{region}|{source}|{id}|{hash}` keys in the settings
+  suite's `UserDefaults` (`whenboat.advisories.dismissed`, newest 50; demo
+  mode has its own suite). The next visible item takes the banner's place.
+- **Never** on widgets, the Lock Screen, Live Activities, the watch app,
+  complications, the Mac menu bar label or its popover, or notifications.
+  `board.alerts` is never rendered.
 
 ## Live Activity and Dynamic Island (iOS)
 
@@ -398,7 +495,15 @@ show the demo timetable at the screenshot instant (from a temporary
 directory, labelled `Demo timetable`), for Home Screen screenshots; real
 data is never touched. `-WBDemoFresh YES` (demo mode) starts from a clean
 demo state: no commutes, reminders or pending notifications left by an
-earlier run, so the reminder UI test can run again on the same simulator. The run script is `apple/scripts/run-ios.sh`.
+earlier run, so the reminder UI test can run again on the same simulator.
+Also Debug only, in demo mode: `-WBDemoCancel <tripId>` cancels one demo
+trip on the fixed day, `-WBDemoEarlier <tripId>` publishes a fresh
+estimate 3 minutes early for one (an armed alert moves earlier), and
+`-WBDemoAdvisory YES|noService` caches two synthetic advisories (every
+header says `Demo`; `noService` makes the first a no-service notice).
+`-WBOpenURL whenboat://…` opens a deep link at launch (another pair, or a
+sailing in the timetable), and `-WBOpen notices` opens the advisory list.
+The run script is `apple/scripts/run-ios.sh`.
 
 ## Privacy and backups
 
@@ -410,7 +515,14 @@ earlier run, so the reminder UI test can run again on the same simulator. The ru
 - The timetable cache (the `WhenBoat` directory in the App Group container)
   is **excluded from backups** (`isExcludedFromBackup`, set whenever the
   store opens or is recreated). It is public and re-downloadable.
-- Reset removes commutes, reminders, heads-ups, preferences, the cache and
+- The cached advisory list (`advisories/<region>.json`) lives in that
+  same excluded directory; the advisory dismissal keys (public ids plus a
+  hash) live in App Group `UserDefaults` with the settings, so like them
+  they are in the device's own backups (UserDefaults can't be excluded key
+  by key). WhenBoat sends neither anywhere, and `GET /alerts` names no
+  route, terminal or rider.
+- Reset removes commutes, reminders, heads-ups, preferences, the cache,
+  the cached advisories, the advisory dismissals and
   the once-a-day route-count markers. It keeps the rider's choice about
   anonymous route counts, so a reset never opts anyone back in.
 - The privacy manifest (`PrivacyInfo.xcprivacy`) declares the UserDefaults
@@ -421,6 +533,11 @@ earlier run, so the reminder UI test can run again on the same simulator. The ru
   third-party SDKs.
 
 ## Platform differences
+
+- **Advisories on the Mac menu bar.** The popover is the compact screen
+  but shows no advisory banner, and its visibility doesn't fetch `/alerts`
+  (docs/domain/advisories.md: never on the menu bar extra). The Mac window
+  shows the banner and fetches while it's on screen.
 
 - **Heads-up planning.** Android sets one inexact alarm and computes the
   text when it fires. iOS can't run code at fire time, so it plans every
@@ -541,7 +658,14 @@ bundled timetable at the same instant, no network, no demo),
 01:07, with a local stub service advertising realtime every 15 s: the
 overlay cancelled Monday's 6:55, the answer moved to 7:50, the footnote
 says `live estimates`, and the detail breaks at the dot), the reminder
-acceptance run `reminder-0` … `reminder-6` and the denied run
+acceptance run `reminder-0` … `reminder-7` (recaptured 2026-12-06 after the
+notice layout change: `reminder-4-main-with-bell` shows the arming
+confirmation under the panel, `reminder-5-moved-earlier` is the 4:57 PM
+confirmation with the summary in the sentence's column after a 5:17
+estimate, `reminder-5-moved-earlier-removed` the same screen after Remove
+reminder (no confirmation, no bell), `reminder-6-cancelled` offers `Use the
+6:05 PM ferry` / `Use the 7:00 PM ferry` under the sentence) and the denied
+run
 `reminder-denied-0-prompt` / `reminder-denied-1-denied` (status bar at the
 run's 3:30). The `widget-*-render.png` files are offscreen `ImageRenderer`
 renders of the widget views on macOS (the system's widget chrome and
@@ -553,6 +677,20 @@ and then in 52 and 26 pt of height, which is what larger text leaves the
 same lines (the outlines are the harness's frames): each `ViewThatFits`
 step keeps the Demo marker. The Lock Screen itself hasn't been captured
 (placing an accessory needs manual Lock Screen editing).
+Advisories and per-pair dates (2026-12-06, a new iPhone 17 simulator, iOS
+27.2, demo mode at 16:48 with `-WBDemoAdvisory`): `advisory-banner-light`,
+`advisory-banner-24h`, `advisory-banner-no-service-dark` (the slashed
+circle), `advisory-banner-largest-text` (AX5, dark: the banner capped at
+AX3, `More` and `+1 more` still side by side, the attribution broken at
+its dot), `advisory-notices-list` and `-dark`, `advisory-timetable` (the
+banner above the timetable sheet's list); and, browsing San Francisco →
+Harbor Bay (weekdays only) on Sat Dec 12 at 10:00, `main-no-boats-today-pair`
+(`No boats today`, `Next: Mon 4:40 PM ferry · leave by 4:25 PM`) and
+`timetable-no-boats-weekend` (`No boats today`, `No boats tomorrow`, then
+Monday's rows). `ipad/advisory-banner-light.png` and
+`ipad/advisory-banner-no-service-dark.png` (recaptured 2026-12-06 on a new
+iPad Pro 13" (M5) simulator, status bar pinned to 4:48 PM and cropped like
+the other iPad shots): the banner above the answer column only.
 `docs/screenshots/ipad/` holds the iPad Pro 13" two-column layout in light
 and dark (status bar cropped: the simulator draws the pinned date as "Thu
 Dec 7"); `docs/screenshots/watch/app.png` the Series 11 (46 mm) watch app
@@ -581,10 +719,10 @@ iOS 27.2):
   2026-12-06, current layout): the real bundled timetable at the real clock
   (Sun 2:18 AM, status bar not pinned), before and after tapping the
   widget's ↕︎ (the intent ran in the widget extension): San Francisco →
-  Alameda Seaplane, then Alameda Seaplane → San Francisco. The headline
-  `No more boats today` on a Sunday for a weekday-only pair is the engine's
-  current wording; whether a pair with no boats all day should say `No
-  boats today` is a shared rule waiting for the spec.
+  Alameda Seaplane, then Alameda Seaplane → San Francisco. These predate
+  per-pair date status and the glance pins: the same widget now says `No
+  boats today` for that pair on a Sunday, with no `7:10 ferry` line (not
+  recaptured yet).
 - `ipad/widget-large.png`, `ipad/widget-large-dark.png` (recaptured
   2026-12-06, iPad Pro 13" (M5), iPadOS 27.2, demo widget, cropped from the
   Home Screen): the large widget, light and dark; see "Dark Home Screen
@@ -609,10 +747,23 @@ No Mac widget capture yet (Screen Recording permission, as for the menu bar).
 each on a simulator it creates (and deletes, unless `KEEP=1`), and prints
 the OS notification queue. Last run (2026-12-06, iPhone 17, iOS 27.2, the
 grant test requiring the prompt): both passed, the grant run with its
-`permission-prompt` attachment; the queue held exactly one request after arming,
-`sfbay|2026-12-07|SEA-sf--1720|sf-ferry-building` at `2026-12-08T01:00:00Z`
-(5:00 PM PT) with `horn.caf` and `interruptionLevel` 2, still one after the
-duplicate tap, none after the cancellation.
+`permission-prompt` attachment. The queue, read after each change:
+
+| # | Step | Pending |
+|---|---|---|
+| 1 | arm the 5:20 | `sfbay\|2026-12-07\|SEA-sf--1720\|sf-ferry-building` at `2026-12-08T01:00:00Z` (5:00 PM PT), `horn.caf`, `interruptionLevel` 2 |
+| 2 | duplicate tap | the same one |
+| 3 | Remove reminder | none; `Boat horn set for 5:00 PM` and the bell went with it |
+| 4 | arm it again | the 01:00Z request |
+| 5 | relaunch with a fresh 5:17 estimate (`-WBDemoEarlier`) | moved to `2026-12-08T00:57:00Z`; the screen said `Boat horn set for 4:57 PM` with the summary, the row's bell 4:57 PM |
+| 6 | Remove reminder | none; the moved-earlier confirmation, its summary and the bell went with it |
+| 7 | arm it again (now at 4:57) | the 00:57Z request |
+| 8 | relaunch with the 5:20 cancelled | none; the notice offered `Use the 6:05 PM ferry` and `Use the 7:00 PM ferry` |
+
+The advisory UI test (`AdvisoryBannerTests`: banner, `+1 more` list, ✕
+promoting the next notice, answer unchanged) and `CommuteSetupTests` passed
+on a new iPhone 17 simulator the same day, after the banner's dismissal
+started going through the app's recompute.
 
 Why the earlier runs timed out waiting for the permission prompt (it was
 never the app: the same build passed on every settled fresh simulator):

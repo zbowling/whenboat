@@ -1,0 +1,122 @@
+{
+  "id": "shuttle-monday-no-boats-today",
+  "title": "The water shuttle runs nothing on Mondays: at 9:12 AM it says No boats today, never No more boats today",
+  "now": "2026-12-14T09:12:00-08:00",
+  "deviceTimeZone": "America/Los_Angeles",
+  "plan": {
+    "accessMinutes": 10,
+    "marginMinutes": 5,
+    "placeLabel": "home"
+  },
+  "board": {
+    "apiVersion": 1,
+    "region": "sfbay",
+    "timeZone": "America/Los_Angeles",
+    "from": {
+      "id": "alameda-bohol-circle",
+      "name": "Alameda Bohol Circle Dock",
+      "shortName": "Alameda Bohol Circle"
+    },
+    "to": {
+      "id": "jack-london-water-shuttle",
+      "name": "Jack London Square Water Shuttle Dock",
+      "shortName": "Jack London Water Shuttle"
+    },
+    "generatedAt": "2026-12-14T09:12:00-08:00",
+    "schedule": {
+      "version": "sb-fx-0001",
+      "synthetic": true,
+      "source": {
+        "id": "fixture",
+        "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+        "feedVersion": "fixture-1",
+        "url": null
+      },
+      "coverage": {
+        "start": "2026-12-12",
+        "end": "2026-12-16"
+      }
+    },
+    "realtime": {
+      "status": "none",
+      "observedAt": null,
+      "fetchedAt": null
+    },
+    "dates": [
+      {
+        "date": "2026-12-14",
+        "status": "noService"
+      },
+      {
+        "date": "2026-12-15",
+        "status": "service"
+      },
+      {
+        "date": "2026-12-16",
+        "status": "notCovered"
+      }
+    ],
+    "sailings": [
+      {
+        "id": "sfbay:2026-12-15:WT1:alameda-bohol-circle:jack-london-water-shuttle",
+        "serviceDate": "2026-12-15",
+        "tripId": "WT1",
+        "routeId": "77075",
+        "scheduledDeparture": "2026-12-15T07:20:00-08:00",
+        "scheduledArrival": "2026-12-15T07:27:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      },
+      {
+        "id": "sfbay:2026-12-15:WT3:alameda-bohol-circle:jack-london-water-shuttle",
+        "serviceDate": "2026-12-15",
+        "tripId": "WT3",
+        "routeId": "77075",
+        "scheduledDeparture": "2026-12-15T07:50:00-08:00",
+        "scheduledArrival": "2026-12-15T07:57:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      }
+    ],
+    "alerts": []
+  },
+  "expect": {
+    "state": "noServiceToday",
+    "primary": {
+      "sailingId": "sfbay:2026-12-15:WT1:alameda-bohol-circle:jack-london-water-shuttle",
+      "leaveBy": "2026-12-15T07:05:00-08:00",
+      "secondsRemaining": 78780
+    },
+    "next": {
+      "sailingId": "sfbay:2026-12-15:WT3:alameda-bohol-circle:jack-london-water-shuttle",
+      "leaveBy": "2026-12-15T07:35:00-08:00"
+    },
+    "missed": null,
+    "estimate": "none",
+    "text": {
+      "h12": {
+        "notes": [],
+        "zoneNote": null,
+        "next": null,
+        "headline": "No boats today",
+        "detail": "Next: tomorrow 7:20 AM ferry · leave by 7:05 AM"
+      },
+      "h24": {
+        "notes": [],
+        "zoneNote": null,
+        "next": null,
+        "headline": "No boats today",
+        "detail": "Next: tomorrow 07:20 ferry · leave by 07:05"
+      }
+    },
+    "nextChange": "2026-12-15T00:00:00.000-08:00"
+  }
+}

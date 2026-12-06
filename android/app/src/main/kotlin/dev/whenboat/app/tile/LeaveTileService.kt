@@ -109,7 +109,7 @@ class LeaveTileService : TileService() {
                             UiInputs(
                                 snapshot,
                                 s,
-                                r.reminders,
+                                r.armed,
                                 p.now(),
                                 ZoneId.systemDefault().id,
                                 g.clockFormat(s),

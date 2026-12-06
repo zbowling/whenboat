@@ -41,6 +41,12 @@ final class FakeService: @unchecked Sendable {
 
     func serveRealtime(_ data: Data) { lock.withLock { routes["/v1/regions/sfbay/realtime"] = data } }
 
+    func serveAlerts(_ data: Data, at path: String = "/v1/regions/sfbay/alerts") { lock.withLock { routes[path] = data } }
+
+    /// Paths answered with this status (and no body), like a 503 from the service.
+    private var statuses: [String: Int] = [:]
+    func answer(_ path: String, status: Int) { lock.withLock { statuses[path] = status } }
+
     /// Requests whose path matches fail like a dropped connection; `onFail`
     /// runs first (the moment of the interruption).
     func fail(when match: @escaping @Sendable (String) -> Bool, onFail: (@Sendable (String) -> Void)? = nil) {
@@ -54,14 +60,15 @@ final class FakeService: @unchecked Sendable {
 
     func respond(_ request: URLRequest) -> (status: Int, body: Data?, etag: String?)? {
         let path = request.url?.path ?? ""
-        let (fails, hook, body) = lock.withLock {
+        let (fails, hook, body, status) = lock.withLock {
             requests.append(path)
-            return (failing(path), onFail, routes[path])
+            return (failing(path), onFail, routes[path], statuses[path])
         }
         if fails {
             hook?(path)
             return nil
         }
+        if let status { return (status, nil, nil) }
         guard let body else { return (404, Data("{}".utf8), nil) }
         let etag = "\"\(BundledTimetable.sha256(body).prefix(16))\""
         if request.value(forHTTPHeaderField: "If-None-Match") == etag { return (304, nil, etag) }

@@ -1,0 +1,152 @@
+{
+  "description": "Engine strings the timetable, the reminder sheet and the notices render verbatim. dateLine(date, status, today) labels a timetable date with nothing to list; alternativeLabel(departure, now, timeZone, clock) names a sailing offered instead of one that was cancelled, skipped, gone or too late.",
+  "dateLines": {
+    "description": "today = the terminal-local date of now; date = the service date; status = the board's per-pair date status. service → null (the rows say it). noService → `No boats {today|tomorrow|on Mon|on Mon Dec 14}`. notCovered and unknown → `No verified timetable for {today|tomorrow|Mon|Mon Dec 14} yet`. The day is the engine's day label: today, tomorrow, the weekday for 2–6 days ahead, else the date. Identical in 12 h and 24 h.",
+    "cases": [
+      {
+        "id": "service-has-no-line",
+        "today": "2026-12-07",
+        "date": "2026-12-07",
+        "status": "service",
+        "expect": null
+      },
+      {
+        "id": "no-service-today",
+        "today": "2026-12-07",
+        "date": "2026-12-07",
+        "status": "noService",
+        "expect": "No boats today"
+      },
+      {
+        "id": "no-service-tomorrow",
+        "today": "2026-12-07",
+        "date": "2026-12-08",
+        "status": "noService",
+        "expect": "No boats tomorrow"
+      },
+      {
+        "id": "no-service-later-this-week",
+        "today": "2026-12-07",
+        "date": "2026-12-12",
+        "status": "noService",
+        "expect": "No boats on Sat"
+      },
+      {
+        "id": "no-service-six-days-ahead",
+        "today": "2026-12-07",
+        "date": "2026-12-13",
+        "status": "noService",
+        "expect": "No boats on Sun"
+      },
+      {
+        "id": "no-service-a-week-ahead-names-the-date",
+        "today": "2026-12-07",
+        "date": "2026-12-14",
+        "status": "noService",
+        "expect": "No boats on Mon Dec 14"
+      },
+      {
+        "id": "no-service-across-new-year",
+        "today": "2026-12-28",
+        "date": "2027-01-01",
+        "status": "noService",
+        "expect": "No boats on Fri"
+      },
+      {
+        "id": "not-covered-today",
+        "today": "2026-12-07",
+        "date": "2026-12-07",
+        "status": "notCovered",
+        "expect": "No verified timetable for today yet"
+      },
+      {
+        "id": "not-covered-tomorrow",
+        "today": "2026-12-07",
+        "date": "2026-12-08",
+        "status": "notCovered",
+        "expect": "No verified timetable for tomorrow yet"
+      },
+      {
+        "id": "unknown-later-this-week",
+        "today": "2026-12-07",
+        "date": "2026-12-10",
+        "status": "unknown",
+        "expect": "No verified timetable for Thu yet"
+      },
+      {
+        "id": "not-covered-far-ahead",
+        "today": "2026-12-07",
+        "date": "2026-12-25",
+        "status": "notCovered",
+        "expect": "No verified timetable for Fri Dec 25 yet"
+      }
+    ]
+  },
+  "alternatives": {
+    "description": "`Use the {time with day period} ferry`, then ` tomorrow`, ` on Mon` (2–6 days ahead) or ` on Mon Dec 14` (further) when the sailing departs on another terminal-local date than now. Labelled by the date it departs, never its service date. timeZone is the board's zone.",
+    "cases": [
+      {
+        "id": "same-day",
+        "now": "2026-12-07T16:10:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-07T18:05:00-08:00",
+        "expect": {
+          "h12": "Use the 6:05 PM ferry",
+          "h24": "Use the 18:05 ferry"
+        }
+      },
+      {
+        "id": "tomorrow",
+        "now": "2026-12-07T19:30:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-08T07:10:00-08:00",
+        "expect": {
+          "h12": "Use the 7:10 AM ferry tomorrow",
+          "h24": "Use the 07:10 ferry tomorrow"
+        }
+      },
+      {
+        "id": "after-midnight-is-labelled-by-the-day-it-departs",
+        "note": "A GTFS 24:30 trip on Monday's service date departs 00:30 Tuesday.",
+        "now": "2026-12-07T23:50:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-08T00:30:00-08:00",
+        "expect": {
+          "h12": "Use the 12:30 AM ferry tomorrow",
+          "h24": "Use the 00:30 ferry tomorrow"
+        }
+      },
+      {
+        "id": "later-this-week",
+        "now": "2026-12-12T10:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-14T07:00:00-08:00",
+        "expect": {
+          "h12": "Use the 7:00 AM ferry on Mon",
+          "h24": "Use the 07:00 ferry on Mon"
+        }
+      },
+      {
+        "id": "a-week-ahead-names-the-date",
+        "now": "2026-12-07T10:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-14T17:20:00-08:00",
+        "expect": {
+          "h12": "Use the 5:20 PM ferry on Mon Dec 14",
+          "h24": "Use the 17:20 ferry on Mon Dec 14"
+        }
+      },
+      {
+        "id": "days-come-from-the-terminal-zone",
+        "note": "now is 1:30 AM Tuesday in New York but 10:30 PM Monday at the terminal, so Tuesday's 7:10 is tomorrow.",
+        "now": "2026-12-08T01:30:00-05:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-08T07:10:00-08:00",
+        "expect": {
+          "h12": "Use the 7:10 AM ferry tomorrow",
+          "h24": "Use the 07:10 ferry tomorrow"
+        }
+      }
+    ]
+  }
+}

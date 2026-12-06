@@ -3,8 +3,8 @@
 // always shows. Native apps schedule real OS notifications; the web doesn't
 // pretend to.
 
-import type { ReminderPlan } from "../engine/reminder";
-import type { TerminalRef } from "../engine/types";
+import { type Reconciled, type ReminderPlan, reminderDeparture, type SavedReminder } from "../engine/reminder";
+import type { DepartureBoard, TerminalRef } from "../engine/types";
 import { isRecord, type KV, readJSON, writeJSON } from "./storage";
 
 const KEY = "wb:alert";
@@ -27,8 +27,13 @@ export interface ArmedAlert {
   title: string;
   body: string;
   confirmation: string;
-  /** armed → fired (on time) | late (deadline passed while unseen) | cancelled (sailing cancelled). */
+  /**
+   * armed → fired (on time) | late (deadline passed while unseen) |
+   * cancelled (removed by reconcile: cancelled, skips the stop, or gone from the timetable).
+   */
   state: "armed" | "fired" | "late" | "cancelled";
+  /** The engine's removal message, kept from the moment it was removed. */
+  message?: string | null;
   handledAt: number | null;
   /** Horn playback outcome when fired. */
   played: boolean | null;
@@ -75,6 +80,78 @@ export function alertFromPlan(args: {
     handledAt: null,
     played: null,
   };
+}
+
+/** The alert as the engine's reconcile() reads it: what was saved when it was armed. */
+export function savedReminder(a: ArmedAlert): SavedReminder {
+  return {
+    key: a.key,
+    sailingId: a.sailingId,
+    serviceDate: a.serviceDate,
+    tripId: a.key.split("|")[2] ?? "",
+    from: a.from.id,
+    to: a.to.id,
+    scheduledDeparture: a.scheduledDeparture,
+    fireAt: a.fireAt,
+    accessMinutes: a.accessMinutes,
+    marginMinutes: a.marginMinutes,
+    sound: a.sound,
+  };
+}
+
+/** Alerts reconcile() still looks after: armed, or sounded but the boat hasn't left (the rider may be walking). */
+export const isLive = (a: ArmedAlert | null): a is ArmedAlert =>
+  a !== null && (a.state === "armed" || a.state === "fired" || a.state === "late");
+
+/**
+ * Applies the engine's reconcile() to the stored alert. `departed` ends it
+ * whatever it showed: there's never a `Leave now` for a boat that has gone,
+ * so a sounded (fired) or late notice goes with it. A removal turns any live
+ * alert into the removal notice, even after it sounded (the rider may be
+ * walking). Only an armed alert moves earlier or sounds now. `announce` is
+ * the confirmation to announce once the timer holds the new instant (a move
+ * only). A removal notice is no longer live and is never reconciled again.
+ */
+export function applyReconcile(
+  a: ArmedAlert,
+  r: Reconciled,
+  now: number,
+): { alert: ArmedAlert | null; changed: boolean; announce: string | null } {
+  const same = { alert: a, changed: false, announce: null };
+  if (!isLive(a)) return same;
+  if (r.action === "departed") return { alert: null, changed: true, announce: null };
+  if (r.action === "remove")
+    return {
+      alert: { ...a, state: "cancelled", handledAt: now, message: r.text.message },
+      changed: true,
+      announce: null,
+    };
+  if (a.state !== "armed") return same;
+  if ((r.action === "fireNow" || r.action === "moveEarlier") && r.fireAt !== null) {
+    const moved: ArmedAlert = {
+      ...a,
+      fireAt: r.fireAt,
+      title: r.text.title ?? a.title,
+      body: r.text.body ?? a.body,
+      confirmation: r.text.confirmation ?? a.confirmation,
+    };
+    return { alert: moved, changed: true, announce: r.action === "moveEarlier" ? moved.confirmation : null };
+  }
+  return same;
+}
+
+/**
+ * The next instant the stored alert needs a look with no new data: an armed
+ * alert's `fireAt`, and for every live alert the moment its boat goes
+ * (reconcile's rule 1, the engine's `reminderDeparture` on this board),
+ * when it ends. Null when nothing live is still ahead.
+ */
+export function alertWakeAt(a: ArmedAlert | null, board: DepartureBoard | null, now: number): number | null {
+  if (!isLive(a)) return null;
+  const ahead = [a.state === "armed" ? a.fireAt : null, reminderDeparture(savedReminder(a), board, now)].filter(
+    (t): t is number => t !== null && t > now,
+  );
+  return ahead.length ? Math.min(...ahead) : null;
 }
 
 export function loadAlert(kv: KV): ArmedAlert | null {

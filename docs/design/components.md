@@ -41,7 +41,12 @@ light/dark toggle. (The owner flagged exactly that on Android.)
   glyph in `blue` (ⓘ). At most three; more go in the timetable.
 - **Zone note:** `Times in Pacific Time` as a 13 pt `ink2` line.
 - **Remind action:** a bell plus `Remind me to leave` in `blue`. When set,
-  a filled bell plus `Reminder set · 5:00 PM`.
+  a filled bell plus `Reminder set · 5:00 PM`. When it's set but **can't
+  sound** (notifications are off for WhenBoat), a **struck-through bell**
+  (a bell with a diagonal line: SF Symbol `bell.slash` on Apple, the same
+  line icon drawn as `WhenBoatIcons.BellSlash` on Android) plus `Reminder
+  set · notifications are off`. Android also says `Reminder set · about
+  5:00 PM`, with the filled bell, when it could only set an inexact alarm.
 - **Wave and boat** at the foot (see [tokens.md](tokens.md)).
 - **Accessibility:** one element whose label is the engine's spoken
   summary. The remind action is a separate button.
@@ -52,11 +57,29 @@ light/dark toggle. (The owner flagged exactly that on Android.)
 | catchable | bold `ink` | `leave 5:00` regular `ink2` | — | tap → reminder sheet |
 | selected (the answer) | bold `ink` | `leave 5:00` medium `ink` | — | |
 | armed | as above | as above | filled bell, `blue` | label adds "Reminder set for 5:00 PM" |
+| armed, can't sound | as above | as above | struck-through bell, `blue` (Android) | Android's label adds "…, reminder set for 5:00 PM, but notifications are off" |
 | past leave time | bold `ink2` | `past leave time` | — | main list shows it only while the sailing is still in port |
 | cancelled / skips stop | `ink2` + strike-through | `cancelled` / `skips this stop` | — | the word always shows |
 | no boarding / no drop-off | `ink2` | `no boarding here` / `no drop-off at …` | — | |
 
 The main screen shows up to three rows. The timetable shows them all.
+
+**The struck-through bell, as built (2026-12-06).** It marks a reminder
+that is set but can't sound, never a missing one, and it is never shown by
+color alone (the words say it too).
+
+- **Apple:** the remind action (`Reminder set · notifications are off`),
+  the reminder sheet's outcome line (`Alert set for 5:00 PM — sounds are
+  off for WhenBoat in Settings`) and the notice that offers to turn
+  notifications on. Rows keep the filled bell.
+- **Android:** the remind action, the main and timetable rows (with the
+  label above) and a moved-alert notice. The reminder sheet says the alert
+  can't sound and offers `Open notification settings`, with no filled
+  bell.
+- **Web:** none. Its alerts run in the page, and it never asks for
+  notification permission.
+
+Whether Apple's rows should also strike the bell is not decided here.
 
 ## Timetable
 A sheet (iPhone) or the right-hand column (iPad, Mac, wide web).
@@ -91,15 +114,28 @@ panel. Dismiss ✕ in `ink2`.
 **Advisory banner** (the same component; rules in
 [domain/advisories.md](../domain/advisories.md#presentation)). One per
 view, placed **above** the answer panel (and above the list in the
-timetable view), not under it. Top to bottom: the glyph and the header
-sentence verbatim, then `More` and `+N more` in `blue`, then a quiet
-attribution line in `ink2` 13 pt (`WhenBoat advisory · updated 9:12 AM`, or
-`{operator} alert`), with ✕ (`Dismiss`) at the trailing edge. Glyph: ⓘ, or
-for `NO_SERVICE` the `noService` circle with a slash (SF Symbol `nosign`,
-Material `block`), the same size and `blue` as ⓘ and labelled `No service`,
-so no-service differs by shape, not color. Assistive tech hears the glyph
-label and the attribution as the header's description. No red, no surface,
-no badges.
+timetable view), not under it, between the route and the panel. Top to
+bottom: the glyph and the header sentence verbatim, then `More` and
+`+N more` in `blue`, then a quiet attribution line in `ink2` 13 pt
+(`WhenBoat advisory · updated 9:12 AM`, or `{operator} alert`), with ✕
+(`Dismiss`) at the trailing edge. Glyph: ⓘ, or for `NO_SERVICE` the
+`noService` circle with a slash (SF Symbol `nosign`, Material `block`),
+the same size and `blue` as ⓘ and labelled `No service`, so no-service
+differs by shape, not color. Assistive tech hears the glyph label and the
+attribution as the header's description. No red, no surface, no badges.
+
+As built (2026-12-06; screenshots in
+`docs/screenshots/{ios,ipad,android,web}/advisory-*`):
+
+| Platform | Where | No-service glyph |
+|---|---|---|
+| iPhone, iPad, Mac window | Above the answer panel; on iPad above the answer column only, not across the timetable column. Above the list in the timetable sheet. Not in the Mac menu-bar popover. | SF Symbol `nosign` (ⓘ is `info.circle`), labelled `No service` |
+| Android | Above the answer panel on the main screen, and above the list on the timetable screen | `WhenBoatIcons.NoService`: the ⓘ's ring with a diagonal, drawn as a line icon at the same size and stroke, labelled `No service` (Material `block` is the reference shape) |
+| Web board | Above the answer panel; below 720 px a copy above the timetable list | An inline SVG of the ⓘ's ring with a slash (`noServiceIcon`), labelled `No service` |
+
+None shows on widgets, the Lock Screen, Live Activities or the live
+countdown, complications, the watch app, the Mac menu bar, the Android tile
+or in notifications.
 
 ## Empty and error states
 - **First launch with nothing cached:** this shouldn't happen, because the

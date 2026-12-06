@@ -57,6 +57,18 @@ scheme for iPhone, iPad and Mac, and the `WhenBoatWatch` scheme for the watch.
   replace it: Reset uses `BundledTimetable.reinstall`.
 - Realtime is polled only while the answer is visible (`AppModel.setVisible`,
   `SyncEngine.pollRealtime`), at the manifest's interval; never in demo mode.
+- Advisories (`docs/domain/advisories.md`): `/alerts` is fetched only while
+  the main view is visible (`AdvisoryModel`, `SyncEngine.pollAdvisories`),
+  never in the background or demo mode; `Advisories.select` (WhenBoatKit)
+  picks the one banner. `AdvisoryModel` (WhenBoatKit) reports every change
+  that isn't the app's own recompute (a fetch, the full route ids, a
+  dismissal) through `onChange`, so the app reschedules its wake-up. It shows above the answer panel and the timetable
+  sheet's list only: never on widgets, the Lock Screen, Live Activities,
+  the watch, complications or the Mac menu bar (label or popover). Debug
+  `-WBDemoAdvisory YES|noService` caches synthetic ones for screenshots.
+- Reminder reconcile is the engine's `ReminderPlanner.reconcile`; the
+  scheduler only carries out its action (end, keep, remove, fire now, move
+  earlier) and shows its words.
   On the Mac, `WindowVisibility` (the window's own occlusion and close)
   says when the main window or the menu-bar popover shows it. A poll
   restarted within one interval waits out the rest of it.
@@ -71,7 +83,9 @@ scheme for iPhone, iPad and Mac, and the `WhenBoatWatch` scheme for the watch.
   run with `TEST_RUNNER_WB_SCREENSHOTS=1` (`WhenBoatUITests/SurfaceScreenshots`);
   `-WBWidgetDemo YES` (Debug) puts the widgets on the demo instant.
 - Reminder confirmations come from `ReminderPlanner`, and they appear only
-  after `UNUserNotificationCenter.add` succeeds.
+  after `UNUserNotificationCenter.add` succeeds. They stay only while that
+  alert is armed as stated (`ReminderNotice.confirms`,
+  `ReminderPlanner.confirmationHolds`, checked at every recompute).
 - Owner inputs belong in `Config/Base.xcconfig` or the untracked
   `Config/Local.xcconfig`. Release talks to `https://api.whenboat.com`,
   Debug to `http://localhost:8787`; the site is `https://whenboat.com`.

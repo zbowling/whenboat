@@ -22,9 +22,15 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.whenboat.app.data.AdvisoryState
 import dev.whenboat.app.reminders.ArmOutcome
 import dev.whenboat.app.reminders.ChannelState
+import dev.whenboat.app.reminders.NoticeKind
+import dev.whenboat.app.reminders.ReminderNotice
 import dev.whenboat.app.settings.AccessMode
+import dev.whenboat.app.ui.AdvisoryActions
+import dev.whenboat.app.ui.AdvisoryListContent
+import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.CommuteEditor
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainScreen
@@ -72,9 +78,23 @@ class ScreenshotTest {
         clock: ClockFormat = ClockFormat.H12,
         fontScale: Float = 1f,
         highContrast: Boolean = false,
+        advisories: AdvisoryState = AdvisoryState(),
+        notices: List<ReminderNotice> = emptyList(),
     ) {
         val state =
-            mainUiState(UiInputs(Demo.snapshot(), Demo.settings, listOf(Demo.reminder), Demo.now, "America/Los_Angeles", clock), null)
+            mainUiState(
+                UiInputs(
+                    Demo.snapshot(),
+                    Demo.settings,
+                    listOf(Demo.reminder),
+                    Demo.now,
+                    "America/Los_Angeles",
+                    clock,
+                    notices = notices,
+                    advisories = advisories,
+                ),
+                null,
+            )
         compose.setContent {
             val d = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale)) {
@@ -102,6 +122,68 @@ class ScreenshotTest {
     @Test
     fun mainNarrow() = main("main_narrow_360")
 
+    /** An advisory banner directly above the answer panel: NO_SERVICE's slashed circle, `More`, `+1 more`, the attribution. */
+    @Test fun mainAdvisory() = main("main_advisory", advisories = Demo.advisories)
+
+    @Test fun mainAdvisoryDark() = main("main_advisory_dark", dark = true, advisories = Demo.advisories)
+
+    /** The largest text: the banner moves above the answer with it, and nothing truncates. */
+    @Config(qualifiers = "w393dp-h1600dp-xxhdpi")
+    @Test
+    fun mainAdvisoryLargeFont() = main("main_advisory_font_200", fontScale = 2f, advisories = Demo.advisories)
+
+    /** A fresh earlier estimate moved the alert to 4:57: the engine's confirmation and summary under the panel. */
+    @Config(qualifiers = "w393dp-h1000dp-xxhdpi")
+    @Test
+    fun mainMovedNotice() =
+        main(
+            "main_moved_notice",
+            notices =
+                listOf(
+                    ReminderNotice(
+                        key = Demo.reminder.key,
+                        sailingId = Demo.reminder.sailingId,
+                        fromId = Demo.reminder.fromId,
+                        toId = Demo.reminder.toId,
+                        message = "Boat horn set for 5:00 PM",
+                        alternatives = emptyList(),
+                        createdAt = Demo.now.toEpochMilli(),
+                        kind = NoticeKind.Moved,
+                        detail = "San Francisco → Alameda Seaplane · 5:20 PM ferry · 15 min travel + 5 min margin · alert at 5:00 PM",
+                    ),
+                ),
+        )
+
+    /** `Notices for this route`: every visible item, each with its description, `More`, attribution and ✕. */
+    @Test
+    fun advisoryList() =
+        screen("advisory_list") {
+            val ui =
+                mainUiState(
+                    UiInputs(
+                        Demo.snapshot(),
+                        Demo.settings,
+                        emptyList(),
+                        Demo.now,
+                        "America/Los_Angeles",
+                        ClockFormat.H12,
+                        advisories = Demo.advisories,
+                    ),
+                    null,
+                ).advisory!!
+            Box(Modifier.fillMaxSize().background(WB.colors.bg).padding(top = 24.dp)) { AdvisoryListContent(ui, AdvisoryActions()) }
+        }
+
+    @Test
+    fun timetableAdvisory() =
+        screen("timetable_advisory") {
+            TimetableScreen(
+                timetableUiState(inputs().copy(advisories = Demo.advisories), "sf-ferry-building", "alameda-seaplane", null),
+                onBack = {},
+                onRow = { _, _ -> },
+            )
+        }
+
     /** A phone on its side: the answer comes first, in a column no wider than 480, with the boat on its crest. */
     @Config(qualifiers = "w914dp-h411dp-xxhdpi")
     @Test
@@ -125,6 +207,41 @@ class ScreenshotTest {
         compose.setContent { WhenBoatTheme(dark = false, highContrast = false) { MainScreen(state, false, true, MainActions()) } }
         compose.onRoot().captureRoboImage("src/test/screenshots/main_past_leave_time.png", roborazziOptions = options)
     }
+
+    /**
+     * Mon 20:30 on San Francisco → Alameda Seaplane: today's last boat, then
+     * tomorrow's two, each with `tomorrow` under its time.
+     */
+    private fun rowsOtherDays(
+        name: String,
+        fontScale: Float,
+    ) {
+        val state =
+            mainUiState(
+                UiInputs(
+                    Demo.snapshot(),
+                    Demo.settings,
+                    emptyList(),
+                    parseInstant("2026-12-07T20:30:00-08:00"),
+                    "America/Los_Angeles",
+                    ClockFormat.H12,
+                ),
+                BrowseRoute("sf-ferry-building", "alameda-seaplane"),
+            )
+        compose.setContent {
+            val d = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale)) {
+                WhenBoatTheme(dark = false, highContrast = false) { MainScreen(state, false, true, MainActions()) }
+            }
+        }
+        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = options)
+    }
+
+    @Test fun mainRowsOtherDays() = rowsOtherDays("main_rows_other_days", 1f)
+
+    @Config(qualifiers = "w393dp-h1600dp-xxhdpi")
+    @Test
+    fun mainRowsOtherDaysLargeFont() = rowsOtherDays("main_rows_other_days_font_200", 2f)
 
     /** A tall canvas so the timetable's first section shows whole. */
     private fun screen(

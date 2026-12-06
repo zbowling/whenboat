@@ -150,11 +150,12 @@ object HeadsUp {
                 // A one-off reminder for this sailing already covers it.
                 ?.takeIf { it.primary?.sailingId !in armedSailingIds }
         val p = a?.primary ?: return null
-        val g = glanceText(a, board, clock)
+        val g = glanceText(a, clock)
         return Message(
             p.sailingId,
-            g.headline,
-            g.detail ?: a.text.detail,
+            g.title,
+            // The engine's `5:20 ferry`, joined with the destination as the widget shows it.
+            board?.let { b -> g.ferry?.let { "$it to ${b.to.shortName}" } } ?: a.text.detail,
             evaluate(p.sailing, now, Plan(w.accessMinutes, w.marginMinutes)).retainUntil,
         )
     }

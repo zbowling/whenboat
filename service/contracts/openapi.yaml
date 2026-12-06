@@ -18,6 +18,8 @@ info:
       WhenBoat. Upstream ids (`tripId`, `stopId`, `routeId`) are scoped to the
       region's current schedule version and may change between versions.
     - Empty vs unavailable: a date with no sailings is `status: noService` (200).
+      In a day file that is region-wide; in a board it is per pair, so a day
+      the region runs boats but the pair has none is `noService` there.
       A date outside verified coverage is `notCovered` (in boards) or a
       `404 not_covered` error (for day files). No valid snapshot at all is `503`.
     - Every response carries an `ETag`; send `If-None-Match` to get `304`.
@@ -697,7 +699,15 @@ components:
             required: [date, status]
             properties:
               date: { type: string, format: date }
-              status: { enum: [service, noService, notCovered, unknown] }
+              status:
+                enum: [service, noService, notCovered, unknown]
+                description: |
+                  Per pair, from the timetable only. `noService`: the date is
+                  covered and no trip visits `from` and later `to` (a holiday,
+                  or a day other routes run but this pair doesn't).
+                  `notCovered` (`unknown` without coverage) wins over that, so
+                  expired data never reads as no service. Realtime never
+                  changes it.
         sailings: { type: array, items: { $ref: "#/components/schemas/Sailing" } }
         alerts:
           type: array

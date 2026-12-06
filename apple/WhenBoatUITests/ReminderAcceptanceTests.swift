@@ -54,13 +54,40 @@ final class ReminderAcceptanceTests: XCTestCase {
         if app.buttons["Done"].exists { app.buttons["Done"].tap() }
         let bellRow = element(containing: "Reminder set for 5:00 PM")
         expect(bellRow, "bell row")
+        expect(element(containing: "Boat horn set for 5:00 PM"), "the confirmation under the panel")
         attach("main-with-bell")
+
+        // A confirmation is shown only while its alert is set: removing the
+        // reminder takes it away (and the bell). Then arm the 5:20 again.
+        removeReminder(from: bellRow)
+        expectGone(element(containing: "Boat horn set for 5:00 PM"), "confirmation after Remove reminder")
+        expectGone(element(containing: "Reminder set for"), "bell after Remove reminder")
+        armThe520(confirmation: "Boat horn set for 5:00 PM")
+        expect(bellRow, "bell row")
 
         // Switching the viewed route keeps the armed reminder.
         app.buttons["Switch direction"].tap()
         expect(element(containing: "From Alameda Seaplane"), "From Alameda Seaplane")
         app.buttons["Switch direction"].tap()
         expect(bellRow, "bell row")
+
+        // A fresh estimate of 5:17 moves the alert to 4:57, and the new
+        // confirmation shows only once the OS accepted the moved request.
+        app.terminate()
+        app.launchArguments = base + ["-WBDemoEarlier", "SEA-sf--1720"]
+        app.launch()
+        expect(element(containing: "Boat horn set for 4:57 PM"), "moved-earlier confirmation")
+        expect(element(containing: "alert at 4:57 PM"), "moved-earlier summary")
+        let movedRow = expect(element(containing: "Reminder set for 4:57 PM"), "bell row at the new time")
+        attach("moved-earlier")
+        // The moved-earlier confirmation ends with its alert too.
+        removeReminder(from: movedRow)
+        expectGone(element(containing: "Boat horn set for 4:57 PM"), "moved-earlier confirmation after Remove reminder")
+        expectGone(element(containing: "alert at 4:57 PM"), "moved-earlier summary after Remove reminder")
+        attach("moved-earlier-removed")
+        // Armed again (now at 4:57, from the same estimate) for the cancellation below.
+        armThe520(confirmation: "Boat horn set for 4:57 PM")
+        expect(element(containing: "Reminder set for 4:57 PM"), "bell row at 4:57")
 
         // Cancellation: a realtime update cancels the 5:20. On launch the app reconciles,
         // removes the OS request, explains why, and offers the next sailing explicitly.
@@ -69,14 +96,45 @@ final class ReminderAcceptanceTests: XCTestCase {
         app.launchArguments = base + ["-WBDemoCancel", "SEA-sf--1720"]
         app.launch()
         expect(element(containing: "The 5:20 PM ferry was cancelled, so its reminder was removed."), "cancellation notice")
-        XCTAssertFalse(element(containing: "Reminder set for 5:00 PM").exists, "bell removed with the reminder")
-        // The next sailings are offered as one-tap reminders; nothing re-arms by itself.
-        let alternative = expect(app.buttons["Remind me for the 6:05 PM ferry"], "first alternative offered")
-        expect(app.buttons["Remind me for the 7:00 PM ferry"], "second alternative offered")
+        XCTAssertFalse(element(containing: "Reminder set for").exists, "bell removed with the reminder")
+        // The next sailings are offered as one-tap reminders, in the engine's
+        // words (`Labels.alternative`); nothing re-arms by itself.
+        let alternative = expect(app.buttons["Use the 6:05 PM ferry"], "first alternative offered")
+        expect(app.buttons["Use the 7:00 PM ferry"], "second alternative offered")
         attach("cancelled-notice")
         alternative.tap()
         expect(element(containing: "Ferry, 6:05 PM · Mon Dec 7"), "the 6:05 sailing in the reminder sheet")
         attach("cancelled-alternative-sheet")
+    }
+
+    /// Opens an armed sailing from its bell row, removes the reminder and
+    /// closes the sheet.
+    private func removeReminder(from row: XCUIElement) {
+        row.tap()
+        expect(app.buttons["Remove reminder"], "Remove reminder").tap()
+        expectGone(app.buttons["Remove reminder"], "Remove reminder after tapping it")
+        app.buttons["Close"].tap()
+    }
+
+    /// Arms the 5:20 from the timetable (permission already given) and goes
+    /// back to the main screen.
+    private func armThe520(confirmation: String) {
+        app.buttons["Full timetable"].tap()
+        let row = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "5:20 PM ferry")).firstMatch
+        expect(row, "5:20 row").tap()
+        expect(app.buttons["Set leave alert"], "Set leave alert").tap()
+        expect(element(containing: confirmation), confirmation)
+        app.buttons["Close"].tap()
+        if app.buttons["Done"].exists { app.buttons["Done"].tap() }
+    }
+
+    /// Waits for an element to go; on failure attaches a screenshot.
+    private func expectGone(_ el: XCUIElement, _ what: String, timeout: TimeInterval = 5) {
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: el)
+        if XCTWaiter().wait(for: [gone], timeout: timeout) != .completed {
+            attach("still-\(what)")
+            XCTFail("still shown: \(what)")
+        }
     }
 
     /// Run on a fresh install (see docs/testing.md): denying permission must never
@@ -162,6 +220,39 @@ final class ReminderAcceptanceTests: XCTestCase {
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
+    }
+}
+
+/// The owner's advisory banner (docs/domain/advisories.md): one banner above
+/// the answer panel, `+1 more` opens `Notices for this route`, ✕ dismisses on
+/// this device and the next notice takes its place. The answer is unchanged.
+@MainActor
+final class AdvisoryBannerTests: XCTestCase {
+    func testBannerListAndDismissal() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-WBDemo", "YES", "-WBDemoFresh", "YES", "-WBFixedNow", "2026-12-07T16:48:00-08:00", "-WBClock", "h12",
+            "-WBDemoAdvisory", "YES",
+        ]
+        app.launch()
+        let first = "Demo: Seaplane boats are running every 45 minutes this evening."
+        let second = "Demo: Gate E at the Ferry Building is closed. Board at Gate F."
+        XCTAssertTrue(label(app, first).waitForExistence(timeout: 8), "the banner")
+        XCTAssertTrue(label(app, "Leave in 12 min").exists, "an advisory never changes the answer")
+        XCTAssertFalse(label(app, second).exists, "one banner per view")
+        app.buttons["+1 more"].tap()
+        XCTAssertTrue(label(app, "Notices for this route").waitForExistence(timeout: 4), "the list")
+        XCTAssertTrue(label(app, second).exists, "every visible notice is listed")
+        app.buttons["Done"].tap()
+        app.buttons["Dismiss"].firstMatch.tap()
+        XCTAssertTrue(label(app, second).waitForExistence(timeout: 4), "dismissing promotes the next notice")
+        XCTAssertFalse(label(app, first).exists, "the dismissed notice is gone")
+        XCTAssertFalse(app.buttons["+1 more"].exists, "nothing more to list")
+    }
+
+    private func label(_ app: XCUIApplication, _ text: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 }
 

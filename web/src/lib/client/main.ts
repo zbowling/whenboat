@@ -19,19 +19,24 @@ import {
 import { computeAnswer } from "../engine/answer";
 import type { DayFile, RealtimeDoc } from "../engine/board";
 import { chooseDirection, type DirectionChoice } from "../engine/direction";
-import { planReminder } from "../engine/reminder";
+import { alternativeLabel, dateLine } from "../engine/labels";
+import { alternativesAfter, planReminder, reconcile } from "../engine/reminder";
 import { clockTime, fullTime, localDate } from "../engine/time";
 import type { Answer, DepartureBoard, TerminalRef } from "../engine/types";
 import { API_BASE, APP_VERSION, OPERATOR_ATTRIBUTION, OPERATOR_FALLBACK, REGION } from "../config";
 import {
   alertFromPlan,
+  alertWakeAt,
+  applyReconcile,
   type ArmedAlert,
   checkAlert,
+  isLive,
   loadAlert,
   notifyIfGranted,
   playHorn,
   primeAudio,
   saveAlert,
+  savedReminder,
 } from "./alert";
 import {
   ADVISORY_MIN_GAP_MS,
@@ -63,7 +68,6 @@ import {
   splitDot,
   statusLine,
   timetableAbout,
-  timetableNote,
   upcoming,
 } from "./model";
 import {
@@ -417,13 +421,28 @@ export function boot() {
     addEventListener("keydown", unlock, { once: true, capture: true });
   }
 
-  function runAlert(now: number) {
-    const armed = alert?.state === "armed" ? alert : null;
-    if (armed) {
-      const s = boardFor(armed.from, armed.to, now).sailings.find((x) => x.id === armed.sailingId);
-      if (s && s.status !== "scheduled") {
-        setAlert({ ...armed, state: "cancelled", handledAt: now });
-        return;
+  /**
+   * Reconcile, then sound. Every render follows new data (a sync, a realtime
+   * poll, the cache on load) or a timer, so the alert is reconciled with the
+   * board the data now gives for its own pair, with its saved minutes and
+   * sound (the engine's reconcile(), the same rules as the apps): a fresh
+   * earlier estimate moves it earlier, a deadline pulled into the past
+   * sounds it now, a cancelled or vanished sailing removes it, a boat that
+   * has gone ends it silently (a sounded or late notice too: never "Leave
+   * now" for a boat that has gone). Never later, never twice: the same data
+   * again changes nothing. Returns when the alert next needs a look without
+   * new data: its alert instant, or the moment its boat goes.
+   */
+  function runAlert(now: number): number | null {
+    const board = isLive(alert) ? boardFor(alert.from, alert.to, now) : null;
+    if (isLive(alert)) {
+      const r = reconcile({ reminder: savedReminder(alert), board, now, clock: clock() });
+      const next = applyReconcile(alert, r, now);
+      if (next.changed) {
+        setAlert(next.alert);
+        // The timer holds the new instant now; only then say so.
+        if (next.announce) setText($("live"), next.announce);
+        sheet.alertChanged(next.alert, next.announce);
       }
     }
     const c = checkAlert(alert, now);
@@ -445,6 +464,7 @@ export function boot() {
       // Deadline passed while the page was hidden or closed: no obsolete horn.
       setAlert({ ...alert, state: "late", handledAt: now });
     }
+    return alertWakeAt(alert, board, now);
   }
 
   /** A notification tap: bring the page forward on the alert's route and day, without persisting it. */
@@ -511,6 +531,9 @@ export function boot() {
       return;
     }
     show($("alert-sound"), false);
+    // Up to two later boats, as the engine offers them; recomputed at each
+    // render, so one whose leave time passes drops out.
+    const offered = alternativesAfter(b, now, a, { id: a.sailingId, scheduled: Date.parse(a.scheduledDeparture) });
     if (a.state === "late") {
       setText($("alert-title"), plan.text.message ?? "Time to leave now");
       setText(
@@ -518,21 +541,20 @@ export function boot() {
         `This page was in the background or closed when your alert for the ${fullTime(Date.parse(a.scheduledDeparture), b.timeZone, ck)} ferry was due at ${fullTime(a.fireAt, b.timeZone, ck)}, so no horn played.`,
       );
     } else {
-      setText($("alert-title"), plan.text.message ?? "Your ferry was cancelled");
+      setText($("alert-title"), a.message ?? plan.text.message ?? "Your ferry was cancelled");
       setText(
         $("alert-body"),
-        plan.alternatives.length
+        offered.length
           ? "Pick another sailing for a new alert with the same travel time. Nothing is re-armed automatically."
           : "There’s no later sailing to offer. Nothing is re-armed automatically.",
       );
     }
-    for (const id of plan.alternatives) {
-      const s = b.sailings.find((x) => x.id === id);
-      if (!s) continue;
+    // The engine's label for each (`Use the 6:05 PM ferry`, `… tomorrow`); one tap arms it.
+    for (const c of offered) {
       const btn = h(
         "button",
-        { type: "button", class: "textbtn", "data-alt": id },
-        `Remind me for ${sailingName(Date.parse(s.scheduledDeparture), now, b.timeZone, ck)}`,
+        { type: "button", class: "textbtn", "data-alt": c.sailing.id },
+        alternativeLabel(c.scheduled, now, b.timeZone, ck),
       );
       alts.append(h("li", {}, btn));
     }
@@ -814,14 +836,18 @@ export function boot() {
 
   /**
    * One section per service date (today and the next week), each headed
-   * `TODAY · MON DEC 7`. Dates with no boats or no verified timetable say so.
+   * `TODAY · MON DEC 7`. A date with nothing to list carries the engine's
+   * one line (`No boats on Sat`, `No verified timetable for Thu yet`), from
+   * the board's per-pair status.
    */
   function drawTimetable(board: DepartureBoard, rows: RowVM[], now: number) {
     setText($("tt-sub"), `${board.from.shortName} → ${board.to.shortName}`);
     const days = $("tt-days");
+    const today = localDate(now, board.timeZone);
     const sections = dateOptions(board, now).map((o) => {
       const day = rows.filter((r) => r.serviceDate === o.date);
-      const note = timetableNote(o.status, day.length);
+      // Per-pair status: a service date always has a row for this pair.
+      const note = dateLine(o.date, o.status, today);
       const id = `tt-${o.date}`;
       return h(
         "section",
@@ -1104,13 +1130,13 @@ export function boot() {
       view.kind !== "commute" && !!defaultId && prefs.commutes.some((c) => c.id === defaultId),
     );
 
-    runAlert(now);
+    const alertWake = runAlert(now);
     drawBanner(now);
     // The advisory banner never feeds the answer: it is drawn beside it.
     const advisories = selectFor(route, now);
     drawAdvisory(advisories);
     const targets: (number | null | undefined)[] = [
-      alert?.state === "armed" ? alert.fireAt : null,
+      alertWake,
       choice?.nextAutoChange,
       choice?.overrideExpiresAt,
       advisories.nextChange,

@@ -9,7 +9,7 @@ Workers plus a CLI, all sharing one runtime-neutral library.
 - Advisories (service, CLI and web built; Apple and Android not yet): owner-written banners in `regions/{r}/advisories.json`. `src/lib/advisories.ts` validates the document (the CLI on write, the API on read) and merges it into `/alerts` with `source: whenboat`. The authoring CLI is `tools/advisory.ts` (`npm run advisory`, `make advisory`). It's local by default and goes through `wrangler r2 object` with the owner's login (`lib/wrangler-r2.ts`); production writes need `--yes`. Rules: `../docs/domain/advisories.md`. `test/unit/advisories.test.ts` runs `fixtures/advisories` `serve`. Runbook: `../docs/operations.md` "Posting an advisory".
 - `src/regions/` — region + operator config (terminal slug mapping, feed URL, 511 id). Adding an operator = config only.
 - `src/lib/gtfs/` — fetch, unzip, parse, validate, expand → `Snapshot`. `src/lib/publish/` — R2 layout, versioned publish, pointer CAS, GC, rollback.
-- `src/lib/realtime/` — protobuf decoder, normalizer, 511 budget/backoff, poller. `src/lib/board.ts` — board algorithm (copy of web's; pinned by `fixtures/boards`).
+- `src/lib/realtime/` — protobuf decoder, normalizer, 511 budget/backoff, poller. `src/lib/board.ts` — board algorithm (copy of web's; pinned by `fixtures/boards`). `/departures` date status is per pair (a `service` day with no trip for the pair is `noService`; realtime never changes it); day files keep the region's status.
 - `src/lib/store/` — `ObjectStore` over R2 binding, S3 API (SigV4), memory; `tools/lib/fs-store.ts` for local dirs.
 - `src/api/` — `whenboat-api` (`app.ts` is runtime-neutral; `index.ts` is the Worker). `src/ingest/` — `whenboat-ingest` (scheduled).
 - `tools/` — `import.ts` (CLI: import/rollback/status), `advisory.ts` (CLI: add/edit/end/remove/list owner advisories; `lib/advisory-edit.ts`), `bundle-snapshot.ts` (+ `lib/bundle.ts`: the timetable every app bundles), `measure-import.ts`, `deploy-staging.ts`.
@@ -47,7 +47,7 @@ Workers plus a CLI, all sharing one runtime-neutral library.
 
 ## Tests
 
-- `test/unit/` (Node): advisories (`serve` fixtures, validation, CLI against a directory store, wrangler args), import (+ ZIP CRC), publish/CAS/rollback/GC, realtime + budget + stop matching, ingest token per environment, API contract (ajv on openapi.yaml), stores + CLI, board fixture, deployment config (Workers Logs defaults, ingest workflow secrets, production API/site hosts across the Worker, contract and clients), bundled snapshot (`bundle.test.ts`: demo round trip + the committed files in all four apps).
+- `test/unit/` (Node): advisories (`serve` fixtures, validation, CLI against a directory store, wrangler args), import (+ ZIP CRC), publish/CAS/rollback/GC, realtime + budget + stop matching, ingest token per environment, API contract (ajv on openapi.yaml), stores + CLI, board fixture (+ per-pair date-status cases it doesn't pin yet: every sailing cancelled, one-way days, an uncovered day file in hand), deployment config (Workers Logs defaults, ingest workflow secrets, production API/site hosts across the Worker, contract and clients), bundled snapshot (`bundle.test.ts`: demo round trip + the committed files in all four apps).
 - `test/workers/` (workerd): R2 `onlyIf` semantics, Cache API, Worker fetch/scheduled handlers.
 - `test/feed/` (Node) and `test/feed-workerd/`: live feed only, via `npm run test:feed`.
 - `test/shared/`: deterministic ZIP builder and the test-only GTFS-RT encoder.

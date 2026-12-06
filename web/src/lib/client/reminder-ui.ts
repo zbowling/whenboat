@@ -2,12 +2,13 @@
 // engine's planReminder(); arming requires a click, which also unlocks audio
 // (unless the rider picked Quiet).
 
-import { type ReminderPlan, planReminder } from "../engine/reminder";
+import { alternativeLabel } from "../engine/labels";
+import { alternativesAfter, type ReminderPlan, planReminder } from "../engine/reminder";
 import { absoluteDate, fullTime, localDate } from "../engine/time";
 import type { Clock, DepartureBoard, TerminalRef } from "../engine/types";
 import { type ArmedAlert, alertFromPlan, primeAudio } from "./alert";
 import { $, bellIcon, h, setText, show } from "./dom";
-import { keepDots, keepTimes, sailingName } from "./model";
+import { keepDots, keepTimes } from "./model";
 import { LIMITS } from "./prefs";
 
 export interface SheetDeps {
@@ -30,12 +31,21 @@ export function createReminderSheet(deps: SheetDeps) {
   const message = $("r-message");
   const block = $("r-block");
   const form = $("reminder-form", HTMLFormElement);
-  let ctx: { from: TerminalRef; to: TerminalRef; sailingId: string } | null = null;
+  /**
+   * The sheet's sailing. `scheduled` is its timetable departure as last seen
+   * (on the board, or saved with the alert), kept so that once a new
+   * timetable drops it the sheet can still offer the boats after it.
+   */
+  let ctx: { from: TerminalRef; to: TerminalRef; sailingId: string; scheduled: number | null } | null = null;
 
   const minutes = (el: HTMLInputElement, hi: number) => Math.min(hi, Math.max(0, Math.round(Number(el.value) || 0)));
   const soundInputs = () => [...form.querySelectorAll<HTMLInputElement>('input[name="r-sound"]')];
   const pickedSound = (): "horn" | "quiet" =>
     soundInputs().find((r) => r.checked)?.value === "quiet" ? "quiet" : "horn";
+  const minutesNow = () => ({
+    accessMinutes: minutes(access, LIMITS.total[1]),
+    marginMinutes: minutes(margin, LIMITS.margin[1]),
+  });
 
   /** The outcome line: a filled bell only once an alert is really armed. */
   function setConfirm(text: string, armed = false) {
@@ -50,14 +60,7 @@ export function createReminderSheet(deps: SheetDeps) {
   ): { board: DepartureBoard; plan: ReminderPlan } | null {
     if (!ctx) return null;
     const board = deps.board(ctx.from, ctx.to, now);
-    const plan = planReminder({
-      board,
-      sailingId: ctx.sailingId,
-      now,
-      plan: { accessMinutes: minutes(access, LIMITS.total[1]), marginMinutes: minutes(margin, LIMITS.margin[1]) },
-      sound,
-      clock: deps.clock(),
-    });
+    const plan = planReminder({ board, sailingId: ctx.sailingId, now, plan: minutesNow(), sound, clock: deps.clock() });
     return { board, plan };
   }
 
@@ -74,11 +77,12 @@ export function createReminderSheet(deps: SheetDeps) {
     const { board, plan } = r;
     const ck = deps.clock();
     const s = board.sailings.find((x) => x.id === c.sailingId);
+    if (s) c.scheduled = Date.parse(s.scheduledDeparture);
     setText($("r-from"), c.from.name);
     setText($("r-to"), c.to.name);
-    if (s) {
+    if (c.scheduled !== null) {
       // `5:20 PM · Mon Dec 7` (components.md, "Reminder sheet"): the date, never "today".
-      const dep = Date.parse(s.scheduledDeparture);
+      const dep = c.scheduled;
       setText($("r-sailing"), `${fullTime(dep, board.timeZone, ck)} · ${absoluteDate(localDate(dep, board.timeZone))}`);
     } else setText($("r-sailing"), "—");
 
@@ -94,12 +98,22 @@ export function createReminderSheet(deps: SheetDeps) {
       setText($("r-fire-time"), "");
       setText($("r-summary"), "");
       message.append(h("p", {}, plan.text.message ?? ""));
-      if (plan.alternatives.length) {
+      // A sailing gone from the timetable has nothing for planReminder to
+      // anchor to; the boats after its last-known departure are the ones the
+      // alert notice offers (reconcile's alternatives), so the sheet offers them too.
+      const offered =
+        plan.result === "unknownSailing" && c.scheduled !== null
+          ? alternativesAfter(board, now, minutesNow(), { id: c.sailingId, scheduled: c.scheduled }).map(
+              (x) => x.sailing.id,
+            )
+          : plan.alternatives;
+      if (offered.length) {
         const ul = h("ul", { class: "alts" });
-        for (const id of plan.alternatives) {
+        for (const id of offered) {
           const alt = board.sailings.find((x) => x.id === id);
           if (!alt) continue;
-          const label = `Remind me for ${sailingName(Date.parse(alt.scheduledDeparture), now, board.timeZone, ck)} instead`;
+          // The engine's label (`Use the 6:05 PM ferry`, `… tomorrow`): it opens that sailing here.
+          const label = alternativeLabel(Date.parse(alt.scheduledDeparture), now, board.timeZone, ck);
           const b = h("button", { type: "button", class: "textbtn", "data-alt": id }, label);
           ul.append(h("li", {}, b));
         }
@@ -130,8 +144,7 @@ export function createReminderSheet(deps: SheetDeps) {
       region: r.board.region,
       from: c.from,
       to: c.to,
-      accessMinutes: minutes(access, LIMITS.total[1]),
-      marginMinutes: minutes(margin, LIMITS.margin[1]),
+      ...minutesNow(),
       sound,
     });
     if (!a) {
@@ -173,9 +186,10 @@ export function createReminderSheet(deps: SheetDeps) {
   dlg.addEventListener("close", () => (ctx = null));
 
   function open(from: TerminalRef, to: TerminalRef, sailingId: string) {
-    ctx = { from, to, sailingId };
     const existing = deps.alert();
     const same = existing?.state === "armed" && existing.sailingId === sailingId ? existing : null;
+    const saved = existing?.sailingId === sailingId ? Date.parse(existing.scheduledDeparture) : null;
+    ctx = { from, to, sailingId, scheduled: saved };
     const p = deps.plan(from.id, to.id);
     access.value = String(same?.accessMinutes ?? p.accessMinutes);
     margin.value = String(same?.marginMinutes ?? p.marginMinutes);
@@ -186,5 +200,17 @@ export function createReminderSheet(deps: SheetDeps) {
     if (!dlg.open) dlg.showModal();
   }
 
-  return { open, update, isOpen: () => dlg.open };
+  /**
+   * The stored alert changed under an open sheet (reconcile moved it earlier
+   * or removed it). On that alert's sailing, the outcome line follows: the
+   * new confirmation after a move, nothing after a removal (the message
+   * area then shows the engine's words). Elsewhere it only refreshes.
+   */
+  function alertChanged(a: ArmedAlert | null, confirmation: string | null) {
+    if (!dlg.open || !ctx) return;
+    if (a?.sailingId === ctx.sailingId) setConfirm(confirmation ?? "", confirmation !== null && a.state === "armed");
+    update();
+  }
+
+  return { open, update, alertChanged, isOpen: () => dlg.open };
 }

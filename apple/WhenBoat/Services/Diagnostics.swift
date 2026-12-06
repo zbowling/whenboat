@@ -97,5 +97,75 @@ enum Diagnostics {
         ]
         if let data = try? JSONSerialization.data(withJSONObject: doc) { try? store.writeRaw(data, to: "realtime.json") }
     }
+
+    /// `-WBDemoEarlier <tripId>`: publishes a synthetic realtime document with a
+    /// fresh estimate 3 minutes early for one demo trip at its first stop on
+    /// the fixed day, to exercise an armed alert moving earlier.
+    static func injectDemoEarlierEstimate(into store: SnapshotStore, now: Date) {
+        guard let trip = UserDefaults.standard.string(forKey: "WBDemoEarlier") else { return }
+        let date = WBTime.localDate(now, DemoData.zone)
+        guard let stop = store.day(date)?.trips.first(where: { $0.tripId == trip })?.stops.first,
+            let scheduled = stop.departure.flatMap(WBTime.parse)
+        else { return }
+        let observed = WBTime.rfc3339(now, DemoData.zone)
+        let predicted = WBTime.rfc3339(scheduled.addingTimeInterval(-180), DemoData.zone)
+        let doc: [String: Any] = [
+            "apiVersion": 1, "region": "sfbay", "status": "fresh", "observedAt": observed, "fetchedAt": observed,
+            "trips": [
+                [
+                    "serviceDate": date, "tripId": trip, "status": "scheduled", "observedAt": observed,
+                    "stops": [["terminal": stop.terminal, "predictedDeparture": predicted, "skipped": false]],
+                ]
+            ],
+            "alerts": [],
+        ]
+        if let data = try? JSONSerialization.data(withJSONObject: doc) { try? store.writeRaw(data, to: "realtime.json") }
+    }
+
+    /// `-WBOpenURL whenboat://…`: opens a deep link at launch, as a tap on a
+    /// widget or an alert would (screenshots of a pair other than the commute).
+    @MainActor
+    static func openURLIfAsked(_ model: AppModel) {
+        guard let raw = UserDefaults.standard.string(forKey: "WBOpenURL"), let url = URL(string: raw) else { return }
+        model.open(url)
+    }
+
+    /// `-WBDemoAdvisory YES|noService` (demo mode): a synthetic `/alerts` list,
+    /// confirmed at `now`, for the advisory banner's screenshots and UI tests.
+    /// Every header says `Demo`. `YES` gives a reduced-service notice on the
+    /// Seaplane route plus a Ferry Building notice (`+1 more`); `noService`
+    /// makes the first one a no-service notice (the slashed-circle glyph).
+    static func injectDemoAdvisories(into store: SnapshotStore, now: Date) {
+        guard let mode = UserDefaults.standard.string(forKey: "WBDemoAdvisory"), mode != "NO" else { return }
+        let none = mode == "noService"
+        let updated = WBTime.rfc3339(now.addingTimeInterval(-3600), DemoData.zone)
+        let start = WBTime.rfc3339(now.addingTimeInterval(-2 * 3600), DemoData.zone)
+        let end = WBTime.rfc3339(now.addingTimeInterval(6 * 3600), DemoData.zone)
+        func item(_ fields: [String: JSONValue]) -> JSONValue {
+            .object(
+                [
+                    "source": .string("whenboat"), "description": .null, "url": .null, "terminals": .array([]), "routes": .array([]),
+                    "activePeriods": .array([.object(["start": .string(start), "end": .string(end)])]),
+                    "updatedAt": .string(updated),
+                ].merging(fields) { $1 })
+        }
+        let alerts: [JSONValue] = [
+            item([
+                "id": .string("wb-demo-seaplane"), "routes": .array([.string("SEA")]),
+                "effect": .string(none ? "NO_SERVICE" : "REDUCED_SERVICE"),
+                "header": .string(
+                    none
+                        ? "Demo: no Seaplane boats this evening while the dock is repaired."
+                        : "Demo: Seaplane boats are running every 45 minutes this evening."),
+                "description": .string("A synthetic notice for demo mode. The demo timetable doesn't change."),
+                "url": .string("https://whenboat.com"),
+            ]),
+            item([
+                "id": .string("wb-demo-gate"), "terminals": .array([.string("sf-ferry-building")]), "effect": .string("OTHER_EFFECT"),
+                "header": .string("Demo: Gate E at the Ferry Building is closed. Board at Gate F."),
+            ]),
+        ]
+        try? store.writeAdvisoryFeed(AdvisoryFeed(region: "sfbay", alerts: alerts, etag: nil, fetchedAt: now))
+    }
 }
 #endif

@@ -110,13 +110,6 @@ export function dateOptions(board: DepartureBoard, now: number): DateOption[] {
     }));
 }
 
-export function timetableNote(status: DateStatus | undefined, rowCount: number): string | null {
-  if (status === "noService") return "No boats on this date.";
-  if (status === "notCovered" || status === "unknown" || status === undefined)
-    return "No verified timetable for this date. Check the operator for current times.";
-  return rowCount === 0 ? "No direct ferries between these terminals on this date." : null;
-}
-
 /** The earliest instant anything on screen can change without new data. */
 export function nextChange(answer: Answer, rows: ReturnType<typeof rowsFor>, now: number, timeZone: string): number {
   // nextTextChange already includes the next local midnight.
@@ -206,8 +199,9 @@ export function timetableAbout(schedule: ScheduleInfo | null): string {
 
 /**
  * "the 8:10 PM ferry", "the 5:20 PM ferry tomorrow", "the 5:20 PM ferry on Wed":
- * names an alternative sailing by its departure day, so a one-tap alert never
- * hides that it's for another day.
+ * names the armed alert's sailing by its departure day in the panel's quiet
+ * line (`Alert at 5:00 PM for the 5:20 PM ferry …`). Offered alternatives use
+ * the engine's alternativeLabel instead (`Use the 6:05 PM ferry`).
  */
 export function sailingName(departure: number, now: number, timeZone: string, clock: Clock): string {
   const day = dayLabel(localDate(departure, timeZone), localDate(now, timeZone));

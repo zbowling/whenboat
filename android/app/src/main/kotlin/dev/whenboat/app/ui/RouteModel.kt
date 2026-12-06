@@ -3,6 +3,7 @@
 // small amount of chrome text (captions, footnotes) the design defines.
 package dev.whenboat.app.ui
 
+import dev.whenboat.app.data.AdvisoryState
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.reminders.ReminderNotice
@@ -24,7 +25,7 @@ import dev.whenboat.core.model.TelemetrySource
 import dev.whenboat.core.model.Terminal
 import java.time.Instant
 
-/** Everything a screen model is computed from. */
+/** Everything a screen model is computed from. [reminders] are the ones still waiting to sound. */
 data class UiInputs(
     val snapshot: TimetableSnapshot,
     val settings: AppSettings,
@@ -35,6 +36,8 @@ data class UiInputs(
     val notices: List<ReminderNotice> = emptyList(),
     /** Alert sounds that can't be delivered right now: notifications off (all), or that channel blocked. */
     val silencedSounds: Set<ReminderSound> = emptySet(),
+    /** The cached advisory list and this device's dismissals (banners only; never the answer). */
+    val advisories: AdvisoryState = AdvisoryState(),
 )
 
 /** A route the rider chose to look at instead of their commute's automatic one. */

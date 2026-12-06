@@ -65,6 +65,16 @@ test("no verified timetable for tomorrow yet", async ({ page }) => {
   await expect(headline(page)).toHaveText("No more boats today");
   await expect(detail(page)).toHaveText("No verified timetable for tomorrow yet");
   await expect(next(page)).toHaveText("Last boat today was 9:05");
+  // The timetable's dates past coverage say the same, in the engine's words, with their day.
+  await expect(page.locator('#tt-days [data-date="2026-12-08"] .tt-note')).toHaveText(
+    "No verified timetable for tomorrow yet",
+  );
+  await expect(page.locator('#tt-days [data-date="2026-12-10"] .tt-note')).toHaveText(
+    "No verified timetable for Thu yet",
+  );
+  await expect(page.locator('#tt-days [data-date="2026-12-14"] .tt-note')).toHaveText(
+    "No verified timetable for Mon Dec 14 yet",
+  );
 });
 
 test("unknown coverage: 'Timetable unverified'", async ({ page }) => {

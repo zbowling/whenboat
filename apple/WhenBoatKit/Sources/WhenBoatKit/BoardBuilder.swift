@@ -49,7 +49,11 @@ public enum BoardBuilder {
                 continue
             }
             if schedule == nil { schedule = day.schedule }
-            dates.append(DatedStatus(date: date, status: day.status == .service ? .service : .noService))
+            // Per pair: a service day on which no trip visits `from` and later
+            // `to` is a no-service day for this pair. Only the timetable decides;
+            // realtime never changes a date's status.
+            let runs = day.status == .service && day.trips.contains { visits($0, from: input.from.id, to: input.to.id) }
+            dates.append(DatedStatus(date: date, status: runs ? .service : .noService))
             for trip in day.trips {
                 guard var s = sailing(region: input.region, date: date, trip: trip, from: input.from.id, to: input.to.id) else { continue }
                 if let rt = rtByKey["\(date)|\(trip.tripId)"] {
@@ -94,6 +98,14 @@ public enum BoardBuilder {
             apiVersion: 1, region: input.region, timeZone: input.timeZone, from: input.from, to: input.to,
             generatedAt: isoUTC(input.now), schedule: base, realtime: realtime, dates: dates,
             sailings: sailings, alerts: boardAlerts)
+    }
+
+    /// Whether the trip visits `from` and later visits `to`, whatever the
+    /// pickup, drop-off or realtime status: the test for a pair's date status
+    /// and for its route ids (docs/domain/advisories.md).
+    public static func visits(_ trip: DayTrip, from: String, to: String) -> Bool {
+        guard let i = trip.stops.firstIndex(where: { $0.terminal == from }) else { return false }
+        return trip.stops[(i + 1)...].contains { $0.terminal == to }
     }
 
     /// A sailing exists when the trip visits `from` and later visits `to`.

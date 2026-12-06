@@ -9,6 +9,21 @@ Every glanceable surface follows one rule:
 Each surface refreshes at the engine's `nextTextChange`, which includes
 local midnight.
 
+The glance title and ferry come from the engine and are pinned by
+`service/fixtures/glance/cases.json` (Apple and Android): the title is
+`Leave 5:00` in the `leave` and `leaveNow` states and the engine's headline
+otherwise; the ferry (`5:20 ferry`, the scheduled time, never the estimate)
+exists only in leave states, so outside them a surface shows the headline
+and detail and never a dayless `7:10 ferry`. Joins such as `to Alameda
+Seaplane`, the `LEAVE` labels and the Demo markers are the surfaces' own
+(see [leave-time.md](../domain/leave-time.md)); whether to keep `to …` on
+the widgets and where the Demo marker goes are still owner decisions.
+
+**Advisory banners never appear on any surface on this page** (widgets,
+Lock Screen, Live Activity, the Android countdown and tile, the watch and
+its complications, the Mac menu bar, notifications). See
+[advisories.md](../domain/advisories.md#presentation).
+
 ## Widgets: iPhone, iPad, Mac (WidgetKit) and Android (RemoteViews)
 
 | Size | Content |
@@ -16,9 +31,9 @@ local midnight.
 | Small | `Leave` (15 medium `ink2`), then `5:00` (52 bold `ink`), then `5:20 ferry` (15 medium), then `to Alameda Seaplane` (13 `ink2`, 2 lines). The wave runs along the bottom edge; the boat is hidden below 120 pt width. Background `panel`. |
 | Medium | The small layout on the left, and on the right FROM/TO in the route style with `Next option: leave 5:45`. |
 | Large (iPad, Mac) | The medium layout on top, then the next four rows of the timetable. |
-| Lock Screen rectangular | `Leave 5:00` (bold), `5:20 ferry · Alameda Seaplane`, `Next option: leave 5:45`, each line fitting on one line. Use `ViewThatFits` to drop the third line before clipping. |
-| Lock Screen inline | `Leave 5:00 · 5:20 ferry` |
-| Lock Screen circular | `LEAVE` (9 semibold) over `5:00` (17 bold) |
+| Lock Screen rectangular | `Leave 5:00` (bold), `5:20 ferry · Alameda Seaplane`, `Next option: leave 5:45`, each line fitting on one line. Use `ViewThatFits` to drop the third line before clipping. As built, the third line is the zone note when there is one, and with demo data it is `Demo timetable`, kept at every step (`widget-lock-rectangular-render.png`). |
+| Lock Screen inline | `Leave 5:00 · 5:20 ferry` (as built, `· Demo` is added with demo data) |
+| Lock Screen circular | `LEAVE` (9 semibold) over `5:00` (17 bold) (as built, `DEMO` under it with demo data) |
 | Interactive (iOS 17+) | The medium widget gets a ↕︎ flip button (an App Intent). It changes direction until the next window end, the same as in the app. |
 
 The deep link opens the commute (or the browsed pair) and never persists
@@ -42,6 +57,15 @@ is cancelled. It runs on local updates only; there's no push server.
   content says `Time to leave` until departure, then the activity ends. A
   cancellation updates it to `5:20 ferry cancelled`, then ends it after
   10 minutes.
+- **As built (2026-12-06):** the Lock Screen puts `Leave in` before the
+  timer so the big number never reads as the time of day; the expanded view
+  puts `Leave by 5:00` under `5:20 ferry` on the trailing side rather than
+  in the center (it sat on a third baseline there). It starts only for a
+  boat leaving within 8 hours (iOS's limit); an alert armed earlier gets its
+  activity the next time the app is in the foreground inside that window.
+  Each data refresh re-plans it: an earlier estimate moves leave-by
+  earlier, a delay never moves it later. Details:
+  [platforms/apple.md](../platforms/apple.md#live-activity-and-dynamic-island-ios).
 
 ## Apple Watch
 
@@ -50,7 +74,11 @@ is cancelled. It runs on local updates only; there's no push server.
   next line. The wave runs under the answer without the boat. Dark tokens.
 - **Complications:** rectangular `Leave 5:00` / `5:20 ferry` / `Next 5:45`;
   inline `Leave 5:00`; circular `5:00` with `LEAVE`; corner `5:00` with a
-  `Leave by` label.
+  `Leave by` label. As built (2026-12-06) the watch shares the Lock Screen
+  accessories: the rectangular shows `Leave 5:00`, `5:20 ferry · Alameda
+  Seaplane` and the engine's own next line (`Next option: leave 5:45`, not
+  `Next 5:45`); the inline is `Leave 5:00 · 5:20 ferry`; demo data adds its
+  marker (`Demo · Leave by` on the corner).
 
 ## Mac menu bar
 
@@ -66,10 +94,22 @@ is cancelled. It runs on local updates only; there's no push server.
 ## Android extras
 
 - **Quick Settings tile:** label `Leave 5:00`, subtitle `5:20 ferry`. Tapping
-  it opens the reminder sheet for that sailing.
+  it opens the reminder sheet for that sailing. As built, demo data puts
+  `Demo` before the subtitle, and an armed reminder makes the tile active.
 - **Live update** (Android 16 progress-style ongoing notification): the
   route, `Leave by 5:00`, and a chronometer counting down to leave-by.
   Started and ended the same way as the iOS Live Activity.
+  As built (2026-12-06): title `Leave by 5:00 · 5:20 ferry` (the engine's
+  `live` glance line), text `San Francisco → Alameda Seaplane`, a system
+  chronometer to leave-by, and on Android 16 a `ProgressStyle` route line
+  with the boat at the start; promoted, it shows a status-bar chip with the
+  mark and the countdown. Android 10–15 get the same notification without
+  the style. It is public on the Lock Screen. It starts when the alert is
+  set, or 3 hours before leave-by for a later alert, for the soonest alert
+  only, and ends at departure, on removal or Reset, or when the horn alert
+  or a cancellation notice takes its place. The start and end differ from
+  the iOS Live Activity (8 hours, and Show on Lock Screen without an alert
+  exists only on iOS); whether to align them is an open owner decision.
 - **App shortcuts:** "Evening commute", "Morning commute", "Remind me for the
   next boat".
 

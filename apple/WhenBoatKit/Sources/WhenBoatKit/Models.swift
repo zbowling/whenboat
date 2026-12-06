@@ -183,6 +183,9 @@ public struct Manifest: Codable, Hashable, Sendable {
         public var terminals: String
         public var day: String
         public var realtime: String
+        /// `GET /alerts`: advisories and operator alerts. Absent from manifests
+        /// that predate it (then `/v1/regions/{region}/alerts`).
+        public var alerts: String?
     }
     public var apiVersion: Int
     public var region: String

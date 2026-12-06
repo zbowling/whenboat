@@ -1,6 +1,8 @@
 // Offline board building: cached day files + optional realtime → DepartureBoard.
 // Pinned by service/fixtures/boards/cases.json. The service's /departures
-// endpoint and the Swift/Kotlin apps implement the same algorithm.
+// endpoint and the Swift/Kotlin apps implement the same algorithm. Date
+// status is per pair: a covered service day with no sailing for (from, to)
+// is noService for that pair.
 
 import { addDays, parseInstant } from "./time";
 import type { Alert, DateStatus, DepartureBoard, Sailing, StopAccess, TerminalRef } from "./types";
@@ -98,10 +100,16 @@ export function buildBoard(input: BuildInput): DepartureBoard {
       continue;
     }
     schedule ??= day.schedule;
-    dates.push({ date, status: day.status });
+    // Per pair: a service day on which no trip runs from → to is a no-service
+    // day for this pair (the shuttle on a Monday). Only the timetable decides;
+    // realtime below never changes a date's status.
+    let pairRuns = false;
+    const entry: { date: string; status: DateStatus } = { date, status: day.status };
+    dates.push(entry);
     for (const trip of day.trips) {
       const s = sailingFor(input.region, date, trip, from.id, to.id);
       if (!s) continue;
+      pairRuns = true;
       const rt = rtByKey.get(`${date}|${trip.tripId}`);
       if (rt) {
         if (rt.status === "cancelled") s.status = "cancelled";
@@ -116,6 +124,7 @@ export function buildBoard(input: BuildInput): DepartureBoard {
       s.alertIds = alerts.filter((a) => a.routes.includes(s.routeId)).map((a) => a.id);
       sailings.push(s);
     }
+    if (entry.status === "service" && !pairRuns) entry.status = "noService";
   }
   sailings.sort(
     (a, b) => parseInstant(a.scheduledDeparture) - parseInstant(b.scheduledDeparture) || (a.tripId < b.tripId ? -1 : 1),

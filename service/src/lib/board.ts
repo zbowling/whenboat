@@ -73,10 +73,15 @@ export function buildBoard(input: BuildInput): DepartureBoard {
       continue;
     }
     schedule ??= day.schedule;
-    dates.push({ date, status: day.status });
-    for (const trip of day.trips) {
+    // Date status is per pair and comes from the timetable alone: a `service`
+    // day with no trip from `from` to `to` (whatever its pickup, drop-off or
+    // realtime status) is noService for this pair. Realtime never changes it.
+    const daySailings = day.trips.flatMap((trip) => {
       const s = sailingFor(input.region, date, trip, from.id, to.id);
-      if (!s) continue;
+      return s ? [{ trip, s }] : [];
+    });
+    dates.push({ date, status: day.status === "service" && daySailings.length === 0 ? "noService" : day.status });
+    for (const { trip, s } of daySailings) {
       const rt = rtByKey.get(`${date}|${trip.tripId}`);
       if (rt) {
         if (rt.status === "cancelled") s.status = "cancelled";

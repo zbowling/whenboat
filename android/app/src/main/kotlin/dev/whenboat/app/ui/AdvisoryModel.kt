@@ -1,0 +1,69 @@
+// Which advisory banner a view shows (docs/domain/advisories.md), from the
+// cached GET /alerts list alone: :core selectAdvisories does the choosing.
+// Pure, like the other *Model.kt files. An advisory never changes the answer,
+// the rows or a reminder.
+package dev.whenboat.app.ui
+
+import dev.whenboat.app.data.AdvisoryState
+import dev.whenboat.app.data.TimetableSnapshot
+import dev.whenboat.core.engine.AdvisoryInput
+import dev.whenboat.core.engine.AdvisoryItem
+import dev.whenboat.core.engine.AdvisoryView
+import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.pairRouteIds
+import dev.whenboat.core.engine.selectAdvisories
+import java.time.Instant
+
+/** One banner per view, and the list behind it. */
+data class AdvisoryUi(
+    val banner: AdvisoryItem,
+    /** Every visible item, banner first (`Notices for this route`). */
+    val list: List<AdvisoryItem>,
+    /** `+1 more`, or null. */
+    val moreLabel: String?,
+    /** `Alameda Bohol Circle → Jack London Water Shuttle`, under the list's title. */
+    val route: String,
+)
+
+/** The banner (or none) and the next instant the selection can change without a new fetch. */
+data class AdvisoryPick(
+    val ui: AdvisoryUi?,
+    val nextChange: Instant?,
+)
+
+/** The manifest's operator name when it lists exactly one operator, otherwise `Operator`. */
+fun operatorName(snapshot: TimetableSnapshot): String =
+    snapshot.manifest
+        ?.operators
+        ?.singleOrNull()
+        ?.name ?: "Operator"
+
+fun advisoryPick(
+    snapshot: TimetableSnapshot,
+    advisories: AdvisoryState,
+    pair: BrowseRoute,
+    now: Instant,
+    clock: ClockFormat,
+): AdvisoryPick {
+    val fromId = pair.from
+    val toId = pair.to
+    val region = snapshot.region
+    val cached = advisories.list(region)
+    val selection =
+        selectAdvisories(
+            AdvisoryInput(
+                now = now,
+                timeZone = snapshot.timeZone,
+                clock = clock,
+                operatorName = operatorName(snapshot),
+                // Route ids from every cached day file: the water shuttle's Monday has no trips, Sunday's names its route.
+                view = AdvisoryView(region, fromId, toId, pairRouteIds(snapshot.days.values, fromId, toId)),
+                fetchedAt = advisories.fetchedAt(region),
+                alerts = cached?.alerts.orEmpty(),
+                dismissed = advisories.dismissed,
+            ),
+        )
+    val banner = selection.banner ?: return AdvisoryPick(null, selection.nextChange)
+    val route = "${snapshot.terminal(fromId)?.shortName.orEmpty()} → ${snapshot.terminal(toId)?.shortName.orEmpty()}"
+    return AdvisoryPick(AdvisoryUi(banner, selection.list, selection.moreLabel, route), selection.nextChange)
+}

@@ -178,6 +178,39 @@ test("a fired alert: the notice under the panel", async ({ page }) => {
   await shot(page, "mobile-alert-notice");
 });
 
+test("a removed alert: the cancellation and the later boats, in the engine's words", async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  const { api } = await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T15:30:00-08:00" });
+  await page.locator('#rows tr[data-sailing-row*=":A1:"] button').click();
+  await page.locator("#r-arm").click();
+  await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 5:00 PM");
+  await page.keyboard.press("Escape");
+  // Live updates cancel the 5:20 (the fixture's also cancel the 7:00 PM); the board syncs on `online`.
+  api.set({ realtime: "fixture", realtimeAt: "2026-12-07T15:30:00-08:00", a1: { cancelled: true } });
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(page.locator("#alert-title")).toHaveText(
+    "The 5:20 PM ferry was cancelled, so its reminder was removed.",
+  );
+  await expect(page.locator("#alert-alts button")).toHaveText(["Use the 6:05 PM ferry", "Use the 8:10 PM ferry"]);
+  await page.locator("#alert-banner").scrollIntoViewIfNeeded();
+  await shot(page, "mobile-alert-removed");
+});
+
+test("a reminder sheet on a sailing a new timetable dropped: the notice's offers", async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  const { api } = await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T15:30:00-08:00" });
+  await page.locator('#rows tr[data-sailing-row*=":A1:"] button').click();
+  await page.locator("#r-arm").click();
+  await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 5:00 PM");
+  // A new timetable without the 5:20 (trip A1), with the sheet still open on it.
+  api.set({ version: "fixture-2", drop: ["A1"] });
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(page.locator("#r-message .alts button")).toHaveText(["Use the 6:05 PM ferry", "Use the 7:00 PM ferry"]);
+  await shot(page, "mobile-reminder-gone");
+});
+
 test("settings: terminal pickers show whole names", async ({ page }) => {
   await page.setViewportSize(MOBILE);
   await board(page);

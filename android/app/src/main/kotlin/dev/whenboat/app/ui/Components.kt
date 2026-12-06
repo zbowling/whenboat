@@ -124,6 +124,9 @@ object WhenBoatIcons {
 
     /** ⓘ for notes and notices. */
     val Info = lineIcon("info", "M20.5 12a8.5 8.5 0 1 1-17 0a8.5 8.5 0 1 1 17 0Z", "M12 11v6", "M12 7.6v.1", width = 1.7f)
+
+    /** A circle with a slash (Material `block`, SF Symbol `nosign`): a NO_SERVICE advisory, the same size and colour as ⓘ. */
+    val NoService = lineIcon("noService", "M20.5 12a8.5 8.5 0 1 1-17 0a8.5 8.5 0 1 1 17 0Z", "M6 6l12 12", width = 1.7f)
     val Minus = lineIcon("minus", "M6 12h12", width = 1.9f)
 
     /** ✓ on a selected day. */

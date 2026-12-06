@@ -13,7 +13,17 @@ import {
   operatorName,
   pruneDismissed,
 } from "../src/lib/client/advisories";
-import { checkAlert, LATE_LIMIT_MS, type ArmedAlert } from "../src/lib/client/alert";
+import {
+  alertWakeAt,
+  applyReconcile,
+  checkAlert,
+  isLive,
+  LATE_LIMIT_MS,
+  savedReminder,
+  type ArmedAlert,
+} from "../src/lib/client/alert";
+import { reconcile } from "../src/lib/engine/reminder";
+import { loadJSON } from "./fixtures";
 import { boardFromCache, cachedRange, chooseVersion, DataCache, wantedDates } from "../src/lib/client/cache";
 import {
   assumptions,
@@ -483,6 +493,133 @@ describe("foreground alert", () => {
   it("fires only once", () => {
     expect(checkAlert({ ...a, state: "fired" }, 1_000_000)).toBe("handled");
     expect(checkAlert(null, 0)).toBe("none");
+  });
+});
+
+describe("foreground alert: reconciling with new data (reminders/cases.json reconcile)", () => {
+  // The engine's rules are pinned by the golden runner; this checks the web's
+  // glue: what the stored alert becomes, and that nothing happens twice.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
+  const cases = new Map<string, any>(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- as above.
+    loadJSON("reminders/cases.json").reconcile.cases.map((c: any) => [c.id, c]),
+  );
+  const fixture = (id: string) => {
+    const c = cases.get(id);
+    if (!c) throw new Error(`no reconcile case ${id}`);
+    return c;
+  };
+  const stored = (id: string, state: ArmedAlert["state"] = "armed"): ArmedAlert => {
+    const { reminder: r, board } = fixture(id);
+    return {
+      v: 1,
+      key: r.key,
+      sailingId: r.sailingId,
+      region: "sfbay",
+      from: board.from,
+      to: board.to,
+      serviceDate: r.serviceDate,
+      scheduledDeparture: r.scheduledDeparture,
+      fireAt: parseInstant(r.fireAt),
+      accessMinutes: r.accessMinutes,
+      marginMinutes: r.marginMinutes,
+      sound: r.sound,
+      title: "Time to leave for the ferry",
+      body: "Leave now for the 5:20 PM ferry from San Francisco to Alameda Seaplane.",
+      confirmation: "Boat horn set for 5:00 PM",
+      state,
+      handledAt: null,
+      played: null,
+    };
+  };
+  const step = (a: ArmedAlert, id: string, now = parseInstant(fixture(id).now)) =>
+    applyReconcile(a, reconcile({ reminder: savedReminder(a), board: fixture(id).board, now, clock: "h12" }), now);
+
+  it("reads back what was saved when it was armed", () => {
+    const { reminder } = fixture("earlier-estimate-moves-alert-earlier");
+    expect(savedReminder(stored("earlier-estimate-moves-alert-earlier"))).toEqual({
+      ...reminder,
+      fireAt: parseInstant(reminder.fireAt),
+    });
+  });
+
+  it("moves 5:00 to 4:57 and says so once; the same data again changes nothing", () => {
+    const moved = step(stored("earlier-estimate-moves-alert-earlier"), "earlier-estimate-moves-alert-earlier");
+    expect(moved.changed).toBe(true);
+    expect(moved.alert?.fireAt).toBe(parseInstant("2026-12-07T16:57:00-08:00"));
+    expect(moved.alert?.state).toBe("armed");
+    expect(moved.alert?.confirmation).toBe("Boat horn set for 4:57 PM");
+    expect(moved.announce).toBe("Boat horn set for 4:57 PM");
+    const again = step(moved.alert!, "earlier-estimate-moves-alert-earlier");
+    expect(again).toEqual({ alert: moved.alert, changed: false, announce: null });
+    // And it sounds at 4:57, not 5:00.
+    expect(checkAlert(moved.alert, parseInstant("2026-12-07T16:56:59-08:00"))).toBe("wait");
+    expect(checkAlert(moved.alert, parseInstant("2026-12-07T16:57:00-08:00"))).toBe("fire");
+  });
+
+  it("a delay never moves it later", () => {
+    const a = stored("delay-never-postpones-the-alert");
+    expect(step(a, "delay-never-postpones-the-alert")).toEqual({ alert: a, changed: false, announce: null });
+  });
+
+  it("a deadline pulled into the past sounds now, once", () => {
+    const now = parseInstant("2026-12-07T16:58:00-08:00");
+    const r = step(stored("revised-deadline-passed-fires-now"), "revised-deadline-passed-fires-now");
+    expect(r.alert?.fireAt).toBe(now);
+    expect(r.announce).toBeNull();
+    expect(checkAlert(r.alert, now)).toBe("fire");
+    const fired: ArmedAlert = { ...r.alert!, state: "fired", handledAt: now };
+    const later = parseInstant("2026-12-07T16:58:30-08:00");
+    expect(step(fired, "revised-deadline-passed-fires-now", later).changed).toBe(false);
+    expect(checkAlert(fired, later)).toBe("handled");
+  });
+
+  it("a cancellation removes it, with the engine's words, even after it sounded", () => {
+    for (const state of ["armed", "fired", "late"] as const) {
+      const r = step(
+        stored("cancelled-after-the-alert-sounded-still-tells-the-rider", state),
+        "cancelled-after-the-alert-sounded-still-tells-the-rider",
+      );
+      expect(r.alert?.state).toBe("cancelled");
+      expect(r.alert?.message).toBe("The 5:20 PM ferry was cancelled, so its reminder was removed.");
+      expect(isLive(r.alert)).toBe(false);
+    }
+  });
+
+  it("a boat that has gone ends the alert silently, a sounded or late notice too (never 'Leave now' for it)", () => {
+    const id = "boat-leaving-early-ends-the-reminder-silently";
+    for (const state of ["armed", "fired", "late"] as const)
+      expect(step(stored(id, state), id), state).toEqual({ alert: null, changed: true, announce: null });
+    // A removal notice says no "Leave now" and offers later boats: it stays until dismissed.
+    const removed = {
+      ...stored(id, "cancelled"),
+      message: "The 5:20 PM ferry was cancelled, so its reminder was removed.",
+    };
+    expect(step(removed, id)).toEqual({ alert: removed, changed: false, announce: null });
+  });
+
+  it("wakes at the alert instant, then when the boat goes (a fresh earlier estimate counts)", () => {
+    const id = "earlier-estimate-moves-alert-earlier"; // the 5:20, estimated 5:17 (seen 16:45)
+    const board = fixture(id).board;
+    const t = (hms: string) => parseInstant(`2026-12-07T${hms}-08:00`);
+    // Armed: its alert first.
+    expect(alertWakeAt(stored(id), board, t("16:46:00"))).toBe(t("17:00:00"));
+    // Sounded: when the boat goes, at the fresh 5:17 estimate; once that is stale (after 16:55), 5:20.
+    expect(alertWakeAt(stored(id, "fired"), board, t("16:50:00"))).toBe(t("17:17:00"));
+    expect(alertWakeAt(stored(id, "late"), board, t("17:03:00"))).toBe(t("17:20:00"));
+    // A board that no longer lists it: the saved departure.
+    const gone = fixture("gone-from-the-timetable-removes-and-offers-later-boats").board;
+    expect(alertWakeAt(stored(id, "fired"), gone, t("17:03:00"))).toBe(t("17:20:00"));
+    expect(alertWakeAt(stored(id, "fired"), null, t("17:03:00"))).toBe(t("17:20:00"));
+    // Nothing live, or nothing ahead: no wake.
+    expect(alertWakeAt(null, board, t("17:03:00"))).toBeNull();
+    expect(alertWakeAt(stored(id, "cancelled"), board, t("17:03:00"))).toBeNull();
+    expect(alertWakeAt(stored(id, "fired"), board, t("17:20:00"))).toBeNull();
+  });
+
+  it("data that doesn't cover the date keeps it", () => {
+    const a = stored("data-not-covering-the-date-keeps-the-alert");
+    expect(step(a, "data-not-covering-the-date-keeps-the-alert").changed).toBe(false);
   });
 });
 

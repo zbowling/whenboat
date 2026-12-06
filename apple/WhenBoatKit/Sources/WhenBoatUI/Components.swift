@@ -373,20 +373,34 @@ public struct AnswerText: View {
 }
 
 /// A note or notice sentence: a 15 pt `blue` ⓘ, then the sentence in `ink`.
-public struct NoteLine: View {
+/// What goes `below` it (a summary line, one-tap actions) sits in the
+/// sentence's column, so it starts exactly under the text whatever the
+/// glyph's width at this text size.
+public struct NoteLine<Below: View>: View {
     let text: String
     let symbol: String
+    let below: Below
 
-    public init(text: String, symbol: String = "info.circle") {
+    public init(text: String, symbol: String = "info.circle", @ViewBuilder below: () -> Below) {
         self.text = text
         self.symbol = symbol
+        self.below = below()
     }
 
     public var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: symbol).font(.wbNote).foregroundStyle(WB.blue).accessibilityHidden(true)
-            Text(text).font(.wbNote).foregroundStyle(WB.ink).fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(text).font(.wbNote).foregroundStyle(WB.ink).fixedSize(horizontal: false, vertical: true)
+                below
+            }
         }
+    }
+}
+
+extension NoteLine where Below == EmptyView {
+    public init(text: String, symbol: String = "info.circle") {
+        self.init(text: text, symbol: symbol) { EmptyView() }
     }
 }
 
