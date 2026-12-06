@@ -1,0 +1,6 @@
+# Copy to .dev.vars for local `npm run dev:ingest`. Never commit .dev.vars.
+# Note: wrangler loads .dev.vars for every config in this directory, so the API
+# Worker sees it too locally; the API code never reads it.
+
+# 511.org token (https://511.org/open-data/token). Empty = realtime disabled.
+API_KEY_511=

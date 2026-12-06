@@ -1,0 +1,50 @@
+{
+  "name": "whenboat-service",
+  "private": true,
+  "type": "module",
+  "description": "WhenBoat data service: GTFS importer, read-only API Worker and ingest Worker.",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev": "wrangler dev -c wrangler.api.jsonc --local --port 8787 --persist-to .wrangler/state",
+    "dev:ingest": "wrangler dev -c wrangler.ingest.jsonc --local --port 8788 --persist-to .wrangler/state --test-scheduled",
+    "demo:seed": "node tools/import.ts import --dir fixtures/feeds/demo --synthetic --local-r2",
+    "import": "node tools/import.ts",
+    "measure": "node --expose-gc tools/measure-import.ts",
+    "test": "vitest run --project unit --project workers",
+    "test:feed": "vitest run --project feed --project feed-workerd",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tools && tsc -p test/unit && tsc -p test/feed",
+    "fixtures:check": "node fixtures/build.mjs --check",
+    "deploy:staging": "node tools/deploy-staging.ts",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write . && eslint --fix ."
+  },
+  "dependencies": {
+    "fflate": "0.8.3"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "0.23.0",
+    "@cloudflare/workers-types": "5.20261201.1",
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.4",
+    "@vitest/runner": "4.1.12",
+    "@vitest/snapshot": "4.1.12",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "eslint": "10.16.0",
+    "globals": "17.15.0",
+    "prettier": "3.10.2",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "4.1.12",
+    "wrangler": "4.171.0",
+    "yaml": "2.9.1"
+  },
+  "allowScripts": {
+    "esbuild@0.28.1": true,
+    "esbuild@0.28.2": true,
+    "workerd@1.20260815.1": true,
+    "workerd@1.20261201.1": true
+  }
+}

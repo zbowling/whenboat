@@ -1,0 +1,10 @@
+{
+  // Workers runtime code and tests that run inside workerd. Node code has its own
+  // tsconfig.json per directory (tools/, test/unit/, test/feed/) so editors and
+  // typescript-eslint's project service resolve each file to exactly one project.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["@cloudflare/workers-types", "@cloudflare/vitest-pool-workers/types", "vite/client"]
+  },
+  "include": ["src/**/*.ts", "test/workers/**/*.ts", "test/shared/**/*.ts", "test/feed-workerd/**/*.ts"]
+}

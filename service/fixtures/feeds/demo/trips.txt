@@ -1,0 +1,72 @@
+route_id,service_id,trip_id,trip_headsign,direction_id
+SEA,WKDY,SEA-WD-0630,San Francisco,0
+SEA,WKDY,SEA-WD-0715,San Francisco,0
+SEA,WKDY,SEA-WD-0800,San Francisco,0
+SEA,WKDY,SEA-WD-0845,San Francisco,0
+SEA,WKDY,SEA-WD-0930,San Francisco,0
+SEA,WKDY,SEA-WD-1600,Alameda Seaplane,1
+SEA,WKDY,SEA-WD-1645,Alameda Seaplane,1
+SEA,WKDY,SEA-WD-1730,Alameda Seaplane,1
+SEA,WKDY,SEA-WD-1815,Alameda Seaplane,1
+SEA,WKDY,SEA-WD-1900,Alameda Seaplane,1
+SEA,WKND,SEA-WE-1000,San Francisco,0
+SEA,WKND,SEA-WE-1500,San Francisco,0
+SEA,WKND,SEA-WE-1100,Alameda Seaplane,1
+SEA,WKND,SEA-WE-1800,Alameda Seaplane,1
+OA,WKDY,OA-WD-0610,San Francisco,0
+OA,WKDY,OA-WD-0710,San Francisco,0
+OA,WKDY,OA-WD-0810,San Francisco,0
+OA,WKDY,OA-WD-0910,San Francisco,0
+OA,WKDY,OA-WD-1010,San Francisco,0
+OA,WKDY,OA-WD-1110,San Francisco,0
+OA,WKDY,OA-WD-1210,San Francisco,0
+OA,WKDY,OA-WD-1310,San Francisco,0
+OA,WKDY,OA-WD-1410,San Francisco,0
+OA,WKDY,OA-WD-1510,San Francisco,0
+OA,WKDY,OA-WD-1610,San Francisco,0
+OA,WKDY,OA-WD-1710,San Francisco,0
+OA,WKDY,OA-WD-1810,San Francisco,0
+OA,WKDY,OA-WD-1910,San Francisco,0
+OA,WKDY,OA-WD-2010,San Francisco,0
+OA,WKDY,OA-WD-0705,Oakland,1
+OA,WKDY,OA-WD-0805,Oakland,1
+OA,WKDY,OA-WD-0905,Oakland,1
+OA,WKDY,OA-WD-1005,Oakland,1
+OA,WKDY,OA-WD-1105,Oakland,1
+OA,WKDY,OA-WD-1205,Oakland,1
+OA,WKDY,OA-WD-1305,Oakland,1
+OA,WKDY,OA-WD-1405,Oakland,1
+OA,WKDY,OA-WD-1505,Oakland,1
+OA,WKDY,OA-WD-1605,Oakland,1
+OA,WKDY,OA-WD-1705,Oakland,1
+OA,WKDY,OA-WD-1805,Oakland,1
+OA,WKDY,OA-WD-1905,Oakland,1
+OA,WKDY,OA-WD-2005,Oakland,1
+OA,WKDY,OA-WD-2105,Oakland,1
+OA,WKND,OA-WE-0900,San Francisco,0
+OA,WKND,OA-WE-1030,San Francisco,0
+OA,WKND,OA-WE-1200,San Francisco,0
+OA,WKND,OA-WE-1330,San Francisco,0
+OA,WKND,OA-WE-1500,San Francisco,0
+OA,WKND,OA-WE-1630,San Francisco,0
+OA,WKND,OA-WE-1800,San Francisco,0
+OA,WKND,OA-WE-1930,San Francisco,0
+OA,WKND,OA-WE-2100,San Francisco,0
+OA,WKND,OA-WE-0950,Oakland,1
+OA,WKND,OA-WE-1120,Oakland,1
+OA,WKND,OA-WE-1250,Oakland,1
+OA,WKND,OA-WE-1420,Oakland,1
+OA,WKND,OA-WE-1550,Oakland,1
+OA,WKND,OA-WE-1720,Oakland,1
+OA,WKND,OA-WE-1850,Oakland,1
+OA,WKND,OA-WE-2020,Oakland,1
+OA,WKND,OA-WE-2150,Oakland,1
+HB,WKDY,HB-WD-0635,San Francisco,0
+HB,WKDY,HB-WD-0735,San Francisco,0
+HB,WKDY,HB-WD-0835,San Francisco,0
+HB,WKDY,HB-WD-1625,Harbor Bay,1
+HB,WKDY,HB-WD-1725,Harbor Bay,1
+HB,WKDY,HB-WD-1825,Harbor Bay,1
+HB,WKDY,HB-WD-1925,Harbor Bay,1
+OA,EVENT,OA-EVT-2315,Oakland,1
+OA,EVENT,OA-EVT-2430,Oakland,1

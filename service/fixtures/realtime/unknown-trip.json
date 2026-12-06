@@ -1,0 +1,59 @@
+{
+  "description": "Poll at 16:59: nothing here may change the published data \u2014 an unknown trip id, a weekday trip on a Saturday start_date, an ADDED trip, a trip without trip_id, and a deleted entity.",
+  "header": {
+    "timestamp": 1796691540
+  },
+  "entities": [
+    {
+      "id": "u1",
+      "tripUpdate": {
+        "trip": {
+          "tripId": "NOT-A-TRIP",
+          "startDate": "20261207",
+          "scheduleRelationship": "CANCELED"
+        }
+      }
+    },
+    {
+      "id": "u2",
+      "tripUpdate": {
+        "trip": {
+          "tripId": "SEA-WD-1730",
+          "startDate": "20261205",
+          "scheduleRelationship": "CANCELED"
+        }
+      }
+    },
+    {
+      "id": "u3",
+      "tripUpdate": {
+        "trip": {
+          "tripId": "EXTRA-1",
+          "startDate": "20261207",
+          "scheduleRelationship": "ADDED"
+        }
+      }
+    },
+    {
+      "id": "u4",
+      "tripUpdate": {
+        "trip": {
+          "routeId": "SEA",
+          "startDate": "20261207",
+          "scheduleRelationship": "CANCELED"
+        }
+      }
+    },
+    {
+      "id": "u5",
+      "isDeleted": true,
+      "tripUpdate": {
+        "trip": {
+          "tripId": "SEA-WD-1730",
+          "startDate": "20261207",
+          "scheduleRelationship": "CANCELED"
+        }
+      }
+    }
+  ]
+}

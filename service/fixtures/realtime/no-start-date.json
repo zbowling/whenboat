@@ -1,0 +1,24 @@
+{
+  "description": "Poll on Monday 2026-12-07 07:00. SEA-WD-0715 has no start_date but only runs today (yesterday was Sunday), so it joins to 2026-12-07.",
+  "header": {
+    "timestamp": 1796655600
+  },
+  "entities": [
+    {
+      "id": "n1",
+      "tripUpdate": {
+        "trip": {
+          "tripId": "SEA-WD-0715"
+        },
+        "stopTimeUpdates": [
+          {
+            "stopId": "7207",
+            "departure": {
+              "delay": 180
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

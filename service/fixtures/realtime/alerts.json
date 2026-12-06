@@ -1,0 +1,115 @@
+{
+  "description": "Service alerts at 16:50: route-level, stop-level (mapped to a terminal), agency-wide, an expired alert (dropped) and one without header text (dropped).",
+  "header": {
+    "timestamp": 1796691000
+  },
+  "entities": [
+    {
+      "id": "al-sea",
+      "alert": {
+        "activePeriods": [
+          {
+            "start": 1796652000,
+            "end": 1796709600
+          }
+        ],
+        "informedEntities": [
+          {
+            "routeId": "SEA"
+          }
+        ],
+        "effect": "REDUCED_SERVICE",
+        "headerText": [
+          {
+            "text": "Seaplane route: reduced service",
+            "language": "en"
+          },
+          {
+            "text": "Ruta Seaplane: servicio reducido",
+            "language": "es"
+          }
+        ],
+        "descriptionText": [
+          {
+            "text": "One vessel is out of service.",
+            "language": "en"
+          }
+        ],
+        "url": [
+          {
+            "text": "https://whenboat.example/alerts/sea"
+          }
+        ]
+      }
+    },
+    {
+      "id": "al-msa",
+      "alert": {
+        "informedEntities": [
+          {
+            "stopId": "7208"
+          }
+        ],
+        "effect": "ACCESSIBILITY_ISSUE",
+        "headerText": [
+          {
+            "text": "Main Street Alameda ramp closed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "al-all",
+      "alert": {
+        "informedEntities": [
+          {
+            "agencyId": "demo"
+          }
+        ],
+        "effect": "OTHER_EFFECT",
+        "headerText": [
+          {
+            "text": "Holiday schedule reminder"
+          }
+        ],
+        "url": [
+          {
+            "text": "javascript:alert(1)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "al-old",
+      "alert": {
+        "activePeriods": [
+          {
+            "start": 1796133600,
+            "end": 1796144400
+          }
+        ],
+        "informedEntities": [
+          {
+            "routeId": "OA"
+          }
+        ],
+        "headerText": [
+          {
+            "text": "Old news"
+          }
+        ]
+      }
+    },
+    {
+      "id": "al-empty",
+      "alert": {
+        "informedEntities": [
+          {
+            "routeId": "OA"
+          }
+        ],
+        "effect": "DETOUR"
+      }
+    }
+  ]
+}

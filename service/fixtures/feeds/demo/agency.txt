@@ -1,0 +1,2 @@
+agency_id,agency_name,agency_url,agency_timezone,agency_lang
+demo,WhenBoat Demo Ferries (synthetic),https://whenboat.example/demo,America/Los_Angeles,en

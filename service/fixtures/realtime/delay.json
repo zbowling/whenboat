@@ -1,0 +1,68 @@
+{
+  "description": "Base poll at 16:50 PST. OA-WD-1705 leaves SF 5 min late (delay propagates to later stops); SEA-WD-1730 has an absolute predicted departure; OA-WD-1610 is matched by parent-station stop id 7201.",
+  "header": {
+    "timestamp": 1796691000
+  },
+  "entities": [
+    {
+      "id": "tu-oa-1705",
+      "tripUpdate": {
+        "trip": {
+          "tripId": "OA-WD-1705",
+          "startDate": "20261207"
+        },
+        "timestamp": 1796691000,
+        "stopTimeUpdates": [
+          {
+            "stopId": "72011",
+            "departure": {
+              "delay": 300
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "tu-sea-1730",
+      "tripUpdate": {
+        "trip": {
+          "tripId": "SEA-WD-1730",
+          "startDate": "20261207"
+        },
+        "timestamp": 1796690940,
+        "stopTimeUpdates": [
+          {
+            "stopId": "72012",
+            "departure": {
+              "time": 1796693580
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "tu-oa-1610",
+      "tripUpdate": {
+        "trip": {
+          "tripId": "OA-WD-1610",
+          "startDate": "20261207"
+        },
+        "timestamp": 1796691000,
+        "stopTimeUpdates": [
+          {
+            "stopId": "7208",
+            "departure": {
+              "delay": -60
+            }
+          },
+          {
+            "stopId": "7201",
+            "arrival": {
+              "delay": 0
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

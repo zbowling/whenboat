@@ -1,0 +1,48 @@
+// whenboat-ingest: scheduled only. Realtime polling (when API_KEY_511 is set)
+// and, where the plan's CPU limit allows, the daily static import.
+// See docs/data-pipeline.md for why production imports run in GitHub Actions.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "whenboat-ingest",
+  "main": "src/ingest/index.ts",
+  "compatibility_date": "2026-11-30",
+  "observability": { "enabled": true },
+  "workers_dev": false,
+  "triggers": {
+    // Every 3 min: realtime (no-op outside service hours or without API_KEY_511).
+    // 10:17 UTC daily: static import, only if STATIC_IMPORT_IN_WORKER = "true".
+    "crons": ["*/3 * * * *", "17 10 * * *"],
+  },
+  "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-local" }],
+  "vars": {
+    "ENVIRONMENT": "development",
+    "REGIONS": "sfbay",
+    "STATIC_IMPORT_IN_WORKER": "true",
+    "REALTIME_MAX_CALLS_PER_HOUR": "40",
+  },
+  // Secret (never in this file): API_KEY_511 — `wrangler secret put API_KEY_511 -c wrangler.ingest.jsonc --env <env>`.
+  "env": {
+    "staging": {
+      // TODO-owner: worker and bucket names.
+      "name": "whenboat-ingest-staging",
+      "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-staging" }],
+      "vars": {
+        "ENVIRONMENT": "staging",
+        "REGIONS": "sfbay",
+        "STATIC_IMPORT_IN_WORKER": "false",
+        "REALTIME_MAX_CALLS_PER_HOUR": "40",
+      },
+    },
+    "production": {
+      // TODO-owner: worker and bucket names.
+      "name": "whenboat-ingest-production",
+      "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-production" }],
+      "vars": {
+        "ENVIRONMENT": "production",
+        "REGIONS": "sfbay",
+        "STATIC_IMPORT_IN_WORKER": "false",
+        "REALTIME_MAX_CALLS_PER_HOUR": "40",
+      },
+    },
+  },
+}

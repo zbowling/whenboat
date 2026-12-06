@@ -1,0 +1,44 @@
+{
+  "description": "Poll at 16:52 whose OA-WD-1705 update was observed at 16:40 (older than what the 16:50 poll said): keep the newer prediction. SEA-WD-1730 is newly predicted.",
+  "header": {
+    "timestamp": 1796691120
+  },
+  "entities": [
+    {
+      "id": "tu-oa-1705",
+      "tripUpdate": {
+        "trip": {
+          "tripId": "OA-WD-1705",
+          "startDate": "20261207"
+        },
+        "timestamp": 1796690400,
+        "stopTimeUpdates": [
+          {
+            "stopId": "72011",
+            "departure": {
+              "delay": 900
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "tu-sea-1730",
+      "tripUpdate": {
+        "trip": {
+          "tripId": "SEA-WD-1730",
+          "startDate": "20261207"
+        },
+        "timestamp": 1796691120,
+        "stopTimeUpdates": [
+          {
+            "stopId": "72012",
+            "departure": {
+              "delay": 240
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

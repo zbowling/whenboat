@@ -1,0 +1,4 @@
+service_id,date,exception_type
+EVT1,20261212,1
+EVT1,20261213,1
+EVT2,20261219,1

@@ -1,0 +1,10 @@
+stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station,wheelchair_boarding
+7201,San Francisco Ferry Building,37.795,-122.393,1,,1
+72011,San Francisco Ferry Building Gate E,37.795,-122.392,0,7201,
+72012,San Francisco Ferry Building Gate G,37.796,-122.392,0,7201,
+72013,San Francisco Ferry Building Gate F,37.796,-122.393,0,7201,
+7201E,Ferry Building Plaza Entrance,37.795,-122.394,2,7201,
+7206,Harbor Bay,37.736,-122.257,0,,1
+7207,Alameda Seaplane Lagoon,37.783,-122.292,0,,1
+7208,Main Street Alameda,37.791,-122.294,0,,1
+7209,Oakland,37.795,-122.280,0,,1

@@ -1,0 +1,37 @@
+// whenboat-api: public, read-only API. No secrets, no upstream fetches.
+// Top level = local development (`npm run dev`). Bindings are not inherited by
+// environments, so staging/production repeat them.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "whenboat-api",
+  "main": "src/api/index.ts",
+  "compatibility_date": "2026-11-30",
+  "observability": { "enabled": true },
+  "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-local" }],
+  // No TELEMETRY binding locally: telemetry becomes a validated no-op.
+  "vars": {
+    "ENVIRONMENT": "development",
+    "REGIONS": "sfbay",
+    "TELEMETRY_GEO_PRECISION": "city",
+  },
+  "env": {
+    "staging": {
+      // TODO-owner: worker name, bucket name and hostname.
+      "name": "whenboat-api-staging",
+      "workers_dev": true,
+      "routes": [{ "pattern": "api-staging.whenboat.example", "custom_domain": true }],
+      "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-staging" }],
+      "analytics_engine_datasets": [{ "binding": "TELEMETRY", "dataset": "whenboat_telemetry_staging" }],
+      "vars": { "ENVIRONMENT": "staging", "REGIONS": "sfbay", "TELEMETRY_GEO_PRECISION": "city" },
+    },
+    "production": {
+      // TODO-owner: worker name, bucket name and hostname (placeholder domain).
+      "name": "whenboat-api-production",
+      "workers_dev": false,
+      "routes": [{ "pattern": "api.whenboat.example", "custom_domain": true }],
+      "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-production" }],
+      "analytics_engine_datasets": [{ "binding": "TELEMETRY", "dataset": "whenboat_telemetry_production" }],
+      "vars": { "ENVIRONMENT": "production", "REGIONS": "sfbay", "TELEMETRY_GEO_PRECISION": "city" },
+    },
+  },
+}

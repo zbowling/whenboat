@@ -1,0 +1,19 @@
+{
+  "description": "Header timestamp 16:45 is older than the 16:50 base poll: the whole feed must be rejected.",
+  "header": {
+    "timestamp": 1796690700
+  },
+  "entities": [
+    {
+      "id": "tu-oa-1705",
+      "tripUpdate": {
+        "trip": {
+          "tripId": "OA-WD-1705",
+          "startDate": "20261207",
+          "scheduleRelationship": "CANCELED"
+        },
+        "timestamp": 1796690700
+      }
+    }
+  ]
+}

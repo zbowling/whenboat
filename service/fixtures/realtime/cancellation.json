@@ -1,0 +1,30 @@
+{
+  "description": "Poll at 16:53: SEA-WD-1645 is CANCELED (and DELETED trips are treated the same).",
+  "header": {
+    "timestamp": 1796691180
+  },
+  "entities": [
+    {
+      "id": "tu-sea-1645",
+      "tripUpdate": {
+        "trip": {
+          "tripId": "SEA-WD-1645",
+          "startDate": "20261207",
+          "scheduleRelationship": "CANCELED"
+        },
+        "timestamp": 1796691180
+      }
+    },
+    {
+      "id": "tu-hb-1725",
+      "tripUpdate": {
+        "trip": {
+          "tripId": "HB-WD-1725",
+          "startDate": "20261207",
+          "scheduleRelationship": "DELETED"
+        },
+        "timestamp": 1796691180
+      }
+    }
+  ]
+}

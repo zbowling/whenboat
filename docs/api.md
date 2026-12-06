@@ -1,0 +1,102 @@
+# WhenBoat API
+
+Public, read-only HTTPS + JSON. No accounts, keys or cookies. Clients download
+timetable data and compute leave times on the device; the API never computes a
+rider's answer and never fetches upstream data while serving a request.
+
+- Contract (source of truth): [`service/contracts/openapi.yaml`](../service/contracts/openapi.yaml)
+- Implementation: [`service/src/api/`](../service/src/api/) — `app.ts` routes, `telemetry.ts`
+- Base URLs: `http://localhost:8787` (local, `npm run dev`), `https://api.whenboat.example` (**placeholder — owner configures**)
+
+## Quick tour
+
+```sh
+API=http://localhost:8787        # or https://api.whenboat.example
+curl -s $API/health
+curl -s $API/v1/regions
+curl -s $API/v1/regions/sfbay/manifest
+curl -s $API/v1/regions/sfbay/terminals
+curl -s $API/v1/regions/sfbay/days/2026-12-07                        # current version
+curl -s "$API/v1/regions/sfbay/versions/<version>/days/2026-12-07"     # immutable; <version> from manifest.links.day
+curl -s "$API/v1/regions/sfbay/departures?from=sf-ferry-building&to=alameda-seaplane&date=2026-12-07&days=2"
+curl -s $API/v1/regions/sfbay/realtime
+curl -s $API/v1/regions/sfbay/alerts
+curl -s -o /dev/null -w '%{http_code}\n' -H 'If-None-Match: "<etag>"' $API/v1/regions/sfbay/manifest   # 304
+curl -s -X POST $API/v1/telemetry -H 'Content-Type: application/json' \
+  -d '{"schema":1,"platform":"web","appVersion":"0.1.0","events":[{"type":"route","region":"sfbay","from":"oakland","to":"sf-ferry-building","source":"browse"}]}'
+```
+
+Local data comes from `npm run demo:seed` (synthetic demo feed, `schedule.synthetic: true`).
+
+## Endpoints
+
+| Path | What | Cache-Control | Errors |
+|---|---|---|---|
+| `GET /health` | `ok` / `degraded` / `unavailable` per region, coverage end, realtime status. No diagnostics. | `no-store` | 503 when every region is unavailable |
+| `GET /v1/regions` | Regions this deployment serves (env `REGIONS`). | `public, max-age=3600` | |
+| `GET /v1/regions/{r}/manifest` | Current version, coverage, provenance, realtime status, operators/attribution, links. Poll ~4×/day with `If-None-Match`. | `public, max-age=300, stale-while-revalidate=3600` | 404, 503 |
+| `GET /v1/regions/{r}/terminals` | Terminal catalog with `destinations` and `retired`. | `public, max-age=3600` | 404, 503 |
+| `GET /v1/regions/{r}/versions/{v}/days/{date}` | Every trip on one service date. Immutable. | `public, max-age=31536000, immutable` | 404 `not_found` / `not_covered` |
+| `GET /v1/regions/{r}/days/{date}` | Same, current version. | `public, max-age=300` | 404, 503 |
+| `GET /v1/regions/{r}/departures?from&to[&date][&days]` | Board for one pair, built with the clients' algorithm (`fixtures/boards`) plus the realtime overlay. `date` defaults to today in the region zone; `days` 1–8, default 2. | `public, max-age=60` | 400, 404, 503 |
+| `GET /v1/regions/{r}/realtime` | Normalized trip updates + alerts. `status: none` = no live data configured. | `public, max-age=30` | 404 |
+| `GET /v1/regions/{r}/alerts` | Alerts only. | `public, max-age=30` | 404 |
+| `POST /v1/telemetry` | Anonymous route counter (below). | — | 400, 413 |
+
+`HEAD` works wherever `GET` does. `OPTIONS` answers CORS preflight.
+
+## Time and dates
+
+- Instants are RFC 3339 with the region's offset at that instant, e.g. `2026-12-07T17:20:00-08:00`.
+- Dates are **service dates** in the region zone. A GTFS trip at `24:30` on service date D departs at 00:30 on D+1 and is listed under D.
+- GTFS times count from "noon minus 12 h" on the service date, so on DST change days times before 02:00 shift by an hour (e.g. `00:30` on 2027-03-14 is `2027-03-13T23:30:00-08:00`). This is the GTFS rule, not a bug.
+- Ranges are `[start, end)`. `coverage.end` and health's `coverageEnd` are the first date **not** covered.
+
+## Empty vs unknown
+
+| Situation | Response |
+|---|---|
+| Covered date, no sailings (holiday) | 200, `status: noService` |
+| Date outside coverage | day files: `404 not_covered`; boards: `dates[].status: notCovered` |
+| No valid snapshot ever published (or production asked to serve synthetic data) | `503 unavailable` + `Retry-After: 300` |
+| No realtime configured | 200, `status: none` (not "on time") |
+
+## Realtime semantics
+
+- `fresh` only when the upstream feed's own header timestamp (`observedAt`) is within 600 s; a successful fetch alone never counts. Status is recomputed on every request.
+- `fetchedAt` is when WhenBoat polled; `observedAt` is the upstream observation time.
+- `unavailable`: upstream kept failing and the last observation is too old; predictions are dropped, alerts kept.
+- Joins use (service date, trip id) only. Unknown or ambiguous trips are ignored. `CANCELED`/`DELETED` trips → `cancelled`; `SKIPPED` stops → `skipped: true`.
+- Alerts never change predictions or trip status.
+
+## Validation and errors
+
+Errors are `{"error":{"code","message"}}` with `Cache-Control: no-store`. Codes:
+`bad_request`, `not_found`, `not_covered`, `range_too_large`, `unavailable`, `payload_too_large`.
+
+- Unknown, repeated or empty query parameters → 400. Endpoints without parameters reject any.
+- Region and terminal ids are lowercased, then must match `^[a-z0-9][a-z0-9-]{0,62}$`.
+- `days` > 8 → 400 `range_too_large`; `date` more than 8 days outside coverage → 400 `range_too_large`.
+- Unknown terminal → 404 `not_found`; `from == to` → 400.
+- Wrong method → 405 (`bad_request` body, `Allow` header).
+
+## Caching and validators
+
+- Every response has an `ETag`; `If-None-Match` (weak comparison, lists, `*`) → 304 with no body.
+- Day files and terminal catalogs use the stored object's content hash; other responses hash their body. `/departures` excludes `generatedAt` from its ETag so an unchanged board revalidates.
+- The API keeps a Cache API copy per data center keyed by the **normalized** request (lowercased ids, sorted parameters, defaults filled — `?to=B&from=A` and `?from=a&to=b&days=2&date=<today>` share one entry). Errors are not cached.
+- `/days/{date}` (alias) can lag a new version by up to 5 minutes; the body's `schedule.version` says which version it is.
+
+## Telemetry
+
+`POST /v1/telemetry` with `Content-Type: application/json` (or `text/plain`), body ≤ 4 KiB, matching `TelemetryBatch` exactly (no extra fields, 1–8 events, slugs only, region must be served). Returns 204.
+
+- `Sec-GPC: 1` → 204 and the request is discarded unread.
+- Stored as one Workers Analytics Engine data point per event: blobs `type, region, from, to, source, platform, appVersion, country, region/state, city`; double `1`; index `region`.
+- Geography comes from Cloudflare's edge geolocation; precision via env `TELEMETRY_GEO_PRECISION` = `country` | `region` | `city` (default `city`; unknown values fall back to `country`). The IP address and the body are never stored or logged.
+- Without the `TELEMETRY` binding (local dev) requests are validated and dropped.
+
+## Production guarantees
+
+- Production (`ENVIRONMENT=production`) never serves a `synthetic: true` version: the region answers 503 and versioned day files 404.
+- When imports fail, the last valid snapshot keeps being served; `/health` turns `degraded` and `coverage.end` in the manifest shows when data runs out.

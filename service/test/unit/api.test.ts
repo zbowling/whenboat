@@ -1,0 +1,549 @@
+// Contract tests: every endpoint's responses validated against
+// contracts/openapi.yaml, plus caching, validation and privacy behavior.
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { handle, type ApiDeps, type CacheLike } from "../../src/api/app.ts";
+import type { TelemetrySink } from "../../src/api/telemetry.ts";
+import { keys } from "../../src/lib/publish/layout.ts";
+import { recordFailure } from "../../src/lib/publish/status.ts";
+import { pollRealtime } from "../../src/lib/realtime/poll.ts";
+import { MemoryStore } from "../../src/lib/store/memory.ts";
+import { putJSON } from "../../src/lib/store/types.ts";
+import type { AlertsResponse, DepartureBoard, Health, Manifest, RealtimeDoc } from "../../src/lib/types.ts";
+import { sfbay } from "../../src/regions/sfbay.ts";
+import { anyString } from "../shared/matchers.ts";
+import { assertMatches, CONTRACT_CACHE, documentedStatuses } from "./contract.ts";
+import { SERVICE_ROOT } from "./feeds.ts";
+import { at, fake511, MON_1650, seededStore } from "./helpers.ts";
+
+interface ErrorBody {
+  error: { code: string; message: string };
+}
+
+const NOW = MON_1650 + 2 * 60_000;
+let seeded: MemoryStore;
+let version: string;
+
+beforeAll(async () => {
+  const { store, snapshot } = await seededStore();
+  await pollRealtime(store, sfbay, {
+    apiKey: "k",
+    now: () => MON_1650 + 60_000,
+    fetch: fake511({ tu: () => "delay", alerts: () => "alerts" }).fetch,
+  });
+  seeded = store;
+  version = snapshot.version;
+});
+
+class MapCache implements CacheLike {
+  readonly entries = new Map<string, Response>();
+  match(r: Request): Promise<Response | undefined> {
+    return Promise.resolve(this.entries.get(r.url)?.clone());
+  }
+  put(r: Request, res: Response): Promise<void> {
+    this.entries.set(r.url, res);
+    return Promise.resolve();
+  }
+}
+
+function deps(
+  over: Partial<ApiDeps> & { points?: unknown[] } = {},
+): ApiDeps & { points: unknown[]; cache: MapCache; pending: Promise<unknown>[] } {
+  const points: unknown[] = over.points ?? [];
+  const pending: Promise<unknown>[] = [];
+  const sink: TelemetrySink = { writeDataPoint: (p) => void points.push(p) };
+  return {
+    store: seeded,
+    cache: new MapCache(),
+    telemetry: sink,
+    env: { ENVIRONMENT: "development", REGIONS: "sfbay" },
+    now: () => NOW,
+    waitUntil: (p: Promise<unknown>) => void pending.push(p),
+    geo: { country: "US", region: "CA", city: "Alameda" },
+    ...over,
+    points,
+    pending,
+  } as never;
+}
+
+const BASE = "http://localhost:8787";
+async function get(path: string, d = deps(), init: RequestInit = {}) {
+  const res = await handle(new Request(BASE + path, init), d);
+  await Promise.all((d as { pending?: Promise<unknown>[] }).pending ?? []);
+  const text = await res.text();
+  const body: unknown = text ? JSON.parse(text) : null;
+  return { res, status: res.status, body, text };
+}
+
+const SF_SEA = "/v1/regions/sfbay/departures?from=sf-ferry-building&to=alameda-seaplane&date=2026-12-07&days=2";
+
+describe("every documented 200 matches the contract", () => {
+  const cases: [string, string, string][] = [
+    ["/health", "/health", "none"],
+    ["/v1/regions", "/v1/regions", "regions"],
+    ["/v1/regions/{region}/manifest", "/v1/regions/sfbay/manifest", "manifest"],
+    ["/v1/regions/{region}/terminals", "/v1/regions/sfbay/terminals", "terminals"],
+    ["/v1/regions/{region}/versions/{version}/days/{date}", "VERSIONED", "versioned day"],
+    ["/v1/regions/{region}/days/{date}", "/v1/regions/sfbay/days/2026-12-07", "day alias"],
+    ["/v1/regions/{region}/departures", SF_SEA, "departures"],
+    ["/v1/regions/{region}/realtime", "/v1/regions/sfbay/realtime", "realtime / alerts"],
+    ["/v1/regions/{region}/alerts", "/v1/regions/sfbay/alerts", "realtime / alerts"],
+  ];
+  for (const [template, path, cacheKind] of cases) {
+    it(template, async () => {
+      const p = path === "VERSIONED" ? `/v1/regions/sfbay/versions/${version}/days/2026-12-07` : path;
+      const { res, status, body } = await get(p);
+      expect(status).toBe(200);
+      assertMatches(template, "get", 200, body);
+      expect(res.headers.get("ETag")).toMatch(/^"[^"]+"$/);
+      expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
+      expect(res.headers.get("Content-Type")).toBe("application/json; charset=utf-8");
+      if (cacheKind === "none") expect(res.headers.get("Cache-Control")).toBe("no-store");
+      else if (cacheKind === "regions") expect(res.headers.get("Cache-Control")).toBe("public, max-age=3600");
+      else expect(res.headers.get("Cache-Control")).toBe(CONTRACT_CACHE[cacheKind]);
+    });
+  }
+
+  it("manifest describes the published version, coverage, realtime and operators", async () => {
+    const body = (await get("/v1/regions/sfbay/manifest")).body as Manifest;
+    expect(body.schedule).toMatchObject({
+      version,
+      synthetic: true,
+      coverage: { start: "2026-11-01", end: "2027-11-01" },
+      publishedAt: "2026-11-30T09:00:00-08:00",
+    });
+    expect(body.schedule.source).toMatchObject({
+      id: "sfbayferry",
+      feedVersion: "demo-1",
+      url: null,
+      fetchedAt: "2026-11-30T09:00:00-08:00",
+    });
+    expect(body.realtime).toEqual({
+      supported: true,
+      status: "fresh",
+      observedAt: "2026-12-07T16:50:00-08:00",
+      pollSeconds: 180,
+    });
+    expect(body.operators).toEqual([
+      {
+        id: "sfbayferry",
+        name: "San Francisco Bay Ferry",
+        url: "https://sanfranciscobayferry.com",
+        attribution: "Timetable data from San Francisco Bay Ferry.",
+        license: null,
+      },
+    ]);
+    expect(body.links.day).toBe(`/v1/regions/sfbay/versions/${version}/days/{date}`);
+  });
+
+  it("departures apply the realtime overlay with the board algorithm", async () => {
+    const body = (await get("/v1/regions/sfbay/departures?from=sf-ferry-building&to=oakland&date=2026-12-07&days=1"))
+      .body as DepartureBoard;
+    expect(body.realtime).toEqual({
+      status: "fresh",
+      observedAt: "2026-12-07T16:50:00-08:00",
+      fetchedAt: "2026-12-07T16:51:00-08:00",
+    });
+    const s = body.sailings.find((x) => x.tripId === "OA-WD-1705");
+    expect(s).toMatchObject({
+      id: "sfbay:2026-12-07:OA-WD-1705:sf-ferry-building:oakland",
+      scheduledDeparture: "2026-12-07T17:05:00-08:00",
+      predictedDeparture: "2026-12-07T17:10:00-08:00",
+      predictionObservedAt: "2026-12-07T16:50:00-08:00",
+    });
+    expect(body.generatedAt).toBe("2026-12-07T16:52:00-08:00");
+    expect(body.dates).toEqual([{ date: "2026-12-07", status: "service" }]);
+    // Agency-wide alert is attached to the board; the Seaplane route alert is not (no SEA sailings here).
+    expect(body.alerts.map((a) => a.id)).toEqual(["al-all"]);
+  });
+
+  it("departures mark dates outside coverage as notCovered", async () => {
+    const body = (
+      await get("/v1/regions/sfbay/departures?from=sf-ferry-building&to=alameda-seaplane&date=2027-10-30&days=4")
+    ).body as DepartureBoard;
+    expect(body.dates).toEqual([
+      { date: "2027-10-30", status: "service" },
+      { date: "2027-10-31", status: "service" },
+      { date: "2027-11-01", status: "notCovered" },
+      { date: "2027-11-02", status: "notCovered" },
+    ]);
+  });
+
+  it("realtime recomputes status at request time; alerts endpoint carries alerts only", async () => {
+    const later = await get("/v1/regions/sfbay/realtime", deps({ now: () => MON_1650 + 11 * 60_000 }));
+    expect((later.body as RealtimeDoc).status).toBe("stale");
+    assertMatches("/v1/regions/{region}/realtime", "get", 200, later.body);
+    const alerts = await get("/v1/regions/sfbay/alerts");
+    const alertsBody = alerts.body as AlertsResponse;
+    expect(Object.keys(alertsBody)).toEqual(["apiVersion", "region", "observedAt", "alerts"]);
+    expect(alertsBody.alerts).toHaveLength(3);
+  });
+
+  it("realtime without a published document is `none`, not on-time", async () => {
+    const { store } = await seededStore();
+    const { body } = await get("/v1/regions/sfbay/realtime", deps({ store }));
+    expect(body).toEqual({
+      apiVersion: 1,
+      region: "sfbay",
+      status: "none",
+      observedAt: null,
+      fetchedAt: null,
+      trips: [],
+      alerts: [],
+    });
+    const m = await get("/v1/regions/sfbay/manifest", deps({ store }));
+    expect((m.body as Manifest).realtime).toEqual({ supported: false, status: "none", observedAt: null });
+  });
+});
+
+describe("conditional requests and caching", () => {
+  it("returns 304 for a matching If-None-Match on every cacheable endpoint", async () => {
+    for (const p of [
+      "/v1/regions",
+      "/v1/regions/sfbay/manifest",
+      "/v1/regions/sfbay/terminals",
+      `/v1/regions/sfbay/versions/${version}/days/2026-12-07`,
+      "/v1/regions/sfbay/days/2026-12-07",
+      SF_SEA,
+      "/v1/regions/sfbay/realtime",
+      "/v1/regions/sfbay/alerts",
+    ]) {
+      const first = await get(p);
+      const etag = first.res.headers.get("ETag")!;
+      const again = await get(p, deps(), { headers: { "If-None-Match": `W/${etag}, "other"` } });
+      expect(again.status, p).toBe(304);
+      expect(again.text).toBe("");
+      expect(again.res.headers.get("ETag")).toBe(etag);
+    }
+  });
+
+  it("departure ETags ignore generatedAt so unchanged boards revalidate", async () => {
+    const a = await get(SF_SEA, deps({ now: () => NOW }));
+    const b = await get(SF_SEA, deps({ now: () => NOW + 5_000 }));
+    expect((a.body as DepartureBoard).generatedAt).not.toBe((b.body as DepartureBoard).generatedAt);
+    expect(a.res.headers.get("ETag")).toBe(b.res.headers.get("ETag"));
+  });
+
+  it("normalizes cache keys: parameter order, case and defaults", async () => {
+    const d = deps();
+    await get("/v1/regions/SFBAY/departures?to=Alameda-Seaplane&from=sf-ferry-building", d);
+    await get("/v1/regions/sfbay/departures?from=sf-ferry-building&to=alameda-seaplane&days=2&date=2026-12-07", d);
+    expect([...d.cache.entries.keys()]).toEqual([
+      `${BASE}/v1/regions/sfbay/departures?date=2026-12-07&days=2&from=sf-ferry-building&to=alameda-seaplane`,
+    ]);
+  });
+
+  it("serves cache hits without touching storage", async () => {
+    const d = deps();
+    await get("/v1/regions/sfbay/manifest", d);
+    const empty = { ...d, store: new MemoryStore() };
+    expect((await get("/v1/regions/sfbay/manifest", empty)).status).toBe(200);
+  });
+
+  it("answers HEAD with headers only", async () => {
+    const { status, text, res } = await get("/v1/regions/sfbay/manifest", deps(), { method: "HEAD" });
+    expect([status, text]).toEqual([200, ""]);
+    expect(res.headers.get("ETag")).toBeTruthy();
+  });
+});
+
+describe("errors", () => {
+  const bad: [string, number, string][] = [
+    ["/v1/regions/sfbay/manifest?x=1", 400, "bad_request"],
+    ["/v1/regions/sfbay/departures?from=sf-ferry-building", 400, "bad_request"],
+    ["/v1/regions/sfbay/departures?from=sf-ferry-building&to=alameda-seaplane&days=0", 400, "bad_request"],
+    ["/v1/regions/sfbay/departures?from=sf-ferry-building&to=alameda-seaplane&days=9", 400, "range_too_large"],
+    ["/v1/regions/sfbay/departures?from=sf-ferry-building&to=alameda-seaplane&days=2.5", 400, "bad_request"],
+    ["/v1/regions/sfbay/departures?from=sf-ferry-building&to=alameda-seaplane&date=2026-02-30", 400, "bad_request"],
+    ["/v1/regions/sfbay/departures?from=sf-ferry-building&to=alameda-seaplane&date=2030-01-01", 400, "range_too_large"],
+    ["/v1/regions/sfbay/departures?from=sf-ferry-building&to=sf-ferry-building", 400, "bad_request"],
+    ["/v1/regions/sfbay/departures?from=sf-ferry-building&to=alameda-seaplane&to=oakland", 400, "bad_request"],
+    ["/v1/regions/sfbay/departures?from=sf_ferry&to=alameda-seaplane", 400, "bad_request"],
+    ["/v1/regions/sfbay/departures?from=sf-ferry-building&to=atlantis", 404, "not_found"],
+    ["/v1/regions/atlantis/manifest", 404, "not_found"],
+    ["/v1/regions/sfbay/days/2027-12-01", 404, "not_covered"],
+    ["/v1/regions/sfbay/days/not-a-date", 400, "bad_request"],
+    ["/v1/regions/sfbay/versions/sb-nope-00000000/days/2026-12-07", 404, "not_found"],
+    ["/v1/regions/sfbay/nothing", 404, "not_found"],
+    ["/v2/anything", 404, "not_found"],
+  ];
+  for (const [path, status, code] of bad) {
+    it(`${status} ${code}: ${path}`, async () => {
+      const r = await get(path);
+      expect(r.status).toBe(status);
+      expect(r.body).toEqual({ error: { code, message: anyString() } });
+      expect(r.res.headers.get("Cache-Control")).toBe("no-store");
+      expect(r.res.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    });
+  }
+
+  it("not_covered on the versioned day file", async () => {
+    const r = await get(`/v1/regions/sfbay/versions/${version}/days/2028-01-01`);
+    expect([r.status, (r.body as ErrorBody).error.code]).toEqual([404, "not_covered"]);
+    assertMatches("/v1/regions/{region}/versions/{version}/days/{date}", "get", 404, r.body);
+  });
+
+  it("documented 400/404 bodies match the error schema", async () => {
+    assertMatches("/v1/regions/{region}/departures", "get", 400, (await get("/v1/regions/sfbay/departures")).body);
+    assertMatches(
+      "/v1/regions/{region}/departures",
+      "get",
+      404,
+      (await get("/v1/regions/sfbay/departures?from=a&to=b")).body,
+    );
+  });
+
+  it("503 with Retry-After when no snapshot exists; health reports unavailable", async () => {
+    const d = deps({ store: new MemoryStore() });
+    for (const [template, path] of [
+      ["/v1/regions/{region}/manifest", "/v1/regions/sfbay/manifest"],
+      ["/v1/regions/{region}/terminals", "/v1/regions/sfbay/terminals"],
+      ["/v1/regions/{region}/days/{date}", "/v1/regions/sfbay/days/2026-12-07"],
+      ["/v1/regions/{region}/departures", "/v1/regions/sfbay/departures?from=a&to=b"],
+    ] as const) {
+      const r = await get(path, d);
+      expect(r.status, path).toBe(503);
+      expect(r.res.headers.get("Retry-After")).toBe("300");
+      assertMatches(template, "get", 503, r.body);
+      expect(documentedStatuses(template, "get")).toContain("503");
+    }
+    const h = await get("/health", d);
+    expect(h.status).toBe(503);
+    assertMatches("/health", "get", 503, h.body);
+    expect(h.body).toEqual({
+      status: "unavailable",
+      regions: [{ id: "sfbay", scheduleVersion: null, coverageEnd: null, realtime: "none" }],
+    });
+  });
+
+  it("production refuses to serve synthetic versions", async () => {
+    const d = deps({ env: { ENVIRONMENT: "production", REGIONS: "sfbay" } });
+    expect((await get("/v1/regions/sfbay/manifest", d)).status).toBe(503);
+    expect((await get(`/v1/regions/sfbay/versions/${version}/days/2026-12-07`, d)).status).toBe(404);
+    expect(((await get("/health", d)).body as Health).status).toBe("unavailable");
+  });
+
+  it("rejects wrong methods", async () => {
+    const r = await get("/v1/regions/sfbay/manifest", deps(), { method: "POST", body: "{}" });
+    expect(r.status).toBe(405);
+    expect(r.res.headers.get("Allow")).toBe("GET, HEAD, OPTIONS");
+    expect((await get("/v1/telemetry")).status).toBe(405);
+  });
+});
+
+describe("health and outages", () => {
+  it("keeps serving the last valid snapshot through a full-day upstream outage", async () => {
+    const { store } = await seededStore();
+    for (let h = 0; h < 24; h += 6)
+      await recordFailure(
+        store,
+        "sfbay",
+        "fetch https://… returned HTTP 503",
+        at("2026-12-07T02:00:00-08:00") + h * 3600_000,
+      );
+    const d = deps({ store });
+    const m = await get("/v1/regions/sfbay/manifest", d);
+    expect(m.status).toBe(200);
+    expect((m.body as Manifest).schedule.coverage?.end).toBe("2027-11-01");
+    const h = await get("/health", d);
+    expect(h.status).toBe(200);
+    expect(h.body).toEqual({
+      status: "degraded",
+      regions: [{ id: "sfbay", scheduleVersion: anyString(), coverageEnd: "2027-11-01", realtime: "none" }],
+    });
+    // Diagnostics stay private.
+    expect(h.text).not.toContain("503");
+  });
+
+  it("is degraded when coverage is about to expire and unavailable once it has", async () => {
+    const { store } = await seededStore();
+    const soon = await get("/health", deps({ store, now: () => at("2027-10-27T12:00:00-07:00") }));
+    expect((soon.body as Health).status).toBe("degraded");
+    const gone = await get("/health", deps({ store, now: () => at("2027-11-01T12:00:00-07:00") }));
+    const goneBody = gone.body as Health;
+    expect([gone.status, goneBody.status, goneBody.regions[0]?.coverageEnd]).toEqual([
+      503,
+      "unavailable",
+      "2027-11-01",
+    ]);
+    expect(((await get("/health", deps({ store }))).body as Health).status).toBe("ok");
+  });
+});
+
+describe("CORS", () => {
+  it("answers preflight for GET and telemetry POST", async () => {
+    const r = await handle(
+      new Request(`${BASE}/v1/telemetry`, {
+        method: "OPTIONS",
+        headers: { Origin: "https://whenboat.example", "Access-Control-Request-Method": "POST" },
+      }),
+      deps(),
+    );
+    expect(r.status).toBe(204);
+    expect(r.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    expect(r.headers.get("Access-Control-Allow-Methods")).toContain("POST");
+    expect(r.headers.get("Access-Control-Allow-Headers")).toContain("Content-Type");
+    expect(r.headers.get("Access-Control-Allow-Headers")).toContain("If-None-Match");
+  });
+});
+
+describe("telemetry", () => {
+  const batch = (over: Record<string, unknown> = {}) => ({
+    schema: 1,
+    platform: "ios",
+    appVersion: "1.0.0",
+    events: [{ type: "route", region: "sfbay", from: "alameda-seaplane", to: "sf-ferry-building", source: "commute" }],
+    ...over,
+  });
+  const post = (body: unknown, d = deps(), headers: Record<string, string> = {}) =>
+    handle(
+      new Request(`${BASE}/v1/telemetry`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        body: typeof body === "string" ? body : JSON.stringify(body),
+      }),
+      d,
+    );
+
+  it("writes one data point per event with geo at the configured precision", async () => {
+    const d = deps();
+    const r = await post(batch(), d);
+    expect(r.status).toBe(204);
+    expect(r.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    expect(d.points).toEqual([
+      {
+        blobs: [
+          "route",
+          "sfbay",
+          "alameda-seaplane",
+          "sf-ferry-building",
+          "commute",
+          "ios",
+          "1.0.0",
+          "US",
+          "CA",
+          "Alameda",
+        ],
+        doubles: [1],
+        indexes: ["sfbay"],
+      },
+    ]);
+    const coarse = deps({ env: { REGIONS: "sfbay", TELEMETRY_GEO_PRECISION: "country" } });
+    await post(batch(), coarse);
+    expect((coarse.points[0] as { blobs: string[] }).blobs.slice(7)).toEqual(["US", "", ""]);
+    const region = deps({ env: { REGIONS: "sfbay", TELEMETRY_GEO_PRECISION: "region" } });
+    await post(batch(), region);
+    expect((region.points[0] as { blobs: string[] }).blobs.slice(7)).toEqual(["US", "CA", ""]);
+  });
+
+  it("accepts and discards everything when Sec-GPC: 1", async () => {
+    const d = deps();
+    expect((await post(batch(), d, { "Sec-GPC": "1" })).status).toBe(204);
+    expect((await post("not even json", d, { "Sec-GPC": "1" })).status).toBe(204);
+    expect(d.points).toEqual([]);
+  });
+
+  it("validates strictly against the contract", async () => {
+    const cases: [unknown, number][] = [
+      [batch({ extra: 1 }), 400],
+      [batch({ schema: 2 }), 400],
+      [batch({ platform: "symbian" }), 400],
+      [batch({ appVersion: "x".repeat(33) }), 400],
+      [batch({ events: [] }), 400],
+      [batch({ events: Array(9).fill(batch().events[0]) }), 400],
+      [batch({ events: [{ type: "route", region: "sfbay", from: "Alameda Seaplane", to: "sf" }] }), 400],
+      [batch({ events: [{ type: "route", region: "sfbay", from: "a", to: "b", lat: 37.8 }] }), 400],
+      [batch({ events: [{ type: "route", region: "atlantis", from: "a", to: "b" }] }), 400],
+      [batch({ events: [{ type: "visit", region: "sfbay", from: "a", to: "b" }] }), 400],
+      ["{not json", 400],
+      [JSON.stringify(batch()) + " ".repeat(4096), 413],
+    ];
+    for (const [body, status] of cases) {
+      const d = deps();
+      const r = await post(body, d);
+      expect(r.status, JSON.stringify(body).slice(0, 80)).toBe(status);
+      expect(d.points).toEqual([]);
+      if (status === 400) assertMatches("/v1/telemetry", "post", 400, await r.json());
+    }
+    expect((await post(batch(), deps(), { "Content-Type": "application/x-www-form-urlencoded" })).status).toBe(400);
+  });
+
+  it("is a validated no-op without the Analytics Engine binding", async () => {
+    expect((await post(batch(), deps({ telemetry: null }))).status).toBe(204);
+    expect((await post(batch({ schema: 9 }), deps({ telemetry: null }))).status).toBe(400);
+  });
+
+  it("never logs the body or client address", async () => {
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((m) => vi.spyOn(console, m));
+    await post(batch(), deps(), { "CF-Connecting-IP": "203.0.113.9" });
+    await post(batch({ schema: 3 }), deps(), { "CF-Connecting-IP": "203.0.113.9" });
+    for (const s of spies) expect(s).not.toHaveBeenCalled();
+  });
+});
+
+describe("the API never fetches upstream", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("serves every endpoint without calling fetch", async () => {
+    const spy = vi.spyOn(globalThis, "fetch");
+    for (const p of [
+      "/health",
+      "/v1/regions",
+      "/v1/regions/sfbay/manifest",
+      "/v1/regions/sfbay/terminals",
+      `/v1/regions/sfbay/versions/${version}/days/2026-12-07`,
+      "/v1/regions/sfbay/days/2026-12-08",
+      SF_SEA,
+      "/v1/regions/sfbay/realtime",
+      "/v1/regions/sfbay/alerts",
+      "/v1/regions/sfbay/days/2031-01-01",
+    ])
+      await get(p);
+    await handle(
+      new Request(`${BASE}/v1/telemetry`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      }),
+      deps(),
+    );
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("does not import upstream-fetching or unzip code", () => {
+    const seen = new Set<string>();
+    const visit = (file: string) => {
+      if (seen.has(file)) return;
+      seen.add(file);
+      const src = readFileSync(file, "utf8");
+      for (const m of src.matchAll(/^import[^"']*["']([^"']+)["']/gm)) {
+        const spec = m[1]!;
+        if (spec.startsWith(".")) visit(join(file, "..", spec));
+        else expect(spec, `${file} imports ${spec}`).not.toBe("fflate");
+      }
+    };
+    for (const f of readdirSync(join(SERVICE_ROOT, "src", "api"))) visit(join(SERVICE_ROOT, "src", "api", f));
+    const rel = [...seen].map((f) => f.slice(SERVICE_ROOT.length + 1));
+    expect(rel.filter((f) => /gtfs\/(fetch|zip|import)|realtime\/poll|pipeline\//.test(f))).toEqual([]);
+    // Nothing in the API reads the realtime secret.
+    expect(rel.filter((f) => readFileSync(join(SERVICE_ROOT, f), "utf8").includes("API_KEY_511"))).toEqual([]);
+  });
+});
+
+describe("storage keys", () => {
+  it("serves a realtime doc written by ingest verbatim apart from status", async () => {
+    const store = new MemoryStore();
+    await putJSON(store, keys.realtime("sfbay"), {
+      apiVersion: 1,
+      region: "sfbay",
+      status: "fresh",
+      observedAt: "2026-12-07T16:50:00-08:00",
+      fetchedAt: "2026-12-07T16:51:00-08:00",
+      trips: [],
+      alerts: [],
+    });
+    const r = await get("/v1/regions/sfbay/realtime", deps({ store, now: () => at("2026-12-07T18:00:00-08:00") }));
+    expect((r.body as RealtimeDoc).status).toBe("stale");
+  });
+});

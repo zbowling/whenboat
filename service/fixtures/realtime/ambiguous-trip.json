@@ -1,0 +1,57 @@
+{
+  "description": "Poll on Tuesday 2026-12-08 07:00. SEA-WD-1600 without start_date runs both yesterday and today: ambiguous, ignored. OA-WE-0900 without start_date ran neither day: unknown, ignored. HB-WD-0735 with start_date is accepted.",
+  "header": {
+    "timestamp": 1796742000
+  },
+  "entities": [
+    {
+      "id": "a1",
+      "tripUpdate": {
+        "trip": {
+          "tripId": "SEA-WD-1600"
+        },
+        "stopTimeUpdates": [
+          {
+            "stopId": "72012",
+            "departure": {
+              "delay": 120
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "a2",
+      "tripUpdate": {
+        "trip": {
+          "tripId": "HB-WD-0735",
+          "startDate": "20261208"
+        },
+        "stopTimeUpdates": [
+          {
+            "stopId": "7206",
+            "departure": {
+              "delay": 60
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "a3",
+      "tripUpdate": {
+        "trip": {
+          "tripId": "OA-WE-0900"
+        },
+        "stopTimeUpdates": [
+          {
+            "stopId": "7209",
+            "departure": {
+              "delay": 60
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  // Node: type-checks this directory and the runtime-neutral src/ it imports.
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": { "types": ["node"] },
+  "include": ["./**/*.ts", "../vitest.config.ts"]
+}

@@ -1,0 +1,3 @@
+route_id,agency_id,route_short_name,route_long_name,route_type
+OA,demo,OA,Oakland & Alameda (test),4
+TI,demo,TI,Treasure Island (test),4

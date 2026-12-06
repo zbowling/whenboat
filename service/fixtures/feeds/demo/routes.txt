@@ -1,0 +1,4 @@
+route_id,agency_id,route_short_name,route_long_name,route_type
+SEA,demo,SEA,Alameda Seaplane (demo),4
+OA,demo,OA,Oakland & Alameda (demo),4
+HB,demo,HB,Harbor Bay (demo),4
