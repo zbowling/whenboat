@@ -1,6 +1,11 @@
 // Raw JSON on disk, exactly as the service sent it. Boards are always rebuilt
 // locally from these files. Lives in filesDir/timetable/, which backup rules
 // exclude (it is re-downloadable and dated).
+//
+// Writes go to a temporary file that is synced and then renamed, so a power
+// loss leaves either the old file or the new one. A full or failing disk
+// surfaces as an IOException from the put* calls; callers decide what that
+// means (TimetableRepository keeps the previous data and reports it).
 package dev.whenboat.app.data
 
 import dev.whenboat.core.model.DayFile
@@ -9,35 +14,55 @@ import dev.whenboat.core.model.RealtimeDoc
 import dev.whenboat.core.model.TerminalCatalog
 import kotlinx.serialization.Serializable
 import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
 import java.time.Instant
 
+// One small function per kind of file (manifest, catalog, day, realtime, meta), so it outgrows detekt's count.
+@Suppress("TooManyFunctions")
 class TimetableCache(
     private val root: File,
 ) {
     private val days = File(root, "days")
 
+    /** Bookkeeping next to the data. Never needed to answer. */
     @Serializable
-    private data class Meta(
+    data class Meta(
         val lastSyncAt: Long? = null,
         val lastSyncError: String? = null,
+        /** The bundled snapshot version this install last copied in (so a sync that replaced it isn't undone on the next start). */
+        val bundleVersion: String? = null,
     )
 
     private fun file(name: String) = File(root, name)
 
+    /** Writes [text] to [f] through a synced temporary file. Throws IOException (disk full, read-only, I/O error). */
     private fun write(
         f: File,
         text: String,
     ) {
-        f.parentFile?.mkdirs()
-        val tmp = File(f.parentFile, f.name + ".tmp")
-        tmp.writeText(text)
-        if (!tmp.renameTo(f)) {
-            f.delete()
-            tmp.renameTo(f)
+        val dir = f.parentFile?.takeIf { it.isDirectory || it.mkdirs() } ?: throw IOException("can't create the directory for $f")
+        val tmp = File(dir, f.name + ".tmp")
+        try {
+            FileOutputStream(tmp).use { out ->
+                out.write(text.toByteArray(Charsets.UTF_8))
+                out.fd.sync()
+            }
+            replace(tmp, f)
+        } catch (e: IOException) {
+            tmp.delete()
+            throw e
         }
     }
 
-    private fun read(f: File): String? = if (f.isFile) f.readText() else null
+    private fun replace(
+        tmp: File,
+        f: File,
+    ) {
+        if (!tmp.renameTo(f) && !(f.delete() && tmp.renameTo(f))) throw IOException("can't replace $f")
+    }
+
+    private fun read(f: File): String? = if (f.isFile) runCatching { f.readText() }.getOrNull() else null
 
     fun etag(name: String): String? = read(file("$name.etag"))?.takeIf { it.isNotBlank() }
 
@@ -76,51 +101,77 @@ class TimetableCache(
         body: String,
     ) = write(File(File(days, safe(version)), "$date.json"), body)
 
-    /** Keeps only [version]'s files from [oldest] onward. */
+    /** Keeps only [version]'s files from [oldest] onward, plus any dates in [keep]. */
     fun prune(
         version: String,
         oldest: String,
+        keep: Set<String> = emptySet(),
     ) {
         days.listFiles()?.forEach { dir ->
             if (dir.name != safe(version)) {
                 dir.deleteRecursively()
             } else {
-                dir.listFiles()?.filter { it.name.removeSuffix(".json") < oldest }?.forEach { it.delete() }
+                dir.listFiles()?.filter { it.name.removeSuffix(".json").let { d -> d < oldest && d !in keep } }?.forEach { it.delete() }
             }
         }
     }
 
+    fun meta(): Meta =
+        read(file("meta.json"))?.let { runCatching { StoreJson.decodeFromString(Meta.serializer(), it) }.getOrNull() } ?: Meta()
+
+    private fun putMeta(meta: Meta) = write(file("meta.json"), StoreJson.encodeToString(Meta.serializer(), meta))
+
+    /** Records a sync attempt. Best effort: a status file never fails a sync or crashes the app. */
     fun recordSync(
         at: Instant,
         error: String?,
+    ): Boolean {
+        val previous = meta()
+        val next =
+            if (error ==
+                null
+            ) {
+                previous.copy(lastSyncAt = at.toEpochMilli(), lastSyncError = null)
+            } else {
+                previous.copy(lastSyncError = error)
+            }
+        return runCatching { putMeta(next) }.isSuccess
+    }
+
+    /**
+     * Records that the bundled [version] was copied in. [replacedService] means
+     * it replaced the service's timetable (an app update with a newer bundle),
+     * so the next visible start syncs again instead of trusting the old sync time.
+     */
+    fun recordBundle(
+        version: String,
+        replacedService: Boolean,
     ) {
-        val previous = runCatching { StoreJson.decodeFromString(Meta.serializer(), read(file("meta.json"))!!) }.getOrNull()
-        val meta = if (error == null) Meta(at.toEpochMilli(), null) else Meta(previous?.lastSyncAt, error)
-        write(file("meta.json"), StoreJson.encodeToString(Meta.serializer(), meta))
+        val previous = meta()
+        putMeta(previous.copy(bundleVersion = version, lastSyncAt = if (replacedService) null else previous.lastSyncAt))
     }
 
     fun clear() {
         root.deleteRecursively()
     }
 
+    /**
+     * Everything on disk as one snapshot. Files that can't be read (a torn
+     * write, a corrupt disk) are deleted, so the bundled snapshot or the next
+     * sync puts them back instead of the app answering from a hole.
+     */
     fun load(): TimetableSnapshot {
-        val manifest = read(file("manifest.json"))?.let { runCatching { WireJson.decodeFromString(Manifest.serializer(), it) }.getOrNull() }
-        val catalog =
-            read(
-                file("terminals.json"),
-            )?.let { runCatching { WireJson.decodeFromString(TerminalCatalog.serializer(), it) }.getOrNull() }
-        val realtime =
-            read(
-                file("realtime.json"),
-            )?.let { runCatching { WireJson.decodeFromString(RealtimeDoc.serializer(), it) }.getOrNull() }
-        val meta = read(file("meta.json"))?.let { runCatching { StoreJson.decodeFromString(Meta.serializer(), it) }.getOrNull() }
+        val manifest = decodeOrDrop(file("manifest.json")) { WireJson.decodeFromString(Manifest.serializer(), it) }
+        val catalog = decodeOrDrop(file("terminals.json")) { WireJson.decodeFromString(TerminalCatalog.serializer(), it) }
+        val realtime = decodeOrDrop(file("realtime.json")) { WireJson.decodeFromString(RealtimeDoc.serializer(), it) }
+        val meta = meta()
         val dayFiles =
             manifest
                 ?.let { m ->
                     File(days, safe(m.schedule.version))
                         .listFiles { f -> f.name.endsWith(".json") }
                         .orEmpty()
-                        .mapNotNull { f -> runCatching { WireJson.decodeFromString(DayFile.serializer(), f.readText()) }.getOrNull() }
+                        .mapNotNull { f -> decodeOrDrop(f) { WireJson.decodeFromString(DayFile.serializer(), it) } }
                         .filter { it.region == m.region }
                         .associateBy { it.date }
                 }.orEmpty()
@@ -129,9 +180,21 @@ class TimetableCache(
             catalog = catalog,
             days = dayFiles,
             realtime = realtime?.takeIf { it.region == manifest?.region },
-            lastSyncAt = meta?.lastSyncAt?.let(Instant::ofEpochMilli),
-            lastSyncError = meta?.lastSyncError,
+            lastSyncAt = meta.lastSyncAt?.let(Instant::ofEpochMilli),
+            lastSyncError = meta.lastSyncError,
         )
+    }
+
+    private fun <T> decodeOrDrop(
+        f: File,
+        decode: (String) -> T,
+    ): T? {
+        val text = read(f) ?: return null
+        return runCatching { decode(text) }.getOrNull() ?: run {
+            f.delete()
+            File(f.parentFile, f.name.removeSuffix(".json") + ".etag").delete()
+            null
+        }
     }
 
     private fun safe(version: String) = version.replace(Regex("[^A-Za-z0-9._-]"), "_")

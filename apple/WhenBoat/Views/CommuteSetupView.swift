@@ -132,10 +132,9 @@ struct WindowEditor: View {
 
     var body: some View {
         Section(title) {
-            HStack {
-                TimeField(label: "From", value: $window.start)
-                TimeField(label: "Until", value: $window.end)
-            }
+            // One row each: side by side, the first time's pill ran into "Until".
+            TimeField(label: "From", value: $window.start)
+            TimeField(label: "Until", value: $window.end)
             Picker("Getting there", selection: $window.mode) {
                 Text("Walk").tag(AccessMode.walk)
                 Text("Bike").tag(AccessMode.bike)

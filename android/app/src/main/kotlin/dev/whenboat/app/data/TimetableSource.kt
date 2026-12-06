@@ -16,7 +16,11 @@ sealed interface SyncOutcome {
 
 /** Where a profile's timetable comes from: the service cache, or the debug demo. */
 interface TimetableSource {
+    /** Empty until [load] has read what is saved on the device. */
     val snapshot: StateFlow<TimetableSnapshot>
+
+    /** Reads the saved timetable off the main thread, once; later calls return at once. */
+    suspend fun load() {}
 
     suspend fun sync(): SyncOutcome
 
@@ -26,5 +30,5 @@ interface TimetableSource {
     /** Null when the region has no live data or the source is offline-only. */
     fun realtimePollSeconds(): Long?
 
-    fun clear()
+    suspend fun clear()
 }

@@ -12,26 +12,35 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -46,6 +55,7 @@ import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.CommuteEditor
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainScreen
+import dev.whenboat.app.ui.ReminderDelivery
 import dev.whenboat.app.ui.ReminderSheet
 import dev.whenboat.app.ui.Screen
 import dev.whenboat.app.ui.SettingsActions
@@ -53,6 +63,7 @@ import dev.whenboat.app.ui.SettingsScreen
 import dev.whenboat.app.ui.SheetView
 import dev.whenboat.app.ui.TimetableScreen
 import dev.whenboat.app.ui.UiInputs
+import dev.whenboat.app.ui.reminderDelivery
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.app.ui.theme.animationsDisabled
@@ -61,6 +72,7 @@ import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.catchable
 import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.parseInstant
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
 import dev.whenboat.core.engine.parseInstant as instant
@@ -80,6 +92,12 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIntent(intent, true)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Rotation recreates the activity; only a real trip to the background ends browsing.
+        if (!isChangingConfigurations) vm.onBackground()
     }
 
     private fun handleIntent(
@@ -135,7 +153,8 @@ private fun Root(vm: AppViewModel) {
     val syncing by vm.syncing.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val reduceMotion = remember { animationsDisabled(context) }
-    var routePicker by remember { mutableStateOf(false) }
+    val clockTick by vm.clockTick.collectAsStateWithLifecycle()
+    var routePicker by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(lifecycle, profile) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.whileVisible() }
@@ -184,7 +203,9 @@ private fun Root(vm: AppViewModel) {
         }
 
         is Screen.Timetable -> {
-            val now = profile.now()
+            // Rows change state as leave-by times and departures pass: recompute then, on return and on clock changes.
+            var rowTick by remember { mutableIntStateOf(0) }
+            val now = remember(profile, snapshot, clockTick, rowTick) { profile.now() }
             val date = screen.date ?: snapshot.today(now)
             val inputs =
                 UiInputs(
@@ -196,8 +217,20 @@ private fun Root(vm: AppViewModel) {
                         .systemDefault()
                         .id,
                     clock,
+                    silencedSounds = vm.silencedSounds(),
                 )
             val state = timetableUiState(inputs, screen.from, screen.to, date)
+            LaunchedEffect(state.nextChange, profile) {
+                val next = state.nextChange ?: return@LaunchedEffect
+                if (profile.clockFrozen) return@LaunchedEffect
+                delay(
+                    java.time.Duration
+                        .between(profile.now(), next)
+                        .toMillis()
+                        .coerceAtLeast(1),
+                )
+                rowTick++
+            }
             TimetableScreen(
                 state = state,
                 onBack = { vm.nav.pop() },
@@ -209,6 +242,8 @@ private fun Root(vm: AppViewModel) {
             SettingsScreen(
                 settings = settings,
                 snapshot = snapshot,
+                now = remember(profile, clockTick, snapshot) { profile.now() },
+                clock = clock,
                 demoOn = profile.kind == ProfileKind.Demo,
                 syncing = syncing,
                 actions =
@@ -229,6 +264,7 @@ private fun Root(vm: AppViewModel) {
                 CommuteEditor(
                     draft = draft,
                     snapshot = snapshot,
+                    clock = clock,
                     isNew = screen.id == null,
                     isDefault = settings.defaultCommute?.id == draft.id,
                     onChange = { vm.editing.value = it },
@@ -238,6 +274,7 @@ private fun Root(vm: AppViewModel) {
                         vm.nav.pop()
                     },
                     onBack = { vm.nav.pop() },
+                    elapsedMillis = context.graph::elapsedMillis,
                 )
             }
         }
@@ -265,8 +302,18 @@ private fun Root(vm: AppViewModel) {
                         it.sailing.id to
                             "${fullTime(it.scheduled, board.timeZone, clock)} ferry · leave ${fullTime(it.leaveBy, board.timeZone, clock)}"
                     }
+            val existing = reminders.reminders.firstOrNull { it.sailingId == st.sailingId }
             ReminderSheet(
-                view = SheetView(st, board, now, clock, reminders.reminders.firstOrNull { it.sailingId == st.sailingId }, alternatives),
+                view =
+                    SheetView(
+                        st,
+                        board,
+                        now,
+                        clock,
+                        existing,
+                        alternatives,
+                        delivery = existing?.let { reminderDelivery(it, vm.silencedSounds()) } ?: ReminderDelivery.OnTime,
+                    ),
                 onDismiss = { vm.sheets.close() },
                 onEdit = vm.sheets::edit,
                 onArm = requestAndArm,
@@ -289,22 +336,22 @@ private fun Root(vm: AppViewModel) {
     }
 }
 
-/** Choose FROM (any terminal) then TO (only destinations reachable from it). */
+/** Choose FROM (any terminal) then TO (only destinations reachable from it). The current one has its radio filled. */
 @Composable
-private fun RoutePicker(
+internal fun RoutePicker(
     snapshot: dev.whenboat.app.data.TimetableSnapshot,
     current: BrowseRoute?,
     onPick: (BrowseRoute) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var from by remember { mutableStateOf<String?>(null) }
+    var from by rememberSaveable { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = WB.colors.bg,
         titleContentColor = WB.colors.ink,
         title = { Text(stringResource(if (from == null) R.string.pick_from else R.string.pick_to)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
                 val options =
                     if (from == null) {
                         snapshot.terminals.filter { it.destinations.isNotEmpty() }
@@ -315,20 +362,34 @@ private fun RoutePicker(
                             .orEmpty()
                             .mapNotNull { snapshot.terminal(it) }
                     }
+                val selectedState = stringResource(R.string.state_selected)
+                val notSelectedState = stringResource(R.string.state_not_selected)
                 options.forEach { t ->
                     val selected = if (from == null) t.id == current?.from else t.id == current?.to
-                    Text(
-                        t.name,
+                    // A tap on the current terminal keeps it, so every row stays an action for TalkBack. Compose
+                    // drops the click action from a node marked `selected`, so the state is said in words instead.
+                    Row(
                         Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
-                            .selectable(selected = selected, role = Role.RadioButton) {
+                            .clickable(role = Role.RadioButton) {
                                 val f = from
                                 if (f == null) from = t.id else onPick(BrowseRoute(f, t.id))
-                            }.padding(vertical = 12.dp),
-                        style = WB.type.body,
-                        color = if (selected) WB.colors.blue else WB.colors.ink,
-                    )
+                            }.semantics { stateDescription = if (selected) selectedState else notSelectedState },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = selected,
+                            onClick = null,
+                            colors = RadioButtonDefaults.colors(selectedColor = WB.colors.blue, unselectedColor = WB.colors.ink2),
+                        )
+                        Text(
+                            t.name,
+                            Modifier.padding(start = 12.dp, top = 10.dp, bottom = 10.dp),
+                            style = WB.type.body,
+                            color = WB.colors.ink,
+                        )
+                    }
                 }
             }
         },

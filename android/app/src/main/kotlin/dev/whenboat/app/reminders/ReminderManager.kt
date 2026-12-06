@@ -14,6 +14,7 @@ import dev.whenboat.core.engine.ReminderRequest
 import dev.whenboat.core.engine.ReminderResult
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.catchable
+import dev.whenboat.core.engine.evaluate
 import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.planReminder
@@ -21,6 +22,7 @@ import dev.whenboat.core.model.DateStatus
 import dev.whenboat.core.model.DepartureBoard
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.io.IOException
 import java.time.Clock
 import java.time.Instant
 
@@ -59,6 +61,9 @@ sealed interface ArmOutcome {
     ) : ArmOutcome
 
     data object ScheduleFailed : ArmOutcome
+
+    /** The phone's storage is full: the reminder couldn't be saved, so its alarm was taken back. */
+    data object StorageFull : ArmOutcome
 }
 
 sealed interface ReconcileAction {
@@ -85,6 +90,11 @@ sealed interface ReconcileAction {
     ) : ReconcileAction
 
     data class Unverifiable(
+        override val key: String,
+    ) : ReconcileAction
+
+    /** The boat left before the (inexact) alarm arrived: removed without a "Leave now". */
+    data class Departed(
         override val key: String,
     ) : ReconcileAction
 }
@@ -158,12 +168,20 @@ class ReminderManager(
             }
 
             else -> {
-                record(
-                    storedReminder(board, request, plan, exact = result == ScheduleResult.Exact),
-                    confirmation = plan.text.confirmation.orEmpty(),
-                    fireAtText = fullTime(fireAt, board.timeZone, clockFormat),
-                    channel = channel,
-                )
+                try {
+                    record(
+                        storedReminder(board, request, plan, exact = result == ScheduleResult.Exact),
+                        confirmation = plan.text.confirmation.orEmpty(),
+                        fireAtText = fullTime(fireAt, board.timeZone, clockFormat),
+                        channel = channel,
+                    )
+                } catch (_: IOException) {
+                    // An alarm with no saved reminder would fire into nothing: take it back, and keep
+                    // the reminder that was saved before (if any) on its own alarm.
+                    val saved = store.current().reminders.firstOrNull { it.key == plan.key }
+                    if (saved != null) scheduler.schedule(saved.key, Instant.ofEpochMilli(saved.fireAt)) else scheduler.cancel(plan.key)
+                    ArmOutcome.StorageFull
+                }
             }
         }
     }
@@ -254,7 +272,12 @@ class ReminderManager(
             }
 
             ReminderResult.TooLate -> {
-                deadlinePassed(r, now)
+                if (now >= departure(r, board, now)) {
+                    removeLocked(r.key)
+                    ReconcileAction.Departed(r.key)
+                } else {
+                    deadlinePassed(r, now)
+                }
             }
 
             ReminderResult.Armed -> {
@@ -327,7 +350,12 @@ class ReminderManager(
         return result != ScheduleResult.Failed
     }
 
-    /** The alarm went off. Re-checks local data before posting. */
+    /**
+     * The alarm went off. Re-checks local data before posting. An inexact alarm
+     * can arrive late; once the boat has left (its earliest expected departure),
+     * the reminder is removed without telling the rider to leave for it, as a
+     * reminder missed while the phone was off is.
+     */
     suspend fun onAlarm(
         key: String,
         boardFor: BoardLookup,
@@ -337,12 +365,32 @@ class ReminderManager(
         val now = clock.instant()
         val board = boardFor(r)?.takeIf { covers(it, r.serviceDate) }
         val plan = board?.let { planReminder(it, r.request, now, clockFormat) }
-        if (plan != null && (plan.result == ReminderResult.Cancelled || plan.result == ReminderResult.UnknownSailing)) {
-            drop(r, plan.text.message.orEmpty(), plan.alternatives, now)
-        } else {
-            fire(r)
+        when {
+            plan != null && (plan.result == ReminderResult.Cancelled || plan.result == ReminderResult.UnknownSailing) -> {
+                drop(r, plan.text.message.orEmpty(), plan.alternatives, now)
+            }
+
+            now >= departure(r, board, now) -> {
+                removeLocked(r.key)
+            }
+
+            else -> {
+                fire(r)
+            }
         }
     }
+
+    /** The sailing's earliest expected departure: a fresh earlier estimate, else the timetable time. */
+    private fun departure(
+        r: ArmedReminder,
+        board: DepartureBoard?,
+        now: Instant,
+    ): Instant =
+        board
+            ?.sailings
+            ?.firstOrNull { it.id == r.sailingId }
+            ?.let { evaluate(it, now, r.request.plan).effectiveDeparture }
+            ?: parseInstant(r.scheduledDeparture)
 
     private suspend fun fire(r: ArmedReminder) {
         poster.postLeave(r, r.title, r.body)

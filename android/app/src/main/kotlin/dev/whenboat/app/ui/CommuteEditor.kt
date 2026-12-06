@@ -5,7 +5,6 @@
 // or times everything.
 package dev.whenboat.app.ui
 
-import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -69,10 +68,14 @@ import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.BRISK_KMH
 import dev.whenboat.core.engine.COMFORTABLE_KMH
+import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.WalkEstimateKind
+import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.suggestedMinutes
 import dev.whenboat.core.engine.walkEstimate
+import dev.whenboat.core.engine.zonedInstant
 import kotlinx.coroutines.delay
+import java.time.LocalTime
 
 private val DAY_NAMES = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
@@ -81,14 +84,18 @@ private val DAY_NAMES = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 fun CommuteEditor(
     draft: CommuteSettings,
     snapshot: TimetableSnapshot,
+    clock: ClockFormat,
     isNew: Boolean,
     isDefault: Boolean,
     onChange: (CommuteSettings) -> Unit,
     onSave: (makeDefault: Boolean) -> Unit,
     onDelete: () -> Unit,
     onBack: () -> Unit,
+    /** Monotonic milliseconds for "Time my walk" (the graph's clock provider). */
+    elapsedMillis: () -> Long = { 0L },
 ) {
     var makeDefault by rememberSaveable { mutableStateOf(isDefault || isNew) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val home = snapshot.terminal(draft.home)
     val reachable = home?.destinations.orEmpty().mapNotNull { snapshot.terminal(it) }
     Column(
@@ -148,18 +155,9 @@ fun CommuteEditor(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DAY_NAMES.forEachIndexed { i, name ->
                     val iso = i + 1
-                    FilterChip(
-                        selected = iso in draft.days,
-                        onClick = { onChange(draft.copy(days = if (iso in draft.days) draft.days - iso else (draft.days + iso).sorted())) },
-                        label = { Text(name) },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                        colors =
-                            FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = WB.colors.blue,
-                                selectedLabelColor = WB.colors.bg,
-                                labelColor = WB.colors.ink,
-                            ),
-                    )
+                    QuietChip(name, iso in draft.days) {
+                        onChange(draft.copy(days = if (iso in draft.days) draft.days - iso else (draft.days + iso).sorted()))
+                    }
                 }
             }
 
@@ -172,6 +170,8 @@ fun CommuteEditor(
                     ),
                 startLabel = stringResource(R.string.leave_home_window),
                 w = draft.morning,
+                clock = clock,
+                elapsedMillis = elapsedMillis,
                 onChange = { onChange(draft.copy(morning = it)) },
             )
             WindowEditor(
@@ -183,6 +183,8 @@ fun CommuteEditor(
                     ),
                 startLabel = stringResource(R.string.leave_work_window),
                 w = draft.evening,
+                clock = clock,
+                elapsedMillis = elapsedMillis,
                 onChange = { onChange(draft.copy(evening = it)) },
             )
 
@@ -204,9 +206,90 @@ fun CommuteEditor(
                 Modifier.padding(top = 16.dp),
                 enabled = draft.home.isNotEmpty() && draft.work.isNotEmpty() && problems.isEmpty(),
             )
-            if (!isNew) TextLink(stringResource(R.string.delete_commute), onDelete)
+            // Destructive and far from Save: it asks first.
+            if (!isNew) {
+                TextLink(
+                    stringResource(R.string.delete_commute),
+                    { confirmDelete = true },
+                    Modifier.padding(top = 32.dp),
+                    color = WB.colors.ink2,
+                )
+            }
         }
     }
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(stringResource(R.string.delete_commute_title)) },
+            text = { Text(stringResource(R.string.delete_commute_explain)) },
+            confirmButton = {
+                TextButton({
+                    confirmDelete = false
+                    onDelete()
+                }) { Text(stringResource(R.string.delete), color = WB.colors.blue) }
+            },
+            dismissButton = { TextButton({ confirmDelete = false }) { Text(stringResource(R.string.cancel), color = WB.colors.blue) } },
+            containerColor = WB.colors.bg,
+            titleContentColor = WB.colors.ink,
+            textContentColor = WB.colors.ink2,
+        )
+    }
+}
+
+/** A day toggle: `panel` with a check when on, a hairline outline when off. Never a solid blue block. */
+@Composable
+private fun QuietChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label, style = WB.type.body, color = WB.colors.ink) },
+        leadingIcon =
+            if (selected) {
+                { Icon(WhenBoatIcons.Check, contentDescription = null, tint = WB.colors.blue, modifier = Modifier.size(18.dp)) }
+            } else {
+                null
+            },
+        modifier = Modifier.heightIn(min = 48.dp),
+        colors =
+            FilterChipDefaults.filterChipColors(
+                containerColor = WB.colors.bg,
+                selectedContainerColor = WB.colors.panel,
+                labelColor = WB.colors.ink,
+                selectedLabelColor = WB.colors.ink,
+            ),
+        border =
+            FilterChipDefaults.filterChipBorder(
+                enabled = true,
+                selected = selected,
+                borderColor = WB.colors.rule,
+                selectedBorderColor = WB.colors.rule,
+            ),
+    )
+}
+
+@Composable
+private fun AccessMode.label(): String =
+    stringResource(
+        when (this) {
+            AccessMode.Walk -> R.string.mode_walk
+            AccessMode.Bike -> R.string.mode_bike
+            AccessMode.Drive -> R.string.mode_drive
+            AccessMode.Transit -> R.string.mode_transit
+            AccessMode.Other -> R.string.mode_other
+        },
+    )
+
+/** `06:30` (stored, operator time) shown in the rider's clock format: `6:30 AM` or `06:30`. */
+fun windowTime(
+    value: String,
+    clock: ClockFormat,
+): String {
+    val t = LocalTime.parse(value)
+    return fullTime(zonedInstant("2026-01-05", t.hour, t.minute, "UTC"), "UTC", clock)
 }
 
 /** The engine's `validateCommute` messages; saving stays blocked until there are none. */
@@ -275,31 +358,22 @@ private fun WindowEditor(
     title: String,
     startLabel: String,
     w: WindowSettings,
+    clock: ClockFormat,
+    elapsedMillis: () -> Long,
     onChange: (WindowSettings) -> Unit,
 ) {
     Group(title)
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(startLabel, Modifier.weight(1f), style = WB.type.body, color = WB.colors.ink)
-        TimeButton(w.start) { onChange(w.copy(start = it)) }
-        Text("–", Modifier.padding(horizontal = 4.dp), color = WB.colors.ink2)
-        TimeButton(w.end) { onChange(w.copy(end = it)) }
+    FlowRow(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.Center) {
+        Text(startLabel, Modifier.weight(1f).align(Alignment.CenterVertically), style = WB.type.body, color = WB.colors.ink)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TimeButton(w.start, clock) { onChange(w.copy(start = it)) }
+            Text("–", Modifier.padding(horizontal = 4.dp), color = WB.colors.ink2)
+            TimeButton(w.end, clock) { onChange(w.copy(end = it)) }
+        }
     }
     Label(stringResource(R.string.getting_to_terminal), Modifier.padding(top = 12.dp))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AccessMode.entries.forEach { m ->
-            FilterChip(
-                selected = w.mode == m,
-                onClick = { onChange(w.copy(mode = m)) },
-                label = { Text(m.wire) },
-                modifier = Modifier.heightIn(min = 48.dp),
-                colors =
-                    FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = WB.colors.blue,
-                        selectedLabelColor = WB.colors.bg,
-                        labelColor = WB.colors.ink,
-                    ),
-            )
-        }
+    Column(Modifier.selectableGroup()) {
+        AccessMode.entries.forEach { m -> Radio(m.label(), w.mode == m) { onChange(w.copy(mode = m)) } }
     }
     Stepper(stringResource(R.string.minutes_by, w.mode.wire), w.minutes, "min", { onChange(w.copy(minutes = it)) }, min = 0)
     if (w.mode == AccessMode.Drive) {
@@ -322,7 +396,7 @@ private fun WindowEditor(
     }
     if (w.mode == AccessMode.Walk) {
         WalkEstimator(w, onChange)
-        WalkTimer(w, onChange)
+        WalkTimer(w, elapsedMillis, onChange)
     }
     Stepper(stringResource(R.string.boarding_margin), w.marginMinutes, "min", { onChange(w.copy(marginMinutes = it)) })
     Text(
@@ -336,12 +410,13 @@ private fun WindowEditor(
 @Composable
 private fun TimeButton(
     value: String,
+    clock: ClockFormat,
     onPick: (String) -> Unit,
 ) {
-    var open by remember { mutableStateOf(false) }
-    TextLink(value, { open = true })
+    var open by rememberSaveable { mutableStateOf(false) }
+    TextLink(windowTime(value, clock).keepTimesTogether(), { open = true })
     if (open) {
-        val state = rememberTimePickerState(value.take(2).toInt(), value.takeLast(2).toInt(), is24Hour = true)
+        val state = rememberTimePickerState(value.take(2).toInt(), value.takeLast(2).toInt(), is24Hour = clock == ClockFormat.H24)
         AlertDialog(
             onDismissRequest = { open = false },
             confirmButton = {
@@ -381,20 +456,11 @@ private fun WalkEstimator(
         modifier = Modifier.fillMaxWidth(),
         colors = fieldColors(),
     )
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.selectableGroup()) {
         listOf(null, COMFORTABLE_KMH.toDouble(), BRISK_KMH.toDouble()).forEach { pace ->
-            FilterChip(
-                selected = w.walkPaceKmh == pace,
-                onClick = { onChange(w.copy(walkPaceKmh = pace)) },
-                label = { Text(pace?.let { "${it.toInt()} km/h" } ?: stringResource(R.string.pace_unknown)) },
-                modifier = Modifier.heightIn(min = 48.dp),
-                colors =
-                    FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = WB.colors.blue,
-                        selectedLabelColor = WB.colors.bg,
-                        labelColor = WB.colors.ink,
-                    ),
-            )
+            Radio(pace?.let { "${it.toInt()} km/h" } ?: stringResource(R.string.pace_unknown), w.walkPaceKmh == pace) {
+                onChange(w.copy(walkPaceKmh = pace))
+            }
         }
     }
     val est = walkEstimate(meters.toDoubleOrNull(), w.walkPaceKmh)
@@ -412,6 +478,7 @@ private fun WalkEstimator(
 @Composable
 private fun WalkTimer(
     w: WindowSettings,
+    elapsedMillis: () -> Long,
     onChange: (WindowSettings) -> Unit,
 ) {
     var startedAt by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -420,7 +487,7 @@ private fun WalkTimer(
     LaunchedEffect(startedAt) {
         val start = startedAt ?: return@LaunchedEffect
         while (true) {
-            elapsed = (SystemClock.elapsedRealtime() - start) / 1000
+            elapsed = (elapsedMillis() - start) / 1000
             delay(1000)
         }
     }
@@ -431,7 +498,7 @@ private fun WalkTimer(
         startedAt != null -> {
             Text(fmt(elapsed), style = WB.type.detail, color = WB.colors.ink)
             TextLink(stringResource(R.string.stop), {
-                pending = (SystemClock.elapsedRealtime() - startedAt!!) / 1000
+                pending = (elapsedMillis() - startedAt!!) / 1000
                 startedAt = null
             })
         }
@@ -450,7 +517,7 @@ private fun WalkTimer(
 
         else -> {
             TextLink(stringResource(R.string.start_timing), {
-                startedAt = SystemClock.elapsedRealtime()
+                startedAt = elapsedMillis()
                 elapsed = 0
             }, style = WB.type.body)
         }

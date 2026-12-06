@@ -21,30 +21,76 @@ public actor SyncEngine {
     let config: Config
     let store: SnapshotStore
     let session: URLSession
+    /// Elapsed seconds on a monotonic clock (not the time of day): only how
+    /// long ago the overlay was fetched. Injected in tests.
+    let uptime: @Sendable () -> TimeInterval
 
-    public init(config: Config, store: SnapshotStore, session: URLSession = .shared) {
+    public init(
+        config: Config, store: SnapshotStore, session: URLSession = .shared,
+        uptime: @escaping @Sendable () -> TimeInterval = SyncEngine.uptime
+    ) {
         self.config = config
         self.store = store
         self.session = session
+        self.uptime = uptime
     }
+
+    /// Seconds since this process started using it, on `ContinuousClock`.
+    public static let uptime: @Sendable () -> TimeInterval = {
+        let origin = ContinuousClock.now
+        return {
+            let d = origin.duration(to: .now).components
+            return TimeInterval(d.seconds) + TimeInterval(d.attoseconds) / 1e18
+        }
+    }()
+
+    /// When the overlay was last requested (`uptime`).
+    private var lastRealtimeFetch: TimeInterval?
+
+    public enum SyncError: Error, Equatable {
+        /// A downloaded file doesn't belong to the manifest's version.
+        case mismatch(String)
+        /// The new version has no day files yet; the old timetable stays.
+        case noDays
+    }
+
+    /// The refresh in flight: callers that ask meanwhile share its outcome.
+    private var running: Task<Outcome, Never>?
 
     /// Refreshes the manifest, terminals and the day-file window. Safe to call often:
     /// a 304 manifest with a complete window costs one tiny request.
+    ///
+    /// Same version: missing days are added in place, and the recorded coverage
+    /// is the contiguous run of days the cache holds (days installed from the
+    /// bundle or downloaded earlier beyond the window stay usable offline).
+    /// New version: it is staged beside the live timetable and replaces it in
+    /// one switch only once its manifest, catalog and days agree; an
+    /// interrupted download leaves the previous timetable in use and is resumed
+    /// by the next refresh.
+    ///
+    /// Calls that overlap (a launch and a scene activation, a wrist raise and
+    /// the app's own task) share one refresh: two would download the same
+    /// files and write one staging folder at the same time.
     @discardableResult
     public func refresh(now: Date) async -> Outcome {
+        if let running { return await running.value }
+        let task = Task { await self.performRefresh(now: now) }
+        running = task
+        let outcome = await task.value
+        running = nil
+        return outcome
+    }
+
+    private func performRefresh(now: Date) async -> Outcome {
         do {
-            let (manifestData, etag, status) = try await get("/v1/regions/\(config.region)/manifest", etag: store.state.manifestETag)
+            let st = store.state
+            let (manifestData, etag, status) = try await get("/v1/regions/\(config.region)/manifest", etag: st.manifestETag)
             var manifest = store.manifest
             if status == 200, let data = manifestData {
                 manifest = try JSONDecoder.wb.decode(Manifest.self, from: data)
             }
             guard let manifest else { throw URLError(.cannotParseResponse) }
-            let versionChanged = manifest.schedule.version != store.state.scheduleVersion
-
-            if versionChanged || store.terminals == nil {
-                let (t, _, _) = try await get(manifest.links.terminals, etag: nil)
-                if let t { try store.writeRaw(t, to: "terminals.json") }
-            }
+            let version = manifest.schedule.version
 
             // Day files: yesterday (for after-midnight trips) … +windowDays, clipped to coverage.
             let today = WBTime.localDate(now, manifest.timeZone)
@@ -54,43 +100,130 @@ public actor SyncEngine {
                 start = max(start, c.start)
                 end = min(end, c.end)
             }
-            var got = start
+
+            // A store from before staged replacement may mix versions: restage it
+            // once (keeping the files of this version it already holds).
+            let replace = version != st.scheduleVersion || st.generation == nil || store.terminals == nil
+            if replace {
+                try await replaceTimetable(
+                    manifest: manifest, data: status == 200 ? manifestData : nil, start: start, end: end, today: today)
+                store.updateState {
+                    if status == 200 { $0.manifestETag = etag }
+                    $0.lastSync = now
+                    $0.lastSyncError = nil
+                }
+                return .updated(version: version)
+            }
+
             var d = start
             while d < end {
-                if versionChanged || store.day(d) == nil {
-                    let path = manifest.links.day.replacingOccurrences(of: "{date}", with: d)
-                    let (data, _, code) = try await get(path, etag: nil)
-                    guard code == 200, let data else { break }  // stop at the first gap: the cache stays contiguous
+                if !store.hasDay(d) {
+                    guard let data = try await day(d, manifest: manifest) else { break }  // not published (yet)
                     try store.writeRaw(data, to: "days/\(d).json")
                 }
                 d = WBTime.addDays(d, 1)
-                got = d
             }
-            // After a version change, files past the first gap still hold the old
-            // timetable: drop them so they are re-downloaded, never counted as cached.
-            if versionChanged { store.removeDays(from: got) }
+            // Same version: the manifest may say something new about realtime.
             if status == 200, let data = manifestData { try store.writeRaw(data, to: "manifest.json") }
-            store.prune(keepFrom: WBTime.addDays(today, -1))
+            store.prune(keepFrom: start)
+            let run = store.contiguousDays(from: start, today: today, limit: manifest.schedule.coverage?.end)
             store.updateState {
-                $0.scheduleVersion = manifest.schedule.version
                 if status == 200 { $0.manifestETag = etag }
-                $0.cached = start < got ? Coverage(start: start, end: got) : (versionChanged ? nil : $0.cached)
+                if let run { $0.cached = run }
                 $0.lastSync = now
                 $0.lastSyncError = nil
             }
-            return versionChanged ? .updated(version: manifest.schedule.version) : .unchanged
+            return .unchanged
         } catch {
             store.updateState { $0.lastSyncError = String(describing: error) }
             return .failed(String(describing: error))
         }
     }
 
-    /// Fetches the realtime overlay (only while someone is looking).
-    public func refreshRealtime() async {
-        guard let manifest = store.manifest, manifest.realtime.supported else { return }
-        if let (data, etag, status) = try? await get(manifest.links.realtime, etag: store.state.realtimeETag), status == 200, let data {
-            try? store.writeRaw(data, to: "realtime.json")
-            store.updateState { $0.realtimeETag = etag }
+    /// Downloads `version`'s catalog and window into a staging folder (resuming
+    /// what an interrupted attempt left, and starting from what the live
+    /// timetable holds of the same version), then switches readers to it. The
+    /// recorded coverage is the contiguous run of staged days from `start`.
+    private func replaceTimetable(manifest: Manifest, data manifestData: Data?, start: String, end: String, today: String) async throws {
+        let version = manifest.schedule.version
+        let staging = try store.stage(version: version)
+        store.seed(staging, daysFrom: start)
+        if !staging.has("terminals.json") {
+            let (t, _, code) = try await get(manifest.links.terminals, etag: nil)
+            guard code == 200, let t else { throw URLError(.badServerResponse) }
+            let catalog = try JSONDecoder.wb.decode(TerminalCatalog.self, from: t)
+            guard catalog.scheduleVersion == version else { throw SyncError.mismatch("terminals") }
+            try staging.writeRaw(t, to: "terminals.json")
+        }
+        var got = start
+        while got < end {
+            if !staging.hasDay(got) {
+                guard let data = try await day(got, manifest: manifest) else { break }  // stop at the first gap: contiguous
+                try staging.writeRaw(data, to: "days/\(got).json")
+            }
+            got = WBTime.addDays(got, 1)
+        }
+        guard start < got, let run = staging.contiguousDays(from: start, today: today, limit: manifest.schedule.coverage?.end)
+        else { throw SyncError.noDays }
+        if let manifestData {
+            try staging.writeRaw(manifestData, to: "manifest.json")
+        } else {
+            try staging.write(manifest, to: "manifest.json")
+        }
+        try store.commit(staging) { $0.cached = run }
+    }
+
+    /// One day file of the manifest's version, checked; nil when it isn't published.
+    private func day(_ date: String, manifest: Manifest) async throws -> Data? {
+        let path = manifest.links.day.replacingOccurrences(of: "{date}", with: date)
+        let (data, _, code) = try await get(path, etag: nil)
+        guard code == 200, let data else { return nil }
+        let file = try JSONDecoder.wb.decode(DayFile.self, from: data)
+        guard file.date == date, file.schedule.version == manifest.schedule.version else { throw SyncError.mismatch("day \(date)") }
+        return data
+    }
+
+    /// Seconds between realtime fetches while someone is looking, from the
+    /// manifest on disk: nil when the region has no realtime. Read after each
+    /// manifest sync, so a bundled manifest without realtime doesn't stop a
+    /// region that has it. At least 15 s, whatever the service says.
+    public func realtimePollInterval() -> TimeInterval? {
+        guard let rt = store.manifest?.realtime, rt.supported else { return nil }
+        return TimeInterval(max(15, rt.pollSeconds ?? 60))
+    }
+
+    /// Fetches the realtime overlay (only while someone is looking). True when
+    /// a new document was stored.
+    @discardableResult
+    public func refreshRealtime() async -> Bool {
+        guard let manifest = store.manifest, manifest.realtime.supported else { return false }
+        guard let (data, etag, status) = try? await get(manifest.links.realtime, etag: store.state.realtimeETag), status == 200,
+            let data, (try? JSONDecoder.wb.decode(RealtimeDoc.self, from: data)) != nil
+        else { return false }
+        try? store.writeRaw(data, to: "realtime.json")
+        store.updateState { $0.realtimeETag = etag }
+        return true
+    }
+
+    /// Polls the realtime overlay at the manifest's interval until the task is
+    /// cancelled (the app left the screen) or the region has no realtime.
+    /// `onChange` runs after each new document. `sleep` is injected for tests.
+    ///
+    /// A poll that starts again within one interval of the last request (the
+    /// screen came back at once, or polling restarted after a manifest sync)
+    /// waits out the rest of the interval instead of asking again at once.
+    public func pollRealtime(
+        sleep: @Sendable (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) },
+        onChange: @Sendable () async -> Void
+    ) async {
+        while !Task.isCancelled, let interval = realtimePollInterval() {
+            if let last = lastRealtimeFetch, case let wait = interval - (uptime() - last), wait > 0.5 {
+                do { try await sleep(wait) } catch { return }
+                continue
+            }
+            lastRealtimeFetch = uptime()
+            if await refreshRealtime() { await onChange() }
+            do { try await sleep(interval) } catch { return }
         }
     }
 

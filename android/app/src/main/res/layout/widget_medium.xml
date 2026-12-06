@@ -7,9 +7,12 @@
     android:background="@drawable/widget_background"
     android:clipToOutline="true">
 
+    <!-- Centred in the space above the wave, so a taller widget has no empty band. -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="18dp"
         android:paddingTop="16dp"
@@ -22,7 +25,8 @@
             android:layout_weight="1"
             android:orientation="vertical">
 
-            <!-- `Leave`, with the demo marker at the end of the same line when the data is synthetic. -->
+            <!-- `Leave`, with the demo marker at the end of the same line when the data is synthetic.
+                 `Leave` never gives way: the marker shortens first. -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -31,8 +35,7 @@
 
                 <TextView
                     android:id="@+id/widget_lead"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/arimo"
                     android:includeFontPadding="false"
@@ -43,7 +46,11 @@
 
                 <TextView
                     android:id="@+id/widget_demo"
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="8dp"
+                    android:ellipsize="end"
+                    android:gravity="end"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/arimo"
                     android:maxLines="1"

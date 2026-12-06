@@ -54,6 +54,11 @@ struct GlanceTests {
         try? FileManager.default.removeItem(at: dir)
     }
 
+    /// The Live Activity's lead before its timer is the engine's own countdown lead.
+    @Test func theCountdownLeadIsTheEnginesLead() {
+        #expect(CatchGlance.countdownLead == HeadlineParts(headline: "Leave in 12 min")?.lead)
+    }
+
     @Test func usesTheRidersClockStyle() throws {
         let b = try board(store())
         let g = try #require(CatchGlance.make(board: b, sailingId: id520, plan: evening, now: DemoData.screenshotInstant, style: .h24))

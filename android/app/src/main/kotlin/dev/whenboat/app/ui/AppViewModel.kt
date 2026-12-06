@@ -3,20 +3,28 @@ package dev.whenboat.app.ui
 import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import dev.whenboat.app.Profile
 import dev.whenboat.app.ProfileKind
+import dev.whenboat.app.StorageErrors
 import dev.whenboat.app.data.TimetableSnapshot
+import dev.whenboat.app.data.VisibleRefresh
 import dev.whenboat.app.graph
+import dev.whenboat.app.reminders.AndroidNotificationGate
 import dev.whenboat.app.reminders.ReminderState
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.CommuteSettings
 import dev.whenboat.app.shortcuts.Shortcuts
+import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.Override
+import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.chooseDirection
 import dev.whenboat.core.model.TelemetrySource
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -33,10 +41,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Duration
 import java.time.ZoneId
+import java.util.UUID
 
 /** Refresh stale data on open when the last sync is older than this. */
 private const val STALE_AFTER_HOURS = 6L
-private const val MILLIS_PER_SECOND = 1000L
+private const val COMMUTE_ID_LENGTH = 8
+
+private const val SAVED_UI = "ui"
 
 /** How long a shortcut or the tile waits for the bundled timetable on a cold start. */
 private const val PREPARE_TIMEOUT_MS = 3_000L
@@ -44,8 +55,12 @@ private const val PREPARE_TIMEOUT_MS = 3_000L
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppViewModel(
     app: Application,
+    private val saved: SavedStateHandle,
 ) : AndroidViewModel(app) {
     private val g = app.graph
+
+    /** viewModelScope, where a full disk (an IOException from a store) never crashes the app. */
+    private val scope = CoroutineScope(viewModelScope.coroutineContext + StorageErrors)
     val profile: StateFlow<Profile> = g.profile
     val nav = Navigator()
 
@@ -58,17 +73,22 @@ class AppViewModel(
 
     private val browse = MutableStateFlow<BrowseRoute?>(null)
 
-    /** Bumped only at the instant the visible text can change: no per-second ticking. */
+    /** Bumped only at the instant the visible text can change (and on return, and on a clock change): no per-second ticking. */
     private val tick = MutableStateFlow(0L)
+
+    /** Recomputes everything that depends on "now": the main screen's tick, the device clock or zone changing. */
+    val clockTick: StateFlow<Long> =
+        combine(tick, g.clockChanged) { t, c -> t + c }.stateIn(viewModelScope, SharingStarted.Eagerly, 0L)
     private val syncState = MutableStateFlow(false)
+    private var syncJob: Job? = null
 
     /** A sync is running, or the bundled timetable is still being installed at startup. */
     val syncing: StateFlow<Boolean> =
         combine(syncState, g.preparing) { s, p -> s || p }.stateIn(viewModelScope, SharingStarted.Eagerly, true)
     val editing = MutableStateFlow<CommuteSettings?>(null)
-    val editor = SettingsEditor(g, profile, viewModelScope) { browse.value = null }
+    val editor = SettingsEditor(g, profile, scope) { browse.value = null }
     val sheets =
-        ReminderSheetController(g, profile, settings, reminders, viewModelScope) { from, to ->
+        ReminderSheetController(g, profile, settings, reminders, scope) { from, to ->
             recordRoute(from, to, TelemetrySource.Reminder)
         }
 
@@ -77,24 +97,37 @@ class AppViewModel(
             combine(profile, snapshot, settings) { p, snap, s -> Triple(p, snap, s) },
             reminders,
             browse,
-            tick,
+            clockTick,
         ) { (p, snap, s), r, b, _ ->
-            mainUiState(UiInputs(snap, s, r.reminders, p.now(), ZoneId.systemDefault().id, g.clockFormat(s), r.notices), b)
+            val inputs = UiInputs(snap, s, r.reminders, p.now(), ZoneId.systemDefault().id, g.clockFormat(s), r.notices, silencedSounds())
+            mainUiState(inputs, b)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     init {
-        // One wake-up per text change, never a ticking loop.
-        viewModelScope.launch {
-            main.filterNotNull().map { it.nextChange }.distinctUntilChanged().collectLatest { next ->
-                val p = profile.value
-                if (next != null && !p.clockFrozen) {
-                    delay(Duration.between(p.now(), next).toMillis().coerceAtLeast(1))
-                    tick.value++
+        // Where the rider was, if Android ended the process while the app was in the background.
+        SavedUi.decode(saved[SAVED_UI])?.let { ui ->
+            nav.restore(ui.stack)
+            editing.value = ui.editing
+            ui.sheet?.let { sheets.restore(it.toState()) }
+        }
+        scope.launch {
+            combine(nav.stack, sheets.state, editing) { stack, sheet, draft ->
+                SavedUi(stack, sheet?.let(SavedSheet::of), draft.takeIf { stack.any { it is Screen.EditCommute } })
+            }.distinctUntilChanged().collect { saved[SAVED_UI] = it.encode() }
+        }
+        // One wake-up per text change, never a ticking loop. A clock change re-arms the wait.
+        scope.launch {
+            combine(main.filterNotNull().map { it.nextChange }.distinctUntilChanged(), g.clockChanged) { next, _ -> next }
+                .collectLatest { next ->
+                    val p = profile.value
+                    if (next != null && !p.clockFrozen) {
+                        delay(Duration.between(p.now(), next).toMillis().coerceAtLeast(1))
+                        tick.value++
+                    }
                 }
-            }
         }
         // Anonymous route counts (live data only, setting on, once per pair per day).
-        viewModelScope.launch {
+        scope.launch {
             main
                 .filterNotNull()
                 .map { m -> m.route?.let { Triple(it.from.id, it.to.id, it.source) } }
@@ -113,17 +146,34 @@ class AppViewModel(
         if (p.kind == ProfileKind.Live && snap.hasData) g.telemetry.record(snap.region, from, to, source, snap.today(p.now()))
     }
 
-    /** While the app is visible: refresh stale data, then poll realtime at the manifest's pace. */
+    /** Sounds whose alerts can't be heard now: every one with notifications off, or a blocked channel. */
+    fun silencedSounds(): Set<ReminderSound> = AndroidNotificationGate(getApplication()).silencedSounds()
+
+    /**
+     * While the app is visible (cancelled when it stops): bring stale data up to
+     * date and wait for it, then poll realtime at the pace the manifest
+     * advertises. A first launch on the bundled timetable, which advertises no
+     * realtime, starts polling once the live manifest says it's available.
+     */
     suspend fun whileVisible() {
         val p = profile.value
+        // Is the saved timetable stale? Only known once it has been read.
+        p.timetable.load()
         tick.value++
-        if (p.kind == ProfileKind.Live && isStale(p.timetable.snapshot.value, p)) syncNow()
-        var seconds = p.timetable.realtimePollSeconds()
-        while (seconds != null) {
-            if (p.timetable.refreshRealtime()) g.afterDataChange(p)
-            delay(seconds * MILLIS_PER_SECOND)
-            seconds = p.timetable.realtimePollSeconds()
-        }
+        // The widget's text sizes follow the system font size when it is drawn: coming back
+        // from Settings → Font size, redraw it now rather than at its next change.
+        WidgetUpdater.updateAll(getApplication())
+        VisibleRefresh(
+            source = p.timetable,
+            needsSync = { p.kind == ProfileKind.Live && isStale(p.timetable.snapshot.value, p) },
+            sync = { syncNow().join() },
+            afterRealtime = { g.afterDataChange(p) },
+        ).run()
+    }
+
+    /** The app went to the background: like Apple, it comes back to the commute, not a pair browsed earlier. */
+    fun onBackground() {
+        if (settings.value.commutes.isNotEmpty()) browse.value = null
     }
 
     private fun isStale(
@@ -134,17 +184,19 @@ class AppViewModel(
         return !snap.hasData || Duration.between(last, p.now()) > Duration.ofHours(STALE_AFTER_HOURS)
     }
 
-    fun syncNow() {
-        if (syncState.value) return
-        viewModelScope.launch {
-            syncState.value = true
-            try {
-                val p = profile.value
-                if (p.kind == ProfileKind.Live) g.liveSync() else g.afterDataChange(p)
-            } finally {
-                syncState.value = false
-            }
-        }
+    /** Starts a sync (or joins the one running). */
+    fun syncNow(): Job {
+        syncJob?.takeIf { it.isActive }?.let { return it }
+        return scope
+            .launch {
+                syncState.value = true
+                try {
+                    val p = profile.value
+                    if (p.kind == ProfileKind.Live) g.liveSync() else g.afterDataChange(p)
+                } finally {
+                    syncState.value = false
+                }
+            }.also { syncJob = it }
     }
 
     fun openTimetable() {
@@ -157,7 +209,7 @@ class AppViewModel(
         editing.value = settings.value.commutes.firstOrNull { it.id == id } ?: run {
             val home = snap.terminal("alameda-seaplane") ?: snap.terminals.firstOrNull()
             CommuteSettings(
-                id = "c" + System.currentTimeMillis().toString(Character.MAX_RADIX),
+                id = "c" + UUID.randomUUID().toString().take(COMMUTE_ID_LENGTH),
                 name = "",
                 region = snap.region,
                 operatorId =
@@ -194,37 +246,47 @@ class AppViewModel(
         Shortcuts.reportUsed(getApplication(), Shortcuts.idFor(flipped))
     }
 
-    /** Viewing another pair never touches armed reminders. */
-    fun setBrowse(route: BrowseRoute?) {
+    /** Viewing another pair never touches armed reminders. Only a pair the timetable serves is saved (no commute). */
+    fun setBrowse(
+        route: BrowseRoute?,
+        loaded: AppSettings = settings.value,
+    ) {
+        if (route != null && !snapshot.value.serves(route)) return
         browse.value = route
-        if (route != null && settings.value.commutes.isEmpty()) {
+        if (route != null && loaded.commutes.isEmpty()) {
             editor.update { it.copy(browse = it.browse.copy(from = route.from, to = route.to)) }
         }
     }
 
-    fun handleLink(uri: Uri) {
-        when (val link = DeepLink.parse(uri)) {
-            is DeepLink.Board -> {
-                nav.reset()
-                setBrowse(if (isAutomaticCommuteRoute(link)) null else BrowseRoute(link.from, link.to))
-            }
-
-            is DeepLink.Sailing -> {
-                openSailing(link.id)
-            }
-
-            is DeepLink.Commute -> {
-                viewModelScope.launch { showCommute(link.direction) }
-            }
-
-            is DeepLink.Remind -> {
-                viewModelScope.launch { remind(link.sailingId) }
-            }
-
-            null -> {
-                Unit
+    /**
+     * A deep link, a notification, the widget, a shortcut or the tile. On a cold
+     * start the screen's flows still hold defaults, so this waits for the stored
+     * settings, reminders and the (bundled) timetable before deciding anything.
+     * Links naming a date or terminals the timetable doesn't have are ignored.
+     */
+    fun handleLink(uri: Uri): Job? {
+        val link = DeepLink.parse(uri) ?: return null
+        return scope.launch {
+            awaitPrepared()
+            when (link) {
+                is DeepLink.Board -> showBoard(link)
+                is DeepLink.Sailing -> openSailing(link.id)
+                is DeepLink.Commute -> showCommute(link.direction)
+                is DeepLink.Remind -> remind(link.sailingId)
             }
         }
+    }
+
+    private suspend fun awaitPrepared() {
+        withTimeoutOrNull(PREPARE_TIMEOUT_MS) { g.preparing.first { !it } }
+    }
+
+    private suspend fun showBoard(link: DeepLink.Board) {
+        val s = profile.value.settings.current()
+        val route = BrowseRoute(link.from, link.to)
+        if (!snapshot.value.serves(route)) return
+        nav.reset()
+        setBrowse(if (isAutomaticCommuteRoute(link, s)) null else route, s)
     }
 
     /** "Evening commute" / "Morning commute": the default commute in that direction, like the flip button. */
@@ -248,12 +310,12 @@ class AppViewModel(
      * boat to catch, the main screen's honest answer is all that shows.
      */
     private suspend fun remind(sailingId: String?) {
+        val p = profile.value
+        if (sailingId != null && !servesSailing(sailingId)) return
         nav.reset()
         browse.value = null
         sheets.close()
-        val p = profile.value
-        // A cold start: wait for the bundled timetable and read the stores, not the screen's defaults.
-        withTimeoutOrNull(PREPARE_TIMEOUT_MS) { g.preparing.first { !it } }
+        // A cold start: read the stores, not the screen's defaults.
         val s = p.settings.current()
         val r = p.reminderStore.current()
         val id =
@@ -267,17 +329,32 @@ class AppViewModel(
     }
 
     /** A widget link to the default commute's current direction shows the normal commute view. */
-    private fun isAutomaticCommuteRoute(link: DeepLink.Board): Boolean {
-        val s = settings.value
+    private fun isAutomaticCommuteRoute(
+        link: DeepLink.Board,
+        s: AppSettings,
+    ): Boolean {
         val commute = s.defaultCommute?.takeIf { it.id == link.commute } ?: return false
         val choice = chooseDirection(commute.toCommute(snapshot.value.timeZone), profile.value.now(), s.overrides[commute.id])
         return choice.from == link.from && choice.to == link.to
     }
 
-    /** Opens the full timetable on the sailing's date with its reminder sheet. */
+    private fun servesSailing(sailingId: String): Boolean =
+        DeepLink.sailingParts(sailingId)?.let { snapshot.value.serves(BrowseRoute(it.from, it.to)) } == true
+
+    /** A notice's alternative: the full timetable on that date with its reminder sheet. */
     fun openSailing(sailingId: String) {
-        val parts = DeepLink.sailingParts(sailingId) ?: return
+        scope.launch { openSailing(sailingId, profile.value) }
+    }
+
+    /** Opens the full timetable on the sailing's date with its reminder sheet, pre-filled from the stores. */
+    private suspend fun openSailing(
+        sailingId: String,
+        p: Profile = profile.value,
+    ) {
+        val parts = DeepLink.sailingParts(sailingId)?.takeIf { servesSailing(sailingId) } ?: return
+        val s = p.settings.current()
+        val r = p.reminderStore.current().reminders
         nav.reset(Screen.Timetable(parts.from, parts.to, parts.date))
-        sheets.open(parts.from, parts.to, parts.date, sailingId)
+        sheets.open(parts.from, parts.to, parts.date, sailingId, s, r)
     }
 }

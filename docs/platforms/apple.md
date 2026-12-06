@@ -24,8 +24,9 @@ strict concurrency complete).
     `Font.wb*` via `Font.custom(_:size:relativeTo:)`) and the components
     (`Masthead`, `GearIcon`, `RouteView` + `FlipButton`, `SkyPanel`,
     `AnswerPanel`/`AnswerText`, `NoteLine`, `WaveFoot`/`WaveShape`,
-    `SailingRow`, `MiniRoute`, `WBPrimaryButtonStyle`, `WBLinkButtonStyle`,
-    `WhenBoatMark`). The app, widgets, menu bar and watch share them.
+    `SailingRow`, `MiniRoute`, `DotSeparatedText`, `WBPrimaryButtonStyle`,
+    `WBLinkButtonStyle`, `WhenBoatMark`). The app, widgets, menu bar and
+    watch share them.
 - `WhenBoat` is one multiplatform app target for iOS, iPadOS and macOS:
   - **iPhone**: the compact screen. The timetable, reminder, settings and
     setup open as sheets.
@@ -49,8 +50,11 @@ strict concurrency complete).
   per [../design/surfaces.md](../design/surfaces.md). It holds:
   - **Small**: `Leave` / `5:00` / `5:20 ferry` / `to Alameda Seaplane` on
     `panel` with the wave (and the boat) along the bottom edge.
-  - **Medium (interactive)**: the small layout in a fixed 120 pt column, then
-    the route in miniature with a ↕︎ flip button and the next line. The
+  - **Medium (interactive)**: the small layout in a fixed 120 pt column
+    (`to Alameda Seaplane` included, as surfaces.md specifies and Android
+    shows), then the route in miniature with a ↕︎ flip button, the next line
+    and, for demo data, `Demo timetable` (in the right column, so the left
+    one ends well clear of the wave). The
     button is `Button(intent: SwitchDirectionIntent())`: it flips until the
     next window end exactly like the app (the browsed pair when there's no
     commute), in the widget extension's process, and the timeline reloads.
@@ -59,7 +63,11 @@ strict concurrency complete).
     an armed alert) with `rule` hairlines.
   - **Lock Screen** rectangular, inline and circular (iOS). The rectangular
     one uses `ViewThatFits`: at large text it drops the third line, and the
-    second line falls back to `5:20 ferry` alone, instead of clipping.
+    second line falls back to `5:20 ferry` alone, instead of clipping. Demo
+    data keeps a visible marker on every accessory: `Demo timetable` stays
+    as the rectangular widget's last line to go (then `Leave 5:00 · Demo`),
+    inline adds `· Demo`, circular adds `DEMO`, and the watch corner's label
+    reads `Demo · Leave by`.
   - **Mac**: small, medium and large on the desktop and in Notification
     Center, reading the same App Group as the menu-bar app.
   - **Live Activity and Dynamic Island** (iOS), see below.
@@ -88,20 +96,80 @@ strict concurrency complete).
    still covers today. It reads the sidecar first (no decompression when
    nothing is needed), checks the sidecar's SHA-256, decompresses with
    `NSData.decompressed(using: .zlib)` (Apple's `.zlib` is raw DEFLATE), and
-   writes the terminals, the day files from yesterday on, then the manifest
-   last. `lastSync` stays empty, so the app still asks the service as soon
-   as it can; when the service has the same version (the id comes from the
-   feed content) nothing is re-downloaded. The phone writes every bundled
-   day (87 at the time of writing); the watch writes 8. An expired bundle on
-   an empty cache still installs and the engine says `Timetable expired`.
-   Demo mode never installs it. A fresh install therefore never shows an
-   empty "no timetable" screen; the empty state (`Getting the timetable…`,
-   the error and `Try again`) remains only for a bundle that can't be read.
+   stages the terminals, the day files from yesterday on and the manifest
+   beside the live timetable, switching to them in one step (see the store
+   below). Only the days it writes are parsed: `JSONMembers` finds the
+   document's members as byte ranges, so a 10-day install peaks at about
+   11 MB instead of about 40 MB for a full parse (measured on the Mac), which
+   matters in a widget extension and on the watch. `lastSync` stays empty,
+   so the app still asks the service as soon as it can; when the service has
+   the same version (the id comes from the feed content) nothing is
+   re-downloaded. The phone writes every bundled day (87 at the time of
+   writing); the watch writes 8; the widget extension and the App Intents it
+   runs write 10, from the containing app's bundle, when they find the store
+   empty. A cache that already holds the bundled version but fewer of its
+   days (a widget's 10, a watch that has been offline) gets the missing ones
+   added in place on the next launch (`.extended`). An expired bundle on an
+   empty cache still installs (its last day) and the engine says `Timetable
+   expired`. Demo mode never installs it. A fresh install therefore never
+   shows an empty "no timetable" screen; the empty state (`Getting the
+   timetable…`, the error and `Try again`) remains only for a bundle that
+   can't be read.
 1. `SyncEngine` downloads the manifest (`If-None-Match`), the terminal
-   catalog, and day files from yesterday through 14 days out, with realtime
-   only while the app is active. Files go into `SnapshotStore` inside the
-   **App Group container** `group.<prefix>.shared`, so widgets read exactly
-   what the app downloaded.
+   catalog, and day files from yesterday through 14 days out. Files go into
+   `SnapshotStore` inside the **App Group container** `group.<prefix>.shared`,
+   so widgets read exactly what the app downloaded.
+   - **The store.** `state.json` (and `realtime.json`) sit at the top; each
+     timetable version lives in its own folder, `versions/<generation>/`
+     (`manifest.json`, `terminals.json`, `days/<date>.json`), and
+     `state.json` names the one readers use. A store written before this
+     layout (flat files at the top) is moved into a generation by its first
+     refresh, once: its catalog and days of the version being staged are
+     hard-linked into the staging folder, each flat file checked first (an
+     interrupted refresh from that era may have mixed versions), so the
+     upgrade keeps every installed day (the whole bundle) and downloads only
+     what is missing or of another version. Reset puts the bundled
+     timetable back the same way (`BundledTimetable.reinstall`): staged and
+     switched in one step, never through an empty store, with the realtime
+     overlay and the sync markers dropped.
+   - **One refresh at a time.** Calls that overlap (a launch task and the
+     scene becoming active, a wrist raise during a background refresh)
+     share the refresh in flight, so no file is fetched twice and no two
+     refreshes write one staging folder.
+   - **Same version**: missing days in the window are added in place (a
+     version's day files never change), the manifest is rewritten (its
+     realtime section may have changed), and the recorded coverage is the
+     contiguous run of days the store holds from yesterday. Days installed
+     from the bundle or downloaded earlier beyond the 14-day window stay
+     usable offline; a refresh never shortens the coverage to the window.
+   - **New version**: it is downloaded into `versions/<version>.staging`
+     (catalog first, then the window's days, each checked against the
+     manifest's version) and readers switch to it in one atomic write of
+     `state.json`, only once its manifest, catalog and at least one day
+     agree. An interrupted download (a dropped connection after the first
+     new day) leaves the previous timetable in use by the app and every
+     widget, and the next refresh resumes the staged days; a new version
+     with no published day yet never replaces a working one. The generation
+     just replaced is kept until the next switch (a widget may still be
+     reading it); older ones are removed.
+   - **Realtime while visible.** The overlay is polled at the manifest's
+     `realtime.pollSeconds` (at least 15 s; 60 s when it names none) only
+     while the answer is on screen: the iPhone and iPad scene while active,
+     the Mac window while on screen and the menu-bar popover while open, and
+     the watch app while active. Polling stops as soon as the scene goes
+     inactive or the popover closes. On the Mac the windows themselves say
+     when (`WindowVisibility`: on screen and not covered, minimized, hidden
+     or closed), since the app stays active after its window closes in
+     menu-bar mode and the popover keeps its SwiftUI view between openings;
+     the popover also refreshes the data each time it opens. A poll that
+     starts again within one interval of the last request (the watch scene
+     going inactive and active again, a restart after a manifest sync) waits
+     out the rest of the interval. The interval is read after every manifest sync, so a
+     first launch on the bundled manifest (which advertises no realtime)
+     starts polling as soon as the live manifest says realtime exists. Each
+     new document recomputes the answer, reconciles reminders and Live
+     Activities, and reloads widgets. Demo mode never polls; offline a
+     failed fetch just waits for the next turn.
 2. `ClockState.make(settings:store:now:)` builds the board locally and runs
    the engine. Every surface calls it: app, widgets, menu bar, App Intent
    and watch.
@@ -208,12 +276,18 @@ and there is no push token or server.
   `San Francisco → Alameda Seaplane`, `Leave by 5:00`, `5:20 ferry`, and the
   system timer `Text(timerInterval:countsDown:)` to leave-by. The views only
   lay these out. Demo data shows `Demo timetable`.
-- **Lock Screen**: the route, the timer as the big number (44 bold), `Leave
-  by 5:00 · 5:20 ferry` with the blue middle dot, the wave with the boat
-  along the bottom, on `panel`. **Compact**: the mark, then the timer.
-  **Minimal**: the timer. **Expanded**: route (leading), `5:20 ferry`
-  (trailing), `Leave by 5:00` (center), the timer and the wave (bottom).
-  No app name anywhere: the mark is the identity.
+- **Lock Screen**: the route, then `Leave in` (17 medium `blue`, the
+  engine's countdown lead, `CatchGlance.countdownLead`) before the timer as
+  the big number (44 bold), so it never reads as the time of day under the
+  system clock; then `Leave by 5:00 · 5:20 ferry` with the blue middle dot,
+  and the wave with the boat along the bottom, on `panel`. **Compact**: the
+  mark, then the timer. **Minimal**: the timer. **Expanded**: two rows that
+  line up: the route on two fixed lines (`San Francisco →` / `Alameda
+  Seaplane`, leading) beside `5:20 ferry` / `Leave by 5:00` (trailing, same
+  size, same baselines), then `Leave in` and the timer with `Demo timetable`
+  on the same baseline, then the wave. (The design page puts `Leave by` in
+  the center region; there it sat on a third baseline between the other
+  two.) No app name anywhere: the mark is the identity.
 - **Stale and ending**: the stale date is leave-by, and from then the views
   say `Time to leave`. Every data refresh (`reconcile`, foreground and
   background) re-plans each running activity: a fresh earlier estimate
@@ -284,7 +358,24 @@ routes (default 10 + 5).
 - The FROM label shows the engine's caption verbatim plus `· FROM`, e.g.
   `EVENING · AUTOMATIC · FROM`. The design pages show `EVENING · FROM`; the
   engine's in-window caption is `EVENING · AUTOMATIC` (pinned by the
-  direction fixtures), and the app doesn't rephrase it.
+  direction fixtures), and the app doesn't rephrase it (the wording is an
+  owner decision).
+- Strings joined by ` · ` (the detail `Leave work by 5:00 · 5:20 ferry`, the
+  FROM label, the footnote, the reminder sheet's summary) are laid out by
+  `DotSeparatedText`: on one line when they fit, otherwise broken at a dot,
+  which is then not drawn, with as much on each line as fits; only when a
+  part is wider than the line does it wrap inside. A line never starts or
+  ends with an orphaned `·` (`EVENING · OUTSIDE COMMUTE HOURS` / `FROM`,
+  `Next: tomorrow 6:55 AM ferry` / `leave by 6:40 AM`). `5:00 PM` and
+  `15 min` get no-break spaces so they never split. The text is the
+  engine's: VoiceOver (and the UI tests) read it as one element with the
+  exact string, and a test checks every fixture detail round-trips.
+- Everything in the panel under the headline (the detail, next and note
+  lines, the zone note and the remind action) stops growing at AX3, so at
+  the largest sizes it stays clearly below the 64 pt headline and in order:
+  number, detail, next, then the action (at AX5 the uncapped detail was
+  about 85 % of the headline, and later the uncapped action outgrew the
+  capped detail).
 - The footnote is `Walk 15 min + 5 min margin · San Francisco Bay Ferry
   timetable` (or `10 min to the terminal + …` while browsing), with `Demo
   timetable` as the visible synthetic marker, plus `live estimates` /
@@ -292,6 +383,8 @@ routes (default 10 + 5).
 - The armed remind action reads `Reminder set · 5:00 PM` with a filled bell
   (`Reminder set · notifications are off` with a crossed bell when they
   are off).
+- Commute setup puts `From` and `Until` on their own rows (side by side, the
+  first time's pill ran into `Until`).
 
 ## Launch arguments (demo, previews, screenshots)
 
@@ -303,7 +396,9 @@ timetable|reminder|settings|setup` opens a sheet. Debug builds only:
 `-WBWidgetDemo YES|NO` sets one flag in the App Group that makes the widgets
 show the demo timetable at the screenshot instant (from a temporary
 directory, labelled `Demo timetable`), for Home Screen screenshots; real
-data is never touched. The run script is `apple/scripts/run-ios.sh`.
+data is never touched. `-WBDemoFresh YES` (demo mode) starts from a clean
+demo state: no commutes, reminders or pending notifications left by an
+earlier run, so the reminder UI test can run again on the same simulator. The run script is `apple/scripts/run-ios.sh`.
 
 ## Privacy and backups
 
@@ -332,9 +427,14 @@ data is never touched. The run script is `apple/scripts/run-ios.sh`.
   heads-up for today and the next two days ahead, with the text computed for
   that instant from local data, and re-plans on every data refresh,
   settings change and reminder change.
-- **Mac.** No background refresh; the menu-bar app refreshes when it becomes
-  active, and its desktop and Notification Center widgets read what it
-  downloaded. No Live Activity (ActivityKit is iOS only; an iPhone's
+- **Mac.** No background refresh; the app refreshes when its window
+  appears or the menu-bar popover opens, and its desktop and Notification
+  Center widgets read what it downloaded. Realtime polling follows the
+  window and the popover (`WindowVisibility`). Checked against a local
+  stub: launched in menu-bar mode with neither open, it made no request in
+  75 s. Opening and closing the window or the popover could not be driven
+  here (UI automation needs the owner's authentication, and the menu bar
+  needs Screen Recording), so those transitions are built but unverified. No Live Activity (ActivityKit is iOS only; an iPhone's
   activity can still appear on the Mac through the system) and no control
   (Mac controls need macOS 26, above the 15.0 minimum).
 - **Live Activity ending.** With local updates only, iOS can change an
@@ -351,12 +451,38 @@ data is never touched. The run script is `apple/scripts/run-ios.sh`.
   to iPadOS (not verified on the iPad simulator). The large widget is
   iPad and Mac only.
 - **Watch.** No routine heads-ups of its own; phone notifications are
-  forwarded by the system. It installs only 8 days of the bundled
+  forwarded by the system. It fetches the realtime overlay itself while the
+  watch app is active (at the manifest's interval, like the phone), not in
+  its background refreshes. One trigger per activation (the scene phase,
+  including the initial one), and overlapping activations share one:
+  checked on a new Series 11 (46 mm) simulator against a local stub
+  advertising realtime every 15 s, launch made one manifest and one realtime
+  request (before: two of each), the background none, and the return one
+  realtime request, then one every 16 s. It installs only 8 days of the bundled
   timetable.
-- **Widget extensions** don't install the bundled timetable themselves; they
-  read what the app (or the App Intent) installed into the App Group. A
-  widget added before WhenBoat was ever opened says `Open WhenBoat to
-  download the timetable`.
+- **Widgets before the app.** iOS lists an app's widgets in the gallery only
+  after the app has run once (checked on a new iOS 27.2 simulator: no
+  results for WhenBoat until then), so a widget can't literally come first.
+  The real store can still be empty when a widget renders (the app only
+  ever ran in demo mode, which has its own store; a purged cache), so the
+  widget extension installs 10 days of the bundled timetable itself, from
+  the containing app's bundle, and the app adds the rest of that version on
+  its next launch. Checked on a new simulator: after a demo-only launch the
+  medium widget showed the real timetable and the App Group held a 10-day
+  generation; opening the app (offline) extended it to the bundle's end.
+  The fallback text, for a bundle that can't be read, is the app's own
+  `Getting the timetable…`. On the Mac, reading the containing app's bundle
+  from the sandboxed extension is not verified.
+- **Dark Home Screen widgets.** iPadOS (and iOS) 27 lights every widget's
+  background from the top in dark mode. Measured on one iPad Pro 13"
+  (iPadOS 27.2) Home Screen, at matched heights (near the top, the middle,
+  near the bottom of each widget): our large widget #2A3B50, #213349,
+  #1A2B42 over `panel` #0D2038 (+29/+20/+13 in red), Apple's Reminders
+  widget #1F1F1E, #151516, #0D0D0C (+31/+21/+13 over black). The same lift
+  on both, so it is the system's treatment, not our background replaced.
+  In light mode on the same screen ours measured #F4F8FE to #F5F9FE
+  (`panel` #F3F8FE, within the capture's rounding) and Reminders #FFFFFF,
+  with no lift.
 
 ## Capabilities the owner must enable (release checklist)
 
@@ -404,32 +530,65 @@ Override locally in `Config/Local.xcconfig` (gitignored). See
 ## Screenshots
 
 `docs/screenshots/ios/` (iPhone 17, iOS 27.2, demo mode at Mon 2026-12-07
-16:48 PT unless noted): `main-light`, `main-dark`, `main-24h`,
-`main-largest-text` (AX5: the answer leads), `timetable`, `reminder-sheet`,
-`settings`, `setup-blocked`, `main-real-bundled` (the real bundled
-timetable at the same instant, no network, no demo), the reminder
-acceptance run `reminder-0` … `reminder-6`, and the denied run
-`reminder-denied-0-prompt` / `reminder-denied-1-denied`. The
-`widget-*-render.png` files are offscreen `ImageRenderer` renders of the
-widget views on macOS (the system's widget chrome and Dynamic Type aren't
-applied), not home-screen captures; `widget-medium-render.png` predates the
-flip button and the fixed leave column (`widget-medium-home.png` is current). `docs/screenshots/ipad/` holds the iPad
-Pro 13" two-column layout in light and dark; `docs/screenshots/watch/app.png`
-the Series 12 (46 mm) watch app. There is no Mac screenshot yet: capturing
-the menu bar needs Screen Recording permission on the owner's Mac.
+16:48 PT with the status bar pinned to 4:48 unless noted): `main-light`,
+`main-dark`, `main-24h`, `main-largest-text` (AX5, dark: the answer leads,
+then the detail, the next line and the remind action, all capped at AX3;
+the route label broken at a dot), `main-1530-caption-wrap`
+(15:30: `EVENING · OUTSIDE COMMUTE HOURS` / `FROM`), `timetable`,
+`reminder-sheet`, `settings`, `setup-blocked`, `main-real-bundled` (the real
+bundled timetable at the same instant, no network, no demo),
+`main-real-realtime-cancelled` (real bundled data at the real clock, Sun
+01:07, with a local stub service advertising realtime every 15 s: the
+overlay cancelled Monday's 6:55, the answer moved to 7:50, the footnote
+says `live estimates`, and the detail breaks at the dot), the reminder
+acceptance run `reminder-0` … `reminder-6` and the denied run
+`reminder-denied-0-prompt` / `reminder-denied-1-denied` (status bar at the
+run's 3:30). The `widget-*-render.png` files are offscreen `ImageRenderer`
+renders of the widget views on macOS (the system's widget chrome and
+Dynamic Type aren't applied), not home-screen captures.
+`widget-lock-rectangular-render.png` was rendered on 2026-12-06 from the
+current `WidgetGlance` and `LockScreenRectangular` source (copied verbatim
+by a scratch harness) at the demo instant, in the accessory's 172 × 76 pt
+and then in 52 and 26 pt of height, which is what larger text leaves the
+same lines (the outlines are the harness's frames): each `ViewThatFits`
+step keeps the Demo marker. The Lock Screen itself hasn't been captured
+(placing an accessory needs manual Lock Screen editing).
+`docs/screenshots/ipad/` holds the iPad Pro 13" two-column layout in light
+and dark (status bar cropped: the simulator draws the pinned date as "Thu
+Dec 7"); `docs/screenshots/watch/app.png` the Series 11 (46 mm) watch app
+(its status-bar time can't be pinned). There is no Mac screenshot yet:
+capturing the menu bar needs Screen Recording permission on the owner's
+Mac.
 
 Surfaces outside the app (`WhenBoatUITests/SurfaceScreenshots`, run only
 with `TEST_RUNNER_WB_SCREENSHOTS=1`; iPhone 17 and iPad Pro 13" simulators,
 iOS 27.2):
 
-- `ios/live-activity-lock-screen.png`, `ios/live-activity-island-compact.png`,
-  `ios/live-activity-island-expanded.png`: demo mode at 16:48, started from
-  Show on Lock Screen; the timer had run for a few seconds of real time.
+- `ios/live-activity-lock-screen.png` (cropped to the activity: the
+  simulator draws the pinned date as "Thu Dec 7"),
+  `ios/live-activity-island-compact.png`, `ios/live-activity-island-expanded.png`:
+  demo mode at 16:48, started from Show on Lock Screen; the timer had run
+  for a few seconds of real time.
 - `ios/widget-medium-home.png`: the interactive medium widget on the Home
-  Screen (`-WBWidgetDemo YES`). `ios/widget-medium-flip-0-before.png` /
-  `-1-after.png`: the real bundled timetable just before midnight, before
-  and after tapping the widget's ↕︎ (the intent ran in the widget extension).
-- `ipad/widget-large.png`, `ipad/widget-large-dark.png`: the large widget.
+  Screen (`-WBWidgetDemo YES`, status bar 4:48; recaptured 2026-12-06 with
+  `to Alameda Seaplane` back in the left column and the Demo marker on the
+  right). `ios/widget-medium-installed-by-widget.png`: a new simulator where
+  the app had only run in demo mode, so the widget installed the real
+  bundled timetable itself (recaptured 2026-12-06 at the real clock, Sun
+  2:34 AM, current layout; the App Group then held one 10-day generation,
+  [2026-12-05, 2026-12-15)).
+  `ios/widget-medium-flip-0-before.png` / `-1-after.png` (recaptured
+  2026-12-06, current layout): the real bundled timetable at the real clock
+  (Sun 2:18 AM, status bar not pinned), before and after tapping the
+  widget's ↕︎ (the intent ran in the widget extension): San Francisco →
+  Alameda Seaplane, then Alameda Seaplane → San Francisco. The headline
+  `No more boats today` on a Sunday for a weekday-only pair is the engine's
+  current wording; whether a pair with no boats all day should say `No
+  boats today` is a shared rule waiting for the spec.
+- `ipad/widget-large.png`, `ipad/widget-large-dark.png` (recaptured
+  2026-12-06, iPad Pro 13" (M5), iPadOS 27.2, demo widget, cropped from the
+  Home Screen): the large widget, light and dark; see "Dark Home Screen
+  widgets" for the measured colors.
 - `ios/control-center.png`: the control in Control Center.
   `ios/control-first-tap-permission.png`: its first tap, running the intent
   in the app's process, which asked for notification permission in context;
@@ -439,12 +598,43 @@ iOS 27.2):
 ```bash
 TEST_RUNNER_WB_SCREENSHOTS=1 xcodebuild test -project WhenBoat.xcodeproj -scheme WhenBoatUITests \
   -destination 'platform=iOS Simulator,name=iPhone 17' \
-  -only-testing:WhenBoatUITests/SurfaceScreenshots/testLiveActivity   # or testAddWidget (TEST_RUNNER_WB_WIDGET_PAGE=0|1|2), testFlipWidget, testControl
+  -only-testing:WhenBoatUITests/SurfaceScreenshots/testLiveActivity   # or testAddWidget (TEST_RUNNER_WB_WIDGET_PAGE=0|1|2, TEST_RUNNER_WB_WIDGET_LAUNCH=demo-only), testFlipWidget, testControl
 ```
 
 No Mac widget capture yet (Screen Recording permission, as for the menu bar).
 
-The reminder XCUITests need a notification prompt. The simulator keeps an
-app's notification grant across `simctl uninstall`, so run them on a freshly
-created (or erased) device and give it about 45 s after its first boot;
-otherwise `answerPermissionAlert` reports "no permission prompt".
+### Reminder acceptance (iOS)
+
+`apple/scripts/reminder-acceptance.sh` runs the grant and the deny flows,
+each on a simulator it creates (and deletes, unless `KEEP=1`), and prints
+the OS notification queue. Last run (2026-12-06, iPhone 17, iOS 27.2, the
+grant test requiring the prompt): both passed, the grant run with its
+`permission-prompt` attachment; the queue held exactly one request after arming,
+`sfbay|2026-12-07|SEA-sf--1720|sf-ferry-building` at `2026-12-08T01:00:00Z`
+(5:00 PM PT) with `horn.caf` and `interruptionLevel` 2, still one after the
+duplicate tap, none after the cancellation.
+
+Why the earlier runs timed out waiting for the permission prompt (it was
+never the app: the same build passed on every settled fresh simulator):
+
+1. **A reused simulator.** iOS asks once per install and `xcodebuild test`
+   installs over the existing app, so a second run on the same simulator
+   gets no prompt (reproduced: run 1 passed, run 2 reported "no permission
+   prompt"). `simctl uninstall` does reset it on iOS 27.2 (the app read
+   `notDetermined` after a reinstall). The grant test requires the prompt:
+   without one it fails and says exactly that. Only a run that sets
+   `TEST_RUNNER_WB_PERMISSION_DECIDED=1` carries on when permission is
+   already allowed (it then checks the rest of the flow, not the prompt;
+   checked on one reused simulator: the first run passed with the prompt,
+   the second failed with that message, and the third, with the variable,
+   passed);
+   `-WBDemoFresh YES` also clears the reminder an earlier run left armed in
+   demo mode (which made the sheet say `Update leave alert`).
+2. **A just-booted simulator.** On one new simulator the app's calls to the
+   notification daemon (pending requests at launch, settings on the tap)
+   got no answer for the whole run, so the app never reached the point of
+   asking and no prompt appeared; the same simulator passed a few minutes
+   later. The script boots with `simctl bootstatus -b`, then launches the
+   app once and waits until its debug dump of the OS queue exists (the
+   daemon answered) before running a test, and the test waits 15 s for the
+   prompt.

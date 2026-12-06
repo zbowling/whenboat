@@ -75,7 +75,9 @@ public struct RouteView: View {
     }
 
     /// `EVENING · AUTOMATIC · FROM`: the engine's caption, then the label.
-    private var fromLabel: String { [caption, "From"].compactMap { $0 }.joined(separator: " · ") }
+    /// When it wraps, it breaks at a dot and the dot isn't drawn, so `FROM`
+    /// never starts a line with an orphaned `·`.
+    private var fromLabel: String { [caption, "From"].compactMap { $0 }.joined(separator: DotSeparatedText.separator) }
 
     /// "Evening · Automatic. From … to …": the route is one element.
     private var spoken: String {
@@ -85,7 +87,7 @@ public struct RouteView: View {
 
     private var stops: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(fromLabel).wbLabelStyle().fixedSize(horizontal: false, vertical: true)
+            DotSeparatedText(fromLabel).wbLabelStyle()
             Text(from).font(.wbStop).foregroundStyle(WB.ink).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
             Text("To").wbLabelStyle().padding(.top, 4)
             Text(to).font(.wbStop).foregroundStyle(WB.ink).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
@@ -250,7 +252,9 @@ public struct AnswerPanel<Action: View>: View {
         SkyPanel(showsBoat: showsBoat, footSpacing: Action.self == EmptyView.self ? 32 : 16) {
             VStack(alignment: .leading, spacing: 0) {
                 AnswerText(answer: answer, style: style, narrow: narrow)
-                action
+                // Stops growing where the detail does, so at the largest sizes
+                // the panel still reads number, detail, then the action.
+                action.dynamicTypeSize(...AnswerText.supportingTextLimit)
             }
         }
     }
@@ -265,6 +269,8 @@ public extension AnswerPanel where Action == EmptyView {
 /// The panel's text: one accessibility element whose label is the engine's
 /// spoken summary. Cross-fades (200 ms) only when the answer's sailing changes.
 public struct AnswerText: View {
+    /// The largest size for the text under the headline (and the panel's action).
+    public static let supportingTextLimit = DynamicTypeSize.accessibility3
     let answer: Answer
     let style: ClockStyle
     let narrow: Bool
@@ -319,22 +325,25 @@ public struct AnswerText: View {
                     .foregroundStyle(WB.ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            detail
+            // Everything under the headline stops growing at AX3, so at the
+            // largest sizes it stays clearly below the 64 pt headline, in order.
+            DotSeparatedText(answer.text.detail, dot: WB.blue)
                 .font(detailFont)
                 .foregroundStyle(WB.ink)
                 .lineSpacing(1)
-                .fixedSize(horizontal: false, vertical: true)
+                .dynamicTypeSize(...Self.supportingTextLimit)
                 .padding(.top, 2)
             if let next = answer.text.next {
-                Text(next).font(nextFont).foregroundStyle(WB.ink2).lineSpacing(1.5)
+                Text(DotSeparatedText.keepingTogether(next)).font(nextFont).foregroundStyle(WB.ink2).lineSpacing(1.5)
                     .fixedSize(horizontal: false, vertical: true)
+                    .dynamicTypeSize(...Self.supportingTextLimit)
                     .padding(.top, 4)
             }
             ForEach(Array(answer.text.notes.prefix(3)), id: \.self) { note in
-                NoteLine(text: note).padding(.top, compact ? 6 : 10)
+                NoteLine(text: note).dynamicTypeSize(...Self.supportingTextLimit).padding(.top, compact ? 6 : 10)
             }
             if let zone = answer.text.zoneNote {
-                Text(zone).font(.wbZone).foregroundStyle(WB.ink2).padding(.top, 8)
+                Text(zone).font(.wbZone).foregroundStyle(WB.ink2).dynamicTypeSize(...Self.supportingTextLimit).padding(.top, 8)
             }
         }
     }
@@ -361,15 +370,6 @@ public struct AnswerText: View {
         .fixedSize()
     }
 
-    /// "Leave work by 5:00 · 5:20 ferry" with the middle dot in `blue`.
-    @ViewBuilder private var detail: some View {
-        let parts = answer.text.detail.components(separatedBy: " · ")
-        if parts.count == 2 {
-            Text("\(parts[0]) \(Text("·").foregroundStyle(WB.blue)) \(parts[1])")
-        } else {
-            Text(answer.text.detail)
-        }
-    }
 }
 
 /// A note or notice sentence: a 15 pt `blue` ⓘ, then the sentence in `ink`.

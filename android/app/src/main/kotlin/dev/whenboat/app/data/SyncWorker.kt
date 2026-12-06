@@ -1,6 +1,7 @@
 package dev.whenboat.app.data
 
 import android.content.Context
+import android.util.Log
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -41,12 +42,29 @@ class SyncWorker(
                 PeriodicWorkRequestBuilder<SyncWorker>(PERIOD_HOURS, TimeUnit.HOURS, FLEX_HOURS, TimeUnit.HOURS)
                     .setConstraints(network)
                     .build()
-            WorkManager.getInstance(context).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, request)
+            withWorkManager(context) { it.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, request) }
         }
 
         fun syncSoon(context: Context) {
             val request = OneTimeWorkRequestBuilder<SyncWorker>().setConstraints(network).build()
-            WorkManager.getInstance(context).enqueueUniqueWork(NOW, ExistingWorkPolicy.KEEP, request)
+            withWorkManager(context) { it.enqueueUniqueWork(NOW, ExistingWorkPolicy.KEEP, request) }
+        }
+
+        /**
+         * The background refresh is optional: the app answers from its cache.
+         * WorkManager reports a database it can't open through the handlers in
+         * WhenBoatApplication and a failed enqueue through its Operation; this
+         * covers it refusing to start at all.
+         */
+        private fun withWorkManager(
+            context: Context,
+            block: (WorkManager) -> Unit,
+        ) {
+            try {
+                block(WorkManager.getInstance(context))
+            } catch (e: IllegalStateException) {
+                Log.w("WhenBoat", "background refresh unavailable", e)
+            }
         }
 
         fun cancelAll(context: Context) {

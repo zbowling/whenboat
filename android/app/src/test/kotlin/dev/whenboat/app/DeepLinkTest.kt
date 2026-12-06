@@ -38,4 +38,12 @@ class DeepLinkTest {
         )
         assertNull(DeepLink.sailingParts("nonsense"))
     }
+
+    @Test
+    fun aSailingLinkWithoutARealDateIsIgnoredNotACrash() {
+        assertNull(DeepLink.sailingParts("sfbay:notadate:T1:sf-ferry-building:alameda-seaplane"))
+        assertNull(DeepLink.sailingParts("sfbay:2026-13-45:x:oakland:sf-ferry-building"))
+        // Defence in depth: a board for a date that isn't one is simply absent.
+        assertNull(Demo.snapshot().dayBoard("sf-ferry-building", "alameda-seaplane", "notadate", Demo.now))
+    }
 }

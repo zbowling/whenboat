@@ -4,8 +4,11 @@ package dev.whenboat.app
 
 import android.app.Application
 import android.content.Context
+import android.os.SystemClock
 import android.text.format.DateFormat
+import android.util.Log
 import androidx.core.content.edit
+import androidx.work.Configuration
 import dev.whenboat.app.data.BundledTimetable
 import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.data.DemoSupport
@@ -15,6 +18,7 @@ import dev.whenboat.app.data.SyncWorker
 import dev.whenboat.app.data.TimetableCache
 import dev.whenboat.app.data.TimetableRepository
 import dev.whenboat.app.data.TimetableSource
+import dev.whenboat.app.data.WhenBoatApi
 import dev.whenboat.app.reminders.AndroidAlarmScheduler
 import dev.whenboat.app.reminders.AndroidNotificationGate
 import dev.whenboat.app.reminders.AndroidReminderPoster
@@ -32,6 +36,7 @@ import dev.whenboat.app.telemetry.TelemetryReporter
 import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.DateWindow
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -40,6 +45,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.File
+import java.io.IOException
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -67,16 +73,43 @@ class Profile(
     fun now(): Instant = clock.instant()
 }
 
+private const val TAG = "WhenBoat"
+
+/**
+ * A full or failing disk surfaces as an IOException from DataStore or the
+ * timetable cache. The app keeps running on what it already has; anything
+ * else is a bug and still reaches the platform's crash handler.
+ */
+val StorageErrors =
+    CoroutineExceptionHandler { _, e ->
+        if (e is IOException) {
+            Log.w(TAG, "storage", e)
+        } else {
+            Thread.currentThread().let { t -> t.uncaughtExceptionHandler?.uncaughtException(t, e) }
+        }
+    }
+
 // The composition root: one entry point per app-wide event (data change, alert
 // set, reset, demo switch), so it outgrows detekt's per-class function count.
 @Suppress("TooManyFunctions")
 class AppGraph(
     private val app: Context,
+    /** Where the stores and the timetable cache live: filesDir, or a temporary folder in tests. */
+    private val root: File? = null,
+    val api: WhenBoatApi = HttpWhenBoatApi(BuildConfig.API_BASE, "WhenBoat-Android/${BuildConfig.VERSION_NAME}"),
 ) {
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    val api = HttpWhenBoatApi(BuildConfig.API_BASE, "WhenBoat-Android/${BuildConfig.VERSION_NAME}")
-    private val systemClock: Clock = Clock.systemUTC()
-    private val storeDir = File(app.filesDir, "datastore")
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + StorageErrors)
+
+    /** The clock provider: the only place the app reads the device's clock. */
+    val systemClock: Clock = Clock.systemUTC()
+
+    /** The monotonic clock (for timing a walk): unaffected by wall-clock changes. */
+    fun elapsedMillis(): Long = SystemClock.elapsedRealtime()
+
+    // Lazy: even looking up filesDir touches the disk, and the graph is built on the main thread.
+    private val rootDir by lazy { root ?: app.filesDir }
+    private val storeDir by lazy { File(rootDir, "datastore") }
+    private val timetableDir by lazy { File(rootDir, "timetable") }
 
     private val liveSettings by lazy { SettingsStore.create(File(storeDir, "settings.json"), scope) }
     private val liveReminderStore by lazy { DataStoreReminderStore.create(File(storeDir, "reminders.json"), scope) }
@@ -85,7 +118,7 @@ class AppGraph(
 
     val liveTimetable by lazy {
         TimetableRepository(
-            TimetableCache(File(app.filesDir, "timetable")),
+            TimetableCache(timetableDir),
             api,
             systemClock,
             BuildConfig.REGION,
@@ -104,10 +137,22 @@ class AppGraph(
 
     val live: Profile by lazy { profile(ProfileKind.Live, liveTimetable, liveSettings, liveReminderStore, systemClock) }
 
-    private val demoPrefs = app.getSharedPreferences("demo-mode", Context.MODE_PRIVATE)
-    private val state = MutableStateFlow(demoConfig()?.let(::demoProfile) ?: live)
-    val profile: StateFlow<Profile> = state.asStateFlow()
+    private val demoPrefs by lazy { app.getSharedPreferences("demo-mode", Context.MODE_PRIVATE) }
+
+    // Lazy, and cheap: the live profile's timetable is empty until ready() reads it
+    // on a background thread (WhenBoatApplication starts that), so the main thread
+    // never waits for the disk.
+    private val state by lazy { MutableStateFlow(demoConfig()?.let(::demoProfile) ?: live) }
+    val profile: StateFlow<Profile> by lazy { state.asStateFlow() }
     val current: Profile get() = state.value
+
+    /** Bumped when the device's wall clock or time zone changes, so visible screens recompute. */
+    private val clockChanges = MutableStateFlow(0L)
+    val clockChanged: StateFlow<Long> = clockChanges.asStateFlow()
+
+    fun onClockChanged() {
+        clockChanges.value++
+    }
 
     private fun profile(
         kind: ProfileKind,
@@ -195,11 +240,27 @@ class AppGraph(
 
     /** First launch, or an app update that ships a newer timetable: install the bundled snapshot. */
     suspend fun installBundledTimetable() {
+        installing.value = true
         try {
             if (liveTimetable.installBundled()) afterDataChange(live)
         } finally {
             installing.value = false
         }
+    }
+
+    /**
+     * Process start: reads the cache off the main thread, installs the bundle,
+     * and puts every stored alarm back. Android drops exact alarms without a
+     * broadcast when the rider revokes "Alarms & reminders" (and kills the
+     * app), so the next start re-arms them, inexactly if it must, and the UI
+     * then shows that honest state.
+     */
+    suspend fun start() {
+        ready()
+        installBundledTimetable()
+        live.reminders.rearmAll()
+        profileFor(ProfileKind.Demo.key)?.takeIf { it !== live }?.reminders?.rearmAll()
+        afterDataChange()
     }
 
     suspend fun liveSync(): SyncOutcome {
@@ -208,8 +269,19 @@ class AppGraph(
         return outcome
     }
 
+    /**
+     * Waits until the saved timetables have been read (off the main thread).
+     * Receivers, the widget and every data change call this before they look
+     * at a snapshot, which is empty until then.
+     */
+    suspend fun ready() {
+        live.timetable.load()
+        current.timetable.load()
+    }
+
     /** Every data or settings change funnels here: reminders, widget, heads-up, countdown. */
     suspend fun afterDataChange(p: Profile = current) {
+        p.timetable.load()
         val s = p.settings.current()
         p.reminders.reconcile(boardLookup(p), clockFormat(s))
         if (p === current) {
@@ -227,6 +299,7 @@ class AppGraph(
      */
     suspend fun refreshLiveUpdate(p: Profile = current) {
         if (p !== current) return
+        p.timetable.load()
         LiveUpdate.refresh(app, p, clockFormat(p.settings.current())) { at ->
             if (p.clockFrozen) live.now().plus(Duration.between(p.now(), at)) else at
         }
@@ -238,7 +311,12 @@ class AppGraph(
         refreshLiveUpdate()
     }
 
-    /** Settings → Reset all data. */
+    /**
+     * Settings → Reset all data. The rider's choice about anonymous route counts
+     * is kept, so a reset never opts anyone back in. The timetable that ships
+     * in the app is put back straight away (no network needed), then a sync is
+     * queued for when there is a connection.
+     */
     suspend fun resetAll() {
         setDemo(null)
         live.reminders.clearAll()
@@ -247,30 +325,41 @@ class AppGraph(
         telemetry.clear()
         HeadsUp.cancel(app)
         LiveUpdate.cancelAll(app)
-        WidgetUpdater.updateAll(app)
-        try {
-            SyncWorker.syncSoon(app)
-        } catch (_: IllegalStateException) {
-            // WorkManager not initialised (JVM tests); the next app start syncs.
-        }
+        installBundledTimetable()
+        afterDataChange(live)
+        SyncWorker.syncSoon(app)
     }
 }
 
 val Context.graph: AppGraph get() = (applicationContext as WhenBoatApplication).graph
 
-class WhenBoatApplication : Application() {
+class WhenBoatApplication :
+    Application(),
+    Configuration.Provider {
     val graph: AppGraph by lazy { AppGraph(this) }
+
+    /**
+     * WorkManager starts on demand with this configuration (its startup
+     * initializer is removed in the manifest). On a full or broken disk it can't
+     * open its database and would throw on a background thread, killing the
+     * app on every launch; the handlers log instead. The app answers from its
+     * own cache and the bundled timetable, and only the background refresh
+     * waits until the disk recovers.
+     */
+    override val workManagerConfiguration: Configuration
+        get() =
+            Configuration
+                .Builder()
+                .setInitializationExceptionHandler { e -> Log.w(TAG, "background refresh unavailable: WorkManager can't start", e) }
+                .setSchedulingExceptionHandler { e -> Log.w(TAG, "background refresh unavailable: WorkManager can't schedule", e) }
+                .build()
 
     override fun onCreate() {
         super.onCreate()
         Channels.ensure(this)
-        // Answer from the bundled timetable before the first sync (no network needed).
-        graph.scope.launch { graph.installBundledTimetable() }
-        // WorkManager is absent in some JVM test environments; the app works without it.
-        try {
-            SyncWorker.schedulePeriodic(this)
-        } catch (_: IllegalStateException) {
-            // Not initialised in JVM tests.
-        }
+        // Off the main thread: read the cache, answer from the bundled timetable
+        // before the first sync (no network needed), and re-arm stored alarms.
+        graph.scope.launch { graph.start() }
+        SyncWorker.schedulePeriodic(this)
     }
 }

@@ -3,7 +3,9 @@
 // `5:20 ferry` / `to Alameda Seaplane`, the wave along the bottom with the boat
 // (hidden below 120 dp of width). It shows the absolute leave-by time, never a
 // countdown, and redraws once at the next instant its text can change, using a
-// non-waking alarm. No polling.
+// non-waking alarm that is exact when allowed, always backed by a 10-minute
+// window (Android drops exact alarms without a word when the rider revokes
+// "Alarms & reminders"), so "Leave 5:00" doesn't outlive 5:00. No polling.
 package dev.whenboat.app.widget
 
 import android.app.AlarmManager
@@ -23,6 +25,7 @@ import androidx.core.net.toUri
 import dev.whenboat.app.MainActivity
 import dev.whenboat.app.R
 import dev.whenboat.app.graph
+import dev.whenboat.app.reminders.INEXACT_WINDOW
 import dev.whenboat.app.reminders.async
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.WidgetUiState
@@ -30,7 +33,6 @@ import dev.whenboat.app.ui.widgetUiState
 import java.time.ZoneId
 
 object WidgetUpdater {
-    private const val MEDIUM_MIN_WIDTH_DP = 250
     private const val SMALL_MIN_WIDTH_DP = 110f
     private const val SMALL_MIN_HEIGHT_DP = 110f
 
@@ -41,17 +43,84 @@ object WidgetUpdater {
     private const val MESSAGE_SP = 24f
     private const val TIME_SP = 52f
     private const val MESSAGE_LINES = 3
+
+    /**
+     * A widget has a fixed box, so its text grows with the system font size only
+     * up to here; beyond it lines would be cut by the wave or the edge.
+     */
+    private const val MAX_TEXT_SCALE = 1.3f
+
+    /** From this font scale the small stack drops its last line (`to Alameda Seaplane`) rather than clip it. */
+    private const val DROP_DESTINATION_SCALE = 1.3f
+
+    /** Inexact refreshes may come this late (the smallest window Android allows). */
+    private val REFRESH_WINDOW_MS = INEXACT_WINDOW.toMillis()
+
+    // Text sizes from surfaces.md, in sp.
+    private const val LEAD_SP = 15f
+    private const val NOTE_SP = 13f
+    private const val LABEL_SP = 11f
+
+    /** The stack every layout has… */
+    private val STACK_SP =
+        mapOf(
+            R.id.widget_lead to LEAD_SP,
+            R.id.widget_demo to LABEL_SP,
+            R.id.widget_ferry to LEAD_SP,
+            R.id.widget_destination to NOTE_SP,
+        )
+
+    /** …and the medium layout's route column. */
+    private val ROUTE_SP =
+        mapOf(
+            R.id.widget_from_label to LABEL_SP,
+            R.id.widget_from_name to LEAD_SP,
+            R.id.widget_to_label to LABEL_SP,
+            R.id.widget_to_name to LEAD_SP,
+            R.id.widget_next to NOTE_SP,
+        )
     private val NARROW_SIZE = SizeF(SMALL_MIN_WIDTH_DP, SMALL_MIN_HEIGHT_DP)
     private val SMALL_SIZE = SizeF(BOAT_MIN_WIDTH_DP.toFloat(), SMALL_MIN_HEIGHT_DP)
-    private val MEDIUM_SIZE = SizeF(MEDIUM_MIN_WIDTH_DP.toFloat(), SMALL_MIN_HEIGHT_DP)
+
+    /**
+     * The smallest box (dp) in which the medium layout's two columns show
+     * every line whole at this font scale (measured by ScreenshotTest's fit
+     * check). A smaller box, such as a short 4×2 on a small phone, gets the
+     * small stack, which needs less. A Pixel's 4×2 is about 360 × 223.
+     */
+    fun mediumMinSize(fontScale: Float): SizeF =
+        when {
+            fontScale <= 1f -> SizeF(MEDIUM_WIDTH_DP, MEDIUM_HEIGHT_DP)
+            fontScale < MAX_TEXT_SCALE -> SizeF(MEDIUM_WIDTH_LARGER_DP, MEDIUM_HEIGHT_LARGER_DP)
+            else -> SizeF(MEDIUM_WIDTH_LARGEST_DP, MEDIUM_HEIGHT_LARGEST_DP)
+        }
+
+    private const val MEDIUM_WIDTH_DP = 300f
+    private const val MEDIUM_HEIGHT_DP = 180f
+    private const val MEDIUM_WIDTH_LARGER_DP = 330f
+    private const val MEDIUM_HEIGHT_LARGER_DP = 200f
+    private const val MEDIUM_WIDTH_LARGEST_DP = 360f
+    private const val MEDIUM_HEIGHT_LARGEST_DP = 220f
+
+    /** The layout Android 10–11 get for a box of [widthDp] × [heightDp]; 12+ choose from the same sizes themselves. */
+    fun layoutFor(
+        widthDp: Float,
+        heightDp: Float,
+        fontScale: Float,
+    ): Int {
+        val medium = mediumMinSize(fontScale)
+        return if (widthDp >= medium.width && heightDp >= medium.height) R.layout.widget_medium else R.layout.widget_small
+    }
 
     suspend fun updateAll(context: Context) {
         val mgr = AppWidgetManager.getInstance(context) ?: return
         val ids = mgr.getAppWidgetIds(ComponentName(context, LeaveWidgetProvider::class.java))
         val pi = refreshIntent(context)
+        val backup = refreshIntent(context, backup = true)
         val am = context.getSystemService(AlarmManager::class.java)
         if (ids.isEmpty()) {
             am.cancel(pi)
+            am.cancel(backup)
             return
         }
         val g = context.graph
@@ -61,13 +130,46 @@ object WidgetUpdater {
             widgetUiState(UiInputs(p.timetable.snapshot.value, s, emptyList(), p.now(), ZoneId.systemDefault().id, g.clockFormat(s)))
         for (id in ids) mgr.updateAppWidget(id, views(context, state, mgr.getAppWidgetOptions(id)))
         val next = state.nextUpdate
-        if (next == null || p.clockFrozen) am.cancel(pi) else am.set(AlarmManager.RTC, next.toEpochMilli(), pi)
+        if (next == null || p.clockFrozen) {
+            am.cancel(pi)
+            am.cancel(backup)
+        } else {
+            scheduleRefresh(am, next.toEpochMilli(), pi, backup)
+        }
     }
 
-    private fun refreshIntent(context: Context): PendingIntent =
+    /**
+     * Non-waking (RTC): a widget only matters once the screen is on, and the
+     * launcher redraws it then. Exact when the rider allows exact alarms, and
+     * always a 10-minute window after the change as well ([backup]), instead
+     * of Android's default, which can run an hour late. Revoking "Alarms &
+     * reminders" removes the exact alarm (and ends the process) without a
+     * broadcast; the window survives it, so the widget still moves on. Each
+     * redraw sets both again for the next change, so the backup only fires
+     * when the exact alarm didn't.
+     */
+    fun scheduleRefresh(
+        am: AlarmManager,
+        at: Long,
+        pi: PendingIntent,
+        backup: PendingIntent,
+    ) {
+        am.setWindow(AlarmManager.RTC, at, REFRESH_WINDOW_MS, backup)
+        val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
+        try {
+            if (exact) am.setExact(AlarmManager.RTC, at, pi) else am.cancel(pi)
+        } catch (_: SecurityException) {
+            am.cancel(pi)
+        }
+    }
+
+    private fun refreshIntent(
+        context: Context,
+        backup: Boolean = false,
+    ): PendingIntent =
         PendingIntent.getBroadcast(
             context,
-            0,
+            if (backup) 1 else 0,
             Intent(context, LeaveWidgetProvider::class.java).setAction(LeaveWidgetProvider.ACTION_REFRESH),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
@@ -82,16 +184,15 @@ object WidgetUpdater {
                 mapOf(
                     NARROW_SIZE to render(context, state, R.layout.widget_small, boat = false),
                     SMALL_SIZE to render(context, state, R.layout.widget_small),
-                    MEDIUM_SIZE to render(context, state, R.layout.widget_medium),
+                    mediumMinSize(context.resources.configuration.fontScale) to render(context, state, R.layout.widget_medium),
                 ),
             )
         } else {
+            // Portrait: the narrowest width and the tallest height the launcher reports.
             val width = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) ?: 0
-            if (width >= MEDIUM_MIN_WIDTH_DP) {
-                render(context, state, R.layout.widget_medium)
-            } else {
-                render(context, state, R.layout.widget_small, boat = width >= BOAT_MIN_WIDTH_DP)
-            }
+            val height = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) ?: 0
+            val layout = layoutFor(width.toFloat(), height.toFloat(), context.resources.configuration.fontScale)
+            render(context, state, layout, boat = layout == R.layout.widget_medium || width >= BOAT_MIN_WIDTH_DP)
         }
 
     fun render(
@@ -103,24 +204,35 @@ object WidgetUpdater {
         RemoteViews(context.packageName, layout).apply {
             val leave = state.leave
             val ferry = state.ferry
+            val fontScale = context.resources.configuration.fontScale
+            val scale = minOf(fontScale, MAX_TEXT_SCALE)
             // Leave states stack the engine's `Leave 5:00` as `Leave` / `5:00`; others show its headline as one line.
             setText(R.id.widget_lead, leave?.lead)
             setTextViewText(R.id.widget_big, leave?.time ?: state.headline)
-            setTextViewTextSize(R.id.widget_big, TypedValue.COMPLEX_UNIT_SP, if (leave != null) TIME_SP else MESSAGE_SP)
+            setTextViewTextSize(R.id.widget_big, TypedValue.COMPLEX_UNIT_DIP, (if (leave != null) TIME_SP else MESSAGE_SP) * scale)
             // A time never wraps; a sentence such as `No more boats today` may take three lines.
             setInt(R.id.widget_big, "setMaxLines", if (leave != null) 1 else MESSAGE_LINES)
             setText(R.id.widget_ferry, ferry?.ferry ?: state.detail)
-            setText(R.id.widget_destination, ferry?.destination)
+            // At large text sizes the destination (also on the medium widget's route) is dropped before anything clips.
+            val dropDestination = fontScale >= DROP_DESTINATION_SCALE && (layout != R.layout.widget_medium || state.toName != null)
+            setText(R.id.widget_destination, ferry?.destination?.takeUnless { dropDestination })
+            setTextSizes(layout, scale)
             setViewVisibility(R.id.widget_demo, if (state.demo) View.VISIBLE else View.GONE)
+            // Large text: the short marker, so it still fits next to `Leave`.
+            setTextViewText(
+                R.id.widget_demo,
+                context.getString(
+                    if (fontScale >=
+                        DROP_DESTINATION_SCALE
+                    ) {
+                        R.string.demo_marker_short
+                    } else {
+                        R.string.demo_marker
+                    },
+                ),
+            )
             setViewVisibility(R.id.widget_boat, if (boat) View.VISIBLE else View.GONE)
-            if (layout == R.layout.widget_medium) {
-                val route = state.fromName != null && state.toName != null
-                setViewVisibility(R.id.widget_route, if (route) View.VISIBLE else View.GONE)
-                setTextViewText(R.id.widget_from_label, state.fromLabel.orEmpty())
-                setTextViewText(R.id.widget_from_name, state.fromName.orEmpty())
-                setTextViewText(R.id.widget_to_name, state.toName.orEmpty())
-                setText(R.id.widget_next, state.next)
-            }
+            if (layout == R.layout.widget_medium) setRoute(state)
             setContentDescription(
                 R.id.widget_root,
                 listOfNotNull(state.headline, state.detail, state.next, context.getString(R.string.demo_marker).takeIf { state.demo })
@@ -132,6 +244,25 @@ object WidgetUpdater {
                 PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
             )
         }
+
+    /** The medium layout's right column: FROM/TO in the route style and the engine's next line. */
+    private fun RemoteViews.setRoute(state: WidgetUiState) {
+        val route = state.fromName != null && state.toName != null
+        setViewVisibility(R.id.widget_route, if (route) View.VISIBLE else View.GONE)
+        setTextViewText(R.id.widget_from_label, state.fromLabel.orEmpty())
+        setTextViewText(R.id.widget_from_name, state.fromName.orEmpty())
+        setTextViewText(R.id.widget_to_name, state.toName.orEmpty())
+        setText(R.id.widget_next, state.next)
+    }
+
+    /** The layout's text at [scale] × its design size, fixed (dp) so the launcher doesn't scale it again. */
+    private fun RemoteViews.setTextSizes(
+        layout: Int,
+        scale: Float,
+    ) {
+        val sizes = if (layout == R.layout.widget_medium) STACK_SP + ROUTE_SP else STACK_SP
+        sizes.forEach { (id, sp) -> setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_DIP, sp * scale) }
+    }
 
     private fun RemoteViews.setText(
         id: Int,
@@ -152,7 +283,7 @@ class LeaveWidgetProvider : AppWidgetProvider() {
         intent: Intent,
     ) {
         if (intent.action == ACTION_REFRESH) {
-            async { WidgetUpdater.updateAll(context) }
+            async(context) { WidgetUpdater.updateAll(context) }
             return
         }
         super.onReceive(context, intent)
@@ -163,7 +294,7 @@ class LeaveWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
-        async { WidgetUpdater.updateAll(context) }
+        async(context) { WidgetUpdater.updateAll(context) }
     }
 
     override fun onAppWidgetOptionsChanged(
@@ -172,11 +303,11 @@ class LeaveWidgetProvider : AppWidgetProvider() {
         appWidgetId: Int,
         newOptions: Bundle,
     ) {
-        async { WidgetUpdater.updateAll(context) }
+        async(context) { WidgetUpdater.updateAll(context) }
     }
 
     override fun onDisabled(context: Context) {
-        async { WidgetUpdater.updateAll(context) } // no widgets left: cancels the refresh alarm
+        async(context) { WidgetUpdater.updateAll(context) } // no widgets left: cancels the refresh alarm
     }
 
     companion object {

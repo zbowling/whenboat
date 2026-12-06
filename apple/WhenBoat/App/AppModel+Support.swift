@@ -1,0 +1,56 @@
+import Foundation
+import UserNotifications
+import WhenBoatKit
+
+// AppModel's helpers that need nothing of its state.
+extension AppModel {
+    /// Installs the bundled snapshot when the cache is empty, or when the
+    /// bundled version is newer than the cached one and covers today.
+    static func installBundledTimetable(into store: SnapshotStore, now: Date) {
+        let outcome = BundledTimetable.installIfNeeded(into: store, from: .main, now: now)
+        #if DEBUG
+        print("WhenBoat bundled timetable: \(outcome)")
+        #endif
+    }
+
+    /// Reset: the bundled snapshot replaces whatever is cached. False when it
+    /// can't be read (then Reset empties the cache, and the app downloads).
+    static func reinstallBundledTimetable(into store: SnapshotStore, now: Date) -> Bool {
+        let outcome = BundledTimetable.reinstall(into: store, from: .main, now: now)
+        #if DEBUG
+        print("WhenBoat bundled timetable after reset: \(outcome)")
+        #endif
+        if case .installed = outcome { return true }
+        return false
+    }
+
+    static func sheet(from arg: String, state: ClockState?) -> Sheet? {
+        switch arg {
+        case "timetable": return .timetable
+        case "settings": return .settings
+        case "setup": return .setup
+        case "reminder": return state?.answer.primary.map { .reminder(sailingId: $0.sailing.id) }
+        default: return nil
+        }
+    }
+}
+
+/// Opens the right sailing when a leave alert or heads-up is tapped, without
+/// switching the app (or the widgets and watch) into browsing.
+final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, @unchecked Sendable {
+    weak var model: AppModel?
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        let info = response.notification.request.content.userInfo
+        guard let id = info["sailingId"] as? String else { return }
+        let from = info["from"] as? String
+        let to = info["to"] as? String
+        await MainActor.run { model?.openSailing(id, from: from, to: to) }
+    }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter, willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        [.banner, .sound, .list]
+    }
+}

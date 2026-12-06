@@ -7,6 +7,9 @@ import dev.whenboat.core.engine.glanceNextChange
 import dev.whenboat.core.engine.glanceText
 import java.time.Instant
 
+/** The same words as the footnote's and the widget's demo marker. */
+private const val DEMO_MARKER = "Demo timetable"
+
 data class WidgetUiState(
     /** The engine's glance headline: `Leave 5:00`, `No more boats today`. */
     val headline: String,
@@ -77,7 +80,8 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
         }
 
         route == null || board == null -> {
-            message("No timetable yet", "Open WhenBoat to download it")
+            // Glance surfaces show the mark, never the app's name.
+            message("No timetable yet", "Open the app to download it")
         }
 
         else -> {
@@ -124,12 +128,21 @@ data class TileUiState(
     val armed: Boolean,
     /** Opens the reminder sheet for this sailing; null opens the app. */
     val sailingId: String?,
-    /** The engine's glance text in full, for TalkBack: `Leave 5:00. 5:20 ferry to Alameda Seaplane`. */
+    /**
+     * The engine's glance text in full, for TalkBack: `Leave 5:00. 5:20 ferry to
+     * Alameda Seaplane` (and `Demo timetable` on synthetic data).
+     */
     val description: String,
     /** `5:00 PM` when [armed], for "Reminder set for 5:00 PM". */
     val reminderAt: String?,
     val demo: Boolean,
-)
+    /** How that alert can actually arrive. */
+    val reminderDelivery: ReminderDelivery = ReminderDelivery.OnTime,
+) {
+    /** The tile's state for TalkBack: `Reminder set for 5:00 PM`, `… for about 5:00 PM`, or that it can't sound. */
+    val stateDescription: String?
+        get() = reminderAt?.let { spokenReminder(it, reminderDelivery).replaceFirstChar { c -> c.uppercase() } }
+}
 
 fun tileUiState(inputs: UiInputs): TileUiState {
     val w = widgetUiState(inputs)
@@ -139,8 +152,10 @@ fun tileUiState(inputs: UiInputs): TileUiState {
         subtitle = w.ferry?.ferry ?: w.detail,
         armed = armed != null,
         sailingId = w.sailingId,
-        description = listOfNotNull(w.headline, w.detail).joinToString(". "),
+        // Synthetic data is always marked, also to TalkBack.
+        description = listOfNotNull(w.headline, w.detail, DEMO_MARKER.takeIf { w.demo }).joinToString(". "),
         reminderAt = armed?.let { fullTime(Instant.ofEpochMilli(it.fireAt), it.timeZone, inputs.clock) },
         demo = w.demo,
+        reminderDelivery = armed?.let { reminderDelivery(it, inputs.silencedSounds) } ?: ReminderDelivery.OnTime,
     )
 }

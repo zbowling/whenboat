@@ -15,8 +15,11 @@ struct WhenBoatWatchApp: App {
     var body: some Scene {
         WindowGroup {
             WatchClockView().environment(model)
-                .task { await model.becameActive() }
-                .onChange(of: phase) { _, p in if p == .active { Task { await model.becameActive() } } }
+                // One trigger per activation, launch included (`initial`): a
+                // launch task as well would refresh and start polling twice.
+                .onChange(of: phase, initial: true) { _, p in
+                    if p == .active { Task { await model.becameActive() } } else { model.stopRealtime() }
+                }
         }
         // System-scheduled refresh, a few times a day: data and complications.
         .backgroundTask(.appRefresh(WatchModel.refreshIdentifier)) { [model] in await model.backgroundRefresh() }
@@ -37,8 +40,16 @@ final class WatchModel: NSObject, WCSessionDelegate {
     let pinned: Bool
     let store: SnapshotStore
     let settingsStore: SettingsStore
+    /// Nil in demo mode, which never reaches the network.
+    let sync: SyncEngine?
     private(set) var state: ClockState?
     private var tick: Task<Void, Never>?
+    private var realtimePoll: Task<Void, Never>?
+    /// The activation in progress: another that arrives meanwhile joins it.
+    private var activation: Task<Void, Never>?
+    /// Whether the app is on screen: polling never starts otherwise (the
+    /// wrist can drop while a refresh is still in flight).
+    private var active = false
 
     override init() {
         let fixed = UserDefaults.standard.string(forKey: "WBFixedNow").flatMap(WBTime.parse)
@@ -50,6 +61,8 @@ final class WatchModel: NSObject, WCSessionDelegate {
             demo
             ? SettingsStore(defaults: UserDefaults(suiteName: "whenboat.demo") ?? .standard)
             : SettingsStore.shared(appGroup: appGroup)
+        let base = URL(string: Bundle.main.object(forInfoDictionaryKey: "WBAPIBase") as? String ?? "https://api.whenboat.com")!
+        sync = demo ? nil : SyncEngine(config: .init(baseURL: base, windowDays: Self.windowDays), store: store)
         super.init()
         if !demo {
             // The timetable that ships with the app, so the watch answers before
@@ -84,21 +97,52 @@ final class WatchModel: NSObject, WCSessionDelegate {
         }
     }
 
-    /// Wrist raise, relaunch or first launch: a fresh answer, and data when stale.
+    /// Wrist raise, relaunch or first launch: a fresh answer, data when stale,
+    /// and the realtime overlay (cancellations, estimates) while the app is up.
+    /// Overlapping calls share one activation: one manifest check, one poll.
     func becameActive() async {
+        active = true
+        if let activation { return await activation.value }
+        let task = Task { await activate() }
+        activation = task
+        await task.value
+        activation = nil
+    }
+
+    private func activate() async {
         recompute()
         let stale = store.state.lastSync.map { clock.now().timeIntervalSince($0) > 3 * 3600 } ?? true
         if stale || store.isEmpty { await refresh() }
+        startRealtime()
         scheduleBackgroundRefresh()
     }
 
     func refresh() async {
-        if !demo {
-            let base = URL(string: Bundle.main.object(forInfoDictionaryKey: "WBAPIBase") as? String ?? "https://api.whenboat.com")!
-            await SyncEngine(config: .init(baseURL: base, windowDays: Self.windowDays), store: store).refresh(now: clock.now())
-        }
+        if let sync { await sync.refresh(now: clock.now()) }
         recompute()
         WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// Polls the overlay at the manifest's interval while the app is active
+    /// (the manifest sync above may just have turned realtime on).
+    private func startRealtime() {
+        realtimePoll?.cancel()
+        realtimePoll = nil
+        guard let sync, active else { return }
+        realtimePoll = Task { [weak self] in
+            await sync.pollRealtime {
+                await MainActor.run {
+                    self?.recompute()
+                    WidgetCenter.shared.reloadAllTimelines()
+                }
+            }
+        }
+    }
+
+    func stopRealtime() {
+        active = false
+        realtimePoll?.cancel()
+        realtimePoll = nil
     }
 
     func backgroundRefresh() async {
@@ -158,13 +202,13 @@ struct WatchClockView: View {
                         .foregroundStyle(WB.ink2)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
+                    // Demo data is always marked, on the first screen (not below the scroll).
+                    if s.synthetic {
+                        Text("Demo timetable").font(.helvetica(12, relativeTo: .caption2)).foregroundStyle(WB.ink2)
+                    }
                     AnswerText(answer: s.answer, style: s.style, numberSize: 44, compact: true)
                         .padding(.top, 6)
                     WaveFoot(showsBoat: false, height: 18).padding(.top, 6)
-                    if s.synthetic {
-                        Text("Demo timetable").font(.helvetica(12, relativeTo: .caption2)).foregroundStyle(WB.ink2)
-                            .padding(.top, 2)
-                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             } else {

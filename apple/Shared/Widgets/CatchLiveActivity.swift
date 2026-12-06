@@ -20,40 +20,48 @@ struct CatchLiveActivity: Widget {
             let s = context.state
             let mode = CatchMode(context)
             return DynamicIsland {
+                // Two rows that line up: the route's two lines beside the ferry
+                // and its leave-by (same size, same baselines), then the timer
+                // with its lead, then the wave.
                 DynamicIslandExpandedRegion(.leading) {
-                    Text(context.attributes.route)
-                        .font(.helvetica(fixed: 13, .medium))
-                        .foregroundStyle(WB.ink2)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.8)
-                        .padding(.leading, 4)
+                    VStack(alignment: .leading, spacing: 1) {
+                        ForEach(Array(RouteLines(context.attributes.route).lines.enumerated()), id: \.offset) { _, line in
+                            Text(line).font(.helvetica(fixed: 13, .medium)).foregroundStyle(WB.ink2).lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                    }
+                    .padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Text(s.ferry)
-                        .font(.helvetica(fixed: 15, .medium).monospacedDigit())
-                        .foregroundStyle(WB.ink)
-                        .strikethrough(mode == .cancelled)
-                        .lineLimit(1)
-                        .padding(.trailing, 4)
-                }
-                DynamicIslandExpandedRegion(.center) {
-                    Text(mode == .counting ? s.leaveByText : (s.message ?? CatchGlance.timeToLeave))
-                        .font(.helvetica(fixed: 15, .bold).monospacedDigit())
-                        .foregroundStyle(WB.ink)
-                        .lineLimit(1)
+                    VStack(alignment: .trailing, spacing: 1) {
+                        Text(s.ferry)
+                            .font(.helvetica(fixed: 13, .bold).monospacedDigit())
+                            .foregroundStyle(WB.ink)
+                            .strikethrough(mode == .cancelled)
+                        Text(mode == .counting ? s.leaveByText : (s.message ?? CatchGlance.timeToLeave))
+                            .font(.helvetica(fixed: 13, .medium).monospacedDigit())
+                            .foregroundStyle(WB.ink2)
+                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .padding(.trailing, 4)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 0) {
-                        HStack(alignment: .firstTextBaseline) {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
                             if mode == .counting {
+                                Text(CatchGlance.countdownLead).font(.helvetica(fixed: 15, .medium)).foregroundStyle(WB.blue)
                                 CatchTimer(state: s, size: 36)
                             } else {
                                 Text(mode == .cancelled ? (s.message ?? s.ferry) : CatchGlance.timeToLeave)
                                     .font(.helvetica(fixed: 24, .bold))
                                     .foregroundStyle(WB.ink)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.7)
+                                Spacer(minLength: 8)
                             }
                             if context.attributes.synthetic {
-                                Text("Demo timetable").font(.helvetica(fixed: 11)).foregroundStyle(WB.ink2)
+                                Text("Demo timetable").font(.helvetica(fixed: 11)).foregroundStyle(WB.ink2).fixedSize()
                             }
                         }
                         .padding(.horizontal, 4)
@@ -94,6 +102,15 @@ enum CatchMode: Equatable {
         case .timeToLeave, .departed: self = .timeToLeave
         case .leave: self = context.isStale ? .timeToLeave : .counting
         }
+    }
+}
+
+/// `San Francisco →` / `Alameda Seaplane`: the route on two fixed lines.
+struct RouteLines {
+    let lines: [String]
+    init(_ route: String) {
+        let parts = route.components(separatedBy: " → ")
+        lines = parts.count == 2 ? ["\(parts[0]) →", parts[1]] : [route]
     }
 }
 
@@ -167,7 +184,12 @@ struct CatchLockScreen: View {
                 }
                 switch mode {
                 case .counting:
-                    CatchTimer(state: state, size: 44).padding(.top, 2)
+                    // `Leave in 11:47`: the lead keeps the timer from reading as the time of day.
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(CatchGlance.countdownLead).font(.helvetica(fixed: 17, .medium)).foregroundStyle(WB.blue)
+                        CatchTimer(state: state, size: 44)
+                    }
+                    .padding(.top, 2)
                     detail
                 case .timeToLeave:
                     Text(CatchGlance.timeToLeave)

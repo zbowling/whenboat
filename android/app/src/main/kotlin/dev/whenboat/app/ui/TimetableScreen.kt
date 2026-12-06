@@ -133,24 +133,16 @@ private fun TimetableRow(
     timeWidth: Dp,
     onClick: () -> Unit,
 ) {
-    val clickLabel = row.reminderAt?.let { stringResource(R.string.reminder_set_for, it) } ?: stringResource(R.string.action_remind)
+    val clickLabel =
+        row.reminderAt?.let { spokenReminder(it, row.reminderDelivery).replaceFirstChar { c -> c.uppercase() } }
+            ?: stringResource(R.string.action_remind)
     val muted = row.state != RowState.Catchable
     val struck = row.state == RowState.Cancelled || row.state == RowState.SkipsStop
     Column(
         Modifier
             .padding(horizontal = gutter)
             .fillMaxWidth()
-            .clickable(enabled = row.enabled, role = Role.Button, onClickLabel = clickLabel, onClick = onClick)
-            .clearAndSetSemantics {
-                contentDescription = row.spoken
-                if (row.enabled) {
-                    role = Role.Button
-                    onClick(clickLabel) {
-                        onClick()
-                        true
-                    }
-                }
-            },
+            .rowAction(row.enabled, row.spoken, clickLabel, onClick),
     ) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = Space.rowHeight).padding(vertical = 8.dp),
@@ -164,8 +156,8 @@ private fun TimetableRow(
             )
             Text(row.middle, Modifier.weight(1f), style = WB.type.rowLeave, color = WB.colors.ink2)
             Box(Modifier.width(Space.rowTrailingColumn), contentAlignment = Alignment.CenterEnd) {
-                if (row.reminderAt != null) {
-                    Icon(WhenBoatIcons.BellFilled, contentDescription = null, tint = WB.colors.blue, modifier = Modifier.size(20.dp))
+                reminderIcon(row.reminderAt != null, row.reminderDelivery)?.let { icon ->
+                    Icon(icon, contentDescription = null, tint = WB.colors.blue, modifier = Modifier.size(20.dp))
                 }
             }
         }

@@ -64,6 +64,15 @@ struct MenuBarPopover: View {
         }
         .background(WB.bg)
         .tint(WB.blue)
+        // The popover shows the answer: fresh data each time it opens, realtime
+        // while it is open. Its window, not the view, says when (the view is
+        // kept while the window closes and opens again).
+        .background(
+            WindowVisibility { visible in
+                model.setVisible("popover", visible)
+                if visible { Task { await model.becameActive() } }
+            }
+        )
         .environment(
             \.presentSheet,
             PresentSheetAction { [model, openWindow] sheet in

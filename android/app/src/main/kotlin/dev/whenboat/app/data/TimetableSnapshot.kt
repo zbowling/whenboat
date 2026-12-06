@@ -14,8 +14,14 @@ import dev.whenboat.core.model.RealtimeDoc
 import dev.whenboat.core.model.Terminal
 import dev.whenboat.core.model.TerminalCatalog
 import java.time.Instant
+import java.time.LocalDate
 
 const val DEFAULT_REGION = "sfbay"
+
+/** `YYYY-MM-DD` that is a real calendar date. */
+fun isIsoDate(s: String): Boolean = s.length == ISO_DATE_LENGTH && runCatching { LocalDate.parse(s) }.isSuccess
+
+private const val ISO_DATE_LENGTH = 10
 const val DEFAULT_TIME_ZONE = "America/Los_Angeles"
 
 /** Yesterday (trips past midnight) + today + a week ahead. */
@@ -64,7 +70,8 @@ data class TimetableSnapshot(
     ): DepartureBoard? {
         val from = terminal(fromId)
         val to = terminal(toId)
-        if (from == null || to == null) return null
+        // A date that isn't a real calendar date (a malformed link) has no board.
+        if (from == null || to == null || !isIsoDate(window.start)) return null
         return buildBoard(
             BuildInput(
                 region = region,

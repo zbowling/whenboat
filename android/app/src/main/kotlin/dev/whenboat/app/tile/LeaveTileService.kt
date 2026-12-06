@@ -19,6 +19,7 @@ import androidx.core.net.toUri
 import dev.whenboat.app.MainActivity
 import dev.whenboat.app.R
 import dev.whenboat.app.graph
+import dev.whenboat.app.reminders.AndroidNotificationGate
 import dev.whenboat.app.ui.TileUiState
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.tileUiState
@@ -103,7 +104,18 @@ class LeaveTileService : TileService() {
             emitAll(
                 g.profile.flatMapLatest { p ->
                     combine(p.timetable.snapshot, p.settings.data, p.reminderStore.state) { snapshot, s, r ->
-                        tileUiState(UiInputs(snapshot, s, r.reminders, p.now(), ZoneId.systemDefault().id, g.clockFormat(s)))
+                        val silenced = AndroidNotificationGate(this@LeaveTileService).silencedSounds()
+                        tileUiState(
+                            UiInputs(
+                                snapshot,
+                                s,
+                                r.reminders,
+                                p.now(),
+                                ZoneId.systemDefault().id,
+                                g.clockFormat(s),
+                                silencedSounds = silenced,
+                            ),
+                        )
                     }
                 },
             )
@@ -119,7 +131,7 @@ class LeaveTileService : TileService() {
         tile.state = if (st.armed) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         tile.contentDescription = st.description
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            tile.stateDescription = st.reminderAt?.let { getString(R.string.reminder_set_for, it) }
+            tile.stateDescription = st.stateDescription
         }
         tile.updateTile()
     }

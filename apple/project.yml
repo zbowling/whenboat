@@ -124,6 +124,12 @@ targets:
   WhenBoatWatch:
     type: application
     platform: watchOS
+    # The watch app is named WhenBoat.app like the phone app. Declaring it here (not
+    # only as PRODUCT_NAME) makes the scheme's BuildableName and the project's product
+    # reference name the real product. Xcode, while it has the project open, still
+    # re-saves WhenBoatWatch.xcscheme in its own format: regenerate right before
+    # staging (apple/AGENTS.md).
+    productName: WhenBoat
     sources:
       - path: WhenBoatWatch
     dependencies:

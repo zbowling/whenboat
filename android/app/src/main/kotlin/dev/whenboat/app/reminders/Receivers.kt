@@ -3,6 +3,7 @@ package dev.whenboat.app.reminders
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import dev.whenboat.app.StorageErrors
 import dev.whenboat.app.graph
 import dev.whenboat.app.widget.WidgetUpdater
 import kotlinx.coroutines.CoroutineScope
@@ -10,13 +11,20 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-private val receiverScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+private val receiverScope = CoroutineScope(SupervisorJob() + Dispatchers.Default + StorageErrors)
 
-/** Runs [block] off the main thread while keeping the broadcast alive. */
-internal fun BroadcastReceiver.async(block: suspend () -> Unit) {
+/**
+ * Runs [block] off the main thread while keeping the broadcast alive, once the
+ * saved timetable has been read (a receiver can start the process).
+ */
+internal fun BroadcastReceiver.async(
+    context: Context,
+    block: suspend () -> Unit,
+) {
     val pending = goAsync()
     receiverScope.launch {
         try {
+            context.graph.ready()
             block()
         } finally {
             pending.finish()
@@ -35,7 +43,7 @@ class ReminderReceiver : BroadcastReceiver() {
         when (intent.action) {
             ACTION_LEAVE -> {
                 val key = intent.getStringExtra(EXTRA_KEY) ?: return
-                async {
+                async(context) {
                     val s = profile.settings.current()
                     profile.reminders.onAlarm(key, g.boardLookup(profile), g.clockFormat(s))
                     // The horn took this countdown's place; the next alert may start its own.
@@ -44,11 +52,11 @@ class ReminderReceiver : BroadcastReceiver() {
             }
 
             ACTION_HEADS_UP -> {
-                async { HeadsUp.onFire(context, profile) }
+                async(context) { HeadsUp.onFire(context, profile) }
             }
 
             ACTION_LIVE_UPDATE -> {
-                async { g.refreshLiveUpdate(profile) }
+                async(context) { g.refreshLiveUpdate(profile) }
             }
         }
     }
@@ -75,8 +83,10 @@ class SystemEventsReceiver : BroadcastReceiver() {
             Intent.ACTION_MY_PACKAGE_REPLACED,
             "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED",
             -> {
-                async {
+                async(context) {
                     val g = context.graph
+                    // A visible screen recomputes "today", the zone note and its next wake-up.
+                    if (intent.action == Intent.ACTION_TIME_CHANGED || intent.action == Intent.ACTION_TIMEZONE_CHANGED) g.onClockChanged()
                     g.live.reminders.rearmAll()
                     g
                         .profileFor("demo")

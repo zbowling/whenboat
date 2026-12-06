@@ -16,6 +16,7 @@ import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.DirectionChoice
 import dev.whenboat.core.engine.Override
 import dev.whenboat.core.engine.Plan
+import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.captionName
 import dev.whenboat.core.engine.chooseDirection
 import dev.whenboat.core.engine.directionCaption
@@ -32,6 +33,8 @@ data class UiInputs(
     val deviceZone: String,
     val clock: ClockFormat,
     val notices: List<ReminderNotice> = emptyList(),
+    /** Alert sounds that can't be delivered right now: notifications off (all), or that channel blocked. */
+    val silencedSounds: Set<ReminderSound> = emptySet(),
 )
 
 /** A route the rider chose to look at instead of their commute's automatic one. */
@@ -103,7 +106,12 @@ private fun browsedRoute(
 
 private fun browsePlan(settings: AppSettings) = Plan(settings.browse.accessMinutes, settings.browse.marginMinutes, null)
 
-/** Which route and plan the main screen shows right now. */
+/**
+ * Which route and plan the main screen shows right now. A commute or saved
+ * pair naming a terminal this timetable doesn't have (retired, or from a link)
+ * falls back to the default pair, browsing, so a valid timetable is never
+ * hidden behind "No timetable yet".
+ */
 fun resolveRoute(
     snapshot: TimetableSnapshot,
     settings: AppSettings,
@@ -111,11 +119,14 @@ fun resolveRoute(
     now: Instant,
 ): RouteContext? {
     val commute = settings.defaultCommute
-    if (browse == null && commute != null) return commuteRoute(snapshot, settings, commute, now)
+    if (browse == null && commute != null) commuteRoute(snapshot, settings, commute, now)?.let { return it }
     val saved = settings.browse.from?.let { f -> settings.browse.to?.let { t -> BrowseRoute(f, t) } }
-    val pair = browse ?: saved ?: defaultPair(snapshot)
-    return pair?.let { browsedRoute(snapshot, settings, it) }
+    return listOfNotNull(browse, saved, defaultPair(snapshot)).firstNotNullOfOrNull { browsedRoute(snapshot, settings, it) }
 }
+
+/** True when [route] is a pair this timetable can answer for: both terminals known and a direct boat between them. */
+fun TimetableSnapshot.serves(route: BrowseRoute): Boolean =
+    terminal(route.to) != null && terminal(route.from)?.destinations?.contains(route.to) == true
 
 /** Access + margin for an arbitrary pair: the matching commute direction, else browse defaults. */
 fun planFor(
@@ -154,7 +165,7 @@ fun footnote(
     val lead =
         when {
             route.window != null -> accessPhrase(route.window).replaceFirstChar { it.uppercase() }
-            else -> "${route.plan.accessMinutes} min to the terminal + ${route.plan.marginMinutes} min margin, assumed"
+            else -> "${route.plan.accessMinutes} min to the terminal + ${route.plan.marginMinutes} min margin"
         }
     return "$lead · $source"
 }

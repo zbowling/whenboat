@@ -59,6 +59,11 @@ class ReminderSheetController(
         sheet.value = null
     }
 
+    /** Reopens a sheet saved before the process ended. */
+    fun restore(saved: SheetState) {
+        sheet.value = saved
+    }
+
     fun edit(transform: (SheetState) -> SheetState) {
         sheet.value = sheet.value?.let { transform(it).copy(outcome = null) }
     }
@@ -67,20 +72,25 @@ class ReminderSheetController(
         val st = sheet.value ?: return
         sheet.value = st.copy(busy = true)
         scope.launch {
-            val p = profile.value
-            val board =
-                p.timetable.snapshot.value
-                    .dayBoard(st.fromId, st.toId, st.date, p.now())
-            val request = ReminderRequest(st.sailingId, Plan(st.accessMinutes, st.marginMinutes), st.sound)
-            val outcome =
-                board?.let { p.reminders.arm(it, request, graph.clockFormat(settings.value)) }
-                    ?: ArmOutcome.Unknown("That sailing is no longer in the timetable")
-            if (outcome is ArmOutcome.Armed) {
-                graph.reminderArmed(st.sailingId)
-                p.settings.update { it.copy(reminderSound = st.sound) }
-                onArmed(st.fromId, st.toId)
+            try {
+                val p = profile.value
+                val board =
+                    p.timetable.snapshot.value
+                        .dayBoard(st.fromId, st.toId, st.date, p.now())
+                val request = ReminderRequest(st.sailingId, Plan(st.accessMinutes, st.marginMinutes), st.sound)
+                val outcome =
+                    board?.let { p.reminders.arm(it, request, graph.clockFormat(settings.value)) }
+                        ?: ArmOutcome.Unknown("That sailing is no longer in the timetable")
+                sheet.value = sheet.value?.copy(outcome = outcome)
+                if (outcome is ArmOutcome.Armed) {
+                    graph.reminderArmed(st.sailingId)
+                    p.settings.update { it.copy(reminderSound = st.sound) }
+                    onArmed(st.fromId, st.toId)
+                }
+            } finally {
+                // Never leave the button disabled, even when a store write fails (a full disk).
+                sheet.value = sheet.value?.copy(busy = false)
             }
-            sheet.value = sheet.value?.copy(outcome = outcome, busy = false)
         }
     }
 

@@ -16,9 +16,30 @@ import androidx.core.net.toUri
 import dev.whenboat.app.MainActivity
 import dev.whenboat.app.R
 import dev.whenboat.core.engine.ReminderSound
+import java.time.Duration
 import java.time.Instant
 
-/** AlarmManager-backed leave alerts, one PendingIntent per reminder key. */
+private const val INEXACT_WINDOW_MINUTES = 10L
+
+/** How early an inexact leave alert may come: Android's smallest delivery window for inexact alarms (API 31+). */
+val INEXACT_WINDOW: Duration = Duration.ofMinutes(INEXACT_WINDOW_MINUTES)
+
+/**
+ * AlarmManager-backed leave alerts, one PendingIntent per reminder key.
+ *
+ * Exact when the rider allows "Alarms & reminders". Otherwise Android only
+ * promises a delivery window, and its default window opens at the trigger time
+ * and can run an hour late, after the boat has gone. So an inexact alert is
+ * set as a window that *ends* at leave-by (it may come up to 10 minutes early,
+ * never late), plus an allow-while-idle backup at leave-by for a phone in Doze,
+ * where windowed alarms wait for a maintenance window. Whichever arrives first
+ * posts; the receiver drops the reminder once the boat has left.
+ *
+ * An exact alert gets the same backup at leave-by: revoking "Alarms &
+ * reminders" removes the app's exact alarms and ends its process without a
+ * broadcast, and the backup (inexact, so it survives) still alerts. When the
+ * exact alarm fires first, posting cancels the backup.
+ */
 class AndroidAlarmScheduler(
     private val context: Context,
     private val profile: String,
@@ -27,7 +48,10 @@ class AndroidAlarmScheduler(
 
     override fun canScheduleExact(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
 
-    private fun pending(key: String): PendingIntent =
+    private fun pending(
+        key: String,
+        backup: Boolean = false,
+    ): PendingIntent =
         PendingIntent.getBroadcast(
             context,
             0,
@@ -39,6 +63,7 @@ class AndroidAlarmScheduler(
                         .scheme("whenboat-alarm")
                         .authority(profile)
                         .appendPath(key)
+                        .apply { if (backup) appendPath("idle") }
                         .build(),
                 ).putExtra(ReminderReceiver.EXTRA_KEY, key)
                 .putExtra(ReminderReceiver.EXTRA_PROFILE, profile),
@@ -54,13 +79,15 @@ class AndroidAlarmScheduler(
         if (canScheduleExact()) {
             try {
                 am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending(key, backup = true))
                 return ScheduleResult.Exact
             } catch (_: SecurityException) {
                 // Permission revoked between the check and the call: fall through to inexact.
             }
         }
         return try {
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            am.setWindow(AlarmManager.RTC_WAKEUP, at - INEXACT_WINDOW.toMillis(), INEXACT_WINDOW.toMillis(), pi)
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending(key, backup = true))
             ScheduleResult.Inexact
         } catch (_: RuntimeException) {
             ScheduleResult.Failed
@@ -69,6 +96,7 @@ class AndroidAlarmScheduler(
 
     override fun cancel(key: String) {
         am.cancel(pending(key))
+        am.cancel(pending(key, backup = true))
     }
 }
 
@@ -82,6 +110,12 @@ class AndroidNotificationGate(
             return false
         }
         return NotificationManagerCompat.from(context).areNotificationsEnabled()
+    }
+
+    /** Sounds whose alerts can't be heard now: every one with notifications off, or a blocked channel. */
+    fun silencedSounds(): Set<ReminderSound> {
+        if (!notificationsAllowed()) return ReminderSound.entries.toSet()
+        return ReminderSound.entries.filter { channelState(it) == ChannelState.Blocked }.toSet()
     }
 
     override fun channelState(sound: ReminderSound): ChannelState {
@@ -140,7 +174,7 @@ class AndroidReminderPoster(
                 .setAutoCancel(true)
                 .setContentIntent(openSailing(reminder))
                 .build()
-        notify(reminder.notificationId, n)
+        notify(reminder, n)
     }
 
     override fun postNotice(
@@ -161,15 +195,17 @@ class AndroidReminderPoster(
                 .setAutoCancel(true)
                 .setContentIntent(openSailing(reminder))
                 .build()
-        notify(reminder.notificationId, n)
+        notify(reminder, n)
     }
 
+    /** Takes the countdown's place: the countdown (same id, its own tag) is removed first. */
     private fun notify(
-        id: Int,
+        r: ArmedReminder,
         n: android.app.Notification,
     ) {
+        LiveUpdate.removeFor(context, r)
         try {
-            NotificationManagerCompat.from(context).notify(id, n)
+            NotificationManagerCompat.from(context).notify(r.notificationId, n)
         } catch (_: SecurityException) {
             // Permission withdrawn after the check; nothing to post.
         }

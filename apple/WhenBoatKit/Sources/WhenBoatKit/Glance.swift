@@ -23,6 +23,9 @@ public struct CatchGlance: Hashable, Sendable {
 
     /// Shown once leave-by has passed, until departure.
     public static let timeToLeave = "Time to leave"
+    /// The lead before a countdown, as in the engine's `Leave in 12 min`
+    /// (`HeadlineParts.lead`), so the timer never reads as a time of day.
+    public static let countdownLead = "Leave in"
     /// How long a cancelled sailing stays on the Lock Screen before it ends.
     public static let cancelledLinger: TimeInterval = 600
 

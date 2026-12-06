@@ -16,7 +16,9 @@ import android.util.JsonReader
 import android.util.JsonToken
 import android.util.JsonWriter
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.model.DayFile
 import dev.whenboat.core.model.Manifest
+import dev.whenboat.core.model.TerminalCatalog
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 import java.io.InputStreamReader
@@ -35,23 +37,43 @@ class BundleContents(
     val terminalsJson: String?,
     /** Date → raw DayFile JSON, only for the dates that were asked for. */
     val days: Map<String, String>,
-)
+) {
+    /** The same data held in memory, for when the cache can't be written (a full disk). */
+    fun toSnapshot(): TimetableSnapshot =
+        TimetableSnapshot(
+            manifest = manifest,
+            catalog = terminalsJson?.let { runCatching { WireJson.decodeFromString(TerminalCatalog.serializer(), it) }.getOrNull() },
+            days =
+                days.values
+                    .mapNotNull { runCatching { WireJson.decodeFromString(DayFile.serializer(), it) }.getOrNull() }
+                    .filter { it.region == manifest.region }
+                    .associateBy { it.date },
+        )
+}
 
 /** How a bundle relates to what the cache already has. */
 enum class BundleAction {
-    /** Nothing cached, or the bundle is a newer schedule version: install it. */
+    /** Nothing cached, or the bundle is a newer schedule version the service hasn't already replaced: install it. */
     Install,
 
     /** Same version: copy over days the cache is missing (a phone that stayed offline rolls forward). */
     TopUp,
 
-    /** The cache holds a newer version from the service: leave it alone. */
+    /** The cache holds a newer version from the service, or the service already replaced this bundle once: leave it alone. */
     Keep,
 }
 
+/**
+ * [installedBundle] is the bundle version this install copied in earlier. When
+ * the cache now holds another version, a sync replaced it: the service is
+ * authoritative (a rollback, or ingest that lags the APK), so the same bundle
+ * is never installed over it again. Only a different bundle (an app update)
+ * that is newer than the cache is.
+ */
 fun bundleAction(
     cached: Manifest?,
     bundled: Manifest,
+    installedBundle: String? = null,
 ): BundleAction {
     fun Manifest.published() = schedule.publishedAt?.let { runCatching { parseInstant(it) }.getOrNull() }
     val bundledAt = bundled.published()
@@ -59,6 +81,7 @@ fun bundleAction(
     return when {
         cached == null || cached.region != bundled.region -> BundleAction.Install
         cached.schedule.version == bundled.schedule.version -> BundleAction.TopUp
+        installedBundle == bundled.schedule.version -> BundleAction.Keep
         bundledAt != null && (cachedAt == null || bundledAt > cachedAt) -> BundleAction.Install
         else -> BundleAction.Keep
     }
@@ -94,10 +117,13 @@ class BundledTimetable(
         private var wanted: Set<String> = emptySet()
         private val days = linkedMapOf<String, String>()
 
+        /** Every wanted day is in hand; the rest of the document (later days) is never inflated. */
+        private var done = false
+
         fun run(): BundleContents {
             r.beginObject()
-            while (r.hasNext()) field(r.nextName())
-            r.endObject()
+            while (!done && r.hasNext()) field(r.nextName())
+            if (!done) r.endObject()
             return BundleContents(checkNotNull(manifest), checkNotNull(manifestJson), terminalsJson, days)
         }
 
@@ -120,13 +146,16 @@ class BundledTimetable(
             wanted = checkNotNull(select(m)) { "nothing to install" }
         }
 
+        /** Days are in date order, so reading stops after the last wanted one once the catalog is in hand. */
         private fun readDays() {
+            val last = wanted.maxOrNull()
             r.beginObject()
-            while (r.hasNext()) {
+            while (!done && r.hasNext()) {
                 val date = r.nextName()
                 if (date in wanted) days[date] = copy(r) else r.skipValue()
+                done = terminalsJson != null && (last == null || date >= last)
             }
-            r.endObject()
+            if (!done) r.endObject()
         }
     }
 

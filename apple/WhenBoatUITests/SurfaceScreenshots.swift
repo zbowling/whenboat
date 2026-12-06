@@ -62,9 +62,13 @@ final class SurfaceScreenshots: XCTestCase {
 
     /// Adds the WhenBoat widget of the given gallery page (0 small, 1 medium,
     /// 2 large) to the Home Screen through the widget gallery.
+    /// `WB_WIDGET_LAUNCH=demo-only` opens the app once in demo mode only (iOS
+    /// lists a widget only after its app has run), so the real timetable store
+    /// stays empty and the widget has to install the bundled timetable itself.
     func testAddWidget() throws {
         let page = Int(ProcessInfo.processInfo.environment["WB_WIDGET_PAGE"] ?? "1") ?? 1
-        let app = launch(["-WBWidgetDemo", "YES"])
+        let demoOnly = ProcessInfo.processInfo.environment["WB_WIDGET_LAUNCH"] == "demo-only"
+        let app = launch(demoOnly ? [] : ["-WBWidgetDemo", "YES"])
         sleep(2)
         app.terminate()
         XCUIDevice.shared.press(.home)

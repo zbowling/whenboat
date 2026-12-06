@@ -29,6 +29,8 @@ struct WhenBoatApp: App {
                 .onAppear { router.model = model }
                 .onOpenURL { model.open($0) }
                 .task { await model.becameActive() }
+                // Realtime is polled only while the answer is on screen.
+                .modifier(AnswerVisibility(model: model, phase: phase))
                 .onChange(of: phase) { _, p in
                     if p == .active { Task { await model.becameActive() } }
                     if p == .background { model.movedToBackground() }
@@ -59,6 +61,9 @@ struct WhenBoatApp: App {
         #endif
     }
 
+    /// The main window (Mac) or the app's scene (iPhone, iPad).
+    static let sceneSurface = "scene"
+
     #if os(macOS)
     /// Always inserted while WhenBoat has no Dock icon (it would be unreachable
     /// otherwise). Writes only on a real change: MenuBarExtra writes this binding
@@ -72,6 +77,26 @@ struct WhenBoatApp: App {
             })
     }
     #endif
+}
+
+/// Tells the model whether the main scene shows the answer (realtime is
+/// polled only then). iPhone and iPad follow the app-wide phase, so an iPad
+/// window closing while another stays open doesn't stop polling. The Mac
+/// follows the window itself: the app stays active when its window closes in
+/// menu-bar mode.
+struct AnswerVisibility: ViewModifier {
+    let model: AppModel
+    let phase: ScenePhase
+
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        content.background(WindowVisibility { model.setVisible(WhenBoatApp.sceneSurface, $0) })
+        #else
+        content
+            .onAppear { model.setVisible(WhenBoatApp.sceneSurface, phase == .active) }
+            .onChange(of: phase) { _, p in model.setVisible(WhenBoatApp.sceneSurface, p == .active) }
+        #endif
+    }
 }
 
 /// Chooses the compact (iPhone, popover) or two-column (iPad, Mac window) layout.

@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -117,9 +118,26 @@ object WhenBoatIcons {
                 addPath(addPathNodes("M10 20.5a2 2 0 0 0 4 0Z"), fill = SolidColor(Color.Black))
             }.build()
 
+    /** A reminder that is set but can't sound (notifications off), as Apple's `bell.slash`. */
+    val BellSlash =
+        lineIcon("bellSlash", "M6.5 16v-5a5.5 5.5 0 0 1 11 0v5l1.5 2h-14Z", "M10 20.5a2 2 0 0 0 4 0", "M4 4l16 16", width = 1.7f)
+
     /** ⓘ for notes and notices. */
     val Info = lineIcon("info", "M20.5 12a8.5 8.5 0 1 1-17 0a8.5 8.5 0 1 1 17 0Z", "M12 11v6", "M12 7.6v.1", width = 1.7f)
     val Minus = lineIcon("minus", "M6 12h12", width = 1.9f)
+
+    /** ✓ on a selected day. */
+    val Check = lineIcon("check", "M5 12.5l4.5 4.5L19 7.5", width = 1.9f)
+
+    /** › for a settings row that opens another screen. */
+    val Chevron = lineIcon("chevron", "M9.5 5.5 16 12l-6.5 6.5", width = 1.7f)
+
+    /** ↗ for a row that opens the web. */
+    val External = lineIcon("external", "M14 5h5v5", "M19 5l-8 8", "M17.5 13.5V19H5V6.5h5.5", width = 1.6f)
+
+    /** A speaker for "Preview boat horn". */
+    val Speaker =
+        lineIcon("speaker", "M4.5 9.5v5h3.5l4.5 4v-13l-4.5 4Z", "M15.5 9a4 4 0 0 1 0 6", "M18 6.5a7.5 7.5 0 0 1 0 11", width = 1.6f)
     val Plus = lineIcon("plus", "M6 12h12M12 6v12", width = 1.9f)
     val Close = lineIcon("close", "M6.5 6.5l11 11M17.5 6.5l-11 11", width = 1.7f)
 }
@@ -183,6 +201,17 @@ private val WAVE_HEIGHT = 34.dp
 private val BOAT_END = 52.dp
 private val BOAT_RISE = 9.dp
 
+/** The second crest is at x = 300 of the 390-wide box; at that width the boat's trailing edge is 52 from the end. */
+private const val CREST_TO_END = 90f / WAVE_W
+private val BOAT_PAST_CREST = 38.dp
+
+/**
+ * Where the boat sits from the trailing edge for a wave [width] wide. The wave
+ * stretches, so on a wider panel the crest moves away from the edge; the boat
+ * follows it (never closer than the design's 52).
+ */
+fun boatEnd(width: Dp): Dp = maxOf(BOAT_END, width * CREST_TO_END - BOAT_PAST_CREST)
+
 /** Below this width the boat is dropped and only the wave remains. */
 private val BOAT_MIN_WIDTH = 120.dp
 private const val WAVE_ALPHA = 0.7f
@@ -217,7 +246,7 @@ fun WaveWithBoat(
             drawPath(p, blue.copy(alpha = WAVE_ALPHA), style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
         }
         if (showBoat && maxWidth >= BOAT_MIN_WIDTH) {
-            Mark(Modifier.align(Alignment.TopEnd).padding(end = BOAT_END))
+            Mark(Modifier.align(Alignment.TopEnd).padding(end = boatEnd(maxWidth)))
         }
     }
 }
@@ -342,9 +371,17 @@ fun PrimaryButton(
     }
 }
 
+/** The widest value a stepper shows (three digits; Arimo's digits are tabular). */
+private const val STEPPER_WIDEST = "888"
+
 @Composable
 fun Hairline(modifier: Modifier = Modifier) = HorizontalDivider(modifier = modifier, thickness = WB.shapes.hairline, color = WB.colors.rule)
 
+/**
+ * `Getting there   −  15 min  +`. The value sits in a fixed, centred slot as
+ * wide as the widest value it can take, so the − and + buttons line up from
+ * row to row and don't move under the finger when the digits change.
+ */
 @Composable
 fun Stepper(
     label: String,
@@ -355,6 +392,16 @@ fun Stepper(
     min: Int = 0,
     max: Int = 180,
 ) {
+    val style = WB.type.rowTime
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val slot =
+        with(density) {
+            measurer
+                .measure("$STEPPER_WIDEST $unit", style, softWrap = false)
+                .size.width
+                .toDp()
+        } + 4.dp
     Row(modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f).padding(end = 8.dp), style = WB.type.body, color = WB.colors.ink)
         CircleButton(
@@ -366,9 +413,11 @@ fun Stepper(
         )
         Text(
             "$value $unit",
-            Modifier.padding(horizontal = 6.dp).semantics { contentDescription = "$label: $value minutes" },
-            style = WB.type.rowTime,
+            Modifier.padding(horizontal = 6.dp).width(slot).semantics { contentDescription = "$label: $value minutes" },
+            style = style,
             color = WB.colors.ink,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
         )
         CircleButton(WhenBoatIcons.Plus, "More: $label", { onChange((value + 1).coerceAtMost(max)) }, enabled = value < max, filled = false)
     }

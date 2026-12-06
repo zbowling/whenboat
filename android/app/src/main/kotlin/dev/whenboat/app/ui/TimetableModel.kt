@@ -7,7 +7,7 @@ import dev.whenboat.core.engine.absoluteDate
 import dev.whenboat.core.engine.addDays
 import dev.whenboat.core.engine.evaluate
 import dev.whenboat.core.engine.fullTime
-import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.engine.nextMidnight
 import dev.whenboat.core.model.DateStatus
 import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.SailingStatus
@@ -36,6 +36,8 @@ data class TimetableRowUi(
     /** Opens the reminder sheet: catchable sailings and armed ones. */
     val enabled: Boolean,
     val spoken: String,
+    /** How that reminder can actually arrive (only meaningful with [reminderAt]). */
+    val reminderDelivery: ReminderDelivery = ReminderDelivery.OnTime,
 )
 
 /** One service date: `TODAY · MON DEC 7`, then its rows or one line saying why there are none. */
@@ -46,6 +48,8 @@ data class TimetableSection(
     val rows: List<TimetableRowUi>,
     /** Some boat on this date departs after now. */
     val hasUpcoming: Boolean,
+    /** It had boats, and every one of them has left. */
+    val allDeparted: Boolean = false,
 )
 
 data class TimetableUiState(
@@ -58,6 +62,8 @@ data class TimetableUiState(
     val focusDate: String,
     val plan: Plan,
     val demo: Boolean,
+    /** The next instant a row can change state (a leave-by or a departure passes), or local midnight. */
+    val nextChange: Instant? = null,
 )
 
 /** `Today`, `Tomorrow`, `Yesterday`, or null for other dates. */
@@ -78,7 +84,8 @@ fun sectionHeader(
     today: String,
 ): String = relativeDay(date, today)?.let { "$it · ${absoluteDate(date)}" } ?: absoluteDate(date)
 
-private fun state(
+/** The row state of an evaluated sailing (still in port: the caller drops departed ones). */
+internal fun rowState(
     e: Evaluated,
     now: Instant,
 ): RowState {
@@ -93,6 +100,16 @@ private fun state(
     }
 }
 
+/** `5:00 PM` and how it will arrive, when a reminder is armed for this sailing. */
+private fun armedFor(
+    e: Evaluated,
+    inputs: UiInputs,
+    time: (Instant) -> String,
+): Pair<String?, ReminderDelivery> {
+    val reminder = inputs.reminders.firstOrNull { it.sailingId == e.sailing.id } ?: return null to ReminderDelivery.OnTime
+    return time(Instant.ofEpochMilli(reminder.fireAt)) to reminderDelivery(reminder, inputs.silencedSounds)
+}
+
 private fun row(
     e: Evaluated,
     board: DepartureBoard,
@@ -101,7 +118,7 @@ private fun row(
 ): TimetableRowUi {
     // The full day mixes morning and evening, so times carry the day period here.
     val t = { at: Instant -> fullTime(at, board.timeZone, inputs.clock) }
-    val st = state(e, inputs.now)
+    val st = rowState(e, inputs.now)
     val predicted = e.predicted
     val estimate = if (e.estimate == EstimateKind.Fresh && predicted != null && predicted != e.scheduled) " · est. ${t(predicted)}" else ""
     val middle =
@@ -113,12 +130,12 @@ private fun row(
             RowState.NoBoarding -> "no boarding here"
             RowState.NoDropOff -> "no drop-off at ${board.to.shortName}"
         }
-    val reminderAt = inputs.reminders.firstOrNull { it.sailingId == e.sailing.id }?.let { t(Instant.ofEpochMilli(it.fireAt)) }
+    val (reminderAt, delivery) = armedFor(e, inputs, t)
     val spoken =
         listOfNotNull(
             "${t(e.scheduled)} ferry",
             if (st == RowState.Catchable) "leave by ${t(e.leaveBy)}${estimate.replace(" · est.", ", estimated")}" else middle,
-            reminderAt?.let { "reminder set for $it" },
+            reminderAt?.let { spokenReminder(it, delivery) },
         ).joinToString(", ")
     return TimetableRowUi(
         sailingId = e.sailing.id,
@@ -129,6 +146,7 @@ private fun row(
         reminderAt = reminderAt,
         enabled = st == RowState.Catchable || reminderAt != null,
         spoken = spoken,
+        reminderDelivery = delivery,
     )
 }
 
@@ -140,16 +158,45 @@ private fun section(
     today: String,
 ): TimetableSection {
     val board = inputs.snapshot.dayBoard(route.from, route.to, date, inputs.now)
-    val rows = board?.let { b -> b.sailings.map { row(evaluate(it, inputs.now, plan), b, date, inputs) } }.orEmpty()
+    val evaluated = board?.sailings.orEmpty().map { evaluate(it, inputs.now, plan) }
+    // Like the main list: a boat stays listed until it has really left (a fresh delay keeps it).
+    val rows = board?.let { b -> evaluated.filter { it.retainUntil > inputs.now }.map { row(it, b, date, inputs) } }.orEmpty()
     val message =
         when (board?.dates?.firstOrNull { it.date == date }?.status) {
             DateStatus.NoService -> "No boats on this date"
-            DateStatus.Service -> if (rows.isEmpty()) "No boats between these terminals on this date" else null
+            DateStatus.Service -> if (evaluated.isEmpty()) "No boats between these terminals on this date" else null
             else -> "No verified timetable for this date"
         }
-    val upcoming = board?.sailings.orEmpty().any { parseInstant(it.scheduledDeparture) > inputs.now }
-    return TimetableSection(date, sectionHeader(date, today), message, rows, upcoming)
+    val upcoming = rows.isNotEmpty()
+    return TimetableSection(
+        date,
+        sectionHeader(date, today),
+        message,
+        rows,
+        upcoming,
+        allDeparted =
+            evaluated.isNotEmpty() && rows.isEmpty(),
+    )
 }
+
+/** When a row next changes: a catchable leave-by passes or a listed boat leaves. */
+private fun nextRowChange(
+    inputs: UiInputs,
+    fromId: String,
+    toId: String,
+    plan: Plan,
+    dates: List<String>,
+): Instant? =
+    dates
+        .flatMap { d ->
+            inputs.snapshot
+                .dayBoard(fromId, toId, d, inputs.now)
+                ?.sailings
+                .orEmpty()
+        }.map { evaluate(it, inputs.now, plan) }
+        .flatMap { listOf(it.leaveBy.plusMillis(1), it.retainUntil) }
+        .filter { it > inputs.now }
+        .minOrNull()
 
 /**
  * The full timetable: one section per cached, verified service date from today
@@ -165,11 +212,22 @@ fun timetableUiState(
     val snapshot = inputs.snapshot
     val plan = planFor(inputs.settings, fromId, toId).first
     val today = snapshot.today(inputs.now)
+    val route = BrowseRoute(fromId, toId)
+    val dates = snapshot.browsableDates(inputs.now)
+    val listed =
+        dates
+            .map { section(inputs, route, plan, it, today) }
+            .filter { (it.date >= today || it.hasUpcoming) && !it.allDeparted }
+    // Nothing verified for today (an expired or unverified timetable) still gets
+    // its one honest line, and the list says where the saved days stop.
     val sections =
-        snapshot
-            .browsableDates(inputs.now)
-            .map { section(inputs, BrowseRoute(fromId, toId), plan, it, today) }
-            .filter { it.date >= today || it.hasUpcoming }
+        buildList {
+            if (today !in dates) add(section(inputs, route, plan, today, today))
+            addAll(listed)
+            val after = dates.lastOrNull()?.let { addDays(it, 1) }
+            if (after != null && after > today) add(section(inputs, route, plan, after, today))
+        }.distinctBy { it.date }
+            .sortedBy { it.date }
     val from = snapshot.terminal(fromId)
     val to = snapshot.terminal(toId)
     val focus = focusDate?.takeIf { d -> sections.any { it.date == d } } ?: sections.firstOrNull { it.date >= today }?.date ?: today
@@ -181,5 +239,19 @@ fun timetableUiState(
         focusDate = focus,
         plan = plan,
         demo = snapshot.synthetic,
+        nextChange =
+            listOfNotNull(
+                nextRowChange(
+                    inputs,
+                    fromId,
+                    toId,
+                    plan,
+                    dates.filter {
+                        it >= addDays(today, -1) && it <= addDays(today, 1)
+                    },
+                ),
+                nextMidnight(inputs.now, snapshot.timeZone),
+            ).filter { it > inputs.now }
+                .minOrNull(),
     )
 }

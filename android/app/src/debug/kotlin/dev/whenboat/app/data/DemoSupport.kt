@@ -85,7 +85,7 @@ private class StaticTimetableSource(
 
     override fun realtimePollSeconds(): Long? = null
 
-    override fun clear() = Unit
+    override suspend fun clear() = Unit
 }
 
 /** Pure, so the screenshot tests can build the same synthetic snapshot on the JVM. */

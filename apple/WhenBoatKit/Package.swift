@@ -16,6 +16,6 @@ let package = Package(
         .target(name: "WhenBoatKit", swiftSettings: [.enableUpcomingFeature("ExistentialAny")]),
         // Design tokens and views shared by the app, widgets, menu bar and watch.
         .target(name: "WhenBoatUI", dependencies: ["WhenBoatKit"]),
-        .testTarget(name: "WhenBoatKitTests", dependencies: ["WhenBoatKit"]),
+        .testTarget(name: "WhenBoatKitTests", dependencies: ["WhenBoatKit", "WhenBoatUI"]),
     ]
 )

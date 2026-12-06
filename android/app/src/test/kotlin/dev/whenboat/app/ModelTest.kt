@@ -10,6 +10,7 @@ import dev.whenboat.app.ui.RowState
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.countdown
 import dev.whenboat.app.ui.ferryParts
+import dev.whenboat.app.ui.forWrapping
 import dev.whenboat.app.ui.leaveParts
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.timetableUiState
@@ -205,8 +206,193 @@ class ModelTest {
         // Weekends are verified no-service days in the demo: one line says so.
         assertEquals("No boats on this date", t.sections.first { it.date == "2026-12-12" }.message)
         val today = first.rows
-        assertEquals(RowState.PastLeaveTime, today.first { it.departs == "4:35 PM" }.state)
-        assertEquals("leave 5:00 PM", today.first { it.departs == "5:20 PM" }.middle)
+        // Boats that have left are gone (as on Apple), so today starts at the boats still in port.
+        assertTrue(today.none { it.departs == "4:35 PM" })
+        assertEquals("leave 5:00 PM", today.first().middle)
+        assertEquals("5:20 PM", today.first().departs)
         assertEquals(timetableUiState(inputs(), "sf-ferry-building", "alameda-seaplane", "2026-12-09").focusDate, "2026-12-09")
+    }
+
+    @Test
+    fun theMainListKeepsTheBoatStillInPortAfterItsLeaveTime() {
+        // 5:05 PM: past the 5:00 leave time for the 5:20, which hasn't left; the answer moves to the 6:05.
+        val s = main(now = parseInstant("2026-12-07T17:05:00-08:00"))
+        assertEquals(listOf("Past your usual leave time for the 5:20 ferry"), s.answer!!.text.notes)
+        assertEquals(listOf("5:20", "6:05", "7:00"), s.rows.map { it.departs })
+        assertEquals(listOf("past leave time", "leave 5:45", "leave 6:40"), s.rows.map { it.leave })
+        assertEquals(RowState.PastLeaveTime, s.rows.first().state)
+        assertEquals(listOf(false, true, false), s.rows.map { it.selected })
+        assertEquals(listOf(false, true, true), s.rows.map { it.enabled })
+        assertEquals("5:20 PM ferry, past leave time", s.rows.first().spokenDeparture)
+    }
+
+    @Test
+    fun theMainListShowsACancelledBoatInWords() {
+        val s = main(snapshot = Demo.snapshot(DemoConfig(cancelledTrips = setOf("T1720"))))
+        assertEquals(listOf("5:20", "6:05", "7:00"), s.rows.map { it.departs })
+        assertEquals("cancelled", s.rows.first().leave)
+        assertEquals(RowState.Cancelled, s.rows.first().state)
+        assertTrue(!s.rows.first().enabled)
+    }
+
+    @Test
+    fun aRouteNamingAnUnknownTerminalFallsBackInsteadOfHidingTheTimetable() {
+        val none =
+            dev.whenboat.app.settings
+                .AppSettings()
+        val savedBadPair = none.copy(browse = none.browse.copy(from = "pier-41", to = "alameda-seaplane"))
+        val a = main(settings = savedBadPair)
+        assertTrue(a.hasData)
+        assertEquals("San Francisco Ferry Building", a.fromName)
+        assertEquals("BROWSING", a.caption)
+        val retired = Demo.settings.copy(commutes = Demo.settings.commutes.map { it.copy(home = "pier-41") })
+        assertTrue(main(settings = retired).hasData)
+        assertTrue(main(browse = BrowseRoute("bogus", "nowhere")).hasData)
+    }
+
+    @Test
+    fun anExpiredTimetableStillSaysSoInTheFullTimetable() {
+        val later = parseInstant("2027-03-05T09:00:00-08:00")
+        val t = timetableUiState(inputs(now = later), "sf-ferry-building", "alameda-seaplane", null)
+        val today = t.sections.single()
+        assertEquals("2027-03-05", today.date)
+        assertEquals("No verified timetable for this date", today.message)
+    }
+
+    @Test
+    fun theFullTimetableSaysWhereTheSavedDaysStop() {
+        val t = timetableUiState(inputs(), "sf-ferry-building", "alameda-seaplane", null)
+        val last = t.sections.last()
+        assertEquals("No verified timetable for this date", last.message)
+        assertTrue(last.rows.isEmpty())
+        // And it recomputes when the next leave-by passes: the 5:20's 5:00 PM.
+        assertEquals(parseInstant("2026-12-07T17:00:00.001-08:00"), t.nextChange)
+    }
+
+    @Test
+    fun theRemindActionSaysHowTheAlertWillActuallyArrive() {
+        fun delivery(
+            r: dev.whenboat.app.reminders.ArmedReminder,
+            silenced: Set<dev.whenboat.core.engine.ReminderSound> = emptySet(),
+        ) = mainUiState(UiInputs(snap, Demo.settings, listOf(r), Demo.now, tz, ClockFormat.H12, silencedSounds = silenced), null)
+            .reminderDelivery
+        assertEquals(dev.whenboat.app.ui.ReminderDelivery.OnTime, delivery(Demo.reminder))
+        assertEquals(dev.whenboat.app.ui.ReminderDelivery.About, delivery(Demo.reminder.copy(exact = false)))
+        assertEquals(
+            dev.whenboat.app.ui.ReminderDelivery.NotificationsOff,
+            delivery(
+                Demo.reminder,
+                dev.whenboat.core.engine.ReminderSound.entries
+                    .toSet(),
+            ),
+        )
+    }
+
+    @Test
+    fun rowsAndTheTimetableSayHowTheAlertWillActuallyArriveToo() {
+        val all =
+            dev.whenboat.core.engine.ReminderSound.entries
+                .toSet()
+
+        fun row(
+            r: dev.whenboat.app.reminders.ArmedReminder,
+            silenced: Set<dev.whenboat.core.engine.ReminderSound> = emptySet(),
+        ) = mainUiState(UiInputs(snap, Demo.settings, listOf(r), Demo.now, tz, ClockFormat.H12, silencedSounds = silenced), null)
+            .rows
+            .first { it.sailingId == r.sailingId }
+
+        fun timetableRow(
+            r: dev.whenboat.app.reminders.ArmedReminder,
+            silenced: Set<dev.whenboat.core.engine.ReminderSound> = emptySet(),
+        ) = timetableUiState(
+            UiInputs(snap, Demo.settings, listOf(r), Demo.now, tz, ClockFormat.H12, silencedSounds = silenced),
+            "sf-ferry-building",
+            "alameda-seaplane",
+            "2026-12-07",
+        ).sections
+            .flatMap { it.rows }
+            .first { it.sailingId == r.sailingId }
+        assertEquals("reminder set for 5:00 PM", row(Demo.reminder).spokenReminder)
+        assertEquals("reminder set for about 5:00 PM", row(Demo.reminder.copy(exact = false)).spokenReminder)
+        assertEquals("reminder set for 5:00 PM, but notifications are off", row(Demo.reminder, all).spokenReminder)
+        assertEquals(dev.whenboat.app.ui.ReminderDelivery.NotificationsOff, row(Demo.reminder, all).reminderDelivery)
+        assertEquals("5:20 PM ferry, leave by 5:00 PM, reminder set for 5:00 PM", timetableRow(Demo.reminder).spoken)
+        assertEquals(
+            "5:20 PM ferry, leave by 5:00 PM, reminder set for 5:00 PM, but notifications are off",
+            timetableRow(Demo.reminder, all).spoken,
+        )
+        assertEquals(
+            "5:20 PM ferry, leave by 5:00 PM, reminder set for about 5:00 PM",
+            timetableRow(Demo.reminder.copy(exact = false)).spoken,
+        )
+    }
+
+    @Test
+    fun browsingWithoutACommuteAssumesTenPlusFiveLikeAppleAndTheWeb() {
+        val s =
+            main(
+                settings =
+                    dev.whenboat.app.settings
+                        .AppSettings(),
+            )
+        assertEquals("10 min to the terminal + 5 min margin · Demo timetable", s.footnote)
+    }
+
+    @Test
+    fun timesNeverSplitFromTheirDayPeriodAndTheTextIsUnchanged() {
+        val engine = "Next: tomorrow 6:55 AM ferry · leave by 6:35 AM"
+        val laid = engine.forWrapping()
+        assertEquals("Next: tomorrow 6:55\u00A0AM ferry\u00A0· leave by 6:35\u00A0AM", laid)
+        assertEquals(engine, laid.replace('\u00A0', ' '))
+        assertEquals(
+            "4:00 PM",
+            dev.whenboat.app.ui
+                .windowTime("16:00", ClockFormat.H12),
+        )
+        assertEquals(
+            "06:30",
+            dev.whenboat.app.ui
+                .windowTime("06:30", ClockFormat.H24),
+        )
+    }
+
+    @Test
+    fun whereTheRiderWasSurvivesTheProcessEnding() {
+        val sheet =
+            dev.whenboat.app.ui.SheetState(
+                "sf-ferry-building",
+                "alameda-seaplane",
+                "2026-12-07",
+                Demo.reminder.sailingId,
+                15,
+                5,
+                dev.whenboat.app.settings.AccessMode.Walk,
+                dev.whenboat.core.engine.ReminderSound.Quiet,
+            )
+        val ui =
+            dev.whenboat.app.ui.SavedUi(
+                listOf(
+                    dev.whenboat.app.ui.Screen.Main,
+                    dev.whenboat.app.ui.Screen
+                        .Timetable("sf-ferry-building", "alameda-seaplane", "2026-12-08"),
+                ),
+                dev.whenboat.app.ui.SavedSheet
+                    .of(sheet),
+                Demo.settings.commutes.single(),
+            )
+        val back =
+            dev.whenboat.app.ui.SavedUi
+                .decode(ui.encode())!!
+        assertEquals(ui, back)
+        assertEquals(sheet, back.sheet!!.toState())
+        val nav =
+            dev.whenboat.app.ui
+                .Navigator()
+                .apply { restore(back.stack) }
+        assertEquals(ui.stack, nav.stack.value)
+        assertNull(
+            dev.whenboat.app.ui.SavedUi
+                .decode("{garbage"),
+        )
     }
 }

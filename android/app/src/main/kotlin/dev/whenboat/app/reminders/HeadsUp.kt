@@ -5,6 +5,9 @@
 // duplicates a one-off "Catch this boat" reminder for the same sailing: it is
 // skipped when one is armed, and removed when one is armed after it posted.
 // A tap opens that sailing, like a leave alert, without changing the route.
+// A posted notification can't tick, so it says the absolute leave-by (the
+// engine's glance text, `Leave 5:00` / `5:20 ferry to Alameda Seaplane`) and
+// goes away when the boat leaves.
 package dev.whenboat.app.reminders
 
 import android.app.AlarmManager
@@ -33,6 +36,8 @@ import dev.whenboat.core.engine.addDays
 import dev.whenboat.core.engine.catchable
 import dev.whenboat.core.engine.chooseDirection
 import dev.whenboat.core.engine.computeAnswer
+import dev.whenboat.core.engine.evaluate
+import dev.whenboat.core.engine.glanceText
 import dev.whenboat.core.engine.inWindow
 import dev.whenboat.core.engine.isoWeekday
 import dev.whenboat.core.engine.localDate
@@ -122,6 +127,8 @@ object HeadsUp {
         val sailingId: String,
         val title: String,
         val body: String,
+        /** The boat's departure: the notification is withdrawn then. */
+        val departs: Instant,
     )
 
     fun message(
@@ -143,7 +150,13 @@ object HeadsUp {
                 // A one-off reminder for this sailing already covers it.
                 ?.takeIf { it.primary?.sailingId !in armedSailingIds }
         val p = a?.primary ?: return null
-        return Message(p.sailingId, a.text.headline, a.text.detail)
+        val g = glanceText(a, board, clock)
+        return Message(
+            p.sailingId,
+            g.headline,
+            g.detail ?: a.text.detail,
+            evaluate(p.sailing, now, Plan(w.accessMinutes, w.marginMinutes)).retainUntil,
+        )
     }
 
     suspend fun onFire(
@@ -161,8 +174,9 @@ object HeadsUp {
                     .reminders
                     .map { it.sailingId }
                     .toSet()
-            message(commuteSettings.toCommute(snapshot.timeZone), snapshot, profile.now(), armed, g.clockFormat(s))
-                ?.let { post(context, it) }
+            val now = profile.now()
+            message(commuteSettings.toCommute(snapshot.timeZone), snapshot, now, armed, g.clockFormat(s))
+                ?.let { post(context, it, now) }
         }
         reschedule(context, profile, s)
     }
@@ -178,6 +192,7 @@ object HeadsUp {
     private fun post(
         context: Context,
         m: Message,
+        now: Instant,
     ) {
         if (!AndroidNotificationGate(context).notificationsAllowed()) return
         Channels.ensure(context)
@@ -196,6 +211,7 @@ object HeadsUp {
                 .setContentTitle(m.title)
                 .setContentText(m.body)
                 .setAutoCancel(true)
+                .setTimeoutAfter(Duration.between(now, m.departs).toMillis().coerceAtLeast(1))
                 .setContentIntent(open)
                 .build()
         val nm = NotificationManagerCompat.from(context)

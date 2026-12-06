@@ -6,6 +6,18 @@ import Foundation
 /// document. Everything the UI shows is computed from these files. The
 /// directory is excluded from device and iCloud backups: it is public and
 /// re-downloadable (settings, commutes and reminders are backed up).
+///
+/// Layout: `state.json` and `realtime.json` at the top; each timetable
+/// version in its own folder, `versions/<generation>/` (`manifest.json`,
+/// `terminals.json`, `days/<date>.json`). `state.json` names the active
+/// folder, so a new version is written next to the live one (`stage`) and
+/// readers, in this process or another (the widgets), switch to it in one
+/// atomic write of `state.json` (`commit`). A refresh that is interrupted
+/// halfway leaves the previous timetable untouched and usable. The day files
+/// of one version never change, so a same-version refresh adds days to the
+/// active folder in place. A store written before generations existed keeps
+/// its files at the top (`generation == nil`) until its first refresh moves
+/// them into a generation (keeping the days it holds, see `seed`).
 public final class SnapshotStore: @unchecked Sendable {
     public struct State: Codable, Hashable, Sendable {
         public var scheduleVersion: String?
@@ -15,6 +27,9 @@ public final class SnapshotStore: @unchecked Sendable {
         public var cached: Coverage?
         public var lastSync: Date?
         public var lastSyncError: String?
+        /// The folder under `versions/` that readers use; nil is the flat
+        /// layout of stores written before staged replacement.
+        public var generation: String?
         public init() {}
     }
 
@@ -24,7 +39,7 @@ public final class SnapshotStore: @unchecked Sendable {
 
     public init(directory: URL) {
         self.directory = directory
-        try? FileManager.default.createDirectory(at: directory.appendingPathComponent("days"), withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         Self.excludeFromBackup(directory)
     }
 
@@ -52,17 +67,56 @@ public final class SnapshotStore: @unchecked Sendable {
         return SnapshotStore(directory: base.appendingPathComponent(demo ? "WhenBoatDemo" : "WhenBoat", isDirectory: true))
     }
 
+    // MARK: Paths
+
+    static let versionsFolder = "versions"
+
+    /// Files that belong to one timetable version (and so to a generation).
+    static func isVersioned(_ name: String) -> Bool {
+        name == "manifest.json" || name == "terminals.json" || name.hasPrefix("days/")
+    }
+
+    /// `name` relative to the store directory, inside the active generation
+    /// when it is a timetable file.
+    private func path(_ name: String) -> String {
+        guard Self.isVersioned(name), let g = state.generation else { return name }
+        return "\(Self.versionsFolder)/\(g)/\(name)"
+    }
+
     // MARK: Reading
 
     public var state: State { read("state.json") ?? State() }
-    public var manifest: Manifest? { read("manifest.json") }
-    public var terminals: TerminalCatalog? { read("terminals.json") }
+    public var manifest: Manifest? { read(path("manifest.json")) }
+    public var terminals: TerminalCatalog? { read(path("terminals.json")) }
     public var realtime: RealtimeDoc? { read("realtime.json") }
-    public func day(_ date: String) -> DayFile? { read("days/\(date).json") }
+    public func day(_ date: String) -> DayFile? { read(path("days/\(date).json")) }
+
+    /// Whether the active timetable has a file for `date` (without decoding it).
+    public func hasDay(_ date: String) -> Bool {
+        FileManager.default.fileExists(atPath: directory.appendingPathComponent(path("days/\(date).json")).path)
+    }
 
     public var isEmpty: Bool { manifest == nil }
 
     public func terminal(_ id: String) -> Terminal? { terminals?.terminals.first { $0.id == id } }
+
+    /// The longest run of day files in the active timetable starting at `start`
+    /// (or, when that day is missing, at the first present day before `today`),
+    /// ending before `limit`. Every file in a generation was checked against
+    /// its version when it was written, so presence is enough.
+    public func contiguousDays(from start: String, today: String, limit: String?) -> Coverage? {
+        Self.contiguousDays(from: start, today: today, limit: limit, has: hasDay)
+    }
+
+    static func contiguousDays(from start: String, today: String, limit: String?, has: (String) -> Bool) -> Coverage? {
+        var first = start
+        while first < today && !has(first) { first = WBTime.addDays(first, 1) }
+        // Bounded even without a coverage end: a timetable never holds years of days.
+        let cap = limit ?? WBTime.addDays(first, 400)
+        var end = first
+        while end < cap && has(end) { end = WBTime.addDays(end, 1) }
+        return first < end ? Coverage(start: first, end: end) : nil
+    }
 
     /// Builds the board for a pair from local files only.
     public func board(from: String, to: String, windowStart: String, days: Int, now: Date) -> DepartureBoard? {
@@ -80,20 +134,25 @@ public final class SnapshotStore: @unchecked Sendable {
                 windowStart: windowStart, windowDays: days, realtime: realtime, now: now))
     }
 
-    // MARK: Writing
+    // MARK: Writing in place
 
+    /// Writes `value` (timetable files go into the active generation: only
+    /// files of the active version belong there).
     public func write<T: Encodable>(_ value: T, to name: String) throws {
-        let url = directory.appendingPathComponent(name)
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try JSONEncoder.wb.encode(value).write(to: url, options: .atomic)
-        lock.withLock { memo[name] = value }
+        let rel = path(name)
+        try Self.write(JSONEncoder.wb.encode(value), to: directory.appendingPathComponent(rel))
+        lock.withLock { memo[rel] = value }
     }
 
     public func writeRaw(_ data: Data, to name: String) throws {
-        let url = directory.appendingPathComponent(name)
+        let rel = path(name)
+        try Self.write(data, to: directory.appendingPathComponent(rel))
+        lock.withLock { _ = memo.removeValue(forKey: rel) }
+    }
+
+    static func write(_ data: Data, to url: URL) throws {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: url, options: .atomic)
-        lock.withLock { _ = memo.removeValue(forKey: name) }
     }
 
     public func updateState(_ change: (inout State) -> Void) {
@@ -102,30 +161,194 @@ public final class SnapshotStore: @unchecked Sendable {
         try? write(s, to: "state.json")
     }
 
-    /// Drops day files dated before `keepFrom`. Files from another timetable
-    /// version are removed by `removeDays(from:)` during sync.
+    /// Drops the active timetable's day files dated before `keepFrom`.
     public func prune(keepFrom: String) {
-        let dir = directory.appendingPathComponent("days")
-        for name in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] where name < "\(keepFrom).json" {
+        removeDays { $0 < keepFrom }
+    }
+
+    /// Drops the active timetable's day files dated `from` or later.
+    public func removeDays(from: String) {
+        removeDays { $0 >= from }
+    }
+
+    private func removeDays(where match: (String) -> Bool) {
+        let folder = path("days/x.json").dropLast("x.json".count)
+        let dir = directory.appendingPathComponent(String(folder))
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
+        where name.hasSuffix(".json") && match(String(name.dropLast(5))) {
             try? FileManager.default.removeItem(at: dir.appendingPathComponent(name))
-            lock.withLock { _ = memo.removeValue(forKey: "days/\(name)") }
+            lock.withLock { _ = memo.removeValue(forKey: "\(folder)\(name)") }
         }
     }
 
-    /// Drops day files dated `from` or later (a superseded version past a gap).
-    public func removeDays(from: String) {
-        let dir = directory.appendingPathComponent("days")
-        for name in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] where name >= "\(from).json" {
-            try? FileManager.default.removeItem(at: dir.appendingPathComponent(name))
-            lock.withLock { _ = memo.removeValue(forKey: "days/\(name)") }
-        }
+    /// Drops the realtime overlay (it belongs to the timetable it was fetched for).
+    public func removeRealtime() {
+        try? FileManager.default.removeItem(at: directory.appendingPathComponent("realtime.json"))
+        lock.withLock { _ = memo.removeValue(forKey: "realtime.json") }
     }
 
     public func removeAll() {
         try? FileManager.default.removeItem(at: directory)
-        try? FileManager.default.createDirectory(at: directory.appendingPathComponent("days"), withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         Self.excludeFromBackup(directory)
         lock.withLock { memo.removeAll() }
+    }
+
+    // MARK: Staged replacement
+
+    /// A timetable version being written beside the live one. Nothing reads it
+    /// until `commit`. Its folder is named after the version, so an interrupted
+    /// download is resumed by the next attempt for the same version (day files
+    /// of a version never change).
+    public final class Staging: @unchecked Sendable {
+        public let version: String
+        public let directory: URL
+
+        init(version: String, directory: URL) {
+            self.version = version
+            self.directory = directory
+        }
+
+        public func write<T: Encodable>(_ value: T, to name: String) throws {
+            try SnapshotStore.write(JSONEncoder.wb.encode(value), to: directory.appendingPathComponent(name))
+        }
+
+        public func writeRaw(_ data: Data, to name: String) throws {
+            try SnapshotStore.write(data, to: directory.appendingPathComponent(name))
+        }
+
+        public func has(_ name: String) -> Bool {
+            FileManager.default.fileExists(atPath: directory.appendingPathComponent(name).path)
+        }
+
+        public func hasDay(_ date: String) -> Bool { has("days/\(date).json") }
+
+        /// The run of staged days from `start` (see `SnapshotStore.contiguousDays`).
+        public func contiguousDays(from start: String, today: String, limit: String?) -> Coverage? {
+            SnapshotStore.contiguousDays(from: start, today: today, limit: limit, has: hasDay)
+        }
+
+        /// Removes a file that no longer belongs (a day that failed a check).
+        public func remove(_ name: String) {
+            try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
+        }
+    }
+
+    static func safeName(_ version: String) -> String {
+        let allowed = Set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.")
+        let name = String(version.map { allowed.contains($0) ? $0 : "_" }.prefix(80))
+        return name.isEmpty ? "_" : name
+    }
+
+    /// Opens (or resumes) the staging folder for `version`.
+    public func stage(version: String) throws -> Staging {
+        let url = directory.appendingPathComponent("\(Self.versionsFolder)/\(Self.safeName(version)).staging", isDirectory: true)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return Staging(version: version, directory: url)
+    }
+
+    /// Restaging the version already in use keeps what the live timetable
+    /// holds of it: its catalog and its days from `start` on are linked into
+    /// `staging` (hard links: day files never change, and every write replaces
+    /// a file rather than editing it), so only missing days are downloaded and
+    /// installed days beyond the download window stay usable offline. That is
+    /// the one-time move of a store from before generations (the flat layout),
+    /// and a live generation that lost its catalog. Flat files are checked one
+    /// by one, since an interrupted refresh from before staged replacement may
+    /// have mixed versions there; a generation's files were checked when written.
+    public func seed(_ staging: Staging, daysFrom start: String) {
+        let st = state
+        let base: URL
+        if let g = st.generation {
+            guard st.scheduleVersion == staging.version else { return }
+            base = directory.appendingPathComponent("\(Self.versionsFolder)/\(g)", isDirectory: true)
+        } else {
+            base = directory
+        }
+        let checked = st.generation == nil
+        let fm = FileManager.default
+        func take(_ name: String, if belongs: (Data) -> Bool) {
+            guard !staging.has(name) else { return }
+            let source = base.appendingPathComponent(name)
+            if checked {
+                guard let data = try? Data(contentsOf: source), belongs(data) else { return }
+            }
+            let target = staging.directory.appendingPathComponent(name)
+            try? fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+            if (try? fm.linkItem(at: source, to: target)) == nil { try? fm.copyItem(at: source, to: target) }
+        }
+        let version = staging.version
+        take("terminals.json") { (try? JSONDecoder.wb.decode(TerminalCatalog.self, from: $0))?.scheduleVersion == version }
+        for name in (try? fm.contentsOfDirectory(atPath: base.appendingPathComponent("days").path)) ?? []
+        where name.hasSuffix(".json") && String(name.dropLast(5)) >= start {
+            let date = String(name.dropLast(5))
+            take("days/\(name)") { data in Self.dayHeader(data).map { $0.date == date && $0.version == version } ?? false }
+        }
+    }
+
+    /// A day file's date and schedule version, read without parsing its trips.
+    static func dayHeader(_ data: Data) -> (date: String, version: String)? {
+        guard let members = try? JSONMembers.scan(data, data.startIndex..<data.endIndex),
+            let date = members.first(where: { $0.key == "date" })?.value,
+            let schedule = members.first(where: { $0.key == "schedule" })?.value,
+            let d = try? JSONDecoder().decode(String.self, from: data[date]),
+            let info = try? JSONDecoder.wb.decode(ScheduleInfo.self, from: data[schedule])
+        else { return nil }
+        return (d, info.version)
+    }
+
+    public enum StagingError: Error, Equatable {
+        /// The staged manifest, catalog and day files don't agree.
+        case incomplete(String)
+    }
+
+    /// Makes the staged timetable the live one, in one atomic write of
+    /// `state.json`. It must hold a manifest and catalog of its version and
+    /// at least one day; otherwise nothing changes and it throws. `change`
+    /// sets the rest of the state (coverage, ETag, sync time) in the same write.
+    /// Older generations are removed, except the one just replaced, which a
+    /// reader in another process may still be reading.
+    public func commit(_ staging: Staging, _ change: (inout State) -> Void) throws {
+        let dec = JSONDecoder.wb
+        guard let m = try? dec.decode(Manifest.self, from: Data(contentsOf: staging.directory.appendingPathComponent("manifest.json"))),
+            m.schedule.version == staging.version
+        else { throw StagingError.incomplete("manifest") }
+        guard
+            let t = try? dec.decode(
+                TerminalCatalog.self, from: Data(contentsOf: staging.directory.appendingPathComponent("terminals.json"))),
+            t.scheduleVersion == staging.version
+        else { throw StagingError.incomplete("terminals") }
+        let days = (try? FileManager.default.contentsOfDirectory(atPath: staging.directory.appendingPathComponent("days").path)) ?? []
+        guard days.contains(where: { $0.hasSuffix(".json") }) else { throw StagingError.incomplete("days") }
+
+        // A unique name: the live generation may hold the same version (demo data).
+        let generation = "\(Self.safeName(staging.version))-\(UUID().uuidString.prefix(8).lowercased())"
+        let versions = directory.appendingPathComponent(Self.versionsFolder, isDirectory: true)
+        try FileManager.default.moveItem(at: staging.directory, to: versions.appendingPathComponent(generation, isDirectory: true))
+
+        let previous = state.generation
+        var s = state
+        change(&s)
+        s.scheduleVersion = staging.version
+        s.generation = generation
+        try write(s, to: "state.json")
+        lock.withLock { memo = memo.filter { !Self.isVersioned($0.key) && !$0.key.hasPrefix("\(Self.versionsFolder)/") } }
+        lock.withLock { memo["state.json"] = s }
+        removeGenerations(keeping: [generation, previous].compactMap { $0 }, keepFlat: previous == nil)
+    }
+
+    /// Removes generation folders (and stale staging folders) not in `keep`,
+    /// and the flat pre-generation files unless `keepFlat`.
+    private func removeGenerations(keeping keep: [String], keepFlat: Bool) {
+        let fm = FileManager.default
+        let versions = directory.appendingPathComponent(Self.versionsFolder, isDirectory: true)
+        for name in (try? fm.contentsOfDirectory(atPath: versions.path)) ?? [] where !keep.contains(name) {
+            try? fm.removeItem(at: versions.appendingPathComponent(name))
+        }
+        guard !keepFlat else { return }
+        for name in ["manifest.json", "terminals.json", "days"] {
+            try? fm.removeItem(at: directory.appendingPathComponent(name))
+        }
     }
 
     private func read<T: Decodable>(_ name: String) -> T? {

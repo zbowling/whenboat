@@ -1,15 +1,17 @@
 package dev.whenboat.app.ui
 
 import dev.whenboat.app.data.TimetableSnapshot
+import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.reminders.ReminderNotice
 import dev.whenboat.core.engine.Answer
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.BROWSING_CAPTION
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.DateWindow
-import dev.whenboat.core.engine.catchable
+import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.clockTime
 import dev.whenboat.core.engine.computeAnswer
+import dev.whenboat.core.engine.evaluate
 import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.nextTextChange
 import dev.whenboat.core.engine.parseInstant
@@ -57,12 +59,34 @@ fun countdown(headline: String): Countdown? {
 data class RowUi(
     val sailingId: String,
     val departs: String,
+    /** `leave 5:00`, or the state in words: `past leave time`, `cancelled`, `skips this stop`, … */
     val leave: String,
     val selected: Boolean,
     /** `5:00 PM` when a reminder is armed for this sailing. */
     val reminderAt: String?,
     val spokenDeparture: String,
-)
+    val state: RowState = RowState.Catchable,
+    /** How that reminder can actually arrive (only meaningful with [reminderAt]). */
+    val reminderDelivery: ReminderDelivery = ReminderDelivery.OnTime,
+) {
+    /** `reminder set for 5:00 PM`, `… for about 5:00 PM`, or that it can't sound; null without a reminder. */
+    val spokenReminder: String? get() = reminderAt?.let { spokenReminder(it, reminderDelivery) }
+
+    /** Opens the reminder sheet: catchable sailings, and ones with a reminder to inspect. */
+    val enabled: Boolean get() = state == RowState.Catchable || reminderAt != null
+}
+
+/** How an armed reminder can actually be delivered. */
+enum class ReminderDelivery {
+    /** Exact alarm on an enabled channel. */
+    OnTime,
+
+    /** Android only accepted an inexact alarm. */
+    About,
+
+    /** Notifications (or this alert's channel) are off: it can't be heard. */
+    NotificationsOff,
+}
 
 data class NoticeUi(
     val key: String,
@@ -81,6 +105,7 @@ data class MainUiState(
     val countdown: Countdown? = null,
     /** `5:00 PM` when a reminder is armed for the answer's sailing. */
     val reminderAt: String? = null,
+    val reminderDelivery: ReminderDelivery = ReminderDelivery.OnTime,
     /** Changes only when the answer switches to a different sailing (drives the cross-fade). */
     val answerKey: String = "none",
     val spoken: String = "",
@@ -95,6 +120,12 @@ data class MainUiState(
     val nextChange: Instant? = null,
 )
 
+/**
+ * Up to three sailings still in port, in timetable order (as on Apple): the one
+ * whose leave time just passed stays on top as `past leave time` while it
+ * hasn't left, so the "Past your usual leave time" note has its row, and a
+ * cancelled or skipped boat shows the word.
+ */
 private fun rows(
     board: DepartureBoard,
     route: RouteContext,
@@ -103,19 +134,65 @@ private fun rows(
 ): List<RowUi> {
     val tz = board.timeZone
     val clock = inputs.clock
+    val now = inputs.now
     val armed = inputs.reminders.associateBy { it.sailingId }
     val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
-    return catchable(board, inputs.now, route.plan).take(UPCOMING_ROWS).mapIndexed { i, e ->
-        RowUi(
-            sailingId = e.sailing.id,
-            departs = clockTime(e.scheduled, tz, clock),
-            leave = "leave ${clockTime(e.leaveBy, tz, clock)}",
-            selected = i == 0 && leaving,
-            reminderAt = armed[e.sailing.id]?.let { fullTime(Instant.ofEpochMilli(it.fireAt), tz, clock) },
-            spokenDeparture = "${fullTime(e.scheduled, tz, clock)} ferry, leave by ${fullTime(e.leaveBy, tz, clock)}",
-        )
-    }
+    return board.sailings
+        .map { evaluate(it, now, route.plan) }
+        .filter { it.retainUntil > now }
+        .take(UPCOMING_ROWS)
+        .map { e ->
+            val state = rowState(e, now)
+            val middle =
+                when (state) {
+                    RowState.Catchable -> "leave ${clockTime(e.leaveBy, tz, clock)}"
+                    RowState.PastLeaveTime -> "past leave time"
+                    RowState.Cancelled -> "cancelled"
+                    RowState.SkipsStop -> "skips this stop"
+                    RowState.NoBoarding -> "no boarding here"
+                    RowState.NoDropOff -> "no drop-off at ${board.to.shortName}"
+                }
+            val spokenMiddle = if (state == RowState.Catchable) "leave by ${fullTime(e.leaveBy, tz, clock)}" else middle
+            val reminder = armed[e.sailing.id]
+            RowUi(
+                sailingId = e.sailing.id,
+                departs = clockTime(e.scheduled, tz, clock),
+                leave = middle,
+                selected = leaving && e.sailing.id == answer.primary?.sailingId,
+                reminderAt = reminder?.let { fullTime(Instant.ofEpochMilli(it.fireAt), tz, clock) },
+                spokenDeparture = "${fullTime(e.scheduled, tz, clock)} ferry, $spokenMiddle",
+                state = state,
+                reminderDelivery = reminder?.let { reminderDelivery(it, inputs.silencedSounds) } ?: ReminderDelivery.OnTime,
+            )
+        }
 }
+
+/**
+ * Whether an armed reminder can be heard ([silenced]: notifications off, or
+ * its channel blocked) and whether Android accepted it as exact. Every place
+ * that says "Reminder set" uses this, so none of them promises more than the
+ * phone will do.
+ */
+fun reminderDelivery(
+    r: ArmedReminder,
+    silenced: Set<ReminderSound>,
+): ReminderDelivery =
+    when {
+        r.sound in silenced -> ReminderDelivery.NotificationsOff
+        !r.exact -> ReminderDelivery.About
+        else -> ReminderDelivery.OnTime
+    }
+
+/** A row's armed reminder as TalkBack reads it, after the departure and leave time. */
+fun spokenReminder(
+    at: String,
+    delivery: ReminderDelivery,
+): String =
+    when (delivery) {
+        ReminderDelivery.OnTime -> "reminder set for $at"
+        ReminderDelivery.About -> "reminder set for about $at"
+        ReminderDelivery.NotificationsOff -> "reminder set for $at, but notifications are off"
+    }
 
 /** Notices about removed reminders, with the alternatives the rider may pick. */
 fun noticeUi(
@@ -147,6 +224,7 @@ fun mainUiState(
         return MainUiState(hasData = false, demo = snapshot.synthetic, hasCommute = settings.commutes.isNotEmpty())
     }
     val answer = computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock)
+    val armedForAnswer = answer.primary?.let { p -> inputs.reminders.firstOrNull { it.sailingId == p.sailingId } }
     // nextTextChange already includes the next terminal-local midnight.
     val nextChange =
         listOfNotNull(
@@ -164,9 +242,10 @@ fun mainUiState(
         answer = answer,
         countdown = countdown(answer.text.headline),
         reminderAt =
-            answer.primary?.let { p -> inputs.reminders.firstOrNull { it.sailingId == p.sailingId } }?.let {
+            armedForAnswer?.let {
                 fullTime(Instant.ofEpochMilli(it.fireAt), board.timeZone, inputs.clock)
             },
+        reminderDelivery = armedForAnswer?.let { reminderDelivery(it, inputs.silencedSounds) } ?: ReminderDelivery.OnTime,
         answerKey = "${answer.state}|${answer.primary?.sailingId}",
         spoken = spokenAnswer(answer, board, route.plan, inputs.clock),
         rows = rows(board, route, answer, inputs),

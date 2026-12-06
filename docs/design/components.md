@@ -88,6 +88,19 @@ A 15 pt `ink` sentence with a leading ⓘ in `blue`, then up to two one-tap
 actions in `blue` (`Use the 6:05 PM ferry`). Placed under the answer
 panel. Dismiss ✕ in `ink2`.
 
+**Advisory banner** (the same component; rules in
+[domain/advisories.md](../domain/advisories.md#presentation)). One per
+view, placed **above** the answer panel (and above the list in the
+timetable view), not under it. Top to bottom: the glyph and the header
+sentence verbatim, then `More` and `+N more` in `blue`, then a quiet
+attribution line in `ink2` 13 pt (`WhenBoat advisory · updated 9:12 AM`, or
+`{operator} alert`), with ✕ (`Dismiss`) at the trailing edge. Glyph: ⓘ, or
+for `NO_SERVICE` the `noService` circle with a slash (SF Symbol `nosign`,
+Material `block`), the same size and `blue` as ⓘ and labelled `No service`,
+so no-service differs by shape, not color. Assistive tech hears the glyph
+label and the attribution as the header's description. No red, no surface,
+no badges.
+
 ## Empty and error states
 - **First launch with nothing cached:** this shouldn't happen, because the
   app bundles a timetable snapshot. If it ever does, the panel holds

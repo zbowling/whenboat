@@ -4,7 +4,10 @@
 //   versioned day files for yesterday..today+13 inside feed coverage →
 //   realtime only while the app is visible, never faster than pollSeconds.
 // New files are written before the manifest that points at them, so a failed
-// sync never leaves a manifest without its days.
+// sync never leaves a manifest without its days. A disk that can't be written
+// (full, read-only) never crashes the app: the previous files stay in use, the
+// sync reports Failed("storage"), and a bundle that can't be copied in is
+// answered from memory.
 package dev.whenboat.app.data
 
 import dev.whenboat.core.engine.addDays
@@ -18,6 +21,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.time.Clock
 
 /** Days fetched ahead of today (with today: 14 service dates). */
@@ -52,6 +56,22 @@ fun wantedDates(
     return (-1..DAYS_AHEAD).map { addDays(today, it.toLong()) }.filter { it >= coverage.start && it < coverage.end }
 }
 
+/**
+ * After coverage has ended nothing is wanted, but the last covered day is kept
+ * so the engine can say "Timetable expired" (with the date it ended) instead
+ * of "Coverage unknown". Empty otherwise.
+ */
+fun expiredKeep(
+    manifest: Manifest,
+    today: String,
+): Set<String> {
+    val coverage = manifest.schedule.coverage ?: return emptySet()
+    return if (today >= coverage.end) setOf(addDays(coverage.end, -1)) else emptySet()
+}
+
+/** Reported when the cache can't be written. */
+const val STORAGE_FAILURE = "storage"
+
 class TimetableRepository(
     private val cache: TimetableCache,
     private val api: WhenBoatApi,
@@ -60,9 +80,24 @@ class TimetableRepository(
     /** The snapshot shipped in the APK; null in tests that only exercise the network path. */
     private val bundle: BundledTimetable? = null,
 ) : TimetableSource {
-    private val state = MutableStateFlow(cache.load())
+    // Empty until load(): nothing reads the disk on the thread that builds the repository (the main thread at launch).
+    private val state = MutableStateFlow(TimetableSnapshot())
     override val snapshot: StateFlow<TimetableSnapshot> = state.asStateFlow()
     private val lock = Mutex()
+
+    /** Written under [lock]; [load]'s fast path reads it without. */
+    @Volatile private var loaded = false
+
+    override suspend fun load() {
+        if (loaded) return
+        lock.withLock { withContext(Dispatchers.IO) { loadLocked() } }
+    }
+
+    private fun loadLocked() {
+        if (loaded) return
+        state.value = cache.load()
+        loaded = true
+    }
 
     override fun realtimePollSeconds(): Long? {
         val m = state.value.manifest?.takeIf { it.realtime.supported } ?: return null
@@ -72,47 +107,96 @@ class TimetableRepository(
     /**
      * Installs the bundled snapshot on first launch or when it is newer than the
      * cache, and otherwise copies over days of the same version the cache lacks.
-     * True when anything was written.
+     * True when anything changed. If the disk can't be written, the bundle is
+     * answered from memory for this session and the files stay as they were.
      */
     suspend fun installBundled(): Boolean =
         lock.withLock {
-            withContext(Dispatchers.IO) {
-                installBundledLocked().also { if (it) state.value = cache.load() }
-            }
+            withContext(Dispatchers.IO) { installBundledLocked() }
         }
 
     private fun installBundledLocked(): Boolean {
+        loadLocked()
         val current = state.value
+        val installed = cache.meta().bundleVersion
         var action = BundleAction.Keep
+        var keep = emptySet<String>()
         val contents =
             bundle?.read { m ->
-                action = bundleAction(current.manifest, m)
-                val wanted = wantedDates(m, localDate(clock.instant(), m.timeZone))
+                action = bundleAction(current.manifest, m, installed)
+                val today = localDate(clock.instant(), m.timeZone)
+                keep = expiredKeep(m, today)
+                val wanted = wantedDates(m, today).toSet() + keep
+                // A missing or unreadable catalog of this version is copied back in too.
+                val catalogMissing = current.catalog?.scheduleVersion != m.schedule.version
                 when (action) {
-                    BundleAction.Keep -> null
-                    BundleAction.Install -> wanted.toSet()
-                    BundleAction.TopUp -> wanted.filterNot { cache.hasDay(m.schedule.version, it) }.toSet().ifEmpty { null }
+                    BundleAction.Keep -> {
+                        null
+                    }
+
+                    BundleAction.Install -> {
+                        wanted
+                    }
+
+                    BundleAction.TopUp -> {
+                        wanted.filterNot { cache.hasDay(m.schedule.version, it) }.toSet().takeIf {
+                            it.isNotEmpty() ||
+                                catalogMissing
+                        }
+                    }
                 }
             } ?: return false
+        return try {
+            writeBundle(
+                contents,
+                action,
+                replacedService = current.manifest != null && installed != current.manifest.schedule.version,
+                keep,
+            )
+            state.value = cache.load()
+            true
+        } catch (_: IOException) {
+            // A full or read-only disk: whatever made it to disk, else the bundle from memory; the next start tries again.
+            val disk = cache.load()
+            state.value = if (disk.hasData && action != BundleAction.Install) disk else contents.toSnapshot()
+            true
+        }
+    }
+
+    private fun writeBundle(
+        contents: BundleContents,
+        action: BundleAction,
+        replacedService: Boolean,
+        keep: Set<String>,
+    ) {
         val version = contents.manifest.schedule.version
         val terminals = contents.terminalsJson
-        if (terminals != null && (action == BundleAction.Install || current.catalog?.scheduleVersion != version)) {
+        if (terminals != null && (action == BundleAction.Install || state.value.catalog?.scheduleVersion != version)) {
             cache.putTerminals(terminals, null)
         }
         contents.days.forEach { (date, body) -> cache.putDay(version, date, body) }
         // Like a sync: days and catalog first, then the manifest that points at them. No ETag, so the next sync fetches it in full.
-        if (action == BundleAction.Install) cache.putManifest(contents.manifestJson, null)
-        cache.prune(version, oldest = addDays(localDate(clock.instant(), contents.manifest.timeZone), -1))
-        return true
+        if (action == BundleAction.Install) {
+            cache.putManifest(contents.manifestJson, null)
+            cache.recordBundle(version, replacedService = replacedService)
+        }
+        cache.prune(version, oldest = addDays(localDate(clock.instant(), contents.manifest.timeZone), -1), keep = keep)
     }
 
     override suspend fun sync(): SyncOutcome =
         lock.withLock {
             withContext(Dispatchers.IO) {
-                if (installBundledLocked()) state.value = cache.load()
-                val outcome = runSync()
+                installBundledLocked()
+                val outcome =
+                    try {
+                        runSync()
+                    } catch (_: IOException) {
+                        SyncOutcome.Failed(STORAGE_FAILURE)
+                    }
                 cache.recordSync(clock.instant(), (outcome as? SyncOutcome.Failed)?.reason)
-                state.value = cache.load()
+                // Keep an in-memory bundle when nothing could be written at all.
+                state.value =
+                    cache.load().takeIf { it.hasData || !state.value.hasData } ?: state.value.copy(lastSyncError = STORAGE_FAILURE)
                 outcome
             }
         }
@@ -138,7 +222,7 @@ class TimetableRepository(
         val usable = cache.hasDay(manifest.schedule.version, today) || wantedDates(manifest, today).none { it >= today }
         if (usable) {
             if (fetched.body != null) cache.putManifest(fetched.body, fetched.etag)
-            cache.prune(manifest.schedule.version, oldest = addDays(today, -1))
+            cache.prune(manifest.schedule.version, oldest = addDays(today, -1), keep = expiredKeep(manifest, today))
         }
         return when {
             failure != null -> SyncOutcome.Failed(failure)
@@ -202,8 +286,8 @@ class TimetableRepository(
     /** Downloads missing versioned day files in order. Returns (anything new, failure reason). */
     private suspend fun fetchDays(manifest: Manifest): Pair<Boolean, String?> {
         val version = manifest.schedule.version
-        val pending =
-            ArrayDeque(wantedDates(manifest, localDate(clock.instant(), manifest.timeZone)).filterNot { cache.hasDay(version, it) })
+        val today = localDate(clock.instant(), manifest.timeZone)
+        val pending = ArrayDeque((wantedDates(manifest, today) + expiredKeep(manifest, today)).filterNot { cache.hasDay(version, it) })
         var changed = false
         var failure: String? = null
         var done = false
@@ -233,19 +317,31 @@ class TimetableRepository(
         return changed to failure
     }
 
+    /**
+     * Holds the lock for the whole poll, like a sync, so a Reset either waits
+     * for it or comes first (and then there is no manifest to poll for): the
+     * old realtime document never lands in a freshly reset cache.
+     */
     override suspend fun refreshRealtime(): Boolean =
-        withContext(Dispatchers.IO) {
-            val m = state.value.manifest?.takeIf { it.realtime.supported } ?: return@withContext false
-            val r = api.get(m.links.realtime, cache.etag("realtime").takeIf { state.value.realtime != null })
-            if (r is Fetch.Ok) {
-                cache.putRealtime(r.body, r.etag)
-                state.value = cache.load()
+        lock.withLock {
+            withContext(Dispatchers.IO) {
+                loadLocked()
+                val m = state.value.manifest?.takeIf { it.realtime.supported } ?: return@withContext false
+                val r = api.get(m.links.realtime, cache.etag("realtime").takeIf { state.value.realtime != null })
+                val stored = r is Fetch.Ok && runCatching { cache.putRealtime(r.body, r.etag) }.isSuccess
+                if (stored) state.value = cache.load()
+                stored
             }
-            r is Fetch.Ok
         }
 
-    override fun clear() {
-        cache.clear()
-        state.value = TimetableSnapshot()
+    /** Settings → Reset. Waits for a running sync, install or realtime poll, so they never interleave on disk. */
+    override suspend fun clear() {
+        lock.withLock {
+            withContext(Dispatchers.IO) {
+                cache.clear()
+                state.value = TimetableSnapshot()
+                loaded = true
+            }
+        }
     }
 }

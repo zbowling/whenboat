@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -92,6 +93,9 @@ fun ReminderSheetContent(
     val sailing = board.sailings.firstOrNull { it.id == st.sailingId }
     val plan = planReminder(board, ReminderRequest(st.sailingId, Plan(st.accessMinutes, st.marginMinutes), st.sound), view.now, view.clock)
     val armed = plan.result == ReminderResult.Armed
+    // "Boat horn set for …" describes an alarm that still exists: once it has fired, or the
+    // sailing is cancelled or past its leave time, the sheet says that instead.
+    val outcome = st.outcome?.takeUnless { it is ArmOutcome.Armed && !armed }
     Column(
         Modifier
             .fillMaxWidth()
@@ -111,7 +115,11 @@ fun ReminderSheetContent(
             Field(stringResource(R.string.to), board.to.name)
             sailing?.let {
                 val dep = parseInstant(it.scheduledDeparture)
-                Field(stringResource(R.string.ferry), "${fullTime(dep, tz, view.clock)} · ${absoluteDate(it.serviceDate)}", last = true)
+                Field(
+                    stringResource(R.string.ferry),
+                    "${fullTime(dep, tz, view.clock)} · ${absoluteDate(it.serviceDate)}".forWrapping(),
+                    last = true,
+                )
             }
         }
         Group(stringResource(R.string.your_timing)) {
@@ -141,12 +149,10 @@ fun ReminderSheetContent(
             summary = if (armed) plan.text.summary else plan.text.message,
         )
         view.existing?.let { r ->
-            if (st.outcome == null) {
-                BellLine(stringResource(R.string.reminder_set_for, fullTime(Instant.ofEpochMilli(r.fireAt), tz, view.clock)))
-            }
+            if (outcome == null) ExistingReminder(fullTime(Instant.ofEpochMilli(r.fireAt), tz, view.clock), view.delivery, context)
         }
         Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-            OutcomeBlock(st.outcome, context)
+            OutcomeBlock(outcome, context)
         }
         if (armed) {
             PrimaryButton(
@@ -159,7 +165,7 @@ fun ReminderSheetContent(
         view.existing?.let { r -> TextLink(stringResource(R.string.remove_reminder), { onRemove(r.key) }, Modifier.padding(top = 4.dp)) }
         if (view.alternatives.isNotEmpty() && !armed) {
             Text(stringResource(R.string.pick_another), Modifier.padding(top = 16.dp), style = WB.type.footnote, color = WB.colors.ink2)
-            view.alternatives.forEach { (id, label) -> TextLink(label, { onPickAlternative(id) }) }
+            view.alternatives.forEach { (id, label) -> TextLink(label.forWrapping(), { onPickAlternative(id) }) }
         }
     }
 }
@@ -193,19 +199,75 @@ private fun AlertBlock(
         if (time != null) {
             Label(stringResource(R.string.alert_at))
             Text(time, Modifier.padding(top = 2.dp), style = WB.type.alertTime, color = WB.colors.ink)
-            summary?.let { Text(it, Modifier.padding(top = 6.dp), style = WB.type.zoneNote, color = WB.colors.ink2) }
+            summary?.let { Text(it.forWrapping(), Modifier.padding(top = 6.dp), style = WB.type.zoneNote, color = WB.colors.ink2) }
         } else {
-            summary?.let { Text(it, style = WB.type.detail, color = WB.colors.ink) }
+            summary?.let { Text(it.forWrapping(), style = WB.type.detail, color = WB.colors.ink) }
         }
     }
 }
 
-/** A filled bell and a sentence: shown only for a state the OS confirmed. */
+/**
+ * A filled bell and a sentence: shown only for a state the OS confirmed. Note
+ * size, so it reads as the result of the alert block above it, not a second headline.
+ */
 @Composable
 private fun BellLine(text: String) {
+    val style = WB.type.note
+    val size = maxOf(18.dp, with(LocalDensity.current) { style.fontSize.toDp() } * 1.15f)
     Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(WhenBoatIcons.BellFilled, contentDescription = null, tint = WB.colors.blue, modifier = Modifier.size(20.dp))
-        Text(text, Modifier.padding(start = 10.dp), style = WB.type.detail, color = WB.colors.ink)
+        Icon(WhenBoatIcons.BellFilled, contentDescription = null, tint = WB.colors.blue, modifier = Modifier.size(size))
+        Text(text.keepTimesTogether(), Modifier.padding(start = 10.dp), style = style, color = WB.colors.ink)
+    }
+}
+
+/**
+ * The reminder already set for this sailing, as it will actually arrive: the
+ * confirmed bell only for an on-time alert that can sound. An inexact one
+ * says when it may come; one that can't be heard says so, with the fix.
+ */
+@Composable
+private fun ExistingReminder(
+    at: String,
+    delivery: ReminderDelivery,
+    context: android.content.Context,
+) {
+    when (delivery) {
+        ReminderDelivery.OnTime -> {
+            BellLine(stringResource(R.string.reminder_set_for, at))
+        }
+
+        ReminderDelivery.About -> {
+            Text(
+                stringResource(R.string.armed_inexact, at).keepTimesTogether(),
+                Modifier.padding(top = 14.dp),
+                style = WB.type.note,
+                color = WB.colors.ink,
+            )
+            AllowExactLink(context)
+        }
+
+        ReminderDelivery.NotificationsOff -> {
+            Text(
+                stringResource(R.string.set_but_silenced, at).keepTimesTogether(),
+                Modifier.padding(top = 14.dp),
+                style = WB.type.note,
+                color = WB.colors.ink,
+            )
+            TextLink(
+                stringResource(R.string.open_notification_settings),
+                { context.startActivity(Channels.appNotificationSettingsIntent(context)) },
+            )
+        }
+    }
+}
+
+/** "Allow on-time alerts (Alarms & reminders)", where Android has that setting (12+). */
+@Composable
+private fun AllowExactLink(context: android.content.Context) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        TextLink(stringResource(R.string.allow_exact), {
+            context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri()))
+        })
     }
 }
 
@@ -227,18 +289,14 @@ private fun OutcomeBlock(
             if (outcome.confirmed) {
                 BellLine(text)
             } else {
-                Text(text, Modifier.padding(top = 14.dp), style = WB.type.note, color = WB.colors.ink)
+                Text(text.keepTimesTogether(), Modifier.padding(top = 14.dp), style = WB.type.note, color = WB.colors.ink)
             }
             if (outcome.channel == ChannelState.Silent) {
                 TextLink(stringResource(R.string.open_channel_settings), {
                     context.startActivity(Channels.channelSettingsIntent(context, Channels.LEAVE_HORN))
                 })
             }
-            if (!outcome.exact && Build.VERSION.SDK_INT >= 31) {
-                TextLink(stringResource(R.string.allow_exact), {
-                    context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri()))
-                })
-            }
+            if (!outcome.exact) AllowExactLink(context)
         }
 
         ArmOutcome.NotificationsOff -> {
@@ -261,7 +319,7 @@ private fun OutcomeBlock(
         }
 
         is ArmOutcome.Cancelled -> {
-            Text(outcome.message, Modifier.padding(top = 12.dp), style = WB.type.body, color = WB.colors.ink)
+            Text(outcome.message.keepTimesTogether(), Modifier.padding(top = 12.dp), style = WB.type.body, color = WB.colors.ink)
         }
 
         is ArmOutcome.Unknown -> {
@@ -270,6 +328,10 @@ private fun OutcomeBlock(
 
         ArmOutcome.ScheduleFailed -> {
             Text(stringResource(R.string.schedule_failed), Modifier.padding(top = 12.dp), style = WB.type.body, color = WB.colors.ink)
+        }
+
+        ArmOutcome.StorageFull -> {
+            Text(stringResource(R.string.storage_full), Modifier.padding(top = 12.dp), style = WB.type.body, color = WB.colors.ink)
         }
     }
 }

@@ -61,6 +61,35 @@ class ReminderManagerTest {
         }
 
     @Test
+    fun aReminderThatCantBeSavedLeavesNoAlarmBehind() =
+        runTest {
+            // A full disk: the store can be read but not written.
+            val full =
+                object : dev.whenboat.app.reminders.ReminderStore {
+                    override val state = store.state
+
+                    override suspend fun current() = store.current()
+
+                    override suspend fun update(
+                        transform: (dev.whenboat.app.reminders.ReminderState) -> dev.whenboat.app.reminders.ReminderState,
+                    ): dev.whenboat.app.reminders.ReminderState = throw java.io.IOException("No space left on device")
+                }
+            val out =
+                ReminderManager(full, scheduler, gate, poster, clock)
+                    .arm(board, ReminderRequest(t1720, Plan(15, 5), ReminderSound.Horn), ClockFormat.H12)
+            assertEquals(ArmOutcome.StorageFull, out)
+            // An alarm without a saved reminder would fire into nothing (onAlarm finds no reminder).
+            assertTrue(scheduler.alarms.isEmpty(), "alarm taken back: ${scheduler.alarms}")
+            // A reminder saved earlier keeps its alarm.
+            assertIs<ArmOutcome.Armed>(arm())
+            val again =
+                ReminderManager(full, scheduler, gate, poster, clock)
+                    .arm(board, ReminderRequest(t1720, Plan(25, 5), ReminderSound.Horn), ClockFormat.H12)
+            assertEquals(ArmOutcome.StorageFull, again)
+            assertEquals(parseInstant("2026-12-07T17:00:00-08:00"), scheduler.alarms[key]?.first)
+        }
+
+    @Test
     fun repeatedTapsReplaceInsteadOfDuplicating() =
         runTest {
             repeat(3) { arm() }
@@ -258,5 +287,38 @@ class ReminderManagerTest {
             manager.remove(key)
             assertTrue(scheduler.alarms.isEmpty())
             assertTrue(store.current().reminders.isEmpty())
+        }
+
+    @Test
+    fun aLateInexactAlarmNeverSaysLeaveNowForABoatThatHasLeft() =
+        runTest {
+            scheduler.exactAllowed = false
+            assertIs<ArmOutcome.Armed>(arm())
+            // Still before departure (an alarm a little late): it fires.
+            clock.set(parseInstant("2026-12-07T17:19:00-08:00"))
+            manager.onAlarm(key, { board }, ClockFormat.H12)
+            assertEquals(1, poster.leaves.size)
+            // Re-arm and deliver after the 5:20 left, with and without local data: nothing is posted and it's removed.
+            for (lookup in listOf<dev.whenboat.app.reminders.BoardLookup>({ board }, { null })) {
+                clock.set(parseInstant("2026-12-07T15:30:00-08:00"))
+                arm()
+                clock.set(parseInstant("2026-12-07T17:25:00-08:00"))
+                manager.onAlarm(key, lookup, ClockFormat.H12)
+                assertEquals(1, poster.leaves.size)
+                assertTrue(store.current().reminders.isEmpty())
+                assertTrue(scheduler.alarms.isEmpty())
+            }
+        }
+
+    @Test
+    fun reconcileDropsAnOverdueReminderOnceTheBoatHasLeft() =
+        runTest {
+            scheduler.exactAllowed = false
+            arm()
+            clock.set(parseInstant("2026-12-07T17:30:00-08:00"))
+            val actions = manager.reconcile({ board }, ClockFormat.H12)
+            assertIs<ReconcileAction.Departed>(actions.single())
+            assertTrue(store.current().reminders.isEmpty())
+            assertTrue(poster.leaves.isEmpty())
         }
 }

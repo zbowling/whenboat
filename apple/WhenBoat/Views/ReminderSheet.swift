@@ -143,9 +143,9 @@ struct AlertBlock: View {
                 Text(WBTime.full(plan.fireAt!, state.board.timeZone, state.style))
                     .font(.wbAlertTime).tracking(-0.8).foregroundStyle(WB.ink)
                     .padding(.top, 2)
-                Text(plan.text.summary ?? "")
+                // `15 min travel + 5 min margin · alert at 5:00 PM`: breaks at the dot, never inside `15 min`.
+                DotSeparatedText(plan.text.summary ?? "")
                     .font(.wbSummary).foregroundStyle(WB.ink2)
-                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 6)
                 if let zone = state.answer.text.zoneNote {
                     Text(zone).font(.wbSummary).foregroundStyle(WB.ink2).padding(.top, 4)

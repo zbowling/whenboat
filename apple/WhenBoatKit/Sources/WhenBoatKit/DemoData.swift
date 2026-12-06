@@ -91,20 +91,30 @@ public enum DemoData {
                 .init(id: "demo", name: "Demo operator", url: "https://whenboat.com/support", attribution: "Synthetic demo timetable")
             ],
             links: .init(terminals: "", day: "", realtime: ""))
-        store.removeAll()
-        try? store.write(manifest, to: "manifest.json")
-        try? store.write(
-            TerminalCatalog(apiVersion: 1, region: "sfbay", scheduleVersion: schedule.version, terminals: terminals, retired: []),
-            to: "terminals.json")
-        var d = start
-        while d < end {
-            var file = day(d)
-            file.schedule.coverage = coverage
-            try? store.write(file, to: "days/\(d).json")
-            d = WBTime.addDays(d, 1)
-        }
-        store.updateState {
-            $0.scheduleVersion = schedule.version; $0.cached = coverage; $0.lastSync = now
+        // The demo store is its own directory: start it fresh (realtime and sync
+        // markers included), switching to the new timetable in one step like any
+        // other install, so a reader never finds it empty.
+        store.removeRealtime()
+        do {
+            let staging = try store.stage(version: schedule.version)
+            try staging.write(
+                TerminalCatalog(apiVersion: 1, region: "sfbay", scheduleVersion: schedule.version, terminals: terminals, retired: []),
+                to: "terminals.json")
+            var d = start
+            while d < end {
+                var file = day(d)
+                file.schedule.coverage = coverage
+                try staging.write(file, to: "days/\(d).json")
+                d = WBTime.addDays(d, 1)
+            }
+            try staging.write(manifest, to: "manifest.json")
+            try store.commit(staging) {
+                $0 = SnapshotStore.State()
+                $0.cached = coverage
+                $0.lastSync = now
+            }
+        } catch {
+            assertionFailure("demo install failed: \(error)")
         }
     }
 

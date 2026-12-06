@@ -9,13 +9,17 @@ import XCTest
 final class ReminderAcceptanceTests: XCTestCase {
     private var app: XCUIApplication!
 
+    /// Demo mode at 15:30, with the OS queue dumped after every change.
+    private let base = [
+        "-WBDemo", "YES", "-WBFixedNow", "2026-12-07T15:30:00-08:00",
+        "-WBDumpNotifications", "YES", "-WBClock", "h12",
+    ]
+
     override func setUp() async throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = [
-            "-WBDemo", "YES", "-WBFixedNow", "2026-12-07T15:30:00-08:00",
-            "-WBDumpNotifications", "YES", "-WBClock", "h12",
-        ]
+        // A clean demo state: no reminder left armed by an earlier run on this simulator.
+        app.launchArguments = base + ["-WBDemoFresh", "YES"]
     }
 
     func testArmThe520WithHornAtExactly500() throws {
@@ -61,7 +65,8 @@ final class ReminderAcceptanceTests: XCTestCase {
         // Cancellation: a realtime update cancels the 5:20. On launch the app reconciles,
         // removes the OS request, explains why, and offers the next sailing explicitly.
         app.terminate()
-        app.launchArguments += ["-WBDemoCancel", "SEA-sf--1720"]
+        // Not fresh this time: the armed reminder must survive the relaunch.
+        app.launchArguments = base + ["-WBDemoCancel", "SEA-sf--1720"]
         app.launch()
         expect(element(containing: "The 5:20 PM ferry was cancelled, so its reminder was removed."), "cancellation notice")
         XCTAssertFalse(element(containing: "Reminder set for 5:00 PM").exists, "bell removed with the reminder")
@@ -92,17 +97,46 @@ final class ReminderAcceptanceTests: XCTestCase {
         attach("denied")
     }
 
-    /// The in-context notification permission prompt is a SpringBoard alert.
+    /// The in-context notification permission prompt is a SpringBoard alert,
+    /// and the test requires it: arming the first alert must ask in context.
+    /// iOS asks once per install, and `xcodebuild test` installs over an
+    /// existing app, so on a simulator that already answered there is no
+    /// prompt (the cause of the earlier "no permission prompt" failures, not
+    /// the app). The failure then names the fix: a fresh simulator
+    /// (apple/scripts/reminder-acceptance.sh), or uninstall WhenBoat first.
+    /// Only a run that says the decision was made on purpose
+    /// (`TEST_RUNNER_WB_PERMISSION_DECIDED=1`) carries on without the prompt
+    /// when notifications are already allowed; it then proves the rest of the
+    /// flow, not the prompt.
     private func answerPermissionAlert(allow: Bool) {
         let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
-        guard alert.waitForExistence(timeout: 8) else { return XCTFail("no permission prompt") }
-        attach(allow ? "permission-prompt" : "permission-prompt-deny")
-        let labels = allow ? ["Allow", "Allow Notifications"] : ["Don’t Allow", "Don't Allow"]
-        for label in labels where alert.buttons[label].exists {
-            alert.buttons[label].tap()
+        // A simulator on its first boot can take several seconds to show it.
+        if alert.waitForExistence(timeout: 15) {
+            attach(allow ? "permission-prompt" : "permission-prompt-deny")
+            let labels = allow ? ["Allow", "Allow Notifications"] : ["Don’t Allow", "Don't Allow"]
+            for label in labels where alert.buttons[label].exists {
+                alert.buttons[label].tap()
+                return
+            }
+            return XCTFail("permission prompt had none of \(labels)")
+        }
+        attach("no-permission-prompt")
+        let decided = ProcessInfo.processInfo.environment["WB_PERMISSION_DECIDED"] == "1"
+        if allow, decided, element(containing: "Boat horn set for").waitForExistence(timeout: 2) {
+            let note = XCTAttachment(string: "No prompt: notifications were already allowed for WhenBoat on this simulator.")
+            note.name = "permission-already-allowed"
+            note.lifetime = .keepAlways
+            add(note)
             return
         }
-        XCTFail("permission prompt had none of \(labels)")
+        let state =
+            element(containing: "Notifications are off for WhenBoat").exists
+            ? "denied" : element(containing: "Boat horn set for").exists ? "allowed" : "decided"
+        XCTFail(
+            "No permission prompt: notifications were already \(state) for WhenBoat on this simulator (iOS asks once per "
+                + "install, and xcodebuild test installs over the app). Use a fresh simulator "
+                + "(apple/scripts/reminder-acceptance.sh), or run `xcrun simctl uninstall <device> com.whenboat.app` first. "
+                + "To check the rest of the flow on a simulator that already allowed it, set TEST_RUNNER_WB_PERMISSION_DECIDED=1.")
     }
 
     /// Waits for an element; on failure attaches a screenshot and the UI tree.

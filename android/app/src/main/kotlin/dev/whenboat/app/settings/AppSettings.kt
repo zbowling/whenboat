@@ -108,8 +108,8 @@ data class CommuteSettings(
 data class BrowseSettings(
     val from: String? = null,
     val to: String? = null,
-    /** Assumed minutes to the terminal while browsing without a commute. */
-    val accessMinutes: Int = 15,
+    /** Assumed minutes to the terminal while browsing without a commute (10 + 5, as on Apple and the web). */
+    val accessMinutes: Int = 10,
     val marginMinutes: Int = 5,
 )
 

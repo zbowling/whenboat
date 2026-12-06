@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.TextView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,9 +25,12 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import dev.whenboat.app.reminders.ArmOutcome
 import dev.whenboat.app.reminders.ChannelState
 import dev.whenboat.app.settings.AccessMode
+import dev.whenboat.app.ui.CommuteEditor
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainScreen
 import dev.whenboat.app.ui.ReminderSheetContent
+import dev.whenboat.app.ui.SettingsActions
+import dev.whenboat.app.ui.SettingsScreen
 import dev.whenboat.app.ui.SheetState
 import dev.whenboat.app.ui.SheetView
 import dev.whenboat.app.ui.TimetableScreen
@@ -39,11 +43,14 @@ import dev.whenboat.app.ui.widgetUiState
 import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.ReminderSound
+import dev.whenboat.core.engine.parseInstant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * JVM screenshot tests (Robolectric native graphics + Roborazzi) at the fixed
@@ -94,6 +101,30 @@ class ScreenshotTest {
     @Config(qualifiers = "w360dp-h740dp-xxhdpi")
     @Test
     fun mainNarrow() = main("main_narrow_360")
+
+    /** A phone on its side: the answer comes first, in a column no wider than 480, with the boat on its crest. */
+    @Config(qualifiers = "w914dp-h411dp-xxhdpi")
+    @Test
+    fun mainLandscape() = main("main_landscape")
+
+    /** 5:05 PM: the 5:20 is past its leave time but still in port, so its row stays (and the note has it). */
+    @Test
+    fun mainPastLeaveTime() {
+        val state =
+            mainUiState(
+                UiInputs(
+                    Demo.snapshot(),
+                    Demo.settings,
+                    emptyList(),
+                    parseInstant("2026-12-07T17:05:00-08:00"),
+                    "America/Los_Angeles",
+                    ClockFormat.H12,
+                ),
+                null,
+            )
+        compose.setContent { WhenBoatTheme(dark = false, highContrast = false) { MainScreen(state, false, true, MainActions()) } }
+        compose.onRoot().captureRoboImage("src/test/screenshots/main_past_leave_time.png", roborazziOptions = options)
+    }
 
     /** A tall canvas so the timetable's first section shows whole. */
     private fun screen(
@@ -150,6 +181,40 @@ class ScreenshotTest {
         }
     }
 
+    /** Settings as Material 3 rows: ink titles, blue only as a tint. */
+    @Config(qualifiers = "w393dp-h1900dp-xxhdpi")
+    @Test
+    fun settings() =
+        screen("settings") {
+            SettingsScreen(
+                settings = Demo.settings,
+                snapshot = Demo.snapshot(),
+                now = Demo.now,
+                clock = ClockFormat.H12,
+                demoOn = true,
+                syncing = false,
+                actions = SettingsActions({}, {}, {}, {}, {}, {}, {}),
+            )
+        }
+
+    /** The commute editor: quiet day toggles, radio rows, times in the rider's clock format. */
+    @Config(qualifiers = "w393dp-h2400dp-xxhdpi")
+    @Test
+    fun commuteEditor() =
+        screen("commute_editor") {
+            CommuteEditor(
+                draft = Demo.settings.commutes.single(),
+                snapshot = Demo.snapshot(),
+                clock = ClockFormat.H12,
+                isNew = false,
+                isDefault = true,
+                onChange = {},
+                onSave = {},
+                onDelete = {},
+                onBack = {},
+            )
+        }
+
     @Test fun reminderSheet() = sheet("reminder_sheet", dark = false)
 
     @Test fun reminderSheetDark() = sheet("reminder_sheet_dark", dark = true)
@@ -159,6 +224,7 @@ class ScreenshotTest {
         layout: Int,
         widthDp: Int,
         heightDp: Int,
+        checkFits: Boolean = false,
     ) {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val state = widgetUiState(UiInputs(Demo.snapshot(), Demo.settings, emptyList(), Demo.now, "America/Los_Angeles", ClockFormat.H12))
@@ -179,13 +245,165 @@ class ScreenshotTest {
         val bitmap = Bitmap.createBitmap(view.measuredWidth, view.measuredHeight, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(bitmap))
         bitmap.captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = options)
+        if (checkFits) assertEveryLineFits(view)
+    }
+
+    /**
+     * Large text in a fixed box: every visible line is whole (none cut by its
+     * view or the widget's edge), nothing is ellipsized but the demo marker
+     * (which says `Demo` at this size), and no text runs under the wave.
+     */
+    private fun assertEveryLineFits(root: View) {
+        val waveTop = root.findViewById<View>(R.id.widget_wave).let { offsetIn(root, it).second }
+        val texts = mutableListOf<TextView>()
+
+        fun collect(v: View) {
+            if (v.visibility != View.VISIBLE) return
+            if (v is TextView && !v.text.isNullOrEmpty()) texts += v
+            if (v is android.view.ViewGroup) (0 until v.childCount).forEach { collect(v.getChildAt(it)) }
+        }
+        collect(root)
+        check(texts.isNotEmpty())
+        for (tv in texts) {
+            val what = "\"${tv.text}\""
+            val layout = tv.layout!!
+            val shown = minOf(layout.lineCount, tv.maxLines)
+            val needed = layout.getLineBottom(shown - 1) + tv.compoundPaddingTop + tv.compoundPaddingBottom
+            assertTrue(needed <= tv.height + 1, "$what is cut: needs $needed px, has ${tv.height}")
+            assertTrue(layout.lineCount <= tv.maxLines, "$what has ${layout.lineCount} lines, shows ${tv.maxLines}")
+            if (tv.id != R.id.widget_demo) {
+                assertEquals(0, layout.getEllipsisCount(shown - 1), "$what is ellipsized")
+            }
+            val (left, top) = offsetIn(root, tv)
+            assertEquals(tv.width to tv.height, visibleSize(root, tv), "$what is cut off by its container")
+            assertTrue(left >= 0 && left + tv.width <= root.width, "$what runs past the widget's side")
+            assertTrue(top >= 0 && top + tv.height <= waveTop, "$what runs under the wave ($top + ${tv.height} > $waveTop)")
+        }
+    }
+
+    /** How much of [v] its ancestors leave visible (each clips to its bounds, or its padding when clipToPadding). */
+    private fun visibleSize(
+        root: View,
+        v: View,
+    ): Pair<Int, Int> {
+        var rect = android.graphics.Rect(0, 0, v.width, v.height)
+        var child: View = v
+        var parent = v.parent as? android.view.ViewGroup
+        while (parent != null) {
+            rect.offset(child.left, child.top)
+            val clip =
+                if (parent.clipToPadding) {
+                    android.graphics.Rect(
+                        parent.paddingLeft,
+                        parent.paddingTop,
+                        parent.width - parent.paddingRight,
+                        parent.height - parent.paddingBottom,
+                    )
+                } else {
+                    android.graphics.Rect(0, 0, parent.width, parent.height)
+                }
+            if (!rect.intersect(clip)) return 0 to 0
+            if (parent === root) break
+            child = parent
+            parent = parent.parent as? android.view.ViewGroup
+        }
+        return rect.width() to rect.height()
+    }
+
+    private fun offsetIn(
+        root: View,
+        v: View,
+    ): Pair<Int, Int> {
+        var x = 0
+        var y = 0
+        var cur: View? = v
+        while (cur != null && cur !== root) {
+            x += cur.left
+            y += cur.top
+            cur = cur.parent as? View
+        }
+        return x to y
     }
 
     @Test fun widgetMedium() = widget("widget_medium", R.layout.widget_medium, 330, 170)
 
     @Test fun widgetSmall() = widget("widget_small", R.layout.widget_small, 170, 170)
 
-    @Test fun widgetPickerPreview() = widget("widget_preview", R.layout.widget_preview, 330, 170)
+    @Test fun widgetPickerPreview() = widget("widget_preview", R.layout.widget_preview, 170, 170)
+
+    /** A real 4×2 cell on a Pixel is taller than the golden above: the content sits centred over the wave, no empty band. */
+    @Test fun widgetMediumTall() = widget("widget_medium_tall", R.layout.widget_medium, 360, 230)
+
+    /**
+     * RM-9, system font at 200 %, on a Pixel's real cells (2×2 ≈ 172 × 223 dp,
+     * 4×2 ≈ 360 × 223 dp, measured on the emulator's launcher) and on a short
+     * 4×2 (330 × 170) that only has room for the small stack: every line whole.
+     */
+    @Config(fontScale = 2f)
+    @Test
+    fun widgetMediumFont200() = widgetFor("widget_medium_font200", 360, 223, expect = R.layout.widget_medium)
+
+    @Config(fontScale = 2f)
+    @Test
+    fun widgetShortWideFont200() = widgetFor("widget_short_wide_font200", 330, 170, expect = R.layout.widget_small)
+
+    @Config(fontScale = 2f)
+    @Test
+    fun widgetSmallFont200() = widgetFor("widget_small_font200", 172, 223, expect = R.layout.widget_small)
+
+    /** The fit check at the default font too, so it can't pass by checking nothing. */
+    @Test fun widgetMediumFits() = widgetFor("widget_medium_pixel", 360, 223, expect = R.layout.widget_medium)
+
+    /** The layout Android picks for the box (as the size map does on 12+), rendered and fit-checked. */
+    private fun widgetFor(
+        name: String,
+        widthDp: Int,
+        heightDp: Int,
+        expect: Int,
+    ) {
+        val fontScale =
+            ApplicationProvider
+                .getApplicationContext<Context>()
+                .resources.configuration.fontScale
+        val layout = WidgetUpdater.layoutFor(widthDp.toFloat(), heightDp.toFloat(), fontScale)
+        assertEquals(expect, layout)
+        widget(name, layout, widthDp, heightDp, checkFits = true)
+    }
+
+    /** Wherever the medium layout is chosen, at every font scale, nothing in it is cut. */
+    @Test
+    fun theMediumLayoutIsOnlyChosenWhereItFits() {
+        for (scale in listOf(1f, 1.15f, 1.3f, 2f)) {
+            val min = WidgetUpdater.mediumMinSize(scale)
+            for (extra in listOf(0, 40)) {
+                fitsAt(scale, min.width.toInt() + extra, min.height.toInt())
+                fitsAt(scale, min.width.toInt(), min.height.toInt() + extra)
+            }
+        }
+    }
+
+    private fun fitsAt(
+        scale: Float,
+        widthDp: Int,
+        heightDp: Int,
+    ) {
+        val base = ApplicationProvider.getApplicationContext<Context>()
+        val context =
+            base.createConfigurationContext(
+                android.content.res
+                    .Configuration(base.resources.configuration)
+                    .apply { fontScale = scale },
+            )
+        val state = widgetUiState(UiInputs(Demo.snapshot(), Demo.settings, emptyList(), Demo.now, "America/Los_Angeles", ClockFormat.H12))
+        val view = WidgetUpdater.render(context, state, R.layout.widget_medium).apply(context, FrameLayout(context))
+        val px = context.resources.displayMetrics.density
+        view.measure(
+            View.MeasureSpec.makeMeasureSpec((widthDp * px).toInt(), View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec((heightDp * px).toInt(), View.MeasureSpec.EXACTLY),
+        )
+        view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+        assertEveryLineFits(view)
+    }
 
     @Config(qualifiers = "+night")
     @Test

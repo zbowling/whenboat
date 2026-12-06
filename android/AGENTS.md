@@ -45,7 +45,9 @@ Live Updates (promoted countdown, status-bar chip) need an API 36.1 image;
 ## Invariants
 - Every rider-facing answer/notification string comes from `:core`; don't
   rephrase in UI. Engine changes must keep all fixtures green in h12 and h24.
-- Nothing reads the system clock directly: use `Profile.clock` / injected `Clock`.
+- Nothing reads the system clock directly: use `Profile.clock` / injected `Clock`
+  (`AppGraph.systemClock` is the provider; `AppGraph.elapsedMillis` the
+  monotonic one).
 - No per-second ticking: recompute at `nextTextChange`/`glanceNextChange` only
   (both already include the next terminal-local midnight). Countdowns outside
   the app are system chronometers.
@@ -56,18 +58,44 @@ Live Updates (promoted countdown, status-bar chip) need an API 36.1 image;
 - Widgets and the tile show absolute leave-by ("Leave 5:00"), never a
   countdown. Glance surfaces show the mark, not the app name.
 - "Boat horn set for …" only after AlarmManager accepted an exact alarm on an
-  enabled horn channel; otherwise show the real state.
+  enabled horn channel; otherwise show the real state. Every "Reminder set"
+  (remind action, rows, timetable rows, sheet, tile) goes through
+  `reminderDelivery`: `about 5:00 PM`, `notifications are off`. Inexact alerts
+  are a window ending at leave-by plus an idle backup; exact alerts get the
+  same idle backup (it survives revoking "Alarms & reminders"); an alarm that
+  arrives after departure never posts `Leave now`. Every process start re-arms.
+- The widget refresh is exact when allowed and always backed by a 10-minute
+  window alarm; the medium layout is only used where `mediumMinSize` says every
+  line fits (ScreenshotTest's fit check).
 - Reminder key `{region}|{serviceDate}|{tripId}|{originId}`; re-arming replaces.
   Delays never move an alert later; cancellations remove + explain.
 - The live countdown, the leave alert and the cancellation notice share one
-  notification id per reminder (each replaces the last); countdown refreshes
-  only touch the `leave_countdown` channel.
+  notification id per reminder; the countdown alone has the tag `countdown`.
+  The alert and notice cancel the countdown before posting, and refreshes only
+  cancel (`countdown`, id), so a refresh working from a stale
+  `activeNotifications` can never remove a queued alert.
+- Rows that can't be tapped are plain text, never disabled buttons; don't put
+  the `selected` semantic on a row that must stay an action (Compose drops its
+  click): say the state with `stateDescription`.
 - Channels `leave_alerts`, `leave_alerts_quiet`, `heads_up`, `leave_countdown`
   are created once, never deleted or recreated.
 - `res/xml/shortcuts.xml` hard-codes `targetPackage="com.whenboat.app"`
   (resources can't use placeholders); `GlanceSurfacesTest` fails if it and
   `whenboat.applicationId` disagree.
 - Expired/unknown data shows the engine's honest states; never fabricate.
+- A full or failing disk keeps the app answering: cache writes throw
+  `IOException` that the repository turns into `Failed("storage")`; app
+  scopes use `StorageErrors`; WorkManager starts on demand with
+  `WhenBoatApplication`'s configuration, whose exception handlers log when it
+  can't open its database (its startup initializer is removed in the
+  manifest; don't add it back); an unsaved reminder takes its alarm back.
+- Nothing reads the disk on the main thread at launch: `TimetableRepository`
+  is empty until `load()` (IO, under its lock); anything that reads a snapshot
+  outside the screen waits for `AppGraph.ready()` (receivers via `async`).
+- Reset keeps `telemetryEnabled` and reinstalls the bundle; the bundle never
+  goes back over a service timetable that replaced the same bundle version.
+- Tests needing fixed dates use `Synthetic` (test bundle + `FakeService`);
+  only `BundledTimetableTest` reads the shipped asset, via its sidecar.
 - No location permission, no third-party SDKs, no analytics beyond the opt-out
   route counter (`telemetry/`).
 - Versions: `gradle/libs.versions.toml` (pinned) + `*/gradle.lockfile`.

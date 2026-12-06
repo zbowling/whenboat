@@ -1,25 +1,39 @@
 package dev.whenboat.app.ui
 
 import android.net.Uri
+import dev.whenboat.app.data.StoreJson
+import dev.whenboat.app.data.isIsoDate
 import dev.whenboat.app.reminders.ArmOutcome
 import dev.whenboat.app.settings.AccessMode
+import dev.whenboat.app.settings.CommuteSettings
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.ReminderSound
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
+@Serializable
 sealed interface Screen {
+    @Serializable
+    @SerialName("main")
     data object Main : Screen
 
+    @Serializable
+    @SerialName("timetable")
     data class Timetable(
         val from: String,
         val to: String,
         val date: String?,
     ) : Screen
 
+    @Serializable
+    @SerialName("settings")
     data object Settings : Screen
 
+    @Serializable
+    @SerialName("editCommute")
     data class EditCommute(
         val id: String?,
     ) : Screen
@@ -56,6 +70,48 @@ class Navigator {
 
     fun reset(vararg screens: Screen) {
         state.value = listOf(Screen.Main) + screens
+    }
+
+    /** Back to where the rider was before Android ended the process in the background. */
+    fun restore(screens: List<Screen>) {
+        state.value = listOf(Screen.Main) + screens.filterNot { it == Screen.Main }
+    }
+}
+
+/** A sheet's inputs as saved across process death (the OS outcome is not: it is re-asked). */
+@Serializable
+data class SavedSheet(
+    val fromId: String,
+    val toId: String,
+    val date: String,
+    val sailingId: String,
+    val accessMinutes: Int,
+    val marginMinutes: Int,
+    val mode: AccessMode?,
+    val sound: ReminderSound,
+) {
+    fun toState() = SheetState(fromId, toId, date, sailingId, accessMinutes, marginMinutes, mode, sound)
+
+    companion object {
+        fun of(s: SheetState) = SavedSheet(s.fromId, s.toId, s.date, s.sailingId, s.accessMinutes, s.marginMinutes, s.mode, s.sound)
+    }
+}
+
+/**
+ * The screen stack, an open reminder sheet and an unsaved commute draft, kept
+ * in the activity's saved state so a rider who switches apps comes back to the
+ * same place even if Android ended the process meanwhile.
+ */
+@Serializable
+data class SavedUi(
+    val stack: List<Screen>,
+    val sheet: SavedSheet? = null,
+    val editing: CommuteSettings? = null,
+) {
+    fun encode(): String = StoreJson.encodeToString(serializer(), this)
+
+    companion object {
+        fun decode(text: String?): SavedUi? = text?.let { runCatching { StoreJson.decodeFromString(serializer(), it) }.getOrNull() }
     }
 }
 
@@ -128,9 +184,11 @@ sealed interface DeepLink {
                 else -> null
             }
 
+        /** Null unless [id] has all its parts and a real service date (links come from anywhere). */
         fun sailingParts(id: String): SailingParts? {
             val parts = id.split(":")
-            return if (parts.size < MIN_SAILING_ID_PARTS) null else SailingParts(parts[1], parts[parts.size - 2], parts.last())
+            if (parts.size < MIN_SAILING_ID_PARTS || !isIsoDate(parts[1])) return null
+            return SailingParts(parts[1], parts[parts.size - 2], parts.last())
         }
     }
 }

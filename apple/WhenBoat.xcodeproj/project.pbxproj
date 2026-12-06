@@ -60,7 +60,9 @@
 		DF81626A39ADF7A24C4125F0 /* Entities.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9B3B218678E1FBB718A69D4 /* Entities.swift */; };
 		E4F042772BF92483E575962C /* sfbay-snapshot.deflate in Resources */ = {isa = PBXBuildFile; fileRef = D66D5E80A0DDA30905ED8CAD /* sfbay-snapshot.deflate */; };
 		E825227A841EBE5482C8F553 /* horn.caf in Resources */ = {isa = PBXBuildFile; fileRef = 6EE0936FC057C92B80BAE668 /* horn.caf */; };
+		F027FE592394225F6C578568 /* AppModel+Support.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14484CB6FE11436A2DDA4933 /* AppModel+Support.swift */; };
 		F662A6061B3B1A47706D98A0 /* MacActivation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761330A62BA1B41D226F41D1 /* MacActivation.swift */; };
+		FE74228FEEFE8BE2EF5626F1 /* WindowVisibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D9AFDF085F5420A89CF3AFE /* WindowVisibility.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -134,6 +136,7 @@
 		07E71A7C99DDB63B3C4FE5D1 /* WhenBoatWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WhenBoatWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		11BA925C35AE463F44A99251 /* WatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchApp.swift; sourceTree = "<group>"; };
 		143DC2E6B55678339B8C8A07 /* WhenToLeaveIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhenToLeaveIntent.swift; sourceTree = "<group>"; };
+		14484CB6FE11436A2DDA4933 /* AppModel+Support.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Support.swift"; sourceTree = "<group>"; };
 		18FC7A0614ADFA09A67A990F /* WhenBoatWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = WhenBoatWatch.entitlements; sourceTree = "<group>"; };
 		1D42FE54C4F822C84F047B47 /* SurfaceScreenshots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SurfaceScreenshots.swift; sourceTree = "<group>"; };
 		1D4BE5259D2A88CDB1412B5C /* sfbay-snapshot.deflate */ = {isa = PBXFileReference; path = "sfbay-snapshot.deflate"; sourceTree = "<group>"; };
@@ -143,6 +146,7 @@
 		25E824C1E1F614E2D71FBC6F /* RemindControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemindControl.swift; sourceTree = "<group>"; };
 		2B8814AD69DB237C5846EA67 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		2D0920A077632FDD1A1432FC /* ReminderScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderScheduler.swift; sourceTree = "<group>"; };
+		2D9AFDF085F5420A89CF3AFE /* WindowVisibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowVisibility.swift; sourceTree = "<group>"; };
 		386FCFD6AF7A2B7AE6C36556 /* WhenBoatKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = WhenBoatKit; path = WhenBoatKit; sourceTree = SOURCE_ROOT; };
 		3A8DE56180D496178EAF34B0 /* WhenBoat.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = WhenBoat.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3ECD8D2883784290895799FE /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -337,6 +341,7 @@
 			isa = PBXGroup;
 			children = (
 				2B8814AD69DB237C5846EA67 /* AppModel.swift */,
+				14484CB6FE11436A2DDA4933 /* AppModel+Support.swift */,
 				223E9BD4D75A1A10C2F62CFA /* WhenBoatApp.swift */,
 			);
 			path = App;
@@ -411,6 +416,7 @@
 			children = (
 				761330A62BA1B41D226F41D1 /* MacActivation.swift */,
 				B1E3163A702AD54BEAA2213C /* MenuBar.swift */,
+				2D9AFDF085F5420A89CF3AFE /* WindowVisibility.swift */,
 			);
 			path = Mac;
 			sourceTree = "<group>";
@@ -695,6 +701,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				07CE5A786B23090C06EC8435 /* AppConfig.swift in Sources */,
+				F027FE592394225F6C578568 /* AppModel+Support.swift in Sources */,
 				32A5313B79560CFED47439EA /* AppModel.swift in Sources */,
 				DC3B408D8327B0D80DD6E1C0 /* ClockScreen.swift in Sources */,
 				4ABD2C1F7AF13EECBE8813E0 /* CommuteSetupView.swift in Sources */,
@@ -713,6 +720,7 @@
 				4C5B0415367E5200496EC713 /* WatchBridge.swift in Sources */,
 				1EE66065092FE5B90DD08491 /* WhenBoatApp.swift in Sources */,
 				9CB2E23EFA42577EADB84398 /* WhenToLeaveIntent.swift in Sources */,
+				FE74228FEEFE8BE2EF5626F1 /* WindowVisibility.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

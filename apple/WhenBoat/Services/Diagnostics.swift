@@ -74,6 +74,16 @@ enum Diagnostics {
         WidgetCenter.shared.reloadAllTimelines()
     }
 
+    /// `-WBDemoFresh YES` (demo mode): starts from a clean demo state, with no
+    /// commutes, reminders or pending notifications left by an earlier run, so
+    /// a UI test can run again on the same simulator. Real data is untouched.
+    static func resetDemoIfAsked(suite: String?) {
+        guard UserDefaults.standard.bool(forKey: "WBDemoFresh"), let suite else { return }
+        UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+        UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+    }
+
     /// `-WBDemoCancel <tripId>`: publishes a synthetic realtime document that
     /// cancels one demo trip on the fixed day, to exercise reminder reconciliation.
     static func injectDemoCancellation(into store: SnapshotStore, now: Date) {

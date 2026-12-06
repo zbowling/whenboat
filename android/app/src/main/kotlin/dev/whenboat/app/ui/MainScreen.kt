@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -34,6 +35,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,21 +59,30 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.whenboat.app.R
+import dev.whenboat.app.ui.theme.MAX_COLUMN
 import dev.whenboat.app.ui.theme.NARROW_WIDTH
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.ui.theme.capped
 import dev.whenboat.app.ui.theme.fixedSize
+import kotlinx.coroutines.delay
 
 /** From this system font scale on, the answer panel moves above the route (design: AX1+). */
 const val ACCESSIBILITY_FONT_SCALE = 1.5f
 
 /** The design shows at most three notes in the panel; more live in the timetable. */
 private const val MAX_NOTES = 3
+
+/** Below this window height (a phone in landscape) the answer comes before the route, so it's on the first screen. */
+private val SHORT_WINDOW = 480.dp
+
+/** First launch: the bundled timetable usually answers well within this, so nothing is said before it. */
+private const val QUIET_START_MS = 1_500L
 
 @Composable
 fun MainScreen(
@@ -77,21 +92,36 @@ fun MainScreen(
     actions: MainActions,
     modifier: Modifier = Modifier,
 ) {
-    val width =
-        with(LocalDensity.current) {
-            LocalWindowInfo.current.containerSize.width
-                .toDp()
-        }
+    val window = LocalWindowInfo.current.containerSize
+    val (width, height) = with(LocalDensity.current) { window.width.toDp() to window.height.toDp() }
     val narrow = width <= NARROW_WIDTH
     val gutter = if (narrow) Space.gutterNarrow else Space.gutter
-    val answerFirst = LocalDensity.current.fontScale >= ACCESSIBILITY_FONT_SCALE
+    val answerFirst = LocalDensity.current.fontScale >= ACCESSIBILITY_FONT_SCALE || height < SHORT_WINDOW
     Column(
         modifier
             .fillMaxSize()
             .background(WB.colors.bg)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        Column(Modifier.widthIn(max = MAX_COLUMN).fillMaxWidth()) {
+            MainContent(state, syncing, narrow, gutter, answerFirst, reduceMotion, actions)
+        }
+    }
+}
+
+@Composable
+private fun MainContent(
+    state: MainUiState?,
+    syncing: Boolean,
+    narrow: Boolean,
+    gutter: Dp,
+    answerFirst: Boolean,
+    reduceMotion: Boolean,
+    actions: MainActions,
+) {
+    Column {
         Masthead(gutter, actions.onSettings)
         if (state == null || !state.hasData) {
             Spacer(Modifier.height(Space.mastheadToRoute))
@@ -126,6 +156,27 @@ fun MainScreen(
     }
 }
 
+/**
+ * A note with its ⓘ: the glyph scales with the note's text and sits centred on
+ * the first line, at any font size.
+ */
+@Composable
+fun InfoLine(text: String) {
+    val style = WB.type.note
+    val density = LocalDensity.current
+    val size = maxOf(16.dp, with(density) { style.fontSize.toDp() } * 1.05f)
+    val line = with(density) { style.lineHeight.toDp() }
+    Row {
+        Icon(
+            WhenBoatIcons.Info,
+            contentDescription = null,
+            tint = WB.colors.blue,
+            modifier = Modifier.padding(top = ((line - size) / 2).coerceAtLeast(0.dp)).size(size),
+        )
+        Text(text, Modifier.padding(start = 8.dp), style = style, color = WB.colors.ink)
+    }
+}
+
 /** The detail with its middle dot in `blue`: `Leave work by 5:00 · 5:20 ferry`. */
 fun detailWithDot(
     detail: String,
@@ -133,9 +184,9 @@ fun detailWithDot(
 ) = buildAnnotatedString {
     val parts = detail.split(" · ")
     parts.forEachIndexed { i, p ->
-        // A no-break space keeps the dot with the part before it when the line wraps.
+        // A no-break space keeps the dot with the part before it when the line wraps, and `6:55 AM` stays whole.
         if (i > 0) withStyle(SpanStyle(color = accent)) { append("\u00A0· ") }
-        append(p)
+        append(p.keepTimesTogether())
     }
 }
 
@@ -211,7 +262,8 @@ private fun Route(
                     }
                 },
         ) {
-            Label("${state.caption} · ${stringResource(R.string.from)}")
+            // When the caption wraps, each middle dot stays with the word before it (never alone at a line's start).
+            Label("${state.caption} · ${stringResource(R.string.from)}".forWrapping())
             Text(state.fromName, Modifier.padding(top = 2.dp), style = WB.type.stopName, color = WB.colors.ink)
             Label(stringResource(R.string.to), Modifier.padding(top = 4.dp))
             Text(state.toName, Modifier.padding(top = 2.dp), style = WB.type.stopName, color = WB.colors.ink)
@@ -245,23 +297,35 @@ private fun AnswerPanel(
             label = "answer",
         ) { s ->
             val a = s.answer
+            val remindLabel = stringResource(R.string.action_remind)
+            // One element whose label is the engine's spoken summary. It isn't a live region:
+            // TalkBack would re-read the whole summary every minute as the countdown moves.
+            // Only with a boat to catch is it also a button (the remind action below is the main one).
+            val tap =
+                if (a?.primary != null) {
+                    Modifier.clickable(role = Role.Button, onClickLabel = remindLabel, onClick = actions.onAnswer)
+                } else {
+                    Modifier
+                }
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .clickable(
-                        enabled = a?.primary != null,
-                        role = Role.Button,
-                        onClickLabel = stringResource(R.string.action_remind),
-                        onClick = actions.onAnswer,
-                    ).clearAndSetSemantics {
+                    .then(tap)
+                    .clearAndSetSemantics {
                         contentDescription = s.spoken
-                        liveRegion = LiveRegionMode.Polite
+                        if (a?.primary != null) {
+                            role = Role.Button
+                            onClick(remindLabel) {
+                                actions.onAnswer()
+                                true
+                            }
+                        }
                     }.padding(start = Space.panelPaddingSides, end = Space.panelPaddingSides, top = Space.panelPaddingTop),
             ) {
                 if (a != null) AnswerText(s, narrow)
             }
         }
-        if (state.answer?.primary != null) RemindAction(state.reminderAt, actions.onAnswer)
+        if (state.answer?.primary != null) RemindAction(state.reminderAt, state.reminderDelivery, actions.onAnswer)
         WaveWithBoat(Modifier.padding(top = if (state.answer?.primary != null) 4.dp else 20.dp))
     }
 }
@@ -285,38 +349,41 @@ private fun AnswerText(
         style = WB.type.detail,
         color = WB.colors.ink,
     )
-    a.text.next?.let { Text(it, Modifier.padding(top = 6.dp), style = WB.type.next, color = WB.colors.ink2) }
+    a.text.next?.let { Text(it.forWrapping(), Modifier.padding(top = 6.dp), style = WB.type.next, color = WB.colors.ink2) }
     if (a.text.notes.isNotEmpty() || a.text.zoneNote != null) {
         Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            a.text.notes.take(MAX_NOTES).forEach { note ->
-                Row {
-                    Icon(
-                        WhenBoatIcons.Info,
-                        contentDescription = null,
-                        tint = WB.colors.blue,
-                        modifier = Modifier.padding(top = 2.dp).size(16.dp),
-                    )
-                    Text(note, Modifier.padding(start = 8.dp), style = WB.type.note, color = WB.colors.ink)
-                }
-            }
+            a.text.notes
+                .take(MAX_NOTES)
+                .forEach { note -> InfoLine(note.forWrapping()) }
             a.text.zoneNote?.let { Text(it, style = WB.type.zoneNote, color = WB.colors.ink2) }
         }
     }
 }
 
-/** `Remind me to leave`, or a filled bell with `Reminder set · 5:00 PM` once the OS accepted one. */
+/**
+ * `Remind me to leave`, or a filled bell with `Reminder set · 5:00 PM` once the
+ * OS accepted one; `about 5:00 PM` when Android could only promise an inexact
+ * alarm, and `notifications are off` when it can't be heard at all (as on Apple).
+ */
 @Composable
 private fun RemindAction(
     reminderAt: String?,
+    delivery: ReminderDelivery,
     onClick: () -> Unit,
 ) {
-    val text = reminderAt?.let { stringResource(R.string.reminder_set_short, it) } ?: stringResource(R.string.action_remind)
+    val text =
+        when {
+            reminderAt == null -> stringResource(R.string.action_remind)
+            delivery == ReminderDelivery.NotificationsOff -> stringResource(R.string.reminder_set_notifications_off)
+            delivery == ReminderDelivery.About -> stringResource(R.string.reminder_set_short_inexact, reminderAt)
+            else -> stringResource(R.string.reminder_set_short, reminderAt)
+        }.keepTimesTogether()
     TextLink(
         text,
         onClick,
         Modifier.padding(start = Space.panelPaddingSides, end = Space.panelPaddingSides, top = 4.dp),
         style = WB.type.remind,
-        icon = if (reminderAt != null) WhenBoatIcons.BellFilled else WhenBoatIcons.Bell,
+        icon = reminderIcon(reminderAt != null, delivery) ?: WhenBoatIcons.Bell,
     )
 }
 
@@ -349,27 +416,27 @@ private fun UpcomingRow(
     timeWidth: Dp,
     onClick: () -> Unit,
 ) {
-    val reminder = row.reminderAt?.let { stringResource(R.string.reminder_set_for, it) }
-    val spoken = listOfNotNull(row.spokenDeparture, reminder?.replaceFirstChar { it.lowercase() }).joinToString(", ")
-    val clickLabel = reminder ?: stringResource(R.string.action_remind)
+    val reminder = row.spokenReminder
+    val spoken = listOfNotNull(row.spokenDeparture, reminder).joinToString(", ")
+    val clickLabel = reminder?.replaceFirstChar { it.uppercase() } ?: stringResource(R.string.action_remind)
+    // Rows.md: past leave time is bold ink2; cancelled / skips stop is ink2 struck through; the word always shows.
+    val muted = row.state != RowState.Catchable
+    val struck = row.state == RowState.Cancelled || row.state == RowState.SkipsStop
     Column(
         Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClickLabel = clickLabel, onClick = onClick)
-            .clearAndSetSemantics {
-                contentDescription = spoken
-                role = Role.Button
-                onClick(clickLabel) {
-                    onClick()
-                    true
-                }
-            },
+            .rowAction(row.enabled, spoken, clickLabel, onClick),
     ) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = Space.rowHeight).padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(row.departs, Modifier.width(timeWidth), style = WB.type.rowTime, color = WB.colors.ink)
+            Text(
+                row.departs,
+                Modifier.width(timeWidth),
+                style = WB.type.rowTime.copy(textDecoration = if (struck) TextDecoration.LineThrough else null),
+                color = if (muted) WB.colors.ink2 else WB.colors.ink,
+            )
             Text(
                 row.leave,
                 Modifier.weight(1f),
@@ -377,8 +444,8 @@ private fun UpcomingRow(
                 color = if (row.selected) WB.colors.ink else WB.colors.ink2,
             )
             Box(Modifier.width(Space.rowTrailingColumn), contentAlignment = Alignment.CenterEnd) {
-                if (row.reminderAt != null) {
-                    Icon(WhenBoatIcons.BellFilled, contentDescription = null, tint = WB.colors.blue, modifier = Modifier.size(20.dp))
+                reminderIcon(row.reminderAt != null, row.reminderDelivery)?.let { icon ->
+                    Icon(icon, contentDescription = null, tint = WB.colors.blue, modifier = Modifier.size(20.dp))
                 }
             }
         }
@@ -400,10 +467,16 @@ private fun Notice(
             .padding(top = 14.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
     ) {
-        Icon(WhenBoatIcons.Info, contentDescription = null, tint = WB.colors.blue, modifier = Modifier.padding(top = 14.dp).size(18.dp))
-        Column(Modifier.weight(1f).padding(start = 10.dp, top = 12.dp)) {
-            Text(n.message, style = WB.type.note, color = WB.colors.ink)
-            n.alternatives.forEach { (id, label) -> TextLink(label, { actions.onNoticeAlternative(id) }, style = WB.type.remind) }
+        Column(Modifier.weight(1f).padding(top = 12.dp)) {
+            InfoLine(n.message.forWrapping())
+            n.alternatives.forEach { (id, label) ->
+                TextLink(
+                    label.keepTimesTogether(),
+                    { actions.onNoticeAlternative(id) },
+                    Modifier.padding(start = 24.dp),
+                    style = WB.type.remind,
+                )
+            }
         }
         IconButton(onClick = { actions.onDismissNotice(n.key) }, modifier = Modifier.size(Space.target)) {
             Icon(
@@ -426,6 +499,13 @@ private fun EmptyPanel(
     gutter: Dp,
     onRetry: () -> Unit,
 ) {
+    // The bundle normally answers within a moment of the first launch: say nothing until it's clearly taking longer.
+    var waited by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(QUIET_START_MS)
+        waited = true
+    }
+    if (syncing && !waited) return
     Column(
         Modifier
             .padding(horizontal = gutter - Space.panelOutset)

@@ -27,6 +27,9 @@ struct LeaveProvider: TimelineProvider {
     var clock: WBClock = .system
     /// Rows the large widget lists.
     static let rowCount = 4
+    /// Days of the bundled timetable a widget installs (from yesterday) when it
+    /// is added before the app was ever opened: what its entries reach.
+    static let bundledDays = 10
 
     /// Precomputed entries plus the first transition past them, where the
     /// timeline reloads (nil when there is no data to compute from).
@@ -65,6 +68,9 @@ struct LeaveProvider: TimelineProvider {
         let defaults = appGroup.flatMap(UserDefaults.init(suiteName:)) ?? .standard
         let settings = SettingsStore(defaults: defaults).load()
         let store = SnapshotStore.shared(appGroup: appGroup)
+        // Added before the app was ever opened: install the timetable that ships
+        // in the app (found from the extension), as the app does on launch.
+        if store.isEmpty { BundledTimetable.installIfNeeded(into: store, from: .main, now: now, maxDays: Self.bundledDays) }
         let armed = Set(ArmedReminder.load(from: defaults).map(\.key))
         var out: [LeaveEntry] = []
         var t = now
@@ -72,8 +78,8 @@ struct LeaveProvider: TimelineProvider {
         while out.count < limit {
             guard let s = ClockState.make(settings: settings, store: store, now: t) else {
                 if out.isEmpty {
-                    return Plan(
-                        entries: [LeaveEntry(date: now, state: nil, message: "Open WhenBoat to download the timetable")], resume: nil)
+                    // Only when the bundled timetable can't be read: the app's own empty state.
+                    return Plan(entries: [LeaveEntry(date: now, state: nil, message: Self.emptyMessage)], resume: nil)
                 }
                 return Plan(entries: out, resume: t)
             }
@@ -106,6 +112,8 @@ struct LeaveProvider: TimelineProvider {
     #endif
 
     static let screenshotDemoKey = "WBWidgetDemo"
+    /// The app's empty state, word for word (no app name in the widget).
+    static let emptyMessage = "Getting the timetable…"
 
     static func demoEntry() -> LeaveEntry {
         let store = SnapshotStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("WhenBoatWidgetPreview"))
@@ -175,7 +183,8 @@ struct LeaveWidgetView: View {
             #endif
             #if !os(macOS)
             case .accessoryInline:
-                Text([glance.title, glance.ferry].compactMap { $0 }.joined(separator: " · "))
+                // Demo data always carries a visible marker, even here.
+                Text([glance.title, glance.ferry, glance.synthetic ? "Demo" : nil].compactMap { $0 }.joined(separator: " · "))
             case .accessoryCircular:
                 VStack(spacing: 0) {
                     Text("LEAVE").font(.helvetica(fixed: 9, .bold)).tracking(0.5)
@@ -183,6 +192,7 @@ struct LeaveWidgetView: View {
                         .font(.helvetica(fixed: 17, .bold).monospacedDigit())
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)
+                    if glance.synthetic { Text("DEMO").font(.helvetica(fixed: 8, .bold)).tracking(0.5) }
                 }
                 .widgetAccentable()
             #endif
@@ -190,7 +200,7 @@ struct LeaveWidgetView: View {
             case .accessoryCorner:
                 Text(glance.leaveTime ?? "—")
                     .font(.helvetica(fixed: 17, .bold).monospacedDigit())
-                    .widgetLabel { Text("Leave by") }
+                    .widgetLabel { Text(glance.synthetic ? "Demo · Leave by" : "Leave by") }
             #endif
             default:
                 #if os(macOS)
@@ -201,7 +211,7 @@ struct LeaveWidgetView: View {
                 #endif
             }
         } else {
-            Text(entry.message ?? "WhenBoat")
+            Text(entry.message ?? LeaveProvider.emptyMessage)
                 .font(.helvetica(13, relativeTo: .footnote))
                 .foregroundStyle(isHomeScreen ? WB.ink2 : .secondary)
                 .padding(isHomeScreen ? 16 : 0)
@@ -233,10 +243,13 @@ struct WidgetGlance {
     }
 }
 
-/// `Leave` / `5:00` / `5:20 ferry` / `to Alameda Seaplane` (small widget and the
-/// medium widget's left half).
+/// `Leave` / `5:00` / `5:20 ferry` / `to Alameda Seaplane`: the small widget,
+/// and the medium and large widgets' left column (docs/design/surfaces.md).
+/// There the Demo marker moves to the right column, so the left column ends
+/// well clear of the wave.
 struct LeaveBlock: View {
     let glance: WidgetGlance
+    var showsDemo = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -264,17 +277,23 @@ struct LeaveBlock: View {
                 .foregroundStyle(WB.ink2)
                 .lineLimit(2)
                 .padding(.top, 1)
-            if glance.synthetic {
-                Text("Demo timetable").font(.helvetica(11, relativeTo: .caption2)).foregroundStyle(WB.ink2)
-            }
+            if glance.synthetic && showsDemo { DemoMarker() }
         }
+    }
+}
+
+/// `Demo timetable`: synthetic data is always marked (invariant 6).
+struct DemoMarker: View {
+    var body: some View {
+        Text("Demo timetable").font(.helvetica(11, relativeTo: .caption2)).foregroundStyle(WB.ink2)
     }
 }
 
 #if !os(watchOS)
 /// The medium widget (and the large widget's top): the leave block on the
 /// left; on the right the route in miniature with the ↕︎ flip button (an App
-/// Intent, so it works without opening the app), then the next option.
+/// Intent, so it works without opening the app), then the next option and,
+/// for demo data, the Demo marker.
 struct MediumLayout: View {
     let state: ClockState
     let glance: WidgetGlance
@@ -283,7 +302,7 @@ struct MediumLayout: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             // A fixed column for the time, so full terminal names fit beside the flip.
-            LeaveBlock(glance: glance).frame(width: Self.leaveColumn, alignment: .leading)
+            LeaveBlock(glance: glance, showsDemo: false).frame(width: Self.leaveColumn, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top, spacing: 4) {
                     MiniRoute(from: state.from.shortName, to: state.to.shortName)
@@ -297,6 +316,7 @@ struct MediumLayout: View {
                         .lineLimit(2)
                         .padding(.top, 8)
                 }
+                if glance.synthetic { DemoMarker().padding(.top, 4) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 4)
@@ -366,19 +386,27 @@ struct LockScreenRectangular: View {
     let glance: WidgetGlance
     let state: ClockState
 
-    private var third: String? {
-        if glance.synthetic { return "Demo timetable" }
-        return state.answer.text.zoneNote ?? state.answer.text.next
-    }
+    private var third: String? { state.answer.text.zoneNote ?? state.answer.text.next }
 
     var body: some View {
+        // Too large for every line: the third goes first, then the ferry. Demo
+        // data keeps its marker on every step (it is always visible).
         ViewThatFits(in: .vertical) {
-            lines(third: third)
-            lines(third: nil)
-            title
+            if glance.synthetic {
+                lines(ferry: true, third: Self.demo)
+                lines(ferry: false, third: Self.demo)
+                Text("\(glance.title) · Demo").font(.helvetica(17, .bold, relativeTo: .headline).monospacedDigit()).lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            } else {
+                lines(ferry: true, third: third)
+                lines(ferry: true, third: nil)
+                title
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
+
+    static let demo = "Demo timetable"
 
     private var title: some View {
         Text(glance.title).font(.helvetica(17, .bold, relativeTo: .headline).monospacedDigit()).lineLimit(1)
@@ -386,10 +414,10 @@ struct LockScreenRectangular: View {
             .widgetAccentable()
     }
 
-    private func lines(third: String?) -> some View {
+    private func lines(ferry showsFerry: Bool, third: String?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             title
-            if let ferry = glance.ferry {
+            if showsFerry, let ferry = glance.ferry {
                 ViewThatFits(in: .horizontal) {
                     Text("\(ferry) · \(glance.destination)").lineLimit(1)
                     Text(ferry).lineLimit(1)

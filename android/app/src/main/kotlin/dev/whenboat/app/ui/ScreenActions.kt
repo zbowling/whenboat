@@ -39,4 +39,6 @@ data class SheetView(
     val clock: ClockFormat,
     val existing: ArmedReminder?,
     val alternatives: List<Pair<String, String>>,
+    /** How [existing] can actually arrive: on time, about then, or not heard at all. */
+    val delivery: ReminderDelivery = ReminderDelivery.OnTime,
 )

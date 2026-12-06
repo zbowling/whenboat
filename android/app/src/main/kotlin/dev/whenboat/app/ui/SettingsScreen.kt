@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -38,19 +39,25 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.whenboat.app.BuildConfig
 import dev.whenboat.app.R
 import dev.whenboat.app.data.TimetableSnapshot
@@ -59,31 +66,56 @@ import dev.whenboat.app.reminders.ChannelState
 import dev.whenboat.app.reminders.Channels
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.ClockPreference
+import dev.whenboat.app.ui.theme.MAX_COLUMN
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.widget.LeaveWidgetProvider
+import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.absoluteDate
 import dev.whenboat.core.engine.addDays
+import dev.whenboat.core.engine.fullTime
+import dev.whenboat.core.engine.localDate
+import java.time.Instant
 
+/**
+ * Settings as plain Material 3 list rows (components.md): ink titles with an
+ * ink2 line under them, blue only as the tint of radios, switches and the odd
+ * icon. Links that would only fix a real problem (exact alarms) show only
+ * while there is one.
+ */
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
     snapshot: TimetableSnapshot,
+    now: Instant,
+    clock: ClockFormat,
     demoOn: Boolean,
     syncing: Boolean,
     actions: SettingsActions,
 ) {
     val context = LocalContext.current
     val uri = LocalUriHandler.current
-    var confirmReset by remember { mutableStateOf(false) }
+    var confirmReset by rememberSaveable { mutableStateOf(false) }
+    // Permissions change in system settings: look again whenever the screen comes back.
+    var resumed by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        resumed++
+        onPauseOrDispose {}
+    }
     Column(Modifier.fillMaxSize().background(WB.colors.bg).windowInsetsPadding(WindowInsets.safeDrawing)) {
         Row(Modifier.fillMaxWidth().padding(start = Space.gutter - 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = actions.onBack, modifier = Modifier.size(Space.target)) {
                 Icon(WhenBoatIcons.Back, contentDescription = stringResource(R.string.back), tint = WB.colors.blue)
             }
         }
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Space.gutter).padding(bottom = 32.dp)) {
+        Column(
+            Modifier
+                .verticalScroll(rememberScrollState())
+                .widthIn(max = MAX_COLUMN)
+                .padding(horizontal = Space.gutter)
+                .padding(bottom = 32.dp),
+        ) {
             Text(stringResource(R.string.settings), Modifier.semantics { heading() }, style = WB.type.title, color = WB.colors.ink)
 
             // 1. Commutes (and the assumptions for routes you browse)
@@ -92,34 +124,19 @@ fun SettingsScreen(
                 val home = snapshot.terminal(c.home)?.shortName ?: c.home
                 val work = snapshot.terminal(c.work)?.shortName ?: c.work
                 val isDefault = c.id == settings.defaultCommute?.id
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 56.dp)
-                        .clickable(role = Role.Button) { actions.onEditCommute(c.id) }
-                        .padding(vertical = 10.dp),
-                ) {
-                    Text(c.name.ifBlank { "$home ⇄ $work" }, style = WB.type.body, color = WB.colors.ink)
-                    Text(
-                        if (isDefault) stringResource(R.string.default_commute) else stringResource(R.string.not_default),
-                        style = WB.type.zoneNote,
-                        color = WB.colors.ink2,
-                    )
-                }
-                if (!isDefault) TextLink(stringResource(R.string.make_default), { actions.onMakeDefault(c.id) })
-                Hairline()
+                SettingsRow(
+                    c.name.ifBlank { "$home ⇄ $work" },
+                    { actions.onEditCommute(c.id) },
+                    supporting = stringResource(if (isDefault) R.string.default_commute else R.string.not_default),
+                )
             }
-            TextLink(
+            SettingsRow(
                 stringResource(if (settings.commutes.isEmpty()) R.string.setup_commute else R.string.add_commute),
                 { actions.onEditCommute(null) },
+                trailing = WhenBoatIcons.Plus,
+                trailingTint = WB.colors.blue,
             )
-            Text(
-                stringResource(R.string.browsing_defaults),
-                Modifier.padding(top = 16.dp),
-                style = WB.type.body,
-                color = WB.colors.ink,
-            )
-            Text(stringResource(R.string.browsing_explain), style = WB.type.zoneNote, color = WB.colors.ink2)
+            Subheader(stringResource(R.string.browsing_defaults), stringResource(R.string.browsing_explain))
             Stepper(stringResource(R.string.to_the_terminal), settings.browse.accessMinutes, "min", { v ->
                 actions.update { it.copy(browse = it.browse.copy(accessMinutes = v)) }
             })
@@ -137,32 +154,36 @@ fun SettingsScreen(
                     actions.update { it.copy(reminderSound = ReminderSound.Quiet) }
                 }
             }
-            HornPreview()
             val gate = remember { AndroidNotificationGate(context) }
+            val exactAllowed =
+                remember(resumed) {
+                    Build.VERSION.SDK_INT < 31 || context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+                }
+            val notificationsOff = remember(resumed) { !gate.notificationsAllowed() }
+            val hornSilent = remember(resumed) { gate.channelState(ReminderSound.Horn) != ChannelState.Enabled }
             val status =
                 buildList {
-                    if (!gate.notificationsAllowed()) add(stringResource(R.string.status_notifications_off))
-                    if (gate.channelState(ReminderSound.Horn) == ChannelState.Silent) add(stringResource(R.string.status_horn_silent))
-                    if (Build.VERSION.SDK_INT >= 31 &&
-                        !context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
-                    ) {
-                        add(stringResource(R.string.status_inexact))
-                    }
+                    if (notificationsOff) add(stringResource(R.string.status_notifications_off))
+                    if (!notificationsOff && hornSilent) add(stringResource(R.string.status_horn_silent))
+                    if (!exactAllowed) add(stringResource(R.string.status_inexact))
                 }
             status.forEach { Text(it, Modifier.padding(vertical = 4.dp), style = WB.type.note, color = WB.colors.ink) }
-            TextLink(stringResource(R.string.horn_channel_settings), {
-                context.startActivity(Channels.channelSettingsIntent(context, Channels.LEAVE_HORN))
-            })
-            TextLink(stringResource(R.string.quiet_channel_settings), {
-                context.startActivity(Channels.channelSettingsIntent(context, Channels.LEAVE_QUIET))
-            })
-            TextLink(stringResource(R.string.countdown_channel_settings), {
-                context.startActivity(Channels.channelSettingsIntent(context, Channels.COUNTDOWN))
-            })
-            if (Build.VERSION.SDK_INT >= 31) {
-                TextLink(stringResource(R.string.allow_exact), {
-                    context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri()))
-                })
+            HornPreview()
+            SettingsRow(
+                stringResource(R.string.notification_settings),
+                { context.startActivity(Channels.appNotificationSettingsIntent(context)) },
+                supporting = stringResource(R.string.notification_settings_explain),
+            )
+            if (!exactAllowed && Build.VERSION.SDK_INT >= 31) {
+                SettingsRow(
+                    stringResource(R.string.allow_exact_title),
+                    {
+                        context.startActivity(
+                            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri()),
+                        )
+                    },
+                    supporting = stringResource(R.string.allow_exact_explain),
+                )
             }
             Toggle(stringResource(R.string.heads_up), stringResource(R.string.heads_up_explain), settings.headsUp) { on ->
                 actions.update { it.copy(headsUp = on) }
@@ -170,7 +191,7 @@ fun SettingsScreen(
 
             // 3. Display: clock and the home-screen widget
             Section(stringResource(R.string.display))
-            Text(stringResource(R.string.clock), Modifier.padding(top = 4.dp), style = WB.type.zoneNote, color = WB.colors.ink2)
+            Subheader(stringResource(R.string.clock))
             val systemLabel = stringResource(if (DateFormat.is24HourFormat(context)) R.string.clock_system_24 else R.string.clock_system_12)
             Column(Modifier.selectableGroup()) {
                 Choice(systemLabel, settings.clock == ClockPreference.System) { actions.update { it.copy(clock = ClockPreference.System) } }
@@ -183,10 +204,13 @@ fun SettingsScreen(
             }
             val widgets = remember { AppWidgetManager.getInstance(context) }
             if (widgets.isRequestPinAppWidgetSupported) {
-                TextLink(stringResource(R.string.add_widget), {
-                    widgets.requestPinAppWidget(ComponentName(context, LeaveWidgetProvider::class.java), null, null)
-                })
-                Text(stringResource(R.string.widget_description), style = WB.type.zoneNote, color = WB.colors.ink2)
+                SettingsRow(
+                    stringResource(R.string.add_widget),
+                    { widgets.requestPinAppWidget(ComponentName(context, LeaveWidgetProvider::class.java), null, null) },
+                    supporting = stringResource(R.string.widget_description),
+                    trailing = WhenBoatIcons.Plus,
+                    trailingTint = WB.colors.blue,
+                )
             }
 
             // 4. Privacy
@@ -197,13 +221,25 @@ fun SettingsScreen(
 
             // 5. About: the timetable, attribution and links
             Section(stringResource(R.string.about))
-            Text(timetableSummary(snapshot), style = WB.type.note, color = WB.colors.ink)
-            if (!snapshot.synthetic) TextLink(stringResource(if (syncing) R.string.updating else R.string.update_now), actions.onSyncNow)
-            Text(attribution(snapshot), Modifier.padding(top = 8.dp), style = WB.type.zoneNote, color = WB.colors.ink2)
-            TextLink(stringResource(R.string.privacy_policy), { uri.openUri(BuildConfig.PRIVACY_URL) })
-            TextLink(stringResource(R.string.terms), { uri.openUri(BuildConfig.TERMS_URL) })
-            TextLink(stringResource(R.string.licenses), { uri.openUri(BuildConfig.LICENSES_URL) })
-            TextLink(stringResource(R.string.support), { uri.openUri(BuildConfig.SUPPORT_URL) })
+            Text(timetableSummary(snapshot), Modifier.padding(vertical = 4.dp), style = WB.type.note, color = WB.colors.ink)
+            if (!snapshot.synthetic) {
+                SettingsRow(
+                    stringResource(R.string.update_now),
+                    actions.onSyncNow,
+                    supporting = syncStatus(snapshot, syncing, now, clock),
+                    trailing = null,
+                    enabled = !syncing,
+                )
+            }
+            Text(attribution(snapshot), Modifier.padding(vertical = 8.dp), style = WB.type.zoneNote, color = WB.colors.ink2)
+            SettingsRow(
+                stringResource(R.string.privacy_policy),
+                { uri.openUri(BuildConfig.PRIVACY_URL) },
+                trailing = WhenBoatIcons.External,
+            )
+            SettingsRow(stringResource(R.string.terms), { uri.openUri(BuildConfig.TERMS_URL) }, trailing = WhenBoatIcons.External)
+            SettingsRow(stringResource(R.string.licenses), { uri.openUri(BuildConfig.LICENSES_URL) }, trailing = WhenBoatIcons.External)
+            SettingsRow(stringResource(R.string.support), { uri.openUri(BuildConfig.SUPPORT_URL) }, trailing = WhenBoatIcons.External)
             Text(
                 "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}",
                 Modifier.padding(top = 8.dp),
@@ -213,7 +249,9 @@ fun SettingsScreen(
 
             // 6. Reset
             Section(stringResource(R.string.reset))
-            TextLink(stringResource(R.string.reset_all), { confirmReset = true })
+            SettingsRow(stringResource(R.string.reset_all), {
+                confirmReset = true
+            }, supporting = stringResource(R.string.reset_explain), trailing = null)
 
             if (BuildConfig.DEMO_ALLOWED) {
                 Section(stringResource(R.string.debug))
@@ -237,6 +275,36 @@ fun SettingsScreen(
             titleContentColor = WB.colors.ink,
             textContentColor = WB.colors.ink2,
         )
+    }
+}
+
+/** `Updating…`, `Updated Mon Dec 7, 4:52 PM`, or that the last try failed and the saved timetable is still used. */
+@Composable
+private fun syncStatus(
+    s: TimetableSnapshot,
+    syncing: Boolean,
+    now: Instant,
+    clock: ClockFormat,
+): String? {
+    val last = s.lastSyncAt
+    return when {
+        syncing -> {
+            stringResource(R.string.updating)
+        }
+
+        s.lastSyncError != null -> {
+            stringResource(R.string.sync_failed)
+        }
+
+        last != null -> {
+            val date = localDate(last, s.timeZone)
+            val day = if (date == s.today(now)) stringResource(R.string.today) else absoluteDate(date)
+            stringResource(R.string.sync_updated, "$day, ${fullTime(last, s.timeZone, clock)}").keepTimesTogether()
+        }
+
+        else -> {
+            null
+        }
     }
 }
 
@@ -266,6 +334,44 @@ private fun attribution(s: TimetableSnapshot): String {
 @Composable
 private fun Section(title: String) {
     Label(title, Modifier.padding(top = 32.dp, bottom = 4.dp).semantics { heading() })
+}
+
+/** A title inside a section (`Routes you browse`, `Clock`), with an optional explanation under it. */
+@Composable
+private fun Subheader(
+    title: String,
+    explain: String? = null,
+) {
+    Column(Modifier.padding(top = 12.dp, bottom = 4.dp)) {
+        Text(title, style = WB.type.body.copy(fontWeight = FontWeight.Medium), color = WB.colors.ink)
+        explain?.let { Text(it, style = WB.type.zoneNote, color = WB.colors.ink2) }
+    }
+}
+
+/** One Material 3 list row: an ink title, an optional ink2 line, an optional trailing icon. */
+@Composable
+fun SettingsRow(
+    title: String,
+    onClick: () -> Unit,
+    supporting: String? = null,
+    trailing: ImageVector? = WhenBoatIcons.Chevron,
+    trailingTint: Color = WB.colors.ink2,
+    enabled: Boolean = true,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = WB.type.body, color = WB.colors.ink)
+            supporting?.let { Text(it, style = WB.type.zoneNote, color = WB.colors.ink2) }
+        }
+        trailing?.let { Icon(it, contentDescription = null, tint = trailingTint, modifier = Modifier.size(20.dp)) }
+    }
 }
 
 @Composable
@@ -329,7 +435,7 @@ private fun HornPreview() {
     val context = LocalContext.current
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
     DisposableEffect(Unit) { onDispose { player?.release() } }
-    TextLink(stringResource(R.string.preview_horn), {
+    SettingsRow(stringResource(R.string.preview_horn), {
         player?.release()
         player =
             MediaPlayer().apply {
@@ -345,5 +451,5 @@ private fun HornPreview() {
                 setOnPreparedListener { it.start() }
                 prepareAsync()
             }
-    })
+    }, trailing = WhenBoatIcons.Speaker, trailingTint = WB.colors.blue)
 }

@@ -21,16 +21,22 @@
     <string name="action_remind">Remind me to leave</string>
     <string name="reminder_set_for">Reminder set for %1$s</string>
     <string name="reminder_set_short">Reminder set · %1$s</string>
+    <!-- Android could only accept an inexact alarm for it. -->
+    <string name="reminder_set_short_inexact">Reminder set · about %1$s</string>
+    <!-- The same words Apple shows when an armed reminder can't be delivered. -->
+    <string name="reminder_set_notifications_off">Reminder set · notifications are off</string>
     <string name="pick_another">Pick another boat:</string>
     <string name="dismiss">Dismiss</string>
     <string name="no_data_title">No timetable yet</string>
     <string name="getting_timetable">Getting the timetable…</string>
     <string name="no_data_body">WhenBoat downloads the ferry timetable once, then works offline. It never shows times it can\'t verify.</string>
     <string name="try_again">Try again</string>
+    <!-- TalkBack state of a route picker row (the current terminal has its radio filled). -->
+    <string name="state_selected">Selected</string>
+    <string name="state_not_selected">Not selected</string>
     <string name="pick_from">Leaving from</string>
     <string name="pick_to">Going to</string>
     <string name="back">Back</string>
-    <string name="arrives">arr. %1$s</string>
 
     <!-- Reminder sheet -->
     <string name="remind_title">Remind me to leave</string>
@@ -47,11 +53,14 @@
     <string name="set_reminder">Set leave alert</string>
     <string name="update_reminder">Update leave alert</string>
     <string name="remove_reminder">Remove reminder</string>
-    <string name="armed_inexact">Alert set for about %1$s. Android may deliver it a few minutes late because WhenBoat isn\'t allowed to set exact alarms.</string>
+    <string name="armed_inexact">Alert set for about %1$s. WhenBoat isn\'t allowed to set exact alarms, so Android may deliver it up to 10 minutes early, or late while the phone is idle.</string>
+    <!-- A reminder already set for this sailing that can't be heard now (notifications or its channel turned off). -->
+    <string name="set_but_silenced">Reminder set for %1$s, but notifications are off for this alert, so it can\'t sound.</string>
     <string name="armed_but_silent">Alert set for %1$s, but the Leave alerts channel is silent in system settings, so there will be no horn.</string>
     <string name="notifications_off">Notifications are off for WhenBoat, so no reminder was set.</string>
     <string name="channel_off">This alert channel is turned off in system settings, so no reminder was set.</string>
     <string name="schedule_failed">Android didn\'t accept the alarm, so no reminder was set.</string>
+    <string name="storage_full">The phone\'s storage is full, so the reminder couldn\'t be saved and no alert was set.</string>
     <string name="open_notification_settings">Open notification settings</string>
     <string name="open_channel_settings">Open channel settings</string>
     <string name="allow_exact">Allow on-time alerts (Alarms &amp; reminders)</string>
@@ -73,7 +82,6 @@
     <string name="not_default">Saved</string>
     <string name="make_default">Make this my default</string>
     <string name="add_commute">Add a commute</string>
-    <string name="browsing">Browsing</string>
     <string name="browsing_explain">Used for routes that aren\'t one of your commutes. Shown in the footnote as assumptions.</string>
     <string name="to_the_terminal">To the terminal</string>
     <string name="clock">Clock</string>
@@ -86,12 +94,13 @@
     <string name="reset">Reset</string>
     <string name="browsing_defaults">Routes you browse</string>
     <string name="preview_horn">Preview boat horn</string>
-    <string name="horn_channel_settings">Leave alerts sound and vibration</string>
-    <string name="quiet_channel_settings">Quiet leave alerts</string>
-    <string name="countdown_channel_settings">Leave countdown in notifications</string>
+    <string name="notification_settings">Notification settings</string>
+    <string name="notification_settings_explain">Sound and vibration for leave alerts, and the leave countdown</string>
+    <string name="allow_exact_title">Allow on-time alerts</string>
+    <string name="allow_exact_explain">Alarms &amp; reminders</string>
     <string name="status_notifications_off">Notifications are off for WhenBoat.</string>
     <string name="status_horn_silent">The Leave alerts channel has no sound.</string>
-    <string name="status_inexact">Exact alarms aren\'t allowed; alerts may be a few minutes late.</string>
+    <string name="status_inexact">Exact alarms aren\'t allowed, so alerts may come up to 10 minutes early, or late while the phone is idle.</string>
     <string name="heads_up">Commute heads-up</string>
     <string name="heads_up_explain">One quiet notification per commute window, 10 minutes before you\'d leave for the first boat. Skipped when you\'ve set a reminder for that boat.</string>
     <string name="privacy">Privacy</string>
@@ -100,8 +109,11 @@
     <string name="timetable">Timetable</string>
     <string name="update_now">Update now</string>
     <string name="updating">Updating…</string>
+    <string name="sync_updated">Updated %1$s</string>
+    <string name="sync_failed">Couldn\'t update. The saved timetable still works.</string>
+    <string name="today">Today</string>
     <string name="reset_all">Reset all data</string>
-    <string name="reset_explain">Removes your commutes, reminders, settings and the saved timetable from this device.</string>
+    <string name="reset_explain">Removes your commutes, reminders and settings from this device and puts back the timetable that comes with WhenBoat. Your choice about anonymous route counts stays as it is.</string>
     <string name="reset_confirm">Reset</string>
     <string name="cancel">Cancel</string>
     <string name="ok">OK</string>
@@ -145,6 +157,14 @@
     <string name="name">Name</string>
     <string name="save">Save commute</string>
     <string name="delete_commute">Delete commute</string>
+    <string name="delete_commute_title">Delete this commute?</string>
+    <string name="delete_commute_explain">Its days, windows, minutes and walk times are removed from this device.</string>
+    <string name="delete">Delete</string>
+    <string name="mode_walk">Walk</string>
+    <string name="mode_bike">Bike</string>
+    <string name="mode_drive">Drive</string>
+    <string name="mode_transit">Transit</string>
+    <string name="mode_other">Other</string>
 
     <!-- Widget -->
     <string name="widget_label">WhenBoat</string>

@@ -241,10 +241,9 @@ struct Footnote: View {
     let settings: UserSettings
 
     var body: some View {
-        Text(Self.text(state, settings))
+        DotSeparatedText(Self.text(state, settings))
             .font(.wbFootnote).foregroundStyle(WB.ink2)
             .lineSpacing(2.4)
-            .fixedSize(horizontal: false, vertical: true)
     }
 
     static func text(_ state: ClockState, _ settings: UserSettings) -> String {

@@ -9,8 +9,10 @@
 // It starts when the alert is set, or three hours before leave-by for a later
 // alert, and it ends at departure (setTimeoutAfter), when the rider removes the
 // alert, or when the horn alert or a cancellation notice takes its place: those
-// reuse the reminder's notification id, so the rider sees one notification at
-// a time. Only the soonest alert gets a countdown. Text: :core liveUpdateText.
+// use the reminder's notification id without the countdown's tag, and remove
+// the countdown before they post, so the rider sees one notification at a time
+// and a countdown cleanup can never remove an alert. Only the soonest alert
+// gets a countdown. Text: :core liveUpdateText.
 package dev.whenboat.app.reminders
 
 import android.app.AlarmManager
@@ -20,6 +22,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.service.notification.StatusBarNotification
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -39,6 +42,9 @@ import java.time.Instant
 object LiveUpdate {
     /** One segment for the whole route line; the boat waits at its start until you leave. */
     private const val ROUTE_LENGTH = 100
+
+    /** The countdown's notification tag: its id is the reminder's, shared with the alert, which has no tag. */
+    internal const val TAG = "countdown"
 
     /** Which armed reminder has a countdown now, and when to look again if none does. Pure. */
     data class Plan(
@@ -83,19 +89,37 @@ object LiveUpdate {
         listOf("live", "demo").forEach { context.getSystemService(AlarmManager::class.java).cancel(startIntent(context, it)) }
     }
 
-    /**
-     * Cancels this channel's countdowns except [keep]. The horn alert and the
-     * cancellation notice reuse a countdown's id on other channels, so they
-     * are never touched here.
-     */
     private fun removeOthers(
         context: Context,
         keep: Int?,
     ) {
         val nm = context.getSystemService(NotificationManager::class.java)
-        nm.activeNotifications
-            .filter { it.notification.channelId == Channels.COUNTDOWN && it.id != keep }
-            .forEach { nm.cancel(it.tag, it.id) }
+        removeCountdowns(nm, nm.activeNotifications.toList(), keep)
+    }
+
+    /**
+     * Cancels the countdowns in [active] except [keep]. [active] can lag behind
+     * what was just posted: NotificationManager queues a post, so a leave alert
+     * that has just replaced a countdown can still be listed as that countdown.
+     * Only the countdown's own (tag, id) is ever cancelled, so the alert and the
+     * cancellation notice, which share the id but not the tag, are never touched.
+     */
+    internal fun removeCountdowns(
+        nm: NotificationManager,
+        active: List<StatusBarNotification>,
+        keep: Int?,
+    ) {
+        active
+            .filter { it.tag == TAG && it.id != keep }
+            .forEach { nm.cancel(TAG, it.id) }
+    }
+
+    /** The horn alert or a cancellation notice is about to take this reminder's place. */
+    fun removeFor(
+        context: Context,
+        r: ArmedReminder,
+    ) {
+        context.getSystemService(NotificationManager::class.java).cancel(TAG, r.notificationId)
     }
 
     private fun post(
@@ -132,12 +156,14 @@ object LiveUpdate {
                 // Ends by itself when the boat leaves, whatever else happens.
                 .setTimeoutAfter(Duration.between(now, departs).toMillis().coerceAtLeast(1))
                 .setRequestPromotedOngoing(true)
+                // A leave time isn't private: the Lock Screen keeps the countdown even when it hides sensitive content.
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setContentIntent(openSailing(context, r))
         // Synthetic data is always marked (debug demo only).
         if (snapshot.synthetic) b.setSubText(context.getString(R.string.demo_marker))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) b.setStyle(routeStyle(context))
         try {
-            NotificationManagerCompat.from(context).notify(r.notificationId, b.build())
+            NotificationManagerCompat.from(context).notify(TAG, r.notificationId, b.build())
         } catch (_: SecurityException) {
             // Notifications withdrawn after the check; the alert itself reports that.
         }
@@ -192,5 +218,9 @@ object LiveUpdate {
     }
 }
 
-/** Leave alerts, cancellation notices and the countdown share one id per reminder, so each replaces the last. */
+/**
+ * Leave alerts, cancellation notices and the countdown share one id per
+ * reminder. The countdown also has [LiveUpdate.TAG], so cancelling it never
+ * cancels the alert that took its place.
+ */
 internal val ArmedReminder.notificationId: Int get() = key.hashCode()

@@ -73,9 +73,18 @@ final class AppModel {
 
     private var tick: Task<Void, Never>?
     private var intentObserver: (any NSObjectProtocol)?
+    /// The realtime overlay is polled only while something shows the answer:
+    /// the iPhone/iPad scene while active, the Mac window or menu-bar popover.
+    private var visibleSurfaces: Set<String> = []
+    private var realtimePoll: Task<Void, Never>?
+    /// The activation in progress: another that arrives meanwhile joins it.
+    private var activation: Task<Void, Never>?
 
     init(config: AppConfig = .current) {
         self.config = config
+        #if DEBUG
+        if config.demo { Diagnostics.resetDemoIfAsked(suite: config.settingsSuite) }
+        #endif
         // Demo mode never touches the rider's real settings or cache.
         let defaults = config.settingsSuite.flatMap(UserDefaults.init(suiteName:)) ?? .standard
         self.defaults = defaults
@@ -124,15 +133,6 @@ final class AppModel {
         #endif
     }
 
-    /// Installs the bundled snapshot when the cache is empty, or when the
-    /// bundled version is newer than the cached one and covers today.
-    private static func installBundledTimetable(into store: SnapshotStore, now: Date) {
-        let outcome = BundledTimetable.installIfNeeded(into: store, from: .main, now: now)
-        #if DEBUG
-        print("WhenBoat bundled timetable: \(outcome)")
-        #endif
-    }
-
     // MARK: Time
 
     /// The settings the screen shows: the saved ones plus any transient flip.
@@ -172,13 +172,23 @@ final class AppModel {
 
     // MARK: Data
 
+    /// The scene became active, the app launched, or the menu-bar popover
+    /// opened. Overlapping calls (a launch task and the scene phase, both at
+    /// launch) share one activation.
     func becameActive() async {
+        if let activation { return await activation.value }
+        let task = Task { await activate() }
+        activation = task
+        await task.value
+        activation = nil
+    }
+
+    private func activate() async {
         reloadSettings()
         recompute()
         if !config.demo {
             let stale = store.state.lastSync.map { now.timeIntervalSince($0) > 3 * 3600 } ?? true
             if stale || store.isEmpty { await refresh() }
-            await sync.refreshRealtime()
         }
         await afterDataChange()
         #if os(iOS)
@@ -188,6 +198,46 @@ final class AppModel {
         lockScreenKeys = LiveActivities.keys
         #endif
         scheduleBackgroundRefresh()
+    }
+
+    // MARK: Realtime while visible
+
+    /// A surface showing the answer appeared or went away: `scene` (the
+    /// iPhone or iPad scene while active, or the Mac's main window while it is
+    /// on screen) and `popover` (the Mac menu-bar window while it is open). The
+    /// overlay is polled at the manifest's interval while any is visible, and
+    /// not at all otherwise.
+    func setVisible(_ surface: String, _ visible: Bool) {
+        if visible { visibleSurfaces.insert(surface) } else { visibleSurfaces.remove(surface) }
+        if visibleSurfaces.isEmpty {
+            realtimePoll?.cancel()
+            realtimePoll = nil
+        } else if realtimePoll == nil {
+            startRealtimePolling()
+        }
+    }
+
+    /// (Re)starts polling: after a manifest sync, the region may have gained
+    /// realtime (the bundled manifest has none) or a new interval. Demo mode
+    /// never polls, and offline a failed fetch just waits for the next turn.
+    private func startRealtimePolling() {
+        realtimePoll?.cancel()
+        realtimePoll = nil
+        guard !config.demo, !visibleSurfaces.isEmpty else { return }
+        let sync = sync
+        realtimePoll = Task { [weak self] in
+            let model = self
+            await sync.pollRealtime { [weak model] in await model?.realtimeChanged() }
+        }
+    }
+
+    /// New estimates, cancellations or alerts: the answer, reminders, Live
+    /// Activities and widgets follow, exactly as after a timetable change.
+    private func realtimeChanged() async {
+        store.invalidate()
+        recompute()
+        await reconcileReminders()
+        reloadWidgets()
     }
 
     /// Picks up what another process saved: the widget's flip button, an App
@@ -227,6 +277,8 @@ final class AppModel {
         if case .failed = outcome, store.isEmpty {
             notice = "Couldn't download the timetable. Check your connection — WhenBoat works offline once it has one."
         }
+        // The manifest may have just advertised realtime (or a new interval).
+        if case .failed = outcome {} else { startRealtimePolling() }
         await afterDataChange()
     }
 
@@ -434,8 +486,13 @@ final class AppModel {
             defaults.removeObject(forKey: key)
         }
         settingsStore.reset()
-        store.removeAll()
-        Self.installBundledTimetable(into: store, now: config.clock.now())
+        // Back to the timetable the app ships with, switched in one step: a
+        // widget or App Intent reading meanwhile never finds an empty store.
+        if config.demo {
+            DemoData.install(into: store, now: config.clock.now())
+        } else if !Self.reinstallBundledTimetable(into: store, now: config.clock.now()) {
+            store.removeAll()
+        }
         transientRoute = nil
         transientOverride = nil
         reminderNotices = []
@@ -443,16 +500,6 @@ final class AppModel {
         fresh.telemetryEnabled = keepTelemetry
         settings = fresh
         Task { await refresh() }
-    }
-
-    static func sheet(from arg: String, state: ClockState?) -> Sheet? {
-        switch arg {
-        case "timetable": return .timetable
-        case "settings": return .settings
-        case "setup": return .setup
-        case "reminder": return state?.answer.primary.map { .reminder(sailingId: $0.sailing.id) }
-        default: return nil
-        }
     }
 
     /// whenboat://board?from=…&to=…, whenboat://commute and whenboat://sailing/<id>?from=…&to=…
@@ -529,24 +576,4 @@ extension AppModel {
         LiveActivityMoment(now: config.clock.now(), style: settings.clockStyle, offset: timerOffset)
     }
     #endif
-}
-
-/// Opens the right sailing when a leave alert or heads-up is tapped, without
-/// switching the app (or the widgets and watch) into browsing.
-final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, @unchecked Sendable {
-    weak var model: AppModel?
-
-    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        let info = response.notification.request.content.userInfo
-        guard let id = info["sailingId"] as? String else { return }
-        let from = info["from"] as? String
-        let to = info["to"] as? String
-        await MainActor.run { model?.openSailing(id, from: from, to: to) }
-    }
-
-    func userNotificationCenter(
-        _ center: UNUserNotificationCenter, willPresent notification: UNNotification
-    ) async -> UNNotificationPresentationOptions {
-        [.banner, .sound, .list]
-    }
 }

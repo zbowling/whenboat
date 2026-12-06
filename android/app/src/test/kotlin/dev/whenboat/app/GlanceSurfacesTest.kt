@@ -81,7 +81,7 @@ class GlanceSurfacesTest {
         val t = tileUiState(inputs())
         assertEquals("Leave 5:00", t.label)
         assertEquals("5:20 ferry", t.subtitle)
-        assertEquals("Leave 5:00. 5:20 ferry to Alameda Seaplane", t.description)
+        assertEquals("Leave 5:00. 5:20 ferry to Alameda Seaplane. Demo timetable", t.description)
         assertEquals(Demo.reminder.sailingId, t.sailingId)
         assertFalse(t.armed)
         assertNull(t.reminderAt)
@@ -210,6 +210,8 @@ class GlanceSurfacesTest {
             assertEquals("San Francisco → Alameda Seaplane", n.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
             assertEquals("Demo timetable", n.extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString())
             assertTrue(n.flags and Notification.FLAG_ONGOING_EVENT != 0)
+            // A leave time isn't private: shown in full on a Lock Screen that hides sensitive content.
+            assertEquals(Notification.VISIBILITY_PUBLIC, n.visibility)
             // A system chronometer counting down to leave-by: 12 minutes on the device clock.
             assertTrue(n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
             assertTrue(n.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN))
@@ -224,7 +226,7 @@ class GlanceSurfacesTest {
             LiveUpdate.refresh(app, profile, ClockFormat.H12, wall)
             assertEquals(1, nm.activeNotifications.size)
 
-            // At leave-by the horn alert reuses the id, so it replaces the countdown...
+            // At leave-by the horn alert takes the countdown's place (same id, without the countdown's tag)...
             AndroidReminderPoster(app).postLeave(Demo.reminder, Demo.reminder.title, Demo.reminder.body)
             store.update { ReminderState() }
             LiveUpdate.refresh(app, profile, ClockFormat.H12, wall)
@@ -233,6 +235,46 @@ class GlanceSurfacesTest {
             assertEquals(Channels.LEAVE_HORN, alert.notification.channelId)
             assertEquals("Time to leave for the ferry", alert.notification.extras.getString(Notification.EXTRA_TITLE))
         }
+
+    @Test
+    fun aCountdownCleanupWorkingFromAStaleListNeverRemovesTheLeaveAlert() =
+        runBlocking {
+            shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+            val store = InMemoryReminderStore(ReminderState(reminders = listOf(Demo.reminder)))
+            val profile = profile(store)
+            LiveUpdate.refresh(app, profile, ClockFormat.H12) { it }
+            val nm = app.getSystemService(NotificationManager::class.java)
+            // NotificationManager queues posts: just after the alert is posted, the list can still show the countdown.
+            val stale = nm.activeNotifications.toList()
+            assertEquals(Channels.COUNTDOWN, stale.single().notification.channelId)
+            AndroidReminderPoster(app).postLeave(Demo.reminder, Demo.reminder.title, Demo.reminder.body)
+            store.update { ReminderState() }
+            LiveUpdate.removeCountdowns(nm, stale, keep = null)
+            val alert = nm.activeNotifications.single()
+            assertEquals(Channels.LEAVE_HORN, alert.notification.channelId)
+            assertEquals(Demo.reminder.key.hashCode(), alert.id)
+        }
+
+    @Test
+    fun theTilesStateSaysHowTheAlertWillArrive() {
+        val armed = listOf(Demo.reminder)
+        assertEquals("Reminder set for 5:00 PM", tileUiState(inputs(reminders = armed)).stateDescription)
+        assertEquals(
+            "Reminder set for about 5:00 PM",
+            tileUiState(inputs(reminders = listOf(Demo.reminder.copy(exact = false)))).stateDescription,
+        )
+        assertEquals(
+            "Reminder set for 5:00 PM, but notifications are off",
+            tileUiState(
+                inputs(reminders = armed).copy(
+                    silencedSounds =
+                        dev.whenboat.core.engine.ReminderSound.entries
+                            .toSet(),
+                ),
+            ).stateDescription,
+        )
+        assertNull(tileUiState(inputs()).stateDescription)
+    }
 
     @Test
     fun removingTheAlertEndsTheCountdown() =
@@ -286,6 +328,6 @@ class GlanceSurfacesTest {
 
         override fun realtimePollSeconds(): Long? = null
 
-        override fun clear() = Unit
+        override suspend fun clear() = Unit
     }
 }

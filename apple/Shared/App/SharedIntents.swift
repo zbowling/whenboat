@@ -23,9 +23,13 @@ struct IntentContext {
         let defaults = config.settingsSuite.flatMap(UserDefaults.init(suiteName:)) ?? .standard
         let store = SnapshotStore.shared(appGroup: config.appGroup, demo: config.demo)
         let now = config.clock.now()
-        // Asked before the app was ever opened: answer from the bundled timetable
-        // (only the app bundle carries it; the widget extension reads the cache).
-        if !config.demo { BundledTimetable.installIfNeeded(into: store, from: .main, now: now) }
+        // Asked before the app was ever opened: answer from the bundled timetable.
+        // In the widget extension it is found in the containing app, and only a
+        // few days are written (the app adds the rest of that version on launch).
+        if !config.demo {
+            let inExtension = Bundle.main.bundleURL.pathExtension == "appex"
+            BundledTimetable.installIfNeeded(into: store, from: .main, now: now, maxDays: inExtension ? 10 : nil)
+        }
         return Self(config: config, defaults: defaults, settingsStore: SettingsStore(defaults: defaults), store: store, now: now)
     }
 

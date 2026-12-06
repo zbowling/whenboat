@@ -136,7 +136,8 @@ private const val TNUM = "tnum"
 /** Line boxes hug the text, so spacing below comes from the layout, as in the study. */
 private val tight = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
 
-private val base = TextStyle(fontFamily = Arimo, lineHeightStyle = tight)
+// Tracking 0 unless a role says otherwise (tokens.md), also where it is merged into Material's own roles.
+private val base = TextStyle(fontFamily = Arimo, lineHeightStyle = tight, letterSpacing = 0.sp)
 
 /** Type roles from docs/design/tokens.md. Sizes are sp and scale with the system font size. */
 @Immutable
@@ -275,6 +276,13 @@ object Space {
 
 val NARROW_WIDTH: Dp = 360.dp
 
+/**
+ * The clock column never grows wider than this (Apple's iPad and Mac column,
+ * the web's left column): on a tablet or in landscape the panel stays a phone
+ * panel, so the wave keeps its shape and the boat stays on its crest.
+ */
+val MAX_COLUMN: Dp = 480.dp
+
 object WB {
     val colors: Tokens @Composable get() = LocalTokens.current
     val type: WhenBoatType @Composable get() = LocalType.current
@@ -369,7 +377,7 @@ private fun scheme(t: Tokens): ColorScheme {
 private fun materialType(t: WhenBoatType): Typography {
     val d = Typography()
 
-    fun TextStyle.arimo() = copy(fontFamily = Arimo)
+    fun TextStyle.arimo() = copy(fontFamily = Arimo, letterSpacing = 0.sp)
     return Typography(
         displayLarge = d.displayLarge.arimo(),
         displayMedium = d.displayMedium.arimo(),

@@ -24,8 +24,14 @@ class HeadsUpTest {
     fun insideTheWindowItSaysTheEngineAnswerForTheNextBoat() {
         val m = message()!!
         assertEquals(Demo.reminder.sailingId, m.sailingId)
-        assertEquals("Leave in 12 min", m.title)
-        assertEquals("Leave work by 5:00 · 5:20 ferry", m.body)
+        // A posted notification can't tick: the absolute glance text, gone when the boat leaves.
+        assertEquals("Leave 5:00", m.title)
+        assertEquals("5:20 ferry to Alameda Seaplane", m.body)
+        assertEquals(
+            dev.whenboat.core.engine
+                .parseInstant("2026-12-07T17:20:00-08:00"),
+            m.departs,
+        )
     }
 
     @Test

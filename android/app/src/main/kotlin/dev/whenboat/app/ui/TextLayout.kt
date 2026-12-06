@@ -1,0 +1,13 @@
+// Line-breaking help for the engine's text. These only swap ordinary spaces
+// for no-break spaces where a wrap would read badly; the words are untouched,
+// so the text still equals the engine's (and TalkBack reads it the same).
+package dev.whenboat.app.ui
+
+private val TIME_AND_PERIOD = Regex("""(\d{1,2}:\d{2}) (AM|PM)""")
+private const val NBSP = " "
+
+/** `5:00 PM` never splits into `5:00` / `PM` when a line wraps. */
+fun String.keepTimesTogether(): String = replace(TIME_AND_PERIOD, "$1$NBSP$2")
+
+/** Times kept whole, and a middle dot kept with the part before it: `… alert at 5:00 PM`. */
+fun String.forWrapping(): String = keepTimesTogether().replace(" · ", "$NBSP· ")
