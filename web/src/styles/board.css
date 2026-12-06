@@ -1,4 +1,5 @@
-/* The departure board — Study A, "printed timetable". */
+/* The departure board: calm v3 "Sky panel" (docs/design/components.md).
+   One sky panel, one blue accent, one boat on one wave. */
 
 .board {
   width: 100%;
@@ -7,97 +8,117 @@
   padding: 0 var(--gutter);
 }
 
-/* ---------- foreground alert banner ---------- */
-.alert-banner {
-  margin-top: 16px;
-  padding: 14px 0 16px;
-  border-top: 1.5px solid var(--accent);
-  border-bottom: 1px solid var(--rule);
-}
-
-.alert-banner .alert-title {
-  font-weight: 700;
-  font-size: var(--t-detail);
-  line-height: 1.25;
-}
-
-.alert-banner p + p {
-  margin-top: 6px;
-}
-
-.alert-banner .alert-alts {
-  list-style: none;
-  padding: 0;
-  margin-top: 4px;
-}
-
-/* ---------- caption + route ---------- */
-.caption {
-  margin-top: 20px;
-  min-height: 1.2em;
-  font-size: var(--t-label);
-  line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink2);
+.clock-col {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 12px;
+  flex-direction: column;
+  min-width: 0;
 }
 
-.caption .textbtn {
-  min-height: 0;
-  padding-block: 0;
-  font-size: var(--t-label);
-  letter-spacing: 0.08em;
-  color: var(--ink2);
+/* Spacing, top to bottom: masthead → route 30, route → panel 34,
+   panel → rows 14, rows → link 16. */
+.route-block {
+  order: 1;
+  margin-top: 30px;
 }
 
+.answer,
+.noscript {
+  order: 2;
+  margin-top: 34px;
+}
+
+.notice {
+  order: 3;
+}
+
+.upcoming {
+  order: 4;
+}
+
+.foot {
+  order: 5;
+}
+
+/* ---------- route: transit-map line | stops | flip ---------- */
 .route {
-  margin-top: 8px;
-  border-top: 1.5px solid var(--ink);
-  border-bottom: 1px solid var(--rule);
-  padding: 10px 0 12px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: 18px minmax(0, 1fr) 44px;
   column-gap: 12px;
-  row-gap: 2px;
   align-items: center;
+}
+
+.line {
+  grid-column: 1;
+  align-self: stretch;
+  position: relative;
+}
+
+.line .dot {
+  position: absolute;
+  inset-inline-start: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+/* FROM: hollow ring centred on the label line; TO: filled, centred on the
+   last line of the TO name. */
+.line .dot.from {
+  top: calc(var(--t-label) * 0.6 - 6px);
+  border: 2.5px solid var(--blue);
+  background: var(--bg);
+}
+
+.line .dot.to {
+  bottom: calc(var(--t-stop) * 0.625 - 6px);
+  background: var(--blue);
+}
+
+.line .dash {
+  position: absolute;
+  inset-inline-start: 8px;
+  width: 2px;
+  top: calc(var(--t-label) * 0.6 + 9px);
+  bottom: calc(var(--t-stop) * 0.625 + 9px);
+  background: repeating-linear-gradient(to bottom, var(--blue) 0 5px, transparent 5px 9px);
+  opacity: 0.55;
+}
+
+.stops {
+  grid-column: 2;
+  min-width: 0;
 }
 
 .stop {
   position: relative;
-  grid-column: 1;
-  padding: 2px 0;
-  min-height: 44px;
 }
 
-.stop .lbl {
-  display: block;
+.lbl {
   font-size: var(--t-label);
   line-height: 1.2;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink2);
 }
 
+#caption-text:empty + .sep {
+  display: none;
+}
+
 .stop .name {
   display: block;
-  margin-top: 2px;
   font-size: var(--t-stop);
   line-height: 1.25;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .stop .name .chev {
   display: inline-block;
-  width: 0.6em;
-  height: 0.6em;
-  margin-inline-start: 0.35em;
-  vertical-align: 0.1em;
+  width: 0.55em;
+  height: 0.55em;
+  margin-inline-start: 0.3em;
+  vertical-align: 0.08em;
   color: var(--ink2);
 }
 
@@ -105,12 +126,13 @@
   color: var(--ink2);
 }
 
-/* The native select covers the whole stop: real picker, Study A looks. */
+/* The native select covers the stop (and a little more, for a 44 px target):
+   a real picker that looks like the transit map. */
 .stop select {
   position: absolute;
-  inset: 0;
+  inset: -5px 0;
   width: 100%;
-  height: 100%;
+  height: calc(100% + 10px);
   opacity: 0;
   cursor: pointer;
   font-size: 1rem;
@@ -118,27 +140,22 @@
 }
 
 .stop:has(select:focus-visible) {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 2px;
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 
 .swap {
-  grid-column: 2;
-  grid-row: 1 / span 2;
+  grid-column: 3;
   width: 44px;
   height: 44px;
   display: grid;
   place-items: center;
   padding: 0;
-  border: 1px solid var(--rule);
-  border-radius: 22px;
-  background: transparent;
-  color: var(--ink);
-}
-
-.swap:hover {
-  border-color: var(--ink2);
+  border: 0;
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--blue);
 }
 
 .swap:disabled {
@@ -146,13 +163,24 @@
   cursor: default;
 }
 
-/* ---------- the answer: three levels of attention ---------- */
-.answer {
-  margin-top: 56px;
+#back-to-commute {
+  margin-inline-start: 30px;
+  font-size: var(--t-remind);
 }
 
-.answer.fade {
-  animation: wb-fade 200ms ease-out;
+/* ---------- the answer panel: the one surface ---------- */
+.answer {
+  position: relative;
+  margin-inline: calc(var(--panel-inset) - var(--gutter));
+  padding: 24px 22px 0;
+  border-radius: 26px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+/* One 200 ms cross-fade when the answer moves to a different sailing. */
+.answer.fade .answer-text {
+  animation: wb-fade 200ms ease-in-out;
 }
 
 @keyframes wb-fade {
@@ -165,41 +193,75 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .answer.fade {
+  .answer.fade .answer-text {
     animation: none;
   }
 }
 
-/* Proportional lining figures here only: at display size a tabular "1" opens
-   a visible gap ("1 2 min"); Study A renders the headline this way. */
 .headline {
-  font-size: var(--t-headline);
-  line-height: 0.98;
   font-weight: 700;
+}
+
+/* "Leave in": small, blue. */
+.headline .lead {
+  display: block;
+  font-size: var(--t-lead);
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--blue);
+}
+
+/* "12 min": the biggest thing anywhere. Proportional figures: a tabular
+   "1" opens a visible gap at this size. */
+.headline .figure {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--t-number);
+  line-height: 0.95;
   letter-spacing: -0.035em;
   font-variant-numeric: proportional-nums lining-nums;
 }
 
-.headline .unit {
+.headline .figure .unit {
+  font-size: var(--t-unit);
   font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* The leading space inside the unit makes the 14 pt gap. */
+.headline .figure .unit::before {
+  content: "";
+  margin-inline-start: 2px;
+}
+
+/* Any answer that isn't a number plus a unit: one 40 pt bold line. */
+.headline .hl-line {
+  display: block;
+  font-size: var(--t-headline);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
 }
 
 .detail {
-  margin-top: 18px;
-  min-height: 1.3em;
+  margin-top: 16px;
   font-size: var(--t-detail);
-  line-height: 1.3;
+  line-height: 1.25;
   font-weight: 500;
   font-variant-numeric: tabular-nums lining-nums;
 }
 
+.detail:empty,
+.next:empty {
+  display: none;
+}
+
 .detail .dot {
-  color: var(--accent);
+  color: var(--blue);
 }
 
 .next {
-  margin-top: 10px;
-  min-height: 1.3em;
+  margin-top: 4px;
   font-size: var(--t-next);
   line-height: 1.3;
   color: var(--ink2);
@@ -209,51 +271,64 @@
 .notes {
   list-style: none;
   padding: 0;
-  margin-top: 14px;
-  font-size: 1rem;
+  margin-top: 12px;
+  font-size: 0.9375rem;
   line-height: 1.35;
 }
 
-.notes li {
-  padding-inline-start: 14px;
-  position: relative;
+.notes:empty {
+  display: none;
 }
 
-.notes li::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: 0;
-  top: 0.55em;
-  width: 6px;
-  height: 1.5px;
-  background: var(--ink);
+.notes li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
 }
 
 .notes li + li {
-  margin-top: 4px;
+  margin-top: 6px;
 }
 
-.notes .zone,
-.notes .notice {
+.notes .info {
+  flex: none;
+  margin-top: 0.12em;
+  color: var(--blue);
+}
+
+.notes .zone {
+  font-size: 0.8125rem;
   color: var(--ink2);
+}
+
+.status {
+  margin-top: 12px;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+.status .textbtn {
+  font-size: var(--t-link);
 }
 
 .answer-actions {
-  margin-top: 8px;
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 20px;
-  align-items: center;
+  margin-top: 4px;
 }
 
-.answer-actions .textbtn {
-  font-size: 1rem;
+.remind {
+  font-size: var(--t-remind);
+}
+
+.remind .bell {
+  width: 18px;
+  height: 18px;
 }
 
 .armed-line {
-  flex-basis: 100%;
+  padding-bottom: 4px;
   color: var(--ink2);
-  font-size: 0.9375rem;
+  font-size: 0.8125rem;
+  line-height: 1.35;
 }
 
 /* Inline in a sentence: exempt from the 44 px target rule (WCAG 2.5.8). */
@@ -261,76 +336,124 @@
   display: inline;
   min-height: 0;
   font-size: inherit;
-  color: var(--ink2);
 }
 
-.bell {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
+/* ---------- the wave and the boat: static, never bobbing ---------- */
+.sea {
+  position: relative;
+  height: 34px;
+  margin: 15px -22px 0;
 }
 
-.bell.bell-on {
-  fill: var(--accent);
-  stroke: var(--accent);
-}
-
-/* Loading skeleton: fixed-size bars, no shimmer (nothing loops). */
-.board[data-state="loading"] .headline {
-  min-height: 1.96em;
-}
-
-.sk {
-  display: block;
-  background: var(--wash);
-  border-radius: 2px;
-}
-
-.sk-h {
-  height: 0.8em;
-  width: 70%;
-  margin-block: 0.09em 0.18em;
-}
-
-.sk-h + .sk-h {
-  width: 52%;
-}
-
-/* ---------- wake line ---------- */
-.wake {
-  display: block;
+.wave {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: 10px;
-  margin-top: 30px;
+  height: 34px;
   overflow: visible;
 }
 
-.wake path {
+.wave path {
   fill: none;
-  stroke: var(--accent);
-  stroke-width: 1.4;
+  stroke: var(--blue);
+  stroke-opacity: 0.7;
+  stroke-width: 2;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
 
-/* ---------- upcoming rows + timetable ---------- */
+/* The owner's mark, 40 × 20, hull on the crest, 52 from the trailing edge. */
+.boat {
+  position: absolute;
+  top: -9px;
+  inset-inline-end: 52px;
+  width: 40px;
+  height: 20px;
+  color: var(--ink);
+}
+
+.boat svg {
+  display: block;
+  width: 40px;
+  height: 20px;
+}
+
+/* No data yet (or none at all): no wave, just the words. */
+.board[data-state="loading"] .sea,
+.board[data-state="nodata"] .sea {
+  display: none;
+}
+
+.board[data-state="loading"] .answer,
+.board[data-state="nodata"] .answer {
+  padding-bottom: 24px;
+}
+
+/* ---------- notices (an alert that fired, a cancellation) ---------- */
+.notice {
+  display: grid;
+  grid-template-columns: 15px minmax(0, 1fr) 44px;
+  column-gap: 10px;
+  align-items: start;
+  margin-top: 18px;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+.notice .info {
+  margin-top: 0.15em;
+  color: var(--blue);
+}
+
+.notice .alert-title {
+  font-weight: 600;
+}
+
+.notice-body p + p {
+  margin-top: 2px;
+}
+
+.notice #alert-sound {
+  color: var(--ink2);
+}
+
+.alert-alts {
+  list-style: none;
+  padding: 0;
+}
+
+.alert-alts .textbtn {
+  font-size: 0.9375rem;
+}
+
+.notice .dismiss {
+  margin-top: -12px;
+  margin-inline-end: -12px;
+  justify-self: end;
+}
+
+/* ---------- rows: time | leave-by | bell ---------- */
 .rows,
 .tt {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--t-row);
-  line-height: 1.15;
-  font-weight: 500;
+  line-height: 1.2;
 }
 
 .rows {
-  margin-top: 26px;
+  margin-top: 14px;
+}
+
+.rows tr,
+.tt tr {
+  position: relative;
 }
 
 .rows td,
-.tt td,
-.tt th {
-  padding: 12px 0;
+.tt td {
+  height: 48px;
+  padding: 6px 0;
   border-bottom: 1px solid var(--rule);
   text-align: start;
   vertical-align: middle;
@@ -338,110 +461,123 @@
 
 .rows td.t,
 .tt td.t {
-  width: 30%;
+  width: 3.8em;
   padding-inline-end: 8px;
+  font-weight: 700;
 }
 
 .rows td.l,
 .tt td.l {
   color: var(--ink2);
-  font-weight: 400;
+  padding-inline-end: 8px;
 }
 
 .rows td.b,
 .tt td.b {
-  width: 44px;
+  width: 28px;
   padding: 0;
   text-align: end;
 }
 
-.rows tr.sel td.t,
 .rows tr.sel td.l,
-.tt tr.sel td.t,
 .tt tr.sel td.l {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .rows tr.off td.t,
 .tt tr.off td.t {
   color: var(--ink2);
-  font-weight: 400;
 }
 
-.tt tr.gone td {
-  color: var(--ink2);
+.rows tr.struck td.t,
+.tt tr.struck td.t {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
 }
 
 .sub {
   display: block;
-  margin-top: 3px;
-  font-size: 0.8125rem;
+  margin-top: 2px;
+  font-size: 0.75rem;
   font-weight: 400;
   color: var(--ink2);
 }
 
-.bell-btn {
-  color: var(--ink2);
+/* The whole row is the tap target (→ reminder sheet); the bell shows only
+   when a reminder is set. */
+.row-btn {
+  width: 28px;
+  height: 44px;
+  display: inline-grid;
+  place-items: center end;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue);
 }
 
-.bell-btn[data-armed] {
-  color: var(--accent);
+.row-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
 
-.rows .sk-row td {
-  height: 45px;
+.row-btn:focus-visible {
+  outline: none;
 }
 
-.rows .sk-row .sk {
-  height: 0.9em;
-  width: 60%;
+.row-btn:focus-visible::after {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+  border-radius: 6px;
 }
 
 .more {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  margin-top: 10px;
-  font-size: var(--t-row);
+  margin-top: 6px;
+  font-size: var(--t-link);
   font-weight: 600;
+  text-decoration: none;
+}
+
+.more:hover {
   text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
 }
 
 /* ---------- footnote ---------- */
 .foot {
-  margin-top: 20px;
+  margin-top: 8px;
   font-size: var(--t-foot);
   line-height: 1.4;
   color: var(--ink2);
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .foot p + p {
-  margin-top: 6px;
+  margin-top: 4px;
+}
+
+.foot p:empty {
+  display: none;
 }
 
 .foot a {
   color: var(--ink2);
 }
 
-.foot .synthetic {
-  color: var(--ink);
-  font-weight: 600;
-}
-
 .foot .textbtn {
   min-height: 44px;
   font-size: var(--t-foot);
-  font-weight: 600;
-  color: var(--ink2);
 }
 
 .noscript {
-  margin-top: 32px;
-  padding-top: 12px;
-  border-top: 1.5px solid var(--ink);
+  padding: 24px 22px;
+  margin-inline: calc(var(--panel-inset) - var(--gutter));
+  border-radius: 26px;
+  background: var(--panel);
   font-size: var(--t-next);
 }
 
@@ -449,93 +585,69 @@
   margin-top: 8px;
 }
 
-/* ---------- full timetable ---------- */
+/* ---------- the full timetable ---------- */
 .table-col {
   margin-top: 48px;
   scroll-margin-top: 16px;
 }
 
+.table-col:focus {
+  outline: none;
+}
+
 .table-col h2 {
+  font-size: 1.75rem;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.tt-sub {
+  margin-top: 4px;
   font-size: var(--t-stop);
-  font-weight: 600;
-  padding-top: 10px;
-  border-top: 1.5px solid var(--ink);
-}
-
-.tt-date {
-  margin-top: 8px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: 12px;
-}
-
-.tt-date label {
-  font-size: var(--t-label);
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--ink2);
 }
 
-.field-select {
-  min-height: 44px;
-  max-width: 100%;
-  padding: 6px 28px 6px 0;
-  border: 0;
-  border-bottom: 1px solid var(--ink2);
-  border-radius: 0;
-  background: transparent;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums lining-nums;
+.tt-day {
+  margin-top: 26px;
 }
 
-.tt {
-  margin-top: 12px;
-}
-
-.tt th {
-  padding-block: 8px;
+.tt-h {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rule);
   font-size: var(--t-label);
+  line-height: 1.2;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink2);
+  scroll-margin-top: 16px;
 }
 
 .tt-note {
-  margin-top: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule);
   color: var(--ink2);
+  font-size: 0.9375rem;
 }
 
-/* ---------- two columns ≥ 720 px: timetable beside the clock ---------- */
+/* ---------- ≥ 720 px: route + panel left (max 480), timetable right ---------- */
 @media (min-width: 720px) {
   .board {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    column-gap: 72px;
+    grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
+    column-gap: clamp(48px, 8vw, 104px);
     align-items: start;
     padding: 0 40px;
   }
 
   .clock-col {
     grid-column: 1;
-    grid-row: 1;
-  }
-
-  .alert-banner {
-    grid-column: 1 / -1;
   }
 
   .table-col {
     grid-column: 2;
-    grid-row: 1;
-    margin-top: 40px;
-  }
-
-  .board:has(.alert-banner:not([hidden])) .clock-col,
-  .board:has(.alert-banner:not([hidden])) .table-col {
-    grid-row: 2;
+    margin-top: 30px;
   }
 
   .more {
@@ -543,8 +655,18 @@
   }
 }
 
-@media (min-width: 1000px) {
-  .answer {
-    margin-top: 64px;
+/* ---------- very large text: the answer comes first ---------- */
+/* An em media query follows the browser's text size: at 390 px this matches
+   from about 23 px text (≈ 145 %), and at 200 % zoom. */
+@media (max-width: 17em) {
+  .answer,
+  .noscript {
+    order: 1;
+    margin-top: 24px;
+  }
+
+  .route-block {
+    order: 2;
+    margin-top: 30px;
   }
 }

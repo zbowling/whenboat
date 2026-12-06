@@ -32,13 +32,13 @@ export interface DateOption {
   status: DateStatus;
 }
 
-const ROW_WORDS: Record<Exclude<RowKind, "catchable">, string> = {
-  missed: "leave time passed",
+/** Row words (docs/design/components.md, "Rows"): the word always shows. */
+const ROW_WORDS: Record<Exclude<RowKind, "catchable" | "noAlighting">, string> = {
+  missed: "past leave time",
   departed: "departed",
   cancelled: "cancelled",
   skipped: "skips this stop",
   noBoarding: "no boarding here",
-  noAlighting: "no drop-off there",
 };
 
 export function rowsFor(board: DepartureBoard, now: number, plan: Plan, clock: Clock, answer: Answer | null) {
@@ -61,7 +61,12 @@ export function rowsFor(board: DepartureBoard, now: number, plan: Plan, clock: C
       arr: s.scheduledArrival ? t(Date.parse(s.scheduledArrival)) : null,
       day: localDate(e.scheduled, tz) === today ? null : dayLabel(localDate(e.scheduled, tz), today),
       depDate: localDate(e.scheduled, tz),
-      label: kind === "catchable" ? `leave ${t(e.leaveBy)}` : ROW_WORDS[kind],
+      label:
+        kind === "catchable"
+          ? `leave ${t(e.leaveBy)}`
+          : kind === "noAlighting"
+            ? `no drop-off at ${board.to.shortName}`
+            : ROW_WORDS[kind],
       estimate:
         e.estimate === "fresh" && e.predicted !== null && e.predicted !== e.scheduled ? `est. ${t(e.predicted)}` : null,
       kind,
@@ -74,12 +79,18 @@ export function rowsFor(board: DepartureBoard, now: number, plan: Plan, clock: C
   });
 }
 
-/** Up to three rows starting at the answer's sailing (or the next sailing). */
+/**
+ * Up to three rows starting at the answer's sailing (or the next sailing). A
+ * sailing whose leave time just passed stays on top, as "past leave time",
+ * only while it is still in port.
+ */
 export function upcoming(rows: ReturnType<typeof rowsFor>, answer: Answer, count = 3) {
   const live = rows.filter((r) => r.kind !== "departed");
   const id = answer.primary?.sailingId;
-  const start = id ? live.findIndex((r) => r.sailingId === id) : live.findIndex((r) => r.kind === "catchable");
-  return start < 0 ? [] : live.slice(start, start + count);
+  let start = id ? live.findIndex((r) => r.sailingId === id) : live.findIndex((r) => r.kind === "catchable");
+  if (start < 0) return [];
+  while (start > 0 && live[start - 1]?.kind === "missed") start--;
+  return live.slice(start, start + count);
 }
 
 export function dateOptions(board: DepartureBoard, now: number): DateOption[] {
@@ -90,7 +101,12 @@ export function dateOptions(board: DepartureBoard, now: number): DateOption[] {
     .map((d, i) => ({
       date: d.date,
       status: d.status,
-      label: i === 0 ? "Today" : i === 1 ? "Tomorrow" : absoluteDate(d.date),
+      label:
+        i === 0
+          ? `Today · ${absoluteDate(d.date)}`
+          : i === 1
+            ? `Tomorrow · ${absoluteDate(d.date)}`
+            : absoluteDate(d.date),
     }));
 }
 
@@ -114,8 +130,6 @@ export function nextChange(answer: Answer, rows: ReturnType<typeof rowsFor>, now
   return Math.min(...candidates.filter((x) => x > now));
 }
 
-const DIR_WORD = { morning: "Morning", evening: "Evening" } as const;
-
 /**
  * The caption above the route, from the engine: `EVENING · AUTOMATIC`,
  * `MORNING · UNTIL 7:30`, `EVENING · OUTSIDE COMMUTE HOURS` for a commute;
@@ -125,22 +139,26 @@ export function caption(choice: DirectionChoice | null, timeZone: string, clock:
   return choice ? directionCaption(choice, timeZone, clock) : BROWSING_CAPTION;
 }
 
-/** "Evening · walk 15 min + 5 min margin · San Francisco Bay Ferry timetable". */
+const MODE_WORD: Record<Mode, string> = { walk: "Walk", bike: "Bike", drive: "Drive", transit: "Transit" };
+
+/**
+ * The footnote: "Walk 15 min + 5 min margin · San Francisco Bay Ferry timetable"
+ * ("10 min to the terminal + …" without a commute). The direction is already
+ * in the route's caption, so it isn't repeated here.
+ */
 export function assumptions(args: {
-  direction: "morning" | "evening" | null;
   mode: Mode | null;
   plan: Plan;
   operator: string | null;
   /** Drive: parking and walk to the gate, already included in plan.accessMinutes. */
   parkingMinutes?: number | null;
 }): string {
-  const { direction, mode, plan, operator } = args;
-  const head = direction ? DIR_WORD[direction] : "Browsing";
+  const { mode, plan, operator } = args;
   const parking = mode === "drive" && args.parkingMinutes ? args.parkingMinutes : 0;
   const access = mode
-    ? `${mode} ${plan.accessMinutes - parking} min${parking ? ` + ${parking} min parking` : ""}`
+    ? `${MODE_WORD[mode]} ${plan.accessMinutes - parking} min${parking ? ` + ${parking} min parking` : ""}`
     : `${plan.accessMinutes} min to the terminal`;
-  return [head, `${access} + ${plan.marginMinutes} min margin`, operator ? `${operator} timetable` : null]
+  return [`${access} + ${plan.marginMinutes} min margin`, operator ? `${operator} timetable` : null]
     .filter(Boolean)
     .join(" · ");
 }
@@ -176,16 +194,30 @@ export function sailingName(departure: number, now: number, timeZone: string, cl
 /** Splits engine detail text at the accent middle dot for rendering. */
 export const splitDot = (s: string): string[] => s.split(" · ");
 
-/** Keeps "12 min" / "2 hr" together so the headline wraps like Study A. */
+/**
+ * How the engine's headline is laid out in the answer panel, without changing
+ * a word of it: `Leave in` / `Leave at` becomes the small blue lead and the
+ * rest the big figure ("12 min", "1 hr 15 min", "6:50"); any other headline
+ * ("Leave now", "No more boats today", "Timetable expired") is one line.
+ */
+export function headlineLayout(s: string): { lead: string | null; figure: string | null; line: string | null } {
+  const m = /^(Leave (?:in|at)) (\S.*)$/.exec(s);
+  return m ? { lead: m[1] ?? null, figure: m[2] ?? null, line: null } : { lead: null, figure: null, line: s };
+}
+
+/**
+ * Splits the figure ("12 min", "1 hr 15 min", "6:50") into numbers and
+ * units, so each unit is set smaller. Spaces stay in the text (it reads the
+ * same), set at the unit's size so the gap is about 14 pt.
+ */
 export function headlineParts(s: string): { text: string; unit: boolean }[] {
   const out: { text: string; unit: boolean }[] = [];
-  let last = 0;
-  for (const m of s.matchAll(/(\d+)\s(min|hr)\b/g)) {
-    const [whole, digits = "", unit = ""] = m;
-    out.push({ text: `${s.slice(last, m.index)}${digits}`, unit: false });
-    out.push({ text: `\u00a0${unit}`, unit: true });
-    last = m.index + whole.length;
-  }
-  out.push({ text: s.slice(last), unit: false });
-  return out.filter((p) => p.text !== "");
+  s.split(" ").forEach((word, i) => {
+    if (word === "") return;
+    if (/^\d/.test(word)) {
+      if (i > 0) out.push({ text: " ", unit: true });
+      out.push({ text: word, unit: false });
+    } else out.push({ text: i > 0 ? ` ${word}` : word, unit: true });
+  });
+  return out;
 }

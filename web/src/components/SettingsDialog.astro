@@ -1,5 +1,10 @@
 ---
+// Settings: a plain grouped form (docs/design/components.md, "Settings"),
+// in the design's section order: Commutes, Display, Privacy, About, Reset.
+// The web has no separate "Leave alerts" section: its one alert is set from
+// the board and works only while the page is open.
 import type { PickerTerminal } from "../lib/build/terminals";
+import { APP_VERSION } from "../lib/config";
 
 interface Props {
   terminals: PickerTerminal[];
@@ -40,7 +45,7 @@ const legs = [
     <p class="sheet-note">Saved only in this browser. Nothing here is sent anywhere or added to links.</p>
 
     <fieldset>
-      <legend>Your commute</legend>
+      <legend>Commutes</legend>
       <div class="field">
         <label for="s-commute">Saved commute</label>
         <select id="s-commute" class="field-select"></select>
@@ -200,19 +205,22 @@ const legs = [
     </fieldset>
 
     <fieldset>
-      <legend>Clock</legend>
-      <label class="choice">
-        <input type="radio" name="s-clock" value="auto" />{" "}
-        <span>
-          Automatic (<span id="s-clock-auto">12-hour</span>)
-        </span>
-      </label>
-      <label class="choice">
-        <input type="radio" name="s-clock" value="h12" /> 12-hour
-      </label>
-      <label class="choice">
-        <input type="radio" name="s-clock" value="h24" /> 24-hour
-      </label>
+      <legend>Display</legend>
+      <fieldset class="inline">
+        <legend class="question">Clock</legend>
+        <label class="choice">
+          <input type="radio" name="s-clock" value="auto" />{" "}
+          <span>
+            Automatic (<span id="s-clock-auto">12-hour</span>)
+          </span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="s-clock" value="h12" /> 12-hour
+        </label>
+        <label class="choice">
+          <input type="radio" name="s-clock" value="h24" /> 24-hour
+        </label>
+      </fieldset>
     </fieldset>
 
     <fieldset>
@@ -226,6 +234,17 @@ const legs = [
       </p>
       <p class="help" id="s-gpc" hidden>
         Your browser sends Global Privacy Control, so nothing is sent even when this is on.
+      </p>
+    </fieldset>
+
+    <fieldset>
+      <legend>About</legend>
+      <p class="help">
+        WhenBoat for the web, version {APP_VERSION}. Timetable data from San Francisco Bay Ferry. If the WhenBoat
+        service can’t be reached, the board uses a timetable built into this site.
+      </p>
+      <p class="help">
+        <a href="/licenses">Licenses</a> · <a href="/support">Support</a> · <a href="/apps">Get the apps</a>
       </p>
     </fieldset>
 
@@ -249,10 +268,10 @@ const legs = [
     </fieldset>
 
     <div class="sheet-actions">
-      <button type="submit" class="textbtn primary" value="save" id="s-save">
+      <button type="submit" class="btn-primary" value="save" id="s-save">
         Save
       </button>
-      <button type="button" class="textbtn quiet" data-close>
+      <button type="button" class="textbtn" data-close>
         Cancel
       </button>
     </div>

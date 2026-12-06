@@ -3,12 +3,16 @@ import { defineConfig } from "astro/config";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { loadEnv } from "vite";
+import domains from "./src/data/domains.json" with { type: "json" };
 
+const PRODUCTION = process.env.NODE_ENV === "production";
 const env = {
-  ...loadEnv(process.env.NODE_ENV === "production" ? "production" : "development", process.cwd(), ""),
+  ...loadEnv(PRODUCTION ? "production" : "development", process.cwd(), ""),
   ...process.env,
 };
-const API_BASE = (env.PUBLIC_API_BASE || "http://localhost:8787").replace(/\/+$/, "");
+// Same defaults as src/lib/config.ts: production builds talk to
+// https://api.whenboat.com, `astro dev` to the local service.
+const API_BASE = (env.PUBLIC_API_BASE || (PRODUCTION ? domains.apiBase : domains.devApiBase)).replace(/\/+$/, "");
 
 /**
  * public/_headers carries the security headers. Its CSP names the API origin
@@ -35,7 +39,7 @@ function securityHeaders() {
 }
 
 export default defineConfig({
-  site: env.PUBLIC_SITE_URL || "https://whenboat.example",
+  site: env.PUBLIC_SITE_URL || domains.site,
   output: "static",
   trailingSlash: "never",
   build: {

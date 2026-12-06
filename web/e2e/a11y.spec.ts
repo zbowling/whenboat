@@ -66,7 +66,7 @@ test("increased contrast tokens apply", async ({ page }) => {
   await page.emulateMedia({ contrast: "more" });
   await openBoard(page, { prefs: COMMUTE_PREFS });
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--ink").trim())).toBe(
-    "#0a1424",
+    "#04152b",
   );
 });
 
@@ -124,8 +124,12 @@ test("large text (browser default 32 px) at 390 px: no horizontal scroll, headli
   await openBoard(page, { prefs: COMMUTE_PREFS });
   await expect(headline(page)).toHaveText("Leave in 12 min");
   expect(await noHorizontalScroll(page)).toBe(true);
-  const size = await headline(page).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-  expect(size).toBeGreaterThan(64);
+  const size = await page.locator("#headline .figure").evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(size).toBeGreaterThan(96); // 96 grows with text size, capped at 132
+  // At this size the answer comes first, directly under the masthead.
+  const panel = (await page.locator("#answer").boundingBox())!;
+  const route = (await page.locator(".route").boundingBox())!;
+  expect(panel.y).toBeLessThan(route.y);
   await page.locator("#open-settings").click();
   expect(await noHorizontalScroll(page)).toBe(true);
 });
@@ -141,4 +145,35 @@ test("RTL resilience: dir=rtl doesn't break the layout", async ({ page }) => {
     expect(b.x + b.width, sel).toBeLessThanOrEqual(vw + 0.5);
   }
   await expect(headline(page)).toHaveText("Leave in 12 min");
+});
+
+test("calm v3 tokens: light, dark and increased contrast dark", async ({ page }) => {
+  const token = (name: string) =>
+    page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
+  await page.emulateMedia({ colorScheme: "light" });
+  await openBoard(page, { prefs: COMMUTE_PREFS });
+  expect([await token("--bg"), await token("--panel"), await token("--blue"), await token("--rule")]).toEqual([
+    "#ffffff",
+    "#f3f8fe",
+    "#1b6cd8",
+    "#e4ecf6",
+  ]);
+  expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toBe(
+    '"Helvetica Neue", Helvetica, Arial, sans-serif',
+  );
+  await page.emulateMedia({ colorScheme: "dark" });
+  expect([await token("--bg"), await token("--ink"), await token("--blue")]).toEqual(["#08172a", "#eaf2ff", "#6eaeff"]);
+  await page.emulateMedia({ colorScheme: "dark", contrast: "more" });
+  expect([await token("--bg"), await token("--ink2"), await token("--blue")]).toEqual([
+    "#000000",
+    "#c9d6e8",
+    "#9cc8ff",
+  ]);
+});
+
+test("default text size: the route comes first, then the answer", async ({ page }) => {
+  await openBoard(page, { prefs: COMMUTE_PREFS });
+  const panel = (await page.locator("#answer").boundingBox())!;
+  const route = (await page.locator(".route").boundingBox())!;
+  expect(route.y).toBeLessThan(panel.y);
 });

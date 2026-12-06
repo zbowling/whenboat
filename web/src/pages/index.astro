@@ -2,12 +2,15 @@
 import Base from "../layouts/Base.astro";
 import SettingsDialog from "../components/SettingsDialog.astro";
 import ReminderSheet from "../components/ReminderSheet.astro";
+import Mark from "../components/Mark.astro";
 import { loadTerminals, OPERATOR_URL } from "../lib/build/terminals";
 import "../styles/board.css";
 import "../styles/sheet.css";
 
 const { terminals } = await loadTerminals();
 const choose = "Choose a terminal";
+// The one playful element: a single wave line (docs/design/tokens.md).
+const WAVE = "M0 22 C40 22 60 14 100 14 S160 22 200 22 S260 14 300 14 S360 22 390 22";
 ---
 
 <Base
@@ -25,8 +28,8 @@ const choose = "Choose a terminal";
     data-needs-js
   >
     <svg
-      width="22"
-      height="22"
+      width="21"
+      height="21"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -40,100 +43,114 @@ const choose = "Choose a terminal";
   </button>
 
   <div class="board" id="board" data-state="loading">
-    <div class="alert-banner" id="alert-banner" role="alert" hidden>
-      <p class="alert-title" id="alert-title"></p>
-      <p id="alert-body"></p>
-      <p id="alert-sound" hidden></p>
-      <ul class="alert-alts" id="alert-alts"></ul>
-      <button type="button" class="textbtn" id="alert-dismiss">
-        Dismiss
-      </button>
-    </div>
-
     <div class="clock-col">
-      <p class="caption" id="caption" data-needs-js>
-        <span id="caption-text"></span>
+      <div class="route-block" data-needs-js>
+        <div class="route" role="group" aria-label="Route">
+          <span class="line" aria-hidden="true">
+            <span class="dot from"></span>
+            <span class="dash"></span>
+            <span class="dot to"></span>
+          </span>
+          <div class="stops">
+            <div class="stop">
+              <p class="lbl">
+                <span id="caption-text"></span>
+                <span class="sep" aria-hidden="true">
+                  {" "}
+                  ·{" "}
+                </span>
+                <label for="from">From</label>
+              </p>
+              <span class="name placeholder" id="from-name" aria-hidden="true">
+                <span class="nm" id="from-name-text">
+                  {choose}
+                </span>
+                <svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path d="M2.5 4.5 6 8l3.5-3.5"></path>
+                </svg>
+              </span>
+              <select id="from" name="from" autocomplete="off">
+                <option value="" disabled selected>
+                  {choose}
+                </option>
+                {terminals.map((t) => (
+                  <option value={t.id} data-short={t.shortName}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div class="stop">
+              <p class="lbl">
+                <label for="to">To</label>
+              </p>
+              <span class="name placeholder" id="to-name" aria-hidden="true">
+                <span class="nm" id="to-name-text">
+                  {choose}
+                </span>
+                <svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path d="M2.5 4.5 6 8l3.5-3.5"></path>
+                </svg>
+              </span>
+              <select id="to" name="to" autocomplete="off">
+                <option value="" disabled selected>
+                  {choose}
+                </option>
+                {terminals.map((t) => (
+                  <option value={t.id} data-short={t.shortName}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <button type="button" class="swap" id="flip" aria-label="Switch direction" disabled>
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M7 4v15M3.5 15.5 7 19l3.5-3.5M17 20V5M13.5 8.5 17 5l3.5 3.5"></path>
+            </svg>
+          </button>
+        </div>
         <button type="button" class="textbtn" id="back-to-commute" hidden>
           Show my commute
-        </button>
-      </p>
-
-      <div class="route" role="group" aria-label="Route" data-needs-js>
-        <div class="stop">
-          <label class="lbl" for="from">
-            From
-          </label>
-          <span class="name placeholder" id="from-name" aria-hidden="true">
-            <span class="nm" id="from-name-text">
-              {choose}
-            </span>
-            <svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
-              <path d="M2.5 4.5 6 8l3.5-3.5"></path>
-            </svg>
-          </span>
-          <select id="from" name="from" autocomplete="off">
-            <option value="" disabled selected>
-              {choose}
-            </option>
-            {terminals.map((t) => (
-              <option value={t.id} data-short={t.shortName}>
-                {t.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div class="stop">
-          <label class="lbl" for="to">
-            To
-          </label>
-          <span class="name placeholder" id="to-name" aria-hidden="true">
-            <span class="nm" id="to-name-text">
-              {choose}
-            </span>
-            <svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
-              <path d="M2.5 4.5 6 8l3.5-3.5"></path>
-            </svg>
-          </span>
-          <select id="to" name="to" autocomplete="off">
-            <option value="" disabled selected>
-              {choose}
-            </option>
-            {terminals.map((t) => (
-              <option value={t.id} data-short={t.shortName}>
-                {t.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <button type="button" class="swap" id="flip" aria-label="Switch direction" disabled>
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M7 4v15M3.5 15.5 7 19l3.5-3.5M17 20V5M13.5 8.5 17 5l3.5 3.5"></path>
-          </svg>
         </button>
       </div>
 
       <section class="answer" id="answer" aria-labelledby="headline" data-needs-js>
-        <h1 class="headline" id="headline">
-          <span class="vh">Loading the timetable</span>
-          <span class="sk sk-h" aria-hidden="true"></span>
-          <span class="sk sk-h" aria-hidden="true"></span>
-        </h1>
-        <p class="detail" id="detail"></p>
-        <p class="next" id="next"></p>
-        <ul class="notes" id="notes"></ul>
-        <div class="answer-actions">
-          <button type="button" class="textbtn quiet" id="remind-answer" aria-haspopup="dialog" hidden></button>
-          <p class="armed-line" id="armed-line" tabindex="-1" hidden></p>
+        <div class="answer-text">
+          <h1 class="headline" id="headline">
+            <span class="hl-line">Getting the timetable…</span>
+          </h1>
+          <p class="detail" id="detail"></p>
+          <p class="next" id="next"></p>
+          <ul class="notes" id="notes"></ul>
+          <div class="status" id="status" hidden>
+            <p id="status-text"></p>
+            <button type="button" class="textbtn" id="retry">
+              Try again
+            </button>
+          </div>
+          <div class="answer-actions">
+            <button type="button" class="textbtn remind" id="remind-answer" aria-haspopup="dialog" hidden></button>
+            <p class="armed-line" id="armed-line" tabindex="-1" hidden></p>
+          </div>
+        </div>
+        <div class="sea" aria-hidden="true">
+          <svg class="wave" viewBox="0 0 390 34" preserveAspectRatio="none" focusable="false">
+            <path d={WAVE}></path>
+          </svg>
+          <span class="boat">
+            <Mark />
+          </span>
         </div>
       </section>
 
@@ -149,44 +166,40 @@ const choose = "Choose a terminal";
         </div>
       </noscript>
 
-      <svg class="wake" viewBox="0 0 342 10" preserveAspectRatio="none" aria-hidden="true" data-needs-js>
-        <path d="M0 6 C 60 6, 90 2, 150 2 S 250 7, 342 6"></path>
-      </svg>
+      <div class="notice alert-banner" id="alert-banner" role="alert" hidden>
+        <svg class="info" viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
+          <circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" stroke-width="1.6"></circle>
+          <path d="M10 9v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
+          <circle cx="10" cy="6.2" r="1.1" fill="currentColor"></circle>
+        </svg>
+        <div class="notice-body">
+          <p class="alert-title" id="alert-title"></p>
+          <p id="alert-body"></p>
+          <p id="alert-sound" hidden></p>
+          <ul class="alert-alts" id="alert-alts"></ul>
+        </div>
+        <button type="button" class="icon-btn dismiss" id="alert-dismiss" aria-label="Dismiss">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M6 6l12 12M18 6 6 18"></path>
+          </svg>
+        </button>
+      </div>
 
-      <section aria-labelledby="upcoming-title" data-needs-js>
+      <section class="upcoming" aria-labelledby="upcoming-title" data-needs-js>
         <h2 class="vh" id="upcoming-title">
           Upcoming boats
         </h2>
         <table class="rows" id="rows">
-          <tbody id="rows-body">
-            <tr class="sk-row" aria-hidden="true">
-              <td class="t">
-                <span class="sk"></span>
-              </td>
-              <td class="l">
-                <span class="sk"></span>
-              </td>
-              <td class="b"></td>
-            </tr>
-            <tr class="sk-row" aria-hidden="true">
-              <td class="t">
-                <span class="sk"></span>
-              </td>
-              <td class="l">
-                <span class="sk"></span>
-              </td>
-              <td class="b"></td>
-            </tr>
-            <tr class="sk-row" aria-hidden="true">
-              <td class="t">
-                <span class="sk"></span>
-              </td>
-              <td class="l">
-                <span class="sk"></span>
-              </td>
-              <td class="b"></td>
-            </tr>
-          </tbody>
+          <tbody id="rows-body"></tbody>
         </table>
         <a class="more" href="#timetable" id="more">
           Full timetable
@@ -194,8 +207,12 @@ const choose = "Choose a terminal";
       </section>
 
       <div class="foot" id="foot">
-        <p id="assume" data-needs-js></p>
-        <p class="synthetic" id="synthetic" hidden></p>
+        <p data-needs-js>
+          <span id="assume"></span>
+          <span id="synthetic" hidden>
+            <span aria-hidden="true"> · </span>Demo timetable
+          </span>
+        </p>
         <p id="source">
           Schedule data: <a href={OPERATOR_URL}>San Francisco Bay Ferry</a>. Always check the operator for service
           notices.
@@ -212,27 +229,9 @@ const choose = "Choose a terminal";
     </div>
 
     <section class="table-col" id="timetable" aria-labelledby="tt-title" tabindex="-1" data-needs-js>
-      <h2 id="tt-title">Full timetable</h2>
-      <div class="tt-date">
-        <label for="tt-date">Date</label>
-        <select id="tt-date" class="field-select"></select>
-      </div>
-      <table class="tt" id="tt">
-        <caption class="vh" id="tt-caption">
-          Sailings
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Departs</th>
-            <th scope="col">When to leave</th>
-            <th scope="col">
-              <span class="vh">Reminder</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody id="tt-body"></tbody>
-      </table>
-      <p class="tt-note" id="tt-note"></p>
+      <h2 id="tt-title">Timetable</h2>
+      <p class="tt-sub" id="tt-sub"></p>
+      <div id="tt-days"></div>
     </section>
   </div>
 

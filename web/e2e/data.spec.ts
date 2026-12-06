@@ -1,6 +1,22 @@
 import { expect, test } from "@playwright/test";
-import { detail, headline, next, openBoard } from "./support/board";
+import { readFileSync } from "node:fs";
+import { blockSnapshot, mockApi, SNAPSHOT_PATH } from "./support/api";
+import { detail, headline, next, openBoard, rowTexts } from "./support/board";
 import { COMMUTE_PREFS } from "./support/mock-data";
+
+const sidecar = JSON.parse(readFileSync(new URL("../public/data/sfbay-snapshot.json", import.meta.url), "utf8")) as {
+  version: string;
+  coverage: { start: string; end: string };
+  generatedAt: string;
+};
+
+/** 16:48 PT on the first Tuesday inside the bundled timetable (it moves with every rebuild). */
+function tuesdayInSnapshot(): string {
+  const d = new Date(`${sidecar.coverage.start}T12:00:00Z`);
+  do d.setUTCDate(d.getUTCDate() + 1);
+  while (d.getUTCDay() !== 2);
+  return `${d.toISOString().slice(0, 10)}T16:48:00-08:00`;
+}
 
 test("offline after load: the board keeps answering from the cache", async ({ page }) => {
   const { api } = await openBoard(page, { prefs: COMMUTE_PREFS });
@@ -36,7 +52,8 @@ test("conditional requests: the manifest is revalidated with its ETag", async ({
   expect(api.urls.filter((u) => u.endsWith("/days/2026-12-07"))).toHaveLength(1);
 });
 
-test("offline too long: 'Timetable expired', not 'No boats'", async ({ page }) => {
+test("offline too long (and no bundled timetable): 'Timetable expired', not 'No boats'", async ({ page }) => {
+  await blockSnapshot(page);
   const { api } = await openBoard(page, { prefs: COMMUTE_PREFS });
   await expect(headline(page)).toHaveText("Leave in 12 min");
   api.setOffline(true);
@@ -71,12 +88,56 @@ test("unknown coverage: 'Timetable unverified'", async ({ page }) => {
   await expect(detail(page)).toHaveText("Coverage unknown · check the operator");
 });
 
-test("first visit with no network: honest, no fabricated answer", async ({ page }) => {
-  await page.clock.install({ time: new Date("2026-12-07T16:48:00-08:00") });
-  await page.route("https://api.whenboat.test/**", (r) => r.abort("internetdisconnected"));
+test("first visit with the API down: the timetable built into the site answers", async ({ page }) => {
+  const at = tuesdayInSnapshot();
+  await page.clock.install({ time: new Date(at) });
+  const api = await mockApi(page);
+  api.setOffline(true);
+  const snapshotHits: string[] = [];
+  page.on("request", (r) => r.url().endsWith(SNAPSHOT_PATH) && snapshotHits.push(r.url()));
   await page.goto("/?from=sf-ferry-building&to=alameda-seaplane");
+  await expect(page.locator("#board")).toHaveAttribute("data-state", "ready");
+  // A real answer from the operator's timetable, never a demo one.
+  await expect(headline(page)).toHaveText(/^Leave (in \d|at \d|now)/);
+  await expect(page.locator("#synthetic")).toBeHidden();
+  expect((await rowTexts(page)).length).toBeGreaterThan(0);
+  await expect(page.locator("#net")).toContainText(`Can’t reach WhenBoat. Using the timetable built into this site on`);
+  await expect(page.locator("#net")).toContainText(`(Timetable ${sidecar.version})`);
+  await expect(page.locator(".sea .boat")).toBeVisible();
+  // It's read, not stored: nothing bundled lands in localStorage.
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("wb:cache:day")))).toEqual([]);
+  expect(snapshotHits).toHaveLength(1);
+
+  // When the API comes back, the board syncs again and stops saying it can't reach it.
+  api.setOffline(false);
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(page.locator("#net")).not.toContainText("Can’t reach");
+});
+
+test("the bundled timetable is only a fallback: a working API never fetches it", async ({ page }) => {
+  const seen: string[] = [];
+  page.on("request", (r) => seen.push(r.url()));
+  await openBoard(page, { prefs: COMMUTE_PREFS });
+  await expect(headline(page)).toHaveText("Leave in 12 min");
+  expect(seen.filter((u) => u.endsWith(SNAPSHOT_PATH))).toEqual([]);
+});
+
+test("first visit with no network and no bundled timetable: honest, no fabricated answer", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-07T16:47:00-08:00") });
+  const api = await mockApi(page);
+  api.setOffline(true);
+  await blockSnapshot(page);
+  await page.goto("/?from=sf-ferry-building&to=alameda-seaplane");
+  await expect(page.locator("#board")).toHaveAttribute("data-state", "nodata");
+  await page.clock.pauseAt(new Date("2026-12-07T16:48:00-08:00"));
   await expect(headline(page)).toHaveText("Timetable unverified");
-  await expect(page.locator("#net")).toHaveText("Can’t reach the WhenBoat timetable service right now.");
+  await expect(page.locator("#status-text")).toHaveText("Can’t reach the WhenBoat timetable service right now.");
+  await expect(page.locator(".sea")).toBeHidden();
+  // Try again, with the API back.
+  api.setOffline(false);
+  await page.locator("#retry").click();
+  await expect(headline(page)).toHaveText("Leave in 17 min");
+  await expect(page.locator("#status")).toBeHidden();
 });
 
 test.describe("telemetry", () => {

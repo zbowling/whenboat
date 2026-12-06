@@ -8,6 +8,8 @@ import { boardFromCache, cachedRange, chooseVersion, DataCache, wantedDates } fr
 import {
   assumptions,
   caption,
+  dateOptions,
+  headlineLayout,
   headlineParts,
   nextChange,
   realtimeLine,
@@ -110,7 +112,7 @@ describe("preferences", () => {
     // The board and its footnote use the total, naming the parking part.
     const pc = planFor(no, "sf-ferry-building", "alameda-seaplane");
     expect(pc).toMatchObject({ plan: { accessMinutes: 27 }, mode: "drive", parkingMinutes: 7 });
-    expect(assumptions({ ...pc, operator: null })).toBe("Evening · drive 20 min + 7 min parking + 5 min margin");
+    expect(assumptions({ ...pc, operator: null })).toBe("Drive 20 min + 7 min parking + 5 min margin");
     // A walk leg never carries a parking answer.
     const walk = migratePrefs({
       ...COMMUTE_PREFS,
@@ -246,9 +248,12 @@ describe("board view model at 16:48 (Study A)", () => {
     ]);
   });
   it("footnote and caption", () => {
+    expect(assumptions({ mode: pc.mode, plan: pc.plan, operator: "San Francisco Bay Ferry" })).toBe(
+      "Walk 15 min + 5 min margin · San Francisco Bay Ferry timetable",
+    );
     expect(
-      assumptions({ direction: pc.direction, mode: pc.mode, plan: pc.plan, operator: "San Francisco Bay Ferry" }),
-    ).toBe("Evening · walk 15 min + 5 min margin · San Francisco Bay Ferry timetable");
+      assumptions({ mode: null, plan: { accessMinutes: 10, marginMinutes: 5, placeLabel: null }, operator: null }),
+    ).toBe("10 min to the terminal + 5 min margin");
     expect(caption(null, "America/Los_Angeles", "h12")).toBe("BROWSING");
   });
   it("commute captions come from the engine", () => {
@@ -274,13 +279,50 @@ describe("board view model at 16:48 (Study A)", () => {
       parseInstant("2026-12-07T16:49:00-08:00") + 1,
     );
   });
-  it("headline keeps the number with its unit", () => {
-    expect(
-      headlineParts("Leave in 12 min")
-        .map((p) => p.text)
-        .join(""),
-    ).toBe("Leave in 12 min");
+  it("lays the engine's headline out as lead + figure without changing a word", () => {
+    const words = (s: string) => {
+      const l = headlineLayout(s);
+      return (
+        l.line ??
+        `${l.lead} ${headlineParts(l.figure ?? "")
+          .map((p) => p.text)
+          .join("")}`
+      );
+    };
+    for (const s of ["Leave in 12 min", "Leave in 1 hr 15 min", "Leave in 2 hr", "Leave at 6:50", "Leave at 18:50"])
+      expect(words(s)).toBe(s);
+    expect(headlineLayout("Leave in 12 min")).toEqual({ lead: "Leave in", figure: "12 min", line: null });
+    expect(headlineLayout("Leave at 6:50")).toEqual({ lead: "Leave at", figure: "6:50", line: null });
+    for (const s of ["Leave now", "No more boats today", "No boats today", "Timetable expired", "Timetable unverified"])
+      expect(headlineLayout(s)).toEqual({ lead: null, figure: null, line: s });
+    expect(headlineParts("1 hr 15 min")).toEqual([
+      { text: "1", unit: false },
+      { text: " hr", unit: true },
+      { text: " ", unit: true },
+      { text: "15", unit: false },
+      { text: " min", unit: true },
+    ]);
     expect(splitDot("Leave work by 5:00 · 5:20 ferry")).toEqual(["Leave work by 5:00", "5:20 ferry"]);
+  });
+  it("keeps a just-missed sailing on top only while it's still in port", () => {
+    const at = parseInstant("2026-12-07T17:05:00-08:00");
+    const a = computeAnswer({ board, now: at, plan: pc.plan, deviceTimeZone: "America/Los_Angeles", clock: "h12" });
+    const r = rowsFor(board, at, pc.plan, "h12", a);
+    expect(upcoming(r, a).map((x) => [x.dep, x.label])).toEqual([
+      ["5:20", "past leave time"],
+      ["6:05", "leave 5:45"],
+      ["7:00", "leave 6:40"],
+    ]);
+    const gone = parseInstant("2026-12-07T17:21:00-08:00");
+    const a2 = computeAnswer({ board, now: gone, plan: pc.plan, deviceTimeZone: "America/Los_Angeles", clock: "h12" });
+    expect(upcoming(rowsFor(board, gone, pc.plan, "h12", a2), a2)[0]?.dep).toBe("6:05");
+  });
+  it("timetable sections are headed by their day", () => {
+    expect(
+      dateOptions(board, now)
+        .slice(0, 3)
+        .map((o) => o.label),
+    ).toEqual(["Today · Mon Dec 7", "Tomorrow · Tue Dec 8", "Wed Dec 9"]);
   });
   it("an empty cache is honest: unverified, never 'no boats'", () => {
     const empty = boardFromCache(

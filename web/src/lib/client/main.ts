@@ -1,7 +1,9 @@
 // The departure board. Offline-first: render from the localStorage cache at
 // once, refresh from the API in the background, and recompute only at the
 // instants the screen can change (one setTimeout chain, re-checked on
-// visibilitychange/focus). No per-second ticking.
+// visibilitychange/focus). No per-second ticking. When the API can't be
+// reached and the cache can't answer for today, the timetable bundled with
+// the site (snapshot.ts) answers instead.
 
 import { computeAnswer } from "../engine/answer";
 import type { DayFile, RealtimeDoc } from "../engine/board";
@@ -21,13 +23,14 @@ import {
   saveAlert,
 } from "./alert";
 import { apiUrl, getJSON } from "./api";
-import { boardFromCache, DataCache, DEFAULT_TIME_ZONE, wantedDates } from "./cache";
+import { boardFromCache, type CacheView, DataCache, DEFAULT_TIME_ZONE, wantedDates } from "./cache";
 import type { Manifest, TerminalCatalog } from "./contract";
-import { $, bellIcon, h, setText, show } from "./dom";
+import { $, bellIcon, h, infoIcon, setText, show } from "./dom";
 import {
   assumptions,
   caption,
   dateOptions,
+  headlineLayout,
   headlineParts,
   nextChange,
   realtimeLine,
@@ -51,6 +54,7 @@ import {
   shareUrl,
 } from "./route";
 import { createSettings } from "./settings-ui";
+import { cacheCoversToday, loadSnapshot, type Snapshot, snapshotPath, snapshotVersion, withSnapshot } from "./snapshot";
 import { clearAll, openStorage } from "./storage";
 import { claimRouteEvent, routeBatch, sendTelemetry, telemetryAllowed } from "./telemetry";
 
@@ -72,7 +76,10 @@ export function boot() {
   const sysClock = systemClock();
   const clock = () => resolveClock(prefs.clock, sysClock);
   const deviceTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const tz = () => cache.manifest?.body.timeZone ?? DEFAULT_TIME_ZONE;
+  // The bundled timetable, loaded only as the last fallback (see sync()).
+  let snapshot: Snapshot | null = null;
+  let snapshotTried: Promise<void> | null = null;
+  const tz = () => cache.manifest?.body.timeZone ?? snapshot?.manifest.timeZone ?? DEFAULT_TIME_ZONE;
   const gpc = (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
 
   const boardEl = $("board");
@@ -88,7 +95,7 @@ export function boot() {
   let terms = new Map<string, Term>();
   let retired: TerminalCatalog["retired"] = [];
   function loadTerms() {
-    const cat = cache.catalog?.body;
+    const cat = cache.catalog?.body ?? snapshot?.terminals;
     const list: Term[] = cat?.terminals.length
       ? cat.terminals.map((t) => ({
           id: t.id,
@@ -167,13 +174,37 @@ export function boot() {
   // ---------- data ----------
   let net: Net = "loading";
   const missingDays = new Set<string>();
-  const cacheView = () => ({
-    manifest: cache.manifest?.body ?? null,
-    versions: cache.versions(),
-    getDay: (v: string, d: string) => cache.getDay(v, d),
-    realtime: cache.realtime,
-  });
-  const hasData = () => cache.manifest !== null || cache.versions().size > 0;
+  const cacheView = (): CacheView =>
+    withSnapshot(
+      {
+        manifest: cache.manifest?.body ?? null,
+        versions: cache.versions(),
+        getDay: (v: string, d: string) => cache.getDay(v, d),
+        realtime: cache.realtime,
+      },
+      snapshot,
+    );
+  const hasData = () => cache.manifest !== null || cache.versions().size > 0 || snapshot !== null;
+  /** Whether the board's answer comes from the bundled timetable rather than the cache. */
+  const onSnapshot = (board: DepartureBoard) =>
+    snapshot !== null &&
+    board.schedule.version === snapshotVersion(snapshot) &&
+    !cache.versions().has(snapshotVersion(snapshot));
+
+  /**
+   * The last fallback: the API failed and nothing cached covers today, so read
+   * the timetable bundled with the site. Tried once per failure streak.
+   */
+  function useSnapshotIfNeeded(now: number): Promise<void> {
+    if (snapshot || cacheCoversToday(cache.versions(), localDate(now, tz()))) return Promise.resolve();
+    snapshotTried ??= loadSnapshot(snapshotPath(REGION), REGION).then((s) => {
+      snapshot = s;
+      if (!s)
+        snapshotTried = null; // a later failure may try again
+      else loadTerms();
+    });
+    return snapshotTried;
+  }
   const boardFor = (from: TerminalRef, to: TerminalRef, now: number) =>
     boardFromCache(cacheView(), from, to, now, REGION);
 
@@ -229,8 +260,10 @@ export function boot() {
         await syncRealtime(manifest);
         lastFullSync = started;
         net = results.some((r) => r.status === "rejected") ? "error" : "online";
+        if (net === "error") await useSnapshotIfNeeded(started);
       } catch {
         net = navigator.onLine ? "error" : "offline";
+        await useSnapshotIfNeeded(started);
       } finally {
         syncing = null;
         render();
@@ -299,12 +332,14 @@ export function boot() {
       notifyIfGranted(fired, fired.title, fired.body, () => {
         showAlertSailing(fired);
       });
-      void playHorn(horn).then((ok) => {
-        if (alert?.key === fired.key) {
-          setAlert({ ...alert, played: ok });
-          drawBanner(Date.now());
-        }
-      });
+      // A Quiet alert never plays the horn; the banner (and notification) still show.
+      if (fired.sound === "horn")
+        void playHorn(horn).then((ok) => {
+          if (alert?.key === fired.key) {
+            setAlert({ ...alert, played: ok });
+            drawBanner(Date.now());
+          }
+        });
     } else if (c === "late" && alert) {
       // Deadline passed while the page was hidden or closed: no obsolete horn.
       setAlert({ ...alert, state: "late", handledAt: now });
@@ -328,7 +363,8 @@ export function boot() {
   async function armAlternative(sailingId: string) {
     const prev = alert;
     if (!prev) return;
-    const primed = await primeAudio(horn);
+    // Keep the rider's sound choice; a horn needs this click to unlock audio.
+    const primed = prev.sound === "horn" ? await primeAudio(horn) : false;
     const now = Date.now();
     const b = boardFor(prev.from, prev.to, now);
     const sound = primed ? "horn" : "quiet";
@@ -346,7 +382,7 @@ export function boot() {
     // Confirm only after the timer is armed, then keep focus near it.
     setText(
       $("live"),
-      primed
+      primed || prev.sound === "quiet"
         ? next.confirmation
         : `${next.confirmation}. This browser didn’t allow sound, so the alert will be visual only.`,
     );
@@ -439,14 +475,31 @@ export function boot() {
     sel.value = list.some((t) => t.id === value) ? value : "";
   }
 
+  /**
+   * The engine's headline, word for word, laid out as the panel's three
+   * levels: `Leave in` (lead) and `12 min` (figure), or one 40 pt line.
+   */
+  function drawHeadline(text: string) {
+    if (lastHeadline === text) return;
+    const { lead, figure, line } = headlineLayout(text);
+    $("headline").replaceChildren(
+      ...(lead !== null && figure !== null
+        ? [
+            h("span", { class: "lead" }, lead),
+            " ",
+            h(
+              "span",
+              { class: "figure" },
+              ...headlineParts(figure).map((p) => (p.unit ? h("span", { class: "unit" }, p.text) : p.text)),
+            ),
+          ]
+        : [h("span", { class: "hl-line" }, line ?? text)]),
+    );
+    lastHeadline = text;
+  }
+
   function drawAnswer(answer: Answer, board: DepartureBoard, extraNotes: string[]) {
-    const hl = $("headline");
-    if (lastHeadline !== answer.text.headline || hl.querySelector(".sk")) {
-      hl.replaceChildren(
-        ...headlineParts(answer.text.headline).map((p) => (p.unit ? h("span", { class: "unit" }, p.text) : p.text)),
-      );
-      lastHeadline = answer.text.headline;
-    }
+    drawHeadline(answer.text.headline);
     const detail = $("detail");
     if (detail.dataset.text !== answer.text.detail) {
       const parts = splitDot(answer.text.detail);
@@ -463,7 +516,14 @@ export function boot() {
     const ul = $("notes");
     const key = notes.map((n) => n.t).join("\n");
     if (ul.dataset.text !== key) {
-      ul.replaceChildren(...notes.map((n) => h("li", { class: n.c || null }, n.t)));
+      // Notes carry a leading ⓘ in blue; the zone note is a quiet line.
+      ul.replaceChildren(
+        ...notes.map((n) =>
+          n.c === "zone"
+            ? h("li", { class: "zone" }, n.t)
+            : h("li", { class: n.c || null }, infoIcon(), h("span", {}, n.t)),
+        ),
+      );
       ul.dataset.text = key;
     }
 
@@ -473,21 +533,23 @@ export function boot() {
       answer.state === "leave" || answer.state === "leaveNow" ? (answer.primary?.sailingId ?? null) : null;
     const canRemind = primaryId !== null;
     show(remind, canRemind);
+    const t = (ms: number) => fullTime(ms, board.timeZone, clock());
+    // The answer's own button edits an alert on the answer's sailing.
+    const onAnswer = canRemind && alert?.state === "armed" && alert.sailingId === primaryId;
     if (canRemind) {
       remind.dataset.sailing = primaryId;
-      const armed = alert?.state === "armed" && alert.sailingId === primaryId;
-      const label = armed ? "Edit leave alert" : "Remind me to leave";
+      // Set: a filled bell plus "Reminder set · 5:00 PM".
+      const label = onAnswer && alert ? `Reminder set · ${t(alert.fireAt)}` : "Remind me to leave";
       if (remind.dataset.label !== label) {
-        remind.replaceChildren(bellIcon(armed), label);
+        remind.replaceChildren(bellIcon(onAnswer), label);
         remind.dataset.label = label;
+        if (onAnswer) remind.setAttribute("aria-description", "Edit or remove the leave alert");
+        else remind.removeAttribute("aria-description");
       }
     }
     const armedLine = $("armed-line");
     show(armedLine, alert?.state === "armed");
     if (alert?.state === "armed") {
-      const t = (ms: number) => fullTime(ms, board.timeZone, clock());
-      // The answer's own button already edits an alert on the answer's sailing.
-      const onAnswer = canRemind && alert.sailingId === primaryId;
       const sameRoute = alert.from.id === board.from.id && alert.to.id === board.to.id;
       const where = sameRoute ? "" : ` from ${alert.from.shortName} to ${alert.to.shortName}`;
       const sailing = sailingName(
@@ -496,7 +558,11 @@ export function boot() {
         board.timeZone,
         clock(),
       );
-      const text = `Alert at ${t(alert.fireAt)} for ${sailing}${where}, while this page is open.`;
+      // Web alerts need the page open; on the answer's sailing the button
+      // above already names the time, so only that caveat remains.
+      const text = onAnswer
+        ? `Alert for ${sailing}, while this page is open.`
+        : `Alert at ${t(alert.fireAt)} for ${sailing}${where}, while this page is open.`;
       const key = `${text}|${onAnswer}`;
       if (armedLine.dataset.text !== key) {
         const edit = onAnswer
@@ -523,44 +589,44 @@ export function boot() {
     lastPrimary = id;
   }
 
-  function rowEl(r: RowVM, opts: { timetable: boolean; selectedDate?: string }): HTMLTableRowElement {
+  function rowEl(r: RowVM, opts: { timetable: boolean; date?: string }): HTMLTableRowElement {
     const armed = alert?.state === "armed" && alert.sailingId === r.sailingId;
-    const cls = [r.isAnswer && "sel", r.kind !== "catchable" && "off", r.kind === "departed" && "gone"]
+    const cls = [
+      r.isAnswer && "sel",
+      r.kind !== "catchable" && "off",
+      (r.kind === "cancelled" || r.kind === "skipped") && "struck",
+    ]
       .filter(Boolean)
       .join(" ");
-    const day = opts.timetable ? (r.depDate !== opts.selectedDate ? r.day : null) : r.day;
-    const sub = opts.timetable && r.arr ? `arrives ${r.arr}` : null;
-    const tdT = h(
-      "td",
-      { class: "t" },
-      r.dep,
-      day ? h("span", { class: "sub" }, day) : null,
-      sub ? h("span", { class: "sub" }, sub) : null,
-    );
+    // A departure on another calendar day than its section (after midnight) says so.
+    const day = opts.timetable ? (r.depDate !== opts.date ? r.day : null) : r.day;
+    const tdT = h("td", { class: "t" }, r.dep, day ? h("span", { class: "sub" }, day) : null);
     const tdL = h("td", { class: "l" }, r.label, r.estimate ? h("span", { class: "sub" }, r.estimate) : null);
     const tdB = h("td", { class: "b" });
     if (r.canRemind || armed) {
-      const label = armed
-        ? `Leave alert set for the ${r.dep} ferry. Edit or cancel`
-        : `Remind me to leave for the ${r.dep} ferry`;
+      // The whole row is the button (→ reminder sheet); the bell shows only once set.
+      const label =
+        armed && alert
+          ? `${r.dep} ferry, ${r.label}, reminder set for ${fullTime(alert.fireAt, tz(), clock())}. Edit or remove`
+          : `${r.dep} ferry, ${r.label}. Remind me to leave`;
       const btn = h(
         "button",
         {
           type: "button",
-          class: "icon-btn bell-btn",
+          class: "row-btn",
           "data-sailing": r.sailingId,
           "data-armed": armed,
           "aria-label": label,
           "aria-haspopup": "dialog",
         },
-        bellIcon(armed),
+        armed ? bellIcon(true) : null,
       );
       tdB.append(btn);
     }
     return h("tr", { class: cls || null, "data-sailing-row": r.sailingId }, tdT, tdL, tdB);
   }
 
-  function replaceRows(tbody: HTMLElement, rows: HTMLTableRowElement[]) {
+  function replaceRows(tbody: HTMLElement, rows: HTMLElement[]) {
     // Keep focus on the same bell if the user is tabbing through rows.
     const active = document.activeElement;
     const focused = active instanceof HTMLElement && tbody.contains(active) ? active.dataset.sailing : undefined;
@@ -570,22 +636,20 @@ export function boot() {
   }
 
   function drawFoot(board: DepartureBoard, route: Route, plan: ReturnType<typeof planFor>, now: number) {
-    const m = cache.manifest?.body ?? null;
+    const m = cacheView().manifest;
     const operators = m?.operators.length ? m.operators : null;
     const opName = operators?.[0]?.name ?? null;
     setText(
       $("assume"),
       assumptions({
-        direction: plan.direction,
         mode: plan.mode,
         plan: plan.plan,
         operator: opName,
         parkingMinutes: plan.parkingMinutes,
       }),
     );
-    const syn = $("synthetic");
-    show(syn, board.schedule.synthetic);
-    setText(syn, "Demo data: this timetable is synthetic, not real. Don’t use it to travel.");
+    // Synthetic data always carries a visible "Demo timetable" marker.
+    show($("synthetic"), board.schedule.synthetic);
 
     const src = $("source");
     const parts: (Node | string)[] = [];
@@ -612,9 +676,19 @@ export function boot() {
       src.replaceChildren(...parts);
       src.dataset.text = srcKey;
     }
-    setText($("realtime"), realtimeLine(board, m?.realtime.supported ?? false, clock()));
-    setText($("net"), netLine(board, now));
+    // Realtime support comes from the live manifest only (the bundled one says none).
+    setText($("realtime"), realtimeLine(board, cache.manifest?.body.realtime.supported ?? false, clock()));
+    const noData = !hasData() && net !== "loading";
+    setText($("net"), noData ? "" : netLine(board, now));
+    show($("status"), noData);
+    setText($("status-text"), noData ? noDataLine() : "");
   }
+
+  /** The honest sentence when there is nothing at all to answer from. */
+  const noDataLine = () =>
+    net === "offline"
+      ? "You’re offline and no timetable is saved in this browser yet."
+      : "Can’t reach the WhenBoat timetable service right now.";
 
   function netLine(board: DepartureBoard, now: number): string {
     const m = cache.manifest;
@@ -624,49 +698,56 @@ export function boot() {
         ? clockTime(ms, board.timeZone, ck)
         : absoluteDate(localDate(ms, board.timeZone));
     const version = board.schedule.version !== "none" ? `Timetable ${board.schedule.version}` : null;
+    if (snapshot && onSnapshot(board)) {
+      const built = absoluteDate(localDate(Date.parse(snapshot.generatedAt), board.timeZone));
+      const head = net === "offline" ? "Offline. " : net === "online" ? "" : "Can’t reach WhenBoat. ";
+      return `${head}Using the timetable built into this site on ${built}${version ? ` (${version})` : ""}.`;
+    }
     if (net === "loading") return [version, "checking for updates…"].filter(Boolean).join(" · ");
     if (net === "online") return [version, m ? `checked ${when(m.savedAt)}` : null].filter(Boolean).join(" · ");
-    if (!hasData())
-      return net === "offline"
-        ? "You’re offline and no timetable is saved in this browser yet."
-        : "Can’t reach the WhenBoat timetable service right now.";
+    if (!hasData()) return noDataLine();
     const head = net === "offline" ? "Offline" : "Can’t reach WhenBoat";
     return `${head}. Using the timetable saved ${m ? when(m.savedAt) : "earlier"}${version ? ` (${version})` : ""}.`;
   }
 
+  /**
+   * One section per service date (today and the next week), each headed
+   * `TODAY · MON DEC 7`. Dates with no boats or no verified timetable say so.
+   */
   function drawTimetable(board: DepartureBoard, rows: RowVM[], now: number) {
-    const opts = dateOptions(board, now);
-    const sel = $("tt-date", HTMLSelectElement);
-    if (!selectedDate || !opts.some((o) => o.date === selectedDate)) selectedDate = opts[0]?.date ?? null;
-    const optKey = opts.map((o) => `${o.date}:${o.status}`).join("|");
-    if (sel.dataset.key !== optKey) {
-      sel.replaceChildren(
-        ...opts.map((o) =>
-          h(
-            "option",
-            { value: o.date },
-            o.label + (o.status === "noService" ? " · no boats" : o.status === "service" ? "" : " · not verified"),
-          ),
-        ),
+    setText($("tt-sub"), `${board.from.shortName} → ${board.to.shortName}`);
+    const days = $("tt-days");
+    const sections = dateOptions(board, now).map((o) => {
+      const day = rows.filter((r) => r.serviceDate === o.date);
+      const note = timetableNote(o.status, day.length);
+      const id = `tt-${o.date}`;
+      return h(
+        "section",
+        { class: "tt-day", "aria-labelledby": id, "data-date": o.date },
+        h("h3", { class: "tt-h", id, tabindex: "-1" }, o.label),
+        day.length
+          ? h(
+              "table",
+              { class: "tt" },
+              h("caption", { class: "vh" }, `Sailings from ${board.from.name} to ${board.to.name}, ${o.label}`),
+              h("tbody", {}, ...day.map((r) => rowEl(r, { timetable: true, date: o.date }))),
+            )
+          : null,
+        note ? h("p", { class: "tt-note" }, note) : null,
       );
-      sel.dataset.key = optKey;
+    });
+    replaceRows(days, sections);
+    // A notification tap asked for one day: bring its section into view once.
+    if (selectedDate) {
+      const target = days.querySelector<HTMLElement>(`[data-date="${CSS.escape(selectedDate)}"] .tt-h`);
+      selectedDate = null;
+      target?.scrollIntoView({ block: "start" });
     }
-    if (selectedDate) sel.value = selectedDate;
-    const day = rows.filter((r) => r.serviceDate === selectedDate);
-    const status = board.dates.find((d) => d.date === selectedDate)?.status;
-    const label = opts.find((o) => o.date === selectedDate)?.label ?? "";
-    setText($("tt-caption"), `Sailings from ${board.from.name} to ${board.to.name}, ${label}`);
-    const date = selectedDate ?? "";
-    replaceRows(
-      $("tt-body"),
-      day.map((r) => rowEl(r, { timetable: true, selectedDate: date })),
-    );
-    setText($("tt-note"), timetableNote(status, day.length) ?? "");
   }
 
   function drawNoRoute() {
     boardEl.dataset.state = "empty";
-    $("headline").replaceChildren("Choose your route");
+    drawHeadline("Choose your route");
     lastHeadline = "";
     setText($("detail"), "Pick where you’re leaving from and where you’re going.");
     $("detail").dataset.text = "";
@@ -675,10 +756,12 @@ export function boot() {
     $("notes").dataset.text = "";
     show($("remind-answer"), false);
     show($("armed-line"), false);
+    show($("status"), false);
     $("rows-body").replaceChildren();
-    $("tt-body").replaceChildren();
-    setText($("tt-note"), "");
+    $("tt-days").replaceChildren();
+    setText($("tt-sub"), "");
     setText($("assume"), "");
+    show($("synthetic"), false);
     $("share", HTMLButtonElement).disabled = true;
   }
 
@@ -711,11 +794,18 @@ export function boot() {
     }
     $("share", HTMLButtonElement).disabled = false;
     if (!hasData() && net === "loading") {
+      // First visit, nothing saved yet: no wave, no skeleton, just the words.
       boardEl.dataset.state = "loading";
+      drawHeadline("Getting the timetable…");
+      for (const id of ["detail", "next"]) setText($(id), "");
+      $("detail").dataset.text = "";
+      show($("status"), false);
       schedule(now, targets);
       return;
     }
-    boardEl.dataset.state = "ready";
+    // "nodata": no cache, no API and no bundled timetable. The engine still
+    // answers honestly ("Timetable unverified"); the panel adds Try again.
+    boardEl.dataset.state = hasData() ? "ready" : "nodata";
 
     const from = ref(route.from);
     const to = ref(route.to);
@@ -855,7 +945,7 @@ export function boot() {
     const id = (e.currentTarget as HTMLElement).dataset.sailing;
     if (id) openSheetFor(id);
   });
-  for (const id of ["rows", "tt"]) {
+  for (const id of ["rows", "tt-days"]) {
     $(id).addEventListener("click", (e) => {
       const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-sailing]");
       if (!btn?.dataset.sailing) return;
@@ -878,9 +968,10 @@ export function boot() {
     render();
   });
 
-  $("tt-date").addEventListener("change", (e) => {
-    selectedDate = (e.target as HTMLSelectElement).value;
+  $("retry").addEventListener("click", () => {
+    net = "loading";
     render();
+    void sync();
   });
 
   $("open-settings").addEventListener("click", () => {

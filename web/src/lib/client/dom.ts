@@ -62,3 +62,26 @@ export function bellIcon(filled: boolean): SVGSVGElement {
   svg.append(path);
   return svg;
 }
+
+/** The ⓘ that leads a note or a notice (15 px, in the accent via currentColor). */
+export function infoIcon(): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 20 20");
+  svg.setAttribute("width", "15");
+  svg.setAttribute("height", "15");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("class", "info");
+  const ring = document.createElementNS(SVG_NS, "circle");
+  for (const [k, v] of Object.entries({ cx: "10", cy: "10", r: "8.6", fill: "none", stroke: "currentColor" }))
+    ring.setAttribute(k, v);
+  ring.setAttribute("stroke-width", "1.6");
+  const stem = document.createElementNS(SVG_NS, "path");
+  stem.setAttribute("d", "M10 9v5");
+  stem.setAttribute("stroke", "currentColor");
+  stem.setAttribute("stroke-width", "1.8");
+  stem.setAttribute("stroke-linecap", "round");
+  const dot = document.createElementNS(SVG_NS, "circle");
+  for (const [k, v] of Object.entries({ cx: "10", cy: "6.2", r: "1.1", fill: "currentColor" })) dot.setAttribute(k, v);
+  svg.append(ring, stem, dot);
+  return svg;
+}

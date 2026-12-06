@@ -1,4 +1,6 @@
-/* Settings dialog and the reminder sheet: flat, ruled, no cards. */
+/* Settings and the reminder sheet: plain grouped lists in the page color,
+   blue as the tint, no custom chrome. The reminder's alert block is the
+   sheet's one panel-colored surface. */
 
 dialog.sheet {
   width: min(560px, calc(100vw - 32px));
@@ -6,28 +8,35 @@ dialog.sheet {
   max-height: min(92dvh, 900px);
   padding: 0;
   border: 0;
-  border-top: 1.5px solid var(--ink);
-  background: var(--paper);
+  border-radius: 22px;
+  background: var(--bg);
   color: var(--ink);
   overflow: auto;
   overscroll-behavior: contain;
 }
 
 dialog.sheet::backdrop {
-  background: var(--backdrop);
+  background: var(--scrim);
 }
 
 @media (max-width: 719px) {
-  /* Bottom sheet on phones. */
+  /* A bottom sheet on phones. */
   dialog.sheet {
     width: 100vw;
     max-width: 100vw;
     margin: auto 0 0;
+    border-radius: 22px 22px 0 0;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  dialog.sheet {
+    outline: 1px solid var(--rule);
   }
 }
 
 .sheet-body {
-  padding: 12px var(--gutter) 24px;
+  padding: 14px var(--gutter) 28px;
 }
 
 .sheet-head {
@@ -35,41 +44,60 @@ dialog.sheet::backdrop {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
+  min-height: 48px;
 }
 
 .sheet-head h2 {
-  font-size: var(--t-stop);
-  font-weight: 600;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.sheet-head .icon-btn {
+  margin-inline-end: -11px;
 }
 
 .sheet-note {
-  margin-top: 4px;
+  margin-top: 2px;
   color: var(--ink2);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
 }
 
+/* Section headers: 11 semibold uppercase ink2, like the timetable's. */
 .sheet fieldset {
-  margin: 20px 0 0;
-  padding: 12px 0 0;
+  margin: 26px 0 0;
+  padding: 0;
   border: 0;
-  border-top: 1px solid var(--rule);
   min-width: 0;
 }
 
-.sheet legend {
+.sheet legend,
+.group-h {
   float: left;
   width: 100%;
-  padding: 0;
-  margin-bottom: 8px;
+  padding: 0 0 8px;
+  margin: 0;
+  border-bottom: 1px solid var(--rule);
   font-size: var(--t-label);
+  line-height: 1.2;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink2);
 }
 
-.sheet legend + * {
+.sheet legend + *,
+.group-h + * {
   clear: both;
+}
+
+.group {
+  margin-top: 26px;
+}
+
+.group-h {
+  float: none;
 }
 
 .field {
@@ -78,7 +106,9 @@ dialog.sheet::backdrop {
   align-items: center;
   justify-content: space-between;
   column-gap: 12px;
-  min-height: 44px;
+  min-height: 48px;
+  padding-block: 2px;
+  border-bottom: 1px solid var(--rule);
 }
 
 .field > label,
@@ -86,25 +116,20 @@ dialog.sheet::backdrop {
   flex: 1 1 10em;
 }
 
-.field + .field {
-  border-top: 1px solid var(--rule);
-}
-
 .field input[type="number"],
 .field input[type="text"],
 .field input[type="time"] {
   min-height: 40px;
-  padding: 4px 0;
-  border: 0;
-  border-bottom: 1px solid var(--ink2);
-  border-radius: 0;
-  background: transparent;
+  padding: 4px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--bg);
   font-variant-numeric: tabular-nums lining-nums;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .field input[type="number"] {
-  width: 4.5em;
+  width: 4.6em;
   text-align: end;
 }
 
@@ -113,12 +138,26 @@ dialog.sheet::backdrop {
   max-width: 100%;
 }
 
+.field input:focus-visible,
+.field-select:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
 .field .unit {
   color: var(--ink2);
 }
 
-.field .field-select {
+.field-select {
+  min-height: 40px;
   max-width: 100%;
+  padding: 4px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--bg);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .choice {
@@ -132,23 +171,37 @@ dialog.sheet::backdrop {
   width: 20px;
   height: 20px;
   margin: 0;
-  accent-color: var(--accent);
+  accent-color: var(--blue);
   flex: none;
+}
+
+/* A question or a small choice group inside a section. */
+.sheet fieldset.inline {
+  margin-top: 0;
+  padding-block: 4px 2px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.sheet legend.question {
+  float: none;
+  border: 0;
+  padding: 10px 0 0;
+  letter-spacing: normal;
+  text-transform: none;
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--ink);
 }
 
 /* Drive: "Does that include parking and walking to the gate?" */
 .sheet fieldset.drive {
-  margin-top: 4px;
-  padding-top: 8px;
-  border-top-style: dashed;
+  margin-top: 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rule);
 }
 
-.sheet legend.question {
-  letter-spacing: normal;
-  text-transform: none;
-  font-size: 1rem;
-  font-weight: 500;
-  color: var(--ink);
+.sheet fieldset.drive .field:last-of-type {
+  border-bottom: 0;
 }
 
 .choices {
@@ -159,14 +212,14 @@ dialog.sheet::backdrop {
 
 /* Commute validation: saving is blocked while this is shown. */
 .form-errors {
-  margin-top: 4px;
-  padding: 10px 0 12px;
-  border-top: 1.5px solid var(--accent);
-  border-bottom: 1px solid var(--rule);
+  margin-top: 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--panel);
 }
 
 .form-errors p {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .form-errors ul {
@@ -175,7 +228,7 @@ dialog.sheet::backdrop {
 }
 
 .form-errors:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
 
@@ -183,11 +236,13 @@ dialog.sheet::backdrop {
   display: flex;
   flex-wrap: wrap;
   column-gap: 14px;
+  border-bottom: 1px solid var(--rule);
 }
 
 .help {
+  margin-top: 8px;
   color: var(--ink2);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   line-height: 1.4;
 }
 
@@ -196,69 +251,88 @@ dialog.sheet::backdrop {
 }
 
 .sheet-actions {
-  margin-top: 24px;
+  margin-top: 26px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  column-gap: 28px;
-  border-top: 1.5px solid var(--ink);
-  padding-top: 8px;
+  column-gap: 24px;
+  row-gap: 8px;
 }
 
-.sheet-actions .primary {
-  font-size: 1.0625rem;
-}
-
-/* Reminder sheet */
+/* ---------- reminder sheet ---------- */
 .scope {
-  margin-top: 10px;
-  padding: 10px 0;
-  border-top: 1px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
-  font-size: 0.9375rem;
+  margin-top: 4px;
+  color: var(--ink2);
+  font-size: 0.875rem;
+  line-height: 1.4;
 }
 
 .scope strong {
+  color: var(--ink);
   font-weight: 600;
 }
 
 .facts {
-  margin-top: 12px;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 16px;
-  row-gap: 6px;
+  margin: 0;
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-.facts dt {
+.fact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 16px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.fact dt {
+  color: var(--ink2);
+}
+
+.fact dd {
+  font-weight: 500;
+  text-align: end;
+}
+
+/* The alert block: ALERT AT · 5:00 PM · the engine's summary. */
+.alert-block {
+  margin-top: 22px;
+  padding: 18px 20px 20px;
+  border-radius: 18px;
+  background: var(--panel);
+}
+
+.fire-at .ab-label {
+  display: block;
   font-size: var(--t-label);
+  line-height: 1.2;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink2);
-  padding-top: 0.3em;
 }
 
-.facts dd {
-  font-weight: 500;
-}
-
-.fire-at {
-  margin-top: 16px;
-  font-size: var(--t-detail);
-  font-weight: 600;
+.fire-at .ab-time {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--t-headline);
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums lining-nums;
 }
 
 .summary {
-  margin-top: 4px;
+  margin-top: 8px;
   color: var(--ink2);
-  font-size: 0.9375rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
 }
 
 .message {
-  margin-top: 12px;
+  margin-top: 18px;
 }
 
 .message:empty {
@@ -271,8 +345,17 @@ dialog.sheet::backdrop {
 }
 
 .confirm {
-  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
   font-weight: 600;
+}
+
+.confirm .bell {
+  width: 18px;
+  height: 18px;
+  color: var(--blue);
 }
 
 .confirm:empty {

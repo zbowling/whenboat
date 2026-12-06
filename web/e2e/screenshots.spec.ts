@@ -1,9 +1,11 @@
 // Screenshot job: `npm run screenshots` writes docs/screenshots/web/*.png at
 // the fixed moment (Monday 2026-12-07 16:48 PT, SF Ferry Building → Alameda
 // Seaplane) with synthetic demo data. Not a pixel-diff test: the images are
-// for review against docs/design/studies/A-timetable-*.png.
+// for review against the calm v3 studies, docs/design/studies/v3/calm-3.png
+// (light) and calm-4.png (dark).
 import { expect, type Page, test } from "@playwright/test";
 import { fileURLToPath } from "node:url";
+import { blockSnapshot, mockApi } from "./support/api";
 import { headline, openBoard } from "./support/board";
 import { COMMUTE_PREFS } from "./support/mock-data";
 
@@ -49,6 +51,37 @@ test("mobile large text", async ({ page }) => {
   await shot(page, "mobile-large-text");
 });
 
+test("mobile increased contrast, light and dark", async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  await page.emulateMedia({ contrast: "more" });
+  await board(page);
+  await page.emulateMedia({ colorScheme: "light", contrast: "more", reducedMotion: "reduce" });
+  await shot(page, "mobile-contrast-light");
+  await page.emulateMedia({ colorScheme: "dark", contrast: "more", reducedMotion: "reduce" });
+  await shot(page, "mobile-contrast-dark");
+});
+
+test("mobile full timetable", async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  await board(page);
+  await page.locator("#more").click();
+  await expect(page.locator("#timetable")).toBeInViewport();
+  await shot(page, "mobile-timetable");
+});
+
+test("mobile: no network and nothing saved", async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.clock.install({ time: new Date("2026-12-07T16:47:00-08:00") });
+  const api = await mockApi(page);
+  api.setOffline(true);
+  await blockSnapshot(page);
+  await page.goto("/?from=sf-ferry-building&to=alameda-seaplane");
+  await expect(page.locator("#board")).toHaveAttribute("data-state", "nodata");
+  await page.clock.pauseAt(new Date("2026-12-07T16:48:00-08:00"));
+  await shot(page, "mobile-error");
+});
+
 test("desktop light", async ({ page }) => {
   await page.setViewportSize(DESKTOP);
   await board(page);
@@ -62,7 +95,7 @@ test("desktop dark", async ({ page }) => {
 });
 
 test("reminder sheet armed, and the bell on the row", async ({ page }) => {
-  await page.setViewportSize(MOBILE);
+  await page.setViewportSize({ width: 390, height: 1000 });
   await board(page);
   await page.locator('#rows tr[data-sailing-row*=":A1:"] button').click();
   await page.locator("#r-arm").click();
@@ -89,9 +122,20 @@ test("settings: the Drive question, and Save blocked by validation", async ({ pa
   await shot(page, "mobile-settings-drive");
 });
 
-test("legal page", async ({ page }) => {
+test("settings, top", async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  await board(page, { scheme: "dark" });
+  await page.locator("#open-settings").click();
+  await expect(page.locator("#settings")).toBeVisible();
+  await shot(page, "mobile-settings-dark");
+});
+
+test("legal pages", async ({ page }) => {
   await page.setViewportSize(MOBILE);
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/privacy");
   await shot(page, "mobile-privacy");
+  await page.goto("/licenses");
+  await page.getByRole("heading", { name: "Sound" }).scrollIntoViewIfNeeded();
+  await shot(page, "mobile-licenses");
 });

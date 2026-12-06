@@ -83,3 +83,16 @@ export async function mockApi(page: Page, initial: MockOptions = {}): Promise<Mo
   });
   return api;
 }
+
+/** The timetable bundled with the site, as built (public/data). */
+export const SNAPSHOT_PATH = "/data/sfbay-snapshot.deflate";
+
+/** Make the bundled timetable unavailable too (the "nothing at all" case). */
+export async function blockSnapshot(page: Page): Promise<string[]> {
+  const hits: string[] = [];
+  await page.route(`**${SNAPSHOT_PATH}`, (route) => {
+    hits.push(route.request().url());
+    return route.abort("internetdisconnected");
+  });
+  return hits;
+}

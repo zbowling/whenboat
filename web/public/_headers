@@ -17,3 +17,8 @@
 
 /sounds/*
   Cache-Control: public, max-age=86400
+
+# The bundled timetable (the board's last offline fallback). Rebuilt weekly
+# under the same name, so it is cached for a day rather than forever.
+/data/*
+  Cache-Control: public, max-age=86400

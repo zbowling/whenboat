@@ -1,38 +1,38 @@
-/* Legal and help pages. */
+/* Legal and help pages: the board's calm type (Helvetica, ink and ink2, blue
+   links, hairline rules). No panels, no decoration. */
 
 .page {
   width: 100%;
-  max-width: 44rem;
+  max-width: 42rem;
   margin: 0 auto;
   padding: 0 var(--gutter);
 }
 
 .page-title {
-  margin-top: 28px;
-  padding-top: 12px;
-  border-top: 1.5px solid var(--ink);
-  font-size: clamp(1.75rem, 7vw, 2.5rem);
-  line-height: 1.1;
+  margin-top: 30px;
+  font-size: min(2.5rem, 64px); /* the 40 pt headline role */
+  line-height: 1.05;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
 
+/* A quiet note, not a banner: ink2 text with the label in ink. */
 .draft {
-  margin-top: 16px;
-  padding: 10px 0;
-  border-top: 1.5px solid var(--accent);
-  border-bottom: 1px solid var(--rule);
-  font-weight: 600;
+  margin-top: 14px;
+  color: var(--ink2);
+  font-size: 0.9375rem;
+  font-weight: 500;
 }
 
 .meta {
-  margin-top: 8px;
+  margin-top: 4px;
   color: var(--ink2);
-  font-size: 0.9375rem;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .prose {
-  margin-top: 24px;
+  margin-top: 30px;
   font-size: 1.0625rem;
   line-height: 1.55;
 }
@@ -42,18 +42,22 @@
 }
 
 .prose h2 {
-  margin-top: 2em;
-  padding-top: 10px;
-  border-top: 1px solid var(--rule);
+  margin-top: 2.2em;
   font-size: 1.25rem;
   line-height: 1.25;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .prose h3 {
-  margin-top: 1.5em;
+  margin-top: 1.6em;
   font-size: 1.0625rem;
   font-weight: 600;
+}
+
+.prose h2 + *,
+.prose h3 + * {
+  margin-top: 0.5em;
 }
 
 .prose ul,
@@ -65,13 +69,21 @@
   margin-top: 0.35em;
 }
 
+.prose li::marker {
+  color: var(--ink2);
+}
+
 .prose a {
+  color: var(--blue);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
   overflow-wrap: anywhere;
 }
 
 .prose code {
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  font-size: 0.9em;
+  font-size: 0.88em;
   overflow-wrap: anywhere;
 }
 
@@ -83,7 +95,7 @@
 
 .prose th,
 .prose td {
-  padding: 8px 8px 8px 0;
+  padding: 10px 10px 10px 0;
   border-bottom: 1px solid var(--rule);
   text-align: start;
   vertical-align: top;
@@ -91,7 +103,8 @@
 
 .prose th {
   font-size: var(--t-label);
-  letter-spacing: 0.12em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink2);
 }
@@ -109,4 +122,9 @@
 
 .prose strong {
   font-weight: 600;
+}
+
+.prose hr {
+  border: 0;
+  border-top: 1px solid var(--rule);
 }

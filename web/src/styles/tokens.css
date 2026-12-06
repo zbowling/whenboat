@@ -1,62 +1,82 @@
-/* Study A tokens — docs/design/README.md. One accent (vermilion). */
+/* Calm v3 "Sky panel" tokens: docs/design/tokens.md. The names and values
+   are identical on every platform. There are no other colors. */
 :root {
   color-scheme: light dark;
-  --paper: #f4efe4;
-  --ink: #13223a;
-  --ink2: #4b5870;
-  --rule: #d9cfbc;
-  --accent: #b33a26;
-  --wash: #eae3d4;
-  --backdrop: rgb(19 34 58 / 0.42);
+  --bg: #ffffff;
+  --panel: #f3f8fe;
+  --ink: #0b2545;
+  --ink2: #5b6b82;
+  --blue: #1b6cd8;
+  --rule: #e4ecf6;
 
-  --font:
-    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  /* The generated mark (public/mark.svg) paints its speed dash with
+     var(--accent): it is the blue accent, not a second color. */
+  --accent: var(--blue);
+  /* Dialog scrim, derived from the tokens (not a new color). */
+  --scrim: color-mix(in srgb, var(--ink) 38%, transparent);
+
+  --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+
+  /* Geometry (8 pt grid). */
   --gutter: 24px;
-  --measure: 1120px;
+  --panel-inset: 16px; /* the answer panel is wider than the text column */
+  --measure: 1040px;
 
-  /* Type scale (rem so it follows the browser's text size). */
-  --t-headline: clamp(2.5rem, 17vw, 4rem); /* 64, floor 40 on narrow widths */
-  --t-detail: 1.3125rem; /* 21 */
-  --t-next: 1.0625rem; /* 17 */
-  --t-stop: 1.1875rem; /* 19 */
+  /* Type roles, in rem so they follow the browser's text size. Caps from
+     tokens.md use px (they don't grow with text size). */
+  --t-number: min(6rem, 132px); /* 96, capped at 132 */
+  --t-unit: min(2.75rem, 60px); /* 44, scales with the number */
+  --t-headline: min(2.5rem, 64px); /* 40, capped at 64 */
+  --t-lead: 1.375rem; /* 22 */
+  --t-detail: 1.25rem; /* 20 */
+  --t-next: 1rem; /* 16 */
+  --t-remind: 0.9375rem; /* 15 */
+  --t-stop: 1.0625rem; /* 17 */
   --t-label: 0.6875rem; /* 11 */
   --t-row: 1.0625rem; /* 17 */
-  --t-foot: 0.8125rem; /* 13 */
+  --t-link: 1rem; /* 16 */
+  --t-foot: 0.75rem; /* 12 */
+  --t-wordmark: 17px; /* fixed */
 }
 
-/* "Lit instrument on the evening crossing". */
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #0d1522;
-    --ink: #efe8d8;
-    --ink2: #a3aec0;
-    --rule: #243049;
-    --accent: #f07a5f;
-    --wash: #131d2e;
-    --backdrop: rgb(0 0 0 / 0.6);
+    --bg: #08172a;
+    --panel: #0d2038;
+    --ink: #eaf2ff;
+    --ink2: #93a6c0;
+    --blue: #6eaeff;
+    --rule: #17304d;
+    --scrim: color-mix(in srgb, #000 55%, transparent);
   }
 }
 
 @media (prefers-contrast: more) {
   :root {
-    --ink: #0a1424;
-    --ink2: #2e3a50;
-    --rule: #9c907a;
-    --accent: #8e2a1a;
+    --bg: #ffffff;
+    --panel: #eef5fe;
+    --ink: #04152b;
+    --ink2: #33445c;
+    --blue: #0b4fa8;
+    --rule: #9db3cc;
   }
 }
 
 @media (prefers-contrast: more) and (prefers-color-scheme: dark) {
   :root {
+    --bg: #000000;
+    --panel: #0a1a30;
     --ink: #ffffff;
-    --ink2: #d0d8e4;
-    --rule: #5a6a88;
-    --accent: #ff9a80;
+    --ink2: #c9d6e8;
+    --blue: #9cc8ff;
+    --rule: #4c6a90;
   }
 }
 
 @media (max-width: 360px) {
   :root {
     --gutter: 16px;
+    --panel-inset: 8px;
+    --t-number: min(5.25rem, 132px); /* starts at 84 on narrow screens */
   }
 }

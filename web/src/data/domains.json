@@ -1,0 +1,6 @@
+{
+  "$comment": "Production domains (owner decision). whenboat.app redirects to the site in Cloudflare (see docs/platforms/web.md). Dev builds use devApiBase. Override any of them with PUBLIC_SITE_URL / PUBLIC_API_BASE at build time.",
+  "site": "https://whenboat.com",
+  "apiBase": "https://api.whenboat.com",
+  "devApiBase": "http://localhost:8787"
+}

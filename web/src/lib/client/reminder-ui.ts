@@ -1,11 +1,12 @@
 // The "Remind me to leave" sheet. Every figure it shows comes from the
-// engine's planReminder(); arming requires a click, which also unlocks audio.
+// engine's planReminder(); arming requires a click, which also unlocks audio
+// (unless the rider picked Quiet).
 
 import { type ReminderPlan, planReminder } from "../engine/reminder";
 import { dayLabel, fullTime, localDate } from "../engine/time";
 import type { Clock, DepartureBoard, TerminalRef } from "../engine/types";
 import { type ArmedAlert, alertFromPlan, primeAudio } from "./alert";
-import { $, h, setText, show } from "./dom";
+import { $, bellIcon, h, setText, show } from "./dom";
 import { sailingName } from "./model";
 import { LIMITS } from "./prefs";
 
@@ -27,9 +28,21 @@ export function createReminderSheet(deps: SheetDeps) {
   const cancelBtn = $("r-cancel", HTMLButtonElement);
   const confirm = $("r-confirm");
   const message = $("r-message");
+  const block = $("r-block");
+  const form = $("reminder-form", HTMLFormElement);
   let ctx: { from: TerminalRef; to: TerminalRef; sailingId: string } | null = null;
 
   const minutes = (el: HTMLInputElement, hi: number) => Math.min(hi, Math.max(0, Math.round(Number(el.value) || 0)));
+  const soundInputs = () => [...form.querySelectorAll<HTMLInputElement>('input[name="r-sound"]')];
+  const pickedSound = (): "horn" | "quiet" =>
+    soundInputs().find((r) => r.checked)?.value === "quiet" ? "quiet" : "horn";
+
+  /** The outcome line: a filled bell only once an alert is really armed. */
+  function setConfirm(text: string, armed = false) {
+    if (confirm.dataset.text === `${text}|${armed}`) return;
+    confirm.replaceChildren(...(text ? [armed ? bellIcon(true) : "", text] : []));
+    confirm.dataset.text = `${text}|${armed}`;
+  }
 
   function compute(
     now: number,
@@ -70,11 +83,13 @@ export function createReminderSheet(deps: SheetDeps) {
     } else setText($("r-sailing"), "—");
 
     message.replaceChildren();
-    if (plan.result === "armed" && plan.fireAt !== null) {
-      setText($("r-fire"), `Alert at ${fullTime(plan.fireAt, board.timeZone, ck)}`);
+    const fireAt = plan.result === "armed" ? plan.fireAt : null;
+    show(block, fireAt !== null);
+    if (fireAt !== null) {
+      setText($("r-fire-time"), fullTime(fireAt, board.timeZone, ck));
       setText($("r-summary"), plan.text.summary ?? "");
     } else {
-      setText($("r-fire"), "");
+      setText($("r-fire-time"), "");
       setText($("r-summary"), "");
       message.append(h("p", {}, plan.text.message ?? ""));
       if (plan.alternatives.length) {
@@ -91,15 +106,17 @@ export function createReminderSheet(deps: SheetDeps) {
     }
     const here = armedHere();
     armBtn.disabled = plan.result !== "armed";
-    setText(armBtn, here ? "Update alert" : "Set alert");
+    setText(armBtn, here ? "Update leave alert" : "Set leave alert");
     show(cancelBtn, here !== null);
   }
 
   async function arm() {
     // Unlock audio inside this click so the timer may play the horn later.
-    const primed = await primeAudio(deps.horn);
+    const wanted = pickedSound();
+    const primed = wanted === "horn" ? await primeAudio(deps.horn) : false;
+    const sound = wanted === "horn" && primed ? "horn" : "quiet";
     const c = ctx;
-    const r = compute(Date.now(), primed ? "horn" : "quiet");
+    const r = compute(Date.now(), sound);
     const sailing = r?.board.sailings.find((x) => x.id === c?.sailingId);
     if (!c || !r || !sailing) {
       update();
@@ -113,7 +130,7 @@ export function createReminderSheet(deps: SheetDeps) {
       to: c.to,
       accessMinutes: minutes(access, LIMITS.total[1]),
       marginMinutes: minutes(margin, LIMITS.margin[1]),
-      sound: primed ? "horn" : "quiet",
+      sound,
     });
     if (!a) {
       update();
@@ -121,9 +138,11 @@ export function createReminderSheet(deps: SheetDeps) {
     }
     deps.arm(a);
     // Confirm only after the timer is actually armed.
-    setText(
-      confirm,
-      primed ? a.confirmation : `${a.confirmation}. This browser didn’t allow sound, so the alert will be visual only.`,
+    setConfirm(
+      wanted === "quiet" || primed
+        ? a.confirmation
+        : `${a.confirmation}. This browser didn’t allow sound, so the alert will be visual only.`,
+      true,
     );
     update();
   }
@@ -131,12 +150,12 @@ export function createReminderSheet(deps: SheetDeps) {
   armBtn.addEventListener("click", () => void arm());
   cancelBtn.addEventListener("click", () => {
     deps.cancel();
-    setText(confirm, "Alert cancelled.");
+    setConfirm("Reminder removed.");
     update();
   });
-  for (const el of [access, margin]) {
-    el.addEventListener("input", () => {
-      setText(confirm, "");
+  for (const el of [access, margin, ...soundInputs()]) {
+    el.addEventListener(el.type === "radio" ? "change" : "input", () => {
+      setConfirm("");
       update();
     });
   }
@@ -158,7 +177,9 @@ export function createReminderSheet(deps: SheetDeps) {
     const p = deps.plan(from.id, to.id);
     access.value = String(same?.accessMinutes ?? p.accessMinutes);
     margin.value = String(same?.marginMinutes ?? p.marginMinutes);
-    setText(confirm, "");
+    const sound = same?.sound ?? "horn";
+    for (const r of soundInputs()) r.checked = r.value === sound;
+    setConfirm("");
     update();
     if (!dlg.open) dlg.showModal();
   }

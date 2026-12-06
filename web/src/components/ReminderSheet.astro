@@ -1,7 +1,7 @@
 ---
 // "Remind me to leave": a foreground alert that only works while this page
 // is open. Filled by src/lib/client/reminder-ui.ts using the engine's
-// planReminder().
+// planReminder(). Layout: docs/design/components.md, "Reminder sheet".
 ---
 
 <dialog id="reminder" class="sheet" aria-labelledby="reminder-title">
@@ -27,41 +27,73 @@
       <strong>While this page is open</strong> — for alerts when the page is closed, use the{" "}
       <a href="/apps">WhenBoat app</a>.
     </p>
-    <dl class="facts">
-      <dt>From</dt>
-      <dd id="r-from"></dd>
-      <dt>To</dt>
-      <dd id="r-to"></dd>
-      <dt>Ferry</dt>
-      <dd id="r-sailing"></dd>
-    </dl>
-    <div class="field">
-      <label for="r-access">Minutes to the terminal</label>
-      <span>
-        <input id="r-access" type="number" inputmode="numeric" min="0" max="240" step="1" />{" "}
-        <span class="unit">min</span>
-      </span>
+
+    <section class="group" aria-labelledby="r-g-route">
+      <h3 class="group-h" id="r-g-route">
+        Route and ferry
+      </h3>
+      <dl class="facts">
+        <div class="fact">
+          <dt>From</dt>
+          <dd id="r-from"></dd>
+        </div>
+        <div class="fact">
+          <dt>To</dt>
+          <dd id="r-to"></dd>
+        </div>
+        <div class="fact">
+          <dt>Ferry</dt>
+          <dd id="r-sailing"></dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="group" aria-labelledby="r-g-timing">
+      <h3 class="group-h" id="r-g-timing">
+        Your timing
+      </h3>
+      <div class="field">
+        <label for="r-access">Minutes to the terminal</label>
+        <span>
+          <input id="r-access" type="number" inputmode="numeric" min="0" max="240" step="1" />{" "}
+          <span class="unit">min</span>
+        </span>
+      </div>
+      <div class="field">
+        <label for="r-margin">Boarding margin</label>
+        <span>
+          <input id="r-margin" type="number" inputmode="numeric" min="0" max="60" step="1" />{" "}
+          <span class="unit">min</span>
+        </span>
+      </div>
+      <fieldset class="inline">
+        <legend class="question">Sound</legend>
+        <div class="choices">
+          <label class="choice">
+            <input type="radio" name="r-sound" value="horn" checked /> Boat horn
+          </label>
+          <label class="choice">
+            <input type="radio" name="r-sound" value="quiet" /> Quiet
+          </label>
+        </div>
+      </fieldset>
+    </section>
+
+    <div class="alert-block" id="r-block">
+      <p class="fire-at" id="r-fire">
+        <span class="ab-label">Alert at</span>
+        <span class="ab-time" id="r-fire-time"></span>
+      </p>
+      <p class="summary" id="r-summary"></p>
     </div>
-    <div class="field">
-      <label for="r-margin">Boarding margin</label>
-      <span>
-        <input id="r-margin" type="number" inputmode="numeric" min="0" max="60" step="1" />{" "}
-        <span class="unit">min</span>
-      </span>
-    </div>
-    <p class="fire-at" id="r-fire"></p>
-    <p class="summary" id="r-summary"></p>
     <div class="message" id="r-message" role="status"></div>
     <p class="confirm" id="r-confirm" role="status"></p>
     <div class="sheet-actions">
-      <button type="button" class="textbtn primary" id="r-arm">
-        Set alert
+      <button type="button" class="btn-primary" id="r-arm">
+        Set leave alert
       </button>
       <button type="button" class="textbtn" id="r-cancel" hidden>
-        Cancel alert
-      </button>
-      <button type="button" class="textbtn quiet" data-close>
-        Close
+        Remove reminder
       </button>
     </div>
   </form>

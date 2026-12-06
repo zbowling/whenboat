@@ -55,7 +55,7 @@ The apps also refresh this data in the background so the answer is current when 
 
 These requests are the same for everyone. They contain no account, no identifiers and nothing from your settings. As with any internet request, Cloudflare processes ordinary request metadata to deliver the response: your IP address, the time, the address requested, and your browser or app's user agent. Request logging (Cloudflare Workers Logs) is turned off by default in WhenBoat's production configuration. **[OWNER: if you enable Workers Logs, say so here and state the retention period.]**
 
-The website itself is also served by Cloudflare, with the same kind of request metadata.
+The website itself is also served by Cloudflare, with the same kind of request metadata. If the WhenBoat API can't be reached and nothing saved in your browser covers today, the board downloads the timetable built into the website (`/data/sfbay-snapshot.deflate`) from the website itself. It is the same file for everyone, and it is read in your browser without being saved.
 
 ### Anonymous route counts (telemetry)
 

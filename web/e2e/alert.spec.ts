@@ -62,7 +62,7 @@ async function armFor520(page: Page) {
   await expect(page.locator("#reminder")).toBeVisible();
   await page.locator("#r-arm").click();
   await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 5:00 PM");
-  await page.locator("#reminder .sheet-actions [data-close]").click();
+  await page.locator("#reminder .sheet-head [data-close]").click();
   await expect(page.locator("#reminder")).toBeHidden();
 }
 
@@ -90,9 +90,9 @@ test("arm at 15:30 for the 5:20 (15 + 5): fires at 17:00 exactly once", async ({
   await expect(page.locator("#r-cancel")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(row520(page).getByRole("button")).toHaveAttribute("data-armed", "");
-  await expect(page.locator("#armed-line")).toHaveText(
-    "Alert at 5:00 PM for the 5:20 PM ferry, while this page is open.",
-  );
+  // The answer's own action now says it's set; the line keeps the web's caveat.
+  await expect(page.locator("#remind-answer")).toHaveText("Reminder set · 5:00 PM");
+  await expect(page.locator("#armed-line")).toHaveText("Alert for the 5:20 PM ferry, while this page is open.");
 
   await page.clock.runFor("01:29:59");
   await expect(page.locator("#alert-banner")).toBeHidden();
@@ -136,9 +136,8 @@ test("deadline passed while the tab was hidden: no obsolete horn, 'Time to leave
   await page.locator("#alert-alts button").first().click();
   await expect(page.locator("#alert-banner")).toBeHidden();
   await expect(page.locator("#reminder")).toBeHidden();
-  await expect(page.locator("#armed-line")).toHaveText(
-    "Alert at 5:45 PM for the 6:05 PM ferry, while this page is open.",
-  );
+  await expect(page.locator("#remind-answer")).toHaveText("Reminder set · 5:45 PM");
+  await expect(page.locator("#armed-line")).toHaveText("Alert for the 6:05 PM ferry, while this page is open.");
   await expect(page.locator("#armed-line")).toBeFocused();
   await expect(page.locator("#live")).toHaveText("Boat horn set for 5:45 PM");
 });
@@ -200,13 +199,13 @@ test("edit and cancel an armed alert from the bell", async ({ page }) => {
   await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T15:30:00-08:00" });
   await armFor520(page);
   await row520(page).getByRole("button").click();
-  await expect(page.locator("#r-arm")).toHaveText("Update alert");
+  await expect(page.locator("#r-arm")).toHaveText("Update leave alert");
   await page.locator("#r-access").fill("20");
   await expect(page.locator("#r-fire")).toHaveText("Alert at 4:55 PM");
   await page.locator("#r-arm").click();
   await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 4:55 PM");
   await page.locator("#r-cancel").click();
-  await expect(page.locator("#r-confirm")).toHaveText("Alert cancelled.");
+  await expect(page.locator("#r-confirm")).toHaveText("Reminder removed.");
   await page.keyboard.press("Escape");
   await expect(row520(page).getByRole("button")).not.toHaveAttribute("data-armed", "");
   await expect(page.locator("#armed-line")).toBeHidden();
@@ -238,4 +237,20 @@ test("tapping the notification shows that sailing without persisting the route",
   await expect(page.locator("#from-name")).toHaveText("San Francisco Ferry Building");
   expect(await page.evaluate(() => localStorage.getItem("wb:route"))).toBe(savedRoute);
   await expect(page.locator("#back-to-commute")).toBeVisible();
+});
+
+test("Quiet: the alert shows at 5:00 PM without the horn, and never unlocks audio", async ({ page }) => {
+  await instrument(page);
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T15:30:00-08:00" });
+  await row520(page).getByRole("button").click();
+  await page.getByRole("radio", { name: "Quiet" }).check();
+  await expect(page.locator("#r-fire")).toHaveText("Alert at 5:00 PM");
+  await page.locator("#r-arm").click();
+  await expect(page.locator("#r-confirm")).toHaveText("Quiet alert set for 5:00 PM");
+  await page.keyboard.press("Escape");
+  expect(await page.evaluate(() => window.__plays.length)).toBe(0);
+  await page.clock.runFor("01:30:00");
+  await expect(page.locator("#alert-title")).toHaveText("Time to leave for the ferry");
+  await expect(page.locator("#alert-sound")).toBeHidden();
+  expect(await page.evaluate(() => window.__plays.length)).toBe(0);
 });

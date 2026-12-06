@@ -10,13 +10,17 @@ test("commute: the three levels of attention with the saved place label", async 
   await expect(detail(page)).toHaveText("Leave work by 5:00 · 5:20 ferry");
   await expect(next(page)).toHaveText("Next option: leave 5:45");
   await expect(page.locator("#caption-text")).toHaveText("EVENING · AUTOMATIC");
+  // Calm v3: the lead, the figure, the wave and the boat; the caption sits on the FROM label.
+  await expect(page.locator("#headline .lead")).toHaveText("Leave in");
+  await expect(page.locator("#headline .figure")).toHaveText("12 min");
+  await expect(page.locator(".route .stop").first().locator(".lbl")).toHaveText("EVENING · AUTOMATIC · From");
+  await expect(page.locator("#answer .sea .boat svg")).toBeVisible();
+  await expect(page.locator("#remind-answer")).toHaveText("Remind me to leave");
   await expect(page.locator("#from-name")).toHaveText("San Francisco Ferry Building");
   await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
   expect(await rowTexts(page)).toEqual(["5:20 leave 5:00", "6:05 leave 5:45", "7:00 leave 6:40"]);
   await expect(page.locator("#rows tr.sel")).toHaveCount(1);
-  await expect(page.locator("#assume")).toHaveText(
-    "Evening · walk 15 min + 5 min margin · San Francisco Bay Ferry timetable",
-  );
+  await expect(page.locator("#assume")).toHaveText("Walk 15 min + 5 min margin · San Francisco Bay Ferry timetable");
   await expect(page.locator("#synthetic")).toBeVisible();
   await expect(page.locator("#source")).toHaveText(
     "Timetable data from San Francisco Bay Ferry. Official schedules: San Francisco Bay Ferry. Always check the operator for service notices.",
@@ -33,7 +37,7 @@ test("browsing a shared link says 'Leave by' with the browsing plan", async ({ p
   await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
   await expect(page.locator("#caption-text")).toHaveText("BROWSING");
   await expect(page.locator("#assume")).toHaveText(
-    "Browsing · 10 min to the terminal + 5 min margin · San Francisco Bay Ferry timetable",
+    "10 min to the terminal + 5 min margin · San Francisco Bay Ferry timetable",
   );
 });
 
@@ -61,7 +65,7 @@ test("reduced motion: no fade animation", async ({ page }) => {
   await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T16:59:59-08:00" });
   await page.clock.runFor(2_000);
   await expect(page.locator("#answer")).toHaveClass(/fade/);
-  expect(await page.locator("#answer").evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+  expect(await page.locator("#answer .answer-text").evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
 });
 
 test("direction flip: commute override until the window ends, then back", async ({ page }) => {
