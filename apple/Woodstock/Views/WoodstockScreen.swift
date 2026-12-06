@@ -197,7 +197,9 @@ struct DirectionSwitch: View {
                     drawnHeight = $0
                 }
                 .accessibilityRepresentation {
-                    Picker("Direction", selection: Binding(get: { selected }, set: choose)) {
+                    // An explicit closure, not `set: choose`: Swift 6.3 (Xcode 26.6, CI's
+                    // runner) crashes in IRGen on the isolated method reference.
+                    Picker("Direction", selection: Binding(get: { selected }, set: { choose($0) })) {
                         ForEach(FixedPair.Way.allCases, id: \.self) { Text(Woodstock.label($0)).tag($0) }
                     }
                     .pickerStyle(.segmented)
