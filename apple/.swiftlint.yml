@@ -1,0 +1,64 @@
+# SwiftLint for WhenBoat. Formatting is swift-format's job (.swift-format);
+# SwiftLint covers idioms and correctness. Run: cd apple && mise exec -- swiftlint
+included:
+  - WhenBoat
+  - WhenBoatWatch
+  - Shared
+  - WhenBoatKit/Sources
+  - WhenBoatKit/Tests
+excluded:
+  - build
+  - WhenBoatKit/.build
+  - WhenBoatKit/Sources/WhenBoatUI/MarkPaths.swift # generated
+
+disabled_rules:
+  - trailing_comma          # swift-format decides
+  - opening_brace           # swift-format decides
+  - line_length             # swift-format wraps at 140
+  - identifier_name         # short names like `t`, `p`, `s` are idiomatic in tight math helpers
+  - todo                    # we don't ship TODOs; tracked by review, not lint
+
+opt_in_rules:
+  - closure_spacing
+  - contains_over_filter_count
+  - contains_over_first_not_nil
+  - empty_count
+  - empty_string
+  - first_where
+  - flatmap_over_map_reduce
+  - last_where
+  - modifier_order
+  - prefer_self_in_static_references
+  - redundant_nil_coalescing
+  - sorted_first_last
+  - toggle_bool
+  - unneeded_parentheses_in_closure_argument
+  - yoda_condition
+
+# `Bool?` is used deliberately for "not answered yet" (e.g. does your drive
+# time include parking?), mirroring `null` in the shared fixtures.
+
+type_name:
+  excluded: [WB] # the design-token namespace: WB.ink, WB.paper
+function_parameter_count:
+  warning: 7
+  error: 9
+
+type_body_length:
+  warning: 400
+  error: 600
+file_length:
+  warning: 600
+  error: 900
+function_body_length:
+  warning: 80
+  error: 140
+cyclomatic_complexity:
+  warning: 20
+  error: 30
+large_tuple:
+  warning: 5
+nesting:
+  type_level: 3
+
+reporter: xcode

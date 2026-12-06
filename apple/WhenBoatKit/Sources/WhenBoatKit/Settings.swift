@@ -1,0 +1,151 @@
+import Foundation
+
+/// Everything the rider chose. Lives only on the device (App Group defaults so
+/// widgets and the watch bridge can read it). Never sent to a server.
+public struct UserSettings: Codable, Hashable, Sendable {
+    public static let currentSchema = 2
+
+    public enum ClockPreference: String, Codable, Sendable, CaseIterable { case system, h12, h24 }
+
+    public struct Route: Codable, Hashable, Sendable {
+        public var region: String
+        public var from: String
+        public var to: String
+        public init(region: String = "sfbay", from: String, to: String) { self.region = region; self.from = from; self.to = to }
+        public var flipped: Self { Self(region: region, from: to, to: from) }
+    }
+
+    /// A door-to-terminal stopwatch observation the rider chose to keep.
+    public struct WalkSample: Codable, Hashable, Sendable, Identifiable {
+        public var id: UUID
+        public var direction: Direction
+        public var seconds: Int
+        public var recordedAt: Date
+        public init(id: UUID = UUID(), direction: Direction, seconds: Int, recordedAt: Date) {
+            self.id = id; self.direction = direction; self.seconds = seconds; self.recordedAt = recordedAt
+        }
+    }
+
+    public var schemaVersion: Int = currentSchema
+    public var commutes: [Commute] = []
+    public var defaultCommuteId: String?
+    /// The route shown while browsing (no commute, or a manual pick).
+    public var browseRoute: Route = Route(from: "sf-ferry-building", to: "alameda-seaplane")
+    public var browsing: Bool = false
+    public var browseAccessMinutes: Int = 10
+    public var browseMarginMinutes: Int = 5
+    public var directionOverride: DirectionOverride?
+    public var clock: ClockPreference = .system
+    public var reminderSound: ReminderSound = .horn
+    /// Optional quiet heads-up before routine commute departures (off by default).
+    public var routineHeadsUp: Bool = false
+    public var telemetryEnabled: Bool = true
+    public var showInMenuBar: Bool = true
+    public var walkSamples: [WalkSample] = []
+
+    public init() {}
+
+    /// Tolerant decoding: a missing key keeps its default, so adding a field
+    /// never wipes a rider's saved commutes. Structural changes go in
+    /// `SettingsCodec.migrate`.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = Self()
+        schemaVersion = try c.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? d.schemaVersion
+        commutes = try c.decodeIfPresent([Commute].self, forKey: .commutes) ?? d.commutes
+        defaultCommuteId = try c.decodeIfPresent(String.self, forKey: .defaultCommuteId)
+        browseRoute = try c.decodeIfPresent(Route.self, forKey: .browseRoute) ?? d.browseRoute
+        browsing = try c.decodeIfPresent(Bool.self, forKey: .browsing) ?? d.browsing
+        browseAccessMinutes = try c.decodeIfPresent(Int.self, forKey: .browseAccessMinutes) ?? d.browseAccessMinutes
+        browseMarginMinutes = try c.decodeIfPresent(Int.self, forKey: .browseMarginMinutes) ?? d.browseMarginMinutes
+        directionOverride = try c.decodeIfPresent(DirectionOverride.self, forKey: .directionOverride)
+        clock = try c.decodeIfPresent(ClockPreference.self, forKey: .clock) ?? d.clock
+        reminderSound = try c.decodeIfPresent(ReminderSound.self, forKey: .reminderSound) ?? d.reminderSound
+        routineHeadsUp = try c.decodeIfPresent(Bool.self, forKey: .routineHeadsUp) ?? d.routineHeadsUp
+        telemetryEnabled = try c.decodeIfPresent(Bool.self, forKey: .telemetryEnabled) ?? d.telemetryEnabled
+        showInMenuBar = try c.decodeIfPresent(Bool.self, forKey: .showInMenuBar) ?? d.showInMenuBar
+        walkSamples = try c.decodeIfPresent([WalkSample].self, forKey: .walkSamples) ?? d.walkSamples
+    }
+
+    public var defaultCommute: Commute? {
+        commutes.first { $0.id == defaultCommuteId } ?? commutes.first
+    }
+
+    public var clockStyle: ClockStyle {
+        switch clock {
+        case .system: .device
+        case .h12: .h12
+        case .h24: .h24
+        }
+    }
+}
+
+/// Reads, migrates and writes settings. Schema changes add a step to `migrate`.
+public enum SettingsCodec {
+    public static func decode(_ data: Data) -> UserSettings {
+        guard var raw = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return UserSettings() }
+        raw = migrate(raw)
+        guard let migrated = try? JSONSerialization.data(withJSONObject: raw),
+            let settings = try? JSONDecoder.wb.decode(UserSettings.self, from: migrated)
+        else { return UserSettings() }
+        return settings
+    }
+
+    public static func encode(_ s: UserSettings) -> Data { (try? JSONEncoder.wb.encode(s)) ?? Data() }
+
+    /// v1 (pre-release) stored a single `commute` object; v2 stores `commutes` + `defaultCommuteId`.
+    static func migrate(_ input: [String: Any]) -> [String: Any] {
+        var raw = input
+        let version = raw["schemaVersion"] as? Int ?? 1
+        if version < 2 {
+            if let single = raw.removeValue(forKey: "commute") as? [String: Any] {
+                raw["commutes"] = [single]
+                raw["defaultCommuteId"] = single["id"]
+            }
+            raw["schemaVersion"] = 2
+        }
+        return raw
+    }
+}
+
+public extension JSONEncoder {
+    static var wb: JSONEncoder {
+        let e = JSONEncoder()
+        e.dateEncodingStrategy = .iso8601
+        e.outputFormatting = [.sortedKeys]
+        return e
+    }
+}
+
+public extension JSONDecoder {
+    static var wb: JSONDecoder {
+        let d = JSONDecoder()
+        d.dateDecodingStrategy = .iso8601
+        return d
+    }
+}
+
+/// UserDefaults-backed settings shared through the App Group.
+public final class SettingsStore: @unchecked Sendable {
+    private let defaults: UserDefaults
+    private let key = "whenboat.settings"
+    private let lock = NSLock()
+
+    public init(defaults: UserDefaults) { self.defaults = defaults }
+
+    public static func shared(appGroup: String?) -> SettingsStore {
+        SettingsStore(defaults: appGroup.flatMap(UserDefaults.init(suiteName:)) ?? .standard)
+    }
+
+    public func load() -> UserSettings {
+        lock.withLock { defaults.data(forKey: key).map(SettingsCodec.decode) ?? UserSettings() }
+    }
+
+    public func save(_ s: UserSettings) {
+        lock.withLock { defaults.set(SettingsCodec.encode(s), forKey: key) }
+    }
+
+    public func reset() {
+        lock.withLock { defaults.removeObject(forKey: key) }
+    }
+}

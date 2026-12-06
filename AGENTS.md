@@ -1,0 +1,61 @@
+# AGENTS.md — WhenBoat
+
+WhenBoat is a one-purpose ferry clock: "Leave in 12 min." Offline-first apps
+compute the answer on-device from a published timetable. The service only
+publishes data. Product name is exactly **WhenBoat**.
+
+## Map (read the nearest AGENTS.md before editing)
+
+| Dir | What | Toolchain | Start here |
+|---|---|---|---|
+| `apple/` | iPhone, iPad, Mac (+ menu bar), widgets, watch; `WhenBoatKit` Swift package | Xcode 27.2, XcodeGen (mise) | [apple/AGENTS.md](apple/AGENTS.md) |
+| `android/` | Kotlin + Compose app, widget, reminders; `:core` engine | JDK 21 (mise), Android SDK 36 | [android/AGENTS.md](android/AGENTS.md) |
+| `service/` | Cloudflare Workers API + ingest, OpenAPI, **golden fixtures** | Node 24 (mise), wrangler | [service/AGENTS.md](service/AGENTS.md) |
+| `web/` | Astro static site: departure board, legal pages, brand assets | Node 24 (mise) | [web/AGENTS.md](web/AGENTS.md) |
+| `docs/` | Progressive-disclosure docs | — | [docs/README.md](docs/README.md) |
+
+## Invariants (don't break these)
+
+1. **Fixtures are the spec.** `service/fixtures/` holds hand-written cases
+   that every client passes: Swift, Kotlin and TypeScript. To change
+   behavior, edit `service/fixtures/build.mjs` first, run `make fixtures`,
+   and then make all three pass. Never generate expectations from an
+   implementation.
+2. **Strings come from the engine.** UI code never rephrases
+   "Leave in 12 min" and friends. Rules:
+   [docs/domain/leave-time.md](docs/domain/leave-time.md).
+3. **Injected clock everywhere.** Nothing calls the system clock directly
+   except the clock provider. Work in instants, and render in the terminal's
+   time zone.
+4. **Conservative.** Round down toward "Leave now". Delays never add time.
+   A cancellation removes a sailing. Missing data is not a cancellation, and
+   expired data is never "no service".
+5. **Offline-first, no server state about riders.** No accounts, IDs,
+   addresses or server-side profiles. Telemetry is one anonymous route count
+   per day, and it can be turned off. See [docs/privacy/](docs/privacy/).
+6. **Synthetic data is labelled.** `schedule.synthetic: true` always shows
+   a visible "Demo" marker. Production never serves synthetic data.
+7. **Brand assets are generated.** Edit `web/brand/*` and run `make assets`.
+   Don't hand-edit icons in platform folders.
+8. **No secrets in git.** Owner-only inputs are listed in
+   [docs/release/checklist.md](docs/release/checklist.md).
+
+## Commands
+
+```bash
+make help            # everything
+make demo            # seed local API with synthetic demo data
+make test-contracts  # fixtures in sync + service + web against fixtures/OpenAPI
+make dev             # API :8787 + web board :4321
+make test-apple      # Swift fixtures (Xcode)
+make test-android    # Kotlin fixtures + unit tests
+```
+
+## Conventions
+
+- Each product owns its lockfile; there are no cross-product imports. Small
+  duplicated logic is fine because the fixtures keep the copies honest.
+- CI lives in `.github/workflows/`, one workflow per product, path-filtered.
+  GitHub Actions is the canonical build.
+- Docs: put a short summary in the nearest AGENTS.md and the detail in
+  `docs/`. Keep both accurate to what's built, and mark anything unverified.

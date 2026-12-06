@@ -1,0 +1,219 @@
+import Foundation
+
+// Wire types mirror service/contracts/openapi.yaml. Field names are identical
+// on every platform so the shared fixtures decode everywhere.
+
+public struct TerminalRef: Codable, Hashable, Sendable {
+    public var id: String
+    public var name: String
+    public var shortName: String
+
+    public init(id: String, name: String, shortName: String) {
+        self.id = id
+        self.name = name
+        self.shortName = shortName
+    }
+}
+
+public enum SailingStatus: String, Codable, Sendable { case scheduled, cancelled, skipped }
+public enum StopAccess: String, Codable, Sendable { case normal, phone, coordinate, none }
+public enum DateStatus: String, Codable, Sendable { case service, noService, notCovered, unknown }
+public enum RealtimeStatus: String, Codable, Sendable { case none, fresh, stale, unavailable }
+
+public struct Coverage: Codable, Hashable, Sendable {
+    /// Service dates `[start, end)`.
+    public var start: String
+    public var end: String
+    public init(start: String, end: String) { self.start = start; self.end = end }
+}
+
+public struct ScheduleInfo: Codable, Hashable, Sendable {
+    public struct Source: Codable, Hashable, Sendable {
+        public var id: String
+        public var name: String
+        public var feedVersion: String?
+        public var url: String?
+    }
+    public var version: String
+    public var synthetic: Bool
+    public var source: Source
+    public var coverage: Coverage?
+}
+
+public struct Sailing: Codable, Hashable, Sendable, Identifiable {
+    public var id: String
+    public var serviceDate: String
+    public var tripId: String
+    public var routeId: String
+    public var scheduledDeparture: String
+    public var scheduledArrival: String?
+    public var predictedDeparture: String?
+    public var predictionObservedAt: String?
+    public var status: SailingStatus
+    public var boarding: StopAccess
+    public var alighting: StopAccess
+    public var alertIds: [String]
+}
+
+public struct Alert: Codable, Hashable, Sendable, Identifiable {
+    public struct Period: Codable, Hashable, Sendable {
+        public var start: String?
+        public var end: String?
+    }
+    public var id: String
+    public var header: String
+    public var description: String?
+    public var url: String?
+    public var effect: String?
+    public var activePeriods: [Period]
+}
+
+public struct DatedStatus: Codable, Hashable, Sendable {
+    public var date: String
+    public var status: DateStatus
+}
+
+public struct BoardRealtime: Codable, Hashable, Sendable {
+    public var status: RealtimeStatus
+    public var observedAt: String?
+    public var fetchedAt: String?
+    public static let none = Self(status: .none, observedAt: nil, fetchedAt: nil)
+}
+
+public struct DepartureBoard: Codable, Hashable, Sendable {
+    public var apiVersion: Int
+    public var region: String
+    public var timeZone: String
+    public var from: TerminalRef
+    public var to: TerminalRef
+    public var generatedAt: String
+    public var schedule: ScheduleInfo
+    public var realtime: BoardRealtime
+    public var dates: [DatedStatus]
+    public var sailings: [Sailing]
+    public var alerts: [Alert]
+}
+
+// MARK: Offline data files
+
+public struct DayStop: Codable, Hashable, Sendable {
+    public var terminal: String
+    public var stopId: String
+    public var arrival: String?
+    public var departure: String?
+    public var pickup: StopAccess
+    public var dropOff: StopAccess
+}
+
+public struct DayTrip: Codable, Hashable, Sendable {
+    public var tripId: String
+    public var routeId: String
+    public var headsign: String?
+    public var stops: [DayStop]
+}
+
+public struct DayFile: Codable, Hashable, Sendable {
+    public enum Status: String, Codable, Sendable { case service, noService }
+    public var apiVersion: Int
+    public var region: String
+    public var date: String
+    public var status: Status
+    public var timeZone: String
+    public var schedule: ScheduleInfo
+    public var trips: [DayTrip]
+}
+
+public struct RealtimeDoc: Codable, Hashable, Sendable {
+    public struct Trip: Codable, Hashable, Sendable {
+        public struct Stop: Codable, Hashable, Sendable {
+            public var terminal: String
+            public var predictedDeparture: String?
+            public var skipped: Bool
+        }
+        public var serviceDate: String
+        public var tripId: String
+        public var status: String
+        public var observedAt: String?
+        public var stops: [Stop]
+    }
+    public struct RealtimeAlert: Codable, Hashable, Sendable {
+        public var id: String
+        public var header: String
+        public var description: String?
+        public var url: String?
+        public var effect: String?
+        public var activePeriods: [Alert.Period]
+        public var routes: [String]
+        public var terminals: [String]
+
+        var boardAlert: Alert {
+            Alert(id: id, header: header, description: description, url: url, effect: effect, activePeriods: activePeriods)
+        }
+    }
+    public var apiVersion: Int
+    public var region: String
+    public var status: RealtimeStatus
+    public var observedAt: String?
+    public var fetchedAt: String?
+    public var trips: [Trip]
+    public var alerts: [RealtimeAlert]
+}
+
+public struct Manifest: Codable, Hashable, Sendable {
+    public struct Schedule: Codable, Hashable, Sendable {
+        public var version: String
+        public var synthetic: Bool
+        public var coverage: Coverage?
+        public var publishedAt: String?
+        public var source: ScheduleInfo.Source
+    }
+    public struct Realtime: Codable, Hashable, Sendable {
+        public var supported: Bool
+        public var status: RealtimeStatus
+        public var observedAt: String?
+        public var pollSeconds: Int?
+    }
+    public struct Operator: Codable, Hashable, Sendable {
+        public var id: String
+        public var name: String
+        public var url: String
+        public var attribution: String
+    }
+    public struct Links: Codable, Hashable, Sendable {
+        public var terminals: String
+        public var day: String
+        public var realtime: String
+    }
+    public var apiVersion: Int
+    public var region: String
+    public var name: String
+    public var timeZone: String
+    public var schedule: Schedule
+    public var realtime: Realtime
+    public var operators: [Operator]
+    public var links: Links
+}
+
+public struct Terminal: Codable, Hashable, Sendable, Identifiable {
+    public var id: String
+    public var name: String
+    public var shortName: String
+    public var `operator`: String
+    public var url: String?
+    public var wheelchairBoarding: Bool?
+    public var destinations: [String]
+
+    public var ref: TerminalRef { TerminalRef(id: id, name: name, shortName: shortName) }
+}
+
+public struct TerminalCatalog: Codable, Hashable, Sendable {
+    public struct Retired: Codable, Hashable, Sendable {
+        public var id: String
+        public var replacedBy: String?
+    }
+    public var apiVersion: Int
+    public var region: String
+    public var scheduleVersion: String
+    public var terminals: [Terminal]
+    public var retired: [Retired]
+}

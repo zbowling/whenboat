@@ -1,0 +1,196 @@
+# XcodeGen spec for the WhenBoat Apple project. The generated
+# WhenBoat.xcodeproj is committed, so Xcode users never need XcodeGen.
+# Regenerate after changing this file:  cd apple && mise exec -- xcodegen
+name: WhenBoat
+options:
+  createIntermediateGroups: true
+  developmentLanguage: en
+  deploymentTarget:
+    iOS: "18.0"
+    macOS: "15.0"
+    watchOS: "11.0"
+  xcodeVersion: "27.2"
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: $(WB_TEAM_ID)
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    SWIFT_STRICT_CONCURRENCY: complete
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: NO
+packages:
+  WhenBoatKit:
+    path: WhenBoatKit
+
+targets:
+  WhenBoat:
+    type: application
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - path: WhenBoat
+    dependencies:
+      - package: WhenBoatKit
+        product: WhenBoatKit
+      - package: WhenBoatKit
+        product: WhenBoatUI
+      - target: WhenBoatWidgets
+        destinationFilters: [iOS]
+      - target: WhenBoatWatch
+        destinationFilters: [iOS]
+    info:
+      path: WhenBoat/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: WhenBoat
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.travel
+        ITSAppUsesNonExemptEncryption: false
+        WBAPIBase: $(WB_API_BASE)
+        WBSiteBase: $(WB_SITE_BASE)
+        WBAppGroup: $(WB_APP_GROUP)
+        CFBundleURLTypes:
+          - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
+            CFBundleURLSchemes: [whenboat]
+        UILaunchScreen:
+          UIColorName: ""
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+        NSAppTransportSecurity:
+          # Development only: the local Worker runs on http://localhost:8787.
+          NSAllowsLocalNetworking: true
+        BGTaskSchedulerPermittedIdentifiers: [$(PRODUCT_BUNDLE_IDENTIFIER).refresh]
+    settings:
+      base:
+        PRODUCT_NAME: WhenBoat
+        PRODUCT_BUNDLE_IDENTIFIER: $(WB_BUNDLE_PREFIX).app
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        CODE_SIGN_ENTITLEMENTS[sdk=iphone*]: WhenBoat/Resources/WhenBoat-iOS.entitlements
+        CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: WhenBoat/Resources/WhenBoat-macOS.entitlements
+        ENABLE_HARDENED_RUNTIME[sdk=macosx*]: YES
+        INFOPLIST_KEY_LSUIElement: NO
+
+  WhenBoatWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Shared/Widgets
+      - path: WhenBoatWidgets
+    dependencies:
+      - package: WhenBoatKit
+        product: WhenBoatKit
+      - package: WhenBoatKit
+        product: WhenBoatUI
+    info:
+      path: WhenBoatWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: WhenBoat
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WBAppGroup: $(WB_APP_GROUP)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: WhenBoatWidgets/WhenBoatWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [$(WB_APP_GROUP)]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(WB_BUNDLE_PREFIX).app.widgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
+
+  WhenBoatWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: WhenBoatWatch
+    dependencies:
+      - package: WhenBoatKit
+        product: WhenBoatKit
+      - package: WhenBoatKit
+        product: WhenBoatUI
+      - target: WhenBoatWatchWidgets
+    info:
+      path: WhenBoatWatch/Info.plist
+      properties:
+        CFBundleDisplayName: WhenBoat
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: $(WB_BUNDLE_PREFIX).app
+        WBAPIBase: $(WB_API_BASE)
+        WBAppGroup: $(WB_WATCH_APP_GROUP)
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    entitlements:
+      path: WhenBoatWatch/WhenBoatWatch.entitlements
+      properties:
+        com.apple.security.application-groups: [$(WB_WATCH_APP_GROUP)]
+    settings:
+      base:
+        PRODUCT_NAME: WhenBoat
+        PRODUCT_BUNDLE_IDENTIFIER: $(WB_BUNDLE_PREFIX).app.watchkitapp
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "4"
+        SKIP_INSTALL: YES
+
+  WhenBoatWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - path: Shared/Widgets
+      - path: WhenBoatWatchWidgets
+    dependencies:
+      - package: WhenBoatKit
+        product: WhenBoatKit
+      - package: WhenBoatKit
+        product: WhenBoatUI
+    info:
+      path: WhenBoatWatchWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: WhenBoat
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WBAppGroup: $(WB_WATCH_APP_GROUP)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: WhenBoatWatchWidgets/WhenBoatWatchWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [$(WB_WATCH_APP_GROUP)]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(WB_BUNDLE_PREFIX).app.watchkitapp.complications
+        TARGETED_DEVICE_FAMILY: "4"
+        SKIP_INSTALL: YES
+
+schemes:
+  WhenBoat:
+    build:
+      targets:
+        WhenBoat: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - package: WhenBoatKit/WhenBoatKitTests
+    archive:
+      config: Release
+  WhenBoatWatch:
+    build:
+      targets:
+        WhenBoatWatch: all
+    run:
+      config: Debug

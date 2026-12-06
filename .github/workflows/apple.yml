@@ -1,0 +1,63 @@
+name: apple
+
+on:
+  pull_request:
+    paths: ["apple/**", "service/fixtures/**", ".github/workflows/apple.yml"]
+  push:
+    branches: [main]
+    paths: ["apple/**", "service/fixtures/**", ".github/workflows/apple.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: apple-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    # Needs a runner image with Xcode 27.x. Update XCODE_APP when GitHub's image changes.
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      XCODE_APP: /Applications/Xcode_27.2.app
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          if [ -d "$XCODE_APP" ]; then sudo xcode-select -s "$XCODE_APP"; fi
+          xcodebuild -version
+
+      - name: Install pinned tools (apple/mise.toml)
+        working-directory: apple
+        run: |
+          brew install mise
+          mise trust && mise install
+
+      - name: Lint (swift-format + SwiftLint)
+        working-directory: apple
+        run: |
+          xcrun swift-format lint --strict --recursive --configuration .swift-format WhenBoat WhenBoatWatch Shared WhenBoatKit/Sources WhenBoatKit/Tests WhenBoatKit/Package.swift
+          mise exec -- swiftlint lint --strict --quiet --reporter github-actions-logging
+
+      - name: Project is in sync with project.yml
+        working-directory: apple
+        run: mise exec -- xcodegen && git diff --exit-code -- WhenBoat.xcodeproj
+
+      - name: WhenBoatKit against the shared fixtures
+        working-directory: apple/WhenBoatKit
+        run: swift test
+
+      - name: Build iOS (simulator, unsigned)
+        working-directory: apple
+        run: xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoat -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build -quiet
+
+      - name: Build macOS (unsigned)
+        working-directory: apple
+        run: xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoat -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build -quiet
+
+      - name: Build watchOS (simulator, unsigned)
+        working-directory: apple
+        run: xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoatWatch -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build -quiet

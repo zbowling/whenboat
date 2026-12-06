@@ -1,0 +1,5 @@
+# Tests read hand-written JSON fixtures: a malformed fixture should crash loudly.
+disabled_rules:
+  - force_cast
+  - force_try
+  - force_unwrapping

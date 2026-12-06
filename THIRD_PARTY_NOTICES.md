@@ -1,0 +1,41 @@
+# Third-party notices and sources
+
+## Data
+
+| Source | Used for | License / terms | Status |
+|---|---|---|---|
+| San Francisco Bay Ferry GTFS, `https://gtfs.sanfranciscobayferry.com/gtfs.zip` | Timetable (terminals, trips, service calendar) | Listed by Mobility Database as Open Data Commons Attribution (ODC-By) | **Unverified on the operator's site.** Owner to confirm the license and attribution wording. The real feed is not committed; tests download it at run time. |
+| 511.org SF Bay Open Data (GTFS-Realtime trip updates, service alerts) | Live estimates and alerts (future) | 511 Terms: personal, non-commercial, non-automated use; redistribution needs written MTC authorization | **Not enabled.** Built and tested against synthetic fixtures only. |
+
+WhenBoat is independent. It isn't affiliated with or endorsed by San
+Francisco Bay Ferry, WETA, MTC or 511. Operator names are used only to
+identify the source of schedule data.
+
+## Brand assets
+
+- **Logo/mark:** `web/brand/whenboat-wake.svg`, supplied by the owner.
+- **Boat horn:** `web/brand/horn/`, original and synthesized by
+  `synth.py`. Owned by the project; see `PROVENANCE.md`.
+- **App icons:** generated from the owner's mark by
+  `web/brand/sync-assets.mjs`.
+
+## Software
+
+Each product lists its exact dependencies in its lockfile:
+`service/package-lock.json`, `web/package-lock.json`,
+`android/gradle/libs.versions.toml` (with Gradle lockfiles), and
+`apple/WhenBoatKit/Package.swift`, which has no external packages.
+
+| Product | Runtime components shipped to users | License |
+|---|---|---|
+| Apple apps | Apple system frameworks only | Apple SDK terms |
+| Android app | AndroidX (Compose, Glance, WorkManager, DataStore, core), Kotlin stdlib, kotlinx.coroutines, kotlinx.serialization. See `android/` for the exact list | Apache-2.0 |
+| Web | Astro-built static HTML/CSS and a small amount of first-party JavaScript; no runtime framework | n/a (Astro: MIT, build-time only) |
+| Service | First-party TypeScript, fflate (MIT) for unzip in the ingest Worker | MIT |
+
+Build-time tools aren't redistributed in user-facing artifacts. They are
+Astro, Vite, esbuild, wrangler and workerd, Vitest, Playwright,
+@resvg/resvg-js, XcodeGen, Gradle and the Android Gradle Plugin.
+
+The public notices page (`/licenses`) and the in-app links present this
+information to riders.

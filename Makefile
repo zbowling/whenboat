@@ -1,0 +1,89 @@
+# WhenBoat task runner. Each target needs only the toolchain of the product it
+# touches (see each product's mise.toml). `make help` lists everything.
+
+SHELL := /bin/bash
+XCODE ?= /Applications/Xcode.app/Contents/Developer
+APPLE_ENV := DEVELOPER_DIR=$(XCODE)
+IOS_SIM ?= iPhone 17 Pro
+
+.PHONY: help
+help: ## List targets
+	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[1m%-20s\033[0m %s\n", $$1, $$2}'
+
+# ---- One command each: fixtures/demo, contract tests, web+service dev loop ----
+
+.PHONY: demo
+demo: ## Install service deps and seed the local API with the synthetic demo timetable
+	cd service && npm ci && npm run demo:seed
+
+.PHONY: test-contracts
+test-contracts: ## Fixtures in sync + every JS implementation against the shared fixtures and OpenAPI contract
+	node service/fixtures/build.mjs --check
+	cd service && npm ci && npm test
+	cd web && npm ci && npm test
+
+.PHONY: dev
+dev: ## Run the API (http://localhost:8787) and the web board (http://localhost:4321) together
+	@trap 'kill 0' EXIT; \
+	 (cd service && npm run dev) & \
+	 (cd web && PUBLIC_API_BASE=http://localhost:8787 npm run dev) & \
+	 wait
+
+# ---- Per-product ----
+
+.PHONY: fixtures
+fixtures: ## Regenerate the golden fixture JSON from service/fixtures/build.mjs
+	node service/fixtures/build.mjs
+
+.PHONY: assets
+assets: ## Re-render icons, marks and copy the horn into every platform (from web/brand)
+	cd web && node brand/sync-assets.mjs
+
+.PHONY: test-service
+test-service: ## Service unit + contract tests
+	cd service && npm test
+
+.PHONY: test-web
+test-web: ## Web engine tests + Playwright e2e
+	cd web && npm test && npm run test:e2e
+
+.PHONY: test-apple
+test-apple: ## WhenBoatKit against the shared fixtures (needs Xcode)
+	cd apple/WhenBoatKit && $(APPLE_ENV) swift test
+
+SWIFT_SOURCES := WhenBoat WhenBoatWatch Shared WhenBoatKit/Sources WhenBoatKit/Tests WhenBoatKit/Package.swift
+
+.PHONY: lint-apple
+lint-apple: ## swift-format (bundled with Xcode) + SwiftLint (mise)
+	cd apple && $(APPLE_ENV) xcrun swift-format lint --strict --recursive --configuration .swift-format $(SWIFT_SOURCES)
+	cd apple && $(APPLE_ENV) mise exec -- swiftlint lint --strict --quiet
+
+.PHONY: format-apple
+format-apple: ## Apply swift-format and SwiftLint autocorrect
+	cd apple && $(APPLE_ENV) xcrun swift-format format --in-place --recursive --configuration .swift-format $(SWIFT_SOURCES)
+	cd apple && $(APPLE_ENV) mise exec -- swiftlint --fix --quiet
+
+.PHONY: apple-project
+apple-project: ## Regenerate apple/WhenBoat.xcodeproj from apple/project.yml
+	cd apple && mise exec -- xcodegen
+
+.PHONY: build-apple
+build-apple: ## Build iOS (simulator), macOS and watchOS without signing
+	cd apple && $(APPLE_ENV) xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoat -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+	cd apple && $(APPLE_ENV) xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoat -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build
+	cd apple && $(APPLE_ENV) xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoatWatch -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
+
+.PHONY: run-ios
+run-ios: ## Build and launch the iOS app in the simulator in demo mode at the screenshot instant
+	apple/scripts/run-ios.sh "$(IOS_SIM)"
+
+.PHONY: test-android
+test-android: ## Android core fixtures + app unit tests
+	cd android && ./gradlew :core:test :app:testDebugUnitTest
+
+.PHONY: build-android
+build-android: ## Assemble the Android debug APK
+	cd android && ./gradlew :app:assembleDebug
+
+.PHONY: test
+test: test-contracts test-apple test-android ## Everything that runs without a device

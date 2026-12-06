@@ -1,0 +1,174 @@
+{
+  "description": "Optional manual walking estimate from a rider-entered PATH distance and pace. Minutes round up. Unknown pace gives a 4–5 km/h range; the rider must confirm a value. Straight-line distance is never used.",
+  "walk": [
+    {
+      "id": "range-unknown-pace",
+      "input": {
+        "pathMeters": 1200,
+        "paceKmh": null
+      },
+      "expect": {
+        "kind": "range",
+        "minMinutes": 15,
+        "maxMinutes": 18,
+        "text": "Roughly 15–18 min (1.2 km at 4–5 km/h) before your boarding margin"
+      }
+    },
+    {
+      "id": "brisk",
+      "input": {
+        "pathMeters": 1200,
+        "paceKmh": 5
+      },
+      "expect": {
+        "kind": "single",
+        "minMinutes": 15,
+        "maxMinutes": 15,
+        "text": "Roughly 15 min (1.2 km at 5 km/h) before your boarding margin"
+      }
+    },
+    {
+      "id": "comfortable",
+      "input": {
+        "pathMeters": 1200,
+        "paceKmh": 4
+      },
+      "expect": {
+        "kind": "single",
+        "minMinutes": 18,
+        "maxMinutes": 18,
+        "text": "Roughly 18 min (1.2 km at 4 km/h) before your boarding margin"
+      }
+    },
+    {
+      "id": "exact-minute",
+      "input": {
+        "pathMeters": 1000,
+        "paceKmh": 5
+      },
+      "expect": {
+        "kind": "single",
+        "minMinutes": 12,
+        "maxMinutes": 12,
+        "text": "Roughly 12 min (1.0 km at 5 km/h) before your boarding margin"
+      }
+    },
+    {
+      "id": "rounds-up",
+      "input": {
+        "pathMeters": 1010,
+        "paceKmh": 5
+      },
+      "expect": {
+        "kind": "single",
+        "minMinutes": 13,
+        "maxMinutes": 13,
+        "text": "Roughly 13 min (1.0 km at 5 km/h) before your boarding margin"
+      }
+    },
+    {
+      "id": "bay-crossing-distance-trap",
+      "note": "Main Street Alameda terminal and Jack London Square are ~650 m apart in a straight line, across the Oakland Estuary. No walking path is that short. Coordinates alone must never produce an ETA.",
+      "input": {
+        "pathMeters": null,
+        "paceKmh": null,
+        "straightLineMeters": 650
+      },
+      "expect": {
+        "kind": "askMinutes",
+        "minMinutes": null,
+        "maxMinutes": null,
+        "text": "Enter your usual minutes"
+      }
+    },
+    {
+      "id": "zero-path",
+      "input": {
+        "pathMeters": 0,
+        "paceKmh": 5
+      },
+      "expect": {
+        "kind": "askMinutes",
+        "minMinutes": null,
+        "maxMinutes": null,
+        "text": "Enter your usual minutes"
+      }
+    },
+    {
+      "id": "implausibly-long-walk",
+      "input": {
+        "pathMeters": 15000,
+        "paceKmh": 5
+      },
+      "expect": {
+        "kind": "askMinutes",
+        "minMinutes": null,
+        "maxMinutes": null,
+        "text": "Enter your usual minutes"
+      }
+    }
+  ],
+  "access": [
+    {
+      "id": "walk-minutes",
+      "input": {
+        "mode": "walk",
+        "minutes": 18,
+        "includesParkingAndWalk": null,
+        "parkingAndWalkMinutes": null
+      },
+      "expect": {
+        "totalMinutes": 18
+      }
+    },
+    {
+      "id": "bike-minutes",
+      "input": {
+        "mode": "bike",
+        "minutes": 12,
+        "includesParkingAndWalk": null,
+        "parkingAndWalkMinutes": null
+      },
+      "expect": {
+        "totalMinutes": 12
+      }
+    },
+    {
+      "id": "drive-already-includes-parking",
+      "input": {
+        "mode": "drive",
+        "minutes": 14,
+        "includesParkingAndWalk": true,
+        "parkingAndWalkMinutes": null
+      },
+      "expect": {
+        "totalMinutes": 14
+      }
+    },
+    {
+      "id": "drive-adds-parking-and-walk",
+      "input": {
+        "mode": "drive",
+        "minutes": 10,
+        "includesParkingAndWalk": false,
+        "parkingAndWalkMinutes": 6
+      },
+      "expect": {
+        "totalMinutes": 16
+      }
+    },
+    {
+      "id": "drive-unanswered-adds-nothing-but-asks",
+      "input": {
+        "mode": "drive",
+        "minutes": 10,
+        "includesParkingAndWalk": null,
+        "parkingAndWalkMinutes": null
+      },
+      "expect": {
+        "totalMinutes": 10,
+        "needsParkingAnswer": true
+      }
+    }
+  ]
+}

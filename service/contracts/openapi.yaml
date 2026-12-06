@@ -1,0 +1,619 @@
+openapi: 3.1.0
+info:
+  title: WhenBoat public API
+  version: "1"
+  summary: Read-only ferry timetable data for offline-first clients.
+  description: |
+    Public, read-only, versioned HTTPS + JSON. No accounts, no API keys, no
+    per-rider state. Clients download data and compute leave times locally;
+    the service never computes a rider's answer and never fetches upstream
+    data on a rider request.
+
+    Conventions
+    - Instants are RFC 3339 with the region's UTC offset, e.g. `2026-12-07T17:20:00-08:00`.
+    - Dates (`YYYY-MM-DD`) are *service dates* in the region's IANA time zone.
+      A GTFS trip at 24:30 on service date D departs at 00:30 on D+1.
+    - Date ranges are `[start, end)`: `start` inclusive, `end` exclusive.
+    - Identifiers: `region` and terminal ids are stable lowercase slugs owned by
+      WhenBoat. Upstream ids (`tripId`, `stopId`, `routeId`) are scoped to the
+      region's current schedule version and may change between versions.
+    - Empty vs unavailable: a date with no sailings is `status: noService` (200).
+      A date outside verified coverage is `notCovered` (in boards) or a
+      `404 not_covered` error (for day files). No valid snapshot at all is `503`.
+    - Every response carries an `ETag`; send `If-None-Match` to get `304`.
+    - Query parameters are normalized (ids lowercased, defaults filled, order
+      ignored) before caching. Unknown parameters are rejected with 400.
+  license:
+    name: Data terms — see /terms on the WhenBoat site
+    url: https://whenboat.example/terms
+servers:
+  - url: https://api.whenboat.example
+    description: Production (placeholder domain — owner to configure)
+  - url: http://localhost:8787
+    description: Local `wrangler dev`
+
+tags:
+  - name: discovery
+  - name: timetable
+  - name: realtime
+  - name: telemetry
+  - name: health
+
+paths:
+  /health:
+    get:
+      tags: [health]
+      summary: Coarse public health
+      description: Detailed diagnostics are not public.
+      responses:
+        "200":
+          description: Serving a valid snapshot.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+        "503":
+          description: No valid snapshot, or coverage has expired.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+
+  /v1/regions:
+    get:
+      tags: [discovery]
+      summary: Regions this deployment serves
+      responses:
+        "200":
+          description: OK
+          headers: { ETag: { $ref: "#/components/headers/ETag" }, Cache-Control: { $ref: "#/components/headers/CacheControl" } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [apiVersion, regions]
+                properties:
+                  apiVersion: { const: 1 }
+                  regions:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, timeZone]
+                      properties:
+                        id: { type: string, examples: [sfbay] }
+                        name: { type: string, examples: [San Francisco Bay] }
+                        timeZone: { type: string, examples: [America/Los_Angeles] }
+
+  /v1/regions/{region}/manifest:
+    get:
+      tags: [discovery]
+      summary: Current schedule version, coverage and links
+      description: Clients poll this (with If-None-Match) to learn whether new day files exist.
+      parameters: [{ $ref: "#/components/parameters/Region" }]
+      responses:
+        "200":
+          description: OK
+          headers: { ETag: { $ref: "#/components/headers/ETag" }, Cache-Control: { $ref: "#/components/headers/CacheControl" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Manifest" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
+  /v1/regions/{region}/terminals:
+    get:
+      tags: [discovery]
+      summary: Terminal catalog
+      parameters: [{ $ref: "#/components/parameters/Region" }]
+      responses:
+        "200":
+          description: OK
+          headers: { ETag: { $ref: "#/components/headers/ETag" }, Cache-Control: { $ref: "#/components/headers/CacheControl" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TerminalCatalog" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
+  /v1/regions/{region}/versions/{version}/days/{date}:
+    get:
+      tags: [timetable]
+      summary: All trips on one service date (immutable)
+      description: |
+        Everything a client needs to build a board for any terminal pair on
+        that date. Immutable for a given version: `Cache-Control: immutable`.
+      parameters:
+        - { $ref: "#/components/parameters/Region" }
+        - { name: version, in: path, required: true, schema: { type: string } }
+        - { $ref: "#/components/parameters/DatePath" }
+      responses:
+        "200":
+          description: OK
+          headers: { ETag: { $ref: "#/components/headers/ETag" }, Cache-Control: { $ref: "#/components/headers/CacheControl" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DayFile" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "404": { $ref: "#/components/responses/NotFoundOrNotCovered" }
+
+  /v1/regions/{region}/days/{date}:
+    get:
+      tags: [timetable]
+      summary: One service date from the current version
+      description: Short-cached alias of the versioned day file.
+      parameters:
+        - { $ref: "#/components/parameters/Region" }
+        - { $ref: "#/components/parameters/DatePath" }
+      responses:
+        "200":
+          description: OK
+          headers: { ETag: { $ref: "#/components/headers/ETag" }, Cache-Control: { $ref: "#/components/headers/CacheControl" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DayFile" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "404": { $ref: "#/components/responses/NotFoundOrNotCovered" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
+  /v1/regions/{region}/departures:
+    get:
+      tags: [timetable]
+      summary: Departure board for one terminal pair
+      description: |
+        Convenience for thin clients and future integrations. Built with the
+        same algorithm clients use offline (see service/fixtures/boards).
+        Includes the realtime overlay when one is published.
+      parameters:
+        - { $ref: "#/components/parameters/Region" }
+        - { name: from, in: query, required: true, schema: { $ref: "#/components/schemas/Slug" } }
+        - { name: to, in: query, required: true, schema: { $ref: "#/components/schemas/Slug" } }
+        - name: date
+          in: query
+          description: First service date. Defaults to today in the region's zone.
+          schema: { type: string, format: date }
+        - name: days
+          in: query
+          description: Number of service dates, 1–8. Default 2.
+          schema: { type: integer, minimum: 1, maximum: 8, default: 2 }
+      responses:
+        "200":
+          description: OK (possibly with no sailings — check `dates[].status`)
+          headers: { ETag: { $ref: "#/components/headers/ETag" }, Cache-Control: { $ref: "#/components/headers/CacheControl" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartureBoard" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
+  /v1/regions/{region}/realtime:
+    get:
+      tags: [realtime]
+      summary: Normalized trip updates and alerts
+      description: |
+        `status: none` means the region has no live data configured — not that
+        everything is on time. `fresh` requires an upstream observation
+        timestamp within 600 s of `fetchedAt`; a successful fetch alone never
+        makes data fresh.
+      parameters: [{ $ref: "#/components/parameters/Region" }]
+      responses:
+        "200":
+          description: OK
+          headers: { ETag: { $ref: "#/components/headers/ETag" }, Cache-Control: { $ref: "#/components/headers/CacheControl" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Realtime" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/regions/{region}/alerts:
+    get:
+      tags: [realtime]
+      summary: Operator service alerts only
+      parameters: [{ $ref: "#/components/parameters/Region" }]
+      responses:
+        "200":
+          description: OK
+          headers: { ETag: { $ref: "#/components/headers/ETag" }, Cache-Control: { $ref: "#/components/headers/CacheControl" } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [apiVersion, region, observedAt, alerts]
+                properties:
+                  apiVersion: { const: 1 }
+                  region: { type: string }
+                  observedAt: { type: [string, "null"], format: date-time }
+                  alerts: { type: array, items: { $ref: "#/components/schemas/RealtimeAlert" } }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/telemetry:
+    post:
+      tags: [telemetry]
+      summary: Anonymous route-usage counter
+      description: |
+        Optional, anonymous aggregate counts of which terminal pairs are used.
+        No identifiers, no cookies, no addresses, no device location. The edge
+        adds coarse geography from Cloudflare's IP geolocation (country,
+        region, city — precision set by deployment config); the IP address is
+        never stored. Requests with `Sec-GPC: 1` are accepted and discarded.
+        Clients send at most one event per terminal pair per day.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TelemetryBatch" }
+      responses:
+        "204": { description: Accepted (or discarded). }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "413": { description: Body larger than 4 KiB. }
+
+components:
+  parameters:
+    Region:
+      name: region
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Slug" }
+      example: sfbay
+    DatePath:
+      name: date
+      in: path
+      required: true
+      schema: { type: string, format: date }
+      example: "2026-12-07"
+
+  headers:
+    ETag:
+      description: Strong validator derived from content (schedule version + resource).
+      schema: { type: string }
+    CacheControl:
+      description: |
+        manifest: `public, max-age=300, stale-while-revalidate=3600`;
+        terminals: `public, max-age=3600`;
+        versioned day: `public, max-age=31536000, immutable`;
+        day alias: `public, max-age=300`;
+        departures: `public, max-age=60`;
+        realtime / alerts: `public, max-age=30`.
+      schema: { type: string }
+
+  responses:
+    NotModified:
+      description: Not modified (ETag matched).
+    BadRequest:
+      description: Invalid or unknown parameter, or range too large.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: Unknown region or terminal.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFoundOrNotCovered:
+      description: "Unknown region/version, or the date is outside verified coverage (`code: not_covered`)."
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unavailable:
+      description: No valid snapshot has ever been published for this region.
+      headers:
+        Retry-After: { schema: { type: integer } }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+  schemas:
+    Slug:
+      type: string
+      pattern: "^[a-z0-9][a-z0-9-]{0,62}$"
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { enum: [bad_request, not_found, not_covered, range_too_large, unavailable, payload_too_large] }
+            message: { type: string }
+
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { enum: [ok, degraded, unavailable] }
+        regions:
+          type: array
+          items:
+            type: object
+            required: [id, coverageEnd, scheduleVersion]
+            properties:
+              id: { type: string }
+              scheduleVersion: { type: [string, "null"] }
+              coverageEnd: { type: [string, "null"], format: date }
+              realtime: { enum: [none, fresh, stale, unavailable] }
+
+    Coverage:
+      type: [object, "null"]
+      description: Service dates with verified timetable data, `[start, end)`. Null when unknown.
+      required: [start, end]
+      properties:
+        start: { type: string, format: date }
+        end: { type: string, format: date }
+
+    ScheduleInfo:
+      type: object
+      required: [version, synthetic, source, coverage]
+      properties:
+        version: { type: string, description: "Content-derived; identical inputs yield the identical version." }
+        synthetic: { type: boolean, description: "True only for demo/fixture data. Never served by production." }
+        source:
+          type: object
+          required: [id, name, feedVersion, url]
+          properties:
+            id: { type: string }
+            name: { type: string }
+            feedVersion: { type: [string, "null"] }
+            url: { type: [string, "null"], format: uri }
+        coverage: { $ref: "#/components/schemas/Coverage" }
+
+    Manifest:
+      type: object
+      required: [apiVersion, region, name, timeZone, schedule, realtime, operators, links]
+      properties:
+        apiVersion: { const: 1 }
+        region: { type: string }
+        name: { type: string }
+        timeZone: { type: string }
+        schedule:
+          allOf:
+            - { $ref: "#/components/schemas/ScheduleInfo" }
+            - type: object
+              properties:
+                publishedAt: { type: string, format: date-time }
+                source:
+                  type: object
+                  properties:
+                    fetchedAt: { type: string, format: date-time }
+                    sha256: { type: string }
+        realtime:
+          type: object
+          required: [supported, status, observedAt]
+          properties:
+            supported: { type: boolean }
+            status: { enum: [none, fresh, stale, unavailable] }
+            observedAt: { type: [string, "null"], format: date-time }
+            pollSeconds: { type: integer, description: "How often the service polls upstream. Clients should not poll faster." }
+        operators:
+          type: array
+          items:
+            type: object
+            required: [id, name, url, attribution]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              url: { type: string, format: uri }
+              attribution: { type: string }
+              license:
+                type: [object, "null"]
+                properties:
+                  name: { type: string }
+                  url: { type: string, format: uri }
+        links:
+          type: object
+          required: [terminals, day, realtime]
+          properties:
+            terminals: { type: string, examples: [/v1/regions/sfbay/terminals] }
+            day: { type: string, description: "URI template with {date}.", examples: ["/v1/regions/sfbay/versions/sb-2026-12-04-89e8822d/days/{date}"] }
+            realtime: { type: string }
+
+    Terminal:
+      type: object
+      required: [id, name, shortName, operator, destinations]
+      properties:
+        id: { $ref: "#/components/schemas/Slug" }
+        name: { type: string, examples: [San Francisco Ferry Building] }
+        shortName: { type: string, examples: [San Francisco] }
+        operator: { type: string }
+        url: { type: [string, "null"], format: uri, description: "Operator's page for this terminal." }
+        wheelchairBoarding: { type: [boolean, "null"] }
+        destinations:
+          type: array
+          description: Terminal ids reachable directly (some trip visits this terminal and later the destination).
+          items: { $ref: "#/components/schemas/Slug" }
+        upstream:
+          type: object
+          properties:
+            stopIds: { type: array, items: { type: string } }
+
+    TerminalCatalog:
+      type: object
+      required: [apiVersion, region, scheduleVersion, terminals, retired]
+      properties:
+        apiVersion: { const: 1 }
+        region: { type: string }
+        scheduleVersion: { type: string }
+        terminals: { type: array, items: { $ref: "#/components/schemas/Terminal" } }
+        retired:
+          type: array
+          description: Terminal ids that existed before and no longer do. Clients ask riders to reselect when `replacedBy` is null.
+          items:
+            type: object
+            required: [id, replacedBy]
+            properties:
+              id: { type: string }
+              replacedBy: { type: [string, "null"] }
+
+    StopAccess:
+      enum: [normal, phone, coordinate, none]
+      description: GTFS pickup_type / drop_off_type 0, 2, 3, 1.
+
+    DayFile:
+      type: object
+      required: [apiVersion, region, date, status, timeZone, schedule, trips]
+      properties:
+        apiVersion: { const: 1 }
+        region: { type: string }
+        date: { type: string, format: date }
+        status: { enum: [service, noService] }
+        timeZone: { type: string }
+        schedule: { $ref: "#/components/schemas/ScheduleInfo" }
+        trips:
+          type: array
+          items:
+            type: object
+            required: [tripId, routeId, stops]
+            properties:
+              tripId: { type: string }
+              routeId: { type: string }
+              headsign: { type: [string, "null"] }
+              stops:
+                type: array
+                description: In stop_sequence order.
+                items:
+                  type: object
+                  required: [terminal, stopId, arrival, departure, pickup, dropOff]
+                  properties:
+                    terminal: { $ref: "#/components/schemas/Slug" }
+                    stopId: { type: string }
+                    arrival: { type: [string, "null"], format: date-time }
+                    departure: { type: [string, "null"], format: date-time }
+                    pickup: { $ref: "#/components/schemas/StopAccess" }
+                    dropOff: { $ref: "#/components/schemas/StopAccess" }
+
+    Sailing:
+      type: object
+      required: [id, serviceDate, tripId, routeId, scheduledDeparture, scheduledArrival, predictedDeparture, predictionObservedAt, status, boarding, alighting, alertIds]
+      properties:
+        id: { type: string, description: "{region}:{serviceDate}:{tripId}:{from}:{to}. Opaque to clients." }
+        serviceDate: { type: string, format: date }
+        tripId: { type: string }
+        routeId: { type: string }
+        scheduledDeparture: { type: string, format: date-time }
+        scheduledArrival: { type: [string, "null"], format: date-time }
+        predictedDeparture: { type: [string, "null"], format: date-time }
+        predictionObservedAt: { type: [string, "null"], format: date-time, description: Upstream observation time, not fetch time. }
+        status: { enum: [scheduled, cancelled, skipped] }
+        boarding: { $ref: "#/components/schemas/StopAccess" }
+        alighting: { $ref: "#/components/schemas/StopAccess" }
+        alertIds: { type: array, items: { type: string } }
+
+    Alert:
+      type: object
+      required: [id, header, description, url, effect, activePeriods]
+      properties:
+        id: { type: string }
+        header: { type: string }
+        description: { type: [string, "null"] }
+        url: { type: [string, "null"], format: uri }
+        effect: { type: [string, "null"] }
+        activePeriods:
+          type: array
+          items:
+            type: object
+            properties:
+              start: { type: [string, "null"], format: date-time }
+              end: { type: [string, "null"], format: date-time }
+
+    RealtimeAlert:
+      allOf:
+        - { $ref: "#/components/schemas/Alert" }
+        - type: object
+          required: [routes, terminals]
+          properties:
+            routes: { type: array, items: { type: string } }
+            terminals: { type: array, items: { type: string } }
+
+    Realtime:
+      type: object
+      required: [apiVersion, region, status, observedAt, fetchedAt, trips, alerts]
+      properties:
+        apiVersion: { const: 1 }
+        region: { type: string }
+        status: { enum: [none, fresh, stale, unavailable] }
+        observedAt: { type: [string, "null"], format: date-time }
+        fetchedAt: { type: [string, "null"], format: date-time }
+        trips:
+          type: array
+          items:
+            type: object
+            required: [serviceDate, tripId, status, observedAt, stops]
+            properties:
+              serviceDate: { type: string, format: date }
+              tripId: { type: string }
+              status: { enum: [scheduled, cancelled] }
+              observedAt: { type: [string, "null"], format: date-time }
+              stops:
+                type: array
+                items:
+                  type: object
+                  required: [terminal, predictedDeparture, skipped]
+                  properties:
+                    terminal: { type: string }
+                    predictedDeparture: { type: [string, "null"], format: date-time }
+                    skipped: { type: boolean }
+        alerts: { type: array, items: { $ref: "#/components/schemas/RealtimeAlert" } }
+
+    DepartureBoard:
+      type: object
+      required: [apiVersion, region, timeZone, from, to, generatedAt, schedule, realtime, dates, sailings, alerts]
+      properties:
+        apiVersion: { const: 1 }
+        region: { type: string }
+        timeZone: { type: string }
+        from: { $ref: "#/components/schemas/TerminalRef" }
+        to: { $ref: "#/components/schemas/TerminalRef" }
+        generatedAt: { type: string, format: date-time }
+        schedule: { $ref: "#/components/schemas/ScheduleInfo" }
+        realtime:
+          type: object
+          required: [status, observedAt, fetchedAt]
+          properties:
+            status: { enum: [none, fresh, stale, unavailable] }
+            observedAt: { type: [string, "null"], format: date-time }
+            fetchedAt: { type: [string, "null"], format: date-time }
+        dates:
+          type: array
+          items:
+            type: object
+            required: [date, status]
+            properties:
+              date: { type: string, format: date }
+              status: { enum: [service, noService, notCovered, unknown] }
+        sailings: { type: array, items: { $ref: "#/components/schemas/Sailing" } }
+        alerts: { type: array, items: { $ref: "#/components/schemas/Alert" } }
+
+    TerminalRef:
+      type: object
+      required: [id, name, shortName]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        shortName: { type: string }
+
+    TelemetryBatch:
+      type: object
+      required: [schema, platform, appVersion, events]
+      additionalProperties: false
+      properties:
+        schema: { const: 1 }
+        platform: { enum: [ios, ipados, macos, watchos, android, web] }
+        appVersion: { type: string, maxLength: 32 }
+        events:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items:
+            type: object
+            required: [type, region, from, to]
+            additionalProperties: false
+            properties:
+              type: { enum: [route] }
+              region: { $ref: "#/components/schemas/Slug" }
+              from: { $ref: "#/components/schemas/Slug" }
+              to: { $ref: "#/components/schemas/Slug" }
+              source: { enum: [commute, browse, reminder] }

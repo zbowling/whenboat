@@ -1,0 +1,311 @@
+import SwiftUI
+import WhenBoatKit
+import WhenBoatUI
+
+/// "Set up my commute": operator, boarding terminal, destination, days,
+/// morning/evening windows, access per direction and a boarding margin.
+/// No location, no maps: minutes the rider confirms.
+struct CommuteSetupView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    var editing: Commute?
+
+    @State private var name = "My commute"
+    @State private var home = "alameda-seaplane"
+    @State private var work = "sf-ferry-building"
+    @State private var days: Set<Int> = [1, 2, 3, 4, 5]
+    @State private var morning = CommuteWindow(
+        start: "06:30", end: "10:00", accessMinutes: 12, marginMinutes: 5, mode: .walk, placeLabel: "home")
+    @State private var evening = CommuteWindow(
+        start: "16:00", end: "19:30", accessMinutes: 18, marginMinutes: 5, mode: .walk, placeLabel: "work")
+    @State private var makeDefault = true
+    @State private var loaded = false
+
+    private var terminals: [Terminal] { model.store.terminals?.terminals ?? [] }
+
+    var body: some View {
+        Form {
+            Section("Operator") {
+                Text(model.store.manifest?.operators.first?.name ?? "San Francisco Bay Ferry")
+            }
+            Section {
+                TerminalPicker(title: "Near home", selection: $home, terminals: terminals)
+                TerminalPicker(
+                    title: "Near work", selection: $work,
+                    terminals: terminals.filter { t in terminals.first { $0.id == home }?.destinations.contains(t.id) ?? true })
+            } header: {
+                Text("Terminals")
+            } footer: {
+                Text("A terminal is not a direction: Alameda Seaplane, Harbor Bay and Main Street Alameda are different terminals.")
+            }
+            Section("Days") {
+                HStack {
+                    ForEach(1...7, id: \.self) { d in
+                        let label = ["M", "T", "W", "T", "F", "S", "S"][d - 1]
+                        Toggle(
+                            label, isOn: Binding(get: { days.contains(d) }, set: { on in if on { days.insert(d) } else { days.remove(d) } })
+                        )
+                        .toggleStyle(.button)
+                        .accessibilityLabel(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][d - 1])
+                    }
+                }
+            }
+            WindowEditor(title: "Morning (home → work)", window: $morning, direction: .morning)
+            WindowEditor(title: "Evening (work → home)", window: $evening, direction: .evening)
+            Section {
+                TextField("Name", text: $name)
+                Toggle("Make this my default", isOn: $makeDefault)
+            }
+            Section {
+                Button(editing == nil ? "Save commute" : "Save changes", action: save).font(.headline)
+                    .disabled(home == work || days.isEmpty)
+            }
+        }
+        .formStyle(.grouped)
+        .navigationTitle("Set up my commute")
+        .onAppear(perform: load)
+    }
+
+    private func load() {
+        guard !loaded else { return }
+        loaded = true
+        if let c = editing {
+            name = c.name; home = c.home; work = c.work; days = Set(c.days); morning = c.morning; evening = c.evening
+            makeDefault = model.settings.defaultCommute?.id == c.id
+        }
+    }
+
+    private func save() {
+        let tz = model.store.manifest?.timeZone ?? "America/Los_Angeles"
+        let c = Commute(
+            id: editing?.id ?? UUID().uuidString, name: name, timeZone: tz, days: days.sorted(), home: home, work: work, morning: morning,
+            evening: evening)
+        var s = model.settings
+        s.commutes.removeAll { $0.id == c.id }
+        s.commutes.append(c)
+        if makeDefault || s.commutes.count == 1 { s.defaultCommuteId = c.id }
+        s.browsing = false
+        s.directionOverride = nil
+        model.settings = s
+        dismiss()
+    }
+}
+
+struct TerminalPicker: View {
+    let title: String
+    @Binding var selection: String
+    let terminals: [Terminal]
+    var body: some View {
+        Picker(title, selection: $selection) {
+            ForEach(terminals) { t in Text(t.name).tag(t.id) }
+        }
+    }
+}
+
+/// One direction: window, how you travel, minutes, boarding margin, helpers.
+struct WindowEditor: View {
+    let title: String
+    @Binding var window: CommuteWindow
+    let direction: Direction
+    @State private var driveIncludesParking: Bool?
+    @State private var parkingMinutes = 5
+
+    var body: some View {
+        Section(title) {
+            HStack {
+                TimeField(label: "From", value: $window.start)
+                TimeField(label: "Until", value: $window.end)
+            }
+            Picker("Getting there", selection: $window.mode) {
+                Text("Walk").tag(AccessMode.walk)
+                Text("Bike").tag(AccessMode.bike)
+                Text("Drive").tag(AccessMode.drive)
+                Text("Transit").tag(AccessMode.transit)
+                Text("Other").tag(AccessMode.other)
+            }
+            Stepper("Travel time: \(window.accessMinutes) min", value: $window.accessMinutes, in: 0...180)
+            if window.mode == .drive {
+                Picker("Does that include parking and walking to the gate?", selection: $driveIncludesParking) {
+                    Text("Not answered").tag(Bool?.none)
+                    Text("Yes").tag(Bool?.some(true))
+                    Text("No").tag(Bool?.some(false))
+                }
+                if driveIncludesParking == false {
+                    Stepper("Parking and walk: \(parkingMinutes) min", value: $parkingMinutes, in: 0...60)
+                    Button("Add to travel time") {
+                        window.accessMinutes =
+                            AccessEstimator.total(
+                                mode: .drive, minutes: window.accessMinutes, includesParkingAndWalk: false,
+                                parkingAndWalkMinutes: parkingMinutes
+                            ).totalMinutes
+                        driveIncludesParking = true
+                    }
+                }
+                Text("WhenBoat doesn't predict traffic.").font(.footnote).foregroundStyle(.secondary)
+            }
+            Stepper("Boarding margin: \(window.marginMinutes) min", value: $window.marginMinutes, in: 0...60)
+            NavigationLink("Time my walk") { StopwatchView(direction: direction, minutes: $window.accessMinutes) }
+            NavigationLink("Estimate from walking distance") { WalkEstimateView(minutes: $window.accessMinutes) }
+        }
+    }
+}
+
+struct TimeField: View {
+    let label: String
+    @Binding var value: String
+    var body: some View {
+        let date = Binding<Date>(
+            get: {
+                var c = DateComponents(); c.hour = Int(value.prefix(2)); c.minute = Int(value.suffix(2))
+                return Calendar.current.date(from: c) ?? .now
+            },
+            set: { d in
+                let c = Calendar.current.dateComponents([.hour, .minute], from: d)
+                value = String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
+            })
+        DatePicker(label, selection: date, displayedComponents: .hourAndMinute)
+    }
+}
+
+/// Optional walking estimate from a PATH distance the rider enters. Shows the
+/// assumptions, rounds up, and only applies a number the rider picks.
+struct WalkEstimateView: View {
+    @Binding var minutes: Int
+    @Environment(\.dismiss) private var dismiss
+    @State private var meters = ""
+    @State private var pace: Int?
+
+    var body: some View {
+        let estimate = AccessEstimator.walk(pathMeters: Int(meters), paceKmh: pace)
+        Form {
+            Section {
+                TextField("Walking path distance in meters", text: $meters)
+                    #if os(iOS)
+                .keyboardType(.numberPad)
+                    #endif
+                Picker("Pace", selection: $pace) {
+                    Text("Not sure (4–5 km/h)").tag(Int?.none)
+                    Text("Comfortable, 4 km/h").tag(Int?.some(AccessEstimator.comfortableKmh))
+                    Text("Brisk, 5 km/h").tag(Int?.some(AccessEstimator.briskKmh))
+                }
+            } footer: {
+                Text(
+                    "Use the distance along the path you actually walk — not a straight line. Across the Estuary, a locked gate or a freeway, a straight line means nothing."
+                )
+            }
+            Section {
+                Text(estimate.text).font(.headline)
+                switch estimate.kind {
+                case .single:
+                    Button("Use \(estimate.minMinutes!) min") {
+                        minutes = estimate.minMinutes!; dismiss()
+                    }
+                case .range:
+                    Button("Use \(estimate.minMinutes!) min (brisk)") {
+                        minutes = estimate.minMinutes!; dismiss()
+                    }
+                    Button("Use \(estimate.maxMinutes!) min (comfortable)") {
+                        minutes = estimate.maxMinutes!; dismiss()
+                    }
+                case .askMinutes:
+                    EmptyView()
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .navigationTitle("Walking estimate")
+    }
+}
+
+/// "Time my walk": a door-to-terminal stopwatch. No GPS. Each run is kept or
+/// discarded by the rider; a suggestion is offered, never applied silently.
+struct StopwatchView: View {
+    @Environment(AppModel.self) private var model
+    let direction: Direction
+    @Binding var minutes: Int
+    @State private var startedAt: Date?
+    @State private var lastRun: Int?
+
+    var body: some View {
+        let samples = model.settings.walkSamples.filter { $0.direction == direction }
+        Form {
+            Section {
+                if let startedAt {
+                    TimelineView(.periodic(from: startedAt, by: 1)) { ctx in
+                        Text(format(Int(ctx.date.timeIntervalSince(startedAt)))).font(.wbHeadline(48))
+                    }
+                    Button("Stop at the terminal") {
+                        lastRun = Int(Date().timeIntervalSince(startedAt)); self.startedAt = nil
+                    }.font(.headline)
+                } else {
+                    Button("Start when you leave the door") {
+                        startedAt = Date(); lastRun = nil
+                    }.font(.headline)
+                }
+            } footer: {
+                Text("Keep this screen open while you walk. WhenBoat doesn't use your location.")
+            }
+            if let lastRun {
+                Section("This run: \(format(lastRun))") {
+                    Button("Save this run") {
+                        model.settings.walkSamples.append(.init(direction: direction, seconds: lastRun, recordedAt: Date()))
+                        self.lastRun = nil
+                    }
+                    Button("Discard", role: .destructive) { self.lastRun = nil }
+                }
+            }
+            if !samples.isEmpty {
+                Section("Saved runs") {
+                    ForEach(samples) { s in Text(format(s.seconds)).monospacedDigit() }
+                        .onDelete { idx in
+                            let ids = idx.map { samples[$0].id }
+                            model.settings.walkSamples.removeAll { ids.contains($0.id) }
+                        }
+                    if let suggestion = AccessEstimator.suggestion(fromSamples: samples.map(\.seconds)) {
+                        Button("Use \(suggestion) min (median, rounded up)") { minutes = suggestion }
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .navigationTitle("Time my walk")
+    }
+
+    private func format(_ s: Int) -> String { String(format: "%d:%02d", s / 60, s % 60) }
+}
+
+/// Pick any public terminal pair to browse.
+struct RoutePickerView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var from = ""
+    @State private var to = ""
+
+    var body: some View {
+        let terminals = model.store.terminals?.terminals ?? []
+        NavigationStack {
+            Form {
+                TerminalPicker(title: "From", selection: $from, terminals: terminals)
+                TerminalPicker(
+                    title: "To", selection: $to,
+                    terminals: terminals.filter { t in terminals.first { $0.id == from }?.destinations.contains(t.id) ?? false })
+                Button("Show departures") {
+                    model.browse(from: from, to: to); dismiss()
+                }
+                .disabled(from.isEmpty || to.isEmpty || from == to)
+                if model.settings.defaultCommute != nil {
+                    Button("Back to my commute") {
+                        model.returnToCommute(); dismiss()
+                    }
+                }
+            }
+            .formStyle(.grouped)
+            .navigationTitle("Choose terminals")
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .onAppear {
+                from = model.state?.from.id ?? terminals.first?.id ?? ""
+                to = model.state?.to.id ?? ""
+            }
+        }
+    }
+}

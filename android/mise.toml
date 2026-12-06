@@ -1,0 +1,3 @@
+# Toolchain for the Android target only. `mise install` inside android/.
+[tools]
+java = "temurin-21.0.13+9.0.LTS"

@@ -1,0 +1,181 @@
+{
+  "description": "Morning = home terminal → work terminal; evening = work → home. Windows are [start, end) in the commute's (operator's) time zone on commute days. Outside a window the current-or-next window's direction is shown for browsing and routine alerts are suppressed. A manual override lasts until the next instant the automatic choice changes (a window end).",
+  "commute": {
+    "id": "c1",
+    "name": "Alameda ⇄ SF",
+    "timeZone": "America/Los_Angeles",
+    "days": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "home": "alameda-seaplane",
+    "work": "sf-ferry-building",
+    "morning": {
+      "start": "06:30",
+      "end": "10:00",
+      "accessMinutes": 12,
+      "marginMinutes": 5,
+      "mode": "bike",
+      "placeLabel": "home"
+    },
+    "evening": {
+      "start": "16:00",
+      "end": "19:30",
+      "accessMinutes": 18,
+      "marginMinutes": 5,
+      "mode": "walk",
+      "placeLabel": "work"
+    }
+  },
+  "cases": [
+    {
+      "id": "morning-in-window",
+      "now": "2026-12-07T08:00:00-08:00",
+      "override": null,
+      "expect": {
+        "direction": "morning",
+        "from": "alameda-seaplane",
+        "to": "sf-ferry-building",
+        "inWindow": true,
+        "overridden": false,
+        "overrideExpiresAt": null,
+        "nextAutoChange": "2026-12-07T10:00:00-08:00"
+      }
+    },
+    {
+      "id": "midday-browsing-evening",
+      "now": "2026-12-07T12:00:00-08:00",
+      "override": null,
+      "expect": {
+        "direction": "evening",
+        "from": "sf-ferry-building",
+        "to": "alameda-seaplane",
+        "inWindow": false,
+        "overridden": false,
+        "overrideExpiresAt": null,
+        "nextAutoChange": "2026-12-07T19:30:00-08:00"
+      }
+    },
+    {
+      "id": "evening-in-window",
+      "now": "2026-12-07T17:00:00-08:00",
+      "override": null,
+      "expect": {
+        "direction": "evening",
+        "from": "sf-ferry-building",
+        "to": "alameda-seaplane",
+        "inWindow": true,
+        "overridden": false,
+        "overrideExpiresAt": null,
+        "nextAutoChange": "2026-12-07T19:30:00-08:00"
+      }
+    },
+    {
+      "id": "late-night-next-morning",
+      "now": "2026-12-07T21:00:00-08:00",
+      "override": null,
+      "expect": {
+        "direction": "morning",
+        "from": "alameda-seaplane",
+        "to": "sf-ferry-building",
+        "inWindow": false,
+        "overridden": false,
+        "overrideExpiresAt": null,
+        "nextAutoChange": "2026-12-08T10:00:00-08:00"
+      }
+    },
+    {
+      "id": "saturday-not-a-commute-day",
+      "now": "2026-12-12T17:00:00-08:00",
+      "override": null,
+      "expect": {
+        "direction": "evening",
+        "from": "sf-ferry-building",
+        "to": "alameda-seaplane",
+        "inWindow": false,
+        "overridden": false,
+        "overrideExpiresAt": null,
+        "nextAutoChange": "2026-12-12T19:30:00-08:00"
+      }
+    },
+    {
+      "id": "window-start-inclusive",
+      "now": "2026-12-07T06:30:00-08:00",
+      "override": null,
+      "expect": {
+        "direction": "morning",
+        "from": "alameda-seaplane",
+        "to": "sf-ferry-building",
+        "inWindow": true,
+        "overridden": false,
+        "overrideExpiresAt": null,
+        "nextAutoChange": "2026-12-07T10:00:00-08:00"
+      }
+    },
+    {
+      "id": "window-start-minus-one-second",
+      "now": "2026-12-07T06:29:59-08:00",
+      "override": null,
+      "expect": {
+        "direction": "morning",
+        "from": "alameda-seaplane",
+        "to": "sf-ferry-building",
+        "inWindow": false,
+        "overridden": false,
+        "overrideExpiresAt": null,
+        "nextAutoChange": "2026-12-07T10:00:00-08:00"
+      }
+    },
+    {
+      "id": "override-active",
+      "now": "2026-12-07T08:00:00-08:00",
+      "override": {
+        "direction": "evening",
+        "setAt": "2026-12-07T07:55:00-08:00"
+      },
+      "expect": {
+        "direction": "evening",
+        "from": "sf-ferry-building",
+        "to": "alameda-seaplane",
+        "inWindow": false,
+        "overridden": true,
+        "overrideExpiresAt": "2026-12-07T10:00:00-08:00",
+        "nextAutoChange": "2026-12-07T10:00:00-08:00"
+      }
+    },
+    {
+      "id": "override-expired-at-window-end",
+      "now": "2026-12-07T10:00:00-08:00",
+      "override": {
+        "direction": "evening",
+        "setAt": "2026-12-07T07:55:00-08:00"
+      },
+      "expect": {
+        "direction": "evening",
+        "from": "sf-ferry-building",
+        "to": "alameda-seaplane",
+        "inWindow": false,
+        "overridden": false,
+        "overrideExpiresAt": null,
+        "nextAutoChange": "2026-12-07T19:30:00-08:00"
+      }
+    },
+    {
+      "id": "device-in-new-york-uses-operator-time",
+      "now": "2026-12-07T11:00:00-05:00",
+      "override": null,
+      "expect": {
+        "direction": "morning",
+        "from": "alameda-seaplane",
+        "to": "sf-ferry-building",
+        "inWindow": true,
+        "overridden": false,
+        "overrideExpiresAt": null,
+        "nextAutoChange": "2026-12-07T10:00:00-08:00"
+      }
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "description": "Leave-time golden scenarios. Every client must pass every case.",
+  "scenarios": [
+    "evening-12-min",
+    "evening-delay-keeps-leave-time",
+    "evening-cancelled-selects-next",
+    "leave-now-25-seconds",
+    "deadline-60-seconds",
+    "deadline-59-seconds",
+    "deadline-exact-second",
+    "deadline-one-second-after",
+    "early-departure-moves-deadline",
+    "stale-estimate-ignored",
+    "missed-with-delay-estimate",
+    "delay-cleared",
+    "skipped-stop",
+    "no-drop-off-at-destination",
+    "hours-away",
+    "far-away-absolute",
+    "browsing-without-commute",
+    "device-in-another-time-zone",
+    "last-boat-of-the-day",
+    "no-more-boats-today",
+    "no-verified-timetable-tomorrow",
+    "weekend-no-service",
+    "holiday-no-service",
+    "expired-coverage",
+    "unknown-coverage",
+    "after-midnight-gtfs-over-24h",
+    "dst-spring-forward"
+  ]
+}

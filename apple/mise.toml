@@ -1,0 +1,5 @@
+# Toolchain for the Apple target only. Xcode itself (27.2) is installed from Apple;
+# swift-format ships with it. `mise install` inside apple/.
+[tools]
+xcodegen = "2.49.0"
+swiftlint = "0.65.1"

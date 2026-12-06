@@ -1,0 +1,81 @@
+{
+  "id": "expired-coverage",
+  "title": "Expired data is never presented as no service",
+  "now": "2026-12-07T10:00:00-08:00",
+  "deviceTimeZone": "America/Los_Angeles",
+  "plan": {
+    "accessMinutes": 15,
+    "marginMinutes": 5,
+    "placeLabel": "work"
+  },
+  "board": {
+    "apiVersion": 1,
+    "region": "sfbay",
+    "timeZone": "America/Los_Angeles",
+    "from": {
+      "id": "sf-ferry-building",
+      "name": "San Francisco Ferry Building",
+      "shortName": "San Francisco"
+    },
+    "to": {
+      "id": "alameda-seaplane",
+      "name": "Alameda Seaplane Lagoon Ferry Terminal",
+      "shortName": "Alameda Seaplane"
+    },
+    "generatedAt": "2026-12-01T00:00:00Z",
+    "schedule": {
+      "version": "fixture-1",
+      "synthetic": true,
+      "source": {
+        "id": "fixture",
+        "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+        "feedVersion": "fixture-1",
+        "url": null
+      },
+      "coverage": {
+        "start": "2026-09-01",
+        "end": "2026-12-07"
+      }
+    },
+    "realtime": {
+      "status": "none",
+      "observedAt": null,
+      "fetchedAt": null
+    },
+    "dates": [
+      {
+        "date": "2026-12-07",
+        "status": "notCovered"
+      },
+      {
+        "date": "2026-12-08",
+        "status": "notCovered"
+      }
+    ],
+    "sailings": [],
+    "alerts": []
+  },
+  "expect": {
+    "state": "expired",
+    "primary": null,
+    "next": null,
+    "missed": null,
+    "estimate": "none",
+    "text": {
+      "h12": {
+        "notes": [],
+        "zoneNote": null,
+        "next": "Check the operator for current times",
+        "headline": "Timetable expired",
+        "detail": "Verified timetable ended Sun Dec 6"
+      },
+      "h24": {
+        "notes": [],
+        "zoneNote": null,
+        "next": "Check the operator for current times",
+        "headline": "Timetable expired",
+        "detail": "Verified timetable ended Sun Dec 6"
+      }
+    }
+  }
+}
