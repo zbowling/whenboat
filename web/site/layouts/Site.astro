@@ -1,0 +1,112 @@
+---
+// whenboat.com's page shell: header, main, footer. Helvetica only, the
+// shared tokens, no web fonts, no third-party anything.
+import Mark from "../../src/components/Mark.astro";
+import { OPERATOR_ATTRIBUTION, OPERATOR_FALLBACK } from "../../src/lib/config";
+import "../styles/site.css";
+import { BOARD_URL } from "../lib/clock";
+import { SHOW_OSS, SOURCE_URL } from "../lib/flags";
+
+interface Props {
+  title: string;
+  description: string;
+  /** The 404 page: no canonical address, and not indexed. */
+  notFound?: boolean;
+}
+
+const { title, description, notFound = false } = Astro.props;
+const path = Astro.url.pathname.replace(/\.html$/, "").replace(/\/index$/, "/");
+const canonical = notFound ? null : new URL(path, Astro.site);
+const footer = [
+  { href: BOARD_URL, label: "Open WhenBoat on the web" },
+  { href: "/privacy", label: "Privacy" },
+  { href: "/terms", label: "Terms" },
+  { href: "/licenses", label: "Licenses" },
+  { href: "/support", label: "Support" },
+  ...(SHOW_OSS && SOURCE_URL ? [{ href: SOURCE_URL, label: "Source code" }] : []),
+];
+// The operator credit is the board's own words (OPERATOR_ATTRIBUTION, the
+// service manifest's), linked to the operator as the board's footer links it.
+const credit = OPERATOR_ATTRIBUTION.replace(/\.$/, "");
+---
+
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#08172A" />
+    <meta name="referrer" content="no-referrer" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    {canonical && <link rel="canonical" href={canonical} />}
+    {notFound && <meta name="robots" content="noindex" />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  </head>
+  <body class="font-sans">
+    <a class="skip" href="#main">
+      Skip to content
+    </a>
+    <header class="site mx-auto flex h-[72px] max-w-[1200px] items-center justify-between px-4 sm:px-8">
+      <a href="/" class="flex items-center gap-2.5 text-ink no-underline" aria-label="WhenBoat home">
+        <span class="mark block h-[17px] w-[34px]">
+          <Mark />
+        </span>
+        <span class="text-[17px] font-bold tracking-[-0.01em]" aria-hidden="true">
+          WhenBoat
+        </span>
+      </a>
+      <!-- On a phone the hero's button is above the fold, so the header keeps only the name. -->
+      <a href={BOARD_URL} class="link hidden text-[15px] sm:inline">
+        Open the web board
+      </a>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+
+    <footer class="border-t border-rule">
+      <div class="mx-auto grid max-w-[1200px] gap-x-8 gap-y-6 px-4 py-12 sm:px-8 lg:grid-cols-12">
+        <div class="lg:col-span-5">
+          <a href="/" class="inline-flex items-center gap-2.5 text-ink no-underline" aria-label="WhenBoat home">
+            <span class="mark block h-[15px] w-[30px]">
+              <Mark />
+            </span>
+            <span class="text-[16px] font-bold" aria-hidden="true">
+              WhenBoat
+            </span>
+          </a>
+          <p class="mt-4 text-[14px] text-ink2">© 2026</p>
+        </div>
+        <div class="lg:col-span-6 lg:col-start-7">
+          <p class="max-w-[40rem] text-[14px] leading-[1.55] text-ink2">
+            WhenBoat is independent. It isn't affiliated with or endorsed by San Francisco Bay Ferry, WETA, MTC or 511.
+            <a class="link" href={OPERATOR_FALLBACK.url} rel="noreferrer">
+              {credit}
+            </a>
+            . Check operator notices before you travel.
+          </p>
+          <nav aria-label="Footer" class="mt-5">
+            <ul class="m-0 flex list-none flex-wrap gap-x-6 gap-y-2 p-0 text-[14px]">
+              {footer.map((n) => (
+                <li>
+                  <a class="link" href={n.href} aria-current={path === n.href ? "page" : undefined}>
+                    {n.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

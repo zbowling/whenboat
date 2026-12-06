@@ -238,6 +238,29 @@ describe("targeted feeds", () => {
       }),
     ).rejects.toMatchObject({ issues: [like({ code: "zip" })] });
   });
+
+  it("refuses frequency-based trips instead of publishing each template trip as one departure", async () => {
+    const demo = loadFeed("demo");
+    const header = "trip_id,start_time,end_time,headway_secs,exact_times\n";
+    const e = await rejected({
+      ...demo,
+      "frequencies.txt": header + "SEA-WD-0630,06:30:00,09:30:00,1800,1\nOA-WD-1705,16:00:00,19:00:00,900,0\n",
+    });
+    expect(e.issues).toEqual([
+      like({ code: "unsupported", file: "frequencies.txt", row: 1, message: containing("SEA-WD-0630") }),
+      like({ code: "unsupported", file: "frequencies.txt", row: 2, message: containing("OA-WD-1705") }),
+    ]);
+    expect(e.message).toMatch(/frequencies\.txt:1 unsupported: trip SEA-WD-0630 is frequency-based/);
+    // Unreadable or incomplete: we can't tell which trips are templates, so nothing is published either.
+    const noHeadway = await rejected({
+      ...demo,
+      "frequencies.txt": "trip_id,start_time,end_time\nX,06:00:00,07:00:00\n",
+    });
+    expect(noHeadway.issues).toEqual([like({ code: "missing_column", file: "frequencies.txt" })]);
+    // A header with no rows describes no trips: the same version as without the file.
+    const base = await run(demo);
+    expect((await run({ ...demo, "frequencies.txt": header })).version).toBe(base.version);
+  });
 });
 
 /** Rewrites one central-directory field (uint32 at `field`) of the entry named `name`. */

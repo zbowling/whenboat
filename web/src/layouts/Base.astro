@@ -2,6 +2,8 @@
 import "../styles/tokens.css";
 import "../styles/base.css";
 import Mark from "../components/Mark.astro";
+import { LEGAL_PAGES, type LegalPage, legalUrl } from "../lib/config";
+import domains from "../data/domains.json";
 
 interface Props {
   title: string;
@@ -11,15 +13,20 @@ interface Props {
 }
 
 const { title, description, noscriptCss = false } = Astro.props;
-const canonical = new URL(Astro.url.pathname.replace(/\.html$/, "").replace(/\/index$/, "/"), Astro.site);
-const nav = [
-  { href: "/privacy", label: "Privacy" },
-  { href: "/terms", label: "Terms" },
-  { href: "/licenses", label: "Licenses" },
-  { href: "/support", label: "Support" },
-  { href: "/apps", label: "Get the apps" },
-];
 const here = Astro.url.pathname.replace(/\.html$/, "");
+const isLegal = (p: string): p is LegalPage => (LEGAL_PAGES as readonly string[]).includes(p);
+// The legal and support pages belong to whenboat.com (the marketing site
+// renders the same Markdown); this build's copies point there as canonical.
+const canonical = isLegal(here)
+  ? new URL(here, domains.site)
+  : new URL(Astro.url.pathname.replace(/\.html$/, "").replace(/\/index$/, "/"), Astro.site);
+const nav = [
+  { path: "/privacy", href: legalUrl("/privacy"), label: "Privacy" },
+  { path: "/terms", href: legalUrl("/terms"), label: "Terms" },
+  { path: "/licenses", href: legalUrl("/licenses"), label: "Licenses" },
+  { path: "/support", href: legalUrl("/support"), label: "Support" },
+  { path: "/apps", href: "/apps", label: "Get the apps" },
+];
 ---
 
 <!doctype html>
@@ -63,13 +70,14 @@ const here = Astro.url.pathname.replace(/\.html$/, "");
         <ul>
           {nav.map((n) => (
             <li>
-              <a href={n.href} aria-current={here === n.href ? "page" : undefined}>
+              <a href={n.href} aria-current={here === n.path ? "page" : undefined}>
                 {n.label}
               </a>
             </li>
           ))}
         </ul>
       </nav>
+      <slot name="footer-note" />
       <p>
         WhenBoat is independent. It is not affiliated with or endorsed by San Francisco Bay Ferry, WETA, MTC or 511.
       </p>

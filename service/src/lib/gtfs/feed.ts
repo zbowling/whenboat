@@ -17,7 +17,14 @@ export const TABLES = [
   "calendar_dates.txt",
   "feed_info.txt",
 ] as const;
-export const WANTED_TABLES: ReadonlySet<string> = new Set(TABLES);
+/**
+ * Tables read only so the import can refuse them. A frequencies.txt row turns
+ * its trip's stop_times into a template repeated every headway; read as plain
+ * stop_times, that would publish one invented departure in place of many. Not
+ * in TABLES (the version hash): a feed is accepted only when these have no rows.
+ */
+export const REFUSED_TABLES = ["frequencies.txt"] as const;
+export const WANTED_TABLES: ReadonlySet<string> = new Set([...TABLES, ...REFUSED_TABLES]);
 
 const REQUIRED_FILES = ["agency.txt", "stops.txt", "routes.txt", "trips.txt", "stop_times.txt"];
 
@@ -41,6 +48,7 @@ const REQUIRED_COLUMNS: Record<string, string[]> = {
   ],
   "calendar_dates.txt": ["service_id", "date", "exception_type"],
   "feed_info.txt": ["feed_publisher_name"],
+  "frequencies.txt": ["trip_id", "start_time", "end_time", "headway_secs"],
 };
 
 export interface Agency {
@@ -343,6 +351,21 @@ export function parseFeed(files: Map<string, string>, issues: Issues): Feed {
       start,
       end,
     };
+  }
+
+  // Frequency-based trips are refused, never approximated (see REFUSED_TABLES).
+  // An unreadable frequencies.txt is an error too: we couldn't tell which trips are templates.
+  const freqT = table(files, "frequencies.txt", issues);
+  if (freqT) {
+    const col = columns(freqT);
+    for (const [i, r] of freqT.rows.entries())
+      issues.error(
+        "unsupported",
+        "frequencies.txt",
+        `trip ${col(r, "trip_id") || "(empty)"} is frequency-based (every ${col(r, "headway_secs")} s, ` +
+          `${col(r, "start_time")}–${col(r, "end_time")}); WhenBoat imports only trips whose every departure is in stop_times.txt`,
+        i + 1,
+      );
   }
 
   const unreadable = new Set<string>();

@@ -160,6 +160,63 @@ dialog.sheet::backdrop {
   font-variant-numeric: tabular-nums lining-nums;
 }
 
+/* Terminal pickers: the label, then a face showing the chosen terminal's
+   full name (it wraps; it never truncates), with the native select laid
+   over it so the real picker, keyboard and screen readers all still work. */
+.field.pick {
+  flex-direction: column;
+  align-items: stretch;
+  row-gap: 6px;
+  padding-block: 10px 12px;
+}
+
+.field.pick > label {
+  flex: none;
+}
+
+.pick-box {
+  position: relative;
+}
+
+.pick-face {
+  display: block;
+  position: relative;
+  min-height: 40px;
+  padding-block: 8px;
+  padding-inline: 10px 34px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--bg);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.pick-face .chev {
+  position: absolute;
+  inset-inline-end: 12px;
+  top: calc(50% - 0.3em);
+  width: 0.6em;
+  height: 0.6em;
+  color: var(--ink2);
+}
+
+.pick-select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 1rem;
+  appearance: none;
+}
+
+.pick-box:has(.pick-select:focus-visible) .pick-face {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
 .choice {
   display: flex;
   align-items: center;

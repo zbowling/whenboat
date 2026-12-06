@@ -5,7 +5,7 @@ description: Terms for the WhenBoat website, apps and public API, including data
 lastUpdated: "[OWNER: date of publication]"
 ---
 
-These terms cover the WhenBoat website (including the departure board), the WhenBoat apps, and the WhenBoat public API. They are offered by **[OWNER: publisher's legal name]** ("we"). By using WhenBoat you agree to them.
+These terms cover the WhenBoat website (whenboat.com), the web departure board (whenboat.app), the WhenBoat apps, and the WhenBoat public API. They are offered by **[OWNER: publisher's legal name]** ("we"). By using WhenBoat you agree to them.
 
 ## WhenBoat is independent
 
@@ -18,7 +18,7 @@ WhenBoat computes leave times from published timetables and, where available, li
 - Always check official sources and operator service notices before you travel, especially for the last boat of the day, holidays and bad weather. See [San Francisco Bay Ferry](https://sanfranciscobayferry.com/).
 - Leave times depend on the access time and margin you enter. They are estimates, not promises.
 - When WhenBoat can't verify a timetable, it says so ("Timetable expired", "Timetable unverified") rather than guessing.
-- Reminders on the website work only while the page is open.
+- Reminders on the web board work only while the page is open.
 
 You are responsible for your travel decisions.
 
@@ -30,7 +30,7 @@ To the extent permitted by law, WhenBoat is provided "as is" and "as available",
 
 ## The public API
 
-The WhenBoat API (`[OWNER: API host name]`) serves read-only timetable data. No key is required.
+The WhenBoat API (`api.whenboat.com`) serves read-only timetable data. No key is required.
 
 - Use it for any lawful purpose, including in your own apps, subject to the data licenses below.
 - Respect the `Cache-Control` and `ETag` headers, and don't poll realtime faster than the `realtime.pollSeconds` value in the manifest.
@@ -43,7 +43,7 @@ The WhenBoat API (`[OWNER: API host name]`) serves read-only timetable data. No 
 
 Upstream terms apply to the data WhenBoat redistributes:
 
-- **San Francisco Bay Ferry timetable (GTFS)**: reported by the [Mobility Database](https://mobilitydatabase.org/) as licensed under the [Open Data Commons Attribution License](https://opendatacommons.org/licenses/by/). **UNVERIFIED: [OWNER: confirm the license with the operator's own published terms before publication.]** Attribution: "Schedule data: San Francisco Bay Ferry".
+- **San Francisco Bay Ferry timetable (GTFS)**: reported by the [Mobility Database](https://mobilitydatabase.org/) as licensed under the [Open Data Commons Attribution License](https://opendatacommons.org/licenses/by/). **UNVERIFIED: [OWNER: confirm the license with the operator's own published terms before publication.]** Attribution: "Timetable data from San Francisco Bay Ferry."
 - **511 SF Bay realtime data**: redistribution requires MTC's written authorization. Realtime from 511 is **not enabled in this release**. [OWNER: obtain written authorization before enabling it.]
 
 ## Android end-user license

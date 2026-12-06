@@ -23,10 +23,13 @@
   --measure: 1040px;
 
   /* Type roles, in rem so they follow the browser's text size. Caps from
-     tokens.md use px (they don't grow with text size). */
-  --t-number: min(6rem, 132px); /* 96, capped at 132 */
-  --t-unit: min(2.75rem, 60px); /* 44, scales with the number */
-  --t-headline: min(2.5rem, 64px); /* 40, capped at 64 */
+     tokens.md use px (they don't grow with text size). The answer panel is
+     a size container: at 200 % zoom or a very narrow panel the number (and
+     the 40 pt line) also stop at a share of the panel's width, so "12 min"
+     or "17:50" still fits on one line instead of breaking or overflowing. */
+  --t-number: min(6rem, 132px, 40cqi); /* 96, capped at 132 */
+  --t-unit: calc(var(--t-number) * 0.4583); /* 44, scales with the number */
+  --t-headline: min(2.5rem, 64px, 20cqi); /* 40, capped at 64 */
   --t-lead: 1.375rem; /* 22 */
   --t-detail: 1.25rem; /* 20 */
   --t-next: 1rem; /* 16 */
@@ -47,7 +50,7 @@
     --ink2: #93a6c0;
     --blue: #6eaeff;
     --rule: #17304d;
-    --scrim: color-mix(in srgb, #000 55%, transparent);
+    --scrim: color-mix(in srgb, var(--bg) 72%, transparent);
   }
 }
 
@@ -73,10 +76,10 @@
   }
 }
 
+/* Narrow screens: a 16 gutter; the panel keeps its 16 side margin. */
 @media (max-width: 360px) {
   :root {
     --gutter: 16px;
-    --panel-inset: 8px;
-    --t-number: min(5.25rem, 132px); /* starts at 84 on narrow screens */
+    --t-number: min(5.25rem, 132px, 40cqi); /* starts at 84 on narrow screens */
   }
 }

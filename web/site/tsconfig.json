@@ -1,0 +1,12 @@
+// whenboat.com (astro.site.config.mjs): the board's settings plus React JSX.
+// Covers site/ and the board code it imports (src/lib); `npm run check:site`
+// type-checks it, and ESLint's project service uses it for site/ files.
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "jsxImportSource": "react"
+  },
+  "include": ["../.astro/types.d.ts", "./**/*", "../src/**/*"],
+  "exclude": ["../dist", "../dist-site", "../node_modules", "../brand"]
+}

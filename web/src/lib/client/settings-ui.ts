@@ -21,12 +21,15 @@ import {
 export interface SettingsDeps {
   prefs(): Prefs;
   save(p: Prefs): void;
-  reset(): void;
+  /** `telemetry`: whether route counts stay on; an opt-out (saved or just unchecked) survives the reset. */
+  reset(telemetry: boolean): void;
   terminals(): { id: string; name: string; shortName: string }[];
   /** Suggested pair for "Add a commute": the route on screen. */
   suggest(): { home: string; work: string } | null;
   systemClock: Clock;
   gpc: boolean;
+  /** About: which timetable this browser has (`timetableAbout()`), read when the dialog opens. */
+  timetable(): string;
 }
 
 const NEW = "__new";
@@ -67,6 +70,19 @@ export function createSettings(deps: SettingsDeps) {
     opts.push(h("option", { value: NEW }, "Add a commute…"));
     pick.replaceChildren(...opts);
     pick.value = selected ?? "";
+    syncFaces();
+  }
+
+  /**
+   * Each terminal picker is a native select laid over a face that shows the
+   * chosen option's full text and wraps, so a terminal name is never cut off
+   * ("Alameda Seaplane Lagoon Ferry Terminal" at any width or text size).
+   */
+  function syncFaces() {
+    for (const face of form.querySelectorAll<HTMLElement>("[data-face-for]")) {
+      const sel = $(face.dataset.faceFor ?? "", HTMLSelectElement);
+      setText(face, sel.selectedOptions[0]?.text ?? "");
+    }
   }
 
   function legInputs(key: "morning" | "evening") {
@@ -138,6 +154,7 @@ export function createSettings(deps: SettingsDeps) {
       showDrive(key, leg);
     }
     isDefault.checked = draft.defaultCommuteId === c.id;
+    syncFaces();
     showErrors();
   }
 
@@ -205,6 +222,8 @@ export function createSettings(deps: SettingsDeps) {
     showEditor();
   });
 
+  form.addEventListener("change", syncFaces);
+
   editor.addEventListener("change", () => {
     readEditor();
     fillPicker(); // labels follow terminal changes
@@ -232,7 +251,9 @@ export function createSettings(deps: SettingsDeps) {
     $("s-reset").focus();
   });
   $("s-reset-yes").addEventListener("click", () => {
-    deps.reset();
+    // Resetting never opts anyone back in: off if it's off in the saved
+    // settings or in the dialog right now.
+    deps.reset(deps.prefs().telemetry && $("s-telemetry", HTMLInputElement).checked);
   });
 
   form.addEventListener("submit", (e) => {
@@ -273,6 +294,7 @@ export function createSettings(deps: SettingsDeps) {
     setText($("s-clock-auto"), deps.systemClock === "h24" ? "24-hour" : "12-hour");
     $("s-telemetry", HTMLInputElement).checked = draft.telemetry;
     show($("s-gpc"), deps.gpc);
+    setText($("s-timetable"), deps.timetable());
     show(resetConfirm, false);
     dlg.showModal();
   }

@@ -12,6 +12,7 @@ import { MemoryStore } from "../../src/lib/store/memory.ts";
 import { putJSON } from "../../src/lib/store/types.ts";
 import type { AlertsResponse, DepartureBoard, Health, Manifest, RealtimeDoc } from "../../src/lib/types.ts";
 import { sfbay } from "../../src/regions/sfbay.ts";
+import { encodeFeed } from "../shared/gtfsrt-encode.ts";
 import { anyString } from "../shared/matchers.ts";
 import { assertMatches, CONTRACT_CACHE, documentedStatuses } from "./contract.ts";
 import { SERVICE_ROOT } from "./feeds.ts";
@@ -617,5 +618,63 @@ describe("storage keys", () => {
     });
     const r = await get("/v1/regions/sfbay/realtime", deps({ store, now: () => at("2026-12-07T18:00:00-08:00") }));
     expect((r.body as RealtimeDoc).status).toBe("stale");
+  });
+});
+
+describe("realtime outage", () => {
+  // The owner's report: the 17:25 SF → Harbor Bay ferry is cancelled at 16:53
+  // (fixtures/realtime/cancellation.json); at 17:05 511 starts failing.
+  const SF_HB = "/v1/regions/sfbay/departures?from=sf-ferry-building&to=harbor-bay&date=2026-12-07&days=2";
+  const pollAt = (store: MemoryStore, iso: string, up: ReturnType<typeof fake511>) =>
+    pollRealtime(store, sfbay, { apiKey: "k", now: () => at(iso), fetch: up.fetch, random: () => 0.5 });
+
+  async function rows(store: MemoryStore, iso: string): Promise<string[]> {
+    const r = await get(SF_HB, deps({ store, now: () => at(iso) }));
+    expect(r.status).toBe(200);
+    assertMatches("/v1/regions/{region}/departures", "get", 200, r.body);
+    return (r.body as DepartureBoard).sailings.map(
+      (s) =>
+        `${s.serviceDate} ${s.scheduledDeparture.slice(11, 16)} ${s.status} ${s.predictedDeparture?.slice(11, 16) ?? "-"}`,
+    );
+  }
+
+  it("keeps the 16:53 cancellation of the 17:25 through a 17:05 upstream failure, for that dated sailing only", async () => {
+    const { store } = await seededStore();
+    await pollAt(store, "2026-12-07T16:53:30-08:00", fake511({ tu: () => "cancellation" }));
+    const before = await rows(store, "2026-12-07T16:54:00-08:00");
+    expect(before.filter((s) => !s.includes(" scheduled "))).toEqual(["2026-12-07 17:25 cancelled -"]);
+    expect(before).toContain("2026-12-08 17:25 scheduled -");
+
+    const down = await pollAt(
+      store,
+      "2026-12-07T17:05:00-08:00",
+      fake511({ tu: () => new Response("", { status: 500 }) }),
+    );
+    expect(down.status).toBe("failed");
+    // Same rows: the cancelled sailing stays cancelled; every other trip and the next day are untouched.
+    expect(await rows(store, "2026-12-07T17:05:30-08:00")).toEqual(before);
+    const rt = await get("/v1/regions/sfbay/realtime", deps({ store, now: () => at("2026-12-07T17:05:30-08:00") }));
+    assertMatches("/v1/regions/{region}/realtime", "get", 200, rt.body);
+    expect(rt.body).toMatchObject({
+      status: "unavailable",
+      trips: [
+        { serviceDate: "2026-12-07", tripId: "HB-WD-1725", status: "cancelled", stops: [] },
+        { serviceDate: "2026-12-07", tripId: "SEA-WD-1645", status: "cancelled", stops: [] },
+      ],
+    });
+
+    // 17:10: 511 is back, and a newer update for that sailing supersedes the cancellation.
+    const back = encodeFeed({
+      header: { timestamp: at("2026-12-07T17:09:00-08:00") / 1000 },
+      entities: [{ id: "hb", tripUpdate: { trip: { tripId: "HB-WD-1725", startDate: "20261207" }, delay: 120 } }],
+    });
+    await pollAt(
+      store,
+      "2026-12-07T17:10:00-08:00",
+      fake511({ tu: () => new Response(back as Uint8Array<ArrayBuffer>) }),
+    );
+    const after = await rows(store, "2026-12-07T17:10:30-08:00");
+    expect(after).toContain("2026-12-07 17:25 scheduled 17:27");
+    expect(after.filter((s) => !s.endsWith(" -"))).toEqual(["2026-12-07 17:25 scheduled 17:27"]);
   });
 });

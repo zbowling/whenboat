@@ -1,6 +1,7 @@
 ---
 import Legal from "../layouts/Legal.astro";
 import links from "../data/store-links.json";
+import { legalUrl } from "../lib/config";
 
 const stores = [links.appStore, links.googlePlay] as { label: string; platforms: string; url: string | null }[];
 ---
@@ -47,6 +48,7 @@ const stores = [links.appStore, links.googlePlay] as { label: string; platforms:
   <h2>Same rules everywhere</h2>
   <p>
     The apps and this website compute leave times with the same rules and pass the same test cases, so “Leave in 12 min”
-    means the same thing on every screen. See the <a href="/privacy">privacy policy</a> for what each one stores.
+    means the same thing on every screen. See the <a href={legalUrl("/privacy")}>privacy policy</a> for what each one
+    stores.
   </p>
 </Legal>

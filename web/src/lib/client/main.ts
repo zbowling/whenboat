@@ -2,8 +2,9 @@
 // once, refresh from the API in the background, and recompute only at the
 // instants the screen can change (one setTimeout chain, re-checked on
 // visibilitychange/focus). No per-second ticking. When the API can't be
-// reached and the cache can't answer for today, the timetable bundled with
-// the site (snapshot.ts) answers instead. Advisories (GET /alerts) are
+// reached (or hasn't answered within two seconds) and the cache can't answer
+// for today, the timetable bundled with the site (snapshot.ts) answers
+// instead. Advisories (GET /alerts) are
 // fetched on their own schedule, with or without realtime, and shown as one
 // banner above the answer panel; they never change the answer.
 
@@ -19,9 +20,9 @@ import { computeAnswer } from "../engine/answer";
 import type { DayFile, RealtimeDoc } from "../engine/board";
 import { chooseDirection, type DirectionChoice } from "../engine/direction";
 import { planReminder } from "../engine/reminder";
-import { absoluteDate, clockTime, fullTime, localDate } from "../engine/time";
+import { clockTime, fullTime, localDate } from "../engine/time";
 import type { Answer, DepartureBoard, TerminalRef } from "../engine/types";
-import { API_BASE, APP_VERSION, OPERATOR_FALLBACK, REGION } from "../config";
+import { API_BASE, APP_VERSION, OPERATOR_ATTRIBUTION, OPERATOR_FALLBACK, REGION } from "../config";
 import {
   alertFromPlan,
   type ArmedAlert,
@@ -55,15 +56,26 @@ import {
   headlineLayout,
   headlineParts,
   nextChange,
-  realtimeLine,
+  keepDots,
   type RowVM,
   rowsFor,
   sailingName,
   splitDot,
+  statusLine,
+  timetableAbout,
   timetableNote,
   upcoming,
 } from "./model";
-import { loadPrefs, planFor, type Prefs, resolveClock, savePrefs, systemClock, toEngineCommute } from "./prefs";
+import {
+  loadPrefs,
+  planFor,
+  type Prefs,
+  resetPrefs,
+  resolveClock,
+  savePrefs,
+  systemClock,
+  toEngineCommute,
+} from "./prefs";
 import { createReminderSheet } from "./reminder-ui";
 import {
   loadLastRoute,
@@ -77,7 +89,7 @@ import {
 } from "./route";
 import { createSettings } from "./settings-ui";
 import { cacheCoversToday, loadSnapshot, type Snapshot, snapshotPath, snapshotVersion, withSnapshot } from "./snapshot";
-import { clearAll, openStorage } from "./storage";
+import { openStorage } from "./storage";
 import { claimRouteEvent, routeBatch, sendTelemetry, telemetryAllowed } from "./telemetry";
 
 interface Term extends TerminalRef {
@@ -88,6 +100,14 @@ type View = { kind: "commute"; id: string } | { kind: "browse"; route: Route; vi
 type Net = "loading" | "online" | "offline" | "error";
 
 const FULL_SYNC_EVERY_MS = 5 * 60_000;
+/**
+ * How long a sync may take before the timetable built into the site answers
+ * meanwhile, when nothing cached covers today (a first visit, or a cache
+ * that has run out). A healthy API answers well within it, so it never
+ * downloads the bundled file; a slow or stalled one doesn't keep the rider
+ * looking at "Getting the timetable…" until its 15 s timeout.
+ */
+const SNAPSHOT_GRACE_MS = 2_000;
 const MANIFEST_POLL_MS = 15 * 60_000;
 const BASE_TITLE = document.title;
 
@@ -214,8 +234,9 @@ export function boot() {
     !cache.versions().has(snapshotVersion(snapshot));
 
   /**
-   * The last fallback: the API failed and nothing cached covers today, so read
-   * the timetable bundled with the site. Tried once per failure streak.
+   * The last fallback: the API failed (or hasn't answered within
+   * SNAPSHOT_GRACE_MS) and nothing cached covers today, so read the
+   * timetable bundled with the site. Tried once per failure streak.
    */
   function useSnapshotIfNeeded(now: number): Promise<void> {
     if (snapshot || cacheCoversToday(cache.versions(), localDate(now, tz()))) return Promise.resolve();
@@ -241,9 +262,20 @@ export function boot() {
     else if (r.kind === "notModified" && prev) cache.setRealtime(prev.body, prev.etag, Date.now());
   }
 
+  let graceTimer = 0;
   function sync(): Promise<void> {
     syncing ??= (async () => {
       const started = Date.now();
+      clearTimeout(graceTimer);
+      if (!snapshot && !cacheCoversToday(cache.versions(), localDate(started, tz())))
+        graceTimer = window.setTimeout(() => {
+          if (!syncing) return; // it answered (or failed, which loads the snapshot itself)
+          void useSnapshotIfNeeded(Date.now()).then(() => {
+            // Nothing cached covers today, so the half-done sync can't
+            // change today's answer: show the bundled timetable now.
+            if (snapshot) render();
+          });
+        }, SNAPSHOT_GRACE_MS);
       try {
         const prev = cache.manifest;
         const m = await getJSON<Manifest>(apiUrl(API_BASE, `/v1/regions/${REGION}/manifest`), prev?.etag ?? null);
@@ -287,6 +319,7 @@ export function boot() {
         net = navigator.onLine ? "error" : "offline";
         await useSnapshotIfNeeded(started);
       } finally {
+        clearTimeout(graceTimer);
         syncing = null;
         render();
         schedulePoll();
@@ -447,14 +480,16 @@ export function boot() {
     }
     setAlert(next);
     render();
-    // Confirm only after the timer is armed, then keep focus near it.
+    // Confirm only after the timer is armed, then keep focus near it: the
+    // answer's "Reminder set" action when it's for the answer's sailing.
     setText(
       $("live"),
       primed || prev.sound === "quiet"
         ? next.confirmation
         : `${next.confirmation}. This browser didn’t allow sound, so the alert will be visual only.`,
     );
-    $("armed-line").focus();
+    const remind = $("remind-answer");
+    (!remind.hidden && remind.dataset.sailing === next.sailingId ? remind : $("armed-line")).focus();
   }
 
   function drawBanner(now: number) {
@@ -525,7 +560,12 @@ export function boot() {
       const t = terms.get(sel.value);
       const el = $(nameId);
       el.classList.toggle("placeholder", !t);
-      setText($(`${nameId}-text`), t ? t.name : "Choose a terminal");
+      // The full name wraps freely, except that its last word stays with the
+      // chevron (so the TO dot lines up with a word, not a lone chevron).
+      const name = t ? t.name : "Choose a terminal";
+      const cut = name.lastIndexOf(" ");
+      setText($(`${nameId}-text`), cut > 0 ? name.slice(0, cut) : "");
+      setText($(`${nameId}-last`), cut > 0 ? name.slice(cut + 1) : name);
     }
     flipBtn.disabled = !route;
   }
@@ -617,35 +657,32 @@ export function boot() {
         else remind.removeAttribute("aria-description");
       }
     }
+    // On the answer's sailing the action already reads "Reminder set · 5:00 PM"
+    // (the reminder sheet says it works while the page is open), so the panel
+    // adds nothing. Only an alert on another sailing or route gets a quiet line.
     const armedLine = $("armed-line");
-    show(armedLine, alert?.state === "armed");
-    if (alert?.state === "armed") {
-      const sameRoute = alert.from.id === board.from.id && alert.to.id === board.to.id;
-      const where = sameRoute ? "" : ` from ${alert.from.shortName} to ${alert.to.shortName}`;
+    const elsewhere = alert?.state === "armed" && !onAnswer ? alert : null;
+    show(armedLine, elsewhere !== null);
+    if (elsewhere) {
+      const sameRoute = elsewhere.from.id === board.from.id && elsewhere.to.id === board.to.id;
+      const where = sameRoute ? "" : ` from ${elsewhere.from.shortName} to ${elsewhere.to.shortName}`;
       const sailing = sailingName(
-        Date.parse(alert.scheduledDeparture),
+        Date.parse(elsewhere.scheduledDeparture),
         Date.parse(board.generatedAt),
         board.timeZone,
         clock(),
       );
-      // Web alerts need the page open; on the answer's sailing the button
-      // above already names the time, so only that caveat remains.
-      const text = onAnswer
-        ? `Alert for ${sailing}, while this page is open.`
-        : `Alert at ${t(alert.fireAt)} for ${sailing}${where}, while this page is open.`;
-      const key = `${text}|${onAnswer}`;
-      if (armedLine.dataset.text !== key) {
-        const edit = onAnswer
-          ? null
-          : h(
-              "button",
-              { type: "button", class: "textbtn inline", "data-edit-alert": true, "aria-haspopup": "dialog" },
-              "Edit alert",
-            );
-        armedLine.replaceChildren(h("span", {}, text), edit ? " " : "", edit ?? "");
-        armedLine.dataset.text = key;
+      const text = `Alert at ${t(elsewhere.fireAt)} for ${sailing}${where}.`;
+      if (armedLine.dataset.text !== text) {
+        const edit = h(
+          "button",
+          { type: "button", class: "textbtn inline", "data-edit-alert": true, "aria-haspopup": "dialog" },
+          "Edit alert",
+        );
+        armedLine.replaceChildren(h("span", {}, text), " ", edit);
+        armedLine.dataset.text = text;
       }
-    }
+    } else armedLine.dataset.text = "";
 
     // One 200 ms fade when the answer moves to a different sailing.
     const id = answer.primary?.sailingId ?? null;
@@ -705,53 +742,68 @@ export function boot() {
       tbody.querySelector<HTMLElement>(`[data-sailing="${CSS.escape(focused)}"]`)?.focus();
   }
 
-  function drawFoot(board: DepartureBoard, route: Route, plan: ReturnType<typeof planFor>, now: number) {
+  function drawFoot(board: DepartureBoard, plan: ReturnType<typeof planFor>, now: number) {
     const m = cacheView().manifest;
     const operators = m?.operators.length ? m.operators : null;
-    const opName = operators?.[0]?.name ?? null;
+    // The one footnote line (docs/design/README.md): assumptions, the
+    // operator's timetable, and "Demo timetable" for synthetic data.
     setText(
       $("assume"),
       assumptions({
         mode: plan.mode,
         plan: plan.plan,
-        operator: opName,
+        operator: operators?.[0]?.name ?? null,
         parkingMinutes: plan.parkingMinutes,
       }),
     );
-    // Synthetic data always carries a visible "Demo timetable" marker.
     show($("synthetic"), board.schedule.synthetic);
-
-    const src = $("source");
-    const parts: (Node | string)[] = [];
-    const fallbackOp = {
-      id: "",
-      name: OPERATOR_FALLBACK.name,
-      url: OPERATOR_FALLBACK.url,
-      attribution: `Schedule data: ${OPERATOR_FALLBACK.name}`,
-      license: null,
-    };
-    for (const op of operators ?? [fallbackOp]) {
-      parts.push(op.attribution.replace(/\.\s*$/, ""));
-      if (op.license)
-        parts.push(" (", h("a", { href: op.license.url, rel: "license noreferrer" }, op.license.name), ")");
-      parts.push(". Official schedules: ", h("a", { href: op.url, rel: "noreferrer" }, op.name));
-    }
-    for (const id of [route.from, route.to]) {
-      const t = terms.get(id);
-      if (t?.url) parts.push(" · ", h("a", { href: t.url, rel: "noreferrer" }, t.shortName));
-    }
-    parts.push(". Always check the operator for service notices.");
-    const srcKey = parts.map((p) => (typeof p === "string" ? p : (p as HTMLElement).outerHTML)).join("");
-    if (src.dataset.text !== srcKey) {
-      src.replaceChildren(...parts);
-      src.dataset.text = srcKey;
-    }
-    // Realtime support comes from the live manifest only (the bundled one says none).
-    setText($("realtime"), realtimeLine(board, cache.manifest?.body.realtime.supported ?? false, clock()));
+    drawSource(operators);
+    // Where the timetable came from, only when something is degraded
+    // (offline, unreachable, the built-in timetable, delayed live updates).
     const noData = !hasData() && net !== "loading";
-    setText($("net"), noData ? "" : netLine(board, now));
+    const status = noData
+      ? null
+      : statusLine(
+          board,
+          {
+            net,
+            bundledAt: snapshot && onSnapshot(board) ? Date.parse(snapshot.generatedAt) : null,
+            savedAt: cache.manifest?.savedAt ?? null,
+            // Live updates come from the live manifest only (the bundled one says none).
+            realtimeSupported: cache.manifest?.body.realtime.supported ?? false,
+          },
+          now,
+          clock(),
+        );
+    // Text only, never `hidden`: the live region stays in the accessibility
+    // tree so the first sentence is announced (an empty line takes no space).
+    setText($("net"), status ?? "");
     show($("status"), noData);
     setText($("status-text"), noData ? noDataLine() : "");
+  }
+
+  /**
+   * The operator attribution, in the site footer (not the board's footnote):
+   * the manifest's own words linked to the operator, its license when the
+   * service names one, and a reminder to check the operator. The static HTML
+   * says the same before any manifest is known.
+   */
+  function drawSource(operators: Manifest["operators"] | null) {
+    const src = $("source");
+    const parts: (Node | string)[] = [];
+    for (const op of operators ?? [{ ...OPERATOR_FALLBACK, attribution: OPERATOR_ATTRIBUTION, license: null }]) {
+      if (parts.length) parts.push(" ");
+      parts.push(h("a", { href: op.url, rel: "noreferrer" }, op.attribution.replace(/\.\s*$/, "")));
+      if (op.license)
+        parts.push(" (", h("a", { href: op.license.url, rel: "license noreferrer" }, op.license.name), ")");
+      parts.push(".");
+    }
+    parts.push(" Always check the operator for service notices.");
+    const key = parts.map((p) => (typeof p === "string" ? p : (p as HTMLElement).outerHTML)).join("");
+    if (src.dataset.text !== key) {
+      src.replaceChildren(...parts);
+      src.dataset.text = key;
+    }
   }
 
   /** The honest sentence when there is nothing at all to answer from. */
@@ -759,26 +811,6 @@ export function boot() {
     net === "offline"
       ? "You’re offline and no timetable is saved in this browser yet."
       : "Can’t reach the WhenBoat timetable service right now.";
-
-  function netLine(board: DepartureBoard, now: number): string {
-    const m = cache.manifest;
-    const ck = clock();
-    const when = (ms: number) =>
-      localDate(ms, board.timeZone) === localDate(now, board.timeZone)
-        ? clockTime(ms, board.timeZone, ck)
-        : absoluteDate(localDate(ms, board.timeZone));
-    const version = board.schedule.version !== "none" ? `Timetable ${board.schedule.version}` : null;
-    if (snapshot && onSnapshot(board)) {
-      const built = absoluteDate(localDate(Date.parse(snapshot.generatedAt), board.timeZone));
-      const head = net === "offline" ? "Offline. " : net === "online" ? "" : "Can’t reach WhenBoat. ";
-      return `${head}Using the timetable built into this site on ${built}${version ? ` (${version})` : ""}.`;
-    }
-    if (net === "loading") return [version, "checking for updates…"].filter(Boolean).join(" · ");
-    if (net === "online") return [version, m ? `checked ${when(m.savedAt)}` : null].filter(Boolean).join(" · ");
-    if (!hasData()) return noDataLine();
-    const head = net === "offline" ? "Offline" : "Can’t reach WhenBoat";
-    return `${head}. Using the timetable saved ${m ? when(m.savedAt) : "earlier"}${version ? ` (${version})` : ""}.`;
-  }
 
   /**
    * One section per service date (today and the next week), each headed
@@ -1048,6 +1080,7 @@ export function boot() {
     show($("remind-answer"), false);
     show($("armed-line"), false);
     show($("status"), false);
+    setText($("net"), "");
     $("rows-body").replaceChildren();
     $("tt-days").replaceChildren();
     setText($("tt-sub"), "");
@@ -1063,7 +1096,8 @@ export function boot() {
     const { route, choice } = current(now);
     syncPickers(route);
     const ck = clock();
-    setText($("caption-text"), route ? caption(view.kind === "commute" ? choice : null, tz(), ck) : "");
+    // The engine's caption verbatim; a no-break space keeps each "·" off the start of a line.
+    setText($("caption-text"), route ? keepDots(caption(view.kind === "commute" ? choice : null, tz(), ck)) : "");
     const defaultId = prefs.defaultCommuteId;
     show(
       $("back-to-commute"),
@@ -1119,7 +1153,7 @@ export function boot() {
       upcoming(rows, answer).map((r) => rowEl(r, { timetable: false })),
     );
     drawTimetable(board, rows, now);
-    drawFoot(board, route, pc, now);
+    drawFoot(board, pc, now);
     maybeTelemetry(route, board.timeZone, now);
     targets.push(nextChange(answer, rows, now, board.timeZone));
     schedule(now, targets);
@@ -1176,8 +1210,8 @@ export function boot() {
       }
       render();
     },
-    reset: () => {
-      clearAll(kv);
+    reset: (telemetry) => {
+      resetPrefs(kv, telemetry);
       location.replace(location.pathname);
     },
     terminals: () => [...terms.values()],
@@ -1190,6 +1224,8 @@ export function boot() {
     },
     systemClock: sysClock,
     gpc,
+    // The manifest the board reads (the bundled timetable's, when that's all there is).
+    timetable: () => timetableAbout(cacheView().manifest?.schedule ?? null),
   });
 
   // ---------- events ----------

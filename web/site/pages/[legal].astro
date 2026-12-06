@@ -1,0 +1,22 @@
+---
+// /privacy, /terms, /licenses, /support on whenboat.com: the same Markdown the
+// board serves (one source of truth, see content.config.ts).
+import { getCollection, render, type CollectionEntry } from "astro:content";
+import Legal from "../layouts/Legal.astro";
+
+export async function getStaticPaths() {
+  const pages = await getCollection("legal");
+  return pages.map((page) => ({ params: { legal: page.id }, props: { page } }));
+}
+
+interface Props {
+  page: CollectionEntry<"legal">;
+}
+
+const { page } = Astro.props;
+const { Content } = await render(page);
+---
+
+<Legal title={page.data.title} description={page.data.description} lastUpdated={page.data.lastUpdated}>
+  <Content />
+</Legal>

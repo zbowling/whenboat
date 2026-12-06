@@ -243,9 +243,10 @@ button {
   column-gap: 4px;
 }
 
-.site-foot li + li::before {
+/* The dot ends a link's line, so a wrapped line never starts with "·". */
+.site-foot li:not(:last-child)::after {
   content: "·";
-  padding-inline-end: 4px;
+  padding-inline-start: 2px;
 }
 
 .site-foot a {
@@ -264,7 +265,17 @@ button {
   margin-top: 2px;
 }
 
-@media (min-width: 720px) {
+/* The source line: the operator's attribution on the board's footer. */
+.site-foot .source a {
+  display: inline;
+  padding: 0;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* The same breakpoint as the board's two columns (board.css). */
+@media (min-width: 45em) {
   .site-head,
   .site-foot {
     padding-inline: 40px;

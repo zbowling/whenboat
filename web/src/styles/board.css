@@ -119,6 +119,11 @@
   font-weight: 500;
 }
 
+/* The name's last word and the chevron never part. */
+.stop .name .nw {
+  white-space: nowrap;
+}
+
 .stop .name .chev {
   display: inline-block;
   width: 0.55em;
@@ -177,6 +182,9 @@
 /* ---------- the answer panel: the one surface ---------- */
 .answer {
   position: relative;
+  /* A size container, so the number can stop at a share of the panel's
+     width (tokens.css): it never breaks or overflows at 200 % zoom. */
+  container-type: inline-size;
   margin-inline: calc(var(--panel-inset) - var(--gutter));
   padding: 24px 22px 0;
   border-radius: 26px;
@@ -665,13 +673,16 @@ button.adv-header:hover {
   margin-top: 4px;
 }
 
-.foot p:empty {
+.foot p:empty:not(.status-line) {
   display: none;
 }
 
-#realtime:empty + .sep,
-.status-line .sep:has(+ #net:empty) {
-  display: none;
+/* The status line (#net, role="status") stays rendered while empty, so the
+   live region is already in the accessibility tree when its first sentence
+   arrives; one that appears together with its text may go unannounced.
+   Empty, it takes no space. */
+.foot .status-line:empty {
+  margin: 0;
 }
 
 .foot a {
@@ -741,12 +752,19 @@ button.adv-header:hover {
   font-size: 0.9375rem;
 }
 
-/* ---------- ≥ 720 px: route + panel left (max 480), timetable right ---------- */
-@media (min-width: 720px) {
+/* ---------- ≥ 720 px: route + panel left (max 480), timetable right ----------
+   In em, so it follows the browser's text size (45em is 720 px at the
+   default 16 px). The timetable never gets less than 17.5rem (280 px): the
+   left column gives way first, so from 720 px to about 1000 px (iPad
+   portrait) "Timetable" and every "leave 5:00" stay on one line. Up to
+   60em the gap is a little tighter, so the answer's detail ("Leave work by
+   5:00 · 5:20 ferry") keeps one line at 720 px; from 60em (960 px) it is
+   calm v3's clamp(48px, 8vw, 104px): 102 px at 1280, 104 from 1300. */
+@media (min-width: 45em) {
   .board {
     display: grid;
-    grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
-    column-gap: clamp(48px, 8vw, 104px);
+    grid-template-columns: minmax(0, 480px) minmax(17.5rem, 1fr);
+    column-gap: clamp(32px, 6vw, 104px);
     align-items: start;
     padding: 0 40px;
   }
@@ -770,6 +788,12 @@ button.adv-header:hover {
   }
 }
 
+@media (min-width: 60em) {
+  .board {
+    column-gap: clamp(48px, 8vw, 104px);
+  }
+}
+
 /* ---------- very large text: the answer comes first ---------- */
 /* An em media query follows the browser's text size: at 390 px this matches
    from about 23 px text (≈ 145 %), and at 200 % zoom. */
@@ -784,5 +808,19 @@ button.adv-header:hover {
   .route-block {
     order: 2;
     margin-top: 30px;
+  }
+
+  /* The flip button moves under the names, so a name like "San Francisco"
+     has the room to stay whole instead of breaking mid-word. */
+  .route {
+    grid-template-columns: 18px minmax(0, 1fr);
+    row-gap: 8px;
+  }
+
+  .swap {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+    margin-inline-start: -10px;
   }
 }

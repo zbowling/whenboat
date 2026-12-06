@@ -341,8 +341,8 @@ What it would *not* cover (for the owner):
 ### Footer
 
 > WhenBoat is independent. It isn't affiliated with or endorsed by San
-> Francisco Bay Ferry, WETA, MTC or 511. Schedule data: San Francisco Bay
-> Ferry. Check operator notices before you travel.
+> Francisco Bay Ferry, WETA, MTC or 511. Timetable data from San Francisco
+> Bay Ferry. Check operator notices before you travel.
 >
 > Open WhenBoat on the web · Privacy · Terms · Licenses · Support
 > *(· Source code, only with the optional block)*
@@ -423,7 +423,7 @@ repo file supports it, or a decision is still open.
 | 25 | No account | docs/privacy/inventory.md; web/src/pages/privacy.md | OK |
 | 26 | No location permission | docs/privacy/inventory.md (Permissions) | OK |
 | 27 | Commute, times and alerts stay on your device | docs/privacy/inventory.md; web/src/pages/privacy.md | OK |
-| 28 | No ads, no tracking, no third-party analytics | docs/privacy/inventory.md (SDKs); web/src/pages/privacy.md | OK, caveat: the marketing page must keep this true. No analytics, cookies or third-party scripts on whenboat.com. |
+| 28 | No ads, no tracking, no third-party analytics | docs/privacy/inventory.md (SDKs); web/src/pages/privacy.md; `web/site/e2e/csp.spec.ts` | OK, caveat: the marketing page must keep this true. Built whenboat.com has no analytics, cookies, storage or third-party requests, and its tests check that ([site.md](site.md)). |
 | 29 | Anonymous route count, at most once per route per day, no ID, can be turned off; GPC honored on the web | [docs/privacy/telemetry.md](../privacy/telemetry.md) | OK, caveat: it's on by default. The default is an open owner decision (checklist, Policy decisions). |
 | 30 | The host (Cloudflare) sees your IP address | docs/privacy/inventory.md; web/src/pages/privacy.md | OK |
 | 31 | Free, no subscription, no ads | Owner's brief. No repo file states a price or in-app purchases. | OWNER TO CONFIRM: set Free in both store consoles, with no in-app purchases. |
@@ -432,13 +432,13 @@ repo file supports it, or a decision is still open.
 | 34 | Independent; not affiliated with or endorsed by SF Bay Ferry, WETA, MTC or 511 | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md); [web/src/pages/terms.md](../../web/src/pages/terms.md) | OK |
 | 35 | Live updates aren't on; the board says `Timetable times only` | web/src/pages/support.md; docs/platforms/web.md; checklist (511) | OK |
 | 36 | When live updates arrive: no extra time for delays; cancelled boats and their alerts drop out | docs/domain/leave-time.md (Per sailing, Catch this boat); docs/platforms/apple.md (reconcile) | OWNER TO CONFIRM: built and tested on synthetic data only. Live data needs written MTC authorization. |
-| 37 | Same timetable and rules as the apps, in the hero clock | AGENTS.md invariant 1; docs/architecture.md (one spec, three engines) | OWNER TO CONFIRM: only if the hero clock uses the shared engine and the real bundled timetable. Otherwise show `Demo`. `web/brand/studies/marketing/demo-data.json` is a study-only slice. |
+| 37 | Same timetable and rules as the apps, in the hero clock | AGENTS.md invariant 1; docs/architecture.md (one spec, three engines); [site.md](site.md) (The hero clock) | OK: the built clock (`web/site/lib/clock.ts`) runs the shared engine on the real bundled timetable, `web/public/data/sfbay-snapshot.deflate`, and its tests compare it with `computeAnswer`. `web/brand/studies/marketing/demo-data.json` was a study-only slice. |
 | 38 | `Leave in 12 min` means the same everywhere (test cases all three pass) | AGENTS.md invariant 1; [service/fixtures/README.md](../../service/fixtures/README.md) | OK |
 | 39 | Woodstock by WhenBoat: a yellow app for the water shuttle, one tap for direction | `web/brand/studies/woodstock/*.html`, `docs/design/studies/woodstock/`; [docs/domain/advisories.md](../domain/advisories.md) | OWNER TO CONFIRM: design studies only, not built. The studies call it "Where's Woodstock by WhenBoat". Pick the name, and clear "Woodstock" for trademark (it's also a well-known cartoon character and a festival). |
 | 40 | The shuttle is one boat, the Woodstock | docs/domain/advisories.md | OK |
 | 41 | The water shuttle is free | Owner's brief | OWNER TO CONFIRM: no repo file says so, and fares can change. |
 | 42 | Open source (optional block) | [LICENSE](../../LICENSE) (all rights reserved); README; checklist | OWNER TO CONFIRM: undecided. Publish the block only with a chosen license. |
-| 43 | Footer attribution "Schedule data: San Francisco Bay Ferry" | web/src/pages/licenses.md; web/src/pages/terms.md | OK, caveat: wording depends on the unverified data license (#6). |
+| 43 | Footer attribution "Timetable data from San Francisco Bay Ferry" | `OPERATOR_ATTRIBUTION` in web/src/lib/config.ts (the service manifest's words, `service/src/regions/sfbay.ts`); web/src/pages/licenses.md; web/src/pages/terms.md (Attribution line) | OK, caveat: wording depends on the unverified data license (#6). The built footer takes the board's constant, so the two sites can't drift. terms.md still gives "Schedule data: San Francisco Bay Ferry" as an example in its reuse rules. |
 
 ### Owner decisions this page depends on
 
@@ -458,3 +458,11 @@ repo file supports it, or a decision is still open.
    page free of analytics and cookies so the privacy claims stay true
    (#28). If the hero clock sends route counts, the privacy policy already
    covers "the website", but the simplest choice is that it sends none.
+   *Done in the build ([site.md](site.md)):* `/licenses` (the shared
+   `web/src/pages/licenses.md`) lists React, React DOM and Scheduler,
+   shadcn/ui, Radix UI Slot and its Compose Refs helper,
+   class-variance-authority, clsx and Tailwind CSS, which is what the build
+   finds in the browser bundle. It links to `/third-party-notices.txt`, the
+   copyright notices and full license texts, written by the build. The
+   page has no web fonts, analytics or cookies, and the hero clock sends no
+   route counts.

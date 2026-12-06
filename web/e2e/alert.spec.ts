@@ -77,22 +77,25 @@ test("arm at 15:30 for the 5:20 (15 + 5): fires at 17:00 exactly once", async ({
   );
   await expect(sheet.locator("#r-from")).toHaveText("San Francisco Ferry Building");
   await expect(sheet.locator("#r-to")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
-  await expect(sheet.locator("#r-sailing")).toHaveText("5:20 PM ferry · today");
+  await expect(sheet.locator("#r-sailing")).toHaveText("5:20 PM · Mon Dec 7");
   await expect(sheet.locator("#r-access")).toHaveValue("15");
   await expect(sheet.locator("#r-margin")).toHaveValue("5");
   await expect(sheet.locator("#r-fire")).toHaveText("Alert at 5:00 PM");
   await expect(sheet.locator("#r-summary")).toHaveText(
     "San Francisco → Alameda Seaplane · 5:20 PM ferry · 15 min travel + 5 min margin · alert at 5:00 PM",
   );
+  // The engine's words, laid out so a wrapped line never starts with "·".
+  expect(await sheet.locator("#r-summary").textContent()).not.toMatch(/ ·| PM/);
   expect(await audible(page)).toBe(0);
   await page.locator("#r-arm").click();
   await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 5:00 PM");
   await expect(page.locator("#r-cancel")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(row520(page).getByRole("button")).toHaveAttribute("data-armed", "");
-  // The answer's own action now says it's set; the line keeps the web's caveat.
+  // The answer's own action now says it's set, and the panel adds nothing else.
   await expect(page.locator("#remind-answer")).toHaveText("Reminder set · 5:00 PM");
-  await expect(page.locator("#armed-line")).toHaveText("Alert for the 5:20 PM ferry, while this page is open.");
+  await expect(page.locator("#armed-line")).toBeHidden();
+  await expect(page.locator("#answer")).not.toContainText("while this page is open");
 
   await page.clock.runFor("01:29:59");
   await expect(page.locator("#alert-banner")).toBeHidden();
@@ -137,8 +140,8 @@ test("deadline passed while the tab was hidden: no obsolete horn, 'Time to leave
   await expect(page.locator("#alert-banner")).toBeHidden();
   await expect(page.locator("#reminder")).toBeHidden();
   await expect(page.locator("#remind-answer")).toHaveText("Reminder set · 5:45 PM");
-  await expect(page.locator("#armed-line")).toHaveText("Alert for the 6:05 PM ferry, while this page is open.");
-  await expect(page.locator("#armed-line")).toBeFocused();
+  await expect(page.locator("#armed-line")).toBeHidden();
+  await expect(page.locator("#remind-answer")).toBeFocused();
   await expect(page.locator("#live")).toHaveText("Boat horn set for 5:45 PM");
 });
 
@@ -187,7 +190,7 @@ test("changing the viewed route keeps the armed alert, and it still fires", asyn
   await page.locator("#to").selectOption("oakland");
   await expect(page.locator("#to-name")).toHaveText("Oakland Ferry Terminal");
   await expect(page.locator("#armed-line")).toHaveText(
-    "Alert at 5:00 PM for the 5:20 PM ferry from San Francisco to Alameda Seaplane, while this page is open. Edit alert",
+    "Alert at 5:00 PM for the 5:20 PM ferry from San Francisco to Alameda Seaplane. Edit alert",
   );
   await page.clock.runFor("01:30:00");
   await expect(page.locator("#alert-title")).toHaveText("Time to leave for the ferry");

@@ -3,11 +3,11 @@
 // (unless the rider picked Quiet).
 
 import { type ReminderPlan, planReminder } from "../engine/reminder";
-import { dayLabel, fullTime, localDate } from "../engine/time";
+import { absoluteDate, fullTime, localDate } from "../engine/time";
 import type { Clock, DepartureBoard, TerminalRef } from "../engine/types";
 import { type ArmedAlert, alertFromPlan, primeAudio } from "./alert";
 import { $, bellIcon, h, setText, show } from "./dom";
-import { sailingName } from "./model";
+import { keepDots, keepTimes, sailingName } from "./model";
 import { LIMITS } from "./prefs";
 
 export interface SheetDeps {
@@ -77,9 +77,9 @@ export function createReminderSheet(deps: SheetDeps) {
     setText($("r-from"), c.from.name);
     setText($("r-to"), c.to.name);
     if (s) {
+      // `5:20 PM · Mon Dec 7` (components.md, "Reminder sheet"): the date, never "today".
       const dep = Date.parse(s.scheduledDeparture);
-      const day = dayLabel(localDate(dep, board.timeZone), localDate(now, board.timeZone));
-      setText($("r-sailing"), `${fullTime(dep, board.timeZone, ck)} ferry · ${day}`);
+      setText($("r-sailing"), `${fullTime(dep, board.timeZone, ck)} · ${absoluteDate(localDate(dep, board.timeZone))}`);
     } else setText($("r-sailing"), "—");
 
     message.replaceChildren();
@@ -87,7 +87,9 @@ export function createReminderSheet(deps: SheetDeps) {
     show(block, fireAt !== null);
     if (fireAt !== null) {
       setText($("r-fire-time"), fullTime(fireAt, board.timeZone, ck));
-      setText($("r-summary"), plan.text.summary ?? "");
+      // The engine's summary, word for word; no wrapped line starts with "·"
+      // or with a lone "PM".
+      setText($("r-summary"), keepTimes(keepDots(plan.text.summary ?? "")));
     } else {
       setText($("r-fire-time"), "");
       setText($("r-summary"), "");

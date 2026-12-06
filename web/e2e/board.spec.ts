@@ -20,15 +20,68 @@ test("commute: the three levels of attention with the saved place label", async 
   await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
   expect(await rowTexts(page)).toEqual(["5:20 leave 5:00", "6:05 leave 5:45", "7:00 leave 6:40"]);
   await expect(page.locator("#rows tr.sel")).toHaveCount(1);
+  // One footnote line, as in the design (the status line only when degraded).
   await expect(page.locator("#assume")).toHaveText("Walk 15 min + 5 min margin · San Francisco Bay Ferry timetable");
   await expect(page.locator("#synthetic")).toBeVisible();
-  await expect(page.locator("#source")).toHaveText(
-    "Timetable data from San Francisco Bay Ferry. Official schedules: San Francisco Bay Ferry. Always check the operator for service notices.",
+  await expect(page.locator("#foot p:visible").first()).toHaveText(
+    "Walk 15 min + 5 min margin · San Francisco Bay Ferry timetable · Demo timetable",
+  );
+  await expect(page.locator("#net")).toHaveText("");
+  await expect(page.locator("#foot")).not.toContainText("Timetable data");
+  // The operator's attribution is in the site footer, worded once.
+  await expect(page.locator(".site-foot #source")).toHaveText(
+    "Timetable data from San Francisco Bay Ferry. Always check the operator for service notices.",
   );
   await expect(page.locator("#source a")).toHaveAttribute("href", "https://sanfranciscobayferry.com");
-  await expect(page.locator("#realtime")).toHaveText("Timetable times only. No live updates for this route.");
-  await expect(page.locator("#net")).toContainText("Timetable sb-fx-0001");
+  // No internal version id anywhere a rider can see.
+  await expect(page.locator("body")).not.toContainText("sb-fx-0001");
   expect(problems).toEqual([]);
+});
+
+test("domains: the board's legal and support links go to whenboat.com", async ({ page }) => {
+  await openBoard(page, { prefs: COMMUTE_PREFS });
+  const nav = page.getByRole("navigation", { name: "Site" });
+  for (const p of ["privacy", "terms", "licenses", "support"])
+    await expect(nav.getByRole("link", { name: new RegExp(`^${p}$`, "i") })).toHaveAttribute(
+      "href",
+      `https://whenboat.com/${p}`,
+    );
+  await expect(nav.getByRole("link", { name: "Get the apps" })).toHaveAttribute("href", "/apps");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://whenboat.app/");
+  await page.locator("#open-settings").click();
+  await expect(page.locator("#settings").getByRole("link", { name: "Privacy" })).toHaveAttribute(
+    "href",
+    "https://whenboat.com/privacy",
+  );
+  // This build's own copy of a legal page names whenboat.com as canonical.
+  await page.goto("/privacy");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://whenboat.com/privacy");
+});
+
+test("/support quotes only what the board shows: the footnote's source, the version in Settings → About", async ({
+  page,
+}) => {
+  await openBoard(page, { prefs: COMMUTE_PREFS });
+  // A route without live updates: the footnote names the timetable, and no status line.
+  await expect(page.locator("#assume")).toHaveText("Walk 15 min + 5 min margin · San Francisco Bay Ferry timetable");
+  await expect(page.locator("#net")).toHaveText("");
+  await page.locator("#open-settings").click();
+  const about = page.locator("#s-timetable");
+  await expect(about).toHaveText("Timetable: Demo (synthetic) · version sb-fx-0001 · verified through Sun Feb 28");
+  // Versions differ between builds; compare their shape.
+  const version = (s: string) => s.replace(/sb-[\w-]+/g, "sb-…");
+  const shown = version([await page.locator("#foot").innerText(), await about.innerText()].join("\n"));
+  await page.keyboard.press("Escape");
+
+  await page.goto("/support");
+  const text = (await page.locator("main").innerText()).replace(/\s+/g, " ");
+  const quoted = [...text.matchAll(/[“"]([^”"]+)[”"]/g)].map((m) => version(m[1]!));
+  // "Timetable expired" is the engine's headline once the timetable runs out (data.spec.ts).
+  const elsewhere = ["Timetable expired"];
+  expect(quoted.filter((q) => !shown.includes(q) && !elsewhere.includes(q))).toEqual([]);
+  expect(quoted).toEqual(expect.arrayContaining(["version sb-…", "San Francisco Bay Ferry timetable"]));
+  expect(text).toContain("in Settings, under About");
+  expect(text).not.toContain("Timetable times only.");
 });
 
 test("browsing a shared link says 'Leave by' with the browsing plan", async ({ page }) => {
@@ -157,7 +210,17 @@ test("realtime overlay: estimates and cancellations are words", async ({ page })
   await expect(headline(page)).toHaveText("Leave in 12 min");
   await expect(page.locator("#notes")).toContainText("Estimated 5:28 departure · still leave by 5:00");
   expect(await rowTexts(page)).toEqual(["5:20 leave 5:00 est. 5:28", "6:05 leave 5:45", "7:00 cancelled"]);
-  await expect(page.locator("#realtime")).toHaveText("Live updates as of 4:47.");
+  // Fresh live updates need no status line.
+  await expect(page.locator("#net")).toBeHidden();
+});
+
+test("delayed live updates get the one status line", async ({ page }) => {
+  await openBoard(page, {
+    prefs: COMMUTE_PREFS,
+    mock: { realtime: "fixture", realtimeAt: "2026-12-07T16:30:00-08:00" },
+  });
+  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(page.locator("#net")).toHaveText("Live updates are delayed (last 4:30). Using the timetable.");
 });
 
 test("24-hour clock from the locale, and as a setting", async ({ browser }) => {

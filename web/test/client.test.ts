@@ -21,18 +21,25 @@ import {
   dateOptions,
   headlineLayout,
   headlineParts,
+  keepDots,
+  keepTimes,
   nextChange,
   realtimeLine,
   rowsFor,
   splitDot,
+  statusLine,
+  timetableAbout,
   upcoming,
 } from "../src/lib/client/model";
 import {
   defaultPrefs,
   migratePrefs,
   planFor,
+  loadPrefs,
   PREFS_SCHEMA,
+  resetPrefs,
   resolveClock,
+  savePrefs,
   toEngineCommute,
 } from "../src/lib/client/prefs";
 import { parseShareParams, resolveRetired, shareUrl } from "../src/lib/client/route";
@@ -305,7 +312,8 @@ describe("board view model at 16:48 (the design studies)", () => {
         l.line ??
         `${l.lead} ${headlineParts(l.figure ?? "")
           .map((p) => p.text)
-          .join("")}`
+          .join("")
+          .replaceAll("\u00a0", " ")}`
       );
     };
     for (const s of ["Leave in 12 min", "Leave in 1 hr 15 min", "Leave in 2 hr", "Leave at 6:50", "Leave at 18:50"])
@@ -314,14 +322,93 @@ describe("board view model at 16:48 (the design studies)", () => {
     expect(headlineLayout("Leave at 6:50")).toEqual({ lead: "Leave at", figure: "6:50", line: null });
     for (const s of ["Leave now", "No more boats today", "No boats today", "Timetable expired", "Timetable unverified"])
       expect(headlineLayout(s)).toEqual({ lead: null, figure: null, line: s });
+    // A unit never wraps away from its number (no-break space); the figure
+    // can only wrap between number-unit pairs.
     expect(headlineParts("1 hr 15 min")).toEqual([
       { text: "1", unit: false },
-      { text: " hr", unit: true },
+      { text: "\u00a0hr", unit: true },
       { text: " ", unit: true },
       { text: "15", unit: false },
-      { text: " min", unit: true },
+      { text: "\u00a0min", unit: true },
     ]);
+    expect(headlineParts("12 min")).toEqual([
+      { text: "12", unit: false },
+      { text: "\u00a0min", unit: true },
+    ]);
+    expect(headlineParts("6:50")).toEqual([{ text: "6:50", unit: false }]);
     expect(splitDot("Leave work by 5:00 · 5:20 ferry")).toEqual(["Leave work by 5:00", "5:20 ferry"]);
+    // A middle dot stays with the words before it, word for word otherwise.
+    expect(keepDots("EVENING · AUTOMATIC")).toBe("EVENING\u00a0· AUTOMATIC");
+    expect(keepDots("a · b · c").replaceAll("\u00a0", " ")).toBe("a · b · c");
+    expect(keepDots("BROWSING")).toBe("BROWSING");
+    expect(keepTimes("5:20 PM ferry · alert at 5:00 PM")).toBe("5:20\u00a0PM ferry · alert at 5:00\u00a0PM");
+    expect(keepTimes("17:20 ferry · alert at 17:00")).toBe("17:20 ferry · alert at 17:00");
+  });
+  it("status line: only when degraded, never an internal version id", () => {
+    const ok = { net: "online", bundledAt: null, savedAt: now - 60_000, realtimeSupported: false } as const;
+    expect(statusLine(board, ok, now, "h12")).toBeNull();
+    expect(statusLine(board, { ...ok, net: "loading" }, now, "h12")).toBeNull();
+    expect(statusLine(board, { ...ok, net: "offline" }, now, "h12")).toBe("Offline. Using the timetable saved 4:47.");
+    expect(statusLine(board, { ...ok, net: "error", savedAt: now - 86_400_000 }, now, "h24")).toBe(
+      "Can’t reach WhenBoat. Using the timetable saved Sun Dec 6.",
+    );
+    expect(statusLine(board, { ...ok, net: "error", savedAt: null }, now, "h12")).toBe(
+      "Can’t reach WhenBoat. Using the timetable saved earlier.",
+    );
+    const built = parseInstant("2026-12-05T22:49:13-08:00");
+    expect(statusLine(board, { ...ok, net: "error", bundledAt: built }, now, "h12")).toBe(
+      "Can’t reach WhenBoat. Using the timetable built into this site on Sat Dec 5.",
+    );
+    expect(statusLine(board, { ...ok, net: "loading", bundledAt: built }, now, "h12")).toBe(
+      "Using the timetable built into this site on Sat Dec 5.",
+    );
+    // Live updates: nothing while fresh (or where there are none), a line when delayed.
+    expect(statusLine(board, { ...ok, realtimeSupported: true }, now, "h12")).toBeNull(); // none yet
+    const rt = new DataCache(new MemoryKV());
+    rt.setRealtime({ ...realtime(), status: "unavailable", fetchedAt: T0 }, null, now);
+    const down = boardFromCache({ ...view, realtime: rt.realtime }, SF, SEA, now, "sfbay");
+    expect(statusLine(down, { ...ok, realtimeSupported: true }, now, "h12")).toBe(
+      "Live updates are unavailable right now. Using the timetable.",
+    );
+    rt.setRealtime(realtime({ realtime: "fixture", realtimeAt: "2026-12-07T16:46:00-08:00" }), null, now);
+    const fresh = boardFromCache({ ...view, realtime: rt.realtime }, SF, SEA, now, "sfbay");
+    expect(fresh.realtime.status).toBe("fresh");
+    expect(statusLine(fresh, { ...ok, realtimeSupported: true }, now, "h12")).toBeNull();
+    const late = parseInstant("2026-12-07T17:30:00-08:00");
+    const stale = boardFromCache({ ...view, realtime: rt.realtime }, SF, SEA, late, "sfbay");
+    expect(statusLine(stale, { ...ok, realtimeSupported: true }, late, "h12")).toBe(
+      "Live updates are delayed (last 4:46). Using the timetable.",
+    );
+    for (const net of ["online", "offline", "error", "loading"] as const)
+      for (const bundledAt of [null, built])
+        expect(statusLine(board, { ...ok, net, bundledAt }, now, "h12") ?? "").not.toMatch(/sb-|fx-|version/i);
+  });
+  it("no live updates: no line at all (the footnote names the timetable), never 'Timetable times only'", () => {
+    // What /support tells riders: the footnote says "San Francisco Bay Ferry
+    // timetable", and a line appears only when live updates are delayed or down.
+    expect(board.realtime.status).toBe("none");
+    expect(realtimeLine(board, "h12")).toBeNull();
+    const ok = { net: "online", bundledAt: null, savedAt: now, realtimeSupported: false } as const;
+    expect(statusLine(board, ok, now, "h12")).toBeNull();
+    expect(statusLine(board, { ...ok, realtimeSupported: true }, now, "h12")).toBeNull();
+    expect(
+      assumptions({ mode: "walk", plan: pc.plan, operator: "San Francisco Bay Ferry", parkingMinutes: null }),
+    ).toMatch(/ · San Francisco Bay Ferry timetable$/);
+  });
+  it("Settings → About names the timetable version, as in the apps", () => {
+    expect(timetableAbout(m.schedule)).toBe(
+      "Timetable: Demo (synthetic) · version sb-fx-0001 · verified through Sun Feb 28",
+    );
+    expect(
+      timetableAbout({
+        version: "sb-2026-12-04-dbd47722",
+        synthetic: false,
+        source: { name: "San Francisco Bay Ferry" },
+        coverage: { start: "2026-11-02", end: "2027-03-01" },
+      }),
+    ).toBe("Timetable: San Francisco Bay Ferry · version sb-2026-12-04-dbd47722 · verified through Sun Feb 28");
+    expect(timetableAbout({ ...m.schedule, coverage: null })).toBe("Timetable: Demo (synthetic) · version sb-fx-0001");
+    expect(timetableAbout(null)).toBe("Timetable: none saved in this browser yet.");
   });
   it("keeps a just-missed sailing on top only while it's still in port", () => {
     const at = parseInstant("2026-12-07T17:05:00-08:00");
@@ -364,10 +451,10 @@ describe("board view model at 16:48 (the design studies)", () => {
     expect(b.sailings.find((s) => s.tripId === "A4")?.status).toBe("cancelled");
     const a = computeAnswer({ board: b, now, plan: pc.plan, deviceTimeZone: "America/Los_Angeles", clock: "h12" });
     expect(a.text.detail).toBe("Leave work by 5:00 · 5:20 ferry");
-    expect(realtimeLine(b, true, "h12")).toBe("Live updates are delayed (last 9:00). Using the timetable.");
+    expect(realtimeLine(b, "h12")).toBe("Live updates are delayed (last 9:00). Using the timetable.");
     const nextDay = parseInstant("2026-12-09T08:00:00-08:00");
     const b2 = boardFromCache({ ...view, realtime: saved }, SF, SEA, nextDay, "sfbay");
-    expect(realtimeLine(b2, true, "h12")).toBe("Live updates are delayed (last Mon Dec 7 9:00). Using the timetable.");
+    expect(realtimeLine(b2, "h12")).toBe("Live updates are delayed (last Mon Dec 7 9:00). Using the timetable.");
   });
   it("offline for two weeks reads as expired", () => {
     const later = parseInstant("2026-12-20T10:00:00-08:00");
@@ -411,6 +498,23 @@ describe("telemetry", () => {
     expect(claimRouteEvent(kv, "2026-12-07", "a", "b")).toBe(false);
     expect(claimRouteEvent(kv, "2026-12-07", "b", "a")).toBe(true);
     expect(claimRouteEvent(kv, "2026-12-08", "a", "b")).toBe(true);
+  });
+  it("reset keeps an opt-out (and only that); it never opts anyone back in", () => {
+    const kv = new MemoryKV();
+    savePrefs(kv, { ...migratePrefs(COMMUTE_PREFS), telemetry: false, clock: "h24" });
+    kv.setItem("wb:route", "{}");
+    kv.setItem("wb:alert", "{}");
+    claimRouteEvent(kv, "2026-12-07", "a", "b");
+    expect(resetPrefs(kv, false)).toEqual({ ...defaultPrefs(), telemetry: false });
+    expect(loadPrefs(kv)).toEqual({ ...defaultPrefs(), telemetry: false });
+    expect(Array.from({ length: kv.length }, (_, i) => kv.key(i))).toEqual(["wb:prefs"]);
+    // Left on: nothing at all is stored afterwards (the default is on).
+    const on = new MemoryKV();
+    savePrefs(on, migratePrefs(COMMUTE_PREFS));
+    expect(resetPrefs(on, true)).toEqual(defaultPrefs());
+    expect(on.length).toBe(0);
+    // GPC still wins over the kept switch.
+    expect(telemetryAllowed(loadPrefs(on).telemetry, true)).toBe(false);
   });
   it("matches the contract's TelemetryBatch", () => {
     expect(routeBatch("sfbay", "a", "b", "browse", "1.0.0")).toEqual({

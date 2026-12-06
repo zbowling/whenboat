@@ -163,7 +163,13 @@ export function assumptions(args: {
     .join(" · ");
 }
 
-export function realtimeLine(board: DepartureBoard, supported: boolean, clock: Clock): string {
+/**
+ * The live-updates part of the status line: a sentence only when live
+ * updates are delayed or down. Null while they're fresh and where there are
+ * none: the footnote already names the timetable ("San Francisco Bay Ferry
+ * timetable"), and a missing live update is never shown as "on time".
+ */
+export function realtimeLine(board: DepartureBoard, clock: Clock): string | null {
   // A cached document can be days old (it's kept at any age); say which day.
   const today = localDate(Date.parse(board.generatedAt), board.timeZone);
   const t = (iso: string) => {
@@ -172,12 +178,30 @@ export function realtimeLine(board: DepartureBoard, supported: boolean, clock: C
     const time = clockTime(ms, board.timeZone, clock);
     return day === today ? time : `${absoluteDate(day)} ${time}`;
   };
-  if (!supported || board.realtime.status === "none") return "Timetable times only. No live updates for this route.";
-  if (board.realtime.status === "fresh" && board.realtime.observedAt)
-    return `Live updates as of ${t(board.realtime.observedAt)}.`;
-  if (board.realtime.status === "stale" && board.realtime.observedAt)
-    return `Live updates are delayed (last ${t(board.realtime.observedAt)}). Using the timetable.`;
+  const { status, observedAt } = board.realtime;
+  if (status === "none" || status === "fresh") return null;
+  if (status === "stale" && observedAt) return `Live updates are delayed (last ${t(observedAt)}). Using the timetable.`;
   return "Live updates are unavailable right now. Using the timetable.";
+}
+
+/** The schedule block a manifest carries (the bundled snapshot's included). */
+export interface ScheduleInfo {
+  version: string;
+  synthetic: boolean;
+  source: { name: string };
+  coverage: { start: string; end: string } | null;
+}
+
+/**
+ * Settings → About: which timetable this browser has, for "Report a wrong
+ * sailing" on /support. As in the apps' About (Apple: Timetable, Verified
+ * through, Version; Android: one summary line). Never on the board itself.
+ */
+export function timetableAbout(schedule: ScheduleInfo | null): string {
+  if (!schedule) return "Timetable: none saved in this browser yet.";
+  const name = schedule.synthetic ? "Demo (synthetic)" : schedule.source.name;
+  const through = schedule.coverage ? ` · verified through ${absoluteDate(addDays(schedule.coverage.end, -1))}` : "";
+  return `Timetable: ${name} · version ${schedule.version}${through}`;
 }
 
 /**
@@ -195,6 +219,47 @@ export function sailingName(departure: number, now: number, timeZone: string, cl
 export const splitDot = (s: string): string[] => s.split(" · ");
 
 /**
+ * The same text with a no-break space before each middle dot, so a wrapped
+ * line never starts with "·" (`EVENING · AUTOMATIC`, the alert summary).
+ * Layout only: it reads the same, word for word.
+ */
+export const keepDots = (s: string): string => splitDot(s).join("\u00a0· ");
+
+/** Keeps a 12-hour time whole ("5:00 PM" never wraps to "5:00 / PM"). Layout only, like keepDots. */
+export const keepTimes = (s: string): string => s.replace(/(\d) (AM|PM)\b/g, "$1\u00a0$2");
+
+/** What the board knows about where its timetable came from. */
+export interface SyncState {
+  net: "loading" | "online" | "offline" | "error";
+  /** The answer comes from the timetable built into the site, built at this instant. */
+  bundledAt: number | null;
+  /** When the cached manifest was last confirmed (null: never). */
+  savedAt: number | null;
+  /** The live manifest says this region has live updates. */
+  realtimeSupported: boolean;
+}
+
+/**
+ * The footnote's status line, shown only when something is degraded: the
+ * board is offline or can't reach WhenBoat, answers from the timetable built
+ * into the site, or live updates are delayed or unavailable. Null when all
+ * is well, including a region without live updates. Never an internal
+ * version id: riders get times and days, not `sb-2026-12-04-…`.
+ */
+export function statusLine(board: DepartureBoard, s: SyncState, now: number, clock: Clock): string | null {
+  const tz = board.timeZone;
+  const when = (ms: number) =>
+    localDate(ms, tz) === localDate(now, tz) ? clockTime(ms, tz, clock) : absoluteDate(localDate(ms, tz));
+  const head = s.net === "offline" ? "Offline. " : s.net === "error" ? "Can’t reach WhenBoat. " : "";
+  if (s.bundledAt !== null)
+    return `${head}Using the timetable built into this site on ${absoluteDate(localDate(s.bundledAt, tz))}.`;
+  if (head) return `${head}Using the timetable saved ${s.savedAt !== null ? when(s.savedAt) : "earlier"}.`;
+  // Live updates: a line only when they're delayed or down, not while fresh
+  // or before the first document arrives.
+  return s.realtimeSupported ? realtimeLine(board, clock) : null;
+}
+
+/**
  * How the engine's headline is laid out in the answer panel, without changing
  * a word of it: `Leave in` / `Leave at` becomes the small blue lead and the
  * rest the big figure ("12 min", "1 hr 15 min", "6:50"); any other headline
@@ -208,7 +273,9 @@ export function headlineLayout(s: string): { lead: string | null; figure: string
 /**
  * Splits the figure ("12 min", "1 hr 15 min", "6:50") into numbers and
  * units, so each unit is set smaller. Spaces stay in the text (it reads the
- * same), set at the unit's size so the gap is about 14 pt.
+ * same), set at the unit's size so the gap is about 14 pt. The space before
+ * a unit is a no-break space (tokens.md), so a unit never wraps away from
+ * its number; a long figure can only wrap between pairs ("1 hr" / "15 min").
  */
 export function headlineParts(s: string): { text: string; unit: boolean }[] {
   const out: { text: string; unit: boolean }[] = [];
@@ -217,7 +284,7 @@ export function headlineParts(s: string): { text: string; unit: boolean }[] {
     if (/^\d/.test(word)) {
       if (i > 0) out.push({ text: " ", unit: true });
       out.push({ text: word, unit: false });
-    } else out.push({ text: i > 0 ? ` ${word}` : word, unit: true });
+    } else out.push({ text: i > 0 ? `\u00a0${word}` : word, unit: true });
   });
   return out;
 }

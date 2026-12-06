@@ -20,6 +20,8 @@ import {
 } from "./budget.ts";
 import { decodeFeed, type RtFeed } from "./gtfsrt.ts";
 import {
+  explicitChangesOnly,
+  hasExplicitChange,
   mergeTrips,
   normalizeAlerts,
   normalizeTripUpdates,
@@ -102,6 +104,17 @@ async function fetchRt(url: string, opts: PollOptions, now: number): Promise<Uin
   } catch (e) {
     throw new UpstreamFailure(scrub((e as Error).message), null);
   }
+}
+
+async function readDays(
+  store: ObjectStore,
+  region: string,
+  version: string,
+  dates: Iterable<string>,
+): Promise<Record<string, DayFile | undefined>> {
+  const days: Record<string, DayFile | undefined> = {};
+  for (const d of new Set(dates)) days[d] = (await getJSON<DayFile>(store, keys.day(region, version, d)))?.value;
+  return days;
 }
 
 function stopTerminalMap(src: SourceConfig, catalog: TerminalCatalog | null, ns: string): Map<string, string> {
@@ -194,9 +207,7 @@ export async function pollRealtime(store: ObjectStore, region: RegionConfig, opt
   if (accepted) {
     const v = pointer.current.version;
     const today = localDate(now, region.timeZone);
-    const days: Record<string, DayFile | undefined> = {};
-    for (const d of [addDays(today, -1), today, addDays(today, 1)])
-      days[d] = (await getJSON<DayFile>(store, keys.day(region.id, v, d)))?.value;
+    const days = await readDays(store, region.id, v, [addDays(today, -1), today, addDays(today, 1)]);
     const catalog = (await getJSON<TerminalCatalog>(store, keys.terminals(region.id, v)))?.value ?? null;
 
     const multi = region.sources.length > 1;
@@ -240,15 +251,24 @@ export async function pollRealtime(store: ObjectStore, region: RegionConfig, opt
     };
   } else if (failure) {
     // Upstream down and what we have is too old to call fresh: say so instead of serving silence.
+    // Stale predictions go; explicit cancellations and skipped stops stay until their sailing
+    // passes (re-checked on every failed poll; unchanged content isn't rewritten).
     const stale = !prev?.observedAt || (now - parseInstant(prev.observedAt)) / 1000 > REALTIME_FRESH_SECONDS;
-    if (stale && prev?.status !== "unavailable") {
+    if (stale) {
+      const explicit = (prev?.trips ?? []).filter(hasExplicitChange);
+      const days = await readDays(
+        store,
+        region.id,
+        pointer.current.version,
+        explicit.map((t) => t.serviceDate),
+      );
       next = {
         apiVersion: 1,
         region: region.id,
         status: "unavailable",
         observedAt: prev?.observedAt ?? null,
         fetchedAt,
-        trips: [],
+        trips: explicitChangesOnly(explicit, days, now),
         alerts: prev?.alerts ?? [],
       };
     }

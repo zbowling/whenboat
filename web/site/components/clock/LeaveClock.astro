@@ -1,0 +1,21 @@
+---
+// The hero clock, server-rendered at the pinned weekday instant from the real
+// bundled timetable, then hydrated by mount.tsx from the same props (in
+// data-props). See LeaveClock.tsx. React hydrates #leave-clock's children,
+// so nothing (not even whitespace) may sit beside the island: hence the
+// prettier-ignore keeping it on one line.
+import { localDate } from "../../../src/lib/engine/time";
+import { serverProps, timetable } from "../../lib/clock";
+import { buildNow, readSnapshot } from "../../lib/snapshot-node";
+import { LeaveClock } from "./LeaveClock";
+
+const tt = timetable(readSnapshot());
+const props = serverProps(tt, localDate(buildNow(), tt.timeZone));
+---
+
+<!-- prettier-ignore -->
+<div id="leave-clock" data-pin={props.pin} data-props={JSON.stringify(props)}><LeaveClock {...props} /></div>
+
+<script>
+  import "./mount";
+</script>

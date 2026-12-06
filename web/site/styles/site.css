@@ -1,0 +1,702 @@
+/* whenboat.com: Tailwind v4 on WhenBoat's calm v3 tokens (study A, "Quiet
+   billboard"). Only this build loads Tailwind; the board's CSS never does.
+   Colors come only from the shared tokens (src/styles/tokens.css), so light,
+   dark and increased contrast follow the board. Tailwind's default palette is
+   switched off: a stray `zinc-500` simply doesn't exist here. */
+
+@import "tailwindcss" source(none);
+@import "../../src/styles/tokens.css";
+@source "../";
+
+:root {
+  /* Derived from the tokens, like the board's --scrim (not new colors):
+     - on-blue: text on a blue button is the page color in both modes;
+     - control: stepper outlines and the switch's off track, ink2 toward the
+       page, the lightest mix that keeps 3:1 against it (light #8490A1 3.2:1,
+       dark #5B6D84 3.4:1). */
+  --on-blue: var(--bg);
+  --control: color-mix(in srgb, var(--ink2) 75%, var(--bg));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --control: color-mix(in srgb, var(--ink2) 60%, var(--bg));
+  }
+}
+
+@theme inline {
+  --color-*: initial;
+  --font-*: initial;
+  --font-sans: var(--font);
+
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-ink2: var(--ink2);
+  --color-blue: var(--blue);
+  --color-rule: var(--rule);
+  --color-on-blue: var(--on-blue);
+  --color-control: var(--control);
+
+  /* shadcn/ui's semantic names, mapped onto the same tokens. */
+  --color-background: var(--bg);
+  --color-foreground: var(--ink);
+  --color-primary: var(--blue);
+  --color-primary-foreground: var(--on-blue);
+  --color-muted-foreground: var(--ink2);
+  --color-accent: var(--panel);
+  --color-accent-foreground: var(--ink);
+  --color-border: var(--rule);
+  --color-input: var(--control);
+  --color-ring: var(--blue);
+
+  --radius-md: 10px;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  main:focus {
+    outline: none;
+  }
+
+  main h2 {
+    text-wrap: balance;
+  }
+
+  main p {
+    text-wrap: pretty;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  .skip {
+    position: absolute;
+    left: 16px;
+    top: -100px;
+    z-index: 10;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--blue);
+    font-weight: 600;
+  }
+
+  .skip:focus {
+    top: 12px;
+  }
+
+  .mark svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* An engine string quoted in copy: never broken, least of all at its dot. */
+  .str {
+    color: var(--ink);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .link {
+    color: var(--blue);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .link:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 1px;
+  }
+
+  /* The billboard line. Each sentence holds one line at every width: 11.9 is
+     the line's width in ems (measured 11.6, plus a little air). */
+  .hero-h {
+    margin: 0;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.06;
+    font-size: min(52px, calc((100vw - 32px) / 11.9));
+  }
+
+  .hero-h span {
+    display: block;
+    white-space: nowrap;
+  }
+
+  @media (min-width: 640px) {
+    .hero-h {
+      font-size: min(52px, calc((100vw - 64px) / 11.9));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .hero-h {
+      font-size: clamp(44px, 4.5vw, 54px);
+      line-height: 1.05;
+    }
+  }
+
+  .section-h {
+    font-size: 32px;
+    line-height: 1.08;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+
+  @media (min-width: 1024px) {
+    .section-h {
+      font-size: 42px;
+    }
+  }
+
+  /* ───────── The mini WhenBoat: the app's own calm v3 screen, unframed ─────────
+     Route, rows and footnote sit 8px inside the panel's edges, as in the app
+     (24 vs 16 from the screen edge), so on a phone they land exactly there. */
+  .clock {
+    margin: 0;
+  }
+
+  .clock-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0 8px 18px;
+  }
+
+  .clock-top figcaption {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .clock-top p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--ink2);
+    white-space: nowrap;
+  }
+
+  .route {
+    display: grid;
+    grid-template-columns: 18px 1fr 44px;
+    column-gap: 12px;
+    margin: 0 8px;
+    align-items: start;
+  }
+
+  .route .line {
+    grid-row: 1 / span 2;
+    position: relative;
+    height: 100%;
+  }
+
+  .route .line::before {
+    content: "";
+    position: absolute;
+    left: 8px;
+    top: 9px;
+    bottom: 9px;
+    border-left: 2px dashed var(--blue);
+    opacity: 0.55;
+  }
+
+  .route .dot {
+    position: absolute;
+    left: 3px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+  }
+
+  .route .dot.from {
+    top: 4px;
+    border: 2.5px solid var(--blue);
+    background: var(--bg);
+  }
+
+  .route .dot.to {
+    bottom: 4px;
+    background: var(--blue);
+  }
+
+  .stop {
+    position: relative;
+    grid-column: 2;
+    font-size: 17px;
+    line-height: 1.25;
+    font-weight: 500;
+    border-radius: 8px;
+  }
+
+  .stop + .stop {
+    margin-top: 12px;
+  }
+
+  .stop .lbl {
+    display: block;
+    margin-bottom: 1px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink2);
+  }
+
+  .stop .tail {
+    white-space: nowrap;
+  }
+
+  .stop .chev {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-left: 4px;
+    vertical-align: 1px;
+    color: var(--ink2);
+  }
+
+  /* The real <select> covers the name: native pickers on every device. */
+  .stop select {
+    position: absolute;
+    inset: -4px -6px;
+    width: calc(100% + 12px);
+    opacity: 0;
+    cursor: pointer;
+    font-size: 16px;
+    appearance: none;
+  }
+
+  .stop select:disabled {
+    cursor: default;
+  }
+
+  .stop:has(select:focus-visible) {
+    outline: 2px solid var(--blue);
+    outline-offset: 4px;
+  }
+
+  .flip {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    align-self: center;
+    border-radius: 50%;
+  }
+
+  .flip:focus-visible {
+    border-radius: 50%;
+  }
+
+  .answer {
+    margin: 28px 0 0;
+    padding: 24px 22px 0;
+    background: var(--panel);
+    border-radius: 26px;
+    overflow: hidden;
+  }
+
+  /* The one motion: a 200 ms fade when the answer's sailing changes. */
+  .answer .body.changed {
+    animation: wb-fade 200ms ease;
+  }
+
+  @keyframes wb-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .headline {
+    margin: 0;
+  }
+
+  .headline .lead {
+    display: block;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--blue);
+    letter-spacing: -0.01em;
+  }
+
+  .headline .figure {
+    display: block;
+    margin-top: 2px;
+    font-size: 96px;
+    line-height: 0.95;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    font-variant-numeric: proportional-nums lining-nums;
+  }
+
+  .headline .figure .unit {
+    font-size: 44px;
+    letter-spacing: -0.01em;
+    font-weight: 600;
+  }
+
+  .headline .line {
+    display: block;
+    font-size: 40px;
+    line-height: 1.05;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .detail {
+    margin: 16px 0 0;
+    font-size: 20px;
+    line-height: 1.25;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .detail .dot {
+    color: var(--blue);
+    padding: 0 0.1em;
+  }
+
+  .next {
+    margin: 6px 0 0;
+    font-size: 16px;
+    line-height: 1.3;
+    color: var(--ink2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The engine's notes, as the board draws them. */
+  .notes {
+    list-style: none;
+    padding: 0;
+    margin: 12px 0 0;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+
+  .notes li {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  .notes li + li {
+    margin-top: 6px;
+  }
+
+  .notes .info {
+    flex: none;
+    margin-top: 0.12em;
+    color: var(--blue);
+  }
+
+  .notes .zone {
+    font-size: 13px;
+    color: var(--ink2);
+  }
+
+  .wave {
+    position: relative;
+    height: 34px;
+    margin: 26px -22px 0;
+  }
+
+  .wave .sea {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 34px;
+    fill: none;
+    stroke: var(--blue);
+    stroke-width: 2;
+    stroke-linecap: round;
+    opacity: 0.7;
+  }
+
+  .wave .boat {
+    position: absolute;
+    right: 52px;
+    top: -9px;
+    width: 40px;
+    height: 20px;
+    color: var(--ink);
+  }
+
+  .rows {
+    list-style: none;
+    margin: 14px 8px 0;
+    padding: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rows li {
+    display: grid;
+    grid-template-columns: 64px 1fr;
+    align-items: center;
+    min-height: 48px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--rule);
+    font-size: 17px;
+  }
+
+  .rows b {
+    font-weight: 700;
+  }
+
+  .rows li > span {
+    color: var(--ink2);
+  }
+
+  .rows li.sel > span {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .rows li.off b {
+    color: var(--ink2);
+  }
+
+  .rows .sub {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--ink2);
+  }
+
+  .more {
+    display: inline-block;
+    margin: 16px 8px 0;
+    font-size: 16px;
+  }
+
+  .foot {
+    margin: 12px 8px 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--ink2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 420px) {
+    .answer {
+      padding: 22px 18px 0;
+    }
+
+    .wave {
+      margin-left: -18px;
+      margin-right: -18px;
+    }
+
+    .headline .figure {
+      font-size: 84px;
+    }
+  }
+
+  /* Demo controls, directly under the clock: shadcn Button and Switch on
+     WhenBoat tokens, outlines at 3:1 or better. */
+  .controls {
+    margin: 30px 8px 0;
+  }
+
+  .steppers {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px 24px;
+  }
+
+  .ctl-lbl {
+    margin: 0 0 6px;
+    font-size: 14px;
+    color: var(--ink2);
+  }
+
+  .stepper {
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    border: 1px solid var(--control);
+    border-radius: 10px;
+  }
+
+  .stepper output {
+    min-width: 4.2ch;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pin {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 18px;
+  }
+
+  .pin p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+
+  .clock-note {
+    margin: 14px 0 0;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--ink2);
+  }
+
+  /* The worked example in "How it works": a sum, set in the app's type. */
+  .sum {
+    display: inline-grid;
+    width: max-content;
+    max-width: 100%;
+    grid-template-columns: 28px auto 1fr;
+    column-gap: 10px;
+    row-gap: 6px;
+    align-items: baseline;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sum .op {
+    color: var(--blue);
+    font-size: 28px;
+    font-weight: 500;
+    text-align: center;
+  }
+
+  .sum .v {
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+
+  .sum .l {
+    color: var(--ink2);
+    font-size: 16px;
+  }
+
+  .sum .total {
+    grid-column: 1 / -1;
+    height: 2px;
+    margin-top: 8px;
+    background: var(--ink);
+  }
+
+  /* Woodstock: the early design, cropped below its status bar (pre-cut). */
+  .wood {
+    width: 264px;
+    overflow: hidden;
+    border-radius: 22px;
+  }
+
+  .wood img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* The shared legal pages use the board's prose.css, written against
+     browser defaults; Tailwind's preflight removes list markers. */
+  .prose ul {
+    list-style: disc;
+  }
+
+  .prose ol {
+    list-style: decimal;
+  }
+
+  /* FAQ: shadcn Accordion's look on native details/summary (no script). */
+  .faq details {
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .faq summary {
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 0;
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .faq summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq summary:hover .q {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 1px;
+  }
+
+  .faq summary svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--ink2);
+    transition: transform 200ms ease;
+  }
+
+  .faq details[open] summary svg {
+    transform: rotate(180deg);
+  }
+
+  .faq .a {
+    max-width: 62ch;
+    padding: 0 0 22px;
+    color: var(--ink2);
+    font-size: 17px;
+    line-height: 1.55;
+  }
+}
+
+/* Before the timetable has loaded (and without JavaScript) the buttons and
+   the switch are inert but drawn at full strength, not dimmed, so nothing
+   flickers when they come alive. Unlayered, so it beats Tailwind's
+   disabled:opacity-40 utility. Buttons only: the route <select>s are
+   invisible overlays on the terminal names (.stop select, opacity 0) and
+   must stay invisible in every state, or each name is drawn twice. */
+.clock[data-ready="false"] button:disabled {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

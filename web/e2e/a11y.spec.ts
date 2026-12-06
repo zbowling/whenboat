@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { mockApi, tuesdayInSnapshot } from "./support/api";
 import { headline, openBoard } from "./support/board";
 import { COMMUTE_PREFS } from "./support/mock-data";
 
@@ -166,6 +167,12 @@ test("calm v3 tokens: light, dark and increased contrast dark", async ({ page })
   );
   await page.emulateMedia({ colorScheme: "dark" });
   expect([await token("--bg"), await token("--ink"), await token("--blue")]).toEqual(["#08172a", "#eaf2ff", "#6eaeff"]);
+  // The dialog scrim is derived from a token, never a literal black.
+  const scrim = await page.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue("--scrim").trim().toLowerCase(),
+  );
+  expect(scrim).toMatch(/#08172a|var\(--bg\)/);
+  expect(scrim).not.toMatch(/#000\b|#000000|black/);
   await page.emulateMedia({ colorScheme: "dark", contrast: "more" });
   expect([await token("--bg"), await token("--ink2"), await token("--blue")]).toEqual([
     "#000000",
@@ -174,9 +181,72 @@ test("calm v3 tokens: light, dark and increased contrast dark", async ({ page })
   ]);
 });
 
+test("legal pages: one typeface, code included", async ({ page }) => {
+  await page.goto("/privacy");
+  const code = page.locator(".prose code").first();
+  await expect(code).toBeVisible();
+  expect(await code.evaluate((el) => getComputedStyle(el).fontFamily)).toBe(
+    '"Helvetica Neue", Helvetica, Arial, sans-serif',
+  );
+});
+
 test("default text size: the route comes first, then the answer", async ({ page }) => {
   await openBoard(page, { prefs: COMMUTE_PREFS });
   const panel = (await page.locator("#answer").boundingBox())!;
   const route = (await page.locator(".route").boundingBox())!;
   expect(route.y).toBeLessThan(panel.y);
+});
+
+/**
+ * Chromium's accessibility node for a selector: whether it's in the tree
+ * (not ignored), its role and its aria-live value.
+ */
+async function axNode(page: Page, selector: string) {
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    const { root } = await cdp.send("DOM.getDocument", { depth: 0 });
+    const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector });
+    const { nodes } = await cdp.send("Accessibility.getPartialAXTree", { nodeId, fetchRelatives: false });
+    const n = nodes[0]!;
+    return {
+      inTree: !n.ignored,
+      role: n.role?.value as string | undefined,
+      live: n.properties?.find((p) => p.name === "live")?.value.value as string | undefined,
+    };
+  } finally {
+    await cdp.detach();
+  }
+}
+
+test("the status line is a live region that's in the accessibility tree before it has anything to say", async ({
+  page,
+}) => {
+  // A first visit with a stalled API: the board is still loading, and the
+  // status line's first sentence arrives after the 2 s grace. A live region
+  // that enters the tree together with its text may go unannounced, so it
+  // must already be there, empty.
+  // The clock stands still until the test moves it, so nothing arrives early.
+  const at = Date.parse(tuesdayInSnapshot());
+  await page.clock.install({ time: new Date(at - 1_000) });
+  await page.clock.pauseAt(new Date(at));
+  const api = await mockApi(page);
+  api.setStalled(true);
+  await page.goto("/?from=sf-ferry-building&to=alameda-seaplane");
+  await expect(headline(page)).toHaveText("Getting the timetable…");
+  const net = page.locator("#net");
+  await expect(net).toHaveText("");
+  expect(await axNode(page, "#net")).toEqual({ inTree: true, role: "status", live: "polite" });
+  await expect(net).not.toHaveAttribute("hidden");
+  // Empty, it takes no room.
+  expect((await net.boundingBox())?.height ?? 0).toBe(0);
+
+  await page.clock.runFor(2_100);
+  await expect(net).toHaveText(/^Using the timetable built into this site on /);
+  expect(await axNode(page, "#net")).toEqual({ inTree: true, role: "status", live: "polite" });
+
+  // Back to healthy: the text goes, the region stays.
+  api.setStalled(false);
+  await expect(page.locator("#board")).toHaveAttribute("data-net", "online");
+  await expect(net).toHaveText("");
+  expect(await axNode(page, "#net")).toEqual({ inTree: true, role: "status", live: "polite" });
 });

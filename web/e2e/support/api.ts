@@ -1,6 +1,7 @@
 // Playwright route handlers that stand in for the WhenBoat API.
 import type { Page } from "@playwright/test";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { alertsDoc, catalog, dayFile, manifest, type MockOptions, realtime } from "./mock-data";
 
 export const API = "https://api.whenboat.test";
@@ -16,6 +17,8 @@ export interface MockApi {
   alertsHeaders: Record<string, string>[];
   /** Simulate the network to the API being down. */
   setOffline(off: boolean): void;
+  /** Hold every API request without an answer (a stalled API) until set back to false. */
+  setStalled(on: boolean): void;
   set(opts: MockOptions): void;
 }
 
@@ -27,16 +30,27 @@ const CORS = {
 export async function mockApi(page: Page, initial: MockOptions = {}): Promise<MockApi> {
   let opts = initial;
   let offline = false;
+  let stalled: { until: Promise<void>; release: () => void } | null = null;
   const api: MockApi = {
     urls: [],
     telemetry: [],
     manifestHeaders: [],
     alertsHeaders: [],
     setOffline: (off) => (offline = off),
+    setStalled: (on) => {
+      if (on && !stalled) {
+        const held = Promise.withResolvers<undefined>();
+        stalled = { until: held.promise.then(() => undefined), release: () => held.resolve(undefined) };
+      } else if (!on && stalled) {
+        stalled.release();
+        stalled = null;
+      }
+    },
     set: (o) => (opts = o),
   };
   await page.route(`${API}/**`, async (route) => {
     const req = route.request();
+    if (stalled) await stalled.until;
     if (offline) return route.abort("internetdisconnected");
     if (req.method() === "OPTIONS") {
       return route.fulfill({
@@ -112,4 +126,17 @@ export async function blockSnapshot(page: Page): Promise<string[]> {
     return route.abort("internetdisconnected");
   });
   return hits;
+}
+
+/** The bundled timetable's sidecar (public/data/sfbay-snapshot.json). */
+export const SNAPSHOT_SIDECAR = JSON.parse(
+  readFileSync(new URL("../../public/data/sfbay-snapshot.json", import.meta.url), "utf8"),
+) as { version: string; coverage: { start: string; end: string }; generatedAt: string };
+
+/** 16:48 PT on the first Tuesday inside the bundled timetable (it moves with every rebuild). */
+export function tuesdayInSnapshot(): string {
+  const d = new Date(`${SNAPSHOT_SIDECAR.coverage.start}T12:00:00Z`);
+  do d.setUTCDate(d.getUTCDate() + 1);
+  while (d.getUTCDay() !== 2);
+  return `${d.toISOString().slice(0, 10)}T16:48:00-08:00`;
 }

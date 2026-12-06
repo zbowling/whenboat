@@ -5,7 +5,7 @@ description: What WhenBoat keeps on your device, what it sends, and how to turn 
 lastUpdated: "[OWNER: date of publication]"
 ---
 
-WhenBoat tells you when to leave for the ferry. It does that on your device, from a timetable it downloads. There is no account and no server-side profile of you. This page covers the website (including the departure board) and the WhenBoat apps for iPhone, iPad, Mac, Apple Watch and Android.
+WhenBoat tells you when to leave for the ferry. It does that on your device, from a timetable it downloads. There is no account and no server-side profile of you. This page covers the WhenBoat website (whenboat.com), the web departure board (whenboat.app) and the WhenBoat apps for iPhone, iPad, Mac, Apple Watch and Android.
 
 This policy is published by **[OWNER: publisher's legal name]**, **[OWNER: postal address]**. Contact: **[OWNER: support email address]**.
 
@@ -44,7 +44,7 @@ App reminders, and the apps' optional heads-up before routine commutes (off by d
 
 ### Timetable and live updates
 
-The website and the apps download from the WhenBoat API (`[OWNER: API host name]`), which runs on Cloudflare Workers:
+The web board and the apps download from the WhenBoat API (`api.whenboat.com`), which runs on Cloudflare Workers:
 
 - the timetable version and coverage (manifest),
 - the list of terminals,
@@ -55,7 +55,7 @@ The apps also refresh this data in the background so the answer is current when 
 
 These requests are the same for everyone. They contain no account, no identifiers and nothing from your settings. As with any internet request, Cloudflare processes ordinary request metadata to deliver the response: your IP address, the time, the address requested, and your browser or app's user agent. Request logging (Cloudflare Workers Logs) is turned off by default in WhenBoat's production configuration. **[OWNER: if you enable Workers Logs, say so here and state the retention period.]**
 
-The website itself is also served by Cloudflare, with the same kind of request metadata. If the WhenBoat API can't be reached and nothing saved in your browser covers today, the board downloads the timetable built into the website (`/data/sfbay-snapshot.deflate`) from the website itself. It is the same file for everyone, and it is read in your browser without being saved.
+The website and the web board are also served by Cloudflare, with the same kind of request metadata. If nothing saved in your browser covers today and the WhenBoat API can't be reached (or hasn't answered within two seconds), the board downloads the timetable built into it (`/data/sfbay-snapshot.deflate`) from whenboat.app itself. It is the same file for everyone, and it is read in your browser without being saved.
 
 ### Anonymous route counts (telemetry)
 
@@ -66,7 +66,7 @@ To learn which routes people use, so we know where timetable quality matters mos
 - **How it's sent on the website**: as a small web request with a JSON body. Because the API is on a different address from the website, your browser first sends a short permission check (a CORS "preflight") to the API. The check carries no count and nothing from your settings, only ordinary request metadata.
 - **Coarse location**: Cloudflare's edge derives an approximate country, region and city from the request's IP address and attaches it to the count. Your IP address itself is not stored with the count. Your device's location is never used.
 - **No identifiers**: no account, device ID, advertising ID, cookie or fingerprint. Counts can't be linked back to you or to each other.
-- **Turning it off**: Settings → Privacy → "Share anonymous route counts". On the website, if your browser sends [Global Privacy Control](https://globalprivacycontrol.org/), nothing is sent whatever the switch says, and the API also discards any count that arrives with the `Sec-GPC: 1` header.
+- **Turning it off**: Settings → Privacy → "Share anonymous route counts". It stays off if you later reset WhenBoat on that device. On the web board, if your browser sends [Global Privacy Control](https://globalprivacycontrol.org/), nothing is sent whatever the switch says, and the API also discards any count that arrives with the `Sec-GPC: 1` header.
 
 ## What WhenBoat does not do
 

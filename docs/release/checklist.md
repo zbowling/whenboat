@@ -9,14 +9,23 @@ Development values are clearly marked in config and must not ship.
   privacy, terms and support pages (`[OWNER: …]` placeholders in
   `web/src/pages/*`).
 - [ ] **Support email address.** Placeholder in the web pages and app links.
-- [ ] **Production domains.** Site: `whenboat.example`. API:
-  `api.whenboat.example`. Change them in:
-  - `apple/Config/Base.xcconfig`: `WB_SITE_BASE`, `WB_API_BASE`
-  - Android: Gradle properties `whenboat.apiBase` and `whenboat.siteBase`,
-    plus the deep-link host
-  - `web/.env`: `PUBLIC_API_BASE`
-  - `web/wrangler.jsonc` and `service/wrangler.*.jsonc`: routes
-  - the OpenAPI `servers`
+- [ ] **Production domains.** Decided (2026-12-06): API `api.whenboat.com`,
+  departure board `whenboat.app`, marketing, legal and support pages
+  `whenboat.com`. They are set in:
+  - `apple/Config/Base.xcconfig`: `WB_API_BASE` (Release) and `WB_SITE_BASE`
+  - `android/gradle.properties`: `whenboat.apiBase.release`, and
+    `whenboat.webHost` (the legal and support links, and the verified
+    app-link host; which web host should own the app links is still open)
+  - `web/src/data/domains.json`: `apiBase`, `board` and `site`
+    (`PUBLIC_API_BASE`, `PUBLIC_SITE_URL` and `PUBLIC_LEGAL_BASE` override
+    them at build time)
+  - routes: `service/wrangler.api.jsonc` (API), `web/wrangler.jsonc`
+    (board) and `web/wrangler.site.jsonc` (site)
+  - the OpenAPI `servers` and `info.license.url`
+
+  Change them together: `service/test/unit/config.test.ts` fails when any of
+  them drift apart. Still to do: both zones on your Cloudflare account (the
+  first production deploy of each Worker creates its custom domain).
 - [ ] **Domain purchase and DNS.** Not done; needs your approval.
 - [x] **Apple Developer Team ID** (`WB_TEAM_ID = TR92W3L8CQ`) and **bundle
   prefix** (`WB_BUNDLE_PREFIX = com.whenboat`) are set in

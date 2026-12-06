@@ -259,6 +259,38 @@ export function mergeTrips(previous: RealtimeTrip[], next: RealtimeTrip[], now: 
   });
 }
 
+/** An explicit change: the trip is cancelled or skips at least one stop. */
+export const hasExplicitChange = (t: RealtimeTrip): boolean =>
+  t.status === "cancelled" || t.stops.some((s) => s.skipped);
+
+/**
+ * What survives an upstream outage once the last observation is too old to be
+ * fresh. Predictions have expired and go. An explicit cancellation or skipped
+ * stop is still the latest word on its dated sailing (a missing update is not a
+ * reinstatement), so it stays, with its own `observedAt`, until the sailing has
+ * made its last scheduled call (delays never extend it) or a newer accepted feed
+ * replaces it. A trip the current day files don't have can't be on any board
+ * and goes too. `days` holds the day files for the trips' service dates.
+ */
+export function explicitChangesOnly(
+  trips: RealtimeTrip[],
+  days: Record<string, DayFile | undefined>,
+  now: number,
+): RealtimeTrip[] {
+  return trips.flatMap((t) => {
+    if (!hasExplicitChange(t)) return [];
+    const calls =
+      days[t.serviceDate]?.trips
+        .find((x) => x.tripId === t.tripId)
+        ?.stops.flatMap((s) => {
+          const scheduled = s.departure ?? s.arrival;
+          return scheduled ? [parseInstant(scheduled)] : [];
+        }) ?? [];
+    if (calls.length === 0 || now >= Math.max(...calls)) return [];
+    return [{ ...t, stops: t.stops.filter((s) => s.skipped).map((s) => ({ ...s, predictedDeparture: null })) }];
+  });
+}
+
 /**
  * A stored document without observations that claim to be from the future:
  * such trips are dropped and a future document `observedAt` becomes null.

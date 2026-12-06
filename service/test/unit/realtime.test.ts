@@ -16,6 +16,7 @@ import type { DayFile, DayStop, RealtimeDoc } from "../../src/lib/types.ts";
 import { sfbay } from "../../src/regions/sfbay.ts";
 import { at, fake511, MON_1650, rtBytes, seededStore } from "./helpers.ts";
 import { anything, like, urlOf } from "../shared/matchers.ts";
+import { encodeFeed, type FixtureFeed } from "../shared/gtfsrt-encode.ts";
 
 const MIN = 60_000;
 const KEY = "test-key-not-real";
@@ -278,6 +279,77 @@ describe("upstream budget and backoff", () => {
     await poll(store, MON_1650 + 15 * MIN, fake511({ tu: () => new Response("down", { status: 500 }) }));
     const d = (await doc(store))!;
     expect(d).toMatchObject({ status: "unavailable", observedAt: "2026-12-07T16:50:00-08:00", trips: [] });
+  });
+
+  it("keeps explicit cancellations and skipped stops through an outage until each sailing passes", async () => {
+    const { store } = await seededStore();
+    const down = fake511({ tu: () => new Response("down", { status: 500 }) });
+    // 16:56: two cancellations, a skipped stop with a delay after it, and a trip that is only late.
+    const feed: FixtureFeed = {
+      header: { timestamp: at("2026-12-07T16:56:00-08:00") / 1000 },
+      entities: [
+        {
+          id: "a",
+          tripUpdate: { trip: { tripId: "SEA-WD-1645", startDate: "20261207", scheduleRelationship: "CANCELED" } },
+        },
+        {
+          id: "b",
+          tripUpdate: { trip: { tripId: "HB-WD-1725", startDate: "20261207", scheduleRelationship: "DELETED" } },
+        },
+        {
+          id: "c",
+          tripUpdate: {
+            trip: { tripId: "OA-WD-1705", startDate: "20261207" },
+            stopTimeUpdates: [
+              { stopId: "7208", scheduleRelationship: "SKIPPED" },
+              { stopId: "7209", arrival: { delay: 120 } },
+            ],
+          },
+        },
+        { id: "d", tripUpdate: { trip: { tripId: "SEA-WD-1730", startDate: "20261207" }, delay: 180 } },
+      ],
+    };
+    const shape = (d: RealtimeDoc | null) =>
+      d?.trips.map((t) => [
+        `${t.serviceDate} ${t.tripId} ${t.status}`,
+        t.stops.map((s) => `${s.terminal} ${s.skipped ? "skipped" : (s.predictedDeparture ?? "-").slice(11, 16)}`),
+      ]);
+    const upstream = fake511({ tu: () => new Response(encodeFeed(feed) as Uint8Array<ArrayBuffer>) });
+    await poll(store, at("2026-12-07T16:56:30-08:00"), upstream);
+    expect(shape(await doc(store))).toEqual([
+      ["2026-12-07 HB-WD-1725 cancelled", []],
+      ["2026-12-07 OA-WD-1705 scheduled", ["main-street-alameda skipped", "oakland 17:42"]],
+      ["2026-12-07 SEA-WD-1645 cancelled", []],
+      ["2026-12-07 SEA-WD-1730 scheduled", ["sf-ferry-building 17:33", "alameda-seaplane 17:58"]],
+    ]);
+
+    // 17:03, still within 600 s of the observation: an outage changes nothing yet.
+    const fresh = await doc(store);
+    expect((await poll(store, at("2026-12-07T17:03:00-08:00"), down)).status).toBe("failed");
+    expect(await doc(store)).toEqual(fresh);
+
+    // 17:08, 12 minutes old: predictions expire, explicit cancellations and skips stay.
+    expect((await poll(store, at("2026-12-07T17:08:00-08:00"), down)).status).toBe("failed");
+    const out = (await doc(store))!;
+    expect(out).toMatchObject({ status: "unavailable", observedAt: "2026-12-07T16:56:00-08:00" });
+    expect(out.trips.map((t) => t.observedAt)).toEqual(Array<string>(3).fill("2026-12-07T16:56:00-08:00"));
+    expect(shape(out)).toEqual([
+      ["2026-12-07 HB-WD-1725 cancelled", []],
+      ["2026-12-07 OA-WD-1705 scheduled", ["main-street-alameda skipped"]],
+      ["2026-12-07 SEA-WD-1645 cancelled", []],
+    ]);
+
+    // Each one goes once its sailing has made its last scheduled call: SEA 17:10, OA 17:40, HB 17:55.
+    await poll(store, at("2026-12-07T17:13:00-08:00"), down);
+    expect(shape(await doc(store))?.map(([t]) => t)).toEqual([
+      "2026-12-07 HB-WD-1725 cancelled",
+      "2026-12-07 OA-WD-1705 scheduled",
+    ]);
+    await poll(store, at("2026-12-07T17:41:00-08:00"), down);
+    expect(shape(await doc(store))?.map(([t]) => t)).toEqual(["2026-12-07 HB-WD-1725 cancelled"]);
+    await poll(store, at("2026-12-07T18:00:00-08:00"), down);
+    expect(await doc(store)).toMatchObject({ status: "unavailable", trips: [] });
+    expect(down.calls).toEqual(["tripupdates", "tripupdates", "tripupdates", "tripupdates", "tripupdates"]);
   });
 
   it("parses Retry-After and caps the window", () => {

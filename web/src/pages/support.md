@@ -15,14 +15,14 @@ If WhenBoat shows a boat that doesn't run, misses one that does, or shows the wr
 
 1. **Route**: the From and To terminals.
 2. **Date and time** of the sailing, as WhenBoat showed it and as the operator lists it.
-3. **Timetable version**: shown at the bottom of the board, for example "Timetable sb-2026-12-04-89e8822d".
+3. **Timetable version**: in Settings, under About, on the website and in the apps, for example "version sb-2026-12-04-dbd47722".
 4. Where you saw the correct information (a notice at the terminal, the operator's website, a crew announcement).
 
 Every board is built from a specific timetable version, so with these details we can trace the problem to the exact feed the operator published and fix it at the source or in our import.
 
 ## Live updates
 
-In this release, WhenBoat shows **timetable times only** for San Francisco Bay Ferry. The board says "Timetable times only. No live updates for this route." Live predictions from 511 SF Bay need written authorization from MTC before we can redistribute them, and they are not enabled yet. A missing live update never means a boat is on time.
+In this release, WhenBoat shows **timetable times only** for San Francisco Bay Ferry, and the footnote under the times names where they come from: "San Francisco Bay Ferry timetable". Live predictions from 511 SF Bay need written authorization from MTC before we can redistribute them, and they are not enabled yet. A missing live update never means a boat is on time. Once live updates are on, the board adds a line only when they're delayed or unavailable.
 
 ## Service alerts
 

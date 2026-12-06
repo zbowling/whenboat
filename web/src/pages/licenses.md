@@ -5,15 +5,25 @@ description: Third-party notices, timetable data attribution and the provenance 
 lastUpdated: "[OWNER: date of publication]"
 ---
 
-## Code this website sends to your browser
+## Code these websites send to your browser
 
-The website ships one JavaScript file, the departure board script (in `/_astro/`). It is WhenBoat's own code, including the leave-time engine shared in design with the apps. **It contains no third-party code.** There are no web fonts (the board uses Helvetica Neue, Helvetica or Arial, whichever your device already has), no external scripts and no content from other sites.
+**The departure board (whenboat.app)** ships one JavaScript file, the departure board script (in `/_astro/`). It is WhenBoat's own code, including the leave-time engine shared in design with the apps. **It contains no third-party code.**
 
-The site is built with open-source tools that run only at build time and are not sent to your browser, including [Astro](https://astro.build/) (MIT License), [Vite](https://vite.dev/) (MIT License) and [TypeScript](https://www.typescriptlang.org/) (Apache License 2.0). The site is hosted on Cloudflare Workers Static Assets.
+**The WhenBoat home page (whenboat.com)** ships WhenBoat's own code too (the same leave-time engine and board code, for the small working clock at the top of the page) together with these open-source libraries:
+
+- [React](https://react.dev/), React DOM and React's Scheduler (MIT License), which draw the clock.
+- Components adapted from [shadcn/ui](https://ui.shadcn.com/) (MIT License), using [Radix UI](https://www.radix-ui.com/primitives) Slot and its Compose Refs helper (MIT License), [class-variance-authority](https://cva.style/) (Apache License 2.0) and [clsx](https://github.com/lukeed/clsx) (MIT License).
+- A stylesheet generated with [Tailwind CSS](https://tailwindcss.com/) (MIT License), including its base styles.
+
+Their copyright notices and full license texts are in [whenboat.com/third-party-notices.txt](https://whenboat.com/third-party-notices.txt). That file is made each time the site is built, from what its scripts and stylesheet contain. The libraries' own license comments also stay in the scripts.
+
+On both sites there are no web fonts (they use Helvetica Neue, Helvetica or Arial, whichever your device already has), no external scripts, no content from other sites, no cookies and no third-party analytics.
+
+Both sites are built with open-source tools that run only at build time and are not sent to your browser, including [Astro](https://astro.build/) (MIT License), [Vite](https://vite.dev/) (MIT License) and [TypeScript](https://www.typescriptlang.org/) (Apache License 2.0). They are hosted on Cloudflare Workers Static Assets.
 
 ## Data
 
-**Schedule data: San Francisco Bay Ferry.** Timetable data from San Francisco Bay Ferry. The operator's timetable feed is reported by the [Mobility Database](https://mobilitydatabase.org/) as licensed under the [Open Data Commons Attribution License](https://opendatacommons.org/licenses/by/). **UNVERIFIED: [OWNER: confirm the license with the operator before publication.]**
+**Timetable data from San Francisco Bay Ferry.** The web board shows this attribution in its footer, linked to the operator. The operator's timetable feed is reported by the [Mobility Database](https://mobilitydatabase.org/) as licensed under the [Open Data Commons Attribution License](https://opendatacommons.org/licenses/by/). **UNVERIFIED: [OWNER: confirm the license with the operator before publication.]**
 
 **The timetable built into this site and the apps.** So that WhenBoat can answer before it ever reaches the WhenBoat service, the website (`/data/sfbay-snapshot.deflate`) and each app carry a copy of San Francisco Bay Ferry's published timetable for the coming weeks. It is derived from the operator's feed (`https://gtfs.sanfranciscobayferry.com/gtfs.zip`) by the same importer as the WhenBoat service, without changing any times, and is rebuilt regularly. The same attribution and license apply. A small file next to it (`/data/sfbay-snapshot.json`) records the feed version, the dates it covers and a checksum of the source.
 

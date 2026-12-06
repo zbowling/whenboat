@@ -25,10 +25,10 @@ info:
       ignored) before caching. Unknown parameters are rejected with 400.
   license:
     name: Data terms — see /terms on the WhenBoat site
-    url: https://whenboat.example/terms
+    url: https://whenboat.com/terms
 servers:
-  - url: https://api.whenboat.example
-    description: Production (placeholder domain — owner to configure)
+  - url: https://api.whenboat.com
+    description: Production
   - url: http://localhost:8787
     description: Local `wrangler dev`
 

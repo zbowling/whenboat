@@ -1,11 +1,12 @@
-// Cloudflare Workers Static Assets: the built Astro site in ./dist, no Worker
-// script. Security headers come from public/_headers (copied to dist/).
-// Production builds default to PUBLIC_API_BASE=https://api.whenboat.com and
-// PUBLIC_SITE_URL=https://whenboat.com (src/data/domains.json), so
+// Cloudflare Workers Static Assets: the departure board (the built Astro app
+// in ./dist), no Worker script. Security headers come from public/_headers
+// (copied to dist/). Production builds default to
+// PUBLIC_API_BASE=https://api.whenboat.com, PUBLIC_SITE_URL=https://whenboat.app
+// and legal links to https://whenboat.com (src/data/domains.json), so
 //   npm run deploy:production
 // needs no variables. Staging: PUBLIC_API_BASE=<staging API> npm run deploy:staging.
-// whenboat.app → whenboat.com is a Cloudflare Redirect Rule on the whenboat.app
-// zone, not this Worker (docs/platforms/web.md, "Domains").
+// The marketing page and legal pages on whenboat.com are a separate Worker
+// (wrangler.site.jsonc). See docs/platforms/web.md, "Domains and deployment".
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   // Worker name for local dev / the default environment.
@@ -26,9 +27,10 @@
     "production": {
       "name": "whenboat-web",
       "workers_dev": false,
-      // The apex is the canonical site. The zone must be on the owner's
-      // Cloudflare account; wrangler creates the DNS record for a custom domain.
-      "routes": [{ "pattern": "whenboat.com", "custom_domain": true }],
+      // The board is the whenboat.app apex (owner decision). The zone must be
+      // on the owner's Cloudflare account; wrangler creates the DNS record for
+      // a custom domain. whenboat.com belongs to the marketing site.
+      "routes": [{ "pattern": "whenboat.app", "custom_domain": true }],
     },
   },
 }

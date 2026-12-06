@@ -39,7 +39,9 @@ function securityHeaders() {
 }
 
 export default defineConfig({
-  site: env.PUBLIC_SITE_URL || domains.site,
+  // The board's own canonical URL: whenboat.app. (whenboat.com, domains.site,
+  // is the marketing site with the legal pages: astro.site.config.mjs.)
+  site: env.PUBLIC_SITE_URL || domains.board,
   output: "static",
   trailingSlash: "never",
   build: {

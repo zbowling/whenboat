@@ -94,6 +94,48 @@ test("desktop dark", async ({ page }) => {
   await shot(page, "desktop-dark");
 });
 
+// The two-column layout from 720 px, including iPad portrait (768, 834).
+for (const width of [720, 768, 834, 1024])
+  test(`two columns at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await board(page);
+    await shot(page, `desktop-${width}`);
+  });
+
+test("200% zoom on a phone (195 CSS px, drawn at 4x)", async ({ browser }) => {
+  const ctx = await browser.newContext({
+    viewport: { width: 195, height: 422 },
+    deviceScaleFactor: 4,
+    locale: "en-US",
+    timezoneId: "America/Los_Angeles",
+    serviceWorkers: "block",
+  });
+  const page = await ctx.newPage();
+  await board(page);
+  await shot(page, "mobile-zoom-200");
+  await shot(page, "mobile-zoom-200-full", true);
+  await ctx.close();
+});
+
+test("mobile 22 px text", async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 22, fixed: 18 } });
+  await board(page);
+  await shot(page, "mobile-text-22");
+});
+
+test("mobile offline: the one status line", async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  const { api } = await openBoard(page, { prefs: COMMUTE_PREFS });
+  api.setOffline(true);
+  await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+  await expect(page.locator("#net")).toHaveText(/^Offline\. /);
+  await page.locator("#foot").scrollIntoViewIfNeeded();
+  await shot(page, "mobile-offline-foot");
+});
+
 test("reminder sheet armed, and the bell on the row", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 1000 });
   await board(page);
@@ -134,6 +176,23 @@ test("a fired alert: the notice under the panel", async ({ page }) => {
   await expect(page.locator("#alert-title")).toHaveText("Time to leave for the ferry");
   await page.locator("#alert-banner").scrollIntoViewIfNeeded();
   await shot(page, "mobile-alert-notice");
+});
+
+test("settings: terminal pickers show whole names", async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  await board(page);
+  await page.locator("#open-settings").click();
+  await page.locator("#s-work").scrollIntoViewIfNeeded();
+  await shot(page, "mobile-settings-terminals");
+});
+
+test("settings: About names the timetable version (for /support)", async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  await board(page);
+  await page.locator("#open-settings").click();
+  await page.locator("#s-timetable").scrollIntoViewIfNeeded();
+  await expect(page.locator("#s-timetable")).toContainText("version sb-fx-0001");
+  await shot(page, "mobile-settings-about");
 });
 
 test("settings, top", async ({ page }) => {

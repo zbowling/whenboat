@@ -1,0 +1,35 @@
+// whenboat.com: the marketing page and its legal/support pages, a second
+// Cloudflare Workers Static Assets project next to the board (wrangler.jsonc,
+// whenboat.app). It serves the built site in ./dist-site with no Worker
+// script; security headers and the CSP come from site/public/_headers
+// (copied to dist-site/), /apps redirects to the board via _redirects.
+//
+// Config only. Deploying is an owner step (docs/release/checklist.md):
+//   npm run build:site && npx wrangler deploy -c wrangler.site.jsonc --env production
+// The board is the other Worker (wrangler.jsonc, whenboat.app); its legal and
+// support links point here. Docs: ../docs/marketing/site.md.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Worker name for local dev / the default environment (npm run preview:site).
+  "name": "whenboat-site-dev",
+  "compatibility_date": "2026-11-30",
+  "assets": {
+    "directory": "./dist-site",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash",
+  },
+  "observability": { "enabled": false },
+  "env": {
+    "production": {
+      "name": "whenboat-site",
+      "workers_dev": false,
+      // The apex is canonical (every page's <link rel="canonical">); www
+      // serves the same files. The zone must be on the owner's account;
+      // wrangler creates the DNS records for custom domains.
+      "routes": [
+        { "pattern": "whenboat.com", "custom_domain": true },
+        { "pattern": "www.whenboat.com", "custom_domain": true },
+      ],
+    },
+  },
+}

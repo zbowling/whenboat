@@ -1,9 +1,10 @@
 // The timetable bundled with the site (public/data/{region}-snapshot.deflate,
 // built by `make bundle-timetable` from the operator's real feed). It is the
-// last fallback: the board reads it only when the WhenBoat API can't be
-// reached *and* nothing in this browser's cache can answer for today. It is
-// a read-only layer under the cache, never written to localStorage, and its
-// manifest and day files are exactly what /v1 serves for that version.
+// last fallback: the board reads it only when nothing in this browser's cache
+// can answer for today *and* the WhenBoat API can't be reached or hasn't
+// answered within two seconds. It is a read-only layer under the cache,
+// never written to localStorage, and its manifest and day files are exactly
+// what /v1 serves for that version.
 //
 // Format (apiVersion 1): raw DEFLATE (RFC 1951, no zlib/gzip header) of UTF-8
 // JSON {apiVersion, region, generatedAt, manifest, terminals, days}.

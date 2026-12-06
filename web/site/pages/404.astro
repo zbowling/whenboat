@@ -1,0 +1,23 @@
+---
+import Site from "../layouts/Site.astro";
+import { BOARD_URL } from "../lib/clock";
+---
+
+<Site title="Not found · WhenBoat" description="This page doesn't exist." notFound>
+  <section class="mx-auto max-w-[1200px] px-4 pt-16 pb-24 sm:px-8" aria-labelledby="nf-h">
+    <h1 id="nf-h" class="section-h">
+      This page doesn't exist.
+    </h1>
+    <p class="mt-5 max-w-[34rem] text-[17px] leading-[1.55] text-ink2">
+      Try the{" "}
+      <a class="link" href="/">
+        WhenBoat home page
+      </a>
+      , or{" "}
+      <a class="link" href={BOARD_URL}>
+        open the web board
+      </a>{" "}
+      for your boat.
+    </p>
+  </section>
+</Site>

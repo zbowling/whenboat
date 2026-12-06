@@ -6,7 +6,7 @@
 import type { Commute, Direction } from "../engine/direction";
 import { accessTotal } from "../engine/estimate";
 import type { Clock, Plan } from "../engine/types";
-import { type KV, readJSON, writeJSON } from "./storage";
+import { clearAll, type KV, readJSON, writeJSON } from "./storage";
 
 export const PREFS_KEY = "wb:prefs";
 export const PREFS_SCHEMA = 2;
@@ -242,6 +242,23 @@ function sanitize(r: Raw): Prefs {
 
 export const loadPrefs = (kv: KV): Prefs => migratePrefs(readJSON(kv, PREFS_KEY));
 export const savePrefs = (kv: KV, p: Prefs): boolean => writeJSON(kv, PREFS_KEY, migratePrefs(p));
+
+/**
+ * "Reset WhenBoat on this device": removes every WhenBoat key (commutes,
+ * preferences, the alert, saved timetables, the once-a-day telemetry log),
+ * except that a rider who turned route counts off stays opted out. Resetting
+ * must never opt anyone back in (the Apple apps keep the same choice).
+ * Global Privacy Control is separate: it still blocks sending either way.
+ */
+export function resetPrefs(kv: KV, telemetry: boolean): Prefs {
+  clearAll(kv);
+  const p = defaultPrefs();
+  if (!telemetry) {
+    p.telemetry = false;
+    savePrefs(kv, p);
+  }
+  return p;
+}
 
 // ---------- derived ----------
 

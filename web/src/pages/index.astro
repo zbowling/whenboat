@@ -5,6 +5,7 @@ import ReminderSheet from "../components/ReminderSheet.astro";
 import NoticesSheet from "../components/NoticesSheet.astro";
 import Mark from "../components/Mark.astro";
 import { loadTerminals, OPERATOR_URL } from "../lib/build/terminals";
+import { OPERATOR_ATTRIBUTION } from "../lib/config";
 import "../styles/board.css";
 import "../styles/sheet.css";
 
@@ -57,6 +58,8 @@ const WAVE = "M0 22 C40 22 60 14 100 14 S160 22 200 22 S260 14 300 14 S360 22 39
           </span>
           <div class="stops">
             <div class="stop">
+              <!-- No whitespace between the caption, the dot and "From": a line
+                   may break only after the dot, never before it. -->
               <p class="lbl">
                 <span id="caption-text"></span>
                 <span class="sep" aria-hidden="true">
@@ -64,13 +67,17 @@ const WAVE = "M0 22 C40 22 60 14 100 14 S160 22 200 22 S260 14 300 14 S360 22 39
                 </span>
                 <label for="from">From</label>
               </p>
+              <!-- The last word and the chevron never part (main.ts splits the name). -->
               <span class="name placeholder" id="from-name" aria-hidden="true">
                 <span class="nm" id="from-name-text">
-                  {choose}
+                  Choose a
+                </span>{" "}
+                <span class="nw">
+                  <span id="from-name-last">terminal</span>
+                  <svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <path d="M2.5 4.5 6 8l3.5-3.5"></path>
+                  </svg>
                 </span>
-                <svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
-                  <path d="M2.5 4.5 6 8l3.5-3.5"></path>
-                </svg>
               </span>
               <select id="from" name="from" autocomplete="off">
                 <option value="" disabled selected>
@@ -87,13 +94,17 @@ const WAVE = "M0 22 C40 22 60 14 100 14 S160 22 200 22 S260 14 300 14 S360 22 39
               <p class="lbl">
                 <label for="to">To</label>
               </p>
+              <!-- The last word and the chevron never part (main.ts splits the name). -->
               <span class="name placeholder" id="to-name" aria-hidden="true">
                 <span class="nm" id="to-name-text">
-                  {choose}
+                  Choose a
+                </span>{" "}
+                <span class="nw">
+                  <span id="to-name-last">terminal</span>
+                  <svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <path d="M2.5 4.5 6 8l3.5-3.5"></path>
+                  </svg>
                 </span>
-                <svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
-                  <path d="M2.5 4.5 6 8l3.5-3.5"></path>
-                </svg>
               </span>
               <select id="to" name="to" autocomplete="off">
                 <option value="" disabled selected>
@@ -213,24 +224,18 @@ const WAVE = "M0 22 C40 22 60 14 100 14 S160 22 200 22 S260 14 300 14 S360 22 39
         </a>
       </section>
 
+      <!-- One footnote line, as in the design; the status line only when
+           something is degraded; the attribution lives in the site footer.
+           The status line is never `hidden`: an empty live region stays in
+           the accessibility tree, so its first sentence is announced. -->
       <div class="foot" id="foot">
         <p data-needs-js>
           <span id="assume"></span>
           <span id="synthetic" hidden>
-            <span aria-hidden="true"> · </span>Demo timetable
+            <span aria-hidden="true">{" · "}</span>Demo timetable
           </span>
         </p>
-        <p id="source">
-          Schedule data: <a href={OPERATOR_URL}>San Francisco Bay Ferry</a>. Always check the operator for service
-          notices.
-        </p>
-        <p class="status-line" data-needs-js>
-          <span id="realtime"></span>
-          <span class="sep" aria-hidden="true">
-            {" · "}
-          </span>
-          <span id="net" role="status"></span>
-        </p>
+        <p class="status-line" id="net" role="status" data-needs-js></p>
         <p data-needs-js>
           <button type="button" class="textbtn" id="share" disabled>
             Copy link to this route
@@ -256,6 +261,13 @@ const WAVE = "M0 22 C40 22 60 14 100 14 S160 22 200 22 S260 14 300 14 S360 22 39
     <source src="/sounds/horn.wav" type="audio/wav" />
     <track kind="captions" src="/captions/horn.vtt" srclang="en" label="Sound description" />
   </audio>
+
+  <p slot="footer-note" class="source" id="source">
+    <a href={OPERATOR_URL} rel="noreferrer">
+      {OPERATOR_ATTRIBUTION.replace(/\.$/, "")}
+    </a>
+    . Always check the operator for service notices.
+  </p>
 
   <SettingsDialog terminals={terminals} />
   <ReminderSheet />

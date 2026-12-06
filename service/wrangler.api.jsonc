@@ -18,20 +18,23 @@
   },
   "env": {
     "staging": {
-      // TODO-owner: worker name, bucket name and hostname.
+      // TODO-owner: worker and bucket names. Served on workers.dev until the owner
+      // picks a staging host (like the web's staging); add a custom-domain route then.
       "name": "whenboat-api-staging",
       "workers_dev": true,
-      "routes": [{ "pattern": "api-staging.whenboat.example", "custom_domain": true }],
       "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-staging" }],
       "analytics_engine_datasets": [{ "binding": "TELEMETRY", "dataset": "whenboat_telemetry_staging" }],
       "vars": { "ENVIRONMENT": "staging", "REGIONS": "sfbay", "TELEMETRY_GEO_PRECISION": "city" },
     },
     "production": {
-      // TODO-owner: worker name, bucket name and hostname (placeholder domain).
+      // TODO-owner: worker and bucket names. The host is the owner's decision and every
+      // release client uses it (apple/Config/Base.xcconfig, android/gradle.properties,
+      // web/src/data/domains.json); test/unit/config.test.ts fails if they drift apart.
+      // The whenboat.com zone must be on the owner's account; wrangler creates the record.
       "name": "whenboat-api-production",
       "workers_dev": false,
       "observability": { "enabled": false },
-      "routes": [{ "pattern": "api.whenboat.example", "custom_domain": true }],
+      "routes": [{ "pattern": "api.whenboat.com", "custom_domain": true }],
       "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-production" }],
       "analytics_engine_datasets": [{ "binding": "TELEMETRY", "dataset": "whenboat_telemetry_production" }],
       "vars": { "ENVIRONMENT": "production", "REGIONS": "sfbay", "TELEMETRY_GEO_PRECISION": "city" },

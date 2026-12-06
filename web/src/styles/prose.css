@@ -81,9 +81,10 @@
   overflow-wrap: anywhere;
 }
 
+/* One typeface: code (an address, a file name) is set in Helvetica too. */
 .prose code {
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  font-size: 0.88em;
+  font-family: var(--font);
+  font-size: inherit;
   overflow-wrap: anywhere;
 }
 

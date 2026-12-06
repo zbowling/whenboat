@@ -6,12 +6,12 @@ rider's answer and never fetches upstream data while serving a request.
 
 - Contract (source of truth): [`service/contracts/openapi.yaml`](../service/contracts/openapi.yaml)
 - Implementation: [`service/src/api/`](../service/src/api/) — `app.ts` routes, `telemetry.ts`
-- Base URLs: `http://localhost:8787` (local, `npm run dev`), `https://api.whenboat.example` (**placeholder — owner configures**)
+- Base URLs: `http://localhost:8787` (local, `npm run dev`), `https://api.whenboat.com` (production, owner decision; not deployed yet). Staging runs on its workers.dev URL until the owner picks a host. The production Worker route (`service/wrangler.api.jsonc`), the contract's `servers` and every release client (`apple/Config/Base.xcconfig` `WB_API_BASE`, `android/gradle.properties` `whenboat.apiBase.release`, `web/src/data/domains.json` `apiBase`) must name the same host; `service/test/unit/config.test.ts` fails when they drift.
 
 ## Quick tour
 
 ```sh
-API=http://localhost:8787        # or https://api.whenboat.example
+API=http://localhost:8787        # or https://api.whenboat.com once deployed
 curl -s $API/health
 curl -s $API/v1/regions
 curl -s $API/v1/regions/sfbay/manifest
@@ -69,7 +69,7 @@ Local data comes from `npm run demo:seed` (synthetic demo feed, `schedule.synthe
 
 - `fresh` only when the upstream feed's own header timestamp (`observedAt`) is within 600 s; a successful fetch alone never counts. Status is recomputed on every request. An `observedAt` more than 60 s in the future is never `fresh`; the poller rejects such feeds (including timestamps sent in milliseconds) and never publishes them.
 - `fetchedAt` is when WhenBoat polled; `observedAt` is the upstream observation time.
-- `unavailable`: upstream kept failing and the last observation is too old; predictions are dropped, alerts kept.
+- `unavailable`: upstream kept failing and the last observation is too old. Predictions are dropped and alerts kept. Explicit cancellations and skipped stops are kept for their dated sailing until a poll finds its last scheduled call has passed or a newer accepted feed replaces them (no poll runs during backoff or overnight, so a kept change can outlive its sailing until the next poll; it only ever describes a departure that has left), so a cancelled sailing never reads as running again just because 511 went down. Clients and `/departures` apply them as usual (a missing update is not a reinstatement).
 - Joins use (service date, trip id) only. Unknown or ambiguous trips are ignored. `CANCELED`/`DELETED` trips → `cancelled`; `SKIPPED` stops → `skipped: true`.
 - Each stop update lands on one visit of the trip: by `stop_sequence` when it agrees with `stop_id` (so a trip that calls at a terminal twice gets each update on the right call), otherwise by `stop_id` searching forward from the previous match. `stop_sequence`-only updates (allowed by GTFS-RT) work against day files that carry `stopSequence`.
 - Known limit: `realtime.trips[].stops[]` has no visit index, so client board builders (and `/departures`) still join a terminal's first visit. Only matters for trips that revisit a terminal; none do in the fixtures or the demo feed (UNVERIFIED for the live SF Bay Ferry feed).

@@ -1,26 +1,32 @@
 // Deployment configuration that tests elsewhere can't see: Workers Logs
-// defaults per environment and how the ingest workflow handles R2 credentials.
+// defaults per environment, how the ingest workflow handles R2 credentials, and
+// that the production Workers, the contract and every release client agree on
+// the API, board and site hosts.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import { fetchFeed } from "../../src/lib/gtfs/fetch.ts";
 import { SERVICE_ROOT } from "./feeds.ts";
 
 interface WranglerEnv {
   observability?: { enabled: boolean };
   vars?: Record<string, string>;
+  workers_dev?: boolean;
+  routes?: { pattern: string; custom_domain?: boolean; zone_name?: string }[];
 }
 interface Wrangler extends WranglerEnv {
   env: Record<string, WranglerEnv>;
 }
 
-/** Our wrangler files are JSONC: line comments and trailing commas, no "//" inside strings. */
-function wrangler(file: string): Wrangler {
-  const text = readFileSync(join(SERVICE_ROOT, file), "utf8")
+/** Our wrangler files are JSONC: whole-line comments and trailing commas, no "//" inside strings. */
+function jsonc(path: string): Wrangler {
+  const text = readFileSync(path, "utf8")
     .replace(/^\s*\/\/.*$/gm, "")
     .replace(/,(\s*[}\]])/g, "$1");
   return JSON.parse(text) as Wrangler;
 }
+const wrangler = (file: string): Wrangler => jsonc(join(SERVICE_ROOT, file));
 
 /** Wrangler inherits `observability` into an environment unless the environment sets it. */
 const logsOn = (c: Wrangler, env: string) => (c.env[env]?.observability ?? c.observability)?.enabled ?? false;
@@ -42,7 +48,7 @@ describe("ingest workflow", () => {
     run?: string;
     env?: Record<string, string>;
   }
-  const wf = parse(readFileSync(join(SERVICE_ROOT, "..", ".github", "workflows", "ingest.yml"), "utf8")) as {
+  const wf = parse(readFileSync(join(SERVICE_ROOT, "..", ".github/workflows/ingest.yml"), "utf8")) as {
     jobs: { import: { env?: Record<string, string>; steps: Step[] } };
   };
   const job = wf.jobs.import;
@@ -57,5 +63,175 @@ describe("ingest workflow", () => {
     const installs = job.steps.filter((s) => s.run?.includes("npm ci"));
     expect(installs.map((s) => s.run?.trim())).toEqual(["npm ci --omit=dev --ignore-scripts"]);
     expect(job.steps.find((s) => s.name === "Import and publish")?.run).toMatch(/--s3 --env production/);
+  });
+});
+
+// Hosts are owner decisions recorded in several products (2026-12-06): the API
+// is api.whenboat.com, the departure board whenboat.app, and the marketing,
+// legal and support pages whenboat.com. A release client pointed at a host no
+// Worker serves fails for every rider, so any drift fails here. The client
+// files are read, never imported.
+describe("production hosts", () => {
+  const REPO = join(SERVICE_ROOT, "..");
+  const read = (rel: string) => readFileSync(join(REPO, rel), "utf8");
+  const origin = (url: string | undefined) => {
+    try {
+      return url ? new URL(url).origin : `(not set: ${String(url)})`;
+    } catch {
+      return `(not a URL: ${String(url)})`;
+    }
+  };
+  const customDomains = (env: WranglerEnv | undefined) =>
+    (env?.routes ?? []).map((r) => (r.custom_domain ? `https://${r.pattern}` : `(not a custom domain: ${r.pattern})`));
+
+  /**
+   * An xcconfig setting's Release value: the last `NAME[config=Release]` line,
+   * else the last unconditional `NAME` line. `$()` is xcconfig's escape that
+   * keeps `//` from starting a comment.
+   */
+  function xcconfig(text: string, name: string): string | undefined {
+    let plain: string | undefined;
+    let release: string | undefined;
+    for (const line of text.split("\n")) {
+      const m = /^\s*([A-Z0-9_]+)(\[[^\]]*\])?\s*=\s*(.*?)\s*$/.exec(line);
+      if (m?.[1] !== name) continue;
+      const value = (m[3] ?? "").replaceAll("$()", "");
+      if (m[2] === undefined) plain = value;
+      else if (m[2] === "[config=Release]") release = value;
+    }
+    return release ?? plain;
+  }
+
+  function properties(text: string, name: string): string | undefined {
+    for (const line of text.split("\n")) {
+      const m = /^\s*([^#!=\s]+)\s*[=:]\s*(.*?)\s*$/.exec(line);
+      if (m?.[1] === name) return m[2];
+    }
+    return undefined;
+  }
+
+  const prod = wrangler("wrangler.api.jsonc").env.production;
+  const contract = parse(read("service/contracts/openapi.yaml")) as {
+    info: { license?: { url?: string } };
+    servers: { url: string; description?: string }[];
+  };
+  const xc = read("apple/Config/Base.xcconfig");
+  const gradle = read("android/gradle.properties");
+  const kts = read("android/app/build.gradle.kts");
+  const manifest = read("android/app/src/main/AndroidManifest.xml");
+  const domains = JSON.parse(read("web/src/data/domains.json")) as { board?: string; site?: string; apiBase?: string };
+
+  // Android names its hosts in gradle.properties and wires them up in
+  // app/build.gradle.kts, so a property's name says nothing about its use.
+  // These follow the build file from each use back to the property:
+  //   val web = prop("whenboat.webHost")
+  //   manifestPlaceholders["webHost"] = web
+  //   buildConfigField("String", "PRIVACY_URL", "\"https://$web/privacy\"")
+
+  /** The value of the Gradle property `expr` names: `prop("…")` itself, or a `val` assigned from one. */
+  function gradleValue(expr: string): string {
+    const direct = /^prop\("([^"]+)"\)$/.exec(expr.trim())?.[1];
+    const viaVal = /^\w+$/.test(expr.trim())
+      ? new RegExp(String.raw`\bva[lr]\s+${expr.trim()}\s*=\s*prop\("([^"]+)"\)`).exec(kts)?.[1]
+      : undefined;
+    const prop = direct ?? viaVal;
+    return (prop === undefined ? undefined : properties(gradle, prop)) ?? `(unresolved: ${expr.trim()})`;
+  }
+
+  /** A String BuildConfig field's value (first definition), with `$x`, `${x}` and `${prop("…")}` resolved. */
+  function androidBuildConfig(field: string): string | undefined {
+    const m = new RegExp(String.raw`buildConfigField\(\s*"String"\s*,\s*"${field}"\s*,\s*"\\"(.*?)\\""\s*\)`).exec(kts);
+    return m?.[1]?.replace(/\$\{([^}]+)\}|\$(\w+)/g, (_, braced: string | undefined, bare: string | undefined) =>
+      gradleValue(braced ?? bare ?? ""),
+    );
+  }
+
+  /** Every host in an autoVerify (verified https) intent filter, placeholders resolved. */
+  function androidAppLinkHosts(): string[] {
+    const xml = manifest.replace(/<!--[\s\S]*?-->/g, "");
+    const hosts: string[] = [];
+    for (const filter of xml.matchAll(
+      /<intent-filter\b[^>]*android:autoVerify="true"[^>]*>([\s\S]*?)<\/intent-filter>/g,
+    ))
+      for (const [, raw = ""] of (filter[1] ?? "").matchAll(/android:host="([^"]*)"/g)) {
+        const placeholder = /^\$\{(\w+)\}$/.exec(raw)?.[1];
+        const expr =
+          placeholder === undefined
+            ? undefined
+            : new RegExp(String.raw`manifestPlaceholders\["${placeholder}"\]\s*=\s*([^\n]+)`).exec(kts)?.[1];
+        hosts.push(
+          placeholder === undefined ? raw : gradleValue(expr ?? `(no manifestPlaceholders["${placeholder}"])`),
+        );
+      }
+    return hosts;
+  }
+
+  it("the production API Worker serves exactly one https custom domain and no workers.dev URL", () => {
+    expect(prod?.workers_dev).toBe(false);
+    expect(prod?.routes).toEqual([{ pattern: expect.stringMatching(/^[a-z0-9.-]+$/) as unknown, custom_domain: true }]);
+  });
+
+  it("the contract and every release client use the production Worker's host", () => {
+    const worker = `https://${prod?.routes?.[0]?.pattern ?? "(no route)"}`;
+    const seen = {
+      "service/contracts/openapi.yaml servers (Production)": origin(
+        contract.servers.find((s) => /^production\b/i.test(s.description ?? ""))?.url,
+      ),
+      "apple/Config/Base.xcconfig WB_API_BASE (Release)": origin(xcconfig(xc, "WB_API_BASE")),
+      "android/gradle.properties whenboat.apiBase.release": origin(properties(gradle, "whenboat.apiBase.release")),
+      "web/src/data/domains.json apiBase": origin(domains.apiBase),
+    };
+    expect(seen).toEqual(Object.fromEntries(Object.keys(seen).map((k) => [k, worker])));
+  });
+
+  it("the board and the marketing site are each served by their own production Worker on the hosts domains.json names", () => {
+    const board = jsonc(join(REPO, "web/wrangler.jsonc")).env.production;
+    const site = jsonc(join(REPO, "web/wrangler.site.jsonc")).env.production;
+    expect(origin(domains.board)).not.toBe(origin(domains.site));
+    expect({
+      "web/wrangler.jsonc env.production routes": customDomains(board),
+      // The apex is canonical; www may follow it.
+      "web/wrangler.site.jsonc env.production first route": customDomains(site)[0],
+    }).toEqual({
+      "web/wrangler.jsonc env.production routes": [origin(domains.board)],
+      "web/wrangler.site.jsonc env.production first route": origin(domains.site),
+    });
+  });
+
+  it("the contract's terms link, the feed downloader's User-Agent and every client's legal links name the same site", async () => {
+    const site = origin(domains.site);
+    expect(site).toMatch(/^https:\/\//);
+    let userAgent = "";
+    await fetchFeed("https://feed.test/gtfs.zip", null, {
+      maxBytes: 10,
+      fetch: (_: unknown, init?: RequestInit) => {
+        userAgent = new Headers(init?.headers).get("User-Agent") ?? "";
+        return Promise.resolve(new Response(null, { status: 304 }));
+      },
+    });
+    const seen = {
+      "service/contracts/openapi.yaml info.license.url": origin(contract.info.license?.url),
+      "service/src/lib/gtfs/fetch.ts User-Agent": origin(/\(\+(https?:\/\/[^)\s]+)\)/.exec(userAgent)?.[1]),
+      "apple/Config/Base.xcconfig WB_SITE_BASE": origin(xcconfig(xc, "WB_SITE_BASE")),
+      ...Object.fromEntries(
+        ["PRIVACY_URL", "TERMS_URL", "LICENSES_URL", "SUPPORT_URL"].map((f) => [
+          `android/app/build.gradle.kts BuildConfig.${f}`,
+          origin(androidBuildConfig(f)),
+        ]),
+      ),
+    };
+    expect(seen).toEqual(Object.fromEntries(Object.keys(seen).map((k) => [k, site])));
+  });
+
+  // Which of the two web hosts should own Android's verified links (/board,
+  // /sailing/) is still open: the board's share links are whenboat.app/?from=…,
+  // and neither host serves those paths or /.well-known/assetlinks.json yet.
+  // Until that's decided, either WhenBoat web host passes; anything else
+  // (a placeholder, a typo, a host no Worker serves) fails.
+  it("Android's verified app links point at a WhenBoat web host", () => {
+    const hosts = androidAppLinkHosts();
+    expect(hosts.length).toBeGreaterThan(0);
+    const web = [origin(domains.board), origin(domains.site)];
+    for (const h of hosts) expect(web, `AndroidManifest.xml autoVerify host ${h}`).toContain(origin(`https://${h}`));
   });
 });

@@ -27,7 +27,7 @@ export interface FetchOptions {
 }
 
 export async function fetchFeed(url: string, previous: FetchState | null, opts: FetchOptions): Promise<FetchResult> {
-  const headers = new Headers({ "User-Agent": "WhenBoat-ingest/1 (+https://whenboat.example)" });
+  const headers = new Headers({ "User-Agent": "WhenBoat-ingest/1 (+https://whenboat.com)" });
   if (previous?.etag) headers.set("If-None-Match", previous.etag);
   if (previous?.lastModified) headers.set("If-Modified-Since", previous.lastModified);
   const doFetch = opts.fetch ?? fetch;

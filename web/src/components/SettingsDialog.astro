@@ -4,7 +4,7 @@
 // The web has no separate "Leave alerts" section: its one alert is set from
 // the board and works only while the page is open.
 import type { PickerTerminal } from "../lib/build/terminals";
-import { APP_VERSION } from "../lib/config";
+import { APP_VERSION, legalUrl } from "../lib/config";
 
 interface Props {
   terminals: PickerTerminal[];
@@ -46,30 +46,77 @@ const legs = [
 
     <fieldset>
       <legend>Commutes</legend>
-      <div class="field">
+      <!-- Terminal pickers: the native select is laid over a face that shows
+           the full name and wraps, so no terminal name is ever cut off. -->
+      <div class="field pick">
         <label for="s-commute">Saved commute</label>
-        <select id="s-commute" class="field-select"></select>
+        <div class="pick-box">
+          <span class="pick-face" aria-hidden="true">
+            <span class="pick-text" data-face-for="s-commute"></span>
+            <svg
+              class="chev"
+              viewBox="0 0 12 12"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              aria-hidden="true"
+            >
+              <path d="M2.5 4.5 6 8l3.5-3.5"></path>
+            </svg>
+          </span>
+          <select id="s-commute" class="pick-select"></select>
+        </div>
       </div>
       <div id="s-editor" hidden>
         <div class="form-errors" id="s-errors" tabindex="-1" role="group" aria-labelledby="s-errors-title" hidden>
           <p id="s-errors-title">Fix this commute before saving:</p>
           <ul id="s-errors-list" aria-live="polite"></ul>
         </div>
-        <div class="field">
+        <div class="field pick">
           <label for="s-home">Home terminal</label>
-          <select id="s-home" class="field-select">
-            {terminals.map((t) => (
-              <option value={t.id}>{t.name}</option>
-            ))}
-          </select>
+          <div class="pick-box">
+            <span class="pick-face" aria-hidden="true">
+              <span class="pick-text" data-face-for="s-home"></span>
+              <svg
+                class="chev"
+                viewBox="0 0 12 12"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                aria-hidden="true"
+              >
+                <path d="M2.5 4.5 6 8l3.5-3.5"></path>
+              </svg>
+            </span>
+            <select id="s-home" class="pick-select">
+              {terminals.map((t) => (
+                <option value={t.id}>{t.name}</option>
+              ))}
+            </select>
+          </div>
         </div>
-        <div class="field">
+        <div class="field pick">
           <label for="s-work">Work terminal</label>
-          <select id="s-work" class="field-select">
-            {terminals.map((t) => (
-              <option value={t.id}>{t.name}</option>
-            ))}
-          </select>
+          <div class="pick-box">
+            <span class="pick-face" aria-hidden="true">
+              <span class="pick-text" data-face-for="s-work"></span>
+              <svg
+                class="chev"
+                viewBox="0 0 12 12"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                aria-hidden="true"
+              >
+                <path d="M2.5 4.5 6 8l3.5-3.5"></path>
+              </svg>
+            </span>
+            <select id="s-work" class="pick-select">
+              {terminals.map((t) => (
+                <option value={t.id}>{t.name}</option>
+              ))}
+            </select>
+          </div>
         </div>
         <fieldset>
           <legend>Commute days</legend>
@@ -230,7 +277,7 @@ const legs = [
       </label>
       <p class="help">
         At most once a day per route: the two terminals, “web” and the app version. No identifiers or location from your
-        device. <a href="/privacy">Privacy</a>
+        device. Resetting WhenBoat keeps this off if you turned it off. <a href={legalUrl("/privacy")}>Privacy</a>
       </p>
       <p class="help" id="s-gpc" hidden>
         Your browser sends Global Privacy Control, so nothing is sent even when this is on.
@@ -243,14 +290,21 @@ const legs = [
         WhenBoat for the web, version {APP_VERSION}. Timetable data from San Francisco Bay Ferry. If the WhenBoat
         service can’t be reached, the board uses a timetable built into this site.
       </p>
+      <!-- Which timetable this browser has (filled on open), for "Report a
+           wrong sailing" on /support; as in the apps' About. Never on the board. -->
+      <p class="help" id="s-timetable"></p>
       <p class="help">
-        <a href="/licenses">Licenses</a> · <a href="/support">Support</a> · <a href="/apps">Get the apps</a>
+        <a href={legalUrl("/licenses")}>Licenses</a> · <a href={legalUrl("/support")}>Support</a> ·{" "}
+        <a href="/apps">Get the apps</a>
       </p>
     </fieldset>
 
     <fieldset>
       <legend>Reset</legend>
-      <p class="help">Removes your commutes, preferences, reminder and saved timetables from this browser.</p>
+      <p class="help">
+        Removes your commutes, preferences, reminder and saved timetables from this browser. If you turned off anonymous
+        route counts, they stay off.
+      </p>
       <button type="button" class="textbtn" id="s-reset">
         Reset WhenBoat on this device…
       </button>

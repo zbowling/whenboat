@@ -1,22 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { blockSnapshot, mockApi, SNAPSHOT_PATH } from "./support/api";
+import { blockSnapshot, mockApi, SNAPSHOT_PATH, SNAPSHOT_SIDECAR as sidecar, tuesdayInSnapshot } from "./support/api";
 import { detail, headline, next, openBoard, rowTexts } from "./support/board";
 import { COMMUTE_PREFS } from "./support/mock-data";
-
-const sidecar = JSON.parse(readFileSync(new URL("../public/data/sfbay-snapshot.json", import.meta.url), "utf8")) as {
-  version: string;
-  coverage: { start: string; end: string };
-  generatedAt: string;
-};
-
-/** 16:48 PT on the first Tuesday inside the bundled timetable (it moves with every rebuild). */
-function tuesdayInSnapshot(): string {
-  const d = new Date(`${sidecar.coverage.start}T12:00:00Z`);
-  do d.setUTCDate(d.getUTCDate() + 1);
-  while (d.getUTCDay() !== 2);
-  return `${d.toISOString().slice(0, 10)}T16:48:00-08:00`;
-}
 
 test("offline after load: the board keeps answering from the cache", async ({ page }) => {
   const { api } = await openBoard(page, { prefs: COMMUTE_PREFS });
@@ -25,7 +10,7 @@ test("offline after load: the board keeps answering from the cache", async ({ pa
   await page.evaluate(() => window.dispatchEvent(new Event("offline")));
   await page.clock.runFor("05:00");
   await expect(headline(page)).toHaveText("Leave in 7 min");
-  await expect(page.locator("#net")).toContainText("Offline. Using the timetable saved 4:4");
+  await expect(page.locator("#net")).toHaveText(/^Offline\. Using the timetable saved 4:4\d\.$/);
 });
 
 test("reload with the API unreachable: answers from localStorage, never invents", async ({ page }) => {
@@ -36,7 +21,7 @@ test("reload with the API unreachable: answers from localStorage, never invents"
   await page.clock.pauseAt(new Date("2026-12-07T16:50:00-08:00"));
   await expect(headline(page)).toHaveText("Leave in 10 min");
   await expect(detail(page)).toHaveText("Leave work by 5:00 · 5:20 ferry");
-  await expect(page.locator("#net")).toContainText("Using the timetable saved");
+  await expect(page.locator("#net")).toHaveText(/^Can’t reach WhenBoat\. Using the timetable saved 4:4\d\.$/);
 });
 
 test("conditional requests: the manifest is revalidated with its ETag", async ({ page }) => {
@@ -102,16 +87,37 @@ test("first visit with the API down: the timetable built into the site answers",
   await expect(page.locator("#synthetic")).toBeHidden();
   expect((await rowTexts(page)).length).toBeGreaterThan(0);
   await expect(page.locator("#net")).toContainText(`Can’t reach WhenBoat. Using the timetable built into this site on`);
-  await expect(page.locator("#net")).toContainText(`(Timetable ${sidecar.version})`);
+  // Riders get the day it was built, never an internal version id.
+  await expect(page.locator("body")).not.toContainText(sidecar.version);
   await expect(page.locator(".sea .boat")).toBeVisible();
   // It's read, not stored: nothing bundled lands in localStorage.
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("wb:cache:day")))).toEqual([]);
   expect(snapshotHits).toHaveLength(1);
 
-  // When the API comes back, the board syncs again and stops saying it can't reach it.
+  // When the API comes back, the board syncs again and the status line goes.
   api.setOffline(false);
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
-  await expect(page.locator("#net")).not.toContainText("Can’t reach");
+  await expect(page.locator("#net")).toBeHidden();
+});
+
+test("a stalled API doesn't hold up a first visit: the built-in timetable answers within seconds", async ({ page }) => {
+  const at = tuesdayInSnapshot();
+  await page.clock.install({ time: new Date(at) });
+  const api = await mockApi(page);
+  api.setStalled(true);
+  await page.goto("/?from=sf-ferry-building&to=alameda-seaplane");
+  await expect(headline(page)).toHaveText("Getting the timetable…");
+  // Well before the API's 15 s timeout: the grace is two seconds.
+  await page.clock.runFor(2_100);
+  await expect(page.locator("#board")).toHaveAttribute("data-state", "ready", { timeout: 5_000 });
+  await expect(headline(page)).toHaveText(/^Leave (in \d|at \d|now)/);
+  await expect(page.locator("#synthetic")).toBeHidden();
+  await expect(page.locator("#net")).toHaveText(/^Using the timetable built into this site on \w{3} \w{3} \d+\.$/);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("wb:cache:day")))).toEqual([]);
+  // The API answers after all: its timetable takes over and the status line goes.
+  api.setStalled(false);
+  await expect(page.locator("#board")).toHaveAttribute("data-net", "online");
+  await expect(page.locator("#net")).toBeHidden();
 });
 
 test("the bundled timetable is only a fallback: a working API never fetches it", async ({ page }) => {
@@ -133,6 +139,10 @@ test("first visit with no network and no bundled timetable: honest, no fabricate
   await expect(headline(page)).toHaveText("Timetable unverified");
   await expect(page.locator("#status-text")).toHaveText("Can’t reach the WhenBoat timetable service right now.");
   await expect(page.locator(".sea")).toBeHidden();
+  // The attribution reads the same with no manifest as with one.
+  await expect(page.locator("#source")).toHaveText(
+    "Timetable data from San Francisco Bay Ferry. Always check the operator for service notices.",
+  );
   // Try again, with the API back.
   api.setOffline(false);
   await page.locator("#retry").click();
@@ -223,10 +233,10 @@ test("settings: reset clears everything stored on this device", async ({ page })
   await openBoard(page, { path: "/?from=sf-ferry-building&to=alameda-seaplane" });
   await page.locator("#to").selectOption("oakland"); // writes wb:route
   await page.locator("#open-settings").click();
-  await page.locator("#s-telemetry").uncheck();
+  await page.locator("#s-browse-access").fill("23");
   await page.locator("#s-save").click(); // writes wb:prefs
   const before = await page.evaluate(() => Object.keys(localStorage));
-  expect(before).toEqual(expect.arrayContaining(["wb:prefs", "wb:route"]));
+  expect(before).toEqual(expect.arrayContaining(["wb:prefs", "wb:route", "wb:telemetry"]));
   await page.locator("#open-settings").click();
   await page.locator("#s-reset").click();
   await expect(page.locator("#s-reset-q")).toBeVisible();
@@ -234,6 +244,54 @@ test("settings: reset clears everything stored on this device", async ({ page })
   await expect(headline(page)).toHaveText("Choose your route");
   expect(new URL(page.url()).search).toBe("");
   const after = await page.evaluate(() => Object.keys(localStorage));
-  expect(after).not.toContain("wb:prefs");
-  expect(after).not.toContain("wb:route");
+  for (const k of ["wb:prefs", "wb:route", "wb:telemetry"]) expect(after).not.toContain(k);
+});
+
+test("reset keeps the telemetry opt-out: opt out, reset, reopen, view a route, nothing is sent", async ({ page }) => {
+  const { api } = await openBoard(page, { path: "/?from=sf-ferry-building&to=alameda-seaplane" });
+  await expect.poll(() => api.telemetry.length).toBe(1); // on by default: this view was counted
+  await page.locator("#open-settings").click();
+  await page.locator("#s-telemetry").uncheck();
+  await page.locator("#s-save").click();
+  await page.locator("#open-settings").click();
+  await page.locator("#s-reset").click();
+  await page.locator("#s-reset-yes").click();
+  await expect(headline(page)).toHaveText("Choose your route");
+  // Everything of the rider's is gone (the reloaded page re-downloads its
+  // timetable cache); only the opt-out is kept.
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => !k.startsWith("wb:cache:")))).toEqual([
+    "wb:prefs",
+  ]);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("wb:prefs")!) as unknown)).toMatchObject({
+    commutes: [],
+    telemetry: false,
+  });
+  // Reopen WhenBoat and view a route (the once-a-day log was reset too).
+  await page.goto("/");
+  await expect(page.locator("#board")).toHaveAttribute("data-net", "online");
+  await page.locator("#from").selectOption("sf-ferry-building");
+  await page.locator("#to").selectOption("oakland");
+  await expect(page.locator("#board")).toHaveAttribute("data-state", "ready");
+  await expect(headline(page)).toHaveText(/^Leave /);
+  await page.waitForTimeout(300);
+  expect(api.telemetry).toHaveLength(1);
+  expect(api.urls.filter((u) => u.includes("/v1/telemetry"))).toHaveLength(1);
+  // The switch still reads off.
+  await page.locator("#open-settings").click();
+  await expect(page.locator("#s-telemetry")).not.toBeChecked();
+});
+
+test("reset after unchecking (without saving) still keeps route counts off", async ({ page }) => {
+  const { api } = await openBoard(page, { prefs: COMMUTE_PREFS });
+  await expect.poll(() => api.telemetry.length).toBe(1);
+  await page.locator("#open-settings").click();
+  await page.locator("#s-telemetry").uncheck();
+  await page.locator("#s-reset").click();
+  await page.locator("#s-reset-yes").click();
+  await expect(headline(page)).toHaveText("Choose your route");
+  await page.locator("#from").selectOption("sf-ferry-building");
+  await page.locator("#to").selectOption("alameda-seaplane");
+  await expect(headline(page)).toHaveText(/^Leave /);
+  await page.waitForTimeout(300);
+  expect(api.telemetry).toHaveLength(1);
 });

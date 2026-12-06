@@ -3,14 +3,17 @@
 `web/` is an Astro static site (TypeScript, `.astro` components, plain
 `<script>` modules, no UI framework) served by Cloudflare Workers Static
 Assets. The board at `/` is a real departure board, usable without
-installing an app. Commands: [`web/README.md`](../../web/README.md).
+installing an app. It lives at **whenboat.app**; the marketing page and the
+legal and support pages are the separate **whenboat.com** site
+(`web/site`, see [Domains and deployment](#domains-and-deployment)).
+Commands: [`web/README.md`](../../web/README.md).
 
 ## Pages
 
 | Path | Source | Notes |
 |---|---|---|
 | `/` | `src/pages/index.astro` | Board. Route pickers and `<noscript>` are in the static HTML. |
-| `/privacy`, `/terms`, `/licenses`, `/support` | `src/pages/*.md` + `layouts/Legal.astro` | Drafts with a visible "requires owner review" banner and `[OWNER: …]` placeholders. |
+| `/privacy`, `/terms`, `/licenses`, `/support` | `src/pages/*.md` + `layouts/Legal.astro` | Drafts with a visible "requires owner review" banner and `[OWNER: …]` placeholders. One source: whenboat.com renders the same Markdown (`web/site/content.config.ts`). In production the board links to `https://whenboat.com/<page>`, and this build's own copies name that URL as canonical. |
 | `/apps` | `src/pages/apps.astro` | Store links from `src/data/store-links.json` (owner-configurable, null today). |
 | 404 | `src/pages/404.astro` | Served by `not_found_handling: "404-page"`. |
 
@@ -24,7 +27,8 @@ static HTML (pickers, "Getting the timetable…", noscript)
         ├─ background sync: manifest (ETag) → terminals → day files → realtime
         ├─ alerts (ETag, every 5 min while visible) ──► advisory banner
         └─ one setTimeout at the next instant the screen can change
-   * only when the API failed and nothing cached covers today
+   * only when nothing cached covers today and the API failed or hasn't
+     answered within 2 s
 ```
 
 1. **First paint.** The HTML already holds the route pickers (fetched from
@@ -73,8 +77,9 @@ Keys (all prefixed `wb:` so Reset can remove exactly ours):
 - **Realtime at any age, like the native apps.** The cached realtime
   document is never dropped for being old. `buildBoard` recomputes its
   freshness from `observedAt` at every render: older than 10 minutes it is
-  "stale", so its estimates never move a leave time and the footnote says
-  "Live updates are delayed (last Mon Dec 7 9:00)". Its cancellations and
+  "stale", so its estimates never move a leave time and the status line
+  says "Live updates are delayed (last Mon Dec 7 9:00). Using the
+  timetable." Its cancellations and
   skipped stops still apply, only to trips on their own service dates.
 - **Quota.** If localStorage is full, the farthest-out days are evicted first.
   If storage is unavailable (private modes), an in-memory store is used.
@@ -90,24 +95,35 @@ exactly what `/v1` serves for that schedule version. A sidecar,
 `sfbay-snapshot.json`, records version, coverage, feed provenance and the
 file's SHA-256.
 
-- **When.** Only after a sync fails (`net` is `error` or `offline`) *and*
-  no cached version has a day file for today. A working API never fetches
-  it (e2e-tested). It is fetched once from the site itself
-  (`connect-src 'self'`, `Cache-Control: public, max-age=86400`), inflated
-  with `DecompressionStream("deflate-raw")` and shape-checked
+- **When.** Only when no cached version has a day file for today *and*
+  either a sync failed (`net` is `error` or `offline`) or the sync in
+  flight hasn't finished within `SNAPSHOT_GRACE_MS` (2 s). So a first visit
+  with a stalled API answers in about two seconds instead of showing
+  `Getting the timetable…` until the API's 15 s timeout (measured before:
+  15.1 s), and an API that answers within the grace never fetches it
+  (both e2e-tested). The API's answer replaces it as soon as it arrives. It
+  is fetched once from the site itself (`connect-src 'self'`,
+  `Cache-Control: public, max-age=86400`), inflated with
+  `DecompressionStream("deflate-raw")` and shape-checked
   (`src/lib/client/snapshot.ts`). Browsers without `deflate-raw` simply
   don't get the fallback.
+- **Not for an offline reload.** Because a healthy API means the file is
+  never downloaded, it isn't in the HTTP cache. That doesn't matter today:
+  without a service worker an offline reload can't load the page itself
+  (see [Why no service worker](#why-no-service-worker-or-web-push-in-v1)).
+  The open page keeps answering from localStorage instead.
 - **How.** It is a read-only layer under the cache (`withSnapshot`): the
   cache's manifest and day files always win, and the snapshot only adds its
   own schedule version, the same rule that lets an older cached version
   answer until the new one has today's file. Its manifest and terminal
   catalog fill in only when the cache has none. Nothing from it is written
   to localStorage.
-- **Honest labels.** The footnote says `Can't reach WhenBoat. Using the
-  timetable built into this site on Sat Dec 5 (Timetable sb-2026-12-04-…).`
-  (`Offline.` when offline). Its manifest says realtime isn't supported,
-  so the realtime line always reads "Timetable times only" for it. After its
-  coverage ends it reads **Timetable expired**, like any other data.
+- **Honest labels.** The status line says `Can't reach WhenBoat. Using the
+  timetable built into this site on Sat Dec 5.` (`Offline.` when offline,
+  nothing before "Using" while the first sync is still trying). Internal
+  version ids are never shown. Its manifest says realtime isn't supported,
+  so no live-updates line appears for it. After its coverage ends it reads
+  **Timetable expired**, like any other data.
 - The snapshot is real data (`schedule.synthetic: false`); the bundler
   refuses synthetic feeds, and a synthetic one would still show the Demo
   marker.
@@ -121,7 +137,13 @@ file's SHA-256.
 - Day files: the versioned, immutable URL from `links.day`.
 - Realtime: only if `manifest.realtime.supported`, only while the page is
   visible, never faster than `realtime.pollSeconds`. In this release 511
-  realtime is not enabled, so the board says "Timetable times only".
+  realtime is not enabled, so there is no live-updates line at all: the
+  footnote names the timetable (`San Francisco Bay Ferry timetable`), and
+  `/support` says so (it quotes only what the board shows; `e2e/board.spec.ts`
+  checks every quote on it against the board and Settings).
+- Every call the board makes is listed in `docs/privacy/inventory.md`,
+  including the same-origin `GET /data/sfbay-snapshot.deflate`;
+  `e2e/privacy.spec.ts` fails on any request the inventory doesn't name.
 - A full sync runs at most every 5 minutes while visible (manifest polling
   every 15 minutes otherwise), on `online`, and on becoming visible.
 - Alerts (`manifest.links.alerts`, else `/v1/regions/{region}/alerts`):
@@ -164,8 +186,9 @@ feeds it and keeps the dismissal keys; `main.ts` draws it.
   the attribution, so tabbing to it announces who wrote it.
 - **Timetable.** Under 720 px the timetable is further down the page, so a
   copy of the same banner (`#tt-advisory`, its own ids) sits above its list,
-  under the heading. From 720 px the timetable is beside the answer and the
-  copy is switched off in CSS: the banner above the answer serves both.
+  under the heading. From 720 px (the `45em` breakpoint at the default text
+  size) the timetable is beside the answer and the copy is switched off in
+  CSS: the banner above the answer serves both.
 - **The list.** The header (a button) and `+N more` open the
   `Notices for this route` dialog (`src/components/NoticesSheet.astro`),
   a bottom sheet like the reminder sheet, with every visible item, its
@@ -214,12 +237,30 @@ Direction is chosen by the engine's `chooseDirection`; a manual flip lasts
 until the next window end. The caption above the route is the engine's
 `directionCaption`: `EVENING · AUTOMATIC`, `MORNING · UNTIL 7:30` (`UNTIL
 19:30` in 24-hour time), `EVENING · OUTSIDE COMMUTE HOURS`; `BROWSING` only
-for a route the rider picked without a commute. Settings is a `<dialog>`;
-Reset removes every `wb:` key.
+for a route the rider picked without a commute. The caption is drawn with
+a no-break space before each `·` (`keepDots`) and no whitespace before the
+`· FROM` that follows it, so a wrapped line never starts with a dot.
+Settings is a `<dialog>`; Reset removes every `wb:` key, except that a
+rider who turned anonymous route counts off (saved, or unchecked in the
+open dialog) stays opted out: `wb:prefs` is written back with only
+`telemetry: false` (`resetPrefs`). Resetting never opts anyone back in, as
+on Apple. Global Privacy Control still blocks sending either way.
+
+The Saved commute, Home terminal and Work terminal pickers are native
+`<select>`s laid over a face (`.pick-face`) that shows the chosen option's
+full text and wraps, so a terminal name is never cut off
+(`Alameda Seaplane Lagoon Ferry Terminal` at 390 px and at large text). The
+select keeps the label, the keyboard and the native picker.
 
 Settings sections follow the design's order: Commutes (and Other routes),
 Display (clock), Privacy, About, Reset. There is no separate Leave alerts
-section on the web: its one alert is set from the board.
+section on the web: its one alert is set from the board. About names the
+timetable this browser has, as the apps' About does:
+`Timetable: San Francisco Bay Ferry · version sb-2026-12-04-dbd47722 ·
+verified through Sun Feb 28` (`timetableAbout()`; `Demo (synthetic)` for
+synthetic data), filled when the dialog opens. `/support` asks riders for
+that version when they report a wrong sailing. The board itself never
+shows a version id.
 
 Saving is blocked while any commute fails the engine's `validateCommute`.
 The dialog switches to that commute, lists the engine's messages in order
@@ -250,12 +291,16 @@ asserts no request, navigation, copied link or telemetry body contains them.
   muted play/pause. If priming fails the confirmation says the alert will be
   visual only (`Quiet alert set…` semantics). Quiet never touches audio and
   never plays the horn; the banner and any notification still show.
-- One alert at a time, stored in `wb:alert`; changing the viewed route keeps
-  it, with a line saying which ferry it's for. On the answer's sailing the
-  panel's action reads `Reminder set · 5:00 PM` with a filled bell and a
-  quiet line `Alert for the 5:20 PM ferry, while this page is open.`; the
-  armed row shows a filled blue bell. Tapping the row (or the action) edits
-  or removes it.
+- One alert at a time, stored in `wb:alert`. On the answer's sailing the
+  panel's action reads `Reminder set · 5:00 PM` with a filled bell and
+  nothing else is added to the panel (the sheet already says it works while
+  the page is open); the armed row shows a filled blue bell. An alert on
+  another sailing or route (changing the viewed route keeps it) gets one
+  quiet line, `Alert at 5:00 PM for the 5:20 PM ferry from San Francisco to
+  Alameda Seaplane.`, with `Edit alert`. Tapping the row (or the action)
+  edits or removes it. The sheet's Ferry row reads `5:20 PM · Mon Dec 7`,
+  and the engine's summary is drawn with no-break spaces before each `·`
+  and inside `5:00 PM` (layout only).
 - On time (≤ 2 min late): the horn plays once, a `role="alert"` notice under
   the answer panel (ⓘ in blue, ✕ to dismiss) shows
   the engine's title and body (always, and it says so if the browser blocked
@@ -268,7 +313,8 @@ asserts no request, navigation, copied link or telemetry body contains them.
   the same alternatives. Each alternative is a one-tap action named by its
   day (`Remind me for the 5:20 PM ferry on Wed`): the tap arms it with the
   same travel time and margin, primes the horn, announces the engine's
-  confirmation and moves focus to the armed line. Nothing re-arms on its
+  confirmation and moves focus to the answer's `Reminder set` action (or
+  the armed line when it's for another sailing). Nothing re-arms on its
   own.
 - A click on the system notification focuses the page and shows the
   alert's route and day without persisting it: `wb:route` and the default
@@ -280,7 +326,9 @@ At most one `route` event per terminal pair per day (terminal-local date,
 deduplicated in `wb:telemetry`), `platform: "web"`, the app version and a
 `source`, sent with `fetch(…, {keepalive: true})` and a JSON body — never a
 query string, never cookies. Only when the switch is on, and never when
-`navigator.globalPrivacyControl === true`. The API is cross-origin and
+`navigator.globalPrivacyControl === true`. Reset keeps the switch off if
+the rider turned it off (e2e: opt out, reset, reopen, view a route, no
+request). The API is cross-origin and
 `Content-Type: application/json` isn't CORS-safelisted, so the browser
 sends a bodyless `OPTIONS /v1/telemetry` preflight first (cacheable per
 the API's `Access-Control-Max-Age`); see
@@ -328,9 +376,9 @@ against `wrangler dev` so these headers are exercised.
 
 | Asset | Raw | gzip | brotli |
 |---|---|---|---|
-| Board JS (one module, our code + engine, no third-party code) | 55.9 KB | **19.3 KB** | 17.5 KB |
-| CSS (board page loads two files) | 15.7 KB | 4.7 KB | 4.1 KB |
-| `index.html` | 23.5 KB | 5.3 KB | — |
+| Board JS (one module, our code + engine, no third-party code) | 66.5 KB | **22.8 KB** | 20.5 KB |
+| CSS (board page loads two files) | 18.3 KB | 5.3 KB | 4.5 KB |
+| `index.html` | 26.3 KB | 6.0 KB | — |
 | Bundled timetable (fallback only, never on a normal load) | 7.1 MB inflated | 309 KB as shipped | — |
 
 The script is a deferred module; CSS is the only render-blocking resource.
@@ -339,22 +387,44 @@ writes them to the job summary.
 
 ## Domains and deployment
 
-- **Production:** the site is `https://whenboat.com` and the API
-  `https://api.whenboat.com` (`src/data/domains.json`). A production build
-  (`npm run build`, `npm run deploy:production`) uses them unless
-  `PUBLIC_SITE_URL` / `PUBLIC_API_BASE` say otherwise; `npm run dev` talks to
-  `http://localhost:8787`. The CSP's `connect-src` follows the API origin.
-- **Worker:** `wrangler.jsonc` → `env.production` serves the apex as a
-  custom domain (`whenboat.com`). Staging stays on workers.dev; build it with
+Owner decision (2026-12-06): **the board is whenboat.app; the marketing page
+and the legal and support pages are whenboat.com.** `src/data/domains.json`
+holds all of them:
+
+| Key | Value | Used for |
+|---|---|---|
+| `board` | `https://whenboat.app` | This app's canonical URL (`astro.config.mjs` `site`; `PUBLIC_SITE_URL` overrides) and its Worker route |
+| `site` | `https://whenboat.com` | The marketing site (`web/site`, `astro.site.config.mjs`, `wrangler.site.jsonc`), which hosts `/privacy`, `/terms`, `/licenses`, `/support` |
+| `apiBase` | `https://api.whenboat.com` | Production API (`PUBLIC_API_BASE` overrides) |
+| `devApiBase` | `http://localhost:8787` | `npm run dev` |
+
+- **Legal and support links.** In production builds the board's footer,
+  Settings (Privacy, Licenses, Support) and `/apps` link to
+  `https://whenboat.com/<page>` (`legalUrl()` in `src/lib/config.ts`;
+  `PUBLIC_LEGAL_BASE` overrides). `npm run dev` links to this build's own
+  copies. The board still builds those pages from the shared Markdown (so
+  dev and e2e can open them), with `<link rel="canonical">` pointing at
+  whenboat.com. `/apps` stays on the board. E2e checks the links and both
+  canonicals.
+- **Production build:** `npm run build` / `npm run deploy:production` uses
+  these defaults with no variables. The CSP's `connect-src` follows the API
+  origin. Share links use the page's own origin, so in production they are
+  `https://whenboat.app/?from=…&to=…`.
+- **Worker:** `wrangler.jsonc` → `env.production` serves the `whenboat.app`
+  apex as a custom domain (config only; nothing is deployed). whenboat.com
+  is the marketing site's Worker (`wrangler.site.jsonc`). Staging stays on
+  workers.dev; build it with
   `PUBLIC_API_BASE=<staging API> npm run deploy:staging`.
-- **`whenboat.app` → `whenboat.com` (owner, in Cloudflare):** a redirect,
-  not a second site, so there is one canonical URL. On the `whenboat.app`
-  zone add a proxied DNS record for the apex and `www` (e.g. `AAAA 100::`),
-  then a Redirect Rule: *All incoming requests* → dynamic redirect to
-  `concat("https://whenboat.com", http.request.uri.path)`, status 301,
-  preserve query string. Do the same for `www.whenboat.com` if it gets a
-  record. Check with `curl -sI https://whenboat.app/privacy` → `301`,
-  `location: https://whenboat.com/privacy`.
+- **Owner, in Cloudflare:** both zones on the owner's account; `www.` of
+  each redirected to its apex if wanted (a Redirect Rule, status 301,
+  preserving path and query). The earlier plan, a whenboat.app →
+  whenboat.com redirect, is withdrawn: don't create it.
+- **Other clients (not changed here):** Android's app links and Apple's
+  config comments still describe whenboat.com as the board, with
+  whenboat.app redirecting to it (`android/gradle.properties`
+  `whenboat.webHost`, `apple/Config/Base.xcconfig`). Share links from the
+  web board now use whenboat.app, so the apps' link handling needs the same
+  decision applied.
 
 ## Tests
 
@@ -370,13 +440,33 @@ writes them to the job summary.
   inflates through `DecompressionStream("deflate-raw")`, matches its sidecar
   (SHA-256, sizes), is real and contiguous, answers an ordinary weekday on
   its own, reads expired after its coverage, and sits under the cache.
+- `e2e/layout.spec.ts`: the two-column layout at 720, 744, 768, 820, 834
+  and 1024 px (timetable column ≥ 280 px; "Timetable", day headers and every
+  "leave 5:00" on one line), 200 % zoom at 195 CSS px (the unit stays with
+  its number and fits the panel; no word of a stop name or the headline is
+  broken; the caption never starts a line with "·"; the chevron stays with
+  the last word), 22 px text (the TO chevron and dot line up with the
+  name), the Settings terminal pickers at 16 and 28 px text (full
+  names, never clipped), and the desktop column gap (43 px at 720, calm
+  v3's from 960: 102 px at 1280, 104 at 1440). Lines are counted with DOM
+  Ranges.
 - Playwright (`e2e/`): API mocked from `service/fixtures/boards/cases.json`
   (plus one extra 18:05 sailing so the rows match the design studies), clock paused at
   16:48:00 PT Monday 2026-12-07. Covers the three levels of attention,
   browsing vs commute wording, minute-boundary recompute and fade, direction
   flip, pickers, share link/no-preference-in-URL, offline after load,
   reload with API down, ETag 304, expired/unverified/no-timetable-tomorrow,
-  realtime overlay, 24 h, other time zone, telemetry rules, reset, engine
+  realtime overlay (no status line while fresh, one line when delayed), the
+  status line (only when degraded, never a version id), a stalled API (the
+  bundled timetable answers within the 2 s grace, then the API's replaces
+  it), 24 h, other time zone, telemetry rules, reset (and that it keeps an
+  opt-out: opt out, reset, reopen, view a route, no telemetry request; also
+  when unchecked without saving), the domains (legal links to whenboat.com,
+  canonicals), `/support` quoting only what the board shows (the footnote's
+  source, the version in Settings → About), the status line as a live
+  region that is in the accessibility tree while empty, every network call
+  listed in the privacy inventory (`e2e/privacy.spec.ts`, which also checks
+  the inventory's Reset sentence), engine
   captions (automatic, until, outside commute hours, browsing), commute
   validation blocking Save (`e2e/settings.spec.ts`), the Drive parking
   question and its total, the foreground alert (fires once at 17:00,
@@ -403,8 +493,13 @@ writes them to the job summary.
   accessible description, focus after closing the list (✕ and Escape after
   a dismissal), the copy above the timetable on a phone (and none beside
   the answer), keyboard order, axe (light and dark).
-- Screenshots: `docs/screenshots/web/` (`advisory-*.png` for the banner in
-  light, dark, large text, desktop and the list).
+- Screenshots: `docs/screenshots/web/` (`npm run screenshots`):
+  `advisory-*.png` for the banner in light, dark, large text, desktop and
+  the list; `desktop-720/768/834/1024.png` for the two columns from 720 px;
+  `mobile-zoom-200.png` / `-full.png` (195 CSS px at 4×),
+  `mobile-text-22.png`, `mobile-offline-foot.png` (the one status line),
+  `mobile-settings-terminals.png` (whole terminal names) and
+  `mobile-settings-about.png` (the timetable version /support asks for).
 
 ## Design (calm v3 "Sky panel") and web-specific choices
 
@@ -418,29 +513,66 @@ follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
 - **Headline.** The engine's headline is laid out, never reworded:
   `Leave in` / `Leave at` becomes the blue lead and the rest the figure
   (`12 min`, `1 hr 15 min`, `6:50`, proportional figures, 96 px capped at
-  132, 84 at ≤ 360 px); every other headline is one 40 pt line.
+  132, 84 at ≤ 360 px); every other headline is one 40 pt line. The unit
+  follows its number after a no-break space (tokens.md), so `12` / `min`
+  never split; a long figure can wrap only between pairs (`1 hr` / `15 min`).
+  The panel is a size container and the number also stops at `40cqi` (the
+  40 pt line at `20cqi`), so at 200 % zoom `12 min` and `17:50` still fit on
+  one line instead of breaking or overflowing. The unit is 0.458 × the
+  number at every size.
 - **Route caption.** The FROM label carries the engine's caption verbatim
   plus `· FROM`, so it reads `EVENING · AUTOMATIC · FROM` (the study's
   `EVENING · FROM` would drop an engine word).
 - **Pickers.** The stop names are native `<select>`s under the transit-map
   labels, with a small `ink2` chevron as the only hint they can be changed.
+  The name's last word and the chevron are one unbreakable unit, so the
+  chevron never sits alone on a line and the filled TO dot lines up with a
+  word.
 - **Rows.** The whole row is the button (stretched over the row); the bell
   shows only when a reminder is set. A sailing whose leave time just passed
   stays on top as `past leave time` while it's still in port.
-- **Footnote.** `Walk 15 min + 5 min margin · San Francisco Bay Ferry
-  timetable · Demo timetable` (the operator name comes from the manifest),
-  then the operator attribution and links, the realtime and sync status on
-  one line, and "Copy link to this route". The web needs the attribution
-  and status lines the apps keep elsewhere.
+- **Footnote.** One line, as in the design and on Android: `Walk 15 min +
+  5 min margin · San Francisco Bay Ferry timetable · Demo timetable` (the
+  operator name comes from the manifest). A second `ink2` line, the status
+  line (`#net`, `role="status"`), appears only when something is degraded:
+  `Offline. Using the timetable saved 4:47.`, `Can't reach WhenBoat. …`,
+  the built-in timetable, or live updates delayed or unavailable
+  (`statusLine()` in `model.ts`). It never shows an internal version id or
+  "checked 4:47". The line is never `hidden`: empty, it takes no space but
+  stays in the accessibility tree, so its first sentence (say, after the
+  2 s grace on a first visit) is announced; a live region that appears
+  together with its text may not be (`e2e/a11y.spec.ts` checks Chromium's
+  accessibility tree). Then "Copy link to this route", the web's one extra
+  action.
+- **Attribution.** The operator's attribution sits in the site footer
+  (`#source`, filled from the manifest): `Timetable data from San Francisco
+  Bay Ferry` linked to the operator, its license when the service names
+  one, then `Always check the operator for service notices.` The static
+  HTML says exactly the same before any manifest is known, so it's worded
+  once. `/licenses` carries it too.
 - **Timetable.** One section per service date for today and the next week
-  (`TODAY · MON DEC 7`), in the right column at ≥ 720 px (left column max
-  480) and below the footnote on phones, reached by "Full timetable".
+  (`TODAY · MON DEC 7`), in the right column from `45em` (720 px at the
+  default text size) and below the footnote on phones, reached by "Full
+  timetable". The columns are `minmax(0, 480px) minmax(17.5rem, 1fr)`: the
+  timetable never gets less than 280 px, so the left column gives way
+  first. From `60em` (960 px) the gap is calm v3's `clamp(48px, 8vw,
+  104px)`, unchanged (102 px at 1280, 104 from 1300). From 720 to 960 px it
+  is `clamp(32px, 6vw, 104px)` (43 px at 720): with the calm v3 gap the
+  left column is 302 px at 720 and the detail wraps to `Leave work by 5:00
+  · 5:20 / ferry`; with this one it keeps one line (`e2e/layout.spec.ts`
+  checks the gap at 720–1440 and the detail on one line). Before, at 720–1000 px (iPad
+  portrait) the timetable got 102–207 px and broke "Timeta / ble" and every
+  row. Screenshots: `desktop-720/768/834/1024.png`.
 - **Primary button text** uses `--bg` on `--blue` (white on blue in light,
   navy on blue in dark): white on the dark-mode blue would fail AA.
 - **Very large text.** An em-based media query (`max-width: 17em`, about
   145 % text at 390 px, and 200 % zoom) puts the answer panel first, then
-  the route. The DOM order (route, then answer) is unchanged, so keyboard
-  order stays route → answer.
+  the route, and moves the flip button under the names so a word like
+  `Francisco` has room to stay whole. The DOM order (route, then answer) is
+  unchanged, so keyboard order stays route → answer. Screenshots:
+  `mobile-zoom-200*.png`, `mobile-text-22.png`.
+- **Narrow screens.** At ≤ 360 px the gutter is 16 and the panel keeps its
+  16 side margin (tokens.md); it was 8 before.
 - **Masthead.** Mark + wordmark + gear, as in the studies. (The owner's
   "just the icon" applies to the Mac menu bar, which the web doesn't have.)
 
@@ -454,6 +586,7 @@ follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
   (`DecompressionStream("deflate-raw")` needs Safari 16.4+ / Firefox 113+);
   verified in Chromium only. Helvetica Neue rendering on Windows/Android
   browsers falls back to Helvetica/Arial (not checked).
-- The production domains themselves: `whenboat.com` / `api.whenboat.com`
-  and the `whenboat.app` redirect are owner configuration in Cloudflare.
+- The production domains themselves: `whenboat.app` (board),
+  `whenboat.com` (marketing and legal) and `api.whenboat.com` are owner
+  configuration in Cloudflare; nothing is deployed.
 - Screen readers beyond axe and keyboard checks.

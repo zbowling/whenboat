@@ -1,5 +1,6 @@
 {
-  "$comment": "Production domains (owner decision). whenboat.app redirects to the site in Cloudflare (see docs/platforms/web.md). Dev builds use devApiBase. Override any of them with PUBLIC_SITE_URL / PUBLIC_API_BASE at build time.",
+  "$comment": "Production domains (owner decision, 2026-12-06). The departure board (this app, astro.config.mjs + wrangler.jsonc) is whenboat.app. The marketing page and the legal and support pages (/privacy, /terms, /licenses, /support) are the separate whenboat.com site (web/site, astro.site.config.mjs); the board links there in production. The API is api.whenboat.com; dev builds use devApiBase. Override with PUBLIC_SITE_URL (the board's canonical URL), PUBLIC_LEGAL_BASE and PUBLIC_API_BASE at build time. See docs/platforms/web.md, 'Domains and deployment'.",
+  "board": "https://whenboat.app",
   "site": "https://whenboat.com",
   "apiBase": "https://api.whenboat.com",
   "devApiBase": "http://localhost:8787"
