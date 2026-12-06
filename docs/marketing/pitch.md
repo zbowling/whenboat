@@ -237,7 +237,8 @@ turn it on."*
 ### Woodstock by WhenBoat (yellow aside)
 
 A short aside in the Woodstock yellow, the only place on the page that isn't
-blue and white.
+blue and white. The app is built (not yet in any store), so the page shows
+a screenshot of it on iPhone, captioned "Woodstock by WhenBoat on iPhone."
 
 > ## Meet Woodstock by WhenBoat.
 >
@@ -434,7 +435,7 @@ repo file supports it, or a decision is still open.
 | 36 | When live updates arrive: no extra time for delays; cancelled boats and their alerts drop out | docs/domain/leave-time.md (Per sailing, Catch this boat); docs/platforms/apple.md (reconcile) | OWNER TO CONFIRM: built and tested on synthetic data only. Live data needs written MTC authorization. |
 | 37 | Same timetable and rules as the apps, in the hero clock | AGENTS.md invariant 1; docs/architecture.md (one spec, three engines); [site.md](site.md) (The hero clock) | OK: the built clock (`web/site/lib/clock.ts`) runs the shared engine on the real bundled timetable, `web/public/data/sfbay-snapshot.deflate`, and its tests compare it with `computeAnswer`. `web/brand/studies/marketing/demo-data.json` was a study-only slice. |
 | 38 | `Leave in 12 min` means the same everywhere (test cases all three pass) | AGENTS.md invariant 1; [service/fixtures/README.md](../../service/fixtures/README.md) | OK |
-| 39 | Woodstock by WhenBoat: a yellow app for the water shuttle, one tap for direction | `web/brand/studies/woodstock/*.html`, `docs/design/studies/woodstock/`; [docs/domain/advisories.md](../domain/advisories.md) | OWNER TO CONFIRM: design studies only, not built. The studies call it "Where's Woodstock by WhenBoat". Pick the name, and clear "Woodstock" for trademark (it's also a well-known cartoon character and a festival). |
+| 39 | Woodstock by WhenBoat: a yellow app for the water shuttle, one tap for direction | Built (iOS and Android, study D "Harbor night"): [docs/design/woodstock.md](../design/woodstock.md), `docs/screenshots/woodstock/`; whenboat.com's aside shows `woodstock/ios/main-dark.png`; [docs/domain/advisories.md](../domain/advisories.md) | OK as built and "Coming soon" (not in any store). OWNER TO CONFIRM: the name (the studies called it "Where's Woodstock by WhenBoat"), and clear "Woodstock" for trademark (it's also a well-known cartoon character and a festival). |
 | 40 | The shuttle is one boat, the Woodstock | docs/domain/advisories.md | OK |
 | 41 | The water shuttle is free | Owner's brief | OWNER TO CONFIRM: no repo file says so, and fares can change. |
 | 42 | Open source (optional block) | [LICENSE](../../LICENSE) (all rights reserved); README; checklist | OWNER TO CONFIRM: undecided. Publish the block only with a chosen license. |

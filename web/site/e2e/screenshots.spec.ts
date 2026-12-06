@@ -69,6 +69,15 @@ test("hero, desktop light 2x", async ({ browser }) => {
   await ctx.close();
 });
 
+// A common laptop's first screen: the headline, the button and the whole phone.
+test("hero, laptop 1366×768 light, first screen", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 2 });
+  const page = await ctx.newPage();
+  await open(page, "light");
+  await page.screenshot({ path: `${OUT}hero-laptop.png` });
+  await ctx.close();
+});
+
 test("privacy page, mobile light", async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   const page = await ctx.newPage();

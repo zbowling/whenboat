@@ -293,7 +293,7 @@ ride line isn't built (it waits on an engine label in `service/fixtures`).
 | The 108 e2e tests cover axe (no serious or critical issues), keyboard use, 200 % zoom, RTL, 24 h, offline, ETag, telemetry and GPC, every network call against [privacy/inventory.md](privacy/inventory.md), an alert at exactly 17:00, per-pair status and the timetable's date lines, and reconcile: a 5:17 estimate moves the 5:00 alert to 4:57 and it sounds at 16:57:00, once; a deadline pulled into the past sounds it now, once; the same data again adds nothing; a cancellation after it sounded shows the removal message with `Use the … ferry` offers; a sounded or late notice and the "Leave now" tab title end when the boat goes (17:20:00, or a fresh 5:17 estimate), on the alert's own timer; a sheet open on a sailing a new timetable drops offers what the notice offers; a late alert (17:03 after a hidden tab) shows its own words with no horn and one notification; a new timetable that renames the 5:20's trip re-keys the alert silently (the open sheet follows it and keeps its confirmation), and a sheet open on the unarmed 5:20 follows the rename and arms the renamed boat. The reconcile and notice-ending tests each fail with the old code. | dev machine (Chromium), 2026-12-06 | ✅ |
 | Re-key and delivery corners the fixtures don't pin (above), 7 engine tests, plus the client's engine-words-over-saved-words delivery check | dev machine, 2026-12-06 05:25 | ✅ each matching wrong implementation fails them (a re-key without the date check or the service date, `rekey` null on `departed` or at delivery, a null body whenever the board doesn't list the sailing, the saved body always) |
 | whenboat.com site: `npm run test:site` (the hero clock, CSP, pages, `/licenses` against the shipped scripts, a11y), with `/licenses` now naming the apps' components | dev machine (Chromium), 2026-12-06 06:13 (inside `verify.sh web`) | ✅ 44 passed. Also in CI (`.github/workflows/web.yml`, after the board e2e) |
-| whenboat.com home page: the hero clock on the visitor's real time by default (switch off; the labelled weekday only as the no-JS first paint, a failed load, or opt-in), drawn as the app inside a CSS phone; eight real app screenshots in drawn devices (`screens.spec.ts`); `npm run build:site`, `test:site`, `screenshots:site`, `lint`, `check:site`, `vitest site/test` | dev machine (Chromium), 2026-12-06 10:10 | ✅ 51 passed (19 unit). `docs/screenshots/site/` recaptured and checked by eye at 320, 390, 768, 1024 and 1440, light and dark. Not yet in CI |
+| whenboat.com home page: the hero clock on the visitor's real time by default (switch off; the labelled weekday only as the no-JS first paint, a failed load, or opt-in), drawn as the app inside a CSS phone; the minute moving while the answer doesn't; `PT` in the label for another zone; the first screen at 1280 × 720 to 1536 × 864 (headline, button and whole phone, nothing moving on load); eight pictures from real app screenshots (`screens.spec.ts`: hashes pinned, build-time crops, dark iPad in dark mode); `npm run build:site`, `test:site`, `screenshots:site`, `lint`, `check:site`, `vitest site/test` | dev machine (Chromium), 2026-12-06 10:10; again after the critique fixes, 2026-12-06 | ✅ 61 passed (22 unit). The minute test fails with the old timer (checked by reverting it). `docs/screenshots/site/` recaptured and checked by eye at 320, 390, 768, 1280 × 800, 1366 × 768 and 1440, light and dark. Not yet in CI |
 | Board client JS size (`node scripts/size.mjs`) | dev machine, 2026-12-06 05:27 | 24.2 KB gzip (71.5 KB raw); CSS 5.9 KB gzip |
 | Screenshots (`npm run screenshots`) | dev machine, 2026-12-06 | `docs/screenshots/web/` |
 
@@ -339,6 +339,23 @@ and the verifiers. For this page, at 2026-12-06, also by eye:
 rows, as in the study). The iOS shots use the
 real bundled timetable, except the widgets, Lock Screen and advisory shots;
 most Android shots are demo and say `Demo timetable`.
+
+Nine of these files are also whenboat.com's marketing pictures:
+`ios/widget-small-render.png`, `ios/widget-small-dark-render.png`,
+`ios/live-activity-lock-screen.png`, `ios/reminder-3-armed.png`,
+`android/main-dark.png`, `ipad/main-light.png`, `ipad/main-dark.png`,
+`watch/app.png` and `woodstock/ios/main-dark.png`
+([docs/marketing/site.md](marketing/site.md#screenshots-on-the-home-page)).
+The home page's alt text and captions state what each one shows, and four
+are cropped at fixed rectangles, so `web/site/e2e/screens.spec.ts` pins
+them by SHA-256: after a recapture, look at the new picture, re-check its
+alt text, caption and crop, then update the hash. The two small-widget
+renders (offscreen `ImageRenderer`, 2026-12-06 00:27) predate three
+commits to the widget code; on 2026-12-06 they were compared by eye with
+the current `LeaveBlock` (`apple/Shared/Widgets/WidgetParts.swift`): the
+same lines in the same order and weights (`Leave`, the time, `5:20 ferry`,
+`to Alameda Seaplane`, `Demo timetable`, the wave with the boat). They
+were not re-rendered.
 
 ## Needs a runner or a human (not verified yet)
 

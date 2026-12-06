@@ -73,13 +73,18 @@ shadcn/ui are used there only. Details: [`../docs/marketing/site.md`](../docs/ma
 | `npm run build:site`       | Static build into `dist-site/` (also run by `npm run build`)                                    |
 | `npm run preview:site`     | Serve `dist-site/` with `wrangler dev -c wrangler.site.jsonc` (real `_headers`, 404)            |
 | `npm run check:site`       | `astro check` for the site (also run by `npm run check`)                                        |
-| `npm run test:site`        | Playwright: the clock against the engine, CSP, pages, accessibility                             |
+| `npm run test:site`        | Playwright: the clock against the engine, the screenshots, CSP, pages, accessibility            |
 | `npm run screenshots:site` | Regenerate `docs/screenshots/site/` (build clock and browser clock at 16:48 PT, Mon 2026-12-07) |
 
 Build flags: `SHOW_OSS=true SOURCE_URL=https://…` renders the open-source
-block (off by default); `SITE_NOW=<ISO>` sets the day the hero's pinned
-weekday is derived from (default: today). `SITE_PORT=<port>` runs
-`test:site` and `screenshots:site` on another port (default 8792).
+block (off by default); `SITE_NOW=<ISO>` sets the day the hero's weekday
+example (its static first paint, and the switch's opt-in) is derived from
+(default: today). Hydrated, the clock runs on the visitor's real time, so
+the site must be rebuilt and redeployed with a fresh snapshot before the
+bundled timetable ends (the build warns six weeks ahead). `SITE_PORT=<port>`
+runs `test:site` and `screenshots:site` on another port (default 8792).
+Every site build (and `dev:site`) first cuts the home page's screenshot
+crops from `../docs/screenshots/` (`site/scripts/crops.mjs`).
 
 The build writes `dist-site/third-party-notices.txt`: the copyright notice
 and license text of every package in the browser bundle, taken from

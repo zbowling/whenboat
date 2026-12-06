@@ -13,6 +13,7 @@ import {
   boardHref,
   canFlip,
   clockView,
+  coverageEnd,
   pickPin,
   routes,
   serverProps,
@@ -127,7 +128,27 @@ describe("clock view is the engine's answer", () => {
         `${s.access} min to the terminal + ${s.margin} min margin · San Francisco Bay Ferry timetable`,
       );
       expect(v.caption).toBe("BROWSING");
+      // The visitor is in New York: the label above the phone names the terminal's zone.
+      expect(v.zone).toBe("PT");
     });
+
+  it("names the zone only when the visitor's differs from the terminal's", () => {
+    expect(clockView(tt, DEFAULT_STATE, pin, tz).zone).toBeNull();
+    expect(clockView(tt, DEFAULT_STATE, pin, tz).zoneNote).toBeNull();
+    expect(clockView(tt, DEFAULT_STATE, pin, "Europe/London").zone).toBe("PT");
+  });
+});
+
+describe("coverage", () => {
+  // The hero runs on the visitor's real time: after this day everyone reads
+  // "Timetable expired" until the snapshot is rebuilt and the site redeployed
+  // (docs/marketing/site.md, "Honesty"; the build warns six weeks ahead).
+  it("is the bundled timetable's last service day, and the engine says so after it", () => {
+    const end = coverageEnd(tt)!;
+    expect(end).toBe(dates.at(-1));
+    const after = Date.parse(`${addDays(end, 7)}T12:00:00-08:00`);
+    expect(clockView(tt, DEFAULT_STATE, after, tz).spoken).toMatch(/^Timetable expired\./);
+  });
 });
 
 describe("controls", () => {

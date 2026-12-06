@@ -15,7 +15,7 @@ Screenshots are in [`docs/screenshots/site/`](../screenshots/site/).
 
 | Path | Source | Notes |
 |---|---|---|
-| `/` | `web/site/pages/index.astro` | Static HTML apart from the hero clock (one React island) and the horn button (a few lines of bundled JS). |
+| `/` | `web/site/pages/index.astro` | Static HTML apart from the hero clock (one React island, drawn as the app inside a phone) and the horn button (a few lines of bundled JS). Eight pictures from real screenshots of the built apps: the apps' screens in drawn devices, the widgets and the Live Activity as themselves (see "Screenshots on the home page"). There is no design page and no design history on the site. |
 | `/privacy`, `/terms`, `/licenses`, `/support` | `web/src/pages/*.md` via the `legal` content collection (`web/site/content.config.ts`) and `web/site/pages/[legal].astro` | The same Markdown files the board serves, rendered by the same Markdown pipeline. Typography comes from the board's `prose.css`. The content collection doesn't import the board's `Legal` layout or its CSS. |
 | `/apps` | `web/site/public/_redirects` | 302 to `https://whenboat.app/apps`. The shared support page links there. |
 | `/third-party-notices.txt` | Written by the build (`web/site/scripts/third-party.mjs`) | The copyright notice and license text of every library the page ships. See "Third-party notices" below. |
@@ -27,6 +27,51 @@ San Francisco Bay Ferry", the wording the service manifest publishes), linked
 to the operator as the board's footer links it.
 
 ## The hero clock
+
+The clock is the real WhenBoat screen in the chosen calm v3 "Sky panel"
+design (compare `docs/screenshots/ios/main-light.png` and `main-dark.png`),
+inside a phone drawn in CSS: a status bar with the demo's time and generic
+signal and battery glyphs, the masthead (mark, `WhenBoat`, gear), the route
+with its flip, the answer panel with the wave and the boat, the rows,
+"Full timetable" and the footnote. The status bar, masthead and gear are
+decoration (`aria-hidden`); the gear does nothing here. The flip glyph is
+up-then-down, as on the iOS screen it copies (the board's own is
+mirrored). The engine's ` · ` lines (the detail and the footnote) break
+at a middle dot, never inside a part that fits, as the apps'
+`DotSeparatedText` does. Rows for another day put `tomorrow` or `Mon`
+under the time and keep the leave label on the time's line, every row's
+label in one column (as `ios/main-rows-other-days.png`). The demo's own
+controls (the two steppers and the "Show a weekday" switch) sit under the
+phone, because they aren't part of the app's screen. Above the phone,
+"Try it. Pick your boat." and the clock it uses: `Now: Mon 4:48 PM`, or
+`Example: Mon 5:53 PM` for the weekday example. A visitor in another zone
+gets the zone after it (`Now: Mon 4:48 PM PT`; the engine's own zone note
+stays in the panel), so the label never looks wrong next to their own
+clock.
+
+The screen is sized in app points: `--u` is one point of the 390-point
+design at the drawn screen's width (the screen is a CSS size container),
+with floors so nothing is too small on a 320 px page. Below 1024 px the
+screen is at least a phone's height and grows if the engine's words need
+more room. From 1024 px the hero is laid out for a laptop's first screen:
+
+- The phone keeps a real phone's shape (the screen is 1206 × 2622, as the
+  iPhone captures are), and under the status bar the app's content scrolls
+  inside it, as the app does, when the engine's words need more room (at
+  4:48 PM on a weekday the note pushes the footnote below the edge). Its
+  height never changes, so nothing moves when the timetable comes in.
+- It is sized by the window's height as well as its width,
+  `min(372px, (100svh − 164px) × 0.473)`: the label (up to two lines) and
+  the whole phone fit from 768 px tall (286 px wide at 1366 × 768, 348 at
+  1440 × 900, 372 from about 950).
+- The headline sits at the top of its column, level with the phone's
+  route (`padding-top: clamp(64px, 18svh, 160px)`), never centred against
+  the phone and its controls. Centred, it pushed the button below the fold
+  on 1366 × 768 and moved when the answer grew. The button's bottom is at
+  about 551 px at 1366 × 768.
+
+The steppers and the switch stay under the phone, below the first screen
+on a laptop. See "Drawn devices" below for the frame.
 
 `web/site/components/clock/` holds three pieces:
 
@@ -64,32 +109,140 @@ the board's own `loadSnapshot` (`DecompressionStream("deflate-raw")`).
    `Next option: leave 6:55`, the same as the study. The island is rendered
    to HTML at that instant. Its props, including the view, go into
    `data-props`.
-2. **First paint and no-JS visitors** get that answer, labelled. The time it
-   uses ("Mon 5:53 PM") sits above the route. The switch reads "Show a weekday
-   at 5:53 PM / Off uses the real time." A `<noscript>` line says: "Turn on
-   JavaScript to try the clock, or open the web board." Until the timetable
-   is in (and without JavaScript, or if it fails to load), the buttons and
-   the switch are inert but drawn at full strength, not dimmed. The route
-   `<select>`s are invisible overlays on the terminal names and stay
-   invisible in every state, so each name is drawn once.
+2. **First paint and no-JS visitors** get that answer, labelled as the
+   weekday example, because static HTML can't know the time: `Example: Mon
+   5:53 PM` above the phone, and the switch, on, reads "Show a weekday at
+   5:53 PM / Off uses the real time." A `<noscript>` line says: "This is the
+   answer for a weekday evening. Turn on JavaScript to try the clock, or
+   open the web board." Until the timetable is in (and without JavaScript,
+   or if it fails to load), the buttons and the switch are inert but drawn
+   at full strength, not dimmed. The route `<select>`s are invisible
+   overlays on the terminal names and stay invisible in every state, so
+   each name is drawn once.
 3. **Hydration.** `mount.tsx` is bundled by Vite to `/_astro/*.js` and
    loaded by a plain `<script>`. It calls `hydrateRoot` with the same props,
    so first paint and hydration agree. The island then fetches the snapshot,
    and from there every answer is computed in the browser. Each visitor
    action (route, flip, steppers, switch) recomputes from the engine.
-4. **Clock.** `site/lib/clock-provider.ts` is the only place that reads the
-   system clock. When pinned, the clock starts at the pin and moves in whole
-   minutes. When off, it shows the real time. One `setTimeout` waits for the
-   next moment anything shown can change. One polite live region speaks the
-   new answer, only after a visitor action.
-5. **Honesty.** A visitor outside Pacific time gets the engine's zone note.
-   If the snapshot can't load, the clock stays on the labelled weekday and
-   says so. If the timetable has run out at the real time, the engine says
-   `Timetable expired`.
+4. **Clock: the real time by default.** Once the timetable is in, the clock
+   runs on the visitor's real time (`realClock`) and the switch is off; the
+   label reads `Now: Mon 4:48 PM` (in the terminal's zone). The weekday is
+   opt-in: switching it on starts the clock at the pin and moves it in whole
+   minutes (`pinnedClock`), labelled `Example: …`; off goes back to the real
+   time. `site/lib/clock-provider.ts` is the only place that reads the
+   system clock. One `setTimeout` waits for the next moment anything shown
+   can change: the answer (`nextChange`), or, on the real time, the next
+   minute, which the label and the status bar show even when the answer
+   stays put (`No boats today` all day). One polite live region speaks the
+   new answer, only after a visitor action. The answer fades only when it moves to another sailing
+   after the clock has started, not when the real time replaces the
+   example as the timetable comes in.
+5. **Honesty.** At the real time the visitor gets whatever the engine says
+   then, such as `No more boats today` late at night or `No boats today`
+   for a route without service; the weekday example is never swapped in
+   unlabelled. The default route, San Francisco Ferry Building → Alameda
+   Seaplane, has no weekend service, so on Saturdays and Sundays (and after
+   the last weekday boat) the hero reads `No boats today` or `No more boats
+   today` with the next boat under it, not a `Leave in` figure; the switch
+   shows the weekday's figure. Whether to default to a route with daily
+   service instead is an open owner decision (below). A visitor outside
+   Pacific time gets the engine's zone note (`Times in Pacific Time`) and
+   `PT` in the label, in both modes. If the snapshot can't load, the clock
+   stays on the labelled weekday example and says so.
+6. **The bundled timetable runs out.** The hero runs on the real time, so
+   it is only as current as the snapshot the site was built with. The
+   snapshot built into this site covers service days up to **2027-02-28**
+   (`coverageEnd` in `site/lib/clock.ts`). After that day every visitor
+   reads `Timetable expired · Verified timetable ended Sun Feb 28 · Check
+   the operator for current times`, with no rows: honest, but no longer a
+   demo. To refresh it, run `make bundle-timetable`, then rebuild and
+   deploy the site (`npm run build:site`, then the deploy below). The site
+   build warns in its log six weeks before the end (`LeaveClock.astro`),
+   and `docs/release/checklist.md` lists it.
 
 "Same timetable, same rules as the apps." sits under the clock, as the pitch
 wrote it. It is true because of the two points above: the shared engine and
 the real bundled timetable.
+
+## Screenshots on the home page
+
+The owner asked for the real app, in the chosen design, as the marketing
+pictures: no design iterations and no design page. Each picture comes from
+a real screenshot or render of a built app in `docs/screenshots/`, with a
+short caption that says first what the picture shows, and alt text saying
+what the screen shows. The apps' screens sit inside generic devices drawn
+in CSS. The widgets and the Live Activity sit on the page as themselves,
+since they live outside the app. Every picture is on the demo timetable
+except Woodstock's, and says so: in the picture (`Demo timetable`), and in
+its alt text; the alert sheet shows no marker of its own, so its caption
+says "on the demo timetable" too. None of them is listed as stale in
+[docs/testing.md](../testing.md#screenshots), and none comes from
+`docs/design/studies/`.
+
+| Where | Shown as | Source (`docs/screenshots/…`) | Why |
+|---|---|---|---|
+| Wherever you glance | themselves, beside the section's words | `ios/widget-small-render.png`, `ios/widget-small-dark-render.png`, `ios/live-activity-lock-screen.png` (cropped) | The small widget in light and dark (the app's own renders, transparent corners), and the Live Activity, cut out of its Lock Screen capture with its corners made transparent, so no wallpaper is in the files at all. Caption: "Widgets, light or dark, and a countdown once you set an alert." The home-screen captures aren't used: they show other companies' app icons. |
+| Wherever you glance | phone | `android/main-dark.png` | Android, in dark mode, with a reminder set |
+| Wherever you glance | tablet | `ipad/main-light.png`, and `ipad/main-dark.png` for dark mode (both cropped) | The clock next to the full timetable. Dark-mode visitors get the dark capture, so the brightest thing on the dark page is never a white screenshot. |
+| Wherever you glance | watch | `watch/app.png` (cropped) | The answer on the wrist |
+| Toot-toot | phone | `ios/reminder-3-armed.png` | The alert sheet: sound `Boat horn`, `Boat horn set for 5:00 PM`, on the demo timetable. Light only: there is no dark capture of the sheet yet, so on the dark page it is the one light screen (a dark capture is wanted). |
+| Woodstock aside | phone | `woodstock/ios/main-dark.png` | Woodstock by WhenBoat as built (study D, "Harbor night"), on the real bundled timetable. It replaces the earlier crop of the study render. |
+
+The hero shows the main answer itself, live, in the visitor's light or
+dark mode, so there is no separate main-screen picture. Some captures'
+status bars show the time they were taken (Android 1:08, the watch 1:18,
+the alert sheet 3:30) rather than the demo's 4:48 PM; they can't be
+pinned on those simulators.
+
+**Pipeline.** The page imports each PNG from where it lives (no copies in
+git; `astro.site.config.mjs` lets the dev server read
+`docs/screenshots/`). Four are cut first, at build time, by
+`web/site/scripts/crops.mjs`, which the site config runs before Astro
+reads any page (build, `dev:site` and `check:site`), writing lossless PNGs
+into `web/site/assets/crops/` (gitignored):
+
+| Crop | From | Keeps |
+|---|---|---|
+| `live-activity.png` | `ios/live-activity-lock-screen.png` (1206 × 500) | the activity, 1118 × 408 from (44, 44), corners (radius 66) transparent: no wallpaper |
+| `ipad-light.png`, `ipad-dark.png` | `ipad/main-light.png`, `main-dark.png` (2064 × 2672) | the top 2608 rows: under the last timetable rule, above iPadOS's window-resize handle |
+| `watch.png` | `watch/app.png` (416 × 496) | the top 478 rows: under "Next option", above the wave the watch cuts off |
+
+`web/site/components/Shot.astro` turns each picture into AVIF (quality 50)
+with a WebP fallback (quality 75), at the drawn width and twice it, with
+`width` and `height` set, `loading="lazy"` and `decoding="async"`; with
+`srcDark` it adds `<source media="(prefers-color-scheme: dark)">` for the
+dark capture. Every picture is below the fold. The images are served from
+this origin (`img-src 'self'`).
+
+**Changing a picture.** The nine source files are pinned by SHA-256 in
+`web/site/e2e/screens.spec.ts`, because the alt text and captions state
+exact values (`Leave in 11:46`, `Boat horn set for 5:00 PM`, `Leave by
+5:16 · 5:26 ferry`) and the crops are fixed rectangles. A recapture makes
+that test fail until someone has looked at the new picture, re-checked
+its alt text and caption in `index.astro` and its rectangle in
+`crops.mjs`, and updated the hash. CI's web workflow and `verify.sh` run
+the site's checks when any of the nine changes.
+`docs/screenshots/woodstock/` must be committed with the site, since the
+build imports `woodstock/ios/main-dark.png`.
+
+**Drawn devices** (`web/site/styles/site.css`, `components/Device.astro`):
+a rounded body in the derived `--device` color (ink in light mode, ink2
+toward the page in dark), a thin bezel, and the screen. The phone has a
+camera dot and side keys, the tablet a slim even bezel, the watch a crown,
+a short band in `rule`, and a border around its display in the watch
+app's own background (`--watch-screen`, the dark-mode `bg` token: a watch
+app is always dark), as a real watch's display has. Every measure is in
+`cqi` of the device, so a device scales as one piece. They copy no real
+product's outline, buttons, island or marks, and no product imagery or
+trademark is drawn.
+
+**Layout.** From 1024 px, "Wherever you glance" opens with its heading and
+words on the left and the widgets on the right, then the phone, tablet and
+watch in one row across the page (the watch ending under the widgets'
+right edge), sized 100 : 173 : 72 so the phone and the tablet stand about
+as tall, bottoms and captions aligned. From 640 px the row is the same,
+narrower. Below 640 px the widgets take the full width, the phone and the
+watch pair up, and the tablet follows at three quarters of the width.
 
 ## CSP, with no inline code
 
@@ -162,32 +315,36 @@ Apache-2.0 (class-variance-authority) asks for its license text.
   and the merge step (about 8 KB gzipped) isn't shipped.
 - Helvetica only. There are no web fonts.
 
-## Size (measured 2026-12-06, `npm run build:site`)
+## Size (measured 2026-12-06, `npm run build:site`, after the critique fixes)
 
 | Asset | Raw | gzip | brotli |
 |---|---|---|---|
 | React + react-dom client chunk (with its license banners) | 219.9 KB | 67.7 KB | 58.4 KB |
-| Clock island (engine, model, cache, snapshot loader, component) | 31.0 KB | 11.5 KB | 10.4 KB |
+| Clock island (engine, model, cache, snapshot loader, component, phone) | 33.7 KB | 12.2 KB | 11.1 KB |
 | Horn button script | 0.2 KB | 0.2 KB | 0.1 KB |
-| Page CSS (tokens, preflight, utilities, clock) | 23.6 KB | 6.2 KB | 5.4 KB |
-| `index.html` | 33.9 KB | 8.2 KB | 6.9 KB |
+| Page CSS (tokens, preflight, utilities, clock, devices) | 29.2 KB | 7.4 KB | 6.5 KB |
+| `index.html` | 41.1 KB | 9.8 KB | 8.2 KB |
 | `third-party-notices.txt` (not loaded by the page) | 21.8 KB | 5.0 KB | 3.8 KB |
-| Woodstock image (AVIF 264 / 528 w) | 5.8 / 13.7 KB | | |
+| Pictures, all 8 (AVIF, one color scheme; at 1x / at 2x; lazy, below the fold) | 46.1 / 105.9 KB | | |
 
-JavaScript totals 79.4 KB gzip (69.0 KB brotli). The build notes estimated
+JavaScript totals 80.0 KB gzip (69.6 KB brotli). The build notes estimated
 about 75 KB gzip or less, and React DOM 19.3 alone is 67.7 KB of it.
 Keeping the license banners adds about 0.2 KB gzip. LCP is the h1 text.
+HTML, CSS and JavaScript come to 84.3 KB brotli (97.2 KB gzip); with
+every picture scrolled into view on a 2x screen, about 190 KB, plus the
+timetable.
 
-The bundled timetable is 308 KB. It is fetched right after hydration, never
+The bundled timetable is 310 KB. It is fetched right after hydration, never
 inlined, and served with `Cache-Control: public, max-age=86400`, so a
 browser downloads it once a day, not on every visit (`csp.spec.ts` checks
 the header). It is the whole file on purpose. A two-week slice (about
-33 KB) was considered, but "Off uses the real time" would then read
-`Timetable expired` two weeks after each deploy, while the full file lasts
-as long as the board's own copy. Loading it on idle or on first interaction
-would leave the controls inert for longer. The privacy page describes the
-board's download of this file. It doesn't yet say that the home page
-downloads it too (an owner wording change, listed below).
+33 KB) was considered, but the hero, which runs on the real time, would
+then read `Timetable expired` two weeks after each deploy, while the full
+file lasts as long as the board's own copy (see "The bundled timetable runs
+out" above). Loading it on idle or on first interaction would leave the
+controls inert for longer. The privacy page describes the board's download
+of this file. It doesn't yet say that the home page downloads it too (an
+owner wording change, listed below).
 
 ## Flags and hosting
 
@@ -217,9 +374,18 @@ downloads it too (an owner wording change, listed below).
   it runs the real engine on the real snapshot.
 - The horn button appears only when its script runs, and it has the board's
   captions track.
-- The Woodstock crop is pre-cut by `web/site/scripts/crop-woodstock.mjs` from
-  `docs/design/studies/woodstock/d-harbor-night-2.png` (source rows 125–1195).
-  It is served as AVIF and WebP.
+- The study's pictures were renders. The page now shows real screenshots of
+  the built apps, each in a drawn device, and the clock is drawn inside a
+  phone ("Screenshots on the home page"). The Woodstock aside's "Early
+  design" crop of the study D render (and `crop-woodstock.mjs`) is gone; it
+  shows the built Woodstock app instead.
+- The study's clock started on the pinned weekday. The built clock runs on
+  the visitor's real time once the timetable is in; the weekday is the
+  labelled static first paint and an opt-in example.
+- The study centred the headline against the clock. The built hero puts
+  it at the top, level with the phone's route, and sizes the phone to the
+  window's height on a laptop, so the headline, the button and the whole
+  phone are on the first screen.
 
 ## Tests
 
@@ -227,19 +393,46 @@ downloads it too (an owner wording change, listed below).
   - `clock.test.ts` checks that `pickPin` is a weekday evening reading
     `Leave in 12 min` for every build day in and around the timetable
     (including a timetable cut to end on a Sunday), that the view equals
-    `computeAnswer` for several routes and zones, the route rules and the
-    stepper bounds.
+    `computeAnswer` for several routes and zones, that the label names the
+    zone (`PT`) only when the visitor's differs, that `coverageEnd` is the
+    snapshot's last service day and the engine reads `Timetable expired`
+    after it, the route rules and the stepper bounds.
   - `scripts.test.ts` checks that the build scripts import only direct,
     exactly pinned dependencies, and how the notices scan names packages.
 - `npm run test:site` runs the Playwright tests in `web/site/e2e/`, against
   `wrangler dev` (on 8792, or `SITE_PORT`):
   - **The island against the engine.** Expectations are computed in Node from
-    the same snapshot. The tests cover first paint without JS, clean
-    hydration, route change, flip, steppers, the switch, a visitor in
-    another zone, whole-minute ticks, a failed load, and the fade with
-    reduced motion. The route `<select>`s must have opacity 0 without JS,
-    while the timetable loads, after a failed load and once ready, with
-    the buttons and switch undimmed.
+    the same snapshot. The tests cover first paint without JS (the labelled
+    weekday example, switch on), clean hydration onto the real time (switch
+    off, `Now: Mon 4:48 PM`), the drawn phone (status bar, masthead, route,
+    panel, rows inside; steppers and switch outside; no images), the
+    hero's first screen at 1280 × 720, 1366 × 768, 1280 × 800, 1440 × 900
+    and 1536 × 864 (the headline, the button and the whole phone in view,
+    a phone's shape, and neither the headline nor the phone moving when
+    the timetable comes in and adds a note), route change, flip, steppers,
+    the switch opting in to the weekday and back, a visitor in another
+    zone (the zone note and `PT` in the label, both modes), the real clock
+    following the time, the minute moving while the answer doesn't (Sunday
+    10:15:50 → `Now: Sun 10:16 AM` and a `10:16` status bar after 15 s),
+    rows for another day (`tomorrow` under the time, the label on the
+    time's line, one label column), an honest late-night answer at the
+    real time, whole-minute ticks of the weekday example, a failed load
+    (stays on the labelled weekday), and the fade with reduced motion. The route `<select>`s must have
+    opacity 0 without JS, while the timetable loads, after a failed load
+    and once ready, with the buttons and switch undimmed.
+  - **Screenshots** (`screens.spec.ts`): the nine source files match their
+    pinned hashes; every picture loads from this origin as AVIF or WebP,
+    with width, height and `loading="lazy"`, inside a drawn device (or, for
+    the widgets and the Live Activity, the widgets figure) and a captioned
+    figure; every alt text is a distinct sentence about the screen, every
+    demo picture's says `Demo timetable` (all but Woodstock's), and the
+    alert's caption says it is the demo timetable; dark mode gets the dark
+    iPad capture and light mode the light one; the crops keep only the
+    app's pixels (the Live Activity 1118 × 408 with transparent corners,
+    the iPad shots above the resize handle, the watch above its cut-off
+    wave); captions put a space after their platform; no study renders, no
+    "early design", no link to or page at `/design`; the devices are CSS
+    only.
   - **CSP,** and the timetable's cache header.
   - **Third-party notices:** banners kept, every shipped package's notice
     and full license text served, `/licenses` naming exactly what ships,
@@ -247,20 +440,32 @@ downloads it too (an owner wording change, listed below).
   - **Shared legal pages,** the licenses list, no store badges, the
     open-source block off, the footer's operator credit, canonical links,
     the horn, `/apps` and 404 (no canonical, `noindex`).
-- `npm run screenshots:site` loads every lazy image before each full-page
-  shot, and fails if one hasn't drawn.
   - **axe** (WCAG 2.2 AA + best practice) in light and dark at 390 and 1440,
     plus the legal pages. Also heading order, keyboard order with a visible
     focus ring, and no horizontal scroll from 320 to 1440.
+- `npm run screenshots:site` writes `docs/screenshots/site/`: the full page
+  at 1440 and 390 in light and dark, the hero at 1440 × 900 (2x), a
+  laptop's first screen at 1366 × 768 (`hero-laptop.png`) and the privacy
+  page. It loads every lazy image before each full-page shot, and fails if
+  one hasn't drawn.
 
 ## Open owner decisions
 
 These carry over from [pitch.md](pitch.md#owner-decisions-this-page-depends-on):
 
-- Woodstock: the name, a trademark check, the fare claim, and whether the
-  crop should end above its yellow boat.
+- Woodstock: the name, a trademark check, and the fare claim. The aside now
+  shows the built app (`woodstock/ios/main-dark.png`).
+- The hero's default route. San Francisco Ferry Building → Alameda
+  Seaplane has no weekend service, so on the real time the hero reads `No
+  boats today` (with the next boat) on Saturdays and Sundays and `No more
+  boats today` after the last weekday boat, instead of a `Leave in`
+  figure. Options: keep it (honest, and the switch shows a weekday), or
+  default to a route with daily service so the hero usually shows a
+  figure. Not changed without your call.
+- A dark capture of the iPhone alert sheet (`ios/reminder-*`), so the
+  horn section's picture follows dark mode like the iPad's. Today it is
+  light in both.
 - The open-source license (`SHOW_OSS`).
-- The publisher's name after "© 2026".
 - Deploying both Workers.
 - The privacy page (`web/src/pages/privacy.md`, shared with the board) says
   the board may download `/data/sfbay-snapshot.deflate`. It could add that

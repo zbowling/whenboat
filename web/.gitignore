@@ -6,3 +6,5 @@ playwright-report/
 blob-report/
 dist-site/
 playwright-report-site/
+# Cut from docs/screenshots/ at build time by site/scripts/crops.mjs.
+site/assets/crops/

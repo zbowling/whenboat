@@ -1,0 +1,173 @@
+// The home page's pictures: real screenshots of the built apps (imported from
+// docs/screenshots/, some cut at build time by site/scripts/crops.mjs, all
+// through Astro's image pipeline). The apps' screens sit inside drawn
+// devices; the widgets and the Live Activity sit on the page as themselves.
+// Every picture loads, is served from this origin in a modern format at a
+// set size, says what it shows, and there is no design history: no /design
+// page, no "early design" picture.
+import { expect, test } from "@playwright/test";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import sharp from "sharp";
+import { openSite } from "./support";
+
+const SHOTS = new URL("../../../docs/screenshots/", import.meta.url);
+
+/**
+ * The screenshots the page is built from, pinned. Each alt text and caption
+ * on the page (site/pages/index.astro) states what its picture shows, and
+ * crops.mjs cuts some of them at fixed rectangles. A recapture changes the
+ * file under them, so this fails until someone has looked at the new
+ * picture, re-checked its alt text, caption and crop, and updated the hash.
+ */
+const SOURCES: Record<string, string> = {
+  "ios/widget-small-render.png": "f203c5d4a2d434b98d2514a8998511b74a9abdb28cda80a334386798aa0b77ca",
+  "ios/widget-small-dark-render.png": "67e38a0ba9bd3df6751d222d9da9fc5d8108fa63af9089e6402062b36b3ce652",
+  "ios/live-activity-lock-screen.png": "0075ec58b8b2e8322dc04e82fdeaa4f7e43f5d5a424604b974a644c0f09ab5c6",
+  "android/main-dark.png": "bafc12d54d975cdb43ec4de7ac9fcae285a82b26ffd5ad1252d30df7766a0615",
+  "ipad/main-light.png": "0c7fdb3aa59d8257f9333cd809a1a3180146a898bd3315f55be2083d140feab6",
+  "ipad/main-dark.png": "57bb8bdb0182c31a7d5a46451a42643f5c82c75d6d9634516dcef09aa2aa8dad",
+  "watch/app.png": "bbc4385be9582f651d6a3e63b0c3b44bf316131948f18d482bd689980a930c34",
+  "ios/reminder-3-armed.png": "094583ead362c66b00cbbd263995d3963ee3d3234f8c5f00676cdf31153d22f9",
+  "woodstock/ios/main-dark.png": "1937f1aeaa384b138837ab663d51cf51bda949a25d8c1dfe3c2eff0613d8e7dc",
+};
+
+test("the screenshots under the page are the ones its words describe", () => {
+  for (const [path, sha] of Object.entries(SOURCES)) {
+    const got = createHash("sha256")
+      .update(readFileSync(new URL(path, SHOTS)))
+      .digest("hex");
+    expect(
+      got,
+      `docs/screenshots/${path} changed: check the new picture against its alt text and caption in ` +
+        "site/pages/index.astro (and its rectangle in site/scripts/crops.mjs), then update its hash here",
+    ).toBe(sha);
+  }
+});
+
+test("every picture loads, from this origin, sized and lazy, in a drawn device or as a widget, with a caption", async ({
+  page,
+  baseURL,
+}) => {
+  await openSite(page);
+  const imgs = await page.locator("main img").all();
+  // Two widgets and the Live Activity; Android, iPad and the watch; the alert; Woodstock.
+  expect(imgs.length).toBe(8);
+  for (const img of imgs) {
+    const alt = (await img.getAttribute("alt")) ?? "";
+    await img.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0), { message: alt })
+      .toBe(true);
+    const src = await img.evaluate((el: HTMLImageElement) => el.currentSrc);
+    expect(new URL(src).origin, alt).toBe(new URL(baseURL ?? "").origin);
+    expect(src, alt).toMatch(/\/_astro\/[^/]+\.(avif|webp)$/);
+    await expect(img, alt).toHaveAttribute("loading", "lazy");
+    await expect(img, alt).toHaveAttribute("width", /^\d+$/);
+    await expect(img, alt).toHaveAttribute("height", /^\d+$/);
+    // A drawn device's screen, or the widgets figure (widgets live outside the app), then a caption.
+    expect(await img.evaluate((el) => !!el.closest(".device .frame .screen, figure.widgets")), alt).toBe(true);
+    const caption = await img.evaluate((el) => el.closest("figure")?.querySelector("figcaption")?.textContent.trim());
+    expect(caption?.length ?? 0, alt).toBeGreaterThan(10);
+  }
+  // Only the widgets and the Live Activity are outside a device.
+  await expect(page.locator("figure.widgets img")).toHaveCount(3);
+});
+
+test("each picture's alt text says what the screen shows", async ({ page }) => {
+  await openSite(page);
+  const alts = await page.locator("main img").evaluateAll((els) => els.map((e) => e.getAttribute("alt") ?? ""));
+  for (const alt of alts) {
+    // A sentence about the screen, not a file name or a placeholder.
+    expect(alt.length, alt).toBeGreaterThan(40);
+    expect(alt, alt).not.toMatch(/\.(png|jpe?g|webp|avif)|screenshot|image of|picture of/i);
+    // Every screen shown is an answer or an alert: it names a time.
+    expect(alt, alt).toMatch(/\d{1,2}:\d{2}/);
+  }
+  expect(new Set(alts).size).toBe(alts.length);
+  // Synthetic data is labelled, and the alt text says so too. Woodstock's
+  // shot is on the real bundled timetable.
+  for (const alt of alts.filter((a) => !a.startsWith("Woodstock"))) expect(alt, alt).toContain("Demo timetable");
+  // The alert sheet shows no marker of its own, so its caption says it.
+  const horn = page.locator("section[aria-labelledby=horn-h] figcaption");
+  await expect(horn).toHaveText(/demo timetable/);
+});
+
+test("a dark-mode visitor gets the iPad's dark capture; light gets light", async ({ page }) => {
+  const tablet = page.locator(".device.tablet img");
+  for (const scheme of ["dark", "light"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openSite(page);
+    await tablet.scrollIntoViewIfNeeded();
+    await expect.poll(() => tablet.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+    expect(await tablet.evaluate((el: HTMLImageElement) => el.currentSrc), scheme).toMatch(
+      new RegExp(`/_astro/ipad-${scheme}\\.`),
+    );
+  }
+});
+
+test("the crops carry only the app's pixels", async () => {
+  const crops = new URL("../assets/crops/", import.meta.url);
+  // The Live Activity: cut from its Lock Screen shot, corners transparent, so no wallpaper ships.
+  const la = await sharp(fileURLToPath(new URL("live-activity.png", crops)))
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  expect([la.info.width, la.info.height]).toEqual([1118, 408]);
+  const alpha = (x: number, y: number) => la.data[(y * la.info.width + x) * 4 + 3];
+  for (const [x, y] of [
+    [0, 0],
+    [la.info.width - 1, 0],
+    [0, la.info.height - 1],
+    [la.info.width - 1, la.info.height - 1],
+  ] as const)
+    expect(alpha(x, y), `corner ${x},${y}`).toBe(0);
+  expect(alpha(559, 204)).toBe(255);
+  // The iPad shots stop above iPadOS's resize handle; the watch above its cut-off wave.
+  for (const name of ["ipad-light.png", "ipad-dark.png"])
+    expect((await sharp(fileURLToPath(new URL(name, crops))).metadata()).height, name).toBe(2608);
+  expect((await sharp(fileURLToPath(new URL("watch.png", crops))).metadata()).height).toBe(478);
+});
+
+test("the screenshots are the chosen design, with no design history", async ({ page, request }) => {
+  await openSite(page);
+  const srcs = await page
+    .locator("main picture source, main img")
+    .evaluateAll((els) => els.map((e) => e.getAttribute("srcset") ?? e.getAttribute("src") ?? ""));
+  for (const s of srcs) expect(s).not.toMatch(/early-design|studies|calm-|harbor-night/i);
+  await expect(page.getByText(/early design/i)).toHaveCount(0);
+  await expect(page.locator("a[href*='design']")).toHaveCount(0);
+  for (const path of ["/design", "/designs", "/design-study"]) {
+    const res = await request.get(path, { maxRedirects: 0 });
+    expect(res.status(), path).toBe(404);
+  }
+  // Woodstock is shown as built, in its own phone.
+  const wood = page.locator("aside[aria-labelledby=wood-h] figure");
+  await expect(wood.locator(".device.phone img")).toHaveAttribute("alt", /^Woodstock by WhenBoat on iPhone/);
+  await expect(wood.locator("figcaption")).toHaveText("Woodstock by WhenBoat on iPhone.");
+});
+
+test("the drawn devices carry no product imagery: every device is CSS, every picture a WhenBoat screen", async ({
+  page,
+}) => {
+  await openSite(page);
+  const devices = page.locator(".device");
+  // The live clock's phone; Android, iPad and the watch in "Wherever you glance"; the alert; Woodstock.
+  await expect(devices).toHaveCount(6);
+  await expect(page.locator(".device.phone")).toHaveCount(4);
+  await expect(page.locator(".device.tablet")).toHaveCount(1);
+  await expect(page.locator(".device.watch")).toHaveCount(1);
+  // Frames are drawn: no background images, no SVG or picture of a device.
+  for (const frame of await page.locator(".device .frame").all())
+    expect(await frame.evaluate((el) => getComputedStyle(el).backgroundImage)).toBe("none");
+  await expect(page.locator(".device .frame > img, .device .frame > svg")).toHaveCount(0);
+  // Captions lead with their platform, then a space: copied text never runs "AndroidThe…" together.
+  for (const caption of await page.locator("figure figcaption:has(b)").all()) {
+    const [lead, text] = await caption.evaluate((el) => [
+      el.querySelector("b")?.textContent ?? "",
+      el.textContent.replace(/\s+/g, " ").trim(),
+    ]);
+    expect(text.startsWith(`${lead} `), text).toBe(true);
+  }
+});

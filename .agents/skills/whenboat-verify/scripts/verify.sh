@@ -38,11 +38,13 @@ products_for() {
     service/fixtures/*|service/contracts/*) echo fixtures; echo web; echo service; echo apple; echo android ;;
     service/*) echo service ;;
     web/*|docs/privacy/inventory.md|.github/workflows/web.yml) echo web ;;
-    # whenboat.com's home page imports these app screenshots (site/pages/index.astro).
+    # whenboat.com's home page imports these app screenshots (site/pages/index.astro,
+    # site/scripts/crops.mjs); site/e2e/screens.spec.ts pins them by hash.
     docs/screenshots/ios/widget-small-render.png|docs/screenshots/ios/widget-small-dark-render.png|\
     docs/screenshots/ios/live-activity-lock-screen.png|docs/screenshots/ios/reminder-3-armed.png|\
     docs/screenshots/android/main-dark.png|docs/screenshots/ipad/main-light.png|\
-    docs/screenshots/watch/app.png|docs/screenshots/woodstock/ios/main-dark.png) echo web ;;
+    docs/screenshots/ipad/main-dark.png|docs/screenshots/watch/app.png|\
+    docs/screenshots/woodstock/ios/main-dark.png) echo web ;;
     apple/*|.github/workflows/apple.yml) echo apple ;;
     android/*|.github/workflows/android.yml) echo android ;;
   esac

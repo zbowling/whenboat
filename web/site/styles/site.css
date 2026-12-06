@@ -13,14 +13,23 @@
      - on-blue: text on a blue button is the page color in both modes;
      - control: stepper outlines and the switch's off track, ink2 toward the
        page, the lightest mix that keeps 3:1 against it (light #8490A1 3.2:1,
-       dark #5B6D84 3.4:1). */
+       dark #5B6D84 3.4:1);
+     - device: the body of the drawn phones, tablet and watch around the
+       app's screens, ink in light mode and ink2 toward the page in dark
+       (a slate the navy page and screens stand out from);
+     - watch-screen: the border of the drawn watch's display, the watch
+       app's own background, which is the dark-mode bg token in both modes
+       (a watch app is always dark). */
   --on-blue: var(--bg);
   --control: color-mix(in srgb, var(--ink2) 75%, var(--bg));
+  --device: var(--ink);
+  --watch-screen: #08172a;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --control: color-mix(in srgb, var(--ink2) 60%, var(--bg));
+    --device: color-mix(in srgb, var(--ink2) 38%, var(--bg));
   }
 }
 
@@ -177,114 +186,480 @@
     }
   }
 
-  /* ───────── The mini WhenBoat: the app's own calm v3 screen, unframed ─────────
-     Route, rows and footnote sit 8px inside the panel's edges, as in the app
-     (24 vs 16 from the screen edge), so on a phone they land exactly there. */
+  /* ───────── Drawn devices ─────────
+     Generic devices drawn in CSS around the app: a rounded body in the
+     `device` color (no real product's outline, buttons or marks), the screen
+     inset by a thin bezel. Each device is a size container, so its bezel,
+     corners, buttons and camera scale with it (cqi = 1 % of its width). */
+  .device {
+    container-type: inline-size;
+    margin: 0;
+  }
+
+  .device .frame {
+    position: relative;
+    padding: 2.6cqi;
+    border-radius: 14cqi;
+    background: var(--device);
+  }
+
+  .device .screen {
+    position: relative;
+    border-radius: 11.4cqi;
+    background: var(--bg);
+  }
+
+  /* A screenshot is the whole screen: clipped to its corners. */
+  .device .shot {
+    overflow: hidden;
+  }
+
+  .device picture,
+  .device img {
+    display: block;
+  }
+
+  .device img {
+    width: 100%;
+    height: auto;
+  }
+
+  /* Phone: a camera dot at the top, a key on the right, two on the left. */
+  .phone .screen::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: 3.2cqi;
+    left: 50%;
+    width: 3.4cqi;
+    height: 3.4cqi;
+    margin-left: -1.7cqi;
+    border-radius: 50%;
+    background: var(--device);
+  }
+
+  .phone .frame::before,
+  .phone .frame::after {
+    content: "";
+    position: absolute;
+    width: 0.9cqi;
+    background: var(--device);
+  }
+
+  .phone .frame::before {
+    right: -0.9cqi;
+    top: 27cqi;
+    height: 20cqi;
+    border-radius: 0 1cqi 1cqi 0;
+  }
+
+  .phone .frame::after {
+    left: -0.9cqi;
+    top: 23cqi;
+    height: 12cqi;
+    border-radius: 1cqi 0 0 1cqi;
+    box-shadow: 0 16cqi 0 var(--device);
+  }
+
+  /* Tablet: a slim, even bezel. */
+  .tablet .frame {
+    padding: 2.2cqi;
+    border-radius: 5.6cqi;
+  }
+
+  .tablet .screen {
+    border-radius: 3.4cqi;
+  }
+
+  /* Watch: a rounded case with a crown, on a short band. The band is one
+     strip behind the case (z-index -1 in the device, a stacking context
+     through its containment), showing above and below it. */
+  .watch .frame {
+    margin: 13cqi 6cqi 13cqi 0;
+    padding: 5cqi;
+    border-radius: 18cqi;
+  }
+
+  /* The watch app draws to its screen's edges, so the drawn display has a
+     border in the app's own background, as a real watch's display does. */
+  .watch .screen {
+    padding: 5cqi 5cqi 3cqi;
+    border-radius: 15cqi;
+    background: var(--watch-screen);
+  }
+
+  .watch .frame::before,
+  .watch .frame::after {
+    content: "";
+    position: absolute;
+  }
+
+  .watch .frame::before {
+    right: -4cqi;
+    top: 24%;
+    width: 4cqi;
+    height: 18%;
+    border-radius: 0 2cqi 2cqi 0;
+    background: var(--device);
+  }
+
+  .watch .frame::after {
+    z-index: -1;
+    top: -13cqi;
+    bottom: -13cqi;
+    left: 17cqi;
+    right: 17cqi;
+    border-radius: 4cqi;
+    background: var(--rule);
+  }
+
+  /* The widgets and the Live Activity: the app's own renders, as
+     themselves (no device: they're the parts of the app that live outside
+     it). Two small widgets side by side, the Live Activity under them. The
+     Live Activity's crop has its own transparent corners (crops.mjs). */
+  .widgets {
+    width: 100%;
+    max-width: 400px;
+    margin: 0;
+  }
+
+  .widgets .tiles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .widgets .la {
+    grid-column: 1 / -1;
+  }
+
+  .widgets img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* The screenshots on the page: a device, then a short caption under it.
+     In "Wherever you glance" the phone, tablet and watch share one row from
+     640 px, sized so the phone and the tablet stand about as tall (100 :
+     173 : 72), bottoms and captions aligned (subgrid). Below that, the phone
+     and the watch pair up and the tablet follows at three quarters of the
+     width. */
+  .glance {
+    display: grid;
+    grid-template-columns: minmax(0, 54fr) minmax(0, 40fr);
+    column-gap: 20px;
+    align-items: end;
+  }
+
+  .glance figure {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    margin: 0;
+  }
+
+  .glance .device {
+    align-self: end;
+  }
+
+  .glance .g-phone {
+    grid-area: 1 / 1 / span 2;
+  }
+
+  .glance .g-watch {
+    grid-area: 1 / 2 / span 2;
+  }
+
+  .glance .g-tablet {
+    grid-area: 3 / 1 / span 2 / -1;
+    width: 78%;
+    margin-top: 48px;
+  }
+
+  @media (min-width: 640px) {
+    .glance {
+      max-width: 980px;
+      grid-template-columns: minmax(0, 100fr) minmax(0, 173fr) minmax(0, 72fr);
+      column-gap: clamp(24px, 4vw, 56px);
+    }
+
+    .glance .g-phone,
+    .glance .g-tablet,
+    .glance .g-watch {
+      grid-area: auto / auto / span 2;
+      width: auto;
+      margin-top: 0;
+    }
+  }
+
+  /* From 1024 px the row spans the page, the watch ending under the
+     widgets' right edge. */
+  @media (min-width: 1024px) {
+    .glance {
+      max-width: none;
+      grid-template-columns: minmax(0, 250px) minmax(0, 433px) minmax(0, 180px);
+      justify-content: space-between;
+    }
+  }
+
+  .shot-fig {
+    margin: 0;
+    width: min(100%, 260px);
+  }
+
+  @media (min-width: 1024px) {
+    .shot-fig {
+      width: 300px;
+    }
+  }
+
+  .glance figcaption,
+  .widgets figcaption,
+  .shot-fig figcaption {
+    align-self: start;
+    margin-top: 16px;
+    text-wrap: pretty;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--ink2);
+  }
+
+  .glance figcaption b,
+  .widgets figcaption b {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 17px;
+    color: var(--ink);
+  }
+
+  /* ───────── The hero ─────────
+     From 1024 px the phone keeps a real phone's shape (the screen is
+     1206 × 2622, as the iPhone captures are, and scrolls inside like the
+     app when the engine's words need more room) and is sized by the
+     window's height as well as its width: the label (up to two lines) and
+     the whole phone fit on a laptop's first screen from 768 px tall. Its
+     frame is 2.113 × its width tall (0.473 the other way); 164 px is the
+     header, the section's top, the label and a margin under the phone. The
+     headline sits at the top, level with the phone's route, never centred
+     against the phone and its controls (which pushed the button below the
+     fold, and moved it when the answer grew). */
+  .hero-clock {
+    width: 100%;
+    max-width: 372px;
+  }
+
+  @media (min-width: 1024px) {
+    .hero-clock {
+      width: min(372px, calc((100svh - 164px) * 0.473));
+    }
+
+    .hero-text {
+      padding-top: clamp(64px, 18svh, 160px);
+    }
+
+    /* The bottom 34 points are the phone's own (a home-indicator inset):
+       content that scrolls stops at a straight edge above them, never
+       under the screen's rounded corners. */
+    .hero-clock .live .screen {
+      display: flex;
+      flex-direction: column;
+      aspect-ratio: 1206 / 2622;
+      min-height: 0;
+      padding-bottom: calc(34 * var(--u));
+    }
+
+    .hero-clock .live .scroll {
+      flex: 1 1 0;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
+      padding-bottom: calc(8 * var(--u));
+    }
+  }
+
+  /* ───────── The live phone: the app's calm v3 screen, working ─────────
+     Sized in app points: --u is one point of the 390-point design at the
+     drawn screen's width (the screen is a size container), with floors so
+     nothing gets too small on a 320 px page. The screen is at least a
+     phone's height and grows if the engine's words need more room. */
   .clock {
     margin: 0;
   }
 
   .clock-top {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
-    gap: 16px;
-    margin: 0 8px 18px;
+    gap: 4px 16px;
+    margin: 0 4px 16px;
   }
 
-  .clock-top figcaption {
+  .clock-top #wb-try {
     font-size: 15px;
     font-weight: 600;
   }
 
-  .clock-top p {
-    margin: 0;
+  .clock-top .when {
     font-size: 14px;
     color: var(--ink2);
     white-space: nowrap;
   }
 
-  .route {
-    display: grid;
-    grid-template-columns: 18px 1fr 44px;
-    column-gap: 12px;
-    margin: 0 8px;
-    align-items: start;
+  .clock-top .when [data-testid="clock-now"] {
+    color: var(--ink);
+    font-weight: 600;
   }
 
-  .route .line {
+  .live .screen {
+    --u: calc(100cqi / 390);
+    container-type: inline-size;
+    min-height: 200cqi;
+    padding-bottom: calc(28 * var(--u));
+  }
+
+  .live .status {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: max(34px, calc(50 * var(--u)));
+    padding: 0 calc(30 * var(--u)) 0 calc(34 * var(--u));
+    font-size: max(12px, calc(15 * var(--u)));
+    font-weight: 600;
+  }
+
+  .live .status .glyphs {
+    display: flex;
+    align-items: center;
+    gap: calc(6 * var(--u));
+  }
+
+  .live .status svg {
+    width: auto;
+    height: max(9px, calc(11 * var(--u)));
+  }
+
+  .live .masthead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: calc(44 * var(--u));
+    margin-top: calc(4 * var(--u));
+    padding: 0 calc(22 * var(--u)) 0 calc(24 * var(--u));
+  }
+
+  .live .brand {
+    display: flex;
+    align-items: center;
+    gap: calc(8 * var(--u));
+    font-size: max(14px, calc(17 * var(--u)));
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .live .brand .mark {
+    display: block;
+    width: max(28px, calc(34 * var(--u)));
+    height: max(14px, calc(17 * var(--u)));
+  }
+
+  .live .brand .mark svg,
+  .live .boat svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .live .gear {
+    width: max(18px, calc(21 * var(--u)));
+    height: max(18px, calc(21 * var(--u)));
+    color: var(--ink2);
+  }
+
+  .live .route {
+    display: grid;
+    grid-template-columns: calc(18 * var(--u)) 1fr 44px;
+    column-gap: calc(12 * var(--u));
+    align-items: start;
+    margin: calc(30 * var(--u)) calc(16 * var(--u)) 0 calc(24 * var(--u));
+  }
+
+  .live .route .line {
     grid-row: 1 / span 2;
     position: relative;
     height: 100%;
   }
 
-  .route .line::before {
+  .live .route .line::before {
     content: "";
     position: absolute;
-    left: 8px;
+    left: calc(8 * var(--u));
     top: 9px;
     bottom: 9px;
     border-left: 2px dashed var(--blue);
     opacity: 0.55;
   }
 
-  .route .dot {
+  .live .route .dot {
     position: absolute;
-    left: 3px;
+    left: calc(3 * var(--u));
     width: 12px;
     height: 12px;
     border-radius: 50%;
   }
 
-  .route .dot.from {
+  .live .route .dot.from {
     top: 4px;
     border: 2.5px solid var(--blue);
     background: var(--bg);
   }
 
-  .route .dot.to {
+  .live .route .dot.to {
     bottom: 4px;
     background: var(--blue);
   }
 
-  .stop {
+  .live .stop {
     position: relative;
     grid-column: 2;
-    font-size: 17px;
+    font-size: max(14px, calc(17 * var(--u)));
     line-height: 1.25;
     font-weight: 500;
     border-radius: 8px;
   }
 
-  .stop + .stop {
-    margin-top: 12px;
+  .live .stop + .stop {
+    margin-top: calc(12 * var(--u));
   }
 
-  .stop .lbl {
+  .live .stop .lbl {
     display: block;
     margin-bottom: 1px;
-    font-size: 11px;
+    font-size: max(10px, calc(11 * var(--u)));
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--ink2);
   }
 
-  .stop .tail {
+  .live .stop .tail {
     white-space: nowrap;
   }
 
-  .stop .chev {
+  .live .stop .chev {
     display: inline-block;
-    width: 12px;
-    height: 12px;
-    margin-left: 4px;
-    vertical-align: 1px;
+    width: 0.7em;
+    height: 0.7em;
+    margin-left: 0.25em;
+    vertical-align: 0.06em;
     color: var(--ink2);
   }
 
   /* The real <select> covers the name: native pickers on every device. */
-  .stop select {
+  .live .stop select {
     position: absolute;
     inset: -4px -6px;
     width: calc(100% + 12px);
@@ -294,31 +669,31 @@
     appearance: none;
   }
 
-  .stop select:disabled {
+  .live .stop select:disabled {
     cursor: default;
   }
 
-  .stop:has(select:focus-visible) {
+  .live .stop:has(select:focus-visible) {
     outline: 2px solid var(--blue);
     outline-offset: 4px;
   }
 
-  .flip {
+  .live .flip {
     grid-column: 3;
     grid-row: 1 / span 2;
     align-self: center;
     border-radius: 50%;
   }
 
-  .flip:focus-visible {
+  .live .flip:focus-visible {
     border-radius: 50%;
   }
 
-  .answer {
-    margin: 28px 0 0;
-    padding: 24px 22px 0;
+  .live .answer {
+    margin: calc(34 * var(--u)) calc(16 * var(--u)) 0;
+    padding: calc(24 * var(--u)) calc(22 * var(--u)) 0;
     background: var(--panel);
-    border-radius: 26px;
+    border-radius: calc(26 * var(--u));
     overflow: hidden;
   }
 
@@ -333,104 +708,110 @@
     }
   }
 
-  .headline {
+  .live .headline {
     margin: 0;
   }
 
-  .headline .lead {
+  .live .headline .lead {
     display: block;
-    font-size: 22px;
+    font-size: max(17px, calc(22 * var(--u)));
     font-weight: 500;
     color: var(--blue);
     letter-spacing: -0.01em;
   }
 
-  .headline .figure {
+  .live .headline .figure {
     display: block;
     margin-top: 2px;
-    font-size: 96px;
+    font-size: max(60px, calc(96 * var(--u)));
     line-height: 0.95;
     font-weight: 700;
     letter-spacing: -0.035em;
     font-variant-numeric: proportional-nums lining-nums;
   }
 
-  .headline .figure .unit {
-    font-size: 44px;
+  .live .headline .figure .unit {
+    font-size: 0.4583em;
     letter-spacing: -0.01em;
     font-weight: 600;
   }
 
-  .headline .line {
+  .live .headline .line {
     display: block;
-    font-size: 40px;
+    font-size: max(28px, calc(40 * var(--u)));
     line-height: 1.05;
     font-weight: 700;
     letter-spacing: -0.02em;
   }
 
-  .detail {
-    margin: 16px 0 0;
-    font-size: 20px;
+  .live .detail {
+    margin: calc(16 * var(--u)) 0 0;
+    font-size: max(15px, calc(20 * var(--u)));
     line-height: 1.25;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
   }
 
-  .detail .dot {
+  .live .detail .dot {
     color: var(--blue);
     padding: 0 0.1em;
   }
 
-  .next {
-    margin: 6px 0 0;
-    font-size: 16px;
+  /* The engine's " · " lines break at a dot, never inside a part that fits
+     (LeaveClock.tsx, Dotted). */
+  .live .part {
+    display: inline-block;
+  }
+
+  .live .next {
+    margin: calc(6 * var(--u)) 0 0;
+    font-size: max(13px, calc(16 * var(--u)));
     line-height: 1.3;
     color: var(--ink2);
     font-variant-numeric: tabular-nums;
   }
 
   /* The engine's notes, as the board draws them. */
-  .notes {
+  .live .notes {
     list-style: none;
     padding: 0;
-    margin: 12px 0 0;
-    font-size: 15px;
+    margin: calc(12 * var(--u)) 0 0;
+    font-size: max(13px, calc(15 * var(--u)));
     line-height: 1.35;
   }
 
-  .notes li {
+  .live .notes li {
     display: flex;
     gap: 8px;
     align-items: flex-start;
   }
 
-  .notes li + li {
+  .live .notes li + li {
     margin-top: 6px;
   }
 
-  .notes .info {
+  .live .notes .info {
     flex: none;
     margin-top: 0.12em;
     color: var(--blue);
   }
 
-  .notes .zone {
-    font-size: 13px;
+  .live .notes .zone {
+    font-size: max(12px, calc(13 * var(--u)));
     color: var(--ink2);
   }
 
-  .wave {
+  .live .wave {
     position: relative;
-    height: 34px;
-    margin: 26px -22px 0;
+    height: calc(34 * var(--u));
+    margin: calc(26 * var(--u)) calc(-22 * var(--u)) 0;
   }
 
-  .wave .sea {
+  .live .wave .sea {
     position: absolute;
     inset: 0;
     width: 100%;
-    height: 34px;
+    height: 100%;
     fill: none;
     stroke: var(--blue);
     stroke-width: 2;
@@ -438,90 +819,83 @@
     opacity: 0.7;
   }
 
-  .wave .boat {
+  .live .wave .boat {
     position: absolute;
-    right: 52px;
-    top: -9px;
-    width: 40px;
-    height: 20px;
+    right: calc(52 * var(--u));
+    top: calc(-9 * var(--u));
+    width: calc(40 * var(--u));
+    height: calc(20 * var(--u));
     color: var(--ink);
   }
 
-  .rows {
+  /* Rows share their columns (subgrid): the time, with "tomorrow" or "Mon"
+     under it when the boat isn't today, then the leave label on the time's
+     line, as in the app (docs/screenshots/ios/main-rows-other-days.png). */
+  .live .rows {
+    display: grid;
+    grid-template-columns: minmax(calc(64 * var(--u)), max-content) 1fr;
+    column-gap: calc(12 * var(--u));
     list-style: none;
-    margin: 14px 8px 0;
+    margin: calc(14 * var(--u)) calc(24 * var(--u)) 0;
     padding: 0;
     font-variant-numeric: tabular-nums;
   }
 
-  .rows li {
+  .live .rows li {
     display: grid;
-    grid-template-columns: 64px 1fr;
-    align-items: center;
-    min-height: 48px;
-    padding: 6px 0;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+    align-content: center;
+    min-height: max(40px, calc(48 * var(--u)));
+    padding: 4px 0;
     border-bottom: 1px solid var(--rule);
-    font-size: 17px;
+    font-size: max(14px, calc(17 * var(--u)));
   }
 
-  .rows b {
+  .live .rows b {
     font-weight: 700;
   }
 
-  .rows li > span {
+  .live .rows li > span {
     color: var(--ink2);
   }
 
-  .rows li.sel > span {
+  .live .rows li.sel > span {
     color: var(--ink);
     font-weight: 500;
   }
 
-  .rows li.off b {
+  .live .rows li.off b {
     color: var(--ink2);
   }
 
-  .rows .sub {
+  .live .rows .sub {
     display: block;
     margin-top: 2px;
-    font-size: 12px;
+    font-size: max(11px, calc(12 * var(--u)));
     font-weight: 400;
     color: var(--ink2);
   }
 
-  .more {
+  .live .more {
     display: inline-block;
-    margin: 16px 8px 0;
-    font-size: 16px;
+    margin: calc(16 * var(--u)) calc(24 * var(--u)) 0;
+    font-size: max(14px, calc(16 * var(--u)));
   }
 
-  .foot {
-    margin: 12px 8px 0;
-    font-size: 12px;
+  .live .foot {
+    margin: calc(12 * var(--u)) calc(24 * var(--u)) 0;
+    font-size: max(11px, calc(12 * var(--u)));
     line-height: 1.4;
     color: var(--ink2);
     font-variant-numeric: tabular-nums;
   }
 
-  @media (max-width: 420px) {
-    .answer {
-      padding: 22px 18px 0;
-    }
-
-    .wave {
-      margin-left: -18px;
-      margin-right: -18px;
-    }
-
-    .headline .figure {
-      font-size: 84px;
-    }
-  }
-
-  /* Demo controls, directly under the clock: shadcn Button and Switch on
-     WhenBoat tokens, outlines at 3:1 or better. */
+  /* Demo controls, under the phone: shadcn Button and Switch on WhenBoat
+     tokens, outlines at 3:1 or better. */
   .controls {
-    margin: 30px 8px 0;
+    margin: 28px 4px 0;
   }
 
   .steppers {
@@ -609,19 +983,6 @@
     height: 2px;
     margin-top: 8px;
     background: var(--ink);
-  }
-
-  /* Woodstock: the early design, cropped below its status bar (pre-cut). */
-  .wood {
-    width: 264px;
-    overflow: hidden;
-    border-radius: 22px;
-  }
-
-  .wood img {
-    display: block;
-    width: 100%;
-    height: auto;
   }
 
   /* The shared legal pages use the board's prose.css, written against

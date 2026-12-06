@@ -27,6 +27,8 @@ import {
   upcoming,
 } from "../../src/lib/client/model";
 
+export { splitDot };
+
 export const REGION = "sfbay";
 export const SNAPSHOT_URL = `/data/${REGION}-snapshot.deflate`;
 export const BOARD_URL = "https://whenboat.app";
@@ -144,6 +146,13 @@ export interface ClockView {
   foot: string;
   /** The clock the demo is using, in the terminal's zone: "Mon 5:53 PM". */
   clock: string;
+  /**
+   * The terminal's zone, short ("PT"), when the visitor's differs: the label
+   * above the phone then reads "Now: Sun 10:14 AM PT", not a time that looks
+   * wrong next to the visitor's own clock. Null when the zones agree (the
+   * engine's zoneNote is null), and always null server-side.
+   */
+  zone: string | null;
   /** Changes only when the answer's sailing does (drives the cross-fade). */
   sailingKey: string;
   /** The earliest instant anything shown can change. */
@@ -183,11 +192,27 @@ export function clockView(tt: Timetable, s: ClockState, now: number, deviceTimeZ
     })),
     foot: assumptions({ mode: null, plan, operator: tt.operator }),
     clock: `${absoluteDate(localDate(now, tz)).split(" ")[0] ?? ""} ${fullTime(now, tz, "h12")}`,
+    zone: zoneNote ? shortZone(tz, now) : null,
     sailingKey: `${s.from}>${s.to}|${answer.primary?.sailingId ?? answer.state}`,
     nextAt: nextChange(answer, all, now, tz),
     spoken: `${[headline, detail.replaceAll(" · ", ", "), next].filter(Boolean).join(". ")}.`,
   };
 }
+
+/** "PT": the zone's short generic name at `now` (Intl, so no table to keep). */
+function shortZone(timeZone: string, now: number): string {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "shortGeneric" }).formatToParts(now);
+  return parts.find((p) => p.type === "timeZoneName")?.value ?? timeZone;
+}
+
+/**
+ * The last service day the bundled timetable covers ("2027-02-28"). The hero
+ * runs on the visitor's real time, so after this day it reads `Timetable
+ * expired` for everyone until the snapshot is rebuilt (`make
+ * bundle-timetable`) and the site redeployed; the build warns ahead of it.
+ */
+export const coverageEnd = (tt: Timetable): string | null =>
+  [...new Set([...tt.cache.versions.values()].flat())].sort().at(-1) ?? null;
 
 // ─── The pinned weekday ───
 

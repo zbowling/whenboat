@@ -4,13 +4,24 @@
 // data-props). See LeaveClock.tsx. React hydrates #leave-clock's children,
 // so nothing (not even whitespace) may sit beside the island: hence the
 // prettier-ignore keeping it on one line.
-import { localDate } from "../../../src/lib/engine/time";
-import { serverProps, timetable } from "../../lib/clock";
+import { addDays, localDate } from "../../../src/lib/engine/time";
+import { coverageEnd, serverProps, timetable } from "../../lib/clock";
 import { buildNow, readSnapshot } from "../../lib/snapshot-node";
 import { LeaveClock } from "./LeaveClock";
 
 const tt = timetable(readSnapshot());
-const props = serverProps(tt, localDate(buildNow(), tt.timeZone));
+const today = localDate(buildNow(), tt.timeZone);
+const props = serverProps(tt, today);
+
+// The clock runs on the visitor's real time, so the bundled timetable's last
+// day is the day the hero starts reading "Timetable expired" for everyone.
+// Say so in the build log six weeks ahead (docs/marketing/site.md, Honesty).
+const end = coverageEnd(tt);
+if (end && end < addDays(today, 42))
+  console.warn(
+    `[whenboat.com] The bundled timetable ends ${end}: after that the hero clock reads "Timetable expired". ` +
+      "Rebuild it (make bundle-timetable), then rebuild and deploy the site.",
+  );
 ---
 
 <!-- prettier-ignore -->

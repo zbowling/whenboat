@@ -92,11 +92,23 @@ A second Astro build in this product (`astro.site.config.mjs`, srcDir
   CSS and JS never see them.
 - The hero clock (`site/components/clock/`) is the one React island. It
   imports the real engine and `src/lib/client/{model,cache,snapshot}.ts`
-  through `site/lib/clock.ts`; never reimplement a rule there. It is
-  server-rendered at a pinned weekday derived from the bundled snapshot
-  (`pickPin`) and hydrated by `mount.tsx` from a bundled `<script>`. No
+  through `site/lib/clock.ts`; never reimplement a rule there. It is drawn
+  as the app's screen inside a CSS phone (steppers and switch under it). It
+  is server-rendered at a pinned weekday derived from the bundled snapshot
+  (`pickPin`), labelled `Example: …`, and hydrated by `mount.tsx` from a
+  bundled `<script>`; once the timetable is in it runs on the visitor's
+  real time (`realClock`, switch off). The weekday is opt-in. No
   `client:*` directives: they emit inline code, and the build fails on any
   inline script, `<style>` or `style=` (the CSP is `'self'`).
+- The home page's pictures are real app screenshots imported from
+  `../docs/screenshots/` (never copied into `web/`; a few are cut at build
+  time by `site/scripts/crops.mjs` into the gitignored `site/assets/crops/`),
+  drawn in CSS devices (`site/components/Device.astro`, `Shot.astro`: AVIF +
+  WebP, lazy, a dark capture for dark mode where there is one). The widgets
+  and the Live Activity sit on the page as themselves. Only the chosen
+  design, never `docs/design/studies/`; no design page. The sources are
+  pinned by hash in `site/e2e/screens.spec.ts`: after a recapture, re-check
+  each alt text, caption and crop, then update the hash.
 - `/privacy`, `/terms`, `/licenses`, `/support` render `src/pages/*.md`
   through the `legal` content collection (`site/content.config.ts`): edit
   the Markdown once, both sites change.

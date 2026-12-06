@@ -1,0 +1,55 @@
+---
+// One screenshot through Astro's image pipeline: AVIF, with a WebP fallback,
+// at the drawn width and twice it (never above the original), width and
+// height set, loaded lazily. Written out by hand rather than with <Picture>
+// so each format gets its own quality: these are flat UI screens with text,
+// where AVIF at 50 is as sharp as WebP at 75 and about a quarter smaller.
+// With `srcDark`, a visitor in dark mode gets that capture instead (the same
+// screen in the app's dark mode), so a light screenshot never glares on the
+// dark page.
+import type { ImageMetadata } from "astro";
+import { getImage } from "astro:assets";
+
+interface Props {
+  /** The screenshot, imported from where it lives (docs/screenshots/…). */
+  src: ImageMetadata;
+  /** The same screen in dark mode, the same size, for prefers-color-scheme: dark. */
+  srcDark?: ImageMetadata | undefined;
+  /** What the screen shows (in either mode). */
+  alt: string;
+  /** The widest it's drawn, in CSS px (the 1x copy; 2x is made too). */
+  width: number;
+  /** The <img> sizes attribute: how wide it's drawn at each layout. */
+  sizes: string;
+}
+
+const { src, srcDark, alt, width, sizes } = Astro.props;
+
+async function formats(image: ImageMetadata) {
+  const largest = Math.min(width * 2, image.width);
+  const widths = [...new Set([Math.min(width, image.width), largest])];
+  const avif = await getImage({ src: image, width: largest, widths, format: "avif", quality: 50 });
+  const webp = await getImage({ src: image, width: largest, widths, format: "webp", quality: 75 });
+  return { avif, webp };
+}
+
+const light = await formats(src);
+const dark = srcDark ? await formats(srcDark) : null;
+const DARK = "(prefers-color-scheme: dark)";
+---
+
+<picture>
+  {dark && <source media={DARK} type="image/avif" srcset={dark.avif.srcSet.attribute} sizes={sizes} />}
+  {dark && <source media={DARK} type="image/webp" srcset={dark.webp.srcSet.attribute} sizes={sizes} />}
+  <source type="image/avif" srcset={light.avif.srcSet.attribute} sizes={sizes} />
+  <img
+    src={light.webp.src}
+    srcset={light.webp.srcSet.attribute}
+    sizes={sizes}
+    alt={alt}
+    width={light.webp.attributes.width}
+    height={light.webp.attributes.height}
+    loading="lazy"
+    decoding="async"
+  />
+</picture>

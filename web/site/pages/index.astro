@@ -1,16 +1,41 @@
 ---
 // whenboat.com: study A, "Quiet billboard" (docs/design/studies/marketing/),
 // copy from docs/marketing/pitch.md. Static except for the hero clock (one
-// React island, LeaveClock) and the horn button (a few lines of bundled JS).
-import { Picture } from "astro:assets";
+// React island, LeaveClock, drawn as the app inside a phone) and the horn
+// button (a few lines of bundled JS). The other pictures are real
+// screenshots of the built apps in the chosen design (calm v3, and
+// Woodstock's study D), imported from docs/screenshots/ (a few cut at build
+// time by site/scripts/crops.mjs) and drawn inside generic devices
+// (components/Device.astro); the widgets and the Live Activity sit on the
+// page as themselves. docs/marketing/site.md lists them and why each one.
 import LeaveClock from "../components/clock/LeaveClock.astro";
+import Device from "../components/Device.astro";
+import Shot from "../components/Shot.astro";
 import { buttonVariants } from "../components/ui/button";
 import { Separator } from "../components/ui/separator";
 import Site from "../layouts/Site.astro";
 import { BOARD_URL } from "../lib/clock";
 import { SHOW_OSS, SOURCE_URL } from "../lib/flags";
-import woodstock from "../assets/woodstock-early-design.png";
 import Chevron from "../components/Chevron.astro";
+import widgetLight from "../../../docs/screenshots/ios/widget-small-render.png";
+import widgetDark from "../../../docs/screenshots/ios/widget-small-dark-render.png";
+import android from "../../../docs/screenshots/android/main-dark.png";
+import reminder from "../../../docs/screenshots/ios/reminder-3-armed.png";
+import woodstock from "../../../docs/screenshots/woodstock/ios/main-dark.png";
+// Cut from docs/screenshots/ at build time (site/scripts/crops.mjs).
+import liveActivity from "../assets/crops/live-activity.png";
+import ipadLight from "../assets/crops/ipad-light.png";
+import ipadDark from "../assets/crops/ipad-dark.png";
+import watch from "../assets/crops/watch.png";
+
+/** How wide each picture in "Wherever you glance" is drawn (site.css, .widgets and .glance). */
+const SIZES = {
+  widget: "(min-width: 640px) 192px, calc(50vw - 24px)",
+  activity: "(min-width: 640px) 400px, calc(100vw - 32px)",
+  phone: "(min-width: 1024px) 237px, (min-width: 640px) 25vw, calc(54vw - 28px)",
+  tablet: "(min-width: 1024px) 414px, (min-width: 640px) 43vw, calc(74vw - 22px)",
+  watch: "(min-width: 1024px) 140px, (min-width: 640px) 14vw, calc(31vw - 16px)",
+};
 ---
 
 <Site
@@ -19,8 +44,8 @@ import Chevron from "../components/Chevron.astro";
 >
   <!-- ───────── Hero ───────── -->
   <section id="hero" class="hero" aria-labelledby="hero-h">
-    <div class="mx-auto grid max-w-[1200px] gap-x-8 px-4 pt-8 pb-6 sm:px-8 lg:grid-cols-12 lg:pt-12 lg:pb-8">
-      <div class="self-center pb-12 lg:col-span-7 lg:row-start-1 lg:pb-0">
+    <div class="mx-auto grid max-w-[1200px] gap-x-8 px-4 pt-8 pb-6 sm:px-8 lg:grid-cols-12 lg:pt-6 lg:pb-8">
+      <div class="hero-text pb-12 lg:col-span-7 lg:row-start-1 lg:self-start lg:pb-0">
         <h1 id="hero-h" class="hero-h text-ink">
           <span>Not when the boat leaves.</span>
           <span>When you do.</span>
@@ -37,12 +62,12 @@ import Chevron from "../components/Chevron.astro";
         </div>
       </div>
 
-      <!-- The working clock: the app's screen minus the masthead, then the demo controls. -->
-      <div class="w-full max-w-[420px] justify-self-center lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:justify-self-end">
+      <!-- The working clock: the app's screen in a drawn phone, then the demo controls. -->
+      <div class="hero-clock justify-self-center lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:justify-self-end">
         <LeaveClock />
-        <p class="mx-2 mt-4 text-[14px] text-ink2">Same timetable, same rules as the apps.</p>
+        <p class="mx-1 mt-4 text-[14px] text-ink2">Same timetable, same rules as the apps.</p>
         <noscript>
-          <p class="mx-2 mt-2 text-[14px] text-ink2">
+          <p class="mx-1 mt-2 text-[14px] text-ink2">
             This is the answer for a weekday evening. Turn on JavaScript to try the clock, or{" "}
             <a class="link" href={BOARD_URL}>
               open the web board
@@ -128,55 +153,100 @@ import Chevron from "../components/Chevron.astro";
   </section>
 
   <!-- ───────── Wherever you glance ───────── -->
-  <section
-    class="mx-auto grid max-w-[1200px] gap-x-8 gap-y-10 px-4 py-16 sm:px-8 lg:grid-cols-12 lg:py-24"
-    aria-labelledby="where-h"
-  >
-    <div class="lg:col-span-5">
-      <h2 id="where-h" class="section-h">
-        Wherever you glance.
-      </h2>
-      <p class="mt-5 max-w-[26rem] text-[17px] leading-[1.55] text-ink2">
-        Widgets show the time to leave, like <span class="str">Leave 5:00</span>, so they're right even when they can't
-        refresh every minute.
-      </p>
+  <section class="mx-auto max-w-[1200px] px-4 py-16 sm:px-8 lg:py-24" aria-labelledby="where-h">
+    <div class="grid gap-x-8 gap-y-12 lg:grid-cols-12 lg:items-center">
+      <div class="lg:col-span-5">
+        <h2 id="where-h" class="section-h">
+          Wherever you glance.
+        </h2>
+        <p class="mt-5 max-w-[30rem] text-[17px] leading-[1.55] text-ink2">
+          Widgets show the time to leave, like <span class="str">Leave 5:00</span>, so they're right even when they
+          can't refresh every minute.
+        </p>
+      </div>
+
+      <!-- The app's own renders of a small widget (light and dark) and its Live Activity, as themselves. -->
+      <figure class="widgets lg:col-span-6 lg:col-start-7 lg:justify-self-end" data-testid="widgets">
+        <div class="tiles">
+          <Shot
+            src={widgetLight}
+            width={192}
+            sizes={SIZES.widget}
+            alt="Small widget, light: Leave 5:00, 5:20 ferry to Alameda Seaplane. Demo timetable."
+          />
+          <Shot
+            src={widgetDark}
+            width={192}
+            sizes={SIZES.widget}
+            alt="Small widget, dark: Leave 5:00, 5:20 ferry to Alameda Seaplane. Demo timetable."
+          />
+          <div class="la">
+            <Shot
+              src={liveActivity}
+              width={400}
+              sizes={SIZES.activity}
+              alt="Live Activity: San Francisco to Alameda Seaplane. Leave in 11:46. Leave by 5:00 · 5:20 ferry. Demo timetable."
+            />
+          </div>
+        </div>
+        <figcaption>
+          <b>iPhone</b> Widgets, light or dark, and a countdown once you set an alert.
+        </figcaption>
+      </figure>
     </div>
-    <dl class="m-0 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:col-span-6 lg:col-start-7">
+
+    <!-- Real screenshots of the built apps, each in a drawn device. -->
+    <div class="glance mt-16 lg:mt-24" data-testid="screens">
+      <figure class="g-phone">
+        <Device
+          kind="phone"
+          src={android}
+          width={237}
+          sizes={SIZES.phone}
+          alt="WhenBoat on Android, in dark mode. Evening, from San Francisco Ferry Building to Alameda Seaplane Lagoon Ferry Terminal. Leave in 12 min. Leave work by 5:00 · 5:20 ferry. Next option: leave 5:45. Reminder set · 5:00 PM. Walk 15 min + 5 min margin · Demo timetable."
+        />
+        <figcaption>
+          <b>Android</b> The same answer, in dark mode, plus widgets and a Quick Settings tile.
+        </figcaption>
+      </figure>
+      <figure class="g-tablet">
+        <Device
+          kind="tablet"
+          src={ipadLight}
+          srcDark={ipadDark}
+          width={414}
+          sizes={SIZES.tablet}
+          alt="WhenBoat on iPad: the clock, Leave in 12 min, Leave work by 5:00 · 5:20 ferry, next to the full timetable from San Francisco to Alameda Seaplane. Demo timetable."
+        />
+        <figcaption>
+          <b>iPad</b> The clock next to the full timetable.
+        </figcaption>
+      </figure>
+      <figure class="g-watch">
+        <Device
+          kind="watch"
+          src={watch}
+          width={140}
+          sizes={SIZES.watch}
+          alt="WhenBoat on Apple Watch: San Francisco to Alameda Seaplane. Leave in 12 min. Leave work by 5:00, 5:20 ferry. Next option: leave 5:45. Demo timetable."
+        />
+        <figcaption>
+          <b>Apple Watch</b> The answer on your wrist, and on your watch face.
+        </figcaption>
+      </figure>
+    </div>
+
+    <dl class="m-0 mt-12 grid max-w-[52rem] gap-x-10 gap-y-6 sm:grid-cols-2 lg:mt-16">
       <div>
-        <dt class="text-[18px] font-bold">iPhone</dt>
-        <dd class="m-0 mt-1.5 text-[16px] leading-[1.55] text-ink2">
-          The clock, home-screen and Lock Screen widgets, and a countdown on your Lock Screen and in the Dynamic Island
-          once you set an alert. Ask Siri, or tap "Remind me for the next boat" in Control Center.
-        </dd>
-      </div>
-      <div>
-        <dt class="text-[18px] font-bold">Apple Watch</dt>
-        <dd class="m-0 mt-1.5 text-[16px] leading-[1.55] text-ink2">
-          The answer on your wrist, and on your watch face.
-        </dd>
-      </div>
-      <div>
-        <dt class="text-[18px] font-bold">Mac</dt>
-        <dd class="m-0 mt-1.5 text-[16px] leading-[1.55] text-ink2">
+        <dt class="text-[17px] font-bold">Mac</dt>
+        <dd class="m-0 mt-1 text-[16px] leading-[1.55] text-ink2">
           A tiny clock in the menu bar: <span class="str">12 min</span>, or <span class="str">Leave 5:00</span>. Click
           it for the whole answer.
         </dd>
       </div>
       <div>
-        <dt class="text-[18px] font-bold">iPad</dt>
-        <dd class="m-0 mt-1.5 text-[16px] leading-[1.55] text-ink2">
-          The clock next to the full timetable, plus widgets.
-        </dd>
-      </div>
-      <div>
-        <dt class="text-[18px] font-bold">Android</dt>
-        <dd class="m-0 mt-1.5 text-[16px] leading-[1.55] text-ink2">
-          A home-screen widget, a Quick Settings tile, shortcuts, and a countdown in your notifications.
-        </dd>
-      </div>
-      <div>
-        <dt class="text-[18px] font-bold">Web</dt>
-        <dd class="m-0 mt-1.5 text-[16px] leading-[1.55] text-ink2">
+        <dt class="text-[17px] font-bold">Web</dt>
+        <dd class="m-0 mt-1 text-[16px] leading-[1.55] text-ink2">
           The full board in any browser at{" "}
           <a href={BOARD_URL} class="link">
             whenboat.app
@@ -189,10 +259,10 @@ import Chevron from "../components/Chevron.astro";
 
   <!-- ───────── Leave alerts ───────── -->
   <section
-    class="mx-auto grid max-w-[1200px] items-center gap-x-8 gap-y-10 px-4 py-16 sm:px-8 lg:grid-cols-12 lg:py-24"
+    class="mx-auto grid max-w-[1200px] items-center gap-x-8 gap-y-12 px-4 py-16 sm:px-8 lg:grid-cols-12 lg:py-24"
     aria-labelledby="horn-h"
   >
-    <div class="lg:col-span-5">
+    <div class="lg:col-span-6">
       <h2 id="horn-h" class="section-h">
         Toot-toot. Time to go.
       </h2>
@@ -208,25 +278,11 @@ import Chevron from "../components/Chevron.astro";
         </p>
         <p>On the web board, alerts work while the page is open.</p>
       </div>
-    </div>
-    <div class="lg:col-span-6 lg:col-start-7">
-      <!-- The alert, as text: the engine's own title and body for the 5:20 example. -->
-      <div class="max-w-[440px]">
-        <Separator />
-        <p class="m-0 mt-5 flex justify-between gap-4 text-[13px] text-ink2">
-          <span>WhenBoat</span>
-          <span>5:00 PM</span>
-        </p>
-        <p class="mt-3 text-[17px] font-bold">Time to leave for the ferry</p>
-        <p class="mt-1 text-[17px] leading-[1.45]">
-          Leave now for the 5:20 PM ferry from San Francisco to Alameda Seaplane.
-        </p>
-      </div>
       <button
         type="button"
         id="horn"
         hidden
-        class="link mt-4 inline-flex min-h-11 cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-[16px]"
+        class="link mt-5 inline-flex min-h-11 cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-[16px]"
       >
         <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true">
           <path
@@ -242,6 +298,16 @@ import Chevron from "../components/Chevron.astro";
         <track kind="captions" src="/captions/horn.vtt" srclang="en" label="Sound description" />
       </audio>
     </div>
+    <figure class="shot-fig lg:col-span-5 lg:col-start-8 lg:justify-self-end">
+      <Device
+        kind="phone"
+        src={reminder}
+        width={284}
+        sizes="(min-width: 1024px) 284px, 246px"
+        alt="Setting an alert on iPhone: from San Francisco Ferry Building to Alameda Seaplane Lagoon Ferry Terminal, the 5:20 PM ferry on Mon Dec 7. Travel to the terminal 15 min, boarding margin 5 min, sound Boat horn. Alert at 5:00 PM. Boat horn set for 5:00 PM. Demo timetable."
+      />
+      <figcaption>Setting the alert on iPhone, on the demo timetable: the boat horn, at 5:00 PM.</figcaption>
+    </figure>
   </section>
 
   <!-- ───────── Private by design ───────── -->
@@ -307,17 +373,15 @@ import Chevron from "../components/Chevron.astro";
         app. One tap for your direction, one answer for when to leave. Coming soon.
       </p>
     </div>
-    <figure class="m-0 lg:col-span-6 lg:col-start-7">
-      <div class="wood">
-        <Picture
-          src={woodstock}
-          formats={["avif", "webp"]}
-          widths={[264, 528]}
-          sizes="264px"
-          alt="Woodstock by WhenBoat, an early design: Towards Oakland, from Alameda Landing to Jack London Square. Leave in 12 min, in yellow on navy."
-        />
-      </div>
-      <figcaption class="mt-3 text-[14px] text-ink2">Early design</figcaption>
+    <figure class="shot-fig lg:col-span-5 lg:col-start-8 lg:justify-self-end">
+      <Device
+        kind="phone"
+        src={woodstock}
+        width={284}
+        sizes="(min-width: 1024px) 284px, 246px"
+        alt="Woodstock by WhenBoat on iPhone, navy with a yellow boat. Towards Oakland, from Alameda Landing to Jack London Square. Leave in 12 min. Leave by 5:16 · 5:26 ferry. Next option: leave 5:38. Then the 5:26, 5:48 and 6:10 sailings."
+      />
+      <figcaption>Woodstock by WhenBoat on iPhone.</figcaption>
     </figure>
   </aside>
 

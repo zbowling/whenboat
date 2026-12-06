@@ -162,6 +162,12 @@ production also need the owner's Cloudflare login.
     2026-12-06.**
   - `web/wrangler.site.jsonc` → `whenboat-site` on `whenboat.com` and
     `www.whenboat.com`. **Deployed 2026-12-06.**
+    Its home page clock runs on the visitor's real time from the bundled
+    timetable, which covers service days up to **2027-02-28**. Before
+    then, run `make bundle-timetable`, rebuild (`npm run build:site`) and
+    redeploy, or from that day every visitor's hero reads `Timetable
+    expired`. The site build warns six weeks ahead
+    ([../marketing/site.md](../marketing/site.md)).
   - `service/wrangler.ingest.jsonc` → `whenboat-ingest-production` (cron
     only, no route). **Not deployed.**
 

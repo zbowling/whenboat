@@ -25,6 +25,7 @@ import { defineConfig } from "astro/config";
 import { copyFileSync, createReadStream, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { cropScreens } from "./site/scripts/crops.mjs";
 import { thirdPartyNotices } from "./site/scripts/third-party.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -71,6 +72,24 @@ function sharedAssets() {
           copyFileSync(join(here, "public", path), to);
         }
         logger.info(`shared from public/: ${Object.keys(SHARED).join(", ")}`);
+      },
+    },
+  };
+}
+
+/**
+ * Cuts the home page's screenshot crops (site/scripts/crops.mjs) from
+ * docs/screenshots/ into site/assets/crops/ before Astro reads any page, so
+ * build, dev and check all see them.
+ * @returns {import("astro").AstroIntegration}
+ */
+function screenCrops() {
+  return {
+    name: "whenboat:site-screen-crops",
+    hooks: {
+      "astro:config:setup": async ({ logger }) => {
+        const made = await cropScreens();
+        logger.info(`cropped from docs/screenshots/: ${made.join(", ")}`);
       },
     },
   };
@@ -132,11 +151,15 @@ export default defineConfig({
   devToolbar: { enabled: false },
   // thirdPartyNotices: /third-party-notices.txt from what the browser build
   // really contains (site/scripts/third-party.mjs).
-  integrations: [react(), sharedAssets(), noInlineCode(), thirdPartyNotices()],
+  integrations: [screenCrops(), react(), sharedAssets(), noInlineCode(), thirdPartyNotices()],
   vite: {
     plugins: [tailwindcss()],
     // Never inline scripts or assets into HTML: CSP is script-src 'self'.
     build: { assetsInlineLimit: 0 },
+    // The home page imports the apps' screenshots from where they live
+    // (docs/screenshots/, outside web/); the build reads them anyway, and
+    // the dev server may serve them too.
+    server: { fs: { allow: [here, join(here, "../docs/screenshots")] } },
     define: { __WB_SHOW_OSS__: JSON.stringify(SHOW_OSS), __WB_SOURCE_URL__: JSON.stringify(SOURCE_URL) },
     // Keep the libraries' own license banners (/** @license React … */) in
     // the shipped JavaScript; the minifier drops them by default.

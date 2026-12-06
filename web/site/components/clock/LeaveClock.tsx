@@ -1,22 +1,26 @@
-// The hero's working clock: the app's own calm v3 screen (route, sky answer
-// panel, next sailings, footnote) plus the demo's controls. The page's one
-// React island.
+// The hero's working clock: the app's own calm v3 screen (status bar,
+// masthead, route, sky answer panel, next sailings, footnote) inside a drawn
+// phone, plus the demo's controls under it. The page's one React island.
 //
 // Every string in the panel and rows comes from the engine via
 // site/lib/clock.ts. The page server-renders this component at the pinned
-// weekday instant (LeaveClock.astro); mount.tsx hydrates it from the same
-// props, then loads the bundled timetable and from there computes every
-// answer in the browser. Until the timetable is in, the controls are inert
-// and the pinned answer stays as rendered.
+// weekday instant (LeaveClock.astro), because static HTML can't know the
+// time; mount.tsx hydrates it from the same props, then loads the bundled
+// timetable and from there computes every answer in the browser, on the
+// visitor's real time. Until the timetable is in (or if it can't load), the
+// controls are inert and the labelled weekday example stays as rendered.
 //
-// The clock is always labelled: the time it's using sits above the route,
-// and the switch says whether that's the pinned weekday or the real time.
+// The clock is always labelled: the time it's using sits above the phone
+// ("Example: Mon 5:53 PM" or "Now: Mon 4:48 PM", plus "PT" for a visitor in
+// another zone), and the switch says whether that's the weekday example (on)
+// or the real time (off, the default once the timetable is in).
 
 import { Fragment, useEffect, useState } from "react";
 import {
   boardHref,
   canFlip,
   clockView,
+  splitDot,
   step,
   withOrigin,
   type ClockProps,
@@ -44,22 +48,27 @@ const ROW_CLASS = { answer: "sel", catchable: undefined, off: "off" } as const;
 const WAVE = "M0 22 C 40 22, 60 14, 100 14 S 160 22, 200 22 S 260 14, 300 14 S 360 22, 390 22";
 
 export function LeaveClock(props: LeaveClockProps) {
-  const { pin, routes, load, read, deviceTimeZone } = props;
-  const [state, setState] = useState<ClockState>(props.state);
+  const { pin, routes, load, read, deviceTimeZone, state: initial } = props;
+  const [state, setState] = useState<ClockState>(initial);
   const [tt, setTt] = useState<Timetable | null>(null);
   const [status, setStatus] = useState<Load>("loading");
   const [clock, setClock] = useState<DemoClock | null>(null);
   const [now, setNow] = useState(pin);
   const [tick, setTick] = useState(0);
   const [said, setSaid] = useState("");
-  const [firstSailing] = useState(props.view.sailingKey);
+  // The sailing the running clock started on: the answer fades only when it
+  // moves to another sailing after that, never when the real time replaces
+  // the weekday example as the timetable comes in.
+  const [firstSailing, setFirstSailing] = useState(props.view.sailingKey);
 
   const ready = status === "ready" && tt !== null && clock !== null;
   const view: ClockView = ready ? clockView(tt, state, now, deviceTimeZone ?? tt.timeZone) : props.view;
+  // Without a running clock (first paint, loading, a failed load) the page
+  // shows the weekday example, so the switch says so.
   const pinned = clock?.pinned ?? true;
 
-  // Load the timetable once hydrated. The pinned clock starts when it's in,
-  // so the pinned answer holds until the visitor can change anything.
+  // Load the timetable once hydrated. When it's in, the clock runs on the
+  // visitor's real time; until then the labelled weekday example holds.
   useEffect(() => {
     if (!load) return;
     let live = true;
@@ -69,22 +78,28 @@ export function LeaveClock(props: LeaveClockProps) {
         setStatus("failed");
         return;
       }
-      const c = pinnedClock(pin, read);
+      const c = realClock(read);
+      const at = c.now();
       setClock(c);
       setTt(t);
-      setNow(c.now());
+      setNow(at);
+      setFirstSailing(clockView(t, initial, at, deviceTimeZone ?? t.timeZone).sailingKey);
       setStatus("ready");
     });
     return () => {
       live = false;
     };
-  }, [load, read, pin]);
+  }, [load, read, initial, deviceTimeZone]);
 
-  // One timer, for the next moment anything shown can change. Pinned, the
+  // One timer, for the next moment anything shown can change: the answer
+  // (view.nextAt) or the minute in the label and the status bar, which moves
+  // even when the answer doesn't ("No boats today" all day). Pinned, the
   // clock moves in whole minutes.
   useEffect(() => {
     if (!ready) return;
-    const wait = clock.pinned ? clock.msToNextStep() : Math.min(60_000, Math.max(250, view.nextAt - clock.now() + 5));
+    const wait = clock.pinned
+      ? clock.msToNextStep()
+      : Math.min(clock.msToNextStep(), Math.max(250, view.nextAt - clock.now() + 5));
     const id = setTimeout(() => {
       setNow(clock.now());
       setTick((n) => n + 1);
@@ -125,166 +140,176 @@ export function LeaveClock(props: LeaveClockProps) {
   const changed = view.sailingKey !== firstSailing;
 
   return (
-    <figure className="clock" aria-labelledby="wb-try" data-ready={ready}>
-      <div className="clock-top">
-        <figcaption id="wb-try">Try it. Pick your boat.</figcaption>
-        <p className="num">
-          <span className="sr-only">The clock this demo uses: </span>
+    <figure className="clock" aria-labelledby="wb-try" data-ready={ready} data-pinned={pinned}>
+      <figcaption className="clock-top">
+        <span id="wb-try">Try it. Pick your boat.</span>
+        <span className="when num" data-testid="clock-when">
+          {pinned ? "Example: " : "Now: "}
           <span data-testid="clock-now">{view.clock}</span>
-        </p>
-      </div>
+          {view.zone && ` ${view.zone}`}
+        </span>
+      </figcaption>
 
-      <div className="app">
-        <div className="route" role="group" aria-label="Route">
-          <span className="line" aria-hidden="true">
-            <span className="dot from" />
-            <span className="dot to" />
-          </span>
-          <div className="stop">
-            <label className="lbl" htmlFor="wb-from">
-              {view.caption} · From
-            </label>
-            <Name text={nameOf(routes.origins, state.from)} />
-            <select
-              id="wb-from"
-              value={state.from}
-              disabled={!ready}
-              onChange={(e) => {
-                act(withOrigin(routes, state, e.target.value), "");
-              }}
-            >
-              {routes.origins.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="stop">
-            <label className="lbl" htmlFor="wb-to">
-              To
-            </label>
-            <Name text={nameOf(dests, state.to)} />
-            <select
-              id="wb-to"
-              value={state.to}
-              disabled={!ready}
-              onChange={(e) => {
-                act({ ...state, to: e.target.value }, "");
-              }}
-            >
-              {dests.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <Button
-            variant="soft"
-            size="icon"
-            className="flip"
-            aria-label="Switch direction"
-            disabled={!ready || !canFlip(routes, state)}
-            onClick={() => {
-              act({ ...state, from: state.to, to: state.from }, "Switched direction. ");
-            }}
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M7 4v15M3.5 15.5 7 19l3.5-3.5M17 20V5M13.5 8.5 17 5l3.5 3.5" />
-            </svg>
-          </Button>
-        </div>
-
-        <section className="answer" aria-label="When to leave">
-          <div key={view.sailingKey} className={changed ? "body changed" : "body"} data-testid="answer">
-            <p className="headline" data-testid="headline">
-              {view.headline.kind === "figure" ? (
-                <>
-                  <span className="lead">{view.headline.lead}</span>
-                  <span className="figure">
-                    {view.headline.parts.map((p, i) =>
-                      p.unit ? (
-                        <span key={i} className="unit">
-                          {p.text}
-                        </span>
-                      ) : (
-                        <Fragment key={i}>{p.text}</Fragment>
-                      ),
-                    )}
+      {/* A drawn phone (no real device's shape or marks) around the app's screen. */}
+      <div className="device phone live">
+        <div className="frame">
+          <div className="screen app">
+            <StatusBar time={view.clock.split(" ")[1] ?? ""} />
+            {/* Under the status bar. On a desktop the phone keeps a phone's shape and this scrolls, as the app does. */}
+            <div className="scroll">
+              <div className="masthead" aria-hidden="true">
+                <span className="brand">
+                  <span className="mark">
+                    <Boat />
                   </span>
-                </>
-              ) : (
-                <span className="line">{view.headline.text}</span>
-              )}
-            </p>
-            <p className="detail" data-testid="detail">
-              {view.detail.map((p, i) => (
-                <Fragment key={i}>
-                  {i > 0 && (
-                    <>
-                      {" "}
-                      <span className="dot">·</span>{" "}
-                    </>
+                  WhenBoat
+                </span>
+                <Gear />
+              </div>
+              <div className="route" role="group" aria-label="Route">
+                <span className="line" aria-hidden="true">
+                  <span className="dot from" />
+                  <span className="dot to" />
+                </span>
+                <div className="stop">
+                  <label className="lbl" htmlFor="wb-from">
+                    {view.caption} · From
+                  </label>
+                  <Name text={nameOf(routes.origins, state.from)} />
+                  <select
+                    id="wb-from"
+                    value={state.from}
+                    disabled={!ready}
+                    onChange={(e) => {
+                      act(withOrigin(routes, state, e.target.value), "");
+                    }}
+                  >
+                    {routes.origins.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="stop">
+                  <label className="lbl" htmlFor="wb-to">
+                    To
+                  </label>
+                  <Name text={nameOf(dests, state.to)} />
+                  <select
+                    id="wb-to"
+                    value={state.to}
+                    disabled={!ready}
+                    onChange={(e) => {
+                      act({ ...state, to: e.target.value }, "");
+                    }}
+                  >
+                    {dests.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <Button
+                  variant="soft"
+                  size="icon"
+                  className="flip"
+                  aria-label="Switch direction"
+                  disabled={!ready || !canFlip(routes, state)}
+                  onClick={() => {
+                    act({ ...state, from: state.to, to: state.from }, "Switched direction. ");
+                  }}
+                >
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    {/* Up, then down, as on the iOS screen this copies (the board draws it mirrored). */}
+                    <path d="M7 20V5M3.5 8.5 7 5l3.5 3.5M17 4v15M13.5 15.5 17 19l3.5-3.5" />
+                  </svg>
+                </Button>
+              </div>
+
+              <section className="answer" aria-label="When to leave">
+                <div key={view.sailingKey} className={changed ? "body changed" : "body"} data-testid="answer">
+                  <p className="headline" data-testid="headline">
+                    {view.headline.kind === "figure" ? (
+                      <>
+                        <span className="lead">{view.headline.lead}</span>
+                        <span className="figure">
+                          {view.headline.parts.map((p, i) =>
+                            p.unit ? (
+                              <span key={i} className="unit">
+                                {p.text}
+                              </span>
+                            ) : (
+                              <Fragment key={i}>{p.text}</Fragment>
+                            ),
+                          )}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="line">{view.headline.text}</span>
+                    )}
+                  </p>
+                  <p className="detail" data-testid="detail">
+                    <Dotted parts={view.detail} />
+                  </p>
+                  {view.next && (
+                    <p className="next" data-testid="next">
+                      {view.next}
+                    </p>
                   )}
-                  {p}
-                </Fragment>
-              ))}
-            </p>
-            {view.next && (
-              <p className="next" data-testid="next">
-                {view.next}
-              </p>
-            )}
-            {(view.notes.length > 0 || view.zoneNote) && (
-              <ul className="notes" data-testid="notes">
-                {view.notes.map((t) => (
-                  <li key={t}>
-                    <Info />
-                    <span>{t}</span>
+                  {(view.notes.length > 0 || view.zoneNote) && (
+                    <ul className="notes" data-testid="notes">
+                      {view.notes.map((t) => (
+                        <li key={t}>
+                          <Info />
+                          <span>{t}</span>
+                        </li>
+                      ))}
+                      {view.zoneNote && <li className="zone">{view.zoneNote}</li>}
+                    </ul>
+                  )}
+                </div>
+                <div className="wave" aria-hidden="true">
+                  <svg className="sea" viewBox="0 0 390 34" preserveAspectRatio="none">
+                    <path d={WAVE} vectorEffect="non-scaling-stroke" />
+                  </svg>
+                  <span className="boat mark">
+                    <Boat />
+                  </span>
+                </div>
+              </section>
+
+              <ol className="rows" aria-label="Next sailings" data-testid="rows">
+                {view.rows.map((r) => (
+                  <li key={r.id} className={ROW_CLASS[r.tone]}>
+                    <b>
+                      {r.dep}
+                      {r.day && <span className="sub">{r.day}</span>}
+                    </b>
+                    <span>{r.label}</span>
                   </li>
                 ))}
-                {view.zoneNote && <li className="zone">{view.zoneNote}</li>}
-              </ul>
-            )}
+              </ol>
+              <a className="more link" href={boardHref(state)}>
+                Full timetable
+              </a>
+              <p className="foot" data-testid="foot">
+                <Dotted parts={splitDot(view.foot)} />
+              </p>
+            </div>
           </div>
-          <div className="wave" aria-hidden="true">
-            <svg className="sea" viewBox="0 0 390 34" preserveAspectRatio="none">
-              <path d={WAVE} vectorEffect="non-scaling-stroke" />
-            </svg>
-            <span className="boat mark">
-              <Boat />
-            </span>
-          </div>
-        </section>
-
-        <ol className="rows" aria-label="Next sailings" data-testid="rows">
-          {view.rows.map((r) => (
-            <li key={r.id} className={ROW_CLASS[r.tone]}>
-              <b>
-                {r.dep}
-                {r.day && <span className="sub">{r.day}</span>}
-              </b>
-              <span>{r.label}</span>
-            </li>
-          ))}
-        </ol>
-        <a className="more link" href={boardHref(state)}>
-          Full timetable
-        </a>
-        <p className="foot" data-testid="foot">
-          {view.foot}
-        </p>
+        </div>
       </div>
 
       <div className="controls">
@@ -344,6 +369,29 @@ export function LeaveClock(props: LeaveClockProps) {
       </p>
     </figure>
   );
+}
+
+/**
+ * The engine's words joined by " · ", laid out like the apps'
+ * DotSeparatedText: on one line when they fit, else broken at a dot (which
+ * stays at the end of its line), each part whole unless it alone is wider
+ * than the line. The text reads exactly as the engine wrote it.
+ */
+function Dotted({ parts }: { parts: string[] }) {
+  return parts.map((p, i) => (
+    <Fragment key={i}>
+      <span className="part">
+        {p}
+        {i < parts.length - 1 && (
+          <>
+            {" "}
+            <span className="dot">·</span>
+          </>
+        )}
+      </span>
+      {i < parts.length - 1 && " "}
+    </Fragment>
+  ));
 }
 
 /** A terminal name with the chevron kept on the line with its last word. */
@@ -415,6 +463,61 @@ function Info() {
       <circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" strokeWidth="1.6" />
       <path d="M10 9v5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
       <circle cx="10" cy="6.2" r="1.1" fill="currentColor" />
+    </svg>
+  );
+}
+
+/**
+ * The drawn phone's status bar: the clock the demo is using (h:mm, in the
+ * terminal's zone, as the label above the phone says) and generic signal and
+ * battery glyphs. Decoration: the label above the phone is what's read out.
+ */
+function StatusBar({ time }: { time: string }) {
+  return (
+    <div className="status" aria-hidden="true">
+      <span className="num">{time}</span>
+      <span className="glyphs">
+        <svg viewBox="0 0 18 12" width="18" height="12" fill="currentColor">
+          <rect x="0" y="8" width="3" height="4" rx="1" />
+          <rect x="5" y="5.5" width="3" height="6.5" rx="1" />
+          <rect x="10" y="3" width="3" height="9" rx="1" />
+          <rect x="15" y="0.5" width="3" height="11.5" rx="1" />
+        </svg>
+        <svg viewBox="0 0 27 12" width="27" height="12" fill="currentColor">
+          <rect
+            x="0.75"
+            y="0.75"
+            width="22.5"
+            height="10.5"
+            rx="3.25"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            opacity="0.45"
+          />
+          <rect x="3" y="3" width="15" height="6" rx="1.5" />
+          <path d="M25 4.25v3.5a1.9 1.9 0 0 0 0-3.5z" opacity="0.45" />
+        </svg>
+      </span>
+    </div>
+  );
+}
+
+/** The masthead's gear (the board's eight-tooth outline gear, index.astro). Decoration here. */
+function Gear() {
+  return (
+    <svg
+      className="gear"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M10.32 5L10.61 2.7A9.4 9.4 0 0 1 13.39 2.7L13.68 5A7.2 7.2 0 0 1 15.76 5.86L17.59 4.44A9.4 9.4 0 0 1 19.56 6.41L18.14 8.24A7.2 7.2 0 0 1 19 10.32L21.3 10.61A9.4 9.4 0 0 1 21.3 13.39L19 13.68A7.2 7.2 0 0 1 18.14 15.76L19.56 17.59A9.4 9.4 0 0 1 17.59 19.56L15.76 18.14A7.2 7.2 0 0 1 13.68 19L13.39 21.3A9.4 9.4 0 0 1 10.61 21.3L10.32 19A7.2 7.2 0 0 1 8.24 18.14L6.41 19.56A9.4 9.4 0 0 1 4.44 17.59L5.86 15.76A7.2 7.2 0 0 1 5 13.68L2.7 13.39A9.4 9.4 0 0 1 2.7 10.61L5 10.32A7.2 7.2 0 0 1 5.86 8.24L4.44 6.41A9.4 9.4 0 0 1 6.41 4.44L8.24 5.86A7.2 7.2 0 0 1 10.32 5Z" />
+      <circle cx="12" cy="12" r="3" />
     </svg>
   );
 }

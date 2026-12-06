@@ -23,7 +23,8 @@ for (const scheme of ["light", "dark"] as const)
       await page.emulateMedia({ colorScheme: scheme });
       await openSite(page);
       expect(await seriousViolations(page)).toEqual([]);
-      // The real-time state too (the switch's off track is the control token).
+      // The page loads on the real time (switch off: its track is the control
+      // token); clicking it checks the weekday example's state too.
       await page.getByRole("switch").click();
       expect(await seriousViolations(page)).toEqual([]);
     });
