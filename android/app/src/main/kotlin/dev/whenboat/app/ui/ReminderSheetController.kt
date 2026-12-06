@@ -3,6 +3,7 @@ package dev.whenboat.app.ui
 import dev.whenboat.app.AppGraph
 import dev.whenboat.app.Profile
 import dev.whenboat.app.reminders.ArmOutcome
+import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.reminders.ReminderState
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.core.engine.Plan
@@ -26,15 +27,21 @@ class ReminderSheetController(
     private val sheet = MutableStateFlow<SheetState?>(null)
     val state: StateFlow<SheetState?> = sheet.asStateFlow()
 
-    /** Pre-fills the direction's saved minutes (or an existing reminder's). Works without a commute. */
+    /**
+     * Pre-fills the direction's saved minutes (or an existing reminder's). Works
+     * without a commute. A cold start from a shortcut or the tile passes the
+     * stores' loaded values, since the screen's flows may still hold defaults.
+     */
     fun open(
         fromId: String,
         toId: String,
         date: String,
         sailingId: String,
+        loadedSettings: AppSettings = settings.value,
+        loadedReminders: List<ArmedReminder> = reminders.value.reminders,
     ) {
-        val existing = reminders.value.reminders.firstOrNull { it.sailingId == sailingId }
-        val (plan, mode) = planFor(settings.value, fromId, toId)
+        val existing = loadedReminders.firstOrNull { it.sailingId == sailingId }
+        val (plan, mode) = planFor(loadedSettings, fromId, toId)
         sheet.value =
             SheetState(
                 fromId = fromId,
@@ -44,7 +51,7 @@ class ReminderSheetController(
                 accessMinutes = existing?.accessMinutes ?: plan.accessMinutes,
                 marginMinutes = existing?.marginMinutes ?: plan.marginMinutes,
                 mode = mode,
-                sound = existing?.sound ?: settings.value.reminderSound,
+                sound = existing?.sound ?: loadedSettings.reminderSound,
             )
     }
 
@@ -80,6 +87,8 @@ class ReminderSheetController(
     fun remove(key: String) {
         scope.launch {
             profile.value.reminders.remove(key)
+            // Its countdown goes with it.
+            graph.refreshLiveUpdate()
             sheet.value = sheet.value?.copy(outcome = null)
         }
     }

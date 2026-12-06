@@ -88,7 +88,12 @@ fun TimetableScreen(
                         color = WB.colors.ink2,
                     )
                     if (state.demo) {
-                        Text(stringResource(R.string.demo_marker), Modifier.padding(top = 4.dp), style = WB.type.footnote, color = WB.colors.ink2)
+                        Text(
+                            stringResource(R.string.demo_marker),
+                            Modifier.padding(top = 4.dp),
+                            style = WB.type.footnote,
+                            color = WB.colors.ink2,
+                        )
                     }
                 }
             }
@@ -104,7 +109,12 @@ fun TimetableScreen(
                 }
                 section.message?.let { msg ->
                     item(key = "m-${section.date}") {
-                        Text(msg, Modifier.padding(horizontal = gutter).padding(vertical = 12.dp), style = WB.type.rowLeave, color = WB.colors.ink2)
+                        Text(
+                            msg,
+                            Modifier.padding(horizontal = gutter).padding(vertical = 12.dp),
+                            style = WB.type.rowLeave,
+                            color = WB.colors.ink2,
+                        )
                     }
                 }
                 items(section.rows, key = { it.sailingId }) { row ->
@@ -142,7 +152,10 @@ private fun TimetableRow(
                 }
             },
     ) {
-        Row(Modifier.fillMaxWidth().heightIn(min = Space.rowHeight).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = Space.rowHeight).padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 row.departs,
                 Modifier.width(timeWidth),

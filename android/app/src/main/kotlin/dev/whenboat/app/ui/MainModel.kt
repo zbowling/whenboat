@@ -38,7 +38,7 @@ data class Countdown(
     val text: String get() = (listOf(lead) + quantities.map { "${it.number} ${it.unit}" }).joinToString(" ")
 }
 
-private val COUNTDOWN = Regex("""^(Leave in) (\d+) (hr|min)(?: (\d+) (min))?$""")
+private val COUNTDOWN = Regex("""^(?<lead>Leave in) (?<n>\d+) (?<u>hr|min)(?: (?<m>\d+) min)?$""")
 
 /**
  * Splits a countdown headline (`Leave in 12 min`, `Leave in 1 hr 15 min`,
@@ -46,10 +46,12 @@ private val COUNTDOWN = Regex("""^(Leave in) (\d+) (hr|min)(?: (\d+) (min))?$"""
  * `No more boats today`) is null and renders as one headline line.
  */
 fun countdown(headline: String): Countdown? {
-    val m = COUNTDOWN.matchEntire(headline) ?: return null
-    val g = m.groupValues
-    val quantities = listOfNotNull(Quantity(g[2], g[3]), g[4].takeIf { it.isNotEmpty() }?.let { Quantity(it, g[5]) })
-    return Countdown(g[1], quantities).takeIf { it.text == headline }
+    val g = COUNTDOWN.matchEntire(headline)?.groups ?: return null
+
+    fun part(name: String) = g[name]?.value
+    val first = Quantity(part("n")!!, part("u")!!)
+    val quantities = listOfNotNull(first, part("m")?.let { Quantity(it, "min") })
+    return Countdown(part("lead")!!, quantities).takeIf { it.text == headline }
 }
 
 data class RowUi(

@@ -14,6 +14,7 @@ import dev.whenboat.core.engine.BROWSING_CAPTION
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.DirectionChoice
+import dev.whenboat.core.engine.Override
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.captionName
 import dev.whenboat.core.engine.chooseDirection
@@ -170,3 +171,24 @@ fun spokenRoute(
 
 /** A direction's label for widgets: `EVENING`. */
 fun directionLabel(choice: DirectionChoice?): String? = choice?.direction?.captionName
+
+/**
+ * Settings after the rider asked for [direction] of the default commute (the
+ * "Evening commute" / "Morning commute" shortcuts): exactly what the flip
+ * button does. Matching the automatic direction clears any manual flip;
+ * otherwise it flips until the next window end.
+ */
+fun withDirection(
+    settings: AppSettings,
+    timeZone: String,
+    direction: Direction,
+    now: Instant,
+): AppSettings {
+    val c = settings.defaultCommute ?: return settings
+    val auto = chooseDirection(c.toCommute(timeZone), now, null).direction
+    return if (auto == direction) {
+        settings.copy(overrides = settings.overrides - c.id)
+    } else {
+        settings.copy(overrides = settings.overrides + (c.id to Override(direction, now.toEpochMilli())))
+    }
+}

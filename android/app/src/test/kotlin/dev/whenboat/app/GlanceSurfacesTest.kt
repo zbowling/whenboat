@@ -1,0 +1,291 @@
+package dev.whenboat.app
+
+import android.Manifest
+import android.app.Application
+import android.app.Notification
+import android.app.NotificationManager
+import android.net.Uri
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.whenboat.app.data.SyncOutcome
+import dev.whenboat.app.data.TimetableSnapshot
+import dev.whenboat.app.data.TimetableSource
+import dev.whenboat.app.reminders.AndroidReminderPoster
+import dev.whenboat.app.reminders.Channels
+import dev.whenboat.app.reminders.InMemoryReminderStore
+import dev.whenboat.app.reminders.LiveUpdate
+import dev.whenboat.app.reminders.ReminderManager
+import dev.whenboat.app.reminders.ReminderState
+import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.settings.SettingsStore
+import dev.whenboat.app.shortcuts.Shortcuts
+import dev.whenboat.app.ui.DeepLink
+import dev.whenboat.app.ui.UiInputs
+import dev.whenboat.app.ui.mainUiState
+import dev.whenboat.app.ui.tileUiState
+import dev.whenboat.app.ui.withDirection
+import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.Direction
+import dev.whenboat.core.engine.parseInstant
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.xmlpull.v1.XmlPullParser
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneOffset
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** App shortcuts, the Quick Settings tile and the live countdown (docs/design/surfaces.md, "Android extras"). */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [36])
+class GlanceSurfacesTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    private val app: Application = ApplicationProvider.getApplicationContext()
+    private val snap = Demo.snapshot()
+    private val tz = "America/Los_Angeles"
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    @After
+    fun tearDown() = scope.cancel()
+
+    private fun at(iso: String) = parseInstant(iso)
+
+    private fun inputs(
+        reminders: List<dev.whenboat.app.reminders.ArmedReminder> = emptyList(),
+        settings: AppSettings = Demo.settings,
+        now: Instant = Demo.now,
+        clock: ClockFormat = ClockFormat.H12,
+    ) = UiInputs(snap, settings, reminders, now, tz, clock)
+
+    // ---- Quick Settings tile ----
+
+    @Test
+    fun tileShowsTheGlanceTextSplitLikeTheDesign() {
+        val t = tileUiState(inputs())
+        assertEquals("Leave 5:00", t.label)
+        assertEquals("5:20 ferry", t.subtitle)
+        assertEquals("Leave 5:00. 5:20 ferry to Alameda Seaplane", t.description)
+        assertEquals(Demo.reminder.sailingId, t.sailingId)
+        assertFalse(t.armed)
+        assertNull(t.reminderAt)
+        assertTrue(t.demo)
+        assertEquals("Leave 17:00", tileUiState(inputs(clock = ClockFormat.H24)).label)
+    }
+
+    @Test
+    fun tileIsActiveOnlyWhileAnAlertIsSetForItsSailing() {
+        val armed = tileUiState(inputs(reminders = listOf(Demo.reminder)))
+        assertTrue(armed.armed)
+        assertEquals("5:00 PM", armed.reminderAt)
+        // An alert for another sailing doesn't light the tile.
+        val other = Demo.reminder.copy(sailingId = "sfbay:2026-12-07:T1805:sf-ferry-building:alameda-seaplane")
+        assertFalse(tileUiState(inputs(reminders = listOf(other))).armed)
+    }
+
+    @Test
+    fun tileWithoutACommuteOrABoatSaysSoAndOpensTheApp() {
+        val none = tileUiState(inputs(settings = AppSettings()))
+        assertEquals("Set up your commute", none.label)
+        assertNull(none.sailingId)
+        val late = tileUiState(inputs(now = at("2026-12-07T23:30:00-08:00")))
+        assertNull(late.sailingId)
+        assertFalse(late.armed)
+    }
+
+    // ---- App shortcuts ----
+
+    @Test
+    fun shortcutLinksParseOnlyOnTheInternalScheme() {
+        assertEquals(DeepLink.Commute(Direction.Evening), DeepLink.parse(Uri.parse("whenboat://commute/evening")))
+        assertEquals(DeepLink.Commute(Direction.Morning), DeepLink.parse(Uri.parse("whenboat://commute/morning")))
+        assertEquals(DeepLink.Remind(null), DeepLink.parse(Uri.parse("whenboat://remind")))
+        val id = Demo.reminder.sailingId
+        assertEquals(DeepLink.Remind(id), DeepLink.parse(Uri.parse("whenboat://remind?sailing=${Uri.encode(id)}")))
+        assertNull(DeepLink.parse(Uri.parse("whenboat://commute/noon")))
+        assertNull(DeepLink.parse(Uri.parse("https://whenboat.com/commute/evening")))
+        assertNull(DeepLink.parse(Uri.parse("https://whenboat.com/remind")))
+    }
+
+    @Test
+    fun assistantFeatureNamesMapToTheShortcutLinks() {
+        assertEquals(Uri.parse("whenboat://commute/evening"), Shortcuts.linkForFeature(app, "evening"))
+        assertEquals(Uri.parse("whenboat://commute/evening"), Shortcuts.linkForFeature(app, "Evening commute"))
+        assertEquals(Uri.parse("whenboat://commute/morning"), Shortcuts.linkForFeature(app, " morning COMMUTE "))
+        assertEquals(Uri.parse("whenboat://remind"), Shortcuts.linkForFeature(app, "Remind me for the next boat"))
+        assertEquals(Uri.parse("whenboat://remind"), Shortcuts.linkForFeature(app, "remind_next"))
+        assertNull(Shortcuts.linkForFeature(app, "order a pizza"))
+    }
+
+    @Test
+    fun commuteShortcutsFlipLikeTheButton() {
+        // Monday 16:48: the evening window. "Evening commute" leaves it automatic.
+        val evening = withDirection(Demo.settings, tz, Direction.Evening, Demo.now)
+        assertEquals(emptyMap(), evening.overrides)
+        assertEquals("EVENING · AUTOMATIC", mainUiState(inputs(settings = evening), null).caption)
+        // "Morning commute" flips until the next window end, exactly like the flip button.
+        val morning = withDirection(Demo.settings, tz, Direction.Morning, Demo.now)
+        assertEquals("MORNING · UNTIL 7:30", mainUiState(inputs(settings = morning), null).caption)
+        // Asking for the automatic direction again clears the flip.
+        assertEquals(emptyMap(), withDirection(morning, tz, Direction.Evening, Demo.now).overrides)
+        // No commute: nothing to change (the app opens the commute setup instead).
+        assertEquals(AppSettings(), withDirection(AppSettings(), tz, Direction.Evening, Demo.now))
+    }
+
+    @Test
+    fun staticShortcutsTargetThisAppAndCarryAssistantNames() {
+        val ids = mutableListOf<String>()
+        val packages = mutableSetOf<String>()
+        val bindings = mutableMapOf<String, Int>()
+        var current: String? = null
+        val ns = "http://schemas.android.com/apk/res/android"
+        val xml = app.resources.getXml(R.xml.shortcuts)
+        while (xml.next() != XmlPullParser.END_DOCUMENT) {
+            if (xml.eventType != XmlPullParser.START_TAG) continue
+            when (xml.name) {
+                "shortcut" -> current = xml.getAttributeValue(ns, "shortcutId").also { ids += it }
+                "intent" -> packages += xml.getAttributeValue(ns, "targetPackage")
+                "parameter-binding" -> bindings[current!!] = xml.getAttributeResourceValue(ns, "value", 0)
+            }
+        }
+        assertEquals(listOf(Shortcuts.EVENING, Shortcuts.MORNING, Shortcuts.REMIND_NEXT), ids)
+        // Resources can't use manifest placeholders: this catches an application id change.
+        assertEquals(setOf(BuildConfig.APPLICATION_ID), packages)
+        assertEquals(
+            mapOf(
+                Shortcuts.EVENING to R.array.shortcut_evening_names,
+                Shortcuts.MORNING to R.array.shortcut_morning_names,
+                Shortcuts.REMIND_NEXT to R.array.shortcut_remind_names,
+            ),
+            bindings,
+        )
+    }
+
+    // ---- Live countdown ----
+
+    @Test
+    fun countdownStartsThreeHoursOutForTheSoonestAlertOnly() {
+        val r520 = Demo.reminder // leave 17:00
+        val r700 = Demo.reminder.copy(key = "k700", sailingId = "s700", fireAt = at("2026-12-07T18:40:00-08:00").toEpochMilli())
+        assertEquals(LiveUpdate.Plan(r520, null), LiveUpdate.plan(listOf(r700, r520), Demo.now))
+        // Morning alert set the evening before: nothing yet, look again at 03:50.
+        val r710 = Demo.reminder.copy(key = "k710", fireAt = at("2026-12-08T06:50:00-08:00").toEpochMilli())
+        assertEquals(LiveUpdate.Plan(null, at("2026-12-08T03:50:00-08:00")), LiveUpdate.plan(listOf(r710), Demo.now))
+        // At leave-by the horn takes over; a later alert inside its window is next.
+        assertEquals(LiveUpdate.Plan(r700, null), LiveUpdate.plan(listOf(r520, r700), at("2026-12-07T17:00:00-08:00")))
+        assertEquals(LiveUpdate.Plan(null, null), LiveUpdate.plan(emptyList(), Demo.now))
+    }
+
+    @Test
+    fun countdownIsOneOngoingNotificationThatTheHornReplaces() =
+        runBlocking {
+            shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+            val store = InMemoryReminderStore(ReminderState(reminders = listOf(Demo.reminder)))
+            val profile = profile(store)
+            // The demo clock is pinned at 16:48; the device clock reads 09:00 UTC on another day.
+            val device = at("2026-12-05T09:00:00Z")
+            val wall = { i: Instant -> device.plus(Duration.between(Demo.now, i)) }
+
+            LiveUpdate.refresh(app, profile, ClockFormat.H12, wall)
+            val nm = app.getSystemService(NotificationManager::class.java)
+            val n = nm.activeNotifications.single().notification
+            assertEquals(Channels.COUNTDOWN, n.channelId)
+            assertEquals("Leave by 5:00 · 5:20 ferry", n.extras.getString(Notification.EXTRA_TITLE))
+            assertEquals("San Francisco → Alameda Seaplane", n.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+            assertEquals("Demo timetable", n.extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString())
+            assertTrue(n.flags and Notification.FLAG_ONGOING_EVENT != 0)
+            // A system chronometer counting down to leave-by: 12 minutes on the device clock.
+            assertTrue(n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
+            assertTrue(n.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN))
+            assertEquals(device.plus(Duration.ofMinutes(12)).toEpochMilli(), n.`when`)
+            // Ends by itself at departure, 32 minutes after 16:48.
+            assertEquals(Duration.ofMinutes(32).toMillis(), n.timeoutAfter)
+            assertTrue(n.extras.getBoolean("android.requestPromotedOngoing"))
+            assertEquals("android.app.Notification\$ProgressStyle", n.extras.getString(Notification.EXTRA_TEMPLATE))
+            assertEquals(Demo.reminder.key.hashCode(), nm.activeNotifications.single().id)
+
+            // Refreshing again updates in place: still one.
+            LiveUpdate.refresh(app, profile, ClockFormat.H12, wall)
+            assertEquals(1, nm.activeNotifications.size)
+
+            // At leave-by the horn alert reuses the id, so it replaces the countdown...
+            AndroidReminderPoster(app).postLeave(Demo.reminder, Demo.reminder.title, Demo.reminder.body)
+            store.update { ReminderState() }
+            LiveUpdate.refresh(app, profile, ClockFormat.H12, wall)
+            // ...and a refresh afterwards never removes the alert.
+            val alert = nm.activeNotifications.single()
+            assertEquals(Channels.LEAVE_HORN, alert.notification.channelId)
+            assertEquals("Time to leave for the ferry", alert.notification.extras.getString(Notification.EXTRA_TITLE))
+        }
+
+    @Test
+    fun removingTheAlertEndsTheCountdown() =
+        runBlocking {
+            shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+            val store = InMemoryReminderStore(ReminderState(reminders = listOf(Demo.reminder)))
+            val profile = profile(store)
+            LiveUpdate.refresh(app, profile, ClockFormat.H24) { it }
+            val nm = app.getSystemService(NotificationManager::class.java)
+            assertEquals(
+                "Leave by 17:00 · 17:20 ferry",
+                nm.activeNotifications
+                    .single()
+                    .notification.extras
+                    .getString(Notification.EXTRA_TITLE),
+            )
+            store.update { ReminderState() }
+            LiveUpdate.refresh(app, profile, ClockFormat.H24) { it }
+            assertEquals(0, nm.activeNotifications.size)
+        }
+
+    @Test
+    fun noCountdownWithoutNotificationPermission() =
+        runBlocking {
+            shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+            val profile = profile(InMemoryReminderStore(ReminderState(reminders = listOf(Demo.reminder))))
+            LiveUpdate.refresh(app, profile, ClockFormat.H12) { it }
+            assertEquals(0, app.getSystemService(NotificationManager::class.java).activeNotifications.size)
+        }
+
+    private fun profile(store: InMemoryReminderStore): Profile {
+        val clock = Clock.fixed(Demo.now, ZoneOffset.UTC)
+        return Profile(
+            kind = ProfileKind.Demo,
+            timetable = StaticSource(snap),
+            settings = SettingsStore.create(tmp.newFile("settings.json").also { it.delete() }, scope),
+            reminderStore = store,
+            reminders = ReminderManager(store, FakeAlarmScheduler(), FakeGate(), RecordingPoster(), clock),
+            clock = clock,
+        )
+    }
+
+    private class StaticSource(
+        value: TimetableSnapshot,
+    ) : TimetableSource {
+        override val snapshot: StateFlow<TimetableSnapshot> = MutableStateFlow(value)
+
+        override suspend fun sync() = SyncOutcome.NotApplicable
+
+        override suspend fun refreshRealtime() = false
+
+        override fun realtimePollSeconds(): Long? = null
+
+        override fun clear() = Unit
+    }
+}

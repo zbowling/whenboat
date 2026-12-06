@@ -368,6 +368,7 @@ private fun scheme(t: Tokens): ColorScheme {
 
 private fun materialType(t: WhenBoatType): Typography {
     val d = Typography()
+
     fun TextStyle.arimo() = copy(fontFamily = Arimo)
     return Typography(
         displayLarge = d.displayLarge.arimo(),

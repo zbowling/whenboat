@@ -53,11 +53,15 @@ fun bundleAction(
     cached: Manifest?,
     bundled: Manifest,
 ): BundleAction {
-    if (cached == null || cached.region != bundled.region) return BundleAction.Install
-    if (cached.schedule.version == bundled.schedule.version) return BundleAction.TopUp
-    val bundledAt = bundled.schedule.publishedAt?.let { runCatching { parseInstant(it) }.getOrNull() }
-    val cachedAt = cached.schedule.publishedAt?.let { runCatching { parseInstant(it) }.getOrNull() }
-    return if (bundledAt != null && (cachedAt == null || bundledAt > cachedAt)) BundleAction.Install else BundleAction.Keep
+    fun Manifest.published() = schedule.publishedAt?.let { runCatching { parseInstant(it) }.getOrNull() }
+    val bundledAt = bundled.published()
+    val cachedAt = cached?.published()
+    return when {
+        cached == null || cached.region != bundled.region -> BundleAction.Install
+        cached.schedule.version == bundled.schedule.version -> BundleAction.TopUp
+        bundledAt != null && (cachedAt == null || bundledAt > cachedAt) -> BundleAction.Install
+        else -> BundleAction.Keep
+    }
 }
 
 class BundledTimetable(
@@ -74,60 +78,56 @@ class BundledTimetable(
         // Inflater(nowrap = true) may need one extra byte after the stream ends (see its javadoc).
         val padded = SequenceInputStream(source, ByteArrayInputStream(byteArrayOf(0)))
         return JsonReader(InputStreamReader(InflaterInputStream(padded, Inflater(true)), Charsets.UTF_8)).use { r ->
-            runCatching { parse(r, select) }.getOrNull()
+            // Any mismatch or a null from [select] throws, and the bundle is then not used.
+            runCatching { Parse(r, select).run() }.getOrNull()
         }
     }
 
-    private fun parse(
-        r: JsonReader,
-        select: (Manifest) -> Set<String>?,
-    ): BundleContents? {
-        var manifest: Manifest? = null
-        var manifestJson: String? = null
-        var terminalsJson: String? = null
-        var wanted: Set<String> = emptySet()
-        val days = linkedMapOf<String, String>()
-        r.beginObject()
-        while (r.hasNext()) {
-            when (r.nextName()) {
-                "apiVersion" -> {
-                    if (r.nextInt() != BUNDLE_API_VERSION) return null
-                }
+    /** One pass over the document's top-level fields. */
+    private inner class Parse(
+        private val r: JsonReader,
+        private val select: (Manifest) -> Set<String>?,
+    ) {
+        private var manifest: Manifest? = null
+        private var manifestJson: String? = null
+        private var terminalsJson: String? = null
+        private var wanted: Set<String> = emptySet()
+        private val days = linkedMapOf<String, String>()
 
-                "region" -> {
-                    if (r.nextString() != region) return null
-                }
+        fun run(): BundleContents {
+            r.beginObject()
+            while (r.hasNext()) field(r.nextName())
+            r.endObject()
+            return BundleContents(checkNotNull(manifest), checkNotNull(manifestJson), terminalsJson, days)
+        }
 
-                "manifest" -> {
-                    val raw = copy(r)
-                    val m = WireJson.decodeFromString(Manifest.serializer(), raw)
-                    if (m.region != region) return null
-                    manifest = m
-                    manifestJson = raw
-                    wanted = select(m) ?: return null
-                }
-
-                "terminals" -> {
-                    terminalsJson = copy(r)
-                }
-
-                "days" -> {
-                    r.beginObject()
-                    while (r.hasNext()) {
-                        val date = r.nextName()
-                        if (date in wanted) days[date] = copy(r) else r.skipValue()
-                    }
-                    r.endObject()
-                }
-
-                else -> {
-                    r.skipValue()
-                }
+        private fun field(name: String) {
+            when (name) {
+                "apiVersion" -> require(r.nextInt() == BUNDLE_API_VERSION) { "bundle format" }
+                "region" -> require(r.nextString() == region) { "bundle region" }
+                "manifest" -> manifest(copy(r))
+                "terminals" -> terminalsJson = copy(r)
+                "days" -> readDays()
+                else -> r.skipValue()
             }
         }
-        r.endObject()
-        val m = manifest ?: return null
-        return BundleContents(m, manifestJson!!, terminalsJson, days)
+
+        private fun manifest(raw: String) {
+            val m = WireJson.decodeFromString(Manifest.serializer(), raw)
+            require(m.region == region) { "manifest region" }
+            manifest = m
+            manifestJson = raw
+            wanted = checkNotNull(select(m)) { "nothing to install" }
+        }
+
+        private fun readDays() {
+            r.beginObject()
+            while (r.hasNext()) {
+                val date = r.nextName()
+                if (date in wanted) days[date] = copy(r) else r.skipValue()
+            }
+            r.endObject()
+        }
     }
 
     /** Re-emits the next JSON value as compact text. */

@@ -4,6 +4,8 @@
 <resources>
     <string name="app_name" translatable="false">WhenBoat</string>
     <string name="demo_marker">Demo timetable</string>
+    <!-- The Quick Settings tile's subtitle has room for one short word before it is cut. -->
+    <string name="demo_marker_short">Demo</string>
     <string name="demo_explain">Synthetic schedule built from the golden fixtures, with the clock pinned. Debug builds only.</string>
     <string name="debug">Debug</string>
 
@@ -60,6 +62,8 @@
     <string name="channel_leave_desc">"Time to leave" alerts for boats you chose, with the WhenBoat horn.</string>
     <string name="channel_leave_quiet">Leave alerts (quiet)</string>
     <string name="channel_leave_quiet_desc">The same alerts without sound, and notices when a chosen boat is cancelled.</string>
+    <string name="channel_countdown">Leave countdown</string>
+    <string name="channel_countdown_desc">While a leave alert is set, the time left until you leave. Starts up to 3 hours before and ends when the boat leaves.</string>
     <string name="channel_heads_up">Heads-up</string>
     <string name="channel_heads_up_desc">Optional quiet heads-up inside your commute windows.</string>
 
@@ -84,6 +88,7 @@
     <string name="preview_horn">Preview boat horn</string>
     <string name="horn_channel_settings">Leave alerts sound and vibration</string>
     <string name="quiet_channel_settings">Quiet leave alerts</string>
+    <string name="countdown_channel_settings">Leave countdown in notifications</string>
     <string name="status_notifications_off">Notifications are off for WhenBoat.</string>
     <string name="status_horn_silent">The Leave alerts channel has no sound.</string>
     <string name="status_inexact">Exact alarms aren\'t allowed; alerts may be a few minutes late.</string>
@@ -150,10 +155,37 @@
     <string name="widget_preview_time" translatable="false">5:00</string>
     <string name="widget_preview_ferry" translatable="false">5:20 ferry</string>
     <string name="widget_preview_destination" translatable="false">to Alameda Seaplane</string>
-    <string name="widget_preview_from_label" translatable="false">Evening · From</string>
-    <string name="widget_preview_from" translatable="false">San Francisco</string>
-    <string name="widget_preview_to" translatable="false">Alameda Seaplane</string>
-    <string name="widget_preview_next" translatable="false">Next option: leave 5:45</string>
+    <!-- App shortcuts (res/xml/shortcuts.xml). The names arrays are what the
+         assistant matches for OPEN_APP_FEATURE, the label first. -->
+    <!-- Launchers show the long label when it fits and the short one (10
+         characters or fewer) otherwise, so neither is ever cut off. -->
+    <string name="shortcut_evening">Evening commute</string>
+    <string name="shortcut_evening_short">Evening</string>
+    <string name="shortcut_morning">Morning commute</string>
+    <string name="shortcut_morning_short">Morning</string>
+    <string name="shortcut_remind_short">Remind me</string>
+    <string name="shortcut_remind">Remind me for the next boat</string>
+    <string name="shortcut_disabled">Open WhenBoat to set up your commute.</string>
+    <string-array name="shortcut_evening_names">
+        <item>Evening commute</item>
+        <item>Evening ferry</item>
+        <item>Ferry home</item>
+    </string-array>
+    <string-array name="shortcut_morning_names">
+        <item>Morning commute</item>
+        <item>Morning ferry</item>
+        <item>Ferry to work</item>
+    </string-array>
+    <string-array name="shortcut_remind_names">
+        <item>Remind me for the next boat</item>
+        <item>Next boat reminder</item>
+        <item>Remind me to leave</item>
+    </string-array>
+
+    <!-- Quick Settings tile: its name in the tile editor. On the tile itself the
+         label is the engine's `Leave 5:00` and the icon is the mark. -->
+    <string name="tile_label">Leave time</string>
+
     <plurals name="median_suggestion">
         <item quantity="one">Median of %1$d walk: %2$d min</item>
         <item quantity="other">Median of %1$d walks: %2$d min</item>

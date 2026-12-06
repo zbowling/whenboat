@@ -8,6 +8,8 @@ import dev.whenboat.core.engine.cachedRange
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.glanceNextChange
 import dev.whenboat.core.engine.glanceText
+import dev.whenboat.core.engine.liveUpdateStartsAt
+import dev.whenboat.core.engine.liveUpdateText
 import dev.whenboat.core.engine.nextTextChange
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.spokenAnswer
@@ -44,6 +46,20 @@ class EngineExtrasTest {
         assertEquals("Leave 5:00", g.headline)
         assertEquals("5:20 ferry to Alameda Seaplane", g.detail)
         assertEquals("Leave 17:00", glanceText(a, board, ClockFormat.H24).headline)
+    }
+
+    @Test
+    fun liveUpdateTextIsAbsoluteLikeTheLiveActivity() {
+        val leaveBy = parseInstant("2026-12-07T17:00:00-08:00")
+        val departs = parseInstant("2026-12-07T17:20:00-08:00")
+        val h12 = liveUpdateText(leaveBy, departs, "San Francisco" to "Alameda Seaplane", "America/Los_Angeles", ClockFormat.H12)
+        assertEquals("Leave by 5:00 · 5:20 ferry", h12.title)
+        assertEquals("San Francisco → Alameda Seaplane", h12.route)
+        val h24 = liveUpdateText(leaveBy, departs, null, "America/Los_Angeles", ClockFormat.H24)
+        assertEquals("Leave by 17:00 · 17:20 ferry", h24.title)
+        assertNull(h24.route)
+        // It starts three hours before leave-by: where the headline stops counting down.
+        assertEquals(parseInstant("2026-12-07T14:00:00-08:00"), liveUpdateStartsAt(leaveBy))
     }
 
     @Test

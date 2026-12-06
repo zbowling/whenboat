@@ -136,7 +136,14 @@ class ScreenshotTest {
                 marginMinutes = 5,
                 mode = AccessMode.Walk,
                 sound = ReminderSound.Horn,
-                outcome = ArmOutcome.Armed(Demo.reminder, "Boat horn set for 5:00 PM", "5:00 PM", exact = true, channel = ChannelState.Enabled),
+                outcome =
+                    ArmOutcome.Armed(
+                        Demo.reminder,
+                        "Boat horn set for 5:00 PM",
+                        "5:00 PM",
+                        exact = true,
+                        channel = ChannelState.Enabled,
+                    ),
             )
         Box(Modifier.fillMaxSize().background(WB.colors.bg).padding(top = 24.dp)) {
             ReminderSheetContent(SheetView(st, board, Demo.now, ClockFormat.H12, Demo.reminder, emptyList()), {}, {}, {}, {})

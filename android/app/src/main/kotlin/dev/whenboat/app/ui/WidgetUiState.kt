@@ -2,6 +2,7 @@ package dev.whenboat.app.ui
 
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.computeAnswer
+import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.glanceNextChange
 import dev.whenboat.core.engine.glanceText
 import java.time.Instant
@@ -24,6 +25,8 @@ data class WidgetUiState(
     val demo: Boolean,
     val deepLink: String,
     val nextUpdate: Instant?,
+    /** The sailing `Leave 5:00` is about; null outside leave states. */
+    val sailingId: String? = null,
 )
 
 data class LeaveParts(
@@ -46,10 +49,14 @@ fun leaveParts(headline: String): LeaveParts? {
 
 /** `5:20 ferry to Alameda Seaplane` → `5:20 ferry` + `to Alameda Seaplane`. */
 fun ferryParts(detail: String?): FerryParts? {
-    val d = detail ?: return null
-    val i = d.indexOf(" ferry to ")
-    if (i <= 0) return null
-    return FerryParts(d.substring(0, i + " ferry".length), d.substring(i + " ferry ".length))
+    val i = detail?.indexOf(" ferry to ") ?: -1
+    return if (detail == null ||
+        i <= 0
+    ) {
+        null
+    } else {
+        FerryParts(detail.substring(0, i + " ferry".length), detail.substring(i + " ferry ".length))
+    }
 }
 
 /** Absolute leave-by text for the home-screen widget. Never a countdown. */
@@ -59,6 +66,7 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
     val commute = inputs.settings.defaultCommute
     val route = commute?.let { resolveRoute(snapshot, inputs.settings, null, now) }
     val board = route?.let { snapshot.mainBoard(it.from.id, it.to.id, now) }
+
     fun message(
         headline: String,
         detail: String,
@@ -96,7 +104,43 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
                 demo = snapshot.synthetic,
                 deepLink = "whenboat://board?from=${route.from.id}&to=${route.to.id}&commute=${commute.id}",
                 nextUpdate = nextUpdate,
+                sailingId = if (leaving) answer.primary?.sailingId else null,
             )
         }
     }
+}
+
+/**
+ * The Quick Settings tile (docs/design/surfaces.md): label `Leave 5:00`,
+ * subtitle `5:20 ferry`, from the same glance text as the widget, so it never
+ * counts down. Active (accent) only while a leave alert is set for that
+ * sailing; a tap opens the reminder sheet for it. No app name anywhere: the
+ * mark is the tile's icon.
+ */
+data class TileUiState(
+    val label: String,
+    val subtitle: String?,
+    /** A leave alert is set for [sailingId]. */
+    val armed: Boolean,
+    /** Opens the reminder sheet for this sailing; null opens the app. */
+    val sailingId: String?,
+    /** The engine's glance text in full, for TalkBack: `Leave 5:00. 5:20 ferry to Alameda Seaplane`. */
+    val description: String,
+    /** `5:00 PM` when [armed], for "Reminder set for 5:00 PM". */
+    val reminderAt: String?,
+    val demo: Boolean,
+)
+
+fun tileUiState(inputs: UiInputs): TileUiState {
+    val w = widgetUiState(inputs)
+    val armed = w.sailingId?.let { id -> inputs.reminders.firstOrNull { it.sailingId == id } }
+    return TileUiState(
+        label = w.headline,
+        subtitle = w.ferry?.ferry ?: w.detail,
+        armed = armed != null,
+        sailingId = w.sailingId,
+        description = listOfNotNull(w.headline, w.detail).joinToString(". "),
+        reminderAt = armed?.let { fullTime(Instant.ofEpochMilli(it.fireAt), it.timeZone, inputs.clock) },
+        demo = w.demo,
+    )
 }

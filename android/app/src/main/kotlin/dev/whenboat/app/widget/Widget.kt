@@ -40,6 +40,7 @@ object WidgetUpdater {
     /** The headline size when the answer isn't a leave-by time (`No more boats today`). */
     private const val MESSAGE_SP = 24f
     private const val TIME_SP = 52f
+    private const val MESSAGE_LINES = 3
     private val NARROW_SIZE = SizeF(SMALL_MIN_WIDTH_DP, SMALL_MIN_HEIGHT_DP)
     private val SMALL_SIZE = SizeF(BOAT_MIN_WIDTH_DP.toFloat(), SMALL_MIN_HEIGHT_DP)
     private val MEDIUM_SIZE = SizeF(MEDIUM_MIN_WIDTH_DP.toFloat(), SMALL_MIN_HEIGHT_DP)
@@ -106,6 +107,8 @@ object WidgetUpdater {
             setText(R.id.widget_lead, leave?.lead)
             setTextViewText(R.id.widget_big, leave?.time ?: state.headline)
             setTextViewTextSize(R.id.widget_big, TypedValue.COMPLEX_UNIT_SP, if (leave != null) TIME_SP else MESSAGE_SP)
+            // A time never wraps; a sentence such as `No more boats today` may take three lines.
+            setInt(R.id.widget_big, "setMaxLines", if (leave != null) 1 else MESSAGE_LINES)
             setText(R.id.widget_ferry, ferry?.ferry ?: state.detail)
             setText(R.id.widget_destination, ferry?.destination)
             setViewVisibility(R.id.widget_demo, if (state.demo) View.VISIBLE else View.GONE)

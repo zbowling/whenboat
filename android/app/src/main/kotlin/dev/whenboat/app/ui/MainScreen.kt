@@ -116,7 +116,12 @@ fun MainScreen(
             TextLink(stringResource(R.string.full_timetable), actions.onTimetable)
             if (!state.hasCommute) TextLink(stringResource(R.string.setup_commute), actions.onSetup)
             if (state.browsingAwayFromCommute) TextLink(stringResource(R.string.back_to_commute), actions.onBackToCommute)
-            Text(state.footnote, Modifier.padding(top = 12.dp, bottom = 24.dp), style = WB.type.footnote, color = WB.colors.ink2)
+            Text(
+                state.footnote.replace(" · ", "\u00A0· "),
+                Modifier.padding(top = 12.dp, bottom = 24.dp),
+                style = WB.type.footnote,
+                color = WB.colors.ink2,
+            )
         }
     }
 }
@@ -128,7 +133,8 @@ fun detailWithDot(
 ) = buildAnnotatedString {
     val parts = detail.split(" · ")
     parts.forEachIndexed { i, p ->
-        if (i > 0) withStyle(SpanStyle(color = accent)) { append(" · ") }
+        // A no-break space keeps the dot with the part before it when the line wraps.
+        if (i > 0) withStyle(SpanStyle(color = accent)) { append("\u00A0· ") }
         append(p)
     }
 }
@@ -176,7 +182,11 @@ private fun Route(
     val density = LocalDensity.current
     val label = capped(WB.type.routeLabel, WB.type.routeLabelMax)
     val labelCenter = with(density) { label.lineHeight.toDp() } / 2
-    val stopCenter = with(density) { WB.type.stopName.lineHeight.toDp() } / 2
+    val stopCenter =
+        with(density) {
+            WB.type.stopName.lineHeight
+                .toDp()
+        } / 2
     val spoken = spokenRoute(state.caption, state.fromName, state.toName)
     val chooseLabel = stringResource(R.string.change_route)
     Row(
@@ -271,7 +281,7 @@ private fun AnswerText(
     }
     Text(
         detailWithDot(a.text.detail, WB.colors.blue),
-        Modifier.padding(top = if (cd != null) 14.dp else 16.dp),
+        Modifier.padding(top = if (cd != null) 6.dp else 16.dp),
         style = WB.type.detail,
         color = WB.colors.ink,
     )
@@ -280,7 +290,12 @@ private fun AnswerText(
         Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             a.text.notes.take(MAX_NOTES).forEach { note ->
                 Row {
-                    Icon(WhenBoatIcons.Info, contentDescription = null, tint = WB.colors.blue, modifier = Modifier.padding(top = 2.dp).size(16.dp))
+                    Icon(
+                        WhenBoatIcons.Info,
+                        contentDescription = null,
+                        tint = WB.colors.blue,
+                        modifier = Modifier.padding(top = 2.dp).size(16.dp),
+                    )
                     Text(note, Modifier.padding(start = 8.dp), style = WB.type.note, color = WB.colors.ink)
                 }
             }
@@ -350,7 +365,10 @@ private fun UpcomingRow(
                 }
             },
     ) {
-        Row(Modifier.fillMaxWidth().heightIn(min = Space.rowHeight).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = Space.rowHeight).padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(row.departs, Modifier.width(timeWidth), style = WB.type.rowTime, color = WB.colors.ink)
             Text(
                 row.leave,
@@ -388,7 +406,12 @@ private fun Notice(
             n.alternatives.forEach { (id, label) -> TextLink(label, { actions.onNoticeAlternative(id) }, style = WB.type.remind) }
         }
         IconButton(onClick = { actions.onDismissNotice(n.key) }, modifier = Modifier.size(Space.target)) {
-            Icon(WhenBoatIcons.Close, contentDescription = stringResource(R.string.dismiss), tint = WB.colors.ink2, modifier = Modifier.size(20.dp))
+            Icon(
+                WhenBoatIcons.Close,
+                contentDescription = stringResource(R.string.dismiss),
+                tint = WB.colors.ink2,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }

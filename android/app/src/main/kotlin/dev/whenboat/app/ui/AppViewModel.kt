@@ -11,6 +11,7 @@ import dev.whenboat.app.graph
 import dev.whenboat.app.reminders.ReminderState
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.CommuteSettings
+import dev.whenboat.app.shortcuts.Shortcuts
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.Override
 import dev.whenboat.core.engine.chooseDirection
@@ -24,16 +25,21 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Duration
 import java.time.ZoneId
 
 /** Refresh stale data on open when the last sync is older than this. */
 private const val STALE_AFTER_HOURS = 6L
 private const val MILLIS_PER_SECOND = 1000L
+
+/** How long a shortcut or the tile waits for the bundled timetable on a cold start. */
+private const val PREPARE_TIMEOUT_MS = 3_000L
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppViewModel(
@@ -55,7 +61,10 @@ class AppViewModel(
     /** Bumped only at the instant the visible text can change: no per-second ticking. */
     private val tick = MutableStateFlow(0L)
     private val syncState = MutableStateFlow(false)
-    val syncing: StateFlow<Boolean> = syncState
+
+    /** A sync is running, or the bundled timetable is still being installed at startup. */
+    val syncing: StateFlow<Boolean> =
+        combine(syncState, g.preparing) { s, p -> s || p }.stateIn(viewModelScope, SharingStarted.Eagerly, true)
     val editing = MutableStateFlow<CommuteSettings?>(null)
     val editor = SettingsEditor(g, profile, viewModelScope) { browse.value = null }
     val sheets =
@@ -173,14 +182,16 @@ class AppViewModel(
             return
         }
         val now = profile.value.now()
+        val flipped = if (choice.direction == Direction.Morning) Direction.Evening else Direction.Morning
         editor.update { s ->
             if (choice.overridden) {
                 s.copy(overrides = s.overrides - commute.id)
             } else {
-                val flipped = if (choice.direction == Direction.Morning) Direction.Evening else Direction.Morning
                 s.copy(overrides = s.overrides + (commute.id to Override(flipped, now.toEpochMilli())))
             }
         }
+        // The rider did what "Evening commute" / "Morning commute" does: launchers rank it.
+        Shortcuts.reportUsed(getApplication(), Shortcuts.idFor(flipped))
     }
 
     /** Viewing another pair never touches armed reminders. */
@@ -202,10 +213,57 @@ class AppViewModel(
                 openSailing(link.id)
             }
 
+            is DeepLink.Commute -> {
+                viewModelScope.launch { showCommute(link.direction) }
+            }
+
+            is DeepLink.Remind -> {
+                viewModelScope.launch { remind(link.sailingId) }
+            }
+
             null -> {
                 Unit
             }
         }
+    }
+
+    /** "Evening commute" / "Morning commute": the default commute in that direction, like the flip button. */
+    private suspend fun showCommute(direction: Direction) {
+        nav.reset()
+        browse.value = null
+        sheets.close()
+        val p = profile.value
+        if (p.settings.current().defaultCommute == null) {
+            openEditor(null)
+            return
+        }
+        p.settings.update { withDirection(it, p.timetable.snapshot.value.timeZone, direction, p.now()) }
+        Shortcuts.reportUsed(getApplication(), Shortcuts.idFor(direction))
+    }
+
+    /**
+     * "Remind me for the next boat" and the tile: the reminder sheet for
+     * [sailingId], or for the boat the main screen answers with, over the main
+     * screen. Nothing is armed until the rider taps "Set leave alert". With no
+     * boat to catch, the main screen's honest answer is all that shows.
+     */
+    private suspend fun remind(sailingId: String?) {
+        nav.reset()
+        browse.value = null
+        sheets.close()
+        val p = profile.value
+        // A cold start: wait for the bundled timetable and read the stores, not the screen's defaults.
+        withTimeoutOrNull(PREPARE_TIMEOUT_MS) { g.preparing.first { !it } }
+        val s = p.settings.current()
+        val r = p.reminderStore.current()
+        val id =
+            sailingId ?: mainUiState(
+                UiInputs(p.timetable.snapshot.value, s, r.reminders, p.now(), ZoneId.systemDefault().id, g.clockFormat(s)),
+                null,
+            ).answer?.primary?.sailingId
+        val parts = id?.let(DeepLink::sailingParts) ?: return
+        sheets.open(parts.from, parts.to, parts.date, id, s, r.reminders)
+        Shortcuts.reportUsed(getApplication(), Shortcuts.REMIND_NEXT)
     }
 
     /** A widget link to the default commute's current direction shows the normal commute view. */

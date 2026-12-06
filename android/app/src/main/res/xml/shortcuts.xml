@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  App shortcuts (docs/design/surfaces.md, "Android extras"). Static, so
+  launchers and the Google assistant see them from install.
+
+  targetPackage must equal the application id (whenboat.applicationId in
+  gradle.properties); resources can't use manifest placeholders, so
+  ShortcutsTest fails the build when they differ.
+
+  OPEN_APP_FEATURE: "Hey Google, open evening commute on WhenBoat". The
+  assistant matches the names in each shortcut's capability-binding (inline
+  inventory) and starts MainActivity with the `feature` extra, which
+  Shortcuts.linkForFeature maps back to the shortcut's link. Taps from the
+  launcher use each shortcut's own intent. Both are explicit intents: the
+  commute and remind links aren't in the manifest's intent filter.
+-->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <capability android:name="actions.intent.OPEN_APP_FEATURE">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="dev.whenboat.app.MainActivity"
+            android:targetPackage="com.whenboat.app">
+            <parameter
+                android:name="feature"
+                android:key="feature" />
+        </intent>
+    </capability>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/shortcut_commute"
+        android:shortcutDisabledMessage="@string/shortcut_disabled"
+        android:shortcutId="evening"
+        android:shortcutLongLabel="@string/shortcut_evening"
+        android:shortcutShortLabel="@string/shortcut_evening_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="whenboat://commute/evening"
+            android:targetClass="dev.whenboat.app.MainActivity"
+            android:targetPackage="com.whenboat.app" />
+        <capability-binding android:key="actions.intent.OPEN_APP_FEATURE">
+            <parameter-binding
+                android:key="feature"
+                android:value="@array/shortcut_evening_names" />
+        </capability-binding>
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/shortcut_commute"
+        android:shortcutDisabledMessage="@string/shortcut_disabled"
+        android:shortcutId="morning"
+        android:shortcutLongLabel="@string/shortcut_morning"
+        android:shortcutShortLabel="@string/shortcut_morning_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="whenboat://commute/morning"
+            android:targetClass="dev.whenboat.app.MainActivity"
+            android:targetPackage="com.whenboat.app" />
+        <capability-binding android:key="actions.intent.OPEN_APP_FEATURE">
+            <parameter-binding
+                android:key="feature"
+                android:value="@array/shortcut_morning_names" />
+        </capability-binding>
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/shortcut_remind"
+        android:shortcutDisabledMessage="@string/shortcut_disabled"
+        android:shortcutId="remind_next"
+        android:shortcutLongLabel="@string/shortcut_remind"
+        android:shortcutShortLabel="@string/shortcut_remind_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="whenboat://remind"
+            android:targetClass="dev.whenboat.app.MainActivity"
+            android:targetPackage="com.whenboat.app" />
+        <capability-binding android:key="actions.intent.OPEN_APP_FEATURE">
+            <parameter-binding
+                android:key="feature"
+                android:value="@array/shortcut_remind_names" />
+        </capability-binding>
+    </shortcut>
+</shortcuts>

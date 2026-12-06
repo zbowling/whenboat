@@ -134,13 +134,12 @@ private fun row(
 
 private fun section(
     inputs: UiInputs,
-    fromId: String,
-    toId: String,
+    route: BrowseRoute,
     plan: Plan,
     date: String,
     today: String,
 ): TimetableSection {
-    val board = inputs.snapshot.dayBoard(fromId, toId, date, inputs.now)
+    val board = inputs.snapshot.dayBoard(route.from, route.to, date, inputs.now)
     val rows = board?.let { b -> b.sailings.map { row(evaluate(it, inputs.now, plan), b, date, inputs) } }.orEmpty()
     val message =
         when (board?.dates?.firstOrNull { it.date == date }?.status) {
@@ -169,7 +168,7 @@ fun timetableUiState(
     val sections =
         snapshot
             .browsableDates(inputs.now)
-            .map { section(inputs, fromId, toId, plan, it, today) }
+            .map { section(inputs, BrowseRoute(fromId, toId), plan, it, today) }
             .filter { it.date >= today || it.hasUpcoming }
     val from = snapshot.terminal(fromId)
     val to = snapshot.terminal(toId)

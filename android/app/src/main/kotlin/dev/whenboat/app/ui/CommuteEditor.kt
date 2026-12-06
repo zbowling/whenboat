@@ -221,7 +221,12 @@ private fun Problems(problems: List<String>) {
     ) {
         problems.forEach { p ->
             Row {
-                Icon(WhenBoatIcons.Info, contentDescription = null, tint = WB.colors.blue, modifier = Modifier.padding(top = 2.dp).size(16.dp))
+                Icon(
+                    WhenBoatIcons.Info,
+                    contentDescription = null,
+                    tint = WB.colors.blue,
+                    modifier = Modifier.padding(top = 2.dp).size(16.dp),
+                )
                 Text(p, Modifier.padding(start = 8.dp), style = WB.type.note, color = WB.colors.ink)
             }
         }

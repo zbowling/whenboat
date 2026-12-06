@@ -22,6 +22,7 @@ import dev.whenboat.app.reminders.BoardLookup
 import dev.whenboat.app.reminders.Channels
 import dev.whenboat.app.reminders.DataStoreReminderStore
 import dev.whenboat.app.reminders.HeadsUp
+import dev.whenboat.app.reminders.LiveUpdate
 import dev.whenboat.app.reminders.ReminderManager
 import dev.whenboat.app.reminders.ReminderStore
 import dev.whenboat.app.settings.AppSettings
@@ -40,6 +41,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.File
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
 
@@ -65,6 +67,9 @@ class Profile(
     fun now(): Instant = clock.instant()
 }
 
+// The composition root: one entry point per app-wide event (data change, alert
+// set, reset, demo switch), so it outgrows detekt's per-class function count.
+@Suppress("TooManyFunctions")
 class AppGraph(
     private val app: Context,
 ) {
@@ -183,9 +188,18 @@ class AppGraph(
                 .board(r.fromId, r.toId, DateWindow(r.serviceDate, 2), p.now())
         }
 
+    private val installing = MutableStateFlow(true)
+
+    /** True until the bundled snapshot has been checked at startup; the UI says "Getting the timetable…" meanwhile. */
+    val preparing: StateFlow<Boolean> = installing.asStateFlow()
+
     /** First launch, or an app update that ships a newer timetable: install the bundled snapshot. */
     suspend fun installBundledTimetable() {
-        if (liveTimetable.installBundled()) afterDataChange(live)
+        try {
+            if (liveTimetable.installBundled()) afterDataChange(live)
+        } finally {
+            installing.value = false
+        }
     }
 
     suspend fun liveSync(): SyncOutcome {
@@ -194,18 +208,35 @@ class AppGraph(
         return outcome
     }
 
-    /** Every data or settings change funnels here: reminders, widget, heads-up. */
+    /** Every data or settings change funnels here: reminders, widget, heads-up, countdown. */
     suspend fun afterDataChange(p: Profile = current) {
         val s = p.settings.current()
         p.reminders.reconcile(boardLookup(p), clockFormat(s))
         if (p === current) {
             WidgetUpdater.updateAll(app)
             HeadsUp.reschedule(app, p, s)
+            refreshLiveUpdate(p)
         }
     }
 
-    /** A one-off reminder replaces the routine heads-up for the same sailing. */
-    fun reminderArmed(sailingId: String) = HeadsUp.dismissFor(app, sailingId)
+    /**
+     * The live countdown follows [p]'s armed reminders (only for the profile on
+     * screen). The demo's clock is pinned while the chronometer runs on the
+     * device clock, so its target is shifted onto the device clock, read
+     * through the live profile's clock provider.
+     */
+    suspend fun refreshLiveUpdate(p: Profile = current) {
+        if (p !== current) return
+        LiveUpdate.refresh(app, p, clockFormat(p.settings.current())) { at ->
+            if (p.clockFrozen) live.now().plus(Duration.between(p.now(), at)) else at
+        }
+    }
+
+    /** A one-off reminder replaces the routine heads-up for the same sailing and starts its countdown. */
+    suspend fun reminderArmed(sailingId: String) {
+        HeadsUp.dismissFor(app, sailingId)
+        refreshLiveUpdate()
+    }
 
     /** Settings → Reset all data. */
     suspend fun resetAll() {
@@ -215,6 +246,7 @@ class AppGraph(
         liveTimetable.clear()
         telemetry.clear()
         HeadsUp.cancel(app)
+        LiveUpdate.cancelAll(app)
         WidgetUpdater.updateAll(app)
         try {
             SyncWorker.syncSoon(app)

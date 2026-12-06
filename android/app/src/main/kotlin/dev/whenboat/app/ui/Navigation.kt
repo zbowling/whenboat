@@ -3,6 +3,7 @@ package dev.whenboat.app.ui
 import android.net.Uri
 import dev.whenboat.app.reminders.ArmOutcome
 import dev.whenboat.app.settings.AccessMode
+import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.ReminderSound
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -60,7 +61,10 @@ class Navigator {
 
 /**
  * `whenboat://board?from=…&to=…[&commute=…]`, `whenboat://sailing/{id}`, and the
- * same paths on the verified https host (`/board`, `/sailing/{id}`).
+ * same paths on the verified https host (`/board`, `/sailing/{id}`). App
+ * shortcuts and the Quick Settings tile also send `whenboat://commute/{evening|morning}`
+ * and `whenboat://remind[?sailing={id}]` in explicit intents; those hosts are
+ * not in the manifest's intent filter, so browsers can't open them.
  */
 sealed interface DeepLink {
     data class Board(
@@ -71,6 +75,16 @@ sealed interface DeepLink {
 
     data class Sailing(
         val id: String,
+    ) : DeepLink
+
+    /** "Evening commute" / "Morning commute": the default commute in that direction. */
+    data class Commute(
+        val direction: Direction,
+    ) : DeepLink
+
+    /** "Remind me for the next boat": the reminder sheet for [sailingId], or for the answer's boat. */
+    data class Remind(
+        val sailingId: String?,
     ) : DeepLink
 
     /** Parts of a sailing id `{region}:{serviceDate}:{tripId}:{from}:{to}` (trip ids may contain ':'). */
@@ -96,9 +110,23 @@ sealed interface DeepLink {
             return when {
                 target == "board" && from != null && to != null -> Board(from, to, uri.getQueryParameter("commute"))
                 target == "sailing" && id != null -> Sailing(id)
+                uri.scheme == "whenboat" -> internal(uri, target, id)
                 else -> null
             }
         }
+
+        /** Shortcut and tile links, which only arrive in explicit intents. */
+        private fun internal(
+            uri: Uri,
+            target: String?,
+            id: String?,
+        ): DeepLink? =
+            when {
+                target == "commute" && id == "evening" -> Commute(Direction.Evening)
+                target == "commute" && id == "morning" -> Commute(Direction.Morning)
+                target == "remind" -> Remind(uri.getQueryParameter("sailing"))
+                else -> null
+            }
 
         fun sailingParts(id: String): SailingParts? {
             val parts = id.split(":")

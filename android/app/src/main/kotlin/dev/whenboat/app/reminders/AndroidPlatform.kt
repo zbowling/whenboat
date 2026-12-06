@@ -113,7 +113,7 @@ class AndroidReminderPoster(
     private fun openSailing(r: ArmedReminder): PendingIntent =
         PendingIntent.getActivity(
             context,
-            r.key.hashCode(),
+            r.notificationId,
             Intent(Intent.ACTION_VIEW, "whenboat://sailing/${Uri.encode(r.sailingId)}".toUri(), context, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
@@ -140,7 +140,7 @@ class AndroidReminderPoster(
                 .setAutoCancel(true)
                 .setContentIntent(openSailing(reminder))
                 .build()
-        notify(reminder.key.hashCode(), n)
+        notify(reminder.notificationId, n)
     }
 
     override fun postNotice(
@@ -161,7 +161,7 @@ class AndroidReminderPoster(
                 .setAutoCancel(true)
                 .setContentIntent(openSailing(reminder))
                 .build()
-        notify(reminder.key.hashCode(), n)
+        notify(reminder.notificationId, n)
     }
 
     private fun notify(

@@ -156,6 +156,9 @@ fun SettingsScreen(
             TextLink(stringResource(R.string.quiet_channel_settings), {
                 context.startActivity(Channels.channelSettingsIntent(context, Channels.LEAVE_QUIET))
             })
+            TextLink(stringResource(R.string.countdown_channel_settings), {
+                context.startActivity(Channels.channelSettingsIntent(context, Channels.COUNTDOWN))
+            })
             if (Build.VERSION.SDK_INT >= 31) {
                 TextLink(stringResource(R.string.allow_exact), {
                     context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri()))

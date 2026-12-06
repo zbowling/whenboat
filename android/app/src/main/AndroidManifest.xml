@@ -11,6 +11,10 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <!-- Re-arms leave alerts and widget refreshes after a reboot. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Android 16+: lets the leave countdown be promoted to a Live Update (status-bar
+         chip). Normal permission, granted at install; riders can turn Live Updates
+         off per app. Ignored by older versions. -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
 
     <application
         android:name=".WhenBoatApplication"
@@ -54,6 +58,11 @@
                 <data android:pathPrefix="/board" />
                 <data android:pathPrefix="/sailing/" />
             </intent-filter>
+            <!-- "Evening commute", "Morning commute", "Remind me for the next boat",
+                 plus the assistant's OPEN_APP_FEATURE capability. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
 
         <receiver
@@ -72,6 +81,18 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
+
+        <!-- Quick Settings tile: `Leave 5:00` / `5:20 ferry`, tap for the reminder sheet. -->
+        <service
+            android:name=".tile.LeaveTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_whenboat"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <receiver
             android:name=".widget.LeaveWidgetProvider"

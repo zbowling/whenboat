@@ -155,7 +155,11 @@ class ModelTest {
     fun cancelledTripIsWordedNotColoured() {
         val cancelled = Demo.snapshot(DemoConfig(cancelledTrips = setOf("T1720")))
         val t = timetableUiState(inputs(snapshot = cancelled), "sf-ferry-building", "alameda-seaplane", "2026-12-07")
-        val row = t.sections.first { it.date == "2026-12-07" }.rows.first { it.departs == "5:20 PM" }
+        val row =
+            t.sections
+                .first { it.date == "2026-12-07" }
+                .rows
+                .first { it.departs == "5:20 PM" }
         assertEquals("cancelled", row.middle)
         assertEquals(RowState.Cancelled, row.state)
         val m = main(snapshot = cancelled)
@@ -168,7 +172,15 @@ class ModelTest {
         assertEquals(Countdown("Leave in", listOf(Quantity("2", "hr"))), countdown("Leave in 2 hr"))
         for (h in listOf("Leave in 12 min", "Leave in 1 hr 15 min", "Leave in 2 hr")) assertEquals(h, countdown(h)!!.text)
         // Not a number plus a unit: one 40 sp headline line.
-        for (h in listOf("Leave now", "Leave at 6:50", "Leave at 18:50", "No more boats today", "Timetable expired")) assertNull(countdown(h))
+        for (h in listOf(
+            "Leave now",
+            "Leave at 6:50",
+            "Leave at 18:50",
+            "No more boats today",
+            "Timetable expired",
+        )) {
+            assertNull(countdown(h))
+        }
     }
 
     @Test

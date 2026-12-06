@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dev.whenboat.app.data.DemoConfig
+import dev.whenboat.app.shortcuts.Shortcuts
 import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.CommuteEditor
@@ -88,7 +89,8 @@ class MainActivity : ComponentActivity() {
         if (!fresh) return
         lifecycleScope.launch {
             applyDemoExtras(intent)
-            intent.data?.let(vm::handleLink)
+            // A deep link, a shortcut, the tile, or the assistant's OPEN_APP_FEATURE `feature` extra.
+            Shortcuts.linkFor(this@MainActivity, intent)?.let(vm::handleLink)
         }
     }
 
@@ -164,6 +166,7 @@ private fun Root(vm: AppViewModel) {
                             val m = main ?: return@MainActions
                             val p = m.answer?.primary ?: return@MainActions
                             vm.sheets.open(m.route!!.from.id, m.route.to.id, p.sailing.serviceDate, p.sailingId)
+                            Shortcuts.reportUsed(context, Shortcuts.REMIND_NEXT)
                         },
                         onRow = { id ->
                             val m = main ?: return@MainActions

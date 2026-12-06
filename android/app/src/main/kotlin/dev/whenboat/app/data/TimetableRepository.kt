@@ -82,11 +82,10 @@ class TimetableRepository(
         }
 
     private fun installBundledLocked(): Boolean {
-        val bundled = bundle ?: return false
         val current = state.value
         var action = BundleAction.Keep
         val contents =
-            bundled.read { m ->
+            bundle?.read { m ->
                 action = bundleAction(current.manifest, m)
                 val wanted = wantedDates(m, localDate(clock.instant(), m.timeZone))
                 when (action) {
@@ -101,11 +100,9 @@ class TimetableRepository(
             cache.putTerminals(terminals, null)
         }
         contents.days.forEach { (date, body) -> cache.putDay(version, date, body) }
-        if (action == BundleAction.Install) {
-            // Like a sync: days and catalog first, then the manifest that points at them. No ETag, so the next sync fetches it in full.
-            cache.putManifest(contents.manifestJson, null)
-            cache.prune(version, oldest = addDays(localDate(clock.instant(), contents.manifest.timeZone), -1))
-        }
+        // Like a sync: days and catalog first, then the manifest that points at them. No ETag, so the next sync fetches it in full.
+        if (action == BundleAction.Install) cache.putManifest(contents.manifestJson, null)
+        cache.prune(version, oldest = addDays(localDate(clock.instant(), contents.manifest.timeZone), -1))
         return true
     }
 
@@ -205,7 +202,8 @@ class TimetableRepository(
     /** Downloads missing versioned day files in order. Returns (anything new, failure reason). */
     private suspend fun fetchDays(manifest: Manifest): Pair<Boolean, String?> {
         val version = manifest.schedule.version
-        val pending = ArrayDeque(wantedDates(manifest, localDate(clock.instant(), manifest.timeZone)).filterNot { cache.hasDay(version, it) })
+        val pending =
+            ArrayDeque(wantedDates(manifest, localDate(clock.instant(), manifest.timeZone)).filterNot { cache.hasDay(version, it) })
         var changed = false
         var failure: String? = null
         var done = false

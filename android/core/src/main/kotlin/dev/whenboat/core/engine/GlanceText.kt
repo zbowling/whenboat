@@ -47,3 +47,37 @@ fun glanceNextChange(
     val leaveBy = answer.primary?.leaveBy?.plusMillis(1) ?: return midnight
     return minOf(leaveBy, midnight)
 }
+
+/**
+ * The live countdown notification (Android's counterpart of the iOS Live
+ * Activity, docs/design/surfaces.md): `Leave by 5:00 · 5:20 ferry` over the
+ * route `San Francisco → Alameda Seaplane`. The countdown itself is a system
+ * chronometer, so the text stays absolute and never needs a redraw per minute.
+ */
+data class LiveUpdateText(
+    val title: String,
+    /** `San Francisco → Alameda Seaplane`; null when a terminal is unknown. */
+    val route: String?,
+)
+
+/** [stops] are the FROM and TO short names, when both are known. */
+fun liveUpdateText(
+    leaveBy: Instant,
+    departure: Instant,
+    stops: Pair<String, String>?,
+    timeZone: String,
+    clock: ClockFormat,
+): LiveUpdateText =
+    LiveUpdateText(
+        title = "Leave by ${clockTime(leaveBy, timeZone, clock)} · ${clockTime(departure, timeZone, clock)} ferry",
+        route = stops?.let { (from, to) -> "$from → $to" },
+    )
+
+/**
+ * A live countdown starts this long before its leave-by, the same horizon
+ * after which the main headline stops counting down (`Leave at 6:50`). An
+ * alert set for tomorrow morning doesn't sit in the shade all night.
+ */
+const val LIVE_UPDATE_LEAD_MINUTES: Long = COUNTDOWN_LIMIT_MINUTES
+
+fun liveUpdateStartsAt(leaveBy: Instant): Instant = leaveBy.minusSeconds(LIVE_UPDATE_LEAD_MINUTES * SECONDS_PER_MINUTE)

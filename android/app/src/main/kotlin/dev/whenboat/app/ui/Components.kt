@@ -7,6 +7,7 @@ package dev.whenboat.app.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -84,12 +85,24 @@ private fun lineIcon(
         }.build()
 
 object WhenBoatIcons {
+    /**
+     * An eight-tooth outline gear (the same silhouette as Apple's `gearshape`
+     * and the web board's). A circle with rays reads as a sun, i.e. a theme
+     * toggle, so the teeth must be closed.
+     */
     val Settings =
         lineIcon(
             "settings",
+            "M10.32 5L10.61 2.7A9.4 9.4 0 0 1 13.39 2.7L13.68 5A7.2 7.2 0 0 1 15.76 5.86L17.59 4.44" +
+                "A9.4 9.4 0 0 1 19.56 6.41L18.14 8.24A7.2 7.2 0 0 1 19 10.32L21.3 10.61" +
+                "A9.4 9.4 0 0 1 21.3 13.39L19 13.68A7.2 7.2 0 0 1 18.14 15.76L19.56 17.59" +
+                "A9.4 9.4 0 0 1 17.59 19.56L15.76 18.14A7.2 7.2 0 0 1 13.68 19L13.39 21.3" +
+                "A9.4 9.4 0 0 1 10.61 21.3L10.32 19A7.2 7.2 0 0 1 8.24 18.14L6.41 19.56" +
+                "A9.4 9.4 0 0 1 4.44 17.59L5.86 15.76A7.2 7.2 0 0 1 5 13.68L2.7 13.39" +
+                "A9.4 9.4 0 0 1 2.7 10.61L5 10.32A7.2 7.2 0 0 1 5.86 8.24L4.44 6.41" +
+                "A9.4 9.4 0 0 1 6.41 4.44L8.24 5.86A7.2 7.2 0 0 1 10.32 5Z",
             "M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0Z",
-            "M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4",
-            width = 1.4f,
+            width = 1.5f,
         )
 
     /** ↓↑: switch direction. */
@@ -188,6 +201,7 @@ fun WaveWithBoat(
         Canvas(Modifier.fillMaxWidth().height(WAVE_HEIGHT).align(Alignment.BottomStart)) {
             val sx = size.width / WAVE_W
             val sy = size.height / WAVE_H
+
             fun x(v: Float) = v * sx
 
             fun y(v: Float) = v * sy
@@ -265,13 +279,18 @@ fun TextLink(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.padding(end = 10.dp).size(18.dp))
+            // The icon grows with the text at large font sizes.
+            val size = maxOf(18.dp, with(LocalDensity.current) { style.fontSize.toDp() } * 1.15f)
+            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.padding(end = 10.dp).size(size))
         }
         Text(text, style = style, color = color)
     }
 }
 
-/** A 44 dp `panel` circle with a `blue` icon, inside a 48 dp target (the flip button). */
+/**
+ * A 44 dp circle with a `blue` icon, inside a 48 dp target: filled with `panel`
+ * for the flip button, or a quiet `rule` outline for steppers.
+ */
 @Composable
 fun CircleButton(
     icon: ImageVector,
@@ -279,6 +298,7 @@ fun CircleButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    filled: Boolean = true,
 ) {
     Box(
         modifier
@@ -288,7 +308,13 @@ fun CircleButton(
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(Space.flip).background(WB.colors.panel, WB.shapes.circle), contentAlignment = Alignment.Center) {
+        val face =
+            if (filled) {
+                Modifier.background(WB.colors.panel, WB.shapes.circle)
+            } else {
+                Modifier.border(WB.shapes.hairline, WB.colors.rule, WB.shapes.circle)
+            }
+        Box(Modifier.size(Space.flip).then(face), contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = null, tint = if (enabled) WB.colors.blue else WB.colors.ink2, modifier = Modifier.size(22.dp))
         }
     }
@@ -331,100 +357,19 @@ fun Stepper(
 ) {
     Row(modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f).padding(end = 8.dp), style = WB.type.body, color = WB.colors.ink)
-        CircleButton(WhenBoatIcons.Minus, "Less: $label", { onChange((value - 1).coerceAtLeast(min)) }, enabled = value > min)
+        CircleButton(
+            WhenBoatIcons.Minus,
+            "Less: $label",
+            { onChange((value - 1).coerceAtLeast(min)) },
+            enabled = value > min,
+            filled = false,
+        )
         Text(
             "$value $unit",
             Modifier.padding(horizontal = 6.dp).semantics { contentDescription = "$label: $value minutes" },
             style = WB.type.rowTime,
             color = WB.colors.ink,
         )
-        CircleButton(WhenBoatIcons.Plus, "More: $label", { onChange((value + 1).coerceAtMost(max)) }, enabled = value < max)
-    }
-}
-
-/**
- * A headline that isn't a number plus a unit (`Leave now`, `No more boats
- * today`): 40 sp bold, capped at 64 dp, and shrunk only as far as needed for
- * its longest word to fit, so large text and narrow screens never clip or
- * break words.
- */
-@Composable
-fun FittedHeadline(
-    text: String,
-    modifier: Modifier = Modifier,
-    color: Color = WB.colors.ink,
-) {
-    val style = capped(WB.type.headline, WB.type.headlineMax)
-    val measurer = rememberTextMeasurer()
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        val maxPx = constraints.maxWidth
-        val longest = text.split(' ').maxByOrNull { measurer.measure(it, style, softWrap = false).size.width }.orEmpty()
-        var size: TextUnit = style.fontSize
-        val floor = WB.type.headlineMin
-        while (size > floor) {
-            val w = measurer.measure(longest, style.copy(fontSize = size), softWrap = false).size.width
-            if (w <= maxPx) break
-            size = (size.value - 2).sp
-        }
-        val scaled = size.value / style.fontSize.value
-        Text(text, style = style.copy(fontSize = size, lineHeight = (style.lineHeight.value * scaled).sp), color = color)
-    }
-}
-
-/** Gap between a number and its unit (`12` `min`). */
-private val UNIT_GAP = 14.dp
-
-/** Gap between two quantities (`1 hr` `15 min`). */
-private val QUANTITY_GAP = 20.dp
-
-/**
- * The huge number with its unit: `12` `min`, `1` `hr` `15` `min`. Starts at
- * 96 sp (84 at ≤ 360 dp), grows with the font scale up to 132 dp, and shrinks
- * together with its unit until the line fits; past [WhenBoatType.numberMin]
- * the quantities wrap, but a number never leaves its unit.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun AnswerNumber(
-    quantities: List<Quantity>,
-    narrow: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val type = WB.type
-    val start = if (narrow) type.number.copy(fontSize = type.numberNarrow) else type.number
-    val number = capped(start, type.numberMax)
-    val unitRatio = type.unit.fontSize.value / type.number.fontSize.value
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        fun styles(size: TextUnit): Pair<TextStyle, TextStyle> {
-            val k = size.value / number.fontSize.value
-            val n = number.copy(fontSize = size, lineHeight = (number.lineHeight.value * k).sp)
-            val u =
-                type.unit.copy(
-                    fontSize = (size.value * unitRatio).sp,
-                    lineHeight = (size.value * unitRatio * (type.unit.lineHeight.value / type.unit.fontSize.value)).sp,
-                )
-            return n to u
-        }
-
-        fun width(size: TextUnit): Int {
-            val (n, u) = styles(size)
-            val gaps = with(density) { (UNIT_GAP * quantities.size + QUANTITY_GAP * (quantities.size - 1)).roundToPx() }
-            return quantities.sumOf {
-                measurer.measure(it.number, n, softWrap = false).size.width + measurer.measure(it.unit, u, softWrap = false).size.width
-            } + gaps
-        }
-        var size = number.fontSize
-        while (size > type.numberMin && width(size) > constraints.maxWidth) size = (size.value - 2).sp
-        val (n, u) = styles(size)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(QUANTITY_GAP)) {
-            quantities.forEach { q ->
-                Row {
-                    Text(q.number, Modifier.alignByBaseline(), style = n, color = WB.colors.ink, softWrap = false)
-                    Text(q.unit, Modifier.alignByBaseline().padding(start = UNIT_GAP), style = u, color = WB.colors.ink, softWrap = false)
-                }
-            }
-        }
+        CircleButton(WhenBoatIcons.Plus, "More: $label", { onChange((value + 1).coerceAtMost(max)) }, enabled = value < max, filled = false)
     }
 }

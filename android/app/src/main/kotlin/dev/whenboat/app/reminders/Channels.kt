@@ -18,6 +18,9 @@ object Channels {
     const val LEAVE_QUIET = "leave_alerts_quiet"
     const val HEADS_UP = "heads_up"
 
+    /** The ongoing countdown while a leave alert is set (Android 16 Live Update where allowed). */
+    const val COUNTDOWN = "leave_countdown"
+
     fun forSound(sound: ReminderSound) = if (sound == ReminderSound.Horn) LEAVE_HORN else LEAVE_QUIET
 
     fun hornUri(context: Context): Uri =
@@ -57,6 +60,22 @@ object Channels {
                     description = context.getString(R.string.channel_leave_quiet_desc)
                     setSound(null, null)
                     enableVibration(true)
+                },
+            )
+        }
+        if (nm.getNotificationChannel(COUNTDOWN) == null) {
+            // Silent and not a heads-up; DEFAULT (not LOW or MIN) so the countdown keeps
+            // its status-bar icon and stays eligible for promotion to a Live Update.
+            nm.createNotificationChannel(
+                NotificationChannel(
+                    COUNTDOWN,
+                    context.getString(R.string.channel_countdown),
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                ).apply {
+                    description = context.getString(R.string.channel_countdown_desc)
+                    setSound(null, null)
+                    enableVibration(false)
+                    setShowBadge(false)
                 },
             )
         }
