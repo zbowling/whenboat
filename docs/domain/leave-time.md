@@ -59,10 +59,29 @@ they are `17:20`. Notifications and confirmations add the day period:
 |---|---|---|---|
 | leave | `Leave in N min` (< 60 min), `Leave in H hr M min` / `Leave in H hr` (< 3 h), `Leave at 6:50` (≥ 3 h) | `Leave {place} by {leaveBy} · {scheduled} ferry` (`Leave by …` with no place) | `Next option: leave {next.leaveBy}` if next has the same service date, else `Last boat of the day` |
 | leaveNow | `Leave now` | as above | as above |
-| noMoreToday | `No more boats today` | `Next: {tomorrow\|Mon\|Mon Dec 14} {time} ferry · leave by {leaveBy}`, or `No verified timetable for tomorrow yet`, or `No boats tomorrow` / `No boats in the next N days` | `Last boat today was {time}` |
+| noMoreToday | `No more boats today` | `Next: {day} {time} ferry · leave by {time}` (see "Another day" below), or `No verified timetable for tomorrow yet`, `No boats tomorrow`, `No boats in the next N days`, or `No verified timetable after Tue Dec 8` | `Last boat today was {time}` |
 | noServiceToday | `No boats today` | as noMoreToday | — |
 | expired | `Timetable expired` | `Verified timetable ended Sun Dec 6` | `Check the operator for current times` |
 | unverified | `Timetable unverified` | `Next: …` if known, else `Coverage unknown · check the operator` | — |
+
+**Another day.** In the `Next: …` detail the sailing is labelled by the
+terminal-local date it *departs* (`today`, `tomorrow`, `Mon`, `Mon Dec 14`),
+not by its service date, and both times include the day period in 12-hour
+time: `Next: Mon 7:00 AM ferry · leave by 6:40 AM`. When the leave-by falls
+on a different day from the departure, it gets its own day label:
+`Next: Mon 12:15 AM ferry · leave by tomorrow 11:55 PM`.
+
+**No catchable sailing ahead.** Look at the board dates after today, in
+order. Only `service` and `noService` count as verified:
+
+- The first date is unverified (or there are none): `No verified timetable
+  for tomorrow yet`.
+- Every date is verified: `No boats tomorrow` (1) or `No boats in the next
+  N days`.
+- A run of verified dates is followed by an unverified one: `No verified
+  timetable after {last verified date}`.
+
+Verified no-service days are never stretched over unverified ones.
 
 Notes appear only for `leave` and `leaveNow`, in this order:
 
@@ -94,8 +113,22 @@ its own access minutes, margin, mode and place label.
 - `inWindow` is true only on a commute day inside the shown direction's
   window. Routine notifications fire only in-window.
 - A manual flip lasts until the next window end after it was made, when the
-  automatic choice would change anyway. The UI shows
-  `MORNING · UNTIL 10:00`.
+  automatic choice would change anyway.
+- Caption above the route: `EVENING · AUTOMATIC` (in window), `MORNING ·
+  UNTIL 7:30` (manual flip; `UNTIL 19:30` in 24-hour time), `EVENING ·
+  OUTSIDE COMMUTE HOURS` (commute, outside its window). A route the rider
+  picked without a commute shows `BROWSING`.
+- Commute validation (`validateCommute`) returns these messages, in this
+  order, and saving is blocked until the list is empty. Windows are same-day
+  `[start, end)` with start < end, and the evening window starts at or
+  after the morning one ends.
+  1. `Pick at least one day`
+  2. `Home and work need different terminals`
+  3. `The morning window must end after it starts, on the same day`
+  4. `The evening window must end after it starts, on the same day`
+  5. `The evening window must start after the morning window ends`
+- Pinned by `service/fixtures/direction/cases.json` (`cases`, with
+  captions, and `validation`).
 
 ## Catch this boat (one-off reminders)
 
@@ -147,5 +180,17 @@ files, plus the latest realtime document, and build boards locally:
 
 Surfaces that can't update every minute show the absolute leave-by time
 (`Leave 5:00`). Each surface schedules its next refresh at
-`nextTextChange(answer)`, which is the instant the text would change, and
-never polls.
+`nextTextChange(answer)` and never polls.
+
+`nextTextChange` is the earliest of these:
+
+- The next **terminal-local midnight**. "Today" changes there, and states
+  like `No more boats today` flip to the morning's first `Leave …`.
+- In `leave`/`leaveNow` states, the countdown's next minute boundary,
+  `leaveBy − ⌊seconds/60⌋·60 s + 1 ms`. While the headline is absolute
+  (3 h or more), it's the 3-hour boundary, `leaveBy − 3 h + 1 ms`.
+- In other states with a primary, its `leaveBy + 1 ms`.
+
+Notes may lag by at most one minute in leave states. Every scenario pins it
+as `expect.nextChange`. Widgets and complications also add the commute's
+next direction change (`nextAutoChange`).

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { computeAnswer } from "../src/lib/engine/answer";
-import { chooseDirection } from "../src/lib/engine/direction";
+import { computeAnswer, nextTextChange } from "../src/lib/engine/answer";
+import { chooseDirection, directionCaption, validateCommute } from "../src/lib/engine/direction";
 import { planReminder } from "../src/lib/engine/reminder";
 import { accessTotal, walkEstimate } from "../src/lib/engine/estimate";
 import { parseInstant } from "../src/lib/engine/time";
@@ -41,6 +41,7 @@ describe("golden leave-time scenarios", () => {
         expect(a.missed?.sailingId ?? null).toBe(e.missed?.sailingId ?? null);
         expect(a.estimate).toBe(e.estimate);
         expect(a.text).toEqual(e.text[clock]);
+        expect(nextTextChange(a, parseInstant(sc.now))).toBe(parseInstant(e.nextChange));
       });
     }
   }
@@ -52,13 +53,21 @@ describe("direction selection", () => {
     it(c.id, () => {
       const o = c.override ? { direction: c.override.direction, setAt: parseInstant(c.override.setAt) } : null;
       const r = chooseDirection(doc.commute, parseInstant(c.now), o);
+      expect(directionCaption(r, doc.commute.timeZone, "h12")).toBe(c.expect.caption.h12);
+      expect(directionCaption(r, doc.commute.timeZone, "h24")).toBe(c.expect.caption.h24);
+      const { caption: _caption, ...rest } = c.expect;
       expect({ ...r }).toEqual({
-        ...c.expect,
+        ...rest,
         overrideExpiresAt: inst(c.expect.overrideExpiresAt),
         nextAutoChange: inst(c.expect.nextAutoChange),
       });
     });
   }
+});
+
+describe("commute validation", () => {
+  const doc = loadJSON("direction/cases.json");
+  for (const v of doc.validation) it(v.id, () => expect(validateCommute(v.commute)).toEqual(v.expect));
 });
 
 describe("catch-this-boat reminders", () => {

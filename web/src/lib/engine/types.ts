@@ -81,6 +81,8 @@ export interface AnswerText {
 }
 
 export interface Answer {
+  /** The board\'s IANA zone: every wall-clock value in the answer is rendered in it. */
+  timeZone: string;
   state: AnswerState;
   primary: { sailingId: string; leaveBy: number; secondsRemaining: number; sailing: Sailing } | null;
   next: { sailingId: string; leaveBy: number; sailing: Sailing } | null;

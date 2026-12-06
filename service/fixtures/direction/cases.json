@@ -1,4 +1,166 @@
 {
+  "validationDescription": "validateCommute returns these messages, in this order: days, terminals, morning window, evening window, ordering. Windows are same-day [start, end) with start < end; the evening window starts at or after the morning window ends. The ordering check runs only when both windows are individually valid.",
+  "validation": [
+    {
+      "id": "valid-default",
+      "commute": {
+        "days": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "home": "alameda-seaplane",
+        "work": "sf-ferry-building",
+        "morning": {
+          "start": "06:30",
+          "end": "10:00",
+          "accessMinutes": 12,
+          "marginMinutes": 5,
+          "mode": "bike",
+          "placeLabel": "home"
+        },
+        "evening": {
+          "start": "16:00",
+          "end": "19:30",
+          "accessMinutes": 18,
+          "marginMinutes": 5,
+          "mode": "walk",
+          "placeLabel": "work"
+        }
+      },
+      "expect": []
+    },
+    {
+      "id": "evening-crosses-midnight",
+      "commute": {
+        "days": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "home": "alameda-seaplane",
+        "work": "sf-ferry-building",
+        "morning": {
+          "start": "06:30",
+          "end": "10:00",
+          "accessMinutes": 12,
+          "marginMinutes": 5,
+          "mode": "bike",
+          "placeLabel": "home"
+        },
+        "evening": {
+          "start": "22:00",
+          "end": "01:00",
+          "accessMinutes": 18,
+          "marginMinutes": 5,
+          "mode": "walk",
+          "placeLabel": "work"
+        }
+      },
+      "expect": [
+        "The evening window must end after it starts, on the same day"
+      ]
+    },
+    {
+      "id": "evening-ends-at-midnight",
+      "commute": {
+        "days": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "home": "alameda-seaplane",
+        "work": "sf-ferry-building",
+        "morning": {
+          "start": "06:30",
+          "end": "10:00",
+          "accessMinutes": 12,
+          "marginMinutes": 5,
+          "mode": "bike",
+          "placeLabel": "home"
+        },
+        "evening": {
+          "start": "16:00",
+          "end": "00:00",
+          "accessMinutes": 18,
+          "marginMinutes": 5,
+          "mode": "walk",
+          "placeLabel": "work"
+        }
+      },
+      "expect": [
+        "The evening window must end after it starts, on the same day"
+      ]
+    },
+    {
+      "id": "windows-overlap",
+      "commute": {
+        "days": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "home": "alameda-seaplane",
+        "work": "sf-ferry-building",
+        "morning": {
+          "start": "06:30",
+          "end": "17:00",
+          "accessMinutes": 12,
+          "marginMinutes": 5,
+          "mode": "bike",
+          "placeLabel": "home"
+        },
+        "evening": {
+          "start": "16:00",
+          "end": "19:30",
+          "accessMinutes": 18,
+          "marginMinutes": 5,
+          "mode": "walk",
+          "placeLabel": "work"
+        }
+      },
+      "expect": [
+        "The evening window must start after the morning window ends"
+      ]
+    },
+    {
+      "id": "no-days-same-terminal",
+      "commute": {
+        "days": [],
+        "home": "sf-ferry-building",
+        "work": "sf-ferry-building",
+        "morning": {
+          "start": "10:00",
+          "end": "06:30",
+          "accessMinutes": 12,
+          "marginMinutes": 5,
+          "mode": "bike",
+          "placeLabel": "home"
+        },
+        "evening": {
+          "start": "16:00",
+          "end": "19:30",
+          "accessMinutes": 18,
+          "marginMinutes": 5,
+          "mode": "walk",
+          "placeLabel": "work"
+        }
+      },
+      "expect": [
+        "Pick at least one day",
+        "Home and work need different terminals",
+        "The morning window must end after it starts, on the same day"
+      ]
+    }
+  ],
   "description": "Morning = home terminal → work terminal; evening = work → home. Windows are [start, end) in the commute's (operator's) time zone on commute days. Outside a window the current-or-next window's direction is shown for browsing and routine alerts are suppressed. A manual override lasts until the next instant the automatic choice changes (a window end).",
   "commute": {
     "id": "c1",
@@ -42,7 +204,11 @@
         "inWindow": true,
         "overridden": false,
         "overrideExpiresAt": null,
-        "nextAutoChange": "2026-12-07T10:00:00-08:00"
+        "nextAutoChange": "2026-12-07T10:00:00-08:00",
+        "caption": {
+          "h12": "MORNING · AUTOMATIC",
+          "h24": "MORNING · AUTOMATIC"
+        }
       }
     },
     {
@@ -56,7 +222,11 @@
         "inWindow": false,
         "overridden": false,
         "overrideExpiresAt": null,
-        "nextAutoChange": "2026-12-07T19:30:00-08:00"
+        "nextAutoChange": "2026-12-07T19:30:00-08:00",
+        "caption": {
+          "h12": "EVENING · OUTSIDE COMMUTE HOURS",
+          "h24": "EVENING · OUTSIDE COMMUTE HOURS"
+        }
       }
     },
     {
@@ -70,7 +240,11 @@
         "inWindow": true,
         "overridden": false,
         "overrideExpiresAt": null,
-        "nextAutoChange": "2026-12-07T19:30:00-08:00"
+        "nextAutoChange": "2026-12-07T19:30:00-08:00",
+        "caption": {
+          "h12": "EVENING · AUTOMATIC",
+          "h24": "EVENING · AUTOMATIC"
+        }
       }
     },
     {
@@ -84,7 +258,11 @@
         "inWindow": false,
         "overridden": false,
         "overrideExpiresAt": null,
-        "nextAutoChange": "2026-12-08T10:00:00-08:00"
+        "nextAutoChange": "2026-12-08T10:00:00-08:00",
+        "caption": {
+          "h12": "MORNING · OUTSIDE COMMUTE HOURS",
+          "h24": "MORNING · OUTSIDE COMMUTE HOURS"
+        }
       }
     },
     {
@@ -98,7 +276,11 @@
         "inWindow": false,
         "overridden": false,
         "overrideExpiresAt": null,
-        "nextAutoChange": "2026-12-12T19:30:00-08:00"
+        "nextAutoChange": "2026-12-12T19:30:00-08:00",
+        "caption": {
+          "h12": "EVENING · OUTSIDE COMMUTE HOURS",
+          "h24": "EVENING · OUTSIDE COMMUTE HOURS"
+        }
       }
     },
     {
@@ -112,7 +294,11 @@
         "inWindow": true,
         "overridden": false,
         "overrideExpiresAt": null,
-        "nextAutoChange": "2026-12-07T10:00:00-08:00"
+        "nextAutoChange": "2026-12-07T10:00:00-08:00",
+        "caption": {
+          "h12": "MORNING · AUTOMATIC",
+          "h24": "MORNING · AUTOMATIC"
+        }
       }
     },
     {
@@ -126,7 +312,11 @@
         "inWindow": false,
         "overridden": false,
         "overrideExpiresAt": null,
-        "nextAutoChange": "2026-12-07T10:00:00-08:00"
+        "nextAutoChange": "2026-12-07T10:00:00-08:00",
+        "caption": {
+          "h12": "MORNING · OUTSIDE COMMUTE HOURS",
+          "h24": "MORNING · OUTSIDE COMMUTE HOURS"
+        }
       }
     },
     {
@@ -143,7 +333,11 @@
         "inWindow": false,
         "overridden": true,
         "overrideExpiresAt": "2026-12-07T10:00:00-08:00",
-        "nextAutoChange": "2026-12-07T10:00:00-08:00"
+        "nextAutoChange": "2026-12-07T10:00:00-08:00",
+        "caption": {
+          "h12": "EVENING · UNTIL 10:00",
+          "h24": "EVENING · UNTIL 10:00"
+        }
       }
     },
     {
@@ -160,7 +354,32 @@
         "inWindow": false,
         "overridden": false,
         "overrideExpiresAt": null,
-        "nextAutoChange": "2026-12-07T19:30:00-08:00"
+        "nextAutoChange": "2026-12-07T19:30:00-08:00",
+        "caption": {
+          "h12": "EVENING · OUTSIDE COMMUTE HOURS",
+          "h24": "EVENING · OUTSIDE COMMUTE HOURS"
+        }
+      }
+    },
+    {
+      "id": "override-evening-to-morning",
+      "now": "2026-12-07T17:05:00-08:00",
+      "override": {
+        "direction": "morning",
+        "setAt": "2026-12-07T17:00:00-08:00"
+      },
+      "expect": {
+        "direction": "morning",
+        "from": "alameda-seaplane",
+        "to": "sf-ferry-building",
+        "inWindow": false,
+        "overridden": true,
+        "overrideExpiresAt": "2026-12-07T19:30:00-08:00",
+        "nextAutoChange": "2026-12-07T19:30:00-08:00",
+        "caption": {
+          "h12": "MORNING · UNTIL 7:30",
+          "h24": "MORNING · UNTIL 19:30"
+        }
       }
     },
     {
@@ -174,7 +393,11 @@
         "inWindow": true,
         "overridden": false,
         "overrideExpiresAt": null,
-        "nextAutoChange": "2026-12-07T10:00:00-08:00"
+        "nextAutoChange": "2026-12-07T10:00:00-08:00",
+        "caption": {
+          "h12": "MORNING · AUTOMATIC",
+          "h24": "MORNING · AUTOMATIC"
+        }
       }
     }
   ]

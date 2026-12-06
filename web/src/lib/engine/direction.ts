@@ -1,6 +1,6 @@
 // Which way is the rider going right now? Pure; pinned by service/fixtures/direction/cases.json.
 
-import { addDays, isoWeekday, localDate, localParts, zonedInstant } from "./time";
+import { addDays, clockTime, isoWeekday, localDate, localParts, zonedInstant } from "./time";
 
 export type Direction = "morning" | "evening";
 
@@ -94,4 +94,36 @@ export function chooseDirection(c: Commute, now: number, override: Override | nu
     overrideExpiresAt,
     nextAutoChange: nextAutoChange(c, now),
   };
+}
+
+const NAMES: Record<Direction, string> = { morning: "MORNING", evening: "EVENING" };
+
+/**
+ * The caption above the route for a commute: `EVENING · AUTOMATIC` in window,
+ * `MORNING · UNTIL 7:30` after a manual flip, `EVENING · OUTSIDE COMMUTE HOURS`
+ * otherwise. A route the rider picked without a commute is captioned `BROWSING`
+ * by the UI. Pinned by service/fixtures/direction/cases.json.
+ */
+export function directionCaption(choice: DirectionChoice, timeZone: string, clock: "h12" | "h24"): string {
+  const name = NAMES[choice.direction];
+  if (choice.overrideExpiresAt !== null)
+    return `${name} · UNTIL ${clockTime(choice.overrideExpiresAt, timeZone, clock)}`;
+  return choice.inWindow ? `${name} · AUTOMATIC` : `${name} · OUTSIDE COMMUTE HOURS`;
+}
+
+export const BROWSING_CAPTION = "BROWSING";
+
+/** Problems that block saving a commute, in display order (empty = valid). */
+export function validateCommute(c: Pick<Commute, "days" | "home" | "work" | "morning" | "evening">): string[] {
+  const errors: string[] = [];
+  if (c.days.length === 0) errors.push("Pick at least one day");
+  if (c.home === c.work) errors.push("Home and work need different terminals");
+  const morningOk = minutesOf(c.morning.start) < minutesOf(c.morning.end);
+  const eveningOk = minutesOf(c.evening.start) < minutesOf(c.evening.end);
+  if (!morningOk) errors.push("The morning window must end after it starts, on the same day");
+  if (!eveningOk) errors.push("The evening window must end after it starts, on the same day");
+  if (morningOk && eveningOk && minutesOf(c.evening.start) < minutesOf(c.morning.end)) {
+    errors.push("The evening window must start after the morning window ends");
+  }
+  return errors;
 }

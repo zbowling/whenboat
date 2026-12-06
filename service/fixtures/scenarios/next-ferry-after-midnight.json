@@ -1,0 +1,101 @@
+{
+  "id": "next-ferry-after-midnight",
+  "title": "A future sailing is labelled by the day it departs, with AM/PM, and its leave-by day when that differs",
+  "now": "2026-12-12T10:00:00-08:00",
+  "deviceTimeZone": "America/Los_Angeles",
+  "plan": {
+    "accessMinutes": 15,
+    "marginMinutes": 5,
+    "placeLabel": "work"
+  },
+  "board": {
+    "apiVersion": 1,
+    "region": "sfbay",
+    "timeZone": "America/Los_Angeles",
+    "from": {
+      "id": "sf-ferry-building",
+      "name": "San Francisco Ferry Building",
+      "shortName": "San Francisco"
+    },
+    "to": {
+      "id": "alameda-seaplane",
+      "name": "Alameda Seaplane Lagoon Ferry Terminal",
+      "shortName": "Alameda Seaplane"
+    },
+    "generatedAt": "2026-12-01T00:00:00Z",
+    "schedule": {
+      "version": "fixture-1",
+      "synthetic": true,
+      "source": {
+        "id": "fixture",
+        "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+        "feedVersion": "fixture-1",
+        "url": null
+      },
+      "coverage": {
+        "start": "2026-11-02",
+        "end": "2027-03-01"
+      }
+    },
+    "realtime": {
+      "status": "none",
+      "observedAt": null,
+      "fetchedAt": null
+    },
+    "dates": [
+      {
+        "date": "2026-12-12",
+        "status": "noService"
+      },
+      {
+        "date": "2026-12-13",
+        "status": "service"
+      }
+    ],
+    "sailings": [
+      {
+        "id": "fx:2026-12-13:N2415:sf-ferry-building:alameda-seaplane",
+        "serviceDate": "2026-12-13",
+        "tripId": "N2415",
+        "routeId": "FX",
+        "scheduledDeparture": "2026-12-14T00:15:00-08:00",
+        "scheduledArrival": "2026-12-14T00:40:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      }
+    ],
+    "alerts": []
+  },
+  "expect": {
+    "state": "noServiceToday",
+    "primary": {
+      "sailingId": "fx:2026-12-13:N2415:sf-ferry-building:alameda-seaplane",
+      "leaveBy": "2026-12-13T23:55:00-08:00",
+      "secondsRemaining": 136500
+    },
+    "next": null,
+    "missed": null,
+    "estimate": "none",
+    "text": {
+      "h12": {
+        "notes": [],
+        "zoneNote": null,
+        "next": null,
+        "headline": "No boats today",
+        "detail": "Next: Mon 12:15 AM ferry · leave by tomorrow 11:55 PM"
+      },
+      "h24": {
+        "notes": [],
+        "zoneNote": null,
+        "next": null,
+        "headline": "No boats today",
+        "detail": "Next: Mon 00:15 ferry · leave by tomorrow 23:55"
+      }
+    },
+    "nextChange": "2026-12-13T00:00:00.000-08:00"
+  }
+}

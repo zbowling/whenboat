@@ -76,6 +76,7 @@
         "headline": "Timetable expired",
         "detail": "Verified timetable ended Sun Dec 6"
       }
-    }
+    },
+    "nextChange": "2026-12-08T00:00:00.000-08:00"
   }
 }

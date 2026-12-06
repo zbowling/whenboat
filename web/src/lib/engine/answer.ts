@@ -3,7 +3,17 @@
 // service/fixtures/scenarios/*.json. Swift and Kotlin implement the same rules.
 
 import type { Answer, AnswerState, Clock, DepartureBoard, Plan, Sailing } from "./types";
-import { absoluteDate, addDays, clockTime, dayLabel, localDate, parseInstant, zoneName } from "./time";
+import {
+  absoluteDate,
+  addDays,
+  clockTime,
+  dayLabel,
+  fullTime,
+  localDate,
+  parseInstant,
+  zonedInstant,
+  zoneName,
+} from "./time";
 
 /** An estimate observed at most this long ago is "fresh". Inclusive. */
 export const FRESH_ESTIMATE_SECONDS = 600;
@@ -158,17 +168,7 @@ export function computeAnswer(args: {
     if (coverage === null) notes.push("Timetable coverage unknown");
   } else if (state === "noMoreToday" || state === "noServiceToday") {
     headline = state === "noMoreToday" ? "No more boats today" : "No boats today";
-    if (primary) {
-      const day = dayLabel(primary.sailing.serviceDate, today);
-      detail = `Next: ${day} ${t(primary.scheduled)} ferry · leave by ${t(primary.leaveBy)}`;
-    } else {
-      const tomorrow = addDays(today, 1);
-      if (!coverage || coverage.end <= tomorrow) detail = "No verified timetable for tomorrow yet";
-      else {
-        const n = board.dates.filter((d) => d.date > today).length;
-        detail = n <= 1 ? "No boats tomorrow" : `No boats in the next ${n} days`;
-      }
-    }
+    detail = primary ? nextDetail(primary, today, tz, clock) : noBoatsAhead(board, today);
     if (state === "noMoreToday") {
       const last = all
         .filter((e) => e.sailing.serviceDate === today && e.sailing.status === "scheduled")
@@ -181,16 +181,14 @@ export function computeAnswer(args: {
     nextLine = "Check the operator for current times";
   } else {
     headline = "Timetable unverified";
-    if (primary) {
-      const day = dayLabel(primary.sailing.serviceDate, today);
-      detail = `Next: ${day} ${t(primary.scheduled)} ferry · leave by ${t(primary.leaveBy)}`;
-    } else detail = "Coverage unknown · check the operator";
+    detail = primary ? nextDetail(primary, today, tz, clock) : "Coverage unknown · check the operator";
   }
 
   const zoneNote = deviceTimeZone !== tz ? `Times in ${zoneName(tz, now)}` : null;
 
   return {
     state,
+    timeZone: tz,
     primary: primary
       ? {
           sailingId: primary.sailing.id,
@@ -207,19 +205,53 @@ export function computeAnswer(args: {
 }
 
 /**
- * The next instant at which the answer's text can change without new data.
- * Widgets and menu-bar items schedule exactly one refresh at this instant
- * instead of polling.
+ * `Next: Mon 7:00 AM ferry · leave by 6:40 AM` — a sailing on another day.
+ * Labelled by the day it departs (not its service date), with the day period
+ * in 12-hour time, and the leave-by day when that differs from the departure day.
  */
-export function nextTextChange(answer: Answer, now: number): number | null {
-  if (!answer.primary) return null;
-  const s = answer.primary.secondsRemaining;
+export function nextDetail(p: Evaluated, today: string, tz: string, clock: Clock): string {
+  const depDay = localDate(p.scheduled, tz);
+  const leaveDay = localDate(p.leaveBy, tz);
+  const leavePrefix = leaveDay === depDay ? "" : `${dayLabel(leaveDay, today)} `;
+  return `Next: ${dayLabel(depDay, today)} ${fullTime(p.scheduled, tz, clock)} ferry · leave by ${leavePrefix}${fullTime(p.leaveBy, tz, clock)}`;
+}
+
+/**
+ * With no catchable sailing ahead: count only verified dates (service or
+ * noService). Never stretch "no boats" over dates without a verified timetable.
+ */
+export function noBoatsAhead(board: DepartureBoard, today: string): string {
+  const after = board.dates.filter((d) => d.date > today).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const verified = (s: string) => s === "service" || s === "noService";
+  if (after.length === 0 || !verified(after[0]!.status)) return "No verified timetable for tomorrow yet";
+  let k = 0;
+  while (k < after.length && verified(after[k]!.status)) k++;
+  if (k === after.length) return k === 1 ? "No boats tomorrow" : `No boats in the next ${k} days`;
+  return `No verified timetable after ${absoluteDate(after[k - 1]!.date)}`;
+}
+
+/**
+ * The next instant at which the answer's text can change without new data:
+ * the earliest of the next terminal-local midnight (today/tomorrow labels and
+ * the state flip there) and, with a primary sailing, the countdown's next
+ * minute boundary (or the 3-hour boundary while the headline is absolute) in
+ * leave states, or its leave-by + 1 ms otherwise. Surfaces schedule exactly
+ * one refresh here instead of polling. Pinned by `expect.nextChange`.
+ */
+export function nextTextChange(answer: Answer, now: number): number {
+  const tz = answer.timeZone;
+  const midnight = zonedInstant(addDays(localDate(now, tz), 1), 0, 0, tz);
+  const p = answer.primary;
+  if (!p) return midnight;
+  let candidate: number;
   if (answer.state === "leave" || answer.state === "leaveNow") {
+    const s = p.secondsRemaining;
     if (s < 0) return now;
-    // The minute count drops one millisecond after leaveBy − m·60s.
     const m = Math.floor(s / 60);
-    const boundary = answer.primary.leaveBy - m * 60_000 + 1;
-    return boundary > now ? boundary : now + 1000;
+    candidate = m >= 180 ? p.leaveBy - 10_800_000 + 1 : p.leaveBy - m * 60_000 + 1;
+    if (candidate <= now) candidate = now + 1000;
+  } else {
+    candidate = p.leaveBy + 1;
   }
-  return answer.primary.leaveBy + 1;
+  return Math.min(candidate, midnight);
 }

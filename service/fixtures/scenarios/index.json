@@ -27,6 +27,8 @@
     "expired-coverage",
     "unknown-coverage",
     "after-midnight-gtfs-over-24h",
-    "dst-spring-forward"
+    "dst-spring-forward",
+    "no-verified-timetable-after-no-service-day",
+    "next-ferry-after-midnight"
   ]
 }

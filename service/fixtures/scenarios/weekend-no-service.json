@@ -107,7 +107,7 @@
         "zoneNote": null,
         "next": null,
         "headline": "No boats today",
-        "detail": "Next: Mon 7:00 ferry · leave by 6:40"
+        "detail": "Next: Mon 7:00 AM ferry · leave by 6:40 AM"
       },
       "h24": {
         "notes": [],
@@ -116,6 +116,7 @@
         "headline": "No boats today",
         "detail": "Next: Mon 07:00 ferry · leave by 06:40"
       }
-    }
+    },
+    "nextChange": "2026-12-13T00:00:00.000-08:00"
   }
 }

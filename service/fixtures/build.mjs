@@ -466,7 +466,7 @@ const scenarios = [
       missed: null,
       estimate: "none",
       text: textBoth(
-        { headline: "No more boats today", detail: "Next: tomorrow 7:10 ferry · leave by 6:50", next: "Last boat today was 8:10" },
+        { headline: "No more boats today", detail: "Next: tomorrow 7:10 AM ferry · leave by 6:50 AM", next: "Last boat today was 8:10" },
         { headline: "No more boats today", detail: "Next: tomorrow 07:10 ferry · leave by 06:50", next: "Last boat today was 20:10" },
       ),
     },
@@ -518,7 +518,7 @@ const scenarios = [
       missed: null,
       estimate: "none",
       text: textBoth(
-        { headline: "No boats today", detail: "Next: Mon 7:00 ferry · leave by 6:40" },
+        { headline: "No boats today", detail: "Next: Mon 7:00 AM ferry · leave by 6:40 AM" },
         { headline: "No boats today", detail: "Next: Mon 07:00 ferry · leave by 06:40" },
       ),
     },
@@ -545,7 +545,7 @@ const scenarios = [
       missed: null,
       estimate: "none",
       text: textBoth(
-        { headline: "No boats today", detail: "Next: tomorrow 10:00 ferry · leave by 9:40" },
+        { headline: "No boats today", detail: "Next: tomorrow 10:00 AM ferry · leave by 9:40 AM" },
         { headline: "No boats today", detail: "Next: tomorrow 10:00 ferry · leave by 09:40" },
       ),
     },
@@ -640,7 +640,92 @@ const scenarios = [
       ),
     },
   },
+  {
+    id: "no-verified-timetable-after-no-service-day",
+    title: "Verified no-service days are not stretched into unverified ones",
+    now: at(MON, "20:30"),
+    board: board({
+      coverage: { start: "2026-11-02", end: "2026-12-09" },
+      dates: [{ date: MON, status: "service" }, { date: TUE, status: "noService" }, { date: "2026-12-09", status: "notCovered" }],
+      sailings: baseSailings().filter((s) => s.serviceDate === MON),
+    }),
+    plan: EVENING,
+    expect: {
+      state: "noMoreToday",
+      primary: null,
+      next: null,
+      missed: null,
+      estimate: "none",
+      text: textBoth(
+        { headline: "No more boats today", detail: "No verified timetable after Tue Dec 8", next: "Last boat today was 8:10" },
+        { headline: "No more boats today", detail: "No verified timetable after Tue Dec 8", next: "Last boat today was 20:10" },
+      ),
+    },
+  },
+  {
+    id: "next-ferry-after-midnight",
+    title: "A future sailing is labelled by the day it departs, with AM/PM, and its leave-by day when that differs",
+    now: at("2026-12-12", "10:00"),
+    board: board({
+      dates: [
+        { date: "2026-12-12", status: "noService" },
+        { date: "2026-12-13", status: "service" },
+      ],
+      sailings: [sailing(SF, SEA, "2026-12-13", "N2415", at("2026-12-14", "00:15"))],
+    }),
+    plan: EVENING,
+    expect: {
+      state: "noServiceToday",
+      primary: { sailingId: id("2026-12-13", "N2415"), leaveBy: at("2026-12-13", "23:55"), secondsRemaining: 136500 },
+      next: null,
+      missed: null,
+      estimate: "none",
+      text: textBoth(
+        { headline: "No boats today", detail: "Next: Mon 12:15 AM ferry · leave by tomorrow 11:55 PM" },
+        { headline: "No boats today", detail: "Next: Mon 00:15 ferry · leave by tomorrow 23:55" },
+      ),
+    },
+  },
 ];
+
+// ---------------------------------------------------------------------------
+// When each answer's text next changes (hand-computed). Surfaces refresh once
+// at this instant: the earliest of the next terminal-local midnight and, with
+// a primary sailing, the next minute boundary of the countdown (leave states;
+// the 3-hour boundary while the headline is absolute) or its leave-by + 1 ms
+// (other states). Notes may lag by at most one minute in leave states.
+// ---------------------------------------------------------------------------
+const NEXT_CHANGE = {
+  "evening-12-min": "2026-12-07T16:48:00.001-08:00",
+  "evening-delay-keeps-leave-time": "2026-12-07T16:48:00.001-08:00",
+  "evening-cancelled-selects-next": "2026-12-07T16:48:00.001-08:00",
+  "leave-now-25-seconds": "2026-12-07T17:00:00.001-08:00",
+  "deadline-60-seconds": "2026-12-07T16:59:00.001-08:00",
+  "deadline-59-seconds": "2026-12-07T17:00:00.001-08:00",
+  "deadline-exact-second": "2026-12-07T17:00:00.001-08:00",
+  "deadline-one-second-after": "2026-12-07T17:01:00.001-08:00",
+  "early-departure-moves-deadline": "2026-12-07T16:48:00.001-08:00",
+  "stale-estimate-ignored": "2026-12-07T16:48:00.001-08:00",
+  "missed-with-delay-estimate": "2026-12-07T17:05:00.001-08:00",
+  "delay-cleared": "2026-12-07T17:05:00.001-08:00",
+  "skipped-stop": "2026-12-07T16:48:00.001-08:00",
+  "no-drop-off-at-destination": "2026-12-07T16:48:00.001-08:00",
+  "hours-away": "2026-12-07T15:00:00.001-08:00",
+  "far-away-absolute": "2026-12-08T03:50:00.001-08:00",
+  "browsing-without-commute": "2026-12-07T16:48:00.001-08:00",
+  "device-in-another-time-zone": "2026-12-07T16:48:00.001-08:00",
+  "last-boat-of-the-day": "2026-12-07T19:30:00.001-08:00",
+  "no-more-boats-today": "2026-12-08T00:00:00.000-08:00",
+  "no-verified-timetable-tomorrow": "2026-12-08T00:00:00.000-08:00",
+  "weekend-no-service": "2026-12-13T00:00:00.000-08:00",
+  "holiday-no-service": "2026-12-26T00:00:00.000-08:00",
+  "expired-coverage": "2026-12-08T00:00:00.000-08:00",
+  "unknown-coverage": "2026-12-08T00:00:00.000-08:00",
+  "after-midnight-gtfs-over-24h": "2026-12-08T00:05:00.001-08:00",
+  "dst-spring-forward": "2027-03-14T01:50:00.001-08:00",
+  "no-verified-timetable-after-no-service-day": "2026-12-08T00:00:00.000-08:00",
+  "next-ferry-after-midnight": "2026-12-13T00:00:00.000-08:00",
+};
 
 // ---------------------------------------------------------------------------
 // Direction selection
@@ -657,21 +742,34 @@ const commute = {
 };
 const morningDir = { direction: "morning", from: "alameda-seaplane", to: "sf-ferry-building" };
 const eveningDir = { direction: "evening", from: "sf-ferry-building", to: "alameda-seaplane" };
+const validWin = (start, end, access, mode, placeLabel) => ({ start, end, accessMinutes: access, marginMinutes: 5, mode, placeLabel });
+const validation = [
+  { id: "valid-default", commute: { days: [1, 2, 3, 4, 5], home: "alameda-seaplane", work: "sf-ferry-building", morning: validWin("06:30", "10:00", 12, "bike", "home"), evening: validWin("16:00", "19:30", 18, "walk", "work") }, expect: [] },
+  { id: "evening-crosses-midnight", commute: { days: [1, 2, 3, 4, 5], home: "alameda-seaplane", work: "sf-ferry-building", morning: validWin("06:30", "10:00", 12, "bike", "home"), evening: validWin("22:00", "01:00", 18, "walk", "work") }, expect: ["The evening window must end after it starts, on the same day"] },
+  { id: "evening-ends-at-midnight", commute: { days: [1, 2, 3, 4, 5], home: "alameda-seaplane", work: "sf-ferry-building", morning: validWin("06:30", "10:00", 12, "bike", "home"), evening: validWin("16:00", "00:00", 18, "walk", "work") }, expect: ["The evening window must end after it starts, on the same day"] },
+  { id: "windows-overlap", commute: { days: [1, 2, 3, 4, 5], home: "alameda-seaplane", work: "sf-ferry-building", morning: validWin("06:30", "17:00", 12, "bike", "home"), evening: validWin("16:00", "19:30", 18, "walk", "work") }, expect: ["The evening window must start after the morning window ends"] },
+  { id: "no-days-same-terminal", commute: { days: [], home: "sf-ferry-building", work: "sf-ferry-building", morning: validWin("10:00", "06:30", 12, "bike", "home"), evening: validWin("16:00", "19:30", 18, "walk", "work") }, expect: ["Pick at least one day", "Home and work need different terminals", "The morning window must end after it starts, on the same day"] },
+];
+
 const direction = {
+  validationDescription:
+    "validateCommute returns these messages, in this order: days, terminals, morning window, evening window, ordering. Windows are same-day [start, end) with start < end; the evening window starts at or after the morning window ends. The ordering check runs only when both windows are individually valid.",
+  validation,
   description:
     "Morning = home terminal → work terminal; evening = work → home. Windows are [start, end) in the commute's (operator's) time zone on commute days. Outside a window the current-or-next window's direction is shown for browsing and routine alerts are suppressed. A manual override lasts until the next instant the automatic choice changes (a window end).",
   commute,
   cases: [
-    { id: "morning-in-window", now: at(MON, "08:00"), override: null, expect: { ...morningDir, inWindow: true, overridden: false, overrideExpiresAt: null, nextAutoChange: at(MON, "10:00") } },
-    { id: "midday-browsing-evening", now: at(MON, "12:00"), override: null, expect: { ...eveningDir, inWindow: false, overridden: false, overrideExpiresAt: null, nextAutoChange: at(MON, "19:30") } },
-    { id: "evening-in-window", now: at(MON, "17:00"), override: null, expect: { ...eveningDir, inWindow: true, overridden: false, overrideExpiresAt: null, nextAutoChange: at(MON, "19:30") } },
-    { id: "late-night-next-morning", now: at(MON, "21:00"), override: null, expect: { ...morningDir, inWindow: false, overridden: false, overrideExpiresAt: null, nextAutoChange: at(TUE, "10:00") } },
-    { id: "saturday-not-a-commute-day", now: at("2026-12-12", "17:00"), override: null, expect: { ...eveningDir, inWindow: false, overridden: false, overrideExpiresAt: null, nextAutoChange: at("2026-12-12", "19:30") } },
-    { id: "window-start-inclusive", now: at(MON, "06:30:00"), override: null, expect: { ...morningDir, inWindow: true, overridden: false, overrideExpiresAt: null, nextAutoChange: at(MON, "10:00") } },
-    { id: "window-start-minus-one-second", now: at(MON, "06:29:59"), override: null, expect: { ...morningDir, inWindow: false, overridden: false, overrideExpiresAt: null, nextAutoChange: at(MON, "10:00") } },
-    { id: "override-active", now: at(MON, "08:00"), override: { direction: "evening", setAt: at(MON, "07:55") }, expect: { ...eveningDir, inWindow: false, overridden: true, overrideExpiresAt: at(MON, "10:00"), nextAutoChange: at(MON, "10:00") } },
-    { id: "override-expired-at-window-end", now: at(MON, "10:00:00"), override: { direction: "evening", setAt: at(MON, "07:55") }, expect: { ...eveningDir, inWindow: false, overridden: false, overrideExpiresAt: null, nextAutoChange: at(MON, "19:30") } },
-    { id: "device-in-new-york-uses-operator-time", now: "2026-12-07T11:00:00-05:00", override: null, expect: { ...morningDir, inWindow: true, overridden: false, overrideExpiresAt: null, nextAutoChange: at(MON, "10:00") } },
+    { id: "morning-in-window", now: at(MON, "08:00"), override: null, expect: { ...morningDir, inWindow: true, overridden: false, overrideExpiresAt: null, nextAutoChange: at(MON, "10:00"), caption: { h12: "MORNING · AUTOMATIC", h24: "MORNING · AUTOMATIC" } } },
+    { id: "midday-browsing-evening", now: at(MON, "12:00"), override: null, expect: { ...eveningDir, inWindow: false, overridden: false, overrideExpiresAt: null, nextAutoChange: at(MON, "19:30"), caption: { h12: "EVENING · OUTSIDE COMMUTE HOURS", h24: "EVENING · OUTSIDE COMMUTE HOURS" } } },
+    { id: "evening-in-window", now: at(MON, "17:00"), override: null, expect: { ...eveningDir, inWindow: true, overridden: false, overrideExpiresAt: null, nextAutoChange: at(MON, "19:30"), caption: { h12: "EVENING · AUTOMATIC", h24: "EVENING · AUTOMATIC" } } },
+    { id: "late-night-next-morning", now: at(MON, "21:00"), override: null, expect: { ...morningDir, inWindow: false, overridden: false, overrideExpiresAt: null, nextAutoChange: at(TUE, "10:00"), caption: { h12: "MORNING · OUTSIDE COMMUTE HOURS", h24: "MORNING · OUTSIDE COMMUTE HOURS" } } },
+    { id: "saturday-not-a-commute-day", now: at("2026-12-12", "17:00"), override: null, expect: { ...eveningDir, inWindow: false, overridden: false, overrideExpiresAt: null, nextAutoChange: at("2026-12-12", "19:30"), caption: { h12: "EVENING · OUTSIDE COMMUTE HOURS", h24: "EVENING · OUTSIDE COMMUTE HOURS" } } },
+    { id: "window-start-inclusive", now: at(MON, "06:30:00"), override: null, expect: { ...morningDir, inWindow: true, overridden: false, overrideExpiresAt: null, nextAutoChange: at(MON, "10:00"), caption: { h12: "MORNING · AUTOMATIC", h24: "MORNING · AUTOMATIC" } } },
+    { id: "window-start-minus-one-second", now: at(MON, "06:29:59"), override: null, expect: { ...morningDir, inWindow: false, overridden: false, overrideExpiresAt: null, nextAutoChange: at(MON, "10:00"), caption: { h12: "MORNING · OUTSIDE COMMUTE HOURS", h24: "MORNING · OUTSIDE COMMUTE HOURS" } } },
+    { id: "override-active", now: at(MON, "08:00"), override: { direction: "evening", setAt: at(MON, "07:55") }, expect: { ...eveningDir, inWindow: false, overridden: true, overrideExpiresAt: at(MON, "10:00"), nextAutoChange: at(MON, "10:00"), caption: { h12: "EVENING · UNTIL 10:00", h24: "EVENING · UNTIL 10:00" } } },
+    { id: "override-expired-at-window-end", now: at(MON, "10:00:00"), override: { direction: "evening", setAt: at(MON, "07:55") }, expect: { ...eveningDir, inWindow: false, overridden: false, overrideExpiresAt: null, nextAutoChange: at(MON, "19:30"), caption: { h12: "EVENING · OUTSIDE COMMUTE HOURS", h24: "EVENING · OUTSIDE COMMUTE HOURS" } } },
+    { id: "override-evening-to-morning", now: at(MON, "17:05"), override: { direction: "morning", setAt: at(MON, "17:00") }, expect: { ...morningDir, inWindow: false, overridden: true, overrideExpiresAt: at(MON, "19:30"), nextAutoChange: at(MON, "19:30"), caption: { h12: "MORNING · UNTIL 7:30", h24: "MORNING · UNTIL 19:30" } } },
+    { id: "device-in-new-york-uses-operator-time", now: "2026-12-07T11:00:00-05:00", override: null, expect: { ...morningDir, inWindow: true, overridden: false, overrideExpiresAt: null, nextAutoChange: at(MON, "10:00"), caption: { h12: "MORNING · AUTOMATIC", h24: "MORNING · AUTOMATIC" } } },
   ],
 };
 
@@ -1108,8 +1206,9 @@ for (const s of scenarios) {
     deviceTimeZone: s.deviceTimeZone ?? PT,
     plan: s.plan,
     board: s.board,
-    expect: s.expect,
+    expect: { ...s.expect, nextChange: NEXT_CHANGE[s.id] },
   };
+  if (!NEXT_CHANGE[s.id]) throw new Error(`missing NEXT_CHANGE for ${s.id}`);
   emit(`scenarios/${s.id}.json`, doc);
   index.push(s.id);
 }
