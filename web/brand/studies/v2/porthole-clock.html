@@ -72,6 +72,15 @@ a { text-decoration:none; }
 .num { font-variant-numeric: tabular-nums lining-nums; }
 .lbl { font:600 12px/14px var(--display); letter-spacing:.14em; text-transform:uppercase; color:var(--ink2); }
 
+.spec { margin-top:36px; display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:20px 32px; max-width:1660px; }
+.spec h2 { font:700 18px/1.2 var(--display); letter-spacing:.02em; margin:0 0 8px; }
+.spec p, .spec li { color:var(--page-ink2); max-width:62ch; }
+.spec ul { margin:0; padding-left:18px; }
+.swatches { display:grid; grid-template-columns:auto 1fr 1fr; gap:4px 10px; align-items:center; font:12px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; color:var(--page-ink); }
+.swatches .h { font:600 12px/1 var(--text); color:var(--page-ink2); }
+.sw { display:flex; align-items:center; gap:6px; }
+.sw i { width:18px; height:18px; border-radius:5px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); display:inline-block; }
+
 /* ---------- Phone frame ---------- */
 .phone { width:390px; height:844px; border-radius:48px; overflow:hidden; position:relative;
   background:var(--sky); color:var(--ink); font-family:var(--text);
@@ -112,7 +121,7 @@ a { text-decoration:none; }
   display:grid; place-items:center; }
 
 /* ---------- Main: porthole hero ---------- */
-.hero { position:relative; height:230px; margin-top:8px; }
+.hero { position:relative; height:230px; margin-top:6px; }
 .sea { position:absolute; left:0; right:0; top:161px; height:1000px; background:var(--sea); z-index:0; }
 .sea svg.wave { position:absolute; left:0; top:-11px; display:block; }
 .porthole { position:absolute; left:50%; top:1px; width:228px; height:228px; margin-left:-114px; z-index:1; }
@@ -122,17 +131,17 @@ a { text-decoration:none; }
   font-variant-numeric: proportional-nums lining-nums; color:var(--ink); }
 .boat { position:absolute; z-index:1; color:var(--ink); line-height:0; }
 
-.more-answer { position:relative; z-index:2; text-align:center; padding:0 24px; margin-top:4px; }
+.more-answer { position:relative; z-index:2; text-align:center; padding:0 24px; margin-top:8px; }
 .detail { font:500 20px/1.25 var(--text); }
 .detail .dot { color:var(--blue); font-weight:700; }
 .next { font:400 16px/1.3 var(--text); color:var(--ink2); margin-top:4px; }
 .remind { margin-top:10px; height:44px; padding:0 18px 0 14px; border-radius:22px; display:inline-flex; align-items:center; gap:8px;
   background:var(--card); color:var(--blue); font:600 16px/1 var(--text); border:1.5px solid var(--blue); }
 
-.sect { position:relative; z-index:2; display:flex; align-items:center; justify-content:space-between; height:36px; margin:6px 18px 0 22px; }
+.sect { position:relative; z-index:2; display:flex; align-items:center; justify-content:space-between; height:36px; margin:4px 18px 0 22px; }
 .more { display:inline-flex; align-items:center; gap:5px; height:36px; font:600 15px/1 var(--text); color:var(--blue); }
 .rows { position:relative; z-index:2; margin:2px 16px 0; background:var(--card); border-radius:20px; overflow:hidden; border:1px solid var(--line); }
-.r { display:grid; grid-template-columns:62px 1fr 40px; align-items:center; height:44px; padding:0 6px 0 16px; border-top:1px solid var(--line); }
+.r { display:grid; grid-template-columns:62px 1fr 40px; align-items:center; height:44px; padding:0 8px 0 16px; border-top:1px solid var(--line); }
 .r:first-child { border-top:0; }
 .r .t { font:600 22px/1 var(--display); font-variant-numeric: tabular-nums lining-nums; }
 .r .l { font:400 17px/1 var(--text); color:var(--ink2); }
@@ -145,7 +154,7 @@ a { text-decoration:none; }
 
 /* ---------- Frame 3: reminder sheet ---------- */
 .behind { position:absolute; inset:0; background:var(--sky); }
-.behind::after { content:""; position:absolute; inset:0; background:rgba(4,22,42,.42); }
+.behind::after { content:""; position:absolute; inset:0; background:rgba(4,22,42,.62); }
 .sheet { position:absolute; left:0; right:0; top:60px; bottom:0; background:var(--sky); border-radius:30px 30px 0 0; z-index:3;
   display:flex; flex-direction:column; }
 .grabber { width:38px; height:5px; border-radius:3px; background:var(--spent); margin:7px auto 0; }
@@ -221,6 +230,38 @@ a { text-decoration:none; }
 <h1 class="page">Porthole Clock</h1>
 <p class="lede">The answer sits inside a rope porthole that floats on a light-blue sea. One rope bead per minute, 30 beads: the lit run is the time left before you must leave, and it shortens toward 12 o'clock. The ring is decoration over a complete text answer; at accessibility text sizes it is dropped and the headline reflows left-aligned. Display face: Barlow Semi Condensed 500/600/700 (OFL); everything else is the system font.</p>
 <div class="row" id="row"></div>
+
+<section class="spec">
+  <div>
+    <h2>Tokens</h2>
+    <div class="swatches" id="swatches"></div>
+  </div>
+  <div>
+    <h2>Type</h2>
+    <ul>
+      <li><b>Barlow Semi Condensed</b> (OFL, Google Fonts) 700 for the headline (50 pt in the porthole, proportional figures), the wordmark (24) and widget times; 600 for row times (22, tabular) and uppercase labels (12–13, +14% tracking); 500 for Lock Screen lines.</li>
+      <li>System font for everything else: detail 20 medium, next 16, stop names 18 semibold (wrap, never truncate), footnote 12. Times in lists use tabular figures.</li>
+      <li>Ship Barlow inside each app bundle and self-host it on the web (no font CDN in production).</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Porthole and sea</h2>
+    <ul>
+      <li>Ring: 30 rope beads, one per minute. Each bead is a round-capped line 12 long, 6 wide, rotated 34° off the tangent (the rope twist). Lit beads = min(minutes left, 30), clockwise from 12 o'clock; spent beads are half-width in <code>spent</code>, so lit and spent differ by shape as well as color.</li>
+      <li>A 16-wide <code>bed</code> circle under the beads makes the life ring; the glass is a <code>card</code> disc with a 1.5 <code>ink</code> rim.</li>
+      <li>Sea: a flat band whose top edge is a row of quadratic humps (wavelength 72, amplitude 4.5) with a 2-wide <code>foam</code> stroke. The owner's mark rides one crest, unmodified.</li>
+      <li>All of it is lines, circles and quadratic curves: SwiftUI <code>Path</code>/<code>Circle</code>, Compose <code>drawLine</code>/<code>drawCircle</code>/<code>quadraticTo</code>, inline SVG on the web.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Motion and large text</h2>
+    <ul>
+      <li>When the answer moves to another sailing, the headline cross-fades and the lit run redraws once over 200 ms. Each minute a bead simply goes out. Nothing loops; the boat never bobs. Reduce Motion: instant.</li>
+      <li>Accessibility sizes (AX1 and up): the ring and boat are dropped, the sea band stays, and the headline reflows left-aligned like prose. Rows and footnote move below the fold; headline and detail stay first.</li>
+      <li>Widgets, Lock Screen and complications show the absolute leave time (<i>Leave 5:00</i>), so they carry the sea and boat but no depleting ring.</li>
+    </ul>
+  </div>
+</section>
 
 <script>
 /* ---------- Shared drawing helpers: arcs, lines and quadratic curves only ---------- */
@@ -325,7 +366,7 @@ function mainScreen(mode) {
   </section>
   <p class="foot">Evening · walk 15 min + 5 min margin · SF Bay Ferry timetable</p>
   <div class="homebar"></div>
-</div><figcaption>1–2 · Main screen (${mode})</figcaption></figure>`;
+</div><figcaption>${mode === "light" ? "1" : "2"} · Main screen, ${mode}</figcaption></figure>`;
 }
 
 /* ---------- Frame 3: reminder sheet, armed ---------- */
@@ -359,7 +400,7 @@ function sheet(mode) {
     <button class="secondary">Remove reminder</button>
   </div>
   <div class="homebar"></div>
-</div><figcaption>3 · Reminder sheet, armed (${mode})</figcaption></figure>`;
+</div><figcaption>3 · Reminder sheet, armed, ${mode}</figcaption></figure>`;
 }
 
 /* ---------- Frame 4: home widget, Lock Screen widget, watch ---------- */
@@ -394,6 +435,17 @@ function surfaces() {
 }
 
 document.getElementById("row").innerHTML = mainScreen("light") + mainScreen("dark") + sheet("light") + surfaces();
+
+// Token swatches, read back from the live CSS so the table can't drift from the frames.
+(() => {
+  const names = ["sky","sea","foam","card","line","ink","ink2","blue","on-blue","wash","spent","bed","signal","signal-wash","signal-ink","danger"];
+  const probe = (mode) => { const d = document.createElement("div"); d.className = mode; d.hidden = true; document.body.appendChild(d); const cs = getComputedStyle(d);
+    const v = Object.fromEntries(names.map(n => [n, cs.getPropertyValue("--" + n).trim()])); d.remove(); return v; };
+  const L = probe("light"), D = probe("dark");
+  let h = `<span class="h">token</span><span class="h">light</span><span class="h">dark</span>`;
+  for (const n of names) h += `<span>--${n}</span><span class="sw"><i style="background:${L[n]}"></i>${L[n]}</span><span class="sw"><i style="background:${D[n]}"></i>${D[n]}</span>`;
+  document.getElementById("swatches").innerHTML = h;
+})();
 </script>
 </body>
 </html>

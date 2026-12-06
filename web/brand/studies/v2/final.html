@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harbor Signal Final</title>
+<!-- Owner direction: Helvetica-based type everywhere (Helvetica Neue on Apple). Only the logo differs.
+     Study only: production bundles the font files (web self-hosts; no font CDN at runtime). -->
+<style>
+/* WhenBoat v2 · FINAL · "Harbor Signal"
+   A harbor wayfinding sign standing over the water. One harbor-blue sign carries the answer; its foot is a
+   static waterline with the owner's boat riding a crest. White route and timetable panels sit on a light-blue
+   ground that shades from sky to sea. Motifs, one meaning each:
+     Sign + waterline + boat   = the leave signal (main answer, alert stub, widgets, watch tile)
+     Dashed sea lane           = the route, FROM ring -> TO terminus, ferry-line convention
+     Line bullet               = the ferry line badge, next to the direction caption
+     Buoy orange               = a reminder is armed (always with a bell and the word ARMED), and the mark's speed dash
+     Ship's wheel              = settings (accessibility label "Settings")
+   Everything is rects, circles, quadratic paths and two-stop linear gradients: SwiftUI Path, Compose Path, SVG. */
+
+:root {
+  --display: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --text: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --page: #BCC8D5; --page-ink: #13202F; --page-ink2: #34414F;
+}
+
+/* ---------- Tokens ---------- */
+.light {
+  --ground-top: #F0F7FF;  --ground: #DDEBFA;   /* sky -> sea, page ground */
+  --sheet:    #EAF3FD;                          /* solid sheet ground (notches are painted in it) */
+  --surface:  #FFFFFF;    --surface2: #EEF6FF;  /* panels, selected row */
+  --sky:      #D3E7FB;                          /* quiet round buttons, steppers */
+  --ink:      #0B2A5B;    --ink2: #3F5F8C;
+  --hair:     #CFE0F2;
+  --lane:     #0A55C2;    --link: #0A55C2;      /* sea lane, icons, links */
+  --sign:     #0A55C2;    --sign-lo: #084CB0;   /* the answer sign, two-stop vertical gradient */
+  --on-sign:  #FFFFFF;    --on-sign2: #CFE2FF;
+  --sign-btn: #2A6BCB;    --sign-btn-edge: #9CC2F5;
+  --water:    #073F99;    --foam: #8EC0FF;      /* sign foot */
+  --swell:    #2D6BC8;
+  --flip:     #0A55C2;    --on-flip: #FFFFFF;
+  --bullet:   #0A55C2;
+  --signal:   #DF4F17;                          /* buoy orange as a graphic: speed dash */
+  --armed:    #C2410C;    --on-armed: #FFFFFF;  /* ARMED pill fill + text */
+  --dot:      #FFB892;                          /* middle dot on the sign */
+  --caution:  #FFE9A6;    --caution-edge: #C99A1E; --on-caution: #4D3800;
+  --accent:   var(--signal);
+  --shadow:   0 1px 0 rgba(11,42,91,.06), 0 8px 20px -12px rgba(11,42,91,.30);
+  --home:     #0B2A5B;
+}
+.dark {
+  --ground-top: #0A2340;  --ground: #041122;   /* night sky -> night sea */
+  --sheet:    #071A31;
+  --surface:  #0B2342;    --surface2: #11305A;
+  --sky:      #14365E;
+  --ink:      #EAF3FF;    --ink2: #9DB6D6;
+  --hair:     #1B3A62;
+  --lane:     #4C9BFF;    --link: #7DB8FF;
+  --sign:     #0F4AAE;    --sign-lo: #0B3B8F;   /* dimmed lit sign for night use */
+  --on-sign:  #FFFFFF;    --on-sign2: #CFE2FF;
+  --sign-btn: #2559B8;    --sign-btn-edge: #7FA9EA;
+  --water:    #062B66;    --foam: #7DB8FF;      /* moonlit foam */
+  --swell:    #1D4F9A;
+  --flip:     #4C9BFF;    --on-flip: #04142A;
+  --bullet:   #2F6FD8;
+  --signal:   #FF8A4C;
+  --armed:    #FF8A4C;    --on-armed: #1C0D04;
+  --dot:      #FFB892;
+  --caution:  #3A2F0B;    --caution-edge: #9C7A16; --on-caution: #FFD966;
+  --accent:   var(--signal);
+  --shadow:   0 0 0 1px #12305A;
+  --home:     #EAF3FF;
+}
+
+/* ---------- Study page ---------- */
+* { box-sizing: border-box; }
+html { background: var(--page); }
+body { margin: 0; padding: 40px 40px 56px; background: var(--page); color: var(--page-ink); font: 15px/1.45 var(--text); }
+.intro { max-width: 1700px; display: flex; align-items: baseline; gap: 28px; flex-wrap: wrap; margin-bottom: 26px; }
+.intro h1 { margin: 0; font: 700 34px/1 var(--display); letter-spacing: .01em; }
+.intro p { margin: 0; max-width: 110ch; color: var(--page-ink2); }
+.row { display: flex; gap: 30px; align-items: flex-start; flex-wrap: wrap; max-width: 1700px; }
+figure { margin: 0; }
+figcaption { margin-top: 12px; font: 600 15px/1.3 var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--page-ink); }
+
+.phone {
+  width: 390px; height: 844px; border-radius: 48px; overflow: hidden; position: relative;
+  background: linear-gradient(180deg, var(--ground-top), var(--ground)); color: var(--ink);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 24px 60px -20px rgba(10,30,60,.55);
+  font-family: var(--text);
+}
+.num { font-variant-numeric: tabular-nums lining-nums; }
+.nw { white-space: nowrap; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--lane); outline-offset: 2px; }
+svg { display: block; }
+p { margin: 0; }
+
+/* Status bar + home indicator */
+.status { height: 54px; display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 0 52px; color: var(--ink); }
+.status .clock { font: 600 17px/1 var(--text); letter-spacing: -.01em; }
+.status .sys { display: flex; gap: 6px; align-items: center; }
+.home-ind { position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--home); z-index: 5; }
+
+/* Masthead */
+.top { height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 16px 0 22px; }
+.brand { display: flex; align-items: center; gap: 9px; color: var(--ink); }
+.brand .mark { width: 44px; height: 22px; }
+.brand .word { font: 700 23px/1 var(--display); letter-spacing: .005em; }
+.demo { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px 0 7px; border-radius: 13px;
+  background: var(--caution); color: var(--on-caution); box-shadow: inset 0 0 0 1px var(--caution-edge);
+  font: 600 12px/1 var(--display); letter-spacing: .09em; text-transform: uppercase; }
+.icon-btn { width: 44px; height: 44px; flex: none; border-radius: 22px; display: grid; place-items: center; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+
+/* Stack */
+.stack { padding: 2px 16px 0; display: flex; flex-direction: column; gap: 8px; }
+.card { background: var(--surface); border-radius: 22px; box-shadow: var(--shadow); }
+
+/* Route block */
+.route { padding: 12px 14px 15px 20px; }
+.dir { display: flex; align-items: center; gap: 9px; margin-bottom: 7px; min-height: 24px; }
+.bullet { width: 38px; height: 24px; border-radius: 7px; background: var(--bullet); color: #FFFFFF; display: grid; place-items: center; flex: none; --accent: #FFFFFF; }
+.bullet .mark { width: 28px; height: 14px; }
+.cap { font: 600 13px/1.15 var(--display); letter-spacing: .13em; color: var(--ink2); }
+.route-body { display: grid; grid-template-columns: 1fr 44px; gap: 10px; align-items: center; }
+.stops { list-style: none; margin: 0; padding: 0; display: grid; gap: 11px; min-width: 0; }
+.stop { position: relative; padding-left: 30px; display: flex; flex-direction: column; gap: 2px; }
+.stop .lbl { font: 600 12px/15px var(--display); letter-spacing: .16em; color: var(--ink2); }
+.stop .name { font: 600 21px/24px var(--display); color: var(--ink); text-wrap: pretty; }
+/* Stop dots: centered on the first line of each name (label 15 + gap 2 + half of 24). */
+.stop::before { content: ""; position: absolute; z-index: 1; left: 0; top: 21px; width: 18px; height: 18px; border-radius: 50%; border: 4px solid var(--lane); background: var(--surface); }
+.stop.to::before { background: var(--lane); box-shadow: inset 0 0 0 3px var(--surface); }
+/* The sea lane: transit maps draw ferry lines dashed. 4 wide, dash 5 gap 4, centered at x = 9. */
+.stop.from::after { content: ""; position: absolute; left: 7px; width: 4px; top: 39px; height: calc(100% - 6px); background: repeating-linear-gradient(to bottom, var(--lane) 0 5px, transparent 5px 9px); }
+.flip { width: 44px; height: 44px; border-radius: 22px; background: var(--flip); color: var(--on-flip); display: grid; place-items: center; }
+
+/* The answer sign */
+.sign { position: relative; overflow: hidden; border-radius: 26px; padding: 16px 20px 33px; color: var(--on-sign);
+  background: linear-gradient(180deg, var(--sign), var(--sign-lo)); }
+@media (prefers-reduced-motion: no-preference) { .sign .swap { transition: opacity 200ms ease-out; } }
+.headline { margin: 0; font: 700 74px/.87 var(--display); letter-spacing: -.012em; text-wrap: balance; }
+.detail { margin-top: 12px; font: 600 22px/1.2 var(--display); }
+.detail .dot { color: var(--dot); padding-right: .1em; }
+.next { margin-top: 3px; font: 500 19px/1.25 var(--display); color: var(--on-sign2); }
+.remind { margin-top: 13px; height: 44px; padding: 0 18px 0 14px; border-radius: 22px; display: inline-flex; align-items: center; gap: 8px;
+  background: var(--sign-btn); box-shadow: inset 0 0 0 1.5px var(--sign-btn-edge); color: var(--on-sign); font: 600 17px/1 var(--text); }
+.foot-water { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; }
+.foot-water svg { position: absolute; left: 0; bottom: 0; }
+.boat { position: absolute; color: #FFFFFF; --accent: #FF8A4C; }
+.boat .mark { width: 100%; height: 100%; }
+
+/* Upcoming rows */
+.list { overflow: hidden; }
+.dep { position: relative; display: grid; grid-template-columns: 64px 1fr 44px; align-items: center; min-height: 44px; padding: 0 6px 0 20px; border-bottom: 1px solid var(--hair); }
+.dep .t { font: 700 22px/1 var(--display); color: var(--ink); }
+.dep .l { font: 400 17px/1.2 var(--text); color: var(--ink2); }
+.dep.sel { background: var(--surface2); }
+.dep.sel::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--lane); }
+.dep.sel .l { color: var(--ink); font-weight: 600; }
+.bellbtn { width: 44px; height: 44px; display: grid; place-items: center; color: var(--lane); }
+.armed { justify-self: end; margin-right: 6px; display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 11px 0 9px; border-radius: 14px;
+  background: var(--armed); color: var(--on-armed); font: 700 12.5px/1 var(--display); letter-spacing: .12em; white-space: nowrap; }
+.more { display: flex; align-items: center; justify-content: space-between; min-height: 46px; padding: 0 18px 0 20px; font: 600 17px/1 var(--text); color: var(--link); text-decoration: none; }
+.foot { margin: 2px 20px 0; font: 400 12.5px/1.4 var(--text); color: var(--ink2); }
+
+/* ---------- Sheets (reminder, timetable) ---------- */
+.sheetframe { background: #5E6E83; }
+.sheetframe .status { color: #FFFFFF; }
+.behind { position: absolute; left: 10px; right: 10px; top: 46px; height: 30px; border-radius: 14px 14px 0 0; background: #97A8BD; }
+.sheet { position: absolute; left: 0; right: 0; top: 56px; bottom: 0; border-radius: 28px 28px 0 0; background: var(--sheet); padding: 0 16px 28px; display: flex; flex-direction: column; gap: 10px; }
+.grabber { width: 36px; height: 5px; border-radius: 3px; background: #A9BDD6; margin: 6px auto 0; flex: none; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 0 0 0 4px; }
+.sheet-head h2 { margin: 0; font: 700 26px/1.1 var(--display); color: var(--ink); }
+
+/* Ticket: route + ferry on white, perforation, alert stub on the sign */
+.ticket { position: relative; border-radius: 22px; overflow: hidden; box-shadow: var(--shadow); }
+.ticket .ttop { background: var(--surface); padding: 14px 18px 4px 20px; }
+.ticket .stops { gap: 9px; }
+.ticket .stop .name { font-size: 19px; line-height: 22px; }
+.ticket .stop::before { top: 20px; width: 16px; height: 16px; left: 1px; border-width: 3.5px; }
+.ticket .stop.to::before { box-shadow: inset 0 0 0 2.5px var(--surface); }
+.ticket .stop.from::after { top: 36px; height: calc(100% - 6px); }
+.ferryrow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 0 12px; margin-top: 10px; border-top: 1px solid var(--hair); }
+.ferryrow .k { font: 600 12px/1 var(--display); letter-spacing: .16em; color: var(--ink2); }
+.ferryrow .v { font: 700 21px/1 var(--display); color: var(--ink); }
+.ferryrow .v .dot { color: var(--signal); padding: 0 .15em; }
+.perf { position: relative; height: 16px; background: linear-gradient(180deg, var(--surface) 50%, var(--sign) 50%); }
+/* Tear line: two 22 pt notches centered on the white/blue seam, and 4 pt punched holes every 9 pt along it, all painted in the sheet color. */
+.perf::before, .perf::after { content: ""; position: absolute; top: -3px; width: 22px; height: 22px; border-radius: 50%; background: var(--sheet); }
+.perf::before { left: -11px; } .perf::after { right: -11px; }
+.perf i { position: absolute; left: 20px; right: 20px; top: 6px; height: 4px; background: radial-gradient(circle, var(--sheet) 1.6px, transparent 2.1px) 0 0 / 9px 4px repeat-x; }
+.stub { position: relative; overflow: hidden; padding: 6px 20px 34px; color: var(--on-sign); background: linear-gradient(180deg, var(--sign), var(--sign-lo)); }
+.stub .k { display: flex; align-items: center; justify-content: space-between; font: 600 13px/1 var(--display); letter-spacing: .14em; color: var(--on-sign2); min-height: 28px; }
+.stub .v { margin-top: 2px; font: 700 50px/.95 var(--display); }
+.stub .ok { margin-top: 10px; display: flex; align-items: center; gap: 8px; font: 600 16px/1.2 var(--text); }
+.stub .armed { margin-right: 0; }
+
+.kvs { padding: 0 6px 0 18px; }
+.kv { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 6px 0; border-bottom: 1px solid var(--hair); }
+.kv:last-child { border-bottom: 0; }
+.kv .k { font: 400 17px/1.25 var(--text); color: var(--ink); }
+.kv .k b { display: block; margin-top: 2px; font: 700 20px/1.1 var(--display); color: var(--lane); }
+.kv .v.link { color: var(--link); display: inline-flex; align-items: center; gap: 6px; font: 600 17px/1 var(--text); padding-right: 12px; min-height: 44px; }
+.stepper { display: flex; flex: none; height: 44px; border-radius: 22px; background: var(--sky); color: var(--lane); }
+.stepper button { width: 48px; height: 44px; display: grid; place-items: center; }
+.stepper button + button { box-shadow: inset 1px 0 0 var(--hair); }
+.primary { height: 52px; border-radius: 26px; background: var(--sign); color: #FFFFFF; font: 600 17px/1 var(--text); display: grid; place-items: center; flex: none; }
+.textbtn { height: 44px; color: var(--link); font: 600 17px/1 var(--text); flex: none; }
+
+/* Timetable sheet */
+.tt-route { padding: 12px 16px 13px 20px; }
+.compact .stops { gap: 6px; }
+.compact .stop { padding-left: 28px; }
+.compact .stop .lbl { font-size: 11px; line-height: 13px; }
+.compact .stop .name { font-size: 18px; line-height: 21px; }
+.compact .stop::before { top: 16px; left: 2px; width: 14px; height: 14px; border-width: 3px; }
+.compact .stop.to::before { box-shadow: inset 0 0 0 2.5px var(--surface); }
+.compact .stop.from::after { left: 7px; width: 3px; top: 31px; height: calc(100% - 9px); background: repeating-linear-gradient(to bottom, var(--lane) 0 4px, transparent 4px 7px); }
+.sheet-head .demo.sub { margin-top: 8px; }
+.sheet-head .demo { margin-left: 0; margin-right: auto; margin-top: 3px; }
+.sheet-head { gap: 10px; }
+.sec { margin: 6px 0 0; padding: 0 6px; font: 600 13px/1 var(--display); letter-spacing: .14em; color: var(--ink2); }
+.sec b { color: var(--ink); font-weight: 700; }
+.tt .dep { min-height: 46px; }
+.tt .dep:last-child { border-bottom: 0; }
+.dep .l small { display: block; font: 400 13px/1.2 var(--text); color: var(--ink2); margin-top: 2px; }
+.dep.past .t { color: var(--ink2); font-weight: 600; }
+.dep.cxl .t { color: var(--ink2); text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: var(--ink2); }
+.dep.cxl .l { color: var(--ink); font-weight: 600; }
+
+/* ---------- Largest accessibility text (AX5) ---------- */
+.ax .top { height: 52px; }
+.ax .demo-line { margin: 2px 16px 10px; display: flex; align-items: flex-start; gap: 8px; padding: 9px 14px 10px 12px; border-radius: 16px;
+  background: var(--caution); color: var(--on-caution); box-shadow: inset 0 0 0 1px var(--caution-edge); font: 600 24px/1.15 var(--display); }
+.ax .demo-line svg { margin-top: 3px; flex: none; }
+.ax .detail { font-size: 40px; line-height: 1.12; margin-top: 16px; }
+.ax .next { font-size: 34px; line-height: 1.15; margin-top: 8px; }
+.ax .remind { height: auto; min-height: 44px; padding: 12px 22px 12px 16px; border-radius: 28px; font-size: 34px; line-height: 1.1; align-items: flex-start; text-align: left; margin-top: 18px; }
+.ax .remind svg { width: 34px; height: 34px; margin-top: 2px; flex: none; }
+.ax .sign { padding-bottom: 50px; }
+.ax::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 64px; background: linear-gradient(180deg, rgba(221,235,250,0), var(--ground) 70%); z-index: 4; }
+.ax .route { padding: 14px 14px 16px 20px; }
+.ax .dir { display: grid; grid-template-columns: 38px 1fr 44px; gap: 12px; align-items: start; margin-bottom: 12px; }
+.ax .dir .bullet { margin-top: 4px; }
+.ax .cap { font-size: 22px; line-height: 1.2; }
+.ax .stop .lbl { font-size: 22px; line-height: 26px; }
+.ax .stop .name { font-size: 40px; line-height: 44px; }
+.ax .stop::before { top: 37px; }
+.ax .route-body { display: block; }
+
+/* ---------- Widgets frame ---------- */
+.widgets { background: #E6E9EE; color: #1E2733; }
+.widgets .home-ind { background: #1E2733; }
+.wlabel { font: 600 12.5px/1 var(--display); letter-spacing: .14em; text-transform: uppercase; color: #4A5462; margin: 0 0 10px 24px; }
+.wrow { display: flex; gap: 18px; padding: 0 16px; }
+.small { width: 170px; height: 170px; border-radius: 24px; position: relative; overflow: hidden; padding: 14px 16px 0; display: flex; flex-direction: column; box-shadow: 0 8px 22px -12px rgba(10,30,60,.45); }
+.small.lit { background: linear-gradient(180deg, #0A55C2, #084CB0); color: #FFFFFF; --water: #073F99; --foam: #8EC0FF; --swell: #2D6BC8; }
+.small.night { background: #0B2342; color: #EAF3FF; --water: #0F3A73; --foam: #4C9BFF; --swell: #1D4F9A; }
+.small .w-leave { display: flex; align-items: center; justify-content: space-between; font: 600 19px/1 var(--display); }
+.small .w-leave .mark { width: 38px; height: 19px; margin-right: -2px; }
+.small.lit .w-leave .mark { color: #FFFFFF; --accent: #FF8A4C; }
+.small.night .w-leave .mark { color: #7DB8FF; --accent: #FF8A4C; }
+.small .w-time { font: 700 64px/.86 var(--display); letter-spacing: -.01em; margin-top: 5px; }
+.small .w-ferry { margin-top: 9px; font: 600 16px/1.1 var(--display); }
+.small .w-to { font: 500 14px/1.2 var(--display); color: #CFE2FF; }
+.small.night .w-to { color: #9DB6D6; }
+
+.lock { margin: 0 16px; height: 176px; border-radius: 26px; padding: 14px 18px 0; color: #FFFFFF; background: linear-gradient(170deg, #4B5563, #262C35); position: relative; }
+.lock .ldate { text-align: center; font: 600 16px/1 var(--text); opacity: .92; }
+.lock .ltime { text-align: center; font: 700 70px/1 var(--text); letter-spacing: -.02em; margin-top: 2px; opacity: .94; }
+.acc-row { display: flex; gap: 12px; align-items: flex-start; margin-top: 8px; }
+.acc { width: 178px; color: #FFFFFF; }
+.acc .a1 { display: flex; align-items: center; gap: 6px; font: 700 19px/1.1 var(--display); }
+.acc .a1 .mark { width: 30px; height: 15px; --accent: #FFFFFF; }
+.acc .a2 { font: 600 14.5px/1.2 var(--display); }
+.acc .a3 { font: 500 14.5px/1.2 var(--display); color: #C9CED6; }
+.circ { width: 66px; height: 66px; border-radius: 50%; background: #5C6573; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #FFFFFF; }
+.circ .mark { width: 30px; height: 15px; --accent: #FFFFFF; }
+.circ .ct { font: 700 21px/1 var(--display); }
+
+.watchrow { display: flex; align-items: center; gap: 18px; padding: 0 16px 0 22px; }
+.case { width: 214px; height: 258px; border-radius: 60px; background: #20242B; padding: 12px; box-shadow: 0 16px 30px -16px rgba(0,0,0,.6), inset 0 0 0 2px #3A404A; position: relative; flex: none; }
+.case::after { content: ""; position: absolute; right: -6px; top: 66px; width: 7px; height: 40px; border-radius: 3px; background: #2E333B; }
+.watch { width: 190px; height: 234px; border-radius: 48px; background: #000000; overflow: hidden; padding: 10px 9px 0; color: #FFFFFF; display: flex; flex-direction: column; }
+.wtop { display: flex; justify-content: space-between; align-items: center; padding: 4px 14px 0 16px; height: 22px; }
+.wtop .wapp { font: 600 15px/1 var(--display); color: #7DB8FF; letter-spacing: .01em; }
+.wtop .wclock { font: 600 15px/1 var(--text); }
+.wchip { align-self: flex-start; margin: 6px 0 0 4px; display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px 0 3px; border-radius: 12px; background: #14365E; font: 600 14px/1 var(--display); color: #EAF3FF; }
+.wchip .bullet { width: 28px; height: 18px; border-radius: 5px; background: #2F6FD8; }
+.wchip .bullet .mark { width: 20px; height: 10px; }
+.wtile { position: relative; overflow: hidden; margin-top: 6px; border-radius: 20px; padding: 9px 12px 18px 12px; background: linear-gradient(180deg, #0F4AAE, #0B3B8F); --water: #062B66; --foam: #7DB8FF; --swell: #1D4F9A; }
+.wtile .wh { font: 700 36px/.88 var(--display); letter-spacing: -.01em; }
+.wd { margin: 8px 4px 0 6px; font: 600 17px/1.15 var(--display); }
+.wn { margin: 4px 4px 0 6px; font: 500 15.5px/1.15 var(--display); color: #9DC4FF; }
+.comp { display: grid; gap: 10px; justify-items: center; }
+.comp .face { width: 112px; height: 112px; border-radius: 50%; background: #000; display: grid; place-items: center; box-shadow: inset 0 0 0 2px #2A2F37; }
+.comp .circ { background: #1C2633; width: 62px; height: 62px; }
+.comp .circ .mark { color: #7DB8FF; --accent: #FF8A4C; }
+.comp .cap2 { font: 600 11.5px/1.3 var(--display); letter-spacing: .1em; text-transform: uppercase; color: #4A5462; text-align: center; }
+.menubar { margin: 0 16px; height: 30px; border-radius: 9px; background: #F4F5F7; box-shadow: inset 0 0 0 1px #D4D8DE; display: flex; align-items: center; justify-content: flex-end; gap: 14px; padding: 0 12px; color: #111; font: 500 13.5px/1 var(--text); }
+.menubar .mb-item { display: inline-flex; align-items: center; gap: 6px; padding: 4px 7px; border-radius: 5px; background: #DADDE3; font-weight: 600; }
+.menubar .mark { width: 24px; height: 12px; --accent: #111; }
+.pop { margin: 8px 16px 0 auto; width: 214px; border-radius: 14px; background: #FFFFFF; box-shadow: 0 10px 24px -12px rgba(0,0,0,.4), inset 0 0 0 1px #D4D8DE; padding: 10px 12px; font: 500 12.5px/1.35 var(--text); color: #3A4452; }
+.pop b { display: block; font: 700 20px/1 var(--display); color: #0B2A5B; margin-bottom: 2px; }
+
+/* ---------- Spec strip ---------- */
+.spec { margin-top: 44px; display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 24px; max-width: 1700px; }
+.spec section { background: #E9EEF3; border-radius: 20px; padding: 20px 22px; }
+.spec h2 { margin: 0 0 12px; font: 700 15px/1 var(--display); letter-spacing: .12em; text-transform: uppercase; }
+.sw { display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; }
+.sw div { border-radius: 10px; height: 56px; padding: 6px 7px; font: 600 11px/1.2 var(--display); letter-spacing: .03em; display: flex; flex-direction: column; justify-content: flex-end; }
+.sw + .sw { margin-top: 7px; }
+.spec ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 11px; }
+.spec li { display: grid; grid-template-columns: 76px 1fr; gap: 12px; align-items: center; }
+.spec li .g { min-height: 34px; display: grid; place-items: center; }
+.spec p { margin: 0 0 8px; color: var(--page-ink2); }
+.spec .ratios { font: 13px/1.5 var(--text); color: var(--page-ink2); font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+
+<div class="intro">
+  <h1>WhenBoat · Harbor Signal (final)</h1>
+  <p>A harbor wayfinding sign standing over the water. One harbor-blue sign carries the answer and its foot is a static waterline with the owner's boat riding a crest. White route and timetable panels sit on a light-blue ground that shades from sky to sea. Each motif means one thing: the sign over the water is the leave signal, the dashed sea lane is the route, the line bullet badges the ferry line, buoy orange (with a bell and the word) means a reminder is armed, and the ship's wheel opens settings. Helvetica Neue throughout (owner direction); the logo is the only non-Helvetica element.</p>
+</div>
+
+<div class="row" id="row"></div>
+<div class="spec" id="spec"></div>
+
+<script>
+/* ---------- Shared drawings (simple paths, portable to SwiftUI / Compose) ---------- */
+const MARK = `<svg class="mark" viewBox="0 30 100 50" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"/><path fill="currentColor" d="M42 32h11l5 8H47z"/><path fill="var(--accent, #B33A26)" d="M7 74h17l-2 3H5z"/></svg>`;
+
+/* Waterline: the sign's foot. Crest anchored to the trailing edge so the boat always rides a crest at any width.
+   W width, H foot height, c wave centerline, a amplitude, L wavelength, boat = mark width, inset = trailing inset. */
+function waterline({ W, H = 28, c = 10, a = 3, L = 48, boat = 60, inset = 24, showBoat = true, swell = true }) {
+  const xc = W - inset - boat / 2;
+  let x0 = xc - L / 4; while (x0 > 0) x0 -= L;
+  const wave = (y, amp, start) => { let d = `M${start.toFixed(2)} ${y}`, x = start; while (x < W) { d += ` q${L/4} ${-2*amp} ${L/2} 0 q${L/4} ${2*amp} ${L/2} 0`; x += L; } return d; };
+  const d = wave(c, a, x0);
+  /* Swell: a second, quieter line inside the water, half a wavelength out of phase. */
+  const s2 = swell ? `<path d="${wave(c + Math.round(H * 0.38), a * 0.6, x0 - L / 2)}" fill="none" stroke="var(--swell)" stroke-width="1.5" stroke-linecap="round"/>` : '';
+  const bh = boat / 2;
+  const top = (c - a + 1.5) - 0.94 * bh;           // hull bottom (mark y = 77) sits 1.5 into the crest
+  return `<div class="foot-water" style="height:${H}px" aria-hidden="true">
+    <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><path d="${d} V${H} H${x0.toFixed(2)} Z" fill="var(--water)"/>${s2}<path d="${d}" fill="none" stroke="var(--foam)" stroke-width="2" stroke-linecap="round"/></svg>
+    ${showBoat ? `<span class="boat" style="left:${(xc - boat / 2).toFixed(1)}px;top:${top.toFixed(1)}px;width:${boat}px;height:${bh}px">${MARK}</span>` : ''}
+  </div>`;
+}
+
+/* Ship's wheel = settings (reads as a gear, says boat). 24-unit grid. */
+const HELM = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true">
+  <path d="M12 2.4v19.2M2.4 12h19.2M5.2 5.2l13.6 13.6M18.8 5.2 5.2 18.8" stroke-width="1.7"/>
+  <circle cx="12" cy="12" r="6.4" stroke-width="2.3"/>
+  <circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/>
+  <g fill="currentColor" stroke="none"><circle cx="12" cy="2.2" r="1.5"/><circle cx="12" cy="21.8" r="1.5"/><circle cx="2.2" cy="12" r="1.5"/><circle cx="21.8" cy="12" r="1.5"/><circle cx="5.07" cy="5.07" r="1.5"/><circle cx="18.93" cy="18.93" r="1.5"/><circle cx="18.93" cy="5.07" r="1.5"/><circle cx="5.07" cy="18.93" r="1.5"/></g>
+</svg>`;
+const FLIP = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 4v15.5M3.5 15.5l4 4 4-4M16.5 20V4.5M12.5 8.5l4-4 4 4"/></svg>`;
+const BELL = (s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9.5a6 6 0 0 0-12 0c0 6.5-2.5 8-2.5 8h17S18 16 18 9.5"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></svg>`;
+const BELL_FILL = (s = 14) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5a6.8 6.8 0 0 0-6.8 6.8c0 5.6-2 7.2-2.6 7.7-.4.3-.2 1 .3 1h18.2c.5 0 .7-.7.3-1-.6-.5-2.6-2.1-2.6-7.7A6.8 6.8 0 0 0 12 2.5Z"/><path fill="currentColor" d="M9.2 19.6h5.6a2.8 2.8 0 0 1-5.6 0Z"/></svg>`;
+const CHECK = `<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="currentColor"/><path d="M7 12.4l3.3 3.3L17.2 8.8" fill="none" stroke="var(--sign)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const CAUTION = (s = 13) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 22.6 21H1.4Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M12 9.5v5.2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="17.8" r="1.5" fill="currentColor"/></svg>`;
+const CHEV = `<svg width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l6 6-6 6"/></svg>`;
+const CLOSE = `<svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13"/></svg>`;
+const MINUS = `<svg width="16" height="16" viewBox="0 0 14 14" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M2.5 7h9"/></svg>`;
+const PLUS  = `<svg width="16" height="16" viewBox="0 0 14 14" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M2.5 7h9M7 2.5v9"/></svg>`;
+const SYS = `<span class="sys" aria-hidden="true">
+  <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx=".8"/><rect x="5" y="5.5" width="3" height="6.5" rx=".8"/><rect x="10" y="3" width="3" height="9" rx=".8"/><rect x="15" y="0" width="3" height="12" rx=".8"/></svg>
+  <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.3c2.3 0 4.4.9 6 2.4l1.2-1.3A10.4 10.4 0 0 0 8 .5 10.4 10.4 0 0 0 .8 3.4L2 4.7a8.6 8.6 0 0 1 6-2.4Zm0 3.6c1.3 0 2.5.5 3.4 1.3l1.2-1.3A6.8 6.8 0 0 0 8 4.1a6.8 6.8 0 0 0-4.6 1.8l1.2 1.3A5 5 0 0 1 8 5.9Zm0 3.5c.5 0 1 .2 1.3.5L8 11.4 6.7 9.9c.3-.3.8-.5 1.3-.5Z"/></svg>
+  <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.6" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="16" height="9" rx="2.2" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.4-1.1 1.4-2s-.6-1.7-1.4-2Z" fill="currentColor" opacity=".45"/></svg>
+</span>`;
+const STATUS = `<div class="status"><span class="clock num">4:48</span>${SYS}</div>`;
+const FROM = 'San Francisco Ferry Building', TO = 'Alameda Seaplane Lagoon Ferry Terminal';
+
+const STOPS = `<ol class="stops">
+  <li class="stop from"><span class="lbl">FROM</span><span class="name">${FROM}</span></li>
+  <li class="stop to"><span class="lbl">TO</span><span class="name">${TO}</span></li>
+</ol>`;
+const ARMED = `<span class="armed">${BELL_FILL()}ARMED</span>`;
+const bellBtn = (t) => `<button class="bellbtn" aria-label="Remind me to leave for the ${t} ferry">${BELL(21)}</button>`;
+const MASTHEAD = (demo = true) => `<header class="top">
+    <div class="brand">${MARK}<span class="word">WhenBoat</span></div>
+    ${demo ? `<span class="demo" role="note" aria-label="Demo timetable. These are not real sailings.">${CAUTION()}Demo timetable</span>` : '<span style="margin-left:auto"></span>'}
+    <button class="icon-btn" aria-label="Settings">${HELM}</button>
+  </header>`;
+const DETAIL = `<p class="detail num"><span class="nw">Leave work by 5:00<span class="dot">&nbsp;·</span></span> <span class="nw">5:20 ferry</span></p>`;
+const SIGN = (ax = false) => `<section class="sign" aria-label="When to leave">
+      <div class="swap" aria-live="polite">
+        <h1 class="headline">Leave in 12&nbsp;min</h1>
+        ${DETAIL}
+        <p class="next num">Next option: leave 5:45</p>
+      </div>
+      <button class="remind">${BELL(ax ? 34 : 20)}<span>Remind me to leave</span></button>
+      ${waterline({ W: 358 })}
+    </section>`;
+
+/* ---------- 1 & 2: main screen ---------- */
+const main = (mode) => `
+<figure><div class="phone ${mode}">
+  ${STATUS}
+  ${MASTHEAD()}
+  <main class="stack">
+    <section class="card route" aria-label="Route">
+      <div class="dir"><span class="bullet" aria-hidden="true">${MARK}</span><span class="cap">EVENING · AUTOMATIC</span></div>
+      <div class="route-body">
+        ${STOPS}
+        <button class="flip" aria-label="Switch direction">${FLIP}</button>
+      </div>
+    </section>
+    ${SIGN()}
+    <section class="card list num" aria-label="Upcoming sailings">
+      <div class="dep sel"><span class="t">5:20</span><span class="l">leave 5:00</span>${bellBtn('5:20')}</div>
+      <div class="dep"><span class="t">6:05</span><span class="l">leave 5:45</span>${bellBtn('6:05')}</div>
+      <div class="dep"><span class="t">7:00</span><span class="l">leave 6:40</span>${bellBtn('7:00')}</div>
+      <a class="more" href="#">Full timetable ${CHEV}</a>
+    </section>
+    <p class="foot"><span class="nw">Evening</span> · <span class="nw">walk 15&nbsp;min + 5&nbsp;min margin</span> · <span class="nw">SF Bay Ferry timetable</span></p>
+  </main>
+  <div class="home-ind"></div>
+</div><figcaption>${mode === 'dark' ? '2 · Main, dark (night sea)' : '1 · Main, light'}</figcaption></figure>`;
+
+/* ---------- 3: reminder sheet, armed ---------- */
+const sheet = `
+<figure><div class="phone light sheetframe">
+  ${STATUS}
+  <div class="behind"></div>
+  <div class="sheet">
+    <div class="grabber"></div>
+    <div class="sheet-head"><div><h2>Remind me to leave</h2><span class="demo sub" role="note" aria-label="Demo timetable. These are not real sailings.">${CAUTION()}Demo timetable</span></div><button class="icon-btn" aria-label="Close">${CLOSE}</button></div>
+    <section class="ticket num" aria-label="Reminder">
+      <div class="ttop">
+        ${STOPS}
+        <div class="ferryrow"><span class="k">FERRY</span><span class="v">5:20 PM<span class="dot">·</span>Mon Dec 7</span></div>
+      </div>
+      <div class="perf" aria-hidden="true"><i></i></div>
+      <div class="stub">
+        <div class="k"><span>ALERT AT</span>${ARMED}</div>
+        <div class="v">5:00 PM</div>
+        <div class="ok" role="status">${CHECK}<span>Boat horn set for 5:00 PM</span></div>
+        ${waterline({ W: 358, boat: 54 })}
+      </div>
+    </section>
+    <h3 class="sec">YOUR TIMING</h3>
+    <section class="card kvs num">
+      <div class="kv"><span class="k">Travel to the terminal<b>15 min</b></span><span class="stepper"><button aria-label="Less travel time">${MINUS}</button><button aria-label="More travel time">${PLUS}</button></span></div>
+      <div class="kv"><span class="k">Boarding margin<b>5 min</b></span><span class="stepper"><button aria-label="Less margin">${MINUS}</button><button aria-label="More margin">${PLUS}</button></span></div>
+      <div class="kv"><span class="k">Sound</span><span class="v link">Boat horn ${CHEV}</span></div>
+    </section>
+    <button class="primary">Update leave alert</button>
+    <button class="textbtn">Remove reminder</button>
+  </div>
+  <div class="home-ind"></div>
+</div><figcaption>3 · Reminder sheet, armed</figcaption></figure>`;
+
+/* ---------- 4: full timetable ---------- */
+const tt = `
+<figure><div class="phone light sheetframe">
+  ${STATUS}
+  <div class="behind"></div>
+  <div class="sheet">
+    <div class="grabber"></div>
+    <div class="sheet-head"><h2>Timetable</h2><span class="demo" role="note" aria-label="Demo timetable. These are not real sailings.">${CAUTION()}Demo timetable</span><button class="icon-btn" aria-label="Close">${CLOSE}</button></div>
+    <section class="card tt-route compact" aria-label="Route">${STOPS}</section>
+    <h3 class="sec"><b>TODAY</b>&nbsp;· MON DEC 7</h3>
+    <section class="card list tt num" aria-label="Sailings Monday December 7">
+      <div class="dep past"><span class="t">4:15</span><span class="l">departed</span><span></span></div>
+      <div class="dep sel"><span class="t">5:20</span><span class="l">leave 5:00</span>${ARMED}</div>
+      <div class="dep"><span class="t">6:05</span><span class="l">leave 5:45</span>${bellBtn('6:05')}</div>
+      <div class="dep"><span class="t">7:00</span><span class="l">leave 6:40</span>${bellBtn('7:00')}</div>
+      <div class="dep cxl"><span class="t" aria-label="7:50, cancelled">7:50</span><span class="l">cancelled</span><span></span></div>
+      <div class="dep"><span class="t">8:45</span><span class="l">leave 8:25</span>${bellBtn('8:45')}</div>
+    </section>
+    <h3 class="sec"><b>TOMORROW</b>&nbsp;· TUE DEC 8</h3>
+    <section class="card list tt num" aria-label="Sailings Tuesday December 8">
+      <div class="dep"><span class="t">4:15</span><span class="l">leave 3:55</span>${bellBtn('4:15')}</div>
+      <div class="dep"><span class="t">5:20</span><span class="l">leave 5:00</span>${bellBtn('5:20')}</div>
+      <div class="dep"><span class="t">6:05</span><span class="l">leave 5:45</span>${bellBtn('6:05')}</div>
+      <div class="dep"><span class="t">7:00</span><span class="l">leave 6:40</span>${bellBtn('7:00')}</div>
+    </section>
+  </div>
+  <div class="home-ind"></div>
+</div><figcaption>4 · Full timetable</figcaption></figure>`;
+
+/* ---------- 5: widgets, Lock Screen, watch, menu bar ---------- */
+const widgets = `
+<figure><div class="phone widgets">
+  <div style="height:26px"></div>
+  <div class="wlabel">Home Screen · small</div>
+  <div class="wrow">
+    <div class="small lit num"><div class="w-leave"><span>Leave</span>${MARK}</div><div class="w-time">5:00</div><div class="w-ferry">5:20 ferry</div><div class="w-to">to Alameda Seaplane</div>${waterline({ W: 170, H: 18, c: 8, a: 2, L: 34, boat: 0, showBoat: false, swell: false })}</div>
+    <div class="small night num"><div class="w-leave"><span>Leave</span>${MARK}</div><div class="w-time">5:00</div><div class="w-ferry">5:20 ferry</div><div class="w-to">to Alameda Seaplane</div>${waterline({ W: 170, H: 18, c: 8, a: 2, L: 34, boat: 0, showBoat: false, swell: false })}</div>
+  </div>
+  <div class="wlabel" style="margin-top:20px">Lock Screen · rectangular + circular</div>
+  <div class="lock">
+    <div class="ldate">Monday, December 7</div>
+    <div class="ltime num">4:48</div>
+    <div class="acc-row">
+      <div class="acc num">
+        <div class="a1">${MARK}Leave 5:00</div>
+        <div class="a2">5:20 ferry · Alameda Seaplane</div>
+        <div class="a3">Next option: leave 5:45</div>
+      </div>
+      <div class="circ num" style="margin-left:auto">${MARK}<span class="ct">5:00</span></div>
+    </div>
+  </div>
+  <div class="wlabel" style="margin-top:20px">Apple Watch · 46 mm · app + complication</div>
+  <div class="watchrow">
+    <div class="case"><div class="watch">
+      <div class="wtop"><span class="wapp">WhenBoat</span><span class="wclock num">4:48</span></div>
+      <div class="wchip"><span class="bullet">${MARK}</span>to Alameda Seaplane</div>
+      <div class="wtile"><div class="wh">Leave in 12&nbsp;min</div>${waterline({ W: 172, H: 15, c: 6, a: 1.8, L: 30, boat: 34, inset: 12, swell: false })}</div>
+      <div class="wd num"><span class="nw">Leave work by 5:00 ·</span> <span class="nw">5:20 ferry</span></div>
+      <div class="wn num">Next option: leave 5:45</div>
+    </div></div>
+    <div class="comp"><div class="face"><div class="circ num">${MARK}<span class="ct">5:00</span></div></div><div class="cap2">Circular<br>complication</div></div>
+  </div>
+  <div class="wlabel" style="margin-top:20px">Mac menu bar</div>
+  <div class="menubar num"><span class="mb-item">${MARK}12 min</span><span>Mon Dec 7&nbsp; 4:48 PM</span></div>
+  <div class="home-ind"></div>
+</div><figcaption>5 · Widgets, Lock Screen, watch, menu bar</figcaption></figure>`;
+
+/* ---------- 6: largest accessibility text (AX5), light ---------- */
+const ax = `
+<figure><div class="phone light ax">
+  ${STATUS}
+  ${MASTHEAD(false)}
+  <div class="demo-line" role="note">${CAUTION(22)}<span>Demo timetable — not real sailings</span></div>
+  <main class="stack">
+    ${SIGN(true)}
+    <section class="card route" aria-label="Route">
+      <div class="dir"><span class="bullet" aria-hidden="true">${MARK}</span><span class="cap">EVENING · AUTOMATIC</span><button class="flip" aria-label="Switch direction">${FLIP}</button></div>
+      <div class="route-body">${STOPS}</div>
+    </section>
+  </main>
+  <div class="home-ind"></div>
+</div><figcaption>6 · Largest text (AX5): answer first, then route</figcaption></figure>`;
+
+document.getElementById('row').innerHTML = main('light') + main('dark') + sheet + tt + widgets + ax;
+
+/* ---------- Spec strip ---------- */
+const L = { 'ground-top':'#F0F7FF', ground:'#DDEBFA', surface:'#FFFFFF', sky:'#D3E7FB', ink:'#0B2A5B', ink2:'#3F5F8C', sign:'#0A55C2' };
+const D = { 'ground-top':'#0A2340', ground:'#041122', surface:'#0B2342', sky:'#14365E', ink:'#EAF3FF', ink2:'#9DB6D6', sign:'#0F4AAE' };
+const lum = h => { const c = [1,3,5].map(i => parseInt(h.slice(i,i+2),16)/255).map(v => v <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4); return .2126*c[0] + .7152*c[1] + .0722*c[2]; };
+const fgFor = h => lum(h) > .35 ? '#0B2A5B' : '#FFFFFF';
+const sw = (o) => `<div class="sw">${Object.entries(o).map(([k,v]) => `<div style="background:${v};color:${fgFor(v)};box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)">${k}<br>${v}</div>`).join('')}</div>`;
+document.getElementById('spec').innerHTML = `
+<section><h2>Palette · harbor day / night sea</h2>${sw(L)}${sw(D)}
+  <p class="ratios" style="margin-top:12px">Light: ink on ground-top 13.0 · ink2 on ground 5.4 · white on sign 6.8 · next on sign 5.2 · Remind on its button 5.2 · ARMED 5.2 · flip icon 6.8<br>
+  Night: ink on ground-top 14.1 · ink2 on surface 7.6 · white on sign 8.0 · next on sign 6.1 · ARMED 8.1 · flip icon 6.5 · lane dots 5.6<br>
+  Full table with every pair: docs/design/v2-spec.md</p></section>
+<section class="light" style="color:var(--page-ink)"><h2>Motifs · one meaning each</h2><ul>
+  <li><span class="g"><span style="position:relative;display:block;width:76px;height:40px;border-radius:10px;overflow:hidden;background:#0A55C2">${waterline({ W: 76, H: 16, c: 7, a: 2, L: 26, boat: 34, inset: 6 })}</span></span><span><b>Sign over the water</b> · the leave signal. A harbor-blue sign whose foot is a static waterline; the owner's boat rides the crest nearest the trailing edge.</span></li>
+  <li><span class="g"><svg width="40" height="44" viewBox="0 0 40 44"><path d="M20 12v20" stroke="#0A55C2" stroke-width="4" stroke-dasharray="5 4"/><circle cx="20" cy="9" r="7" fill="#fff" stroke="#0A55C2" stroke-width="4"/><circle cx="20" cy="35" r="9" fill="#0A55C2"/><circle cx="20" cy="35" r="4.5" fill="#0A55C2" stroke="#fff" stroke-width="3"/></svg></span><span><b>Sea lane</b> · FROM ring, dashed ferry line, TO terminus. Dots sit on each name's first line, so names wrap freely.</span></li>
+  <li><span class="g"><span class="bullet">${MARK}</span></span><span><b>Line bullet</b> · the ferry line badge, beside the direction caption and on the watch chip.</span></li>
+  <li><span class="g">${ARMED}</span><span><b>Buoy orange</b> · a reminder is armed. Always a filled bell plus the word. Unarmed rows show an outline bell.</span></li>
+  <li><span class="g" style="color:#0B2A5B">${HELM}</span><span><b>Ship's wheel</b> · settings. Accessibility label "Settings"; a gear is the fallback.</span></li>
+</ul></section>
+<section><h2>Type · motion</h2>
+  <p><b style="font:700 22px/1 var(--display);color:var(--page-ink)">Helvetica Neue</b> (system on Apple; Helvetica / Arial fallbacks). Headline 74/0.87 bold, proportional figures, number and unit bound by U+00A0. Detail 22 semibold, next 19 medium, stop names 21/24 semibold, labels 12–13 semibold uppercase +13–16%, list times 22 bold tabular.</p>
+  <p>Platform UI font (SF Pro, Roboto, system-ui) for buttons, list text, sheet rows and the footnote, with tabular figures.</p>
+  <p>Motion: when the answer moves to a different sailing, the sign's text cross-fades once (200 ms). Reduce Motion: instant. The boat and water never move.</p>
+</section>`;
+</script>
+</body>
+</html>

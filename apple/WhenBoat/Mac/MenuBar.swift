@@ -3,20 +3,40 @@ import SwiftUI
 import WhenBoatKit
 import WhenBoatUI
 
-/// "12 min" while the countdown is under an hour; otherwise the stable absolute
-/// "Leave 5:00", or the engine's headline when there is nothing to leave for.
+/// The owner's mark alone, plus only a short time when there is one to leave for:
+/// "12 min" under an hour, otherwise the stable "Leave 5:00", or "Leave now".
+/// Never the app name or a long sentence; the popover has the details.
 /// Updates only at text-change instants.
 struct MenuBarLabel: View {
     let model: AppModel
+
     var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: "ferry")
-            Text(model.state?.compactTitle(now: model.now) ?? "WhenBoat").monospacedDigit()
+            Image(nsImage: Self.mark)
+            if let title = shortTitle { Text(title).monospacedDigit() }
         }
         .accessibilityLabel(model.state.map { Engine.spokenSummary($0.answer, style: $0.style) } ?? "WhenBoat")
         // "Times in Pacific Time" when the Mac is in another zone.
-        .help(model.state?.answer.text.zoneNote ?? "")
+        .help(model.state?.answer.text.zoneNote ?? "WhenBoat")
     }
+
+    private var shortTitle: String? {
+        guard let s = model.state, s.answer.state == .leave || s.answer.state == .leaveNow else { return nil }
+        return s.compactTitle(now: model.now)
+    }
+
+    /// The mark as a template image sized for the menu bar (2:1, 14 pt tall).
+    static let mark: NSImage = {
+        let source = NSImage(named: "Mark") ?? NSImage(systemSymbolName: "ferry", accessibilityDescription: "WhenBoat")!
+        let size = NSSize(width: 28, height: 14)
+        let image = NSImage(size: size, flipped: false) { rect in
+            source.draw(in: rect)
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = "WhenBoat"
+        return image
+    }()
 }
 
 /// The compact screen in the menu-bar window. Its controls work even with the

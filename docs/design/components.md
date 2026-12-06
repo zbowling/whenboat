@@ -1,0 +1,103 @@
+# Components
+
+Every string shown here comes from the engine
+([../domain/leave-time.md](../domain/leave-time.md)). Components lay text
+out; they never compose it.
+
+## Masthead
+The mark (34 × 17) sits 8 pt from the wordmark "WhenBoat" (17 bold `ink`).
+A gear (21 pt line icon, `ink2`, in a 44 pt target labelled "Settings")
+sits trailing. It caps at Dynamic Type xxxLarge.
+
+## Route
+- A 3-column grid: line (18) | stops (flex) | flip (44).
+- **Line:** a 2 pt dashed `blue` stroke at 55 % opacity between the dots.
+  FROM is a 12 pt hollow dot (2.5 pt `blue` ring); TO is a 12 pt filled
+  `blue` dot.
+- **Labels** above each name: the FROM label carries the direction caption
+  (`EVENING · FROM`, `MORNING · UNTIL 10:00 · FROM`, `BROWSING · FROM`), and
+  the TO label just says `TO`.
+- **Names** use the full official names, which wrap and never truncate.
+- **Flip:** a 44 pt `panel` circle with ↕︎ in `blue`. Labelled "Switch
+  direction"; the hint names the new direction. Space bar on Mac and web.
+- **Accessibility:** the whole route reads as one element, "Evening. From
+  San Francisco Ferry Building to Alameda Seaplane Lagoon Ferry Terminal".
+
+## Answer panel
+- **Leave states:** lead `Leave in`, then the number with its unit (`12`
+  `min`, `1` `hr` `15` `min`), then the detail and the next line. `Leave
+  now` replaces lead + number as one 40 pt bold line.
+- **Other states** (`No more boats today`, `No boats today`, `Timetable
+  expired`, `Timetable unverified`): the 40 pt headline, then the detail and
+  next lines. No lead.
+- **Notes**, such as cancellations, estimates and "past your usual leave
+  time": 15 pt `ink` lines under the next line, each with a 15 pt leading
+  glyph in `blue` (ⓘ). At most three; more go in the timetable.
+- **Zone note:** `Times in Pacific Time` as a 13 pt `ink2` line.
+- **Remind action:** a bell plus `Remind me to leave` in `blue`. When set,
+  a filled bell plus `Reminder set · 5:00 PM`.
+- **Wave and boat** at the foot (see [tokens.md](tokens.md)).
+- **Accessibility:** one element whose label is the engine's spoken
+  summary. The remind action is a separate button.
+
+## Rows
+| State | Time | Middle | Trailing | Notes |
+|---|---|---|---|---|
+| catchable | bold `ink` | `leave 5:00` regular `ink2` | — | tap → reminder sheet |
+| selected (the answer) | bold `ink` | `leave 5:00` medium `ink` | — | |
+| armed | as above | as above | filled bell, `blue` | label adds "Reminder set for 5:00 PM" |
+| past leave time | bold `ink2` | `past leave time` | — | main list shows it only while the sailing is still in port |
+| cancelled / skips stop | `ink2` + strike-through | `cancelled` / `skips this stop` | — | the word always shows |
+| no boarding / no drop-off | `ink2` | `no boarding here` / `no drop-off at …` | — | |
+
+The main screen shows up to three rows. The timetable shows them all.
+
+## Timetable
+A sheet (iPhone) or the right-hand column (iPad, Mac, wide web).
+
+- Title `Timetable` (28 bold), then `San Francisco → Alameda Seaplane` (17
+  `ink2`).
+- One section per service date. The header is 11 semibold uppercase `ink2`
+  (`TODAY · MON DEC 7`) and is marked as a heading for accessibility.
+- Dates with no service or no verified timetable show one `ink2` line
+  stating which.
+
+## Reminder sheet
+- Plain grouped list, with sections:
+  1. Route and ferry: From, To, and Ferry `5:20 PM · Mon Dec 7`.
+  2. Your timing: steppers for travel and margin (values tabular), and a
+     Sound picker (Boat horn / Quiet).
+- An **alert block** on `panel` (radius 18): `ALERT AT` (11 semibold
+  `ink2`), `5:00 PM` (40 bold `ink`), then the engine's summary line in
+  13 `ink2`.
+- The outcome line appears **only after the OS accepted the request**: a
+  filled bell plus `Boat horn set for 5:00 PM`. Denied, inexact, too late
+  and cancelled each say exactly that.
+- Primary button `Set leave alert` / `Update leave alert` (filled `blue`,
+  white text, radius 14, 50 tall). Secondary: `Remove reminder` in `blue`
+  text.
+
+## Notices (after a cancellation and similar)
+A 15 pt `ink` sentence with a leading ⓘ in `blue`, then up to two one-tap
+actions in `blue` (`Use the 6:05 PM ferry`). Placed under the answer
+panel. Dismiss ✕ in `ink2`.
+
+## Empty and error states
+- **First launch with nothing cached:** this shouldn't happen, because the
+  app bundles a timetable snapshot. If it ever does, the panel holds
+  `Getting the timetable…` with no wave, then the honest error sentence and
+  a `Try again` link.
+- **Expired or unverified:** the engine's 40 pt headline in the panel, with
+  its detail.
+
+## Settings
+Platform-native grouped forms (SwiftUI `Form` / Material 3 lists / web
+`<dialog>`), with `blue` as the tint and no custom chrome. Section order:
+
+1. Commutes
+2. Leave alerts
+3. Display
+4. Mac only: Show in Dock / Show in menu bar
+5. Privacy
+6. About
+7. Reset
