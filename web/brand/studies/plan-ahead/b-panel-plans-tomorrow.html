@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WhenBoat — plan ahead · B · The panel plans tomorrow</title>
+<style>
+  /* Plan ahead · B · "The panel plans tomorrow".
+     Built on calm v3 "B · Sky panel" (web/brand/studies/v3/calm.html): same
+     masthead, route, panel, wave, boat, rows and tokens. Nothing new is drawn.
+     What changes:
+       1. Tap a row to plan around it. The panel (the only thing that counts
+          down) answers "how long until I'd have to leave for THAT boat?".
+          A later pick says "Earlier option: leave 5:10" so the earlier boat
+          is never hidden.
+       2. Late evening, boats left: tonight stays in the panel. Once the
+          panel's boat is the last of the day ("Last boat of the day"), the
+          rows below turn to tomorrow: one timetable-style header
+          (TOMORROW · TUE DEC 8 · FROM HOME) and two of tomorrow's boats.
+          The panel already says everything about tonight, so the rows don't
+          repeat it.
+       3. After the last catchable boat: the panel itself plans tomorrow, in
+          absolute time (hours away, so no countdown): "Tomorrow, leave home
+          by" / 6:13 AM / "6:30 AM ferry · Tue Dec 8". The route flips to the
+          morning trip and its caption says TOMORROW MORNING. The default is
+          the first boat departing inside the morning window (6:30 here); the
+          rows start one boat earlier so the 6:00 is in view.
+     Direction (a proposed rule change): evening holds past its window end
+     while a catchable evening boat remains today, captioned TONIGHT (no
+     routine alerts: outside the window). Then the morning direction plans
+     TOMORROW. The flip button switches between tonight and tomorrow.
+     Rider: home Alameda Seaplane, work SF Ferry Building. Evening walk 15 +
+     5 margin; morning 12 + 5. Commute windows: morning 6:30–10:00, evening
+     16:00–19:30 (the app defaults). Bundled SF Bay Ferry timetable. */
+  body { margin: 0; padding: 28px; background: #9aa4b2; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  .row { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { color: #fff; font-weight: 600; margin-top: 8px; font-size: 14px; max-width: 390px; line-height: 19px; height: 57px; }
+  figcaption em { display: block; font-style: normal; font-weight: 400; opacity: .9; }
+  .phone { width: 390px; height: 844px; border-radius: 48px; overflow: hidden; position: relative; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  .light { --bg: #FFFFFF; --ink: #0B2545; --ink2: #5B6B82; --blue: #1B6CD8; --rule: #E4ECF6; --panel: #F3F8FE; }
+  .dark  { --bg: #08172A; --ink: #EAF2FF; --ink2: #93A6C0; --blue: #6EAEFF; --rule: #17304D; --panel: #0D2038; }
+  .phone { background: var(--bg); color: var(--ink); }
+
+  .status { height: 54px; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 30px 6px; font-weight: 600; font-size: 16px; box-sizing: border-box; }
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 14px 24px 0; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; letter-spacing: -0.2px; }
+  .brand svg { width: 34px; height: 17px; color: var(--ink); --accent: var(--blue); }
+  .gear { width: 36px; height: 36px; display: grid; place-items: center; color: var(--ink2); }
+
+  /* Route: unchanged from calm v3. */
+  .route { display: grid; grid-template-columns: 18px 1fr 44px; column-gap: 12px; margin: 30px 24px 0; align-items: start; }
+  .line { grid-row: 1 / span 2; position: relative; height: 100%; }
+  .line::before { content: ""; position: absolute; left: 8px; top: 9px; bottom: 9px; border-left: 2px dashed var(--blue); opacity: .55; }
+  .dot { position: absolute; left: 3px; width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; }
+  .dot.from { top: 4px; border: 2.5px solid var(--blue); background: var(--bg); }
+  .dot.to { bottom: 4px; background: var(--blue); }
+  .stop { font-size: 17px; line-height: 1.25; font-weight: 500; }
+  .stop + .stop { margin-top: 14px; }
+  .stop small { display: block; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); margin-bottom: 1px; }
+  .flip { grid-column: 3; grid-row: 1 / span 2; align-self: center; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--panel); color: var(--blue); }
+
+  /* Answer panel: unchanged. Countdown = number + unit; tomorrow = clock time + AM. */
+  .answer { margin: 34px 16px 0; padding: 24px 22px 0; background: var(--panel); border-radius: 26px; overflow: hidden; }
+  .lead { font-size: 22px; font-weight: 500; color: var(--blue); letter-spacing: -0.2px; }
+  .big { font-size: 96px; line-height: .95; font-weight: 700; letter-spacing: -3.5px; margin-top: 2px; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 14px; }
+  .big b { font-weight: 700; }
+  .big span { font-size: 44px; letter-spacing: -0.5px; font-weight: 600; }
+  .big span:not(:last-child) { margin-right: 4px; } /* "1 hr  7 min": a touch more air between pairs */
+  .detail { margin-top: 16px; font-size: 20px; line-height: 1.25; font-weight: 500; }
+  .detail i { font-style: normal; color: var(--blue); padding: 0 .15em; }
+  .next { margin-top: 6px; font-size: 16px; line-height: 1.3; color: var(--ink2); }
+  .remind { margin-top: 18px; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--blue); }
+
+  .wave { margin: 26px -22px 0; height: 34px; position: relative; }
+  .wave svg.sea { position: absolute; inset: 0; width: 100%; height: 34px; }
+  .wave .boat { position: absolute; right: 52px; top: -9px; width: 40px; height: 20px; color: var(--ink); --accent: var(--blue); }
+
+  /* Rows: unchanged, plus one timetable-style section header when the day changes. */
+  .rows { margin: 14px 24px 0; }
+  .r { display: grid; grid-template-columns: 64px 1fr 28px; align-items: center; min-height: 48px; border-bottom: 1px solid var(--rule); font-size: 17px; }
+  .r b { font-weight: 700; }
+  .r span { color: var(--ink2); }
+  .r.sel span { color: var(--ink); font-weight: 500; }
+  .rh { padding: 14px 0 0; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); }
+  .more { margin: 16px 24px 0; font-size: 16px; font-weight: 600; color: var(--blue); }
+  .foot { position: absolute; left: 24px; right: 24px; bottom: 28px; font-size: 12px; color: var(--ink2); line-height: 1.4; }
+
+  /* Largest text size (AX): answer first, then the route; the screen scrolls. */
+  .ax .answer { margin-top: 18px; padding-top: 22px; }
+  .ax .lead { font-size: 34px; line-height: 1.15; }
+  .ax .big { font-size: 132px; column-gap: 16px; }
+  .ax .big span { font-size: 62px; }
+  .ax .detail { font-size: 32px; }
+  .ax .next { font-size: 27px; }
+  .ax .remind { font-size: 26px; }
+  .ax .remind svg { width: 28px; height: 28px; }
+  .ax .route { margin-top: 26px; }
+  .ax .stop { font-size: 34px; }
+  .ax .stop small { font-size: 18px; }
+</style>
+</head>
+<body>
+<div class="row" id="row"></div>
+<template id="mark"><svg viewBox="0 30 100 50" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"/><path fill="currentColor" d="M42 32h11l5 8H47z"/><path fill="var(--accent)" d="M7 74h17l-2 3H5z"/></svg></template>
+<script>
+const mark = document.getElementById('mark').innerHTML;
+const bell = (filled) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>`;
+const gear = `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.32 5L10.61 2.7A9.4 9.4 0 0 1 13.39 2.7L13.68 5A7.2 7.2 0 0 1 15.76 5.86L17.59 4.44A9.4 9.4 0 0 1 19.56 6.41L18.14 8.24A7.2 7.2 0 0 1 19 10.32L21.3 10.61A9.4 9.4 0 0 1 21.3 13.39L19 13.68A7.2 7.2 0 0 1 18.14 15.76L19.56 17.59A9.4 9.4 0 0 1 17.59 19.56L15.76 18.14A7.2 7.2 0 0 1 13.68 19L13.39 21.3A9.4 9.4 0 0 1 10.61 21.3L10.32 19A7.2 7.2 0 0 1 8.24 18.14L6.41 19.56A9.4 9.4 0 0 1 4.44 17.59L5.86 15.76A7.2 7.2 0 0 1 5 13.68L2.7 13.39A9.4 9.4 0 0 1 2.7 10.61L5 10.32A7.2 7.2 0 0 1 5.86 8.24L4.44 6.41A9.4 9.4 0 0 1 6.41 4.44L8.24 5.86A7.2 7.2 0 0 1 10.32 5Z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const flip = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v15M3.5 15.5 7 19l3.5-3.5M17 20V5M13.5 8.5 17 5l3.5 3.5"/></svg>`;
+const wave = `<div class="wave">
+  <svg class="sea" viewBox="0 0 390 34" preserveAspectRatio="none"><path d="M0 22 C 40 22, 60 14, 100 14 S 160 22, 200 22 S 260 14, 300 14 S 360 22, 390 22" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" opacity=".7"/></svg>
+  <svg class="boat" viewBox="0 30 100 50"><path fill="currentColor" fill-rule="evenodd" d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"/><path fill="currentColor" d="M42 32h11l5 8H47z"/><path fill="var(--accent)" d="M7 74h17l-2 3H5z"/></svg>
+</div>`;
+
+const SF = 'San Francisco Ferry Building';
+const AL = 'Alameda Seaplane Lagoon Ferry Terminal';
+
+// big: [[number, unit], …] — unit is "min"/"hr" for a countdown, "AM"/"PM" for a clock time.
+const big = (parts) => `<div class="big num">${parts.map(([n, u]) => `<b>${n}</b>${u ? `<span>${u}</span>` : ''}`).join('')}</div>`;
+const route = (o) => `<div class="route">
+    <div class="line"><span class="dot from"></span><span class="dot to"></span></div>
+    <div class="stop"><small>${o.caption} · from</small>${o.from}</div>
+    <div class="flip" aria-label="Switch direction">${flip}</div>
+    <div class="stop" style="grid-column:2"><small>to</small>${o.to}</div>
+  </div>`;
+const panel = (p) => `<div class="answer">
+    <div class="lead">${p.lead}</div>
+    ${big(p.big)}
+    <div class="detail num">${p.detail[0]}<i>·</i>${p.detail[1]}</div>
+    <div class="next num">${p.next}</div>
+    <div class="remind">${bell(false)} Remind me to leave</div>
+    ${wave}
+  </div>`;
+const rows = (list) => `<div class="rows num">${list.map(r => r.h
+    ? `<div class="rh">${r.h}</div>`
+    : `<div class="r${r.sel ? ' sel' : ''}"><b>${r.t}</b><span>leave ${r.l}</span><span></span></div>`).join('')}</div>`;
+
+const screen = (o) => `
+<figure><div class="phone ${o.mode}${o.ax ? ' ax' : ''}">
+  <div class="status num"><span>${o.clock}</span><span>●●● ▮</span></div>
+  <div class="top">
+    <div class="brand">${mark}<span>WhenBoat</span></div>
+    <div class="gear" aria-label="Settings">${gear}</div>
+  </div>
+  ${o.ax ? panel(o.panel) + route(o) : route(o) + panel(o.panel)}
+  ${o.ax ? '' : rows(o.rows) + '<div class="more">Full timetable</div>'}
+  ${o.ax ? '' : `<div class="foot">${o.foot}</div>`}
+</div><figcaption>${o.title}<em>${o.sub}</em></figcaption></figure>`;
+
+// ---- W1 · Mon 4:58 PM · "Wrap up or keep going?" — the engine's answer, unchanged.
+const W1 = {
+  mode: 'light', clock: '4:58', caption: 'Evening · automatic', from: SF, to: AL,
+  panel: { lead: 'Leave in', big: [['12', 'min']], detail: ['Leave work by 5:10', '5:30 ferry'], next: 'Next option: leave 6:05' },
+  rows: [{ t: '5:30', l: '5:10', sel: true }, { t: '6:25', l: '6:05' }, { t: '7:15', l: '6:55' }],
+  foot: 'Walk 15 min + 5 min margin · SF Bay Ferry timetable',
+  title: 'W1 · Mon 4:58 PM · Wrap up or keep going?',
+  sub: 'Unchanged answer. Tap any row to plan around it instead (see the extra frame).',
+};
+
+// ---- W2 · Mon 9:40 PM · last boat tonight; tomorrow fills the rows.
+const TOMORROW_ROWS = [{ h: 'Tomorrow · Tue Dec 8 · from home' }, { t: '6:00', l: '5:43' }, { t: '6:30', l: '6:13' }];
+const W2 = {
+  mode: 'light', clock: '9:40', caption: 'Tonight', from: SF, to: AL,
+  panel: { lead: 'Leave in', big: [['35', 'min']], detail: ['Leave work by 10:15', '10:35 ferry'], next: 'Last boat of the day' },
+  rows: TOMORROW_ROWS,
+  foot: 'Walk 15 min + 5 min margin · SF Bay Ferry timetable',
+  title: 'W2 · Mon 9:40 PM · A few late boats left',
+  sub: 'Tonight is the panel; the last boat turns the rows to tomorrow. Tap a row to plan it.',
+};
+
+// ---- W3 · Mon 10:50 PM · bedtime: the panel plans tomorrow (absolute, no countdown).
+const W3 = {
+  mode: 'light', clock: '10:50', caption: 'Tomorrow morning', from: AL, to: SF,
+  panel: { lead: 'Tomorrow, leave home by', big: [['6:13', 'AM']], detail: ['6:30 AM ferry', 'Tue Dec 8'], next: 'Next option: leave 6:43' },
+  rows: [{ t: '6:00', l: '5:43' }, { t: '6:30', l: '6:13', sel: true }, { t: '7:00', l: '6:43' }],
+  foot: 'Walk 12 min + 5 min margin · SF Bay Ferry timetable',
+  title: 'W3 · Mon 10:50 PM · Bedtime: when do I set my alarm?',
+  sub: 'No boats left tonight, so the panel plans tomorrow. Tap 6:00 or 7:00 to plan around it.',
+};
+const W4 = { ...W3, mode: 'dark', title: 'W4 · Mon 10:50 PM · Bedtime, dark', sub: 'W3 in dark mode.' };
+
+// ---- Extra · W1 after tapping the 6:25 row: "how long if I keep going?"
+const W1b = {
+  ...W1,
+  panel: { lead: 'Leave in', big: [['1', 'hr'], ['7', 'min']], detail: ['Leave work by 6:05', '6:25 ferry'], next: 'Earlier option: leave 5:10' },
+  rows: [{ t: '5:30', l: '5:10' }, { t: '6:25', l: '6:05', sel: true }, { t: '7:15', l: '6:55' }],
+  title: 'Extra · W1 after tapping 6:25 · Keep going?',
+  sub: 'The panel counts down to the picked boat. The earlier one stays named.',
+};
+
+// ---- Extra · W3 at the largest text size: answer first, nothing truncates.
+const W3ax = { ...W3, ax: true, title: 'Extra · W3 at the largest text size', sub: 'Answer first, then the route; the screen scrolls.' };
+
+document.getElementById('row').innerHTML = [W1, W2, W3, W4, W1b, W3ax].map(screen).join('');
+</script>
+</body>
+</html>

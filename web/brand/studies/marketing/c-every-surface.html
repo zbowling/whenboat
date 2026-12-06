@@ -1,0 +1,1003 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WhenBoat — know when to leave for the ferry</title>
+<meta name="description" content="WhenBoat tells you when to leave for the next San Francisco Bay Ferry boat. Free, private, and it works offline.">
+<meta name="color-scheme" content="light dark">
+<!--
+  Marketing study C · "Everywhere you glance" (whenboat.com). Polish pass 2.
+
+  DESIGN PLAN (frontend-design process; the brief wins where they differ)
+  Color   bg #FFFFFF · panel #F3F8FE · ink #0B2545 · ink2 #5B6B82 · blue #1B6CD8 · rule #E4ECF6
+          dark: #08172A · #0D2038 · #EAF2FF · #93A6C0 · #6EAEFF · #17304D
+          Control outlines are ink2 mixed into bg (color-mix, not a new colour),
+          3.55:1 on bg in light and dark. prefers-contrast:more uses the shared HC set.
+          Woodstock yellow #FFC93C appears once: the little boat's hull.
+  Type    Helvetica Neue / Helvetica / Arial, nothing else. h1 up to 60/1.02 bold,
+          sized to its column so each sentence holds one line; h2 40/1.08 bold,
+          subhead 21/1.45, body 17/1.55, captions 15/1.45.
+          The app's own 96 pt number stays the biggest type on the page.
+  Layout  12-column, 1200 max, left-aligned like transit signage.
+            [mark WhenBoat]
+            Not when the boat leaves.      | Try it. Pick your boat.  Mon 4:48 PM
+            When you do.                   | ┌ the working app ──────────┐
+            subhead                        | │ route = the picker     ↕  │
+            [Open the web board]  soon     | │ sky answer panel          │
+            Say how long it takes you.     | │ ~~~~~~~~~~~~~⛴~~~~~       │
+            [- 15 min +] [- 5 min +]       | │ three rows                │
+            (o) Show a weekday at 4:48 PM  | └───────────────────────────┘
+            How it works (a real sequence, so numbered), then
+            Wherever you glance: two illustrations in one hairline band,
+            then alerts, private, free + Woodstock, optional open source,
+            FAQ, footer.
+          Phones: copy, then "Try it. Pick your boat." + the pinned time,
+          then the app, then the minutes and the switch.
+  Principles
+    1. The number is the biggest thing on the page; every other element defers.
+    2. One state drives everything: the clock and the two illustrations.
+    3. White page, one sky surface (the answer panel), one accent, one boat on
+       one wave. No device chrome, no cards, no badges, no gradients.
+    4. Inside the app, the app's strings and conventions exactly (uppercase
+       route labels, middle dots). Around it, plain sentence-case copy from
+       docs/marketing/pitch.md, no eyebrows, no arrows on links.
+
+  Pass 2, from the judges: the clock's own route is the picker (the separate
+  select is gone); "Wherever you glance" moved below How it works and cut to
+  two illustrations (Lock Screen widget, Mac menu bar) with no boats, waves or
+  device outlines; the default is San Francisco → Oakland, where Mon 4:48 PM
+  has no sailing mid-miss; the pinned clock is held, not running; one timer
+  at the engine's next change replaces the per-second tick; engine notes are
+  shown; day status is region-wide, as in the snapshot's day files.
+
+  STUDY ONLY: plain CSS with shadcn-style tokens (mapping below), the demo
+  data inlined from demo-data.json (file:// can't fetch), and a hand-ported
+  copy of the engine rules. Production: an Astro page with one island that
+  imports web/src/lib/engine and the bundled snapshot.
+-->
+<style>
+  :root {
+    --bg: #FFFFFF; --panel: #F3F8FE; --ink: #0B2545; --ink2: #5B6B82; --blue: #1B6CD8; --rule: #E4ECF6;
+    --on-blue: #FFFFFF;
+    /* Control outlines (select, stepper, switch): ink2 into bg, at least 3:1 on bg and panel. */
+    --control: color-mix(in srgb, var(--ink2) 80%, var(--bg));
+    --sun: #FFC93C; --sun-edge: #0B2545;
+    /* shadcn/ui names, mapped to WhenBoat tokens (production: @theme in Tailwind v4). */
+    --background: var(--bg); --foreground: var(--ink); --muted: var(--panel); --muted-foreground: var(--ink2);
+    --primary: var(--blue); --primary-foreground: var(--on-blue); --border: var(--rule); --input: var(--control);
+    --ring: var(--blue); --radius: 10px;
+    --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --wrap: 1200px; --gutter: 32px;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #08172A; --panel: #0D2038; --ink: #EAF2FF; --ink2: #93A6C0; --blue: #6EAEFF; --rule: #17304D;
+      --on-blue: #08172A; --control: color-mix(in srgb, var(--ink2) 62%, var(--bg)); --sun-edge: transparent;
+      color-scheme: dark;
+    }
+  }
+  /* Increased contrast: the shared HC set from web/src/styles/tokens.css. */
+  @media (prefers-contrast: more) {
+    :root { --bg: #FFFFFF; --panel: #EEF5FE; --ink: #04152B; --ink2: #33445C; --blue: #0B4FA8; --rule: #9DB3CC; --control: var(--ink2); }
+  }
+  @media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+    :root { --bg: #000000; --panel: #0A1A30; --ink: #FFFFFF; --ink2: #C9D6E8; --blue: #9CC8FF; --rule: #4C6A90; --on-blue: #000000; --control: var(--ink2); }
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 400 17px/1.55 var(--font); -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; }
+  ul, ol { padding: 0; list-style: none; }
+  a { color: var(--blue); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
+  .num { font-variant-numeric: tabular-nums lining-nums; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .wrap { max-width: calc(var(--wrap) + 2 * var(--gutter)); margin: 0 auto; padding: 0 var(--gutter); }
+
+  /* The owner's mark: boat in currentColor, speed dash in --accent. */
+  .mk { display: block; aspect-ratio: 2 / 1; color: var(--ink); --accent: var(--blue); }
+
+  /* ---- Masthead ---------------------------------------------------------- */
+  .site { height: 84px; display: flex; align-items: center; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 700; font-size: 19px; letter-spacing: -0.01em; }
+  .brand .mk { width: 38px; }
+
+  /* ---- Type -------------------------------------------------------------- */
+  /* The h1 is sized to its own column: each sentence holds one line at any width. */
+  .hero-copy { container-type: inline-size; }
+  h1 { font-size: min(60px, 8.3cqi); line-height: 1.04; font-weight: 700; letter-spacing: -0.03em; }
+  h1 span { display: block; white-space: nowrap; }
+  h2 { font-size: 40px; line-height: 1.08; font-weight: 700; letter-spacing: -0.022em; }
+  h2, h3 { text-wrap: balance; }
+  h3 { font-size: 22px; line-height: 1.25; font-weight: 700; letter-spacing: -0.01em; }
+  .sub { font-size: 21px; line-height: 1.45; color: var(--ink2); max-width: 30em; }
+  .lede { font-size: 19px; line-height: 1.5; color: var(--ink2); max-width: 34em; }
+  p, dd, figcaption, .also div { text-wrap: pretty; }
+  .say { color: var(--ink); font-weight: 500; white-space: nowrap; }   /* an engine string, quoted exactly */
+
+  /* ---- Buttons (shadcn Button, themed) ----------------------------------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 22px;
+    border-radius: var(--radius); background: var(--primary); color: var(--primary-foreground);
+    font-weight: 600; font-size: 17px; text-decoration: none; border: 0; cursor: pointer;
+  }
+  .btn:hover { filter: brightness(1.06); }
+  .textbtn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 10px 0; background: none; border: 0;
+    color: var(--blue); font-weight: 600; font-size: 16px; cursor: pointer; text-decoration: none;
+  }
+
+  /* ---- Hero ---------------------------------------------------------------- */
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) 404px; grid-template-areas: "copy app" "try app"; grid-template-rows: auto 1fr; column-gap: 96px; padding-top: 40px; padding-bottom: 8px; align-items: start; }
+  .hero-copy { grid-area: copy; padding-top: 2px; }
+  .hero-app { grid-area: app; }
+  .try { grid-area: try; }
+  .hero .sub { margin-top: 28px; }
+  .cta { margin-top: 36px; display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+  .soon { color: var(--ink2); font-size: 16px; }
+
+  /* Above the app: what to do, and which moment it shows. */
+  .try-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 0 6px; margin: 6px 0 14px; }
+  .try-cap { font-size: 17px; font-weight: 700; }
+  .when { font-size: 15px; color: var(--ink2); white-space: nowrap; }
+
+  .try { margin-top: 64px; max-width: 520px; }
+  .controls { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
+  .ctl-label { display: block; font-size: 14px; color: var(--ink2); margin-bottom: 6px; }
+  .stepper { display: grid; grid-template-columns: 44px 1fr 44px; height: 44px; border: 1px solid var(--input); border-radius: var(--radius); overflow: hidden; }
+  .stepper button { border: 0; background: none; color: var(--blue); font-size: 22px; line-height: 1; cursor: pointer; }
+  .stepper button:disabled { color: var(--control); cursor: default; }
+  .stepper button:focus-visible { outline-offset: -3px; }
+  .stepper output { display: grid; place-items: center; font-weight: 600; font-size: 17px; border-inline: 1px solid var(--rule); }
+  .stepper output small { font-weight: 400; color: var(--ink2); margin-left: 4px; font-size: 15px; }
+  .pin { margin-top: 20px; display: flex; align-items: flex-start; gap: 12px; }
+  .switch { flex: none; width: 40px; height: 24px; margin-top: 1px; border-radius: 12px; border: 1.5px solid var(--control); background: var(--bg); padding: 0; position: relative; cursor: pointer; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 15px; height: 15px; border-radius: 50%; background: var(--ink2); transition: translate .15s ease; }
+  .switch[aria-checked="true"] { background: var(--blue); border-color: var(--blue); }
+  .switch[aria-checked="true"]::after { translate: 16px 0; background: var(--bg); }
+  .pin label { font-size: 16px; font-weight: 500; cursor: pointer; }
+  .pin p { font-size: 14px; color: var(--ink2); line-height: 1.4; margin-top: 2px; }
+
+  /* ---- The app (calm v3, "Sky panel"), masthead-less ----------------------- */
+  .app { width: 404px; border: 1px solid var(--rule); border-radius: 34px; padding: 26px 0 22px; background: var(--bg); position: relative; }
+  .route { display: grid; grid-template-columns: 18px minmax(0, 1fr) 44px; column-gap: 12px; margin: 0 24px; align-items: center; }
+  .route .line { grid-column: 1; align-self: stretch; position: relative; }
+  .route .line::before { content: ""; position: absolute; left: 8px; top: 10px; bottom: 10px; border-left: 2px dashed var(--blue); opacity: .55; }
+  .dot { position: absolute; left: 3px; width: 12px; height: 12px; border-radius: 50%; }
+  .dot.from { top: 4px; border: 2.5px solid var(--blue); background: var(--bg); }
+  .dot.to { bottom: 4px; background: var(--blue); }
+  /* The stops are the route picker: a real native select covers both, like the board's. */
+  .stops { grid-column: 2; position: relative; min-width: 0; }
+  .stop { font-size: 17px; line-height: 1.25; font-weight: 500; }
+  .stop + .stop { margin-top: 12px; }
+  .stop small { display: block; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); margin-bottom: 2px; }
+  .chev { display: inline-block; width: .6em; height: .6em; margin-left: .3em; vertical-align: .04em; color: var(--ink2); }
+  .stops select { position: absolute; inset: -6px 0; width: 100%; height: calc(100% + 12px); opacity: 0; cursor: pointer; font-size: 16px; appearance: none; -webkit-appearance: none; }
+  .stops:has(select:focus-visible) { outline: 2px solid var(--blue); outline-offset: 5px; border-radius: 6px; }
+  .flip { grid-column: 3; width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--panel); color: var(--blue); cursor: pointer; }
+  .panel { margin: 30px 12px 0; padding: 24px 22px 0; background: var(--panel); border-radius: 26px; overflow: hidden; }
+  .panel .body.fade { animation: fade .2s ease; }
+  @keyframes fade { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .panel .body.fade { animation: none; } .switch::after { transition: none; } }
+  .lead { display: block; font-size: 22px; font-weight: 500; color: var(--blue); letter-spacing: -0.01em; }
+  .figure { display: block; font-size: 96px; line-height: .95; font-weight: 700; letter-spacing: -0.035em; margin-top: 4px; }
+  .figure .u { font-size: 44px; font-weight: 600; letter-spacing: -0.01em; }
+  .hl-line { display: block; font-size: 40px; line-height: 1.05; font-weight: 700; letter-spacing: -0.02em; }
+  .detail { margin-top: 16px; font-size: 20px; line-height: 1.25; font-weight: 500; }
+  .dotc { color: var(--blue); }
+  .next { margin-top: 6px; font-size: 16px; line-height: 1.3; color: var(--ink2); }
+  .next:empty { display: none; }
+  .notes { margin-top: 12px; font-size: 15px; line-height: 1.35; }
+  .notes:empty { display: none; }
+  .notes li { display: flex; gap: 8px; }
+  .notes li + li { margin-top: 6px; }
+  .notes svg { flex: none; margin-top: .15em; color: var(--blue); }
+  .notes .zone { color: var(--ink2); font-size: 13px; }
+
+  /* The one playful element: the owner's boat riding a single wave. */
+  .wave { position: relative; height: 34px; margin: 30px -22px 0; color: var(--blue); }
+  .wave .sea { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .wave .boat { position: absolute; right: 52px; top: -9px; width: 40px; }
+
+  .rows { margin: 10px 24px 0; width: calc(100% - 48px); border-collapse: collapse; font-size: 17px; line-height: 1.2; }
+  .rows td { height: 48px; padding: 6px 0; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+  .rows td.t { width: 4.2em; font-weight: 700; }
+  .rows td.l { color: var(--ink2); }
+  .rows tr.sel td.l { color: var(--ink); font-weight: 500; }
+  .rows tr.off td.t { color: var(--ink2); }
+  .rows .subl { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--ink2); }
+  .rows:empty { display: none; }
+  .appfoot { margin: 16px 24px 0; font-size: 12px; line-height: 1.4; color: var(--ink2); }
+  .noscript { margin-top: 14px; font-size: 15px; color: var(--ink2); }
+
+  /* ---- Sections ------------------------------------------------------------- */
+  .sec { padding-top: 120px; padding-bottom: 0; }
+  .split { display: grid; grid-template-columns: 5fr 7fr; column-gap: 64px; align-items: start; }
+  .split > .side { position: relative; }
+  .split .lede { margin-top: 20px; }
+
+  /* How it works: a real sequence, so it's numbered. */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; margin-top: 56px; counter-reset: s; }
+  .steps li { counter-increment: s; }
+  .steps h3::before { content: counter(s) ". "; }
+  .steps p { margin-top: 10px; color: var(--ink2); }
+  .after-steps { margin-top: 48px; display: grid; grid-template-columns: repeat(2, minmax(0, 30em)); gap: 48px; }
+  .after-steps p { color: var(--ink); }
+
+  /* ---- Wherever you glance: two illustrations, one row each ---------------- */
+  .glance-head { display: grid; grid-template-columns: 5fr 7fr; column-gap: 64px; align-items: start; }
+  .glance-head .lede { max-width: 32em; }
+  .glance-head .lede + .lede { margin-top: 12px; }
+  /* Same 5/7 grid as the head: what it is on the left, the illustration on the right. */
+  .glance { margin-top: 56px; border-top: 1px solid var(--rule); }
+  .g { display: grid; grid-template-columns: 5fr 7fr; column-gap: 64px; align-items: start; border-bottom: 1px solid var(--rule); }
+  .g figcaption { padding: 28px 0 32px; font-size: 16px; line-height: 1.5; color: var(--ink2); max-width: 26em; }
+  .g figcaption b { display: block; color: var(--ink); font-weight: 700; font-size: 17px; margin-bottom: 4px; }
+  .stage { min-width: 0; }
+
+  /* Lock Screen: the date, the time, and the rectangular widget beneath. */
+  .ls { width: 320px; padding: 32px 0 36px; text-align: center; }
+  .ls-date { font-size: 15px; font-weight: 600; color: var(--ink2); }
+  .ls-time { font-size: 84px; line-height: 1; font-weight: 700; letter-spacing: -0.035em; margin-top: 2px; }
+  .ls-w { display: inline-block; margin-top: 22px; text-align: left; font-size: 15px; line-height: 1.32; white-space: nowrap; }
+  .ls-1 { font-weight: 700; font-size: 16px; }
+  .ls-3 { color: var(--ink2); }
+  .ls-w p:empty { display: none; }
+
+  /* Mac: the top of the screen, cropped. The mark plus one short time. */
+  .mb { height: 48px; margin-bottom: 40px; display: flex; justify-content: flex-end; align-items: center; gap: 24px; padding: 0 4px; border-bottom: 1px solid var(--rule); font-size: 17px; font-weight: 500; white-space: nowrap; }
+  .mbi { display: inline-flex; align-items: center; gap: 8px; }
+  .mbi .mk { width: 34px; }
+  .mbi.dim { color: var(--ink2); font-weight: 400; }
+
+  .also { margin-top: 36px; display: grid; grid-template-columns: 5fr 7fr; gap: 18px 64px; font-size: 16px; color: var(--ink2); }
+  .also div { max-width: 28em; }
+  .also dt { display: inline; color: var(--ink); font-weight: 700; }
+  .also dd { display: inline; }
+
+  /* ---- Leave alerts --------------------------------------------------------- */
+  .alerts .side p + p { margin-top: 16px; }
+  .alerts .side p { max-width: 32em; }
+  .alerts .side .quiet { color: var(--ink2); }
+  .note-demo { justify-self: end; width: 100%; max-width: 440px; }
+  .notif { display: grid; grid-template-columns: 40px 1fr; gap: 12px; background: var(--bg); border: 1px solid var(--rule); border-radius: 20px; padding: 16px 18px; }
+  .ni { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--rule); display: grid; place-items: center; }
+  .ni .mk { width: 28px; }
+  .notif .nh { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink2); }
+  .notif .nt { font-size: 16px; font-weight: 700; margin-top: 2px; line-height: 1.3; }
+  .notif .nb { font-size: 16px; line-height: 1.35; margin-top: 2px; }
+  .note-demo .textbtn { margin-top: 10px; margin-left: 18px; }
+
+  /* ---- Private ---------------------------------------------------------------- */
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 36px 48px; }
+  .facts dt { font-weight: 700; font-size: 18px; }
+  .facts dd { margin-top: 6px; color: var(--ink2); }
+  .count { margin-top: 24px; color: var(--ink2); max-width: 30em; }
+  .pp { margin-top: 14px; }
+  .facts { padding-top: 8px; }
+
+  /* ---- Free + Woodstock ------------------------------------------------------- */
+  .free-row { display: grid; grid-template-columns: 5fr 7fr; column-gap: 64px; align-items: start; }
+  .free-row .lede { margin-top: 20px; }
+  .woodstock { display: grid; grid-template-columns: 132px 1fr; gap: 28px; align-items: start; padding-top: 8px; }
+  .yboat { position: relative; height: 70px; color: var(--blue); }
+  .yboat .sea { position: absolute; left: 0; right: 0; bottom: 6px; width: 100%; height: 26px; }
+  .yboat svg.b { position: absolute; left: 34px; bottom: 19px; width: 64px; }
+  .yboat .hull { fill: var(--sun); stroke: var(--sun-edge); stroke-width: 2.4; stroke-linejoin: round; }
+  .woodstock p { margin-top: 10px; color: var(--ink2); max-width: 30em; }
+
+  /* ---- Optional open-source block (study annotation, not page copy) ---------- */
+  .optional { border: 1.5px dashed var(--control); border-radius: 18px; padding: 40px; }
+  .optional .split p { color: var(--ink2); }
+  .optional .split p + p { margin-top: 14px; }
+  .optional .split .lede { margin-top: 0; color: var(--ink); }
+  .optional .textbtn { margin-top: 8px; font-size: 17px; }
+  .optional-note { margin-top: 12px; font-size: 14px; color: var(--ink2); }
+  .optional-note b { color: var(--ink); }
+
+  /* ---- FAQ (shadcn Accordion look, native details) ---------------------------- */
+  .faq details { border-bottom: 1px solid var(--rule); }
+  .faq details:first-child { border-top: 1px solid var(--rule); }
+  .faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 20px 0; font-size: 18px; font-weight: 600; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary svg { flex: none; color: var(--ink2); transition: rotate .2s ease; }
+  .faq details[open] summary svg { rotate: 180deg; }
+  @media (prefers-reduced-motion: reduce) { .faq summary svg { transition: none; } }
+  .faq details p { padding: 0 48px 22px 0; color: var(--ink2); max-width: 40em; }
+
+  /* ---- Footer ------------------------------------------------------------------ */
+  .site-foot { margin-top: 128px; border-top: 1px solid var(--rule); padding-top: 40px; padding-bottom: 56px; }
+  .site-foot.grid { display: grid; grid-template-columns: 5fr 7fr; column-gap: 64px; align-items: start; }
+  .site-foot .brand { align-self: start; font-size: 17px; }
+  .site-foot .brand .mk { width: 34px; }
+  .site-foot p { font-size: 14px; line-height: 1.5; color: var(--ink2); max-width: 40em; }
+  .site-foot nav { display: flex; flex-wrap: wrap; gap: 10px 28px; margin-top: 18px; font-size: 15px; font-weight: 500; }
+  .site-foot nav a { color: var(--ink); text-decoration: none; }
+  .site-foot nav a.web { color: var(--blue); }
+  .site-foot nav a:hover { text-decoration: underline; }
+
+  /* ---- Responsive ------------------------------------------------------------- */
+  @media (max-width: 1100px) {
+    .hero { column-gap: 56px; }
+  }
+  /* The hero stacks before its copy column gets too narrow for a 44 px headline. */
+  @media (max-width: 1040px) {
+    .hero { grid-template-columns: 1fr; grid-template-areas: "copy" "app" "try"; padding-bottom: 0; }
+    .hero-app { margin-top: 48px; max-width: 520px; }
+    .app { width: 100%; }
+    .try { margin-top: 32px; max-width: 520px; }
+  }
+  @media (max-width: 900px) {
+    :root { --gutter: 24px; }
+    .split, .glance-head, .free-row, .site-foot.grid { grid-template-columns: 1fr; row-gap: 32px; }
+    .g { column-gap: 40px; }
+    .steps { grid-template-columns: 1fr; gap: 28px; margin-top: 36px; }
+    .after-steps { grid-template-columns: 1fr; gap: 16px; margin-top: 36px; }
+    .note-demo { justify-self: start; }
+    .sec { padding-top: 96px; }
+  }
+  @media (max-width: 640px) {
+    .g { grid-template-columns: 1fr; }
+    .g .stage { order: -1; }   /* the picture first, then what it is */
+    .g figcaption { padding: 0 0 28px; }
+    .ls { width: 100%; padding: 28px 0 24px; }
+    .ls-time { font-size: 72px; }
+    .mb { margin-bottom: 20px; gap: 18px; }
+    .also { grid-template-columns: 1fr; gap: 14px; margin-top: 32px; font-size: 15px; }
+  }
+  @media (max-width: 520px) {
+    :root { --gutter: 16px; }
+    body { font-size: 16px; }
+    .site { height: 68px; }
+    h1 { line-height: 1.08; }
+    h2 { font-size: 26px; }
+    .sub { font-size: 18px; }
+    .lede { font-size: 17px; }
+    .hero { padding-top: 16px; }
+    .hero-copy { padding-top: 8px; }
+    .hero .sub { margin-top: 20px; }
+    .cta { margin-top: 28px; gap: 14px 20px; }
+    .hero-app { margin-top: 44px; }
+    .try-head { padding: 0 2px; }
+    .controls { gap: 14px 12px; }
+    .app { width: 100%; border-radius: 30px; }
+    .route, .rows { margin-left: 20px; margin-right: 20px; }
+    .rows { width: calc(100% - 40px); }
+    .appfoot { margin-left: 20px; margin-right: 20px; }
+    .panel { margin-left: 8px; margin-right: 8px; padding-left: 20px; padding-right: 20px; }
+    .wave { margin-left: -20px; margin-right: -20px; }
+    .figure { font-size: 88px; }
+    .sec { padding-top: 80px; }
+    .glance { margin-top: 36px; }
+    .mb { font-size: 16px; gap: 14px; }
+    .mbi .mk { width: 30px; }
+    .facts { grid-template-columns: 1fr; gap: 24px; }
+    .woodstock { grid-template-columns: 1fr; gap: 8px; }
+    .yboat { width: 132px; }
+    .optional { padding: 24px 20px; }
+    .faq summary { font-size: 17px; padding: 18px 0; }
+    .faq details p { padding-right: 0; }
+    .site-foot { margin-top: 96px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site wrap">
+  <a class="brand" href="#" aria-label="WhenBoat home">
+    <svg class="mk" viewBox="0 30 100 50" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"/><path fill="currentColor" d="M42 32h11l5 8H47z"/><path fill="var(--accent)" d="M7 74h17l-2 3H5z"/></svg>
+    <span>WhenBoat</span>
+  </a>
+</header>
+
+<main>
+  <!-- HERO: headline, subhead, the one action, then the working clock. -->
+  <section class="hero wrap" aria-labelledby="h-hero">
+    <div class="hero-copy">
+      <h1 id="h-hero"><span>Not when the boat leaves.</span> <span>When you do.</span></h1>
+      <p class="sub">WhenBoat turns the San Francisco Bay Ferry timetable into one answer: how long you have before you need to head out. Free, private, and it works offline.</p>
+      <div class="cta">
+        <a class="btn" href="https://whenboat.app">Open the web board</a>
+        <p class="soon">iPhone and Android: coming soon</p>
+      </div>
+    </div>
+
+    <div class="hero-app">
+      <div class="try-head">
+        <p class="try-cap" id="try-cap">Try it. Pick your boat.</p>
+        <p class="when num" id="when" title="The moment the clock shows, in Pacific Time">Mon 4:48 PM</p>
+      </div>
+      <div class="app" id="app" role="group" aria-label="WhenBoat, working demo">
+        <div class="route" role="group" aria-label="Route">
+          <div class="line" aria-hidden="true"><span class="dot from"></span><span class="dot to"></span></div>
+          <div class="stops">
+            <p class="stop"><small><span id="cap">Browsing</span> · from</small><span id="from">San Francisco Ferry Building</span><svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></p>
+            <p class="stop"><small>to</small><span id="to">Oakland Ferry Terminal</span><svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></p>
+            <select id="route" aria-label="Route"></select>
+          </div>
+          <button type="button" class="flip" id="flip" aria-label="Switch direction">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v15M3.5 15.5 7 19l3.5-3.5M17 20V5M13.5 8.5 17 5l3.5 3.5"/></svg>
+          </button>
+        </div>
+        <div class="panel">
+          <div class="body" id="answer">
+            <div id="headline"><span class="lead">Leave in</span><span class="figure num">22<span class="u">&nbsp;min</span></span></div>
+            <div class="detail num" id="detail">Leave by 5:10&nbsp;<span class="dotc">·</span> 5:30 ferry</div>
+            <div class="next num" id="next">Next option: leave 5:40</div>
+            <ul class="notes" id="notes"></ul>
+          </div>
+          <div class="wave" data-wave data-boat></div>
+        </div>
+        <table class="rows num"><tbody id="rows"></tbody></table>
+        <p class="appfoot num" id="appfoot">15 min to the terminal + 5 min margin · San Francisco Bay Ferry timetable</p>
+        <p class="sr" aria-live="polite" id="live"></p>
+      </div>
+      <noscript><p class="noscript">Turn on JavaScript to try the clock, or open the web board.</p></noscript>
+    </div>
+
+    <div class="try" id="try">
+      <p class="try-cap" id="mins-cap">Say how long it takes you.</p>
+      <div class="controls">
+        <div>
+          <span class="ctl-label" id="acc-l">Minutes to the terminal</span>
+          <div class="stepper" role="group" aria-labelledby="acc-l">
+            <button type="button" data-step="access" data-d="-1" aria-label="One minute less">−</button>
+            <output id="acc" class="num" aria-live="polite"><span>15<small>min</small></span></output>
+            <button type="button" data-step="access" data-d="1" aria-label="One minute more">+</button>
+          </div>
+        </div>
+        <div>
+          <span class="ctl-label" id="mar-l">Margin</span>
+          <div class="stepper" role="group" aria-labelledby="mar-l">
+            <button type="button" data-step="margin" data-d="-1" aria-label="One minute less">−</button>
+            <output id="mar" class="num" aria-live="polite"><span>5<small>min</small></span></output>
+            <button type="button" data-step="margin" data-d="1" aria-label="One minute more">+</button>
+          </div>
+        </div>
+      </div>
+      <div class="pin">
+        <button type="button" class="switch" role="switch" id="pin" aria-checked="true" aria-labelledby="pin-l" aria-describedby="pin-hint"></button>
+        <div>
+          <label id="pin-l" for="pin">Show a weekday at 4:48 PM</label>
+          <p id="pin-hint">The clock is held at Mon Dec 7, 4:48 PM Pacific Time. Turn this off to use the time now.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS: genuinely a sequence. -->
+  <section class="sec wrap" aria-labelledby="h-how">
+    <h2 id="h-how">Three steps, then one number.</h2>
+    <ol class="steps">
+      <li><h3>Pick your boat.</h3><p>Where you get on, where you're going. Any San Francisco Bay Ferry route.</p></li>
+      <li><h3>Say how long it takes you.</h3><p>Your walk, ride or drive to the terminal, plus a few minutes of margin. In the apps you can time your walk once and use that.</p></li>
+      <li><h3>Leave when it says.</h3><p>WhenBoat does the timetable math and counts down to the moment you need to go: <span class="say">Leave in 12 min</span>, then <span class="say">Leave work by 5:00 · 5:20 ferry</span>, then <span class="say">Next option: leave 5:45</span>.</p></li>
+    </ol>
+    <div class="after-steps">
+      <p>Set it up as a commute and it points to work in the morning and home in the evening, on its own. One tap flips it.</p>
+      <p>It rounds down, never up. A late boat never buys you extra time.</p>
+    </div>
+  </section>
+
+  <!-- WHEREVER YOU GLANCE: two illustrations driven by the clock above. -->
+  <section class="sec wrap" aria-labelledby="h-glance">
+    <div class="glance-head">
+      <h2 id="h-glance">Wherever you glance.</h2>
+      <div>
+        <p class="lede">The same answer, wherever you already look. The two illustrations below follow the clock above. Pick another boat and they change too.</p>
+        <p class="lede">Widgets show the time to leave, like <span class="say" id="s-example">Leave 5:10</span>, so they're right even when they can't refresh every minute.</p>
+      </div>
+    </div>
+
+    <div class="glance num">
+      <figure class="g">
+        <figcaption><b>iPhone Lock Screen</b>A widget with your leave time. Set an alert and a countdown joins it, there and in the Dynamic Island.</figcaption>
+        <div class="stage" aria-hidden="true">
+          <div class="ls">
+            <p class="ls-date" id="s-lock-date">Monday, December 7</p>
+            <p class="ls-time" id="s-lock-time">4:48</p>
+            <div class="ls-w">
+              <p class="ls-1" id="s-ls-1">Leave 5:10</p>
+              <p class="ls-2" id="s-ls-2">5:30 ferry · Oakland</p>
+              <p class="ls-3" id="s-ls-3">Next option: leave 5:40</p>
+            </div>
+          </div>
+        </div>
+      </figure>
+
+      <figure class="g">
+        <figcaption><b>Mac menu bar</b>The time to leave, up where you already look for the time. Click it for the whole answer.</figcaption>
+        <div class="stage" aria-hidden="true">
+          <div class="mb">
+            <span class="mbi"><span data-mark></span><span id="s-mac-label">22 min</span></span>
+            <span class="mbi dim" id="s-mac-clock">Mon Dec 7&nbsp;&nbsp;4:48 PM</span>
+          </div>
+        </div>
+      </figure>
+    </div>
+
+    <dl class="also">
+      <div><dt>Apple Watch.</dt> <dd>The answer on your wrist, and on your watch face.</dd></div>
+      <div><dt>Android.</dt> <dd>A home-screen widget, a Quick Settings tile, shortcuts, and a countdown in your notifications.</dd></div>
+      <div><dt>iPhone and iPad.</dt> <dd>Home-screen widgets, and on iPad the clock next to the full timetable.</dd></div>
+      <div><dt>Web.</dt> <dd>The full board in any browser at <a href="https://whenboat.app">whenboat.app</a>. Nothing to install.</dd></div>
+    </dl>
+  </section>
+
+  <!-- LEAVE ALERTS -->
+  <section class="sec wrap alerts split" aria-labelledby="h-alerts">
+    <div class="side">
+      <h2 id="h-alerts">Toot-toot. Time to go.</h2>
+      <p class="lede">Tap any sailing and choose <span class="say">Remind me to leave</span>. At your leave time, your phone plays a short boat horn, a real recording: two friendly toots. Rather not? Pick Quiet.</p>
+      <p>The alert is scheduled on your phone, so it goes off with the app closed and no signal. WhenBoat only says <span class="say">Boat horn set for 5:00 PM</span> once your phone has actually accepted it. Your watch gets a tap.</p>
+      <p class="quiet">On the web board, alerts work while the page is open.</p>
+    </div>
+    <div class="note-demo">
+      <div class="notif" role="img" aria-labelledby="s-notif-l">
+        <span class="ni" aria-hidden="true"><span data-mark></span></span>
+        <div aria-hidden="true">
+          <div class="nh"><span>WhenBoat</span><span>now</span></div>
+          <div class="nt">Time to leave for the ferry</div>
+          <div class="nb num" id="s-notif">Leave now for the 5:30 PM ferry from San Francisco to Oakland.</div>
+        </div>
+        <span class="sr" id="s-notif-l">Example leave alert: Time to leave for the ferry.</span>
+      </div>
+      <button type="button" class="textbtn" id="horn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+        <span id="horn-l">Hear the horn</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- PRIVATE BY DESIGN -->
+  <section class="sec wrap split" aria-labelledby="h-private">
+    <div class="side">
+      <h2 id="h-private">It doesn't need to know you.</h2>
+      <p class="count">One small thing, out in the open: WhenBoat can send an anonymous count of which route you used, at most once per route per day, with no ID attached. One switch in Settings turns it off. On the web, browsers that send Global Privacy Control never send it.</p>
+      <p class="pp"><a href="/privacy">Read the privacy policy</a></p>
+    </div>
+    <div>
+      <dl class="facts">
+        <div><dt>No account.</dt><dd>Nothing to sign up for.</dd></div>
+        <div><dt>No location.</dt><dd>WhenBoat never asks where you are. You tell it your minutes.</dd></div>
+        <div><dt>Your commute stays on your device.</dt><dd>Your terminals, times and alerts are never uploaded.</dd></div>
+        <div><dt>No ads, no tracking, no third-party analytics.</dt></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- FREE + WOODSTOCK -->
+  <section class="sec wrap free-row" aria-labelledby="h-free">
+    <div>
+      <h2 id="h-free">Free. That's it.</h2>
+      <p class="lede">No price, no subscription, no ads. WhenBoat is a small, independent project for people who ride the boat.</p>
+    </div>
+    <aside class="woodstock" aria-labelledby="h-wood">
+      <div class="yboat" aria-hidden="true">
+        <svg class="sea" viewBox="0 0 390 34" preserveAspectRatio="none"><path d="M0 22 C 40 22, 60 14, 100 14 S 160 22, 200 22 S 260 14, 300 14 S 360 22, 390 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".7" vector-effect="non-scaling-stroke"/></svg>
+        <svg class="b" viewBox="0 30 100 50"><path class="hull" fill-rule="evenodd" d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"/><path class="hull" d="M42 32h11l5 8H47z"/><path fill="var(--blue)" d="M7 74h17l-2 3H5z"/></svg>
+      </div>
+      <div>
+        <h3 id="h-wood">Meet Woodstock by WhenBoat.</h3>
+        <p>The free Oakland–Alameda Water Shuttle is one little yellow boat: the Woodstock. So it gets its own little yellow app. One tap for your direction, one answer for when to leave. Coming soon.</p>
+      </div>
+    </aside>
+  </section>
+
+  <!-- OPTIONAL: open source. Study annotation in the figcaption only. -->
+  <section class="sec wrap" aria-labelledby="h-oss">
+    <figure>
+      <div class="optional">
+        <div class="split">
+          <h2 id="h-oss">Open source, so you can check our work.</h2>
+          <div>
+            <p class="lede">WhenBoat's code is public. Read exactly how it works out your leave time, and see for yourself that your commute never leaves your phone.</p>
+            <p>The rules live in one set of hand-written test cases that the iPhone, Android and web versions all pass, so <span class="say">Leave in 12 min</span> means the same thing everywhere. Each app is native: Swift, Kotlin and TypeScript. To help, start with the rules, then pick a platform.</p>
+            <a class="textbtn" href="#">See the code</a>
+          </div>
+        </div>
+      </div>
+      <figcaption class="optional-note"><b>Optional block.</b> Leave it off the page unless the owner publishes the source under an open-source license. LICENSE says all rights reserved today.</figcaption>
+    </figure>
+  </section>
+
+  <!-- FAQ -->
+  <section class="sec wrap split faq" aria-labelledby="h-faq">
+    <h2 id="h-faq">Questions</h2>
+    <div>
+      <details open>
+        <summary>Which ferries does it cover?<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <p>San Francisco Bay Ferry, every route in its published timetable. That includes San Francisco (the Ferry Building and Pier 41), Alameda (Main Street and Seaplane Lagoon), Oakland, Harbor Bay, South San Francisco, Richmond, Vallejo and Mare Island, plus the Oakland–Alameda Water Shuttle. Other ferry operators aren't included.</p>
+      </details>
+      <details>
+        <summary>Is WhenBoat official?<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <p>No. WhenBoat is an independent project. It isn't affiliated with or endorsed by San Francisco Bay Ferry, WETA, MTC or 511. It uses the timetable San Francisco Bay Ferry publishes. For service notices, the operator always has the final word.</p>
+      </details>
+      <details>
+        <summary>Where do the times come from, and how accurate are they?<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <p>From San Francisco Bay Ferry's published timetable, with no times changed. WhenBoat rounds down, so it never tells you that you have more time than you do. When it can't vouch for the data, it says <span class="say">Timetable expired</span> instead of guessing. Your leave time is only as good as the minutes you give it, so time your walk once.</p>
+      </details>
+      <details>
+        <summary>Does it work offline?<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <p>Yes. The apps come with the timetable built in, so they answer from the first launch, even in airplane mode, and refresh it when they can. Alerts are scheduled on your phone, so they go off without signal. The web board keeps working once it has loaded and remembers about a week of timetable. If a device has been offline so long that its timetable runs out, it says so.</p>
+      </details>
+      <details>
+        <summary>What does it cost?<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <p>Nothing. No price, no subscription, no ads.</p>
+      </details>
+      <details>
+        <summary>What does WhenBoat know about me?<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <p>Almost nothing. There's no account and no location, and your commute and alerts stay on your device. Like any app or website, our host (Cloudflare) sees your IP address when the timetable downloads. WhenBoat can also send an anonymous count of the route you used, once per route per day; turn it off in Settings. <a href="/privacy">Privacy policy</a>.</p>
+      </details>
+      <details>
+        <summary>Is there an Android app? Can I use it on the web?<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <p>Both. The apps for iPhone, iPad, Mac, Apple Watch and Android are coming soon to the App Store and Google Play. They need iOS 18, macOS 15, watchOS 11 or Android 10, or later. The web board works today in any current browser at <a href="https://whenboat.app">whenboat.app</a>.</p>
+      </details>
+      <details>
+        <summary>What if a boat is late or cancelled?<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <p>Today, WhenBoat won't know. Live updates aren't switched on yet, so it shows timetable times and says so (<span class="say">Timetable times only</span>). Check San Francisco Bay Ferry's notices, especially in bad weather, on holidays and for the last boat. When live updates arrive, a delay still won't give you extra time, and a cancelled boat will drop out of the answer, along with its alert.</p>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <div class="site-foot grid">
+    <a class="brand" href="#" aria-label="WhenBoat home">
+      <svg class="mk" viewBox="0 30 100 50" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"/><path fill="currentColor" d="M42 32h11l5 8H47z"/><path fill="var(--accent)" d="M7 74h17l-2 3H5z"/></svg>
+      <span>WhenBoat</span>
+    </a>
+    <div>
+      <p>WhenBoat is independent. It isn't affiliated with or endorsed by San Francisco Bay Ferry, WETA, MTC or 511. Schedule data: San Francisco Bay Ferry. Check operator notices before you travel.</p>
+      <nav aria-label="Footer">
+        <a class="web" href="https://whenboat.app">Open WhenBoat on the web</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/licenses">Licenses</a>
+        <a href="/support">Support</a>
+      </nav>
+    </div>
+  </div>
+</footer>
+
+<audio id="horn-audio" preload="none">
+  <source src="../../horn/horn.m4a" type="audio/mp4">
+  <source src="../../horn/horn.wav" type="audio/wav">
+</audio>
+<script type="application/json" id="demo-data">{"note":"Study-only slice of the bundled SF Bay Ferry timetable (feed 2026-12-04). Production uses web/public/data/sfbay-snapshot.deflate with the real engine. Study C adds noDropOff: sailings in the snapshot with no drop-off at the destination, which the engine keeps on the board but never offers as an answer.","timeZone":"America/Los_Angeles","terminals":{"sf-ferry-building":{"name":"San Francisco Ferry Building","shortName":"San Francisco"},"alameda-seaplane":{"name":"Alameda Seaplane Lagoon Ferry Terminal","shortName":"Alameda Seaplane"},"main-street-alameda":{"name":"Main Street Alameda Ferry Terminal","shortName":"Main Street Alameda"},"oakland":{"name":"Oakland Ferry Terminal","shortName":"Oakland"},"vallejo":{"name":"Vallejo Ferry Terminal","shortName":"Vallejo"},"harbor-bay":{"name":"Harbor Bay Ferry Terminal","shortName":"Harbor Bay"},"alameda-bohol-circle":{"name":"Alameda Bohol Circle Dock","shortName":"Alameda Bohol Circle"},"jack-london-water-shuttle":{"name":"Jack London Square Water Shuttle Dock","shortName":"Jack London Water Shuttle"}},"departures":{"sf-ferry-building>alameda-seaplane":{"2026-12-06":[],"2026-12-07":["2026-12-07T06:55:00-08:00","2026-12-07T07:50:00-08:00","2026-12-07T08:45:00-08:00","2026-12-07T10:25:00-08:00","2026-12-07T11:25:00-08:00","2026-12-07T12:00:00-08:00","2026-12-07T13:00:00-08:00","2026-12-07T14:30:00-08:00","2026-12-07T15:25:00-08:00","2026-12-07T16:30:00-08:00","2026-12-07T17:00:00-08:00","2026-12-07T17:30:00-08:00","2026-12-07T18:25:00-08:00","2026-12-07T19:15:00-08:00","2026-12-07T20:10:00-08:00","2026-12-07T21:05:00-08:00","2026-12-07T22:35:00-08:00"],"2026-12-08":["2026-12-08T06:55:00-08:00","2026-12-08T07:50:00-08:00","2026-12-08T08:45:00-08:00","2026-12-08T10:25:00-08:00","2026-12-08T11:25:00-08:00","2026-12-08T12:00:00-08:00","2026-12-08T13:00:00-08:00","2026-12-08T14:30:00-08:00","2026-12-08T15:25:00-08:00","2026-12-08T16:30:00-08:00","2026-12-08T17:00:00-08:00","2026-12-08T17:30:00-08:00","2026-12-08T18:25:00-08:00","2026-12-08T19:15:00-08:00","2026-12-08T20:10:00-08:00","2026-12-08T21:05:00-08:00","2026-12-08T22:35:00-08:00"],"2026-12-09":["2026-12-09T06:55:00-08:00","2026-12-09T07:50:00-08:00","2026-12-09T08:45:00-08:00","2026-12-09T10:25:00-08:00","2026-12-09T11:25:00-08:00","2026-12-09T12:00:00-08:00","2026-12-09T13:00:00-08:00","2026-12-09T14:30:00-08:00","2026-12-09T15:25:00-08:00","2026-12-09T16:30:00-08:00","2026-12-09T17:00:00-08:00","2026-12-09T17:30:00-08:00","2026-12-09T18:25:00-08:00","2026-12-09T19:15:00-08:00","2026-12-09T20:10:00-08:00","2026-12-09T21:05:00-08:00","2026-12-09T22:35:00-08:00"],"2026-12-10":["2026-12-10T06:55:00-08:00","2026-12-10T07:50:00-08:00","2026-12-10T08:45:00-08:00","2026-12-10T10:25:00-08:00","2026-12-10T11:25:00-08:00","2026-12-10T12:00:00-08:00","2026-12-10T13:00:00-08:00","2026-12-10T14:30:00-08:00","2026-12-10T15:25:00-08:00","2026-12-10T16:30:00-08:00","2026-12-10T17:00:00-08:00","2026-12-10T17:30:00-08:00","2026-12-10T18:25:00-08:00","2026-12-10T19:15:00-08:00","2026-12-10T20:10:00-08:00","2026-12-10T21:05:00-08:00","2026-12-10T22:35:00-08:00"],"2026-12-11":["2026-12-11T06:55:00-08:00","2026-12-11T07:50:00-08:00","2026-12-11T08:45:00-08:00","2026-12-11T10:25:00-08:00","2026-12-11T11:25:00-08:00","2026-12-11T12:00:00-08:00","2026-12-11T13:00:00-08:00","2026-12-11T14:30:00-08:00","2026-12-11T15:25:00-08:00","2026-12-11T16:30:00-08:00","2026-12-11T17:00:00-08:00","2026-12-11T17:30:00-08:00","2026-12-11T18:25:00-08:00","2026-12-11T19:15:00-08:00","2026-12-11T20:10:00-08:00","2026-12-11T21:05:00-08:00","2026-12-11T22:35:00-08:00"],"2026-12-12":[],"2026-12-13":[],"2026-12-14":["2026-12-14T06:55:00-08:00","2026-12-14T07:50:00-08:00","2026-12-14T08:45:00-08:00","2026-12-14T10:25:00-08:00","2026-12-14T11:25:00-08:00","2026-12-14T12:00:00-08:00","2026-12-14T13:00:00-08:00","2026-12-14T14:30:00-08:00","2026-12-14T15:25:00-08:00","2026-12-14T16:30:00-08:00","2026-12-14T17:00:00-08:00","2026-12-14T17:30:00-08:00","2026-12-14T18:25:00-08:00","2026-12-14T19:15:00-08:00","2026-12-14T20:10:00-08:00","2026-12-14T21:05:00-08:00","2026-12-14T22:35:00-08:00"],"2026-12-15":["2026-12-15T06:55:00-08:00","2026-12-15T07:50:00-08:00","2026-12-15T08:45:00-08:00","2026-12-15T10:25:00-08:00","2026-12-15T11:25:00-08:00","2026-12-15T12:00:00-08:00","2026-12-15T13:00:00-08:00","2026-12-15T14:30:00-08:00","2026-12-15T15:25:00-08:00","2026-12-15T16:30:00-08:00","2026-12-15T17:00:00-08:00","2026-12-15T17:30:00-08:00","2026-12-15T18:25:00-08:00","2026-12-15T19:15:00-08:00","2026-12-15T20:10:00-08:00","2026-12-15T21:05:00-08:00","2026-12-15T22:35:00-08:00"],"2026-12-16":["2026-12-16T06:55:00-08:00","2026-12-16T07:50:00-08:00","2026-12-16T08:45:00-08:00","2026-12-16T10:25:00-08:00","2026-12-16T11:25:00-08:00","2026-12-16T12:00:00-08:00","2026-12-16T13:00:00-08:00","2026-12-16T14:30:00-08:00","2026-12-16T15:25:00-08:00","2026-12-16T16:30:00-08:00","2026-12-16T17:00:00-08:00","2026-12-16T17:30:00-08:00","2026-12-16T18:25:00-08:00","2026-12-16T19:15:00-08:00","2026-12-16T20:10:00-08:00","2026-12-16T21:05:00-08:00","2026-12-16T22:35:00-08:00"],"2026-12-17":["2026-12-17T06:55:00-08:00","2026-12-17T07:50:00-08:00","2026-12-17T08:45:00-08:00","2026-12-17T10:25:00-08:00","2026-12-17T11:25:00-08:00","2026-12-17T12:00:00-08:00","2026-12-17T13:00:00-08:00","2026-12-17T14:30:00-08:00","2026-12-17T15:25:00-08:00","2026-12-17T16:30:00-08:00","2026-12-17T17:00:00-08:00","2026-12-17T17:30:00-08:00","2026-12-17T18:25:00-08:00","2026-12-17T19:15:00-08:00","2026-12-17T20:10:00-08:00","2026-12-17T21:05:00-08:00","2026-12-17T22:35:00-08:00"],"2026-12-18":["2026-12-18T06:55:00-08:00","2026-12-18T07:50:00-08:00","2026-12-18T08:45:00-08:00","2026-12-18T10:25:00-08:00","2026-12-18T11:25:00-08:00","2026-12-18T12:00:00-08:00","2026-12-18T13:00:00-08:00","2026-12-18T14:30:00-08:00","2026-12-18T15:25:00-08:00","2026-12-18T16:30:00-08:00","2026-12-18T17:00:00-08:00","2026-12-18T17:30:00-08:00","2026-12-18T18:25:00-08:00","2026-12-18T19:15:00-08:00","2026-12-18T20:10:00-08:00","2026-12-18T21:05:00-08:00","2026-12-18T22:35:00-08:00"],"2026-12-19":[],"2026-12-20":[]},"alameda-seaplane>sf-ferry-building":{"2026-12-06":[],"2026-12-07":["2026-12-07T06:00:00-08:00","2026-12-07T06:30:00-08:00","2026-12-07T07:00:00-08:00","2026-12-07T07:25:00-08:00","2026-12-07T08:20:00-08:00","2026-12-07T08:45:00-08:00","2026-12-07T09:15:00-08:00","2026-12-07T10:10:00-08:00","2026-12-07T11:00:00-08:00","2026-12-07T11:50:00-08:00","2026-12-07T12:30:00-08:00","2026-12-07T13:00:00-08:00","2026-12-07T14:00:00-08:00","2026-12-07T14:55:00-08:00","2026-12-07T15:35:00-08:00","2026-12-07T15:50:00-08:00","2026-12-07T17:00:00-08:00","2026-12-07T17:25:00-08:00","2026-12-07T18:00:00-08:00","2026-12-07T19:00:00-08:00","2026-12-07T19:50:00-08:00"],"2026-12-08":["2026-12-08T06:00:00-08:00","2026-12-08T06:30:00-08:00","2026-12-08T07:00:00-08:00","2026-12-08T07:25:00-08:00","2026-12-08T08:20:00-08:00","2026-12-08T08:45:00-08:00","2026-12-08T09:15:00-08:00","2026-12-08T10:10:00-08:00","2026-12-08T11:00:00-08:00","2026-12-08T11:50:00-08:00","2026-12-08T12:30:00-08:00","2026-12-08T13:00:00-08:00","2026-12-08T14:00:00-08:00","2026-12-08T14:55:00-08:00","2026-12-08T15:35:00-08:00","2026-12-08T15:50:00-08:00","2026-12-08T17:00:00-08:00","2026-12-08T17:25:00-08:00","2026-12-08T18:00:00-08:00","2026-12-08T19:00:00-08:00","2026-12-08T19:50:00-08:00"],"2026-12-09":["2026-12-09T06:00:00-08:00","2026-12-09T06:30:00-08:00","2026-12-09T07:00:00-08:00","2026-12-09T07:25:00-08:00","2026-12-09T08:20:00-08:00","2026-12-09T08:45:00-08:00","2026-12-09T09:15:00-08:00","2026-12-09T10:10:00-08:00","2026-12-09T11:00:00-08:00","2026-12-09T11:50:00-08:00","2026-12-09T12:30:00-08:00","2026-12-09T13:00:00-08:00","2026-12-09T14:00:00-08:00","2026-12-09T14:55:00-08:00","2026-12-09T15:35:00-08:00","2026-12-09T15:50:00-08:00","2026-12-09T17:00:00-08:00","2026-12-09T17:25:00-08:00","2026-12-09T18:00:00-08:00","2026-12-09T19:00:00-08:00","2026-12-09T19:50:00-08:00"],"2026-12-10":["2026-12-10T06:00:00-08:00","2026-12-10T06:30:00-08:00","2026-12-10T07:00:00-08:00","2026-12-10T07:25:00-08:00","2026-12-10T08:20:00-08:00","2026-12-10T08:45:00-08:00","2026-12-10T09:15:00-08:00","2026-12-10T10:10:00-08:00","2026-12-10T11:00:00-08:00","2026-12-10T11:50:00-08:00","2026-12-10T12:30:00-08:00","2026-12-10T13:00:00-08:00","2026-12-10T14:00:00-08:00","2026-12-10T14:55:00-08:00","2026-12-10T15:35:00-08:00","2026-12-10T15:50:00-08:00","2026-12-10T17:00:00-08:00","2026-12-10T17:25:00-08:00","2026-12-10T18:00:00-08:00","2026-12-10T19:00:00-08:00","2026-12-10T19:50:00-08:00"],"2026-12-11":["2026-12-11T06:00:00-08:00","2026-12-11T06:30:00-08:00","2026-12-11T07:00:00-08:00","2026-12-11T07:25:00-08:00","2026-12-11T08:20:00-08:00","2026-12-11T08:45:00-08:00","2026-12-11T09:15:00-08:00","2026-12-11T10:10:00-08:00","2026-12-11T11:00:00-08:00","2026-12-11T11:50:00-08:00","2026-12-11T12:30:00-08:00","2026-12-11T13:00:00-08:00","2026-12-11T14:00:00-08:00","2026-12-11T14:55:00-08:00","2026-12-11T15:35:00-08:00","2026-12-11T15:50:00-08:00","2026-12-11T17:00:00-08:00","2026-12-11T17:25:00-08:00","2026-12-11T18:00:00-08:00","2026-12-11T19:00:00-08:00","2026-12-11T19:50:00-08:00"],"2026-12-12":[],"2026-12-13":[],"2026-12-14":["2026-12-14T06:00:00-08:00","2026-12-14T06:30:00-08:00","2026-12-14T07:00:00-08:00","2026-12-14T07:25:00-08:00","2026-12-14T08:20:00-08:00","2026-12-14T08:45:00-08:00","2026-12-14T09:15:00-08:00","2026-12-14T10:10:00-08:00","2026-12-14T11:00:00-08:00","2026-12-14T11:50:00-08:00","2026-12-14T12:30:00-08:00","2026-12-14T13:00:00-08:00","2026-12-14T14:00:00-08:00","2026-12-14T14:55:00-08:00","2026-12-14T15:35:00-08:00","2026-12-14T15:50:00-08:00","2026-12-14T17:00:00-08:00","2026-12-14T17:25:00-08:00","2026-12-14T18:00:00-08:00","2026-12-14T19:00:00-08:00","2026-12-14T19:50:00-08:00"],"2026-12-15":["2026-12-15T06:00:00-08:00","2026-12-15T06:30:00-08:00","2026-12-15T07:00:00-08:00","2026-12-15T07:25:00-08:00","2026-12-15T08:20:00-08:00","2026-12-15T08:45:00-08:00","2026-12-15T09:15:00-08:00","2026-12-15T10:10:00-08:00","2026-12-15T11:00:00-08:00","2026-12-15T11:50:00-08:00","2026-12-15T12:30:00-08:00","2026-12-15T13:00:00-08:00","2026-12-15T14:00:00-08:00","2026-12-15T14:55:00-08:00","2026-12-15T15:35:00-08:00","2026-12-15T15:50:00-08:00","2026-12-15T17:00:00-08:00","2026-12-15T17:25:00-08:00","2026-12-15T18:00:00-08:00","2026-12-15T19:00:00-08:00","2026-12-15T19:50:00-08:00"],"2026-12-16":["2026-12-16T06:00:00-08:00","2026-12-16T06:30:00-08:00","2026-12-16T07:00:00-08:00","2026-12-16T07:25:00-08:00","2026-12-16T08:20:00-08:00","2026-12-16T08:45:00-08:00","2026-12-16T09:15:00-08:00","2026-12-16T10:10:00-08:00","2026-12-16T11:00:00-08:00","2026-12-16T11:50:00-08:00","2026-12-16T12:30:00-08:00","2026-12-16T13:00:00-08:00","2026-12-16T14:00:00-08:00","2026-12-16T14:55:00-08:00","2026-12-16T15:35:00-08:00","2026-12-16T15:50:00-08:00","2026-12-16T17:00:00-08:00","2026-12-16T17:25:00-08:00","2026-12-16T18:00:00-08:00","2026-12-16T19:00:00-08:00","2026-12-16T19:50:00-08:00"],"2026-12-17":["2026-12-17T06:00:00-08:00","2026-12-17T06:30:00-08:00","2026-12-17T07:00:00-08:00","2026-12-17T07:25:00-08:00","2026-12-17T08:20:00-08:00","2026-12-17T08:45:00-08:00","2026-12-17T09:15:00-08:00","2026-12-17T10:10:00-08:00","2026-12-17T11:00:00-08:00","2026-12-17T11:50:00-08:00","2026-12-17T12:30:00-08:00","2026-12-17T13:00:00-08:00","2026-12-17T14:00:00-08:00","2026-12-17T14:55:00-08:00","2026-12-17T15:35:00-08:00","2026-12-17T15:50:00-08:00","2026-12-17T17:00:00-08:00","2026-12-17T17:25:00-08:00","2026-12-17T18:00:00-08:00","2026-12-17T19:00:00-08:00","2026-12-17T19:50:00-08:00"],"2026-12-18":["2026-12-18T06:00:00-08:00","2026-12-18T06:30:00-08:00","2026-12-18T07:00:00-08:00","2026-12-18T07:25:00-08:00","2026-12-18T08:20:00-08:00","2026-12-18T08:45:00-08:00","2026-12-18T09:15:00-08:00","2026-12-18T10:10:00-08:00","2026-12-18T11:00:00-08:00","2026-12-18T11:50:00-08:00","2026-12-18T12:30:00-08:00","2026-12-18T13:00:00-08:00","2026-12-18T14:00:00-08:00","2026-12-18T14:55:00-08:00","2026-12-18T15:35:00-08:00","2026-12-18T15:50:00-08:00","2026-12-18T17:00:00-08:00","2026-12-18T17:25:00-08:00","2026-12-18T18:00:00-08:00","2026-12-18T19:00:00-08:00","2026-12-18T19:50:00-08:00"],"2026-12-19":[],"2026-12-20":[]},"sf-ferry-building>main-street-alameda":{"2026-12-06":["2026-12-06T09:20:00-08:00","2026-12-06T10:35:00-08:00","2026-12-06T11:30:00-08:00","2026-12-06T12:50:00-08:00","2026-12-06T13:45:00-08:00","2026-12-06T14:10:00-08:00","2026-12-06T14:30:00-08:00","2026-12-06T15:30:00-08:00","2026-12-06T16:30:00-08:00","2026-12-06T17:00:00-08:00","2026-12-06T17:50:00-08:00","2026-12-06T19:10:00-08:00","2026-12-06T20:30:00-08:00","2026-12-06T22:15:00-08:00"],"2026-12-07":["2026-12-07T06:25:00-08:00"],"2026-12-08":["2026-12-08T06:25:00-08:00"],"2026-12-09":["2026-12-09T06:25:00-08:00"],"2026-12-10":["2026-12-10T06:25:00-08:00"],"2026-12-11":["2026-12-11T06:25:00-08:00"],"2026-12-12":["2026-12-12T09:20:00-08:00","2026-12-12T10:35:00-08:00","2026-12-12T11:30:00-08:00","2026-12-12T12:50:00-08:00","2026-12-12T13:45:00-08:00","2026-12-12T14:10:00-08:00","2026-12-12T14:30:00-08:00","2026-12-12T15:30:00-08:00","2026-12-12T16:30:00-08:00","2026-12-12T17:00:00-08:00","2026-12-12T17:50:00-08:00","2026-12-12T19:10:00-08:00","2026-12-12T20:30:00-08:00","2026-12-12T22:15:00-08:00"],"2026-12-13":["2026-12-13T09:20:00-08:00","2026-12-13T10:35:00-08:00","2026-12-13T11:30:00-08:00","2026-12-13T12:50:00-08:00","2026-12-13T13:45:00-08:00","2026-12-13T14:10:00-08:00","2026-12-13T14:30:00-08:00","2026-12-13T15:30:00-08:00","2026-12-13T16:30:00-08:00","2026-12-13T17:00:00-08:00","2026-12-13T17:50:00-08:00","2026-12-13T19:10:00-08:00","2026-12-13T20:30:00-08:00","2026-12-13T22:15:00-08:00"],"2026-12-14":["2026-12-14T06:25:00-08:00"],"2026-12-15":["2026-12-15T06:25:00-08:00"],"2026-12-16":["2026-12-16T06:25:00-08:00"],"2026-12-17":["2026-12-17T06:25:00-08:00"],"2026-12-18":["2026-12-18T06:25:00-08:00"],"2026-12-19":["2026-12-19T09:20:00-08:00","2026-12-19T10:35:00-08:00","2026-12-19T11:30:00-08:00","2026-12-19T12:50:00-08:00","2026-12-19T13:45:00-08:00","2026-12-19T14:10:00-08:00","2026-12-19T14:30:00-08:00","2026-12-19T15:30:00-08:00","2026-12-19T16:30:00-08:00","2026-12-19T17:00:00-08:00","2026-12-19T17:50:00-08:00","2026-12-19T19:10:00-08:00","2026-12-19T20:30:00-08:00","2026-12-19T22:15:00-08:00"],"2026-12-20":["2026-12-20T09:20:00-08:00","2026-12-20T10:35:00-08:00","2026-12-20T11:30:00-08:00","2026-12-20T12:50:00-08:00","2026-12-20T13:45:00-08:00","2026-12-20T14:10:00-08:00","2026-12-20T14:30:00-08:00","2026-12-20T15:30:00-08:00","2026-12-20T16:30:00-08:00","2026-12-20T17:00:00-08:00","2026-12-20T17:50:00-08:00","2026-12-20T19:10:00-08:00","2026-12-20T20:30:00-08:00","2026-12-20T22:15:00-08:00"]},"main-street-alameda>sf-ferry-building":{"2026-12-06":["2026-12-06T08:30:00-08:00","2026-12-06T09:45:00-08:00","2026-12-06T11:00:00-08:00","2026-12-06T11:55:00-08:00","2026-12-06T13:15:00-08:00","2026-12-06T14:10:00-08:00","2026-12-06T14:35:00-08:00","2026-12-06T14:55:00-08:00","2026-12-06T15:55:00-08:00","2026-12-06T16:55:00-08:00","2026-12-06T17:25:00-08:00","2026-12-06T18:15:00-08:00","2026-12-06T19:35:00-08:00","2026-12-06T20:55:00-08:00"],"2026-12-07":[],"2026-12-08":[],"2026-12-09":[],"2026-12-10":[],"2026-12-11":[],"2026-12-12":["2026-12-12T08:30:00-08:00","2026-12-12T09:45:00-08:00","2026-12-12T11:00:00-08:00","2026-12-12T11:55:00-08:00","2026-12-12T13:15:00-08:00","2026-12-12T14:10:00-08:00","2026-12-12T14:35:00-08:00","2026-12-12T14:55:00-08:00","2026-12-12T15:55:00-08:00","2026-12-12T16:55:00-08:00","2026-12-12T17:25:00-08:00","2026-12-12T18:15:00-08:00","2026-12-12T19:35:00-08:00","2026-12-12T20:55:00-08:00"],"2026-12-13":["2026-12-13T08:30:00-08:00","2026-12-13T09:45:00-08:00","2026-12-13T11:00:00-08:00","2026-12-13T11:55:00-08:00","2026-12-13T13:15:00-08:00","2026-12-13T14:10:00-08:00","2026-12-13T14:35:00-08:00","2026-12-13T14:55:00-08:00","2026-12-13T15:55:00-08:00","2026-12-13T16:55:00-08:00","2026-12-13T17:25:00-08:00","2026-12-13T18:15:00-08:00","2026-12-13T19:35:00-08:00","2026-12-13T20:55:00-08:00"],"2026-12-14":[],"2026-12-15":[],"2026-12-16":[],"2026-12-17":[],"2026-12-18":[],"2026-12-19":["2026-12-19T08:30:00-08:00","2026-12-19T09:45:00-08:00","2026-12-19T11:00:00-08:00","2026-12-19T11:55:00-08:00","2026-12-19T13:15:00-08:00","2026-12-19T14:10:00-08:00","2026-12-19T14:35:00-08:00","2026-12-19T14:55:00-08:00","2026-12-19T15:55:00-08:00","2026-12-19T16:55:00-08:00","2026-12-19T17:25:00-08:00","2026-12-19T18:15:00-08:00","2026-12-19T19:35:00-08:00","2026-12-19T20:55:00-08:00"],"2026-12-20":["2026-12-20T08:30:00-08:00","2026-12-20T09:45:00-08:00","2026-12-20T11:00:00-08:00","2026-12-20T11:55:00-08:00","2026-12-20T13:15:00-08:00","2026-12-20T14:10:00-08:00","2026-12-20T14:35:00-08:00","2026-12-20T14:55:00-08:00","2026-12-20T15:55:00-08:00","2026-12-20T16:55:00-08:00","2026-12-20T17:25:00-08:00","2026-12-20T18:15:00-08:00","2026-12-20T19:35:00-08:00","2026-12-20T20:55:00-08:00"]},"sf-ferry-building>oakland":{"2026-12-06":["2026-12-06T22:15:00-08:00"],"2026-12-07":["2026-12-07T06:25:00-08:00","2026-12-07T07:05:00-08:00","2026-12-07T07:30:00-08:00","2026-12-07T08:10:00-08:00","2026-12-07T08:35:00-08:00","2026-12-07T09:35:00-08:00","2026-12-07T10:05:00-08:00","2026-12-07T10:25:00-08:00","2026-12-07T11:00:00-08:00","2026-12-07T11:25:00-08:00","2026-12-07T12:25:00-08:00","2026-12-07T13:35:00-08:00","2026-12-07T14:35:00-08:00","2026-12-07T15:30:00-08:00","2026-12-07T16:25:00-08:00","2026-12-07T17:30:00-08:00","2026-12-07T18:00:00-08:00","2026-12-07T19:05:00-08:00","2026-12-07T20:25:00-08:00","2026-12-07T21:35:00-08:00"],"2026-12-08":["2026-12-08T06:25:00-08:00","2026-12-08T07:05:00-08:00","2026-12-08T07:30:00-08:00","2026-12-08T08:10:00-08:00","2026-12-08T08:35:00-08:00","2026-12-08T09:35:00-08:00","2026-12-08T10:05:00-08:00","2026-12-08T10:25:00-08:00","2026-12-08T11:00:00-08:00","2026-12-08T11:25:00-08:00","2026-12-08T12:25:00-08:00","2026-12-08T13:35:00-08:00","2026-12-08T14:35:00-08:00","2026-12-08T15:30:00-08:00","2026-12-08T16:25:00-08:00","2026-12-08T17:30:00-08:00","2026-12-08T18:00:00-08:00","2026-12-08T19:05:00-08:00","2026-12-08T20:25:00-08:00","2026-12-08T21:35:00-08:00"],"2026-12-09":["2026-12-09T06:25:00-08:00","2026-12-09T07:05:00-08:00","2026-12-09T07:30:00-08:00","2026-12-09T08:10:00-08:00","2026-12-09T08:35:00-08:00","2026-12-09T09:35:00-08:00","2026-12-09T10:05:00-08:00","2026-12-09T10:25:00-08:00","2026-12-09T11:00:00-08:00","2026-12-09T11:25:00-08:00","2026-12-09T12:25:00-08:00","2026-12-09T13:35:00-08:00","2026-12-09T14:35:00-08:00","2026-12-09T15:30:00-08:00","2026-12-09T16:25:00-08:00","2026-12-09T17:30:00-08:00","2026-12-09T18:00:00-08:00","2026-12-09T19:05:00-08:00","2026-12-09T20:25:00-08:00","2026-12-09T21:35:00-08:00"],"2026-12-10":["2026-12-10T06:25:00-08:00","2026-12-10T07:05:00-08:00","2026-12-10T07:30:00-08:00","2026-12-10T08:10:00-08:00","2026-12-10T08:35:00-08:00","2026-12-10T09:35:00-08:00","2026-12-10T10:05:00-08:00","2026-12-10T10:25:00-08:00","2026-12-10T11:00:00-08:00","2026-12-10T11:25:00-08:00","2026-12-10T12:25:00-08:00","2026-12-10T13:35:00-08:00","2026-12-10T14:35:00-08:00","2026-12-10T15:30:00-08:00","2026-12-10T16:25:00-08:00","2026-12-10T17:30:00-08:00","2026-12-10T18:00:00-08:00","2026-12-10T19:05:00-08:00","2026-12-10T20:25:00-08:00","2026-12-10T21:35:00-08:00"],"2026-12-11":["2026-12-11T06:25:00-08:00","2026-12-11T07:05:00-08:00","2026-12-11T07:30:00-08:00","2026-12-11T08:10:00-08:00","2026-12-11T08:35:00-08:00","2026-12-11T09:35:00-08:00","2026-12-11T10:05:00-08:00","2026-12-11T10:25:00-08:00","2026-12-11T11:00:00-08:00","2026-12-11T11:25:00-08:00","2026-12-11T12:25:00-08:00","2026-12-11T13:35:00-08:00","2026-12-11T14:35:00-08:00","2026-12-11T15:30:00-08:00","2026-12-11T16:25:00-08:00","2026-12-11T17:30:00-08:00","2026-12-11T18:00:00-08:00","2026-12-11T19:05:00-08:00","2026-12-11T20:25:00-08:00","2026-12-11T21:35:00-08:00"],"2026-12-12":["2026-12-12T22:15:00-08:00"],"2026-12-13":["2026-12-13T22:15:00-08:00"],"2026-12-14":["2026-12-14T06:25:00-08:00","2026-12-14T07:05:00-08:00","2026-12-14T07:30:00-08:00","2026-12-14T08:10:00-08:00","2026-12-14T08:35:00-08:00","2026-12-14T09:35:00-08:00","2026-12-14T10:05:00-08:00","2026-12-14T10:25:00-08:00","2026-12-14T11:00:00-08:00","2026-12-14T11:25:00-08:00","2026-12-14T12:25:00-08:00","2026-12-14T13:35:00-08:00","2026-12-14T14:35:00-08:00","2026-12-14T15:30:00-08:00","2026-12-14T16:25:00-08:00","2026-12-14T17:30:00-08:00","2026-12-14T18:00:00-08:00","2026-12-14T19:05:00-08:00","2026-12-14T20:25:00-08:00","2026-12-14T21:35:00-08:00"],"2026-12-15":["2026-12-15T06:25:00-08:00","2026-12-15T07:05:00-08:00","2026-12-15T07:30:00-08:00","2026-12-15T08:10:00-08:00","2026-12-15T08:35:00-08:00","2026-12-15T09:35:00-08:00","2026-12-15T10:05:00-08:00","2026-12-15T10:25:00-08:00","2026-12-15T11:00:00-08:00","2026-12-15T11:25:00-08:00","2026-12-15T12:25:00-08:00","2026-12-15T13:35:00-08:00","2026-12-15T14:35:00-08:00","2026-12-15T15:30:00-08:00","2026-12-15T16:25:00-08:00","2026-12-15T17:30:00-08:00","2026-12-15T18:00:00-08:00","2026-12-15T19:05:00-08:00","2026-12-15T20:25:00-08:00","2026-12-15T21:35:00-08:00"],"2026-12-16":["2026-12-16T06:25:00-08:00","2026-12-16T07:05:00-08:00","2026-12-16T07:30:00-08:00","2026-12-16T08:10:00-08:00","2026-12-16T08:35:00-08:00","2026-12-16T09:35:00-08:00","2026-12-16T10:05:00-08:00","2026-12-16T10:25:00-08:00","2026-12-16T11:00:00-08:00","2026-12-16T11:25:00-08:00","2026-12-16T12:25:00-08:00","2026-12-16T13:35:00-08:00","2026-12-16T14:35:00-08:00","2026-12-16T15:30:00-08:00","2026-12-16T16:25:00-08:00","2026-12-16T17:30:00-08:00","2026-12-16T18:00:00-08:00","2026-12-16T19:05:00-08:00","2026-12-16T20:25:00-08:00","2026-12-16T21:35:00-08:00"],"2026-12-17":["2026-12-17T06:25:00-08:00","2026-12-17T07:05:00-08:00","2026-12-17T07:30:00-08:00","2026-12-17T08:10:00-08:00","2026-12-17T08:35:00-08:00","2026-12-17T09:35:00-08:00","2026-12-17T10:05:00-08:00","2026-12-17T10:25:00-08:00","2026-12-17T11:00:00-08:00","2026-12-17T11:25:00-08:00","2026-12-17T12:25:00-08:00","2026-12-17T13:35:00-08:00","2026-12-17T14:35:00-08:00","2026-12-17T15:30:00-08:00","2026-12-17T16:25:00-08:00","2026-12-17T17:30:00-08:00","2026-12-17T18:00:00-08:00","2026-12-17T19:05:00-08:00","2026-12-17T20:25:00-08:00","2026-12-17T21:35:00-08:00"],"2026-12-18":["2026-12-18T06:25:00-08:00","2026-12-18T07:05:00-08:00","2026-12-18T07:30:00-08:00","2026-12-18T08:10:00-08:00","2026-12-18T08:35:00-08:00","2026-12-18T09:35:00-08:00","2026-12-18T10:05:00-08:00","2026-12-18T10:25:00-08:00","2026-12-18T11:00:00-08:00","2026-12-18T11:25:00-08:00","2026-12-18T12:25:00-08:00","2026-12-18T13:35:00-08:00","2026-12-18T14:35:00-08:00","2026-12-18T15:30:00-08:00","2026-12-18T16:25:00-08:00","2026-12-18T17:30:00-08:00","2026-12-18T18:00:00-08:00","2026-12-18T19:05:00-08:00","2026-12-18T20:25:00-08:00","2026-12-18T21:35:00-08:00"],"2026-12-19":["2026-12-19T22:15:00-08:00"],"2026-12-20":["2026-12-20T22:15:00-08:00"]},"oakland>sf-ferry-building":{"2026-12-06":["2026-12-06T08:50:00-08:00","2026-12-06T10:05:00-08:00","2026-12-06T10:55:00-08:00","2026-12-06T11:20:00-08:00","2026-12-06T12:15:00-08:00","2026-12-06T13:35:00-08:00","2026-12-06T14:30:00-08:00","2026-12-06T14:55:00-08:00","2026-12-06T15:15:00-08:00","2026-12-06T16:15:00-08:00","2026-12-06T17:15:00-08:00","2026-12-06T17:45:00-08:00","2026-12-06T18:35:00-08:00","2026-12-06T19:55:00-08:00","2026-12-06T21:10:00-08:00"],"2026-12-07":["2026-12-07T06:30:00-08:00","2026-12-07T07:35:00-08:00","2026-12-07T08:00:00-08:00","2026-12-07T08:40:00-08:00","2026-12-07T09:10:00-08:00","2026-12-07T10:05:00-08:00","2026-12-07T10:35:00-08:00","2026-12-07T10:55:00-08:00","2026-12-07T11:30:00-08:00","2026-12-07T12:00:00-08:00","2026-12-07T12:55:00-08:00","2026-12-07T14:05:00-08:00","2026-12-07T15:10:00-08:00","2026-12-07T16:00:00-08:00","2026-12-07T16:55:00-08:00","2026-12-07T18:00:00-08:00","2026-12-07T18:30:00-08:00","2026-12-07T19:35:00-08:00","2026-12-07T22:05:00-08:00"],"2026-12-08":["2026-12-08T06:30:00-08:00","2026-12-08T07:35:00-08:00","2026-12-08T08:00:00-08:00","2026-12-08T08:40:00-08:00","2026-12-08T09:10:00-08:00","2026-12-08T10:05:00-08:00","2026-12-08T10:35:00-08:00","2026-12-08T10:55:00-08:00","2026-12-08T11:30:00-08:00","2026-12-08T12:00:00-08:00","2026-12-08T12:55:00-08:00","2026-12-08T14:05:00-08:00","2026-12-08T15:10:00-08:00","2026-12-08T16:00:00-08:00","2026-12-08T16:55:00-08:00","2026-12-08T18:00:00-08:00","2026-12-08T18:30:00-08:00","2026-12-08T19:35:00-08:00","2026-12-08T22:05:00-08:00"],"2026-12-09":["2026-12-09T06:30:00-08:00","2026-12-09T07:35:00-08:00","2026-12-09T08:00:00-08:00","2026-12-09T08:40:00-08:00","2026-12-09T09:10:00-08:00","2026-12-09T10:05:00-08:00","2026-12-09T10:35:00-08:00","2026-12-09T10:55:00-08:00","2026-12-09T11:30:00-08:00","2026-12-09T12:00:00-08:00","2026-12-09T12:55:00-08:00","2026-12-09T14:05:00-08:00","2026-12-09T15:10:00-08:00","2026-12-09T16:00:00-08:00","2026-12-09T16:55:00-08:00","2026-12-09T18:00:00-08:00","2026-12-09T18:30:00-08:00","2026-12-09T19:35:00-08:00","2026-12-09T22:05:00-08:00"],"2026-12-10":["2026-12-10T06:30:00-08:00","2026-12-10T07:35:00-08:00","2026-12-10T08:00:00-08:00","2026-12-10T08:40:00-08:00","2026-12-10T09:10:00-08:00","2026-12-10T10:05:00-08:00","2026-12-10T10:35:00-08:00","2026-12-10T10:55:00-08:00","2026-12-10T11:30:00-08:00","2026-12-10T12:00:00-08:00","2026-12-10T12:55:00-08:00","2026-12-10T14:05:00-08:00","2026-12-10T15:10:00-08:00","2026-12-10T16:00:00-08:00","2026-12-10T16:55:00-08:00","2026-12-10T18:00:00-08:00","2026-12-10T18:30:00-08:00","2026-12-10T19:35:00-08:00","2026-12-10T22:05:00-08:00"],"2026-12-11":["2026-12-11T06:30:00-08:00","2026-12-11T07:35:00-08:00","2026-12-11T08:00:00-08:00","2026-12-11T08:40:00-08:00","2026-12-11T09:10:00-08:00","2026-12-11T10:05:00-08:00","2026-12-11T10:35:00-08:00","2026-12-11T10:55:00-08:00","2026-12-11T11:30:00-08:00","2026-12-11T12:00:00-08:00","2026-12-11T12:55:00-08:00","2026-12-11T14:05:00-08:00","2026-12-11T15:10:00-08:00","2026-12-11T16:00:00-08:00","2026-12-11T16:55:00-08:00","2026-12-11T18:00:00-08:00","2026-12-11T18:30:00-08:00","2026-12-11T19:35:00-08:00","2026-12-11T22:05:00-08:00"],"2026-12-12":["2026-12-12T08:50:00-08:00","2026-12-12T10:05:00-08:00","2026-12-12T10:55:00-08:00","2026-12-12T11:20:00-08:00","2026-12-12T12:15:00-08:00","2026-12-12T13:35:00-08:00","2026-12-12T14:30:00-08:00","2026-12-12T14:55:00-08:00","2026-12-12T15:15:00-08:00","2026-12-12T16:15:00-08:00","2026-12-12T17:15:00-08:00","2026-12-12T17:45:00-08:00","2026-12-12T18:35:00-08:00","2026-12-12T19:55:00-08:00","2026-12-12T21:10:00-08:00"],"2026-12-13":["2026-12-13T08:50:00-08:00","2026-12-13T10:05:00-08:00","2026-12-13T10:55:00-08:00","2026-12-13T11:20:00-08:00","2026-12-13T12:15:00-08:00","2026-12-13T13:35:00-08:00","2026-12-13T14:30:00-08:00","2026-12-13T14:55:00-08:00","2026-12-13T15:15:00-08:00","2026-12-13T16:15:00-08:00","2026-12-13T17:15:00-08:00","2026-12-13T17:45:00-08:00","2026-12-13T18:35:00-08:00","2026-12-13T19:55:00-08:00","2026-12-13T21:10:00-08:00"],"2026-12-14":["2026-12-14T06:30:00-08:00","2026-12-14T07:35:00-08:00","2026-12-14T08:00:00-08:00","2026-12-14T08:40:00-08:00","2026-12-14T09:10:00-08:00","2026-12-14T10:05:00-08:00","2026-12-14T10:35:00-08:00","2026-12-14T10:55:00-08:00","2026-12-14T11:30:00-08:00","2026-12-14T12:00:00-08:00","2026-12-14T12:55:00-08:00","2026-12-14T14:05:00-08:00","2026-12-14T15:10:00-08:00","2026-12-14T16:00:00-08:00","2026-12-14T16:55:00-08:00","2026-12-14T18:00:00-08:00","2026-12-14T18:30:00-08:00","2026-12-14T19:35:00-08:00","2026-12-14T22:05:00-08:00"],"2026-12-15":["2026-12-15T06:30:00-08:00","2026-12-15T07:35:00-08:00","2026-12-15T08:00:00-08:00","2026-12-15T08:40:00-08:00","2026-12-15T09:10:00-08:00","2026-12-15T10:05:00-08:00","2026-12-15T10:35:00-08:00","2026-12-15T10:55:00-08:00","2026-12-15T11:30:00-08:00","2026-12-15T12:00:00-08:00","2026-12-15T12:55:00-08:00","2026-12-15T14:05:00-08:00","2026-12-15T15:10:00-08:00","2026-12-15T16:00:00-08:00","2026-12-15T16:55:00-08:00","2026-12-15T18:00:00-08:00","2026-12-15T18:30:00-08:00","2026-12-15T19:35:00-08:00","2026-12-15T22:05:00-08:00"],"2026-12-16":["2026-12-16T06:30:00-08:00","2026-12-16T07:35:00-08:00","2026-12-16T08:00:00-08:00","2026-12-16T08:40:00-08:00","2026-12-16T09:10:00-08:00","2026-12-16T10:05:00-08:00","2026-12-16T10:35:00-08:00","2026-12-16T10:55:00-08:00","2026-12-16T11:30:00-08:00","2026-12-16T12:00:00-08:00","2026-12-16T12:55:00-08:00","2026-12-16T14:05:00-08:00","2026-12-16T15:10:00-08:00","2026-12-16T16:00:00-08:00","2026-12-16T16:55:00-08:00","2026-12-16T18:00:00-08:00","2026-12-16T18:30:00-08:00","2026-12-16T19:35:00-08:00","2026-12-16T22:05:00-08:00"],"2026-12-17":["2026-12-17T06:30:00-08:00","2026-12-17T07:35:00-08:00","2026-12-17T08:00:00-08:00","2026-12-17T08:40:00-08:00","2026-12-17T09:10:00-08:00","2026-12-17T10:05:00-08:00","2026-12-17T10:35:00-08:00","2026-12-17T10:55:00-08:00","2026-12-17T11:30:00-08:00","2026-12-17T12:00:00-08:00","2026-12-17T12:55:00-08:00","2026-12-17T14:05:00-08:00","2026-12-17T15:10:00-08:00","2026-12-17T16:00:00-08:00","2026-12-17T16:55:00-08:00","2026-12-17T18:00:00-08:00","2026-12-17T18:30:00-08:00","2026-12-17T19:35:00-08:00","2026-12-17T22:05:00-08:00"],"2026-12-18":["2026-12-18T06:30:00-08:00","2026-12-18T07:35:00-08:00","2026-12-18T08:00:00-08:00","2026-12-18T08:40:00-08:00","2026-12-18T09:10:00-08:00","2026-12-18T10:05:00-08:00","2026-12-18T10:35:00-08:00","2026-12-18T10:55:00-08:00","2026-12-18T11:30:00-08:00","2026-12-18T12:00:00-08:00","2026-12-18T12:55:00-08:00","2026-12-18T14:05:00-08:00","2026-12-18T15:10:00-08:00","2026-12-18T16:00:00-08:00","2026-12-18T16:55:00-08:00","2026-12-18T18:00:00-08:00","2026-12-18T18:30:00-08:00","2026-12-18T19:35:00-08:00","2026-12-18T22:05:00-08:00"],"2026-12-19":["2026-12-19T08:50:00-08:00","2026-12-19T10:05:00-08:00","2026-12-19T10:55:00-08:00","2026-12-19T11:20:00-08:00","2026-12-19T12:15:00-08:00","2026-12-19T13:35:00-08:00","2026-12-19T14:30:00-08:00","2026-12-19T14:55:00-08:00","2026-12-19T15:15:00-08:00","2026-12-19T16:15:00-08:00","2026-12-19T17:15:00-08:00","2026-12-19T17:45:00-08:00","2026-12-19T18:35:00-08:00","2026-12-19T19:55:00-08:00","2026-12-19T21:10:00-08:00"],"2026-12-20":["2026-12-20T08:50:00-08:00","2026-12-20T10:05:00-08:00","2026-12-20T10:55:00-08:00","2026-12-20T11:20:00-08:00","2026-12-20T12:15:00-08:00","2026-12-20T13:35:00-08:00","2026-12-20T14:30:00-08:00","2026-12-20T14:55:00-08:00","2026-12-20T15:15:00-08:00","2026-12-20T16:15:00-08:00","2026-12-20T17:15:00-08:00","2026-12-20T17:45:00-08:00","2026-12-20T18:35:00-08:00","2026-12-20T19:55:00-08:00","2026-12-20T21:10:00-08:00"]},"sf-ferry-building>vallejo":{"2026-12-06":["2026-12-06T10:25:00-08:00","2026-12-06T11:35:00-08:00","2026-12-06T13:40:00-08:00","2026-12-06T14:50:00-08:00","2026-12-06T16:05:00-08:00","2026-12-06T17:05:00-08:00","2026-12-06T18:30:00-08:00","2026-12-06T20:40:00-08:00"],"2026-12-07":["2026-12-07T06:35:00-08:00","2026-12-07T07:05:00-08:00","2026-12-07T08:20:00-08:00","2026-12-07T09:50:00-08:00","2026-12-07T11:05:00-08:00","2026-12-07T12:10:00-08:00","2026-12-07T14:20:00-08:00","2026-12-07T15:40:00-08:00","2026-12-07T16:35:00-08:00","2026-12-07T17:20:00-08:00","2026-12-07T18:00:00-08:00","2026-12-07T19:30:00-08:00","2026-12-07T20:10:00-08:00"],"2026-12-08":["2026-12-08T06:35:00-08:00","2026-12-08T07:05:00-08:00","2026-12-08T08:20:00-08:00","2026-12-08T09:50:00-08:00","2026-12-08T11:05:00-08:00","2026-12-08T12:10:00-08:00","2026-12-08T14:20:00-08:00","2026-12-08T15:40:00-08:00","2026-12-08T16:35:00-08:00","2026-12-08T17:20:00-08:00","2026-12-08T18:00:00-08:00","2026-12-08T19:30:00-08:00","2026-12-08T20:10:00-08:00"],"2026-12-09":["2026-12-09T06:35:00-08:00","2026-12-09T07:05:00-08:00","2026-12-09T08:20:00-08:00","2026-12-09T09:50:00-08:00","2026-12-09T11:05:00-08:00","2026-12-09T12:10:00-08:00","2026-12-09T14:20:00-08:00","2026-12-09T15:40:00-08:00","2026-12-09T16:35:00-08:00","2026-12-09T17:20:00-08:00","2026-12-09T18:00:00-08:00","2026-12-09T19:30:00-08:00","2026-12-09T20:10:00-08:00"],"2026-12-10":["2026-12-10T06:35:00-08:00","2026-12-10T07:05:00-08:00","2026-12-10T08:20:00-08:00","2026-12-10T09:50:00-08:00","2026-12-10T11:05:00-08:00","2026-12-10T12:10:00-08:00","2026-12-10T14:20:00-08:00","2026-12-10T15:40:00-08:00","2026-12-10T16:35:00-08:00","2026-12-10T17:20:00-08:00","2026-12-10T18:00:00-08:00","2026-12-10T19:30:00-08:00","2026-12-10T20:10:00-08:00"],"2026-12-11":["2026-12-11T06:35:00-08:00","2026-12-11T07:05:00-08:00","2026-12-11T08:20:00-08:00","2026-12-11T09:50:00-08:00","2026-12-11T11:05:00-08:00","2026-12-11T12:10:00-08:00","2026-12-11T14:20:00-08:00","2026-12-11T15:40:00-08:00","2026-12-11T16:35:00-08:00","2026-12-11T17:20:00-08:00","2026-12-11T18:00:00-08:00","2026-12-11T19:30:00-08:00","2026-12-11T20:10:00-08:00"],"2026-12-12":["2026-12-12T10:25:00-08:00","2026-12-12T11:35:00-08:00","2026-12-12T13:40:00-08:00","2026-12-12T14:50:00-08:00","2026-12-12T16:05:00-08:00","2026-12-12T17:05:00-08:00","2026-12-12T18:30:00-08:00","2026-12-12T20:40:00-08:00"],"2026-12-13":["2026-12-13T10:25:00-08:00","2026-12-13T11:35:00-08:00","2026-12-13T13:40:00-08:00","2026-12-13T14:50:00-08:00","2026-12-13T16:05:00-08:00","2026-12-13T17:05:00-08:00","2026-12-13T18:30:00-08:00","2026-12-13T20:40:00-08:00"],"2026-12-14":["2026-12-14T06:35:00-08:00","2026-12-14T07:05:00-08:00","2026-12-14T08:20:00-08:00","2026-12-14T09:50:00-08:00","2026-12-14T11:05:00-08:00","2026-12-14T12:10:00-08:00","2026-12-14T14:20:00-08:00","2026-12-14T15:40:00-08:00","2026-12-14T16:35:00-08:00","2026-12-14T17:20:00-08:00","2026-12-14T18:00:00-08:00","2026-12-14T19:30:00-08:00","2026-12-14T20:10:00-08:00"],"2026-12-15":["2026-12-15T06:35:00-08:00","2026-12-15T07:05:00-08:00","2026-12-15T08:20:00-08:00","2026-12-15T09:50:00-08:00","2026-12-15T11:05:00-08:00","2026-12-15T12:10:00-08:00","2026-12-15T14:20:00-08:00","2026-12-15T15:40:00-08:00","2026-12-15T16:35:00-08:00","2026-12-15T17:20:00-08:00","2026-12-15T18:00:00-08:00","2026-12-15T19:30:00-08:00","2026-12-15T20:10:00-08:00"],"2026-12-16":["2026-12-16T06:35:00-08:00","2026-12-16T07:05:00-08:00","2026-12-16T08:20:00-08:00","2026-12-16T09:50:00-08:00","2026-12-16T11:05:00-08:00","2026-12-16T12:10:00-08:00","2026-12-16T14:20:00-08:00","2026-12-16T15:40:00-08:00","2026-12-16T16:35:00-08:00","2026-12-16T17:20:00-08:00","2026-12-16T18:00:00-08:00","2026-12-16T19:30:00-08:00","2026-12-16T20:10:00-08:00"],"2026-12-17":["2026-12-17T06:35:00-08:00","2026-12-17T07:05:00-08:00","2026-12-17T08:20:00-08:00","2026-12-17T09:50:00-08:00","2026-12-17T11:05:00-08:00","2026-12-17T12:10:00-08:00","2026-12-17T14:20:00-08:00","2026-12-17T15:40:00-08:00","2026-12-17T16:35:00-08:00","2026-12-17T17:20:00-08:00","2026-12-17T18:00:00-08:00","2026-12-17T19:30:00-08:00","2026-12-17T20:10:00-08:00"],"2026-12-18":["2026-12-18T06:35:00-08:00","2026-12-18T07:05:00-08:00","2026-12-18T08:20:00-08:00","2026-12-18T09:50:00-08:00","2026-12-18T11:05:00-08:00","2026-12-18T12:10:00-08:00","2026-12-18T14:20:00-08:00","2026-12-18T15:40:00-08:00","2026-12-18T16:35:00-08:00","2026-12-18T17:20:00-08:00","2026-12-18T18:00:00-08:00","2026-12-18T19:30:00-08:00","2026-12-18T20:10:00-08:00"],"2026-12-19":["2026-12-19T10:25:00-08:00","2026-12-19T11:35:00-08:00","2026-12-19T13:40:00-08:00","2026-12-19T14:50:00-08:00","2026-12-19T16:05:00-08:00","2026-12-19T17:05:00-08:00","2026-12-19T18:30:00-08:00","2026-12-19T20:40:00-08:00"],"2026-12-20":["2026-12-20T10:25:00-08:00","2026-12-20T11:35:00-08:00","2026-12-20T13:40:00-08:00","2026-12-20T14:50:00-08:00","2026-12-20T16:05:00-08:00","2026-12-20T17:05:00-08:00","2026-12-20T18:30:00-08:00","2026-12-20T20:40:00-08:00"]},"vallejo>sf-ferry-building":{"2026-12-06":["2026-12-06T09:10:00-08:00","2026-12-06T10:20:00-08:00","2026-12-06T11:35:00-08:00","2026-12-06T12:45:00-08:00","2026-12-06T14:45:00-08:00","2026-12-06T15:55:00-08:00","2026-12-06T16:40:00-08:00","2026-12-06T19:35:00-08:00"],"2026-12-07":["2026-12-07T05:30:00-08:00","2026-12-07T06:00:00-08:00","2026-12-07T07:15:00-08:00","2026-12-07T07:45:00-08:00","2026-12-07T08:15:00-08:00","2026-12-07T09:30:00-08:00","2026-12-07T11:00:00-08:00","2026-12-07T13:15:00-08:00","2026-12-07T14:20:00-08:00","2026-12-07T16:10:00-08:00","2026-12-07T16:50:00-08:00","2026-12-07T18:25:00-08:00","2026-12-07T19:05:00-08:00"],"2026-12-08":["2026-12-08T05:30:00-08:00","2026-12-08T06:00:00-08:00","2026-12-08T07:15:00-08:00","2026-12-08T07:45:00-08:00","2026-12-08T08:15:00-08:00","2026-12-08T09:30:00-08:00","2026-12-08T11:00:00-08:00","2026-12-08T13:15:00-08:00","2026-12-08T14:20:00-08:00","2026-12-08T16:10:00-08:00","2026-12-08T16:50:00-08:00","2026-12-08T18:25:00-08:00","2026-12-08T19:05:00-08:00"],"2026-12-09":["2026-12-09T05:30:00-08:00","2026-12-09T06:00:00-08:00","2026-12-09T07:15:00-08:00","2026-12-09T07:45:00-08:00","2026-12-09T08:15:00-08:00","2026-12-09T09:30:00-08:00","2026-12-09T11:00:00-08:00","2026-12-09T13:15:00-08:00","2026-12-09T14:20:00-08:00","2026-12-09T16:10:00-08:00","2026-12-09T16:50:00-08:00","2026-12-09T18:25:00-08:00","2026-12-09T19:05:00-08:00"],"2026-12-10":["2026-12-10T05:30:00-08:00","2026-12-10T06:00:00-08:00","2026-12-10T07:15:00-08:00","2026-12-10T07:45:00-08:00","2026-12-10T08:15:00-08:00","2026-12-10T09:30:00-08:00","2026-12-10T11:00:00-08:00","2026-12-10T13:15:00-08:00","2026-12-10T14:20:00-08:00","2026-12-10T16:10:00-08:00","2026-12-10T16:50:00-08:00","2026-12-10T18:25:00-08:00","2026-12-10T19:05:00-08:00"],"2026-12-11":["2026-12-11T05:30:00-08:00","2026-12-11T06:00:00-08:00","2026-12-11T07:15:00-08:00","2026-12-11T07:45:00-08:00","2026-12-11T08:15:00-08:00","2026-12-11T09:30:00-08:00","2026-12-11T11:00:00-08:00","2026-12-11T13:15:00-08:00","2026-12-11T14:20:00-08:00","2026-12-11T16:10:00-08:00","2026-12-11T16:50:00-08:00","2026-12-11T18:25:00-08:00","2026-12-11T19:05:00-08:00"],"2026-12-12":["2026-12-12T09:10:00-08:00","2026-12-12T10:20:00-08:00","2026-12-12T11:35:00-08:00","2026-12-12T12:45:00-08:00","2026-12-12T14:45:00-08:00","2026-12-12T15:55:00-08:00","2026-12-12T16:40:00-08:00","2026-12-12T19:35:00-08:00"],"2026-12-13":["2026-12-13T09:10:00-08:00","2026-12-13T10:20:00-08:00","2026-12-13T11:35:00-08:00","2026-12-13T12:45:00-08:00","2026-12-13T14:45:00-08:00","2026-12-13T15:55:00-08:00","2026-12-13T16:40:00-08:00","2026-12-13T19:35:00-08:00"],"2026-12-14":["2026-12-14T05:30:00-08:00","2026-12-14T06:00:00-08:00","2026-12-14T07:15:00-08:00","2026-12-14T07:45:00-08:00","2026-12-14T08:15:00-08:00","2026-12-14T09:30:00-08:00","2026-12-14T11:00:00-08:00","2026-12-14T13:15:00-08:00","2026-12-14T14:20:00-08:00","2026-12-14T16:10:00-08:00","2026-12-14T16:50:00-08:00","2026-12-14T18:25:00-08:00","2026-12-14T19:05:00-08:00"],"2026-12-15":["2026-12-15T05:30:00-08:00","2026-12-15T06:00:00-08:00","2026-12-15T07:15:00-08:00","2026-12-15T07:45:00-08:00","2026-12-15T08:15:00-08:00","2026-12-15T09:30:00-08:00","2026-12-15T11:00:00-08:00","2026-12-15T13:15:00-08:00","2026-12-15T14:20:00-08:00","2026-12-15T16:10:00-08:00","2026-12-15T16:50:00-08:00","2026-12-15T18:25:00-08:00","2026-12-15T19:05:00-08:00"],"2026-12-16":["2026-12-16T05:30:00-08:00","2026-12-16T06:00:00-08:00","2026-12-16T07:15:00-08:00","2026-12-16T07:45:00-08:00","2026-12-16T08:15:00-08:00","2026-12-16T09:30:00-08:00","2026-12-16T11:00:00-08:00","2026-12-16T13:15:00-08:00","2026-12-16T14:20:00-08:00","2026-12-16T16:10:00-08:00","2026-12-16T16:50:00-08:00","2026-12-16T18:25:00-08:00","2026-12-16T19:05:00-08:00"],"2026-12-17":["2026-12-17T05:30:00-08:00","2026-12-17T06:00:00-08:00","2026-12-17T07:15:00-08:00","2026-12-17T07:45:00-08:00","2026-12-17T08:15:00-08:00","2026-12-17T09:30:00-08:00","2026-12-17T11:00:00-08:00","2026-12-17T13:15:00-08:00","2026-12-17T14:20:00-08:00","2026-12-17T16:10:00-08:00","2026-12-17T16:50:00-08:00","2026-12-17T18:25:00-08:00","2026-12-17T19:05:00-08:00"],"2026-12-18":["2026-12-18T05:30:00-08:00","2026-12-18T06:00:00-08:00","2026-12-18T07:15:00-08:00","2026-12-18T07:45:00-08:00","2026-12-18T08:15:00-08:00","2026-12-18T09:30:00-08:00","2026-12-18T11:00:00-08:00","2026-12-18T13:15:00-08:00","2026-12-18T14:20:00-08:00","2026-12-18T16:10:00-08:00","2026-12-18T16:50:00-08:00","2026-12-18T18:25:00-08:00","2026-12-18T19:05:00-08:00"],"2026-12-19":["2026-12-19T09:10:00-08:00","2026-12-19T10:20:00-08:00","2026-12-19T11:35:00-08:00","2026-12-19T12:45:00-08:00","2026-12-19T14:45:00-08:00","2026-12-19T15:55:00-08:00","2026-12-19T16:40:00-08:00","2026-12-19T19:35:00-08:00"],"2026-12-20":["2026-12-20T09:10:00-08:00","2026-12-20T10:20:00-08:00","2026-12-20T11:35:00-08:00","2026-12-20T12:45:00-08:00","2026-12-20T14:45:00-08:00","2026-12-20T15:55:00-08:00","2026-12-20T16:40:00-08:00","2026-12-20T19:35:00-08:00"]},"sf-ferry-building>harbor-bay":{"2026-12-06":[],"2026-12-07":["2026-12-07T07:00:00-08:00","2026-12-07T08:00:00-08:00","2026-12-07T09:00:00-08:00","2026-12-07T09:55:00-08:00","2026-12-07T10:40:00-08:00","2026-12-07T12:30:00-08:00","2026-12-07T13:25:00-08:00","2026-12-07T15:40:00-08:00","2026-12-07T16:40:00-08:00","2026-12-07T17:40:00-08:00","2026-12-07T18:40:00-08:00","2026-12-07T20:10:00-08:00"],"2026-12-08":["2026-12-08T07:00:00-08:00","2026-12-08T08:00:00-08:00","2026-12-08T09:00:00-08:00","2026-12-08T09:55:00-08:00","2026-12-08T10:40:00-08:00","2026-12-08T12:30:00-08:00","2026-12-08T13:25:00-08:00","2026-12-08T15:40:00-08:00","2026-12-08T16:40:00-08:00","2026-12-08T17:40:00-08:00","2026-12-08T18:40:00-08:00","2026-12-08T20:10:00-08:00"],"2026-12-09":["2026-12-09T07:00:00-08:00","2026-12-09T08:00:00-08:00","2026-12-09T09:00:00-08:00","2026-12-09T09:55:00-08:00","2026-12-09T10:40:00-08:00","2026-12-09T12:30:00-08:00","2026-12-09T13:25:00-08:00","2026-12-09T15:40:00-08:00","2026-12-09T16:40:00-08:00","2026-12-09T17:40:00-08:00","2026-12-09T18:40:00-08:00","2026-12-09T20:10:00-08:00"],"2026-12-10":["2026-12-10T07:00:00-08:00","2026-12-10T08:00:00-08:00","2026-12-10T09:00:00-08:00","2026-12-10T09:55:00-08:00","2026-12-10T10:40:00-08:00","2026-12-10T12:30:00-08:00","2026-12-10T13:25:00-08:00","2026-12-10T15:40:00-08:00","2026-12-10T16:40:00-08:00","2026-12-10T17:40:00-08:00","2026-12-10T18:40:00-08:00","2026-12-10T20:10:00-08:00"],"2026-12-11":["2026-12-11T07:00:00-08:00","2026-12-11T08:00:00-08:00","2026-12-11T09:00:00-08:00","2026-12-11T09:55:00-08:00","2026-12-11T10:40:00-08:00","2026-12-11T12:30:00-08:00","2026-12-11T13:25:00-08:00","2026-12-11T15:40:00-08:00","2026-12-11T16:40:00-08:00","2026-12-11T17:40:00-08:00","2026-12-11T18:40:00-08:00","2026-12-11T20:10:00-08:00"],"2026-12-12":[],"2026-12-13":[],"2026-12-14":["2026-12-14T07:00:00-08:00","2026-12-14T08:00:00-08:00","2026-12-14T09:00:00-08:00","2026-12-14T09:55:00-08:00","2026-12-14T10:40:00-08:00","2026-12-14T12:30:00-08:00","2026-12-14T13:25:00-08:00","2026-12-14T15:40:00-08:00","2026-12-14T16:40:00-08:00","2026-12-14T17:40:00-08:00","2026-12-14T18:40:00-08:00","2026-12-14T20:10:00-08:00"],"2026-12-15":["2026-12-15T07:00:00-08:00","2026-12-15T08:00:00-08:00","2026-12-15T09:00:00-08:00","2026-12-15T09:55:00-08:00","2026-12-15T10:40:00-08:00","2026-12-15T12:30:00-08:00","2026-12-15T13:25:00-08:00","2026-12-15T15:40:00-08:00","2026-12-15T16:40:00-08:00","2026-12-15T17:40:00-08:00","2026-12-15T18:40:00-08:00","2026-12-15T20:10:00-08:00"],"2026-12-16":["2026-12-16T07:00:00-08:00","2026-12-16T08:00:00-08:00","2026-12-16T09:00:00-08:00","2026-12-16T09:55:00-08:00","2026-12-16T10:40:00-08:00","2026-12-16T12:30:00-08:00","2026-12-16T13:25:00-08:00","2026-12-16T15:40:00-08:00","2026-12-16T16:40:00-08:00","2026-12-16T17:40:00-08:00","2026-12-16T18:40:00-08:00","2026-12-16T20:10:00-08:00"],"2026-12-17":["2026-12-17T07:00:00-08:00","2026-12-17T08:00:00-08:00","2026-12-17T09:00:00-08:00","2026-12-17T09:55:00-08:00","2026-12-17T10:40:00-08:00","2026-12-17T12:30:00-08:00","2026-12-17T13:25:00-08:00","2026-12-17T15:40:00-08:00","2026-12-17T16:40:00-08:00","2026-12-17T17:40:00-08:00","2026-12-17T18:40:00-08:00","2026-12-17T20:10:00-08:00"],"2026-12-18":["2026-12-18T07:00:00-08:00","2026-12-18T08:00:00-08:00","2026-12-18T09:00:00-08:00","2026-12-18T09:55:00-08:00","2026-12-18T10:40:00-08:00","2026-12-18T12:30:00-08:00","2026-12-18T13:25:00-08:00","2026-12-18T15:40:00-08:00","2026-12-18T16:40:00-08:00","2026-12-18T17:40:00-08:00","2026-12-18T18:40:00-08:00","2026-12-18T20:10:00-08:00"],"2026-12-19":[],"2026-12-20":[]},"harbor-bay>sf-ferry-building":{"2026-12-06":[],"2026-12-07":["2026-12-07T06:30:00-08:00","2026-12-07T07:30:00-08:00","2026-12-07T08:30:00-08:00","2026-12-07T09:30:00-08:00","2026-12-07T10:30:00-08:00","2026-12-07T11:30:00-08:00","2026-12-07T13:05:00-08:00","2026-12-07T16:10:00-08:00","2026-12-07T17:10:00-08:00","2026-12-07T18:10:00-08:00","2026-12-07T19:55:00-08:00"],"2026-12-08":["2026-12-08T06:30:00-08:00","2026-12-08T07:30:00-08:00","2026-12-08T08:30:00-08:00","2026-12-08T09:30:00-08:00","2026-12-08T10:30:00-08:00","2026-12-08T11:30:00-08:00","2026-12-08T13:05:00-08:00","2026-12-08T16:10:00-08:00","2026-12-08T17:10:00-08:00","2026-12-08T18:10:00-08:00","2026-12-08T19:55:00-08:00"],"2026-12-09":["2026-12-09T06:30:00-08:00","2026-12-09T07:30:00-08:00","2026-12-09T08:30:00-08:00","2026-12-09T09:30:00-08:00","2026-12-09T10:30:00-08:00","2026-12-09T11:30:00-08:00","2026-12-09T13:05:00-08:00","2026-12-09T16:10:00-08:00","2026-12-09T17:10:00-08:00","2026-12-09T18:10:00-08:00","2026-12-09T19:55:00-08:00"],"2026-12-10":["2026-12-10T06:30:00-08:00","2026-12-10T07:30:00-08:00","2026-12-10T08:30:00-08:00","2026-12-10T09:30:00-08:00","2026-12-10T10:30:00-08:00","2026-12-10T11:30:00-08:00","2026-12-10T13:05:00-08:00","2026-12-10T16:10:00-08:00","2026-12-10T17:10:00-08:00","2026-12-10T18:10:00-08:00","2026-12-10T19:55:00-08:00"],"2026-12-11":["2026-12-11T06:30:00-08:00","2026-12-11T07:30:00-08:00","2026-12-11T08:30:00-08:00","2026-12-11T09:30:00-08:00","2026-12-11T10:30:00-08:00","2026-12-11T11:30:00-08:00","2026-12-11T13:05:00-08:00","2026-12-11T16:10:00-08:00","2026-12-11T17:10:00-08:00","2026-12-11T18:10:00-08:00","2026-12-11T19:55:00-08:00"],"2026-12-12":[],"2026-12-13":[],"2026-12-14":["2026-12-14T06:30:00-08:00","2026-12-14T07:30:00-08:00","2026-12-14T08:30:00-08:00","2026-12-14T09:30:00-08:00","2026-12-14T10:30:00-08:00","2026-12-14T11:30:00-08:00","2026-12-14T13:05:00-08:00","2026-12-14T16:10:00-08:00","2026-12-14T17:10:00-08:00","2026-12-14T18:10:00-08:00","2026-12-14T19:55:00-08:00"],"2026-12-15":["2026-12-15T06:30:00-08:00","2026-12-15T07:30:00-08:00","2026-12-15T08:30:00-08:00","2026-12-15T09:30:00-08:00","2026-12-15T10:30:00-08:00","2026-12-15T11:30:00-08:00","2026-12-15T13:05:00-08:00","2026-12-15T16:10:00-08:00","2026-12-15T17:10:00-08:00","2026-12-15T18:10:00-08:00","2026-12-15T19:55:00-08:00"],"2026-12-16":["2026-12-16T06:30:00-08:00","2026-12-16T07:30:00-08:00","2026-12-16T08:30:00-08:00","2026-12-16T09:30:00-08:00","2026-12-16T10:30:00-08:00","2026-12-16T11:30:00-08:00","2026-12-16T13:05:00-08:00","2026-12-16T16:10:00-08:00","2026-12-16T17:10:00-08:00","2026-12-16T18:10:00-08:00","2026-12-16T19:55:00-08:00"],"2026-12-17":["2026-12-17T06:30:00-08:00","2026-12-17T07:30:00-08:00","2026-12-17T08:30:00-08:00","2026-12-17T09:30:00-08:00","2026-12-17T10:30:00-08:00","2026-12-17T11:30:00-08:00","2026-12-17T13:05:00-08:00","2026-12-17T16:10:00-08:00","2026-12-17T17:10:00-08:00","2026-12-17T18:10:00-08:00","2026-12-17T19:55:00-08:00"],"2026-12-18":["2026-12-18T06:30:00-08:00","2026-12-18T07:30:00-08:00","2026-12-18T08:30:00-08:00","2026-12-18T09:30:00-08:00","2026-12-18T10:30:00-08:00","2026-12-18T11:30:00-08:00","2026-12-18T13:05:00-08:00","2026-12-18T16:10:00-08:00","2026-12-18T17:10:00-08:00","2026-12-18T18:10:00-08:00","2026-12-18T19:55:00-08:00"],"2026-12-19":[],"2026-12-20":[]},"alameda-bohol-circle>jack-london-water-shuttle":{"2026-12-06":["2026-12-06T07:20:00-08:00","2026-12-06T07:42:00-08:00","2026-12-06T08:04:00-08:00","2026-12-06T08:26:00-08:00","2026-12-06T08:48:00-08:00","2026-12-06T09:24:00-08:00","2026-12-06T09:46:00-08:00","2026-12-06T10:08:00-08:00","2026-12-06T10:30:00-08:00","2026-12-06T11:06:00-08:00","2026-12-06T11:28:00-08:00","2026-12-06T11:50:00-08:00","2026-12-06T12:26:00-08:00","2026-12-06T12:48:00-08:00","2026-12-06T13:10:00-08:00","2026-12-06T13:46:00-08:00","2026-12-06T14:08:00-08:00","2026-12-06T14:30:00-08:00","2026-12-06T14:52:00-08:00","2026-12-06T15:14:00-08:00","2026-12-06T15:50:00-08:00","2026-12-06T16:12:00-08:00","2026-12-06T16:48:00-08:00","2026-12-06T17:10:00-08:00","2026-12-06T17:50:00-08:00","2026-12-06T18:12:00-08:00","2026-12-06T18:34:00-08:00","2026-12-06T18:56:00-08:00","2026-12-06T19:32:00-08:00","2026-12-06T19:54:00-08:00","2026-12-06T20:16:00-08:00","2026-12-06T20:38:00-08:00","2026-12-06T21:14:00-08:00","2026-12-06T21:36:00-08:00"],"2026-12-07":[],"2026-12-08":["2026-12-08T07:20:00-08:00","2026-12-08T07:42:00-08:00","2026-12-08T08:04:00-08:00","2026-12-08T08:26:00-08:00","2026-12-08T08:48:00-08:00","2026-12-08T10:26:00-08:00","2026-12-08T11:34:00-08:00","2026-12-08T11:56:00-08:00","2026-12-08T12:32:00-08:00","2026-12-08T12:54:00-08:00","2026-12-08T13:16:00-08:00","2026-12-08T13:52:00-08:00","2026-12-08T14:14:00-08:00","2026-12-08T14:50:00-08:00","2026-12-08T15:12:00-08:00","2026-12-08T15:34:00-08:00","2026-12-08T16:42:00-08:00","2026-12-08T17:04:00-08:00","2026-12-08T17:26:00-08:00","2026-12-08T17:48:00-08:00","2026-12-08T18:10:00-08:00","2026-12-08T18:32:00-08:00","2026-12-08T19:08:00-08:00","2026-12-08T19:30:00-08:00"],"2026-12-09":["2026-12-09T07:20:00-08:00","2026-12-09T07:42:00-08:00","2026-12-09T08:04:00-08:00","2026-12-09T08:26:00-08:00","2026-12-09T08:48:00-08:00","2026-12-09T10:26:00-08:00","2026-12-09T11:34:00-08:00","2026-12-09T11:56:00-08:00","2026-12-09T12:32:00-08:00","2026-12-09T12:54:00-08:00","2026-12-09T13:16:00-08:00","2026-12-09T13:52:00-08:00","2026-12-09T14:14:00-08:00","2026-12-09T14:50:00-08:00","2026-12-09T15:12:00-08:00","2026-12-09T15:34:00-08:00","2026-12-09T16:42:00-08:00","2026-12-09T17:04:00-08:00","2026-12-09T17:26:00-08:00","2026-12-09T17:48:00-08:00","2026-12-09T18:10:00-08:00","2026-12-09T18:32:00-08:00","2026-12-09T19:08:00-08:00","2026-12-09T19:30:00-08:00"],"2026-12-10":["2026-12-10T07:20:00-08:00","2026-12-10T07:42:00-08:00","2026-12-10T08:04:00-08:00","2026-12-10T08:26:00-08:00","2026-12-10T08:48:00-08:00","2026-12-10T10:26:00-08:00","2026-12-10T11:34:00-08:00","2026-12-10T11:56:00-08:00","2026-12-10T12:32:00-08:00","2026-12-10T12:54:00-08:00","2026-12-10T13:16:00-08:00","2026-12-10T13:52:00-08:00","2026-12-10T14:14:00-08:00","2026-12-10T14:50:00-08:00","2026-12-10T15:12:00-08:00","2026-12-10T15:34:00-08:00","2026-12-10T16:42:00-08:00","2026-12-10T17:04:00-08:00","2026-12-10T17:26:00-08:00","2026-12-10T17:48:00-08:00","2026-12-10T18:10:00-08:00","2026-12-10T18:32:00-08:00","2026-12-10T19:08:00-08:00","2026-12-10T19:30:00-08:00"],"2026-12-11":["2026-12-11T07:20:00-08:00","2026-12-11T07:42:00-08:00","2026-12-11T08:04:00-08:00","2026-12-11T08:26:00-08:00","2026-12-11T08:48:00-08:00","2026-12-11T09:24:00-08:00","2026-12-11T09:46:00-08:00","2026-12-11T10:08:00-08:00","2026-12-11T10:30:00-08:00","2026-12-11T11:06:00-08:00","2026-12-11T11:28:00-08:00","2026-12-11T11:50:00-08:00","2026-12-11T12:26:00-08:00","2026-12-11T12:48:00-08:00","2026-12-11T13:10:00-08:00","2026-12-11T13:46:00-08:00","2026-12-11T14:08:00-08:00","2026-12-11T14:30:00-08:00","2026-12-11T14:52:00-08:00","2026-12-11T15:14:00-08:00","2026-12-11T15:50:00-08:00","2026-12-11T16:12:00-08:00","2026-12-11T16:48:00-08:00","2026-12-11T17:10:00-08:00","2026-12-11T17:50:00-08:00","2026-12-11T18:12:00-08:00","2026-12-11T18:34:00-08:00","2026-12-11T18:56:00-08:00","2026-12-11T19:32:00-08:00","2026-12-11T19:54:00-08:00","2026-12-11T20:16:00-08:00","2026-12-11T20:38:00-08:00","2026-12-11T21:14:00-08:00","2026-12-11T21:36:00-08:00"],"2026-12-12":["2026-12-12T07:20:00-08:00","2026-12-12T07:42:00-08:00","2026-12-12T08:04:00-08:00","2026-12-12T08:26:00-08:00","2026-12-12T08:48:00-08:00","2026-12-12T09:24:00-08:00","2026-12-12T09:46:00-08:00","2026-12-12T10:08:00-08:00","2026-12-12T10:30:00-08:00","2026-12-12T11:06:00-08:00","2026-12-12T11:28:00-08:00","2026-12-12T11:50:00-08:00","2026-12-12T12:26:00-08:00","2026-12-12T12:48:00-08:00","2026-12-12T13:10:00-08:00","2026-12-12T13:46:00-08:00","2026-12-12T14:08:00-08:00","2026-12-12T14:30:00-08:00","2026-12-12T14:52:00-08:00","2026-12-12T15:14:00-08:00","2026-12-12T15:50:00-08:00","2026-12-12T16:12:00-08:00","2026-12-12T16:48:00-08:00","2026-12-12T17:10:00-08:00","2026-12-12T17:50:00-08:00","2026-12-12T18:12:00-08:00","2026-12-12T18:34:00-08:00","2026-12-12T18:56:00-08:00","2026-12-12T19:32:00-08:00","2026-12-12T19:54:00-08:00","2026-12-12T20:16:00-08:00","2026-12-12T20:38:00-08:00","2026-12-12T21:14:00-08:00","2026-12-12T21:36:00-08:00"],"2026-12-13":["2026-12-13T07:20:00-08:00","2026-12-13T07:42:00-08:00","2026-12-13T08:04:00-08:00","2026-12-13T08:26:00-08:00","2026-12-13T08:48:00-08:00","2026-12-13T09:24:00-08:00","2026-12-13T09:46:00-08:00","2026-12-13T10:08:00-08:00","2026-12-13T10:30:00-08:00","2026-12-13T11:06:00-08:00","2026-12-13T11:28:00-08:00","2026-12-13T11:50:00-08:00","2026-12-13T12:26:00-08:00","2026-12-13T12:48:00-08:00","2026-12-13T13:10:00-08:00","2026-12-13T13:46:00-08:00","2026-12-13T14:08:00-08:00","2026-12-13T14:30:00-08:00","2026-12-13T14:52:00-08:00","2026-12-13T15:14:00-08:00","2026-12-13T15:50:00-08:00","2026-12-13T16:12:00-08:00","2026-12-13T16:48:00-08:00","2026-12-13T17:10:00-08:00","2026-12-13T17:50:00-08:00","2026-12-13T18:12:00-08:00","2026-12-13T18:34:00-08:00","2026-12-13T18:56:00-08:00","2026-12-13T19:32:00-08:00","2026-12-13T19:54:00-08:00","2026-12-13T20:16:00-08:00","2026-12-13T20:38:00-08:00","2026-12-13T21:14:00-08:00","2026-12-13T21:36:00-08:00"],"2026-12-14":[],"2026-12-15":["2026-12-15T07:20:00-08:00","2026-12-15T07:42:00-08:00","2026-12-15T08:04:00-08:00","2026-12-15T08:26:00-08:00","2026-12-15T08:48:00-08:00","2026-12-15T10:26:00-08:00","2026-12-15T11:34:00-08:00","2026-12-15T11:56:00-08:00","2026-12-15T12:32:00-08:00","2026-12-15T12:54:00-08:00","2026-12-15T13:16:00-08:00","2026-12-15T13:52:00-08:00","2026-12-15T14:14:00-08:00","2026-12-15T14:50:00-08:00","2026-12-15T15:12:00-08:00","2026-12-15T15:34:00-08:00","2026-12-15T16:42:00-08:00","2026-12-15T17:04:00-08:00","2026-12-15T17:26:00-08:00","2026-12-15T17:48:00-08:00","2026-12-15T18:10:00-08:00","2026-12-15T18:32:00-08:00","2026-12-15T19:08:00-08:00","2026-12-15T19:30:00-08:00"],"2026-12-16":["2026-12-16T07:20:00-08:00","2026-12-16T07:42:00-08:00","2026-12-16T08:04:00-08:00","2026-12-16T08:26:00-08:00","2026-12-16T08:48:00-08:00","2026-12-16T10:26:00-08:00","2026-12-16T11:34:00-08:00","2026-12-16T11:56:00-08:00","2026-12-16T12:32:00-08:00","2026-12-16T12:54:00-08:00","2026-12-16T13:16:00-08:00","2026-12-16T13:52:00-08:00","2026-12-16T14:14:00-08:00","2026-12-16T14:50:00-08:00","2026-12-16T15:12:00-08:00","2026-12-16T15:34:00-08:00","2026-12-16T16:42:00-08:00","2026-12-16T17:04:00-08:00","2026-12-16T17:26:00-08:00","2026-12-16T17:48:00-08:00","2026-12-16T18:10:00-08:00","2026-12-16T18:32:00-08:00","2026-12-16T19:08:00-08:00","2026-12-16T19:30:00-08:00"],"2026-12-17":["2026-12-17T07:20:00-08:00","2026-12-17T07:42:00-08:00","2026-12-17T08:04:00-08:00","2026-12-17T08:26:00-08:00","2026-12-17T08:48:00-08:00","2026-12-17T10:26:00-08:00","2026-12-17T11:34:00-08:00","2026-12-17T11:56:00-08:00","2026-12-17T12:32:00-08:00","2026-12-17T12:54:00-08:00","2026-12-17T13:16:00-08:00","2026-12-17T13:52:00-08:00","2026-12-17T14:14:00-08:00","2026-12-17T14:50:00-08:00","2026-12-17T15:12:00-08:00","2026-12-17T15:34:00-08:00","2026-12-17T16:42:00-08:00","2026-12-17T17:04:00-08:00","2026-12-17T17:26:00-08:00","2026-12-17T17:48:00-08:00","2026-12-17T18:10:00-08:00","2026-12-17T18:32:00-08:00","2026-12-17T19:08:00-08:00","2026-12-17T19:30:00-08:00"],"2026-12-18":["2026-12-18T07:20:00-08:00","2026-12-18T07:42:00-08:00","2026-12-18T08:04:00-08:00","2026-12-18T08:26:00-08:00","2026-12-18T08:48:00-08:00","2026-12-18T09:24:00-08:00","2026-12-18T09:46:00-08:00","2026-12-18T10:08:00-08:00","2026-12-18T10:30:00-08:00","2026-12-18T11:06:00-08:00","2026-12-18T11:28:00-08:00","2026-12-18T11:50:00-08:00","2026-12-18T12:26:00-08:00","2026-12-18T12:48:00-08:00","2026-12-18T13:10:00-08:00","2026-12-18T13:46:00-08:00","2026-12-18T14:08:00-08:00","2026-12-18T14:30:00-08:00","2026-12-18T14:52:00-08:00","2026-12-18T15:14:00-08:00","2026-12-18T15:50:00-08:00","2026-12-18T16:12:00-08:00","2026-12-18T16:48:00-08:00","2026-12-18T17:10:00-08:00","2026-12-18T17:50:00-08:00","2026-12-18T18:12:00-08:00","2026-12-18T18:34:00-08:00","2026-12-18T18:56:00-08:00","2026-12-18T19:32:00-08:00","2026-12-18T19:54:00-08:00","2026-12-18T20:16:00-08:00","2026-12-18T20:38:00-08:00","2026-12-18T21:14:00-08:00","2026-12-18T21:36:00-08:00"],"2026-12-19":["2026-12-19T07:20:00-08:00","2026-12-19T07:42:00-08:00","2026-12-19T08:04:00-08:00","2026-12-19T08:26:00-08:00","2026-12-19T08:48:00-08:00","2026-12-19T09:24:00-08:00","2026-12-19T09:46:00-08:00","2026-12-19T10:08:00-08:00","2026-12-19T10:30:00-08:00","2026-12-19T11:06:00-08:00","2026-12-19T11:28:00-08:00","2026-12-19T11:50:00-08:00","2026-12-19T12:26:00-08:00","2026-12-19T12:48:00-08:00","2026-12-19T13:10:00-08:00","2026-12-19T13:46:00-08:00","2026-12-19T14:08:00-08:00","2026-12-19T14:30:00-08:00","2026-12-19T14:52:00-08:00","2026-12-19T15:14:00-08:00","2026-12-19T15:50:00-08:00","2026-12-19T16:12:00-08:00","2026-12-19T16:48:00-08:00","2026-12-19T17:10:00-08:00","2026-12-19T17:50:00-08:00","2026-12-19T18:12:00-08:00","2026-12-19T18:34:00-08:00","2026-12-19T18:56:00-08:00","2026-12-19T19:32:00-08:00","2026-12-19T19:54:00-08:00","2026-12-19T20:16:00-08:00","2026-12-19T20:38:00-08:00","2026-12-19T21:14:00-08:00","2026-12-19T21:36:00-08:00"],"2026-12-20":["2026-12-20T07:20:00-08:00","2026-12-20T07:42:00-08:00","2026-12-20T08:04:00-08:00","2026-12-20T08:26:00-08:00","2026-12-20T08:48:00-08:00","2026-12-20T09:24:00-08:00","2026-12-20T09:46:00-08:00","2026-12-20T10:08:00-08:00","2026-12-20T10:30:00-08:00","2026-12-20T11:06:00-08:00","2026-12-20T11:28:00-08:00","2026-12-20T11:50:00-08:00","2026-12-20T12:26:00-08:00","2026-12-20T12:48:00-08:00","2026-12-20T13:10:00-08:00","2026-12-20T13:46:00-08:00","2026-12-20T14:08:00-08:00","2026-12-20T14:30:00-08:00","2026-12-20T14:52:00-08:00","2026-12-20T15:14:00-08:00","2026-12-20T15:50:00-08:00","2026-12-20T16:12:00-08:00","2026-12-20T16:48:00-08:00","2026-12-20T17:10:00-08:00","2026-12-20T17:50:00-08:00","2026-12-20T18:12:00-08:00","2026-12-20T18:34:00-08:00","2026-12-20T18:56:00-08:00","2026-12-20T19:32:00-08:00","2026-12-20T19:54:00-08:00","2026-12-20T20:16:00-08:00","2026-12-20T20:38:00-08:00","2026-12-20T21:14:00-08:00","2026-12-20T21:36:00-08:00"]},"jack-london-water-shuttle>alameda-bohol-circle":{"2026-12-06":["2026-12-06T07:31:00-08:00","2026-12-06T07:53:00-08:00","2026-12-06T08:15:00-08:00","2026-12-06T08:37:00-08:00","2026-12-06T09:13:00-08:00","2026-12-06T09:35:00-08:00","2026-12-06T09:57:00-08:00","2026-12-06T10:19:00-08:00","2026-12-06T10:55:00-08:00","2026-12-06T11:17:00-08:00","2026-12-06T11:39:00-08:00","2026-12-06T12:15:00-08:00","2026-12-06T12:37:00-08:00","2026-12-06T12:59:00-08:00","2026-12-06T13:35:00-08:00","2026-12-06T13:57:00-08:00","2026-12-06T14:19:00-08:00","2026-12-06T14:41:00-08:00","2026-12-06T15:03:00-08:00","2026-12-06T15:39:00-08:00","2026-12-06T16:01:00-08:00","2026-12-06T16:37:00-08:00","2026-12-06T16:59:00-08:00","2026-12-06T17:39:00-08:00","2026-12-06T18:01:00-08:00","2026-12-06T18:23:00-08:00","2026-12-06T18:45:00-08:00","2026-12-06T19:21:00-08:00","2026-12-06T19:43:00-08:00","2026-12-06T20:05:00-08:00","2026-12-06T20:27:00-08:00","2026-12-06T21:03:00-08:00","2026-12-06T21:25:00-08:00"],"2026-12-07":[],"2026-12-08":["2026-12-08T07:31:00-08:00","2026-12-08T07:53:00-08:00","2026-12-08T08:15:00-08:00","2026-12-08T08:37:00-08:00","2026-12-08T10:15:00-08:00","2026-12-08T11:23:00-08:00","2026-12-08T11:45:00-08:00","2026-12-08T12:21:00-08:00","2026-12-08T12:43:00-08:00","2026-12-08T13:05:00-08:00","2026-12-08T13:41:00-08:00","2026-12-08T14:03:00-08:00","2026-12-08T14:39:00-08:00","2026-12-08T15:01:00-08:00","2026-12-08T15:23:00-08:00","2026-12-08T16:31:00-08:00","2026-12-08T16:53:00-08:00","2026-12-08T17:15:00-08:00","2026-12-08T17:37:00-08:00","2026-12-08T17:59:00-08:00","2026-12-08T18:21:00-08:00","2026-12-08T18:57:00-08:00","2026-12-08T19:19:00-08:00","2026-12-08T19:41:00-08:00"],"2026-12-09":["2026-12-09T07:31:00-08:00","2026-12-09T07:53:00-08:00","2026-12-09T08:15:00-08:00","2026-12-09T08:37:00-08:00","2026-12-09T10:15:00-08:00","2026-12-09T11:23:00-08:00","2026-12-09T11:45:00-08:00","2026-12-09T12:21:00-08:00","2026-12-09T12:43:00-08:00","2026-12-09T13:05:00-08:00","2026-12-09T13:41:00-08:00","2026-12-09T14:03:00-08:00","2026-12-09T14:39:00-08:00","2026-12-09T15:01:00-08:00","2026-12-09T15:23:00-08:00","2026-12-09T16:31:00-08:00","2026-12-09T16:53:00-08:00","2026-12-09T17:15:00-08:00","2026-12-09T17:37:00-08:00","2026-12-09T17:59:00-08:00","2026-12-09T18:21:00-08:00","2026-12-09T18:57:00-08:00","2026-12-09T19:19:00-08:00","2026-12-09T19:41:00-08:00"],"2026-12-10":["2026-12-10T07:31:00-08:00","2026-12-10T07:53:00-08:00","2026-12-10T08:15:00-08:00","2026-12-10T08:37:00-08:00","2026-12-10T10:15:00-08:00","2026-12-10T11:23:00-08:00","2026-12-10T11:45:00-08:00","2026-12-10T12:21:00-08:00","2026-12-10T12:43:00-08:00","2026-12-10T13:05:00-08:00","2026-12-10T13:41:00-08:00","2026-12-10T14:03:00-08:00","2026-12-10T14:39:00-08:00","2026-12-10T15:01:00-08:00","2026-12-10T15:23:00-08:00","2026-12-10T16:31:00-08:00","2026-12-10T16:53:00-08:00","2026-12-10T17:15:00-08:00","2026-12-10T17:37:00-08:00","2026-12-10T17:59:00-08:00","2026-12-10T18:21:00-08:00","2026-12-10T18:57:00-08:00","2026-12-10T19:19:00-08:00","2026-12-10T19:41:00-08:00"],"2026-12-11":["2026-12-11T07:31:00-08:00","2026-12-11T07:53:00-08:00","2026-12-11T08:15:00-08:00","2026-12-11T08:37:00-08:00","2026-12-11T09:13:00-08:00","2026-12-11T09:35:00-08:00","2026-12-11T09:57:00-08:00","2026-12-11T10:19:00-08:00","2026-12-11T10:55:00-08:00","2026-12-11T11:17:00-08:00","2026-12-11T11:39:00-08:00","2026-12-11T12:15:00-08:00","2026-12-11T12:37:00-08:00","2026-12-11T12:59:00-08:00","2026-12-11T13:35:00-08:00","2026-12-11T13:57:00-08:00","2026-12-11T14:19:00-08:00","2026-12-11T14:41:00-08:00","2026-12-11T15:03:00-08:00","2026-12-11T15:39:00-08:00","2026-12-11T16:01:00-08:00","2026-12-11T16:37:00-08:00","2026-12-11T16:59:00-08:00","2026-12-11T17:39:00-08:00","2026-12-11T18:01:00-08:00","2026-12-11T18:23:00-08:00","2026-12-11T18:45:00-08:00","2026-12-11T19:21:00-08:00","2026-12-11T19:43:00-08:00","2026-12-11T20:05:00-08:00","2026-12-11T20:27:00-08:00","2026-12-11T21:03:00-08:00","2026-12-11T21:25:00-08:00"],"2026-12-12":["2026-12-12T07:31:00-08:00","2026-12-12T07:53:00-08:00","2026-12-12T08:15:00-08:00","2026-12-12T08:37:00-08:00","2026-12-12T09:13:00-08:00","2026-12-12T09:35:00-08:00","2026-12-12T09:57:00-08:00","2026-12-12T10:19:00-08:00","2026-12-12T10:55:00-08:00","2026-12-12T11:17:00-08:00","2026-12-12T11:39:00-08:00","2026-12-12T12:15:00-08:00","2026-12-12T12:37:00-08:00","2026-12-12T12:59:00-08:00","2026-12-12T13:35:00-08:00","2026-12-12T13:57:00-08:00","2026-12-12T14:19:00-08:00","2026-12-12T14:41:00-08:00","2026-12-12T15:03:00-08:00","2026-12-12T15:39:00-08:00","2026-12-12T16:01:00-08:00","2026-12-12T16:37:00-08:00","2026-12-12T16:59:00-08:00","2026-12-12T17:39:00-08:00","2026-12-12T18:01:00-08:00","2026-12-12T18:23:00-08:00","2026-12-12T18:45:00-08:00","2026-12-12T19:21:00-08:00","2026-12-12T19:43:00-08:00","2026-12-12T20:05:00-08:00","2026-12-12T20:27:00-08:00","2026-12-12T21:03:00-08:00","2026-12-12T21:25:00-08:00"],"2026-12-13":["2026-12-13T07:31:00-08:00","2026-12-13T07:53:00-08:00","2026-12-13T08:15:00-08:00","2026-12-13T08:37:00-08:00","2026-12-13T09:13:00-08:00","2026-12-13T09:35:00-08:00","2026-12-13T09:57:00-08:00","2026-12-13T10:19:00-08:00","2026-12-13T10:55:00-08:00","2026-12-13T11:17:00-08:00","2026-12-13T11:39:00-08:00","2026-12-13T12:15:00-08:00","2026-12-13T12:37:00-08:00","2026-12-13T12:59:00-08:00","2026-12-13T13:35:00-08:00","2026-12-13T13:57:00-08:00","2026-12-13T14:19:00-08:00","2026-12-13T14:41:00-08:00","2026-12-13T15:03:00-08:00","2026-12-13T15:39:00-08:00","2026-12-13T16:01:00-08:00","2026-12-13T16:37:00-08:00","2026-12-13T16:59:00-08:00","2026-12-13T17:39:00-08:00","2026-12-13T18:01:00-08:00","2026-12-13T18:23:00-08:00","2026-12-13T18:45:00-08:00","2026-12-13T19:21:00-08:00","2026-12-13T19:43:00-08:00","2026-12-13T20:05:00-08:00","2026-12-13T20:27:00-08:00","2026-12-13T21:03:00-08:00","2026-12-13T21:25:00-08:00"],"2026-12-14":[],"2026-12-15":["2026-12-15T07:31:00-08:00","2026-12-15T07:53:00-08:00","2026-12-15T08:15:00-08:00","2026-12-15T08:37:00-08:00","2026-12-15T10:15:00-08:00","2026-12-15T11:23:00-08:00","2026-12-15T11:45:00-08:00","2026-12-15T12:21:00-08:00","2026-12-15T12:43:00-08:00","2026-12-15T13:05:00-08:00","2026-12-15T13:41:00-08:00","2026-12-15T14:03:00-08:00","2026-12-15T14:39:00-08:00","2026-12-15T15:01:00-08:00","2026-12-15T15:23:00-08:00","2026-12-15T16:31:00-08:00","2026-12-15T16:53:00-08:00","2026-12-15T17:15:00-08:00","2026-12-15T17:37:00-08:00","2026-12-15T17:59:00-08:00","2026-12-15T18:21:00-08:00","2026-12-15T18:57:00-08:00","2026-12-15T19:19:00-08:00","2026-12-15T19:41:00-08:00"],"2026-12-16":["2026-12-16T07:31:00-08:00","2026-12-16T07:53:00-08:00","2026-12-16T08:15:00-08:00","2026-12-16T08:37:00-08:00","2026-12-16T10:15:00-08:00","2026-12-16T11:23:00-08:00","2026-12-16T11:45:00-08:00","2026-12-16T12:21:00-08:00","2026-12-16T12:43:00-08:00","2026-12-16T13:05:00-08:00","2026-12-16T13:41:00-08:00","2026-12-16T14:03:00-08:00","2026-12-16T14:39:00-08:00","2026-12-16T15:01:00-08:00","2026-12-16T15:23:00-08:00","2026-12-16T16:31:00-08:00","2026-12-16T16:53:00-08:00","2026-12-16T17:15:00-08:00","2026-12-16T17:37:00-08:00","2026-12-16T17:59:00-08:00","2026-12-16T18:21:00-08:00","2026-12-16T18:57:00-08:00","2026-12-16T19:19:00-08:00","2026-12-16T19:41:00-08:00"],"2026-12-17":["2026-12-17T07:31:00-08:00","2026-12-17T07:53:00-08:00","2026-12-17T08:15:00-08:00","2026-12-17T08:37:00-08:00","2026-12-17T10:15:00-08:00","2026-12-17T11:23:00-08:00","2026-12-17T11:45:00-08:00","2026-12-17T12:21:00-08:00","2026-12-17T12:43:00-08:00","2026-12-17T13:05:00-08:00","2026-12-17T13:41:00-08:00","2026-12-17T14:03:00-08:00","2026-12-17T14:39:00-08:00","2026-12-17T15:01:00-08:00","2026-12-17T15:23:00-08:00","2026-12-17T16:31:00-08:00","2026-12-17T16:53:00-08:00","2026-12-17T17:15:00-08:00","2026-12-17T17:37:00-08:00","2026-12-17T17:59:00-08:00","2026-12-17T18:21:00-08:00","2026-12-17T18:57:00-08:00","2026-12-17T19:19:00-08:00","2026-12-17T19:41:00-08:00"],"2026-12-18":["2026-12-18T07:31:00-08:00","2026-12-18T07:53:00-08:00","2026-12-18T08:15:00-08:00","2026-12-18T08:37:00-08:00","2026-12-18T09:13:00-08:00","2026-12-18T09:35:00-08:00","2026-12-18T09:57:00-08:00","2026-12-18T10:19:00-08:00","2026-12-18T10:55:00-08:00","2026-12-18T11:17:00-08:00","2026-12-18T11:39:00-08:00","2026-12-18T12:15:00-08:00","2026-12-18T12:37:00-08:00","2026-12-18T12:59:00-08:00","2026-12-18T13:35:00-08:00","2026-12-18T13:57:00-08:00","2026-12-18T14:19:00-08:00","2026-12-18T14:41:00-08:00","2026-12-18T15:03:00-08:00","2026-12-18T15:39:00-08:00","2026-12-18T16:01:00-08:00","2026-12-18T16:37:00-08:00","2026-12-18T16:59:00-08:00","2026-12-18T17:39:00-08:00","2026-12-18T18:01:00-08:00","2026-12-18T18:23:00-08:00","2026-12-18T18:45:00-08:00","2026-12-18T19:21:00-08:00","2026-12-18T19:43:00-08:00","2026-12-18T20:05:00-08:00","2026-12-18T20:27:00-08:00","2026-12-18T21:03:00-08:00","2026-12-18T21:25:00-08:00"],"2026-12-19":["2026-12-19T07:31:00-08:00","2026-12-19T07:53:00-08:00","2026-12-19T08:15:00-08:00","2026-12-19T08:37:00-08:00","2026-12-19T09:13:00-08:00","2026-12-19T09:35:00-08:00","2026-12-19T09:57:00-08:00","2026-12-19T10:19:00-08:00","2026-12-19T10:55:00-08:00","2026-12-19T11:17:00-08:00","2026-12-19T11:39:00-08:00","2026-12-19T12:15:00-08:00","2026-12-19T12:37:00-08:00","2026-12-19T12:59:00-08:00","2026-12-19T13:35:00-08:00","2026-12-19T13:57:00-08:00","2026-12-19T14:19:00-08:00","2026-12-19T14:41:00-08:00","2026-12-19T15:03:00-08:00","2026-12-19T15:39:00-08:00","2026-12-19T16:01:00-08:00","2026-12-19T16:37:00-08:00","2026-12-19T16:59:00-08:00","2026-12-19T17:39:00-08:00","2026-12-19T18:01:00-08:00","2026-12-19T18:23:00-08:00","2026-12-19T18:45:00-08:00","2026-12-19T19:21:00-08:00","2026-12-19T19:43:00-08:00","2026-12-19T20:05:00-08:00","2026-12-19T20:27:00-08:00","2026-12-19T21:03:00-08:00","2026-12-19T21:25:00-08:00"],"2026-12-20":["2026-12-20T07:31:00-08:00","2026-12-20T07:53:00-08:00","2026-12-20T08:15:00-08:00","2026-12-20T08:37:00-08:00","2026-12-20T09:13:00-08:00","2026-12-20T09:35:00-08:00","2026-12-20T09:57:00-08:00","2026-12-20T10:19:00-08:00","2026-12-20T10:55:00-08:00","2026-12-20T11:17:00-08:00","2026-12-20T11:39:00-08:00","2026-12-20T12:15:00-08:00","2026-12-20T12:37:00-08:00","2026-12-20T12:59:00-08:00","2026-12-20T13:35:00-08:00","2026-12-20T13:57:00-08:00","2026-12-20T14:19:00-08:00","2026-12-20T14:41:00-08:00","2026-12-20T15:03:00-08:00","2026-12-20T15:39:00-08:00","2026-12-20T16:01:00-08:00","2026-12-20T16:37:00-08:00","2026-12-20T16:59:00-08:00","2026-12-20T17:39:00-08:00","2026-12-20T18:01:00-08:00","2026-12-20T18:23:00-08:00","2026-12-20T18:45:00-08:00","2026-12-20T19:21:00-08:00","2026-12-20T19:43:00-08:00","2026-12-20T20:05:00-08:00","2026-12-20T20:27:00-08:00","2026-12-20T21:03:00-08:00","2026-12-20T21:25:00-08:00"]}},"noDropOff":{"sf-ferry-building>main-street-alameda":["2026-12-07T06:25:00-08:00","2026-12-08T06:25:00-08:00","2026-12-09T06:25:00-08:00","2026-12-10T06:25:00-08:00","2026-12-11T06:25:00-08:00","2026-12-14T06:25:00-08:00","2026-12-15T06:25:00-08:00","2026-12-16T06:25:00-08:00","2026-12-17T06:25:00-08:00","2026-12-18T06:25:00-08:00"]}}</script>
+<script>
+/* ==========================================================================
+   Study-only port of the leave-time rules (docs/domain/leave-time.md).
+   Production imports web/src/lib/engine (answer.ts, board.ts, time.ts) and
+   lib/client/model.ts instead. Every rider-facing string below is the
+   engine's, word for word.
+   ========================================================================== */
+const TZ = "America/Los_Angeles";
+const DATA = JSON.parse(document.getElementById("demo-data").textContent);
+const ROUTES = [
+  { id: "sf-seaplane", a: "sf-ferry-building", b: "alameda-seaplane", label: "San Francisco – Alameda Seaplane" },
+  { id: "sf-main", a: "sf-ferry-building", b: "main-street-alameda", label: "San Francisco – Main Street Alameda" },
+  { id: "sf-oakland", a: "sf-ferry-building", b: "oakland", label: "San Francisco – Oakland" },
+  { id: "sf-vallejo", a: "sf-ferry-building", b: "vallejo", label: "San Francisco – Vallejo" },
+  { id: "sf-harborbay", a: "sf-ferry-building", b: "harbor-bay", label: "San Francisco – Harbor Bay" },
+  { id: "shuttle", a: "alameda-bohol-circle", b: "jack-london-water-shuttle", label: "Oakland–Alameda Water Shuttle" },
+];
+// Default: San Francisco → Oakland. At the pinned 4:48 PM no sailing is between
+// its leave time and departure, so the first screen shows a clean answer.
+const S = { route: "sf-oakland", flipped: false, access: 15, margin: 5, pinned: true };
+
+/* ---- time (engine/time.ts) ---- */
+const dtf = new Intl.DateTimeFormat("en-US", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+function parts(ms) { const o = {}; for (const p of dtf.formatToParts(new Date(ms))) o[p.type] = p.value; return { y: +o.year, mo: +o.month, d: +o.day, h: +o.hour % 24, mi: +o.minute, s: +o.second }; }
+const pad2 = (n) => String(n).padStart(2, "0");
+const localDate = (ms) => { const p = parts(ms); return `${p.y}-${pad2(p.mo)}-${pad2(p.d)}`; };
+const clockTime = (ms) => { const p = parts(ms); return `${p.h % 12 === 0 ? 12 : p.h % 12}:${pad2(p.mi)}`; };
+const fullTime = (ms) => `${clockTime(ms)} ${parts(ms).h < 12 ? "AM" : "PM"}`;
+const WD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const WDL = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const MO = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MOL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const ymd = (date) => date.split("-").map(Number);
+const isoWeekday = (date) => { const [y, m, d] = ymd(date); const w = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); return w === 0 ? 7 : w; };
+const addDays = (date, n) => { const [y, m, d] = ymd(date); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
+const daysBetween = (a, b) => { const [y1, m1, d1] = ymd(a), [y2, m2, d2] = ymd(b); return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 864e5); };
+const absoluteDate = (date) => `${WD[isoWeekday(date) - 1]} ${MO[+date.slice(5, 7) - 1]} ${+date.slice(8, 10)}`;
+function dayLabel(date, today) {
+  const diff = daysBetween(today, date);
+  if (diff === 0) return "today";
+  if (diff === 1) return "tomorrow";
+  if (diff >= 2 && diff <= 6) return WD[isoWeekday(date) - 1];
+  return absoluteDate(date);
+}
+const wallAsUtc = (ms) => { const p = parts(ms); return Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi, p.s); };
+function zonedInstant(date, hour, minute) {
+  const [y, mo, d] = ymd(date);
+  const wanted = Date.UTC(y, mo - 1, d, hour, minute), DAY = 864e5;
+  const early = wanted - (wallAsUtc(wanted - DAY) - (wanted - DAY));
+  const late = wanted - (wallAsUtc(wanted + DAY) - (wanted + DAY));
+  const earlyOk = wallAsUtc(early) === wanted, lateOk = wallAsUtc(late) === wanted;
+  if (earlyOk && lateOk) return Math.min(early, late);
+  return lateOk ? late : early;
+}
+const zoneName = (at) => (new Intl.DateTimeFormat("en-US", { timeZone: TZ, timeZoneName: "longGeneric" }).formatToParts(new Date(at)).find((p) => p.type === "timeZoneName") || {}).value || TZ;
+
+/* ---- the timetable on hand ---- */
+// Day status is region-wide, like the snapshot's day files: a date has service
+// when any boat in the region sails, so a route with no sailing today reads
+// "No more boats today", exactly as the real engine says on the real snapshot.
+const ALL_DATES = [...new Set(Object.values(DATA.departures).flatMap((days) => Object.keys(days)))].sort();
+const DAY_STATUS = Object.fromEntries(ALL_DATES.map((date) => [date, Object.values(DATA.departures).some((days) => (days[date] || []).length) ? "service" : "noService"]));
+
+// The pinned moment comes from the data, not a fixed date: 4:48 PM on the first
+// Monday with service on or after today (else the last one on hand), so it
+// survives the weekly snapshot rebuild. It is held still, not running.
+const PIN = (() => {
+  const today = localDate(Date.now());
+  const mondays = ALL_DATES.filter((d) => isoWeekday(d) === 1 && DAY_STATUS[d] === "service");
+  const date = mondays.find((d) => d >= today) || mondays[mondays.length - 1] || today;
+  return zonedInstant(date, 16, 48);
+})();
+const nowMs = () => (S.pinned ? PIN : Date.now());
+
+/* ---- board (engine/board.ts via client/cache.ts boardFromCache; no realtime in the study) ---- */
+// The board window is yesterday..+7, like the web board's: dates on hand keep
+// the region's status, dates outside it are "notCovered".
+const boards = new Map();
+function board(from, to, now) {
+  const today = localDate(now);
+  const key = `${from}>${to}|${today}`;
+  if (boards.has(key)) return boards.get(key);
+  const window = Array.from({ length: 9 }, (_, i) => addDays(today, i - 1));
+  const onHand = window.filter((d) => d in DAY_STATUS);
+  const coverage = onHand.length ? { start: onHand[0], end: addDays(onHand[onHand.length - 1], 1) } : null;
+  const days = DATA.departures[`${from}>${to}`] || {};
+  const noDropOff = new Set((DATA.noDropOff || {})[`${from}>${to}`] || []);
+  const dates = window.map((date) => ({ date, status: date in DAY_STATUS ? DAY_STATUS[date] : coverage ? "notCovered" : "unknown" }));
+  const sailings = [];
+  for (const date of onHand) (days[date] || []).forEach((iso, i) => sailings.push({ id: `${date}#${i}`, serviceDate: date, scheduled: Date.parse(iso), usable: !noDropOff.has(iso) }));
+  sailings.sort((x, y) => x.scheduled - y.scheduled || (x.id < y.id ? -1 : 1));
+  const b = { from, to, dates, sailings, coverage };
+  boards.set(key, b);
+  return b;
+}
+
+/* ---- answer (engine/answer.ts) ---- */
+const secondsUntil = (leaveBy, now) => Math.floor((leaveBy - now) / 1000);   // rounds toward "Leave now"
+function headlineFor(seconds, leaveBy) {
+  if (seconds < 60) return "Leave now";
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `Leave in ${minutes} min`;
+  if (minutes < 180) { const h = Math.floor(minutes / 60), m = minutes % 60; return m === 0 ? `Leave in ${h} hr` : `Leave in ${h} hr ${m} min`; }
+  return `Leave at ${clockTime(leaveBy)}`;
+}
+function nextDetail(p, today) {
+  const depDay = localDate(p.scheduled), leaveDay = localDate(p.leaveBy);
+  const leavePrefix = leaveDay === depDay ? "" : `${dayLabel(leaveDay, today)} `;
+  return `Next: ${dayLabel(depDay, today)} ${fullTime(p.scheduled)} ferry · leave by ${leavePrefix}${fullTime(p.leaveBy)}`;
+}
+function noBoatsAhead(b, today) {
+  const after = b.dates.filter((d) => d.date > today);
+  const verified = (s) => s === "service" || s === "noService";
+  if (after.length === 0 || !verified(after[0].status)) return "No verified timetable for tomorrow yet";
+  let k = 0;
+  while (k < after.length && verified(after[k].status)) k++;
+  if (k === after.length) return k === 1 ? "No boats tomorrow" : `No boats in the next ${k} days`;
+  return `No verified timetable after ${absoluteDate(after[k - 1].date)}`;
+}
+function computeAnswer(b, now, plan) {
+  const off = (plan.accessMinutes + plan.marginMinutes) * 60000;
+  const all = b.sailings.map((s) => ({ id: s.id, serviceDate: s.serviceDate, scheduled: s.scheduled, leaveBy: s.scheduled - off, retainUntil: s.scheduled, usable: s.usable }));
+  const options = all.filter((e) => e.usable && e.leaveBy >= now);           // inclusive deadline
+  const primary = options[0] || null, second = options[1] || null;
+  const today = localDate(now);
+  const todayStatus = (b.dates.find((d) => d.date === today) || {}).status || "unknown";
+  let state;
+  if (primary && (localDate(primary.scheduled) === today || primary.serviceDate === today)) state = secondsUntil(primary.leaveBy, now) < 60 ? "leaveNow" : "leave";
+  else if (!b.coverage) state = "unverified";
+  else if (todayStatus === "noService") state = "noServiceToday";
+  else if (todayStatus === "service") state = "noMoreToday";
+  else if (b.coverage.end <= today) state = "expired";
+  else state = "unverified";
+
+  const notes = [];
+  let headline, detail, next = null;
+  if (state === "leave" || state === "leaveNow") {
+    headline = headlineFor(secondsUntil(primary.leaveBy, now), primary.leaveBy);
+    detail = `Leave by ${clockTime(primary.leaveBy)} · ${clockTime(primary.scheduled)} ferry`;
+    next = second && second.serviceDate === primary.serviceDate ? `Next option: leave ${clockTime(second.leaveBy)}` : "Last boat of the day";
+    const missed = all.filter((e) => e.usable && e.leaveBy < now && e.retainUntil > now).sort((x, y) => y.leaveBy - x.leaveBy)[0];
+    if (missed) notes.push(`Past your usual leave time for the ${clockTime(missed.scheduled)} ferry`);
+  } else if (state === "noMoreToday" || state === "noServiceToday") {
+    headline = state === "noMoreToday" ? "No more boats today" : "No boats today";
+    detail = primary ? nextDetail(primary, today) : noBoatsAhead(b, today);
+    if (state === "noMoreToday") {
+      const last = all.filter((e) => e.serviceDate === today).sort((x, y) => y.scheduled - x.scheduled)[0];
+      next = last ? `Last boat today was ${clockTime(last.scheduled)}` : null;
+    }
+  } else if (state === "expired") {
+    headline = "Timetable expired";
+    detail = `Verified timetable ended ${absoluteDate(addDays(b.coverage.end, -1))}`;
+    next = "Check the operator for current times";
+  } else {
+    headline = "Timetable unverified";
+    detail = primary ? nextDetail(primary, today) : "Coverage unknown · check the operator";
+  }
+  const deviceTZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const zoneNote = deviceTZ !== TZ ? `Times in ${zoneName(now)}` : null;
+  return { state, primary, second, all, today, text: { headline, detail, next, notes, zoneNote } };
+}
+
+/* engine/answer.ts nextTextChange + lib/client/model.ts nextChange: the one
+   instant anything on screen can change without new data. */
+function nextTextChange(A, now) {
+  const midnight = zonedInstant(addDays(localDate(now), 1), 0, 0);
+  const p = A.primary;
+  if (!p) return midnight;
+  let c;
+  if (A.state === "leave" || A.state === "leaveNow") {
+    const s = secondsUntil(p.leaveBy, now);
+    if (s < 0) return now;
+    const m = Math.floor(s / 60);
+    c = m >= 180 ? p.leaveBy - 10_800_000 + 1 : p.leaveBy - m * 60_000 + 1;
+    if (c <= now) c = now + 1000;
+  } else c = p.leaveBy + 1;
+  return Math.min(c, midnight);
+}
+function nextChange(A, now) {
+  const c = [nextTextChange(A, now)];
+  for (const e of A.all) {
+    if (e.retainUntil <= now) continue;
+    if (e.usable && e.leaveBy >= now) c.push(e.leaveBy + 1);
+    c.push(e.retainUntil);
+  }
+  return Math.min(...c.filter((x) => x > now));
+}
+
+/* ---- rows (lib/client/model.ts: rowsFor + upcoming) ---- */
+function upcomingRows(A, now, toShort) {
+  const live = A.all.filter((e) => e.retainUntil > now).map((e) => ({ ...e, kind: !e.usable ? "noAlighting" : e.leaveBy >= now ? "catchable" : "missed" }));
+  let start = A.primary ? live.findIndex((r) => r.id === A.primary.id) : live.findIndex((r) => r.kind === "catchable");
+  if (start < 0) return [];
+  while (start > 0 && live[start - 1].kind === "missed") start--;
+  return live.slice(start, start + 3).map((r) => ({
+    dep: clockTime(r.scheduled),
+    day: localDate(r.scheduled) === A.today ? null : dayLabel(localDate(r.scheduled), A.today),
+    label: r.kind === "catchable" ? `leave ${clockTime(r.leaveBy)}` : r.kind === "noAlighting" ? `no drop-off at ${toShort}` : "past leave time",
+    kind: r.kind,
+    sel: A.primary && r.id === A.primary.id && (A.state === "leave" || A.state === "leaveNow"),
+  }));
+}
+
+/* ---- layout helpers (lib/client/model.ts: headlineLayout / headlineParts) ---- */
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function headlineLayout(s) { const m = /^(Leave (?:in|at)) (\S.*)$/.exec(s); return m ? { lead: m[1], figure: m[2] } : { line: s }; }
+function figureHTML(fig) {
+  return fig.split(" ").map((w, i) => (/^\d/.test(w) ? (i > 0 ? '<span class="u"> </span>' : "") + esc(w) : `<span class="u">${i > 0 ? "&nbsp;" : ""}${esc(w)}</span>`)).join("");
+}
+function headHTML(text) {
+  const L = headlineLayout(text);
+  return L.lead ? `<span class="lead">${esc(L.lead)}</span><span class="figure num">${figureHTML(L.figure)}</span>` : `<span class="hl-line">${esc(L.line)}</span>`;
+}
+const dotHTML = (s) => s.split(" · ").map(esc).join('&nbsp;<span class="dotc">·</span> ');
+function setHTML(id, html) { const el = document.getElementById(id); if (el && el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; } }
+const setText = (id, t) => setHTML(id, esc(t ?? ""));
+
+/* ---- static pieces: the mark and the wave ---- */
+const MARK = '<svg class="mk" viewBox="0 30 100 50" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"/><path fill="currentColor" d="M42 32h11l5 8H47z"/><path fill="var(--accent)" d="M7 74h17l-2 3H5z"/></svg>';
+const SEA = '<svg class="sea" viewBox="0 0 390 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 C 40 22, 60 14, 100 14 S 160 22, 200 22 S 260 14, 300 14 S 360 22, 390 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".7" vector-effect="non-scaling-stroke"/></svg>';
+document.querySelectorAll("[data-mark]").forEach((el) => (el.outerHTML = MARK));
+document.querySelectorAll("[data-wave]").forEach((el) => (el.innerHTML = SEA + (el.hasAttribute("data-boat") ? MARK.replace('class="mk"', 'class="mk boat"') : "")));
+const INFO = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01" stroke-linecap="round"/></svg>';
+
+/* ---- controls ---- */
+const sel = document.getElementById("route");
+sel.innerHTML = ROUTES.map((r) => `<option value="${r.id}">${esc(r.label)}</option>`).join("");
+sel.value = S.route;
+sel.addEventListener("change", () => { S.route = sel.value; S.flipped = false; render(true); });
+document.getElementById("flip").addEventListener("click", () => { S.flipped = !S.flipped; render(true); });
+const LIMITS = { access: [0, 90], margin: [0, 30] };
+document.querySelectorAll("[data-step]").forEach((btn) => btn.addEventListener("click", () => {
+  const k = btn.dataset.step, [lo, hi] = LIMITS[k];
+  S[k] = Math.min(hi, Math.max(lo, S[k] + Number(btn.dataset.d)));
+  render(true);
+}));
+const pin = document.getElementById("pin");
+pin.addEventListener("click", () => {
+  S.pinned = !S.pinned;
+  pin.setAttribute("aria-checked", String(S.pinned));
+  render(true);
+});
+const horn = document.getElementById("horn-audio");
+document.getElementById("horn").addEventListener("click", () => { horn.currentTime = 0; horn.play().catch(() => {}); });
+horn.addEventListener("play", () => setText("horn-l", "Toot-toot"));
+horn.addEventListener("ended", () => setText("horn-l", "Hear the horn"));
+
+/* ---- render: one state drives the clock and both illustrations ---- */
+let lastPrimary = null, timer = 0;
+function render(announce = false) {
+  const now = nowMs();
+  const r = ROUTES.find((x) => x.id === S.route);
+  const from = S.flipped ? r.b : r.a, to = S.flipped ? r.a : r.b;
+  const T = DATA.terminals, fromS = T[from].shortName, toS = T[to].shortName;
+  const b = board(from, to, now);
+  const A = computeAnswer(b, now, { accessMinutes: S.access, marginMinutes: S.margin });
+  const leaving = A.state === "leave" || A.state === "leaveNow";
+  const p = A.primary;
+  const today = localDate(now), pt = parts(now);
+
+  // Controls
+  document.getElementById("acc").innerHTML = `<span>${S.access}<small>min</small></span>`;
+  document.getElementById("mar").innerHTML = `<span>${S.margin}<small>min</small></span>`;
+  document.querySelectorAll("[data-step]").forEach((btn) => {
+    const [lo, hi] = LIMITS[btn.dataset.step], v = S[btn.dataset.step], d = Number(btn.dataset.d);
+    btn.disabled = d < 0 ? v <= lo : v >= hi;
+  });
+  setText("when", `${WD[isoWeekday(today) - 1]} ${fullTime(now)}`);
+  setText("pin-hint", S.pinned
+    ? `The clock is held at ${absoluteDate(today)}, ${fullTime(now)} Pacific Time. Turn this off to use the time now.`
+    : "The clock shows the time now, in Pacific Time.");
+
+  // The app
+  setText("cap", "Browsing");
+  setText("from", T[from].name);
+  setText("to", T[to].name);
+  setHTML("headline", headHTML(A.text.headline));
+  setHTML("detail", dotHTML(A.text.detail));
+  setText("next", A.text.next);
+  setHTML("notes", A.text.notes.map((n) => `<li>${INFO}<span>${esc(n)}</span></li>`).join("") + (A.text.zoneNote ? `<li class="zone">${esc(A.text.zoneNote)}</li>` : ""));
+  setHTML("rows", upcomingRows(A, now, toS).map((row) =>
+    `<tr class="${[row.sel && "sel", row.kind !== "catchable" && "off"].filter(Boolean).join(" ")}"><td class="t">${row.dep}${row.day ? `<span class="subl">${row.day}</span>` : ""}</td><td class="l">${row.label}</td><td></td></tr>`).join(""));
+  setText("appfoot", `${S.access} min to the terminal + ${S.margin} min margin · San Francisco Bay Ferry timetable`);
+
+  const pid = p ? `${from}>${to}|${p.id}|${S.access}|${S.margin}` : `${from}>${to}|${A.state}`;
+  if (pid !== lastPrimary) {
+    const box = document.getElementById("answer");
+    if (lastPrimary !== null && announce) { box.classList.remove("fade"); void box.offsetWidth; box.classList.add("fade"); }
+    lastPrimary = pid;
+  }
+  if (announce) setText("live", `${A.text.headline}. ${A.text.detail}`);
+
+  // Lock Screen: the rectangular widget (docs/design/surfaces.md). It can't
+  // promise minute updates, so it shows the absolute leave time.
+  setText("s-lock-date", `${WDL[isoWeekday(today) - 1]}, ${MOL[pt.mo - 1]} ${pt.d}`);
+  setText("s-lock-time", clockTime(now));
+  if (leaving) {
+    setText("s-ls-1", `Leave ${clockTime(p.leaveBy)}`);
+    setText("s-ls-2", `${clockTime(p.scheduled)} ferry · ${toS}`);
+    setText("s-ls-3", A.text.next);
+  } else {
+    setText("s-ls-1", A.text.headline);
+    setText("s-ls-2", A.text.detail);
+    setText("s-ls-3", A.text.next);
+  }
+
+  // Mac menu bar: the mark plus one short time in leave states, else the mark alone.
+  let mac = "";
+  if (leaving) { const s = secondsUntil(p.leaveBy, now); mac = s < 60 ? "Leave now" : s < 3600 ? `${Math.floor(s / 60)} min` : `Leave ${clockTime(p.leaveBy)}`; }
+  setText("s-mac-label", mac);
+  setHTML("s-mac-clock", `${WD[isoWeekday(today) - 1]} ${MO[pt.mo - 1]} ${pt.d}&nbsp;&nbsp;${esc(fullTime(now))}`);
+
+  setText("s-example", leaving ? `Leave ${clockTime(p.leaveBy)}` : "Leave 5:00");
+  // The leave alert, for the answer's sailing (engine/reminder.ts body).
+  setText("s-notif", p ? `Leave now for the ${fullTime(p.scheduled)} ferry from ${fromS} to ${toS}.` : "Leave now for the 5:20 PM ferry from San Francisco to Alameda Seaplane.");
+
+  // One timer: the engine's next change, or the next minute for the clock
+  // labels. Nothing runs while the clock is held.
+  clearTimeout(timer);
+  if (!S.pinned) {
+    const at = Math.min(nextChange(A, now), Math.floor(now / 60000) * 60000 + 60000);
+    timer = setTimeout(() => render(), Math.max(250, at - Date.now()));
+  }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !S.pinned) render(); });
+render(true);
+</script>
+</body>
+</html>

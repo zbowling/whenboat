@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WhenBoat — plan ahead, A · Quiet addition</title>
+<style>
+  /* Plan ahead, approach A: "Quiet addition".
+     Change as little as possible on top of calm v3 "B · Sky panel":
+       1. The answer panel is untouched.
+       2. Rows gain one quiet relative time ("in 1 hr 7 min") while the leave time is under 3 hours.
+       3. When today's list can't fill its three rows, it continues into a Tomorrow block:
+          one small caps header, then plain rows with absolute leave times.
+     Nothing else is added: no chips, no cards, no second accent. */
+  body { margin: 0; padding: 28px; background: #9aa4b2; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  .row { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+  figure { margin: 0; width: 390px; }
+  figcaption { color: #fff; font-weight: 600; margin-top: 8px; font-size: 14px; line-height: 1.35; }
+  figcaption span { display: block; font-weight: 400; opacity: .9; }
+  .phone { width: 390px; height: 844px; border-radius: 48px; overflow: hidden; position: relative; display: flex; flex-direction: column; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  .light { --bg: #FFFFFF; --ink: #0B2545; --ink2: #5B6B82; --blue: #1B6CD8; --rule: #E4ECF6; --panel: #F3F8FE; }
+  .dark  { --bg: #08172A; --ink: #EAF2FF; --ink2: #93A6C0; --blue: #6EAEFF; --rule: #17304D; --panel: #0D2038; }
+  .phone { background: var(--bg); color: var(--ink); }
+
+  .status { flex: none; height: 54px; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 30px 6px; font-weight: 600; font-size: 16px; }
+  .top { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 14px 24px 0; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; letter-spacing: -0.2px; }
+  .brand svg { width: 34px; height: 17px; color: var(--ink); --accent: var(--blue); }
+  .gear { width: 36px; height: 36px; display: grid; place-items: center; color: var(--ink2); }
+
+  /* Route: unchanged from calm v3. */
+  .route { flex: none; display: grid; grid-template-columns: 18px 1fr 44px; column-gap: 12px; margin: 30px 24px 0; align-items: start; }
+  .line { grid-row: 1 / span 2; position: relative; height: 100%; }
+  .line::before { content: ""; position: absolute; left: 8px; top: 9px; bottom: 9px; border-left: 2px dashed var(--blue); opacity: .55; }
+  .dot { position: absolute; left: 3px; width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; }
+  .dot.from { top: 4px; border: 2.5px solid var(--blue); background: var(--bg); }
+  .dot.to { bottom: 4px; background: var(--blue); }
+  .stop { font-size: 17px; line-height: 1.25; font-weight: 500; }
+  .stop + .stop { margin-top: 14px; }
+  .stop small { display: block; font-size: 11px; line-height: 1.3; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); margin-bottom: 1px; }
+  .flip { grid-column: 3; grid-row: 1 / span 2; align-self: center; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--panel); color: var(--blue); }
+
+  /* Answer panel: unchanged from calm v3 (B · Sky panel). */
+  .answer { flex: none; margin: 34px 16px 0; padding: 24px 22px 0; background: var(--panel); border-radius: 26px; overflow: hidden; }
+  .lead { font-size: 22px; font-weight: 500; color: var(--blue); letter-spacing: -0.2px; }
+  .big { font-size: 96px; line-height: .95; font-weight: 700; letter-spacing: -3.5px; margin-top: 2px; }
+  .big span { font-size: 44px; letter-spacing: -0.5px; font-weight: 600; margin-left: 14px; }
+  .headline { font-size: 40px; line-height: 1.05; font-weight: 700; letter-spacing: -0.8px; }
+  .detail { margin-top: 16px; font-size: 20px; line-height: 1.25; font-weight: 500; }
+  .detail i { font-style: normal; color: var(--blue); padding: 0 .15em; }
+  .next { margin-top: 6px; font-size: 16px; line-height: 1.3; color: var(--ink2); }
+  .remind { margin-top: 18px; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--blue); }
+  .wave { margin: 26px -22px 0; height: 34px; position: relative; }
+  .wave svg.sea { position: absolute; inset: 0; width: 100%; height: 34px; }
+  .wave .boat { position: absolute; right: 52px; top: -9px; width: 40px; height: 20px; color: var(--ink); --accent: var(--blue); }
+
+  /* Rows: calm v3 rows plus one quiet trailing column, the time left to leave. */
+  .rows { flex: none; margin: 14px 24px 0; }
+  .r { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; min-height: 48px; border-bottom: 1px solid var(--rule); font-size: 17px; }
+  .r b { font-weight: 700; }
+  .r .l { color: var(--ink2); }
+  .r.sel .l { color: var(--ink); font-weight: 500; }
+  .r .rel { font-size: 15px; color: var(--ink2); text-align: right; white-space: nowrap; }
+
+  /* Tomorrow: the list simply continues, under one small caps header (the timetable's section style). */
+  .tmr { flex: none; margin: 26px 24px 0; }
+  .answer + .tmr { margin-top: 24px; }
+  .tmr h3 { margin: 0 0 2px; font-size: 11px; line-height: 1.3; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); }
+
+  .more { flex: none; margin: 16px 24px 0; font-size: 16px; font-weight: 600; color: var(--blue); }
+  .tmr + .more { margin-top: 24px; }
+  .foot span { white-space: nowrap; }
+  .foot { flex: none; margin: auto 24px 0; padding: 14px 0 28px; font-size: 12px; color: var(--ink2); line-height: 1.4; }
+
+  .notes { margin-top: 32px; max-width: 1000px; color: #fff; font-size: 14px; line-height: 1.5; }
+  .notes h2 { font-size: 16px; margin: 0 0 6px; break-after: avoid; }
+  .notes p, .notes ul { margin: 0 0 12px; break-inside: avoid; }
+  .notes ul { padding-left: 18px; }
+  .notes code { font-family: inherit; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="row" id="row"></div>
+<section class="notes">
+  <h2>A · Quiet addition: the rules</h2>
+  <p>The answer panel doesn't change. Two things are added below it, and only those two.</p>
+  <ul>
+    <li><b>Rows show the time left to leave</b>: <code>in 12 min</code>, <code>in 1 hr 7 min</code>, <code>in 2 hr</code>, or <code>now</code> under 1 min. It uses the headline's rounding (floor) and goes away at 3 hours or more, where the absolute <code>leave 5:43</code> is enough. It appears in the app only, never on widgets.</li>
+    <li><b>The list continues into tomorrow</b> when fewer than three catchable boats are left today on the trip shown. After the last boat, that's zero. There's no clock threshold: it shows up exactly when today's three rows would come up short.</li>
+    <li><b>Tomorrow block</b>: one small caps header, then plain rows with absolute leave times. It shows <b>three</b> boats while tonight still has a boat (a preview), and <b>five</b> once tonight is empty (bedtime planning). It covers the next date with boats for the pair and starts at that day's first boat, so it matches the panel's <code>Next:</code> line.</li>
+    <li><b>Which trip</b>: on a commute it's the morning trip from home, because that's tomorrow's trip. The header says so: <code>Tomorrow morning · from home</code>. When you're just browsing, it's the pair shown, labelled <code>Tomorrow · Tue Dec 8</code>.</li>
+    <li><b>Gaps are spelled out</b>: <code>No boats tomorrow</code> or <code>No boats in the next 2 days</code> sits above the day header, in words. Unverified or expired data never says "no boats". It says <code>No verified timetable for tomorrow yet</code>, and in the expired and unverified states the block is hidden.</li>
+  </ul>
+</section>
+<template id="mark"><svg viewBox="0 30 100 50" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"/><path fill="currentColor" d="M42 32h11l5 8H47z"/><path fill="var(--accent)" d="M7 74h17l-2 3H5z"/></svg></template>
+<script>
+const mark = document.getElementById('mark').innerHTML;
+const bell = (filled) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>`;
+const gear = `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.32 5L10.61 2.7A9.4 9.4 0 0 1 13.39 2.7L13.68 5A7.2 7.2 0 0 1 15.76 5.86L17.59 4.44A9.4 9.4 0 0 1 19.56 6.41L18.14 8.24A7.2 7.2 0 0 1 19 10.32L21.3 10.61A9.4 9.4 0 0 1 21.3 13.39L19 13.68A7.2 7.2 0 0 1 18.14 15.76L19.56 17.59A9.4 9.4 0 0 1 17.59 19.56L15.76 18.14A7.2 7.2 0 0 1 13.68 19L13.39 21.3A9.4 9.4 0 0 1 10.61 21.3L10.32 19A7.2 7.2 0 0 1 8.24 18.14L6.41 19.56A9.4 9.4 0 0 1 4.44 17.59L5.86 15.76A7.2 7.2 0 0 1 5 13.68L2.7 13.39A9.4 9.4 0 0 1 2.7 10.61L5 10.32A7.2 7.2 0 0 1 5.86 8.24L4.44 6.41A9.4 9.4 0 0 1 6.41 4.44L8.24 5.86A7.2 7.2 0 0 1 10.32 5Z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const flip = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v15M3.5 15.5 7 19l3.5-3.5M17 20V5M13.5 8.5 17 5l3.5 3.5"/></svg>`;
+const wave = `<div class="wave">
+  <svg class="sea" viewBox="0 0 390 34" preserveAspectRatio="none"><path d="M0 22 C 40 22, 60 14, 100 14 S 160 22, 200 22 S 260 14, 300 14 S 360 22, 390 22" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" opacity=".7"/></svg>
+  <svg class="boat" viewBox="0 30 100 50"><path fill="currentColor" fill-rule="evenodd" d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"/><path fill="currentColor" d="M42 32h11l5 8H47z"/><path fill="var(--accent)" d="M7 74h17l-2 3H5z"/></svg>
+</div>`;
+
+const SF = 'San Francisco Ferry Building', SEAPLANE = 'Alameda Seaplane Lagoon Ferry Terminal';
+const FOOT_EVENING = 'Walk 15 min + 5 min margin · San Francisco Bay Ferry timetable';
+const FOOT_MORNING = '12 min to the terminal + 5 min margin · San Francisco Bay Ferry timetable';
+const tueMorning = [['6:00','leave 5:43'],['6:30','leave 6:13'],['7:00','leave 6:43'],['7:25','leave 7:08'],['8:20','leave 8:03']];
+
+const scenarios = [
+  { mode: 'light', clock: '4:58', caption: 'Evening · automatic', from: SF, to: SEAPLANE,
+    panel: { lead: 'Leave in', num: '12', unit: 'min', detail: ['Leave work by 5:10', '5:30 ferry'], next: 'Next option: leave 6:05', remind: true },
+    tonight: [['5:30','leave 5:10','in 12 min',true],['6:25','leave 6:05','in 1 hr 7 min'],['7:15','leave 6:55','in 1 hr 57 min']],
+    foot: FOOT_EVENING,
+    fig: 'W1 · Wrap up or keep going?', sub: 'Mon 4:58 PM, plenty of boats left. The panel is unchanged; rows gain a quiet "in …" so you can weigh the 6:25 against finishing the conversation. No Tomorrow block.' },
+  { mode: 'light', clock: '9:40', caption: 'Evening · automatic', from: SF, to: SEAPLANE,
+    panel: { lead: 'Leave in', num: '35', unit: 'min', detail: ['Leave work by 10:15', '10:35 ferry'], next: 'Last boat of the day', remind: true },
+    tonight: [['10:35','leave 10:15','in 35 min',true]],
+    tomorrow: { head: 'Tomorrow morning · from home', rows: tueMorning.slice(0, 3) },
+    foot: FOOT_EVENING,
+    fig: 'W2 · A few late boats left', sub: 'Mon 9:40 PM, one boat left tonight, so the list carries on into a three-boat preview of tomorrow morning from home. Assumes an evening window that runs to 22:30. Full timetable and the footnote are one scroll down.' },
+  { mode: 'light', clock: '10:50', caption: 'Morning · outside commute hours', from: SEAPLANE, to: SF,
+    panel: { headline: 'No more boats today', detail: ['Next: tomorrow 6:00 AM ferry', 'leave by 5:43 AM'], next: 'Last boat today was 7:50' },
+    tonight: [],
+    tomorrow: { head: 'Tomorrow morning · from home', rows: tueMorning },
+    foot: FOOT_MORNING,
+    fig: 'W3 · Bedtime: when do I set my alarm?', sub: 'Mon 10:50 PM, the app has already turned to the morning trip. Tonight is empty, so tomorrow gets five boats with leave times. Tap one to set a leave alert for it, which is your alarm.' },
+  { mode: 'dark', clock: '10:50', caption: 'Morning · outside commute hours', from: SEAPLANE, to: SF,
+    panel: { headline: 'No more boats today', detail: ['Next: tomorrow 6:00 AM ferry', 'leave by 5:43 AM'], next: 'Last boat today was 7:50' },
+    tonight: [],
+    tomorrow: { head: 'Tomorrow morning · from home', rows: tueMorning },
+    foot: FOOT_MORNING,
+    fig: 'W4 · Bedtime, dark', sub: 'Same as W3 in the dark tokens.' },
+];
+
+const row = ([t, l, rel, sel]) => `<div class="r${sel ? ' sel' : ''}"><b>${t}</b><span class="l">${l}</span><span class="rel">${rel || ''}</span></div>`;
+const panel = (p) => `<div class="answer">
+    ${p.headline ? `<div class="headline">${p.headline}</div>` : `<div class="lead">${p.lead}</div><div class="big num">${p.num}<span>${p.unit}</span></div>`}
+    <div class="detail num">${p.detail[0]}<i>·</i>${p.detail[1]}</div>
+    <div class="next num">${p.next}</div>
+    ${p.remind ? `<div class="remind">${bell(false)} Remind me to leave</div>` : ''}
+    ${wave}
+  </div>`;
+const screen = (s) => `
+<figure><div class="phone ${s.mode}">
+  <div class="status num"><span>${s.clock}</span><span>●●● ▮</span></div>
+  <div class="top">
+    <div class="brand">${mark}<span>WhenBoat</span></div>
+    <div class="gear" aria-label="Settings">${gear}</div>
+  </div>
+  <div class="route">
+    <div class="line"><span class="dot from"></span><span class="dot to"></span></div>
+    <div class="stop"><small>${s.caption}&nbsp;·&nbsp;from</small>${s.from}</div>
+    <div class="flip" aria-label="Switch direction">${flip}</div>
+    <div class="stop" style="grid-column:2"><small>to</small>${s.to}</div>
+  </div>
+  ${panel(s.panel)}
+  ${s.tonight.length ? `<div class="rows num">${s.tonight.map(row).join('')}</div>` : ''}
+  ${s.tomorrow ? `<div class="tmr num"><h3>${s.tomorrow.head}</h3>${s.tomorrow.rows.map(row).join('')}</div>` : ''}
+  <div class="more">Full timetable</div>
+  <div class="foot">${s.foot.split(' · ').map(x => `<span>${x}</span>`).join(' · ')}</div>
+</div><figcaption>${s.fig}<span>${s.sub}</span></figcaption></figure>`;
+document.getElementById('row').innerHTML = scenarios.map(screen).join('');
+</script>
+</body>
+</html>

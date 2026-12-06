@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WhenBoat — plan ahead, D · Built for the decision</title>
+<style>
+  /* Plan-ahead study D · "Built for the decision".
+     Two decisions, two plain answers, nothing else added:
+       1. Wrap up or keep going?  The panel answers the next boat; the line
+          under it states the alternative in one sentence:
+          "Or keep going until 6:05 · 6:25 ferry".
+       2. When do I set my alarm?  Once tonight has two or fewer boats left
+          (the panel already shows all of them), the rows make room for
+          tomorrow morning's first six leave-by times, from home. Nothing is
+          highlighted or suggested; the rider picks.
+     Everything else is calm v3 "B · Sky panel": Helvetica only, one panel,
+     one blue accent, the boat on a single wave. */
+  body { margin: 0; padding: 28px; background: #9aa4b2; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  .row { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { color: #fff; font-weight: 600; margin-top: 8px; font-size: 14px; max-width: 390px; line-height: 1.35; }
+  .phone { width: 390px; height: 844px; border-radius: 48px; overflow: hidden; position: relative; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  .light { --bg: #FFFFFF; --ink: #0B2545; --ink2: #5B6B82; --blue: #1B6CD8; --rule: #E4ECF6; --panel: #F3F8FE; }
+  .dark  { --bg: #08172A; --ink: #EAF2FF; --ink2: #93A6C0; --blue: #6EAEFF; --rule: #17304D; --panel: #0D2038; }
+  .phone { background: var(--bg); color: var(--ink); }
+
+  .status { height: 54px; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 30px 6px; font-weight: 600; font-size: 16px; box-sizing: border-box; }
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 14px 24px 0; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; letter-spacing: -0.2px; }
+  .brand svg { width: 34px; height: 17px; color: var(--ink); --accent: var(--blue); }
+  .gear { width: 44px; height: 44px; margin: -4px -11px -4px 0; display: grid; place-items: center; color: var(--ink2); }
+
+  /* Route: unchanged from v3. */
+  .route { display: grid; grid-template-columns: 18px 1fr 44px; column-gap: 12px; margin: 30px 24px 0; align-items: start; }
+  .line { grid-row: 1 / span 2; position: relative; height: 100%; }
+  .line::before { content: ""; position: absolute; left: 8px; top: 9px; bottom: 9px; border-left: 2px dashed var(--blue); opacity: .55; }
+  .dot { position: absolute; left: 3px; width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; }
+  .dot.from { top: 4px; border: 2.5px solid var(--blue); background: var(--bg); }
+  .dot.to { bottom: 4px; background: var(--blue); }
+  .stop { font-size: 17px; line-height: 1.25; font-weight: 500; }
+  .stop + .stop { margin-top: 14px; }
+  .label, .stop small { display: block; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); }
+  .stop small { margin-bottom: 1px; }
+  .flip { grid-column: 3; grid-row: 1 / span 2; align-self: center; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--panel); color: var(--blue); }
+
+  /* The answer panel: v3 B. */
+  .answer { margin: 34px 16px 0; padding: 24px 22px 0; background: var(--panel); border-radius: 26px; overflow: hidden; }
+  .lead { font-size: 22px; font-weight: 500; color: var(--blue); letter-spacing: -0.2px; }
+  .big { font-size: 96px; line-height: .95; font-weight: 700; letter-spacing: -3.5px; margin-top: 2px; }
+  .big span { font-size: 44px; letter-spacing: -0.5px; font-weight: 600; margin-left: 14px; }
+  .headline { font-size: 40px; line-height: 1.05; font-weight: 700; letter-spacing: -0.8px; }
+  .detail { margin-top: 16px; font-size: 20px; line-height: 1.25; font-weight: 500; }
+  .detail i { font-style: normal; color: var(--blue); padding: 0 .15em; }
+  /* The other half of the decision: same slot and style as v3's "Next option". */
+  .next { margin-top: 6px; font-size: 16px; line-height: 1.3; color: var(--ink2); }
+  .next i { font-style: normal; padding: 0 .25em; }
+  .headline + .next { margin-top: 12px; }
+  .remind { margin-top: 18px; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--blue); }
+  .wave { margin: 26px -22px 0; height: 34px; position: relative; }
+  .wave svg.sea { position: absolute; inset: 0; width: 100%; height: 34px; }
+  .wave .boat { position: absolute; right: 52px; top: -9px; width: 40px; height: 20px; color: var(--ink); --accent: var(--blue); }
+
+  /* Today's rows: unchanged from v3. */
+  .rows { margin: 14px 24px 0; }
+  .r { display: grid; grid-template-columns: 64px 1fr 28px; align-items: center; height: 48px; border-bottom: 1px solid var(--rule); font-size: 17px; }
+  .r b { font-weight: 700; }
+  .r span { color: var(--ink2); }
+  .r.sel span { color: var(--ink); font-weight: 500; }
+
+  /* Tomorrow: the rows' place, once tonight is all in the panel.
+     One label (the route-label style), then six leave-by times in reading
+     order. No rules, no boxes, nothing highlighted. Each cell is a 48 pt
+     tap target that opens the usual reminder sheet. */
+  .tmrw { margin: 20px 24px 0; }
+  .tmrw .label { margin-bottom: 2px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .c { padding: 8px 0 6px; }
+  .c b { display: block; font-size: 20px; line-height: 1.2; font-weight: 700; }
+  .c span { display: block; margin-top: 2px; font-size: 16px; line-height: 1.3; color: var(--ink2); }
+
+  .more { margin: 16px 24px 0; font-size: 16px; font-weight: 600; color: var(--blue); }
+  .tmrw + .more { margin-top: 14px; }
+  .foot { position: absolute; left: 24px; right: 24px; bottom: 28px; font-size: 12px; color: var(--ink2); line-height: 1.4; }
+
+  /* Largest text (AX5 on iPhone): answer first, route after; the six cells
+     become plain one-line rows. Caps from tokens.md (headline 64). */
+  .ax .answer { margin-top: 18px; }
+  .ax .headline { font-size: 64px; letter-spacing: -1.3px; }
+  .ax .next, .ax .headline + .next { font-size: 30px; line-height: 1.25; margin-top: 14px; }
+  .ax .label { font-size: 17px; }
+  .ax .tmrw { margin-top: 26px; }
+  .ax .grid { grid-template-columns: 1fr; }
+  .ax .c { display: flex; align-items: baseline; gap: 18px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+  .ax .c b { font-size: 34px; }
+  .ax .c span { font-size: 28px; margin: 0; }
+  .ax .c:nth-child(n+5) { display: none; } /* rows 5–6 are one scroll away */
+
+  .notes { color: #fff; max-width: 1200px; margin-top: 28px; font-size: 14px; line-height: 1.5; }
+  .notes b { font-weight: 700; }
+  .notes code { font-family: inherit; background: rgba(255,255,255,.18); padding: 0 4px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="row" id="row"></div>
+<div class="notes">
+  <p><b>D · Built for the decision.</b> Decision 1, "wrap up or keep going?": the panel's second line becomes <code>Or keep going until 6:05 · 6:25 ferry</code> (it replaces <code>Next option: leave 6:05</code>). Decision 2, "when do I set my alarm?": when tonight has two or fewer boats left, the panel already shows all of them, so the rows give way to tomorrow morning: six leave-by times from home, in order, none highlighted. At midnight tomorrow becomes today and the normal screen returns.</p>
+  <p>Commute in this study: home Alameda Seaplane, work SF Ferry Building, Mon–Fri. Evening window 16:00–23:00 (walk 15 + 5), morning window 05:30–10:00 (bike 12 + 5). Times from the bundled SF Bay Ferry timetable (sb-2026-12-04).</p>
+</div>
+<template id="mark"><svg viewBox="0 30 100 50" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"/><path fill="currentColor" d="M42 32h11l5 8H47z"/><path fill="var(--accent)" d="M7 74h17l-2 3H5z"/></svg></template>
+<script>
+const mark = document.getElementById('mark').innerHTML;
+const bell = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>`;
+const gear = `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.32 5L10.61 2.7A9.4 9.4 0 0 1 13.39 2.7L13.68 5A7.2 7.2 0 0 1 15.76 5.86L17.59 4.44A9.4 9.4 0 0 1 19.56 6.41L18.14 8.24A7.2 7.2 0 0 1 19 10.32L21.3 10.61A9.4 9.4 0 0 1 21.3 13.39L19 13.68A7.2 7.2 0 0 1 18.14 15.76L19.56 17.59A9.4 9.4 0 0 1 17.59 19.56L15.76 18.14A7.2 7.2 0 0 1 13.68 19L13.39 21.3A9.4 9.4 0 0 1 10.61 21.3L10.32 19A7.2 7.2 0 0 1 8.24 18.14L6.41 19.56A9.4 9.4 0 0 1 4.44 17.59L5.86 15.76A7.2 7.2 0 0 1 5 13.68L2.7 13.39A9.4 9.4 0 0 1 2.7 10.61L5 10.32A7.2 7.2 0 0 1 5.86 8.24L4.44 6.41A9.4 9.4 0 0 1 6.41 4.44L8.24 5.86A7.2 7.2 0 0 1 10.32 5Z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const flip = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v15M3.5 15.5 7 19l3.5-3.5M17 20V5M13.5 8.5 17 5l3.5 3.5"/></svg>`;
+const wave = `<div class="wave">
+  <svg class="sea" viewBox="0 0 390 34" preserveAspectRatio="none"><path d="M0 22 C 40 22, 60 14, 100 14 S 160 22, 200 22 S 260 14, 300 14 S 360 22, 390 22" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" opacity=".7"/></svg>
+  <svg class="boat" viewBox="0 30 100 50"><path fill="currentColor" fill-rule="evenodd" d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"/><path fill="currentColor" d="M42 32h11l5 8H47z"/><path fill="var(--accent)" d="M7 74h17l-2 3H5z"/></svg>
+</div>`;
+
+const masthead = (clock) => `
+  <div class="status num"><span>${clock}</span><span>●●● ▮</span></div>
+  <div class="top">
+    <div class="brand">${mark}<span>WhenBoat</span></div>
+    <div class="gear" aria-label="Settings">${gear}</div>
+  </div>`;
+
+const route = (caption, from, to) => `
+  <div class="route">
+    <div class="line"><span class="dot from"></span><span class="dot to"></span></div>
+    <div class="stop"><small>${caption} · from</small>${from}</div>
+    <div class="flip" aria-label="Switch direction">${flip}</div>
+    <div class="stop" style="grid-column:2"><small>to</small>${to}</div>
+  </div>`;
+
+const SF = 'San Francisco Ferry Building';
+const ALA = 'Alameda Seaplane Lagoon Ferry Terminal';
+
+// Tuesday Dec 8, Alameda Seaplane → SF Ferry Building; leave = ferry − (12 + 5).
+const TUE = [['5:43','6:00'],['6:13','6:30'],['6:43','7:00'],['7:08','7:25'],['8:03','8:20'],['8:28','8:45']];
+const tomorrow = (label, list) => `
+  <div class="tmrw num" aria-label="${label}">
+    <div class="label">${label}</div>
+    <div class="grid">${list.map(([l, f]) => `<div class="c"><b>${l}</b><span>${f} ferry</span></div>`).join('')}</div>
+  </div>`;
+
+const FOOT_EVENING = 'Walk 15 min + 5 min margin · San Francisco Bay Ferry timetable';
+const FOOT_BOTH = 'Walk 15 min + 5 min margin · Mornings: bike 12 min + 5 min margin · San Francisco Bay Ferry timetable';
+const FOOT_MORNING = 'Mornings: bike 12 min + 5 min margin · San Francisco Bay Ferry timetable';
+
+const phone = (mode, extra, body, caption) =>
+  `<figure><div class="phone ${mode} ${extra}">${body}</div><figcaption>${caption}</figcaption></figure>`;
+
+// W1 · Wrap up or keep going? Mon 4:58 PM.
+const w1 = phone('light', '', `
+  ${masthead('4:58')}
+  ${route('Evening · automatic', SF, ALA)}
+  <div class="answer">
+    <div class="lead">Leave in</div>
+    <div class="big num">12<span>min</span></div>
+    <div class="detail num">Leave work by 5:10<i>·</i>5:30 ferry</div>
+    <div class="next num">Or keep going until 6:05<i>·</i>6:25 ferry</div>
+    <div class="remind">${bell} Remind me to leave</div>
+    ${wave}
+  </div>
+  <div class="rows num">
+    <div class="r sel"><b>5:30</b><span>leave 5:10</span><span></span></div>
+    <div class="r"><b>6:25</b><span>leave 6:05</span><span></span></div>
+    <div class="r"><b>7:15</b><span>leave 6:55</span><span></span></div>
+  </div>
+  <div class="more">Full timetable</div>
+  <div class="foot num">${FOOT_EVENING}</div>
+`, 'W1 · Wrap up or keep going? — Mon 4:58 PM. The trade-off is two lines: leave by 5:10, or keep going until 6:05.');
+
+// W2 · A few late boats left. Mon 9:40 PM: the 10:35 is the last.
+const w2 = phone('light', '', `
+  ${masthead('9:40')}
+  ${route('Evening · automatic', SF, ALA)}
+  <div class="answer">
+    <div class="lead">Leave in</div>
+    <div class="big num">35<span>min</span></div>
+    <div class="detail num">Leave work by 10:15<i>·</i>10:35 ferry</div>
+    <div class="next">Last boat of the day</div>
+    <div class="remind">${bell} Remind me to leave</div>
+    ${wave}
+  </div>
+  ${tomorrow('Tomorrow morning · leave home by', TUE)}
+  <div class="more">Full timetable</div>
+  <div class="foot num">${FOOT_BOTH}</div>
+`, 'W2 · A few late boats left — Mon 9:40 PM. Tonight is all in the panel, so the rows give way to tomorrow morning.');
+
+// W3/W4 · Bedtime. Mon 10:50 PM: nothing left tonight.
+const bedtime = (mode, cap) => phone(mode, '', `
+  ${masthead('10:50')}
+  ${route('Evening · automatic', SF, ALA)}
+  <div class="answer">
+    <div class="headline">No more boats today</div>
+    <div class="next num">Last boat today was 10:35</div>
+    ${wave}
+  </div>
+  ${tomorrow('Tomorrow morning · leave home by', TUE)}
+  <div class="more">Full timetable</div>
+  <div class="foot num">${FOOT_MORNING}</div>
+`, cap);
+const w3 = bedtime('light', 'W3 · Bedtime: when do I set my alarm? — Mon 10:50 PM. Six leave-by times for tomorrow, none picked for you.');
+const w4 = bedtime('dark', 'W4 · Bedtime — Mon 10:50 PM, dark.');
+
+// W3 at the largest text size: answer first, then tomorrow as one column.
+const w3ax = phone('light', 'ax', `
+  ${masthead('10:50')}
+  <div class="answer">
+    <div class="headline">No more boats today</div>
+    <div class="next num">Last boat today was 10:35</div>
+    ${wave}
+  </div>
+  ${tomorrow('Tomorrow morning · leave home by', TUE)}
+`, 'W3 at the largest text size — the answer comes first; tomorrow becomes one column. Rows 5–6, the route and the footnote follow on scroll.');
+
+document.getElementById('row').innerHTML = w1 + w2 + w3 + w4 + w3ax;
+</script>
+</body>
+</html>
