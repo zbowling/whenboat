@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget (RemoteViews) colours: mirrors of the Compose tokens in
+     ui/theme/WhenBoatTheme.kt. Night values in values-night/. Keep in sync. -->
+<resources>
+    <color name="paper">#F4EFE4</color>
+    <color name="ink">#13223A</color>
+    <color name="ink2">#4B5870</color>
+    <color name="rule">#D9CFBC</color>
+    <color name="accent">#B33A26</color>
+</resources>

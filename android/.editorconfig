@@ -1,0 +1,8 @@
+# Android project formatting. Inherits the repository's root .editorconfig.
+# ktlint (via Spotless) reads the [*.{kt,kts}] section.
+
+[*.{kt,kts}]
+ktlint_code_style = ktlint_official
+max_line_length = 140
+# Compose: @Composable functions are nouns in PascalCase (MainScreen, Mark).
+ktlint_function_naming_ignore_when_annotated_with = Composable

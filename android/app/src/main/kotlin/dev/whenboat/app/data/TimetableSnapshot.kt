@@ -1,0 +1,105 @@
+package dev.whenboat.app.data
+
+import dev.whenboat.core.engine.BuildInput
+import dev.whenboat.core.engine.DateWindow
+import dev.whenboat.core.engine.addDays
+import dev.whenboat.core.engine.buildBoard
+import dev.whenboat.core.engine.cachedRange
+import dev.whenboat.core.engine.localDate
+import dev.whenboat.core.model.Coverage
+import dev.whenboat.core.model.DayFile
+import dev.whenboat.core.model.DepartureBoard
+import dev.whenboat.core.model.Manifest
+import dev.whenboat.core.model.RealtimeDoc
+import dev.whenboat.core.model.Terminal
+import dev.whenboat.core.model.TerminalCatalog
+import java.time.Instant
+
+const val DEFAULT_REGION = "sfbay"
+const val DEFAULT_TIME_ZONE = "America/Los_Angeles"
+
+/** Yesterday (trips past midnight) + today + a week ahead. */
+private const val MAIN_WINDOW_DAYS = 9
+
+/**
+ * Everything the app knows about the timetable, read from local storage.
+ * The app, the widget and the alarm receivers all build boards from this.
+ */
+data class TimetableSnapshot(
+    val manifest: Manifest? = null,
+    val catalog: TerminalCatalog? = null,
+    /** Day files of the manifest's schedule version, keyed by service date. */
+    val days: Map<String, DayFile> = emptyMap(),
+    val realtime: RealtimeDoc? = null,
+    val lastSyncAt: Instant? = null,
+    val lastSyncError: String? = null,
+) {
+    val region: String get() = manifest?.region ?: DEFAULT_REGION
+    val timeZone: String get() = manifest?.timeZone ?: DEFAULT_TIME_ZONE
+    val synthetic: Boolean get() = manifest?.schedule?.synthetic == true
+    val terminals: List<Terminal> get() = catalog?.terminals.orEmpty()
+    val hasData: Boolean get() = manifest != null && catalog != null
+
+    fun terminal(id: String?): Terminal? = id?.let { i -> terminals.firstOrNull { it.id == i } }
+
+    fun today(now: Instant): String = localDate(now, timeZone)
+
+    fun cached(now: Instant): Coverage? = cachedRange(days.keys, today(now))
+
+    /** Dates a rider can pick in the full timetable: cached and inside feed coverage. */
+    fun browsableDates(now: Instant): List<String> {
+        val feed = manifest?.schedule?.coverage
+        val c = cached(now)
+        if (feed == null || c == null) return emptyList()
+        val start = maxOf(feed.start, c.start, addDays(today(now), -1))
+        val end = minOf(feed.end, c.end)
+        return generateSequence(start) { addDays(it, 1) }.takeWhile { it < end }.toList()
+    }
+
+    fun board(
+        fromId: String,
+        toId: String,
+        window: DateWindow,
+        now: Instant,
+    ): DepartureBoard? {
+        val from = terminal(fromId)
+        val to = terminal(toId)
+        if (from == null || to == null) return null
+        return buildBoard(
+            BuildInput(
+                region = region,
+                timeZone = timeZone,
+                from = from.ref(),
+                to = to.ref(),
+                feedCoverage = manifest?.schedule?.coverage,
+                cached = cached(now),
+                days = days,
+                window = window,
+                realtime = realtime,
+                now = now,
+            ),
+        )
+    }
+
+    /** The main-screen board: yesterday (for trips past midnight) through a week ahead. */
+    fun mainBoard(
+        fromId: String,
+        toId: String,
+        now: Instant,
+    ): DepartureBoard? = board(fromId, toId, DateWindow(addDays(today(now), -1), MAIN_WINDOW_DAYS), now)
+
+    fun dayBoard(
+        fromId: String,
+        toId: String,
+        date: String,
+        now: Instant,
+    ): DepartureBoard? = board(fromId, toId, DateWindow(date, 1), now)
+
+    /** Attribution line for the data source. */
+    fun sourceName(): String? =
+        when {
+            manifest == null -> null
+            synthetic -> null
+            else -> manifest.operators.firstOrNull()?.name ?: manifest.schedule.source.name
+        }
+}

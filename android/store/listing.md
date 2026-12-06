@@ -1,0 +1,76 @@
+# Google Play listing: WhenBoat
+
+## App name
+
+WhenBoat
+
+## Short description (≤ 80 characters)
+
+When to leave for your ferry. One clear answer, offline, no account.
+
+## Full description
+
+WhenBoat answers one question for your usual ferry: when do you need to leave?
+
+"Leave in 12 min." Under that: when to leave work and which sailing that
+gets you, plus the next option if you miss it. WhenBoat counts the minutes
+it takes you to reach the terminal and the boarding margin you want, so the
+time it shows is when to walk out the door, not when the boat departs.
+
+**Made for commuters**
+• Set up your commute once: home and work terminals, your days, and your
+morning and evening windows.
+• WhenBoat shows the right direction for the time of day. Flip it any time.
+• Tell it how you get to the terminal: walking, biking, driving or transit. It
+can estimate a walk from the path distance you enter, or you can time your
+real walk with the built-in stopwatch. You always confirm the minutes. WhenBoat
+never uses your location.
+
+**Catch this boat**
+• Pick any sailing and get one alert when it's time to leave, with a boat-horn
+sound or a quiet alert.
+• If that sailing is cancelled, WhenBoat removes the alert, tells you, and
+offers later boats to pick from. A delay never makes it tell you to leave
+later.
+• WhenBoat confirms a reminder only after Android has accepted it, and tells you
+plainly if notifications or exact alarms are turned off.
+
+**Works offline**
+• WhenBoat saves up to two weeks of the published timetable on your phone and
+refreshes it in the background. When you have a connection, live departure
+estimates are used where the operator publishes them.
+• It never guesses. If the saved timetable has run out, it says
+"Timetable expired" instead of showing times it can't verify.
+
+**Home-screen widget**
+• Shows the time to leave, for example "Leave 5:00 · 5:20 ferry to Alameda
+Seaplane". The widget shows a clock time, not a countdown, so it is never
+out of date.
+
+**Easy to read**
+• Large, clear type that scales with your text-size setting. Built for
+TalkBack, dark mode and high contrast, with 12- or 24-hour time.
+
+**Private by design**
+• No account, no ads, no tracking. No location permission.
+• One optional setting shares an anonymous count of which two terminals you
+looked at, at most once a day per route. It is on by default, and you can
+turn it off in Settings.
+
+Currently covers San Francisco Bay Ferry routes. Timetable data comes from the
+operator's published schedules. WhenBoat is an independent app and is not
+affiliated with or endorsed by any ferry operator. Always check the operator
+for service changes.
+
+## Notes for the owner (not part of the listing)
+
+- The listing describes only shipped features. Before publishing, set the
+  real application id, API host, web host (Privacy/Terms/Support), and the
+  operator attribution text the data licence requires.
+- Store icon: `android/store/play-icon-512.png` (generated; don't hand-edit).
+- Screenshots: `docs/screenshots/android/` show the debug **demo** timetable
+  with its "Demo timetable" marker. Capture store screenshots from a release
+  build with live data, or say that the times shown are examples.
+- Data safety form: no data collected that is linked to the user. Optional
+  anonymous route counts (two terminal ids, region, app version, platform).
+  No location. No account.

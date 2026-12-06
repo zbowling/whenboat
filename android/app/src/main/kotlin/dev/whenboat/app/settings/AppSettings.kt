@@ -1,0 +1,129 @@
+// The rider's settings, stored as JSON in DataStore with an explicit schema
+// version. This is the only file that backup rules include.
+package dev.whenboat.app.settings
+
+import dev.whenboat.core.engine.Commute
+import dev.whenboat.core.engine.CommuteWindow
+import dev.whenboat.core.engine.Direction
+import dev.whenboat.core.engine.Override
+import dev.whenboat.core.engine.ReminderSound
+import dev.whenboat.core.engine.accessTotal
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import java.time.DayOfWeek
+
+const val SETTINGS_SCHEMA_VERSION = 2
+
+/** ISO Monday..Friday, the default commute days. */
+val WEEKDAYS: List<Int> = (DayOfWeek.MONDAY.value..DayOfWeek.FRIDAY.value).toList()
+
+@Serializable
+enum class ClockPreference {
+    @SerialName("system")
+    System,
+
+    @SerialName("h12")
+    H12,
+
+    @SerialName("h24")
+    H24,
+}
+
+@Serializable
+enum class AccessMode(
+    val wire: String,
+) {
+    @SerialName("walk")
+    Walk("walk"),
+
+    @SerialName("bike")
+    Bike("bike"),
+
+    @SerialName("drive")
+    Drive("drive"),
+
+    @SerialName("transit")
+    Transit("transit"),
+
+    @SerialName("other")
+    Other("other"),
+}
+
+@Serializable
+data class WindowSettings(
+    /** `HH:MM` operator time, inclusive. */
+    val start: String,
+    /** `HH:MM` operator time, exclusive. */
+    val end: String,
+    val mode: AccessMode = AccessMode.Walk,
+    /** Minutes the rider entered for [mode]. */
+    val minutes: Int = 15,
+    /** Drive only: do [minutes] already include parking and the walk to the gate? */
+    val includesParkingAndWalk: Boolean? = null,
+    val parkingAndWalkMinutes: Int? = null,
+    val marginMinutes: Int = 5,
+    /** Optional walking estimate inputs the rider typed (path distance, pace). */
+    val walkPathMeters: Int? = null,
+    val walkPaceKmh: Double? = null,
+    /** "Time my walk" samples the rider chose to keep, in seconds. */
+    val walkSamplesSeconds: List<Long> = emptyList(),
+) {
+    val totalAccessMinutes: Int get() = accessTotal(mode.wire, minutes, includesParkingAndWalk, parkingAndWalkMinutes).totalMinutes
+
+    fun toWindow(placeLabel: String) = CommuteWindow(start, end, totalAccessMinutes, marginMinutes, mode.wire, placeLabel)
+}
+
+@Serializable
+data class CommuteSettings(
+    val id: String,
+    val name: String,
+    val region: String = "sfbay",
+    val operatorId: String? = null,
+    val home: String,
+    val work: String,
+    val days: List<Int> = WEEKDAYS,
+    val morning: WindowSettings = WindowSettings(start = "06:30", end = "10:00"),
+    val evening: WindowSettings = WindowSettings(start = "16:00", end = "19:30"),
+) {
+    fun window(direction: Direction) = if (direction == Direction.Morning) morning else evening
+
+    fun toCommute(timeZone: String) =
+        Commute(
+            id = id,
+            name = name,
+            timeZone = timeZone,
+            days = days,
+            home = home,
+            work = work,
+            morning = morning.toWindow(placeLabel = "home"),
+            evening = evening.toWindow(placeLabel = "work"),
+        )
+}
+
+@Serializable
+data class BrowseSettings(
+    val from: String? = null,
+    val to: String? = null,
+    /** Assumed minutes to the terminal while browsing without a commute. */
+    val accessMinutes: Int = 15,
+    val marginMinutes: Int = 5,
+)
+
+@Serializable
+data class AppSettings(
+    val schemaVersion: Int = SETTINGS_SCHEMA_VERSION,
+    val commutes: List<CommuteSettings> = emptyList(),
+    val defaultCommuteId: String? = null,
+    /** Manual direction flips, per commute id. Each expires at the next window end. */
+    val overrides: Map<String, Override> = emptyMap(),
+    val browse: BrowseSettings = BrowseSettings(),
+    val clock: ClockPreference = ClockPreference.System,
+    val telemetryEnabled: Boolean = true,
+    /** Reminder preference: horn or quiet alerts by default. */
+    val reminderSound: ReminderSound = ReminderSound.Horn,
+    /** Optional quiet routine heads-up inside commute windows. Off by default. */
+    val headsUp: Boolean = false,
+) {
+    val defaultCommute: CommuteSettings?
+        get() = commutes.firstOrNull { it.id == defaultCommuteId } ?: commutes.firstOrNull()
+}

@@ -1,0 +1,182 @@
+// WhenBoat Android app. AGP 9 built-in Kotlin compiles the Kotlin sources;
+// the Compose and serialization compiler plugins are applied explicitly.
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.roborazzi)
+}
+
+// Owner-configurable values live in android/gradle.properties (dev defaults).
+fun prop(name: String): String = providers.gradleProperty(name).get()
+
+val keystoreProperties =
+    Properties().apply {
+        // Release signing is read from an untracked file; keys are never committed.
+        val f = rootProject.file("keystore.properties")
+        if (f.isFile) f.inputStream().use(::load)
+    }
+
+android {
+    namespace = "dev.whenboat.app"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = prop("whenboat.applicationId")
+        minSdk = 29
+        targetSdk = 36
+        versionCode = 1
+        versionName = "0.1.0"
+
+        val web = prop("whenboat.webHost")
+        manifestPlaceholders["webHost"] = web
+        buildConfigField("String", "PRIVACY_URL", "\"https://$web/privacy\"")
+        buildConfigField("String", "TERMS_URL", "\"https://$web/terms\"")
+        buildConfigField("String", "LICENSES_URL", "\"https://$web/licenses\"")
+        buildConfigField("String", "SUPPORT_URL", "\"https://$web/support\"")
+        buildConfigField("String", "REGION", "\"sfbay\"")
+    }
+
+    signingConfigs {
+        if (keystoreProperties.isNotEmpty()) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            buildConfigField("String", "API_BASE", "\"${prop("whenboat.apiBase.debug")}\"")
+            buildConfigField("boolean", "DEMO_ALLOWED", "true")
+        }
+        release {
+            buildConfigField("String", "API_BASE", "\"${prop("whenboat.apiBase.release")}\"")
+            buildConfigField("boolean", "DEMO_ALLOWED", "false")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release")
+        }
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+                it.systemProperty("whenboat.fixtures", rootProject.file("../service/fixtures").absolutePath)
+                it.maxHeapSize = "3g"
+            }
+        }
+    }
+
+    lint {
+        lintConfig = rootProject.file("lint.xml")
+        abortOnError = true
+        checkDependencies = true
+        warningsAsErrors = false
+    }
+
+    packaging {
+        resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/versions/9/previous-compilation-data.bin")
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+    }
+}
+
+roborazzi {
+    // Goldens are committed next to the tests that produce them.
+    outputDir.set(file("src/test/screenshots"))
+}
+
+// Debug-only demo timetable: the golden fixtures are copied in at build time
+// (never into release builds) and turned into day files by DemoTimetable.
+abstract class CopyDemoFixtures : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val scenario: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val boards: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val out = outputDir.get().asFile.resolve("demo")
+        out.deleteRecursively()
+        out.mkdirs()
+        scenario.get().asFile.copyTo(out.resolve("evening-12-min.json"))
+        boards.get().asFile.copyTo(out.resolve("boards.json"))
+    }
+}
+
+val copyDemoFixtures =
+    tasks.register<CopyDemoFixtures>("copyDemoFixtures") {
+        val fixtures = rootProject.layout.projectDirectory.dir("../service/fixtures")
+        scenario.set(fixtures.file("scenarios/evening-12-min.json"))
+        boards.set(fixtures.file("boards/cases.json"))
+    }
+
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(copyDemoFixtures, CopyDemoFixtures::outputDir)
+    }
+}
+
+dependencies {
+    implementation(project(":core"))
+
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.process)
+    implementation(libs.androidx.work.runtime)
+    implementation(libs.androidx.datastore)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
+
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.foundation)
+    implementation(libs.compose.material3)
+    implementation(libs.compose.ui.tooling.preview)
+    debugImplementation(libs.compose.ui.tooling)
+    debugImplementation(libs.compose.ui.test.manifest)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlin.test)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit.rule)
+}

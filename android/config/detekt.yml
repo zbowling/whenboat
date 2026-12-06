@@ -1,0 +1,37 @@
+# detekt configuration, layered on detekt's defaults (buildUponDefaultConfig).
+# Relaxations are limited to Jetpack Compose idioms and to matching ktlint;
+# each is explained where it is set.
+
+naming:
+  FunctionNaming:
+    # Compose: @Composable functions are PascalCase nouns (MainScreen, Mark).
+    ignoreAnnotated: ['Composable']
+  TopLevelPropertyNaming:
+    # Compose: design tokens and ImageVectors are PascalCase by convention (LightTokens, Gutter).
+    constantPattern: '[A-Z][A-Za-z0-9_]*'
+
+style:
+  MaxLineLength:
+    # Same limit as ktlint (android/.editorconfig max_line_length).
+    maxLineLength: 140
+  MagicNumber:
+    # Compose UI is laid out in literal dp/sp taken from docs/design; naming
+    # every 8.dp would add noise, not meaning. Engine code still names its numbers.
+    ignoreAnnotated: ['Composable']
+    excludes: ['**/test/**', '**/ui/theme/**']
+
+complexity:
+  LongParameterList:
+    # Composables take state plus one callback per action; defaulted parameters
+    # (modifier, colors) are API conveniences, not inputs.
+    ignoreAnnotated: ['Composable']
+    ignoreDefaultParameters: true
+  LongMethod:
+    # A Compose screen reads top-to-bottom like the screen it draws.
+    ignoreAnnotated: ['Composable']
+  CyclomaticComplexMethod:
+    # Conditional UI (`if (x) Text(...)`) counts as branches in Compose.
+    ignoreAnnotated: ['Composable']
+  TooManyFunctions:
+    # Count the public surface only; small private helpers are encouraged.
+    ignorePrivate: true

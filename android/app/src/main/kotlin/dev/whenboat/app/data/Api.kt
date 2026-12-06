@@ -1,0 +1,126 @@
+// The only network code in the app. Apps hit the service to update data;
+// every answer is computed on the device. Plain HttpURLConnection, no SDKs.
+package dev.whenboat.app.data
+
+import android.util.Log
+import dev.whenboat.core.model.TelemetryBatch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URI
+import java.net.URL
+
+/** The exact TelemetryBatch wire form: defaults written, absent optionals omitted. */
+val TelemetryJson =
+    Json {
+        encodeDefaults = true
+        explicitNulls = false
+    }
+
+private const val TAG = "WhenBoatApi"
+private const val CONNECT_TIMEOUT_MS = 15_000
+private const val READ_TIMEOUT_MS = 20_000
+private const val HTTP_OK = 200
+private const val HTTP_NOT_MODIFIED = 304
+private const val HTTP_NOT_FOUND = 404
+private const val HTTP_LAST_SUCCESS = 299
+private val HTTP_SUCCESS = HTTP_OK..HTTP_LAST_SUCCESS
+
+sealed interface Fetch {
+    data class Ok(
+        val body: String,
+        val etag: String?,
+    ) : Fetch
+
+    data object NotModified : Fetch
+
+    data class NotFound(
+        val body: String,
+    ) : Fetch
+
+    data class Failed(
+        val reason: String,
+    ) : Fetch
+}
+
+interface WhenBoatApi {
+    suspend fun get(
+        path: String,
+        etag: String? = null,
+    ): Fetch
+
+    suspend fun postTelemetry(batch: TelemetryBatch): Boolean
+}
+
+class HttpWhenBoatApi(
+    private val baseUrl: String,
+    private val userAgent: String,
+) : WhenBoatApi {
+    /** Resolves `/v1/...` (as the manifest's links are written) against the API base. */
+    fun resolve(path: String): URL = URI(baseUrl.trimEnd('/') + "/").resolve(path.trimStart('/')).toURL()
+
+    private fun open(path: String): HttpURLConnection =
+        (resolve(path).openConnection() as HttpURLConnection).apply {
+            connectTimeout = CONNECT_TIMEOUT_MS
+            readTimeout = READ_TIMEOUT_MS
+            setRequestProperty("User-Agent", userAgent)
+        }
+
+    override suspend fun get(
+        path: String,
+        etag: String?,
+    ): Fetch =
+        withContext(Dispatchers.IO) {
+            val conn = open(path)
+            try {
+                conn.setRequestProperty("Accept", "application/json")
+                if (etag != null) conn.setRequestProperty("If-None-Match", etag)
+                when (val code = conn.responseCode) {
+                    HTTP_OK -> {
+                        Fetch.Ok(conn.inputStream.bufferedReader().use { it.readText() }, conn.getHeaderField("ETag"))
+                    }
+
+                    HTTP_NOT_MODIFIED -> {
+                        Fetch.NotModified
+                    }
+
+                    HTTP_NOT_FOUND -> {
+                        Fetch.NotFound(
+                            conn.errorStream
+                                ?.bufferedReader()
+                                ?.use { it.readText() }
+                                .orEmpty(),
+                        )
+                    }
+
+                    else -> {
+                        Fetch.Failed("HTTP $code")
+                    }
+                }
+            } catch (e: IOException) {
+                Fetch.Failed(e.javaClass.simpleName)
+            } finally {
+                conn.disconnect()
+            }
+        }
+
+    override suspend fun postTelemetry(batch: TelemetryBatch): Boolean =
+        withContext(Dispatchers.IO) {
+            val conn = open("/v1/telemetry")
+            try {
+                conn.requestMethod = "POST"
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", "application/json")
+                conn.outputStream.use { it.write(TelemetryJson.encodeToString(TelemetryBatch.serializer(), batch).toByteArray()) }
+                conn.responseCode in HTTP_SUCCESS
+            } catch (e: IOException) {
+                // Anonymous counts are best-effort: never retried, never queued.
+                Log.d(TAG, "route count not sent: ${e.javaClass.simpleName}")
+                false
+            } finally {
+                conn.disconnect()
+            }
+        }
+}

@@ -1,0 +1,86 @@
+// Settings persistence with explicit schema versions.
+//
+// v1 was the first shape this app wrote: a single optional `commute`, a
+// nullable `use24Hour` flag and `shareRouteCounts`. v2 (current) holds many
+// commutes with a default, a three-way clock preference and reminder prefs.
+// Each step upgrades one version; add a new step for every schema change and
+// a case to SettingsMigrationTest.
+package dev.whenboat.app.settings
+
+import androidx.datastore.core.CorruptionException
+import androidx.datastore.core.Serializer
+import dev.whenboat.app.data.StoreJson
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.io.InputStream
+import java.io.OutputStream
+
+object SettingsMigrations {
+    private val steps: Map<Int, (JsonObject) -> JsonObject> = mapOf(1 to ::v1ToV2)
+
+    fun migrate(raw: JsonObject): JsonObject {
+        var obj = raw
+        var version = obj["schemaVersion"]?.jsonPrimitive?.intOrNull ?: 1
+        while (version < SETTINGS_SCHEMA_VERSION) {
+            val step = steps[version] ?: error("no settings migration from v$version")
+            obj = step(obj)
+            version = obj["schemaVersion"]!!.jsonPrimitive.intOrNull!!
+        }
+        // Newer than this build (a downgrade): read what we understand.
+        return obj
+    }
+
+    private fun v1ToV2(v1: JsonObject): JsonObject =
+        buildJsonObject {
+            val commute = v1["commute"]?.takeUnless { it is JsonNull }?.jsonObject
+            put("schemaVersion", JsonPrimitive(2))
+            put("commutes", buildJsonArray { if (commute != null) add(commute) })
+            put("defaultCommuteId", commute?.get("id") ?: JsonNull)
+            val clock =
+                when (v1["use24Hour"]?.jsonPrimitive?.booleanOrNull) {
+                    true -> "h24"
+                    false -> "h12"
+                    null -> "system"
+                }
+            put("clock", JsonPrimitive(clock))
+            put("telemetryEnabled", JsonPrimitive(v1["shareRouteCounts"]?.jsonPrimitive?.booleanOrNull ?: true))
+            v1["browse"]?.let { put("browse", it) }
+        }
+}
+
+object SettingsSerializer : Serializer<AppSettings> {
+    override val defaultValue = AppSettings()
+
+    override suspend fun readFrom(input: InputStream): AppSettings {
+        val text = input.readBytes().decodeToString()
+        if (text.isBlank()) return defaultValue
+        return try {
+            val raw: JsonElement = StoreJson.parseToJsonElement(text)
+            StoreJson.decodeFromJsonElement(AppSettings.serializer(), SettingsMigrations.migrate(raw.jsonObject))
+        } catch (e: SerializationException) {
+            throw CorruptionException("Unreadable settings", e)
+        } catch (e: IllegalArgumentException) {
+            throw CorruptionException("Unreadable settings", e)
+        } catch (e: IllegalStateException) {
+            throw CorruptionException("Unreadable settings", e)
+        }
+    }
+
+    override suspend fun writeTo(
+        t: AppSettings,
+        output: OutputStream,
+    ) {
+        output.write(
+            StoreJson.encodeToString(AppSettings.serializer(), t.copy(schemaVersion = SETTINGS_SCHEMA_VERSION)).encodeToByteArray(),
+        )
+    }
+}

@@ -1,0 +1,262 @@
+package dev.whenboat.app
+
+import dev.whenboat.app.reminders.ArmOutcome
+import dev.whenboat.app.reminders.ChannelState
+import dev.whenboat.app.reminders.InMemoryReminderStore
+import dev.whenboat.app.reminders.ReconcileAction
+import dev.whenboat.app.reminders.ReminderManager
+import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.MutableClock
+import dev.whenboat.core.engine.Plan
+import dev.whenboat.core.engine.ReminderRequest
+import dev.whenboat.core.engine.ReminderSound
+import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.model.DateEntry
+import dev.whenboat.core.model.DateStatus
+import dev.whenboat.core.model.DepartureBoard
+import dev.whenboat.core.model.SailingStatus
+import kotlinx.coroutines.test.runTest
+import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+/** "Catch this boat" scheduling and reconciliation with a fake alarm scheduler and a fake clock. */
+class ReminderManagerTest {
+    private val board = TestFixtures.scenarioBoard("evening-12-min")
+    private val t1720 = "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane"
+    private val key = "sfbay|2026-12-07|T1720|sf-ferry-building"
+    private val clock = MutableClock(parseInstant("2026-12-07T15:30:00-08:00"))
+    private val scheduler = FakeAlarmScheduler()
+    private val gate = FakeGate()
+    private val poster = RecordingPoster()
+    private val store = InMemoryReminderStore()
+    private val manager = ReminderManager(store, scheduler, gate, poster, clock)
+
+    private suspend fun arm(
+        b: DepartureBoard = board,
+        sound: ReminderSound = ReminderSound.Horn,
+    ) = manager.arm(b, ReminderRequest(t1720, Plan(15, 5), sound), ClockFormat.H12)
+
+    private fun withT1720(transform: (dev.whenboat.core.model.Sailing) -> dev.whenboat.core.model.Sailing) =
+        board.copy(sailings = board.sailings.map { if (it.id == t1720) transform(it) else it })
+
+    @Test
+    fun picksTheChosenBoatEvenWhenAnEarlierOneIsAvailable() =
+        runTest {
+            val out = arm()
+            assertIs<ArmOutcome.Armed>(out)
+            assertEquals("Boat horn set for 5:00 PM", out.confirmation)
+            assertTrue(out.confirmed)
+            assertEquals(mapOf(key to (parseInstant("2026-12-07T17:00:00-08:00") to true)), scheduler.alarms)
+            assertEquals(listOf(key), store.current().reminders.map { it.key })
+            assertEquals(
+                "Leave now for the 5:20 PM ferry from San Francisco to Alameda Seaplane.",
+                store
+                    .current()
+                    .reminders
+                    .single()
+                    .body,
+            )
+        }
+
+    @Test
+    fun repeatedTapsReplaceInsteadOfDuplicating() =
+        runTest {
+            repeat(3) { arm() }
+            assertEquals(1, scheduler.alarms.size)
+            assertEquals(1, store.current().reminders.size)
+        }
+
+    @Test
+    fun deniedNotificationsArmNothing() =
+        runTest {
+            gate.allowed = false
+            assertEquals(ArmOutcome.NotificationsOff, arm())
+            assertTrue(scheduler.alarms.isEmpty())
+            assertTrue(store.current().reminders.isEmpty())
+        }
+
+    @Test
+    fun blockedChannelArmsNothingAndSilentChannelIsNotConfirmed() =
+        runTest {
+            gate.horn = ChannelState.Blocked
+            assertEquals(ArmOutcome.ChannelOff(ReminderSound.Horn), arm())
+            assertTrue(scheduler.alarms.isEmpty())
+
+            gate.horn = ChannelState.Silent
+            val out = arm()
+            assertIs<ArmOutcome.Armed>(out)
+            assertEquals(false, out.confirmed)
+        }
+
+    @Test
+    fun inexactSchedulingIsReportedHonestly() =
+        runTest {
+            scheduler.exactAllowed = false
+            val out = arm()
+            assertIs<ArmOutcome.Armed>(out)
+            assertEquals(false, out.exact)
+            assertEquals(false, out.confirmed)
+            assertEquals("5:00 PM", out.fireAtText)
+        }
+
+    @Test
+    fun quietAlertsUseTheQuietConfirmation() =
+        runTest {
+            val out = arm(sound = ReminderSound.Quiet)
+            assertIs<ArmOutcome.Armed>(out)
+            assertEquals("Quiet alert set for 5:00 PM", out.confirmation)
+        }
+
+    @Test
+    fun pastTheDeadlineNeverArms() =
+        runTest {
+            clock.set(parseInstant("2026-12-07T17:00:00-08:00"))
+            val out = arm()
+            assertIs<ArmOutcome.TooLate>(out)
+            assertEquals("Time to leave now", out.message)
+            assertEquals(
+                listOf("fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane", "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane"),
+                out.alternatives,
+            )
+            assertTrue(scheduler.alarms.isEmpty())
+        }
+
+    @Test
+    fun failedSchedulingIsNotStored() =
+        runTest {
+            scheduler.fail = true
+            assertEquals(ArmOutcome.ScheduleFailed, arm())
+            assertTrue(store.current().reminders.isEmpty())
+        }
+
+    @Test
+    fun cancellationRemovesTheAlarmAndExplainsWithAlternatives() =
+        runTest {
+            arm()
+            clock.set(parseInstant("2026-12-07T16:10:00-08:00"))
+            val cancelled = withT1720 { it.copy(status = SailingStatus.Cancelled) }
+            val actions = manager.reconcile({ cancelled }, ClockFormat.H12)
+            val removed = assertIs<ReconcileAction.Removed>(actions.single())
+            assertEquals("The 5:20 PM ferry was cancelled, so its reminder was removed.", removed.message)
+            assertEquals(2, removed.alternatives.size)
+            assertTrue(scheduler.alarms.isEmpty())
+            assertTrue(store.current().reminders.isEmpty())
+            assertEquals(
+                removed.message,
+                store
+                    .current()
+                    .notices
+                    .single()
+                    .message,
+            )
+            assertEquals(listOf(removed.message), poster.notices)
+        }
+
+    @Test
+    fun freshEarlierEstimateMovesTheAlertEarlier() =
+        runTest {
+            arm()
+            clock.set(parseInstant("2026-12-07T16:46:00-08:00"))
+            val early =
+                withT1720 { it.copy(predictedDeparture = "2026-12-07T17:17:00-08:00", predictionObservedAt = "2026-12-07T16:45:00-08:00") }
+            val action = manager.reconcile({ early }, ClockFormat.H12).single()
+            assertIs<ReconcileAction.MovedEarlier>(action)
+            assertEquals(parseInstant("2026-12-07T16:57:00-08:00"), scheduler.alarms[key]!!.first)
+            assertEquals(
+                parseInstant("2026-12-07T16:57:00-08:00").toEpochMilli(),
+                store
+                    .current()
+                    .reminders
+                    .single()
+                    .fireAt,
+            )
+
+            // The estimate later clears: the alert never moves back later.
+            clock.set(parseInstant("2026-12-07T16:50:00-08:00"))
+            manager.reconcile({ board }, ClockFormat.H12)
+            assertEquals(parseInstant("2026-12-07T16:57:00-08:00"), scheduler.alarms[key]!!.first)
+        }
+
+    @Test
+    fun delaysNeverMoveTheAlertLater() =
+        runTest {
+            arm()
+            clock.set(parseInstant("2026-12-07T16:52:00-08:00"))
+            val late =
+                withT1720 { it.copy(predictedDeparture = "2026-12-07T17:28:00-08:00", predictionObservedAt = "2026-12-07T16:51:00-08:00") }
+            assertIs<ReconcileAction.Kept>(manager.reconcile({ late }, ClockFormat.H12).single())
+            assertEquals(parseInstant("2026-12-07T17:00:00-08:00"), scheduler.alarms[key]!!.first)
+        }
+
+    @Test
+    fun anEstimateThatPullsTheDeadlineIntoThePastAlertsNow() =
+        runTest {
+            arm()
+            clock.set(parseInstant("2026-12-07T16:58:00-08:00"))
+            val early =
+                withT1720 { it.copy(predictedDeparture = "2026-12-07T17:15:00-08:00", predictionObservedAt = "2026-12-07T16:57:00-08:00") }
+            assertIs<ReconcileAction.FiredNow>(manager.reconcile({ early }, ClockFormat.H12).single())
+            assertEquals(1, poster.leaves.size)
+            assertTrue(scheduler.alarms.isEmpty())
+        }
+
+    @Test
+    fun dataThatDoesNotCoverTheDateChangesNothing() =
+        runTest {
+            arm()
+            val other = board.copy(dates = listOf(DateEntry("2026-12-07", DateStatus.NotCovered)), sailings = emptyList())
+            assertIs<ReconcileAction.Unverifiable>(manager.reconcile({ other }, ClockFormat.H12).single())
+            assertEquals(1, scheduler.alarms.size)
+        }
+
+    @Test
+    fun rearmAfterBootRestoresFutureAlarmsAndDeliversMissedOnes() =
+        runTest {
+            arm()
+            scheduler.alarms.clear() // a reboot drops every alarm
+            assertEquals(1, manager.rearmAll())
+            assertEquals(parseInstant("2026-12-07T17:00:00-08:00"), scheduler.alarms[key]!!.first)
+
+            scheduler.alarms.clear()
+            clock.set(parseInstant("2026-12-07T17:05:00-08:00")) // off through the alert, boat not gone yet
+            manager.rearmAll()
+            assertEquals(1, poster.leaves.size)
+            assertTrue(store.current().reminders.isEmpty())
+        }
+
+    @Test
+    fun alarmRechecksDataBeforePosting() =
+        runTest {
+            arm()
+            clock.set(parseInstant("2026-12-07T17:00:00-08:00"))
+            val cancelled = withT1720 { it.copy(status = SailingStatus.Cancelled) }
+            manager.onAlarm(key, { cancelled }, ClockFormat.H12)
+            assertTrue(poster.leaves.isEmpty())
+            assertEquals(1, poster.notices.size)
+
+            arm(board) // too late to re-arm now: nothing is stored
+            manager.onAlarm(key, { board }, ClockFormat.H12)
+            assertTrue(poster.leaves.isEmpty())
+        }
+
+    @Test
+    fun firingPostsTheEngineTextAndClearsTheBell() =
+        runTest {
+            arm()
+            clock.set(parseInstant("2026-12-07T17:00:00-08:00"))
+            manager.onAlarm(key, { board }, ClockFormat.H12)
+            assertEquals("Leave now for the 5:20 PM ferry from San Francisco to Alameda Seaplane.", poster.leaves.single().second)
+            assertTrue(store.current().reminders.isEmpty())
+        }
+
+    @Test
+    fun removingCancelsTheAlarm() =
+        runTest {
+            arm()
+            manager.remove(key)
+            assertTrue(scheduler.alarms.isEmpty())
+            assertTrue(store.current().reminders.isEmpty())
+        }
+}

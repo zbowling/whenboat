@@ -1,0 +1,42 @@
+// Inputs and callbacks for the stateless screen composables, kept apart so
+// the screens can be rendered in tests and previews with fakes.
+package dev.whenboat.app.ui
+
+import dev.whenboat.app.reminders.ArmedReminder
+import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.model.DepartureBoard
+import java.time.Instant
+
+data class MainActions(
+    val onSettings: () -> Unit = {},
+    val onFlip: () -> Unit = {},
+    val onRoute: () -> Unit = {},
+    val onAnswer: () -> Unit = {},
+    val onRow: (String) -> Unit = {},
+    val onTimetable: () -> Unit = {},
+    val onSetup: () -> Unit = {},
+    val onBackToCommute: () -> Unit = {},
+    val onRetry: () -> Unit = {},
+    val onNoticeAlternative: (String) -> Unit = {},
+    val onDismissNotice: (String) -> Unit = {},
+)
+
+data class SettingsActions(
+    val onBack: () -> Unit,
+    val onEditCommute: (String?) -> Unit,
+    val onMakeDefault: (String) -> Unit,
+    val update: ((AppSettings) -> AppSettings) -> Unit,
+    val onSyncNow: () -> Unit,
+    val onReset: () -> Unit,
+    val onDemo: (Boolean) -> Unit,
+)
+
+data class SheetView(
+    val state: SheetState,
+    val board: DepartureBoard,
+    val now: Instant,
+    val clock: ClockFormat,
+    val existing: ArmedReminder?,
+    val alternatives: List<Pair<String, String>>,
+)
