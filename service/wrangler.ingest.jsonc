@@ -1,15 +1,18 @@
-// whenboat-ingest: scheduled only. Realtime polling (when API_KEY_511 is set)
-// and, where the plan's CPU limit allows, the daily static import.
-// See docs/data-pipeline.md for why production imports run in GitHub Actions.
+// whenboat-ingest: scheduled only. Realtime polling (production: API_KEY_511;
+// elsewhere only with a separate API_KEY_511_NONPROD) and, where the plan's CPU
+// limit allows, the daily static import.
+// See docs/data-pipeline.md for why production imports run in GitHub Actions and
+// for the 511 budget arithmetic (the quota is per token, the budget per bucket).
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "whenboat-ingest",
   "main": "src/ingest/index.ts",
   "compatibility_date": "2026-11-30",
+  // Workers Logs: on for local/staging, off in production unless the owner enables it.
   "observability": { "enabled": true },
   "workers_dev": false,
   "triggers": {
-    // Every 3 min: realtime (no-op outside service hours or without API_KEY_511).
+    // Every 3 min: realtime (no-op outside service hours or without this environment's token).
     // 10:17 UTC daily: static import, only if STATIC_IMPORT_IN_WORKER = "true".
     "crons": ["*/3 * * * *", "17 10 * * *"],
   },
@@ -20,11 +23,15 @@
     "STATIC_IMPORT_IN_WORKER": "true",
     "REALTIME_MAX_CALLS_PER_HOUR": "40",
   },
-  // Secret (never in this file): API_KEY_511 — `wrangler secret put API_KEY_511 -c wrangler.ingest.jsonc --env <env>`.
+  // Secrets (never in this file), one 511 token per environment because 511's quota is per token:
+  //   production: `wrangler secret put API_KEY_511 -c wrangler.ingest.jsonc --env production`
+  //   staging:    `wrangler secret put API_KEY_511_NONPROD -c wrangler.ingest.jsonc --env staging` (a different token)
+  // Outside production API_KEY_511 is ignored, so staging never polls on production's quota.
   "env": {
     "staging": {
       // TODO-owner: worker and bucket names.
       "name": "whenboat-ingest-staging",
+      // Realtime stays off here unless API_KEY_511_NONPROD (a separate token) is set.
       "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-staging" }],
       "vars": {
         "ENVIRONMENT": "staging",
@@ -36,6 +43,8 @@
     "production": {
       // TODO-owner: worker and bucket names.
       "name": "whenboat-ingest-production",
+      // Workers Logs off by default (owner decision; these logs hold no rider data).
+      "observability": { "enabled": false },
       "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-production" }],
       "vars": {
         "ENVIRONMENT": "production",

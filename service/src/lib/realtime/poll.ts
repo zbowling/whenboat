@@ -25,9 +25,10 @@ import {
   normalizeTripUpdates,
   sameContent,
   statusAt,
+  withoutFutureObservations,
   type NormalizeStats,
 } from "./normalize.ts";
-import { REALTIME_FRESH_SECONDS } from "../board.ts";
+import { REALTIME_CLOCK_SKEW_SECONDS, REALTIME_FRESH_SECONDS } from "../board.ts";
 
 export const DEFAULT_511_BASE = "https://api.511.org/transit";
 const MAX_RT_BYTES = 2 * 1024 * 1024;
@@ -126,6 +127,13 @@ export async function pollRealtime(store: ObjectStore, region: RegionConfig, opt
   const budgetKey = keys.realtimeBudget("511");
   const read = await getJSON<BudgetState>(store, budgetKey);
   let state = read?.value ?? emptyBudget();
+  // Upstream timestamps may not be in the future (allowing for clock skew). A
+  // future value accepted before this check would make every later, correct
+  // feed look like a regression, so forget it and let the next feed through.
+  const latestPlausible = Math.floor(now / 1000) + REALTIME_CLOCK_SKEW_SECONDS;
+  const healed = Object.entries(state.lastHeader).filter(([, t]) => t <= latestPlausible);
+  if (healed.length !== Object.keys(state.lastHeader).length)
+    state = { ...state, lastHeader: Object.fromEntries(healed) };
   if (now < state.backoffUntil)
     return { status: "backoff", writes: 0, calls: 0, detail: `until ${new Date(state.backoffUntil).toISOString()}` };
   const avail = available(state, now, opts.maxCallsPerHour ?? DEFAULT_MAX_CALLS_PER_HOUR);
@@ -155,6 +163,8 @@ export async function pollRealtime(store: ObjectStore, region: RegionConfig, opt
       const feed = decodeFeed(bytes);
       const last = state.lastHeader[key];
       if (!feed.timestamp) outcomes.set(key, { kind: "rejected", reason: "missing header timestamp" });
+      else if (feed.timestamp > latestPlausible)
+        outcomes.set(key, { kind: "rejected", reason: `header timestamp ${feed.timestamp} is in the future` });
       else if (last !== undefined && feed.timestamp < last)
         outcomes.set(key, { kind: "rejected", reason: `header timestamp ${feed.timestamp} regressed from ${last}` });
       else if (last !== undefined && feed.timestamp === last) outcomes.set(key, { kind: "duplicate" });
@@ -169,9 +179,13 @@ export async function pollRealtime(store: ObjectStore, region: RegionConfig, opt
       break; // Back off instead of hammering a failing upstream within this invocation.
     }
   }
-  for (const [k, o] of outcomes) if (o.kind === "rejected") log(`${region.id} realtime ${k} rejected: ${o.reason}`);
+  const rejected: string[] = [];
+  for (const [k, o] of outcomes) if (o.kind === "rejected") rejected.push(`${k} rejected: ${o.reason}`);
+  for (const r of rejected) log(`${region.id} realtime ${r}`);
 
-  const prev = (await getJSON<RealtimeDoc>(store, keys.realtime(region.id)))?.value ?? null;
+  const stored = (await getJSON<RealtimeDoc>(store, keys.realtime(region.id)))?.value ?? null;
+  // Observations from the future (written before the check above existed) are not evidence.
+  const prev = stored ? withoutFutureObservations(stored, now) : null;
   const fetchedAt = formatInstant(now, region.timeZone);
   let next: RealtimeDoc | null = null;
   let stats: NormalizeStats | undefined;
@@ -204,7 +218,7 @@ export async function pollRealtime(store: ObjectStore, region: RegionConfig, opt
       if (tu?.kind === "ok") {
         const r = normalizeTripUpdates(tu.feed, ctx);
         stats = r.stats;
-        trips.push(...mergeTrips((prev?.trips ?? []).filter(mine), r.trips));
+        trips.push(...mergeTrips((prev?.trips ?? []).filter(mine), r.trips, now));
         observed = Math.min(observed ?? Infinity, (tu.feed.timestamp ?? 0) * 1000);
       } else {
         trips.push(...(prev?.trips ?? []).filter(mine));
@@ -241,20 +255,23 @@ export async function pollRealtime(store: ObjectStore, region: RegionConfig, opt
   }
 
   let result: PollResult["status"] = failure ? "failed" : "unchanged";
-  if (next && !sameContent(prev, next)) {
+  if (next && !sameContent(stored, next)) {
     await putJSON(store, keys.realtime(region.id), next);
     writes++;
     if (!failure) result = "updated";
   }
 
   state = failure ? failed(state, now, failure.message, failure.retryAfter, opts.random) : succeeded(state);
+  // Rejections are not upstream failures (no backoff), but they stay visible in the budget file.
+  if (!failure && rejected.length > 0) state = { ...state, lastError: rejected.join("; ").slice(0, 300) };
   etag = await putJSON(store, budgetKey, state, { ifMatch: etag });
   if (etag !== null) writes++;
+  const detail = failure ? failure.message : rejected.length > 0 ? rejected.join("; ") : undefined;
   return {
     status: result,
     writes,
     calls,
-    ...(failure ? { detail: failure.message } : {}),
+    ...(detail ? { detail } : {}),
     ...(stats ? { stats } : {}),
   };
 }

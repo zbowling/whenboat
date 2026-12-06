@@ -8,10 +8,11 @@ import {
   WINDOW_MS,
   type BudgetState,
 } from "../../src/lib/realtime/budget.ts";
-import { decodeFeed } from "../../src/lib/realtime/gtfsrt.ts";
+import { decodeFeed, StopRelationship, type RtFeed, type RtStopTimeUpdate } from "../../src/lib/realtime/gtfsrt.ts";
+import { normalizeAlerts, normalizeTripUpdates, statusAt } from "../../src/lib/realtime/normalize.ts";
 import { inServiceHours, pollRealtime, type PollOptions } from "../../src/lib/realtime/poll.ts";
-import { countingStore, getJSON, type ObjectStore } from "../../src/lib/store/types.ts";
-import type { RealtimeDoc } from "../../src/lib/types.ts";
+import { countingStore, getJSON, putJSON, type ObjectStore } from "../../src/lib/store/types.ts";
+import type { DayFile, DayStop, RealtimeDoc } from "../../src/lib/types.ts";
 import { sfbay } from "../../src/regions/sfbay.ts";
 import { at, fake511, MON_1650, rtBytes, seededStore } from "./helpers.ts";
 import { anything, like, urlOf } from "../shared/matchers.ts";
@@ -287,5 +288,263 @@ describe("upstream budget and backoff", () => {
     expect(s.backoffUntil).toBe(180_000);
     expect(available({ ...emptyBudget(), calls: new Array<number>(39).fill(0) }, 1, 40)).toBe(1);
     expect(available({ ...emptyBudget(), calls: new Array<number>(39).fill(0) }, 1, 100)).toBe(21);
+  });
+});
+
+describe("untrustworthy upstream timestamps", () => {
+  const TU = "SB:tripupdates";
+
+  it("rejects a header from the future without making it the regression baseline", async () => {
+    const { store } = await seededStore();
+    const r = await poll(store, MON_1650 + MIN, fake511({ tu: () => "future-header" }));
+    expect(r.detail).toMatch(/tripupdates rejected: .* in the future/);
+    // Nothing from the rejected feed is published (the empty alerts feed is still accepted).
+    expect((await doc(store))!).toMatchObject({ status: "stale", observedAt: null, trips: [] });
+    const b = await budget(store);
+    expect(b.lastHeader[TU]).toBeUndefined();
+    expect(b.lastError).toMatch(/in the future/);
+    expect(b.backoffUntil).toBe(0);
+    // The next correct feed is accepted, not treated as a regression.
+    expect((await poll(store, MON_1650 + 4 * MIN, fake511({ tu: () => "delay" }))).status).toBe("updated");
+    expect((await doc(store))!).toMatchObject({ status: "fresh", observedAt: "2026-12-07T16:50:00-08:00" });
+  });
+
+  it("rejects a header sent in milliseconds", async () => {
+    const { store } = await seededStore();
+    const r = await poll(store, MON_1650 + MIN, fake511({ tu: () => "millisecond-header" }));
+    expect(r.detail).toMatch(/tripupdates rejected: .* in the future/);
+    expect((await doc(store))!).toMatchObject({ observedAt: null, trips: [] });
+    expect((await budget(store)).lastHeader[TU]).toBeUndefined();
+  });
+
+  it("heals a stored future baseline and future document left by an earlier version", async () => {
+    const { store } = await seededStore();
+    const future = "2026-12-07T17:50:00-08:00";
+    await putJSON(store, keys.realtimeBudget("511"), { ...emptyBudget(), lastHeader: { [TU]: MON_1650 } });
+    await putJSON(store, keys.realtime("sfbay"), {
+      apiVersion: 1,
+      region: "sfbay",
+      status: "fresh",
+      observedAt: future,
+      fetchedAt: "2026-12-07T16:49:00-08:00",
+      trips: [
+        {
+          serviceDate: "2026-12-07",
+          tripId: "OA-WD-1705",
+          status: "scheduled",
+          observedAt: future,
+          stops: [{ terminal: "oakland", predictedDeparture: "2026-12-07T17:35:00-08:00", skipped: false }],
+        },
+      ],
+      alerts: [],
+    } satisfies RealtimeDoc);
+    // The stored document never reads as fresh.
+    expect(statusAt((await doc(store))!, MON_1650 + MIN)).toBe("stale");
+
+    expect((await poll(store, MON_1650 + MIN, fake511({ tu: () => "delay" }))).status).toBe("updated");
+    const d = (await doc(store))!;
+    expect(d.observedAt).toBe("2026-12-07T16:50:00-08:00");
+    expect(tripOf(d, "OA-WD-1705")).toMatchObject({
+      observedAt: "2026-12-07T16:50:00-08:00",
+      stops: [like({ predictedDeparture: "2026-12-07T17:10:00-08:00" }), anything(), anything()],
+    });
+    expect((await budget(store)).lastHeader[TU]).toBe(MON_1650 / 1000);
+  });
+
+  it("uses the header time when a trip's own timestamp is from the future", async () => {
+    const { store } = await seededStore();
+    await poll(store, MON_1650 + 4 * MIN, fake511({ tu: () => "future-trip-timestamp" }));
+    expect(tripOf(await doc(store), "OA-WD-1705")).toMatchObject({
+      observedAt: "2026-12-07T16:53:00-08:00",
+      stops: [like({ predictedDeparture: "2026-12-07T17:10:00-08:00" }), anything(), anything()],
+    });
+    // A later observation still replaces it.
+    await poll(store, at("2026-12-07T16:56:30-08:00"), fake511({ tu: () => "skipped-stop" }));
+    expect(tripOf(await doc(store), "OA-WD-1705")).toMatchObject({
+      observedAt: "2026-12-07T16:56:00-08:00",
+      stops: [like({ terminal: "main-street-alameda", skipped: true }), like({ terminal: "oakland" })],
+    });
+  });
+
+  it("calls an observation fresh only from 60 s ahead to 600 s behind", () => {
+    const fresh = (offsetSeconds: number) =>
+      statusAt({ status: "fresh", observedAt: "2026-12-07T16:50:00-08:00" }, MON_1650 + offsetSeconds * 1000);
+    expect([fresh(-61), fresh(-60), fresh(0), fresh(600), fresh(601)]).toEqual([
+      "stale",
+      "fresh",
+      "fresh",
+      "fresh",
+      "stale",
+    ]);
+  });
+
+  it("drops alert instants that are not real dates (milliseconds sent as seconds)", () => {
+    const feed: RtFeed = {
+      version: "2.0",
+      incrementality: 0,
+      timestamp: MON_1650 / 1000,
+      entities: [
+        {
+          id: "al-ms",
+          isDeleted: false,
+          tripUpdate: null,
+          alert: {
+            activePeriods: [{ start: MON_1650 / 1000, end: MON_1650 }],
+            informed: [],
+            effect: null,
+            url: [],
+            header: [{ text: "Ramp closed", language: "en" }],
+            description: [],
+          },
+        },
+      ],
+    };
+    const ctx = {
+      region: "sfbay",
+      timeZone: "America/Los_Angeles",
+      days: {},
+      stopTerminals: new Map(),
+      ns: "",
+      now: MON_1650,
+    };
+    expect(normalizeAlerts(feed, ctx)[0]!.activePeriods).toEqual([{ start: "2026-12-07T16:50:00-08:00", end: null }]);
+  });
+});
+
+describe("stop matching", () => {
+  it("places a stop_sequence-only SKIPPED update on its stop", async () => {
+    const { store } = await seededStore();
+    await poll(store, at("2026-12-07T16:56:30-08:00"), fake511({ tu: () => "sequence-only-skip" }));
+    expect(tripOf(await doc(store), "OA-WD-1705")!.stops).toEqual([
+      { terminal: "main-street-alameda", predictedDeparture: null, skipped: true },
+      { terminal: "oakland", predictedDeparture: "2026-12-07T17:40:00-08:00", skipped: false },
+    ]);
+  });
+
+  // A trip that calls at "alpha" twice: alpha 17:00 → bravo 17:15 → alpha 17:30 → charlie 17:50.
+  const T = (hhmm: string) => `2026-12-07T${hhmm}:00-08:00`;
+  const loopDay = (sequenced: boolean): DayFile => {
+    const stop = (terminal: string, stopId: string, seq: number, hhmm: string): DayStop => ({
+      terminal,
+      stopId,
+      ...(sequenced ? { stopSequence: seq } : {}),
+      arrival: T(hhmm),
+      departure: T(hhmm),
+      pickup: "normal",
+      dropOff: "normal",
+    });
+    return {
+      apiVersion: 1,
+      region: "sfbay",
+      date: "2026-12-07",
+      status: "service",
+      timeZone: "America/Los_Angeles",
+      schedule: {
+        version: "test",
+        synthetic: true,
+        source: { id: "test", name: "Test", feedVersion: null, url: null },
+        coverage: null,
+      },
+      trips: [
+        {
+          tripId: "LOOP",
+          routeId: "L",
+          stops: [
+            stop("alpha", "a", 10, "17:00"),
+            stop("bravo", "b", 20, "17:15"),
+            stop("alpha", "a", 30, "17:30"),
+            stop("charlie", "c", 40, "17:50"),
+          ],
+        },
+      ],
+    };
+  };
+  const secs = (hhmm: string) => at(T(hhmm)) / 1000;
+  const upd = (u: Partial<RtStopTimeUpdate>): RtStopTimeUpdate => ({
+    stopSequence: null,
+    stopId: null,
+    arrival: null,
+    departure: null,
+    relationship: StopRelationship.SCHEDULED,
+    ...u,
+  });
+  const predict = (sequenced: boolean, updates: RtStopTimeUpdate[]) => {
+    const feed: RtFeed = {
+      version: "2.0",
+      incrementality: 0,
+      timestamp: secs("16:50"),
+      entities: [
+        {
+          id: "e",
+          isDeleted: false,
+          alert: null,
+          tripUpdate: {
+            trip: { tripId: "LOOP", routeId: null, startDate: "20261207", startTime: null, relationship: 0 },
+            stopTimeUpdates: updates,
+            timestamp: null,
+            delay: null,
+          },
+        },
+      ],
+    };
+    const ctx = {
+      region: "sfbay",
+      timeZone: "America/Los_Angeles",
+      days: { "2026-12-07": loopDay(sequenced) },
+      stopTerminals: new Map<string, string>(),
+      ns: "",
+      now: at(T("16:50")),
+    };
+    return normalizeTripUpdates(feed, ctx).trips[0]!.stops.map((x) => [x.terminal, x.predictedDeparture, x.skipped]);
+  };
+
+  it("puts an update for the second visit on the second visit, not the first", () => {
+    const second = upd({ stopSequence: 30, stopId: "a", departure: { time: secs("17:31"), delay: null } });
+    expect(predict(true, [second])).toEqual([
+      ["alpha", T("17:31"), false],
+      ["charlie", T("17:51"), false],
+    ]);
+  });
+
+  it("matches stop_id-only updates forward, one visit each", () => {
+    const ids = [
+      upd({ stopId: "a", relationship: StopRelationship.SKIPPED }),
+      upd({ stopId: "b", departure: { time: secs("17:15"), delay: null } }),
+      upd({ stopId: "a", departure: { time: secs("17:31"), delay: null } }),
+    ];
+    expect(predict(true, ids)).toEqual([
+      ["alpha", null, true],
+      ["bravo", T("17:15"), false],
+      ["alpha", T("17:31"), false],
+      ["charlie", T("17:51"), false],
+    ]);
+    // Day files from before importer 2 carry no stop_sequence: the same forward matching applies.
+    const later = [
+      upd({ stopId: "b", departure: { delay: 60, time: null } }),
+      upd({ stopId: "a", departure: { delay: 60, time: null } }),
+    ];
+    expect(predict(false, later)).toEqual([
+      ["bravo", T("17:16"), false],
+      ["alpha", T("17:31"), false],
+      ["charlie", T("17:51"), false],
+    ]);
+  });
+
+  it("trusts stop_id over a stop_sequence that disagrees with it", () => {
+    // Sequence 20 is bravo, but the update names alpha: matched by stop_id, as before sequences existed.
+    expect(predict(true, [upd({ stopSequence: 20, stopId: "a", relationship: StopRelationship.SKIPPED })])).toEqual([
+      ["alpha", null, true],
+    ]);
+    // Sequences offset from the static feed's (here 0-based) still match by stop_id.
+    const offset = [
+      upd({ stopSequence: 0, stopId: "a", relationship: StopRelationship.SKIPPED }),
+      upd({ stopSequence: 1, stopId: "b", departure: { time: secs("17:16"), delay: null } }),
+    ];
+    expect(predict(true, offset)).toEqual([
+      ["alpha", null, true],
+      ["bravo", T("17:16"), false],
+      ["alpha", T("17:31"), false],
+      ["charlie", T("17:51"), false],
+    ]);
   });
 });

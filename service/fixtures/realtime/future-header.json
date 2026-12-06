@@ -1,0 +1,25 @@
+{
+  "description": "Header timestamp 17:50 while the poll runs at 16:51: a timestamp from the future is rejected and never becomes the regression baseline.",
+  "header": {
+    "timestamp": 1796694600
+  },
+  "entities": [
+    {
+      "id": "tu-oa-1705",
+      "tripUpdate": {
+        "trip": {
+          "tripId": "OA-WD-1705",
+          "startDate": "20261207"
+        },
+        "stopTimeUpdates": [
+          {
+            "stopId": "72011",
+            "departure": {
+              "delay": 1800
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // WhenBoat import CLI. Runs the same library as the ingest Worker.
 //
-//   node tools/import.ts import   [--region sfbay] [--file feed.zip | --dir feed-folder] [--synthetic] [--force] TARGET
+//   node tools/import.ts import   [--region sfbay] [--file feed.zip | --dir feed-folder] [--synthetic] [--force]
+//                                 [--env staging|production] [--allow-synthetic] TARGET
 //   node tools/import.ts rollback [--region sfbay] [--to <version>] TARGET
 //   node tools/import.ts status   [--region sfbay] TARGET
 //
@@ -10,7 +11,12 @@
 //   --local-r2    wrangler's local R2 (.wrangler/state), as used by `npm run dev`
 //   --s3          R2 via its S3 API; env R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
 //
-// Prints a JSON summary; exits 1 on failure.
+// Synthetic data (the --synthetic flag, or a feed whose publisher says "synthetic"):
+//   `import --s3` must name the environment with --env. Production (--env production,
+//   or a bucket whose name contains "prod") always refuses it; staging takes it only
+//   with --allow-synthetic. Local targets accept it unless --env production is given.
+//
+// Prints a JSON summary; exits 1 on failure, including a refused synthetic snapshot.
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -34,6 +40,7 @@ const { values, positionals } = parseArgs({
     dir: { type: "string" },
     synthetic: { type: "boolean", default: false },
     "allow-synthetic": { type: "boolean", default: false },
+    env: { type: "string" },
     force: { type: "boolean", default: false },
     to: { type: "string" },
     out: { type: "string" },
@@ -100,13 +107,26 @@ async function openTarget(): Promise<{ store: ObjectStore; close: () => Promise<
   };
 }
 
+/** Whether this import must refuse synthetic snapshots (explicit or detected from the feed). */
+function refuseSynthetic(): boolean {
+  const env = values.env;
+  if (env !== undefined && env !== "staging" && env !== "production") fail("--env must be staging or production");
+  if (values.s3 && env === undefined) fail("import --s3 needs --env staging or --env production");
+  const bucket = values.s3 ? (process.env.R2_BUCKET ?? "") : "";
+  const production = env === "production" || /prod/i.test(bucket);
+  if (production && (values.synthetic || values["allow-synthetic"]))
+    fail(`refusing synthetic data for production${bucket ? ` (bucket ${bucket})` : ""}`);
+  if (values.synthetic && values.s3 && !values["allow-synthetic"])
+    fail("refusing to publish synthetic data over S3 without --allow-synthetic");
+  return production || (values.s3 && !values["allow-synthetic"]);
+}
+
 const region = regionById(values.region) ?? fail(`unknown region ${values.region}`);
+const refuse = command === "import" ? refuseSynthetic() : false;
 const target = await openTarget();
 let exit = 0;
 try {
   if (command === "import") {
-    if (values.synthetic && values.s3 && !values["allow-synthetic"])
-      fail("refusing to publish synthetic data over S3 without --allow-synthetic");
     const bytes = values.file ? new Uint8Array(readFileSync(values.file)) : values.dir ? zipDir(values.dir) : null;
     const only = region.sources.length === 1 ? region.sources[0] : undefined;
     if (bytes && !only) fail("--file/--dir needs a single-source region");
@@ -114,11 +134,16 @@ try {
       now,
       ...(bytes && only ? { files: { [only.id]: bytes } } : {}),
       synthetic: values.synthetic,
+      refuseSynthetic: refuse,
       force: values.force,
       log,
     });
     console.log(JSON.stringify({ target: target.kind, region: region.id, ...result }, null, 2));
     if (result.status === "failed") exit = 1;
+    if (result.status === "skipped" && result.publish.status === "skipped" && result.publish.reason === "synthetic") {
+      console.error("error: refused a synthetic snapshot (feed publisher or --synthetic) for this target");
+      exit = 1;
+    }
   } else if (command === "rollback") {
     const r = await rollback(target.store, region.id, { now: now(), ...(values.to ? { to: values.to } : {}) });
     console.log(JSON.stringify({ target: target.kind, region: region.id, rolledBack: r }, null, 2));

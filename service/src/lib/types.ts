@@ -30,6 +30,8 @@ export interface ScheduleInfo {
 export interface DayStop {
   terminal: string;
   stopId: string;
+  /** GTFS stop_sequence; absent in versions published before importer 2. */
+  stopSequence?: number;
   arrival: ISODateTime | null;
   departure: ISODateTime | null;
   pickup: StopAccess;

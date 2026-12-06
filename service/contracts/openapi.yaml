@@ -52,7 +52,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Health" }
         "503":
-          description: No valid snapshot, or coverage has expired.
+          description: No valid snapshot, coverage has expired, or a temporary internal error (`{"status":"unavailable"}`).
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Health" }
@@ -81,6 +81,7 @@ paths:
                         id: { type: string, examples: [sfbay] }
                         name: { type: string, examples: [San Francisco Bay] }
                         timeZone: { type: string, examples: [America/Los_Angeles] }
+        "503": { $ref: "#/components/responses/Unavailable" }
 
   /v1/regions/{region}/manifest:
     get:
@@ -135,6 +136,7 @@ paths:
               schema: { $ref: "#/components/schemas/DayFile" }
         "304": { $ref: "#/components/responses/NotModified" }
         "404": { $ref: "#/components/responses/NotFoundOrNotCovered" }
+        "503": { $ref: "#/components/responses/Unavailable" }
 
   /v1/regions/{region}/days/{date}:
     get:
@@ -195,7 +197,8 @@ paths:
         `status: none` means the region has no live data configured — not that
         everything is on time. `fresh` requires an upstream observation
         timestamp within 600 s of `fetchedAt`; a successful fetch alone never
-        makes data fresh.
+        makes data fresh, and an observation more than 60 s in the future is
+        never fresh (the service also refuses to publish one).
       parameters: [{ $ref: "#/components/parameters/Region" }]
       responses:
         "200":
@@ -206,6 +209,7 @@ paths:
               schema: { $ref: "#/components/schemas/Realtime" }
         "304": { $ref: "#/components/responses/NotModified" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Unavailable" }
 
   /v1/regions/{region}/alerts:
     get:
@@ -228,6 +232,7 @@ paths:
                   alerts: { type: array, items: { $ref: "#/components/schemas/RealtimeAlert" } }
         "304": { $ref: "#/components/responses/NotModified" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Unavailable" }
 
   /v1/telemetry:
     post:
@@ -249,6 +254,7 @@ paths:
         "204": { description: Accepted (or discarded). }
         "400": { $ref: "#/components/responses/BadRequest" }
         "413": { description: Body larger than 4 KiB. }
+        "503": { $ref: "#/components/responses/Unavailable" }
 
 components:
   parameters:
@@ -298,7 +304,10 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
     Unavailable:
-      description: No valid snapshot has ever been published for this region.
+      description: |
+        No valid snapshot has ever been published for this region, or a
+        temporary internal error (e.g. storage unreachable). Retry after
+        `Retry-After` seconds; keep using cached data meanwhile.
       headers:
         Retry-After: { schema: { type: integer } }
       content:
@@ -480,6 +489,10 @@ components:
                   properties:
                     terminal: { $ref: "#/components/schemas/Slug" }
                     stopId: { type: string }
+                    stopSequence:
+                      type: integer
+                      minimum: 0
+                      description: GTFS `stop_sequence`. Present from importer 2 on; older versions omit it.
                     arrival: { type: [string, "null"], format: date-time }
                     departure: { type: [string, "null"], format: date-time }
                     pickup: { $ref: "#/components/schemas/StopAccess" }

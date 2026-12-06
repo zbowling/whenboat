@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { importFeeds, type Snapshot } from "../../src/lib/gtfs/import.ts";
 import { ImportError } from "../../src/lib/gtfs/issues.ts";
+import { crc32, unzipTables, ZipError } from "../../src/lib/gtfs/zip.ts";
 import { sfbay } from "../../src/regions/sfbay.ts";
 import { parseInstant } from "../../src/lib/time.ts";
 import { editTable, zipFeed } from "../shared/zip.ts";
@@ -236,6 +237,63 @@ describe("targeted feeds", () => {
         now: NOW,
       }),
     ).rejects.toMatchObject({ issues: [like({ code: "zip" })] });
+  });
+});
+
+/** Rewrites one central-directory field (uint32 at `field`) of the entry named `name`. */
+function patchCentral(zip: Uint8Array, name: string, field: 16 | 24, change: (v: number) => number): Uint8Array {
+  const out = zip.slice();
+  const v = new DataView(out.buffer);
+  for (let o = 0; o + 46 <= out.length; o++) {
+    if (v.getUint32(o, true) !== 0x02014b50) continue;
+    const n = v.getUint16(o + 28, true);
+    if (new TextDecoder().decode(out.subarray(o + 46, o + 46 + n)) !== name) continue;
+    v.setUint32(o + field, change(v.getUint32(o + field, true)) >>> 0, true);
+    return out;
+  }
+  throw new Error(`no central directory entry for ${name}`);
+}
+
+describe("archive integrity", () => {
+  const WANTED = new Set(["agency.txt", "calendar_dates.txt", "stops.txt"]);
+  const LAST_ROW = "EXTRA,20261224,1\n";
+
+  it("computes the standard CRC-32", () => {
+    expect(crc32(new TextEncoder().encode("123456789"))).toBe(0xcbf43926);
+    expect(crc32(new Uint8Array())).toBe(0);
+  });
+
+  it("rejects a table whose declared size is understated instead of silently truncating it", async () => {
+    const files = loadFeed("holiday-removal");
+    expect(files["calendar_dates.txt"]!.endsWith(LAST_ROW)).toBe(true);
+    // Without the CRC check this decodes to a valid table that has lost its last row.
+    const short = patchCentral(zipFeed(files), "calendar_dates.txt", 24, (size) => size - LAST_ROW.length);
+    expect(() => unzipTables(short, WANTED)).toThrow(ZipError);
+    expect(() => unzipTables(short, WANTED)).toThrow(/calendar_dates\.txt fails its CRC-32 check/);
+    await expect(
+      importFeeds({
+        region: sfbay,
+        sources: [{ config: src, bytes: short, url: null, fetchedAt: "2026-11-30T00:00:00Z" }],
+        now: NOW,
+      }),
+    ).rejects.toMatchObject({ issues: [like({ code: "zip", message: containing("CRC-32") })] });
+  });
+
+  it("rejects a table whose stored CRC-32 doesn't match its bytes", () => {
+    const bad = patchCentral(zipFeed(loadFeed("demo")), "stops.txt", 16, (crc) => crc ^ 1);
+    expect(() => unzipTables(bad, WANTED)).toThrow(/stops\.txt fails its CRC-32 check/);
+    expect(unzipTables(zipFeed(loadFeed("demo")), WANTED).files.size).toBe(3);
+  });
+});
+
+describe("day files carry stop_sequence for exact realtime joins", () => {
+  it("keeps each stop's GTFS stop_sequence", async () => {
+    const s = await run(loadFeed("demo"));
+    expect(trip(s, "2026-12-07", "OA-WD-1705").stops.map((x) => [x.terminal, x.stopSequence])).toEqual([
+      ["sf-ferry-building", 1],
+      ["main-street-alameda", 2],
+      ["oakland", 3],
+    ]);
   });
 });
 

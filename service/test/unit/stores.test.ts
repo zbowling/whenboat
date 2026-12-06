@@ -181,17 +181,49 @@ describe("import CLI", () => {
     expect((json("status", "--out", out) as CliStatus).ingest.consecutiveFailures).toBe(1);
   });
 
+  // These all stop before any network access: the fake credentials never reach a request.
+  const s3cli = (bucket: string, ...args: string[]) =>
+    execFileSync(process.execPath, ["tools/import.ts", "import", "--dir", "fixtures/feeds/demo", "--s3", ...args], {
+      cwd: SERVICE_ROOT,
+      env: { ...process.env, R2_ACCOUNT_ID: "x", R2_BUCKET: bucket, R2_ACCESS_KEY_ID: "z", R2_SECRET_ACCESS_KEY: "w" },
+      stdio: "pipe",
+    });
+
   it("refuses synthetic data over S3 unless explicitly allowed", () => {
-    expect(() =>
+    expect(() => s3cli("y", "--env", "staging", "--synthetic")).toThrow(/without --allow-synthetic/);
+  });
+
+  it("makes an S3 import name its environment", () => {
+    expect(() => s3cli("y")).toThrow(/needs --env staging or --env production/);
+    expect(() => s3cli("y", "--env", "prod")).toThrow(/--env must be staging or production/);
+  });
+
+  it("never lets synthetic data into production, even with --allow-synthetic", () => {
+    expect(() => s3cli("y", "--env", "production", "--synthetic", "--allow-synthetic")).toThrow(
+      /refusing synthetic data for production/,
+    );
+    // A production-looking bucket counts as production whatever --env says.
+    expect(() => s3cli("whenboat-data-production", "--env", "staging", "--synthetic", "--allow-synthetic")).toThrow(
+      /refusing synthetic data for production \(bucket whenboat-data-production\)/,
+    );
+  });
+
+  it("refuses a feed detected as synthetic for production and exits non-zero", () => {
+    const out = join(tmp, "cli-prod");
+    // No --synthetic flag: the demo feed's publisher marks it synthetic.
+    let stdout = "";
+    try {
       execFileSync(
         process.execPath,
-        ["tools/import.ts", "import", "--dir", "fixtures/feeds/demo", "--synthetic", "--s3"],
-        {
-          cwd: SERVICE_ROOT,
-          env: { ...process.env, R2_ACCOUNT_ID: "x", R2_BUCKET: "y", R2_ACCESS_KEY_ID: "z", R2_SECRET_ACCESS_KEY: "w" },
-          stdio: "pipe",
-        },
-      ),
-    ).toThrow(/without --allow-synthetic/);
+        ["tools/import.ts", "import", "--dir", "fixtures/feeds/demo", "--env", "production", "--out", out, "--quiet"],
+        { cwd: SERVICE_ROOT, encoding: "utf8", stdio: "pipe" },
+      );
+    } catch (e) {
+      const err = e as { stdout?: unknown; stderr?: unknown };
+      stdout = String(err.stdout);
+      expect(String(err.stderr)).toMatch(/refused a synthetic snapshot/);
+    }
+    expect(JSON.parse(stdout)).toMatchObject({ status: "skipped", publish: { reason: "synthetic" } });
+    expect((json("status", "--out", out) as CliStatus).pointer).toBeNull();
   });
 });

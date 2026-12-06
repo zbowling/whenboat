@@ -6,6 +6,8 @@
   "name": "whenboat-api",
   "main": "src/api/index.ts",
   "compatibility_date": "2026-11-30",
+  // Workers Logs: on for local/staging (inherited), off in production unless the
+  // owner enables it (it would record request metadata; see docs/privacy/inventory.md).
   "observability": { "enabled": true },
   "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-local" }],
   // No TELEMETRY binding locally: telemetry becomes a validated no-op.
@@ -28,6 +30,7 @@
       // TODO-owner: worker name, bucket name and hostname (placeholder domain).
       "name": "whenboat-api-production",
       "workers_dev": false,
+      "observability": { "enabled": false },
       "routes": [{ "pattern": "api.whenboat.example", "custom_domain": true }],
       "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-production" }],
       "analytics_engine_datasets": [{ "binding": "TELEMETRY", "dataset": "whenboat_telemetry_production" }],

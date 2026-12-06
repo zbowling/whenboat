@@ -19,7 +19,7 @@ Workers plus a CLI, all sharing one runtime-neutral library.
 - `npm run lint` (ESLint strictTypeChecked + stylistic, then `prettier --check`); `npm run format` to fix. `fixtures/build.mjs` and fixture JSON are never reformatted.
 - `npm run test:feed` — live-feed smoke + workerd timing (network; not in `npm test`).
 - `npm run demo:seed` then `npm run dev` (API :8787); `npm run dev:ingest` (:8788, `/__scheduled?cron=…`).
-- `npm run import -- <import|rollback|status> [--dir|--file] [--out DIR | --local-r2 | --s3]`.
+- `npm run import -- <import|rollback|status> [--dir|--file] [--out DIR | --local-r2 | --s3]`; `import --s3` also needs `--env staging|production`.
 - `npm run measure` — real-feed import/realtime/API cost numbers (see docs/data-pipeline.md).
 - `npm run deploy:staging` — prints the plan; executes only with `WHENBOAT_DEPLOY=staging … -- --execute`. Never deploy from an agent run.
 
@@ -30,14 +30,17 @@ Workers plus a CLI, all sharing one runtime-neutral library.
 - Imports are all-or-nothing; `current.json` changes only by CAS after version objects (and `version.json` last) exist.
 - Versions are content-derived; identical input = zero writes. Bump `IMPORTER_VERSION` when output changes for the same input.
 - An older/delayed run never replaces a newer pointer; rolled-back versions are blocked.
-- Production never serves or publishes `synthetic: true` data.
-- Realtime: off without `API_KEY_511`; ≤ 40 calls/hour incl. retries; `fresh` only from upstream timestamps ≤ 600 s; unknown/ambiguous trips change nothing; the token never appears in logs or R2.
+- Production never serves or publishes `synthetic: true` data (API 503; Worker and CLI refuse it with `--env production` or a `*prod*` bucket).
+- Imports verify each table's CRC-32; a corrupt or size-understated ZIP is rejected, never truncated.
+- Realtime: production polls only with `API_KEY_511`, every other environment only with its own `API_KEY_511_NONPROD` (511's quota is per token, the budget per bucket); ≤ 40 calls/hour incl. retries; `REALTIME_MAX_CALLS_PER_HOUR=0` disables; header timestamps > 60 s in the future are rejected; `fresh` only from upstream timestamps 60 s ahead to 600 s behind; stop updates match by stop_sequence, else stop_id forward; unknown/ambiguous trips change nothing; the token never appears in logs or R2.
+- API: unexpected errors answer the contract's 503 (CORS, `Retry-After`), logging only the message.
+- Workers Logs: off in production by default for both Workers (owner may enable; see docs/operations.md "Logs").
 - Telemetry: strict schema, ≤ 4 KiB, `Sec-GPC: 1` dropped, never log body or IP.
 - Never commit the real feed, data derived from it, `.dev.vars`, or anything under `.data/`/`.wrangler/`.
 
 ## Tests
 
-- `test/unit/` (Node): import, publish/CAS/rollback/GC, realtime + budget, API contract (ajv on openapi.yaml), stores + CLI, board fixture.
+- `test/unit/` (Node): import (+ ZIP CRC), publish/CAS/rollback/GC, realtime + budget + stop matching, ingest token per environment, API contract (ajv on openapi.yaml), stores + CLI, board fixture, deployment config (Workers Logs defaults, ingest workflow secrets).
 - `test/workers/` (workerd): R2 `onlyIf` semantics, Cache API, Worker fetch/scheduled handlers.
 - `test/feed/` (Node) and `test/feed-workerd/`: live feed only, via `npm run test:feed`.
 - `test/shared/`: deterministic ZIP builder and the test-only GTFS-RT encoder.

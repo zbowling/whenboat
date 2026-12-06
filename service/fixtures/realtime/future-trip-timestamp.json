@@ -1,0 +1,26 @@
+{
+  "description": "Poll at 16:53: a valid 16:53 header, but OA-WD-1705's own timestamp is an hour ahead. The trip is observed at the header's time instead, so a later update can still replace it.",
+  "header": {
+    "timestamp": 1796691180
+  },
+  "entities": [
+    {
+      "id": "tu-oa-1705",
+      "tripUpdate": {
+        "trip": {
+          "tripId": "OA-WD-1705",
+          "startDate": "20261207"
+        },
+        "timestamp": 1796694780,
+        "stopTimeUpdates": [
+          {
+            "stopId": "72011",
+            "departure": {
+              "delay": 300
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

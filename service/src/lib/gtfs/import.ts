@@ -25,7 +25,8 @@ import { validateFeed } from "./validate.ts";
 import { DEFAULT_UNZIP_LIMITS, unzipTables, ZipError, type UnzipLimits } from "./zip.ts";
 
 /** Bump whenever identical input would produce different output; it is part of the version hash. */
-export const IMPORTER_VERSION = "1";
+// 2: day-file stops carry stopSequence (exact realtime joins for trips that revisit a stop).
+export const IMPORTER_VERSION = "2";
 /** Longest coverage published per version; longer feeds are windowed from a month before now. */
 export const MAX_COVERAGE_DAYS = 400;
 
@@ -66,6 +67,7 @@ interface ParsedSource {
 interface StopTemplate {
   terminal: string;
   stopId: string;
+  seq: number;
   arr: number | null;
   dep: number | null;
   pickup: StopAccess;
@@ -297,6 +299,7 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
         stops: sts.map((st) => ({
           terminal: terminalFor(st.stopId),
           stopId: ns + st.stopId,
+          seq: st.seq,
           arr: st.arr,
           dep: st.dep,
           pickup: st.pickup,
@@ -341,7 +344,15 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
         stops: t.stops.map((s) => {
           const arrival = fmt(s.arr);
           const departure = s.dep === s.arr ? arrival : fmt(s.dep);
-          return { terminal: s.terminal, stopId: s.stopId, arrival, departure, pickup: s.pickup, dropOff: s.dropOff };
+          return {
+            terminal: s.terminal,
+            stopId: s.stopId,
+            stopSequence: s.seq,
+            arrival,
+            departure,
+            pickup: s.pickup,
+            dropOff: s.dropOff,
+          };
         }),
       };
     });

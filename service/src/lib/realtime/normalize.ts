@@ -3,8 +3,8 @@
 // ambiguous is dropped rather than guessed. Alerts never change predictions.
 
 import { addDays, formatInstant, fromGtfsDate, localDate, parseInstant } from "../time.ts";
-import type { DayFile, DayTrip, RealtimeAlert, RealtimeDoc, RealtimeStop, RealtimeTrip } from "../types.ts";
-import { REALTIME_FRESH_SECONDS } from "../board.ts";
+import type { DayFile, DayStop, DayTrip, RealtimeAlert, RealtimeDoc, RealtimeStop, RealtimeTrip } from "../types.ts";
+import { REALTIME_CLOCK_SKEW_SECONDS, REALTIME_FRESH_SECONDS } from "../board.ts";
 import {
   EFFECTS,
   StopRelationship,
@@ -33,7 +33,14 @@ export interface NormalizeStats {
   unsupported: number;
 }
 
-const instant = (secs: number | null | undefined, tz: string) => (secs ? formatInstant(secs * 1000, tz) : null);
+/** 9999-12-31T23:59:59Z: later values (e.g. milliseconds sent as seconds) are not RFC 3339 instants. */
+const MAX_INSTANT_SECS = 253_402_300_799;
+const instant = (secs: number | null | undefined, tz: string) =>
+  secs && secs > 0 && secs <= MAX_INSTANT_SECS ? formatInstant(secs * 1000, tz) : null;
+
+/** True when an upstream observation claims to be later than now (beyond clock skew). */
+const fromTheFuture = (observedAt: string | null, now: number) =>
+  observedAt !== null && parseInstant(observedAt) > now + REALTIME_CLOCK_SKEW_SECONDS * 1000;
 
 function pick(list: RtTranslation[]): string | null {
   const t =
@@ -97,15 +104,41 @@ function tripPrediction(
   if (cancelled) return { serviceDate: date, tripId: trip.tripId, status: "cancelled", observedAt, stops: [] };
 
   const byStop = new Map<number, (typeof u.stopTimeUpdates)[number]>();
+  // GTFS-RT lists StopTimeUpdates in stop_sequence order. Each one lands on
+  // exactly one visit: by stop_sequence when the day file carries it (a trip
+  // may call at a terminal twice) and it agrees with stop_id; otherwise by
+  // stop_id — or the stop's terminal — searching forward from the previous
+  // match. A visit is never matched twice, and an update that can't be placed
+  // changes nothing.
+  const terminalOf = (raw: string) => ctx.stopTerminals.get(raw);
+  const sameStop = (i: number, raw: string) => {
+    const stop = trip.stops[i];
+    const terminal = terminalOf(raw);
+    return stop !== undefined && (stop.stopId === raw || (terminal !== undefined && stop.terminal === terminal));
+  };
+  const forward = (from: number, test: (stop: DayStop) => boolean) => {
+    const i = trip.stops.slice(from).findIndex(test);
+    return i < 0 ? -1 : from + i;
+  };
+  const sequenced = trip.stops.some((x) => x.stopSequence !== undefined);
+  let cursor = 0;
   for (const s of u.stopTimeUpdates) {
-    if (!s.stopId) continue;
-    const raw = ctx.ns + s.stopId;
-    let i = trip.stops.findIndex((x) => x.stopId === raw);
-    if (i < 0) {
-      const terminal = ctx.stopTerminals.get(raw);
-      i = terminal ? trip.stops.findIndex((x) => x.terminal === terminal) : -1;
+    const raw = s.stopId ? ctx.ns + s.stopId : null;
+    let i = -1;
+    if (s.stopSequence !== null && sequenced) {
+      const j = trip.stops.findIndex((x) => x.stopSequence === s.stopSequence);
+      // A sequence that disagrees with stop_id (e.g. a feed numbering stops
+      // differently from its static GTFS) is not trusted over the stop_id.
+      if (j >= 0 && (raw === null || sameStop(j, raw))) i = j;
     }
-    if (i >= 0) byStop.set(i, s);
+    if (i < 0 && raw !== null) {
+      i = forward(cursor, (x) => x.stopId === raw);
+      const terminal = terminalOf(raw);
+      if (i < 0 && terminal !== undefined) i = forward(cursor, (x) => x.terminal === terminal);
+    }
+    if (i < 0 || byStop.has(i)) continue;
+    byStop.set(i, s);
+    cursor = i + 1;
   }
 
   const stops: RealtimeStop[] = [];
@@ -156,7 +189,9 @@ export function normalizeTripUpdates(
     }
     const hit = resolveTrip(u, ctx, stats);
     if (!hit) continue;
-    const observedAt = instant(u.timestamp ?? feed.timestamp, ctx.timeZone);
+    // A per-trip timestamp from the future would outrank every later update; fall back to the header's.
+    const own = u.timestamp && u.timestamp * 1000 <= ctx.now + REALTIME_CLOCK_SKEW_SECONDS * 1000 ? u.timestamp : null;
+    const observedAt = instant(own ?? feed.timestamp, ctx.timeZone);
     const t = tripPrediction(u, hit.date, hit.trip, ctx, observedAt);
     const key = `${t.serviceDate}|${t.tripId}`;
     const prev = byKey.get(key);
@@ -206,22 +241,46 @@ export function normalizeAlerts(feed: RtFeed, ctx: NormalizeContext): RealtimeAl
 
 /**
  * Keeps a previous trip prediction when the new feed carries an older
- * observation for the same trip (late-arriving update).
+ * observation for the same trip (late-arriving update). A previous
+ * observation from the future never wins.
  */
-export function mergeTrips(previous: RealtimeTrip[], next: RealtimeTrip[]): RealtimeTrip[] {
+export function mergeTrips(previous: RealtimeTrip[], next: RealtimeTrip[], now: number): RealtimeTrip[] {
   const prev = new Map(previous.map((t) => [`${t.serviceDate}|${t.tripId}`, t]));
   return next.map((t) => {
     const p = prev.get(`${t.serviceDate}|${t.tripId}`);
-    if (p?.observedAt && t.observedAt && parseInstant(p.observedAt) > parseInstant(t.observedAt)) return p;
+    if (
+      p?.observedAt &&
+      t.observedAt &&
+      !fromTheFuture(p.observedAt, now) &&
+      parseInstant(p.observedAt) > parseInstant(t.observedAt)
+    )
+      return p;
     return t;
   });
 }
 
-/** `fresh` needs an upstream observation within 600 s of `at`; a fetch alone never counts. */
+/**
+ * A stored document without observations that claim to be from the future:
+ * such trips are dropped and a future document `observedAt` becomes null.
+ */
+export function withoutFutureObservations(doc: RealtimeDoc, now: number): RealtimeDoc {
+  const future = (v: string | null) => v !== null && (Number.isNaN(Date.parse(v)) || fromTheFuture(v, now));
+  return {
+    ...doc,
+    observedAt: future(doc.observedAt) ? null : doc.observedAt,
+    trips: doc.trips.filter((t) => !future(t.observedAt)),
+  };
+}
+
+/**
+ * `fresh` needs an upstream observation within 600 s of `at`; a fetch alone
+ * never counts, and an observation from the future (beyond clock skew) is stale.
+ */
 export function statusAt(doc: Pick<RealtimeDoc, "status" | "observedAt">, at: number): RealtimeDoc["status"] {
   if (doc.status === "none" || doc.status === "unavailable") return doc.status;
   if (!doc.observedAt) return "stale";
-  return (at - parseInstant(doc.observedAt)) / 1000 <= REALTIME_FRESH_SECONDS ? "fresh" : "stale";
+  const age = (at - parseInstant(doc.observedAt)) / 1000;
+  return age >= -REALTIME_CLOCK_SKEW_SECONDS && age <= REALTIME_FRESH_SECONDS ? "fresh" : "stale";
 }
 
 /** Content equality ignoring fetchedAt, used to skip no-op writes. */

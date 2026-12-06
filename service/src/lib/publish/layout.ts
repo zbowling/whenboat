@@ -11,6 +11,10 @@ export const keys = {
   realtime: (region: string) => `regions/${region}/realtime.json`,
   ingestStatus: (region: string) => `regions/${region}/status/ingest.json`,
   staticFetchState: (region: string) => `regions/${region}/state/static-fetch.json`,
-  /** Shared by every region polled with the same 511 token. */
+  /**
+   * Call budget shared by every region this environment polls. It lives in the
+   * environment's own bucket, while 511's quota is per token, so each
+   * environment must poll with its own token (see ingest/run.ts realtimeToken).
+   */
   realtimeBudget: (provider: string) => `state/realtime-${provider}.json`,
 };

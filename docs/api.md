@@ -32,18 +32,20 @@ Local data comes from `npm run demo:seed` (synthetic demo feed, `schedule.synthe
 
 | Path | What | Cache-Control | Errors |
 |---|---|---|---|
-| `GET /health` | `ok` / `degraded` / `unavailable` per region, coverage end, realtime status. No diagnostics. | `no-store` | 503 when every region is unavailable |
-| `GET /v1/regions` | Regions this deployment serves (env `REGIONS`). | `public, max-age=3600` | |
+| `GET /health` | `ok` / `degraded` / `unavailable` per region, coverage end, realtime status. No diagnostics. | `no-store` | 503 when every region is unavailable (or on an internal error: `{"status":"unavailable","regions":[]}`) |
+| `GET /v1/regions` | Regions this deployment serves (env `REGIONS`). | `public, max-age=3600` | 503¹ |
 | `GET /v1/regions/{r}/manifest` | Current version, coverage, provenance, realtime status, operators/attribution, links. Poll ~4×/day with `If-None-Match`. | `public, max-age=300, stale-while-revalidate=3600` | 404, 503 |
 | `GET /v1/regions/{r}/terminals` | Terminal catalog with `destinations` and `retired`. | `public, max-age=3600` | 404, 503 |
-| `GET /v1/regions/{r}/versions/{v}/days/{date}` | Every trip on one service date. Immutable. | `public, max-age=31536000, immutable` | 404 `not_found` / `not_covered` |
+| `GET /v1/regions/{r}/versions/{v}/days/{date}` | Every trip on one service date. Immutable. Each stop carries `stopSequence` (GTFS `stop_sequence`) from importer 2 on; older versions omit it. | `public, max-age=31536000, immutable` | 404 `not_found` / `not_covered`, 503¹ |
 | `GET /v1/regions/{r}/days/{date}` | Same, current version. | `public, max-age=300` | 404, 503 |
 | `GET /v1/regions/{r}/departures?from&to[&date][&days]` | Board for one pair, built with the clients' algorithm (`fixtures/boards`) plus the realtime overlay. `date` defaults to today in the region zone; `days` 1–8, default 2. | `public, max-age=60` | 400, 404, 503 |
-| `GET /v1/regions/{r}/realtime` | Normalized trip updates + alerts. `status: none` = no live data configured. | `public, max-age=30` | 404 |
-| `GET /v1/regions/{r}/alerts` | Alerts only. | `public, max-age=30` | 404 |
-| `POST /v1/telemetry` | Anonymous route counter (below). | — | 400, 413 |
+| `GET /v1/regions/{r}/realtime` | Normalized trip updates + alerts. `status: none` = no live data configured. | `public, max-age=30` | 404, 503¹ |
+| `GET /v1/regions/{r}/alerts` | Alerts only. | `public, max-age=30` | 404, 503¹ |
+| `POST /v1/telemetry` | Anonymous route counter (below). | — | 400, 413, 503¹ |
 
 `HEAD` works wherever `GET` does. `OPTIONS` answers CORS preflight.
+
+¹ Every route can answer `503 unavailable` (with `Retry-After: 300`, CORS headers and `no-store`) when something on our side fails unexpectedly, such as storage being unreachable. Clients treat it like any other 503: keep using cached data and retry later. The message never includes internal details.
 
 ## Time and dates
 
@@ -59,19 +61,22 @@ Local data comes from `npm run demo:seed` (synthetic demo feed, `schedule.synthe
 | Covered date, no sailings (holiday) | 200, `status: noService` |
 | Date outside coverage | day files: `404 not_covered`; boards: `dates[].status: notCovered` |
 | No valid snapshot ever published (or production asked to serve synthetic data) | `503 unavailable` + `Retry-After: 300` |
+| Temporary internal error (e.g. storage unreachable) | `503 unavailable` + `Retry-After: 300` |
 | No realtime configured | 200, `status: none` (not "on time") |
 
 ## Realtime semantics
 
-- `fresh` only when the upstream feed's own header timestamp (`observedAt`) is within 600 s; a successful fetch alone never counts. Status is recomputed on every request.
+- `fresh` only when the upstream feed's own header timestamp (`observedAt`) is within 600 s; a successful fetch alone never counts. Status is recomputed on every request. An `observedAt` more than 60 s in the future is never `fresh`; the poller rejects such feeds (including timestamps sent in milliseconds) and never publishes them.
 - `fetchedAt` is when WhenBoat polled; `observedAt` is the upstream observation time.
 - `unavailable`: upstream kept failing and the last observation is too old; predictions are dropped, alerts kept.
 - Joins use (service date, trip id) only. Unknown or ambiguous trips are ignored. `CANCELED`/`DELETED` trips → `cancelled`; `SKIPPED` stops → `skipped: true`.
+- Each stop update lands on one visit of the trip: by `stop_sequence` when it agrees with `stop_id` (so a trip that calls at a terminal twice gets each update on the right call), otherwise by `stop_id` searching forward from the previous match. `stop_sequence`-only updates (allowed by GTFS-RT) work against day files that carry `stopSequence`.
+- Known limit: `realtime.trips[].stops[]` has no visit index, so client board builders (and `/departures`) still join a terminal's first visit. Only matters for trips that revisit a terminal; none do in the fixtures or the demo feed (UNVERIFIED for the live SF Bay Ferry feed).
 - Alerts never change predictions or trip status.
 
 ## Validation and errors
 
-Errors are `{"error":{"code","message"}}` with `Cache-Control: no-store`. Codes:
+Errors are `{"error":{"code","message"}}` with `Cache-Control: no-store` and CORS headers. Codes:
 `bad_request`, `not_found`, `not_covered`, `range_too_large`, `unavailable`, `payload_too_large`.
 
 - Unknown, repeated or empty query parameters → 400. Endpoints without parameters reject any.

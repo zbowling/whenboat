@@ -17,6 +17,12 @@ import type {
 } from "./types.ts";
 
 export const REALTIME_FRESH_SECONDS = 600;
+/**
+ * How far an upstream observation may sit in the future (clock skew) and still
+ * count. Anything later is a bad timestamp, never "fresh". The poller rejects
+ * such feeds; this bound keeps an already-stored one from reading as fresh.
+ */
+export const REALTIME_CLOCK_SKEW_SECONDS = 60;
 
 export interface BuildInput {
   region: string;
@@ -112,7 +118,7 @@ export function buildBoard(input: BuildInput): DepartureBoard {
   if (input.realtime?.observedAt) {
     const age = Math.floor((now - parseInstant(input.realtime.observedAt)) / 1000);
     realtime = {
-      status: age <= REALTIME_FRESH_SECONDS ? "fresh" : "stale",
+      status: age >= -REALTIME_CLOCK_SKEW_SECONDS && age <= REALTIME_FRESH_SECONDS ? "fresh" : "stale",
       observedAt: input.realtime.observedAt,
       fetchedAt: input.realtime.fetchedAt,
     };

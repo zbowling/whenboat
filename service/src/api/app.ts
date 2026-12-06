@@ -57,6 +57,8 @@ export interface ApiDeps {
   now: () => number;
   waitUntil: (p: Promise<unknown>) => void;
   geo: Geo | null;
+  /** Where internal errors are reported (message only, never the request). Default: console.error. */
+  log?: (message: string) => void;
 }
 
 const decoder = new TextDecoder();
@@ -424,6 +426,33 @@ export async function handle(request: Request, deps: ApiDeps): Promise<Response>
         res.headers.set("Allow", url.pathname === "/v1/telemetry" ? "POST, OPTIONS" : "GET, HEAD, OPTIONS");
       return request.method === "HEAD" ? new Response(null, { status: res.status, headers: res.headers }) : res;
     }
-    throw e;
+    return await internalError(request, url, e, deps);
   }
+}
+
+/**
+ * Anything else (a failed R2 read, an unreadable object, bad configuration) is
+ * our fault and usually transient. Answer like the contract's 503 — error body
+ * (Health body for /health), CORS, no-store, Retry-After — instead of letting
+ * the runtime return a bare 500 that browsers see as a CORS failure. Only the
+ * error message is logged, never the request.
+ */
+async function internalError(request: Request, url: URL, e: unknown, deps: ApiDeps): Promise<Response> {
+  const message = e instanceof Error ? e.message : String(e);
+  const log =
+    deps.log ??
+    ((m: string) => {
+      console.error(m);
+    });
+  log(`internal error: ${message.slice(0, 300)}`);
+  let res: Response;
+  if (url.pathname === "/health") {
+    const body = JSON.stringify({ status: "unavailable", regions: [] } satisfies Health);
+    res = payloadResponse({ body, etag: await etagFor(body), cacheControl: CACHE.none, status: 503 });
+  } else {
+    const err = unavailable("temporarily unavailable; retry later");
+    res = errorResponse(err, await etagFor(err.code + err.message));
+  }
+  res.headers.set("Retry-After", "300");
+  return request.method === "HEAD" ? new Response(null, { status: res.status, headers: res.headers }) : res;
 }

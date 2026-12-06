@@ -1,5 +1,6 @@
 // Workers entrypoint for whenboat-ingest (scheduled only). Bindings: DATA (R2).
-// Secret: API_KEY_511 (optional; realtime is disabled without it).
+// Secrets (optional; realtime is disabled without one): API_KEY_511 in production,
+// API_KEY_511_NONPROD (a separate token) anywhere else. See run.ts realtimeToken.
 
 import { R2Store } from "../lib/store/r2.ts";
 import { runScheduled, type IngestEnv } from "./run.ts";

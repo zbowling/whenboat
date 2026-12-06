@@ -1,0 +1,30 @@
+{
+  "description": "Poll at 16:56: OA-WD-1705 will not call at stop_sequence 2 (Main Street Alameda). The update names the stop only by stop_sequence, which GTFS-RT allows.",
+  "header": {
+    "timestamp": 1796691360
+  },
+  "entities": [
+    {
+      "id": "tu-oa-1705",
+      "tripUpdate": {
+        "trip": {
+          "tripId": "OA-WD-1705",
+          "startDate": "20261207"
+        },
+        "timestamp": 1796691360,
+        "stopTimeUpdates": [
+          {
+            "stopSequence": 2,
+            "scheduleRelationship": "SKIPPED"
+          },
+          {
+            "stopSequence": 3,
+            "arrival": {
+              "delay": 0
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

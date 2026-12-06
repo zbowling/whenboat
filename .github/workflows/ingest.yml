@@ -2,6 +2,9 @@
 # docs/data-pipeline.md). Uses the same library as the ingest Worker.
 # Needs repository secrets R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID,
 # R2_SECRET_ACCESS_KEY (bucket-scoped token); skips cleanly without them.
+# The credentials exist only in the two steps that need them, and dependencies
+# are installed without dev packages or install scripts (the --s3 import needs
+# only fflate), so no third-party install hook ever sees the write token.
 name: ingest
 
 on:
@@ -28,15 +31,15 @@ jobs:
     defaults:
       run:
         working-directory: service
-    env:
-      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-      R2_BUCKET: ${{ secrets.R2_BUCKET }}
-      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
     steps:
       - name: Check configuration
         id: config
         working-directory: .
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: |
           if [ -z "$R2_ACCOUNT_ID" ] || [ -z "$R2_BUCKET" ] || [ -z "$R2_ACCESS_KEY_ID" ] || [ -z "$R2_SECRET_ACCESS_KEY" ]; then
             echo "::notice::R2 secrets are not configured; skipping the import."
@@ -54,10 +57,17 @@ jobs:
           node-version: 24.22.3 # keep in sync with service/mise.toml
           cache: npm
           cache-dependency-path: service/package-lock.json
-      - if: steps.config.outputs.configured == 'true'
-        run: npm ci
+      - name: Install runtime dependencies only
+        if: steps.config.outputs.configured == 'true'
+        run: npm ci --omit=dev --ignore-scripts
       - name: Import and publish
         if: steps.config.outputs.configured == 'true'
         env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           FORCE: ${{ inputs.force && '--force' || '' }}
-        run: node tools/import.ts import --s3 $FORCE
+        # --env production: this job only ever publishes the real feed, so it
+        # refuses synthetic snapshots whichever bucket the secrets point at.
+        run: node tools/import.ts import --s3 --env production $FORCE

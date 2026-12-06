@@ -317,6 +317,75 @@ describe("errors", () => {
     });
   });
 
+  it("answers an unexpected internal error with the contract's 503, CORS and Retry-After", async () => {
+    const broken = new MemoryStore();
+    broken.get = () => Promise.reject(new Error("R2 get failed: internal error"));
+    const logs: string[] = [];
+    const d = deps({ store: broken, log: (m) => logs.push(m) });
+    const routes: [string, string, string][] = [
+      ["/v1/regions", "/v1/regions", "get"],
+      ["/v1/regions/{region}/manifest", "/v1/regions/sfbay/manifest", "get"],
+      ["/v1/regions/{region}/terminals", "/v1/regions/sfbay/terminals", "get"],
+      [
+        "/v1/regions/{region}/versions/{version}/days/{date}",
+        `/v1/regions/sfbay/versions/${version}/days/2026-12-07`,
+        "get",
+      ],
+      ["/v1/regions/{region}/days/{date}", "/v1/regions/sfbay/days/2026-12-07", "get"],
+      [
+        "/v1/regions/{region}/departures",
+        "/v1/regions/sfbay/departures?from=sf-ferry-building&to=alameda-seaplane",
+        "get",
+      ],
+      ["/v1/regions/{region}/realtime", "/v1/regions/sfbay/realtime", "get"],
+      ["/v1/regions/{region}/alerts", "/v1/regions/sfbay/alerts", "get"],
+    ];
+    for (const [template, path, method] of routes) {
+      expect(documentedStatuses(template, method), template).toContain("503");
+      if (template === "/v1/regions") continue; // served from config, never touches storage
+      const r = await get(path, d);
+      expect(r.status, path).toBe(503);
+      assertMatches(template, method, 503, r.body);
+      expect((r.body as ErrorBody).error.message).not.toContain("R2");
+      expect(r.res.headers.get("Access-Control-Allow-Origin")).toBe("*");
+      expect(r.res.headers.get("Retry-After")).toBe("300");
+      expect(r.res.headers.get("Cache-Control")).toBe("no-store");
+      expect(r.res.headers.get("ETag")).toBeTruthy();
+    }
+    const throwingSink = deps({
+      telemetry: {
+        writeDataPoint: () => {
+          throw new Error("dataset unavailable");
+        },
+      },
+      log: (m) => logs.push(m),
+    });
+    const t = await get("/v1/telemetry", throwingSink, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        schema: 1,
+        platform: "web",
+        appVersion: "0.1",
+        events: [{ type: "route", region: "sfbay", from: "oakland", to: "sf-ferry-building" }],
+      }),
+    });
+    expect(t.status).toBe(503);
+    assertMatches("/v1/telemetry", "post", 503, t.body);
+    const h = await get("/health", d);
+    expect(h.status).toBe(503);
+    assertMatches("/health", "get", 503, h.body);
+    expect(h.res.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    const head = await get("/v1/regions/sfbay/manifest", d, { method: "HEAD" });
+    expect([head.status, head.text]).toEqual([503, ""]);
+    // Only the message is logged: never the URL, headers or client address.
+    expect(logs.length).toBeGreaterThan(0);
+    for (const m of logs) {
+      expect(m).toMatch(/^internal error: /);
+      expect(m).not.toContain("sfbay/");
+    }
+  });
+
   it("production refuses to serve synthetic versions", async () => {
     const d = deps({ env: { ENVIRONMENT: "production", REGIONS: "sfbay" } });
     expect((await get("/v1/regions/sfbay/manifest", d)).status).toBe(503);

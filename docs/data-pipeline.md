@@ -6,19 +6,19 @@ Workers and Node). Operating it: [operations.md](operations.md).
 
 ```
 operator GTFS ZIP ──(daily)──► importer ──► R2 regions/{r}/versions/{v}/…  ──► current.json (CAS)
-511 GTFS-RT ──(every 3 min, service hours, token only)──► normalizer ──► regions/{r}/realtime.json
+511 GTFS-RT ──(every 3 min, service hours, production token only)──► normalizer ──► regions/{r}/realtime.json
                                                          whenboat-api reads R2 only ──► clients
 ```
 
 ## Static import (`lib/gtfs`, `lib/pipeline/static-import.ts`)
 
 1. **Fetch** each source's `feed.url` with `If-None-Match`/`If-Modified-Since` from `state/static-fetch.json`; body capped at `feed.maxBytes` (5 MB for SF Bay Ferry, ZIP is ~31 KB). 304, or identical SHA-256, ends the run with zero snapshot writes.
-2. **Unzip** (fflate) only `agency, stops, routes, trips, stop_times, calendar, calendar_dates, feed_info`; sizes are checked from the central directory before inflating (64 MB per table, 96 MB total).
+2. **Unzip** (fflate) only `agency, stops, routes, trips, stop_times, calendar, calendar_dates, feed_info`; sizes are checked from the central directory before inflating (64 MB per table, 96 MB total). fflate inflates into a buffer of exactly the declared size and never checks CRCs, so an understated size would silently drop rows (e.g. a holiday removal). Every extracted table is therefore checked against the CRC-32 stored in the central directory; a mismatch rejects the import (`zip` issue).
 3. **Parse + validate**, collecting every problem, then reject the whole import if any exist: required files/columns, primary-key duplicates, foreign keys (trip→route/service, stop_time→trip/stop, stop→parent), `H:MM:SS` times (hours may exceed 23), unique stop_sequence, times never going backwards, first/last stop timed, ≥ 2 stops per trip, agency zone = region zone, and at least one service date on or after today.
 4. **Expand services** per date from `calendar.txt` (optional) plus `calendar_dates.txt` adds/removes.
 5. **Expand times** with the GTFS noon-minus-12 h rule in the region zone (handles `>24:00` and DST).
 6. **Map stops** to WhenBoat terminal slugs through the region config (parent station or standalone stop id → slug). Unmapped stops get an auto slug and a warning (the live-feed smoke test fails on such warnings).
-7. **Emit** one `DayFile` per covered date (`service`/`noService`), the terminal catalog (`destinations` = terminals you can board at and later alight at on the same trip) and `version.json` (provenance).
+7. **Emit** one `DayFile` per covered date (`service`/`noService`), the terminal catalog (`destinations` = terminals you can board at and later alight at on the same trip) and `version.json` (provenance). Each day-file stop keeps its GTFS `stop_sequence` as `stopSequence` (importer 2+), so realtime updates can name a stop by sequence.
 
 Coverage is `feed_info` start..end (else the calendar span), intersected across sources, capped at 400 days (longer feeds are windowed from a month before "now").
 Upstream `tripId`/`stopId`/`routeId` are kept verbatim (prefixed `source:` once a region has several operators), so a bad sailing traces to version → service date → trip, and `version.json` maps the version to feed URL, `feed_version`, ZIP SHA-256, publisher and `fetchedAt`.
@@ -73,14 +73,23 @@ Cloudflare limits (developers.cloudflare.com/workers/platform/limits, checked 20
 
 ## Realtime (`lib/realtime`)
 
-Disabled unless the ingest Worker has the `API_KEY_511` secret; without it the 3-minute cron returns before touching R2 or the network. 511's terms restrict redistribution without written MTC authorization, so this stays off in production until that is resolved (release blocker, see operations.md).
+Disabled unless the ingest Worker has **its environment's** 511 token; without it the 3-minute cron returns before touching R2 or the network.
+
+| Environment (`ENVIRONMENT`) | Polls with | Default |
+|---|---|---|
+| `production` | `API_KEY_511` | off until the secret is set |
+| `staging`, `development` (local) | `API_KEY_511_NONPROD`, a **separate** 511 token | off; `API_KEY_511` is ignored here |
+
+`REALTIME_MAX_CALLS_PER_HOUR = "0"` also turns polling off (an explicit 0 is honored; only an unset or unparsable value falls back to 40).
+
+511's terms restrict redistribution without written MTC authorization, so this stays off in production until that is resolved (release blocker, see operations.md).
 
 Per poll, during the region's service hours (SF Bay: 05:00–00:30 local):
 
 1. Read `state/realtime-511.json`; stop if backing off or the sliding-hour budget can't cover the calls; **reserve** the calls with a CAS write before calling (overlapping invocations can't overspend).
 2. Fetch `…/transit/tripupdates?agency=<id>` then `…/servicealerts?agency=<id>` (protobuf, 2 MB cap, 10 s timeout). On failure: stop, back off exponentially (180 s × 2ⁿ, cap 1 h, equal jitter) with `Retry-After` as a floor. Retries happen on later ticks and count against the same budget. The token is scrubbed from every error string.
-3. Decode with the hand-rolled protobuf reader; reject a feed whose header timestamp went backwards, treat an equal timestamp as a duplicate (no write).
-4. Join each TripUpdate on (start_date, trip_id) against the current version's day files; no start_date is accepted only if exactly one of yesterday/today runs the trip. Unknown, ambiguous, ADDED/UNSCHEDULED/DUPLICATED trips change nothing. Delays propagate downstream; `stop_id` maps to terminal slugs (platform, parent station or standalone ids). Older per-trip observations never overwrite newer ones (late-arriving updates).
+3. Decode with the hand-rolled protobuf reader; reject a feed whose header timestamp is missing, more than 60 s in the future (this also catches milliseconds sent as seconds) or went backwards; treat an equal timestamp as a duplicate (no write). A rejected feed never becomes the baseline for the next comparison, and a future baseline stored by an older build is discarded on the next poll, so one bad header can't freeze realtime. Rejections don't back off but are recorded in the budget file's `lastError` and logged.
+4. Join each TripUpdate on (start_date, trip_id) against the current version's day files; no start_date is accepted only if exactly one of yesterday/today runs the trip. Unknown, ambiguous, ADDED/UNSCHEDULED/DUPLICATED trips change nothing. Each StopTimeUpdate lands on one visit: by `stop_sequence` when the day file has `stopSequence` and it agrees with `stop_id`, otherwise by `stop_id` (platform, parent station or standalone ids → terminal) searching forward from the previous match, so a trip that calls at a terminal twice gets each update on the right call. Delays propagate downstream. Older per-trip observations never overwrite newer ones (late-arriving updates); a per-trip timestamp from the future falls back to the header's, and stored observations from the future are dropped before merging.
 5. Write `realtime.json` only if anything but `fetchedAt` changed.
 
 R2 cost per poll: ~7 Class B reads, 2–3 Class A writes.
@@ -89,10 +98,21 @@ R2 cost per poll: ~7 Class B reads, 2–3 Class A writes.
 
 511's default quota is **60 requests / 3600 s per token**. One operator × 2 feeds × 20 polls/hour (every 3 min) = **40 calls/hour**, enforced as a hard cap (`REALTIME_MAX_CALLS_PER_HOUR`, never above 60) that includes retries, leaving 20/hour of headroom for manual checks and the static `datafeeds` endpoint if ever used.
 
+The cap is tracked in `state/realtime-511.json` **inside each environment's own bucket**, but the quota belongs to the **token**. Two environments polling with one token would each believe they are under budget while together spending 2 × 40 = **80 calls/hour against a 60/hour quota** — 429s, backoff and production realtime outages. Hence one token per environment, enforced in code (`src/ingest/run.ts`):
+
+| Setup | Calls/hour on the production token | Fits 60? |
+|---|---|---|
+| Default: production polls, staging has no `API_KEY_511_NONPROD` | 40 (production) + 0 (staging) = **40** | yes, 20 spare |
+| Staging given its own token in `API_KEY_511_NONPROD` | 40 (production); staging spends 40 of **its own** 60 | yes |
+| Production's token copied into staging's `API_KEY_511_NONPROD` (don't) | 40 + 40 = **80** | **no** |
+| Local `npm run dev:ingest` with your own token | 0 on production's | yes |
+
+If staging and production ever must share one token, split the cap so the sum stays ≤ 60 with headroom (e.g. production `30`, staging `10` via `REALTIME_MAX_CALLS_PER_HOUR`); with 30/hour the 20 ticks an hour can't all fetch both feeds, so the budget code fetches trip updates first and skips alerts (or the whole tick) when the sliding hour is spent.
+
 Adding operators on the same token scales linearly: N operators × 2 feeds × 60/interval-minutes. Two operators at 3 min = 80/hour (over quota) → poll every 6 min (40/hour), drop alerts to every other poll, ask 511 for a higher quota, or use a regional feed that covers several operators in one call (UNVERIFIED for 511). The budget code always polls trip updates first and skips what doesn't fit.
 
 ## Fixtures and tests
 
 - `service/fixtures/feeds/*`: synthetic GTFS (plain `.txt`, zipped in tests): `demo`, `calendar-dates-only`, `holiday-removal`, `after-midnight`, `dst`, `stations`, `malformed`. Publisher names say "synthetic", which forces `synthetic: true`.
-- `service/fixtures/realtime/*.json`: GTFS-RT scenarios encoded to protobuf at test time (`test/shared/gtfsrt-encode.ts`).
+- `service/fixtures/realtime/*.json`: GTFS-RT scenarios encoded to protobuf at test time (`test/shared/gtfsrt-encode.ts`), including future and millisecond header timestamps, a future per-trip timestamp and a `stop_sequence`-only SKIPPED update.
 - The real feed is never committed; `npm run test:feed` downloads it and writes provenance to `service/.data/feed-smoke/provenance.json` (untracked).
