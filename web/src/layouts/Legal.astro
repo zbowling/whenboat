@@ -1,0 +1,27 @@
+---
+// Layout for the Markdown pages in src/pages (privacy, terms, licenses,
+// support, apps). Every one of them is a draft until the owner reviews it.
+import Base from "./Base.astro";
+import "../styles/prose.css";
+
+interface Props {
+  frontmatter: { title: string; description: string; lastUpdated?: string };
+}
+
+const { frontmatter } = Astro.props;
+---
+
+<Base title={`${frontmatter.title} · WhenBoat`} description={frontmatter.description}>
+  <article class="page" aria-labelledby="page-title">
+    <h1 class="page-title" id="page-title">
+      {frontmatter.title}
+    </h1>
+    <p class="draft" role="note">
+      Draft — requires owner review before publication
+    </p>
+    <p class="meta">Last updated: {frontmatter.lastUpdated ?? "[OWNER: date of publication]"}</p>
+    <div class="prose">
+      <slot />
+    </div>
+  </article>
+</Base>

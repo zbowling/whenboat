@@ -1,0 +1,228 @@
+// Offline timetable cache in localStorage, mirroring what the native apps
+// keep: the manifest (+ETag), the terminal catalog, immutable day files keyed
+// by schedule version, and the latest realtime document. Boards are built
+// locally from this cache with the shared engine, so the page keeps answering
+// when the network drops.
+//
+// Invalidation is by schedule version: day files are immutable per version.
+// When the manifest names a new version, new day files are fetched; the old
+// version's files stay usable until the new version has today's file, then
+// they are pruned. Days before yesterday are always pruned.
+
+import { buildBoard, type DayFile, type RealtimeDoc } from "../engine/board";
+import { addDays, localDate, localParts } from "../engine/time";
+import type { DepartureBoard, TerminalRef } from "../engine/types";
+import type { Coverage, Manifest, TerminalCatalog } from "./contract";
+import { isRecord, type KV, keysWithPrefix, readJSON, writeJSON } from "./storage";
+
+/** Bump when the cached shapes change; older cache keys are then dropped. */
+export const CACHE_SCHEMA = 1;
+const P = "wb:cache:";
+const K = {
+  schema: `${P}schema`,
+  manifest: `${P}manifest`,
+  catalog: `${P}terminals`,
+  realtime: `${P}realtime`,
+  day: (version: string, date: string) => `${P}day:${version}:${date}`,
+};
+
+export interface Stored<T> {
+  body: T;
+  etag: string | null;
+  savedAt: number;
+}
+
+/** Shallow shape check for a cached envelope; the body was validated when fetched. */
+function stored<T>(x: unknown, bodyOk: (b: Record<string, unknown>) => boolean): Stored<T> | null {
+  if (!isRecord(x) || !isRecord(x.body) || typeof x.savedAt !== "number" || !bodyOk(x.body)) return null;
+  return { body: x.body as T, etag: typeof x.etag === "string" ? x.etag : null, savedAt: x.savedAt };
+}
+
+/** Realtime older than this is not used at all (it would only be "stale"). */
+const REALTIME_MAX_AGE_MS = 6 * 3600_000;
+export const DEFAULT_TIME_ZONE = "America/Los_Angeles";
+
+export class DataCache {
+  private days = new Map<string, DayFile | null>();
+  constructor(private kv: KV) {
+    if (readJSON(kv, K.schema) !== CACHE_SCHEMA) {
+      for (const k of keysWithPrefix(kv, P)) kv.removeItem(k);
+      writeJSON(kv, K.schema, CACHE_SCHEMA);
+    }
+  }
+
+  get manifest(): Stored<Manifest> | null {
+    return stored<Manifest>(readJSON(this.kv, K.manifest), (b) => isRecord(b.schedule) && isRecord(b.links));
+  }
+  setManifest(body: Manifest, etag: string | null, now: number) {
+    writeJSON(this.kv, K.manifest, { body, etag, savedAt: now } satisfies Stored<Manifest>);
+  }
+  touchManifest(now: number) {
+    const m = this.manifest;
+    if (m) writeJSON(this.kv, K.manifest, { ...m, savedAt: now });
+  }
+
+  get catalog(): Stored<TerminalCatalog> | null {
+    return stored<TerminalCatalog>(readJSON(this.kv, K.catalog), (b) => Array.isArray(b.terminals));
+  }
+  setCatalog(body: TerminalCatalog, etag: string | null, now: number) {
+    writeJSON(this.kv, K.catalog, { body, etag, savedAt: now } satisfies Stored<TerminalCatalog>);
+  }
+
+  get realtime(): Stored<RealtimeDoc> | null {
+    return stored<RealtimeDoc>(readJSON(this.kv, K.realtime), (b) => Array.isArray(b.trips));
+  }
+  setRealtime(body: RealtimeDoc, etag: string | null, now: number) {
+    writeJSON(this.kv, K.realtime, { body, etag, savedAt: now } satisfies Stored<RealtimeDoc>);
+  }
+
+  /** version → sorted cached dates. */
+  versions(): Map<string, string[]> {
+    const out = new Map<string, string[]>();
+    for (const k of keysWithPrefix(this.kv, `${P}day:`)) {
+      const rest = k.slice(`${P}day:`.length);
+      const i = rest.lastIndexOf(":");
+      const version = rest.slice(0, i);
+      const date = rest.slice(i + 1);
+      out.set(version, [...(out.get(version) ?? []), date].sort());
+    }
+    return out;
+  }
+
+  hasDay(version: string, date: string): boolean {
+    return this.kv.getItem(K.day(version, date)) !== null;
+  }
+
+  getDay(version: string, date: string): DayFile | null {
+    const key = K.day(version, date);
+    if (!this.days.has(key)) {
+      const x = readJSON(this.kv, key);
+      this.days.set(
+        key,
+        isRecord(x) && Array.isArray(x.trips) && isRecord(x.schedule) ? (x as unknown as DayFile) : null,
+      );
+    }
+    return this.days.get(key) ?? null;
+  }
+
+  /** Stores a day file; on a full quota, drops the farthest-out days first. */
+  putDay(version: string, date: string, day: DayFile): boolean {
+    const key = K.day(version, date);
+    this.days.set(key, day);
+    for (let attempt = 0; attempt < 6; attempt++) {
+      if (writeJSON(this.kv, key, day)) return true;
+      const victims = keysWithPrefix(this.kv, `${P}day:`)
+        .filter((k) => k !== key && k.slice(-10) > date)
+        .sort((a, b) => (a.slice(-10) < b.slice(-10) ? 1 : -1));
+      const v = victims[0];
+      if (!v) return false;
+      this.kv.removeItem(v);
+      this.days.delete(v);
+    }
+    return false;
+  }
+
+  /** Drop days before yesterday, and other versions once `keep` has today. */
+  prune(today: string, keep: string | null) {
+    const yesterday = addDays(today, -1);
+    const keepHasToday = keep !== null && this.hasDay(keep, today);
+    for (const [version, dates] of this.versions()) {
+      for (const date of dates) {
+        if (date < yesterday || (keepHasToday && version !== keep)) {
+          this.kv.removeItem(K.day(version, date));
+          this.days.delete(K.day(version, date));
+        }
+      }
+    }
+  }
+}
+
+// ---------- pure helpers (unit-tested) ----------
+
+/** Prefer the manifest's version; fall back to any version that has today. */
+export function chooseVersion(
+  manifestVersion: string | null,
+  cached: Map<string, string[]>,
+  today: string,
+): string | null {
+  if (manifestVersion && cached.get(manifestVersion)?.includes(today)) return manifestVersion;
+  for (const [v, dates] of cached) if (v !== manifestVersion && dates.includes(today)) return v;
+  return manifestVersion ?? [...cached.keys()][0] ?? null;
+}
+
+/**
+ * The contiguous range of service dates the client can vouch for, [start, end).
+ * A date counts when its day file is cached, or when it lies at or past the
+ * feed's coverage end (the manifest says there is nothing to fetch). Picks
+ * the run containing today, else the latest run before today (→ "expired"),
+ * else the earliest future run.
+ */
+export function cachedRange(
+  cached: string[],
+  window: string[],
+  feedEnd: string | null,
+  today: string,
+): Coverage | null {
+  const set = new Set(cached);
+  if (feedEnd) for (const d of window) if (d >= feedEnd) set.add(d);
+  const dates = [...set].sort();
+  if (!dates.length) return null;
+  const runs: Coverage[] = [];
+  for (const d of dates) {
+    const last = runs[runs.length - 1];
+    if (last?.end === d) last.end = addDays(d, 1);
+    else runs.push({ start: d, end: addDays(d, 1) });
+  }
+  return (
+    runs.find((r) => r.start <= today && today < r.end) ?? runs.filter((r) => r.end <= today).pop() ?? runs[0] ?? null
+  );
+}
+
+/** Dates to download: today..+7, plus yesterday before 04:00 (after-midnight trips). */
+export function wantedDates(now: number, timeZone: string): string[] {
+  const today = localDate(now, timeZone);
+  const out = Array.from({ length: 8 }, (_, i) => addDays(today, i));
+  if (localParts(now, timeZone).hour < 4) out.unshift(addDays(today, -1));
+  return out;
+}
+
+export interface CacheView {
+  manifest: Manifest | null;
+  versions: Map<string, string[]>;
+  getDay(version: string, date: string): DayFile | null;
+  realtime: Stored<RealtimeDoc> | null;
+}
+
+/** Board for one pair from whatever is cached. Never invents data. */
+export function boardFromCache(
+  c: CacheView,
+  from: TerminalRef,
+  to: TerminalRef,
+  now: number,
+  region: string,
+): DepartureBoard {
+  const timeZone = c.manifest?.timeZone ?? DEFAULT_TIME_ZONE;
+  const today = localDate(now, timeZone);
+  const window = { start: addDays(today, -1), days: 9 };
+  const windowDates = Array.from({ length: window.days }, (_, i) => addDays(window.start, i));
+  const version = chooseVersion(c.manifest?.schedule.version ?? null, c.versions, today);
+  const cachedDates = version ? (c.versions.get(version) ?? []) : [];
+  const days: Record<string, DayFile> = {};
+  for (const d of windowDates) {
+    const f = version && cachedDates.includes(d) ? c.getDay(version, d) : null;
+    if (f) days[d] = f;
+  }
+  const anyDay = version && cachedDates[0] ? c.getDay(version, cachedDates[0]) : null;
+  const feedCoverage =
+    c.manifest !== null && version === c.manifest.schedule.version
+      ? c.manifest.schedule.coverage
+      : (anyDay?.schedule.coverage ?? null);
+  const cached = cachedRange(cachedDates, windowDates, feedCoverage?.end ?? null, today);
+  const rt =
+    c.realtime?.body.region === region && now - c.realtime.savedAt < REALTIME_MAX_AGE_MS ? c.realtime.body : null;
+  const board = buildBoard({ region, timeZone, from, to, feedCoverage, cached, days, window, realtime: rt, now });
+  // No day file at all: keep the manifest's schedule identity for the footnote.
+  if (board.schedule.version === "none" && c.manifest)
+    board.schedule = { ...c.manifest.schedule, coverage: board.schedule.coverage };
+  return board;
+}

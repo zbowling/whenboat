@@ -1,0 +1,24 @@
+{
+  "_note": "Build-time fallback for the route pickers when the API is unreachable. Must match the curated catalog in service/src/regions/sfbay.ts (ids, names, short names). The live catalog from /v1/regions/sfbay/terminals always wins at runtime.",
+  "region": "sfbay",
+  "operatorUrl": "https://sanfranciscobayferry.com",
+  "terminals": [
+    { "id": "sf-ferry-building", "name": "San Francisco Ferry Building", "shortName": "San Francisco" },
+    { "id": "alameda-seaplane", "name": "Alameda Seaplane Lagoon Ferry Terminal", "shortName": "Alameda Seaplane" },
+    { "id": "main-street-alameda", "name": "Main Street Alameda Ferry Terminal", "shortName": "Main Street Alameda" },
+    { "id": "harbor-bay", "name": "Harbor Bay Ferry Terminal", "shortName": "Harbor Bay" },
+    { "id": "oakland", "name": "Oakland Ferry Terminal", "shortName": "Oakland" },
+    { "id": "south-san-francisco", "name": "South San Francisco Ferry Terminal", "shortName": "South San Francisco" },
+    { "id": "richmond", "name": "Richmond Ferry Terminal", "shortName": "Richmond" },
+    { "id": "vallejo", "name": "Vallejo Ferry Terminal", "shortName": "Vallejo" },
+    { "id": "mare-island", "name": "Mare Island Ferry Terminal", "shortName": "Mare Island" },
+    { "id": "pier-41", "name": "Pier 41 Ferry Terminal", "shortName": "Pier 41" },
+    { "id": "pier-48", "name": "Pier 48 Ferry Landing", "shortName": "Pier 48" },
+    {
+      "id": "jack-london-water-shuttle",
+      "name": "Jack London Square Water Shuttle Dock",
+      "shortName": "Jack London Water Shuttle"
+    },
+    { "id": "alameda-bohol-circle", "name": "Alameda Bohol Circle Dock", "shortName": "Alameda Bohol Circle" }
+  ]
+}

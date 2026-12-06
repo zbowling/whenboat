@@ -41,11 +41,20 @@ export function evaluate(s: Sailing, now: number, plan: Pick<Plan, "accessMinute
 export const secondsUntil = (leaveBy: number, now: number) => Math.floor((leaveBy - now) / 1000);
 
 /** Catchable sailings in departure order: usable and leave-by at or after now. */
-export function catchable(board: DepartureBoard, now: number, plan: Pick<Plan, "accessMinutes" | "marginMinutes">): Evaluated[] {
+export function catchable(
+  board: DepartureBoard,
+  now: number,
+  plan: Pick<Plan, "accessMinutes" | "marginMinutes">,
+): Evaluated[] {
   return board.sailings
     .map((s) => evaluate(s, now, plan))
     .filter((e) => e.usable && e.leaveBy >= now)
-    .sort((a, b) => a.effectiveDeparture - b.effectiveDeparture || a.scheduled - b.scheduled || (a.sailing.id < b.sailing.id ? -1 : 1));
+    .sort(
+      (a, b) =>
+        a.effectiveDeparture - b.effectiveDeparture ||
+        a.scheduled - b.scheduled ||
+        (a.sailing.id < b.sailing.id ? -1 : 1),
+    );
 }
 
 export function headlineFor(seconds: number, leaveBy: number, tz: string, clock: Clock): string {
@@ -80,7 +89,8 @@ export function computeAnswer(args: {
 
   // Which state are we in?
   let state: AnswerState;
-  const primaryIsToday = primary !== null && (localDate(primary.effectiveDeparture, tz) === today || primary.sailing.serviceDate === today);
+  const primaryIsToday =
+    primary !== null && (localDate(primary.effectiveDeparture, tz) === today || primary.sailing.serviceDate === today);
   if (primary && primaryIsToday) {
     state = secondsUntil(primary.leaveBy, now) < 60 ? "leaveNow" : "leave";
   } else if (coverage === null) {
@@ -107,22 +117,29 @@ export function computeAnswer(args: {
     headline = headlineFor(seconds, p.leaveBy, tz, clock);
     const who = plan.placeLabel ? `Leave ${plan.placeLabel} by` : "Leave by";
     detail = `${who} ${t(p.leaveBy)} · ${t(p.scheduled)} ferry`;
-    nextLine = second?.sailing.serviceDate === p.sailing.serviceDate ? `Next option: leave ${t(second.leaveBy)}` : "Last boat of the day";
+    nextLine =
+      second?.sailing.serviceDate === p.sailing.serviceDate
+        ? `Next option: leave ${t(second.leaveBy)}`
+        : "Last boat of the day";
 
     // 1. Cancellations / skipped stops between now and the answer.
     for (const e of all) {
       if (e.sailing.status === "scheduled") continue;
       if (e.scheduled > now && e.scheduled < p.scheduled) {
-        notes.push(e.sailing.status === "cancelled" ? `${t(e.scheduled)} ferry cancelled` : `${t(e.scheduled)} ferry skips this stop`);
+        notes.push(
+          e.sailing.status === "cancelled"
+            ? `${t(e.scheduled)} ferry cancelled`
+            : `${t(e.scheduled)} ferry skips this stop`,
+        );
       }
     }
     // 2. The outgoing sailing whose leave time has passed but which has not left.
     missed =
-      all
-        .filter((e) => e.usable && e.leaveBy < now && e.retainUntil > now)
-        .sort((a, b) => b.leaveBy - a.leaveBy)[0] ?? null;
+      all.filter((e) => e.usable && e.leaveBy < now && e.retainUntil > now).sort((a, b) => b.leaveBy - a.leaveBy)[0] ??
+      null;
     if (missed) {
-      const est = missed.estimate === "fresh" && missed.predicted !== missed.scheduled ? ` · est. ${t(missed.predicted!)}` : "";
+      const est =
+        missed.estimate === "fresh" && missed.predicted !== missed.scheduled ? ` · est. ${t(missed.predicted!)}` : "";
       notes.push(`Past your usual leave time for the ${t(missed.scheduled)} ferry${est}`);
     }
     // 3. Estimate for the answer itself.
@@ -134,7 +151,9 @@ export function computeAnswer(args: {
       );
     } else if (p.estimate === "stale") {
       const observed = parseInstant(p.sailing.predictionObservedAt!);
-      notes.push(`Estimate of ${t(p.predicted!)} is ${Math.floor((now - observed) / 60_000)} min old · using timetable`);
+      notes.push(
+        `Estimate of ${t(p.predicted!)} is ${Math.floor((now - observed) / 60_000)} min old · using timetable`,
+      );
     }
     if (coverage === null) notes.push("Timetable coverage unknown");
   } else if (state === "noMoreToday" || state === "noServiceToday") {
@@ -172,7 +191,14 @@ export function computeAnswer(args: {
 
   return {
     state,
-    primary: primary ? { sailingId: primary.sailing.id, leaveBy: primary.leaveBy, secondsRemaining: secondsUntil(primary.leaveBy, now), sailing: primary.sailing } : null,
+    primary: primary
+      ? {
+          sailingId: primary.sailing.id,
+          leaveBy: primary.leaveBy,
+          secondsRemaining: secondsUntil(primary.leaveBy, now),
+          sailing: primary.sailing,
+        }
+      : null,
     next: second ? { sailingId: second.sailing.id, leaveBy: second.leaveBy, sailing: second.sailing } : null,
     missed: missed ? { sailingId: missed.sailing.id, sailing: missed.sailing } : null,
     estimate: primary ? primary.estimate : "none",

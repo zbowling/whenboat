@@ -1,0 +1,112 @@
+/* Legal and help pages. */
+
+.page {
+  width: 100%;
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+.page-title {
+  margin-top: 28px;
+  padding-top: 12px;
+  border-top: 1.5px solid var(--ink);
+  font-size: clamp(1.75rem, 7vw, 2.5rem);
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.draft {
+  margin-top: 16px;
+  padding: 10px 0;
+  border-top: 1.5px solid var(--accent);
+  border-bottom: 1px solid var(--rule);
+  font-weight: 600;
+}
+
+.meta {
+  margin-top: 8px;
+  color: var(--ink2);
+  font-size: 0.9375rem;
+}
+
+.prose {
+  margin-top: 24px;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+.prose > * + * {
+  margin-top: 0.9em;
+}
+
+.prose h2 {
+  margin-top: 2em;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+  font-size: 1.25rem;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.prose h3 {
+  margin-top: 1.5em;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.prose ul,
+.prose ol {
+  padding-inline-start: 1.25em;
+}
+
+.prose li + li {
+  margin-top: 0.35em;
+}
+
+.prose a {
+  overflow-wrap: anywhere;
+}
+
+.prose code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.prose th,
+.prose td {
+  padding: 8px 8px 8px 0;
+  border-bottom: 1px solid var(--rule);
+  text-align: start;
+  vertical-align: top;
+}
+
+.prose th {
+  font-size: var(--t-label);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink2);
+}
+
+.prose .table-wrap {
+  overflow-x: auto;
+}
+
+.prose blockquote {
+  margin-inline: 0;
+  padding-inline-start: 14px;
+  border-inline-start: 2px solid var(--rule);
+  color: var(--ink2);
+}
+
+.prose strong {
+  font-weight: 600;
+}

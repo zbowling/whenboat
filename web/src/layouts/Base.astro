@@ -1,0 +1,78 @@
+---
+import "../styles/tokens.css";
+import "../styles/base.css";
+import Mark from "../components/Mark.astro";
+
+interface Props {
+  title: string;
+  description: string;
+  /** Hide [data-needs-js] elements when scripting is off (board only). */
+  noscriptCss?: boolean;
+}
+
+const { title, description, noscriptCss = false } = Astro.props;
+const canonical = new URL(Astro.url.pathname.replace(/\.html$/, "").replace(/\/index$/, "/"), Astro.site);
+const nav = [
+  { href: "/privacy", label: "Privacy" },
+  { href: "/terms", label: "Terms" },
+  { href: "/licenses", label: "Licenses" },
+  { href: "/support", label: "Support" },
+  { href: "/apps", label: "Get the apps" },
+];
+const here = Astro.url.pathname.replace(/\.html$/, "");
+---
+
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F4EFE4" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0D1522" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    {noscriptCss && (
+      <noscript>
+        <link rel="stylesheet" href="/noscript.css" />
+      </noscript>
+    )}
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip" href="#main">
+      Skip to content
+    </a>
+    <header class="site-head">
+      <a class="brand" href="/">
+        <Mark />
+        <span>WhenBoat</span>
+      </a>
+      <slot name="header-actions" />
+    </header>
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <footer class="site-foot">
+      <nav aria-label="Site">
+        <ul>
+          {nav.map((n) => (
+            <li>
+              <a href={n.href} aria-current={here === n.href ? "page" : undefined}>
+                {n.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <p>
+        WhenBoat is independent. It is not affiliated with or endorsed by San Francisco Bay Ferry, WETA, MTC or 511.
+      </p>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,68 @@
+---
+// "Remind me to leave": a foreground alert that only works while this page
+// is open. Filled by src/lib/client/reminder-ui.ts using the engine's
+// planReminder().
+---
+
+<dialog id="reminder" class="sheet" aria-labelledby="reminder-title">
+  <form method="dialog" class="sheet-body" id="reminder-form" novalidate>
+    <div class="sheet-head">
+      <h2 id="reminder-title">Remind me to leave</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close reminder">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M6 6l12 12M18 6 6 18"></path>
+        </svg>
+      </button>
+    </div>
+    <p class="scope" id="reminder-scope">
+      <strong>While this page is open</strong> — for alerts when the page is closed, use the{" "}
+      <a href="/apps">WhenBoat app</a>.
+    </p>
+    <dl class="facts">
+      <dt>From</dt>
+      <dd id="r-from"></dd>
+      <dt>To</dt>
+      <dd id="r-to"></dd>
+      <dt>Ferry</dt>
+      <dd id="r-sailing"></dd>
+    </dl>
+    <div class="field">
+      <label for="r-access">Minutes to the terminal</label>
+      <span>
+        <input id="r-access" type="number" inputmode="numeric" min="0" max="180" step="1" />{" "}
+        <span class="unit">min</span>
+      </span>
+    </div>
+    <div class="field">
+      <label for="r-margin">Boarding margin</label>
+      <span>
+        <input id="r-margin" type="number" inputmode="numeric" min="0" max="60" step="1" />{" "}
+        <span class="unit">min</span>
+      </span>
+    </div>
+    <p class="fire-at" id="r-fire"></p>
+    <p class="summary" id="r-summary"></p>
+    <div class="message" id="r-message" role="status"></div>
+    <p class="confirm" id="r-confirm" role="status"></p>
+    <div class="sheet-actions">
+      <button type="button" class="textbtn primary" id="r-arm">
+        Set alert
+      </button>
+      <button type="button" class="textbtn" id="r-cancel" hidden>
+        Cancel alert
+      </button>
+      <button type="button" class="textbtn quiet" data-close>
+        Close
+      </button>
+    </div>
+  </form>
+</dialog>

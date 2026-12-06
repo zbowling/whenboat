@@ -1,0 +1,72 @@
+---
+layout: ../layouts/Legal.astro
+title: Terms
+description: Terms for the WhenBoat website, apps and public API, including data licenses and the Android end-user license.
+lastUpdated: "[OWNER: date of publication]"
+---
+
+These terms cover the WhenBoat website (including the departure board), the WhenBoat apps, and the WhenBoat public API. They are offered by **[OWNER: publisher's legal name]** ("we"). By using WhenBoat you agree to them.
+
+## WhenBoat is independent
+
+WhenBoat is an independent project. It is **not affiliated with, endorsed by or operated by** San Francisco Bay Ferry, the San Francisco Bay Area Water Emergency Transportation Authority (WETA), the Metropolitan Transportation Commission (MTC) or 511 SF Bay. Operator and agency names are used only to identify the source of timetable data.
+
+## Schedules can be wrong
+
+WhenBoat computes leave times from published timetables and, where available, live updates. Timetables change, boats run late, sailings are cancelled, and data can be wrong, late or incomplete. A missing live update is not a sign that a boat is on time.
+
+- Always check official sources and operator service notices before you travel, especially for the last boat of the day, holidays and bad weather. See [San Francisco Bay Ferry](https://sanfranciscobayferry.com/).
+- Leave times depend on the access time and margin you enter. They are estimates, not promises.
+- When WhenBoat can't verify a timetable, it says so ("Timetable expired", "Timetable unverified") rather than guessing.
+- Reminders on the website work only while the page is open.
+
+You are responsible for your travel decisions.
+
+## No warranty
+
+To the extent permitted by law, WhenBoat is provided "as is" and "as available", without warranties of any kind, express or implied, including fitness for a particular purpose, accuracy and availability. To the extent permitted by law, we are not liable for missed sailings, travel costs, or indirect or consequential losses arising from your use of WhenBoat.
+
+**Your consumer rights are not affected.** Nothing in these terms excludes or limits any right or liability that cannot be excluded or limited under the law that applies to you.
+
+## The public API
+
+The WhenBoat API (`[OWNER: API host name]`) serves read-only timetable data. No key is required.
+
+- Use it for any lawful purpose, including in your own apps, subject to the data licenses below.
+- Respect the `Cache-Control` and `ETag` headers, and don't poll realtime faster than the `realtime.pollSeconds` value in the manifest.
+- Don't overload or disrupt the service. We may rate-limit, block abusive traffic, change the API with notice in the manifest's `apiVersion`, or discontinue it.
+- Keep the attribution required by the data license (for example, "Schedule data: San Francisco Bay Ferry") wherever you display the data.
+- The API comes with no warranty and no uptime commitment.
+- Data marked `synthetic: true` is demo data and must never be presented as a real timetable. Production never serves it.
+
+## Data licenses
+
+Upstream terms apply to the data WhenBoat redistributes:
+
+- **San Francisco Bay Ferry timetable (GTFS)**: reported by the [Mobility Database](https://mobilitydatabase.org/) as licensed under the [Open Data Commons Attribution License](https://opendatacommons.org/licenses/by/). **UNVERIFIED: [OWNER: confirm the license with the operator's own published terms before publication.]** Attribution: "Schedule data: San Francisco Bay Ferry".
+- **511 SF Bay realtime data**: redistribution requires MTC's written authorization. Realtime from 511 is **not enabled in this release**. [OWNER: obtain written authorization before enabling it.]
+
+## Android end-user license
+
+This section applies to the WhenBoat app for Android, however you obtained it.
+
+1. **License.** We grant you a personal, non-exclusive, non-transferable, revocable license to install and use the app on Android devices you own or control, for your own use.
+2. **Restrictions.** You may not sell, rent or sublicense the app; remove notices; or reverse engineer it except where the law allows you to despite this restriction. Open-source components are licensed under their own terms, listed in the app under Settings → Licenses, and nothing here limits your rights under those licenses.
+3. **Google Play.** If you got the app from Google Play, Google Play's terms also apply. Google is not responsible for the app or its support.
+4. **Updates.** Updates may be installed through your app store and are covered by this license.
+5. **Termination.** This license ends if you breach it. You can end it at any time by uninstalling the app.
+6. The "Schedules can be wrong" and "No warranty" sections above apply to the app.
+
+## Apple apps
+
+The WhenBoat apps for iPhone, iPad, Mac and Apple Watch are licensed under Apple's [Licensed Application End User License Agreement](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/) (the Standard EULA). The "Schedules can be wrong" section above describes how the app's data works.
+
+## Changes
+
+We may update these terms. We will change the "Last updated" date and, for significant changes, say so on this page. Continuing to use WhenBoat after a change means you accept the updated terms.
+
+## Governing law and contact
+
+[OWNER: governing law and jurisdiction, subject to mandatory consumer law where you live.]
+
+Questions: **[OWNER: support email address]**.

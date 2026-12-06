@@ -117,23 +117,48 @@ export function buildBoard(input: BuildInput): DepartureBoard {
       sailings.push(s);
     }
   }
-  sailings.sort((a, b) => parseInstant(a.scheduledDeparture) - parseInstant(b.scheduledDeparture) || (a.tripId < b.tripId ? -1 : 1));
+  sailings.sort(
+    (a, b) => parseInstant(a.scheduledDeparture) - parseInstant(b.scheduledDeparture) || (a.tripId < b.tripId ? -1 : 1),
+  );
 
   const used = new Set(sailings.flatMap((s) => s.alertIds));
   const boardAlerts: Alert[] = alerts
-    .filter((a) => used.has(a.id) || a.terminals.includes(from.id) || a.terminals.includes(to.id) || (a.routes.length === 0 && a.terminals.length === 0))
-    .map(({ id, header, description, url, effect, activePeriods }) => ({ id, header, description, url, effect, activePeriods }));
+    .filter(
+      (a) =>
+        used.has(a.id) ||
+        a.terminals.includes(from.id) ||
+        a.terminals.includes(to.id) ||
+        (a.routes.length === 0 && a.terminals.length === 0),
+    )
+    .map(({ id, header, description, url, effect, activePeriods }) => ({
+      id,
+      header,
+      description,
+      url,
+      effect,
+      activePeriods,
+    }));
 
   let realtime: DepartureBoard["realtime"] = { status: "none", observedAt: null, fetchedAt: null };
   if (input.realtime?.observedAt) {
     const age = Math.floor((now - parseInstant(input.realtime.observedAt)) / 1000);
-    realtime = { status: age <= REALTIME_FRESH_SECONDS ? "fresh" : "stale", observedAt: input.realtime.observedAt, fetchedAt: input.realtime.fetchedAt };
+    realtime = {
+      status: age <= REALTIME_FRESH_SECONDS ? "fresh" : "stale",
+      observedAt: input.realtime.observedAt,
+      fetchedAt: input.realtime.fetchedAt,
+    };
   } else if (input.realtime?.status === "unavailable") {
     realtime = { status: "unavailable", observedAt: null, fetchedAt: input.realtime.fetchedAt };
   }
 
   const anyDay = Object.values(input.days).find(Boolean);
-  const baseSchedule = schedule ?? anyDay?.schedule ?? { version: "none", synthetic: false, source: { id: "none", name: "No timetable", feedVersion: null, url: null }, coverage: null };
+  const baseSchedule = schedule ??
+    anyDay?.schedule ?? {
+      version: "none",
+      synthetic: false,
+      source: { id: "none", name: "No timetable", feedVersion: null, url: null },
+      coverage: null,
+    };
 
   return {
     apiVersion: 1,

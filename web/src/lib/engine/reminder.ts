@@ -11,7 +11,13 @@ export interface ReminderPlan {
   key: string;
   fireAt: number | null;
   alternatives: string[];
-  text: { title: string | null; body: string | null; confirmation: string | null; summary: string | null; message: string | null };
+  text: {
+    title: string | null;
+    body: string | null;
+    confirmation: string | null;
+    summary: string | null;
+    message: string | null;
+  };
 }
 
 export const reminderKey = (region: string, serviceDate: string, tripId: string, originId: string) =>
@@ -29,7 +35,14 @@ export function planReminder(args: {
   const tz = board.timeZone;
   const s = board.sailings.find((x) => x.id === sailingId);
   const empty = { title: null, body: null, confirmation: null, summary: null, message: null };
-  if (!s) return { result: "unknownSailing", key: "", fireAt: null, alternatives: [], text: { ...empty, message: "That sailing is no longer in the timetable" } };
+  if (!s)
+    return {
+      result: "unknownSailing",
+      key: "",
+      fireAt: null,
+      alternatives: [],
+      text: { ...empty, message: "That sailing is no longer in the timetable" },
+    };
   const key = reminderKey(board.region, s.serviceDate, s.tripId, board.from.id);
   const e = evaluate(s, now, plan);
   const alternatives = catchable(board, now, plan)
@@ -38,10 +51,22 @@ export function planReminder(args: {
     .map((c) => c.sailing.id);
   const dep = fullTime(e.scheduled, tz, clock);
   if (s.status !== "scheduled") {
-    return { result: "cancelled", key, fireAt: null, alternatives, text: { ...empty, message: `The ${dep} ferry was cancelled, so its reminder was removed.` } };
+    return {
+      result: "cancelled",
+      key,
+      fireAt: null,
+      alternatives,
+      text: { ...empty, message: `The ${dep} ferry was cancelled, so its reminder was removed.` },
+    };
   }
   if (e.leaveBy <= now) {
-    return { result: "tooLate", key, fireAt: e.leaveBy, alternatives, text: { ...empty, message: "Time to leave now" } };
+    return {
+      result: "tooLate",
+      key,
+      fireAt: e.leaveBy,
+      alternatives,
+      text: { ...empty, message: "Time to leave now" },
+    };
   }
   const fire = fullTime(e.leaveBy, tz, clock);
   return {

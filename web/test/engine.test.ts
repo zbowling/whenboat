@@ -13,13 +13,31 @@ describe("golden leave-time scenarios", () => {
     const sc = loadJSON(`scenarios/${id}.json`);
     for (const clock of ["h12", "h24"] as const) {
       it(`${id} [${clock}]`, () => {
-        const a = computeAnswer({ board: sc.board, now: parseInstant(sc.now), plan: sc.plan, deviceTimeZone: sc.deviceTimeZone, clock });
+        const a = computeAnswer({
+          board: sc.board,
+          now: parseInstant(sc.now),
+          plan: sc.plan,
+          deviceTimeZone: sc.deviceTimeZone,
+          clock,
+        });
         const e = sc.expect;
         expect(a.state).toBe(e.state);
-        expect(a.primary && { sailingId: a.primary.sailingId, leaveBy: a.primary.leaveBy, secondsRemaining: a.primary.secondsRemaining }).toEqual(
-          e.primary && { sailingId: e.primary.sailingId, leaveBy: inst(e.primary.leaveBy), secondsRemaining: e.primary.secondsRemaining },
+        expect(
+          a.primary && {
+            sailingId: a.primary.sailingId,
+            leaveBy: a.primary.leaveBy,
+            secondsRemaining: a.primary.secondsRemaining,
+          },
+        ).toEqual(
+          e.primary && {
+            sailingId: e.primary.sailingId,
+            leaveBy: inst(e.primary.leaveBy),
+            secondsRemaining: e.primary.secondsRemaining,
+          },
         );
-        expect(a.next && { sailingId: a.next.sailingId, leaveBy: a.next.leaveBy }).toEqual(e.next && { sailingId: e.next.sailingId, leaveBy: inst(e.next.leaveBy) });
+        expect(a.next && { sailingId: a.next.sailingId, leaveBy: a.next.leaveBy }).toEqual(
+          e.next && { sailingId: e.next.sailingId, leaveBy: inst(e.next.leaveBy) },
+        );
         expect(a.missed?.sailingId ?? null).toBe(e.missed?.sailingId ?? null);
         expect(a.estimate).toBe(e.estimate);
         expect(a.text).toEqual(e.text[clock]);
@@ -48,7 +66,14 @@ describe("catch-this-boat reminders", () => {
   for (const c of doc.cases) {
     for (const clock of ["h12", "h24"] as const) {
       it(`${c.id} [${clock}]`, () => {
-        const r = planReminder({ board: c.board, sailingId: c.sailingId, now: parseInstant(c.now), plan: c.plan, sound: c.sound, clock });
+        const r = planReminder({
+          board: c.board,
+          sailingId: c.sailingId,
+          now: parseInstant(c.now),
+          plan: c.plan,
+          sound: c.sound,
+          clock,
+        });
         expect(r.result).toBe(c.expect.result);
         expect(r.key).toBe(c.expect.key);
         expect(r.fireAt).toBe(inst(c.expect.fireAt));

@@ -1,0 +1,550 @@
+/* The departure board — Study A, "printed timetable". */
+
+.board {
+  width: 100%;
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+/* ---------- foreground alert banner ---------- */
+.alert-banner {
+  margin-top: 16px;
+  padding: 14px 0 16px;
+  border-top: 1.5px solid var(--accent);
+  border-bottom: 1px solid var(--rule);
+}
+
+.alert-banner .alert-title {
+  font-weight: 700;
+  font-size: var(--t-detail);
+  line-height: 1.25;
+}
+
+.alert-banner p + p {
+  margin-top: 6px;
+}
+
+.alert-banner .alert-alts {
+  list-style: none;
+  padding: 0;
+  margin-top: 4px;
+}
+
+/* ---------- caption + route ---------- */
+.caption {
+  margin-top: 20px;
+  min-height: 1.2em;
+  font-size: var(--t-label);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+}
+
+.caption .textbtn {
+  min-height: 0;
+  padding-block: 0;
+  font-size: var(--t-label);
+  letter-spacing: 0.08em;
+  color: var(--ink2);
+}
+
+.route {
+  margin-top: 8px;
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 1px solid var(--rule);
+  padding: 10px 0 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  row-gap: 2px;
+  align-items: center;
+}
+
+.stop {
+  position: relative;
+  grid-column: 1;
+  padding: 2px 0;
+  min-height: 44px;
+}
+
+.stop .lbl {
+  display: block;
+  font-size: var(--t-label);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink2);
+}
+
+.stop .name {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--t-stop);
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.stop .name .chev {
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-inline-start: 0.35em;
+  vertical-align: 0.1em;
+  color: var(--ink2);
+}
+
+.stop .name.placeholder {
+  color: var(--ink2);
+}
+
+/* The native select covers the whole stop: real picker, Study A looks. */
+.stop select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 1rem;
+  appearance: none;
+}
+
+.stop:has(select:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.swap {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--ink);
+}
+
+.swap:hover {
+  border-color: var(--ink2);
+}
+
+.swap:disabled {
+  color: var(--ink2);
+  cursor: default;
+}
+
+/* ---------- the answer: three levels of attention ---------- */
+.answer {
+  margin-top: 56px;
+}
+
+.answer.fade {
+  animation: wb-fade 200ms ease-out;
+}
+
+@keyframes wb-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .answer.fade {
+    animation: none;
+  }
+}
+
+/* Proportional lining figures here only: at display size a tabular "1" opens
+   a visible gap ("1 2 min"); Study A renders the headline this way. */
+.headline {
+  font-size: var(--t-headline);
+  line-height: 0.98;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  font-variant-numeric: proportional-nums lining-nums;
+}
+
+.headline .unit {
+  font-weight: 600;
+}
+
+.detail {
+  margin-top: 18px;
+  min-height: 1.3em;
+  font-size: var(--t-detail);
+  line-height: 1.3;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.detail .dot {
+  color: var(--accent);
+}
+
+.next {
+  margin-top: 10px;
+  min-height: 1.3em;
+  font-size: var(--t-next);
+  line-height: 1.3;
+  color: var(--ink2);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.notes {
+  list-style: none;
+  padding: 0;
+  margin-top: 14px;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.notes li {
+  padding-inline-start: 14px;
+  position: relative;
+}
+
+.notes li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0.55em;
+  width: 6px;
+  height: 1.5px;
+  background: var(--ink);
+}
+
+.notes li + li {
+  margin-top: 4px;
+}
+
+.notes .zone,
+.notes .notice {
+  color: var(--ink2);
+}
+
+.answer-actions {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 20px;
+  align-items: center;
+}
+
+.answer-actions .textbtn {
+  font-size: 1rem;
+}
+
+.armed-line {
+  flex-basis: 100%;
+  color: var(--ink2);
+  font-size: 0.9375rem;
+}
+
+/* Inline in a sentence: exempt from the 44 px target rule (WCAG 2.5.8). */
+.textbtn.inline {
+  display: inline;
+  min-height: 0;
+  font-size: inherit;
+  color: var(--ink2);
+}
+
+.bell {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+.bell.bell-on {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+
+/* Loading skeleton: fixed-size bars, no shimmer (nothing loops). */
+.board[data-state="loading"] .headline {
+  min-height: 1.96em;
+}
+
+.sk {
+  display: block;
+  background: var(--wash);
+  border-radius: 2px;
+}
+
+.sk-h {
+  height: 0.8em;
+  width: 70%;
+  margin-block: 0.09em 0.18em;
+}
+
+.sk-h + .sk-h {
+  width: 52%;
+}
+
+/* ---------- wake line ---------- */
+.wake {
+  display: block;
+  width: 100%;
+  height: 10px;
+  margin-top: 30px;
+  overflow: visible;
+}
+
+.wake path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* ---------- upcoming rows + timetable ---------- */
+.rows,
+.tt {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-row);
+  line-height: 1.15;
+  font-weight: 500;
+}
+
+.rows {
+  margin-top: 26px;
+}
+
+.rows td,
+.tt td,
+.tt th {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.rows td.t,
+.tt td.t {
+  width: 30%;
+  padding-inline-end: 8px;
+}
+
+.rows td.l,
+.tt td.l {
+  color: var(--ink2);
+  font-weight: 400;
+}
+
+.rows td.b,
+.tt td.b {
+  width: 44px;
+  padding: 0;
+  text-align: end;
+}
+
+.rows tr.sel td.t,
+.rows tr.sel td.l,
+.tt tr.sel td.t,
+.tt tr.sel td.l {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.rows tr.off td.t,
+.tt tr.off td.t {
+  color: var(--ink2);
+  font-weight: 400;
+}
+
+.tt tr.gone td {
+  color: var(--ink2);
+}
+
+.sub {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--ink2);
+}
+
+.bell-btn {
+  color: var(--ink2);
+}
+
+.bell-btn[data-armed] {
+  color: var(--accent);
+}
+
+.rows .sk-row td {
+  height: 45px;
+}
+
+.rows .sk-row .sk {
+  height: 0.9em;
+  width: 60%;
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 10px;
+  font-size: var(--t-row);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+/* ---------- footnote ---------- */
+.foot {
+  margin-top: 20px;
+  font-size: var(--t-foot);
+  line-height: 1.4;
+  color: var(--ink2);
+}
+
+.foot p + p {
+  margin-top: 6px;
+}
+
+.foot a {
+  color: var(--ink2);
+}
+
+.foot .synthetic {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.foot .textbtn {
+  min-height: 44px;
+  font-size: var(--t-foot);
+  font-weight: 600;
+  color: var(--ink2);
+}
+
+.noscript {
+  margin-top: 32px;
+  padding-top: 12px;
+  border-top: 1.5px solid var(--ink);
+  font-size: var(--t-next);
+}
+
+.noscript p + p {
+  margin-top: 8px;
+}
+
+/* ---------- full timetable ---------- */
+.table-col {
+  margin-top: 48px;
+  scroll-margin-top: 16px;
+}
+
+.table-col h2 {
+  font-size: var(--t-stop);
+  font-weight: 600;
+  padding-top: 10px;
+  border-top: 1.5px solid var(--ink);
+}
+
+.tt-date {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+}
+
+.tt-date label {
+  font-size: var(--t-label);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink2);
+}
+
+.field-select {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 6px 28px 6px 0;
+  border: 0;
+  border-bottom: 1px solid var(--ink2);
+  border-radius: 0;
+  background: transparent;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.tt {
+  margin-top: 12px;
+}
+
+.tt th {
+  padding-block: 8px;
+  font-size: var(--t-label);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink2);
+}
+
+.tt-note {
+  margin-top: 12px;
+  color: var(--ink2);
+}
+
+/* ---------- two columns ≥ 720 px: timetable beside the clock ---------- */
+@media (min-width: 720px) {
+  .board {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 72px;
+    align-items: start;
+    padding: 0 40px;
+  }
+
+  .clock-col {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .alert-banner {
+    grid-column: 1 / -1;
+  }
+
+  .table-col {
+    grid-column: 2;
+    grid-row: 1;
+    margin-top: 40px;
+  }
+
+  .board:has(.alert-banner:not([hidden])) .clock-col,
+  .board:has(.alert-banner:not([hidden])) .table-col {
+    grid-row: 2;
+  }
+
+  .more {
+    display: none;
+  }
+}
+
+@media (min-width: 1000px) {
+  .answer {
+    margin-top: 64px;
+  }
+}

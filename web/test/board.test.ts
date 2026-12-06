@@ -5,7 +5,7 @@ import { loadJSON } from "./fixtures";
 
 describe("offline board building", () => {
   const doc = loadJSON("boards/cases.json");
-  const terminal = (id: string) => doc.terminals.find((t: any) => t.id === id);
+  const terminal = (id: string) => doc.terminals.find((t: { id: string }) => t.id === id);
   for (const c of doc.cases) {
     it(c.id, () => {
       const board = buildBoard({

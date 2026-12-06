@@ -1,0 +1,64 @@
+// Response shapes from service/contracts/openapi.yaml that the engine types
+// don't already cover (DayFile and RealtimeDoc live in engine/board.ts).
+
+import type { ISODate } from "../engine/types";
+
+export interface Coverage {
+  start: ISODate;
+  end: ISODate; // exclusive
+}
+
+export interface Operator {
+  id: string;
+  name: string;
+  url: string;
+  attribution: string;
+  license?: { name: string; url: string } | null;
+}
+
+export interface Manifest {
+  apiVersion: number;
+  region: string;
+  name: string;
+  timeZone: string;
+  schedule: {
+    version: string;
+    synthetic: boolean;
+    source: { id: string; name: string; feedVersion: string | null; url: string | null };
+    coverage: Coverage | null;
+    publishedAt?: string;
+  };
+  realtime: {
+    supported: boolean;
+    status: "none" | "fresh" | "stale" | "unavailable";
+    observedAt: string | null;
+    pollSeconds?: number;
+  };
+  operators: Operator[];
+  links: { terminals: string; day: string; realtime: string };
+}
+
+export interface Terminal {
+  id: string;
+  name: string;
+  shortName: string;
+  operator?: string;
+  url?: string | null;
+  wheelchairBoarding?: boolean | null;
+  destinations?: string[];
+}
+
+export interface TerminalCatalog {
+  apiVersion: number;
+  region: string;
+  scheduleVersion: string;
+  terminals: Terminal[];
+  retired: { id: string; replacedBy: string | null }[];
+}
+
+export interface TelemetryBatch {
+  schema: 1;
+  platform: "web";
+  appVersion: string;
+  events: { type: "route"; region: string; from: string; to: string; source?: "commute" | "browse" | "reminder" }[];
+}

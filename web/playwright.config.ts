@@ -1,0 +1,41 @@
+import { defineConfig, devices } from "@playwright/test";
+
+// The site is built with PUBLIC_API_BASE=https://api.whenboat.test (a host
+// that never resolves) and served by `wrangler dev`, so tests exercise the
+// real _headers (CSP) and 404 handling. Every API call is answered by
+// Playwright routes from e2e/support (synthetic data from service/fixtures).
+const PORT = 8791;
+
+export default defineConfig({
+  testDir: "e2e",
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : [["list"]],
+  use: {
+    baseURL: `http://127.0.0.1:${PORT}`,
+    locale: "en-US",
+    timezoneId: "America/Los_Angeles",
+    trace: "retain-on-failure",
+    serviceWorkers: "block",
+  },
+  projects: [
+    {
+      name: "e2e",
+      testIgnore: /screenshots\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 } },
+    },
+    {
+      name: "screenshots",
+      testMatch: /screenshots\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+  ],
+  webServer: {
+    command: `npm run build:e2e && npx wrangler dev --port ${PORT} --ip 127.0.0.1 --log-level warn`,
+    url: `http://127.0.0.1:${PORT}/`,
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+    env: { WRANGLER_SEND_METRICS: "false" },
+  },
+});

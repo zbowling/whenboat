@@ -85,5 +85,13 @@ export function chooseDirection(c: Commute, now: number, override: Override | nu
   }
   const from = direction === "morning" ? c.home : c.work;
   const to = direction === "morning" ? c.work : c.home;
-  return { direction, from, to, inWindow: inWindow(c, direction, now), overridden, overrideExpiresAt, nextAutoChange: nextAutoChange(c, now) };
+  return {
+    direction,
+    from,
+    to,
+    inWindow: inWindow(c, direction, now),
+    overridden,
+    overrideExpiresAt,
+    nextAutoChange: nextAutoChange(c, now),
+  };
 }

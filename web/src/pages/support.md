@@ -1,0 +1,41 @@
+---
+layout: ../layouts/Legal.astro
+title: Support
+description: How to get help with WhenBoat and how to report a wrong sailing.
+lastUpdated: "[OWNER: date of publication]"
+---
+
+## Get help
+
+Email **[OWNER: support email address]**. We read every message. We can't see your settings, because they never leave your device, so please describe what you're seeing.
+
+## Report a wrong sailing
+
+If WhenBoat shows a boat that doesn't run, misses one that does, or shows the wrong time, tell us:
+
+1. **Route**: the From and To terminals.
+2. **Date and time** of the sailing, as WhenBoat showed it and as the operator lists it.
+3. **Timetable version**: shown at the bottom of the board, for example "Timetable sb-2026-12-04-89e8822d".
+4. Where you saw the correct information (a notice at the terminal, the operator's website, a crew announcement).
+
+Every board is built from a specific timetable version, so with these details we can trace the problem to the exact feed the operator published and fix it at the source or in our import.
+
+## Live updates
+
+In this release, WhenBoat shows **timetable times only** for San Francisco Bay Ferry. The board says "Timetable times only. No live updates for this route." Live predictions from 511 SF Bay need written authorization from MTC before we can redistribute them, and they are not enabled yet. A missing live update never means a boat is on time.
+
+## Service alerts
+
+For cancellations, weather and holiday changes, check [San Francisco Bay Ferry](https://sanfranciscobayferry.com/) directly. Operator notices always override WhenBoat.
+
+## Common questions
+
+**The board says "Timetable expired".** Your device has no verified timetable for today. Connect to the internet and reopen the page. If it persists, the operator's published timetable may have ended; check the operator.
+
+**The board works offline?** Yes, once it has loaded. It keeps up to a week of timetables in your browser and builds the board locally.
+
+**My reminder didn't sound.** Website reminders work only while the page is open, and browsers may block sound. The page always shows a visual alert. For reminders when the page is closed, use the [WhenBoat app](/apps).
+
+**How do I start over?** Settings → Reset WhenBoat on this device, or clear this site's data in your browser.
+
+Privacy questions are answered in the [privacy policy](/privacy).

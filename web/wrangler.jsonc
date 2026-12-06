@@ -1,0 +1,29 @@
+// Cloudflare Workers Static Assets: the built Astro site in ./dist, no Worker
+// script. Security headers come from public/_headers (copied to dist/).
+// Build with PUBLIC_API_BASE set for the target environment first, e.g.
+//   PUBLIC_API_BASE=https://api.whenboat.example npm run deploy:production
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // OWNER-CONFIGURABLE: Worker name for local dev / the default environment.
+  "name": "whenboat-web-dev",
+  "compatibility_date": "2026-11-30",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash",
+  },
+  "observability": { "enabled": false },
+  "env": {
+    "staging": {
+      // OWNER-CONFIGURABLE: Worker name and route/custom domain for staging.
+      "name": "whenboat-web-staging",
+      "workers_dev": true,
+    },
+    "production": {
+      // OWNER-CONFIGURABLE: Worker name and custom domain for production.
+      "name": "whenboat-web",
+      "workers_dev": false,
+      "routes": [{ "pattern": "whenboat.example", "custom_domain": true }],
+    },
+  },
+}

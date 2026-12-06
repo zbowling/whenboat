@@ -43,7 +43,11 @@ export interface DepartureBoard {
     source: { id: string; name: string; feedVersion: string | null; url: string | null };
     coverage: { start: ISODate; end: ISODate } | null; // end is exclusive
   };
-  realtime: { status: "none" | "fresh" | "stale" | "unavailable"; observedAt: ISODateTime | null; fetchedAt: ISODateTime | null };
+  realtime: {
+    status: "none" | "fresh" | "stale" | "unavailable";
+    observedAt: ISODateTime | null;
+    fetchedAt: ISODateTime | null;
+  };
   dates: { date: ISODate; status: DateStatus }[];
   sailings: Sailing[];
   alerts: Alert[];

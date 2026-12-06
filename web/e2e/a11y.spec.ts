@@ -1,0 +1,133 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+import { headline, openBoard } from "./support/board";
+import { COMMUTE_PREFS } from "./support/mock-data";
+
+const PAGES = ["/privacy", "/terms", "/licenses", "/support", "/apps", "/no-such-page"];
+
+async function seriousViolations(page: Page) {
+  // axe schedules its work with timers; let a paused fake clock run.
+  await page.clock.resume().catch(() => undefined);
+  const r = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+    .analyze();
+  return r.violations
+    .filter((v) => v.impact === "serious" || v.impact === "critical")
+    .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
+}
+
+async function noHorizontalScroll(page: Page) {
+  return page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+}
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`axe: board, settings and reminder sheet (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openBoard(page, { prefs: COMMUTE_PREFS });
+    await expect(headline(page)).toHaveText("Leave in 12 min");
+    expect(await seriousViolations(page)).toEqual([]);
+    await page.locator("#open-settings").click();
+    await expect(page.locator("#settings")).toBeVisible();
+    expect(await seriousViolations(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+    await page.locator("#remind-answer").click();
+    await expect(page.locator("#reminder")).toBeVisible();
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+}
+
+test("axe: board with no route chosen", async ({ page }) => {
+  await openBoard(page);
+  await expect(headline(page)).toHaveText("Choose your route");
+  expect(await seriousViolations(page)).toEqual([]);
+});
+
+for (const path of PAGES) {
+  test(`axe: ${path}`, async ({ page }) => {
+    await page.goto(path);
+    expect(await seriousViolations(page)).toEqual([]);
+    if (path !== "/no-such-page")
+      await expect(page.locator(".draft")).toHaveText("Draft — requires owner review before publication");
+  });
+}
+
+test("increased contrast tokens apply", async ({ page }) => {
+  await page.emulateMedia({ contrast: "more" });
+  await openBoard(page, { prefs: COMMUTE_PREFS });
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--ink").trim())).toBe(
+    "#0a1424",
+  );
+});
+
+test("keyboard only: skip link, route, flip, reminder sheet, settings", async ({ page }) => {
+  await openBoard(page, { prefs: COMMUTE_PREFS });
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".skip")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#main")).toBeFocused();
+  // Tab forward to the From picker, then the flip button.
+  for (let i = 0; i < 6 && !(await page.locator("#from").evaluate((el) => el === document.activeElement)); i++)
+    await page.keyboard.press("Tab");
+  await expect(page.locator("#from")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#to")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#flip")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#caption-text")).toHaveText("Morning · until 7:30");
+  await page.keyboard.press("Space");
+  await expect(page.locator("#caption-text")).toHaveText("Evening · automatic");
+  // Reminder sheet opens with focus inside and returns focus on Escape.
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#remind-answer")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#reminder")).toBeVisible();
+  expect(await page.evaluate(() => !!document.activeElement?.closest("#reminder"))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#remind-answer")).toBeFocused();
+  // The row bells and the timetable are reachable.
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#rows button").first()).toBeFocused();
+  // Settings from the keyboard.
+  await page.locator("#open-settings").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#settings")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#open-settings")).toBeFocused();
+});
+
+test("200% zoom at 390 px (195 CSS px): no horizontal scroll on any page", async ({ page }) => {
+  await page.setViewportSize({ width: 195, height: 422 });
+  await openBoard(page, { prefs: COMMUTE_PREFS });
+  await expect(headline(page)).toHaveText("Leave in 12 min");
+  expect(await noHorizontalScroll(page)).toBe(true);
+  for (const path of PAGES) {
+    await page.goto(path);
+    expect(await noHorizontalScroll(page), path).toBe(true);
+  }
+});
+
+test("large text (browser default 32 px) at 390 px: no horizontal scroll, headline first", async ({ page }) => {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 26 } });
+  await openBoard(page, { prefs: COMMUTE_PREFS });
+  await expect(headline(page)).toHaveText("Leave in 12 min");
+  expect(await noHorizontalScroll(page)).toBe(true);
+  const size = await headline(page).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(size).toBeGreaterThan(64);
+  await page.locator("#open-settings").click();
+  expect(await noHorizontalScroll(page)).toBe(true);
+});
+
+test("RTL resilience: dir=rtl doesn't break the layout", async ({ page }) => {
+  await openBoard(page, { prefs: COMMUTE_PREFS });
+  await page.evaluate(() => document.documentElement.setAttribute("dir", "rtl"));
+  expect(await noHorizontalScroll(page)).toBe(true);
+  const vw = page.viewportSize()!.width;
+  for (const sel of ["#flip", "#open-settings", "#headline", "#rows"]) {
+    const b = (await page.locator(sel).boundingBox())!;
+    expect(b.x, sel).toBeGreaterThanOrEqual(0);
+    expect(b.x + b.width, sel).toBeLessThanOrEqual(vw + 0.5);
+  }
+  await expect(headline(page)).toHaveText("Leave in 12 min");
+});

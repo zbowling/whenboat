@@ -1,0 +1,64 @@
+// Tiny DOM helpers. Text is always set with textContent — never innerHTML —
+// so nothing from the network can inject markup.
+
+/** Element by id, checked at runtime: `$("from", HTMLSelectElement)`. */
+export function $(id: string): HTMLElement;
+export function $<T extends HTMLElement>(id: string, type: new () => T): T;
+export function $(id: string, type: new () => HTMLElement = HTMLElement): HTMLElement {
+  const el = document.getElementById(id);
+  if (!(el instanceof type)) throw new Error(`#${id} is missing or not a ${type.name}`);
+  return el;
+}
+
+/** First match inside `root`, or a clear error. */
+export function one<T extends Element>(root: ParentNode, selector: string, type: new () => T): T {
+  const el = root.querySelector(selector);
+  if (!(el instanceof type)) throw new Error(`${selector} is missing or not a ${type.name}`);
+  return el;
+}
+
+type Child = Node | string | null | undefined | false;
+
+export function h<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  attrs: Record<string, string | boolean | null | undefined> = {},
+  ...children: Child[]
+): HTMLElementTagNameMap[K] {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === false || v === null || v === undefined) continue;
+    if (k === "class") el.className = String(v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of children) if (c !== null && c !== undefined && c !== false) el.append(c);
+  return el;
+}
+
+/** Sets text only when it changed, so screen readers and layout stay calm. */
+export function setText(el: HTMLElement, text: string) {
+  if (el.textContent !== text) el.textContent = text;
+}
+
+export function show(el: HTMLElement, on: boolean) {
+  if (el.hidden === on) el.hidden = !on;
+}
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+/** The bell used on rows and the reminder button (outline, or filled when armed). */
+export function bellIcon(filled: boolean): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "20");
+  svg.setAttribute("height", "20");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("class", filled ? "bell bell-on" : "bell");
+  const path = document.createElementNS(SVG_NS, "path");
+  path.setAttribute(
+    "d",
+    "M12 3.5a5 5 0 0 0-5 5v3.2c0 1-.4 2-1.1 2.8L4.6 16h14.8l-1.3-1.5c-.7-.8-1.1-1.8-1.1-2.8V8.5a5 5 0 0 0-5-5ZM9.8 18.5a2.3 2.3 0 0 0 4.4 0",
+  );
+  path.setAttribute("stroke-linejoin", "round");
+  path.setAttribute("stroke-linecap", "round");
+  svg.append(path);
+  return svg;
+}

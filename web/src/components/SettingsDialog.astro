@@ -1,0 +1,228 @@
+---
+import type { PickerTerminal } from "../lib/build/terminals";
+
+interface Props {
+  terminals: PickerTerminal[];
+}
+const { terminals } = Astro.props;
+const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const modes = [
+  { v: "walk", l: "Walk" },
+  { v: "bike", l: "Bike" },
+  { v: "drive", l: "Drive" },
+  { v: "transit", l: "Transit" },
+];
+const legs = [
+  { key: "morning", legend: "Morning · home to work", place: "home" },
+  { key: "evening", legend: "Evening · work to home", place: "work" },
+];
+---
+
+<dialog id="settings" class="sheet" aria-labelledby="settings-title">
+  <form id="settings-form" method="dialog" class="sheet-body" novalidate>
+    <div class="sheet-head">
+      <h2 id="settings-title">Settings</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close settings">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M6 6l12 12M18 6 6 18"></path>
+        </svg>
+      </button>
+    </div>
+    <p class="sheet-note">Saved only in this browser. Nothing here is sent anywhere or added to links.</p>
+
+    <fieldset>
+      <legend>Your commute</legend>
+      <div class="field">
+        <label for="s-commute">Saved commute</label>
+        <select id="s-commute" class="field-select"></select>
+      </div>
+      <div id="s-editor" hidden>
+        <div class="field">
+          <label for="s-home">Home terminal</label>
+          <select id="s-home" class="field-select">
+            {terminals.map((t) => (
+              <option value={t.id}>{t.name}</option>
+            ))}
+          </select>
+        </div>
+        <div class="field">
+          <label for="s-work">Work terminal</label>
+          <select id="s-work" class="field-select">
+            {terminals.map((t) => (
+              <option value={t.id}>{t.name}</option>
+            ))}
+          </select>
+        </div>
+        <fieldset>
+          <legend>Commute days</legend>
+          <div class="days">
+            {days.map((d, i) => (
+              <label class="choice">
+                <input type="checkbox" name="s-day" value={String(i + 1)} />
+                {d}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {legs.map((leg) => (
+          <fieldset data-leg={leg.key}>
+            <legend>{leg.legend}</legend>
+            <div class="field">
+              <label for={`s-${leg.key}-place`}>Leave from (place name)</label>
+              <input
+                id={`s-${leg.key}-place`}
+                type="text"
+                maxlength="24"
+                autocomplete="off"
+                placeholder={leg.place}
+                data-f="placeLabel"
+              />
+            </div>
+            <div class="field">
+              <label for={`s-${leg.key}-mode`}>Getting there</label>
+              <select id={`s-${leg.key}-mode`} class="field-select" data-f="mode">
+                {modes.map((m) => (
+                  <option value={m.v}>{m.l}</option>
+                ))}
+              </select>
+            </div>
+            <div class="field">
+              <label for={`s-${leg.key}-access`}>Minutes to the terminal</label>
+              <span>
+                <input
+                  id={`s-${leg.key}-access`}
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  max="180"
+                  step="1"
+                  data-f="accessMinutes"
+                />{" "}
+                <span class="unit">min</span>
+              </span>
+            </div>
+            <div class="field">
+              <label for={`s-${leg.key}-margin`}>Boarding margin</label>
+              <span>
+                <input
+                  id={`s-${leg.key}-margin`}
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  max="60"
+                  step="1"
+                  data-f="marginMinutes"
+                />{" "}
+                <span class="unit">min</span>
+              </span>
+            </div>
+            <div class="field">
+              <label for={`s-${leg.key}-start`}>Window starts</label>
+              <input id={`s-${leg.key}-start`} type="time" step="300" data-f="start" />
+            </div>
+            <div class="field">
+              <label for={`s-${leg.key}-end`}>Window ends</label>
+              <input id={`s-${leg.key}-end`} type="time" step="300" data-f="end" />
+            </div>
+          </fieldset>
+        ))}
+        <p class="help">
+          Windows are in Pacific Time. Between the morning window's end and the evening window's end the board shows the
+          evening trip; otherwise the morning one.
+        </p>
+        <label class="choice">
+          <input type="checkbox" id="s-default" />
+          Show this commute when I open WhenBoat
+        </label>
+        <button type="button" class="textbtn quiet" id="s-delete">
+          Delete this commute
+        </button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Other routes</legend>
+      <div class="field">
+        <label for="s-browse-access">Minutes to the terminal</label>
+        <span>
+          <input id="s-browse-access" type="number" inputmode="numeric" min="0" max="180" step="1" />{" "}
+          <span class="unit">min</span>
+        </span>
+      </div>
+      <div class="field">
+        <label for="s-browse-margin">Boarding margin</label>
+        <span>
+          <input id="s-browse-margin" type="number" inputmode="numeric" min="0" max="60" step="1" />{" "}
+          <span class="unit">min</span>
+        </span>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Clock</legend>
+      <label class="choice">
+        <input type="radio" name="s-clock" value="auto" />{" "}
+        <span>
+          Automatic (<span id="s-clock-auto">12-hour</span>)
+        </span>
+      </label>
+      <label class="choice">
+        <input type="radio" name="s-clock" value="h12" /> 12-hour
+      </label>
+      <label class="choice">
+        <input type="radio" name="s-clock" value="h24" /> 24-hour
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Privacy</legend>
+      <label class="choice">
+        <input type="checkbox" id="s-telemetry" /> Share anonymous route counts
+      </label>
+      <p class="help">
+        At most once a day per route: the two terminals, “web” and the app version. No identifiers or location from your
+        device. <a href="/privacy">Privacy</a>
+      </p>
+      <p class="help" id="s-gpc" hidden>
+        Your browser sends Global Privacy Control, so nothing is sent even when this is on.
+      </p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Reset</legend>
+      <p class="help">Removes your commutes, preferences, reminder and saved timetables from this browser.</p>
+      <button type="button" class="textbtn" id="s-reset">
+        Reset WhenBoat on this device…
+      </button>
+      <div id="s-reset-confirm" hidden>
+        <p class="help" id="s-reset-q">
+          Reset everything? This can’t be undone.
+        </p>
+        <button type="button" class="textbtn" id="s-reset-yes">
+          Yes, reset
+        </button>
+        <button type="button" class="textbtn quiet" id="s-reset-no">
+          Keep my settings
+        </button>
+      </div>
+    </fieldset>
+
+    <div class="sheet-actions">
+      <button type="submit" class="textbtn primary" value="save" id="s-save">
+        Save
+      </button>
+      <button type="button" class="textbtn quiet" data-close>
+        Cancel
+      </button>
+    </div>
+  </form>
+</dialog>

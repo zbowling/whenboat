@@ -1,0 +1,4 @@
+/* Loaded only inside <noscript>: hide the live board's controls and skeleton. */
+[data-needs-js] {
+  display: none !important;
+}

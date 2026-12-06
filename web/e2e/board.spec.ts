@@ -1,0 +1,178 @@
+import { expect, test } from "@playwright/test";
+import { detail, headline, next, openBoard, rowTexts } from "./support/board";
+import { COMMUTE_PREFS } from "./support/mock-data";
+
+const LINK = "/?from=sf-ferry-building&to=alameda-seaplane";
+
+test("commute: the three levels of attention with the saved place label", async ({ page }) => {
+  const { problems } = await openBoard(page, { prefs: COMMUTE_PREFS });
+  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(detail(page)).toHaveText("Leave work by 5:00 · 5:20 ferry");
+  await expect(next(page)).toHaveText("Next option: leave 5:45");
+  await expect(page.locator("#caption-text")).toHaveText("Evening · automatic");
+  await expect(page.locator("#from-name")).toHaveText("San Francisco Ferry Building");
+  await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
+  expect(await rowTexts(page)).toEqual(["5:20 leave 5:00", "6:05 leave 5:45", "7:00 leave 6:40"]);
+  await expect(page.locator("#rows tr.sel")).toHaveCount(1);
+  await expect(page.locator("#assume")).toHaveText(
+    "Evening · walk 15 min + 5 min margin · San Francisco Bay Ferry timetable",
+  );
+  await expect(page.locator("#synthetic")).toBeVisible();
+  await expect(page.locator("#source")).toHaveText(
+    "Timetable data from San Francisco Bay Ferry. Official schedules: San Francisco Bay Ferry. Always check the operator for service notices.",
+  );
+  await expect(page.locator("#source a")).toHaveAttribute("href", "https://sanfranciscobayferry.com");
+  await expect(page.locator("#realtime")).toHaveText("Timetable times only. No live updates for this route.");
+  await expect(page.locator("#net")).toContainText("Timetable sb-fx-0001");
+  expect(problems).toEqual([]);
+});
+
+test("browsing a shared link says 'Leave by' with the browsing plan", async ({ page }) => {
+  await openBoard(page, { path: LINK });
+  await expect(headline(page)).toHaveText("Leave in 17 min");
+  await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
+  await expect(page.locator("#caption-text")).toHaveText("Browsing");
+  await expect(page.locator("#assume")).toHaveText(
+    "Browsing · 10 min to the terminal + 5 min margin · San Francisco Bay Ferry timetable",
+  );
+});
+
+test("recomputes only at minute boundaries and fades once when the sailing changes", async ({ page }) => {
+  await openBoard(page, { prefs: COMMUTE_PREFS });
+  await page.clock.runFor(1);
+  await expect(headline(page)).toHaveText("Leave in 11 min");
+  await page.clock.runFor(59_000);
+  await expect(headline(page)).toHaveText("Leave in 11 min");
+  await expect(page.locator("#answer")).not.toHaveClass(/fade/);
+  await page.clock.runFor(1_000);
+  await expect(headline(page)).toHaveText("Leave in 10 min");
+  // 17:00:00 is still "Leave now" for the 5:20; one millisecond later it's the 6:05.
+  await page.clock.runFor(659_999); // 17:00:00.000
+  await expect(headline(page)).toHaveText("Leave now");
+  await page.clock.runFor(1);
+  await expect(headline(page)).toHaveText("Leave in 44 min");
+  await expect(detail(page)).toHaveText("Leave work by 5:45 · 6:05 ferry");
+  await expect(page.locator("#notes")).toContainText("Past your usual leave time for the 5:20 ferry");
+  await expect(page.locator("#answer")).toHaveClass(/fade/);
+});
+
+test("reduced motion: no fade animation", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T16:59:59-08:00" });
+  await page.clock.runFor(2_000);
+  await expect(page.locator("#answer")).toHaveClass(/fade/);
+  expect(await page.locator("#answer").evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+});
+
+test("direction flip: commute override until the window ends, then back", async ({ page }) => {
+  await openBoard(page, { prefs: COMMUTE_PREFS });
+  await page.locator("#flip").click();
+  await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
+  await expect(page.locator("#caption-text")).toHaveText("Morning · until 7:30");
+  await expect(headline(page)).toHaveText("No more boats today");
+  await expect(detail(page)).toHaveText("Next: Wed 7:00 ferry · leave by 6:43");
+  await expect(next(page)).toHaveText("Last boat today was 7:00");
+  await page.locator("#flip").click();
+  await expect(page.locator("#caption-text")).toHaveText("Evening · automatic");
+  await expect(headline(page)).toHaveText("Leave in 12 min");
+});
+
+test("direction flip on a shared link keeps the URL to from/to only", async ({ page }) => {
+  await openBoard(page, { path: LINK });
+  await page.locator("#flip").click();
+  await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
+  const u = new URL(page.url());
+  expect([...u.searchParams.keys()]).toEqual(["from", "to"]);
+  expect(u.searchParams.get("from")).toBe("alameda-seaplane");
+});
+
+test("route pickers change the route and offer only direct destinations", async ({ page }) => {
+  await openBoard(page, { path: LINK });
+  await page.locator("#to").selectOption("oakland");
+  await expect(page.locator("#to-name")).toHaveText("Oakland Ferry Terminal");
+  await expect(detail(page)).toHaveText("Leave by 5:50 · 6:05 ferry");
+  const toOptions = await page.locator("#to option:not([disabled])").allTextContents();
+  expect(toOptions.sort()).toEqual([
+    "Alameda Seaplane Lagoon Ferry Terminal",
+    "Main Street Alameda Ferry Terminal",
+    "Oakland Ferry Terminal",
+  ]);
+});
+
+test("first paint has the route pickers in the static HTML", async ({ request }) => {
+  const html = await (await request.get("/")).text();
+  for (const name of [
+    "San Francisco Ferry Building",
+    "Alameda Seaplane Lagoon Ferry Terminal",
+    "Vallejo Ferry Terminal",
+    "Pier 41 Ferry Terminal",
+  ])
+    expect(html).toContain(`>${name}</option>`);
+  expect(html).toContain("<noscript>");
+  expect(html).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/); // no inline scripts
+  expect(html).not.toContain("<style");
+});
+
+test("without JavaScript: an explanation and the official schedule link", async ({ page }) => {
+  // Chromium's javaScriptEnabled:false still parses <noscript> as if scripting were on,
+  // so render the page the way a no-JS browser parses it: scripts gone, noscript unwrapped.
+  await page.route("**/", async (route) => {
+    const res = await route.fetch();
+    const html = (await res.text()).replace(/<script\b[^>]*><\/script>/g, "").replace(/<\/?noscript>/g, "");
+    await route.fulfill({ response: res, body: html });
+  });
+  await page.goto("/");
+  await expect(page.getByText("The live board needs JavaScript.")).toBeVisible();
+  await expect(page.locator(".noscript a")).toHaveAttribute("href", "https://sanfranciscobayferry.com");
+  for (const sel of ["#flip", "#open-settings", "#answer", ".route"]) await expect(page.locator(sel)).toBeHidden();
+});
+
+test("security headers and the 404 page are served", async ({ request }) => {
+  const res = await request.get("/");
+  const csp = res.headers()["content-security-policy"]!;
+  expect(csp).toContain("script-src 'self'");
+  expect(csp).toContain("connect-src 'self' https://api.whenboat.test");
+  expect(csp).not.toContain("unsafe-inline");
+  expect(res.headers()["referrer-policy"]).toBe("no-referrer");
+  expect(res.headers()["permissions-policy"]).toContain("geolocation=()");
+  const missing = await request.get("/no-such-page", {
+    headers: { "sec-fetch-mode": "navigate", accept: "text/html" },
+  });
+  expect(missing.status()).toBe(404);
+  expect(await missing.text()).toContain("No boat at this pier");
+});
+
+test("realtime overlay: estimates and cancellations are words", async ({ page }) => {
+  await openBoard(page, { prefs: COMMUTE_PREFS, mock: { realtime: "fixture" } });
+  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(page.locator("#notes")).toContainText("Estimated 5:28 departure · still leave by 5:00");
+  expect(await rowTexts(page)).toEqual(["5:20 leave 5:00 est. 5:28", "6:05 leave 5:45", "7:00 cancelled"]);
+  await expect(page.locator("#realtime")).toHaveText("Live updates as of 4:47.");
+});
+
+test("24-hour clock from the locale, and as a setting", async ({ browser }) => {
+  const ctx = await browser.newContext({
+    locale: "en-GB",
+    timezoneId: "America/Los_Angeles",
+    viewport: { width: 390, height: 844 },
+  });
+  const page = await ctx.newPage();
+  await openBoard(page, { prefs: COMMUTE_PREFS });
+  await expect(detail(page)).toHaveText("Leave work by 17:00 · 17:20 ferry");
+  await expect(next(page)).toHaveText("Next option: leave 17:45");
+  expect((await rowTexts(page))[0]).toBe("17:20 leave 17:00");
+  await ctx.close();
+
+  const page2 = await browser.newPage({ locale: "en-US", timezoneId: "America/Los_Angeles" });
+  await openBoard(page2, { prefs: { ...COMMUTE_PREFS, clock: "h24" } });
+  await expect(detail(page2)).toHaveText("Leave work by 17:00 · 17:20 ferry");
+  await page2.close();
+});
+
+test("a device in another zone sees operator time, labelled", async ({ browser }) => {
+  const page = await browser.newPage({ locale: "en-US", timezoneId: "America/New_York" });
+  await openBoard(page, { prefs: COMMUTE_PREFS });
+  await expect(detail(page)).toHaveText("Leave work by 5:00 · 5:20 ferry");
+  await expect(page.locator("#notes")).toContainText("Times in Pacific Time");
+  await page.close();
+});

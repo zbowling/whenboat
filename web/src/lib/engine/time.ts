@@ -43,7 +43,14 @@ export function localParts(ms: number, timeZone: string): LocalParts {
   for (const p of formatter(timeZone).formatToParts(new Date(ms))) {
     if (p.type !== "literal") out[p.type] = Number(p.value);
   }
-  return { year: out.year!, month: out.month!, day: out.day!, hour: out.hour! % 24, minute: out.minute!, second: out.second! };
+  return {
+    year: out.year!,
+    month: out.month!,
+    day: out.day!,
+    hour: out.hour! % 24,
+    minute: out.minute!,
+    second: out.second!,
+  };
 }
 
 export const pad2 = (n: number) => String(n).padStart(2, "0");
@@ -54,7 +61,8 @@ export function localDate(ms: number, timeZone: string): string {
 }
 
 export function addDays(date: string, days: number): string {
-  const t = Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10))) + days * 86400000;
+  const t =
+    Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10))) + days * 86400000;
   return new Date(t).toISOString().slice(0, 10);
 }
 
