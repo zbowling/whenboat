@@ -51,9 +51,10 @@ enum Diagnostics {
     /// The bundled file a request will play, read back from the OS object via its
     /// public NSSecureCoding archive (UNNotificationSound exposes no name property).
     static func soundFileName(_ sound: UNNotificationSound) -> String {
-        guard let data = try? NSKeyedArchiver.archivedData(withRootObject: sound, requiringSecureCoding: true) else { return "unarchivable" }
-        let text = String(decoding: data, as: UTF8.self)
-        if text.contains("horn.caf") { return "horn.caf" }
+        guard let data = try? NSKeyedArchiver.archivedData(withRootObject: sound, requiringSecureCoding: true) else {
+            return "unarchivable"
+        }
+        if data.range(of: Data("horn.caf".utf8)) != nil { return "horn.caf" }
         return sound == .default ? "default" : "other"
     }
 

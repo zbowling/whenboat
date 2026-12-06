@@ -74,10 +74,10 @@ struct ClockBody: View {
     private func route(_ s: ClockState) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             RouteBlock(
-            caption: s.caption, from: s.from.name, to: s.to.name,
-            onFlip: { withAnimation { model.flipDirection() } },
-            onChooseRoute: { model.presentedSheet = .route }
-        )
+                caption: s.caption, from: s.from.name, to: s.to.name,
+                onFlip: { withAnimation { model.flipDirection() } },
+                onChooseRoute: { model.presentedSheet = .route }
+            )
             .dynamicTypeSize(...DynamicTypeSize.accessibility2)
             if model.settings.browsing, model.settings.defaultCommute != nil {
                 Button("Back to my commute") { model.returnToCommute() }
