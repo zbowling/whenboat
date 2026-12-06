@@ -20,7 +20,7 @@ class DeepLinkTest {
         )
         assertEquals(
             DeepLink.Board("oakland", "sf-ferry-building", null),
-            DeepLink.parse(Uri.parse("https://whenboat.example/board?from=oakland&to=sf-ferry-building")),
+            DeepLink.parse(Uri.parse("https://whenboat.com/board?from=oakland&to=sf-ferry-building")),
         )
         assertNull(DeepLink.parse(Uri.parse("whenboat://board?from=oakland")))
     }
@@ -29,7 +29,7 @@ class DeepLinkTest {
     fun sailingLinks() {
         val id = "sfbay:2026-12-07:T1720:sf-ferry-building:alameda-seaplane"
         assertEquals(DeepLink.Sailing(id), DeepLink.parse(Uri.parse("whenboat://sailing/${Uri.encode(id)}")))
-        assertEquals(DeepLink.Sailing(id), DeepLink.parse(Uri.parse("https://whenboat.example/sailing/${Uri.encode(id)}")))
+        assertEquals(DeepLink.Sailing(id), DeepLink.parse(Uri.parse("https://whenboat.com/sailing/${Uri.encode(id)}")))
         assertEquals(DeepLink.SailingParts("2026-12-07", "sf-ferry-building", "alameda-seaplane"), DeepLink.sailingParts(id))
         // Trip ids may themselves contain ':'.
         assertEquals(

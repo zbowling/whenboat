@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <dimen name="widget_radius">16dp</dimen>
+    <!-- Android 10–11 can't clip widget content to the corners, so the wave is inset there. -->
+    <dimen name="widget_wave_inset">10dp</dimen>
 </resources>

@@ -6,6 +6,7 @@ import android.app.Application
 import android.content.Context
 import android.text.format.DateFormat
 import androidx.core.content.edit
+import dev.whenboat.app.data.BundledTimetable
 import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.data.DemoSupport
 import dev.whenboat.app.data.HttpWhenBoatApi
@@ -36,6 +37,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import java.io.File
 import java.time.Clock
 import java.time.Instant
@@ -77,7 +79,13 @@ class AppGraph(
     private val demoReminderStore by lazy { DataStoreReminderStore.create(File(storeDir, "demo-reminders.json"), scope) }
 
     val liveTimetable by lazy {
-        TimetableRepository(TimetableCache(File(app.filesDir, "timetable")), api, systemClock, BuildConfig.REGION)
+        TimetableRepository(
+            TimetableCache(File(app.filesDir, "timetable")),
+            api,
+            systemClock,
+            BuildConfig.REGION,
+            BundledTimetable.fromAssets(app, BuildConfig.REGION),
+        )
     }
 
     val telemetry by lazy {
@@ -175,6 +183,11 @@ class AppGraph(
                 .board(r.fromId, r.toId, DateWindow(r.serviceDate, 2), p.now())
         }
 
+    /** First launch, or an app update that ships a newer timetable: install the bundled snapshot. */
+    suspend fun installBundledTimetable() {
+        if (liveTimetable.installBundled()) afterDataChange(live)
+    }
+
     suspend fun liveSync(): SyncOutcome {
         val outcome = liveTimetable.sync()
         if (outcome !is SyncOutcome.Failed) afterDataChange(live)
@@ -219,6 +232,8 @@ class WhenBoatApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         Channels.ensure(this)
+        // Answer from the bundled timetable before the first sync (no network needed).
+        graph.scope.launch { graph.installBundledTimetable() }
         // WorkManager is absent in some JVM test environments; the app works without it.
         try {
             SyncWorker.schedulePeriodic(this)

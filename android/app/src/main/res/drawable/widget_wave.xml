@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The design's single wave (docs/design/tokens.md): the same 390 × 34 path,
+     2 pt `blue` at 70 %, stretched to the widget's width. Static. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="390dp"
+    android:height="34dp"
+    android:viewportWidth="390"
+    android:viewportHeight="34">
+    <path
+        android:pathData="M0 22 C40 22 60 14 100 14 S160 22 200 22 S260 14 300 14 S360 22 390 22"
+        android:strokeAlpha="0.7"
+        android:strokeColor="@color/blue"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.4" />
+</vector>

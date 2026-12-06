@@ -192,7 +192,7 @@ object HeadsUp {
             NotificationCompat
                 .Builder(context, Channels.HEADS_UP)
                 .setSmallIcon(R.drawable.ic_stat_whenboat)
-                .setColor(ContextCompat.getColor(context, R.color.accent))
+                .setColor(ContextCompat.getColor(context, R.color.blue))
                 .setContentTitle(m.title)
                 .setContentText(m.body)
                 .setAutoCancel(true)

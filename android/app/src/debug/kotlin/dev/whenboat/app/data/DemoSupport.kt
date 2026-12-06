@@ -224,7 +224,7 @@ object DemoTimetable {
             timeZone = TZ,
             schedule = ManifestSchedule(VERSION, true, ManifestSource("demo", SOURCE_NAME, VERSION, null), coverage),
             realtime = ManifestRealtime(supported = false, status = RealtimeStatus.None, observedAt = null),
-            operators = listOf(Operator("demo", "Demo operator", "https://whenboat.example", "Synthetic demo data. Not real ferry times.")),
+            operators = listOf(Operator("demo", "Demo operator", "https://whenboat.com", "Synthetic demo data. Not real ferry times.")),
             links = ManifestLinks("/demo/terminals", "/demo/days/{date}", "/demo/realtime"),
         )
 

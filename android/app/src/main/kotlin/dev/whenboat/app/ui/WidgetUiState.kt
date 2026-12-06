@@ -1,21 +1,56 @@
 package dev.whenboat.app.ui
 
 import dev.whenboat.core.engine.AnswerState
-import dev.whenboat.core.engine.clockTime
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.glanceNextChange
 import dev.whenboat.core.engine.glanceText
 import java.time.Instant
 
 data class WidgetUiState(
+    /** The engine's glance headline: `Leave 5:00`, `No more boats today`. */
     val headline: String,
+    /** The engine's glance detail: `5:20 ferry to Alameda Seaplane`. */
     val detail: String?,
-    val caption: String?,
+    /** `Leave 5:00` split for the design's stack (`Leave` / `5:00`); null outside leave states. */
+    val leave: LeaveParts?,
+    /** `5:20 ferry to Alameda Seaplane` split into `5:20 ferry` / `to Alameda Seaplane`. */
+    val ferry: FerryParts?,
+    /** `EVENING · FROM` for the medium widget's route; `FROM` when browsing. */
+    val fromLabel: String?,
+    val fromName: String?,
+    val toName: String?,
+    /** The engine's next line: `Next option: leave 5:45`, `Last boat of the day`. */
     val next: String?,
     val demo: Boolean,
     val deepLink: String,
     val nextUpdate: Instant?,
 )
+
+data class LeaveParts(
+    val lead: String,
+    val time: String,
+)
+
+data class FerryParts(
+    val ferry: String,
+    val destination: String,
+)
+
+/** `Leave 5:00` → `Leave` + `5:00`; anything else stays one line. Rejoining gives the engine's text. */
+fun leaveParts(headline: String): LeaveParts? {
+    val i = headline.indexOf(' ')
+    if (i <= 0 || headline.substring(0, i) != "Leave") return null
+    val time = headline.substring(i + 1)
+    return if (time.isNotEmpty() && time.first().isDigit() && ' ' !in time) LeaveParts("Leave", time) else null
+}
+
+/** `5:20 ferry to Alameda Seaplane` → `5:20 ferry` + `to Alameda Seaplane`. */
+fun ferryParts(detail: String?): FerryParts? {
+    val d = detail ?: return null
+    val i = d.indexOf(" ferry to ")
+    if (i <= 0) return null
+    return FerryParts(d.substring(0, i + " ferry".length), d.substring(i + " ferry ".length))
+}
 
 /** Absolute leave-by text for the home-screen widget. Never a countdown. */
 fun widgetUiState(inputs: UiInputs): WidgetUiState {
@@ -24,20 +59,23 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
     val commute = inputs.settings.defaultCommute
     val route = commute?.let { resolveRoute(snapshot, inputs.settings, null, now) }
     val board = route?.let { snapshot.mainBoard(it.from.id, it.to.id, now) }
+    fun message(
+        headline: String,
+        detail: String,
+    ) = WidgetUiState(headline, detail, null, null, null, null, null, null, snapshot.synthetic, "whenboat://board", null)
     return when {
         commute == null -> {
-            WidgetUiState("Set up your commute", "Tap to pick your usual ferry", null, null, snapshot.synthetic, "whenboat://board", null)
+            message("Set up your commute", "Tap to pick your usual ferry")
         }
 
         route == null || board == null -> {
-            WidgetUiState("No timetable yet", "Open WhenBoat to download it", null, null, snapshot.synthetic, "whenboat://board", null)
+            message("No timetable yet", "Open WhenBoat to download it")
         }
 
         else -> {
             val answer = computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock)
             val g = glanceText(answer, board, inputs.clock)
             val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
-            val sameDay = answer.next?.takeIf { leaving && it.sailing.serviceDate == answer.primary?.sailing?.serviceDate }
             // glanceNextChange already includes the next terminal-local midnight.
             val nextUpdate =
                 listOfNotNull(
@@ -49,12 +87,12 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
             WidgetUiState(
                 headline = g.headline,
                 detail = g.detail,
-                caption =
-                    listOfNotNull(
-                        directionLabel(route.choice),
-                        "${route.from.shortName} → ${route.to.shortName}".uppercase(),
-                    ).joinToString(" · "),
-                next = sameDay?.let { "Next: leave ${clockTime(it.leaveBy, board.timeZone, inputs.clock)}" },
+                leave = if (leaving) leaveParts(g.headline) else null,
+                ferry = if (leaving) ferryParts(g.detail) else null,
+                fromLabel = listOfNotNull(directionLabel(route.choice), "FROM").joinToString(" · "),
+                fromName = route.from.shortName,
+                toName = route.to.shortName,
+                next = answer.text.next,
                 demo = snapshot.synthetic,
                 deepLink = "whenboat://board?from=${route.from.id}&to=${route.to.id}&commute=${commute.id}",
                 nextUpdate = nextUpdate,

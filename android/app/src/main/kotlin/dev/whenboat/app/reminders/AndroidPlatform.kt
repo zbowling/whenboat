@@ -129,7 +129,7 @@ class AndroidReminderPoster(
             NotificationCompat
                 .Builder(context, Channels.forSound(reminder.sound))
                 .setSmallIcon(R.drawable.ic_stat_whenboat)
-                .setColor(ContextCompat.getColor(context, R.color.accent))
+                .setColor(ContextCompat.getColor(context, R.color.blue))
                 .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -153,7 +153,7 @@ class AndroidReminderPoster(
             NotificationCompat
                 .Builder(context, Channels.LEAVE_QUIET)
                 .setSmallIcon(R.drawable.ic_stat_whenboat)
-                .setColor(ContextCompat.getColor(context, R.color.accent))
+                .setColor(ContextCompat.getColor(context, R.color.blue))
                 .setContentTitle(context.getString(R.string.notice_title))
                 .setContentText(message)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(message))

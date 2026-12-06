@@ -6,17 +6,20 @@ package dev.whenboat.app.ui
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
@@ -39,6 +42,7 @@ import dev.whenboat.app.reminders.ArmOutcome
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.reminders.ChannelState
 import dev.whenboat.app.reminders.Channels
+import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Plan
@@ -66,7 +70,7 @@ fun ReminderSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = WB.colors.paper,
+        containerColor = WB.colors.bg,
         contentColor = WB.colors.ink,
     ) {
         ReminderSheetContent(view, onEdit, onArm, onRemove, onPickAlternative)
@@ -87,87 +91,121 @@ fun ReminderSheetContent(
     val tz = board.timeZone
     val sailing = board.sailings.firstOrNull { it.id == st.sailingId }
     val plan = planReminder(board, ReminderRequest(st.sailingId, Plan(st.accessMinutes, st.marginMinutes), st.sound), view.now, view.clock)
+    val armed = plan.result == ReminderResult.Armed
     Column(
         Modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = Gutter)
+            .padding(horizontal = Space.gutter)
             .navigationBarsPadding()
             .padding(bottom = 24.dp),
     ) {
         Text(
             stringResource(R.string.remind_title),
-            Modifier.padding(bottom = 16.dp).semantics {
-                heading()
-            },
+            Modifier.padding(bottom = 4.dp).semantics { heading() },
             style = WB.type.title,
             color = WB.colors.ink,
         )
-        TopRule()
-        Field(stringResource(R.string.boarding_at), board.from.name)
-        Field(stringResource(R.string.going_to), board.to.name)
-        sailing?.let {
-            val dep = parseInstant(it.scheduledDeparture)
-            Field(stringResource(R.string.ferry), "${fullTime(dep, tz, view.clock)} · ${absoluteDate(it.serviceDate)}")
+        Group(stringResource(R.string.route_and_ferry)) {
+            Field(stringResource(R.string.from), board.from.name)
+            Field(stringResource(R.string.to), board.to.name)
+            sailing?.let {
+                val dep = parseInstant(it.scheduledDeparture)
+                Field(stringResource(R.string.ferry), "${fullTime(dep, tz, view.clock)} · ${absoluteDate(it.serviceDate)}", last = true)
+            }
         }
-        Hairline()
-        Stepper(
-            stringResource(
-                R.string.getting_there,
-                st.mode?.wire ?: stringResource(R.string.travel),
-            ),
-            st.accessMinutes,
-            "min",
-            { v ->
-                onEdit {
-                    it.copy(accessMinutes = v)
-                }
-            },
-        )
-        Stepper(stringResource(R.string.boarding_margin), st.marginMinutes, "min", { v -> onEdit { it.copy(marginMinutes = v) } })
-        Hairline()
-        val alertLine =
-            when (plan.result) {
-                ReminderResult.Armed -> fullTime(plan.fireAt!!, tz, view.clock)
-                else -> plan.text.message.orEmpty()
-            }
-        Field(stringResource(R.string.alert_at), alertLine)
-        if (plan.result == ReminderResult.Armed) {
-            Column(Modifier.selectableGroup()) {
-                SoundOption(
-                    stringResource(R.string.sound_horn),
-                    st.sound == ReminderSound.Horn,
-                ) { onEdit { it.copy(sound = ReminderSound.Horn) } }
-                SoundOption(
-                    stringResource(R.string.sound_quiet),
-                    st.sound == ReminderSound.Quiet,
-                ) { onEdit { it.copy(sound = ReminderSound.Quiet) } }
-            }
-            RuleButton(
-                stringResource(if (view.existing != null) R.string.update_reminder else R.string.set_reminder),
-                onArm,
-                Modifier.padding(top = 12.dp),
-                enabled = !st.busy,
+        Group(stringResource(R.string.your_timing)) {
+            Stepper(
+                stringResource(R.string.getting_there, st.mode?.wire ?: stringResource(R.string.travel)),
+                st.accessMinutes,
+                "min",
+                { v -> onEdit { it.copy(accessMinutes = v) } },
             )
+            Hairline()
+            Stepper(stringResource(R.string.boarding_margin), st.marginMinutes, "min", { v -> onEdit { it.copy(marginMinutes = v) } })
+            if (armed) {
+                Hairline()
+                Text(stringResource(R.string.sound), Modifier.padding(top = 12.dp), style = WB.type.body, color = WB.colors.ink2)
+                Column(Modifier.selectableGroup()) {
+                    SoundOption(stringResource(R.string.sound_horn), st.sound == ReminderSound.Horn) {
+                        onEdit { it.copy(sound = ReminderSound.Horn) }
+                    }
+                    SoundOption(stringResource(R.string.sound_quiet), st.sound == ReminderSound.Quiet) {
+                        onEdit { it.copy(sound = ReminderSound.Quiet) }
+                    }
+                }
+            }
         }
+        AlertBlock(
+            time = if (armed) fullTime(plan.fireAt!!, tz, view.clock) else null,
+            summary = if (armed) plan.text.summary else plan.text.message,
+        )
         view.existing?.let { r ->
             if (st.outcome == null) {
-                Text(
-                    stringResource(R.string.reminder_set_for, fullTime(Instant.ofEpochMilli(r.fireAt), tz, view.clock)),
-                    Modifier.padding(top = 12.dp),
-                    style = WB.type.body,
-                    color = WB.colors.ink,
-                )
+                BellLine(stringResource(R.string.reminder_set_for, fullTime(Instant.ofEpochMilli(r.fireAt), tz, view.clock)))
             }
-            TextLink(stringResource(R.string.remove_reminder), { onRemove(r.key) })
         }
         Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
             OutcomeBlock(st.outcome, context)
         }
-        if (view.alternatives.isNotEmpty() && plan.result != ReminderResult.Armed) {
-            Text(stringResource(R.string.pick_another), Modifier.padding(top = 12.dp), style = WB.type.footnote, color = WB.colors.ink2)
+        if (armed) {
+            PrimaryButton(
+                stringResource(if (view.existing != null) R.string.update_reminder else R.string.set_reminder),
+                onArm,
+                Modifier.padding(top = 20.dp),
+                enabled = !st.busy,
+            )
+        }
+        view.existing?.let { r -> TextLink(stringResource(R.string.remove_reminder), { onRemove(r.key) }, Modifier.padding(top = 4.dp)) }
+        if (view.alternatives.isNotEmpty() && !armed) {
+            Text(stringResource(R.string.pick_another), Modifier.padding(top = 16.dp), style = WB.type.footnote, color = WB.colors.ink2)
             view.alternatives.forEach { (id, label) -> TextLink(label, { onPickAlternative(id) }) }
         }
+    }
+}
+
+/** A plain grouped-list section: an uppercase header, then its rows. */
+@Composable
+private fun Group(
+    title: String,
+    content: @Composable () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().padding(top = 20.dp)) {
+        Label(title, Modifier.padding(bottom = 4.dp).semantics { heading() })
+        content()
+    }
+}
+
+/** `ALERT AT`, `5:00 PM` and the engine's summary, on `panel`. */
+@Composable
+private fun AlertBlock(
+    time: String?,
+    summary: String?,
+) {
+    Column(
+        Modifier
+            .padding(top = 20.dp)
+            .fillMaxWidth()
+            .background(WB.colors.panel, WB.shapes.alertBlock)
+            .padding(horizontal = 20.dp, vertical = 16.dp)
+            .semantics(mergeDescendants = true) {},
+    ) {
+        if (time != null) {
+            Label(stringResource(R.string.alert_at))
+            Text(time, Modifier.padding(top = 2.dp), style = WB.type.alertTime, color = WB.colors.ink)
+            summary?.let { Text(it, Modifier.padding(top = 6.dp), style = WB.type.zoneNote, color = WB.colors.ink2) }
+        } else {
+            summary?.let { Text(it, style = WB.type.detail, color = WB.colors.ink) }
+        }
+    }
+}
+
+/** A filled bell and a sentence: shown only for a state the OS confirmed. */
+@Composable
+private fun BellLine(text: String) {
+    Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(WhenBoatIcons.BellFilled, contentDescription = null, tint = WB.colors.blue, modifier = Modifier.size(20.dp))
+        Text(text, Modifier.padding(start = 10.dp), style = WB.type.detail, color = WB.colors.ink)
     }
 }
 
@@ -186,7 +224,11 @@ private fun OutcomeBlock(
                     outcome.channel == ChannelState.Silent -> stringResource(R.string.armed_but_silent, outcome.fireAtText)
                     else -> stringResource(R.string.armed_inexact, outcome.fireAtText)
                 }
-            Text(text, Modifier.padding(top = 12.dp), style = WB.type.detail, color = WB.colors.ink)
+            if (outcome.confirmed) {
+                BellLine(text)
+            } else {
+                Text(text, Modifier.padding(top = 14.dp), style = WB.type.note, color = WB.colors.ink)
+            }
             if (outcome.channel == ChannelState.Silent) {
                 TextLink(stringResource(R.string.open_channel_settings), {
                     context.startActivity(Channels.channelSettingsIntent(context, Channels.LEAVE_HORN))
@@ -236,10 +278,14 @@ private fun OutcomeBlock(
 private fun Field(
     label: String,
     value: String,
+    last: Boolean = false,
 ) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics(mergeDescendants = true) {}) {
-        Label(label)
-        Text(value, style = WB.type.routeStop, color = WB.colors.ink)
+    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+        Column(Modifier.padding(vertical = 10.dp)) {
+            Text(label, style = WB.type.zoneNote, color = WB.colors.ink2)
+            Text(value, style = WB.type.stopName, color = WB.colors.ink)
+        }
+        if (!last) Hairline()
     }
 }
 
@@ -256,7 +302,7 @@ private fun SoundOption(
         RadioButton(
             selected = selected,
             onClick = null,
-            colors = RadioButtonDefaults.colors(selectedColor = WB.colors.accent, unselectedColor = WB.colors.ink2),
+            colors = RadioButtonDefaults.colors(selectedColor = WB.colors.blue, unselectedColor = WB.colors.ink2),
         )
         Text(label, Modifier.padding(start = 12.dp), style = WB.type.body, color = WB.colors.ink)
     }

@@ -1,4 +1,5 @@
 // Offline-first sync against service/contracts/openapi.yaml:
+//   bundled snapshot (installed when the cache has nothing older) →
 //   manifest (If-None-Match) → terminal catalog when the version changes →
 //   versioned day files for yesterday..today+13 inside feed coverage →
 //   realtime only while the app is visible, never faster than pollSeconds.
@@ -42,11 +43,22 @@ private data class FetchedManifest(
     val etag: String?,
 )
 
+/** Service dates to keep on hand: yesterday (trips past midnight) through today + [DAYS_AHEAD], inside coverage. */
+fun wantedDates(
+    manifest: Manifest,
+    today: String,
+): List<String> {
+    val coverage = manifest.schedule.coverage ?: return emptyList()
+    return (-1..DAYS_AHEAD).map { addDays(today, it.toLong()) }.filter { it >= coverage.start && it < coverage.end }
+}
+
 class TimetableRepository(
     private val cache: TimetableCache,
     private val api: WhenBoatApi,
     private val clock: Clock,
     private val region: String,
+    /** The snapshot shipped in the APK; null in tests that only exercise the network path. */
+    private val bundle: BundledTimetable? = null,
 ) : TimetableSource {
     private val state = MutableStateFlow(cache.load())
     override val snapshot: StateFlow<TimetableSnapshot> = state.asStateFlow()
@@ -57,9 +69,50 @@ class TimetableRepository(
         return maxOf(m.realtime.pollSeconds?.toLong() ?: DEFAULT_REALTIME_POLL_SECONDS, MIN_REALTIME_POLL_SECONDS)
     }
 
+    /**
+     * Installs the bundled snapshot on first launch or when it is newer than the
+     * cache, and otherwise copies over days of the same version the cache lacks.
+     * True when anything was written.
+     */
+    suspend fun installBundled(): Boolean =
+        lock.withLock {
+            withContext(Dispatchers.IO) {
+                installBundledLocked().also { if (it) state.value = cache.load() }
+            }
+        }
+
+    private fun installBundledLocked(): Boolean {
+        val bundled = bundle ?: return false
+        val current = state.value
+        var action = BundleAction.Keep
+        val contents =
+            bundled.read { m ->
+                action = bundleAction(current.manifest, m)
+                val wanted = wantedDates(m, localDate(clock.instant(), m.timeZone))
+                when (action) {
+                    BundleAction.Keep -> null
+                    BundleAction.Install -> wanted.toSet()
+                    BundleAction.TopUp -> wanted.filterNot { cache.hasDay(m.schedule.version, it) }.toSet().ifEmpty { null }
+                }
+            } ?: return false
+        val version = contents.manifest.schedule.version
+        val terminals = contents.terminalsJson
+        if (terminals != null && (action == BundleAction.Install || current.catalog?.scheduleVersion != version)) {
+            cache.putTerminals(terminals, null)
+        }
+        contents.days.forEach { (date, body) -> cache.putDay(version, date, body) }
+        if (action == BundleAction.Install) {
+            // Like a sync: days and catalog first, then the manifest that points at them. No ETag, so the next sync fetches it in full.
+            cache.putManifest(contents.manifestJson, null)
+            cache.prune(version, oldest = addDays(localDate(clock.instant(), contents.manifest.timeZone), -1))
+        }
+        return true
+    }
+
     override suspend fun sync(): SyncOutcome =
         lock.withLock {
             withContext(Dispatchers.IO) {
+                if (installBundledLocked()) state.value = cache.load()
                 val outcome = runSync()
                 cache.recordSync(clock.instant(), (outcome as? SyncOutcome.Failed)?.reason)
                 state.value = cache.load()
@@ -85,7 +138,7 @@ class TimetableRepository(
         val (daysChanged, failure) = fetchDays(manifest)
         val today = localDate(clock.instant(), manifest.timeZone)
         // Commit the manifest once today's file (or nothing at all is covered) is on disk.
-        val usable = cache.hasDay(manifest.schedule.version, today) || wanted(manifest, today).none { it >= today }
+        val usable = cache.hasDay(manifest.schedule.version, today) || wantedDates(manifest, today).none { it >= today }
         if (usable) {
             if (fetched.body != null) cache.putManifest(fetched.body, fetched.etag)
             cache.prune(manifest.schedule.version, oldest = addDays(today, -1))
@@ -149,19 +202,10 @@ class TimetableRepository(
         }
     }
 
-    /** Service dates to keep on hand: yesterday (trips past midnight) through today + 13, inside coverage. */
-    private fun wanted(
-        manifest: Manifest,
-        today: String,
-    ): List<String> {
-        val coverage = manifest.schedule.coverage ?: return emptyList()
-        return (-1..DAYS_AHEAD).map { addDays(today, it.toLong()) }.filter { it >= coverage.start && it < coverage.end }
-    }
-
     /** Downloads missing versioned day files in order. Returns (anything new, failure reason). */
     private suspend fun fetchDays(manifest: Manifest): Pair<Boolean, String?> {
         val version = manifest.schedule.version
-        val pending = ArrayDeque(wanted(manifest, localDate(clock.instant(), manifest.timeZone)).filterNot { cache.hasDay(version, it) })
+        val pending = ArrayDeque(wantedDates(manifest, localDate(clock.instant(), manifest.timeZone)).filterNot { cache.hasDay(version, it) })
         var changed = false
         var failure: String? = null
         var done = false

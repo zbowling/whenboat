@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget (RemoteViews) colours: mirrors of the Compose tokens in
-     ui/theme/WhenBoatTheme.kt. Night values in values-night/. Keep in sync. -->
+<!-- Calm v3 tokens for the RemoteViews widget and window chrome: mirrors of
+     ui/theme/WhenBoatTheme.kt (docs/design/tokens.md). Dark values are in
+     values-night/. Keep the three in sync. -->
 <resources>
-    <color name="paper">#F4EFE4</color>
-    <color name="ink">#13223A</color>
-    <color name="ink2">#4B5870</color>
-    <color name="rule">#D9CFBC</color>
-    <color name="accent">#B33A26</color>
+    <color name="bg">#FFFFFF</color>
+    <color name="panel">#F3F8FE</color>
+    <color name="ink">#0B2545</color>
+    <color name="ink2">#5B6B82</color>
+    <color name="blue">#1B6CD8</color>
+    <color name="rule">#E4ECF6</color>
 </resources>

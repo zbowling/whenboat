@@ -51,8 +51,6 @@ data class RouteContext(
 
 private fun Direction.place() = if (this == Direction.Morning) "home" else "work"
 
-private fun Direction.label() = if (this == Direction.Morning) "Morning" else "Evening"
-
 /** Which of [c]'s directions, if any, runs from [fromId] to [toId]. */
 private fun directionOf(
     c: CommuteSettings,
@@ -143,18 +141,31 @@ fun accessPhrase(w: WindowSettings): String {
     return "${w.mode.wire} ${w.minutes} min$parking + ${w.marginMinutes} min margin"
 }
 
+/**
+ * `Walk 15 min + 5 min margin · San Francisco Bay Ferry timetable` (design
+ * footnote). Synthetic data always says `Demo timetable` here.
+ */
 fun footnote(
     route: RouteContext,
     snapshot: TimetableSnapshot,
 ): String {
-    val source = if (snapshot.synthetic) "Demo timetable (synthetic)" else "${snapshot.sourceName() ?: "Operator"} timetable"
+    val source = if (snapshot.synthetic) "Demo timetable" else "${snapshot.sourceName() ?: "Operator"} timetable"
     val lead =
         when {
-            route.window != null && route.choice != null -> "${route.choice.direction.label()} · ${accessPhrase(route.window)}"
-            route.window != null -> "Browsing · ${accessPhrase(route.window)}"
-            else -> "Browsing · ${route.plan.accessMinutes} min to the terminal + ${route.plan.marginMinutes} min margin, assumed"
+            route.window != null -> accessPhrase(route.window).replaceFirstChar { it.uppercase() }
+            else -> "${route.plan.accessMinutes} min to the terminal + ${route.plan.marginMinutes} min margin, assumed"
         }
     return "$lead · $source"
+}
+
+/** The route as one spoken element: `Evening, automatic. From … to …`. */
+fun spokenRoute(
+    caption: String,
+    from: String,
+    to: String,
+): String {
+    val said = caption.split(" · ").joinToString(", ") { it.lowercase() }.replaceFirstChar { it.uppercase() }
+    return "$said. From $from to $to"
 }
 
 /** A direction's label for widgets: `EVENING`. */

@@ -18,9 +18,11 @@
     <string name="back_to_commute">Back to my commute</string>
     <string name="action_remind">Remind me to leave</string>
     <string name="reminder_set_for">Reminder set for %1$s</string>
+    <string name="reminder_set_short">Reminder set · %1$s</string>
     <string name="pick_another">Pick another boat:</string>
     <string name="dismiss">Dismiss</string>
     <string name="no_data_title">No timetable yet</string>
+    <string name="getting_timetable">Getting the timetable…</string>
     <string name="no_data_body">WhenBoat downloads the ferry timetable once, then works offline. It never shows times it can\'t verify.</string>
     <string name="try_again">Try again</string>
     <string name="pick_from">Leaving from</string>
@@ -30,17 +32,18 @@
 
     <!-- Reminder sheet -->
     <string name="remind_title">Remind me to leave</string>
-    <string name="boarding_at">Boarding at</string>
-    <string name="going_to">Going to</string>
     <string name="ferry">Ferry</string>
     <string name="travel">travel</string>
     <string name="getting_there">Getting there (%1$s)</string>
     <string name="boarding_margin">Boarding margin</string>
-    <string name="alert_at">Alert</string>
+    <string name="alert_at">Alert at</string>
+    <string name="route_and_ferry">Route and ferry</string>
+    <string name="your_timing">Your timing</string>
+    <string name="sound">Sound</string>
     <string name="sound_horn">Boat horn</string>
     <string name="sound_quiet">Quiet alert</string>
-    <string name="set_reminder">Set reminder</string>
-    <string name="update_reminder">Update reminder</string>
+    <string name="set_reminder">Set leave alert</string>
+    <string name="update_reminder">Update leave alert</string>
     <string name="remove_reminder">Remove reminder</string>
     <string name="armed_inexact">Alert set for about %1$s. Android may deliver it a few minutes late because WhenBoat isn\'t allowed to set exact alarms.</string>
     <string name="armed_but_silent">Alert set for %1$s, but the Leave alerts channel is silent in system settings, so there will be no horn.</string>
@@ -74,7 +77,10 @@
     <string name="clock_system_24">Follow system (24-hour now)</string>
     <string name="clock_12">12-hour</string>
     <string name="clock_24">24-hour</string>
-    <string name="alerts">Alerts</string>
+    <string name="alerts">Leave alerts</string>
+    <string name="display">Display</string>
+    <string name="reset">Reset</string>
+    <string name="browsing_defaults">Routes you browse</string>
     <string name="preview_horn">Preview boat horn</string>
     <string name="horn_channel_settings">Leave alerts sound and vibration</string>
     <string name="quiet_channel_settings">Quiet leave alerts</string>
@@ -139,9 +145,15 @@
     <string name="widget_label">WhenBoat</string>
     <string name="add_widget">Add the widget to your home screen</string>
     <string name="widget_description">When to leave for your usual ferry.</string>
-    <string name="widget_preview_caption" translatable="false">EVENING · SAN FRANCISCO → ALAMEDA</string>
-    <string name="widget_preview_headline" translatable="false">Leave 5:00</string>
-    <string name="widget_preview_detail" translatable="false">5:20 ferry to Alameda Seaplane</string>
+    <!-- Example values shown only in the widget picker. -->
+    <string name="widget_preview_lead" translatable="false">Leave</string>
+    <string name="widget_preview_time" translatable="false">5:00</string>
+    <string name="widget_preview_ferry" translatable="false">5:20 ferry</string>
+    <string name="widget_preview_destination" translatable="false">to Alameda Seaplane</string>
+    <string name="widget_preview_from_label" translatable="false">Evening · From</string>
+    <string name="widget_preview_from" translatable="false">San Francisco</string>
+    <string name="widget_preview_to" translatable="false">Alameda Seaplane</string>
+    <string name="widget_preview_next" translatable="false">Next option: leave 5:45</string>
     <plurals name="median_suggestion">
         <item quantity="one">Median of %1$d walk: %2$d min</item>
         <item quantity="other">Median of %1$d walks: %2$d min</item>

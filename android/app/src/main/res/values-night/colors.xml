@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="paper">#0D1522</color>
-    <color name="ink">#EFE8D8</color>
-    <color name="ink2">#A3AEC0</color>
-    <color name="rule">#243049</color>
-    <color name="accent">#F07A5F</color>
+    <color name="bg">#08172A</color>
+    <color name="panel">#0D2038</color>
+    <color name="ink">#EAF2FF</color>
+    <color name="ink2">#93A6C0</color>
+    <color name="blue">#6EAEFF</color>
+    <color name="rule">#17304D</color>
 </resources>

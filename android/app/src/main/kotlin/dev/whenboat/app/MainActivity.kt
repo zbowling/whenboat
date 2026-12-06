@@ -197,13 +197,8 @@ private fun Root(vm: AppViewModel) {
             val state = timetableUiState(inputs, screen.from, screen.to, date)
             TimetableScreen(
                 state = state,
-                today = snapshot.today(now),
                 onBack = { vm.nav.pop() },
-                onDate = { d ->
-                    vm.nav.pop()
-                    vm.nav.push(screen.copy(date = d))
-                },
-                onRow = { id -> vm.sheets.open(screen.from, screen.to, date, id) },
+                onRow = { day, id -> vm.sheets.open(screen.from, screen.to, day, id) },
             )
         }
 
@@ -302,7 +297,8 @@ private fun RoutePicker(
     var from by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = WB.colors.paper,
+        containerColor = WB.colors.bg,
+        titleContentColor = WB.colors.ink,
         title = { Text(stringResource(if (from == null) R.string.pick_from else R.string.pick_to)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -328,12 +324,12 @@ private fun RoutePicker(
                                 if (f == null) from = t.id else onPick(BrowseRoute(f, t.id))
                             }.padding(vertical = 12.dp),
                         style = WB.type.body,
-                        color = if (selected) WB.colors.accent else WB.colors.ink,
+                        color = if (selected) WB.colors.blue else WB.colors.ink,
                     )
                 }
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel), color = WB.colors.blue) } },
     )
 }

@@ -65,6 +65,7 @@ import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.settings.CommuteSettings
 import dev.whenboat.app.settings.WindowSettings
+import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.BRISK_KMH
 import dev.whenboat.core.engine.COMFORTABLE_KMH
@@ -93,22 +94,22 @@ fun CommuteEditor(
     Column(
         Modifier
             .fillMaxSize()
-            .background(WB.colors.paper)
+            .background(WB.colors.bg)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .imePadding(),
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                Icon(WhenBoatIcons.Back, contentDescription = stringResource(R.string.back), tint = WB.colors.ink)
+        Row(Modifier.fillMaxWidth().padding(start = Space.gutter - 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack, modifier = Modifier.size(Space.target)) {
+                Icon(WhenBoatIcons.Back, contentDescription = stringResource(R.string.back), tint = WB.colors.blue)
             }
+        }
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Space.gutter).padding(bottom = 32.dp)) {
             Text(
                 stringResource(if (isNew) R.string.setup_commute else R.string.edit_commute),
                 Modifier.semantics { heading() },
-                style = WB.type.routeStop,
+                style = WB.type.title,
                 color = WB.colors.ink,
             )
-        }
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Gutter).padding(bottom = 32.dp)) {
             if (!snapshot.hasData) {
                 Text(
                     stringResource(R.string.no_data_body),
@@ -154,8 +155,8 @@ fun CommuteEditor(
                         modifier = Modifier.heightIn(min = 48.dp),
                         colors =
                             FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = WB.colors.ink,
-                                selectedLabelColor = WB.colors.paper,
+                                selectedContainerColor = WB.colors.blue,
+                                selectedLabelColor = WB.colors.bg,
                                 labelColor = WB.colors.ink,
                             ),
                     )
@@ -197,13 +198,13 @@ fun CommuteEditor(
             Toggle(stringResource(R.string.make_default), null, makeDefault) { makeDefault = it }
             val problems = draft.problems()
             if (problems.isNotEmpty()) Problems(problems)
-            RuleButton(
+            PrimaryButton(
                 stringResource(R.string.save),
                 { onSave(makeDefault) },
                 Modifier.padding(top = 16.dp),
                 enabled = draft.home.isNotEmpty() && draft.work.isNotEmpty() && problems.isEmpty(),
             )
-            if (!isNew) TextLink(stringResource(R.string.delete_commute), onDelete, color = WB.colors.accent)
+            if (!isNew) TextLink(stringResource(R.string.delete_commute), onDelete)
         }
     }
 }
@@ -215,31 +216,33 @@ private fun Problems(problems: List<String>) {
         Modifier
             .fillMaxWidth()
             .padding(top = 16.dp)
-            .border(WB.shapes.hairline, WB.colors.accent, WB.shapes.tag)
-            .padding(12.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        problems.forEach { Text(it, style = WB.type.body, color = WB.colors.ink) }
+        problems.forEach { p ->
+            Row {
+                Icon(WhenBoatIcons.Info, contentDescription = null, tint = WB.colors.blue, modifier = Modifier.padding(top = 2.dp).size(16.dp))
+                Text(p, Modifier.padding(start = 8.dp), style = WB.type.note, color = WB.colors.ink)
+            }
+        }
     }
 }
 
 @Composable
 private fun fieldColors() =
     OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = WB.colors.ink,
+        focusedBorderColor = WB.colors.blue,
         unfocusedBorderColor = WB.colors.rule,
-        cursorColor = WB.colors.ink,
+        cursorColor = WB.colors.blue,
+        focusedLabelColor = WB.colors.blue,
+        unfocusedLabelColor = WB.colors.ink2,
         focusedTextColor = WB.colors.ink,
         unfocusedTextColor = WB.colors.ink,
     )
 
 @Composable
 private fun Group(title: String) {
-    Column(Modifier.padding(top = 24.dp, bottom = 4.dp)) {
-        TopRule()
-        Label(title, Modifier.padding(top = 10.dp).semantics { heading() }, color = WB.colors.ink)
-    }
+    Label(title, Modifier.padding(top = 28.dp, bottom = 4.dp).semantics { heading() })
 }
 
 @Composable
@@ -255,7 +258,7 @@ private fun Radio(
         RadioButton(
             selected = selected,
             onClick = null,
-            colors = RadioButtonDefaults.colors(selectedColor = WB.colors.accent, unselectedColor = WB.colors.ink2),
+            colors = RadioButtonDefaults.colors(selectedColor = WB.colors.blue, unselectedColor = WB.colors.ink2),
         )
         Text(label, Modifier.padding(start = 12.dp), style = WB.type.body, color = WB.colors.ink)
     }
@@ -286,8 +289,8 @@ private fun WindowEditor(
                 modifier = Modifier.heightIn(min = 48.dp),
                 colors =
                     FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = WB.colors.ink,
-                        selectedLabelColor = WB.colors.paper,
+                        selectedContainerColor = WB.colors.blue,
+                        selectedLabelColor = WB.colors.bg,
                         labelColor = WB.colors.ink,
                     ),
             )
@@ -344,7 +347,7 @@ private fun TimeButton(
             },
             dismissButton = { TextButton({ open = false }) { Text(stringResource(R.string.cancel)) } },
             text = { TimePicker(state) },
-            containerColor = WB.colors.paper,
+            containerColor = WB.colors.bg,
         )
     }
 }
@@ -382,8 +385,8 @@ private fun WalkEstimator(
                 modifier = Modifier.heightIn(min = 48.dp),
                 colors =
                     FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = WB.colors.ink,
-                        selectedLabelColor = WB.colors.paper,
+                        selectedContainerColor = WB.colors.blue,
+                        selectedLabelColor = WB.colors.bg,
                         labelColor = WB.colors.ink,
                     ),
             )

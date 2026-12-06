@@ -2,7 +2,15 @@ package dev.whenboat.app
 
 import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.ui.BrowseRoute
+import dev.whenboat.app.ui.Countdown
+import dev.whenboat.app.ui.FerryParts
+import dev.whenboat.app.ui.LeaveParts
+import dev.whenboat.app.ui.Quantity
+import dev.whenboat.app.ui.RowState
 import dev.whenboat.app.ui.UiInputs
+import dev.whenboat.app.ui.countdown
+import dev.whenboat.app.ui.ferryParts
+import dev.whenboat.app.ui.leaveParts
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.timetableUiState
 import dev.whenboat.app.ui.widgetUiState
@@ -12,6 +20,7 @@ import dev.whenboat.core.engine.Override
 import dev.whenboat.core.engine.parseInstant
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Presentation model over the demo snapshot at the screenshot instant (Mon 16:48 PT). */
@@ -43,7 +52,10 @@ class ModelTest {
         assertEquals(listOf("5:20", "6:05", "7:00"), s.rows.map { it.departs })
         assertEquals(listOf("leave 5:00", "leave 5:45", "leave 6:40"), s.rows.map { it.leave })
         assertEquals("5:00 PM", s.rows.first().reminderAt)
-        assertEquals("Evening · walk 15 min + 5 min margin · Demo timetable (synthetic)", s.footnote)
+        assertEquals("Walk 15 min + 5 min margin · Demo timetable", s.footnote)
+        // The design's three levels, laid out from the engine's headline without rewording it.
+        assertEquals(Countdown("Leave in", listOf(Quantity("12", "min"))), s.countdown)
+        assertEquals("5:00 PM", s.reminderAt)
         assertEquals("Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.", s.spoken)
         assertTrue(s.demo)
         // Only one wake-up is scheduled: the next minute boundary.
@@ -108,7 +120,11 @@ class ModelTest {
         val w = widgetUiState(inputs())
         assertEquals("Leave 5:00", w.headline)
         assertEquals("5:20 ferry to Alameda Seaplane", w.detail)
-        assertEquals("Next: leave 5:45", w.next)
+        assertEquals("Next option: leave 5:45", w.next)
+        assertEquals(LeaveParts("Leave", "5:00"), w.leave)
+        assertEquals(FerryParts("5:20 ferry", "to Alameda Seaplane"), w.ferry)
+        assertEquals("EVENING · FROM", w.fromLabel)
+        assertEquals("San Francisco" to "Alameda Seaplane", w.fromName to w.toName)
         // Redraws once, just after the 5:00 leave-by passes. No polling.
         assertEquals(parseInstant("2026-12-07T17:00:00.001-08:00"), w.nextUpdate)
         assertTrue(w.deepLink.startsWith("whenboat://board?from=sf-ferry-building&to=alameda-seaplane"))
@@ -139,8 +155,46 @@ class ModelTest {
     fun cancelledTripIsWordedNotColoured() {
         val cancelled = Demo.snapshot(DemoConfig(cancelledTrips = setOf("T1720")))
         val t = timetableUiState(inputs(snapshot = cancelled), "sf-ferry-building", "alameda-seaplane", "2026-12-07")
-        assertEquals("cancelled", t.rows.first { it.departs == "5:20 PM" }.status)
+        val row = t.sections.first { it.date == "2026-12-07" }.rows.first { it.departs == "5:20 PM" }
+        assertEquals("cancelled", row.middle)
+        assertEquals(RowState.Cancelled, row.state)
         val m = main(snapshot = cancelled)
         assertEquals(listOf("5:20 ferry cancelled"), m.answer!!.text.notes)
+    }
+
+    @Test
+    fun countdownLayoutKeepsTheEngineWordsExactly() {
+        assertEquals(Countdown("Leave in", listOf(Quantity("1", "hr"), Quantity("15", "min"))), countdown("Leave in 1 hr 15 min"))
+        assertEquals(Countdown("Leave in", listOf(Quantity("2", "hr"))), countdown("Leave in 2 hr"))
+        for (h in listOf("Leave in 12 min", "Leave in 1 hr 15 min", "Leave in 2 hr")) assertEquals(h, countdown(h)!!.text)
+        // Not a number plus a unit: one 40 sp headline line.
+        for (h in listOf("Leave now", "Leave at 6:50", "Leave at 18:50", "No more boats today", "Timetable expired")) assertNull(countdown(h))
+    }
+
+    @Test
+    fun widgetPartsRejoinToTheEngineText() {
+        assertEquals(LeaveParts("Leave", "17:00"), leaveParts("Leave 17:00"))
+        assertNull(leaveParts("No more boats today"))
+        assertNull(leaveParts("Leave now"))
+        val f = ferryParts("5:20 ferry to Alameda Seaplane")!!
+        assertEquals("5:20 ferry to Alameda Seaplane", "${f.ferry} ${f.destination}")
+        assertNull(ferryParts("Next: tomorrow 6:30 AM ferry · leave by 6:10 AM"))
+    }
+
+    @Test
+    fun timetableHasOneSectionPerDateFromToday() {
+        val t = timetableUiState(inputs(), "sf-ferry-building", "alameda-seaplane", null)
+        val first = t.sections.first()
+        assertEquals("2026-12-07", first.date)
+        assertEquals("Today · Mon Dec 7", first.header)
+        assertEquals("Tomorrow · Tue Dec 8", t.sections[1].header)
+        assertEquals("2026-12-07", t.focusDate)
+        assertEquals("San Francisco → Alameda Seaplane", t.subtitle)
+        // Weekends are verified no-service days in the demo: one line says so.
+        assertEquals("No boats on this date", t.sections.first { it.date == "2026-12-12" }.message)
+        val today = first.rows
+        assertEquals(RowState.PastLeaveTime, today.first { it.departs == "4:35 PM" }.state)
+        assertEquals("leave 5:00 PM", today.first { it.departs == "5:20 PM" }.middle)
+        assertEquals(timetableUiState(inputs(), "sf-ferry-building", "alameda-seaplane", "2026-12-09").focusDate, "2026-12-09")
     }
 }

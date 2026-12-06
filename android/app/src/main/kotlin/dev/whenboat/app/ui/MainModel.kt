@@ -17,8 +17,40 @@ import dev.whenboat.core.engine.spokenAnswer
 import dev.whenboat.core.model.DepartureBoard
 import java.time.Instant
 
-/** The design shows the next three boats under the wake line. */
+/** The design shows up to three upcoming boats under the answer panel. */
 private const val UPCOMING_ROWS = 3
+
+/** `12` + `min`: one number with its unit. */
+data class Quantity(
+    val number: String,
+    val unit: String,
+)
+
+/**
+ * The engine's `Leave in 12 min` laid out as the design's three levels: the
+ * lead `Leave in`, then the huge number with its unit. Joining [lead] and the
+ * quantities with single spaces gives back the engine's headline exactly.
+ */
+data class Countdown(
+    val lead: String,
+    val quantities: List<Quantity>,
+) {
+    val text: String get() = (listOf(lead) + quantities.map { "${it.number} ${it.unit}" }).joinToString(" ")
+}
+
+private val COUNTDOWN = Regex("""^(Leave in) (\d+) (hr|min)(?: (\d+) (min))?$""")
+
+/**
+ * Splits a countdown headline (`Leave in 12 min`, `Leave in 1 hr 15 min`,
+ * `Leave in 2 hr`) for layout. Anything else (`Leave now`, `Leave at 6:50`,
+ * `No more boats today`) is null and renders as one headline line.
+ */
+fun countdown(headline: String): Countdown? {
+    val m = COUNTDOWN.matchEntire(headline) ?: return null
+    val g = m.groupValues
+    val quantities = listOfNotNull(Quantity(g[2], g[3]), g[4].takeIf { it.isNotEmpty() }?.let { Quantity(it, g[5]) })
+    return Countdown(g[1], quantities).takeIf { it.text == headline }
+}
 
 data class RowUi(
     val sailingId: String,
@@ -43,6 +75,10 @@ data class MainUiState(
     val toName: String = "",
     val caption: String = BROWSING_CAPTION,
     val answer: Answer? = null,
+    /** The answer's headline split into lead + number + unit, or null for a one-line headline. */
+    val countdown: Countdown? = null,
+    /** `5:00 PM` when a reminder is armed for the answer's sailing. */
+    val reminderAt: String? = null,
     /** Changes only when the answer switches to a different sailing (drives the cross-fade). */
     val answerKey: String = "none",
     val spoken: String = "",
@@ -91,7 +127,7 @@ fun noticeUi(
             n.alternatives.mapNotNull { id ->
                 val date = id.split(":").getOrNull(1)
                 val s = date?.let { snapshot.board(n.fromId, n.toId, DateWindow(it, 1), now) }?.sailings?.firstOrNull { it.id == id }
-                s?.let { id to "${fullTime(parseInstant(it.scheduledDeparture), snapshot.timeZone, clock)} ferry" }
+                s?.let { id to "Use the ${fullTime(parseInstant(it.scheduledDeparture), snapshot.timeZone, clock)} ferry" }
             }
         NoticeUi(n.key, n.message, alts)
     }
@@ -124,6 +160,11 @@ fun mainUiState(
         toName = route.to.name,
         caption = caption(route, inputs.clock, board.timeZone),
         answer = answer,
+        countdown = countdown(answer.text.headline),
+        reminderAt =
+            answer.primary?.let { p -> inputs.reminders.firstOrNull { it.sailingId == p.sailingId } }?.let {
+                fullTime(Instant.ofEpochMilli(it.fireAt), board.timeZone, inputs.clock)
+            },
         answerKey = "${answer.state}|${answer.primary?.sailingId}",
         spoken = spokenAnswer(answer, board, route.plan, inputs.clock),
         rows = rows(board, route, answer, inputs),

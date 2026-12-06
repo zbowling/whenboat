@@ -1,6 +1,9 @@
-// Native home-screen widget (RemoteViews), small and medium. It shows the
-// absolute leave-by time ("Leave 5:00"), never a countdown, and redraws once
-// at the next instant its text can change, using a non-waking alarm. No polling.
+// Native home-screen widget (RemoteViews), small and medium, in the calm v3
+// style (docs/design/surfaces.md): one sky panel, `Leave` / `5:00` /
+// `5:20 ferry` / `to Alameda Seaplane`, the wave along the bottom with the boat
+// (hidden below 120 dp of width). It shows the absolute leave-by time, never a
+// countdown, and redraws once at the next instant its text can change, using a
+// non-waking alarm. No polling.
 package dev.whenboat.app.widget
 
 import android.app.AlarmManager
@@ -13,6 +16,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.util.SizeF
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.net.toUri
@@ -28,10 +32,17 @@ import java.time.ZoneId
 object WidgetUpdater {
     private const val MEDIUM_MIN_WIDTH_DP = 250
     private const val SMALL_MIN_WIDTH_DP = 110f
-    private const val SMALL_MIN_HEIGHT_DP = 40f
-    private const val MEDIUM_MIN_HEIGHT_DP = 100f
-    private val SMALL_SIZE = SizeF(SMALL_MIN_WIDTH_DP, SMALL_MIN_HEIGHT_DP)
-    private val MEDIUM_SIZE = SizeF(MEDIUM_MIN_WIDTH_DP.toFloat(), MEDIUM_MIN_HEIGHT_DP)
+    private const val SMALL_MIN_HEIGHT_DP = 110f
+
+    /** Below this width the boat is dropped and only the wave remains (tokens.md). */
+    private const val BOAT_MIN_WIDTH_DP = 120
+
+    /** The headline size when the answer isn't a leave-by time (`No more boats today`). */
+    private const val MESSAGE_SP = 24f
+    private const val TIME_SP = 52f
+    private val NARROW_SIZE = SizeF(SMALL_MIN_WIDTH_DP, SMALL_MIN_HEIGHT_DP)
+    private val SMALL_SIZE = SizeF(BOAT_MIN_WIDTH_DP.toFloat(), SMALL_MIN_HEIGHT_DP)
+    private val MEDIUM_SIZE = SizeF(MEDIUM_MIN_WIDTH_DP.toFloat(), SMALL_MIN_HEIGHT_DP)
 
     suspend fun updateAll(context: Context) {
         val mgr = AppWidgetManager.getInstance(context) ?: return
@@ -64,31 +75,54 @@ object WidgetUpdater {
         context: Context,
         state: WidgetUiState,
         options: Bundle?,
-    ): RemoteViews {
-        val small = render(context, state, R.layout.widget_small)
-        val medium = render(context, state, R.layout.widget_medium)
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            RemoteViews(mapOf(SMALL_SIZE to small, MEDIUM_SIZE to medium))
+    ): RemoteViews =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            RemoteViews(
+                mapOf(
+                    NARROW_SIZE to render(context, state, R.layout.widget_small, boat = false),
+                    SMALL_SIZE to render(context, state, R.layout.widget_small),
+                    MEDIUM_SIZE to render(context, state, R.layout.widget_medium),
+                ),
+            )
         } else {
             val width = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) ?: 0
-            if (width >= MEDIUM_MIN_WIDTH_DP) medium else small
+            if (width >= MEDIUM_MIN_WIDTH_DP) {
+                render(context, state, R.layout.widget_medium)
+            } else {
+                render(context, state, R.layout.widget_small, boat = width >= BOAT_MIN_WIDTH_DP)
+            }
         }
-    }
 
     fun render(
         context: Context,
         state: WidgetUiState,
         layout: Int,
+        boat: Boolean = true,
     ): RemoteViews =
         RemoteViews(context.packageName, layout).apply {
-            // The 2×1 layout shows only leave-by, the ferry and the demo marker.
-            val compact = layout == R.layout.widget_small
-            setTextViewText(R.id.widget_headline, state.headline)
-            setText(R.id.widget_detail, state.detail)
-            setText(R.id.widget_caption, state.caption.takeUnless { compact })
-            setText(R.id.widget_next, state.next.takeUnless { compact })
+            val leave = state.leave
+            val ferry = state.ferry
+            // Leave states stack the engine's `Leave 5:00` as `Leave` / `5:00`; others show its headline as one line.
+            setText(R.id.widget_lead, leave?.lead)
+            setTextViewText(R.id.widget_big, leave?.time ?: state.headline)
+            setTextViewTextSize(R.id.widget_big, TypedValue.COMPLEX_UNIT_SP, if (leave != null) TIME_SP else MESSAGE_SP)
+            setText(R.id.widget_ferry, ferry?.ferry ?: state.detail)
+            setText(R.id.widget_destination, ferry?.destination)
             setViewVisibility(R.id.widget_demo, if (state.demo) View.VISIBLE else View.GONE)
-            setContentDescription(R.id.widget_root, listOfNotNull(state.headline, state.detail, state.next).joinToString(". "))
+            setViewVisibility(R.id.widget_boat, if (boat) View.VISIBLE else View.GONE)
+            if (layout == R.layout.widget_medium) {
+                val route = state.fromName != null && state.toName != null
+                setViewVisibility(R.id.widget_route, if (route) View.VISIBLE else View.GONE)
+                setTextViewText(R.id.widget_from_label, state.fromLabel.orEmpty())
+                setTextViewText(R.id.widget_from_name, state.fromName.orEmpty())
+                setTextViewText(R.id.widget_to_name, state.toName.orEmpty())
+                setText(R.id.widget_next, state.next)
+            }
+            setContentDescription(
+                R.id.widget_root,
+                listOfNotNull(state.headline, state.detail, state.next, context.getString(R.string.demo_marker).takeIf { state.demo })
+                    .joinToString(". "),
+            )
             val open = Intent(Intent.ACTION_VIEW, state.deepLink.toUri(), context, MainActivity::class.java)
             setOnClickPendingIntent(
                 R.id.widget_root,

@@ -59,6 +59,7 @@ import dev.whenboat.app.reminders.ChannelState
 import dev.whenboat.app.reminders.Channels
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.ClockPreference
+import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.widget.LeaveWidgetProvider
 import dev.whenboat.core.engine.ReminderSound
@@ -76,70 +77,57 @@ fun SettingsScreen(
     val context = LocalContext.current
     val uri = LocalUriHandler.current
     var confirmReset by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().background(WB.colors.paper).windowInsetsPadding(WindowInsets.safeDrawing)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = actions.onBack, modifier = Modifier.size(48.dp)) {
-                Icon(WhenBoatIcons.Back, contentDescription = stringResource(R.string.back), tint = WB.colors.ink)
+    Column(Modifier.fillMaxSize().background(WB.colors.bg).windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Row(Modifier.fillMaxWidth().padding(start = Space.gutter - 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = actions.onBack, modifier = Modifier.size(Space.target)) {
+                Icon(WhenBoatIcons.Back, contentDescription = stringResource(R.string.back), tint = WB.colors.blue)
             }
-            Text(stringResource(R.string.settings), Modifier.semantics { heading() }, style = WB.type.routeStop, color = WB.colors.ink)
         }
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Gutter).padding(bottom = 32.dp)) {
-            // Commutes
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Space.gutter).padding(bottom = 32.dp)) {
+            Text(stringResource(R.string.settings), Modifier.semantics { heading() }, style = WB.type.title, color = WB.colors.ink)
+
+            // 1. Commutes (and the assumptions for routes you browse)
             Section(stringResource(R.string.commutes))
             settings.commutes.forEach { c ->
                 val home = snapshot.terminal(c.home)?.shortName ?: c.home
                 val work = snapshot.terminal(c.work)?.shortName ?: c.work
                 val isDefault = c.id == settings.defaultCommute?.id
-                Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { actions.onEditCommute(c.id) }.padding(vertical = 10.dp)) {
-                    Text(c.name.ifBlank { "$home ⇄ $work" }, style = WB.type.tableTime, color = WB.colors.ink)
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .clickable(role = Role.Button) { actions.onEditCommute(c.id) }
+                        .padding(vertical = 10.dp),
+                ) {
+                    Text(c.name.ifBlank { "$home ⇄ $work" }, style = WB.type.body, color = WB.colors.ink)
                     Text(
                         if (isDefault) stringResource(R.string.default_commute) else stringResource(R.string.not_default),
-                        style = WB.type.footnote,
+                        style = WB.type.zoneNote,
                         color = WB.colors.ink2,
                     )
                 }
-                if (!isDefault) {
-                    TextLink(stringResource(R.string.make_default), {
-                        actions.onMakeDefault(c.id)
-                    }, style = WB.type.footnote, color = WB.colors.ink2)
-                }
+                if (!isDefault) TextLink(stringResource(R.string.make_default), { actions.onMakeDefault(c.id) })
                 Hairline()
             }
             TextLink(
                 stringResource(if (settings.commutes.isEmpty()) R.string.setup_commute else R.string.add_commute),
                 { actions.onEditCommute(null) },
             )
-
-            // Browsing assumptions
-            Section(stringResource(R.string.browsing))
-            Text(stringResource(R.string.browsing_explain), style = WB.type.footnote, color = WB.colors.ink2)
+            Text(
+                stringResource(R.string.browsing_defaults),
+                Modifier.padding(top = 16.dp),
+                style = WB.type.body,
+                color = WB.colors.ink,
+            )
+            Text(stringResource(R.string.browsing_explain), style = WB.type.zoneNote, color = WB.colors.ink2)
             Stepper(stringResource(R.string.to_the_terminal), settings.browse.accessMinutes, "min", { v ->
-                actions.update {
-                    it.copy(browse = it.browse.copy(accessMinutes = v))
-                }
+                actions.update { it.copy(browse = it.browse.copy(accessMinutes = v)) }
             })
             Stepper(stringResource(R.string.boarding_margin), settings.browse.marginMinutes, "min", { v ->
-                actions.update {
-                    it.copy(browse = it.browse.copy(marginMinutes = v))
-                }
+                actions.update { it.copy(browse = it.browse.copy(marginMinutes = v)) }
             })
 
-            // Clock
-            Section(stringResource(R.string.clock))
-            val systemLabel = stringResource(if (DateFormat.is24HourFormat(context)) R.string.clock_system_24 else R.string.clock_system_12)
-            Column(Modifier.selectableGroup()) {
-                Choice(systemLabel, settings.clock == ClockPreference.System) { actions.update { it.copy(clock = ClockPreference.System) } }
-                Choice(
-                    stringResource(R.string.clock_12),
-                    settings.clock == ClockPreference.H12,
-                ) { actions.update { it.copy(clock = ClockPreference.H12) } }
-                Choice(
-                    stringResource(R.string.clock_24),
-                    settings.clock == ClockPreference.H24,
-                ) { actions.update { it.copy(clock = ClockPreference.H24) } }
-            }
-
-            // Alerts
+            // 2. Leave alerts
             Section(stringResource(R.string.alerts))
             Column(Modifier.selectableGroup()) {
                 Choice(stringResource(R.string.sound_horn), settings.reminderSound == ReminderSound.Horn) {
@@ -161,7 +149,7 @@ fun SettingsScreen(
                         add(stringResource(R.string.status_inexact))
                     }
                 }
-            status.forEach { Text(it, Modifier.padding(vertical = 4.dp), style = WB.type.body, color = WB.colors.ink) }
+            status.forEach { Text(it, Modifier.padding(vertical = 4.dp), style = WB.type.note, color = WB.colors.ink) }
             TextLink(stringResource(R.string.horn_channel_settings), {
                 context.startActivity(Channels.channelSettingsIntent(context, Channels.LEAVE_HORN))
             })
@@ -174,36 +162,41 @@ fun SettingsScreen(
                 })
             }
             Toggle(stringResource(R.string.heads_up), stringResource(R.string.heads_up_explain), settings.headsUp) { on ->
-                actions.update {
-                    it.copy(headsUp = on)
-                }
+                actions.update { it.copy(headsUp = on) }
             }
 
-            // Widget
+            // 3. Display: clock and the home-screen widget
+            Section(stringResource(R.string.display))
+            Text(stringResource(R.string.clock), Modifier.padding(top = 4.dp), style = WB.type.zoneNote, color = WB.colors.ink2)
+            val systemLabel = stringResource(if (DateFormat.is24HourFormat(context)) R.string.clock_system_24 else R.string.clock_system_12)
+            Column(Modifier.selectableGroup()) {
+                Choice(systemLabel, settings.clock == ClockPreference.System) { actions.update { it.copy(clock = ClockPreference.System) } }
+                Choice(stringResource(R.string.clock_12), settings.clock == ClockPreference.H12) {
+                    actions.update { it.copy(clock = ClockPreference.H12) }
+                }
+                Choice(stringResource(R.string.clock_24), settings.clock == ClockPreference.H24) {
+                    actions.update { it.copy(clock = ClockPreference.H24) }
+                }
+            }
             val widgets = remember { AppWidgetManager.getInstance(context) }
             if (widgets.isRequestPinAppWidgetSupported) {
-                Section(stringResource(R.string.widget_label))
-                Text(stringResource(R.string.widget_description), style = WB.type.footnote, color = WB.colors.ink2)
                 TextLink(stringResource(R.string.add_widget), {
                     widgets.requestPinAppWidget(ComponentName(context, LeaveWidgetProvider::class.java), null, null)
                 })
+                Text(stringResource(R.string.widget_description), style = WB.type.zoneNote, color = WB.colors.ink2)
             }
 
-            // Privacy
+            // 4. Privacy
             Section(stringResource(R.string.privacy))
             Toggle(stringResource(R.string.telemetry), stringResource(R.string.telemetry_explain), settings.telemetryEnabled) { on ->
                 actions.update { it.copy(telemetryEnabled = on) }
             }
 
-            // Data
-            Section(stringResource(R.string.timetable))
-            Text(timetableSummary(snapshot), style = WB.type.body, color = WB.colors.ink)
-            if (!snapshot.synthetic) TextLink(stringResource(if (syncing) R.string.updating else R.string.update_now), actions.onSyncNow)
-            TextLink(stringResource(R.string.reset_all), { confirmReset = true })
-
-            // About
+            // 5. About: the timetable, attribution and links
             Section(stringResource(R.string.about))
-            Text(attribution(snapshot), style = WB.type.footnote, color = WB.colors.ink2)
+            Text(timetableSummary(snapshot), style = WB.type.note, color = WB.colors.ink)
+            if (!snapshot.synthetic) TextLink(stringResource(if (syncing) R.string.updating else R.string.update_now), actions.onSyncNow)
+            Text(attribution(snapshot), Modifier.padding(top = 8.dp), style = WB.type.zoneNote, color = WB.colors.ink2)
             TextLink(stringResource(R.string.privacy_policy), { uri.openUri(BuildConfig.PRIVACY_URL) })
             TextLink(stringResource(R.string.terms), { uri.openUri(BuildConfig.TERMS_URL) })
             TextLink(stringResource(R.string.licenses), { uri.openUri(BuildConfig.LICENSES_URL) })
@@ -211,9 +204,13 @@ fun SettingsScreen(
             Text(
                 "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}",
                 Modifier.padding(top = 8.dp),
-                style = WB.type.footnote,
+                style = WB.type.zoneNote,
                 color = WB.colors.ink2,
             )
+
+            // 6. Reset
+            Section(stringResource(R.string.reset))
+            TextLink(stringResource(R.string.reset_all), { confirmReset = true })
 
             if (BuildConfig.DEMO_ALLOWED) {
                 Section(stringResource(R.string.debug))
@@ -230,10 +227,12 @@ fun SettingsScreen(
                 TextButton({
                     confirmReset = false
                     actions.onReset()
-                }) { Text(stringResource(R.string.reset_confirm), color = WB.colors.accent) }
+                }) { Text(stringResource(R.string.reset_confirm), color = WB.colors.blue) }
             },
-            dismissButton = { TextButton({ confirmReset = false }) { Text(stringResource(R.string.cancel)) } },
-            containerColor = WB.colors.paper,
+            dismissButton = { TextButton({ confirmReset = false }) { Text(stringResource(R.string.cancel), color = WB.colors.blue) } },
+            containerColor = WB.colors.bg,
+            titleContentColor = WB.colors.ink,
+            textContentColor = WB.colors.ink2,
         )
     }
 }
@@ -263,10 +262,7 @@ private fun attribution(s: TimetableSnapshot): String {
 
 @Composable
 private fun Section(title: String) {
-    Column(Modifier.padding(top = 28.dp, bottom = 4.dp)) {
-        TopRule()
-        Label(title, Modifier.padding(top = 10.dp).semantics { heading() }, color = WB.colors.ink)
-    }
+    Label(title, Modifier.padding(top = 32.dp, bottom = 4.dp).semantics { heading() })
 }
 
 @Composable
@@ -282,7 +278,7 @@ private fun Choice(
         RadioButton(
             selected = selected,
             onClick = null,
-            colors = RadioButtonDefaults.colors(selectedColor = WB.colors.accent, unselectedColor = WB.colors.ink2),
+            colors = RadioButtonDefaults.colors(selectedColor = WB.colors.blue, unselectedColor = WB.colors.ink2),
         )
         Text(label, Modifier.padding(start = 12.dp), style = WB.type.body, color = WB.colors.ink)
     }
@@ -306,16 +302,18 @@ fun Toggle(
     ) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(label, style = WB.type.body, color = WB.colors.ink)
-            explain?.let { Text(it, style = WB.type.footnote, color = WB.colors.ink2) }
+            explain?.let { Text(it, style = WB.type.zoneNote, color = WB.colors.ink2) }
         }
         Switch(
             checked = checked,
             onCheckedChange = null,
             colors =
                 SwitchDefaults.colors(
-                    checkedTrackColor = WB.colors.ink,
-                    checkedThumbColor = WB.colors.paper,
-                    uncheckedTrackColor = WB.colors.wash,
+                    checkedTrackColor = WB.colors.blue,
+                    checkedThumbColor = WB.colors.bg,
+                    checkedBorderColor = WB.colors.blue,
+                    uncheckedTrackColor = WB.colors.panel,
+                    uncheckedThumbColor = WB.colors.ink2,
                     uncheckedBorderColor = WB.colors.rule,
                 ),
         )
