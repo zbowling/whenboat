@@ -4,11 +4,12 @@
 // partially corrupt value degrades to defaults instead of breaking the board.
 
 import type { Commute, Direction } from "../engine/direction";
+import { accessTotal } from "../engine/estimate";
 import type { Clock, Plan } from "../engine/types";
 import { type KV, readJSON, writeJSON } from "./storage";
 
 export const PREFS_KEY = "wb:prefs";
-export const PREFS_SCHEMA = 1;
+export const PREFS_SCHEMA = 2;
 
 export type ClockPref = "auto" | "h12" | "h24";
 export type Mode = "walk" | "bike" | "drive" | "transit";
@@ -16,9 +17,19 @@ export const MODES: readonly Mode[] = ["walk", "bike", "drive", "transit"];
 
 /** One direction of a saved commute: how the rider gets to the boat. */
 export interface Leg {
+  /**
+   * Minutes the engine uses to reach the terminal: the stored result of the
+   * engine's accessTotal() over `minutes` and the Drive answer below.
+   */
   accessMinutes: number;
+  /** Minutes the rider typed for "Minutes to the terminal". */
+  minutes: number;
   marginMinutes: number;
   mode: Mode;
+  /** Drive only: do `minutes` already include parking and the walk to the gate? null = not answered. */
+  includesParkingAndWalk: boolean | null;
+  /** Drive only, when the answer is no: minutes added for parking and the walk to the gate. */
+  parkingAndWalkMinutes: number | null;
   /** "home" / "work" — shown as "Leave {place} by". Empty = no place. */
   placeLabel: string;
   /** Commute window [start, end) in operator time, "HH:MM". */
@@ -47,12 +58,34 @@ export interface Prefs {
   telemetry: boolean;
 }
 
-export const LIMITS = { access: [0, 180], margin: [0, 60], label: 24 } as const;
+/** `access` bounds typed minutes; `total` bounds typed + parking (what the engine uses). */
+export const LIMITS = { access: [0, 180], parking: [0, 60], total: [0, 240], margin: [0, 60], label: 24 } as const;
+
+export const DEFAULT_PARKING_MINUTES = 5;
+
+const LEG_DEFAULTS = {
+  accessMinutes: 10,
+  minutes: 10,
+  marginMinutes: 5,
+  mode: "walk",
+  includesParkingAndWalk: null,
+  parkingAndWalkMinutes: null,
+} as const;
 
 export const defaultLeg = (dir: Direction): Leg =>
   dir === "morning"
-    ? { accessMinutes: 10, marginMinutes: 5, mode: "walk", placeLabel: "home", start: "06:30", end: "10:00" }
-    : { accessMinutes: 10, marginMinutes: 5, mode: "walk", placeLabel: "work", start: "16:00", end: "19:30" };
+    ? { ...LEG_DEFAULTS, placeLabel: "home", start: "06:30", end: "10:00" }
+    : { ...LEG_DEFAULTS, placeLabel: "work", start: "16:00", end: "19:30" };
+
+/** The total the engine uses for a leg (Drive adds parking when the rider said it isn't included). */
+export function legTotal(l: Pick<Leg, "mode" | "minutes" | "includesParkingAndWalk" | "parkingAndWalkMinutes">) {
+  return accessTotal({
+    mode: l.mode,
+    minutes: l.minutes,
+    includesParkingAndWalk: l.mode === "drive" ? l.includesParkingAndWalk : null,
+    parkingAndWalkMinutes: l.parkingAndWalkMinutes,
+  });
+}
 
 export function defaultPrefs(): Prefs {
   return {
@@ -86,6 +119,27 @@ const MIGRATIONS: Record<number, (old: Raw) => Raw> = {
     browse: old.browse ?? { accessMinutes: old.accessMinutes, marginMinutes: old.marginMinutes },
     clock: old.clock,
     telemetry: old.telemetry,
+  }),
+  // Legs gain the typed minutes and the Drive parking answer. Schema 1 stored
+  // only the minutes the engine used, so they become the typed minutes, and
+  // the parking question is unanswered.
+  1: (old) => ({
+    ...old,
+    schema: 2,
+    commutes: (Array.isArray(old.commutes) ? old.commutes : []).map((c: unknown) => {
+      if (!c || typeof c !== "object") return c;
+      const r = c as Raw;
+      const leg = (l: unknown) =>
+        l && typeof l === "object"
+          ? {
+              ...(l as Raw),
+              minutes: (l as Raw).accessMinutes,
+              includesParkingAndWalk: null,
+              parkingAndWalkMinutes: null,
+            }
+          : l;
+      return { ...r, morning: leg(r.morning), evening: leg(r.evening) };
+    }),
   }),
 };
 
@@ -121,10 +175,19 @@ export function cleanLabel(x: unknown, dflt = ""): string {
 function sanitizeLeg(x: unknown, dir: Direction): Leg {
   const d = defaultLeg(dir);
   const r = (x && typeof x === "object" ? x : {}) as Raw;
+  const mode = MODES.includes(r.mode as Mode) ? (r.mode as Mode) : d.mode;
+  const minutes = int(r.minutes ?? r.accessMinutes, LIMITS.access[0], LIMITS.access[1], d.minutes);
+  const includes = mode === "drive" && typeof r.includesParkingAndWalk === "boolean" ? r.includesParkingAndWalk : null;
+  const parking =
+    includes === false
+      ? int(r.parkingAndWalkMinutes, LIMITS.parking[0], LIMITS.parking[1], DEFAULT_PARKING_MINUTES)
+      : null;
+  const parts = { mode, minutes, includesParkingAndWalk: includes, parkingAndWalkMinutes: parking };
   return {
-    accessMinutes: int(r.accessMinutes, LIMITS.access[0], LIMITS.access[1], d.accessMinutes),
+    // Always recomputed from the parts, so the stored total can't drift.
+    accessMinutes: legTotal(parts).totalMinutes,
+    ...parts,
     marginMinutes: int(r.marginMinutes, LIMITS.margin[0], LIMITS.margin[1], d.marginMinutes),
-    mode: MODES.includes(r.mode as Mode) ? (r.mode as Mode) : d.mode,
     placeLabel: cleanLabel(r.placeLabel, d.placeLabel),
     start: typeof r.start === "string" && HHMM.test(r.start) ? r.start : d.start,
     end: typeof r.end === "string" && HHMM.test(r.end) ? r.end : d.end,
@@ -221,6 +284,8 @@ export interface PlanChoice {
   commute: SavedCommute | null;
   direction: Direction | null;
   mode: Mode | null;
+  /** Drive only: minutes for parking and the walk to the gate included in plan.accessMinutes. */
+  parkingMinutes: number | null;
 }
 
 /** The plan for a terminal pair: a saved commute's leg if the pair is one, else browsing. */
@@ -238,7 +303,14 @@ export function planFor(p: Prefs, from: string, to: string): PlanChoice {
       commute: c,
       direction,
       mode: leg.mode,
+      parkingMinutes: leg.mode === "drive" && leg.includesParkingAndWalk === false ? leg.parkingAndWalkMinutes : null,
     };
   }
-  return { plan: { ...p.browse, placeLabel: null }, commute: null, direction: null, mode: null };
+  return {
+    plan: { ...p.browse, placeLabel: null },
+    commute: null,
+    direction: null,
+    mode: null,
+    parkingMinutes: null,
+  };
 }

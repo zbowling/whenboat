@@ -3,8 +3,8 @@
 // captions and the footnote around them.
 
 import { evaluate, nextTextChange } from "../engine/answer";
-import type { DirectionChoice } from "../engine/direction";
-import { absoluteDate, addDays, clockTime, dayLabel, localDate, zonedInstant } from "../engine/time";
+import { BROWSING_CAPTION, directionCaption, type DirectionChoice } from "../engine/direction";
+import { absoluteDate, addDays, clockTime, dayLabel, fullTime, localDate, zonedInstant } from "../engine/time";
 import type { Answer, Clock, DateStatus, DepartureBoard, Plan } from "../engine/types";
 import type { Mode } from "./prefs";
 
@@ -116,12 +116,13 @@ export function nextChange(answer: Answer, rows: ReturnType<typeof rowsFor>, now
 
 const DIR_WORD = { morning: "Morning", evening: "Evening" } as const;
 
+/**
+ * The caption above the route, from the engine: `EVENING · AUTOMATIC`,
+ * `MORNING · UNTIL 7:30`, `EVENING · OUTSIDE COMMUTE HOURS` for a commute;
+ * `BROWSING` only for a route the rider picked without a commute.
+ */
 export function caption(choice: DirectionChoice | null, timeZone: string, clock: Clock): string {
-  if (!choice) return "Browsing";
-  const dir = DIR_WORD[choice.direction];
-  if (choice.overridden && choice.overrideExpiresAt !== null)
-    return `${dir} · until ${clockTime(choice.overrideExpiresAt, timeZone, clock)}`;
-  return choice.inWindow ? `${dir} · automatic` : "Browsing";
+  return choice ? directionCaption(choice, timeZone, clock) : BROWSING_CAPTION;
 }
 
 /** "Evening · walk 15 min + 5 min margin · San Francisco Bay Ferry timetable". */
@@ -130,23 +131,46 @@ export function assumptions(args: {
   mode: Mode | null;
   plan: Plan;
   operator: string | null;
+  /** Drive: parking and walk to the gate, already included in plan.accessMinutes. */
+  parkingMinutes?: number | null;
 }): string {
   const { direction, mode, plan, operator } = args;
   const head = direction ? DIR_WORD[direction] : "Browsing";
-  const access = mode ? `${mode} ${plan.accessMinutes} min` : `${plan.accessMinutes} min to the terminal`;
+  const parking = mode === "drive" && args.parkingMinutes ? args.parkingMinutes : 0;
+  const access = mode
+    ? `${mode} ${plan.accessMinutes - parking} min${parking ? ` + ${parking} min parking` : ""}`
+    : `${plan.accessMinutes} min to the terminal`;
   return [head, `${access} + ${plan.marginMinutes} min margin`, operator ? `${operator} timetable` : null]
     .filter(Boolean)
     .join(" · ");
 }
 
 export function realtimeLine(board: DepartureBoard, supported: boolean, clock: Clock): string {
-  const t = (iso: string) => clockTime(Date.parse(iso), board.timeZone, clock);
+  // A cached document can be days old (it's kept at any age); say which day.
+  const today = localDate(Date.parse(board.generatedAt), board.timeZone);
+  const t = (iso: string) => {
+    const ms = Date.parse(iso);
+    const day = localDate(ms, board.timeZone);
+    const time = clockTime(ms, board.timeZone, clock);
+    return day === today ? time : `${absoluteDate(day)} ${time}`;
+  };
   if (!supported || board.realtime.status === "none") return "Timetable times only. No live updates for this route.";
   if (board.realtime.status === "fresh" && board.realtime.observedAt)
     return `Live updates as of ${t(board.realtime.observedAt)}.`;
   if (board.realtime.status === "stale" && board.realtime.observedAt)
     return `Live updates are delayed (last ${t(board.realtime.observedAt)}). Using the timetable.`;
   return "Live updates are unavailable right now. Using the timetable.";
+}
+
+/**
+ * "the 8:10 PM ferry", "the 5:20 PM ferry tomorrow", "the 5:20 PM ferry on Wed":
+ * names an alternative sailing by its departure day, so a one-tap alert never
+ * hides that it's for another day.
+ */
+export function sailingName(departure: number, now: number, timeZone: string, clock: Clock): string {
+  const day = dayLabel(localDate(departure, timeZone), localDate(now, timeZone));
+  const when = day === "today" ? "" : day === "tomorrow" ? " tomorrow" : ` on ${day}`;
+  return `the ${fullTime(departure, timeZone, clock)} ferry${when}`;
 }
 
 /** Splits engine detail text at the accent middle dot for rendering. */

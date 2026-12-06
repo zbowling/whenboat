@@ -73,6 +73,22 @@ test("reminder sheet armed, and the bell on the row", async ({ page }) => {
   await shot(page, "mobile-armed-bell");
 });
 
+test("settings: the Drive question, and Save blocked by validation", async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  await board(page);
+  await page.locator("#open-settings").click();
+  await page.locator("#s-evening-mode").selectOption("drive");
+  await page.locator('[data-leg="evening"]').getByLabel("No, add minutes").check();
+  await page.locator("#s-evening-end").fill("15:00");
+  await page.locator("#s-save").click();
+  await expect(page.locator("#s-errors li")).toHaveText([
+    "The evening window must end after it starts, on the same day",
+  ]);
+  await shot(page, "mobile-settings-errors");
+  await page.locator('[data-leg="evening"] [data-f="total"]').scrollIntoViewIfNeeded();
+  await shot(page, "mobile-settings-drive");
+});
+
 test("legal page", async ({ page }) => {
   await page.setViewportSize(MOBILE);
   await page.emulateMedia({ colorScheme: "light" });

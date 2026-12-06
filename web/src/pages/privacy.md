@@ -21,10 +21,10 @@ This policy is published by **[OWNER: publisher's legal name]**, **[OWNER: posta
 These are stored only on your device (in the apps' local storage, or in your browser's `localStorage` for this site). They are not uploaded to WhenBoat:
 
 - **Commutes**: your home and work terminals, commute days, morning and evening windows.
-- **Access times**: the minutes you take to reach the terminal, your boarding margin, and how you get there (walk, bike, drive, transit).
+- **Access times**: the minutes you take to reach the terminal, your boarding margin, and how you get there (walk, bike, drive, transit). If you drive, whether those minutes include parking and the walk to the gate, and the extra minutes if they don't.
 - **Place labels** such as "home" and "work".
 - **Stopwatch samples** (apps): if you time your walk to the terminal, the timings stay on the device.
-- **Reminders**: one-off "Remind me to leave" alerts and routine commute notifications.
+- **Reminders**: one-off "Remind me to leave" alerts. In the apps only, also the optional quiet heads-up before your routine commutes, which is off unless you turn it on.
 - **Preferences**: 12- or 24-hour clock, the telemetry switch, the last route you viewed, and a manual direction flip.
 - **Cached timetables**: the timetable files and the latest live-update file, so the board works offline.
 
@@ -32,13 +32,13 @@ Share links contain only the two terminals (`/?from=…&to=…`). They never inc
 
 ### Backups
 
-- **iPhone, iPad, Mac**: your settings and commutes can be included in iCloud or device backups, according to your Apple backup settings. The timetable cache is excluded from backups.
-- **Android**: Android Auto Backup can include your settings and commutes, according to your Google backup settings. The timetable cache is excluded.
+- **iPhone, iPad, Mac, Apple Watch**: your settings, commutes and reminders can be included in iCloud or device backups, according to your Apple backup settings. The downloaded timetable cache is excluded from backups; it is downloaded again when needed.
+- **Android**: Android Auto Backup can include your settings, commutes and reminders, according to your Google backup settings. The downloaded timetable cache is excluded.
 - **Website**: browser storage is not backed up by WhenBoat. Your browser's own sync features, if any, apply.
 
 ### Notifications are local
 
-App reminders are scheduled by your device's operating system. There is no WhenBoat push-notification server, so nothing about your reminders leaves the device. On the website, "Remind me to leave" works only while the page is open; it uses a timer in the page, and it shows a system notification only if you had already allowed notifications for this site. The website never asks for notification permission.
+App reminders, and the apps' optional heads-up before routine commutes (off by default; only on your commute days, inside your commute window, and never a second notification for a sailing you already set a reminder for), are scheduled by your device's operating system. There is no WhenBoat push-notification server, so nothing about your reminders leaves the device. The website has no routine heads-up. On the website, "Remind me to leave" works only while the page is open; it uses a timer in the page, and it shows a system notification only if you had already allowed notifications for this site. The website never asks for notification permission.
 
 ## What is sent over the network
 
@@ -51,7 +51,9 @@ The website and the apps download from the WhenBoat API (`[OWNER: API host name]
 - timetable files for upcoming days,
 - live updates and service alerts, when available for your region.
 
-These requests are the same for everyone. They contain no account, no identifiers and nothing from your settings. As with any internet request, Cloudflare processes ordinary request metadata to deliver the response: your IP address, the time, the address requested, and your browser or app's user agent. Request logs are kept according to the configured Workers Logs setting: **[OWNER: confirm the Workers Logs retention period and whether logs are enabled]**.
+The apps also refresh this data in the background so the answer is current when you look: on iPhone, iPad and Apple Watch the system decides when, typically a few times a day; on Android the system schedules it a few times a day. These background requests are the same as the ones above.
+
+These requests are the same for everyone. They contain no account, no identifiers and nothing from your settings. As with any internet request, Cloudflare processes ordinary request metadata to deliver the response: your IP address, the time, the address requested, and your browser or app's user agent. Request logging (Cloudflare Workers Logs) is turned off by default in WhenBoat's production configuration. **[OWNER: if you enable Workers Logs, say so here and state the retention period.]**
 
 The website itself is also served by Cloudflare, with the same kind of request metadata.
 
@@ -61,6 +63,7 @@ To learn which routes people use, so we know where timetable quality matters mos
 
 - **What**: the two terminals of a route (for example, San Francisco Ferry Building → Alameda Seaplane), the platform (`web`, `ios`, `android`, …), the app version, and whether you were viewing a saved commute, browsing, or setting a reminder.
 - **How often**: at most once per terminal pair per day. The device remembers which pairs it has already counted today.
+- **How it's sent on the website**: as a small web request with a JSON body. Because the API is on a different address from the website, your browser first sends a short permission check (a CORS "preflight") to the API. The check carries no count and nothing from your settings, only ordinary request metadata.
 - **Coarse location**: Cloudflare's edge derives an approximate country, region and city from the request's IP address and attaches it to the count. Your IP address itself is not stored with the count. Your device's location is never used.
 - **No identifiers**: no account, device ID, advertising ID, cookie or fingerprint. Counts can't be linked back to you or to each other.
 - **Turning it off**: Settings → Privacy → "Share anonymous route counts". On the website, if your browser sends [Global Privacy Control](https://globalprivacycontrol.org/), nothing is sent whatever the switch says, and the API also discards any count that arrives with the `Sec-GPC: 1` header.

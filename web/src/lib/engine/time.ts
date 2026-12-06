@@ -78,21 +78,38 @@ export function isoWeekday(date: string): number {
   return d === 0 ? 7 : d;
 }
 
-/** Instant for a local wall-clock time in a zone. In a DST gap the later instant is used. */
+/** The wall clock at `ms`, read as if it were UTC (ms precision dropped). */
+function wallAsUtc(ms: number, timeZone: string): number {
+  const p = localParts(ms, timeZone);
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+}
+
+/**
+ * Instant for a local wall-clock time in a zone, with java.time's
+ * `ZonedDateTime.of` semantics (the Kotlin and Swift ports agree):
+ * - in a DST overlap (fall back) the earlier instant is used;
+ * - in a DST gap (spring forward) the time moves forward by the gap, i.e. it
+ *   is read with the offset from before the transition (02:30 → 03:30).
+ * Works for zones on either side of UTC, including gaps at midnight.
+ */
 export function zonedInstant(date: string, hour: number, minute: number, timeZone: string, second = 0): number {
   const y = Number(date.slice(0, 4));
   const mo = Number(date.slice(5, 7));
   const d = Number(date.slice(8, 10));
   const wanted = Date.UTC(y, mo - 1, d, hour, minute, second);
-  let guess = wanted;
-  for (let i = 0; i < 3; i++) {
-    const p = localParts(guess, timeZone);
-    const seen = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
-    const diff = wanted - seen;
-    if (diff === 0) return guess;
-    guess += diff;
-  }
-  return guess;
+  // Offsets a day either side bracket at most one transition near `wanted`
+  // (real offsets are within ±14 h).
+  const DAY = 86_400_000;
+  const before = wallAsUtc(wanted - DAY, timeZone) - (wanted - DAY);
+  const after = wallAsUtc(wanted + DAY, timeZone) - (wanted + DAY);
+  const early = wanted - before;
+  const late = wanted - after;
+  const earlyOk = wallAsUtc(early, timeZone) === wanted;
+  const lateOk = wallAsUtc(late, timeZone) === wanted;
+  if (earlyOk && lateOk) return Math.min(early, late); // overlap: the earlier instant
+  if (lateOk) return late;
+  // Valid with the old offset, or a gap: the old offset shifts it past the gap.
+  return early;
 }
 
 /** "5:20" / "17:20" — compact, no day period (main screen). */

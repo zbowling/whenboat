@@ -6,6 +6,7 @@ import { dayLabel, fullTime, localDate } from "../engine/time";
 import type { Clock, DepartureBoard, TerminalRef } from "../engine/types";
 import { type ArmedAlert, alertFromPlan, primeAudio } from "./alert";
 import { $, h, setText, show } from "./dom";
+import { sailingName } from "./model";
 import { LIMITS } from "./prefs";
 
 export interface SheetDeps {
@@ -40,7 +41,7 @@ export function createReminderSheet(deps: SheetDeps) {
       board,
       sailingId: ctx.sailingId,
       now,
-      plan: { accessMinutes: minutes(access, LIMITS.access[1]), marginMinutes: minutes(margin, LIMITS.margin[1]) },
+      plan: { accessMinutes: minutes(access, LIMITS.total[1]), marginMinutes: minutes(margin, LIMITS.margin[1]) },
       sound,
       clock: deps.clock(),
     });
@@ -81,7 +82,7 @@ export function createReminderSheet(deps: SheetDeps) {
         for (const id of plan.alternatives) {
           const alt = board.sailings.find((x) => x.id === id);
           if (!alt) continue;
-          const label = `Remind me for the ${fullTime(Date.parse(alt.scheduledDeparture), board.timeZone, ck)} ferry instead`;
+          const label = `Remind me for ${sailingName(Date.parse(alt.scheduledDeparture), now, board.timeZone, ck)} instead`;
           const b = h("button", { type: "button", class: "textbtn", "data-alt": id }, label);
           ul.append(h("li", {}, b));
         }
@@ -110,7 +111,7 @@ export function createReminderSheet(deps: SheetDeps) {
       region: r.board.region,
       from: c.from,
       to: c.to,
-      accessMinutes: minutes(access, LIMITS.access[1]),
+      accessMinutes: minutes(access, LIMITS.total[1]),
       marginMinutes: minutes(margin, LIMITS.margin[1]),
       sound: primed ? "horn" : "quiet",
     });

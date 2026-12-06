@@ -36,6 +36,17 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
+test("axe: settings with the Drive question and validation messages", async ({ page }) => {
+  await openBoard(page, { prefs: COMMUTE_PREFS });
+  await page.locator("#open-settings").click();
+  await page.locator("#s-evening-mode").selectOption("drive");
+  await page.locator('[data-leg="evening"]').getByLabel("No, add minutes").check();
+  for (const box of await page.locator('input[name="s-day"]').all()) await box.uncheck();
+  await page.locator("#s-save").click();
+  await expect(page.locator("#s-errors")).toBeFocused();
+  expect(await seriousViolations(page)).toEqual([]);
+});
+
 test("axe: board with no route chosen", async ({ page }) => {
   await openBoard(page);
   await expect(headline(page)).toHaveText("Choose your route");
@@ -74,9 +85,9 @@ test("keyboard only: skip link, route, flip, reminder sheet, settings", async ({
   await page.keyboard.press("Tab");
   await expect(page.locator("#flip")).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.locator("#caption-text")).toHaveText("Morning · until 7:30");
+  await expect(page.locator("#caption-text")).toHaveText("MORNING · UNTIL 7:30");
   await page.keyboard.press("Space");
-  await expect(page.locator("#caption-text")).toHaveText("Evening · automatic");
+  await expect(page.locator("#caption-text")).toHaveText("EVENING · AUTOMATIC");
   // Reminder sheet opens with focus inside and returns focus on Escape.
   await page.keyboard.press("Tab");
   await expect(page.locator("#remind-answer")).toBeFocused();

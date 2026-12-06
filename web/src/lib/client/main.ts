@@ -10,7 +10,16 @@ import { planReminder } from "../engine/reminder";
 import { absoluteDate, clockTime, fullTime, localDate } from "../engine/time";
 import type { Answer, DepartureBoard, TerminalRef } from "../engine/types";
 import { API_BASE, APP_VERSION, OPERATOR_FALLBACK, REGION } from "../config";
-import { type ArmedAlert, checkAlert, loadAlert, notifyIfGranted, playHorn, primeAudio, saveAlert } from "./alert";
+import {
+  alertFromPlan,
+  type ArmedAlert,
+  checkAlert,
+  loadAlert,
+  notifyIfGranted,
+  playHorn,
+  primeAudio,
+  saveAlert,
+} from "./alert";
 import { apiUrl, getJSON } from "./api";
 import { boardFromCache, DataCache, DEFAULT_TIME_ZONE, wantedDates } from "./cache";
 import type { Manifest, TerminalCatalog } from "./contract";
@@ -24,6 +33,7 @@ import {
   realtimeLine,
   type RowVM,
   rowsFor,
+  sailingName,
   splitDot,
   timetableNote,
   upcoming,
@@ -140,10 +150,15 @@ export function boot() {
     return { route: null, choice: null };
   }
 
-  function setRoute(route: Route) {
+  /**
+   * Show a route. `persist` remembers it as the last route; a notification
+   * tap shows the alert's sailing without persisting browsing mode, so the
+   * next visit still opens on the commute.
+   */
+  function setRoute(route: Route, persist = true) {
     const viaLink = view.kind === "browse" && view.viaLink;
     view = { kind: "browse", route, viaLink };
-    saveLastRoute(kv, route);
+    if (persist) saveLastRoute(kv, route);
     // Only a page opened from a share link keeps its URL in step; otherwise
     // the address bar stays "/" so a saved commute never leaks into a URL.
     if (viaLink) history.replaceState(null, "", shareUrl(location.origin, route));
@@ -281,7 +296,9 @@ export function boot() {
     if (c === "fire" && alert) {
       const fired: ArmedAlert = { ...alert, state: "fired", handledAt: now };
       setAlert(fired);
-      notifyIfGranted(fired, fired.title, fired.body);
+      notifyIfGranted(fired, fired.title, fired.body, () => {
+        showAlertSailing(fired);
+      });
       void playHorn(horn).then((ok) => {
         if (alert?.key === fired.key) {
           setAlert({ ...alert, played: ok });
@@ -292,6 +309,48 @@ export function boot() {
       // Deadline passed while the page was hidden or closed: no obsolete horn.
       setAlert({ ...alert, state: "late", handledAt: now });
     }
+  }
+
+  /** A notification tap: bring the page forward on the alert's route and day, without persisting it. */
+  function showAlertSailing(a: ArmedAlert) {
+    window.focus();
+    const now = Date.now();
+    const shown = current(now).route;
+    if (shown?.from !== a.from.id || shown.to !== a.to.id) setRoute({ from: a.from.id, to: a.to.id }, false);
+    selectedDate = a.serviceDate;
+    render();
+  }
+
+  /**
+   * One tap on an alternative in the banner arms it with the same travel
+   * time and margin, inside this click (which also unlocks the horn).
+   */
+  async function armAlternative(sailingId: string) {
+    const prev = alert;
+    if (!prev) return;
+    const primed = await primeAudio(horn);
+    const now = Date.now();
+    const b = boardFor(prev.from, prev.to, now);
+    const sound = primed ? "horn" : "quiet";
+    const minutes = { accessMinutes: prev.accessMinutes, marginMinutes: prev.marginMinutes };
+    const plan = planReminder({ board: b, sailingId, now, plan: minutes, sound, clock: clock() });
+    const sailing = b.sailings.find((x) => x.id === sailingId);
+    const next =
+      sailing && alertFromPlan({ plan, sailing, region: b.region, from: prev.from, to: prev.to, ...minutes, sound });
+    if (!next) {
+      render(); // e.g. its leave time passed meanwhile: the banner offers what's left
+      return;
+    }
+    setAlert(next);
+    render();
+    // Confirm only after the timer is armed, then keep focus near it.
+    setText(
+      $("live"),
+      primed
+        ? next.confirmation
+        : `${next.confirmation}. This browser didn’t allow sound, so the alert will be visual only.`,
+    );
+    $("armed-line").focus();
   }
 
   function drawBanner(now: number) {
@@ -321,7 +380,12 @@ export function boot() {
       );
     } else {
       setText($("alert-title"), plan.text.message ?? "Your ferry was cancelled");
-      setText($("alert-body"), "Pick another sailing if you’d like a new alert. Nothing is re-armed automatically.");
+      setText(
+        $("alert-body"),
+        plan.alternatives.length
+          ? "Pick another sailing for a new alert with the same travel time. Nothing is re-armed automatically."
+          : "There’s no later sailing to offer. Nothing is re-armed automatically.",
+      );
     }
     for (const id of plan.alternatives) {
       const s = b.sailings.find((x) => x.id === id);
@@ -329,7 +393,7 @@ export function boot() {
       const btn = h(
         "button",
         { type: "button", class: "textbtn", "data-alt": id },
-        `Remind me for the ${fullTime(Date.parse(s.scheduledDeparture), b.timeZone, ck)} ferry`,
+        `Remind me for ${sailingName(Date.parse(s.scheduledDeparture), now, b.timeZone, ck)}`,
       );
       alts.append(h("li", {}, btn));
     }
@@ -426,7 +490,13 @@ export function boot() {
       const onAnswer = canRemind && alert.sailingId === primaryId;
       const sameRoute = alert.from.id === board.from.id && alert.to.id === board.to.id;
       const where = sameRoute ? "" : ` from ${alert.from.shortName} to ${alert.to.shortName}`;
-      const text = `Alert at ${t(alert.fireAt)} for the ${t(Date.parse(alert.scheduledDeparture))} ferry${where}, while this page is open.`;
+      const sailing = sailingName(
+        Date.parse(alert.scheduledDeparture),
+        Date.parse(board.generatedAt),
+        board.timeZone,
+        clock(),
+      );
+      const text = `Alert at ${t(alert.fireAt)} for ${sailing}${where}, while this page is open.`;
       const key = `${text}|${onAnswer}`;
       if (armedLine.dataset.text !== key) {
         const edit = onAnswer
@@ -505,7 +575,13 @@ export function boot() {
     const opName = operators?.[0]?.name ?? null;
     setText(
       $("assume"),
-      assumptions({ direction: plan.direction, mode: plan.mode, plan: plan.plan, operator: opName }),
+      assumptions({
+        direction: plan.direction,
+        mode: plan.mode,
+        plan: plan.plan,
+        operator: opName,
+        parkingMinutes: plan.parkingMinutes,
+      }),
     );
     const syn = $("synthetic");
     show(syn, board.schedule.synthetic);
@@ -795,7 +871,7 @@ export function boot() {
   });
   $("alert-alts").addEventListener("click", (e) => {
     const id = (e.target as HTMLElement).closest<HTMLElement>("[data-alt]")?.dataset.alt;
-    if (id && alert) openSheetFor(id, alert.from, alert.to);
+    if (id && alert) void armAlternative(id);
   });
   $("alert-dismiss").addEventListener("click", () => {
     setAlert(null);

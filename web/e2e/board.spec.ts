@@ -9,7 +9,7 @@ test("commute: the three levels of attention with the saved place label", async 
   await expect(headline(page)).toHaveText("Leave in 12 min");
   await expect(detail(page)).toHaveText("Leave work by 5:00 · 5:20 ferry");
   await expect(next(page)).toHaveText("Next option: leave 5:45");
-  await expect(page.locator("#caption-text")).toHaveText("Evening · automatic");
+  await expect(page.locator("#caption-text")).toHaveText("EVENING · AUTOMATIC");
   await expect(page.locator("#from-name")).toHaveText("San Francisco Ferry Building");
   await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
   expect(await rowTexts(page)).toEqual(["5:20 leave 5:00", "6:05 leave 5:45", "7:00 leave 6:40"]);
@@ -31,7 +31,7 @@ test("browsing a shared link says 'Leave by' with the browsing plan", async ({ p
   await openBoard(page, { path: LINK });
   await expect(headline(page)).toHaveText("Leave in 17 min");
   await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
-  await expect(page.locator("#caption-text")).toHaveText("Browsing");
+  await expect(page.locator("#caption-text")).toHaveText("BROWSING");
   await expect(page.locator("#assume")).toHaveText(
     "Browsing · 10 min to the terminal + 5 min margin · San Francisco Bay Ferry timetable",
   );
@@ -68,13 +68,19 @@ test("direction flip: commute override until the window ends, then back", async 
   await openBoard(page, { prefs: COMMUTE_PREFS });
   await page.locator("#flip").click();
   await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
-  await expect(page.locator("#caption-text")).toHaveText("Morning · until 7:30");
+  await expect(page.locator("#caption-text")).toHaveText("MORNING · UNTIL 7:30");
   await expect(headline(page)).toHaveText("No more boats today");
-  await expect(detail(page)).toHaveText("Next: Wed 7:00 ferry · leave by 6:43");
+  await expect(detail(page)).toHaveText("Next: Wed 7:00 AM ferry · leave by 6:43 AM");
   await expect(next(page)).toHaveText("Last boat today was 7:00");
   await page.locator("#flip").click();
-  await expect(page.locator("#caption-text")).toHaveText("Evening · automatic");
+  await expect(page.locator("#caption-text")).toHaveText("EVENING · AUTOMATIC");
   await expect(headline(page)).toHaveText("Leave in 12 min");
+});
+
+test("a commute outside its window says so in the caption", async ({ page }) => {
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T21:00:00-08:00" });
+  await expect(page.locator("#caption-text")).toHaveText("MORNING · OUTSIDE COMMUTE HOURS");
+  await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
 });
 
 test("direction flip on a shared link keeps the URL to from/to only", async ({ page }) => {

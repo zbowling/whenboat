@@ -46,6 +46,10 @@ const legs = [
         <select id="s-commute" class="field-select"></select>
       </div>
       <div id="s-editor" hidden>
+        <div class="form-errors" id="s-errors" tabindex="-1" role="group" aria-labelledby="s-errors-title" hidden>
+          <p id="s-errors-title">Fix this commute before saving:</p>
+          <ul id="s-errors-list" aria-live="polite"></ul>
+        </div>
         <div class="field">
           <label for="s-home">Home terminal</label>
           <select id="s-home" class="field-select">
@@ -105,11 +109,39 @@ const legs = [
                   min="0"
                   max="180"
                   step="1"
-                  data-f="accessMinutes"
+                  data-f="minutes"
                 />{" "}
                 <span class="unit">min</span>
               </span>
             </div>
+            <fieldset class="drive" data-f="drive" hidden>
+              <legend class="question">Does that include parking and walking to the gate?</legend>
+              <div class="choices">
+                <label class="choice">
+                  <input type="radio" name={`s-${leg.key}-parking`} value="yes" data-f="parkingYes" /> Yes
+                </label>
+                <label class="choice">
+                  <input type="radio" name={`s-${leg.key}-parking`} value="no" data-f="parkingNo" /> No, add minutes
+                </label>
+              </div>
+              <div class="field" data-f="parkingField" hidden>
+                <label for={`s-${leg.key}-parking-min`}>Parking and walk to the gate</label>
+                <span>
+                  <input
+                    id={`s-${leg.key}-parking-min`}
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    max="60"
+                    step="1"
+                    data-f="parkingAndWalkMinutes"
+                  />{" "}
+                  <span class="unit">min</span>
+                </span>
+              </div>
+              <p class="help" data-f="total" aria-live="polite"></p>
+              <p class="help">WhenBoat doesn’t predict traffic.</p>
+            </fieldset>
             <div class="field">
               <label for={`s-${leg.key}-margin`}>Boarding margin</label>
               <span>
@@ -136,8 +168,8 @@ const legs = [
           </fieldset>
         ))}
         <p class="help">
-          Windows are in Pacific Time. Between the morning window's end and the evening window's end the board shows the
-          evening trip; otherwise the morning one.
+          Windows are in Pacific Time and each starts and ends on the same day. Between the morning window's end and the
+          evening window's end the board shows the evening trip; otherwise the morning one.
         </p>
         <label class="choice">
           <input type="checkbox" id="s-default" />

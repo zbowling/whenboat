@@ -120,11 +120,19 @@ export async function playHorn(audio: HTMLAudioElement): Promise<boolean> {
   }
 }
 
-/** Uses the Notification API only if permission was already granted. Never prompts. */
-export function notifyIfGranted(a: ArmedAlert, title: string, body: string): void {
+/**
+ * Uses the Notification API only if permission was already granted. Never
+ * prompts. A click on the notification calls `onClick` (show that sailing).
+ */
+export function notifyIfGranted(a: ArmedAlert, title: string, body: string, onClick?: () => void): void {
   try {
     if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-      new Notification(title, { body, tag: a.key });
+      const n = new Notification(title, { body, tag: a.key });
+      if (onClick)
+        n.onclick = () => {
+          onClick();
+          n.close();
+        };
     }
   } catch {
     /* some browsers only allow notifications from a service worker */

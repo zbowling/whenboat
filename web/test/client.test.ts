@@ -1,15 +1,32 @@
 // Unit tests for the web board's own modules (the engine has its own golden tests).
 import { describe, expect, it } from "vitest";
 import { computeAnswer } from "../src/lib/engine/answer";
+import { chooseDirection } from "../src/lib/engine/direction";
 import { parseInstant } from "../src/lib/engine/time";
 import { checkAlert, LATE_LIMIT_MS, type ArmedAlert } from "../src/lib/client/alert";
 import { boardFromCache, cachedRange, chooseVersion, DataCache, wantedDates } from "../src/lib/client/cache";
-import { assumptions, caption, headlineParts, nextChange, rowsFor, splitDot, upcoming } from "../src/lib/client/model";
-import { defaultPrefs, migratePrefs, planFor, PREFS_SCHEMA, resolveClock } from "../src/lib/client/prefs";
+import {
+  assumptions,
+  caption,
+  headlineParts,
+  nextChange,
+  realtimeLine,
+  rowsFor,
+  splitDot,
+  upcoming,
+} from "../src/lib/client/model";
+import {
+  defaultPrefs,
+  migratePrefs,
+  planFor,
+  PREFS_SCHEMA,
+  resolveClock,
+  toEngineCommute,
+} from "../src/lib/client/prefs";
 import { parseShareParams, resolveRetired, shareUrl } from "../src/lib/client/route";
 import { MemoryKV } from "../src/lib/client/storage";
 import { claimRouteEvent, routeBatch, telemetryAllowed } from "../src/lib/client/telemetry";
-import { COMMUTE_PREFS, dayFile, manifest, T0 } from "../e2e/support/mock-data";
+import { COMMUTE_PREFS, dayFile, manifest, realtime, T0 } from "../e2e/support/mock-data";
 
 const SF = { id: "sf-ferry-building", name: "San Francisco Ferry Building", shortName: "San Francisco" };
 const SEA = { id: "alameda-seaplane", name: "Alameda Seaplane Lagoon Ferry Terminal", shortName: "Alameda Seaplane" };
@@ -60,6 +77,51 @@ describe("preferences", () => {
       start: "16:00",
     });
     expect(p.defaultCommuteId).toBeNull();
+  });
+  it("schema 1 legs migrate: their minutes become the typed minutes, parking unanswered", () => {
+    const p = migratePrefs(COMMUTE_PREFS);
+    expect(COMMUTE_PREFS.schema).toBe(1);
+    expect(p.schema).toBe(PREFS_SCHEMA);
+    expect(p.commutes[0]!.evening).toMatchObject({
+      accessMinutes: 15,
+      minutes: 15,
+      mode: "walk",
+      includesParkingAndWalk: null,
+      parkingAndWalkMinutes: null,
+    });
+  });
+  it("drive: stores accessTotal() of the typed minutes and the parking answer", () => {
+    const leg = (extra: object) => ({
+      ...COMMUTE_PREFS,
+      schema: 2,
+      commutes: [
+        {
+          ...COMMUTE_PREFS.commutes[0],
+          evening: { ...COMMUTE_PREFS.commutes[0]!.evening, mode: "drive", minutes: 20, accessMinutes: 1, ...extra },
+        },
+      ],
+    });
+    const no = migratePrefs(leg({ includesParkingAndWalk: false, parkingAndWalkMinutes: 7 }));
+    expect(no.commutes[0]!.evening).toMatchObject({ accessMinutes: 27, minutes: 20, parkingAndWalkMinutes: 7 });
+    const yes = migratePrefs(leg({ includesParkingAndWalk: true, parkingAndWalkMinutes: 7 }));
+    expect(yes.commutes[0]!.evening).toMatchObject({ accessMinutes: 20, parkingAndWalkMinutes: null });
+    const unanswered = migratePrefs(leg({}));
+    expect(unanswered.commutes[0]!.evening).toMatchObject({ accessMinutes: 20, includesParkingAndWalk: null });
+    // The board and its footnote use the total, naming the parking part.
+    const pc = planFor(no, "sf-ferry-building", "alameda-seaplane");
+    expect(pc).toMatchObject({ plan: { accessMinutes: 27 }, mode: "drive", parkingMinutes: 7 });
+    expect(assumptions({ ...pc, operator: null })).toBe("Evening · drive 20 min + 7 min parking + 5 min margin");
+    // A walk leg never carries a parking answer.
+    const walk = migratePrefs({
+      ...COMMUTE_PREFS,
+      commutes: [
+        {
+          ...COMMUTE_PREFS.commutes[0],
+          evening: { ...COMMUTE_PREFS.commutes[0]!.evening, includesParkingAndWalk: false, parkingAndWalkMinutes: 9 },
+        },
+      ],
+    });
+    expect(walk.commutes[0]!.evening).toMatchObject({ accessMinutes: 15, includesParkingAndWalk: null });
   });
   it("a newer schema is read best-effort", () => {
     expect(migratePrefs({ schema: 99, clock: "h24" }).clock).toBe("h24");
@@ -187,7 +249,21 @@ describe("board view model at 16:48 (Study A)", () => {
     expect(
       assumptions({ direction: pc.direction, mode: pc.mode, plan: pc.plan, operator: "San Francisco Bay Ferry" }),
     ).toBe("Evening · walk 15 min + 5 min margin · San Francisco Bay Ferry timetable");
-    expect(caption(null, "America/Los_Angeles", "h12")).toBe("Browsing");
+    expect(caption(null, "America/Los_Angeles", "h12")).toBe("BROWSING");
+  });
+  it("commute captions come from the engine", () => {
+    const c = toEngineCommute(prefs.commutes[0]!, "America/Los_Angeles");
+    const cap = (at: string, ov: { direction: "morning" | "evening"; setAt: string } | null, clock: "h12" | "h24") =>
+      caption(
+        chooseDirection(c, parseInstant(at), ov && { direction: ov.direction, setAt: parseInstant(ov.setAt) }),
+        c.timeZone,
+        clock,
+      );
+    expect(cap(T0, null, "h12")).toBe("EVENING · AUTOMATIC");
+    expect(cap(T0, { direction: "morning", setAt: T0 }, "h12")).toBe("MORNING · UNTIL 7:30");
+    expect(cap(T0, { direction: "morning", setAt: T0 }, "h24")).toBe("MORNING · UNTIL 19:30");
+    expect(cap("2026-12-07T21:00:00-08:00", null, "h12")).toBe("MORNING · OUTSIDE COMMUTE HOURS");
+    expect(cap("2026-12-12T17:00:00-08:00", null, "h12")).toBe("EVENING · OUTSIDE COMMUTE HOURS"); // Saturday
   });
   it("next recompute is the next minute boundary (the count floors, so 12:00 left turns 11 at +1 ms)", () => {
     expect(nextChange(answer, rows, now, board.timeZone)).toBe(now + 1);
@@ -217,6 +293,20 @@ describe("board view model at 16:48 (Study A)", () => {
     expect(
       computeAnswer({ board: empty, now, plan: pc.plan, deviceTimeZone: "America/Los_Angeles", clock: "h12" }).state,
     ).toBe("unverified");
+  });
+  it("keeps the cached realtime document at any age; freshness comes from observedAt", () => {
+    const doc = realtime({ realtime: "fixture", realtimeAt: "2026-12-07T09:00:00-08:00" });
+    const saved = { body: doc, etag: null, savedAt: parseInstant("2026-12-07T09:00:00-08:00") };
+    const b = boardFromCache({ ...view, realtime: saved }, SF, SEA, now, "sfbay");
+    expect(b.realtime).toMatchObject({ status: "stale", observedAt: "2026-12-07T09:00:00-08:00" });
+    // A cancellation still removes its sailing; a stale estimate never moves a leave time.
+    expect(b.sailings.find((s) => s.tripId === "A4")?.status).toBe("cancelled");
+    const a = computeAnswer({ board: b, now, plan: pc.plan, deviceTimeZone: "America/Los_Angeles", clock: "h12" });
+    expect(a.text.detail).toBe("Leave work by 5:00 · 5:20 ferry");
+    expect(realtimeLine(b, true, "h12")).toBe("Live updates are delayed (last 9:00). Using the timetable.");
+    const nextDay = parseInstant("2026-12-09T08:00:00-08:00");
+    const b2 = boardFromCache({ ...view, realtime: saved }, SF, SEA, nextDay, "sfbay");
+    expect(realtimeLine(b2, true, "h12")).toBe("Live updates are delayed (last Mon Dec 7 9:00). Using the timetable.");
   });
   it("offline for two weeks reads as expired", () => {
     const later = parseInstant("2026-12-20T10:00:00-08:00");

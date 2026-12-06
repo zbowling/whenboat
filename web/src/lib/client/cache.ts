@@ -1,6 +1,6 @@
 // Offline timetable cache in localStorage, mirroring what the native apps
 // keep: the manifest (+ETag), the terminal catalog, immutable day files keyed
-// by schedule version, and the latest realtime document. Boards are built
+// by schedule version, and the latest realtime document (kept at any age). Boards are built
 // locally from this cache with the shared engine, so the page keeps answering
 // when the network drops.
 //
@@ -38,8 +38,6 @@ function stored<T>(x: unknown, bodyOk: (b: Record<string, unknown>) => boolean):
   return { body: x.body as T, etag: typeof x.etag === "string" ? x.etag : null, savedAt: x.savedAt };
 }
 
-/** Realtime older than this is not used at all (it would only be "stale"). */
-const REALTIME_MAX_AGE_MS = 6 * 3600_000;
 export const DEFAULT_TIME_ZONE = "America/Los_Angeles";
 
 export class DataCache {
@@ -218,8 +216,11 @@ export function boardFromCache(
       ? c.manifest.schedule.coverage
       : (anyDay?.schedule.coverage ?? null);
   const cached = cachedRange(cachedDates, windowDates, feedCoverage?.end ?? null, today);
-  const rt =
-    c.realtime?.body.region === region && now - c.realtime.savedAt < REALTIME_MAX_AGE_MS ? c.realtime.body : null;
+  // The latest realtime document is used at any age, like the native apps:
+  // buildBoard recomputes freshness from its observedAt (older than 10 min is
+  // "stale", so its estimates never move a leave time), and its trips only
+  // join sailings on their own service dates.
+  const rt = c.realtime?.body.region === region ? c.realtime.body : null;
   const board = buildBoard({ region, timeZone, from, to, feedCoverage, cached, days, window, realtime: rt, now });
   // No day file at all: keep the manifest's schedule identity for the footnote.
   if (board.schedule.version === "none" && c.manifest)

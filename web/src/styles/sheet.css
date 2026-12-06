@@ -136,6 +136,49 @@ dialog.sheet::backdrop {
   flex: none;
 }
 
+/* Drive: "Does that include parking and walking to the gate?" */
+.sheet fieldset.drive {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top-style: dashed;
+}
+
+.sheet legend.question {
+  letter-spacing: normal;
+  text-transform: none;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 20px;
+}
+
+/* Commute validation: saving is blocked while this is shown. */
+.form-errors {
+  margin-top: 4px;
+  padding: 10px 0 12px;
+  border-top: 1.5px solid var(--accent);
+  border-bottom: 1px solid var(--rule);
+}
+
+.form-errors p {
+  font-weight: 700;
+}
+
+.form-errors ul {
+  margin-top: 4px;
+  padding-inline-start: 1.25em;
+}
+
+.form-errors:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .days {
   display: flex;
   flex-wrap: wrap;

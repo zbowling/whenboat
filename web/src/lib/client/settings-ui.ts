@@ -1,10 +1,22 @@
 // Settings dialog: edits a working copy of the preferences and writes it to
 // localStorage only on Save. Out of the reading path; nothing here is ever
-// placed in a URL.
+// placed in a URL. A commute the engine's validateCommute() rejects can't be
+// saved: the dialog shows the engine's messages and stays open.
 
+import { validateCommute } from "../engine/direction";
 import type { Clock } from "../engine/types";
 import { $, h, one, setText, show } from "./dom";
-import { type Leg, type Prefs, type SavedCommute, cleanLabel, LIMITS, migratePrefs, newCommute } from "./prefs";
+import {
+  cleanLabel,
+  DEFAULT_PARKING_MINUTES,
+  type Leg,
+  legTotal,
+  LIMITS,
+  migratePrefs,
+  newCommute,
+  type Prefs,
+  type SavedCommute,
+} from "./prefs";
 
 export interface SettingsDeps {
   prefs(): Prefs;
@@ -27,6 +39,8 @@ export function createSettings(deps: SettingsDeps) {
   const home = $("s-home", HTMLSelectElement);
   const work = $("s-work", HTMLSelectElement);
   const isDefault = $("s-default", HTMLInputElement);
+  const errorsBox = $("s-errors");
+  const errorsList = $("s-errors-list");
   let draft: Prefs = deps.prefs();
   let selected: string | null = null;
 
@@ -57,15 +71,48 @@ export function createSettings(deps: SettingsDeps) {
 
   function legInputs(key: "morning" | "evening") {
     const fs = one(form, `[data-leg="${key}"]`, HTMLFieldSetElement);
-    const input = (name: keyof Leg) => one(fs, `[data-f="${name}"]`, HTMLInputElement);
+    const input = (name: string) => one(fs, `[data-f="${name}"]`, HTMLInputElement);
     return {
       placeLabel: input("placeLabel"),
       mode: one(fs, '[data-f="mode"]', HTMLSelectElement),
-      accessMinutes: input("accessMinutes"),
+      minutes: input("minutes"),
       marginMinutes: input("marginMinutes"),
       start: input("start"),
       end: input("end"),
+      drive: one(fs, '[data-f="drive"]', HTMLFieldSetElement),
+      parkingYes: input("parkingYes"),
+      parkingNo: input("parkingNo"),
+      parkingField: one(fs, '[data-f="parkingField"]', HTMLElement),
+      parkingAndWalkMinutes: input("parkingAndWalkMinutes"),
+      total: one(fs, '[data-f="total"]', HTMLElement),
     };
+  }
+
+  /** Drive only: the parking question, the extra minutes, and the total the engine will use. */
+  function showDrive(key: "morning" | "evening", leg: Leg) {
+    const i = legInputs(key);
+    const drive = leg.mode === "drive";
+    show(i.drive, drive);
+    i.parkingYes.checked = drive && leg.includesParkingAndWalk === true;
+    i.parkingNo.checked = drive && leg.includesParkingAndWalk === false;
+    const adding = drive && leg.includesParkingAndWalk === false;
+    show(i.parkingField, adding);
+    if (adding && document.activeElement !== i.parkingAndWalkMinutes)
+      i.parkingAndWalkMinutes.value = String(leg.parkingAndWalkMinutes ?? DEFAULT_PARKING_MINUTES);
+    setText(i.total, adding ? `WhenBoat counts ${leg.accessMinutes} min to the terminal.` : "");
+  }
+
+  /** The engine's validateCommute() messages for the selected commute; saving is blocked while any show. */
+  function showErrors(): string[] {
+    const c = commute();
+    const errors = c ? validateCommute(c) : [];
+    const key = errors.join("\n");
+    if (errorsList.dataset.text !== key) {
+      errorsList.replaceChildren(...errors.map((e) => h("li", {}, e)));
+      errorsList.dataset.text = key;
+    }
+    show(errorsBox, errors.length > 0);
+    return errors;
   }
 
   function showEditor() {
@@ -83,12 +130,15 @@ export function createSettings(deps: SettingsDeps) {
       const leg = c[key];
       i.placeLabel.value = leg.placeLabel;
       i.mode.value = leg.mode;
-      i.accessMinutes.value = String(leg.accessMinutes);
+      i.minutes.value = String(leg.minutes);
       i.marginMinutes.value = String(leg.marginMinutes);
       i.start.value = leg.start;
       i.end.value = leg.end;
+      i.parkingAndWalkMinutes.value = String(leg.parkingAndWalkMinutes ?? DEFAULT_PARKING_MINUTES);
+      showDrive(key, leg);
     }
     isDefault.checked = draft.defaultCommuteId === c.id;
+    showErrors();
   }
 
   /** Copy the editor's fields into the draft commute. */
@@ -97,19 +147,30 @@ export function createSettings(deps: SettingsDeps) {
     if (!c) return;
     c.home = home.value;
     c.work = work.value;
-    const days = [...form.querySelectorAll<HTMLInputElement>('input[name="s-day"]:checked')].map((b) =>
-      Number(b.value),
-    );
-    c.days = days.length ? days : c.days;
+    // No days checked stays empty, so validation can say so instead of
+    // silently keeping the old days.
+    c.days = [...form.querySelectorAll<HTMLInputElement>('input[name="s-day"]:checked')].map((b) => Number(b.value));
     for (const key of ["morning", "evening"] as const) {
       const i = legInputs(key);
       const leg = c[key];
       leg.placeLabel = cleanLabel(i.placeLabel.value);
       leg.mode = i.mode.value as Leg["mode"];
-      leg.accessMinutes = num(i.accessMinutes, LIMITS.access[1], leg.accessMinutes);
+      leg.minutes = num(i.minutes, LIMITS.access[1], leg.minutes);
       leg.marginMinutes = num(i.marginMinutes, LIMITS.margin[1], leg.marginMinutes);
       leg.start = i.start.value || leg.start;
       leg.end = i.end.value || leg.end;
+      if (leg.mode === "drive") {
+        leg.includesParkingAndWalk = i.parkingYes.checked ? true : i.parkingNo.checked ? false : null;
+        leg.parkingAndWalkMinutes =
+          leg.includesParkingAndWalk === false
+            ? num(i.parkingAndWalkMinutes, LIMITS.parking[1], leg.parkingAndWalkMinutes ?? DEFAULT_PARKING_MINUTES)
+            : null;
+      } else {
+        leg.includesParkingAndWalk = null;
+        leg.parkingAndWalkMinutes = null;
+      }
+      // Store the engine's total, the minutes every leave time is computed from.
+      leg.accessMinutes = legTotal(leg).totalMinutes;
     }
     if (isDefault.checked) draft.defaultCommuteId = c.id;
     else if (draft.defaultCommuteId === c.id) draft.defaultCommuteId = null;
@@ -147,6 +208,9 @@ export function createSettings(deps: SettingsDeps) {
   editor.addEventListener("change", () => {
     readEditor();
     fillPicker(); // labels follow terminal changes
+    const c = commute();
+    if (c) for (const key of ["morning", "evening"] as const) showDrive(key, c[key]);
+    showErrors();
   });
 
   $("s-delete").addEventListener("click", () => {
@@ -175,6 +239,19 @@ export function createSettings(deps: SettingsDeps) {
     e.preventDefault();
     readEditor();
     readGeneral();
+    // Saving is blocked until every commute passes validateCommute(); show
+    // the first one that doesn't, with the engine's messages.
+    const invalid = draft.commutes.find((c) => validateCommute(c).length > 0);
+    if (invalid) {
+      if (invalid.id !== selected) {
+        selected = invalid.id;
+        fillPicker();
+        showEditor();
+      }
+      showErrors();
+      errorsBox.focus();
+      return;
+    }
     deps.save(migratePrefs(draft));
     dlg.close("saved");
   });

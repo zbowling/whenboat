@@ -6,6 +6,7 @@ declare global {
   interface Window {
     __plays: { muted: boolean }[];
     __notes: string[];
+    __noteObjs: { onclick?: () => void; close(): void }[];
     __asked: number;
     __setHidden(hidden: boolean): void;
   }
@@ -16,6 +17,7 @@ async function instrument(page: Page, notificationPermission: NotificationPermis
   await page.addInitScript((granted) => {
     window.__plays = [];
     window.__notes = [];
+    window.__noteObjs = [];
     window.__asked = 0;
     const play = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
@@ -27,7 +29,9 @@ async function instrument(page: Page, notificationPermission: NotificationPermis
       // Headless Chromium always reports "denied", so the permission can be stubbed.
       const Spy = function (title: string) {
         window.__notes.push(title);
-        return {};
+        const n = { close: () => undefined };
+        window.__noteObjs.push(n);
+        return n;
       } as unknown as typeof Notification;
       Object.defineProperty(Spy, "permission", { get: () => granted ?? N.permission });
       Spy.requestPermission = () => {
@@ -128,9 +132,42 @@ test("deadline passed while the tab was hidden: no obsolete horn, 'Time to leave
   ]);
   await page.clock.runFor("00:30:00");
   expect(await audible(page)).toBe(0);
-  // Picking an alternative is explicit.
+  // Picking an alternative is explicit, and one tap arms it with the same 15 + 5.
   await page.locator("#alert-alts button").first().click();
-  await expect(page.locator("#r-sailing")).toHaveText("6:05 PM ferry · today");
+  await expect(page.locator("#alert-banner")).toBeHidden();
+  await expect(page.locator("#reminder")).toBeHidden();
+  await expect(page.locator("#armed-line")).toHaveText(
+    "Alert at 5:45 PM for the 6:05 PM ferry, while this page is open.",
+  );
+  await expect(page.locator("#armed-line")).toBeFocused();
+  await expect(page.locator("#live")).toHaveText("Boat horn set for 5:45 PM");
+});
+
+test("a cancelled sailing removes its alert and offers later sailings as one-tap alerts", async ({ page }) => {
+  await instrument(page);
+  const { api } = await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T15:30:00-08:00" });
+  await expect(headline(page)).toHaveText("Leave in 1 hr 30 min");
+  // Arm the 7:00 PM (15 + 5 → alert at 6:40 PM).
+  await page.locator('#rows tr[data-sailing-row*=":A4:"]').getByRole("button").click();
+  await page.locator("#r-arm").click();
+  await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 6:40 PM");
+  await page.keyboard.press("Escape");
+  // Live updates cancel the 7:00 PM (and the 9:05 PM skips Alameda Seaplane).
+  api.set({ realtime: "fixture", realtimeAt: "2026-12-07T15:30:00-08:00" });
+  await page.evaluate(() => window.dispatchEvent(new Event("online"))); // syncs now
+
+  await expect(page.locator("#alert-title")).toHaveText(
+    "The 7:00 PM ferry was cancelled, so its reminder was removed.",
+  );
+  // Later sailings, named by day (Tuesday has no service).
+  await expect(page.locator("#alert-alts button")).toHaveText([
+    "Remind me for the 8:10 PM ferry",
+    "Remind me for the 5:20 PM ferry on Wed",
+  ]);
+  await page.locator("#alert-alts button").first().click();
+  await expect(page.locator("#alert-banner")).toBeHidden();
+  await expect(page.locator("#armed-line")).toContainText("Alert at 7:50 PM for the 8:10 PM ferry");
+  expect(await audible(page)).toBe(0);
 });
 
 test("within two minutes late the horn still sounds", async ({ page }) => {
@@ -185,4 +222,20 @@ test("uses the Notification API only when already granted", async ({ page }) => 
   await page.clock.runFor("01:30:00");
   await expect(page.locator("#alert-title")).toHaveText("Time to leave for the ferry");
   expect(await page.evaluate(() => [window.__asked, window.__notes])).toEqual([0, ["Time to leave for the ferry"]]);
+});
+
+test("tapping the notification shows that sailing without persisting the route", async ({ page }) => {
+  await instrument(page, "granted");
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T15:30:00-08:00" });
+  await armFor520(page);
+  await page.locator("#to").selectOption("oakland"); // the rider browses elsewhere
+  await expect(page.locator("#to-name")).toHaveText("Oakland Ferry Terminal");
+  const savedRoute = await page.evaluate(() => localStorage.getItem("wb:route"));
+  await page.clock.runFor("01:30:00");
+  await expect(page.locator("#alert-title")).toHaveText("Time to leave for the ferry");
+  await page.evaluate(() => window.__noteObjs[0]?.onclick?.());
+  await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
+  await expect(page.locator("#from-name")).toHaveText("San Francisco Ferry Building");
+  expect(await page.evaluate(() => localStorage.getItem("wb:route"))).toBe(savedRoute);
+  await expect(page.locator("#back-to-commute")).toBeVisible();
 });

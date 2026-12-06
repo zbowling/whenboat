@@ -49,7 +49,7 @@ Keys (all prefixed `wb:` so Reset can remove exactly ours):
 | `wb:cache:manifest` | Manifest body, ETag, saved-at. |
 | `wb:cache:terminals` | Terminal catalog (refetched when its `scheduleVersion` differs from the manifest's, or daily). |
 | `wb:cache:day:{version}:{date}` | Immutable day files, keyed by schedule version. |
-| `wb:cache:realtime` | Latest realtime document (ignored after 6 h). |
+| `wb:cache:realtime` | Latest realtime document, used at any age (see below). |
 
 - **Invalidation is by schedule version.** Day files never change within a
   version. A new manifest version triggers downloads of today..+7 for that
@@ -62,6 +62,12 @@ Keys (all prefixed `wb:` so Reset can remove exactly ours):
   Dec 14**, never "No boats today". No manifest and no files reads
   **Timetable unverified** with a "Can't reach the WhenBoat timetable
   service" status line. Nothing is ever fabricated.
+- **Realtime at any age, like the native apps.** The cached realtime
+  document is never dropped for being old. `buildBoard` recomputes its
+  freshness from `observedAt` at every render: older than 10 minutes it is
+  "stale", so its estimates never move a leave time and the footnote says
+  "Live updates are delayed (last Mon Dec 7 9:00)". Its cancellations and
+  skipped stops still apply, only to trips on their own service dates.
 - **Quota.** If localStorage is full, the farthest-out days are evicted first.
   If storage is unavailable (private modes), an in-memory store is used.
 
@@ -81,25 +87,43 @@ Keys (all prefixed `wb:` so Reset can remove exactly ours):
 ### Recompute scheduling
 
 No per-second ticking. After each render the script sets a single
-`setTimeout` for the earliest of: `nextTextChange(answer)` (the next minute
-boundary of the countdown, or the deadline), any shown row's leave-by or
-departure, the armed alert's `fireAt`, the commute's next window end, and
-local midnight. `visibilitychange` and `focus` re-run it immediately, which
+`setTimeout` for the earliest of: `nextTextChange(answer)` (the next
+terminal-local midnight, the countdown's next minute boundary, the 3-hour
+boundary while the headline is absolute, or the deadline), any shown row's
+leave-by or departure, the armed alert's `fireAt`, the commute's next window
+end, and local midnight. `visibilitychange` and `focus` re-run it immediately, which
 also catches deadlines that passed while the tab was throttled. When the
 answer moves to a different sailing it fades in once over 200 ms (none
 under `prefers-reduced-motion`).
 
 ## Preferences and URLs
 
-`wb:prefs` (schema-versioned, migrated and sanitized on every load,
+`wb:prefs` (schema 2, migrated and sanitized on every load,
 `src/lib/client/prefs.ts`): saved commutes (home/work terminals, days,
-morning and evening windows, and per direction access minutes, margin,
-mode, place label), the default commute, browsing access/margin, clock
-(`auto` from `Intl.DateTimeFormat(…, {hour}).resolvedOptions().hourCycle`,
-or forced 12/24 h) and the telemetry switch. Direction is chosen by the
-engine's `chooseDirection`; a manual flip lasts until the next window end
-(`MORNING · UNTIL 7:30`). Settings is a `<dialog>`; Reset removes every
-`wb:` key.
+morning and evening windows, and per direction the typed minutes, margin,
+mode, place label, and for Drive the answer to "Does that include parking
+and walking to the gate?" plus the extra minutes when it doesn't), the
+default commute, browsing access/margin, clock (`auto` from
+`Intl.DateTimeFormat(…, {hour}).resolvedOptions().hourCycle`, or forced
+12/24 h) and the telemetry switch. Each leg stores `accessMinutes`, the
+engine's `accessTotal()` of those parts, recomputed on every load so it
+can't drift; the footnote names the parking part (`drive 15 min + 8 min
+parking + 5 min margin`). Schema 1 legs migrate with their minutes as the
+typed minutes and the parking question unanswered.
+
+Direction is chosen by the engine's `chooseDirection`; a manual flip lasts
+until the next window end. The caption above the route is the engine's
+`directionCaption`: `EVENING · AUTOMATIC`, `MORNING · UNTIL 7:30` (`UNTIL
+19:30` in 24-hour time), `EVENING · OUTSIDE COMMUTE HOURS`; `BROWSING` only
+for a route the rider picked without a commute. Settings is a `<dialog>`;
+Reset removes every `wb:` key.
+
+Saving is blocked while any commute fails the engine's `validateCommute`.
+The dialog switches to that commute, lists the engine's messages in order
+(`Pick at least one day`, `Home and work need different terminals`, the
+same-day window rules, then the window order), and moves focus to the list;
+the list updates as the rider edits and disappears once it's empty.
+Unchecking every day stays empty instead of silently keeping the old days.
 
 Share links are exactly `/?from=<slug>&to=<slug>`. Preferences never enter
 a URL; the address bar is only rewritten when the page was opened from a
@@ -123,9 +147,17 @@ asserts no request, navigation, copied link or telemetry body contains them.
   sound), the tab title becomes "Leave now · …", and a system notification
   appears only if permission was already granted. The page never asks.
 - More than 2 min late (tab hidden or closed): no horn; the banner reads
-  **Time to leave now** with up to two alternatives from `planReminder`.
-  Picking one is explicit. A sailing cancelled by realtime turns into the
-  engine's cancellation message with alternatives.
+  **Time to leave now** with up to two alternatives from `planReminder`. A
+  sailing cancelled by realtime turns into the engine's cancellation message
+  (`The 7:00 PM ferry was cancelled, so its reminder was removed.`) with
+  the same alternatives. Each alternative is a one-tap action named by its
+  day (`Remind me for the 5:20 PM ferry on Wed`): the tap arms it with the
+  same travel time and margin, primes the horn, announces the engine's
+  confirmation and moves focus to the armed line. Nothing re-arms on its
+  own.
+- A click on the system notification focuses the page and shows the
+  alert's route and day without persisting it: `wb:route` and the default
+  commute are untouched, and "Show my commute" goes back.
 
 ## Telemetry
 
@@ -133,7 +165,21 @@ At most one `route` event per terminal pair per day (terminal-local date,
 deduplicated in `wb:telemetry`), `platform: "web"`, the app version and a
 `source`, sent with `fetch(…, {keepalive: true})` and a JSON body — never a
 query string, never cookies. Only when the switch is on, and never when
-`navigator.globalPrivacyControl === true`.
+`navigator.globalPrivacyControl === true`. The API is cross-origin and
+`Content-Type: application/json` isn't CORS-safelisted, so the browser
+sends a bodyless `OPTIONS /v1/telemetry` preflight first (cacheable per
+the API's `Access-Control-Max-Age`); see
+[privacy/telemetry.md](../privacy/telemetry.md).
+
+## Platform differences
+
+- **No routine heads-up.** The optional quiet heads-up before routine
+  commutes exists only in the Apple and Android apps; the web has only the
+  foreground "Remind me to leave" alert.
+- **No background refresh.** The board syncs only while it's open (on load,
+  while visible, on `online`). The apps refresh in the background.
+- **Backups.** The timetable cache is excluded from OS backups in the apps;
+  on the web everything is browser storage that WhenBoat never backs up.
 
 ## Why no service worker or web push in v1
 
@@ -162,9 +208,9 @@ against `wrangler dev` so these headers are exercised.
 
 | Asset | Raw | gzip | brotli |
 |---|---|---|---|
-| Board JS (one module, our code + engine, no third-party code) | 47.9 KB | **16.7 KB** | 15.2 KB |
-| CSS (board page loads two files) | 12.2 KB | 3.8 KB | 3.3 KB |
-| `index.html` | 19.9 KB | 4.6 KB | — |
+| Board JS (one module, our code + engine, no third-party code) | 52.5 KB | **18.2 KB** | 16.4 KB |
+| CSS (board page loads two files) | 12.7 KB | 3.9 KB | 3.4 KB |
+| `index.html` | 21.2 KB | 4.8 KB | — |
 
 The script is a deferred module; CSS is the only render-blocking resource.
 Legal pages ship no JavaScript. `npm run size` reprints the numbers and CI
@@ -172,20 +218,29 @@ writes them to the job summary.
 
 ## Tests
 
-- Vitest: the shared golden fixtures (engine) plus `test/client.test.ts`
-  (prefs migration, cache coverage, share links, alert timing, telemetry,
-  and the 16:48 view model).
+- Vitest: the shared golden fixtures (engine: scenarios with
+  `expect.nextChange`, direction cases with captions, `validateCommute`,
+  boards, reminders, estimates) plus `test/client.test.ts` (prefs migration
+  1 → 2, Drive totals, cache coverage, realtime at any age, share links,
+  alert timing, telemetry, engine captions and the 16:48 view model) and
+  `test/time.test.ts` (`zonedInstant` across DST gaps and overlaps east and
+  west of UTC, including a midnight gap; it follows java.time: an overlap
+  takes the earlier instant, a gap moves forward by its length).
 - Playwright (`e2e/`): API mocked from `service/fixtures/boards/cases.json`
   (plus one extra 18:05 sailing so rows match Study A), clock paused at
   16:48:00 PT Monday 2026-12-07. Covers the three levels of attention,
   browsing vs commute wording, minute-boundary recompute and fade, direction
   flip, pickers, share link/no-preference-in-URL, offline after load,
   reload with API down, ETag 304, expired/unverified/no-timetable-tomorrow,
-  realtime overlay, 24 h, other time zone, telemetry rules, reset, the
-  foreground alert (fires once at 17:00, suppressed when > 2 min late,
-  survives route change, edit/cancel, notifications), axe on every page and
-  dialog (light and dark), keyboard-only use, 200 % zoom and large text at
-  390 px, RTL, headers and 404.
+  realtime overlay, 24 h, other time zone, telemetry rules, reset, engine
+  captions (automatic, until, outside commute hours, browsing), commute
+  validation blocking Save (`e2e/settings.spec.ts`), the Drive parking
+  question and its total, the foreground alert (fires once at 17:00,
+  suppressed when > 2 min late, survives route change, edit/cancel,
+  notifications, notification tap without persisting the route, one-tap
+  alternatives after a late alert or a realtime cancellation), axe on every
+  page and dialog (light and dark), keyboard-only use, 200 % zoom and large
+  text at 390 px, RTL, headers and 404.
 - Screenshots: `docs/screenshots/web/`.
 
 ## Design notes and deviations from Study A
@@ -197,9 +252,10 @@ writes them to the job summary.
   e.g. "Alameda Seaplane Lagoon Ferry Terminal"; the study abbreviated it.
 - Every catchable row has a bell (outline, ink2) because any row can arm an
   alert; the armed one is filled vermilion.
-- The caption above FROM (`EVENING · AUTOMATIC`, `BROWSING`,
-  `MORNING · UNTIL 7:30`) and the "Remind me to leave" link are additions
-  required by the design README and this brief.
+- The caption above FROM (`EVENING · AUTOMATIC`, `MORNING · UNTIL 7:30`,
+  `EVENING · OUTSIDE COMMUTE HOURS`, `BROWSING`, from the engine) and the
+  "Remind me to leave" link are additions required by the design README and
+  this brief.
 - Demo data shows "Demo data: this timetable is synthetic" in the footnote.
 
 ## Not verified yet

@@ -21,9 +21,17 @@ Content-Type: application/json
 - `source` is `commute`, `browse` or `reminder`.
 - The batch has no device ID, user ID, install ID, cookie, timestamp from
   the device, commute times, access minutes or location.
-- The web uses the same body via `sendBeacon`. It skips sending when
-  `navigator.globalPrivacyControl` is true, and the server also drops
-  requests carrying `Sec-GPC: 1`.
+- The web sends the same body with `fetch(…, { method: "POST", keepalive:
+  true, credentials: "omit", referrerPolicy: "no-referrer" })` and
+  `Content-Type: application/json`, not `sendBeacon`. Because the API is on
+  a different origin and a JSON body isn't a CORS "simple" request, the
+  browser first sends a **CORS preflight** (`OPTIONS /v1/telemetry`, no
+  body, no cookies) and only sends the POST if the API allows it. The
+  preflight reveals the same request metadata as any request (IP, user
+  agent, `Origin`) and nothing else. `keepalive` lets the POST finish if the
+  tab closes; failures are ignored and never retried.
+- The web skips sending when `navigator.globalPrivacyControl` is true, and
+  the server also drops requests carrying `Sec-GPC: 1`.
 
 ## What the edge adds
 
@@ -35,6 +43,9 @@ Content-Type: application/json
   (`country|region|city`)
 
 The IP address itself is not written. The request body is not logged.
+Workers Logs is off by default in production; if the owner enables it,
+request metadata for the preflight and the POST is logged for the
+configured retention (never the body).
 
 ## What this does not do
 
