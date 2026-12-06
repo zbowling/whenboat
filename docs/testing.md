@@ -61,12 +61,12 @@ Screenshots: `docs/screenshots/ios/reminder-*.png`.
 To rerun:
 
 ```bash
-xcrun simctl uninstall "iPhone 17" dev.whenboat.app
+xcrun simctl uninstall "iPhone 17" com.whenboat.app
 cd apple && xcodebuild test -project WhenBoat.xcodeproj -scheme WhenBoatUITests \
   -destination 'platform=iOS Simulator,name=iPhone 17' \
   -only-testing:WhenBoatUITests/ReminderAcceptanceTests/testArmThe520WithHornAtExactly500
 # OS-level check (debug builds only):
-cat "$(xcrun simctl get_app_container 'iPhone 17' dev.whenboat.app data)/Documents/pending-notifications.log.jsonl"
+cat "$(xcrun simctl get_app_container 'iPhone 17' com.whenboat.app data)/Documents/pending-notifications.log.jsonl"
 ```
 
 ## Service

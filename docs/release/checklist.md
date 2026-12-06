@@ -18,8 +18,11 @@ Development values are clearly marked in config and must not ship.
   - `web/wrangler.jsonc` and `service/wrangler.*.jsonc`: routes
   - the OpenAPI `servers`
 - [ ] **Domain purchase and DNS.** Not done; needs your approval.
-- [ ] **Apple Developer Team ID** (`WB_TEAM_ID`) and **bundle prefix**
-  (`WB_BUNDLE_PREFIX`, DEV is `dev.whenboat`). Then register:
+- [x] **Apple Developer Team ID** (`WB_TEAM_ID = TR92W3L8CQ`) and **bundle
+  prefix** (`WB_BUNDLE_PREFIX = com.whenboat`) are set in
+  `apple/Config/Base.xcconfig`.
+- [ ] Register these once. In Xcode: each target → Signing & Capabilities
+  → + Capability. Or on developer.apple.com → Identifiers.
   - App IDs: `.app`, `.app.widgets`, `.app.watchkitapp` and
     `.app.watchkitapp.complications`
   - App Groups: `group.<prefix>.shared` and `group.<prefix>.watch`

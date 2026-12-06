@@ -1,14 +1,14 @@
 // WhenBoat build configuration shared by every Apple target.
 //
-// OWNER INPUTS (release blockers) — development values are marked DEV:
-//   WB_TEAM_ID          Apple Developer Team ID (empty = sign to run locally / simulator)
-//   WB_BUNDLE_PREFIX    reverse-DNS prefix you own (DEV: dev.whenboat)
+// Owner values. Development-only values are marked DEV:
+//   WB_TEAM_ID          Apple Developer Team ID (Zaccariah Bowling, Individual)
+//   WB_BUNDLE_PREFIX    reverse-DNS prefix for whenboat.com
 //   WB_API_BASE         public API origin (DEV: http://localhost:8787)
 //   WB_SITE_BASE        public site for legal/support pages (DEV: https://whenboat.example)
 // Override locally without editing this file by creating Config/Local.xcconfig (gitignored).
 
-WB_TEAM_ID =
-WB_BUNDLE_PREFIX = dev.whenboat
+WB_TEAM_ID = TR92W3L8CQ
+WB_BUNDLE_PREFIX = com.whenboat
 WB_APP_GROUP = group.$(WB_BUNDLE_PREFIX).shared
 WB_WATCH_APP_GROUP = group.$(WB_BUNDLE_PREFIX).watch
 WB_API_BASE = http:/$()/localhost:8787

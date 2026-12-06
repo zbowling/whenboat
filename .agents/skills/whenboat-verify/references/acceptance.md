@@ -22,7 +22,7 @@ apple/scripts/run-ios.sh "iPhone 17"                       # build, install, lau
 xcrun simctl status_bar "iPhone 17" override --time "4:48" --batteryState charged --batteryLevel 100
 xcrun simctl ui "iPhone 17" appearance dark                # or light
 xcrun simctl ui "iPhone 17" content_size accessibility-extra-extra-extra-large   # largest text
-xcrun simctl launch "iPhone 17" dev.whenboat.app -WBDemo YES -WBFixedNow 2026-12-07T16:48:00-08:00 -WBClock h24 -WBOpen timetable
+xcrun simctl launch "iPhone 17" com.whenboat.app -WBDemo YES -WBFixedNow 2026-12-07T16:48:00-08:00 -WBClock h24 -WBOpen timetable
 xcrun simctl io "iPhone 17" screenshot docs/screenshots/ios/<name>.png
 ```
 
@@ -33,7 +33,7 @@ Launch arguments: `-WBDemo YES`, `-WBFixedNow <RFC3339>`, `-WBClock h12|h24`,
 iPad: same with `"iPad Pro 13-inch (M5)"` (two-column layout).
 Watch: build the `WhenBoatWatch` scheme for `platform=watchOS Simulator`,
 install `build/DerivedData/Build/Products/Debug-watchsimulator/WhenBoat.app`,
-launch `dev.whenboat.app.watchkitapp` with the same arguments.
+launch `com.whenboat.app.watchkitapp` with the same arguments.
 
 ## 2. Reminder acceptance test (iOS)
 
@@ -42,11 +42,11 @@ catchable, 15 min travel + 5 min margin → exactly one 5:00 PM alert with the
 bundled horn.
 
 ```bash
-xcrun simctl uninstall "iPhone 17" dev.whenboat.app
+xcrun simctl uninstall "iPhone 17" com.whenboat.app
 cd apple && xcodebuild test -project WhenBoat.xcodeproj -scheme WhenBoatUITests \
   -destination 'platform=iOS Simulator,name=iPhone 17' -resultBundlePath build/UITests.xcresult \
   -only-testing:WhenBoatUITests/ReminderAcceptanceTests/testArmThe520WithHornAtExactly500
-cat "$(xcrun simctl get_app_container 'iPhone 17' dev.whenboat.app data)/Documents/pending-notifications.log.jsonl"
+cat "$(xcrun simctl get_app_container 'iPhone 17' com.whenboat.app data)/Documents/pending-notifications.log.jsonl"
 ```
 
 Each log line is a snapshot of the OS queue. Expect, after arming: one entry,
