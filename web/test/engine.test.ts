@@ -55,7 +55,8 @@ describe("direction selection", () => {
       const r = chooseDirection(doc.commute, parseInstant(c.now), o);
       expect(directionCaption(r, doc.commute.timeZone, "h12")).toBe(c.expect.caption.h12);
       expect(directionCaption(r, doc.commute.timeZone, "h24")).toBe(c.expect.caption.h24);
-      const { caption: _caption, ...rest } = c.expect;
+      const rest = { ...c.expect };
+      delete rest.caption;
       expect({ ...r }).toEqual({
         ...rest,
         overrideExpiresAt: inst(c.expect.overrideExpiresAt),

@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WhenBoat Porthole Clock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Study only. Production web must self-host Barlow Semi Condensed (web/AGENTS.md: no font CDNs). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<style>
+/* Porthole Clock — WhenBoat v2 study.
+   Layout: one column. A white route ticket on pale sky; the answer inside a rope porthole that floats
+   on a light-blue sea band (static wave edge, the owner's boat riding it); rows and footnote sit in the sea.
+   Display face: Barlow Semi Condensed 500/600/700 (OFL). Body: the platform system font. */
+
+/* ---------- Tokens (light = harbor morning, dark = night crossing) ---------- */
+.light {
+  --sky:#EEF6FD;        /* ground above the waterline */
+  --sea:#C6E3F7;        /* sea band */
+  --foam:#FFFFFF;       /* wave crest highlight */
+  --card:#FFFFFF;       /* route ticket, rows, porthole glass */
+  --line:#D3E3F1;       /* hairlines and card edges */
+  --ink:#072646;        /* primary text, the boat */
+  --ink2:#335677;       /* secondary text, labels */
+  --blue:#0A5BC4;       /* interactive, lit rope, route line */
+  --on-blue:#FFFFFF;
+  --wash:#E1EFFB;       /* selected row, quiet fills */
+  --spent:#8DB6DA;      /* spent rope (decorative) */
+  --bed:#FFFFFF;        /* life-ring band under the rope */
+  --signal:#D9452C;     /* buoy red: the mark's speed dash, demo flag */
+  --signal-wash:#FCE6E1;
+  --signal-ink:#9E2A16;
+  --danger:#B42318;
+  color-scheme: light;
+}
+.dark {
+  --sky:#061A30;
+  --sea:#0B2D4D;
+  --foam:#2D6E9F;
+  --card:#0D2744;
+  --line:#1E4166;
+  --ink:#EAF5FF;
+  --ink2:#A6C4E0;
+  --blue:#62BDFF;
+  --on-blue:#04182C;
+  --wash:#123A60;
+  --spent:#3F6C97;
+  --bed:#0F3254;
+  --signal:#FF8A6B;
+  --signal-wash:#3A1F22;
+  --signal-ink:#FFB4A1;
+  --danger:#FF9C8F;
+  color-scheme: dark;
+}
+.phone, .widget, .watch { --accent: var(--signal); }
+
+/* ---------- Page (outside the frames) ---------- */
+:root { --page:#D6DEE6; --page-ink:#14273A; --page-ink2:#3E5266;
+  --display: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --text: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif; }
+* { box-sizing: border-box; }
+body { margin:0; padding:32px; background:var(--page); color:var(--page-ink); font:14px/1.45 var(--text); }
+h1.page { font:700 30px/1.1 var(--display); margin:0 0 6px; letter-spacing:.01em; }
+p.lede { margin:0 0 24px; max-width:84ch; color:var(--page-ink2); }
+.row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+figure { margin:0; }
+figcaption { margin:10px 0 0; font:600 13px/1.3 var(--text); color:var(--page-ink2); }
+p, h1, h2 { margin:0; }
+button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; }
+a { text-decoration:none; }
+.num { font-variant-numeric: tabular-nums lining-nums; }
+.lbl { font:600 12px/14px var(--display); letter-spacing:.14em; text-transform:uppercase; color:var(--ink2); }
+
+/* ---------- Phone frame ---------- */
+.phone { width:390px; height:844px; border-radius:48px; overflow:hidden; position:relative;
+  background:var(--sky); color:var(--ink); font-family:var(--text);
+  box-shadow:0 18px 48px rgba(10,30,50,.28); isolation:isolate; }
+.status { height:54px; display:flex; justify-content:space-between; align-items:center;
+  padding:12px 30px 0 52px; font:600 17px/1 var(--text); position:relative; z-index:2; color:var(--ink); }
+.status svg { display:block; }
+.status .icons { display:flex; gap:6px; align-items:center; }
+.homebar { position:absolute; left:50%; bottom:8px; width:134px; height:5px; margin-left:-67px;
+  border-radius:3px; background:var(--ink); z-index:5; }
+
+/* ---------- Main: header ---------- */
+.top { display:flex; align-items:center; gap:10px; height:44px; padding:0 12px 0 22px; position:relative; z-index:2; }
+.brand { display:flex; align-items:center; gap:8px; color:var(--ink); }
+.brand svg { width:42px; height:21px; display:block; }
+.word { font:700 24px/1 var(--display); letter-spacing:.005em; }
+.demo { font:600 12px/1 var(--text); color:var(--signal-ink); background:var(--signal-wash);
+  padding:6px 9px 6px 8px; border-radius:7px; display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
+.demo svg { width:10px; height:12px; display:block; }
+.gear { margin-left:auto; width:44px; height:44px; display:grid; place-items:center; color:var(--ink2); border-radius:22px; }
+
+/* ---------- Route ticket (shared by main + sheet) ---------- */
+.route { margin:4px 16px 0; padding:14px 12px 14px 14px; background:var(--card);
+  border:1px solid var(--line); border-radius:22px; position:relative; z-index:2; }
+.cap { font:600 13px/1 var(--display); letter-spacing:.14em; text-transform:uppercase; color:var(--blue); }
+.stops { display:grid; grid-template-columns:1fr 44px; gap:0 8px; align-items:center; margin-top:10px; }
+.stopset { display:flex; flex-direction:column; gap:10px; min-width:0; }
+.stop { position:relative; padding-left:26px; }
+.name { font:600 18px/1.22 var(--text); margin-top:2px; text-wrap:pretty; color:var(--ink); }
+/* stop markers + dashed ferry line (transit maps draw ferry routes dashed) */
+.stop::before { content:""; position:absolute; left:1px; top:1px; width:12px; height:12px; border-radius:50%;
+  box-sizing:border-box; border:3px solid var(--blue); background:var(--card); }
+.stop.to::before { left:0; top:0; width:14px; height:14px; border:0; background:var(--blue);
+  box-shadow: inset 0 0 0 4px var(--blue), inset 0 0 0 7px var(--card); }
+.stop.from::after { content:""; position:absolute; left:5.5px; top:16px; bottom:-12px; width:3px;
+  background:repeating-linear-gradient(to bottom, var(--blue) 0 5px, transparent 5px 9px); }
+.flip { width:44px; height:44px; border-radius:22px; background:var(--blue); color:var(--on-blue);
+  display:grid; place-items:center; }
+
+/* ---------- Main: porthole hero ---------- */
+.hero { position:relative; height:230px; margin-top:8px; }
+.sea { position:absolute; left:0; right:0; top:161px; height:1000px; background:var(--sea); z-index:0; }
+.sea svg.wave { position:absolute; left:0; top:-11px; display:block; }
+.porthole { position:absolute; left:50%; top:1px; width:228px; height:228px; margin-left:-114px; z-index:1; }
+.porthole svg { position:absolute; inset:0; }
+.headline { position:absolute; inset:0; display:grid; place-items:center; text-align:center; text-wrap:balance;
+  font:700 50px/0.92 var(--display); letter-spacing:-0.008em; padding:0 14px 6px;
+  font-variant-numeric: proportional-nums lining-nums; color:var(--ink); }
+.boat { position:absolute; z-index:1; color:var(--ink); line-height:0; }
+
+.more-answer { position:relative; z-index:2; text-align:center; padding:0 24px; margin-top:4px; }
+.detail { font:500 20px/1.25 var(--text); }
+.detail .dot { color:var(--blue); font-weight:700; }
+.next { font:400 16px/1.3 var(--text); color:var(--ink2); margin-top:4px; }
+.remind { margin-top:10px; height:44px; padding:0 18px 0 14px; border-radius:22px; display:inline-flex; align-items:center; gap:8px;
+  background:var(--card); color:var(--blue); font:600 16px/1 var(--text); border:1.5px solid var(--blue); }
+
+.sect { position:relative; z-index:2; display:flex; align-items:center; justify-content:space-between; height:36px; margin:6px 18px 0 22px; }
+.more { display:inline-flex; align-items:center; gap:5px; height:36px; font:600 15px/1 var(--text); color:var(--blue); }
+.rows { position:relative; z-index:2; margin:2px 16px 0; background:var(--card); border-radius:20px; overflow:hidden; border:1px solid var(--line); }
+.r { display:grid; grid-template-columns:62px 1fr 40px; align-items:center; height:44px; padding:0 6px 0 16px; border-top:1px solid var(--line); }
+.r:first-child { border-top:0; }
+.r .t { font:600 22px/1 var(--display); font-variant-numeric: tabular-nums lining-nums; }
+.r .l { font:400 17px/1 var(--text); color:var(--ink2); }
+.r .sep { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+.r.sel { background:var(--wash); }
+.r.sel .t { color:var(--blue); }
+.r.sel .l { color:var(--ink); font-weight:600; }
+.bellchip { justify-self:end; width:32px; height:32px; border-radius:16px; display:grid; place-items:center; background:var(--blue); color:var(--on-blue); }
+.foot { position:relative; z-index:2; margin:8px 20px 0 22px; font:400 12px/1.35 var(--text); color:var(--ink2); }
+
+/* ---------- Frame 3: reminder sheet ---------- */
+.behind { position:absolute; inset:0; background:var(--sky); }
+.behind::after { content:""; position:absolute; inset:0; background:rgba(4,22,42,.42); }
+.sheet { position:absolute; left:0; right:0; top:60px; bottom:0; background:var(--sky); border-radius:30px 30px 0 0; z-index:3;
+  display:flex; flex-direction:column; }
+.grabber { width:38px; height:5px; border-radius:3px; background:var(--spent); margin:7px auto 0; }
+.sheet-head { display:grid; grid-template-columns:76px 1fr 76px; align-items:center; height:44px; margin:2px 10px 0; }
+.sheet-head h2 { text-align:center; font:600 17px/1.2 var(--text); }
+.close { height:44px; padding:0 8px; font:400 17px/1 var(--text); color:var(--blue); justify-self:start; }
+.sheet .route { margin:6px 16px 0; }
+.sheet .stops { margin-top:0; grid-template-columns:1fr; }
+.sheet .name { font-size:17px; }
+.ferry-row { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-top:12px; padding-top:12px; border-top:1px solid var(--line); }
+.ferry-row .v { font:600 17px/1.2 var(--text); color:var(--ink); }
+.group { margin:16px 22px 6px; }
+.timing { margin:0 16px; background:var(--card); border:1px solid var(--line); border-radius:20px; }
+.trow { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:56px; padding:7px 12px 7px 16px; border-top:1px solid var(--line); }
+.trow:first-child { border-top:0; }
+.trow .k { font:400 14px/1.2 var(--text); color:var(--ink2); }
+.trow .v { font:600 18px/1.25 var(--text); color:var(--ink); margin-top:2px; }
+.stepper { display:flex; height:36px; border-radius:18px; background:var(--wash); overflow:hidden; flex:none; }
+.stepper button { width:48px; display:grid; place-items:center; color:var(--blue); }
+.stepper button + button { border-left:1px solid var(--line); }
+.picker { display:grid; place-items:center; width:48px; height:36px; border-radius:18px; background:var(--wash); color:var(--blue); }
+.alert { position:relative; margin:12px 16px 0; height:112px; border-radius:20px; overflow:hidden; background:var(--card); border:1px solid var(--line); }
+.alert .txt { position:absolute; left:16px; top:14px; }
+.alert .time { font:700 38px/1 var(--display); margin-top:4px; color:var(--ink); font-variant-numeric: tabular-nums lining-nums; }
+.alert .sea { top:88px; }
+.confirm { margin:10px 16px 0; min-height:48px; padding:8px 14px 8px 8px; border-radius:16px; background:var(--wash); display:flex; align-items:center; gap:10px;
+  font:600 16px/1.25 var(--text); color:var(--ink); }
+.confirm .bellchip { justify-self:auto; flex:none; }
+.primary { margin:12px 16px 0; height:52px; border-radius:26px; background:var(--blue); color:var(--on-blue); font:600 17px/1 var(--text); }
+.secondary { margin:4px 16px 0; height:44px; font:600 17px/1 var(--text); color:var(--danger); }
+
+/* ---------- Frame 4: widgets + watch ---------- */
+.neutral { --ground:#E4E8EC; --g-ink:#1B2733; --g-ink2:#4A5866; background:var(--ground); color:var(--g-ink); }
+.neutral .status { color:var(--g-ink); }
+.neutral .homebar { background:var(--g-ink); }
+.gl { font:600 12px/14px var(--display); letter-spacing:.14em; text-transform:uppercase; color:var(--g-ink2); margin:0 0 8px 2px; }
+.wrapw { padding:10px 20px 0; display:flex; flex-direction:column; gap:18px; }
+.pair { display:flex; gap:10px; }
+.widget { position:relative; width:170px; height:170px; border-radius:24px; overflow:hidden; background:var(--sky); color:var(--ink);
+  box-shadow:0 1px 2px rgba(0,0,0,.08), 0 6px 18px rgba(20,40,60,.12); }
+.widget .w-txt { position:absolute; left:15px; top:15px; right:8px; }
+.widget .w-big { font:700 32px/1 var(--display); white-space:nowrap; font-variant-numeric: tabular-nums lining-nums; letter-spacing:-.005em; }
+.widget .w-1 { font:600 15px/1.2 var(--text); margin-top:7px; }
+.widget .w-2 { font:400 13px/1.25 var(--text); color:var(--ink2); margin-top:1px; }
+.widget .sea { top:128px; }
+.lock { position:relative; height:188px; border-radius:28px; overflow:hidden; color:#fff;
+  background:linear-gradient(180deg, #0F4A80 0%, #082A4C 100%); }
+.lock .date { position:absolute; left:0; right:0; top:16px; text-align:center; font:600 15px/1 var(--text); opacity:.92; }
+.lock .clock { position:absolute; left:0; right:0; top:34px; text-align:center; font:700 64px/1 var(--text); letter-spacing:-.01em; }
+.lock .rect { position:absolute; left:50%; top:106px; margin-left:-86px; width:172px; height:72px; }
+.lock .rect .l1 { display:flex; align-items:center; gap:6px; font:700 19px/1 var(--display); letter-spacing:.005em; }
+.lock .rect .l1 svg { color:#fff; --accent:#fff; }
+.lock .rect .l2 { font:600 14px/1.2 var(--display); letter-spacing:.01em; margin-top:6px; white-space:nowrap; }
+.lock .rect .l3 { font:500 14px/1.2 var(--display); letter-spacing:.01em; margin-top:1px; color:rgba(255,255,255,.84); white-space:nowrap; }
+.lock .swell { position:absolute; left:0; bottom:0; }
+.watchrow { display:flex; justify-content:center; }
+.case { width:222px; height:266px; border-radius:58px; background:#1C232B; padding:11px; position:relative;
+  box-shadow: inset 0 0 0 1.5px #39434F, 0 8px 22px rgba(20,30,40,.25); }
+.case::after { content:""; position:absolute; right:-7px; top:62px; width:8px; height:40px; border-radius:3px; background:#2C3540; }
+.watch { width:200px; height:244px; border-radius:48px; background:#000; overflow:hidden; position:relative; color:var(--ink); font-family:var(--text); }
+.watch .wtop { position:absolute; left:20px; right:20px; top:12px; display:flex; justify-content:space-between; align-items:center; }
+.watch .wtop .t { font:600 15px/1 var(--text); color:var(--blue); }
+.watch .wring { position:absolute; left:50%; top:31px; width:132px; height:132px; margin-left:-66px; }
+.watch .wring svg { position:absolute; inset:0; }
+.watch .wh { position:absolute; inset:0; display:grid; place-items:center; text-align:center; font:700 28px/0.92 var(--display); padding:0 8px 4px; text-wrap:balance; }
+.watch .wtxt { position:absolute; left:14px; right:14px; top:167px; text-align:center; }
+.watch .wd { font:500 14px/1.2 var(--text); text-wrap:balance; }
+.watch .wn { font:400 13px/1.25 var(--text); color:var(--ink2); margin-top:3px; }
+.watch .wd .dot { color:var(--blue); font-weight:700; }
+</style>
+</head>
+<body>
+<h1 class="page">Porthole Clock</h1>
+<p class="lede">The answer sits inside a rope porthole that floats on a light-blue sea. One rope bead per minute, 30 beads: the lit run is the time left before you must leave, and it shortens toward 12 o'clock. The ring is decoration over a complete text answer; at accessibility text sizes it is dropped and the headline reflows left-aligned. Display face: Barlow Semi Condensed 500/600/700 (OFL); everything else is the system font.</p>
+<div class="row" id="row"></div>
+
+<script>
+/* ---------- Shared drawing helpers: arcs, lines and quadratic curves only ---------- */
+const MARK = (w = 42) => `<svg viewBox="0 30 100 50" width="${w}" height="${w / 2}" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"/><path fill="currentColor" d="M42 32h11l5 8H47z"/><path fill="var(--accent, #B33A26)" d="M7 74h17l-2 3H5z"/></svg>`;
+
+// Rope ring: `total` slanted capsules (rope twist) around a circle; the first `lit`, clockwise from 12 o'clock, are lit.
+function rope({ size, r, total = 30, lit = 12, len = 12, width = 6, slant = 34, glassR, rim = 1.5, bed = 16 }) {
+  const c = size / 2, beads = [];
+  for (let i = 0; i < total; i++) {
+    const a = ((i + 0.5) / total) * 2 * Math.PI;
+    const px = c + r * Math.sin(a), py = c - r * Math.cos(a);
+    const t = a + (slant * Math.PI) / 180;
+    const dx = (len / 2) * Math.cos(t), dy = (len / 2) * Math.sin(t);
+    const on = i < lit;
+    beads.push(`<line x1="${(px - dx).toFixed(2)}" y1="${(py - dy).toFixed(2)}" x2="${(px + dx).toFixed(2)}" y2="${(py + dy).toFixed(2)}" stroke="var(${on ? "--blue" : "--spent"})" stroke-width="${on ? width : width * 0.5}" stroke-linecap="round"/>`);
+  }
+  return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true">
+    <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="var(--bed)" stroke-width="${bed}"/>
+    <circle cx="${c}" cy="${c}" r="${glassR}" fill="var(--card)" stroke="var(--ink)" stroke-width="${rim}"/>
+    ${beads.join("")}</svg>`;
+}
+
+// Static wave edge: quadratic humps (amplitude a, wavelength l) with one crest placed at crestX.
+function wave(w, h, l, a, crestX = l / 4) {
+  const m = h - a - 1; let x0 = crestX - l / 4; while (x0 > 0) x0 -= l;
+  let d = `M${x0} ${m} Q ${x0 + l / 4} ${m - 2 * a} ${x0 + l / 2} ${m}`;
+  for (let x = x0 + l; x <= w + l; x += l / 2) d += ` T ${x} ${m}`;
+  return `<svg class="wave" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">
+    <path d="${d} V ${h} H ${x0} Z" fill="var(--sea)"/>
+    <path d="${d}" fill="none" stroke="var(--foam)" stroke-width="2" stroke-linecap="round"/></svg>`;
+}
+// The boat rides a crest: hull bottom (mark y=77) sits 1.5px into the water at the crest's x.
+const boatAt = (seaTop, crestX, w) => {
+  const s = w / 100, crestY = seaTop - 11 + 2;
+  return `<div class="boat" style="left:${(crestX - 54 * s).toFixed(1)}px; top:${(crestY - 47 * s + 1.5).toFixed(1)}px">${MARK(w)}</div>`;
+};
+
+const ICON = {
+  gear: (() => {
+    let d = ""; const n = 8, ro = 10.5, ri = 8.1;
+    for (let i = 0; i < n * 4; i++) { const a = (i / (n * 4)) * 2 * Math.PI - Math.PI / (n * 4); const r = (i % 4 < 2) ? ro : ri;
+      d += (i ? "L" : "M") + (12 + r * Math.cos(a)).toFixed(2) + " " + (12 + r * Math.sin(a)).toFixed(2); }
+    return `<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${d}Z M12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 1 0 0-6.8Z"/></svg>`;
+  })(),
+  flip: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 19.5V4.5M3.5 8.5l4-4 4 4M16.5 4.5v15M12.5 15.5l4 4 4-4"/></svg>`,
+  bell: (fill, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path ${fill ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"'} d="M12 3.2c3.3 0 5.8 2.6 5.8 5.9v3.6l1.7 2.9c.4.7-.1 1.5-.9 1.5H5.4c-.8 0-1.3-.8-.9-1.5l1.7-2.9V9.1c0-3.3 2.5-5.9 5.8-5.9Z"/><path fill="currentColor" d="M9.6 18.4h4.8a2.4 2.4 0 0 1-4.8 0Z"/></svg>`,
+  arrow: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>`,
+  flag: `<svg viewBox="0 0 10 12" aria-hidden="true"><path fill="currentColor" d="M1 0h1.4v12H1z M2.4 1h6.6l-2 2.5 2 2.5H2.4z"/></svg>`,
+  minus: `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>`,
+  plus: `<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>`,
+  updown: `<svg width="12" height="14" viewBox="0 0 12 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5 6 1.5 9.5 5M2.5 9 6 12.5 9.5 9"/></svg>`,
+};
+const STATUS = `<div class="status num"><span>4:48</span><span class="icons">
+  <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><g fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></g></svg>
+  <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><path fill="currentColor" d="M8 2.2c2.4 0 4.6.9 6.2 2.5l1.2-1.2A10.4 10.4 0 0 0 8 .5 10.4 10.4 0 0 0 .6 3.5l1.2 1.2A8.7 8.7 0 0 1 8 2.2Zm0 3.4c1.5 0 2.8.6 3.8 1.5L13 5.9A7 7 0 0 0 8 3.9a7 7 0 0 0-5 2l1.2 1.2c1-.9 2.3-1.5 3.8-1.5Zm0 3.3c.6 0 1.1.2 1.5.6L8 11.5 6.5 9.5c.4-.4.9-.6 1.5-.6Z"/></svg>
+  <svg width="27" height="13" viewBox="0 0 27 13" aria-hidden="true"><rect x=".5" y=".5" width="23" height="12" rx="3.6" fill="none" stroke="currentColor" stroke-opacity=".45"/><rect x="2" y="2" width="16" height="9" rx="2.2" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fill="currentColor" fill-opacity=".45"/></svg>
+</span></div>`;
+
+const STOPS = `
+  <div class="stopset">
+    <div class="stop from"><div class="lbl">From</div><div class="name">San Francisco Ferry Building</div></div>
+    <div class="stop to"><div class="lbl">To</div><div class="name">Alameda Seaplane Lagoon Ferry Terminal</div></div>
+  </div>`;
+
+/* ---------- Frames 1 + 2: main screen ---------- */
+function mainScreen(mode) {
+  const seaTop = 161;
+  return `<figure><div class="phone main ${mode}">
+  ${STATUS}
+  <header class="top">
+    <div class="brand">${MARK(42)}<span class="word">WhenBoat</span></div>
+    <span class="demo">${ICON.flag}Demo timetable</span>
+    <button class="gear" aria-label="Settings">${ICON.gear}</button>
+  </header>
+
+  <section class="route" aria-label="Route">
+    <div class="cap">Evening · Automatic</div>
+    <div class="stops">${STOPS}
+      <button class="flip" aria-label="Switch direction">${ICON.flip}</button>
+    </div>
+  </section>
+
+  <section class="hero">
+    <div class="sea">${wave(390, 12, 72, 4.5, 349)}</div>
+    <div class="porthole">${rope({ size: 228, r: 106, glassR: 97 })}
+      <h1 class="headline">Leave in 12 min</h1>
+    </div>
+    ${boatAt(seaTop, 349, 56)}
+  </section>
+
+  <section class="more-answer">
+    <p class="detail num">Leave work by 5:00 <span class="dot">·</span> 5:20 ferry</p>
+    <p class="next num">Next option: leave 5:45</p>
+    <button class="remind">${ICON.bell(false)}Remind me to leave</button>
+  </section>
+
+  <div class="sect"><span class="lbl">Upcoming</span><a class="more" href="#">Full timetable ${ICON.arrow}</a></div>
+  <section class="rows num" aria-label="Upcoming sailings">
+    <div class="r sel"><span class="t">5:20</span><span class="l"><span class="sep">· </span>leave 5:00</span><span class="bellchip" role="img" aria-label="Reminder set">${ICON.bell(true)}</span></div>
+    <div class="r"><span class="t">6:05</span><span class="l"><span class="sep">· </span>leave 5:45</span><span></span></div>
+    <div class="r"><span class="t">7:00</span><span class="l"><span class="sep">· </span>leave 6:40</span><span></span></div>
+  </section>
+  <p class="foot">Evening · walk 15 min + 5 min margin · SF Bay Ferry timetable</p>
+  <div class="homebar"></div>
+</div><figcaption>1–2 · Main screen (${mode})</figcaption></figure>`;
+}
+
+/* ---------- Frame 3: reminder sheet, armed ---------- */
+function sheet(mode) {
+  return `<figure><div class="phone ${mode}">
+  <div class="behind"></div>
+  ${STATUS.replace('class="status num"', 'class="status num" style="color:#fff"')}
+  <div class="sheet">
+    <div class="grabber"></div>
+    <div class="sheet-head"><button class="close">Close</button><h2>Remind me to leave</h2><span></span></div>
+    <section class="route" aria-label="Trip">
+      <div class="stops">${STOPS}</div>
+      <div class="ferry-row"><span class="lbl">Ferry</span><span class="v num">5:20 PM · Mon Dec 7</span></div>
+    </section>
+    <div class="group lbl">Your timing</div>
+    <section class="timing">
+      <div class="trow"><div><div class="k">Travel to the terminal</div><div class="v num">15 min</div></div>
+        <div class="stepper"><button aria-label="Less travel time">${ICON.minus}</button><button aria-label="More travel time">${ICON.plus}</button></div></div>
+      <div class="trow"><div><div class="k">Boarding margin</div><div class="v num">5 min</div></div>
+        <div class="stepper"><button aria-label="Less margin">${ICON.minus}</button><button aria-label="More margin">${ICON.plus}</button></div></div>
+      <div class="trow"><div><div class="k">Sound</div><div class="v">Boat horn</div></div>
+        <button class="picker" aria-label="Choose sound">${ICON.updown}</button></div>
+    </section>
+    <section class="alert" aria-label="Alert time">
+      <div class="sea">${wave(390, 12, 64, 4, 300)}</div>
+      ${boatAt(88, 300, 48)}
+      <div class="txt"><div class="lbl">Alert at</div><div class="time">5:00 PM</div></div>
+    </section>
+    <div class="confirm" role="status"><span class="bellchip">${ICON.bell(true)}</span>Boat horn set for 5:00 PM</div>
+    <button class="primary">Update leave alert</button>
+    <button class="secondary">Remove reminder</button>
+  </div>
+  <div class="homebar"></div>
+</div><figcaption>3 · Reminder sheet, armed (${mode})</figcaption></figure>`;
+}
+
+/* ---------- Frame 4: home widget, Lock Screen widget, watch ---------- */
+function smallWidget(mode) {
+  return `<div class="widget ${mode}">
+    <div class="sea">${wave(170, 12, 56, 3.5, 128)}</div>
+    ${boatAt(128, 128, 44)}
+    <div class="w-txt"><div class="w-big">Leave 5:00</div><div class="w-1 num">5:20 ferry</div><div class="w-2">to Alameda Seaplane</div></div>
+  </div>`;
+}
+function surfaces() {
+  const swell = `<svg class="swell" width="350" height="40" viewBox="0 0 350 40" aria-hidden="true"><path d="M0 22 Q 22 12 44 22 T 88 22 T 132 22 T 176 22 T 220 22 T 264 22 T 308 22 T 352 22 V40 H0Z" fill="#ffffff" fill-opacity=".07"/><path d="M0 30 Q 29 22 58 30 T 116 30 T 174 30 T 232 30 T 290 30 T 348 30 V40 H0Z" fill="#ffffff" fill-opacity=".06"/></svg>`;
+  return `<figure><div class="phone neutral">
+  ${STATUS}
+  <div class="wrapw">
+    <div><div class="gl">Home Screen · small</div>
+      <div class="pair">${smallWidget("light")}${smallWidget("dark")}</div></div>
+    <div><div class="gl">Lock Screen · rectangular</div>
+      <div class="lock">${swell}<div class="date">Monday, December 7</div><div class="clock num">4:48</div>
+        <div class="rect"><div class="l1">${MARK(26)}Leave 5:00</div><div class="l2 num">5:20 ferry · Alameda Seaplane</div><div class="l3 num">Next option: leave 5:45</div></div>
+      </div></div>
+    <div><div class="gl">Apple Watch · 46 mm</div>
+      <div class="watchrow"><div class="case"><div class="watch dark" style="--card:#0A2038; --bed:#0E2C4A">
+        <div class="wtop"><span style="color:var(--ink)">${MARK(28)}</span><span class="t num">4:48</span></div>
+        <div class="wring">${rope({ size: 132, r: 60, glassR: 53.5, len: 8, width: 4, bed: 10, rim: 1.2 })}<div class="wh">Leave in 12 min</div></div>
+        <div class="wtxt"><div class="wd num">Leave work by 5:00 <span class="dot">·</span> 5:20 ferry</div>
+        <div class="wn num">Next option: leave 5:45</div></div>
+      </div></div></div></div>
+  </div>
+  <div class="homebar"></div>
+</div><figcaption>4 · Widgets and watch (absolute leave time outside the app)</figcaption></figure>`;
+}
+
+document.getElementById("row").innerHTML = mainScreen("light") + mainScreen("dark") + sheet("light") + surfaces();
+</script>
+</body>
+</html>

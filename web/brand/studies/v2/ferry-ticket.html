@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ferry Ticket study</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=block" rel="stylesheet">
+<style>
+/* ==========================================================================
+   WhenBoat v2 study · "Ferry Ticket"
+   The answer is printed on a ferry boarding ticket: a blue route stub,
+   a perforated tear line with punched notches, a white answer body and a
+   blue / light-blue livery stripe at its foot. Upcoming sailings read like
+   a departures board with split-flap time tiles.
+   Display face: Barlow Semi Condensed 500/600/700 (OFL). Everything else
+   is the platform UI font.
+   ========================================================================== */
+
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 40px 40px 56px;
+  background: #E7EAEE; color: #1D2733;
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.study-head { max-width: 1720px; margin: 0 0 28px; }
+.study-head h1 { font: 700 28px/1.1 "Barlow Semi Condensed", system-ui; letter-spacing: .01em; margin: 0 0 6px; color: #0A2540; }
+.study-head p { margin: 0; max-width: 88ch; color: #3F4B5A; }
+.frames { display: flex; gap: 36px; flex-wrap: wrap; align-items: flex-start; }
+figure { margin: 0; }
+figcaption { margin: 12px 4px 0; font: 600 14px/1.3 "Barlow Semi Condensed", system-ui; letter-spacing: .08em; text-transform: uppercase; color: #3F4B5A; }
+
+/* ---------- Tokens ---------- */
+.light {
+  --sea-top:#E6F2FC; --sea:#D6E9F9; --paper:#FFFFFF; --sheet:#F1F7FD;
+  --ink:#0A2540; --ink2:#3F5E7E;
+  --blue:#0F55AE; --blue-ink:#0F55AE; --on-blue:#FFFFFF; --on-blue2:#CBE4FF;
+  --sky:#8EC3F2; --tint:#E6F2FD; --rule:#D5E5F3;
+  --tile:#0A2540; --tile-sel:#0F55AE; --on-tile:#FFFFFF; --flap:rgba(255,255,255,.22);
+  --accent:#D33F27; --armed:#C73A23; --on-armed:#FFFFFF;
+  --flip-ring:#CBE4FF; --flip-bg:#1C63BE;
+  --shadow: rgba(10,37,64,.10); --shadow2: rgba(10,37,64,.06);
+  --danger:#B3261E;
+}
+.dark {
+  --sea-top:#08203A; --sea:#041426; --paper:#0E2846; --sheet:#0A1F37;
+  --ink:#ECF4FF; --ink2:#A3BEDB;
+  --blue:#1A4E8E; --blue-ink:#8CC4FF; --on-blue:#FFFFFF; --on-blue2:#BCD9FA;
+  --sky:#6CB0F2; --tint:#16385E; --rule:#1F4468;
+  --tile:#1E4A7A; --tile-sel:#2B67B5; --on-tile:#FFFFFF; --flap:rgba(4,20,38,.45);
+  --accent:#FF7E62; --armed:#FF7E62; --on-armed:#1A0904;
+  --flip-ring:#BCD9FA; --flip-bg:#245C9F;
+  --shadow: rgba(0,0,0,.45); --shadow2: rgba(0,0,0,.25);
+  --danger:#FF8A80;
+}
+
+/* ---------- Phone frame ---------- */
+.phone {
+  width: 390px; height: 844px; border-radius: 48px; overflow: hidden; position: relative;
+  background: linear-gradient(180deg, var(--sea-top) 0%, var(--sea) 46%);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px rgba(10,37,64,.10), 0 18px 50px rgba(10,37,64,.22);
+}
+.num { font-variant-numeric: tabular-nums lining-nums; }
+.disp { font-family: "Barlow Semi Condensed", system-ui, sans-serif; }
+.status { height: 54px; display: flex; justify-content: space-between; align-items: center; padding: 14px 30px 0 44px; font: 600 17px/1 -apple-system, system-ui; color: var(--ink); }
+.status .icons { display: flex; gap: 6px; align-items: center; }
+.status svg { fill: currentColor; display: block; }
+.home-ind { position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--ink); opacity: .9; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+/* ---------- Header ---------- */
+.top { display: flex; align-items: center; gap: 10px; padding: 4px 14px 0 22px; height: 50px; }
+.brand { display: flex; align-items: center; gap: 9px; color: var(--ink); margin-right: auto; }
+.brand .mark { width: 40px; height: 20px; display: block; }
+.brand .word { font: 700 23px/1 "Barlow Semi Condensed", system-ui; letter-spacing: .005em; }
+.demo {
+  font: 600 12px/1 "Barlow Semi Condensed", system-ui; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--ink); border: 1.5px solid var(--ink); border-radius: 6px; padding: 5px 7px 4px;
+  transform: rotate(-3deg);
+}
+.icon-btn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 22px; color: var(--ink); }
+
+/* ---------- Ticket ---------- */
+.ticket { margin: 6px 16px 0; filter: drop-shadow(0 1px 1px var(--shadow2)) drop-shadow(0 10px 22px var(--shadow)); }
+.notch-r { --r: 11px; }
+.stub {
+  background: var(--blue); color: var(--on-blue);
+  border-radius: 22px 22px 0 0; padding: 13px 14px 17px 20px;
+  -webkit-mask:
+    radial-gradient(circle 11px at 0 100%, #0000 10.5px, #000 11px) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle 11px at 100% 100%, #0000 10.5px, #000 11px) 100% 0 / 51% 100% no-repeat;
+          mask:
+    radial-gradient(circle 11px at 0 100%, #0000 10.5px, #000 11px) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle 11px at 100% 100%, #0000 10.5px, #000 11px) 100% 0 / 51% 100% no-repeat;
+}
+.body {
+  background: var(--paper); padding: 16px 22px 18px;
+  -webkit-mask:
+    radial-gradient(circle 11px at 0 0, #0000 10.5px, #000 11px) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle 11px at 100% 0, #0000 10.5px, #000 11px) 100% 0 / 51% 100% no-repeat;
+          mask:
+    radial-gradient(circle 11px at 0 0, #0000 10.5px, #000 11px) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle 11px at 100% 0, #0000 10.5px, #000 11px) 100% 0 / 51% 100% no-repeat;
+}
+/* The tear line: a row of punched perforation holes straddling the stub/body seam. */
+.perf { position: relative; z-index: 1; height: 6px; margin: -3px 20px; background: radial-gradient(circle at 3px 3px, var(--sea) 2.4px, #0000 2.9px) 0 0 / 10px 6px repeat-x; }
+.band { position: relative; height: 20px; margin-top: -1px; border-radius: 0 0 22px 22px; overflow: hidden; background: var(--paper); }
+/* Livery: a light-blue wave stripe riding on a blue hull band. Two simple wave paths (quadratic curves), no filters. */
+.band::before, .band::after { content: ""; position: absolute; inset: 0; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='20'%3E%3Cpath d='M0 7Q7 3.6 14 7T28 7V20H0Z'/%3E%3C/svg%3E") 0 0 / 28px 20px repeat-x; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='20'%3E%3Cpath d='M0 7Q7 3.6 14 7T28 7V20H0Z'/%3E%3C/svg%3E") 0 0 / 28px 20px repeat-x; background: var(--sky); }
+.band::after { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='20'%3E%3Cpath d='M0 12Q7 8.6 14 12T28 12V20H0Z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='20'%3E%3Cpath d='M0 12Q7 8.6 14 12T28 12V20H0Z'/%3E%3C/svg%3E"); background: var(--blue); }
+
+.cap { display: flex; align-items: center; gap: 8px; font: 600 13px/1 "Barlow Semi Condensed", system-ui; letter-spacing: .14em; color: var(--on-blue2); margin: 2px 0 9px; }
+.route { display: grid; grid-template-columns: 1fr 44px; column-gap: 10px; align-items: center; }
+.stopblock { position: relative; padding-left: 28px; }
+.stopblock.from { padding-bottom: 10px; }
+.lbl { font: 600 12px/16px "Barlow Semi Condensed", system-ui; letter-spacing: .16em; text-transform: uppercase; color: var(--on-blue2); }
+.stop { font: 600 18px/23px -apple-system, system-ui; color: var(--on-blue); }
+/* transit line: hollow origin ring → filled destination stop */
+.stopblock::before { content: ""; position: absolute; left: 2px; top: 21px; width: 14px; height: 14px; border-radius: 50%; box-sizing: border-box; }
+.stopblock.from::before { border: 3px solid var(--on-blue); background: var(--blue); z-index: 1; }
+.stopblock.to::before { left: 3px; top: 22px; width: 12px; height: 12px; background: var(--on-blue); box-shadow: 0 0 0 3px var(--sky); z-index: 1; }
+.stopblock.from::after { content: ""; position: absolute; left: 7.5px; top: 30px; bottom: 0; width: 3px; background: var(--sky); border-radius: 2px; }
+.stopblock.to::after { content: ""; position: absolute; left: 7.5px; top: 0; height: 24px; width: 3px; background: var(--sky); }
+.flip { width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; background: var(--flip-bg); box-shadow: inset 0 0 0 1.5px var(--flip-ring); color: var(--on-blue); }
+
+.headline { margin: 0; font: 700 74px/.9 "Barlow Semi Condensed", system-ui; letter-spacing: -.012em; font-variant-numeric: proportional-nums lining-nums; color: var(--ink); }
+.headline .n { color: var(--blue-ink); white-space: nowrap; }
+.detail { margin: 12px 0 0; font: 500 20px/1.3 -apple-system, system-ui; color: var(--ink); }
+.detail .dot { color: var(--accent); font-weight: 800; padding: 0 .15em; }
+.next { margin: 4px 0 0; font: 400 17px/1.3 -apple-system, system-ui; color: var(--ink2); }
+.remind {
+  margin-top: 14px; height: 44px; padding: 0 18px 0 14px; border-radius: 22px;
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--tint); color: var(--blue-ink); box-shadow: inset 0 0 0 1.5px var(--blue-ink);
+  font: 600 16px/1 -apple-system, system-ui;
+}
+
+/* ---------- Departures board ---------- */
+.board-head { display: flex; align-items: baseline; justify-content: space-between; margin: 14px 24px 8px 26px; }
+.board-head .lbl { color: var(--ink2); font-size: 13px; }
+.link { display: inline-flex; align-items: center; gap: 2px; color: var(--blue-ink); font: 600 15px/1 -apple-system, system-ui; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+.link svg { margin-top: 1px; }
+.rows { list-style: none; margin: 0 16px; padding: 0; background: var(--paper); border-radius: 16px; overflow: hidden; box-shadow: 0 1px 2px var(--shadow2), 0 6px 16px var(--shadow2); }
+.rows li { display: flex; align-items: center; gap: 14px; height: 48px; padding: 0 12px 0 12px; position: relative; }
+.rows li + li::before { content: ""; position: absolute; top: 0; left: 12px; right: 12px; height: 1px; background: var(--rule); }
+.rows li.sel { background: var(--tint); }
+.rows li.sel + li::before { left: 0; right: 0; }
+.flap {
+  position: relative; min-width: 56px; height: 32px; padding: 0 8px; border-radius: 6px;
+  display: grid; place-items: center; background: var(--tile); color: var(--on-tile);
+  font: 600 21px/1 "Barlow Semi Condensed", system-ui; font-variant-numeric: tabular-nums lining-nums; letter-spacing: .02em;
+}
+.flap::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; margin-top: -.5px; background: var(--flap); }
+.sel .flap { background: var(--tile-sel); }
+.rows .lv { font: 400 17px/1 -apple-system, system-ui; color: var(--ink2); }
+.rows .sel .lv { font-weight: 600; color: var(--ink); }
+.armed {
+  margin-left: auto; height: 26px; padding: 0 10px 0 8px; border-radius: 13px;
+  display: inline-flex; align-items: center; gap: 5px;
+  background: var(--armed); color: var(--on-armed);
+  font: 700 13px/1 "Barlow Semi Condensed", system-ui; letter-spacing: .12em; text-transform: uppercase;
+}
+.foot { margin: 11px 26px 0; font: 400 13px/1.38 -apple-system, system-ui; color: var(--ink2); }
+
+/* ---------- Reminder sheet ---------- */
+.sheet-screen { background: #7F95AB; }
+.sheet-screen .status { color: #0A2540; }
+.sheet {
+  position: absolute; left: 0; right: 0; top: 58px; bottom: 0;
+  background: var(--sheet); border-radius: 30px 30px 0 0; padding: 0 16px;
+  box-shadow: 0 -6px 24px rgba(10,37,64,.18);
+}
+.grabber { width: 36px; height: 5px; border-radius: 3px; background: #B4C6D8; margin: 7px auto 0; }
+.sheet-top { position: relative; display: flex; align-items: center; justify-content: center; height: 46px; margin-top: 2px; }
+.sheet-top h2 { margin: 0; font: 700 21px/1 "Barlow Semi Condensed", system-ui; letter-spacing: .01em; color: var(--ink); }
+.sheet-top .close { position: absolute; left: 0; top: 1px; height: 44px; padding: 0 6px; color: var(--blue-ink); font: 500 17px/44px -apple-system, system-ui; }
+.ticket.mini { margin: 8px 0 0; }
+.ticket.mini .stub { padding: 14px 16px 16px 18px; }
+.ticket.mini .body { padding: 14px 18px 14px; display: flex; align-items: baseline; justify-content: space-between; }
+.ticket.mini .body .lbl { color: var(--ink2); font-size: 13px; }
+.ferry { font: 700 25px/1 "Barlow Semi Condensed", system-ui; color: var(--ink); }
+.ferry .dot { color: var(--accent); padding: 0 .12em; }
+.sec { margin: 16px 0 6px 4px; font: 600 13px/1 "Barlow Semi Condensed", system-ui; letter-spacing: .16em; text-transform: uppercase; color: var(--ink2); }
+.group { margin-top: 0; background: var(--paper); border-radius: 16px; box-shadow: 0 1px 2px var(--shadow2); }
+.set { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 10px 8px 16px; position: relative; }
+.set + .set::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: 1px; background: var(--rule); }
+.set .k { font: 400 16px/1.25 -apple-system, system-ui; color: var(--ink); }
+.set .v { font: 700 20px/1.1 "Barlow Semi Condensed", system-ui; color: var(--blue-ink); }
+.set .grow { flex: 1; min-width: 0; }
+.stepper { display: flex; height: 44px; border-radius: 22px; background: var(--tint); box-shadow: inset 0 0 0 1px var(--rule); }
+.stepper button { width: 50px; height: 44px; display: grid; place-items: center; color: var(--blue-ink); }
+.stepper button + button { box-shadow: -1px 0 0 var(--rule); }
+.pick { display: inline-flex; align-items: center; gap: 4px; color: var(--blue-ink); font: 600 16px/1 -apple-system, system-ui; padding: 0 4px; height: 44px; }
+.alert { margin-top: 16px; background: var(--paper); border-radius: 16px; padding: 12px 16px 14px; box-shadow: 0 1px 2px var(--shadow2); }
+.alert-row { display: flex; align-items: baseline; justify-content: space-between; }
+.alert-row .k { font: 600 16px/1 -apple-system, system-ui; color: var(--ink); }
+.alert-row .big { font: 700 34px/1 "Barlow Semi Condensed", system-ui; color: var(--ink); }
+.stamp {
+  margin-top: 10px; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px;
+  background: var(--tint); box-shadow: inset 0 0 0 1.5px var(--blue-ink); color: var(--ink);
+  font: 600 16px/1.2 -apple-system, system-ui;
+}
+.stamp .ic { width: 30px; height: 30px; border-radius: 15px; display: grid; place-items: center; background: var(--armed); color: var(--on-armed); flex: none; }
+.primary { margin-top: 18px; width: 100%; height: 50px; border-radius: 25px; background: var(--blue); color: var(--on-blue); font: 600 17px/1 -apple-system, system-ui; }
+.danger { width: 100%; height: 44px; margin-top: 4px; display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--danger); font: 600 16px/1 -apple-system, system-ui; }
+
+/* ---------- Widgets + watch ---------- */
+.surfaces { background: linear-gradient(180deg, #EEF0F3 0%, #DADEE4 100%); color: #1D2733; }
+.surfaces .status { color: #1D2733; }
+.surfaces .home-ind { background: #1D2733; }
+.cap-s { margin: 0 24px 8px; font: 600 12px/1 "Barlow Semi Condensed", system-ui; letter-spacing: .16em; text-transform: uppercase; color: #4A5361; }
+.lock {
+  margin: 6px 16px 0; height: 200px; border-radius: 28px; position: relative; overflow: hidden;
+  background: linear-gradient(160deg, #4B5563 0%, #2B313B 100%); color: #fff; text-align: center; padding-top: 16px;
+}
+.lock .date { font: 600 15px/1 -apple-system, system-ui; opacity: .92; }
+.lock .time { font: 700 66px/1 -apple-system, system-ui; letter-spacing: -.02em; margin-top: 4px; font-variant-numeric: proportional-nums; }
+.lockw {
+  position: absolute; left: 50%; bottom: 16px; width: 172px; height: 76px; margin-left: -86px;
+  border-radius: 16px; background: rgba(255,255,255,.16); text-align: left; padding: 9px 8px 0 9px; color: #fff;
+}
+.lockw .l1 { display: flex; align-items: center; gap: 6px; font: 700 21px/1 "Barlow Semi Condensed", system-ui; }
+.lockw .l1 .mark { width: 26px; height: 13px; --accent: #fff; }
+.lockw .l2 { font: 600 13px/16px "Barlow Semi Condensed", system-ui; margin-top: 6px; white-space: nowrap; }
+.lockw .l3 { font: 500 13px/16px "Barlow Semi Condensed", system-ui; opacity: .86; white-space: nowrap; }
+.pair { display: flex; gap: 14px; margin: 0 16px; align-items: flex-start; }
+.wsmall { width: 170px; height: 170px; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 1px 2px rgba(10,37,64,.10), 0 8px 18px rgba(10,37,64,.14); flex: none; }
+.wsmall .stub { border-radius: 0; padding: 11px 13px 11px; flex: none; }
+.wsmall .stub .mark { width: 30px; height: 15px; display: block; color: var(--on-blue); --accent: var(--sky); }
+.wsmall .stub .to { font: 600 15px/1.1 "Barlow Semi Condensed", system-ui; margin-top: 6px; letter-spacing: .01em; color: var(--on-blue); }
+.wsmall .body { flex: 1; padding: 0 13px 2px; display: flex; flex-direction: column; justify-content: center; }
+.wsmall .perf { margin: -3px 16px; }
+.wsmall .wl { font: 700 31px/1 "Barlow Semi Condensed", system-ui; white-space: nowrap; color: var(--ink); letter-spacing: -.005em; }
+.wsmall .ws { font: 500 16px/1.2 -apple-system, system-ui; color: var(--ink2); margin-top: 5px; }
+.wsmall .band { border-radius: 0; height: 16px; flex: none; }
+.side-note { font: 400 13px/1.4 -apple-system, system-ui; color: #4A5361; padding-top: 6px; }
+.side-note b { font-weight: 600; color: #1D2733; }
+.watch-wrap { display: flex; justify-content: center; margin-top: 2px; }
+.watch { width: 200px; height: 244px; border-radius: 58px; background: linear-gradient(160deg, #3A3F47, #1B1E23); padding: 9px; box-shadow: 0 10px 24px rgba(10,37,64,.22); }
+.watch .screen { width: 100%; height: 100%; border-radius: 50px; background: #000; color: var(--ink); padding: 13px 16px 0 18px; overflow: hidden; position: relative; }
+.watch .wtop { display: flex; justify-content: space-between; align-items: center; height: 18px; }
+.watch .wtop .mark { width: 30px; height: 15px; color: var(--ink); }
+.watch .wtop .t { font: 600 15px/1 -apple-system, system-ui; color: var(--ink); padding-right: 14px; }
+.watch .chip { margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px 0 7px; border-radius: 11px; background: var(--blue); color: var(--on-blue); font: 600 13px/1 "Barlow Semi Condensed", system-ui; letter-spacing: .02em; }
+.watch .chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--on-blue); box-shadow: 0 0 0 2px var(--sky); }
+.watch .wh { margin-top: 7px; font: 700 36px/.9 "Barlow Semi Condensed", system-ui; font-variant-numeric: proportional-nums; color: var(--ink); }
+.watch .wh .n { color: var(--blue-ink); }
+.watch .wd { margin-top: 6px; font: 500 14px/1.2 -apple-system, system-ui; color: var(--ink); }
+.watch .wd .dot { color: var(--accent); font-weight: 800; }
+.watch .nw { white-space: nowrap; }
+.watch .wn { margin-top: 3px; font: 400 13px/1.2 -apple-system, system-ui; color: var(--ink2); }
+.watch .band.wband { position: absolute; left: 0; right: 0; bottom: 0; height: 15px; border-radius: 0; --paper: #000; }
+.watch .band.wband::before, .watch .band.wband::after { -webkit-mask-position: 0 -5px; mask-position: 0 -5px; }
+.dark.on-black { --ink2: #A9C1DA; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The one permitted transition: the answer cross-fades once when the sailing changes. */
+  .answer-swap { transition: opacity 200ms ease-out; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="mark" viewBox="0 30 100 50"><path fill="currentColor" fill-rule="evenodd" d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"/><path fill="currentColor" d="M42 32h11l5 8H47z"/><path fill="var(--accent, #B33A26)" d="M7 74h17l-2 3H5z"/></symbol>
+    <symbol id="bell" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2H4.4zM10 21.5h4"/></symbol>
+    <symbol id="bell-fill" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3.2a6.6 6.6 0 0 0-6.6 6.6v6.1L3.6 18.4c-.4.6 0 1.3.7 1.3h15.4c.7 0 1.1-.7.7-1.3l-1.8-2.5V9.8A6.6 6.6 0 0 0 12 3.2z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M10 22h4"/></symbol>
+  </defs>
+</svg>
+
+<template id="status">
+  <div class="status"><span class="num">4:48</span><span class="icons">
+    <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+    <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.6 5.7 9.2a3.3 3.3 0 0 1 4.6 0z"/><path d="M3.6 7.1a6.2 6.2 0 0 1 8.8 0l-1.4 1.4a4.2 4.2 0 0 0-6 0z"/><path d="M1.4 4.9a9.3 9.3 0 0 1 13.2 0l-1.4 1.4a7.3 7.3 0 0 0-10.4 0z"/></svg>
+    <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".6" y=".6" width="22.8" height="11.8" rx="3.6" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".45"/><rect x="2.4" y="2.4" width="17" height="8.2" rx="2"/><path d="M25 4.4v4.2a2.2 2.2 0 0 0 0-4.2z" opacity=".45"/></svg>
+  </span></div>
+</template>
+
+<template id="main">
+  <div data-status></div>
+  <header class="top">
+    <div class="brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span class="word">WhenBoat</span></div>
+    <span class="demo">Demo timetable</span>
+    <button class="icon-btn" aria-label="Settings">
+      <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M9.75 4.74 L10.03 2.3 L13.97 2.3 L14.25 4.74 A7.6 7.6 0 0 1 15.55 5.28 L17.47 3.75 L20.25 6.53 L18.72 8.45 A7.6 7.6 0 0 1 19.26 9.75 L21.7 10.03 L21.7 13.97 L19.26 14.25 A7.6 7.6 0 0 1 18.72 15.55 L20.25 17.47 L17.47 20.25 L15.55 18.72 A7.6 7.6 0 0 1 14.25 19.26 L13.97 21.7 L10.03 21.7 L9.75 19.26 A7.6 7.6 0 0 1 8.45 18.72 L6.53 20.25 L3.75 17.47 L5.28 15.55 A7.6 7.6 0 0 1 4.74 14.25 L2.3 13.97 L2.3 10.03 L4.74 9.75 A7.6 7.6 0 0 1 5.28 8.45 L3.75 6.53 L6.53 3.75 L8.45 5.28 A7.6 7.6 0 0 1 9.75 4.74 Z"/><circle cx="12" cy="12" r="3.2"/></svg>
+    </button>
+  </header>
+
+  <article class="ticket">
+    <div class="stub">
+      <div class="cap">EVENING · AUTOMATIC</div>
+      <div class="route">
+        <div class="stops">
+          <div class="stopblock from"><div class="lbl">From</div><div class="stop">San Francisco Ferry Building</div></div>
+          <div class="stopblock to"><div class="lbl">To</div><div class="stop">Alameda Seaplane Lagoon Ferry Terminal</div></div>
+        </div>
+        <button class="flip" aria-label="Flip direction">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 19.5V4.5M3.8 8.7 8 4.5l4.2 4.2M16 4.5v15M11.8 15.3l4.2 4.2 4.2-4.2"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="perf" aria-hidden="true"></div>
+    <div class="body answer-swap">
+      <h1 class="headline">Leave in <span class="n">12 min</span></h1>
+      <p class="detail">Leave work by 5:00<span class="dot"> · </span>5:20 ferry</p>
+      <p class="next">Next option: leave 5:45</p>
+      <button class="remind"><svg width="20" height="20"><use href="#bell"/></svg>Remind me to leave</button>
+    </div>
+    <div class="band" aria-hidden="true"></div>
+  </article>
+
+  <div class="board-head">
+    <span class="lbl">Departures</span>
+    <a class="link">Full timetable<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.5 15.5 12 9 18.5"/></svg></a>
+  </div>
+  <ol class="rows">
+    <li class="sel"><span class="flap">5:20</span><span class="lv num">leave 5:00</span><span class="armed"><svg width="15" height="15"><use href="#bell-fill"/></svg>Armed</span></li>
+    <li><span class="flap">6:05</span><span class="lv num">leave 5:45</span></li>
+    <li><span class="flap">7:00</span><span class="lv num">leave 6:40</span></li>
+  </ol>
+  <p class="foot">Evening · walk 15&nbsp;min + 5&nbsp;min&nbsp;margin&nbsp;· SF&nbsp;Bay&nbsp;Ferry&nbsp;timetable</p>
+  <div class="home-ind"></div>
+</template>
+
+<header class="study-head">
+  <h1>WhenBoat v2 · Ferry Ticket</h1>
+  <p>The answer is printed on a ferry boarding ticket: a blue route stub with a transit line, a punched tear line, a white answer body and a blue / light-blue livery stripe. Upcoming sailings read like a departures board. Barlow Semi Condensed for display; platform font for everything else.</p>
+</header>
+
+<div class="frames">
+  <figure><div class="phone light" data-tpl="main"></div><figcaption>1 · Main · light</figcaption></figure>
+  <figure><div class="phone dark" data-tpl="main"></div><figcaption>2 · Main · dark</figcaption></figure>
+
+  <figure>
+    <div class="phone light sheet-screen">
+      <div data-status></div>
+      <section class="sheet">
+        <div class="grabber"></div>
+        <div class="sheet-top"><button class="close">Close</button><h2>Remind me to leave</h2></div>
+
+        <article class="ticket mini">
+          <div class="stub">
+            <div class="stops">
+              <div class="stopblock from"><div class="lbl">From</div><div class="stop">San Francisco Ferry Building</div></div>
+              <div class="stopblock to"><div class="lbl">To</div><div class="stop">Alameda Seaplane Lagoon Ferry Terminal</div></div>
+            </div>
+          </div>
+          <div class="perf" style="--sea: var(--sheet)" aria-hidden="true"></div>
+          <div class="body"><span class="lbl">Ferry</span><span class="ferry num">5:20 PM<span class="dot"> · </span>Mon Dec 7</span></div>
+          <div class="band" aria-hidden="true"></div>
+        </article>
+
+        <div class="sec">Your timing</div>
+        <div class="group">
+          <div class="set"><div class="grow"><div class="k">Travel to the terminal</div><div class="v num">15 min</div></div>
+            <div class="stepper"><button aria-label="Less"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button aria-label="More"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8h10M8 3v10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div></div>
+          <div class="set"><div class="grow"><div class="k">Boarding margin</div><div class="v num">5 min</div></div>
+            <div class="stepper"><button aria-label="Less"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button aria-label="More"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8h10M8 3v10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div></div>
+          <div class="set"><div class="grow"><div class="k">Sound</div></div>
+            <span class="pick">Boat horn<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9.5 12 4.5l5 5M7 14.5l5 5 5-5"/></svg></span></div>
+        </div>
+
+        <div class="alert">
+          <div class="alert-row"><span class="k">Alert at</span><span class="big num">5:00 PM</span></div>
+          <div class="stamp"><span class="ic"><svg width="17" height="17"><use href="#bell-fill"/></svg></span>Boat horn set for 5:00 PM</div>
+        </div>
+
+        <button class="primary">Update leave alert</button>
+        <button class="danger"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 3.5h4M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg>Remove reminder</button>
+        <div class="home-ind"></div>
+      </section>
+    </div>
+    <figcaption>3 · Reminder sheet · armed</figcaption>
+  </figure>
+
+  <figure>
+    <div class="phone surfaces">
+      <div data-status></div>
+      <div class="cap-s" style="margin-top:8px">Lock Screen · rectangular</div>
+      <div class="lock">
+        <div class="date">Monday, December 7</div>
+        <div class="time">4:48</div>
+        <div class="lockw">
+          <div class="l1"><svg class="mark"><use href="#mark"/></svg><span class="num">Leave 5:00</span></div>
+          <div class="l2 num">5:20 ferry · Alameda Seaplane</div>
+          <div class="l3 num">Next option: leave 5:45</div>
+        </div>
+      </div>
+
+      <div class="cap-s" style="margin-top:20px">Home Screen · small</div>
+      <div class="pair">
+        <div class="wsmall light">
+          <div class="stub"><svg class="mark"><use href="#mark"/></svg><div class="to">to Alameda Seaplane</div></div>
+          <div class="perf" style="--sea:#E4E7EB"></div>
+          <div class="body"><div class="wl num">Leave 5:00</div><div class="ws num">5:20 ferry</div></div>
+          <div class="band"></div>
+        </div>
+        <div class="side-note"><b>Absolute time, not a countdown.</b> Widgets can’t promise minute updates, so they print the leave-by time like a ticket.</div>
+      </div>
+
+      <div class="cap-s" style="margin-top:20px">Apple Watch · 46 mm</div>
+      <div class="watch-wrap">
+        <div class="watch dark on-black">
+          <div class="screen">
+            <div class="wtop"><svg class="mark"><use href="#mark"/></svg><span class="t num">4:48</span></div>
+            <div class="chip"><i></i>to Alameda Seaplane</div>
+            <div class="wh">Leave in <span class="n">12 min</span></div>
+            <div class="wd">Leave work by 5:00&nbsp;<span class="dot">·</span> <span class="nw">5:20 ferry</span></div>
+            <div class="wn">Next option: leave 5:45</div>
+            <div class="band wband" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+      <div class="home-ind"></div>
+    </div>
+    <figcaption>4 · Widgets + watch</figcaption>
+  </figure>
+</div>
+
+<script>
+  const status = document.getElementById('status').content;
+  document.querySelectorAll('[data-tpl]').forEach(el => el.appendChild(document.getElementById(el.dataset.tpl).content.cloneNode(true)));
+  document.querySelectorAll('[data-status]').forEach(el => el.replaceWith(status.cloneNode(true)));
+</script>
+</body>
+</html>

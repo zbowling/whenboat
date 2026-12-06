@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harbor Signal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- One OFL display face: Barlow Semi Condensed 500 / 600 / 700. Everything else is the platform UI font. -->
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Harbor Signal — a modern harbor wayfinding system.
+   Layout: light-blue ground, crisp white route + timetable panels, one harbor-blue "sign" that carries the answer.
+   Motifs, each with one meaning:
+     Blue Peter flag (blue field, white square) = the leave signal. Lives wherever the leave time is the hero.
+     Buoy band (orange / white diagonal stripes)  = a reminder is armed.
+     Dashed sea lane with stop rings               = the route, FROM → TO, drawn like a ferry line on a transit map.
+     Line bullet (blue tab with the white mark)    = the ferry line badge. */
+
+:root {
+  --display: "Barlow Semi Condensed", "Arial Narrow", -apple-system, system-ui, sans-serif;
+  --text: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif;
+  --page: #B9C4D0; --page-ink: #14202E; --page-ink2: #3B4756;
+}
+
+/* ---------- Tokens ---------- */
+.light {
+  --ground:   #E4F0FB;   /* light-blue page ground */
+  --ground-top:#EEF6FE;
+  --surface:  #FFFFFF;   /* panels */
+  --surface2: #EEF6FF;   /* selected row */
+  --sky:      #D3E7FB;   /* chips, round buttons */
+  --ink:      #0B2A5B;   /* confident deep blue type */
+  --ink2:     #3F5F8C;   /* labels, secondary */
+  --hair:     #CFE0F2;   /* hairlines */
+  --lane:     #0A55C2;   /* route line, icons */
+  --link:     #0A55C2;
+  --panel:    #0A55C2;   /* the answer sign */
+  --panel-lo: #0A55C2;
+  --on-panel: #FFFFFF;
+  --on-panel2:#CFE2FF;
+  --btn-bg:   #FFFFFF;   /* button on the sign */
+  --btn-fg:   #0A4AAB;
+  --flag:     #0A55C2;   /* Blue Peter field on white */
+  --flag-on-panel: #3B86F2;
+  --signal:   #DF4F17;   /* buoy orange: speed dash, armed band */
+  --signal-ink:#B13D0C;
+  --accent:   var(--signal);
+  --shadow:   0 1px 0 rgba(11,42,91,.06), 0 6px 18px -10px rgba(11,42,91,.25);
+}
+.dark {
+  --ground:   #051628;   /* night sea */
+  --ground-top:#0A2340;
+  --surface:  #0B2342;
+  --surface2: #11305A;
+  --sky:      #14365E;
+  --ink:      #EAF3FF;
+  --ink2:     #9DB6D6;
+  --hair:     #1B3A62;
+  --lane:     #4C9BFF;
+  --link:     #7DB8FF;
+  --panel:    #1356C4;   /* lit sign, subtle top-to-bottom fall-off */
+  --panel-lo: #0C3D91;
+  --on-panel: #FFFFFF;
+  --on-panel2:#CFE2FF;
+  --btn-bg:   #D9EAFF;
+  --btn-fg:   #0B3A8C;
+  --flag:     #4C9BFF;
+  --flag-on-panel: #4C9BFF;
+  --signal:   #FF8A4C;
+  --signal-ink:#FFA26E;
+  --accent:   var(--signal);
+  --shadow:   0 0 0 1px #10294A;
+}
+
+/* ---------- Study page ---------- */
+* { box-sizing: border-box; }
+html { background: var(--page); }
+body { margin: 0; padding: 40px 40px 56px; background: var(--page); color: var(--page-ink); font: 15px/1.45 var(--text); }
+.intro { max-width: 1660px; display: flex; align-items: baseline; gap: 24px; flex-wrap: wrap; margin-bottom: 24px; }
+.intro h1 { margin: 0; font: 700 34px/1 var(--display); letter-spacing: .01em; }
+.intro p { margin: 0; max-width: 92ch; color: var(--page-ink2); }
+.row { display: flex; gap: 32px; align-items: flex-start; }
+figure { margin: 0; }
+figcaption { margin-top: 12px; font: 600 15px/1.3 var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--page-ink); }
+
+.phone {
+  width: 390px; height: 844px; border-radius: 48px; overflow: hidden; position: relative;
+  background: linear-gradient(180deg, var(--ground-top), var(--ground) 55%); color: var(--ink);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 24px 60px -20px rgba(10,30,60,.55);
+  font-family: var(--text);
+}
+.num { font-variant-numeric: tabular-nums lining-nums; }
+.nw { white-space: nowrap; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--lane); outline-offset: 2px; }
+svg { display: block; }
+
+/* Status bar + home indicator */
+.status { height: 54px; display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 0 52px; color: var(--ink); }
+.status .clock { font: 600 17px/1 var(--text); letter-spacing: -.01em; }
+.status .sys { display: flex; gap: 6px; align-items: center; }
+.home-ind { position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--ink); }
+
+/* Top bar */
+.top { height: 50px; display: flex; align-items: center; gap: 10px; padding: 0 16px 0 22px; }
+.brand { display: flex; align-items: center; gap: 9px; color: var(--ink); }
+.brand .mark { width: 44px; height: 22px; }
+.brand .word { font: 700 23px/1 var(--display); letter-spacing: .005em; }
+.demo { margin-left: auto; font: 600 12px/1 var(--display); letter-spacing: .09em; text-transform: uppercase; color: var(--ink); padding: 6px 9px 5px; border-radius: 7px; background: var(--sky); border: 1px dashed var(--ink2); }
+.icon-btn { width: 44px; height: 44px; flex: none; border-radius: 22px; display: grid; place-items: center; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+
+/* Stack */
+.stack { padding: 3px 16px 0; display: flex; flex-direction: column; gap: 9px; }
+.card { background: var(--surface); border-radius: 22px; box-shadow: var(--shadow); }
+
+/* Route block */
+.route { padding: 12px 14px 15px 16px; }
+.dir { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; }
+.bullet { width: 38px; height: 24px; border-radius: 7px; background: var(--lane); color: #FFFFFF; display: grid; place-items: center; flex: none; --accent: #FFFFFF; }
+.dark .bullet { background: #1356C4; }
+.bullet .mark { width: 28px; height: 14px; }
+.cap { font: 600 13px/1 var(--display); letter-spacing: .13em; color: var(--ink2); }
+.route-body { display: grid; grid-template-columns: 1fr 44px; gap: 10px; align-items: center; }
+.stops { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; min-width: 0; }
+.stop { position: relative; padding-left: 30px; display: flex; flex-direction: column; gap: 2px; }
+.stop .lbl { font: 600 12px/15px var(--display); letter-spacing: .16em; color: var(--ink2); }
+.stop .name { font: 600 21px/24px var(--display); color: var(--ink); text-wrap: pretty; }
+.stop::before { content: ""; position: absolute; z-index: 1; left: 2px; top: 22px; width: 16px; height: 16px; border-radius: 50%; border: 4px solid var(--lane); background: var(--surface); }
+.stop.to::before { background: var(--lane); box-shadow: inset 0 0 0 2.5px var(--surface); }
+/* Ferry lines on transit maps are dashed: the sea lane between the stops. */
+.stop.from::after { content: ""; position: absolute; left: 8px; width: 4px; top: 30px; height: calc(100% + 12px); background: repeating-linear-gradient(to bottom, var(--lane) 0 5px, transparent 5px 9px); }
+.flip { width: 44px; height: 44px; border-radius: 22px; background: var(--sky); color: var(--lane); display: grid; place-items: center; }
+
+/* The answer sign */
+.sign { position: relative; overflow: hidden; border-radius: 26px; padding: 16px 20px 14px; color: var(--on-panel); background: linear-gradient(180deg, var(--panel), var(--panel-lo)); }
+.peter { float: right; width: 40px; height: 48px; margin: 2px -6px 0 8px; }
+.headline { margin: 0; font: 700 74px/.87 var(--display); letter-spacing: -.012em; }
+.detail { margin: 14px 0 0; font: 600 22px/1.2 var(--display); }
+.detail .dot { color: #FFB892; padding: 0 .12em; }
+.next { margin: 3px 0 0; font: 500 19px/1.25 var(--display); color: var(--on-panel2); }
+.remind { margin-top: 13px; width: 100%; height: 46px; border-radius: 23px; background: var(--btn-bg); color: var(--btn-fg); display: flex; align-items: center; justify-content: center; gap: 8px; font: 600 17px/1 var(--text); }
+
+/* Upcoming rows */
+.list { overflow: hidden; }
+.dep { position: relative; display: grid; grid-template-columns: 62px 1fr auto; align-items: center; min-height: 45px; padding: 0 14px 0 20px; border-bottom: 1px solid var(--hair); }
+.dep .t { font: 700 22px/1 var(--display); color: var(--ink); }
+.dep .l { font: 400 17px/1.2 var(--text); color: var(--ink2); }
+.dep.sel { background: var(--surface2); }
+.dep.sel .l { color: var(--ink); font-weight: 600; }
+.band { position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: repeating-linear-gradient(135deg, var(--signal) 0 4px, var(--surface) 4px 8px); }
+.armed { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px 0 8px; border-radius: 13px; border: 1.5px solid var(--signal); color: var(--signal-ink); font: 700 12.5px/1 var(--display); letter-spacing: .12em; background: var(--surface); }
+.more { display: flex; align-items: center; justify-content: space-between; min-height: 45px; padding: 0 16px 0 20px; font: 600 17px/1 var(--text); color: var(--link); text-decoration: none; }
+.foot { margin: 2px 8px 0; font: 400 12.5px/1.4 var(--text); color: var(--ink2); }
+
+/* ---------- Reminder sheet ---------- */
+.sheetframe { background: #5E6E83; }
+.sheetframe .status { color: #FFFFFF; }
+.behind { position: absolute; left: 10px; right: 10px; top: 46px; height: 30px; border-radius: 14px 14px 0 0; background: #97A8BD; }
+.sheet { position: absolute; left: 0; right: 0; top: 56px; bottom: 0; border-radius: 28px 28px 0 0; background: var(--ground); padding: 0 16px 30px; display: flex; flex-direction: column; gap: 12px; }
+.grabber { width: 36px; height: 5px; border-radius: 3px; background: #A9BDD6; margin: 6px auto 0; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 0 0 0 6px; }
+.sheet-head h2 { margin: 0; font: 700 26px/1.1 var(--display); color: var(--ink); }
+.kvs { padding: 0 16px; }
+.kv { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; border-bottom: 1px solid var(--hair); }
+.kv:last-child { border-bottom: 0; }
+.kv .k { font: 400 17px/1.25 var(--text); color: var(--ink); }
+.kv .v { font: 600 17px/1.25 var(--text); color: var(--ink); text-align: right; }
+.kv .v.link { color: var(--link); display: inline-flex; align-items: center; gap: 4px; }
+.stepper { display: flex; align-items: center; gap: 8px; }
+.stepper .v { min-width: 56px; text-align: center; }
+.step { width: 32px; height: 32px; border-radius: 16px; background: var(--sky); color: var(--lane); display: grid; place-items: center; position: relative; }
+.step::after { content: ""; position: absolute; inset: -6px; } /* 44 pt hit target */
+.alertsign { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 18px 20px 18px 20px; border-radius: 22px; color: var(--on-panel); background: linear-gradient(180deg, var(--panel), var(--panel-lo)); }
+.alertsign .k { font: 600 13px/1 var(--display); letter-spacing: .14em; color: var(--on-panel2); }
+.alertsign .v { margin-top: 5px; font: 700 46px/1 var(--display); }
+.alertsign .peter { float: none; margin: 0 4px 0 0; width: 40px; height: 48px; }
+.confirm { position: relative; overflow: hidden; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 16px 0 22px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); color: var(--ink); font: 600 17px/1.25 var(--text); }
+.confirm .bell { color: var(--signal); flex: none; }
+.primary { height: 52px; border-radius: 26px; background: var(--panel); color: #FFFFFF; font: 600 17px/1 var(--text); display: grid; place-items: center; margin-top: auto; }
+.textbtn { height: 44px; color: var(--link); font: 600 17px/1 var(--text); }
+
+/* ---------- Widgets frame ---------- */
+.widgets { background: #E6E9EE; color: #1E2733; }
+.widgets .status { color: #1E2733; }
+.widgets .home-ind { background: #1E2733; }
+.wlabel { font: 600 12.5px/1 var(--display); letter-spacing: .14em; text-transform: uppercase; color: #4A5462; margin: 10px 0 10px 24px; }
+.wrow { display: flex; gap: 18px; padding: 0 16px; }
+.small { width: 170px; height: 170px; border-radius: 24px; position: relative; overflow: hidden; padding: 15px 16px 14px; display: flex; flex-direction: column; box-shadow: 0 8px 22px -12px rgba(10,30,60,.45); }
+.small.lit { background: linear-gradient(180deg, #0A55C2, #0A4AAB); color: #FFFFFF; }
+.small.night { background: #0B2342; color: #EAF3FF; }
+.small .peter { float: none; margin: -4px 0 0; width: 20px; height: 24px; flex: none; }
+.small .w-leave { display: flex; align-items: center; gap: 6px; }
+.small .w-leave { font: 600 20px/1 var(--display); }
+.small .w-time { font: 700 64px/.9 var(--display); letter-spacing: -.01em; margin-top: 2px; }
+.small .w-ferry { margin-top: auto; font: 600 16px/1.15 var(--display); }
+.small .w-to { font: 500 14px/1.2 var(--display); color: #CFE2FF; }
+.small.night .w-to { color: #9DB6D6; }
+.small.night .w-time { color: #FFFFFF; }
+
+.lock { margin: 0 16px; height: 186px; border-radius: 26px; padding: 14px 20px 0; color: #FFFFFF; background: linear-gradient(170deg, #4B5563, #262C35); position: relative; }
+.lock .ldate { text-align: center; font: 600 16px/1 var(--text); opacity: .9; }
+.lock .ltime { text-align: center; font: 700 72px/1 var(--text); letter-spacing: -.02em; margin-top: 2px; opacity: .92; }
+.acc { width: 176px; margin: 10px auto 0 2px; color: #FFFFFF; }
+.acc .a1 { display: flex; align-items: center; gap: 6px; font: 700 19px/1.1 var(--display); }
+.acc .a2 { font: 600 14.5px/1.2 var(--display); }
+.acc .a3 { font: 500 14.5px/1.2 var(--display); color: #C9CED6; }
+.acc .peter { float: none; margin: -3px 0 0; width: 18px; height: 22px; }
+
+.watchwrap { display: flex; justify-content: center; }
+.case { width: 226px; height: 270px; border-radius: 62px; background: #20242B; padding: 13px; box-shadow: 0 16px 30px -16px rgba(0,0,0,.6), inset 0 0 0 2px #3A404A; position: relative; }
+.case::after { content: ""; position: absolute; right: -6px; top: 70px; width: 7px; height: 40px; border-radius: 3px; background: #2E333B; }
+.watch { width: 200px; height: 244px; border-radius: 50px; background: #000000; overflow: hidden; padding: 12px 10px 0; color: #FFFFFF; display: flex; flex-direction: column; }
+.wtop { display: flex; justify-content: space-between; align-items: center; padding: 4px 14px 0 16px; height: 24px; }
+.wtop .mark { width: 30px; height: 15px; color: #7DB8FF; --accent: #FF8A4C; }
+.wtop .wclock { font: 600 15px/1 var(--text); }
+.wtile { margin-top: 10px; border-radius: 22px; padding: 10px 12px 11px 13px; background: linear-gradient(180deg, #1356C4, #0C3D91); }
+.wtile .peter { width: 26px; height: 31px; margin: 1px -4px 0 4px; }
+.wtile .wh { font: 700 38px/.88 var(--display); letter-spacing: -.01em; }
+.wd { margin: 11px 4px 0 6px; font: 600 18px/1.15 var(--display); }
+.wn { margin: 6px 4px 0 6px; font: 500 16.5px/1.15 var(--display); color: #9DC4FF; }
+
+/* ---------- Spec strip under the frames ---------- */
+.spec { margin-top: 40px; display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 24px; max-width: 1656px; }
+.spec section { background: #E9EEF3; border-radius: 20px; padding: 20px 22px; }
+.spec h2 { margin: 0 0 12px; font: 700 15px/1 var(--display); letter-spacing: .12em; text-transform: uppercase; }
+.sw { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.sw div { border-radius: 10px; height: 54px; padding: 6px 8px; font: 600 11px/1.2 var(--display); letter-spacing: .04em; display: flex; flex-direction: column; justify-content: flex-end; }
+.sw + .sw { margin-top: 8px; }
+.spec ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.spec li { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: center; }
+.spec li .g { height: 34px; display: grid; place-items: center; }
+.spec p { margin: 0 0 8px; color: var(--page-ink2); }
+.spec .ratios { font: 13px/1.5 var(--text); color: var(--page-ink2); font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+
+<div class="intro">
+  <h1>Harbor Signal</h1>
+  <p>A modern harbor wayfinding system. The answer sits on one harbor-blue sign; white panels and a light-blue ground carry the rest. Four motifs, one meaning each: the Blue Peter flag is the leave signal, the orange buoy band marks an armed reminder, a dashed sea lane joins FROM and TO, and the line bullet badges the ferry line. Type: Barlow Semi Condensed for signage, the platform font for running text.</p>
+</div>
+
+<div class="row" id="row"></div>
+
+<div class="spec" id="spec"></div>
+
+<script>
+/* ---------- Shared drawings (all simple paths, portable to SwiftUI / Compose) ---------- */
+const MARK = `<svg class="mark" viewBox="0 30 100 50" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"/><path fill="currentColor" d="M42 32h11l5 8H47z"/><path fill="var(--accent, #B33A26)" d="M7 74h17l-2 3H5z"/></svg>`;
+
+/* Blue Peter (code flag P): blue field, white square. Hoisted on a short staff. */
+const PETER = (field = 'var(--flag)', edge = 'none') => `<svg class="peter" viewBox="0 0 40 48" aria-hidden="true">
+  <circle cx="3.4" cy="3.4" r="3" fill="currentColor"/>
+  <rect x="2.2" y="5" width="2.4" height="43" rx="1.2" fill="currentColor"/>
+  <path d="M5.5 7.5C14 5.2 24 9.6 38 6.8V29.2C24 32 14 27.6 5.5 29.9Z" fill="${field}" stroke="${edge}" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M16 13.3C19.5 12.8 23.5 13.9 27.5 13.3V23.6C23.5 24.2 19.5 23.1 16 23.6Z" fill="#FFFFFF"/>
+</svg>`;
+
+/* Helm wheel = settings (reads as a gear, says boat). */
+const HELM = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true">
+  <path d="M12 2.4v19.2M2.4 12h19.2M5.2 5.2l13.6 13.6M18.8 5.2 5.2 18.8" stroke-width="1.7"/>
+  <circle cx="12" cy="12" r="6.4" stroke-width="2.3"/>
+  <circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/>
+  <g fill="currentColor" stroke="none"><circle cx="12" cy="2.2" r="1.5"/><circle cx="12" cy="21.8" r="1.5"/><circle cx="2.2" cy="12" r="1.5"/><circle cx="21.8" cy="12" r="1.5"/><circle cx="5.07" cy="5.07" r="1.5"/><circle cx="18.93" cy="18.93" r="1.5"/><circle cx="18.93" cy="5.07" r="1.5"/><circle cx="5.07" cy="18.93" r="1.5"/></g>
+</svg>`;
+const FLIP = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 4v15.5M3.5 15.5l4 4 4-4M16.5 20V4.5M12.5 8.5l4-4 4 4"/></svg>`;
+const BELL = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9.5a6 6 0 0 0-12 0c0 6.5-2.5 8-2.5 8h17S18 16 18 9.5"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></svg>`;
+const BELL_FILL = (s = 15) => `<svg class="bell" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5a6.8 6.8 0 0 0-6.8 6.8c0 5.6-2 7.2-2.6 7.7-.4.3-.2 1 .3 1h18.2c.5 0 .7-.7.3-1-.6-.5-2.6-2.1-2.6-7.7A6.8 6.8 0 0 0 12 2.5Z"/><path fill="currentColor" d="M9.2 19.6h5.6a2.8 2.8 0 0 1-5.6 0Z"/></svg>`;
+const CHEV = `<svg width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l6 6-6 6"/></svg>`;
+const CLOSE = `<svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13"/></svg>`;
+const MINUS = `<svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M2.5 7h9"/></svg>`;
+const PLUS  = `<svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M2.5 7h9M7 2.5v9"/></svg>`;
+const SWELL = `<svg class="swell" viewBox="0 0 132 34" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3 9c11 0 11-6 22-6s11 6 22 6 11-6 22-6 11 6 22 6 11-6 22-6 11 6 22 6"/><path d="M3 23c11 0 11-6 22-6s11 6 22 6 11-6 22-6 11 6 22 6 11-6 22-6 11 6 22 6"/></svg>`;
+const SYS = `<span class="sys" aria-hidden="true">
+  <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx=".8"/><rect x="5" y="5.5" width="3" height="6.5" rx=".8"/><rect x="10" y="3" width="3" height="9" rx=".8"/><rect x="15" y="0" width="3" height="12" rx=".8"/></svg>
+  <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.3c2.3 0 4.4.9 6 2.4l1.2-1.3A10.4 10.4 0 0 0 8 .5 10.4 10.4 0 0 0 .8 3.4L2 4.7a8.6 8.6 0 0 1 6-2.4Zm0 3.6c1.3 0 2.5.5 3.4 1.3l1.2-1.3A6.8 6.8 0 0 0 8 4.1a6.8 6.8 0 0 0-4.6 1.8l1.2 1.3A5 5 0 0 1 8 5.9Zm0 3.5c.5 0 1 .2 1.3.5L8 11.4 6.7 9.9c.3-.3.8-.5 1.3-.5Z"/></svg>
+  <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.6" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="16" height="9" rx="2.2" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.4-1.1 1.4-2s-.6-1.7-1.4-2Z" fill="currentColor" opacity=".45"/></svg>
+</span>`;
+const STATUS = `<div class="status"><span class="clock num">4:48</span>${SYS}</div>`;
+
+const STOPS = `<ol class="stops">
+  <li class="stop from"><span class="lbl">FROM</span><span class="name">San Francisco Ferry Building</span></li>
+  <li class="stop to"><span class="lbl">TO</span><span class="name">Alameda Seaplane Lagoon Ferry Terminal</span></li>
+</ol>`;
+
+/* ---------- 1 & 2: main screen ---------- */
+const main = (mode) => `
+<figure><div class="phone ${mode}">
+  ${STATUS}
+  <header class="top">
+    <div class="brand">${MARK}<span class="word">WhenBoat</span></div>
+    <span class="demo">Demo timetable</span>
+    <button class="icon-btn" aria-label="Settings">${HELM}</button>
+  </header>
+  <main class="stack">
+    <section class="card route" aria-label="Route">
+      <div class="dir"><span class="bullet" aria-hidden="true">${MARK}</span><span class="cap">EVENING · AUTOMATIC</span></div>
+      <div class="route-body">
+        ${STOPS}
+        <button class="flip" aria-label="Switch direction">${FLIP}</button>
+      </div>
+    </section>
+
+    <section class="sign" aria-live="polite">
+      ${PETER('var(--flag-on-panel)', '#FFFFFF')}
+      <h1 class="headline">Leave in 12 min</h1>
+      <p class="detail num"><span class="nw">Leave work by 5:00</span><span class="dot"> · </span><span class="nw">5:20 ferry</span></p>
+      <p class="next num">Next option: leave 5:45</p>
+      <button class="remind">${BELL}<span>Remind me to leave</span></button>
+    </section>
+
+    <section class="card list num" aria-label="Upcoming sailings">
+      <div class="dep sel"><span class="band" aria-hidden="true"></span><span class="t">5:20</span><span class="l">leave 5:00</span><span class="armed">${BELL_FILL()}ARMED</span></div>
+      <div class="dep"><span class="t">6:05</span><span class="l">leave 5:45</span><span></span></div>
+      <div class="dep"><span class="t">7:00</span><span class="l">leave 6:40</span><span></span></div>
+      <a class="more" href="#">Full timetable ${CHEV}</a>
+    </section>
+
+    <p class="foot">Evening · walk 15 min + 5 min margin · SF Bay Ferry timetable</p>
+  </main>
+  <div class="home-ind"></div>
+</div><figcaption>1 · Main, light</figcaption></figure>`.replace('1 · Main, light', mode === 'dark' ? '2 · Main, dark' : '1 · Main, light');
+
+/* ---------- 3: reminder sheet ---------- */
+const sheet = `
+<figure><div class="phone light sheetframe">
+  ${STATUS}
+  <div class="behind"></div>
+  <div class="sheet">
+    <div class="grabber"></div>
+    <div class="sheet-head"><h2>Remind me to leave</h2><button class="icon-btn" aria-label="Close">${CLOSE}</button></div>
+    <section class="card route" aria-label="Route">${STOPS}</section>
+    <section class="card kvs num">
+      <div class="kv"><span class="k">Ferry</span><span class="v">5:20 PM · Mon Dec 7</span></div>
+      <div class="kv"><span class="k">Travel to the terminal</span><span class="stepper"><button class="step" aria-label="Less travel time">${MINUS}</button><span class="v">15 min</span><button class="step" aria-label="More travel time">${PLUS}</button></span></div>
+      <div class="kv"><span class="k">Boarding margin</span><span class="stepper"><button class="step" aria-label="Less margin">${MINUS}</button><span class="v">5 min</span><button class="step" aria-label="More margin">${PLUS}</button></span></div>
+      <div class="kv"><span class="k">Sound</span><span class="v link">Boat horn ${CHEV}</span></div>
+    </section>
+    <section class="alertsign num">
+      <div><div class="k">ALERT AT</div><div class="v">5:00 PM</div></div>
+      ${PETER('var(--flag-on-panel)', '#FFFFFF')}
+    </section>
+    <div class="confirm num" role="status"><span class="band" aria-hidden="true"></span>${BELL_FILL(20)}<span>Boat horn set for 5:00 PM</span></div>
+    <button class="primary">Update leave alert</button>
+    <button class="textbtn">Remove reminder</button>
+  </div>
+  <div class="home-ind"></div>
+</div><figcaption>3 · Reminder sheet, armed</figcaption></figure>`;
+
+/* ---------- 4: widgets + watch ---------- */
+const widgets = `
+<figure><div class="phone widgets">
+  ${STATUS}
+  <div class="wlabel">Home Screen · small</div>
+  <div class="wrow">
+    <div class="small lit num"><div class="w-leave">${PETER('#3B86F2', '#FFFFFF')}Leave</div><div class="w-time">5:00</div><div class="w-ferry">5:20 ferry</div><div class="w-to">to Alameda Seaplane</div></div>
+    <div class="small night num"><div class="w-leave">${PETER('#4C9BFF', 'none')}Leave</div><div class="w-time">5:00</div><div class="w-ferry">5:20 ferry</div><div class="w-to">to Alameda Seaplane</div></div>
+  </div>
+  <div class="wlabel">Lock Screen · rectangular</div>
+  <div class="lock">
+    <div class="ldate">Monday, December 7</div>
+    <div class="ltime num">4:48</div>
+    <div class="acc num">
+      <div class="a1">${PETER('rgba(255,255,255,.35)', '#FFFFFF')}Leave 5:00</div>
+      <div class="a2">5:20 ferry · Alameda Seaplane</div>
+      <div class="a3">Next option: leave 5:45</div>
+    </div>
+  </div>
+  <div class="wlabel">Apple Watch · 46 mm</div>
+  <div class="watchwrap"><div class="case"><div class="watch">
+    <div class="wtop">${MARK}<span class="wclock num">4:48</span></div>
+    <div class="wtile">${PETER('#4C9BFF', '#FFFFFF')}<div class="wh">Leave in 12 min</div></div>
+    <div class="wd num"><span class="nw">Leave work by 5:00 ·</span> <span class="nw">5:20 ferry</span></div>
+    <div class="wn num">Next option: leave 5:45</div>
+  </div></div></div>
+  <div class="home-ind"></div>
+</div><figcaption>4 · Widgets and watch</figcaption></figure>`;
+
+document.getElementById('row').innerHTML = main('light') + main('dark') + sheet + widgets;
+
+/* ---------- Spec strip ---------- */
+const L = { ground:'#E4F0FB', surface:'#FFFFFF', sky:'#D3E7FB', ink:'#0B2A5B', ink2:'#3F5F8C', harbor:'#0A55C2', signal:'#DF4F17', 'signal-ink':'#B13D0C' };
+const D = { ground:'#051628', surface:'#0B2342', sky:'#14365E', ink:'#EAF3FF', ink2:'#9DB6D6', lane:'#4C9BFF', panel:'#1356C4', signal:'#FF8A4C' };
+const lum = h => { const c = [1,3,5].map(i => parseInt(h.slice(i,i+2),16)/255).map(v => v <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4); return .2126*c[0] + .7152*c[1] + .0722*c[2]; };
+const fgFor = h => lum(h) > .4 ? '#0B2A5B' : '#FFFFFF';
+const sw = (o) => `<div class="sw">${Object.entries(o).slice(0,6).map(([k,v]) => `<div style="background:${v};color:${fgFor(v)};box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)">${k}<br>${v}</div>`).join('')}</div>`;
+document.getElementById('spec').innerHTML = `
+<section><h2>Palette · light / night sea</h2>${sw(L)}${sw(D)}
+  <p class="ratios" style="margin-top:12px">Light: ink on ground 12.1 · ink2 on ground 5.6 · white on sign 6.8 · next on sign 5.2 · links on white 6.8 · ARMED text 5.9 · buoy orange graphic 3.7 · flip icon 5.4<br>
+  Night: ink on ground 16.3 · ink2 on surface 7.6 · white on lit sign 6.7 · next on sign 5.1 · links 7.6 · ARMED text 8.0 · lane graphic 5.6 · flip icon 4.3</p></section>
+<section><h2>Motifs</h2><ul>
+  <li><span class="g" style="color:#0B2A5B">${PETER('#0A55C2')}</span><span><b>Blue Peter</b> · the leave signal. Code flag P means “about to sail”. Only where the leave time is the hero.</span></li>
+  <li><span class="g"><span style="display:block;width:44px;height:14px;border-radius:4px;background:repeating-linear-gradient(135deg,#DF4F17 0 4px,#fff 4px 8px);box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)"></span></span><span><b>Buoy band</b> · a reminder is armed. Always next to the word ARMED or the confirmation text.</span></li>
+  <li><span class="g"><svg width="44" height="40" viewBox="0 0 44 40"><path d="M22 9v22" stroke="#0A55C2" stroke-width="3.5" stroke-dasharray="4.5 3.5"/><circle cx="22" cy="7" r="5.2" fill="#fff" stroke="#0A55C2" stroke-width="3.5"/><circle cx="22" cy="33" r="6.5" fill="#0A55C2"/><circle cx="22" cy="33" r="3.6" fill="#0A55C2" stroke="#fff" stroke-width="2"/></svg></span><span><b>Sea lane</b> · FROM ring, dashed ferry line, TO terminus. Dots sit on each name’s first line, so long names wrap freely.</span></li>
+  <li><span class="g"><span class="bullet" style="--lane:#0A55C2">${MARK}</span></span><span><b>Line bullet</b> · the ferry line badge, like a transit route tab. Sits with the direction caption.</span></li>
+</ul></section>
+<section><h2>Type · motion</h2>
+  <p><b style="font:700 22px/1 var(--display);color:var(--page-ink)">Barlow Semi Condensed</b> 500 / 600 / 700, OFL, Google Fonts. Headline 74/0.87 bold with proportional figures, detail 22 semibold, next 19 medium, stop names 21 semibold, labels 12–13 semibold +13–16% tracking, list times 22 bold tabular.</p>
+  <p>Platform UI font (SF Pro, Roboto, system-ui) for buttons, list text, sheet rows and footnotes, with tabular figures.</p>
+  <p>Motion: when the sailing changes, the sign cross-fades once (200 ms) while the Blue Peter re-hoists 6 pt up its staff. Reduce Motion: instant swap. Nothing loops; the boat never bobs.</p>
+</section>`;
+</script>
+</body>
+</html>

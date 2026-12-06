@@ -103,9 +103,8 @@ export function timetableNote(status: DateStatus | undefined, rowCount: number):
 
 /** The earliest instant anything on screen can change without new data. */
 export function nextChange(answer: Answer, rows: ReturnType<typeof rowsFor>, now: number, timeZone: string): number {
-  const candidates: number[] = [];
-  const text = nextTextChange(answer, now);
-  if (text !== null) candidates.push(text);
+  // nextTextChange already includes the next local midnight.
+  const candidates: number[] = [nextTextChange(answer, now)];
   for (const r of rows) {
     if (r.kind === "catchable") candidates.push(r.leaveBy + 1);
     if (r.kind !== "departed") candidates.push(r.retainUntil);

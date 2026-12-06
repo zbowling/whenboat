@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sea Chart Transit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=block" rel="stylesheet">
+<style>
+/* WhenBoat v2 study: "Sea Chart Transit" (key: sea-chart-transit)
+   Transit signage meets nautical chart. One display face: Barlow Semi Condensed 500/600/700 (OFL).
+   Everything is plain shapes: rects, circles, quad/cubic paths, dashed strokes. No filters, no blur. */
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 40px; background: #C3C9D1; font: 14px/1.45 -apple-system, system-ui, sans-serif; color: #18212C; }
+h1.page { font: 700 28px/1.1 "Barlow Semi Condensed", system-ui; margin: 0 0 6px; color: #0A2540; letter-spacing: .01em; }
+p.lede { margin: 0 0 28px; max-width: 92ch; color: #2C3A4A; }
+.row { display: flex; gap: 36px; flex-wrap: wrap; align-items: flex-start; }
+figure { margin: 0; }
+figcaption { margin: 10px 0 0; font: 600 13px/1.3 system-ui; color: #2C3A4A; }
+
+/* ---------- tokens ---------- */
+.light {
+  --paper:#F7FBFF; --sky:#D6EBFB; --sky-line:#A9D0EF; --rose:#8DBFE6;
+  --ink:#0A2540; --ink2:#3A5574; --blue:#0B5CAB; --helm:#0A3D73; --on-helm:#FFFFFF;
+  --rule:#C9DDEF; --board:#E7F2FC; --sel:#FFFFFF; --accent:#C2410C; --on-accent:#FFFFFF;
+  --chip:#FFFFFF; --home:#0A2540;
+}
+.dark {
+  --paper:#061A2E; --sky:#0B2A47; --sky-line:#184A73; --rose:#1F5D8C;
+  --ink:#EAF4FF; --ink2:#9DB8D4; --blue:#6CC6FF; --helm:#6CC6FF; --on-helm:#062039;
+  --rule:#173859; --board:#0A2440; --sel:#11365B; --accent:#FF8A57; --on-accent:#1C0D04;
+  --chip:#061A2E; --home:#EAF4FF;
+}
+
+.phone, .frame { width: 390px; height: 844px; border-radius: 48px; overflow: hidden; position: relative;
+  background: var(--paper); color: var(--ink); box-shadow: 0 18px 50px rgba(10,30,60,.28); }
+.bsc { font-family: "Barlow Semi Condensed", system-ui, sans-serif; }
+.tnum { font-variant-numeric: tabular-nums lining-nums; }
+svg { display: block; }
+
+/* status bar */
+.status { position: relative; z-index: 2; height: 54px; display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 30px 0 44px; font: 600 17px/1 -apple-system, system-ui; color: var(--ink); }
+.status .sys { display: flex; gap: 6px; align-items: center; }
+.home { position: absolute; left: 50%; bottom: 8px; width: 138px; height: 5px; margin-left: -69px; border-radius: 3px; background: var(--home); }
+
+/* ---------- main ---------- */
+.band { position: relative; background: var(--sky); padding-bottom: 10px; }
+.band .contours { position: absolute; left: 0; top: 0; width: 390px; height: 130px; }
+.band .contours path { fill: none; stroke: var(--sky-line); stroke-width: 1.25; }
+.band .contours path.dot { stroke-dasharray: 1.5 5; stroke-linecap: round; stroke-width: 2; }
+.wave { width: 390px; height: 16px; margin-top: -1px; }
+.wave path { fill: var(--sky); }
+
+.top { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; padding: 2px 14px 0 24px; height: 46px; }
+.brand { display: flex; align-items: center; gap: 9px; }
+.mark { width: 40px; height: 20px; color: var(--ink); }
+.word { font: 700 23px/1 "Barlow Semi Condensed", system-ui; letter-spacing: .005em; color: var(--ink); }
+.demo { margin-left: 4px; height: 22px; padding: 0 8px; border-radius: 11px; display: inline-flex; align-items: center;
+  font: 600 12.5px/1 "Barlow Semi Condensed", system-ui; letter-spacing: .03em; color: var(--accent);
+  background: var(--chip); border: 1.5px dashed var(--accent); }
+.icon-btn { width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink); border: 0; background: none; }
+
+.route { position: relative; z-index: 1; margin: 14px 24px 0; display: grid; grid-template-columns: 1fr 56px; column-gap: 12px; }
+.caption { grid-column: 1 / -1; font: 600 13px/1 "Barlow Semi Condensed", system-ui; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--blue); margin-bottom: 12px; }
+.stops { display: flex; flex-direction: column; }
+.stop { display: grid; grid-template-columns: 26px 1fr; }
+.stop.from { padding-bottom: 12px; }
+.rail { display: flex; flex-direction: column; align-items: center; }
+.rail .pad { flex: none; height: 23px; }
+.rail .seg { flex: 1; width: 3px; background: repeating-linear-gradient(to bottom, var(--blue) 0 5px, transparent 5px 10px); }
+.stop.to .rail .seg { flex: none; height: 23px; }
+.stop.to .rail .after { flex: 1; }
+.dot { flex: none; width: 16px; height: 16px; border-radius: 8px; }
+.dot.ring { border: 3.5px solid var(--blue); background: var(--paper); }
+.dot.fill { background: var(--blue); box-shadow: 0 0 0 3px var(--sky); }
+.lbl { font: 600 12px/16px "Barlow Semi Condensed", system-ui; letter-spacing: .14em; text-transform: uppercase; color: var(--ink2); margin-bottom: 1px; }
+.name { font: 600 22px/26px "Barlow Semi Condensed", system-ui; color: var(--ink); }
+.flip { position: relative; align-self: end; height: 100px; margin-bottom: -10px; }
+.rose { position: absolute; left: 50%; top: 50%; width: 104px; height: 104px; margin: -52px 0 0 -52px; }
+.rose .ring { fill: none; stroke: var(--rose); stroke-width: 1; }
+.rose .tick { stroke: var(--rose); stroke-width: 1; }
+.rose .pt-a { fill: var(--rose); }
+.rose .pt-b { fill: var(--sky); stroke: var(--rose); stroke-width: 1; }
+.rose .north { fill: var(--blue); }
+.helm { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 26px; border: 0;
+  background: var(--helm); color: var(--on-helm); display: grid; place-items: center; box-shadow: 0 0 0 4px var(--sky); }
+
+.answer { margin: 14px 24px 0; }
+.headline { margin: 0; font: 700 80px/0.9 "Barlow Semi Condensed", system-ui; letter-spacing: -0.012em; font-variant-numeric: proportional-nums lining-nums; color: var(--ink); }
+.detail { margin: 16px 0 0; font: 500 23px/1.2 "Barlow Semi Condensed", system-ui; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
+.detail .mid { color: var(--accent); font-weight: 700; padding: 0 .18em; }
+.next { margin: 6px 0 0; font: 500 19px/1.25 "Barlow Semi Condensed", system-ui; color: var(--ink2); font-variant-numeric: tabular-nums lining-nums; }
+.remind { margin-top: 16px; height: 44px; padding: 0 18px 0 14px; border-radius: 22px; border: 0; display: inline-flex; align-items: center; gap: 8px;
+  background: var(--sky); color: var(--ink); font: 600 18px/1 "Barlow Semi Condensed", system-ui; }
+.remind svg { color: var(--blue); }
+
+.board { margin: 16px 16px 0; padding: 5px; border-radius: 20px; background: var(--board); }
+.r { position: relative; display: grid; grid-template-columns: 62px 1fr auto; align-items: center; height: 44px; padding: 0 10px 0 16px; }
+.r + .r::before { content: ""; position: absolute; left: 16px; right: 12px; top: 0; height: 1px; background: var(--rule); }
+.r.sel + .r::before { display: none; }
+.r .t { font: 700 22px/1 "Barlow Semi Condensed", system-ui; font-variant-numeric: tabular-nums lining-nums; }
+.r .l { font: 500 19px/1 "Barlow Semi Condensed", system-ui; color: var(--ink2); font-variant-numeric: tabular-nums lining-nums; }
+.r .b { width: 32px; display: grid; place-items: center; color: var(--ink2); }
+.r.sel { background: var(--sel); border-radius: 15px; }
+.r.sel::after { content: ""; position: absolute; left: 6px; top: 10px; bottom: 10px; width: 4px; border-radius: 2px; background: var(--blue); }
+.r.sel .l { color: var(--ink); font-weight: 600; }
+.armed { height: 26px; padding: 0 10px 0 8px; border-radius: 13px; display: inline-flex; align-items: center; gap: 5px;
+  background: var(--accent); color: var(--on-accent); font: 700 13px/1 "Barlow Semi Condensed", system-ui; letter-spacing: .1em; text-transform: uppercase; }
+
+.more { display: inline-flex; align-items: center; gap: 2px; margin: 8px 24px 0; height: 30px; font: 600 18px/1 "Barlow Semi Condensed", system-ui; color: var(--blue); text-decoration: none; }
+.foot { margin: 2px 24px 0; font: 400 12.5px/1.35 -apple-system, system-ui; color: var(--ink2); }
+
+/* ---------- largest accessibility text (AX5) specimen: not a .phone, so it is not shot as a numbered PNG ---------- */
+.ax .top { height: auto; min-height: 50px; }
+.ax .word { font-size: 28px; }
+.ax .demo-line { position: relative; z-index: 1; margin: 6px 24px 0; }
+.ax .demo { margin: 0; height: 32px; padding: 0 12px; border-radius: 16px; font-size: 19px; }
+.ax .caption { grid-column: 1; grid-row: 1; align-self: center; margin: 0; font-size: 21px; line-height: 1.15; }
+.ax .route { grid-template-columns: 1fr 100px; row-gap: 10px; }
+.ax .stops { grid-column: 1 / -1; grid-row: 2; }
+.ax .lbl { font-size: 19px; line-height: 24px; }
+.ax .name { font-size: 37px; line-height: 42px; }
+.ax .rail .pad, .ax .stop.to .rail .seg { height: 38px; }
+.ax .flip { grid-column: 2; grid-row: 1; justify-self: end; width: 104px; height: 104px; margin: 0 -2px 0 0; align-self: center; }
+.ax .detail { font-size: 38px; line-height: 1.15; }
+.ax .next { font-size: 31px; line-height: 1.2; }
+.ax .remind { height: auto; min-height: 56px; font-size: 30px; padding: 8px 22px 8px 16px; border-radius: 30px; }
+.fade { position: absolute; left: 0; right: 0; bottom: 0; height: 70px; background: linear-gradient(rgba(247,251,255,0), var(--paper)); }
+
+/* ---------- reminder sheet ---------- */
+.backdrop { position: absolute; inset: 0; background: var(--sky); }
+.backdrop::after { content: ""; position: absolute; inset: 0; background: rgba(4,18,34,.38); }
+.sheet { position: absolute; left: 0; right: 0; top: 62px; bottom: 0; background: var(--paper); border-radius: 30px 30px 0 0; padding: 0 20px; }
+.grab { width: 38px; height: 5px; border-radius: 3px; background: var(--rule); margin: 7px auto 0; }
+.sheet-head { display: grid; grid-template-columns: 72px 1fr 72px; align-items: center; height: 50px; margin-top: 2px; }
+.sheet-head .close { font: 600 18px/24px "Barlow Semi Condensed", system-ui; color: var(--blue); }
+.sheet-head h2 { margin: 0; text-align: center; font: 700 21px/24px "Barlow Semi Condensed", system-ui; color: var(--ink); }
+.ticket { position: relative; margin-top: 14px; border-radius: 20px; overflow: hidden; }
+.tk-top { background: var(--sky); padding: 16px 18px 14px 12px; }
+.tk-top .name { font-size: 20px; line-height: 24px; }
+.tk-top .rail .pad, .tk-top .stop.to .rail .seg { height: 21px; }
+.tk-top .stop.from { padding-bottom: 10px; }
+.tk-ferry { display: flex; justify-content: space-between; align-items: baseline; margin: 12px 0 0 26px; padding-top: 10px; border-top: 1px solid var(--sky-line); }
+.tk-ferry .v { font: 600 19px/1 "Barlow Semi Condensed", system-ui; font-variant-numeric: tabular-nums lining-nums; color: var(--ink); }
+.perf { position: relative; height: 0; }
+.perf::before { content: ""; position: absolute; left: 14px; right: 14px; top: -1px; border-top: 2px dashed var(--paper); }
+.notch { position: absolute; top: -11px; width: 22px; height: 22px; border-radius: 11px; background: var(--paper); z-index: 2; }
+.notch.l { left: -11px; } .notch.r { right: -11px; }
+.tk-stub { background: var(--helm); color: var(--on-helm); padding: 16px 18px 16px 18px; position: relative; }
+.tk-stub .lbl { color: #A9D7FF; }
+.tk-stub .big { font: 700 44px/1 "Barlow Semi Condensed", system-ui; font-variant-numeric: tabular-nums lining-nums; margin-top: 2px; }
+.tk-stub .conf { display: flex; align-items: center; gap: 8px; margin-top: 12px; font: 600 17px/1.2 "Barlow Semi Condensed", system-ui; }
+.tk-stub .conf .ck { width: 22px; height: 22px; border-radius: 11px; background: #A9D7FF; color: var(--helm); display: grid; place-items: center; flex: none; }
+.tk-stub .bellbig { position: absolute; right: 18px; top: 18px; width: 52px; height: 52px; border-radius: 26px; background: var(--accent); color: #fff; display: grid; place-items: center; }
+.group-lbl { margin: 26px 0 8px 4px; font: 600 12px/16px "Barlow Semi Condensed", system-ui; letter-spacing: .14em; text-transform: uppercase; color: var(--ink2); }
+.list { border-radius: 18px; background: var(--board); padding: 0 14px; }
+.li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px; min-height: 52px; font: 400 17px/1.25 -apple-system, system-ui; color: var(--ink); }
+.li + .li { border-top: 1px solid var(--rule); }
+.li .val { font: 600 18px/1 "Barlow Semi Condensed", system-ui; font-variant-numeric: tabular-nums lining-nums; }
+.step { display: flex; height: 34px; border-radius: 17px; background: var(--sel); border: 1px solid var(--rule); color: var(--blue); }
+.step span { width: 42px; display: grid; place-items: center; }
+.step span + span { border-left: 1px solid var(--rule); }
+.pick { display: inline-flex; align-items: center; gap: 4px; color: var(--blue); font: 600 18px/1 "Barlow Semi Condensed", system-ui; }
+.btn-primary { display: flex; width: 100%; height: 54px; margin-top: 32px; border-radius: 27px; border: 0; justify-content: center; align-items: center; gap: 8px;
+  background: var(--blue); color: #fff; font: 700 19px/1 "Barlow Semi Condensed", system-ui; letter-spacing: .01em; }
+.btn-text { display: flex; width: 100%; height: 48px; margin-top: 8px; justify-content: center; align-items: center; gap: 6px; border: 0; background: none;
+  color: #B42318; font: 600 18px/1 "Barlow Semi Condensed", system-ui; }
+
+/* ---------- widgets frame ---------- */
+.neutral { background: #E4E7EB; --ink:#1D232B; --home:#1D232B; }
+.spec-lbl { font: 600 11.5px/1 system-ui; letter-spacing: .12em; text-transform: uppercase; color: #4A525D; }
+.lock { margin: 8px 16px 0; border-radius: 30px; background: linear-gradient(180deg, #4E5764, #2B3139); color: #fff; text-align: center; padding: 18px 0 14px; }
+.lock .date { font: 600 16px/1 -apple-system, system-ui; opacity: .92; }
+.lock .clock { font: 700 64px/1 -apple-system, system-ui; letter-spacing: -.02em; margin-top: 2px; }
+.rect { width: 176px; height: 76px; margin: 8px auto 0; text-align: left; color: #fff; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+.rect .h { display: flex; align-items: center; gap: 6px; font: 700 21px/1 "Barlow Semi Condensed", system-ui; font-variant-numeric: tabular-nums lining-nums; }
+.rect .h svg { width: 26px; height: 13px; color: #fff; --accent: #fff; }
+.rect .s { font: 600 14px/1.1 "Barlow Semi Condensed", system-ui; font-variant-numeric: tabular-nums lining-nums; }
+.rect .n { font: 500 14px/1.1 "Barlow Semi Condensed", system-ui; opacity: .82; font-variant-numeric: tabular-nums lining-nums; }
+.wrow { display: flex; gap: 16px; margin: 0 16px; align-items: flex-start; }
+.small { position: relative; width: 170px; height: 170px; border-radius: 24px; overflow: hidden; background: var(--sky); color: var(--ink); padding: 14px 16px; flex: none; box-shadow: 0 6px 18px rgba(20,30,45,.14); }
+.small .mk { position: absolute; right: 14px; top: 16px; width: 34px; height: 17px; color: var(--ink); }
+.small .wv { position: absolute; left: 0; bottom: 0; width: 170px; height: 26px; }
+.small .wv path { fill: var(--sky-line); opacity: .55; }
+.small .h { position: relative; font: 700 42px/0.9 "Barlow Semi Condensed", system-ui; max-width: 110px; font-variant-numeric: proportional-nums lining-nums; }
+.small .meta { position: relative; display: grid; grid-template-columns: 12px 1fr; column-gap: 7px; margin-top: 12px; }
+.small .meta .mrail { display: flex; flex-direction: column; align-items: center; padding-top: 5px; }
+.small .meta .mrail i { flex: 1; width: 2px; margin: 2px 0; background: repeating-linear-gradient(to bottom, var(--blue) 0 3px, transparent 3px 6px); }
+.small .meta .mrail b { width: 9px; height: 9px; border-radius: 5px; flex: none; }
+.small .meta .mrail b.o { border: 2.5px solid var(--blue); background: var(--sky); }
+.small .meta .mrail b.f { background: var(--blue); }
+.small .s1 { font: 700 18px/22px "Barlow Semi Condensed", system-ui; font-variant-numeric: tabular-nums lining-nums; }
+.small .s2 { font: 500 14.5px/18px "Barlow Semi Condensed", system-ui; color: var(--ink2); }
+.wnote { font: 400 13px/1.4 system-ui; color: #3E4651; padding-top: 4px; }
+.wnote b { font-weight: 600; color: #1D232B; }
+.watch { margin: 0 auto; width: 228px; height: 282px; position: relative; }
+.watch .case { position: absolute; inset: 0; border-radius: 60px; background: linear-gradient(160deg, #3B4048, #16191E); box-shadow: 0 10px 28px rgba(15,20,30,.35); }
+.watch .crown { position: absolute; right: -7px; top: 72px; width: 10px; height: 40px; border-radius: 4px; background: #2A2E35; }
+.watch .side { position: absolute; right: -4px; top: 132px; width: 6px; height: 54px; border-radius: 3px; background: #2A2E35; }
+.watch .screen { position: absolute; left: 14px; top: 19px; width: 200px; height: 244px; border-radius: 46px; background: #000; overflow: hidden; padding: 16px 16px 0 18px; color: var(--ink); }
+.watch .wtop { display: flex; justify-content: space-between; align-items: center; padding: 0 6px 0 4px; }
+.watch .wtop svg { width: 30px; height: 15px; color: var(--ink); }
+.watch .wtop span { font: 600 15px/1 -apple-system, system-ui; }
+.watch .wcap { margin-top: 12px; font: 600 11.5px/1 "Barlow Semi Condensed", system-ui; letter-spacing: .1em; text-transform: uppercase; color: var(--blue); }
+.watch .wh { margin-top: 6px; font: 700 40px/0.9 "Barlow Semi Condensed", system-ui; }
+.watch .wd { margin-top: 8px; font: 500 16px/1.15 "Barlow Semi Condensed", system-ui; font-variant-numeric: tabular-nums lining-nums; }
+.watch .wd .mid { color: var(--accent); font-weight: 700; }
+.watch .wn { margin-top: 4px; font: 500 14px/1.15 "Barlow Semi Condensed", system-ui; color: var(--ink2); font-variant-numeric: tabular-nums lining-nums; }
+.watch .wwave { position: absolute; left: 0; right: 0; bottom: 0; height: 30px; }
+
+/* tokens table */
+.tokens { margin-top: 36px; display: flex; gap: 36px; flex-wrap: wrap; }
+.tok { background: #fff; border-radius: 16px; padding: 16px 18px; font: 13px/1.5 ui-monospace, Menlo, monospace; }
+.tok h3 { margin: 0 0 8px; font: 700 15px/1 "Barlow Semi Condensed", system-ui; letter-spacing: .1em; text-transform: uppercase; }
+.sw { display: grid; grid-template-columns: 22px 92px 80px; gap: 8px; align-items: center; }
+.sw i { width: 22px; height: 22px; border-radius: 6px; border: 1px solid rgba(0,0,0,.12); }
+</style>
+</head>
+<body>
+<h1 class="page">WhenBoat v2 · Sea Chart Transit</h1>
+<p class="lede">Transit signage meets a nautical chart. Barlow Semi Condensed (California highway-sign lineage) for display, a light-blue header band with depth contours and a wave edge, a dashed ferry route between FROM and TO terminal dots, one compass rose (around the direction flip), departure-board rows, and a buoy-orange accent for the speed dash, the middle dot and the armed bell.</p>
+
+<div class="row" id="row"></div>
+
+<script>
+const MARK = `<svg class="mark" viewBox="0 30 100 50" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"/><path fill="currentColor" d="M42 32h11l5 8H47z"/><path fill="var(--accent, #B33A26)" d="M7 74h17l-2 3H5z"/></svg>`;
+const markAs = (cls) => MARK.replace('class="mark"', `class="${cls}"`);
+const ic = (d, s = 22, w = 2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const GEAR = '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>';
+const FLIP = '<path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/>';
+const BELL = '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>';
+const BELLF = '<path fill="currentColor" d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>';
+const CHEV = '<path d="m9 18 6-6-6-6"/>';
+const CHECK = '<path d="M20 6 9 17l-5-5"/>';
+const MINUS = '<path d="M5 12h14"/>';
+const PLUS = '<path d="M5 12h14"/><path d="M12 5v14"/>';
+const UPDOWN = '<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>';
+
+const STATUS = `<div class="status"><span>4:48</span><span class="sys">
+  <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+  <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 11.6 5.4 8.9a3.7 3.7 0 0 1 5.2 0z"/><path d="M3.2 6.6a6.8 6.8 0 0 1 9.6 0l-1.3 1.3a5 5 0 0 0-7 0z"/><path d="M.9 4.3a10 10 0 0 1 14.2 0l-1.3 1.3a8.2 8.2 0 0 0-11.6 0z"/></svg>
+  <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.6" fill="none" stroke="currentColor" opacity=".4"/><rect x="2.2" y="2.2" width="17" height="8.6" rx="2.2" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.4-1.1 1.4-2s-.6-1.7-1.4-2z" fill="currentColor" opacity=".45"/></svg>
+</span></div>`;
+
+// Depth contours: three solid soundings lines and one dotted, drawn as plain cubic paths.
+const CONTOURS = `<svg class="contours" viewBox="0 0 390 130" aria-hidden="true">
+  <path d="M-10 12 C 40 4, 90 22, 150 14 S 240 0, 300 10 S 370 22, 400 14"/>
+  <path d="M-10 52 C 50 40, 110 64, 190 54 S 320 36, 400 50"/>
+  <path class="dot" d="M-10 108 C 60 96, 140 116, 230 104 S 350 90, 400 100"/>
+</svg>`;
+
+function rose() {
+  let s = '<svg class="rose" viewBox="-52 -52 104 104" aria-hidden="true">';
+  s += '<circle class="ring" r="47"/><circle class="ring" r="41.5"/>';
+  for (let a = 0; a < 360; a += 10) {
+    const r1 = a % 90 === 0 ? 38 : 41.5, r2 = 47, t = a * Math.PI / 180;
+    s += `<line class="tick" x1="${(Math.sin(t) * r1).toFixed(2)}" y1="${(-Math.cos(t) * r1).toFixed(2)}" x2="${(Math.sin(t) * r2).toFixed(2)}" y2="${(-Math.cos(t) * r2).toFixed(2)}"/>`;
+  }
+  const pt = (a, len, w, north) => {
+    const t = a * Math.PI / 180, ux = Math.sin(t), uy = -Math.cos(t), px = -uy, py = ux;
+    const tip = [ux * len, uy * len], l = [ux * 31 + px * w, uy * 31 + py * w], r = [ux * 31 - px * w, uy * 31 - py * w], base = [ux * 24, uy * 24];
+    const f = (p) => p.map(v => v.toFixed(2)).join(' ');
+    return `<path class="${north ? 'north' : 'pt-a'}" d="M${f(base)} L${f(l)} L${f(tip)} Z"/><path class="pt-b" d="M${f(base)} L${f(r)} L${f(tip)} Z"/>`;
+  };
+  [45, 135, 225, 315].forEach(a => s += pt(a, 41.5, 4.5));
+  [90, 180, 270].forEach(a => s += pt(a, 50, 6.5));
+  s += pt(0, 50, 6.5, true);
+  return s + '</svg>';
+}
+
+const stops = (from, to) => `<div class="stops">
+  <div class="stop from"><div class="rail"><span class="pad"></span><b class="dot ring"></b><i class="seg"></i></div><div><div class="lbl">From</div><div class="name">${from}</div></div></div>
+  <div class="stop to"><div class="rail"><i class="seg"></i><b class="dot fill"></b><span class="after"></span></div><div><div class="lbl">To</div><div class="name">${to}</div></div></div>
+</div>`;
+
+const FROM = 'San Francisco Ferry Building', TO = 'Alameda Seaplane Lagoon Ferry Terminal';
+
+const main = (mode, ax = false) => `<figure><div class="${ax ? 'frame ax' : 'phone'} ${mode}">
+  <header class="band">
+    ${CONTOURS}
+    ${STATUS}
+    <div class="top">
+      <div class="brand">${MARK}<span class="word">WhenBoat</span>${ax ? '' : '<span class="demo">Demo timetable</span>'}</div>
+      <button class="icon-btn" aria-label="Settings">${ic(GEAR, 24, 1.8)}</button>
+    </div>
+    ${ax ? '<div class="demo-line"><span class="demo">Demo timetable</span></div>' : ''}
+    <div class="route">
+      <div class="caption">Evening · Automatic</div>
+      ${stops(FROM, TO)}
+      <div class="flip">${rose()}<button class="helm" aria-label="Flip direction">${ic(FLIP, 24, 2.2)}</button></div>
+    </div>
+  </header>
+  <svg class="wave" viewBox="0 0 390 16" aria-hidden="true"><path d="M0 0H390V7C350 15 300 15 260 8S170 0 130 8S40 15 0 7Z"/></svg>
+  <main class="answer">
+    <h1 class="headline">Leave in 12&nbsp;min</h1>
+    <p class="detail">Leave work by 5:00<span class="mid">·</span>5:20 ferry</p>
+    <p class="next">Next option: leave 5:45</p>
+    <button class="remind">${ic(BELL, 20, 2)}Remind me to leave</button>
+  </main>
+  <div class="board">
+    <div class="r sel"><span class="t">5:20</span><span class="l">leave 5:00</span><span class="armed">${ic(BELLF, 14, 2)}Armed</span></div>
+    <div class="r"><span class="t">6:05</span><span class="l">leave 5:45</span><span class="b">${ic(BELL, 19, 1.8)}</span></div>
+    <div class="r"><span class="t">7:00</span><span class="l">leave 6:40</span><span class="b">${ic(BELL, 19, 1.8)}</span></div>
+  </div>
+  <a class="more">Full timetable${ic(CHEV, 18, 2.4)}</a>
+  <p class="foot">Evening · walk 15 min + 5 min margin · SF Bay Ferry timetable</p>
+  ${ax ? '<div class="fade"></div>' : ''}<div class="home"></div>
+</div><figcaption>${ax ? 'Extra (not a numbered shot) · Largest text, AX5: names wrap in full, flip moves up beside the caption, headline stays first' : mode === 'dark' ? '2 · Main, dark' : '1 · Main, light'}</figcaption></figure>`;
+
+const sheet = `<figure><div class="phone light">
+  <div class="backdrop"></div>
+  <div style="position:relative;z-index:1">${STATUS}</div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sheet-head"><span class="close">Close</span><h2>Remind me to leave</h2><span></span></div>
+    <div class="ticket">
+      <div class="tk-top">
+        ${stops(FROM, TO)}
+        <div class="tk-ferry"><span class="lbl">Ferry</span><span class="v">5:20 PM · Mon Dec 7</span></div>
+      </div>
+      <div class="perf"><span class="notch l"></span><span class="notch r"></span></div>
+      <div class="tk-stub">
+        <div class="lbl">Alert at</div>
+        <div class="big">5:00 PM</div>
+        <div class="conf"><span class="ck">${ic(CHECK, 14, 3)}</span>Boat horn set for 5:00 PM</div>
+        <div class="bellbig">${ic(BELLF, 26, 2)}</div>
+      </div>
+    </div>
+    <div class="group-lbl">Your timing</div>
+    <div class="list">
+      <div class="li"><span>Travel to the terminal</span><span class="val">15 min</span><span class="step"><span>${ic(MINUS, 18, 2.4)}</span><span>${ic(PLUS, 18, 2.4)}</span></span></div>
+      <div class="li"><span>Boarding margin</span><span class="val">5 min</span><span class="step"><span>${ic(MINUS, 18, 2.4)}</span><span>${ic(PLUS, 18, 2.4)}</span></span></div>
+      <div class="li"><span>Sound</span><span></span><span class="pick">Boat horn${ic(UPDOWN, 16, 2.2)}</span></div>
+    </div>
+    <button class="btn-primary">${ic(BELL, 20, 2.2)}Update leave alert</button>
+    <button class="btn-text">Remove reminder</button>
+  </div>
+  <div class="home"></div>
+</div><figcaption>3 · Reminder sheet, light, armed</figcaption></figure>`;
+
+const widgets = `<figure><div class="phone neutral">
+  ${STATUS}
+  <div class="spec-lbl" style="margin:6px 24px 0">Lock Screen · rectangular</div>
+  <div class="lock">
+    <div class="date">Monday, December 7</div>
+    <div class="clock">4:48</div>
+    <div class="rect">
+      <div class="h">${markAs('wm')}Leave 5:00</div>
+      <div class="s">5:20 ferry · Alameda Seaplane</div>
+      <div class="n">Next option: leave 5:45</div>
+    </div>
+  </div>
+  <div class="spec-lbl" style="margin:20px 24px 8px">Home Screen · small</div>
+  <div class="wrow light">
+    <div class="small">
+      <svg class="wv" viewBox="0 0 170 26" aria-hidden="true"><path d="M0 14C25 6 55 6 85 14S145 22 170 14V26H0Z"/></svg>
+      ${markAs('mk')}
+      <div class="h">Leave 5:00</div>
+      <div class="meta"><div class="mrail"><b class="o"></b><i></i><b class="f"></b></div><div><div class="s1">5:20 ferry</div><div class="s2">to Alameda Seaplane</div></div></div>
+    </div>
+    <div class="wnote"><b>Widgets show the leave-by time</b>, not a countdown: they can't promise minute updates. The band, dashed route and buoy-orange dash carry over.</div>
+  </div>
+  <div class="spec-lbl" style="margin:20px 24px 8px">Apple Watch · 46 mm</div>
+  <div class="watch dark">
+    <div class="case"></div><div class="crown"></div><div class="side"></div>
+    <div class="screen">
+      <div class="wtop">${markAs('wmk')}<span>4:48</span></div>
+      <div class="wcap">To Alameda Seaplane</div>
+      <div class="wh">Leave in 12 min</div>
+      <div class="wd">Leave work by 5:00 <span class="mid">·</span> 5:20&nbsp;ferry</div>
+      <div class="wn">Next option: leave 5:45</div>
+      <svg class="wwave" viewBox="0 0 200 30" preserveAspectRatio="none" aria-hidden="true"><path fill="var(--sky)" d="M0 12C30 4 60 4 100 12S170 20 200 12V30H0Z"/></svg>
+    </div>
+  </div>
+  <div class="home"></div>
+</div><figcaption>4 · Widgets + watch</figcaption></figure>`;
+
+document.getElementById('row').innerHTML = main('light') + main('dark') + sheet + widgets + main('light', true);
+</script>
+</body>
+</html>
