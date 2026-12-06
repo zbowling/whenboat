@@ -121,10 +121,43 @@ public enum DirectionChooser {
             overrideExpiresAt: expires, nextAutoChange: nextAutoChange(c, after: now))
     }
 
-    /// The caption above the route: `EVENING · AUTOMATIC`, `MORNING · UNTIL 10:00`, `BROWSING`.
+    /// The caption above the route for a commute: `EVENING · AUTOMATIC` in
+    /// window, `MORNING · UNTIL 7:30` after a manual flip, and `EVENING · OUTSIDE
+    /// COMMUTE HOURS` otherwise. Pinned by service/fixtures/direction/cases.json.
     public static func caption(_ choice: DirectionChoice, zone: String, style: ClockStyle) -> String {
         let name = choice.direction == .morning ? "MORNING" : "EVENING"
         if let until = choice.overrideExpiresAt { return "\(name) · UNTIL \(WBTime.clock(until, zone, style))" }
-        return choice.inWindow ? "\(name) · AUTOMATIC" : "\(name) · BROWSING"
+        return choice.inWindow ? "\(name) · AUTOMATIC" : "\(name) · OUTSIDE COMMUTE HOURS"
+    }
+
+    /// The caption for a route the rider picked without a commute.
+    public static let browsingCaption = "BROWSING"
+
+    /// Problems that block saving a commute, in display order (empty = valid).
+    /// Windows are same-day `[start, end)` with start < end, and the evening
+    /// window starts at or after the morning one ends. The ordering check runs
+    /// only when both windows are individually valid. Pinned by the `validation`
+    /// cases in service/fixtures/direction/cases.json.
+    public static func validateCommute(
+        days: [Int], home: String, work: String, morning: CommuteWindow, evening: CommuteWindow
+    ) -> [String] {
+        var errors: [String] = []
+        if days.isEmpty { errors.append("Pick at least one day") }
+        if home == work { errors.append("Home and work need different terminals") }
+        let morningOk = morning.startMinutes < morning.endMinutes
+        let eveningOk = evening.startMinutes < evening.endMinutes
+        if !morningOk { errors.append("The morning window must end after it starts, on the same day") }
+        if !eveningOk { errors.append("The evening window must end after it starts, on the same day") }
+        if morningOk, eveningOk, evening.startMinutes < morning.endMinutes {
+            errors.append("The evening window must start after the morning window ends")
+        }
+        return errors
+    }
+}
+
+public extension Commute {
+    /// `DirectionChooser.validateCommute` for a saved commute.
+    var validationErrors: [String] {
+        DirectionChooser.validateCommute(days: days, home: home, work: work, morning: morning, evening: evening)
     }
 }

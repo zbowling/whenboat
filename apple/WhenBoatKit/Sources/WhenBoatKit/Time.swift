@@ -95,6 +95,12 @@ public enum WBTime {
         return calendar(zone).date(from: comps)!
     }
 
+    /// The next terminal-local midnight after `date`: 00:00 on the following local day.
+    /// "Today" changes there, so every surface that can't tick refreshes at it.
+    public static func nextMidnight(after date: Date, _ zone: String) -> Date {
+        instant(date: addDays(localDate(date, zone), 1), hour: 0, minute: 0, zone: zone)
+    }
+
     static func ymd(_ date: String) -> (Int, Int, Int) {
         let parts = date.split(separator: "-").compactMap { Int($0) }
         return (parts[0], parts[1], parts[2])

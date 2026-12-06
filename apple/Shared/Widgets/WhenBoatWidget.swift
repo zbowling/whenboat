@@ -21,22 +21,37 @@ struct LeaveEntry: TimelineEntry {
 
 struct LeaveProvider: TimelineProvider {
     let appGroup: String? = Bundle.main.object(forInfoDictionaryKey: "WBAppGroup") as? String
+    /// The widget's clock provider: the only place it reads the time.
+    var clock: WBClock = .system
+
+    /// Precomputed entries plus the first transition past them, where the
+    /// timeline reloads (nil when there is no data to compute from).
+    struct Plan {
+        var entries: [LeaveEntry]
+        var resume: Date?
+    }
 
     func placeholder(in context: Context) -> LeaveEntry { Self.demoEntry() }
 
     func getSnapshot(in context: Context, completion: @escaping (LeaveEntry) -> Void) {
-        completion(context.isPreview ? Self.demoEntry() : entries(now: Date(), limit: 1).first ?? Self.demoEntry())
+        completion(context.isPreview ? Self.demoEntry() : entries(now: clock.now(), limit: 1).entries.first ?? Self.demoEntry())
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<LeaveEntry>) -> Void) {
-        let list = entries(now: Date(), limit: 24)
-        // Reload after the last precomputed transition, or in six hours.
-        let reload = list.last.map { max($0.date, Date()).addingTimeInterval(60) } ?? Date().addingTimeInterval(6 * 3600)
-        completion(Timeline(entries: list, policy: .after(min(reload, Date().addingTimeInterval(12 * 3600)))))
+        let now = clock.now()
+        let plan = entries(now: now, limit: 24)
+        // Reload at the next real transition, never on a short poll. With no data,
+        // wait: the app reloads every timeline after it downloads the timetable.
+        let reload = min(
+            max(plan.resume ?? now.addingTimeInterval(6 * 3600), now.addingTimeInterval(60)), now.addingTimeInterval(12 * 3600))
+        completion(Timeline(entries: plan.entries, policy: .after(reload)))
     }
 
-    /// Precomputes one entry per change of the answer's sailing from local data.
-    func entries(now: Date, limit: Int) -> [LeaveEntry] {
+    /// Precomputes one entry per change of the answer from local data: its
+    /// sailing or state passing, terminal-local midnight ("today" moves and
+    /// "No more boats today" becomes the first morning boat), and the commute's
+    /// direction change.
+    func entries(now: Date, limit: Int) -> Plan {
         let settings = SettingsStore.shared(appGroup: appGroup).load()
         let store = SnapshotStore.shared(appGroup: appGroup)
         var out: [LeaveEntry] = []
@@ -44,18 +59,22 @@ struct LeaveProvider: TimelineProvider {
         var lastKey: String?
         while out.count < limit {
             guard let s = ClockState.make(settings: settings, store: store, now: t) else {
-                return [LeaveEntry(date: now, state: nil, message: "Open WhenBoat to download the timetable")]
+                if out.isEmpty {
+                    return Plan(
+                        entries: [LeaveEntry(date: now, state: nil, message: "Open WhenBoat to download the timetable")], resume: nil)
+                }
+                return Plan(entries: out, resume: t)
             }
             let key = "\(s.answer.primary?.sailing.id ?? "-")|\(s.answer.state.rawValue)|\(s.route.from)"
             if key != lastKey { out.append(LeaveEntry(date: t, state: s, message: nil)); lastKey = key }
-            // Next interesting instant: the current answer's deadline passing, or a direction change.
-            var next = s.answer.primary.map { $0.leaveBy.addingTimeInterval(1) } ?? t.addingTimeInterval(3600)
+            var next = WBTime.nextMidnight(after: t, s.board.timeZone)
+            if let p = s.answer.primary, p.leaveBy.addingTimeInterval(1) < next { next = p.leaveBy.addingTimeInterval(1) }
             if let d = s.direction?.nextAutoChange, d < next { next = d }
             if next <= t { next = t.addingTimeInterval(60) }
-            if next.timeIntervalSince(now) > 18 * 3600 { break }
+            if next.timeIntervalSince(now) > 18 * 3600 { return Plan(entries: out, resume: next) }
             t = next
         }
-        return out
+        return Plan(entries: out, resume: t)
     }
 
     static func demoEntry() -> LeaveEntry {
@@ -117,6 +136,7 @@ struct LeaveWidgetView: View {
                         Text(s.to.shortName).font(.subheadline.weight(.semibold)).foregroundStyle(WB.ink)
                         Spacer(minLength: 0)
                         if let n = s.answer.text.next { Text(n).font(.caption.monospacedDigit()).foregroundStyle(WB.ink2) }
+                        if let zone = s.answer.text.zoneNote { Text(zone).font(.caption2).foregroundStyle(WB.ink2) }
                     }
                 }
             #endif
@@ -137,7 +157,8 @@ struct LeaveWidgetView: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title).font(.headline.monospacedDigit())
                     if let ferry { Text("\(ferry) · \(s.to.shortName)").font(.caption).lineLimit(1) }
-                    if let n = s.answer.text.next { Text(n).font(.caption2.monospacedDigit()).lineLimit(1) }
+                    // Times are the terminal's: say so when the device is elsewhere.
+                    if let line = s.answer.text.zoneNote ?? s.answer.text.next { Text(line).font(.caption2.monospacedDigit()).lineLimit(1) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

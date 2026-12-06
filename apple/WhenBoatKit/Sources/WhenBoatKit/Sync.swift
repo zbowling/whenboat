@@ -66,12 +66,15 @@ public actor SyncEngine {
                 d = WBTime.addDays(d, 1)
                 got = d
             }
+            // After a version change, files past the first gap still hold the old
+            // timetable: drop them so they are re-downloaded, never counted as cached.
+            if versionChanged { store.removeDays(from: got) }
             if status == 200, let data = manifestData { try store.writeRaw(data, to: "manifest.json") }
             store.prune(keepFrom: WBTime.addDays(today, -1))
             store.updateState {
                 $0.scheduleVersion = manifest.schedule.version
                 if status == 200 { $0.manifestETag = etag }
-                $0.cached = start < got ? Coverage(start: start, end: got) : $0.cached
+                $0.cached = start < got ? Coverage(start: start, end: got) : (versionChanged ? nil : $0.cached)
                 $0.lastSync = now
                 $0.lastSyncError = nil
             }
@@ -121,9 +124,12 @@ public actor Telemetry {
         self.session = session
     }
 
+    /// Prefix of the once-a-day markers (`<prefix><region>.<from>.<to>` = date). Reset removes them.
+    public static let markerPrefix = "whenboat.telemetry.sent."
+
     public func routeUsed(region: String, from: String, to: String, source: String, today: String, enabled: Bool) async {
         guard enabled else { return }
-        let key = "whenboat.telemetry.sent.\(region).\(from).\(to)"
+        let key = "\(Self.markerPrefix)\(region).\(from).\(to)"
         guard defaults.string(forKey: key) != today else { return }
         defaults.set(today, forKey: key)
         let body: [String: Any] = [

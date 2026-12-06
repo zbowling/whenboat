@@ -219,15 +219,7 @@ public enum Engine {
         -> (headline: String, detail: String, next: String?, notes: [String])
     {
         let headline = state == .noMoreToday ? "No more boats today" : "No boats today"
-        let detail: String
-        if let p = primary {
-            detail = nextDetail(ctx, p)
-        } else if ctx.coverage.map({ $0.end <= WBTime.addDays(ctx.today, 1) }) ?? true {
-            detail = "No verified timetable for tomorrow yet"
-        } else {
-            let n = ctx.board.dates.filter { $0.date > ctx.today }.count
-            detail = n <= 1 ? "No boats tomorrow" : "No boats in the next \(n) days"
-        }
+        let detail = primary.map { nextDetail(ctx, $0) } ?? noBoatsAhead(ctx.board, today: ctx.today)
         var next: String?
         if state == .noMoreToday {
             let last = ctx.all.filter { $0.sailing.serviceDate == ctx.today && $0.sailing.status == .scheduled }.max {
@@ -238,24 +230,55 @@ public enum Engine {
         return (headline, detail, next, [])
     }
 
-    /// `Next: tomorrow 7:10 ferry · leave by 6:50`.
+    /// `Next: Mon 7:00 AM ferry · leave by 6:40 AM`: a sailing on another day.
+    /// Labelled by the terminal-local day it departs (not its service date), with
+    /// the day period in 12-hour time, and the leave-by day when that differs.
     static func nextDetail(_ ctx: Context, _ p: Evaluated) -> String {
-        "Next: \(WBTime.dayLabel(p.sailing.serviceDate, today: ctx.today)) \(ctx.t(p.scheduled)) ferry · leave by \(ctx.t(p.leaveBy))"
+        let tz = ctx.board.timeZone
+        let depDay = WBTime.localDate(p.scheduled, tz)
+        let leaveDay = WBTime.localDate(p.leaveBy, tz)
+        let leavePrefix = leaveDay == depDay ? "" : "\(WBTime.dayLabel(leaveDay, today: ctx.today)) "
+        let dep = WBTime.full(p.scheduled, tz, ctx.style)
+        let leave = WBTime.full(p.leaveBy, tz, ctx.style)
+        return "Next: \(WBTime.dayLabel(depDay, today: ctx.today)) \(dep) ferry · leave by \(leavePrefix)\(leave)"
     }
 
-    /// The next instant the answer's text can change without new data. Surfaces
-    /// schedule exactly one refresh here instead of polling.
-    public static func nextTextChange(_ answer: Answer, now: Date) -> Date? {
-        guard let p = answer.primary else { return nil }
+    /// With no catchable sailing ahead: count only verified dates (service or
+    /// noService) after today. "No boats" is never stretched over dates without
+    /// a verified timetable.
+    public static func noBoatsAhead(_ board: DepartureBoard, today: String) -> String {
+        let after = board.dates.filter { $0.date > today }.sorted { $0.date < $1.date }
+        func verified(_ s: DateStatus) -> Bool { s == .service || s == .noService }
+        guard let first = after.first, verified(first.status) else { return "No verified timetable for tomorrow yet" }
+        let k = after.prefix { verified($0.status) }.count
+        if k == after.count { return k == 1 ? "No boats tomorrow" : "No boats in the next \(k) days" }
+        return "No verified timetable after \(WBTime.absoluteDate(after[k - 1].date))"
+    }
+
+    /// The next instant the answer's text can change without new data: the
+    /// earliest of the next terminal-local midnight ("today" and the state flip
+    /// there) and, with a primary sailing, the countdown's next minute boundary
+    /// (the 3-hour boundary while the headline is absolute) in leave states, or
+    /// its leave-by + 1 ms otherwise. Surfaces schedule exactly one refresh here
+    /// instead of polling. Pinned by `expect.nextChange` in every scenario.
+    public static func nextTextChange(_ answer: Answer, now: Date) -> Date {
+        let midnight = WBTime.nextMidnight(after: now, answer.timeZone)
+        guard let p = answer.primary else { return midnight }
+        var candidate: Date
         switch answer.state {
         case .leave, .leaveNow:
             let s = p.secondsRemaining
             if s < 0 { return now }
-            let boundary = p.leaveBy.addingTimeInterval(-Double((s / 60) * 60) + 0.001)
-            return boundary > now ? boundary : now.addingTimeInterval(1)
+            let m = s / 60
+            candidate =
+                m >= 180
+                ? p.leaveBy.addingTimeInterval(-10_800 + 0.001)
+                : p.leaveBy.addingTimeInterval(-Double(m * 60) + 0.001)
+            if candidate <= now { candidate = now.addingTimeInterval(1) }
         default:
-            return p.leaveBy.addingTimeInterval(0.001)
+            candidate = p.leaveBy.addingTimeInterval(0.001)
         }
+        return min(candidate, midnight)
     }
 
     /// One accessibility sentence for the whole answer.

@@ -85,6 +85,128 @@ struct AppLogicTests {
         try? FileManager.default.removeItem(at: dir)
     }
 
+    /// After the last boat: the menu bar shows the engine's headline, the
+    /// detail names the departure day with AM/PM, and the next refresh is
+    /// local midnight, where the first morning boat's leave time appears.
+    @Test func afterTheLastBoatTheTextChangesAtMidnight() throws {
+        let (store, dir) = demoStore()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let s = demoSettings()
+        let night = try #require(WBTime.parse("2026-12-07T21:00:00-08:00"))
+        let state = try #require(ClockState.make(settings: s, store: store, now: night, deviceTimeZone: DemoData.zone))
+        #expect(state.answer.state == .noMoreToday)
+        #expect(state.caption == "MORNING · OUTSIDE COMMUTE HOURS")
+        #expect(state.answer.text.detail == "Next: tomorrow 6:30 AM ferry · leave by 6:13 AM")
+        #expect(state.compactTitle(now: night) == "No more boats today")
+        let midnight = try #require(WBTime.parse("2026-12-08T00:00:00-08:00"))
+        #expect(state.nextChange == midnight)
+        #expect(state.nextRefresh(now: night) == midnight)
+        let after = try #require(ClockState.make(settings: s, store: store, now: midnight, deviceTimeZone: DemoData.zone))
+        #expect(after.answer.state == .leave)
+        #expect(after.answer.text.headline == "Leave at 6:13")
+        #expect(after.compactTitle(now: midnight) == "Leave 6:13")
+    }
+
+    @Test func compactTitleNeverHidesAnExpiredTimetable() throws {
+        let (store, dir) = demoStore()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let later = DemoData.screenshotInstant.addingTimeInterval(30 * 86400)
+        let state = try #require(ClockState.make(settings: demoSettings(), store: store, now: later, deviceTimeZone: DemoData.zone))
+        #expect(state.compactTitle(now: later) == "Timetable expired")
+    }
+
+    @Test func browsingWithoutACommuteIsCaptionedBrowsing() throws {
+        let (store, dir) = demoStore()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var s = UserSettings()
+        s.clock = .h12
+        s.browseAccessMinutes = 20
+        s.browseMarginMinutes = 0
+        let state = try #require(ClockState.make(settings: s, store: store, now: DemoData.screenshotInstant, deviceTimeZone: DemoData.zone))
+        #expect(state.caption == "BROWSING")
+        #expect(state.plan.accessMinutes == 20 && state.plan.marginMinutes == 0)
+    }
+
+    @Test func theDemoCommuteIsValid() {
+        #expect(DemoData.commute.validationErrors.isEmpty)
+    }
+
+    /// Android's semantics: one per window on commute days, ten minutes before
+    /// the first boat catchable once the window opens, with the engine's text.
+    @Test func routineHeadsUpsFollowTheCommuteWindows() throws {
+        let (store, dir) = demoStore()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let noon = try #require(WBTime.parse("2026-12-07T12:00:00-08:00"))
+        let lookup: HeadsUpPlanner.BoardLookup = { store.board(from: $0, to: $1, windowStart: $2, days: $3, now: $4) }
+        let all = HeadsUpPlanner.plan(
+            commute: DemoData.commute, now: noon, deviceTimeZone: DemoData.zone, style: .h12, armedKeys: [], board: lookup)
+        #expect(
+            all.map { WBTime.rfc3339($0.fireAt, DemoData.zone) } == [
+                "2026-12-07T16:05:00-08:00", "2026-12-08T06:33:00-08:00", "2026-12-08T16:05:00-08:00",
+                "2026-12-09T06:33:00-08:00", "2026-12-09T16:05:00-08:00",
+            ])
+        let first = try #require(all.first)
+        #expect(first.title == "Leave in 10 min")
+        #expect(first.body == "Leave work by 4:15 · 4:35 ferry")
+        #expect(first.identifier == "routine|sfbay|2026-12-07|SEA-sf--1635|sf-ferry-building")
+        #expect(all[1].body == "Leave home by 6:43 · 7:00 ferry")
+        // Never alongside a one-off reminder for the same sailing.
+        let skipped = HeadsUpPlanner.plan(
+            commute: DemoData.commute, now: noon, deviceTimeZone: DemoData.zone, style: .h12, armedKeys: [first.key], board: lookup)
+        #expect(skipped.count == 4 && !skipped.contains { $0.key == first.key })
+        // Saturday and Sunday are not commute days.
+        let friday = try #require(WBTime.parse("2026-12-11T20:00:00-08:00"))
+        let weekend = HeadsUpPlanner.plan(
+            commute: DemoData.commute, now: friday, deviceTimeZone: DemoData.zone, style: .h12, armedKeys: [], board: lookup)
+        #expect(weekend.isEmpty)
+    }
+
+    @Test func aDelayedSailingStaysListedUntilItLeaves() throws {
+        let sc = Fixtures.json("scenarios/missed-with-delay-estimate.json")
+        let board = Fixtures.decode(DepartureBoard.self, sc["board"]!)
+        let plan = Fixtures.decode(Plan.self, sc["plan"]!)
+        let now = try #require(Fixtures.date(sc["now"]))
+        let answer = Engine.answer(board: board, now: now, plan: plan, deviceTimeZone: board.timeZone, style: .h12)
+        let missed = try #require(answer.missed)
+        let state = ClockState(
+            route: .init(from: board.from.id, to: board.to.id), direction: nil, caption: nil, from: board.from, to: board.to,
+            plan: plan, board: board, answer: answer, style: .h12, synthetic: false, nextChange: Engine.nextTextChange(answer, now: now))
+        let row = try #require(state.rows(limit: nil, armed: [], now: now).first { $0.sailing.id == missed.id })
+        #expect(row.status == "past leave time")
+    }
+
+    @Test func theTimetableCacheIsNotBackedUp() {
+        let (store, dir) = demoStore()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        #expect(store.isExcludedFromBackup)
+        store.removeAll()
+        #expect(store.isExcludedFromBackup)
+    }
+
+    @Test func removeDaysDropsLaterFilesOnly() throws {
+        let (store, dir) = demoStore()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        store.removeDays(from: "2026-12-10")
+        #expect(store.day("2026-12-09") != nil)
+        #expect(store.day("2026-12-10") == nil)
+        #expect(store.day("2026-12-20") == nil)
+    }
+
+    private func demoStore() -> (SnapshotStore, URL) {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("wb-test-\(UUID().uuidString)")
+        let store = SnapshotStore(directory: dir)
+        DemoData.install(into: store, now: DemoData.screenshotInstant)
+        return (store, dir)
+    }
+
+    private func demoSettings() -> UserSettings {
+        var s = UserSettings()
+        s.commutes = [DemoData.commute]
+        s.defaultCommuteId = DemoData.commute.id
+        s.clock = .h12
+        return s
+    }
+
     @Test func rfc3339UsesTheZoneOffset() {
         #expect(WBTime.rfc3339(DemoData.screenshotInstant, DemoData.zone) == "2026-12-07T16:48:00-08:00")
         #expect(WBTime.rfc3339(WBTime.parse("2026-07-01T12:00:00Z")!, DemoData.zone) == "2026-07-01T05:00:00-07:00")

@@ -14,7 +14,9 @@ enum Diagnostics {
         guard UserDefaults.standard.bool(forKey: "WBDumpNotifications") else { return }
         let requests = await UNUserNotificationCenter.current().pendingNotificationRequests()
         let rows: [[String: String]] = requests.map { r in
-            let fire = (r.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate()
+            let fire =
+                (r.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate()
+                ?? (r.trigger as? UNTimeIntervalNotificationTrigger)?.nextTriggerDate()
             return [
                 "identifier": r.identifier,
                 "fireAt": fire.map { ISO8601DateFormatter().string(from: $0) } ?? "none",

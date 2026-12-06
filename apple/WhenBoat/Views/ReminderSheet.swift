@@ -46,6 +46,7 @@ struct ReminderSheet: View {
                             LabeledContent("Alert at", value: WBTime.full(plan.fireAt!, s.board.timeZone, s.style))
                                 .font(.headline)
                             Text(plan.text.summary ?? "").font(.footnote).foregroundStyle(.secondary)
+                            if let zone = s.answer.text.zoneNote { Text(zone).font(.footnote).foregroundStyle(.secondary) }
                         case .tooLate, .cancelled, .unknownSailing:
                             Text(plan.text.message ?? "").font(.headline)
                             ForEach(plan.alternatives, id: \.self) { alt in

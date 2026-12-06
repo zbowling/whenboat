@@ -6,32 +6,47 @@ import WhenBoatUI
 @main
 struct WhenBoatApp: App {
     @State private var model = AppModel()
+    #if os(macOS)
+    @NSApplicationDelegateAdaptor(MacAppDelegate.self) private var appDelegate
+    #endif
     @Environment(\.scenePhase) private var phase
     private let router = NotificationRouter()
 
     init() {
         UNUserNotificationCenter.current().delegate = router
         #if os(iOS)
-        WatchBridge.shared.activate()
+        let config = AppConfig.current
+        WatchBridge.shared.activate(
+            settingsStore: config.demo
+                ? nil : SettingsStore(defaults: config.settingsSuite.flatMap(UserDefaults.init(suiteName:)) ?? .standard))
         #endif
     }
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: "main") {
             RootView()
                 .environment(model)
                 .onAppear { router.model = model }
                 .onOpenURL { model.open($0) }
                 .task { await model.becameActive() }
-                .onChange(of: phase) { _, p in if p == .active { Task { await model.becameActive() } } }
+                .onChange(of: phase) { _, p in
+                    if p == .active { Task { await model.becameActive() } }
+                    if p == .background { model.movedToBackground() }
+                }
         }
         #if os(macOS)
         .defaultSize(width: 860, height: 640)
+        // Menu-bar app by default: no window at launch unless the rider chose "Show in Dock".
+        .defaultLaunchBehavior(model.settings.showInDock ? .presented : .suppressed)
+        #endif
         .commands { WhenBoatCommands(model: model) }
+        #if os(iOS)
+        // System-scheduled refresh, a few times a day: data, reminder reconcile, widgets.
+        .backgroundTask(.appRefresh(AppModel.backgroundRefreshIdentifier)) { [model] in await model.backgroundRefresh() }
         #endif
 
         #if os(macOS)
-        MenuBarExtra(isInserted: Binding(get: { model.settings.showInMenuBar }, set: { model.settings.showInMenuBar = $0 })) {
+        MenuBarExtra(isInserted: menuBarInserted) {
             MenuBarPopover().environment(model).frame(width: 340)
         } label: {
             MenuBarLabel(model: model)
@@ -43,6 +58,20 @@ struct WhenBoatApp: App {
         }
         #endif
     }
+
+    #if os(macOS)
+    /// Always inserted while WhenBoat has no Dock icon (it would be unreachable
+    /// otherwise). Writes only on a real change: MenuBarExtra writes this binding
+    /// while it is being built.
+    private var menuBarInserted: Binding<Bool> {
+        Binding(
+            get: { model.settings.showInMenuBar || !model.settings.showInDock },
+            set: { inserted in
+                guard model.settings.showInDock, inserted != model.settings.showInMenuBar else { return }
+                model.settings.showInMenuBar = inserted
+            })
+    }
+    #endif
 }
 
 /// Chooses the compact (iPhone, popover) or two-column (iPad, Mac window) layout.
@@ -66,7 +95,13 @@ struct RootView: View {
                 switch sheet {
                 case .timetable: TimetableView(showsClose: true)
                 case .settings: SettingsView()
-                case .setup: CommuteSetupView()
+                case .setup:
+                    // In a stack so "Time my walk" and the walking estimate can open.
+                    NavigationStack {
+                        CommuteSetupView().toolbar {
+                            ToolbarItem(placement: .cancellationAction) { Button("Close") { model.presentedSheet = nil } }
+                        }
+                    }
                 case .route: RoutePickerView()
                 case .reminder(let id): ReminderSheet(sailingId: id)
                 }
@@ -79,7 +114,18 @@ struct RootView: View {
     }
 }
 
-#if os(macOS)
+/// How a control asks for a sheet. The main window presents it in place; the
+/// Mac menu-bar popover first brings the main window forward, where sheets attach.
+struct PresentSheetAction: Sendable {
+    let action: @MainActor @Sendable (AppModel.Sheet) -> Void
+    @MainActor func callAsFunction(_ sheet: AppModel.Sheet) { action(sheet) }
+}
+
+extension EnvironmentValues {
+    @Entry var presentSheet: PresentSheetAction?
+}
+
+/// Keyboard commands: the Mac menu bar, and the iPad's hardware-keyboard menu.
 struct WhenBoatCommands: Commands {
     let model: AppModel
     var body: some Commands {
@@ -90,4 +136,3 @@ struct WhenBoatCommands: Commands {
         }
     }
 }
-#endif

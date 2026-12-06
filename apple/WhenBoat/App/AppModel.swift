@@ -7,6 +7,10 @@ import WhenBoatKit
 #if canImport(WidgetKit)
 import WidgetKit
 #endif
+#if os(iOS)
+import BackgroundTasks
+import UIKit
+#endif
 
 /// The app's single source of UI state. Recomputes the answer from local data
 /// at exactly the instants the text can change — no per-second ticking.
@@ -19,23 +23,45 @@ final class AppModel {
     let sync: SyncEngine
     let scheduler: ReminderScheduler
     let telemetry: Telemetry
+    private let defaults: UserDefaults
 
     var settings: UserSettings {
         didSet {
+            // SwiftUI may write a binding with the value it already has; doing
+            // work then re-triggers observation and can recurse.
+            guard settings != oldValue else { return }
             settingsStore.save(settings)
+            #if os(macOS)
+            if settings.showInDock != oldValue.showInDock { MacActivation.apply(showInDock: settings.showInDock) }
+            #endif
             recompute()
             #if os(iOS)
-            WatchBridge.shared.push(settings: settings)
+            // Demo mode never reaches the rider's real watch.
+            if !config.demo { WatchBridge.shared.push(settings: settings) }
             #endif
+            // Widgets, the Lock Screen and the heads-ups read these settings too.
+            reloadWidgets()
+            Task { await rescheduleHeadsUps() }
         }
     }
     private(set) var state: ClockState?
     private(set) var now: Date
     private(set) var syncing = false
     var notice: String?
+    /// What the last reminder reconcile has to say (cancellations with their
+    /// alternatives, permission problems). Each is shown until dismissed.
+    var reminderNotices: [ReminderNotice] = []
+    /// False when armed reminders can't be delivered (notifications are off).
+    private(set) var remindersDeliverable = true
     var reminderToast: String?
     var focusedSailingId: String?
     var presentedSheet: Sheet?
+
+    /// A route or direction shown for a moment (a tapped alert, a reminder
+    /// alternative) without persisting browsing or a flip: widgets and the watch
+    /// keep the rider's commute. Cleared when the app goes to the background.
+    private(set) var transientRoute: UserSettings.Route?
+    private(set) var transientOverride: DirectionOverride?
 
     enum Sheet: Identifiable, Hashable {
         case timetable, settings, setup, route
@@ -48,13 +74,14 @@ final class AppModel {
     init(config: AppConfig = .current) {
         self.config = config
         // Demo mode never touches the rider's real settings or cache.
-        let suite = config.demo ? "whenboat.demo" : config.appGroup
-        let defaults = suite.flatMap(UserDefaults.init(suiteName:)) ?? .standard
+        let defaults = config.settingsSuite.flatMap(UserDefaults.init(suiteName:)) ?? .standard
+        self.defaults = defaults
         settingsStore = SettingsStore(defaults: defaults)
         store = SnapshotStore.shared(appGroup: config.appGroup, demo: config.demo)
         sync = SyncEngine(config: .init(baseURL: config.apiBase), store: store)
         scheduler = ReminderScheduler(defaults: defaults)
-        telemetry = Telemetry(baseURL: config.apiBase, platform: config.platform, appVersion: config.appVersion, suiteName: suite)
+        telemetry = Telemetry(
+            baseURL: config.apiBase, platform: config.platform, appVersion: config.appVersion, suiteName: config.settingsSuite)
         let start = config.clock.now()
         now = start
         var s = settingsStore.load()
@@ -79,24 +106,39 @@ final class AppModel {
 
     // MARK: Time
 
+    /// The settings the screen shows: the saved ones plus any transient flip.
+    private var shownSettings: UserSettings {
+        guard let o = transientOverride else { return settings }
+        var s = settings
+        s.directionOverride = o
+        return s
+    }
+
     func recompute() {
         now = config.clock.now()
         store.invalidate()
-        state = ClockState.make(settings: settings, store: store, now: now)
+        state = ClockState.make(settings: shownSettings, store: store, now: now, routeOverride: transientRoute)
         scheduleNextTick()
     }
 
+    /// Wakes once, at the next instant anything on screen can change (the
+    /// answer's text, local midnight, a direction change, a row's deadline).
     private func scheduleNextTick() {
         tick?.cancel()
         guard config.fixedNow == nil else { return }
-        var wake = state?.nextChange ?? now.addingTimeInterval(3600)
-        if let d = state?.direction?.nextAutoChange, d < wake { wake = d }
+        let wake = state?.nextRefresh(now: now) ?? now.addingTimeInterval(3600)
         let delay = max(0.05, wake.timeIntervalSince(now))
         tick = Task { [weak self] in
             try? await Task.sleep(for: .seconds(delay))
             guard !Task.isCancelled else { return }
             self?.recompute()
         }
+    }
+
+    private func reloadWidgets() {
+        #if canImport(WidgetKit)
+        WidgetCenter.shared.reloadAllTimelines()
+        #endif
     }
 
     // MARK: Data
@@ -109,6 +151,15 @@ final class AppModel {
             await sync.refreshRealtime()
         }
         await afterDataChange()
+        scheduleBackgroundRefresh()
+    }
+
+    /// The app left the screen: transient views end, the commute comes back.
+    func movedToBackground() {
+        guard transientRoute != nil || transientOverride != nil else { return }
+        transientRoute = nil
+        transientOverride = nil
+        recompute()
     }
 
     func refresh() async {
@@ -124,14 +175,8 @@ final class AppModel {
 
     private func afterDataChange() async {
         recompute()
-        let messages = await scheduler.reconcile(store: store, now: now, style: settings.clockStyle)
-        if let m = messages.first { notice = m }
-        #if DEBUG
-        await Diagnostics.dumpPendingNotifications()
-        #endif
-        #if canImport(WidgetKit)
-        WidgetCenter.shared.reloadAllTimelines()
-        #endif
+        await reconcileReminders()
+        reloadWidgets()
         if let s = state {
             await telemetry.routeUsed(
                 region: s.board.region, from: s.from.id, to: s.to.id,
@@ -140,26 +185,133 @@ final class AppModel {
         }
     }
 
+    private func reconcileReminders() async {
+        let found = await scheduler.reconcile(store: store, now: config.clock.now(), style: settings.clockStyle)
+        remindersDeliverable = !found.contains { $0.action == .turnOnNotifications }
+        // Newest first; one notice per reminder (or per problem).
+        let ids = Set(found.map(\.id))
+        reminderNotices = found + reminderNotices.filter { !ids.contains($0.id) && $0.action == .none }
+        await rescheduleHeadsUps()
+        recompute()
+        #if DEBUG
+        await Diagnostics.dumpPendingNotifications()
+        #endif
+    }
+
+    private func rescheduleHeadsUps() async {
+        await scheduler.rescheduleHeadsUps(settings: settings, store: store, now: config.clock.now())
+    }
+
+    // MARK: Background refresh
+
+    /// The system-scheduled refresh ("a few times a day"): new timetable data,
+    /// reminder reconcile (a cancellation removes its alert even while the app
+    /// is closed), heads-ups and widget timelines.
+    func backgroundRefresh() async {
+        if !config.demo { _ = await sync.refresh(now: config.clock.now()) }
+        store.invalidate()
+        await reconcileReminders()
+        reloadWidgets()
+        scheduleBackgroundRefresh()
+    }
+
+    static var backgroundRefreshIdentifier: String { (Bundle.main.bundleIdentifier ?? "com.whenboat.app") + ".refresh" }
+
+    func scheduleBackgroundRefresh() {
+        #if os(iOS)
+        guard !config.demo else { return }
+        let request = BGAppRefreshTaskRequest(identifier: Self.backgroundRefreshIdentifier)
+        request.earliestBeginDate = config.clock.now().addingTimeInterval(4 * 3600)
+        try? BGTaskScheduler.shared.submit(request)
+        #endif
+    }
+
     // MARK: Intent
 
     /// One-handed flip. Lasts until the next window end, shown in the caption.
     func flipDirection() {
+        if let r = transientRoute {
+            transientRoute = r.flipped
+            recompute()
+            return
+        }
         if settings.browsing || settings.defaultCommute == nil {
             settings.browseRoute = settings.browseRoute.flipped
             return
         }
         guard let current = state?.direction else { return }
+        transientOverride = nil
         settings.directionOverride = DirectionOverride(direction: current.direction.flipped, setAt: config.clock.now())
     }
 
     func browse(from: String, to: String) {
+        transientRoute = nil
+        transientOverride = nil
         settings.browseRoute = .init(from: from, to: to)
         settings.browsing = true
     }
 
     func returnToCommute() {
+        transientRoute = nil
+        transientOverride = nil
         settings.browsing = false
         settings.directionOverride = nil
+    }
+
+    /// Whether the screen shows something other than the rider's commute.
+    var isAwayFromCommute: Bool {
+        settings.defaultCommute != nil && (settings.browsing || transientRoute != nil)
+    }
+
+    /// Shows a pair without persisting anything: the commute's own direction if
+    /// it is one (with its minutes), otherwise a transient browse.
+    func show(from: String, to: String) {
+        if let s = state, s.from.id == from, s.to.id == to { return }
+        transientRoute = nil
+        transientOverride = nil
+        if !settings.browsing, let c = settings.defaultCommute,
+            let d = Direction.allCases.first(where: { c.from($0) == from && c.to($0) == to })
+        {
+            transientOverride = DirectionOverride(direction: d, setAt: config.clock.now())
+        } else {
+            transientRoute = .init(from: from, to: to)
+        }
+        recompute()
+    }
+
+    /// A tapped alert or heads-up: that sailing in the timetable, nothing persisted.
+    func openSailing(_ id: String, from: String?, to: String?) {
+        if let from, let to { show(from: from, to: to) }
+        focusedSailingId = id
+        presentedSheet = .timetable
+    }
+
+    func dismissNotice(_ n: ReminderNotice) {
+        reminderNotices.removeAll { $0.id == n.id }
+    }
+
+    /// Asks in context when undecided; otherwise opens the system settings.
+    func turnOnNotifications() async {
+        if await scheduler.authorizationStatus() == .notDetermined {
+            _ = await scheduler.requestPermission()
+            await reconcileReminders()
+            return
+        }
+        #if os(iOS)
+        if let u = URL(string: UIApplication.openNotificationSettingsURLString) { await UIApplication.shared.open(u) }
+        #elseif os(macOS)
+        if let u = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") { NSWorkspace.shared.open(u) }
+        #endif
+    }
+
+    /// The routine heads-up asks for permission when it is turned on.
+    func setRoutineHeadsUp(_ on: Bool) {
+        settings.routineHeadsUp = on
+        guard on else { return }
+        Task {
+            _ = await scheduler.requestPermission()
+            await rescheduleHeadsUps()
+        }
     }
 
     var armedKeys: Set<String> { Set(scheduler.armed.map(\.key)) }
@@ -175,7 +327,9 @@ final class AppModel {
         let outcome = await scheduler.arm(
             plan: plan, board: s.board, sailing: sailing, access: access, margin: margin, sound: sound, now: now)
         if case .armed(let text) = outcome { reminderToast = text }
+        if case .armed = outcome { remindersDeliverable = true }
         recompute()
+        await rescheduleHeadsUps()
         #if DEBUG
         await Diagnostics.dumpPendingNotifications()
         #endif
@@ -185,13 +339,26 @@ final class AppModel {
     func removeReminder(key: String) {
         scheduler.remove(key: key)
         recompute()
+        Task { await rescheduleHeadsUps() }
     }
 
+    /// Removes everything this device stored for the rider. The telemetry
+    /// choice is kept (resetting must never opt anyone back in), and the
+    /// once-a-day route markers go too.
     func resetEverything() {
-        scheduler.removeAll()
+        let keepTelemetry = settings.telemetryEnabled
+        Task { await scheduler.removeAll() }
+        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(Telemetry.markerPrefix) {
+            defaults.removeObject(forKey: key)
+        }
         settingsStore.reset()
         store.removeAll()
-        settings = UserSettings()
+        transientRoute = nil
+        transientOverride = nil
+        reminderNotices = []
+        var fresh = UserSettings()
+        fresh.telemetryEnabled = keepTelemetry
+        settings = fresh
         Task { await refresh() }
     }
 
@@ -205,7 +372,7 @@ final class AppModel {
         }
     }
 
-    /// whenboat://board?from=…&to=… and whenboat://sailing/<id>
+    /// whenboat://board?from=…&to=…, whenboat://commute and whenboat://sailing/<id>?from=…&to=…
     func open(_ url: URL) {
         guard url.scheme == "whenboat" else { return }
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
@@ -214,25 +381,28 @@ final class AppModel {
         case "board":
             if let f = q("from"), let t = q("to") { browse(from: f, to: t) }
         case "commute":
-            returnToCommute()
+            // A commute widget shows the commute as it is, manual flip included.
+            transientRoute = nil
+            transientOverride = nil
+            if settings.browsing { settings.browsing = false } else { recompute() }
         case "sailing":
-            if let f = q("from"), let t = q("to") { browse(from: f, to: t) }
-            focusedSailingId = url.pathComponents.dropFirst().first
-            presentedSheet = .timetable
+            if let id = url.pathComponents.dropFirst().first { openSailing(id, from: q("from"), to: q("to")) }
         default: break
         }
     }
 }
 
-/// Opens the right sailing when a leave alert is tapped.
+/// Opens the right sailing when a leave alert or heads-up is tapped, without
+/// switching the app (or the widgets and watch) into browsing.
 final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, @unchecked Sendable {
     weak var model: AppModel?
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let info = response.notification.request.content.userInfo
-        guard let id = info["sailingId"] as? String, let from = info["from"] as? String, let to = info["to"] as? String else { return }
-        let url = URL(string: "whenboat://sailing/\(id)?from=\(from)&to=\(to)")!
-        await MainActor.run { model?.open(url) }
+        guard let id = info["sailingId"] as? String else { return }
+        let from = info["from"] as? String
+        let to = info["to"] as? String
+        await MainActor.run { model?.openSailing(id, from: from, to: to) }
     }
 
     func userNotificationCenter(

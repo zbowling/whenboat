@@ -50,6 +50,8 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.travel
+        # macOS: start as a menu-bar app (no Dock icon). Ignored on iOS.
+        LSUIElement: true
         ITSAppUsesNonExemptEncryption: false
         WBAPIBase: $(WB_API_BASE)
         WBSiteBase: $(WB_SITE_BASE)
@@ -66,7 +68,9 @@ targets:
         NSAppTransportSecurity:
           # Development only: the local Worker runs on http://localhost:8787.
           NSAllowsLocalNetworking: true
+        # Background app refresh (AppModel.backgroundRefresh): data, reminder reconcile, widgets.
         BGTaskSchedulerPermittedIdentifiers: [$(PRODUCT_BUNDLE_IDENTIFIER).refresh]
+        UIBackgroundModes: [fetch]
     settings:
       base:
         PRODUCT_NAME: WhenBoat
@@ -78,7 +82,6 @@ targets:
         CODE_SIGN_ENTITLEMENTS[sdk=iphone*]: WhenBoat/Resources/WhenBoat-iOS.entitlements
         CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: WhenBoat/Resources/WhenBoat-macOS.entitlements
         ENABLE_HARDENED_RUNTIME[sdk=macosx*]: YES
-        INFOPLIST_KEY_LSUIElement: NO
 
   WhenBoatWidgets:
     type: app-extension

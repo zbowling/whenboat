@@ -58,7 +58,17 @@ struct CommuteSetupView: View {
             }
             Section {
                 Button(editing == nil ? "Save commute" : "Save changes", action: save).font(.headline)
-                    .disabled(home == work || days.isEmpty)
+                    .disabled(!problems.isEmpty)
+            } footer: {
+                // Saving is blocked until every problem is fixed (validateCommute, in order).
+                if !problems.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(problems, id: \.self) { p in
+                            Label(p, systemImage: "exclamationmark.triangle").foregroundStyle(WB.ink)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
             }
         }
         .formStyle(.grouped)
@@ -75,7 +85,13 @@ struct CommuteSetupView: View {
         }
     }
 
+    /// What blocks saving, from the engine (pinned by direction/cases.json).
+    private var problems: [String] {
+        DirectionChooser.validateCommute(days: days.sorted(), home: home, work: work, morning: morning, evening: evening)
+    }
+
     private func save() {
+        guard problems.isEmpty else { return }
         let tz = model.store.manifest?.timeZone ?? "America/Los_Angeles"
         let c = Commute(
             id: editing?.id ?? UUID().uuidString, name: name, timeZone: tz, days: days.sorted(), home: home, work: work, morning: morning,
@@ -157,7 +173,7 @@ struct TimeField: View {
         let date = Binding<Date>(
             get: {
                 var c = DateComponents(); c.hour = Int(value.prefix(2)); c.minute = Int(value.suffix(2))
-                return Calendar.current.date(from: c) ?? .now
+                return Calendar.current.date(from: c) ?? Date(timeIntervalSinceReferenceDate: 0)
             },
             set: { d in
                 let c = Calendar.current.dateComponents([.hour, .minute], from: d)
@@ -219,11 +235,13 @@ struct WalkEstimateView: View {
 
 /// "Time my walk": a door-to-terminal stopwatch. No GPS. Each run is kept or
 /// discarded by the rider; a suggestion is offered, never applied silently.
+/// Elapsed time comes from a monotonic clock (not wall time, which can jump);
+/// the saved run is dated with the app's injected clock.
 struct StopwatchView: View {
     @Environment(AppModel.self) private var model
     let direction: Direction
     @Binding var minutes: Int
-    @State private var startedAt: Date?
+    @State private var startedAt: ContinuousClock.Instant?
     @State private var lastRun: Int?
 
     var body: some View {
@@ -231,15 +249,15 @@ struct StopwatchView: View {
         Form {
             Section {
                 if let startedAt {
-                    TimelineView(.periodic(from: startedAt, by: 1)) { ctx in
-                        Text(format(Int(ctx.date.timeIntervalSince(startedAt)))).font(.wbHeadline(48))
+                    TimelineView(.animation(minimumInterval: 1)) { _ in
+                        Text(format(Self.seconds(since: startedAt))).font(.wbHeadline(48))
                     }
                     Button("Stop at the terminal") {
-                        lastRun = Int(Date().timeIntervalSince(startedAt)); self.startedAt = nil
+                        lastRun = Self.seconds(since: startedAt); self.startedAt = nil
                     }.font(.headline)
                 } else {
                     Button("Start when you leave the door") {
-                        startedAt = Date(); lastRun = nil
+                        startedAt = ContinuousClock.now; lastRun = nil
                     }.font(.headline)
                 }
             } footer: {
@@ -248,7 +266,8 @@ struct StopwatchView: View {
             if let lastRun {
                 Section("This run: \(format(lastRun))") {
                     Button("Save this run") {
-                        model.settings.walkSamples.append(.init(direction: direction, seconds: lastRun, recordedAt: Date()))
+                        model.settings.walkSamples.append(
+                            .init(direction: direction, seconds: lastRun, recordedAt: model.config.clock.now()))
                         self.lastRun = nil
                     }
                     Button("Discard", role: .destructive) { self.lastRun = nil }
@@ -272,6 +291,10 @@ struct StopwatchView: View {
     }
 
     private func format(_ s: Int) -> String { String(format: "%d:%02d", s / 60, s % 60) }
+
+    private static func seconds(since start: ContinuousClock.Instant) -> Int {
+        Int((ContinuousClock.now - start).components.seconds)
+    }
 }
 
 /// Pick any public terminal pair to browse.

@@ -36,15 +36,22 @@ public struct ArmedReminder: Codable, Hashable, Sendable, Identifiable {
     public var marginMinutes: Int
     public var sound: ReminderSound
     public var timeZone: String
+    /// The planner's notification text, kept so the alert can be re-armed (after
+    /// a restore, or when the OS dropped it) without re-planning. Absent in
+    /// reminders saved by older builds.
+    public var title: String?
+    public var body: String?
     public var id: String { key }
 
     public init(
         key: String, region: String, sailingId: String, serviceDate: String, tripId: String, from: TerminalRef, to: TerminalRef,
-        scheduledDeparture: Date, fireAt: Date, accessMinutes: Int, marginMinutes: Int, sound: ReminderSound, timeZone: String
+        scheduledDeparture: Date, fireAt: Date, accessMinutes: Int, marginMinutes: Int, sound: ReminderSound, timeZone: String,
+        title: String? = nil, body: String? = nil
     ) {
         self.key = key; self.region = region; self.sailingId = sailingId; self.serviceDate = serviceDate; self.tripId = tripId
         self.from = from; self.to = to; self.scheduledDeparture = scheduledDeparture; self.fireAt = fireAt
         self.accessMinutes = accessMinutes; self.marginMinutes = marginMinutes; self.sound = sound; self.timeZone = timeZone
+        self.title = title; self.body = body
     }
 }
 

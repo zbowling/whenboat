@@ -11,9 +11,10 @@ struct WhenToLeaveIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let config = AppConfig.current
-        let settings = SettingsStore.shared(appGroup: config.appGroup).load()
-        let store = SnapshotStore.shared(appGroup: config.appGroup)
-        guard let state = ClockState.make(settings: settings, store: store, now: Date()) else {
+        let defaults = config.settingsSuite.flatMap(UserDefaults.init(suiteName:)) ?? .standard
+        let settings = SettingsStore(defaults: defaults).load()
+        let store = SnapshotStore.shared(appGroup: config.appGroup, demo: config.demo)
+        guard let state = ClockState.make(settings: settings, store: store, now: config.clock.now()) else {
             return .result(dialog: "Open WhenBoat once to download the timetable.")
         }
         let parts = [state.answer.text.headline, state.answer.text.detail, state.answer.text.next].compactMap { $0 }

@@ -5,6 +5,10 @@ import WhenBoatUI
 /// The compact screen (iPhone, Mac popover): Study A.
 struct ClockScreen: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.presentSheet) private var present
+    #if os(macOS)
+    @Environment(\.openSettings) private var openSettings
+    #endif
     var inPopover = false
 
     var body: some View {
@@ -12,7 +16,14 @@ struct ClockScreen: View {
             VStack(alignment: .leading, spacing: 0) {
                 Masthead {
                     Button {
-                        model.presentedSheet = .settings
+                        #if os(macOS)
+                        if inPopover {
+                            openSettings()
+                            NSApp.activate()
+                            return
+                        }
+                        #endif
+                        if let present { present(.settings) } else { model.presentedSheet = .settings }
                     } label: {
                         Image(systemName: "gearshape").font(.system(size: 18)).foregroundStyle(WB.ink2).frame(width: 44, height: 44)
                     }
@@ -67,19 +78,25 @@ struct WideClockScreen: View {
 /// Route block → answer → wake → upcoming rows → footnote. Shared by both layouts.
 struct ClockBody: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.presentSheet) private var present
     var rowsLimit: Int?
     var showsRows = true
     @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Sheets go through the environment's action when there is one (the Mac popover).
+    private func show(_ sheet: AppModel.Sheet) {
+        if let present { present(sheet) } else { model.presentedSheet = sheet }
+    }
 
     private func route(_ s: ClockState) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             RouteBlock(
                 caption: s.caption, from: s.from.name, to: s.to.name,
                 onFlip: { withAnimation { model.flipDirection() } },
-                onChooseRoute: { model.presentedSheet = .route }
+                onChooseRoute: { show(.route) }
             )
             .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-            if model.settings.browsing, model.settings.defaultCommute != nil {
+            if model.isAwayFromCommute {
                 Button("Back to my commute") { model.returnToCommute() }
                     .font(.wbFootnote.weight(.semibold)).foregroundStyle(WB.ink).underline()
             }
@@ -99,12 +116,15 @@ struct ClockBody: View {
                     AnswerView(answer: s.answer, style: s.style).padding(.top, 40)
                 }
                 if let p = s.answer.primary, s.answer.state == .leave || s.answer.state == .leaveNow {
+                    let armed = model.armedKeys.contains(key(s, p.sailing))
                     Button {
-                        model.presentedSheet = .reminder(sailingId: p.sailing.id)
+                        show(.reminder(sailingId: p.sailing.id))
                     } label: {
                         Label(
-                            model.armedKeys.contains(key(s, p.sailing)) ? "Reminder set" : "Remind me to leave",
-                            systemImage: model.armedKeys.contains(key(s, p.sailing)) ? "bell.fill" : "bell"
+                            armed
+                                ? (model.remindersDeliverable ? "Reminder set" : "Reminder set · notifications are off")
+                                : "Remind me to leave",
+                            systemImage: armed ? (model.remindersDeliverable ? "bell.fill" : "bell.slash") : "bell"
                         )
                         .font(.wbFootnote.weight(.semibold))
                     }
@@ -115,6 +135,9 @@ struct ClockBody: View {
                 if let n = model.notice {
                     NoticeView(text: n) { model.notice = nil }.padding(.top, 16)
                 }
+                ForEach(model.reminderNotices) { n in
+                    ReminderNoticeView(notice: n).padding(.top, 16)
+                }
                 if let toast = model.reminderToast {
                     NoticeView(text: toast, symbol: "bell.fill") { model.reminderToast = nil }.padding(.top, 16)
                 }
@@ -124,7 +147,7 @@ struct ClockBody: View {
                     VStack(spacing: 0) {
                         ForEach(rows) { r in
                             Button {
-                                model.presentedSheet = .reminder(sailingId: r.sailing.id)
+                                show(.reminder(sailingId: r.sailing.id))
                             } label: {
                                 SailingRow(r.model)
                             }
@@ -133,7 +156,7 @@ struct ClockBody: View {
                         }
                     }
                     .padding(.top, 18)
-                    Button("Full timetable") { model.presentedSheet = .timetable }
+                    Button("Full timetable") { show(.timetable) }
                         .font(.system(.body, weight: .semibold)).underline().foregroundStyle(WB.ink)
                         .buttonStyle(.plain)
                         .padding(.top, 18)
@@ -175,6 +198,53 @@ struct Footnote: View {
         Text("\(dir) · \(mode) \(state.plan.accessMinutes) min + \(state.plan.marginMinutes) min margin · \(source)\(realtime)")
             .font(.wbFootnote).foregroundStyle(WB.ink2)
             .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// A reconcile notice: what changed, and the next sailings as one-tap reminders.
+struct ReminderNoticeView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.presentSheet) private var present
+    let notice: ReminderNotice
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: notice.action == .turnOnNotifications ? "bell.slash" : "info.circle")
+                    .foregroundStyle(WB.accent).accessibilityHidden(true)
+                Text(notice.message).font(.wbFootnote).foregroundStyle(WB.ink).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Button {
+                    model.dismissNotice(notice)
+                } label: {
+                    Image(systemName: "xmark").font(.caption).foregroundStyle(WB.ink2)
+                }
+                .buttonStyle(.plain).accessibilityLabel("Dismiss")
+            }
+            ForEach(notice.alternatives, id: \.self) { alt in
+                Button {
+                    model.dismissNotice(notice)
+                    if let from = notice.from, let to = notice.to { model.show(from: from, to: to) }
+                    if let present {
+                        present(.reminder(sailingId: alt.sailingId))
+                    } else {
+                        model.presentedSheet = .reminder(sailingId: alt.sailingId)
+                    }
+                } label: {
+                    Label(alt.label, systemImage: "bell").font(.wbFootnote.weight(.semibold))
+                }
+                .buttonStyle(.plain).foregroundStyle(WB.ink)
+                .padding(.leading, 28)
+            }
+            if notice.action == .turnOnNotifications {
+                Button("Turn on notifications") { Task { await model.turnOnNotifications() } }
+                    .font(.wbFootnote.weight(.semibold)).foregroundStyle(WB.ink).underline().buttonStyle(.plain)
+                    .padding(.leading, 28)
+            }
+        }
+        .padding(12)
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(WB.rule))
+        .accessibilityElement(children: .contain)
     }
 }
 

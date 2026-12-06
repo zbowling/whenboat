@@ -28,13 +28,18 @@ scheme for iPhone, iPad and Mac, and the `WhenBoatWatch` scheme for the watch.
 
 - Domain logic lives only in `WhenBoatKit`. Views render
   `ClockState`/`Answer`; they never compute.
-- `WBClock` is injected. Launch arguments: `-WBDemo YES`, `-WBFixedNow
-  2026-12-07T16:48:00-08:00`, `-WBClock h24`, `-WBOpen
-  timetable|reminder|settings|setup`.
-- Demo mode uses its own settings suite and cache directory, so it never
-  touches real data.
+- `WBClock` is injected everywhere (app, watch, widget provider, App
+  Intent); the stopwatch measures elapsed time with `ContinuousClock`.
+  Surfaces wake at `ClockState.nextRefresh` / `Engine.nextTextChange`
+  (which includes terminal-local midnight) and never poll. Launch
+  arguments: `-WBDemo YES`, `-WBFixedNow 2026-12-07T16:48:00-08:00`,
+  `-WBClock h24`, `-WBOpen timetable|reminder|settings|setup`.
+- Demo mode uses its own settings suite and cache directory (phone and
+  watch), so it never touches real data, and never talks to the paired watch.
+- The timetable cache is excluded from backups; settings and reminders are
+  backed up.
 - Widgets and complications show the absolute leave-by time. Only the app
-  counts down.
+  and the watch app count down.
 - Reminder confirmations come from `ReminderPlanner`, and they appear only
   after `UNUserNotificationCenter.add` succeeds.
 - Owner inputs belong in `Config/Base.xcconfig` (DEV values) or the

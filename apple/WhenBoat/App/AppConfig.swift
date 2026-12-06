@@ -43,6 +43,10 @@ struct AppConfig: Sendable {
 
     var clock: WBClock { fixedNow.map(WBClock.fixed) ?? .system }
 
+    /// Where settings, reminders and telemetry markers live. Demo mode uses its
+    /// own suite so it never touches the rider's real data.
+    var settingsSuite: String? { demo ? "whenboat.demo" : appGroup }
+
     func site(_ path: String) -> URL { siteBase.appendingPathComponent(path) }
 }
 

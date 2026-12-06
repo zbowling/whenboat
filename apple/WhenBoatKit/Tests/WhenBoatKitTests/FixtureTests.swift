@@ -19,6 +19,8 @@ enum Fixtures {
     }
     static var scenarioIds: [String] { json("scenarios/index.json")["scenarios"] as! [String] }
     static func date(_ any: Any?) -> Date? { (any as? String).flatMap(WBTime.parse) }
+    /// Whole milliseconds since 1970: instants compared at the fixtures' precision.
+    static func millis(_ d: Date?) -> Int64? { d.map { Int64(($0.timeIntervalSince1970 * 1000).rounded()) } }
 }
 
 struct ScenarioCase: CustomTestStringConvertible, Sendable {
@@ -62,6 +64,9 @@ struct ScenarioTests {
         #expect(a.text.next == t["next"] as? String)
         #expect(a.text.notes == t["notes"] as! [String])
         #expect(a.text.zoneNote == t["zoneNote"] as? String)
+
+        let nextChange = try #require(Fixtures.date(e["nextChange"]), "every scenario pins expect.nextChange")
+        #expect(Fixtures.millis(Engine.nextTextChange(a, now: now)) == Fixtures.millis(nextChange))
     }
 }
 
@@ -88,6 +93,25 @@ struct DirectionTests {
         #expect(r.overridden == e["overridden"] as! Bool)
         #expect(r.overrideExpiresAt == Fixtures.date(e["overrideExpiresAt"]))
         #expect(r.nextAutoChange == Fixtures.date(e["nextAutoChange"]))
+        let caption = try #require(e["caption"] as? [String: String])
+        #expect(DirectionChooser.caption(r, zone: commute.timeZone, style: .h12) == caption["h12"])
+        #expect(DirectionChooser.caption(r, zone: commute.timeZone, style: .h24) == caption["h24"])
+    }
+}
+
+@Suite("Commute validation")
+struct CommuteValidationTests {
+    nonisolated(unsafe) static let doc = Fixtures.json("direction/cases.json")
+    static var ids: [String] { (doc["validation"] as! [[String: Any]]).map { $0["id"] as! String } }
+
+    @Test(arguments: ids)
+    func validation(_ id: String) {
+        let v = (Self.doc["validation"] as! [[String: Any]]).first { $0["id"] as! String == id }!
+        let c = v["commute"] as! [String: Any]
+        let errors = DirectionChooser.validateCommute(
+            days: c["days"] as! [Int], home: c["home"] as! String, work: c["work"] as! String,
+            morning: Fixtures.decode(CommuteWindow.self, c["morning"]!), evening: Fixtures.decode(CommuteWindow.self, c["evening"]!))
+        #expect(errors == v["expect"] as! [String])
     }
 }
 
@@ -209,7 +233,7 @@ struct TimeTests {
             Engine.spokenSummary(a, style: .h12)
                 == "Leave in 12 minutes. Leave by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.")
         let now = try #require(Fixtures.date(sc["now"]))
-        let change = try #require(Engine.nextTextChange(a, now: now))
+        let change = Engine.nextTextChange(a, now: now)
         #expect(abs(change.timeIntervalSince(WBTime.parse("2026-12-07T16:48:00-08:00")!) - 0.001) < 0.0001)
     }
 }

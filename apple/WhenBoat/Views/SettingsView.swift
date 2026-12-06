@@ -34,13 +34,27 @@ struct SettingsView: View {
                     }
                     NavigationLink("Set up my commute") { CommuteSetupView() }
                 }
-                Section("Leave alerts") {
+                Section {
+                    Stepper(
+                        "Travel to the terminal: \(model.settings.browseAccessMinutes) min", value: $model.settings.browseAccessMinutes,
+                        in: 0...180)
+                    Stepper(
+                        "Boarding margin: \(model.settings.browseMarginMinutes) min", value: $model.settings.browseMarginMinutes, in: 0...60
+                    )
+                } header: {
+                    Text("Browsing other routes")
+                } footer: {
+                    Text("Used for routes you pick yourself. Your commute keeps its own minutes for each direction.")
+                }
+                Section {
                     Picker("Default sound", selection: $model.settings.reminderSound) {
                         Text("Boat horn").tag(ReminderSound.horn)
                         Text("Quiet").tag(ReminderSound.quiet)
                     }
                     Button("Preview boat horn", action: playHorn)
-                    Toggle("Quiet heads-up before routine commutes", isOn: $model.settings.routineHeadsUp)
+                    Toggle(
+                        "Quiet heads-up before routine commutes",
+                        isOn: Binding(get: { model.settings.routineHeadsUp }, set: { model.setRoutineHeadsUp($0) }))
                     if !model.scheduler.armed.isEmpty {
                         ForEach(model.scheduler.armed) { r in
                             HStack {
@@ -53,6 +67,12 @@ struct SettingsView: View {
                             .swipeActions { Button("Remove", role: .destructive) { model.removeReminder(key: r.key) } }
                         }
                     }
+                } header: {
+                    Text("Leave alerts")
+                } footer: {
+                    Text(
+                        "The heads-up is one silent notification per commute window on your commute days, 10 minutes before you'd leave for the first boat. It's skipped when you've set a leave alert for that boat."
+                    )
                 }
                 Section("Display") {
                     Picker("Clock", selection: $model.settings.clock) {
@@ -61,7 +81,13 @@ struct SettingsView: View {
                         Text("24-hour").tag(UserSettings.ClockPreference.h24)
                     }
                     #if os(macOS)
+                    Toggle("Show in Dock", isOn: $model.settings.showInDock)
                     Toggle("Show in menu bar", isOn: $model.settings.showInMenuBar)
+                        .disabled(!model.settings.showInDock)
+                    if !model.settings.showInDock {
+                        Text("WhenBoat lives in the menu bar. Turn on Show in Dock to use it as a regular windowed app.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
                     #endif
                 }
                 Section {
@@ -93,7 +119,9 @@ struct SettingsView: View {
                 Section {
                     Button("Reset WhenBoat", role: .destructive) { confirmReset = true }
                 } footer: {
-                    Text("Removes commutes, reminders, stopwatch samples and the downloaded timetable from this device.")
+                    Text(
+                        "Removes commutes, reminders, stopwatch samples, preferences and the downloaded timetable from this device. Your choice about anonymous route counts is kept."
+                    )
                 }
             }
             .formStyle(.grouped)

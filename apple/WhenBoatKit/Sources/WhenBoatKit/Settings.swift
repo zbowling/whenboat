@@ -41,6 +41,8 @@ public struct UserSettings: Codable, Hashable, Sendable {
     public var routineHeadsUp: Bool = false
     public var telemetryEnabled: Bool = true
     public var showInMenuBar: Bool = true
+    /// macOS: WhenBoat is a menu-bar app by default; this brings back the Dock icon and window.
+    public var showInDock: Bool = false
     public var walkSamples: [WalkSample] = []
 
     public init() {}
@@ -64,6 +66,7 @@ public struct UserSettings: Codable, Hashable, Sendable {
         routineHeadsUp = try c.decodeIfPresent(Bool.self, forKey: .routineHeadsUp) ?? d.routineHeadsUp
         telemetryEnabled = try c.decodeIfPresent(Bool.self, forKey: .telemetryEnabled) ?? d.telemetryEnabled
         showInMenuBar = try c.decodeIfPresent(Bool.self, forKey: .showInMenuBar) ?? d.showInMenuBar
+        showInDock = try c.decodeIfPresent(Bool.self, forKey: .showInDock) ?? d.showInDock
         walkSamples = try c.decodeIfPresent([WalkSample].self, forKey: .walkSamples) ?? d.walkSamples
     }
 

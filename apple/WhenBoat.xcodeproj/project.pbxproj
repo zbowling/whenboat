@@ -42,6 +42,7 @@
 		D8BC2825470B980E2D978CC8 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 50CA8DD551BE5F1CFA80527B /* PrivacyInfo.xcprivacy */; };
 		DC3B408D8327B0D80DD6E1C0 /* ClockScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947A7F5AEEB1E8ED79170242 /* ClockScreen.swift */; };
 		E825227A841EBE5482C8F553 /* horn.caf in Resources */ = {isa = PBXBuildFile; fileRef = 6EE0936FC057C92B80BAE668 /* horn.caf */; };
+		F662A6061B3B1A47706D98A0 /* MacActivation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761330A62BA1B41D226F41D1 /* MacActivation.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -129,6 +130,7 @@
 		6EE0936FC057C92B80BAE668 /* horn.caf */ = {isa = PBXFileReference; path = horn.caf; sourceTree = "<group>"; };
 		6F18001B08454F01644970D5 /* ReminderSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderSheet.swift; sourceTree = "<group>"; };
 		6F858C0462C28DC19700C32F /* WhenBoat-iOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "WhenBoat-iOS.entitlements"; sourceTree = "<group>"; };
+		761330A62BA1B41D226F41D1 /* MacActivation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacActivation.swift; sourceTree = "<group>"; };
 		787EEC0E0FF813D3A11103A3 /* WhenBoatUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = WhenBoatUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		80430F61E49552AC6DDE849C /* LeaveIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LeaveIntent.swift; sourceTree = "<group>"; };
 		80FF898F83D87B7C582DA8CF /* ReminderAcceptanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderAcceptanceTests.swift; sourceTree = "<group>"; };
@@ -333,6 +335,7 @@
 		C656EB6633779B3E245160F8 /* Mac */ = {
 			isa = PBXGroup;
 			children = (
+				761330A62BA1B41D226F41D1 /* MacActivation.swift */,
 				B1E3163A702AD54BEAA2213C /* MenuBar.swift */,
 			);
 			path = Mac;
@@ -608,6 +611,7 @@
 				4ABD2C1F7AF13EECBE8813E0 /* CommuteSetupView.swift in Sources */,
 				69723C94F83E1D3F599F71D5 /* Diagnostics.swift in Sources */,
 				00BE802EEA67F9BD735FD479 /* LeaveIntent.swift in Sources */,
+				F662A6061B3B1A47706D98A0 /* MacActivation.swift in Sources */,
 				169F7F81C90983FECEE5722B /* MenuBar.swift in Sources */,
 				D3D8DC643FA6F8D354858BF2 /* ReminderScheduler.swift in Sources */,
 				4C9A722CE3B996694C05C970 /* ReminderSheet.swift in Sources */,
@@ -704,7 +708,6 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				"ENABLE_HARDENED_RUNTIME[sdk=macosx*]" = YES;
 				INFOPLIST_FILE = WhenBoat/Resources/Info.plist;
-				INFOPLIST_KEY_LSUIElement = NO;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -953,7 +956,6 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				"ENABLE_HARDENED_RUNTIME[sdk=macosx*]" = YES;
 				INFOPLIST_FILE = WhenBoat/Resources/Info.plist;
-				INFOPLIST_KEY_LSUIElement = NO;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

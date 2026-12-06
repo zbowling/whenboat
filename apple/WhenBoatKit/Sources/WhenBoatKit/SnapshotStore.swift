@@ -3,7 +3,9 @@ import Foundation
 /// The local timetable cache. One directory (in the App Group container, so
 /// widgets read the exact files the app downloaded) holding the manifest,
 /// terminal catalog, a contiguous range of day files and the latest realtime
-/// document. Everything the UI shows is computed from these files.
+/// document. Everything the UI shows is computed from these files. The
+/// directory is excluded from device and iCloud backups: it is public and
+/// re-downloadable (settings, commutes and reminders are backed up).
 public final class SnapshotStore: @unchecked Sendable {
     public struct State: Codable, Hashable, Sendable {
         public var scheduleVersion: String?
@@ -23,6 +25,22 @@ public final class SnapshotStore: @unchecked Sendable {
     public init(directory: URL) {
         self.directory = directory
         try? FileManager.default.createDirectory(at: directory.appendingPathComponent("days"), withIntermediateDirectories: true)
+        Self.excludeFromBackup(directory)
+    }
+
+    /// Keeps the timetable cache out of backups (it is re-downloaded on restore).
+    static func excludeFromBackup(_ url: URL) {
+        var target = url
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? target.setResourceValues(values)
+    }
+
+    /// Whether the cache directory is excluded from backups (it always should be).
+    public var isExcludedFromBackup: Bool {
+        var url = directory
+        url.removeAllCachedResourceValues()
+        return (try? url.resourceValues(forKeys: [.isExcludedFromBackupKey]))?.isExcludedFromBackup ?? false
     }
 
     /// The shared store. `appGroup` nil (tests, previews) uses Application Support.
@@ -84,7 +102,8 @@ public final class SnapshotStore: @unchecked Sendable {
         try? write(s, to: "state.json")
     }
 
-    /// Drops day files outside `[keepFrom, …)` and everything from other versions.
+    /// Drops day files dated before `keepFrom`. Files from another timetable
+    /// version are removed by `removeDays(from:)` during sync.
     public func prune(keepFrom: String) {
         let dir = directory.appendingPathComponent("days")
         for name in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] where name < "\(keepFrom).json" {
@@ -93,9 +112,19 @@ public final class SnapshotStore: @unchecked Sendable {
         }
     }
 
+    /// Drops day files dated `from` or later (a superseded version past a gap).
+    public func removeDays(from: String) {
+        let dir = directory.appendingPathComponent("days")
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] where name >= "\(from).json" {
+            try? FileManager.default.removeItem(at: dir.appendingPathComponent(name))
+            lock.withLock { _ = memo.removeValue(forKey: "days/\(name)") }
+        }
+    }
+
     public func removeAll() {
         try? FileManager.default.removeItem(at: directory)
         try? FileManager.default.createDirectory(at: directory.appendingPathComponent("days"), withIntermediateDirectories: true)
+        Self.excludeFromBackup(directory)
         lock.withLock { memo.removeAll() }
     }
 

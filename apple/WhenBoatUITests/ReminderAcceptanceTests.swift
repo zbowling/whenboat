@@ -65,7 +65,13 @@ final class ReminderAcceptanceTests: XCTestCase {
         app.launch()
         expect(element(containing: "The 5:20 PM ferry was cancelled, so its reminder was removed."), "cancellation notice")
         XCTAssertFalse(element(containing: "Reminder set for 5:00 PM").exists, "bell removed with the reminder")
+        // The next sailings are offered as one-tap reminders; nothing re-arms by itself.
+        let alternative = expect(app.buttons["Remind me for the 6:05 PM ferry"], "first alternative offered")
+        expect(app.buttons["Remind me for the 7:00 PM ferry"], "second alternative offered")
         attach("cancelled-notice")
+        alternative.tap()
+        expect(element(containing: "Ferry, 6:05 PM · Mon Dec 7"), "the 6:05 sailing in the reminder sheet")
+        attach("cancelled-alternative-sheet")
     }
 
     /// Run on a fresh install (see docs/testing.md): denying permission must never
@@ -122,5 +128,33 @@ final class ReminderAcceptanceTests: XCTestCase {
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
+    }
+}
+
+/// Commute setup blocks saving until `validateCommute` has nothing to say, and
+/// shows its messages (pinned by service/fixtures/direction/cases.json).
+@MainActor
+final class CommuteSetupTests: XCTestCase {
+    func testSavingIsBlockedUntilTheCommuteIsValid() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-WBDemo", "YES", "-WBFixedNow", "2026-12-07T16:48:00-08:00", "-WBClock", "h12", "-WBOpen", "setup"]
+        app.launch()
+        for day in ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"] {
+            let toggle = app.switches[day].exists ? app.switches[day] : app.buttons[day]
+            XCTAssertTrue(toggle.waitForExistence(timeout: 8), "\(day) toggle")
+            toggle.tap()
+        }
+        let save = app.buttons["Save commute"]
+        for _ in 0..<6 where !save.exists { app.swipeUp() }
+        XCTAssertTrue(save.waitForExistence(timeout: 4), "save button")
+        XCTAssertFalse(save.isEnabled, "saving is blocked")
+        app.swipeUp()  // the messages sit under the button
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "setup-blocked"
+        shot.lifetime = .keepAlways
+        add(shot)
+        let problem = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Pick at least one day")).firstMatch
+        XCTAssertTrue(problem.waitForExistence(timeout: 4), "the validation message is shown")
     }
 }

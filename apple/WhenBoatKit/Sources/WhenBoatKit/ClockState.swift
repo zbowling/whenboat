@@ -13,15 +13,18 @@ public struct ClockState: Sendable {
     public var answer: Answer
     public var style: ClockStyle
     public var synthetic: Bool
-    public var nextChange: Date?
+    /// `Engine.nextTextChange`: when the answer's text can next change.
+    public var nextChange: Date
 
     /// Upcoming sailings for the rows under the answer (and the timetable).
     public func rows(limit: Int?, armed: Set<String>, now: Date) -> [SailingRowData] {
         let tz = board.timeZone
         let selected = answer.primary?.sailing.id
+        // A sailing stays listed until it has really left (a fresh delay keeps it),
+        // so the "Past your usual leave time" note always has its row.
         var list = board.sailings
             .map { Engine.evaluate($0, now: now, plan: plan) }
-            .filter { $0.scheduled > now }
+            .filter { $0.retainUntil > now }
         if let limit { list = Array(list.prefix(limit)) }
         return list.map { e in
             let key = ReminderPlanner.key(
@@ -47,14 +50,28 @@ public struct ClockState: Sendable {
         }
     }
 
-    /// The menu-bar / complication string: `12 min` while fresh, else `Leave 5:00`.
+    /// The menu-bar string: `12 min` within the hour, `Leave 5:00` further out,
+    /// and the engine's headline in every other state (`Timetable expired`,
+    /// `No more boats today`, …), never a bare time without its context.
     public func compactTitle(now: Date) -> String {
-        guard let p = answer.primary else { return "No boats" }
-        switch answer.state {
-        case .leaveNow: return "Leave now"
-        case .leave where p.secondsRemaining < 3600: return "\(p.secondsRemaining / 60) min"
-        default: return "Leave \(WBTime.clock(p.leaveBy, board.timeZone, style))"
+        guard let p = answer.primary, answer.state == .leave || answer.state == .leaveNow else { return answer.text.headline }
+        if answer.state == .leaveNow { return "Leave now" }
+        if p.secondsRemaining < 3600 { return "\(p.secondsRemaining / 60) min" }
+        return "Leave \(WBTime.clock(p.leaveBy, board.timeZone, style))"
+    }
+
+    /// The earliest instant anything this state shows can change without new
+    /// data: the answer's text (`nextChange`, which includes local midnight), the
+    /// commute's next direction change, and each listed row's leave-by passing
+    /// or its sailing leaving. Surfaces that tick (app, watch app) wake here.
+    public func nextRefresh(now: Date) -> Date {
+        var wake = nextChange
+        if let d = direction?.nextAutoChange, d < wake { wake = d }
+        for s in board.sailings {
+            let e = Engine.evaluate(s, now: now, plan: plan)
+            for t in [e.leaveBy.addingTimeInterval(0.001), e.retainUntil] where t > now && t < wake { wake = t }
         }
+        return max(wake, now.addingTimeInterval(0.05))
     }
 
     /// Stable absolute text for surfaces that cannot update every minute.
@@ -73,7 +90,7 @@ public struct ClockState: Sendable {
         var route = settings.browseRoute
         var plan = Plan(accessMinutes: settings.browseAccessMinutes, marginMinutes: settings.browseMarginMinutes, placeLabel: nil)
         var choice: DirectionChoice?
-        var caption: String? = "Browsing"
+        var caption = DirectionChooser.browsingCaption
         if routeOverride == nil, !settings.browsing, let c = settings.defaultCommute {
             let ch = DirectionChooser.choose(c, now: now, override: settings.directionOverride)
             choice = ch
@@ -102,7 +119,7 @@ public struct ClockState: Sendable {
         }
         let answer = Engine.answer(board: board, now: now, plan: plan, deviceTimeZone: deviceTimeZone, style: style)
         return Self(
-            route: route, direction: choice, caption: caption?.uppercased(), from: board.from, to: board.to, plan: plan,
+            route: route, direction: choice, caption: caption, from: board.from, to: board.to, plan: plan,
             board: board, answer: answer, style: style, synthetic: board.schedule.synthetic,
             nextChange: Engine.nextTextChange(answer, now: now))
     }
