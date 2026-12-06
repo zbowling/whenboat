@@ -17,9 +17,11 @@ Actions runs these same checks; running them locally first keeps `main` green.
 FAST=1 .agents/skills/whenboat-verify/scripts/verify.sh   # skip builds/e2e while iterating
 ```
 
-The script maps paths to products (a change under `service/fixtures/` or
-`service/contracts/` verifies **every** client), runs lint → tests → builds,
-and prints a summary table. A product whose toolchain is missing is reported
+The script maps paths to products the way CI's path filters do (a change
+under `service/fixtures/` or `service/contracts/` verifies **every** client;
+`docs/privacy/inventory.md` verifies web, whose privacy e2e reads it), runs
+lint → tests → builds (for web also the board e2e and the whenboat.com site
+tests, `npm run test:site`, as CI does), and prints a summary table. A product whose toolchain is missing is reported
 `SKIPPED` with the fix — say so in your report; never call a skipped product
 verified.
 
@@ -40,6 +42,7 @@ Pick the surfaces your change affects and follow the recipe in
 | Mac window + menu bar | build and run the `WhenBoat` scheme on macOS |
 | Android phone + widget | emulator with `whenboat.demo` / `whenboat.fixedNow` extras; `adb` + `dumpsys` |
 | Web board | `cd web && npm run test:e2e` / `npm run screenshots` |
+| whenboat.com site | `cd web && npm run test:site` / `npm run screenshots:site` |
 | Service | `cd service && npm run demo:seed && npm run dev`, then curl |
 
 Always look at the screenshots you take (open the PNGs) and compare them with

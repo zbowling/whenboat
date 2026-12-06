@@ -1,33 +1,54 @@
 package dev.whenboat.app
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsConfiguration
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.ui.BrowseRoute
+import dev.whenboat.app.ui.CommuteEditor
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainScreen
 import dev.whenboat.app.ui.MainUiState
+import dev.whenboat.app.ui.Navigator
 import dev.whenboat.app.ui.ReminderDelivery
+import dev.whenboat.app.ui.ReminderSheet
 import dev.whenboat.app.ui.ReminderSheetContent
+import dev.whenboat.app.ui.Screen
+import dev.whenboat.app.ui.SettingsActions
+import dev.whenboat.app.ui.SettingsScreen
 import dev.whenboat.app.ui.SheetState
 import dev.whenboat.app.ui.SheetView
+import dev.whenboat.app.ui.Stepper
+import dev.whenboat.app.ui.TimetableScreen
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.theme.WhenBoatTheme
+import dev.whenboat.app.ui.timetableUiState
+import dev.whenboat.app.ui.windowTime
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.parseInstant
@@ -147,6 +168,42 @@ class AccessibilityTest {
         }
     }
 
+    /**
+     * GP4-13: the sheet's first TalkBack stop is its content. There's no
+     * "Drag handle" node (the handle is drawn without semantics), and
+     * Material's scrim ("Close sheet") is ordered after the sheet. Semantics
+     * only: TalkBack itself is checked on the owner's emulator.
+     */
+    @Test
+    fun theSheetHasNoDragHandleStopAndItsScrimComesAfterTheContent() {
+        val snap = Demo.snapshot()
+        val board = snap.dayBoard("sf-ferry-building", "alameda-seaplane", "2026-12-07", Demo.now)!!
+        val st =
+            SheetState(
+                "sf-ferry-building",
+                "alameda-seaplane",
+                "2026-12-07",
+                Demo.reminder.sailingId,
+                15,
+                5,
+                AccessMode.Walk,
+                ReminderSound.Horn,
+            )
+        compose.setContent {
+            WhenBoatTheme(dark = false, highContrast = false) {
+                ReminderSheet(SheetView(st, board, Demo.now, ClockFormat.H12, null, emptyList()), {}, {}, {}, {}, {})
+            }
+        }
+        compose.onNodeWithText("Remind me to leave").assertExists()
+        compose.onAllNodes(hasContentDescription("Drag handle"), useUnmergedTree = true).assertCountEquals(0)
+        val scrim = compose.onNode(hasContentDescription("Close sheet")).fetchSemanticsNode().config
+        assertEquals(1f, scrim.getOrNull(SemanticsProperties.TraversalIndex))
+        compose
+            .onNode(
+                SemanticsMatcher.expectValue(SemanticsProperties.TraversalIndex, 0f) and hasAnyDescendant(hasText("Remind me to leave")),
+            ).assertExists()
+    }
+
     @Test
     fun theSheetConfirmsAnExistingReminderOnlyWhenItWillSoundOnTime() {
         sheet(ReminderDelivery.OnTime)
@@ -187,6 +244,8 @@ class AccessibilityTest {
         assertTrue(SemanticsActions.OnClick in current)
         val other = compose.onNodeWithText("Oakland Ferry Terminal").fetchSemanticsNode().config
         assertEquals("Not selected", other.getOrNull(SemanticsProperties.StateDescription))
+        // Picking moves on: the hint says "choose", never "toggle".
+        assertEquals("choose", other.getOrNull(SemanticsActions.OnClick)?.label)
         // Keeping the current terminal moves on to "Going to", where the current destination is marked the same way.
         compose.onNodeWithText("San Francisco Ferry Building").performClick()
         compose.onNodeWithText("Going to").fetchSemanticsNode()
@@ -195,5 +254,190 @@ class AccessibilityTest {
         assertTrue(SemanticsActions.OnClick in to)
         compose.onNodeWithText("Alameda Seaplane Lagoon Ferry Terminal").performClick()
         assertEquals(BrowseRoute("sf-ferry-building", "alameda-seaplane"), picked)
+    }
+
+    @Test
+    fun theFlipButtonNamesTheDirectionItShowsAndTheRouteSaysTheNewOne() {
+        main()
+        val flip = config("Switch direction")
+        assertEquals(
+            "show Alameda Seaplane Lagoon Ferry Terminal to San Francisco Ferry Building",
+            flip.getOrNull(SemanticsActions.OnClick)?.label,
+        )
+        val route = config("Evening, automatic. From San Francisco Ferry Building to Alameda Seaplane Lagoon Ferry Terminal")
+        assertEquals(androidx.compose.ui.semantics.LiveRegionMode.Polite, route.getOrNull(SemanticsProperties.LiveRegion))
+        // The answer itself is never a live region: it would be re-read every minute.
+        assertNull(
+            config(
+                "Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.",
+            ).getOrNull(SemanticsProperties.LiveRegion),
+        )
+    }
+
+    @Test
+    fun aStepperSaysItsNewValueAndTheSheetItsNewAlertTime() {
+        sheet(ReminderDelivery.OnTime)
+        val more = config("More: Getting there (walk)")
+        assertEquals("15 minutes", more.getOrNull(SemanticsProperties.StateDescription))
+        assertEquals("15 minutes", config("Less: Getting there (walk)").getOrNull(SemanticsProperties.StateDescription))
+        val alert = compose.onNode(hasText("ALERT AT"), useUnmergedTree = false).fetchSemanticsNode().config
+        assertEquals(androidx.compose.ui.semantics.LiveRegionMode.Polite, alert.getOrNull(SemanticsProperties.LiveRegion))
+    }
+
+    @Test
+    fun aRestrictedReminderIsNeverConfirmedInTheSheet() {
+        sheet(ReminderDelivery.Restricted)
+        compose.onAllNodes(hasPlainText("Reminder set for 5:00 PM")).assertCountEquals(0)
+        compose.onAllNodes(hasText("battery use for WhenBoat is restricted", substring = true)).assertCountEquals(1)
+        compose.onAllNodesWithText("Allow background battery use").assertCountEquals(1)
+    }
+
+    private val settingsActions =
+        SettingsActions(onBack = {}, onEditCommute = {}, onMakeDefault = {}, update = {}, onSyncNow = {}, onReset = {}, onDemo = {})
+
+    @Test
+    fun eachScreenNamesItselfForTalkBack() {
+        val snap = Demo.snapshot()
+        val inputs = UiInputs(snap, Demo.settings, emptyList(), Demo.now, tz, ClockFormat.H12)
+        val timetable = timetableUiState(inputs, "sf-ferry-building", "alameda-seaplane", null)
+        var screen by mutableStateOf<Screen>(Screen.Main)
+        compose.setContent {
+            WhenBoatTheme(dark = false, highContrast = false) {
+                when (screen) {
+                    Screen.Main -> MainScreen(mainUiState(inputs, null), false, true, MainActions())
+                    Screen.Settings -> SettingsScreen(Demo.settings, snap, Demo.now, ClockFormat.H12, true, false, settingsActions)
+                    is Screen.Timetable -> TimetableScreen(timetable, onBack = {}, onRow = { _, _ -> })
+                    is Screen.EditCommute -> Unit
+                }
+            }
+        }
+        val titles =
+            listOf(
+                Screen.Main to "WhenBoat",
+                Screen.Settings to "Settings",
+                Screen.Timetable("sf-ferry-building", "alameda-seaplane", null) to "Timetable",
+            )
+        for ((s, title) in titles) {
+            screen = s
+            compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, title)).assertExists()
+            // One pane title on screen at a time: TalkBack announces it when the screen changes.
+            compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle)).assertCountEquals(1)
+        }
+    }
+
+    /**
+     * Back from Settings, the commute editor or the timetable, keyboard and
+     * D-pad focus lands on the control that opened that screen, not at the
+     * top. Clicks go through the semantics action, as a keyboard's Enter does,
+     * so the test stays in keyboard input mode.
+     */
+    @Test
+    fun backOnAScreenFocusReturnsToTheControlThatOpenedIt() {
+        val snap = Demo.snapshot()
+        val main = mainUiState(UiInputs(snap, Demo.settings, emptyList(), Demo.now, tz, ClockFormat.H12), null)
+        val nav = Navigator()
+        val commute = Demo.settings.commutes.single()
+        compose.setContent {
+            val stack by nav.stack.collectAsState()
+            val returned by nav.returnedFrom.collectAsState()
+            val modes = LocalInputModeManager.current
+            LaunchedEffect(Unit) { modes.requestInputMode(InputMode.Keyboard) }
+            WhenBoatTheme(dark = false, highContrast = false) {
+                when (stack.last()) {
+                    Screen.Main -> {
+                        MainScreen(
+                            main,
+                            false,
+                            true,
+                            MainActions(
+                                onSettings = { nav.push(Screen.Settings) },
+                                onTimetable = { nav.push(Screen.Timetable("sf-ferry-building", "alameda-seaplane", null)) },
+                            ),
+                            returnedFrom = returned,
+                            onFocusReturned = nav::focusReturned,
+                        )
+                    }
+
+                    Screen.Settings -> {
+                        SettingsScreen(
+                            Demo.settings,
+                            snap,
+                            Demo.now,
+                            ClockFormat.H12,
+                            true,
+                            false,
+                            settingsActions.copy(onBack = { nav.pop() }, onEditCommute = { nav.push(Screen.EditCommute(it)) }),
+                            returnedFrom = returned,
+                            onFocusReturned = nav::focusReturned,
+                        )
+                    }
+
+                    // Stand-ins: only the way back matters here.
+                    is Screen.Timetable, is Screen.EditCommute -> {
+                        androidx.compose.material3.Text("another screen")
+                    }
+                }
+            }
+        }
+
+        fun open(node: SemanticsNodeInteraction) = node.performSemanticsAction(SemanticsActions.OnClick)
+        val gear = compose.onNode(hasContentDescription("Settings"))
+        open(gear)
+        open(compose.onNodeWithText(commute.name))
+        compose.runOnIdle { nav.pop() }
+        compose.onNodeWithText(commute.name).assertIsFocused()
+        open(compose.onNodeWithText("Add a commute"))
+        compose.runOnIdle { nav.pop() }
+        compose.onNodeWithText("Add a commute").assertIsFocused()
+        compose.runOnIdle { nav.pop() }
+        gear.assertIsFocused()
+        open(compose.onNodeWithText("Full timetable"))
+        compose.runOnIdle { nav.pop() }
+        compose.onNodeWithText("Full timetable").assertIsFocused()
+        compose.runOnIdle { assertNull(nav.returnedFrom.value) }
+    }
+
+    @Test
+    fun aStepperSaysOneMinuteNotOneMinutes() {
+        var minutes by mutableStateOf(1)
+        compose.setContent {
+            WhenBoatTheme(dark = false, highContrast = false) { Stepper("Boarding margin", minutes, "min", { minutes = it }) }
+        }
+        assertEquals("1 minute", config("More: Boarding margin").getOrNull(SemanticsProperties.StateDescription))
+        config("Boarding margin: 1 minute")
+        compose.onNode(hasContentDescription("More: Boarding margin")).performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals("2 minutes", config("More: Boarding margin").getOrNull(SemanticsProperties.StateDescription))
+        assertEquals("2 minutes", config("Less: Boarding margin").getOrNull(SemanticsProperties.StateDescription))
+    }
+
+    @Test
+    fun aCommuteWindowsTimesSayWhatTheySetAndAProblemIsAlwaysALiveRegion() {
+        var draft = Demo.settings.commutes.single()
+        compose.setContent {
+            WhenBoatTheme(dark = false, highContrast = false) {
+                CommuteEditor(
+                    draft = draft,
+                    snapshot = Demo.snapshot(),
+                    clock = ClockFormat.H12,
+                    isNew = false,
+                    isDefault = true,
+                    onChange = { draft = it },
+                    onSave = {},
+                    onDelete = {},
+                    onBack = {},
+                )
+            }
+        }
+        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Edit commute")).assertExists()
+        assertEquals(
+            Role.Button,
+            config("Window starts, ${windowTime(draft.morning.start, ClockFormat.H12)}").getOrNull(SemanticsProperties.Role),
+        )
+        config("Window ends, ${windowTime(draft.evening.end, ClockFormat.H12)}")
+        // The validation list is there (and a live region) before it has anything to say.
+        compose
+            .onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, androidx.compose.ui.semantics.LiveRegionMode.Polite))
+            .fetchSemanticsNodes()
+            .let { assertTrue(it.isNotEmpty()) }
     }
 }

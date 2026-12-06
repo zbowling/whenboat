@@ -17,6 +17,9 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
   `dist/` through `wrangler dev` (real `_headers`/404). API is mocked.
 - `npm run screenshots` — writes `../docs/screenshots/web/*.png`.
 - `npm run dev` — against the service dev server (`PUBLIC_API_BASE`).
+- `../.agents/skills/whenboat-verify/scripts/verify.sh web` runs what CI
+  runs: lint, check, `npm test`, build, `test:e2e` and the whenboat.com
+  `test:site` (`FAST=1` skips the build and both Playwright runs).
 
 ## Rules
 
@@ -50,7 +53,13 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
 
 - `src/pages/` — `index.astro` (board), legal/help `.md` pages, `apps`, `404`.
 - `src/lib/engine/` — shared leave-time engine (pure), including
-  `advisory.ts` (which advisory banner a view shows; pinned by
+  `labels.ts` (`dateLine`, `alternativeLabel`, `rowDay`: a date with
+  nothing to list, an offered sailing, the day under another day's row;
+  pinned by `../service/fixtures/labels/cases.json`), `reminder.ts`
+  (`planReminder`, `reconcile` with a renamed trip's `rekey`, `deliver`,
+  pinned by `../service/fixtures/reminders/cases.json`; `sameSailing` for an
+  open sheet, checked by `test/engine.test.ts`) and `advisory.ts` (which
+  advisory banner a view shows; pinned by
   `../service/fixtures/advisories/cases.json`).
 - `src/lib/client/` — board runtime: `main.ts` (orchestration, scheduler),
   `cache.ts` (offline cache), `snapshot.ts` (bundled-timetable fallback),

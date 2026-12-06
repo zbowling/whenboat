@@ -30,7 +30,7 @@ its complications, the Mac menu bar, notifications). See
 |---|---|
 | Small | `Leave` (15 medium `ink2`), then `5:00` (52 bold `ink`), then `5:20 ferry` (15 medium), then `to Alameda Seaplane` (13 `ink2`, 2 lines). The wave runs along the bottom edge; the boat is hidden below 120 pt width. Background `panel`. |
 | Medium | The small layout on the left, and on the right FROM/TO in the route style with `Next option: leave 5:45`. |
-| Large (iPad, Mac) | The medium layout on top, then the next four rows of the timetable. |
+| Large (iPad, Mac) | The medium layout on top, then the next four rows of the timetable. As built, a row whose boat departs on another day carries that day under its time (`Labels.rowDay`, 11 pt `ink2`). |
 | Lock Screen rectangular | `Leave 5:00` (bold), `5:20 ferry · Alameda Seaplane`, `Next option: leave 5:45`, each line fitting on one line. Use `ViewThatFits` to drop the third line before clipping. As built, the third line is the zone note when there is one, and with demo data it is `Demo timetable`, kept at every step (`widget-lock-rectangular-render.png`). |
 | Lock Screen inline | `Leave 5:00 · 5:20 ferry` (as built, `· Demo` is added with demo data) |
 | Lock Screen circular | `LEAVE` (9 semibold) over `5:00` (17 bold) (as built, `DEMO` under it with demo data) |
@@ -72,13 +72,15 @@ is cancelled. It runs on local updates only; there's no push server.
 - **App:** the short route (`San Francisco → Alameda Seaplane`, 2 lines max),
   then the answer (number 44 bold with its unit), then the detail and the
   next line. The wave runs under the answer without the boat. Dark tokens.
-- **Complications:** rectangular `Leave 5:00` / `5:20 ferry` / `Next 5:45`;
-  inline `Leave 5:00`; circular `5:00` with `LEAVE`; corner `5:00` with a
-  `Leave by` label. As built (2026-12-06) the watch shares the Lock Screen
-  accessories: the rectangular shows `Leave 5:00`, `5:20 ferry · Alameda
-  Seaplane` and the engine's own next line (`Next option: leave 5:45`, not
-  `Next 5:45`); the inline is `Leave 5:00 · 5:20 ferry`; demo data adds its
-  marker (`Demo · Leave by` on the corner).
+- **Complications** (as built, 2026-12-06): the watch shares the Lock
+  Screen accessories (`WhenBoatWidget.swift`). The rectangular shows `Leave
+  5:00`, `5:20 ferry · Alameda Seaplane` (just `5:20 ferry` when that
+  doesn't fit) and the engine's next line, `Next option: leave 5:45` (the
+  zone note instead when there is one); the inline is `Leave 5:00 · 5:20
+  ferry`; the circular is `LEAVE` over `5:00`; the corner is `5:00` with a
+  `Leave by` label. Demo data adds its marker on each: `Demo timetable` as
+  the rectangular's third line, `· Demo` inline, `DEMO` on the circular and
+  `Demo · Leave by` on the corner.
 
 ## Mac menu bar
 

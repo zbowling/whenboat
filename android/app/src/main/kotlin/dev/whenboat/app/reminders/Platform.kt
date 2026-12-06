@@ -25,18 +25,34 @@ interface NotificationGate {
     fun notificationsAllowed(): Boolean
 
     fun channelState(sound: ReminderSound): ChannelState
+
+    /**
+     * The rider restricted WhenBoat's battery use: Android then holds its
+     * alarms until the app is opened, so no alert can sound on time.
+     */
+    fun backgroundRestricted(): Boolean = false
 }
 
 /** Posts notifications. The receiver uses the real one; tests record calls. */
 interface ReminderPoster {
+    /** [at]: when it is delivered, which the notification shows (never the planned alert instant). */
     fun postLeave(
         reminder: ArmedReminder,
         title: String,
         body: String,
+        at: Instant,
     )
 
     fun postNotice(
         reminder: ArmedReminder,
         message: String,
     )
+
+    /**
+     * A new timetable renamed the trip of a reminder whose alert has already
+     * sounded: if that alert is still showing, a tap now opens the renamed
+     * sailing. Silent (never a second sound), and an alert the rider has
+     * dismissed stays dismissed.
+     */
+    fun retarget(reminder: ArmedReminder)
 }

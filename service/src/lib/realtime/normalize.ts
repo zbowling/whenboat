@@ -5,6 +5,7 @@
 import { addDays, formatInstant, fromGtfsDate, localDate, parseInstant } from "../time.ts";
 import type { DayFile, DayStop, DayTrip, RealtimeAlert, RealtimeDoc, RealtimeStop, RealtimeTrip } from "../types.ts";
 import { REALTIME_CLOCK_SKEW_SECONDS, REALTIME_FRESH_SECONDS } from "../board.ts";
+import { throughTripsOf, type ThroughTrip } from "../through.ts";
 import {
   EFFECTS,
   StopRelationship,
@@ -59,7 +60,11 @@ function safeUrl(text: string | null): string | null {
   }
 }
 
-/** Finds the scheduled trip for an update; null when unknown or ambiguous. */
+/**
+ * Finds the scheduled trip for an update; null when unknown or ambiguous.
+ * Upstream never names a stay-aboard through trip (its id is WhenBoat's), so
+ * one that does is unknown; through trips get entries from `withThroughTrips`.
+ */
 function resolveTrip(
   u: RtTripUpdate,
   ctx: NormalizeContext,
@@ -70,7 +75,10 @@ function resolveTrip(
     stats.unknown++;
     return null;
   }
-  const find = (date: string) => ctx.days[date]?.trips.find((t) => t.tripId === tripId);
+  const find = (date: string) => {
+    const day = ctx.days[date];
+    return day && !throughTripsOf(day).has(tripId) ? day.trips.find((t) => t.tripId === tripId) : undefined;
+  };
   if (u.trip.startDate) {
     const date = fromGtfsDate(u.trip.startDate);
     const trip = date ? find(date) : undefined;
@@ -257,6 +265,82 @@ export function mergeTrips(previous: RealtimeTrip[], next: RealtimeTrip[], now: 
       return p;
     return t;
   });
+}
+
+/**
+ * The entry `rt` holds for one visit of `trip`, or null. Entries carry no visit
+ * index, only the order of the trip's stops, so an entry belongs to a visit
+ * when every way of laying the entries along the trip's terminals in order puts
+ * it there (earliest and latest placement agree). That is always the case for a
+ * trip that calls at each terminal once; for a trip that revisits a terminal an
+ * entry that could sit on either visit is taken as no entry.
+ */
+function entryAt(trip: DayTrip, rt: RealtimeTrip, visit: number): RealtimeStop | null {
+  const terminals = trip.stops.map((s) => s.terminal);
+  const earliest: number[] = [];
+  let p = 0;
+  for (const s of rt.stops) {
+    while (p < terminals.length && terminals[p] !== s.terminal) p++;
+    if (p >= terminals.length) return null;
+    earliest.push(p++);
+  }
+  const latest: number[] = [];
+  p = terminals.length - 1;
+  for (const s of [...rt.stops].reverse()) {
+    while (p >= 0 && terminals[p] !== s.terminal) p--;
+    if (p < 0) return null;
+    latest.unshift(p--);
+  }
+  const k = earliest.findIndex((e, i) => e === visit && latest[i] === visit);
+  return k < 0 ? null : (rt.stops[k] ?? null);
+}
+
+function throughEntry(
+  date: string,
+  parts: ThroughTrip,
+  first: RealtimeTrip | undefined,
+  second: RealtimeTrip | undefined,
+): RealtimeTrip | null {
+  const tripId = parts.trip.tripId;
+  const cancelledBy = first?.status === "cancelled" ? first : second?.status === "cancelled" ? second : null;
+  if (cancelledBy)
+    return { serviceDate: date, tripId, status: "cancelled", observedAt: cancelledBy.observedAt, stops: [] };
+  const board = first ? entryAt(parts.first, first, parts.firstVisit) : null;
+  const alight = second ? entryAt(parts.second, second, parts.secondVisit) : null;
+  const stops = [board, alight].flatMap((s) => (s ? [{ ...s }] : []));
+  if (stops.length === 0) return null;
+  const observedAt = (board ? first?.observedAt : second?.observedAt) ?? null;
+  return { serviceDate: date, tripId, status: "scheduled", observedAt, stops };
+}
+
+/**
+ * Adds each stay-aboard through trip's entry, derived from the final entries of
+ * the feed trips it joins (A, then B) on the same service date, replacing any
+ * entry it had: cancelled when A or B is; otherwise A's entry for the boarding
+ * visit then B's for the alighting visit (`observedAt` from A when it takes
+ * anything from A, else B's); none when that carries nothing. `days` holds the
+ * day files for the trips' service dates. Only for a newly accepted
+ * trip-updates feed: otherwise (an outage, a duplicate feed) the published
+ * entries stay as they were, each until its own sailing's last call.
+ */
+export function withThroughTrips(trips: RealtimeTrip[], days: Record<string, DayFile | undefined>): RealtimeTrip[] {
+  const key = (date: string, tripId: string) => `${date}|${tripId}`;
+  const through = new Map<string, { date: string; parts: ThroughTrip }>();
+  for (const day of Object.values(days))
+    if (day) for (const [id, parts] of throughTripsOf(day)) through.set(key(day.date, id), { date: day.date, parts });
+  if (through.size === 0) return trips;
+  const own = trips.filter((t) => !through.has(key(t.serviceDate, t.tripId)));
+  const byKey = new Map(own.map((t) => [key(t.serviceDate, t.tripId), t]));
+  const derived = [...through.values()].flatMap(({ date, parts }) => {
+    const t = throughEntry(
+      date,
+      parts,
+      byKey.get(key(date, parts.first.tripId)),
+      byKey.get(key(date, parts.second.tripId)),
+    );
+    return t ? [t] : [];
+  });
+  return [...own, ...derived].sort((a, b) => (a.serviceDate + a.tripId < b.serviceDate + b.tripId ? -1 : 1));
 }
 
 /** An explicit change: the trip is cancelled or skips at least one stop. */

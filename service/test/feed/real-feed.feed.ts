@@ -1,7 +1,8 @@
 // Live SF Bay Ferry feed smoke test (non-deterministic; `npm run test:feed`).
 // Downloads the operator ZIP, imports it, publishes to memory, samples an
-// ordinary weekday and a weekend date through the API, and records
-// provenance to .data/feed-smoke/provenance.json (untracked).
+// ordinary weekday and a weekend date through the API, checks the stay-aboard
+// through trips, and records provenance to .data/feed-smoke/provenance.json
+// (untracked).
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -13,6 +14,7 @@ import { publishSnapshot } from "../../src/lib/publish/publish.ts";
 import { MemoryStore } from "../../src/lib/store/memory.ts";
 import { addDays, isoWeekday, localDate } from "../../src/lib/time.ts";
 import { sfbay } from "../../src/regions/sfbay.ts";
+import { throughRows } from "../shared/through-rows.ts";
 import { SERVICE_ROOT } from "../unit/feeds.ts";
 
 const src = sfbay.sources[0]!;
@@ -42,6 +44,12 @@ describe("live SF Bay Ferry GTFS", () => {
     expect(ids).toEqual(
       expect.arrayContaining(["sf-ferry-building", "alameda-seaplane", "main-street-alameda", "oakland", "vallejo"]),
     );
+    // Stay-aboard through trips (docs/data-pipeline.md): the realtime side finds
+    // every one's parts again, and none repeats a row for a pair A or B already
+    // serves (the rule guarantees that for A only). Counts by pair are recorded.
+    const stayAboard = throughRows(sfbay.id, snapshot.days);
+    expect(stayAboard.unrecognized).toEqual([]);
+    expect(stayAboard.duplicates).toEqual([]);
 
     const store = new MemoryStore();
     await publishSnapshot(store, snapshot, { now });
@@ -97,6 +105,7 @@ describe("live SF Bay Ferry GTFS", () => {
       dayFiles: snapshot.days.length,
       noServiceDates: snapshot.days.filter((d) => d.status === "noService").map((d) => d.date),
       samples,
+      stayAboard: stayAboard.pairs,
       warnings: snapshot.meta.warnings,
     };
     const dir = join(SERVICE_ROOT, ".data", "feed-smoke");

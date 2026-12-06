@@ -76,6 +76,8 @@ export interface Trip {
   routeId: string;
   serviceId: string;
   headsign: string | null;
+  /** GTFS block_id (one vehicle's run of trips); null when empty or absent. */
+  blockId: string | null;
 }
 
 export interface StopTime {
@@ -250,6 +252,7 @@ export function parseFeed(files: Map<string, string>, issues: Issues): Feed {
         routeId: col(r, "route_id"),
         serviceId: col(r, "service_id"),
         headsign: col(r, "trip_headsign") || null,
+        blockId: col(r, "block_id") || null,
       });
     }
   }

@@ -32,6 +32,7 @@ enum Diagnostics {
             "authorization": settings.authorizationStatus.rawValue,
             "soundSetting": settings.soundSetting.rawValue,
             "pending": rows,
+            "liveActivities": runningActivities(),
         ]
         let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("pending-notifications.json")
@@ -49,6 +50,22 @@ enum Diagnostics {
                 try? (line + Data("\n".utf8)).write(to: log)
             }
         }
+    }
+
+    /// The running Live Activities (iOS): key, timer start and leave-by.
+    @MainActor
+    private static func runningActivities() -> [[String: String]] {
+        #if os(iOS)
+        LiveActivities.running.map { a in
+            let s = a.content.state
+            return [
+                "key": a.attributes.key, "timerStart": ISO8601DateFormatter().string(from: s.timerStart),
+                "leaveBy": ISO8601DateFormatter().string(from: s.leaveBy),
+            ]
+        }
+        #else
+        []
+        #endif
     }
 
     /// The bundled file a request will play, read back from the OS object via its
@@ -120,6 +137,40 @@ enum Diagnostics {
             "alerts": [],
         ]
         if let data = try? JSONSerialization.data(withJSONObject: doc) { try? store.writeRaw(data, to: "realtime.json") }
+    }
+
+    /// `-WBDemoRename <tripId>[,<tripId>…]`: a new timetable that renames demo
+    /// trips on the fixed day to `<tripId>-renamed` at the same times (as a
+    /// changed calendar period renames real trips), so an armed reminder must
+    /// follow its sailing to the new key (docs/domain/leave-time.md "Reconcile").
+    static func renameDemoTrip(in store: SnapshotStore, now: Date) {
+        guard let trips = UserDefaults.standard.string(forKey: "WBDemoRename")?.split(separator: ",").map(String.init) else { return }
+        let date = WBTime.localDate(now, DemoData.zone)
+        guard var day = store.day(date) else { return }
+        for i in day.trips.indices where trips.contains(day.trips[i].tripId) { day.trips[i].tripId += "-renamed" }
+        try? store.write(day, to: "days/\(date).json")
+    }
+
+    /// `-WBDemoDeliverAt <instant>`: a second after launch the OS hands over
+    /// every armed leave alert, as a late delivery would, and the app judges
+    /// it at `<instant>` (`AppModel.presentation`): shown while the boat is in
+    /// port, nothing once it has left (docs/domain/leave-time.md "Delivery").
+    static var deliveryInstant: Date? {
+        UserDefaults.standard.string(forKey: "WBDemoDeliverAt").flatMap(WBTime.parse)
+    }
+
+    @MainActor
+    static func deliverArmedAlertsIfAsked(_ armed: [ArmedReminder]) async {
+        guard deliveryInstant != nil else { return }
+        for r in armed {
+            let content = UNMutableNotificationContent()
+            content.title = r.title ?? ""
+            content.body = r.body ?? ""
+            content.interruptionLevel = .timeSensitive
+            content.userInfo = ReminderScheduler.userInfo(r)
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
+            try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: r.key, content: content, trigger: trigger))
+        }
     }
 
     /// `-WBOpenURL whenboat://…`: opens a deep link at launch, as a tap on a

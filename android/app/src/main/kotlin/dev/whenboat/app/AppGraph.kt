@@ -277,9 +277,19 @@ class AppGraph(
     suspend fun start() {
         ready()
         installBundledTimetable()
-        live.reminders.rearmAll()
-        profileFor(ProfileKind.Demo.key)?.takeIf { it !== live }?.reminders?.rearmAll()
+        rearmAll()
         afterDataChange()
+    }
+
+    /**
+     * Puts every stored alarm back (live, and the demo's when it has one),
+     * delivering alerts missed meanwhile through :core deliver.
+     */
+    suspend fun rearmAll() {
+        listOfNotNull(live, profileFor(ProfileKind.Demo.key)?.takeIf { it !== live }).forEach { p ->
+            p.timetable.load()
+            p.reminders.rearmAll(boardLookup(p), clockFormat(p.settings.current()))
+        }
     }
 
     suspend fun liveSync(): SyncOutcome {
@@ -353,7 +363,7 @@ class AppGraph(
 
 val Context.graph: AppGraph get() = (applicationContext as WhenBoatApplication).graph
 
-class WhenBoatApplication :
+open class WhenBoatApplication :
     Application(),
     Configuration.Provider {
     val graph: AppGraph by lazy { AppGraph(this) }

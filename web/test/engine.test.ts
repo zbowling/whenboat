@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { computeAnswer, nextTextChange } from "../src/lib/engine/answer";
 import { chooseDirection, directionCaption, validateCommute } from "../src/lib/engine/direction";
-import { planReminder, reconcile } from "../src/lib/engine/reminder";
+import { deliver, planReminder, reconcile, sameSailing } from "../src/lib/engine/reminder";
 import { accessTotal, walkEstimate } from "../src/lib/engine/estimate";
-import { alternativeLabel, dateLine } from "../src/lib/engine/labels";
+import { alternativeLabel, dateLine, rowDay } from "../src/lib/engine/labels";
 import { parseInstant } from "../src/lib/engine/time";
 import { loadJSON, scenarioIds } from "./fixtures";
 
@@ -107,6 +107,7 @@ describe("reconciling an armed reminder with new data", () => {
           clock,
         });
         expect(r.action).toBe(c.expect.action);
+        expect(r.rekey).toEqual(c.expect.rekey);
         expect(r.fireAt).toBe(inst(c.expect.fireAt));
         expect(r.alternatives).toEqual(c.expect.alternatives);
         expect(r.text).toEqual(c.expect.text[clock]);
@@ -115,111 +116,146 @@ describe("reconciling an armed reminder with new data", () => {
   }
 });
 
-// Edges of the reconcile rules that reminders/cases.json doesn't pin yet
-// (listed for the fixtures in docs/platforms/web.md, "Tests"). Inputs are the
-// fixture boards with one change each; every expectation is written by hand
-// from docs/domain/leave-time.md, "Reconcile". Times are 2026-12-07 PST.
-describe("reconcile edges (web; hand-written from leave-time.md)", () => {
+describe("delivering a due alert, maybe late", () => {
+  const doc = loadJSON("reminders/cases.json");
+  for (const c of doc.deliver.cases) {
+    for (const clock of ["h12", "h24"] as const) {
+      it(`${c.id} [${clock}]`, () => {
+        const d = deliver({
+          reminder: { ...c.reminder, fireAt: parseInstant(c.reminder.fireAt) },
+          board: c.board,
+          now: parseInstant(c.now),
+          clock,
+        });
+        expect(d.action).toBe(c.expect.action);
+        expect(d.rekey).toEqual(c.expect.rekey);
+        expect(d.alternatives).toEqual(c.expect.alternatives);
+        expect(d.text).toEqual(c.expect.text[clock]);
+      });
+    }
+  }
+});
+
+// Corners the reminders fixture doesn't pin, hand-written from
+// docs/domain/leave-time.md ("Finding the sailing", "Delivery"). Inputs are
+// fixture cases with one change each.
+describe("re-key and delivery corners (web; hand-written from leave-time.md)", () => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
-  const cases = new Map<string, any>(
+  const byId = (section: "reconcile" | "deliver", id: string): any =>
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- as above.
-    loadJSON("reminders/cases.json").reconcile.cases.map((c: any) => [c.id, c]),
-  );
-  const at = (hms: string) => parseInstant(`2026-12-07T${hms}-08:00`);
-  const S = (hhmm: string, date = "2026-12-07") => `fx:${date}:T${hhmm}:sf-ferry-building:alameda-seaplane`;
+    structuredClone(loadJSON("reminders/cases.json")[section].cases.find((c: any) => c.id === id));
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- fixture JSON.
-  const boardOf = (id: string): any => structuredClone(cases.get(id).board);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- fixture JSON.
-  const patch520 = (b: any, p: object) => ({
-    ...b,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- fixture JSON.
-    sailings: b.sailings.map((s: any) => (s.id === S("1720") ? { ...s, ...p } : s)),
+  const saved = (c: any) => ({ ...c.reminder, fireAt: parseInstant(c.reminder.fireAt) });
+
+  it("a board that doesn't verify the date never re-keys, even with one same-time sailing", () => {
+    const c = byId("reconcile", "renamed-trip-keeps-the-reminder");
+    for (const status of ["notCovered", "unknown"]) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- fixture JSON.
+      const board = { ...c.board, dates: c.board.dates.map((d: any) => ({ ...d, status })) };
+      const r = reconcile({ reminder: saved(c), board, now: parseInstant(c.now), clock: "h12" });
+      expect(r, status).toMatchObject({ action: "keep", rekey: null, fireAt: parseInstant(c.reminder.fireAt) });
+    }
   });
-  /** The fixture's 5:20 with no estimate: timetable departure 17:20, leave by 17:00 (15 + 5). */
-  const plain = () =>
-    patch520(boardOf("earlier-estimate-moves-alert-earlier"), { predictedDeparture: null, predictionObservedAt: null });
-  /** The saved 5:20 reminder (15 + 5, horn), alert at `fireAt`. */
-  const saved = (fireAt = at("17:00:00")) => ({
-    ...cases.get("earlier-estimate-moves-alert-earlier").reminder,
-    fireAt,
+
+  it("a renamed trip is re-keyed at delivery too, and shows the alert", () => {
+    const c = byId("reconcile", "renamed-trip-keeps-the-reminder");
+    const d = deliver({
+      reminder: saved(c),
+      board: c.board,
+      now: parseInstant("2026-12-07T17:00:00-08:00"),
+      clock: "h12",
+    });
+    expect(d.action).toBe("show");
+    expect(d.rekey).toEqual(c.expect.rekey);
+    expect(d.text.body).toBe("Leave now for the 5:20 PM ferry from San Francisco to Alameda Seaplane.");
   });
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- fixture JSON.
-  const run = (board: any, now: number, fireAt?: number) =>
-    reconcile({ reminder: saved(fireAt), board, now, clock: "h12" });
-  /** A 5:10 PM boat: departs after the 5:00 alert but before the 5:20 sailing. */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- fixture JSON.
-  const with510 = (b: any) => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- fixture JSON.
-    const t1805 = b.sailings.find((s: any) => s.id === S("1805"));
-    const t1710 = {
-      ...t1805,
-      id: S("1710"),
-      tripId: "T1710",
-      scheduledDeparture: "2026-12-07T17:10:00-08:00",
-      scheduledArrival: "2026-12-07T17:35:00-08:00",
+
+  it("a same-time sailing on another service date is a different sailing: never re-keyed, so it's gone", () => {
+    // A new timetable moves the 5:20 to the previous service day (as a 24:00+ time would be): not the same boat.
+    const c = byId("reconcile", "renamed-trip-keeps-the-reminder");
+    const board = {
+      ...c.board,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- fixture JSON.
+      sailings: c.board.sailings.map((s: any) =>
+        s.tripId === "T1720N" ? { ...s, serviceDate: "2026-12-06", id: s.id.replace("2026-12-07", "2026-12-06") } : s,
+      ),
     };
-    return { ...b, sailings: [...b.sailings, t1710] };
-  };
-  const ended = { action: "departed", fireAt: null, alternatives: [] };
-
-  it("rule 1 is inclusive: at exactly the timetable departure it ends (17:20:00)", () => {
-    expect(run(plain(), at("17:20:00"))).toMatchObject(ended);
-    expect(run(plain(), at("17:19:59"))).toMatchObject({ action: "keep", fireAt: at("17:00:00") });
-  });
-
-  it("rule 1 is inclusive at a fresh earlier estimate too (5:17, seen 17:10; at 17:17:00)", () => {
-    const b = patch520(plain(), {
-      predictedDeparture: "2026-12-07T17:17:00-08:00",
-      predictionObservedAt: "2026-12-07T17:10:00-08:00",
+    const r = reconcile({ reminder: saved(c), board, now: parseInstant(c.now), clock: "h12" });
+    expect(r).toMatchObject({
+      action: "remove",
+      rekey: null,
+      fireAt: null,
+      alternatives: [
+        "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
+        "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane",
+      ],
     });
-    expect(run(b, at("17:17:00"))).toMatchObject(ended);
+    expect(r.text.message).toBe("That sailing is no longer in the timetable");
   });
 
-  it("rule 1 uses the saved departure when the board doesn't list the sailing", () => {
-    // A new timetable dropped it; the date is noService; the data doesn't cover it; no board at all.
-    for (const id of [
-      "gone-from-the-timetable-removes-and-offers-later-boats",
-      "date-now-no-service-removes",
-      "data-not-covering-the-date-keeps-the-alert",
-    ]) {
-      expect(run(boardOf(id), at("17:20:00")), id).toMatchObject(ended);
-      expect(run(boardOf(id), at("17:25:00")), id).toMatchObject(ended);
-    }
-    expect(run(null, at("17:25:00"))).toMatchObject(ended);
-  });
-
-  it("rule 1 wins over removal: a cancelled or skipped boat whose time has passed ends silently", () => {
-    for (const id of ["cancelled-removes-and-offers-alternatives", "skipped-stop-removes-in-the-cancelled-words"]) {
-      const r = run(boardOf(id), at("17:20:00"));
-      expect(r, id).toMatchObject(ended);
-      expect(r.text.message, id).toBeNull();
-      expect(r.text.alternatives, id).toEqual([]);
-    }
-  });
-
-  it("rule 5′: a saved alert exactly at now has sounded or is sounding; it isn't sounded twice", () => {
-    // Timetable: leave by 17:00, alert at 17:00, now 17:00:00.
-    expect(run(plain(), at("17:00:00"), at("17:00:00"))).toMatchObject({ action: "keep", fireAt: at("17:00:00") });
-    // An alert moved to 4:57 by a 5:17 estimate (seen 16:50), now 16:57:00.
-    const b = patch520(plain(), {
-      predictedDeparture: "2026-12-07T17:17:00-08:00",
-      predictionObservedAt: "2026-12-07T16:50:00-08:00",
+  it("the re-key comes before rule 1: a renamed boat that has gone still reports its new ids", () => {
+    const c = byId("reconcile", "renamed-trip-keeps-the-reminder");
+    const now = parseInstant("2026-12-07T17:20:00-08:00");
+    expect(reconcile({ reminder: saved(c), board: c.board, now, clock: "h12" })).toMatchObject({
+      action: "departed",
+      rekey: c.expect.rekey,
+      fireAt: null,
     });
-    expect(run(b, at("16:57:00"), at("16:57:00"))).toMatchObject({ action: "keep", fireAt: at("16:57:00") });
+    const late = parseInstant("2026-12-07T17:20:30-08:00");
+    expect(deliver({ reminder: saved(c), board: c.board, now: late, clock: "h12" })).toMatchObject({
+      action: "drop",
+      rekey: c.expect.rekey,
+    });
   });
 
-  it("alternatives are the boats after the reminder's sailing, never one between its alert and its departure", () => {
-    // A 5:10 PM boat is catchable at 16:10 (leave by 4:50) and departs after the 5:00 alert,
-    // but before the 5:20: it isn't offered.
-    for (const id of [
-      "cancelled-removes-and-offers-alternatives",
-      "gone-from-the-timetable-removes-and-offers-later-boats",
-    ]) {
-      const r = run(with510(boardOf(id)), at("16:10:00"));
-      expect(r.action, id).toBe("remove");
-      expect(r.alternatives, id).toEqual([S("1805"), S("1900")]);
-      expect(r.text.alternatives, id).toEqual(["Use the 6:05 PM ferry", "Use the 7:00 PM ferry"]);
+  it("a board that doesn't verify the date, before the departure: the alert in full, worded from that board", () => {
+    // Rule 2 keeps it, so deliver shows it: the title and body as when it was armed, in both clocks.
+    const c = byId("reconcile", "data-not-covering-the-date-keeps-the-alert");
+    const shown = byId("deliver", "on-time-shows-the-alert").expect.text;
+    for (const clock of ["h12", "h24"] as const) {
+      const d = deliver({ reminder: saved(c), board: c.board, now: parseInstant("2026-12-07T17:05:00-08:00"), clock });
+      expect(d, clock).toEqual({ action: "show", rekey: null, alternatives: [], text: shown[clock] });
     }
+  });
+
+  it("sameSailing, which the reminder sheet follows: by id, else the one same-time boat on a verified date", () => {
+    const c = byId("reconcile", "renamed-trip-keeps-the-reminder");
+    const seen = {
+      sailingId: "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+      serviceDate: "2026-12-07",
+      scheduled: parseInstant("2026-12-07T17:20:00-08:00"),
+    };
+    expect(sameSailing(c.board, seen)?.id).toBe("fx:2026-12-07:T1720N:sf-ferry-building:alameda-seaplane");
+    const listed = { ...seen, sailingId: "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane" };
+    expect(sameSailing(c.board, listed)?.id).toBe(listed.sailingId);
+    expect(sameSailing(c.board, { ...seen, scheduled: seen.scheduled + 60_000 })).toBeNull();
+    expect(sameSailing(c.board, { ...seen, serviceDate: "2026-12-08" })).toBeNull();
+    expect(sameSailing(null, seen)).toBeNull();
+    for (const id of ["two-same-time-sailings-is-gone", "data-not-covering-the-date-keeps-the-alert"])
+      expect(sameSailing(byId("reconcile", id).board, seen), id).toBeNull();
+  });
+
+  it("with no board before the saved departure it shows the alert; the body is the platform's saved one", () => {
+    const c = byId("deliver", "no-board-after-the-saved-departure-drops");
+    const d = deliver({
+      reminder: saved(c),
+      board: null,
+      now: parseInstant("2026-12-07T17:05:00-08:00"),
+      clock: "h12",
+    });
+    expect(d).toEqual({
+      action: "show",
+      rekey: null,
+      alternatives: [],
+      text: {
+        title: "Time to leave for the ferry",
+        body: null,
+        confirmation: null,
+        summary: null,
+        message: null,
+        alternatives: [],
+      },
+    });
   });
 });
 
@@ -238,6 +274,12 @@ describe("offered alternatives", () => {
         ));
     }
   }
+});
+
+describe("the day under a row from another day", () => {
+  const doc = loadJSON("labels/cases.json");
+  for (const c of doc.rowDays.cases)
+    it(c.id, () => expect(rowDay(parseInstant(c.departure), parseInstant(c.now), c.timeZone)).toBe(c.expect));
 });
 
 describe("access estimates", () => {

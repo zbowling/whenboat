@@ -109,6 +109,35 @@ public extension Answer {
     }
 }
 
+/// When an armed leave alert's Live Activity starts by itself, and how the
+/// rider's choice follows a renamed trip (docs/platforms/apple.md "Live
+/// Activity"). ActivityKit stays in the app; the rules are here, tested.
+public enum LiveActivityPlanner {
+    /// iOS keeps a Live Activity running for at most 8 hours, so one starts
+    /// only for a boat leaving within that.
+    public static let window: TimeInterval = 8 * 3600
+
+    /// A boat leaving at `departure` is within the window at `now`.
+    public static func inWindow(departure: Date, now: Date) -> Bool {
+        departure > now && departure.timeIntervalSince(now) <= window
+    }
+
+    /// The armed alerts whose activity starts now (an alert armed the evening
+    /// before, once its boat comes within the window): never shown before
+    /// under its key, so an activity the rider swiped away or removed is
+    /// never brought back by itself, and its alert still ahead.
+    public static func due(_ armed: [ArmedReminder], shown: Set<String>, now: Date) -> [ArmedReminder] {
+        armed.filter { !shown.contains($0.key) && inWindow(departure: $0.scheduledDeparture, now: now) && $0.fireAt > now }
+    }
+
+    /// The shown keys after a renamed trip re-keyed a reminder from `old` to
+    /// `new`: an activity shown under the old key counts as shown under the
+    /// new one, so the rider's choice follows the boat.
+    public static func shown(_ shown: Set<String>, rekeyedFrom old: String, to new: String) -> Set<String> {
+        shown.contains(old) ? shown.union([new]) : shown
+    }
+}
+
 /// The parts of a sailing id (`region:date:trip:from:to`, written by
 /// `BoardBuilder`), so an intent can find a chosen sailing again.
 public struct SailingAddress: Hashable, Sendable {
@@ -148,8 +177,19 @@ public extension UserSettings {
 
 public extension SailingRowData {
     /// `5:20 PM ferry, leave by 5:00 PM` (or the row's status word): one row as
-    /// a sentence, for VoiceOver and spoken intent answers.
-    var spoken: String { "\(spokenDeparture) ferry, \(status ?? "leave by \(spokenLeaveBy)")" }
+    /// a sentence, for VoiceOver and spoken intent answers. A boat on another
+    /// day says which, as an alternative does: `7:10 AM ferry tomorrow, …`,
+    /// `… ferry on Mon, …`.
+    var spoken: String { "\(spokenDeparture) ferry\(spokenDay), \(status ?? "leave by \(spokenLeaveBy)")" }
+
+    /// ` tomorrow`, ` on Mon`, ` on Mon Dec 14`, or nothing today.
+    var spokenDay: String {
+        switch day {
+        case nil: ""
+        case "tomorrow"?: " tomorrow"
+        case let d?: " on \(d)"
+        }
+    }
 }
 
 public extension ArmedReminder {

@@ -19,7 +19,6 @@ import dev.whenboat.app.shortcuts.Shortcuts
 import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.Override
-import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.chooseDirection
 import dev.whenboat.core.model.TelemetrySource
 import kotlinx.coroutines.CoroutineScope
@@ -59,6 +58,12 @@ class AppViewModel(
     private val saved: SavedStateHandle,
 ) : AndroidViewModel(app) {
     private val g = app.graph
+
+    /**
+     * What undermines an armed reminder right now: sounds that can't be heard
+     * (notifications off, or a blocked channel) and restricted battery use.
+     */
+    val gate = AndroidNotificationGate(app)
 
     /** viewModelScope, where a full disk (an IOException from a store) never crashes the app. */
     private val scope = CoroutineScope(viewModelScope.coroutineContext + StorageErrors)
@@ -105,7 +110,18 @@ class AppViewModel(
             advisories.state,
         ) { (p, snap, s), r, b, _, adv ->
             val inputs =
-                UiInputs(snap, s, r.armed, p.now(), ZoneId.systemDefault().id, g.clockFormat(s), r.notices, silencedSounds(), adv)
+                UiInputs(
+                    snap,
+                    s,
+                    r.armed,
+                    p.now(),
+                    ZoneId.systemDefault().id,
+                    g.clockFormat(s),
+                    r.notices,
+                    gate.silencedSounds(),
+                    gate.backgroundRestricted(),
+                    adv,
+                )
             mainUiState(inputs, b)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
@@ -151,9 +167,6 @@ class AppViewModel(
         val snap = snapshot.value
         if (p.kind == ProfileKind.Live && snap.hasData) g.telemetry.record(snap.region, from, to, source, snap.today(p.now()))
     }
-
-    /** Sounds whose alerts can't be heard now: every one with notifications off, or a blocked channel. */
-    fun silencedSounds(): Set<ReminderSound> = AndroidNotificationGate(getApplication()).silencedSounds()
 
     /**
      * While the app is visible (cancelled when it stops): bring stale data up to

@@ -41,4 +41,15 @@ The ferry mark and app icon are drawn from the WhenBoat logo supplied by the pro
 
 ## The apps
 
-The WhenBoat apps for Apple platforms and Android list their own third-party notices inside each app.
+The WhenBoat apps don't keep a separate list: Settings links to this page (**Licenses & data sources** on iPhone, iPad and Mac, **Open-source licenses** on Android). The timetable, sound and mark described above ship in the apps too.
+
+**The apps for iPhone, iPad, Mac and Apple Watch** use only Apple's own system frameworks and the system's Helvetica font. They contain no third-party code and no bundled fonts.
+
+**The Android app** includes these open-source components:
+
+- [AndroidX](https://developer.android.com/jetpack/androidx) libraries (Apache License 2.0): Jetpack Compose (UI, Foundation and Material 3), Activity, Lifecycle, WorkManager, DataStore, Core, and the AndroidX libraries they use.
+- The [Kotlin](https://kotlinlang.org/) standard library, [kotlinx.coroutines](https://github.com/Kotlin/kotlinx.coroutines) and [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization) (Apache License 2.0).
+- Libraries those depend on: [Okio](https://square.github.io/okio/), Guava's ListenableFuture, JetBrains Java Annotations and JSpecify (Apache License 2.0).
+- The [Arimo](https://github.com/googlefonts/arimo) font, for all of the app's text (Copyright 2020 The Arimo Project Authors), under the [SIL Open Font License 1.1](https://openfontlicense.org/). The license text also ships inside the app.
+
+The Apache License 2.0 is at [apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0).

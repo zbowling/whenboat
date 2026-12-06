@@ -55,11 +55,8 @@ struct LiveActivityMoment {
 enum LiveActivities {
     typealias State = CatchActivityAttributes.ContentState
 
-    /// iOS keeps a Live Activity running for at most 8 hours, so one starts
-    /// only for a boat leaving within that.
-    static let window: TimeInterval = 8 * 3600
     /// Reminder keys whose activity has been shown once: an activity the rider
-    /// swiped away is never brought back by itself.
+    /// swiped away is never brought back by itself (`LiveActivityPlanner`).
     private static let shownKey = "whenboat.liveActivities.shown"
 
     static var available: Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
@@ -70,9 +67,10 @@ enum LiveActivities {
 
     static var keys: Set<String> { Set(running.map(\.attributes.key)) }
 
-    /// Whether a boat leaving at `departure` can have an activity now.
+    /// Whether a boat leaving at `departure` can have an activity now (iOS
+    /// keeps one running for at most 8 hours).
     static func canShow(departure: Date, now: Date) -> Bool {
-        available && departure > now && departure.timeIntervalSince(now) <= window
+        available && LiveActivityPlanner.inWindow(departure: departure, now: now)
     }
 
     /// Shows (or refreshes) the activity for one sailing with the rider's plan.
@@ -96,6 +94,11 @@ enum LiveActivities {
         let attributes = CatchActivityAttributes(
             key: key, sailingId: sailingId, fromId: board.from.id, toId: board.to.id, route: g.route,
             accessMinutes: plan.accessMinutes, marginMinutes: plan.marginMinutes, synthetic: g.synthetic)
+        return request(attributes, state)
+    }
+
+    /// Starts an activity (local updates only). False when iOS refuses it.
+    private static func request(_ attributes: CatchActivityAttributes, _ state: State) -> Bool {
         do {
             _ = try Activity.request(
                 attributes: attributes, content: ActivityContent(state: state, staleDate: state.leaveBy, relevanceScore: 100),
@@ -112,7 +115,7 @@ enum LiveActivities {
     static func showDue(armed: [ArmedReminder], store: SnapshotStore, at m: LiveActivityMoment, defaults: UserDefaults) async {
         guard available else { return }
         let shown = Set(defaults.stringArray(forKey: shownKey) ?? [])
-        for r in armed where !shown.contains(r.key) && canShow(departure: r.scheduledDeparture, now: m.now) && r.fireAt > m.now {
+        for r in LiveActivityPlanner.due(armed, shown: shown, now: m.now) {
             guard let board = store.board(from: r.from.id, to: r.to.id, windowStart: r.serviceDate, days: 2, now: m.now) else { continue }
             let plan = Plan(accessMinutes: r.accessMinutes, marginMinutes: r.marginMinutes, placeLabel: nil)
             await show(key: r.key, board: board, sailingId: r.sailingId, plan: plan, at: m, defaults: defaults)
@@ -120,6 +123,34 @@ enum LiveActivities {
         // Forget keys whose reminder and activity are both gone.
         let live = Set(armed.map(\.key)).union(keys)
         defaults.set(Array(shown.intersection(live).union(keys)), forKey: shownKey)
+    }
+
+    /// A renamed trip (its reminder was re-keyed): the rider's choice follows
+    /// the boat. An activity shown under the old key counts as shown under
+    /// the new one, so one the rider swiped away isn't brought back by
+    /// `showDue`. A running one moves to the new key and sailing, with its own
+    /// minutes, and keeps its timer start and a leave-by kept earlier (never
+    /// later), so the Lock Screen keeps showing the same countdown. Only the
+    /// foreground app can start one; when it can't, the old activity is left
+    /// to `reconcile`, which ends it as gone.
+    static func rekey(
+        from old: String, to r: ArmedReminder, store: SnapshotStore, at m: LiveActivityMoment, defaults: UserDefaults
+    )
+        async
+    {
+        let shown = Set(defaults.stringArray(forKey: shownKey) ?? [])
+        defaults.set(Array(LiveActivityPlanner.shown(shown, rekeyedFrom: old, to: r.key)), forKey: shownKey)
+        guard let activity = running.first(where: { $0.attributes.key == old }), !keys.contains(r.key) else { return }
+        let (a, previous) = (activity.attributes, activity.content.state)
+        let plan = Plan(accessMinutes: a.accessMinutes, marginMinutes: a.marginMinutes, placeLabel: nil)
+        guard let board = store.board(from: a.fromId, to: a.toId, windowStart: r.serviceDate, days: 2, now: m.now),
+            let g = CatchGlance.make(board: board, sailingId: r.sailingId, plan: plan, now: m.now, style: m.style),
+            g.phase == .leave || g.phase == .timeToLeave, canShow(departure: g.departure, now: m.now)
+        else { return }
+        let attributes = CatchActivityAttributes(
+            key: r.key, sailingId: r.sailingId, fromId: a.fromId, toId: a.toId, route: g.route,
+            accessMinutes: a.accessMinutes, marginMinutes: a.marginMinutes, synthetic: g.synthetic)
+        if request(attributes, content(g, start: m.now, offset: m.offset, previous: previous)) { await end(key: old) }
     }
 
     /// Re-plans every running activity against local data: a departed boat

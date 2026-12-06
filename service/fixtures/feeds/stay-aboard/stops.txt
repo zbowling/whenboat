@@ -1,0 +1,8 @@
+stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station
+7201,San Francisco Ferry Building,37.795,-122.393,1,
+72011,San Francisco Ferry Building Gate E,37.795,-122.392,0,7201
+72012,San Francisco Ferry Building Gate G,37.796,-122.392,0,7201
+7207,Alameda Seaplane Lagoon,37.777,-122.298,0,
+7208,Main Street Alameda,37.791,-122.294,0,
+7209,Oakland,37.795,-122.280,0,
+7210,Pier 41,37.809,-122.412,0,

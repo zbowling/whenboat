@@ -94,7 +94,7 @@ public enum ReminderPlanner {
         return ReminderPlan(
             result: .armed, key: k, fireAt: e.leaveBy, alternatives: [],
             text: .init(
-                title: title, body: body(dep, board), confirmation: confirmation(sound, fire),
+                title: title, body: body(dep, from: board.from, to: board.to), confirmation: confirmation(sound, fire),
                 summary: summary(dep, board, access: accessMinutes, margin: marginMinutes, fire: fire), message: nil))
     }
 
@@ -102,31 +102,34 @@ public enum ReminderPlanner {
 
     /// Reconciles one armed reminder with a board built from newly arrived data
     /// for its pair, with the reminder's own saved minutes and sound
-    /// (docs/domain/leave-time.md, "Reconcile"). The first matching rule wins:
-    /// the boat has left (its effective departure: a fresh earlier estimate,
-    /// else the timetable time; the saved departure when the board doesn't list
-    /// it) → `departed`; data that doesn't verify its date → `keep` (missing
-    /// data is never a cancellation); gone from a board that verifies its date,
-    /// or cancelled or skipping the stop → `remove`, with alternatives; a new
-    /// leave-by at or before now → `fireNow` once while the saved alert is
-    /// still ahead (else `keep`); a new leave-by earlier than the saved alert →
-    /// `moveEarlier`; otherwise `keep`. Never later, and the same data twice
-    /// gives `keep` the second time. Pinned by service/fixtures/reminders
-    /// `reconcile`.
+    /// (docs/domain/leave-time.md, "Reconcile"). The sailing is found first,
+    /// by its trip id, or re-keyed when a new timetable renamed it (`locate`).
+    /// Then the first matching rule wins: the boat has left (its effective
+    /// departure: a fresh earlier estimate, else the timetable time; the saved
+    /// departure when the board doesn't list it) → `departed`; data that
+    /// doesn't verify its date → `keep` (missing data is never a
+    /// cancellation); gone from a board that verifies its date, or cancelled or
+    /// skipping the stop → `remove`, with alternatives; a new leave-by at or
+    /// before now → `fireNow` once while the saved alert is still ahead (else
+    /// `keep`); a new leave-by earlier than the saved alert → `moveEarlier`;
+    /// otherwise `keep`. Never later, and the same data twice gives `keep` the
+    /// second time. Pinned by service/fixtures/reminders `reconcile`.
     public static func reconcile(_ r: ArmedReminder, board: DepartureBoard?, now: Date, style: ClockStyle) -> ReminderReconcile {
         let plan = Plan(accessMinutes: r.accessMinutes, marginMinutes: r.marginMinutes, placeLabel: nil)
-        let sailing = board?.sailings.first { $0.serviceDate == r.serviceDate && $0.tripId == r.tripId }
+        let (sailing, rekey) = locate(r, board: board)
         let e = sailing.map { Engine.evaluate($0, now: now, plan: plan) }
-        let keep = ReminderReconcile(action: .keep, fireAt: r.fireAt)
+        let keep = ReminderReconcile(action: .keep, fireAt: r.fireAt, rekey: rekey)
         // 1. The boat has gone: end the reminder, and never say "Leave now" for it.
-        if now >= departure(r, board: board, now: now) { return ReminderReconcile(action: .departed, fireAt: nil) }
+        if now >= (e?.effectiveDeparture ?? r.scheduledDeparture) {
+            return ReminderReconcile(action: .departed, fireAt: nil, rekey: rekey)
+        }
         // 2. Missing data is never a cancellation.
         guard let board, verifies(board, r.serviceDate) else { return keep }
         let tz = board.timeZone
         func remove(_ message: String) -> ReminderReconcile {
             let options = alternatives(board, after: e?.scheduled ?? r.scheduledDeparture, excluding: sailing?.id, now: now, plan: plan)
             return ReminderReconcile(
-                action: .remove, fireAt: nil, alternatives: options.map(\.sailing.id),
+                action: .remove, fireAt: nil, rekey: rekey, alternatives: options.map(\.sailing.id),
                 text: .init(
                     message: message,
                     alternatives: options.map { Labels.alternative(departure: $0.scheduled, now: now, timeZone: tz, style: style) }))
@@ -139,16 +142,37 @@ public enum ReminderPlanner {
         // 5. The new deadline has passed: sound the alert once, now, if it hasn't yet.
         if e.leaveBy <= now {
             guard r.fireAt > now else { return keep }
-            return ReminderReconcile(action: .fireNow, fireAt: now, text: .init(title: title, body: body(dep, board)))
+            return ReminderReconcile(
+                action: .fireNow, fireAt: now, rekey: rekey,
+                text: .init(title: title, body: body(dep, from: board.from, to: board.to)))
         }
         // 6. Only earlier: a delay, an estimate that went away or the same data again keeps it.
         guard e.leaveBy < r.fireAt else { return keep }
         let fire = WBTime.full(e.leaveBy, tz, style)
         return ReminderReconcile(
-            action: .moveEarlier, fireAt: e.leaveBy,
+            action: .moveEarlier, fireAt: e.leaveBy, rekey: rekey,
             text: .init(
-                title: title, body: body(dep, board), confirmation: confirmation(r.sound, fire),
+                title: title, body: body(dep, from: board.from, to: board.to), confirmation: confirmation(r.sound, fire),
                 summary: summary(dep, board, access: r.accessMinutes, margin: r.marginMinutes, fire: fire)))
+    }
+
+    /// The reminder's sailing on `board`, found before rule 1: the sailing
+    /// with its service date and trip id. A new timetable version can rename
+    /// trip ids, so when the board verifies the date and doesn't list the trip
+    /// id, the sailing is the one on the board with the same service date and
+    /// the same scheduled departure, and `rekey` gives its new trip id, sailing
+    /// id and key. None (gone, or retimed) or several (ambiguous) give no
+    /// sailing. A board that doesn't verify the date never re-keys.
+    public static func locate(_ r: ArmedReminder, board: DepartureBoard?) -> (sailing: Sailing?, rekey: ReminderRekey?) {
+        guard let board else { return (nil, nil) }
+        if let s = board.sailings.first(where: { $0.serviceDate == r.serviceDate && $0.tripId == r.tripId }) { return (s, nil) }
+        guard verifies(board, r.serviceDate) else { return (nil, nil) }
+        let same = board.sailings.filter {
+            $0.serviceDate == r.serviceDate && WBTime.parse($0.scheduledDeparture) == r.scheduledDeparture
+        }
+        guard same.count == 1, let s = same.first else { return (nil, nil) }
+        let k = key(region: r.region, serviceDate: s.serviceDate, tripId: s.tripId, originId: r.from.id)
+        return (s, ReminderRekey(tripId: s.tripId, sailingId: s.id, key: k))
     }
 
     /// Rule 1's instant, when the reminder ends: the sailing's effective
@@ -156,8 +180,55 @@ public enum ReminderPlanner {
     /// time), or the saved departure when the board doesn't list it.
     public static func departure(_ r: ArmedReminder, board: DepartureBoard?, now: Date) -> Date {
         let plan = Plan(accessMinutes: r.accessMinutes, marginMinutes: r.marginMinutes, placeLabel: nil)
-        let sailing = board?.sailings.first { $0.serviceDate == r.serviceDate && $0.tripId == r.tripId }
-        return sailing.map { Engine.evaluate($0, now: now, plan: plan).effectiveDeparture } ?? r.scheduledDeparture
+        return locate(r, board: board).sailing.map { Engine.evaluate($0, now: now, plan: plan).effectiveDeparture }
+            ?? r.scheduledDeparture
+    }
+
+    // MARK: Delivery
+
+    /// What an alert the OS hands to the app shows (docs/domain/leave-time.md,
+    /// "Delivery"): reconcile at the delivery instant, with the newest board
+    /// for the reminder's pair (or none). The boat has gone (however late the
+    /// OS was; a delay never extends it) → `drop`: nothing, and the reminder
+    /// ends. Gone, cancelled or skipping the stop → `remove`: reconcile's
+    /// message and alternatives, never the alert. Anything else → `show`: the
+    /// alert's title and body, as when it was armed. Pinned by
+    /// service/fixtures/reminders `deliver`.
+    public static func deliver(_ r: ArmedReminder, board: DepartureBoard?, now: Date, style: ClockStyle) -> ReminderDelivery {
+        let out = reconcile(r, board: board, now: now, style: style)
+        switch out.action {
+        case .departed:
+            return ReminderDelivery(action: .drop, rekey: out.rekey)
+        case .remove:
+            return ReminderDelivery(
+                action: .remove, rekey: out.rekey, alternatives: out.alternatives,
+                text: .init(message: out.text.message, alternatives: out.text.alternatives))
+        case .keep, .fireNow, .moveEarlier:
+            let scheduled = locate(r, board: board).sailing.flatMap { WBTime.parse($0.scheduledDeparture) } ?? r.scheduledDeparture
+            let dep = WBTime.full(scheduled, board?.timeZone ?? r.timeZone, style)
+            return ReminderDelivery(
+                action: .show, rekey: out.rekey,
+                text: .init(title: title, body: body(dep, from: board?.from ?? r.from, to: board?.to ?? r.to)))
+        }
+    }
+
+    /// The reminder an alert the OS hands over is judged by: the one armed
+    /// under its identifier, else the one its request carries
+    /// (`ArmedReminder.userInfoValue`). A request can outlive its armed key: a
+    /// renamed trip re-keys a reminder whose alert is due that very second,
+    /// and saved reminders a later build can't read. Nil when there's neither.
+    public static func delivered(_ identifier: String, armed: [ArmedReminder], carried: ArmedReminder?) -> ArmedReminder? {
+        armed.first { $0.key == identifier } ?? carried.flatMap { $0.key == identifier ? $0 : nil }
+    }
+
+    /// A confirmation on screen for `confirmed` after a renamed trip re-keyed
+    /// its reminder from `old`: only the ids follow, so it still states the
+    /// alert it confirmed. When the same data then moved the alert earlier or
+    /// sounded it (`moveEarlier`, `fireNow`), the followed confirmation no
+    /// longer holds (`confirmationHolds`), as without a rename: the screen
+    /// never confirms an alert that isn't set.
+    public static func followRekey(_ confirmed: ArmedReminder, from old: String, to rekey: ReminderRekey) -> ArmedReminder {
+        confirmed.key == old ? confirmed.rekeyed(rekey) : confirmed
     }
 
     /// Whether a confirmation shown for `confirmed` (`Boat horn set for 4:57
@@ -195,8 +266,8 @@ public enum ReminderPlanner {
 
     static func cancelledMessage(_ dep: String) -> String { "The \(dep) ferry was cancelled, so its reminder was removed." }
 
-    static func body(_ dep: String, _ board: DepartureBoard) -> String {
-        "Leave now for the \(dep) ferry from \(board.from.shortName) to \(board.to.shortName)."
+    static func body(_ dep: String, from: TerminalRef, to: TerminalRef) -> String {
+        "Leave now for the \(dep) ferry from \(from.shortName) to \(to.shortName)."
     }
 
     static func confirmation(_ sound: ReminderSound, _ fire: String) -> String {
@@ -250,11 +321,80 @@ public struct ReminderReconcile: Hashable, Sendable {
     /// The alert instant after reconciling: `now` after `fireNow`, the new
     /// leave-by after `moveEarlier`, unchanged after `keep`; nil once removed or ended.
     public var fireAt: Date?
+    /// A new timetable renamed the reminder's trip: its new ids, applied
+    /// silently before the action (nil whenever the trip id didn't change).
+    public var rekey: ReminderRekey?
     /// Sailing ids offered instead (`remove` only).
     public var alternatives: [String]
     public var text: Text
 
-    public init(action: Action, fireAt: Date?, alternatives: [String] = [], text: Text = .init()) {
-        self.action = action; self.fireAt = fireAt; self.alternatives = alternatives; self.text = text
+    public init(action: Action, fireAt: Date?, rekey: ReminderRekey? = nil, alternatives: [String] = [], text: Text = .init()) {
+        self.action = action; self.fireAt = fireAt; self.rekey = rekey; self.alternatives = alternatives; self.text = text
+    }
+}
+
+/// The same sailing under a new trip id (a new timetable version renamed
+/// it): the reminder carries these from now on. Not a new alert.
+public struct ReminderRekey: Hashable, Sendable {
+    public var tripId: String
+    public var sailingId: String
+    /// `{region}|{serviceDate}|{tripId}|{originTerminalId}` with the new trip id.
+    public var key: String
+
+    public init(tripId: String, sailingId: String, key: String) {
+        self.tripId = tripId; self.sailingId = sailingId; self.key = key
+    }
+}
+
+extension ArmedReminder {
+    /// The reminder under its sailing's new ids; the alert, minutes and sound
+    /// are unchanged.
+    public func rekeyed(_ k: ReminderRekey) -> Self {
+        var r = self
+        r.key = k.key
+        r.tripId = k.tripId
+        r.sailingId = k.sailingId
+        return r
+    }
+
+    /// The `userInfo` entry under which an OS request carries its reminder,
+    /// so the alert can be judged at delivery even when nothing is armed under
+    /// its identifier any more (`ReminderPlanner.delivered`).
+    public static let userInfoKey = "reminder"
+
+    /// The reminder as a `userInfo` value (property-list `Data`).
+    public var userInfoValue: Data? { try? JSONEncoder.wb.encode(self) }
+
+    /// The reminder a request carries, or nil when it carries none (a request
+    /// from an older build) or one this build can't read.
+    public init?(userInfoValue: Any?) {
+        guard let data = userInfoValue as? Data, let r = try? JSONDecoder.wb.decode(Self.self, from: data) else { return nil }
+        self = r
+    }
+}
+
+/// What an armed alert the OS delivers shows (docs/domain/leave-time.md,
+/// "Delivery"): `ReminderPlanner.deliver`.
+public struct ReminderDelivery: Hashable, Sendable {
+    public enum Action: String, Sendable {
+        /// The alert's title and body, stamped with the delivery instant.
+        case show
+        /// The boat has gone: nothing, and the reminder ends.
+        case drop
+        /// Gone, cancelled or skipping the stop: the removal message and
+        /// alternatives, never the alert.
+        case remove
+    }
+
+    public var action: Action
+    /// Reconcile's re-key at the delivery instant.
+    public var rekey: ReminderRekey?
+    /// Sailing ids offered instead (`remove` only).
+    public var alternatives: [String]
+    /// Title and body (`show`); message and alternative labels (`remove`).
+    public var text: ReminderReconcile.Text
+
+    public init(action: Action, rekey: ReminderRekey? = nil, alternatives: [String] = [], text: ReminderReconcile.Text = .init()) {
+        self.action = action; self.rekey = rekey; self.alternatives = alternatives; self.text = text
     }
 }

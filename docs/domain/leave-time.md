@@ -159,8 +159,29 @@ Every platform reconciles **every** armed reminder whenever new timetable or
 realtime data arrives (a sync, a realtime poll, a cache load, an overlay),
 against a board built from that data for the reminder's pair. It uses the
 reminder's **saved** travel time, margin and sound, never the current
-commute's. `reconcile(reminder, board, now)` is pure. The first matching rule
-wins:
+commute's. `reconcile(reminder, board, now)` is pure.
+
+**Finding the sailing (before rule 1).** The reminder's sailing is the
+board's sailing with its service date and trip id. A new timetable version
+can rename trip ids. SF Bay Ferry's ids embed the calendar period
+(`20261102_20270228_…`), so a changed period would rename every trip in it
+(UNVERIFIED across two real versions). So when the board verifies the
+reminder's service date (`service`/`noService`) and doesn't list its trip
+id, the sailing is the one on the board (built for the reminder's pair) with
+the same service date and the same scheduled departure as the saved one:
+
+- Exactly one: **re-key** the reminder silently. It now carries that
+  sailing's trip id, sailing id and key (`rekey` in the result), and the rules
+  below run on that sailing. The rider sees nothing. It isn't a new alert:
+  no confirmation and no sound. A platform whose OS request is identified
+  by the key replaces it with an identical one under the new key at the same
+  `fireAt`.
+- None (gone, or retimed even by a minute) or several (ambiguous): the rules
+  run without a sailing, so rule 1 uses the saved departure and rule 3 says
+  it's gone.
+
+A board that doesn't verify the date never re-keys (rule 2 keeps the
+reminder as it is). The first matching rule wins:
 
 | # | Condition | Action | Rider sees |
 |---|---|---|---|
@@ -185,7 +206,35 @@ wins:
   isn't a new alert.
 - The removal message is shown even after the alert sounded (the rider may
   be walking), until rule 1 ends the reminder.
-- Pinned by `service/fixtures/reminders/cases.json` `reconcile`.
+- Edges: rule 1 is inclusive (at exactly 17:20:00, or at exactly a fresh
+  17:17 estimate, the boat has gone), and it comes before rules 2–4, so a
+  boat that is cancelled, gone or unverified whose time has passed ends
+  silently. Rule 5′ covers a saved alert exactly at `now`. Alternatives start
+  after the reminder's sailing, never after its alert (a 5:10 boat between
+  a 5:00 alert and the 5:20 isn't offered).
+- Pinned by `service/fixtures/reminders/cases.json` `reconcile` (`rekey` is
+  null in every case that keeps its trip id).
+
+### Delivery (the OS hands over a due alert)
+
+The OS can deliver an alert late: Doze, a reboot, a restricted or rarely used
+app, a throttled browser tab. Whenever an alert reaches the app's own code (an
+Android alarm, a web timer, an Apple notification the app presents itself),
+the platform runs `deliver(reminder, board, now)` with the newest board it
+has for the reminder's pair (or none) before showing anything. It's
+reconcile at the delivery instant, mapped to what the rider sees:
+
+| reconcile at `now` | `deliver` | Rider sees |
+|---|---|---|
+| `departed` (`now ≥` the effective departure; a delay never extends it; the saved departure when the board doesn't list the sailing or there's no board) | `drop` | nothing, and the reminder ends. Never `Leave now` for a boat that has gone, however late the OS was. |
+| `remove` (gone from a board that verifies its date, cancelled, skips the stop) | `remove` | reconcile's removal message and alternatives, never the alert |
+| anything else | `show` | the alert's title and body (`Time to leave for the ferry` / `Leave now for the 5:20 PM ferry from …`), even when it's late but the boat hasn't left |
+
+- A shown alert is stamped with the delivery instant, never the planned
+  `fireAt`, so a late alert doesn't look like an on-time one.
+- There's no "you missed it" line. A dropped alert says nothing, as rule 1
+  does.
+- Pinned by `service/fixtures/reminders/cases.json` `deliver`.
 
 ## Timetable lines and alternatives
 
@@ -208,6 +257,14 @@ the terminal-local date of `now`.
   Mon Dec 14`. The time carries the day period in 12-hour time (`18:05` in
   24-hour). The day is the date the boat **departs**, so a GTFS 24:30 trip
   is `tomorrow`.
+- **`rowDay(departure, now, timeZone)`**: the day under a main-screen row's
+  time when its boat departs on another terminal-local day than today
+  (`5:20` over `tomorrow`; a Saturday 10:00 PM row followed by Sunday's
+  `tomorrow` and Monday's `Mon` rows). null for today. It uses the scheduled
+  departure's date, so a GTFS 24:30 trip seen at 11:50 PM is `tomorrow`, and
+  the same trip seen at 12:10 AM is today. A time with no day label never
+  describes another day's boat. Where the label sits in the row is layout,
+  not pinned.
 - These replace the per-platform lines (`No boats on this date`, `no boats on
   this route`, `No direct ferries between these terminals on this date`,
   `No verified timetable for this date`, `Remind me for the … ferry`, `Use
@@ -216,7 +273,7 @@ the terminal-local date of `now`.
   terminals" case left. (Today's boats that have all left are the
   timetable's own departed handling, not a date line.)
 - Pinned by `service/fixtures/labels/cases.json` (`dateLines`,
-  `alternatives`) and by the `reconcile` removals.
+  `alternatives`, `rowDays`) and by the `reconcile` removals.
 
 ## Access estimates (optional)
 
@@ -238,7 +295,16 @@ files, plus the latest realtime document, and build boards locally:
 
 - A trip yields a sailing for (from, to) when it visits `from` and later
   visits `to`. Boarding comes from the `from` stop's pickup; alighting comes
-  from the `to` stop's drop-off.
+  from the `to` stop's drop-off. Order matters: a day whose only trip runs SF
+  → Main Street Alameda → Oakland has no Main Street → SF sailing.
+- Day files can hold **stay-aboard through trips**: one boat the operator's
+  table shows as a single run, which its GTFS splits into two trips at a
+  terminal (Saturday SF 9:20 → Main Street Alameda 9:40 → Oakland 9:55). The
+  importer adds a two-stop trip for each such ride ([data
+  pipeline](../data-pipeline.md#stay-aboard-through-trips)), so a Saturday SF
+  → Oakland rider sees those boats instead of only the 10:15 PM one. Board
+  builders treat them as ordinary trips. Realtime arrives for them under
+  their own trip id.
 - Realtime joins on `(serviceDate, tripId)` only. Unknown trips are ignored.
   A trip `cancelled` cancels the sailing. A `skipped` from/to stop marks it
   `skipped`. A prediction at `from` sets `predictedDeparture` and

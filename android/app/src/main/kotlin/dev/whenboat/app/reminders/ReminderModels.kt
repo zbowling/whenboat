@@ -40,6 +40,14 @@ data class ArmedReminder(
      * the rider; screens show only reminders still waiting to sound.
      */
     val sounded: Boolean = false,
+    /**
+     * The id its live countdown, leave alert and removal notice share
+     * (LiveUpdate, AndroidReminderPoster). Taken from the key it was first
+     * armed under and kept when a renamed trip re-keys it, so a notice still
+     * replaces an alert posted before the rename. Reminders saved before this
+     * field existed get the same value from their key.
+     */
+    val notificationId: Int = key.hashCode(),
 ) {
     /** What the engine reconciles: the saved sailing, alert instant, minutes and sound. */
     val saved: SavedReminder

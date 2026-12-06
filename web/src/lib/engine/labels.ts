@@ -1,7 +1,8 @@
 // One wording, with a day label, for a timetable date that has nothing to
-// list and for a sailing offered instead of another. Pure; pinned by
-// service/fixtures/labels/cases.json (docs/domain/leave-time.md,
-// "Timetable lines and alternatives"). Swift and Kotlin build the same text.
+// list, for a sailing offered instead of another, and for the day under a row
+// from another day. Pure; pinned by service/fixtures/labels/cases.json
+// (docs/domain/leave-time.md, "Timetable lines and alternatives"). Swift and
+// Kotlin build the same text.
 
 import { dayLabel, fullTime, localDate } from "./time";
 import type { Clock, DateStatus } from "./types";
@@ -31,4 +32,16 @@ export function alternativeLabel(departure: number, now: number, timeZone: strin
   const day = dayLabel(localDate(departure, timeZone), localDate(now, timeZone));
   const when = day === "today" ? "" : day === "tomorrow" ? " tomorrow" : ` on ${day}`;
   return `Use the ${fullTime(departure, timeZone, clock)} ferry${when}`;
+}
+
+/**
+ * The day under a main-screen row's time when its boat departs on another
+ * terminal-local day than today: `tomorrow`, `Mon` (2–6 days ahead), else
+ * `Mon Dec 14`; null for today. Labelled by the date the boat departs (a
+ * GTFS 24:30 trip seen at 11:50 PM is `tomorrow`, at 12:10 AM today), never
+ * its service date. The same in 12 h and 24 h.
+ */
+export function rowDay(departure: number, now: number, timeZone: string): string | null {
+  const day = dayLabel(localDate(departure, timeZone), localDate(now, timeZone));
+  return day === "today" ? null : day;
 }

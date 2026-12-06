@@ -7,6 +7,7 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +34,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -73,7 +75,20 @@ fun ReminderSheet(
         sheetState = sheetState,
         containerColor = WB.colors.bg,
         contentColor = WB.colors.ink,
+        // The handle is drawn without its own TalkBack node, so focus lands on the
+        // title (and returns there after the permission dialog), not on "Drag handle".
+        // Back and the scrim still dismiss.
+        dragHandle = null,
     ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 22.dp)
+                .clearAndSetSemantics {},
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.size(width = 32.dp, height = 4.dp).background(WB.colors.rule, WB.shapes.circle))
+        }
         ReminderSheetContent(view, onEdit, onArm, onRemove, onPickAlternative)
     }
 }
@@ -194,7 +209,8 @@ private fun AlertBlock(
             .fillMaxWidth()
             .background(WB.colors.panel, WB.shapes.alertBlock)
             .padding(horizontal = 20.dp, vertical = 16.dp)
-            .semantics(mergeDescendants = true) {},
+            // A stepper press changes the alert time: TalkBack says the new one.
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
     ) {
         if (time != null) {
             Label(stringResource(R.string.alert_at))
@@ -246,6 +262,16 @@ private fun ExistingReminder(
             AllowExactLink(context)
         }
 
+        ReminderDelivery.Restricted -> {
+            Text(
+                stringResource(R.string.armed_restricted, at).keepTimesTogether(),
+                Modifier.padding(top = 14.dp),
+                style = WB.type.note,
+                color = WB.colors.ink,
+            )
+            BatteryLink(context)
+        }
+
         ReminderDelivery.NotificationsOff -> {
             Text(
                 stringResource(R.string.set_but_silenced, at).keepTimesTogether(),
@@ -259,6 +285,14 @@ private fun ExistingReminder(
             )
         }
     }
+}
+
+/** The app's system page, where "App battery usage" lifts the restriction (Android has no direct link to it). */
+@Composable
+private fun BatteryLink(context: android.content.Context) {
+    TextLink(stringResource(R.string.open_battery_settings), {
+        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()))
+    })
 }
 
 /** "Allow on-time alerts (Alarms & reminders)", where Android has that setting (12+). */
@@ -283,6 +317,7 @@ private fun OutcomeBlock(
             val text =
                 when {
                     outcome.confirmed -> outcome.confirmation
+                    outcome.restricted -> stringResource(R.string.armed_restricted, outcome.fireAtText)
                     outcome.channel == ChannelState.Silent -> stringResource(R.string.armed_but_silent, outcome.fireAtText)
                     else -> stringResource(R.string.armed_inexact, outcome.fireAtText)
                 }
@@ -296,6 +331,7 @@ private fun OutcomeBlock(
                     context.startActivity(Channels.channelSettingsIntent(context, Channels.LEAVE_HORN))
                 })
             }
+            if (outcome.restricted) BatteryLink(context)
             if (!outcome.exact) AllowExactLink(context)
         }
 

@@ -8,6 +8,7 @@ import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.ReconcileKind
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.SavedReminder
+import dev.whenboat.core.engine.SpokenGlance
 import dev.whenboat.core.engine.cachedRange
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.glanceNextChange
@@ -19,6 +20,7 @@ import dev.whenboat.core.engine.nextTextChange
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.reconcile
 import dev.whenboat.core.engine.spokenAnswer
+import dev.whenboat.core.engine.spokenGlance
 import dev.whenboat.core.engine.suggestedMinutes
 import dev.whenboat.core.model.Coverage
 import dev.whenboat.core.model.DepartureBoard
@@ -31,6 +33,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Behaviour beyond the shared fixtures: helpers the Android surfaces rely on. */
 class EngineExtrasTest {
@@ -47,8 +50,25 @@ class EngineExtrasTest {
         val a = computeAnswer(board, now, plan, "America/Los_Angeles", ClockFormat.H12)
         assertEquals(
             "Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.",
-            spokenAnswer(a, board, plan, ClockFormat.H12),
+            spokenAnswer(a, board, plan, ClockFormat.H12, now),
         )
+    }
+
+    /** Heard, a time carries its day period: `10:35` alone could be morning or night. */
+    @Test
+    fun spokenNotesAndLinesCarryTheDayPeriod() {
+        val passed = parseInstant("2026-12-07T17:01:00-08:00") // the 5:20's leave-by (5:00) has passed; it hasn't left
+        val a = computeAnswer(board, passed, plan, "America/Los_Angeles", ClockFormat.H12)
+        assertTrue("Past your usual leave time for the 5:20 ferry" in a.text.notes, a.text.notes.toString())
+        assertTrue("Past your usual leave time for the 5:20 PM ferry" in spokenAnswer(a, board, plan, ClockFormat.H12, passed))
+        val late = parseInstant("2026-12-07T23:50:00-08:00")
+        val none = computeAnswer(board, late, plan, "America/Los_Angeles", ClockFormat.H12)
+        val heard = spokenAnswer(none, board, plan, ClockFormat.H12, late)
+        val last = none.text.next!!
+        assertTrue(last.startsWith("Last boat today was ") && !last.endsWith("M"), last)
+        assertTrue("$last PM" in heard, heard)
+        val g = spokenGlance(computeAnswer(board, now, plan, "America/Los_Angeles", ClockFormat.H12), board, plan, ClockFormat.H12, now)
+        assertEquals(SpokenGlance("Leave 5:00 PM", "5:20 PM ferry", "Next option: leave 5:45 PM"), g)
     }
 
     @Test

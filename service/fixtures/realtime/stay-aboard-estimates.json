@@ -1,0 +1,58 @@
+{
+  "description": "Saturday 2026-12-12, poll at 09:10 against feeds/stay-aboard: OA1-A (observed 09:08) leaves SF 4 min late; OA1-B (observed 09:10) will not call at Oakland (SKIPPED); OA2-A (observed 09:10) will not call at Pier 41 (SKIPPED). Expectations: stay-aboard/cases.json realtime.",
+  "header": {
+    "timestamp": 1797095400
+  },
+  "entities": [
+    {
+      "id": "tu-oa1-a",
+      "tripUpdate": {
+        "trip": {
+          "tripId": "OA1-A",
+          "startDate": "20261212"
+        },
+        "timestamp": 1797095280,
+        "stopTimeUpdates": [
+          {
+            "stopId": "72012",
+            "departure": {
+              "delay": 240
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "tu-oa1-b",
+      "tripUpdate": {
+        "trip": {
+          "tripId": "OA1-B",
+          "startDate": "20261212"
+        },
+        "timestamp": 1797095400,
+        "stopTimeUpdates": [
+          {
+            "stopId": "7209",
+            "scheduleRelationship": "SKIPPED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tu-oa2-a",
+      "tripUpdate": {
+        "trip": {
+          "tripId": "OA2-A",
+          "startDate": "20261212"
+        },
+        "timestamp": 1797095400,
+        "stopTimeUpdates": [
+          {
+            "stopId": "7210",
+            "scheduleRelationship": "SKIPPED"
+          }
+        ]
+      }
+    }
+  ]
+}

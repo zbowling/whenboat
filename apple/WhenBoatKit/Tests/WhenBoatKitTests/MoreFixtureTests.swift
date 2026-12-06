@@ -3,9 +3,9 @@ import Testing
 
 @testable import WhenBoatKit
 
-// The remaining golden fixture families: reminder reconcile, timetable date
-// lines and alternatives, glance strings and advisories. Hand-written; see
-// service/fixtures/README.md.
+// The remaining golden fixture families: reminder reconcile and delivery,
+// timetable date lines, alternatives and row days, glance strings and
+// advisories. Hand-written; see service/fixtures/README.md.
 
 struct StyledCase: CustomTestStringConvertible, Sendable {
     let id: String
@@ -22,6 +22,47 @@ extension Fixtures {
     static func ids(_ list: Any?, key: String = "id") -> [String] { cases(list).map { $0[key] as! String } }
 }
 
+extension Fixtures {
+    /// A fixture's saved reminder, with the board's terminals when it has one.
+    static func reminder(_ c: [String: Any], board: DepartureBoard?) throws -> ArmedReminder {
+        let r = c["reminder"] as! [String: Any]
+        func terminal(_ id: String, _ ref: TerminalRef?) -> TerminalRef {
+            ref?.id == id ? ref! : TerminalRef(id: id, name: id, shortName: id)
+        }
+        return ArmedReminder(
+            key: r["key"] as! String, region: board?.region ?? "sfbay", sailingId: r["sailingId"] as! String,
+            serviceDate: r["serviceDate"] as! String, tripId: r["tripId"] as! String,
+            from: terminal(r["from"] as! String, board?.from), to: terminal(r["to"] as! String, board?.to),
+            scheduledDeparture: try #require(date(r["scheduledDeparture"])), fireAt: try #require(date(r["fireAt"])),
+            accessMinutes: r["accessMinutes"] as! Int, marginMinutes: r["marginMinutes"] as! Int,
+            sound: ReminderSound(rawValue: r["sound"] as! String)!, timeZone: board?.timeZone ?? "America/Los_Angeles")
+    }
+
+    static func board(_ c: [String: Any]) -> DepartureBoard? {
+        (c["board"] is NSNull) ? nil : decode(DepartureBoard.self, c["board"]!)
+    }
+
+    /// `rekey` is `{tripId, sailingId, key}` or null.
+    static func expectRekey(_ got: ReminderRekey?, _ want: Any?) {
+        guard let want = want as? [String: String] else {
+            #expect(got == nil)
+            return
+        }
+        #expect(got == ReminderRekey(tripId: want["tripId"]!, sailingId: want["sailingId"]!, key: want["key"]!))
+    }
+
+    /// Every text field, in the clock style of the case.
+    static func expectText(_ got: ReminderReconcile.Text, _ e: [String: Any], _ style: ClockStyle) {
+        let t = (e["text"] as! [String: Any])[style.rawValue] as! [String: Any]
+        #expect(got.title == t["title"] as? String)
+        #expect(got.body == t["body"] as? String)
+        #expect(got.confirmation == t["confirmation"] as? String)
+        #expect(got.summary == t["summary"] as? String)
+        #expect(got.message == t["message"] as? String)
+        #expect(got.alternatives == t["alternatives"] as! [String])
+    }
+}
+
 @Suite("Reminder reconcile")
 struct ReconcileTests {
     nonisolated(unsafe) static let doc = (Fixtures.json("reminders/cases.json")["reconcile"] as! [String: Any])
@@ -30,38 +71,50 @@ struct ReconcileTests {
     @Test(arguments: all)
     func reconcile(_ rc: StyledCase) throws {
         let c = Fixtures.find(Self.doc["cases"], rc.id)
-        let board = (c["board"] is NSNull) ? nil : Fixtures.decode(DepartureBoard.self, c["board"]!)
-        let r = c["reminder"] as! [String: Any]
-        func terminal(_ id: String, _ ref: TerminalRef?) -> TerminalRef {
-            ref?.id == id ? ref! : TerminalRef(id: id, name: id, shortName: id)
-        }
-        let reminder = ArmedReminder(
-            key: r["key"] as! String, region: board?.region ?? "sfbay", sailingId: r["sailingId"] as! String,
-            serviceDate: r["serviceDate"] as! String, tripId: r["tripId"] as! String,
-            from: terminal(r["from"] as! String, board?.from), to: terminal(r["to"] as! String, board?.to),
-            scheduledDeparture: try #require(Fixtures.date(r["scheduledDeparture"])), fireAt: try #require(Fixtures.date(r["fireAt"])),
-            accessMinutes: r["accessMinutes"] as! Int, marginMinutes: r["marginMinutes"] as! Int,
-            sound: ReminderSound(rawValue: r["sound"] as! String)!, timeZone: board?.timeZone ?? "America/Los_Angeles")
+        let board = Fixtures.board(c)
+        let reminder = try Fixtures.reminder(c, board: board)
         let out = ReminderPlanner.reconcile(reminder, board: board, now: try #require(Fixtures.date(c["now"])), style: rc.style)
         let e = c["expect"] as! [String: Any]
         #expect(out.action.rawValue == e["action"] as! String)
+        Fixtures.expectRekey(out.rekey, e["rekey"])
         #expect(Fixtures.millis(out.fireAt) == Fixtures.millis(Fixtures.date(e["fireAt"])))
         #expect(out.alternatives == e["alternatives"] as! [String])
-        let t = (e["text"] as! [String: Any])[rc.style.rawValue] as! [String: Any]
-        #expect(out.text.title == t["title"] as? String)
-        #expect(out.text.body == t["body"] as? String)
-        #expect(out.text.confirmation == t["confirmation"] as? String)
-        #expect(out.text.summary == t["summary"] as? String)
-        #expect(out.text.message == t["message"] as? String)
-        #expect(out.text.alternatives == t["alternatives"] as! [String])
+        Fixtures.expectText(out.text, e, rc.style)
+    }
+
+    /// Every case states `rekey`, so a re-key is never left unchecked.
+    @Test func everyCaseStatesTheRekey() {
+        for c in Fixtures.cases(Self.doc["cases"]) {
+            #expect((c["expect"] as! [String: Any]).keys.contains("rekey"), "\(c["id"]!)")
+        }
     }
 }
 
-@Suite("Timetable date lines and alternatives")
+@Suite("Reminder delivery")
+struct DeliverTests {
+    nonisolated(unsafe) static let doc = (Fixtures.json("reminders/cases.json")["deliver"] as! [String: Any])
+    static var all: [StyledCase] { StyledCase.all(Fixtures.ids(doc["cases"])) }
+
+    @Test(arguments: all)
+    func deliver(_ dc: StyledCase) throws {
+        let c = Fixtures.find(Self.doc["cases"], dc.id)
+        let board = Fixtures.board(c)
+        let reminder = try Fixtures.reminder(c, board: board)
+        let out = ReminderPlanner.deliver(reminder, board: board, now: try #require(Fixtures.date(c["now"])), style: dc.style)
+        let e = c["expect"] as! [String: Any]
+        #expect(out.action.rawValue == e["action"] as! String)
+        Fixtures.expectRekey(out.rekey, e["rekey"])
+        #expect(out.alternatives == e["alternatives"] as! [String])
+        Fixtures.expectText(out.text, e, dc.style)
+    }
+}
+
+@Suite("Timetable date lines, alternatives and row days")
 struct LabelTests {
     nonisolated(unsafe) static let doc = Fixtures.json("labels/cases.json")
     static var dateLines: Any? { (doc["dateLines"] as! [String: Any])["cases"] }
     static var alternatives: Any? { (doc["alternatives"] as! [String: Any])["cases"] }
+    static var rowDays: Any? { (doc["rowDays"] as! [String: Any])["cases"] }
 
     @Test(arguments: Fixtures.ids(dateLines))
     func dateLine(_ id: String) {
@@ -78,6 +131,15 @@ struct LabelTests {
             departure: try #require(Fixtures.date(c["departure"])), now: try #require(Fixtures.date(c["now"])),
             timeZone: c["timeZone"] as! String, style: sc.style)
         #expect(label == (c["expect"] as! [String: String])[sc.style.rawValue])
+    }
+
+    @Test(arguments: Fixtures.ids(rowDays))
+    func rowDay(_ id: String) throws {
+        let c = Fixtures.find(Self.rowDays, id)
+        let day = Labels.rowDay(
+            departure: try #require(Fixtures.date(c["departure"])), now: try #require(Fixtures.date(c["now"])),
+            timeZone: c["timeZone"] as! String)
+        #expect(day == c["expect"] as? String)
     }
 }
 

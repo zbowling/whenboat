@@ -32,16 +32,19 @@ private fun spokenHeadline(
 /**
  * One sentence for screen readers, e.g.
  * `Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.`
+ * Every time is heard with its day period, notes included (`… for the 5:00 PM ferry`).
  */
 fun spokenAnswer(
     answer: Answer,
     board: DepartureBoard,
     plan: Plan,
     clock: ClockFormat,
+    now: Instant,
 ): String {
     val tz = board.timeZone
 
     fun t(at: Instant) = fullTime(at, tz, clock)
+    val heard = spokenLines(board, now, plan, clock)
     val p = answer.primary
     val leaving = p != null && (answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow)
     val parts =
@@ -61,9 +64,43 @@ fun spokenAnswer(
                 "$who ${t(p.leaveBy)} for the ${t(parseInstant(p.sailing.scheduledDeparture))} ferry",
                 next,
             ) +
-                answer.text.notes.map { it.replace(" · ", ", ") }
+                heard.notes.map { it.replace(" · ", ", ") }
         } else {
-            listOfNotNull(answer.text.headline, answer.text.detail.replace(" · ", ", "), answer.text.next)
+            listOfNotNull(answer.text.headline, heard.detail.replace(" · ", ", "), heard.next)
         }
     return (parts + listOfNotNull(answer.text.zoneNote)).joinToString(separator = ". ", postfix = ".")
+}
+
+/**
+ * A glance surface's lines as heard: [title] and [detail] (what the tile
+ * shows; in leave states the ferry, to which the surface adds its
+ * destination), and the widget's [next].
+ */
+data class SpokenGlance(
+    val title: String,
+    val detail: String,
+    val next: String?,
+)
+
+/**
+ * The widget's and the tile's text for screen readers: what they show
+ * (`Leave 5:00`, never a countdown), with day periods: `Leave 5:00 PM`,
+ * `5:20 PM ferry`, `Next option: leave 5:45 PM`.
+ */
+fun spokenGlance(
+    answer: Answer,
+    board: DepartureBoard,
+    plan: Plan,
+    clock: ClockFormat,
+    now: Instant,
+): SpokenGlance {
+    val tz = board.timeZone
+    val heard = spokenLines(board, now, plan, clock)
+    val p = answer.primary
+    return if (p != null && (answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow)) {
+        val ferry = "${fullTime(parseInstant(p.sailing.scheduledDeparture), tz, clock)} ferry"
+        SpokenGlance("Leave ${fullTime(p.leaveBy, tz, clock)}", ferry, heard.next)
+    } else {
+        SpokenGlance(answer.text.headline, heard.detail.replace(" · ", ", "), heard.next)
+    }
 }

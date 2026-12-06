@@ -178,6 +178,22 @@ test("a fired alert: the notice under the panel", async ({ page }) => {
   await shot(page, "mobile-alert-notice");
 });
 
+test("a late alert: delivered after its time, the alert's own words, no horn", async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T15:30:00-08:00" });
+  await page.locator('#rows tr[data-sailing-row*=":A1:"] button').click();
+  await page.locator("#r-arm").click();
+  await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 5:00 PM");
+  await page.keyboard.press("Escape");
+  // The page slept through 5:00 (a closed laptop): the timer runs at 17:03, the 5:20 still in port.
+  await page.clock.setSystemTime(new Date("2026-12-07T17:03:00-08:00"));
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(page.locator("#alert-sound")).toContainText("no horn played");
+  await page.locator("#alert-banner").scrollIntoViewIfNeeded();
+  await shot(page, "mobile-alert-late");
+});
+
 test("a removed alert: the cancellation and the later boats, in the engine's words", async ({ page }) => {
   await page.setViewportSize(MOBILE);
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });

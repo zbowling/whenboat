@@ -109,6 +109,7 @@ final class AppModel {
             Diagnostics.injectDemoCancellation(into: store, now: start)
             Diagnostics.injectDemoEarlierEstimate(into: store, now: start)
             Diagnostics.injectDemoAdvisories(into: store, now: start)
+            Diagnostics.renameDemoTrip(in: store, now: start)
             #endif
             if s.commutes.isEmpty {
                 s.commutes = [DemoData.commute]
@@ -211,6 +212,9 @@ final class AppModel {
         lockScreenKeys = LiveActivities.keys
         #endif
         scheduleBackgroundRefresh()
+        #if DEBUG
+        if config.demo { await Diagnostics.deliverArmedAlertsIfAsked(scheduler.armed) }
+        #endif
     }
 
     // MARK: Realtime while visible
@@ -309,9 +313,12 @@ final class AppModel {
         }
     }
 
-    private func reconcileReminders() async {
-        let found = await scheduler.reconcile(store: store, now: config.clock.now(), style: settings.clockStyle)
+    func reconcileReminders() async {
+        let result = await scheduler.reconcile(store: store, now: config.clock.now(), style: settings.clockStyle)
+        let found = result.notices
         remindersDeliverable = !found.contains { $0.action == .turnOnNotifications }
+        // A renamed trip is the same reminder: what states it follows it silently.
+        await followRekeys(result.rekeyed)
         // Newest first; one notice per reminder (or per problem).
         let ids = Set(found.map(\.id))
         reminderNotices = found + reminderNotices.filter { !ids.contains($0.id) && $0.action == .none }
@@ -418,20 +425,6 @@ final class AppModel {
         if let from, let to { show(from: from, to: to) }
         focusedSailingId = id
         presentedSheet = .timetable
-    }
-
-    /// Asks in context when undecided; otherwise opens the system settings.
-    func turnOnNotifications() async {
-        if await scheduler.authorizationStatus() == .notDetermined {
-            _ = await scheduler.requestPermission()
-            await reconcileReminders()
-            return
-        }
-        #if os(iOS)
-        if let u = URL(string: UIApplication.openNotificationSettingsURLString) { await UIApplication.shared.open(u) }
-        #elseif os(macOS)
-        if let u = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") { NSWorkspace.shared.open(u) }
-        #endif
     }
 
     /// The routine heads-up asks for permission when it is turned on.
@@ -574,6 +567,20 @@ extension AppModel {
         return shown
         #else
         return false
+        #endif
+    }
+
+    /// Reminders a renamed trip re-keyed: a confirmation or notice on screen
+    /// follows each one (`followRekey`), and so does its Live Activity, or the
+    /// rider's choice to have none (`LiveActivities.rekey`).
+    func followRekeys(_ rekeyed: [ReminderScheduler.Rekeyed]) async {
+        for k in rekeyed { followRekey(k) }
+        #if os(iOS)
+        guard !rekeyed.isEmpty else { return }
+        for k in rekeyed {
+            await LiveActivities.rekey(from: k.old, to: k.reminder, store: store, at: liveMoment, defaults: defaults)
+        }
+        lockScreenKeys = LiveActivities.keys
         #endif
     }
 

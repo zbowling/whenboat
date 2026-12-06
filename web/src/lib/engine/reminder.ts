@@ -1,10 +1,10 @@
-// "Catch this boat" planning and reconciling. Pure; pinned by
-// service/fixtures/reminders/cases.json (`cases` and `reconcile`).
+// "Catch this boat" planning, reconciling and delivering. Pure; pinned by
+// service/fixtures/reminders/cases.json (`cases`, `reconcile`, `deliver`).
 
 import { catchable, type Evaluated, evaluate } from "./answer";
 import { alternativeLabel } from "./labels";
 import { fullTime, parseInstant } from "./time";
-import type { Clock, DepartureBoard } from "./types";
+import type { Clock, DepartureBoard, Sailing } from "./types";
 
 export type ReminderSound = "horn" | "quiet";
 
@@ -31,6 +31,7 @@ interface Minutes {
 }
 
 const GONE = "That sailing is no longer in the timetable";
+const ALERT_TITLE = "Time to leave for the ferry";
 const cancelledMessage = (dep: string) => `The ${dep} ferry was cancelled, so its reminder was removed.`;
 
 /**
@@ -61,7 +62,7 @@ function alertText(
   const dep = fullTime(scheduled, tz, clock);
   const fire = fullTime(fireAt, tz, clock);
   return {
-    title: "Time to leave for the ferry",
+    title: ALERT_TITLE,
     body: `Leave now for the ${dep} ferry from ${board.from.shortName} to ${board.to.shortName}.`,
     confirmation: sound === "horn" ? `Boat horn set for ${fire}` : `Quiet alert set for ${fire}`,
     summary: `${board.from.shortName} → ${board.to.shortName} · ${dep} ferry · ${plan.accessMinutes} min travel + ${plan.marginMinutes} min margin · alert at ${fire}`,
@@ -142,38 +143,99 @@ export interface SavedReminder {
 
 export type ReconcileAction = "keep" | "moveEarlier" | "fireNow" | "remove" | "departed";
 
+/** The reminder's sailing under a new trip id: what a re-keyed reminder now carries. */
+export interface Rekey {
+  tripId: string;
+  sailingId: string;
+  key: string;
+}
+
+export interface ReminderText {
+  title: string | null;
+  body: string | null;
+  confirmation: string | null;
+  summary: string | null;
+  message: string | null;
+  /** `Use the 6:05 PM ferry` labels, one per alternative. */
+  alternatives: string[];
+}
+
 export interface Reconciled {
   action: ReconcileAction;
+  /** The sailing's new trip id, sailing id and key when a new timetable renamed it; else null. */
+  rekey: Rekey | null;
   /** The alert instant after reconciling: null once removed or ended. */
   fireAt: number | null;
   /** Sailing ids offered instead (removals only). */
   alternatives: string[];
-  text: {
-    title: string | null;
-    body: string | null;
-    confirmation: string | null;
-    summary: string | null;
-    message: string | null;
-    /** `Use the 6:05 PM ferry` labels, one per alternative. */
-    alternatives: string[];
+  text: ReminderText;
+}
+
+/**
+ * A sailing last seen as `seen` (its sailing id, service date and timetable
+ * departure), on this board (docs/domain/leave-time.md, "Finding the
+ * sailing"): the one with that sailing id; or, when the board verifies the
+ * service date (`service`/`noService`) and doesn't list the id, the one
+ * sailing with the same service date and the same scheduled departure, which
+ * is the same boat under a new trip id. None, or several: null. Reconcile
+ * and deliver find a reminder's sailing with it; a reminder sheet open on a
+ * sailing follows a renamed trip with it too.
+ */
+export function sameSailing(
+  board: DepartureBoard | null,
+  seen: { sailingId: string; serviceDate: string; scheduled: number },
+): Sailing | null {
+  if (!board) return null;
+  const listed = board.sailings.find((x) => x.id === seen.sailingId);
+  if (listed) return listed;
+  const status = board.dates.find((d) => d.date === seen.serviceDate)?.status;
+  if (status !== "service" && status !== "noService") return null;
+  const same = board.sailings.filter(
+    (x) => x.serviceDate === seen.serviceDate && parseInstant(x.scheduledDeparture) === seen.scheduled,
+  );
+  return same.length === 1 ? same[0]! : null;
+}
+
+/** The reminder's sailing on this board, and its new ids and key when a new timetable renamed it (`rekey`). */
+function findSailing(r: SavedReminder, board: DepartureBoard | null): { sailing: Sailing | null; rekey: Rekey | null } {
+  const s = sameSailing(board, {
+    sailingId: r.sailingId,
+    serviceDate: r.serviceDate,
+    scheduled: parseInstant(r.scheduledDeparture),
+  });
+  if (!s || !board || s.id === r.sailingId) return { sailing: s, rekey: null };
+  return {
+    sailing: s,
+    rekey: { tripId: s.tripId, sailingId: s.id, key: reminderKey(board.region, s.serviceDate, s.tripId, r.from) },
   };
 }
 
 /**
  * The instant reconcile's rule 1 ends the reminder: the sailing's effective
  * departure on this board at `now` (a fresh earlier estimate, else the
- * timetable time), or the saved departure when the board doesn't list it.
- * A platform can wake at this instant to end a reminder (and any notice that
- * says to leave for it) as its boat goes, without waiting for new data.
+ * timetable time; a renamed trip counts as the same sailing), or the saved
+ * departure when the board doesn't list it. A platform can wake at this
+ * instant to end a reminder (and any notice that says to leave for it) as
+ * its boat goes, without waiting for new data.
  */
 export function reminderDeparture(reminder: SavedReminder, board: DepartureBoard | null, now: number): number {
-  const s = board?.sailings.find((x) => x.id === reminder.sailingId);
-  return s ? evaluate(s, now, reminder).effectiveDeparture : parseInstant(reminder.scheduledDeparture);
+  const { sailing } = findSailing(reminder, board);
+  return sailing ? evaluate(sailing, now, reminder).effectiveDeparture : parseInstant(reminder.scheduledDeparture);
 }
+
+const NO_TEXT: ReminderText = {
+  title: null,
+  body: null,
+  confirmation: null,
+  summary: null,
+  message: null,
+  alternatives: [],
+};
 
 /**
  * Reconciles an armed reminder with a board built from newly arrived data
- * for its pair, with the reminder's saved minutes and sound. The first
+ * for its pair, with the reminder's saved minutes and sound. The sailing is
+ * found first (a renamed trip re-keys silently: `rekey`). Then the first
  * matching rule wins (docs/domain/leave-time.md, "Reconcile"): departed,
  * keep (date not verified), remove (gone), remove (cancelled or skipped),
  * fireNow / keep (deadline passed), moveEarlier / keep. Never later, never
@@ -187,14 +249,13 @@ export function reconcile(args: {
 }): Reconciled {
   const { reminder: r, board, now, clock } = args;
   const plan: Minutes = { accessMinutes: r.accessMinutes, marginMinutes: r.marginMinutes };
-  const none = { title: null, body: null, confirmation: null, summary: null, message: null, alternatives: [] };
-  const keep: Reconciled = { action: "keep", fireAt: r.fireAt, alternatives: [], text: none };
-  const s = board?.sailings.find((x) => x.id === r.sailingId) ?? null;
+  const { sailing: s, rekey } = findSailing(r, board);
+  const keep: Reconciled = { action: "keep", rekey, fireAt: r.fireAt, alternatives: [], text: NO_TEXT };
   const e = s ? evaluate(s, now, plan) : null;
 
   // 1. The boat has gone (a fresh earlier estimate counts): end it, say nothing.
-  if (now >= reminderDeparture(r, board, now))
-    return { action: "departed", fireAt: null, alternatives: [], text: none };
+  const departure = e ? e.effectiveDeparture : parseInstant(r.scheduledDeparture);
+  if (now >= departure) return { action: "departed", rekey, fireAt: null, alternatives: [], text: NO_TEXT };
 
   // 2. Data that doesn't verify the date is never a cancellation.
   if (!board) return keep;
@@ -204,13 +265,14 @@ export function reconcile(args: {
   // 3–4. Gone from a verified date, or cancelled / skips the stop: remove, offer later boats.
   if (e?.sailing.status !== "scheduled") {
     const scheduled = e ? e.scheduled : parseInstant(r.scheduledDeparture);
-    const alts = alternativesAfter(board, now, plan, { id: r.sailingId, scheduled });
+    const alts = alternativesAfter(board, now, plan, { id: s?.id ?? r.sailingId, scheduled });
     return {
       action: "remove",
+      rekey,
       fireAt: null,
       alternatives: alts.map((c) => c.sailing.id),
       text: {
-        ...none,
+        ...NO_TEXT,
         message: e ? cancelledMessage(fullTime(scheduled, board.timeZone, clock)) : GONE,
         alternatives: alts.map((c) => alternativeLabel(c.scheduled, now, board.timeZone, clock)),
       },
@@ -223,14 +285,65 @@ export function reconcile(args: {
     if (r.fireAt <= now) return keep;
     return {
       action: "fireNow",
+      rekey,
       fireAt: now,
       alternatives: [],
-      text: { ...none, title: words.title, body: words.body },
+      text: { ...NO_TEXT, title: words.title, body: words.body },
     };
   }
 
   // 6. Only earlier, never later.
   if (e.leaveBy < r.fireAt)
-    return { action: "moveEarlier", fireAt: e.leaveBy, alternatives: [], text: { ...none, ...words } };
+    return { action: "moveEarlier", rekey, fireAt: e.leaveBy, alternatives: [], text: { ...NO_TEXT, ...words } };
   return keep;
+}
+
+// ---------------------------------------------------------------------------
+// Deliver: the OS (here, a browser timer) hands over a due alert, maybe late.
+// ---------------------------------------------------------------------------
+
+export type DeliverAction = "show" | "drop" | "remove";
+
+export interface Delivered {
+  action: DeliverAction;
+  /** As reconcile's: the renamed trip's ids and key, else null. */
+  rekey: Rekey | null;
+  /** Sailing ids offered instead (`remove` only). */
+  alternatives: string[];
+  text: ReminderText;
+}
+
+/**
+ * What a due alert shows when it reaches the app's own code, with the newest
+ * board for its pair (or none): reconcile at the delivery instant
+ * (docs/domain/leave-time.md, "Delivery"). `departed` → `drop` (nothing; the
+ * reminder ends, however late the delivery). `remove` → `remove` (the
+ * removal message and alternatives, never the alert). Anything else →
+ * `show`: the alert's title and body, as when it was armed, which the
+ * platform stamps with the delivery instant. With no board the body can't be
+ * worded (no terminal names or zone), so it is null and the platform shows
+ * the body it saved when it armed the alert.
+ */
+export function deliver(args: {
+  reminder: SavedReminder;
+  board: DepartureBoard | null;
+  now: number;
+  clock: Clock;
+}): Delivered {
+  const { reminder: r, board, clock } = args;
+  const rc = reconcile(args);
+  if (rc.action === "departed") return { action: "drop", rekey: rc.rekey, alternatives: [], text: NO_TEXT };
+  if (rc.action === "remove")
+    return { action: "remove", rekey: rc.rekey, alternatives: rc.alternatives, text: rc.text };
+  if (!board) return { action: "show", rekey: rc.rekey, alternatives: [], text: { ...NO_TEXT, title: ALERT_TITLE } };
+  const { sailing } = findSailing(r, board);
+  const scheduled = sailing ? parseInstant(sailing.scheduledDeparture) : parseInstant(r.scheduledDeparture);
+  const plan: Minutes = { accessMinutes: r.accessMinutes, marginMinutes: r.marginMinutes };
+  const words = alertText(board, scheduled, rc.fireAt ?? r.fireAt, plan, r.sound, clock);
+  return {
+    action: "show",
+    rekey: rc.rekey,
+    alternatives: [],
+    text: { ...NO_TEXT, title: words.title, body: words.body },
+  };
 }

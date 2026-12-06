@@ -18,10 +18,36 @@ operator GTFS ZIP ──(daily)──► importer ──► R2 regions/{r}/versi
 4. **Expand services** per date from `calendar.txt` (optional) plus `calendar_dates.txt` adds/removes.
 5. **Expand times** with the GTFS noon-minus-12 h rule in the region zone (handles `>24:00` and DST).
 6. **Map stops** to WhenBoat terminal slugs through the region config (parent station or standalone stop id → slug). Unmapped stops get an auto slug and a warning (the live-feed smoke test fails on such warnings).
-7. **Emit** one `DayFile` per covered date (`service`/`noService`), the terminal catalog (`destinations` = terminals you can board at and later alight at on the same trip) and `version.json` (provenance). Each day-file stop keeps its GTFS `stop_sequence` as `stopSequence` (importer 2+), so realtime updates can name a stop by sequence.
+7. **Join stay-aboard runs** (importer 3, below): add a two-stop through trip for each ride across a configured junction.
+8. **Emit** one `DayFile` per covered date (`service`/`noService`), the terminal catalog (`destinations` = terminals you can board at and later alight at on the same trip, through trips included) and `version.json` (provenance). Each day-file stop keeps its GTFS `stop_sequence` as `stopSequence` (importer 2+), so realtime updates can name a stop by sequence. Through-trip stops have none.
 
 Coverage is `feed_info` start..end (else the calendar span), intersected across sources, capped at 400 days (longer feeds are windowed from a month before "now").
 Upstream `tripId`/`stopId`/`routeId` are kept verbatim (prefixed `source:` once a region has several operators), so a bad sailing traces to version → service date → trip, and `version.json` maps the version to feed URL, `feed_version`, ZIP SHA-256, publisher and `fetchedAt`.
+
+### Stay-aboard through trips
+
+The operator's published weekend Oakland & Alameda eastbound table (sfbayferry.com/routes-schedules/oakland-alameda, "Depart Downtown S.F. | Arrive Main Street Alameda | Arrive Oakland", checked 2026-12-06) lists SF 9:20 → Main Street 9:40 → Oakland 9:55 as one boat. The GTFS splits each such run at Main Street: `…_oa_wknd1_oa_2` runs SF 09:20 → Main St 09:40, and the same vessel (`block_id` `OA WKND1`, same `service_id`) continues as `…_oa_wknd1_oa_3`, Main St 09:45 → Oakland (arr 09:55, dep 10:05) → SF 10:30. Without a join, a Saturday SF → Oakland rider sees only the 10:15 PM boat although 13 more run.
+
+**Rule.** For each `(block_id, service_id)` with a non-empty `block_id`, take its trips in first-departure order. For each consecutive pair A then B, add through trips when all of these hold:
+
+- A and B have the same route;
+- A's last stop and B's first stop are the same terminal;
+- the region config lists that terminal as a stay-aboard junction **for that route**;
+- B departs there at most 15 minutes after A arrives there.
+
+The junction list is per source in the region config. sfbay has exactly one: route `11114` at `main-street-alameda`, the only one checked against a published table. Junctions are never inferred from block data: an open rule would invent rides where everyone gets off, such as Oakland → SF → Main Street (A ends at SF) or Vallejo → SF → Mare Island. Add one only with a published table that shows the run as one boat, and add the date and source to the config.
+
+Each through trip is one ride, with **two stops**:
+
+- **Boarding**: a stop of A before its last, with pickup ≠ none.
+- **Alighting**: a stop of B after its first, with drop-off ≠ none, at a terminal A never visits (so never the boarding terminal).
+- **Stops**: copies of A's boarding stop and B's alighting stop (terminal, stop id, arrival, departure, pickup, drop-off), without `stopSequence`.
+- `routeId` is A's and `headsign` is null.
+- **`tripId`** is `{A}+{B}`. When A and B yield more than one through trip, each is `{A}+{B}@{A's stop_sequence}-{B's stop_sequence}`, using GTFS values. A derived id that collides with a feed trip id on the same service is skipped with a warning.
+
+Two stops only, so a through trip adds exactly one row to one pair. It never duplicates a row for a pair A or B already serves, and it never adds a "no boarding" or "no drop-off" row. Through trips are built only from feed trips (never chained), they run on exactly A's service dates, and they're sorted with the other trips (first departure, then trip id). Everything downstream treats them as trips: the catalog's `destinations`, per-pair date status, boards and the bundled snapshot.
+
+On the real feed (2026-12-06) the rule adds 13 weekend trips, all SF → Oakland (OA WKND1–3). With the direct 22:15 boat, the weekend SF → Oakland board is 9:20, 10:35, 11:30, 12:50, 1:45, 2:10, 2:30, 3:30, 4:30, 5:00, 5:50, 7:10, 8:30 and 10:15, each arriving 35 minutes later. That is row for row the operator's published weekend eastbound table, read in a browser on 2026-12-06 (14 rows). The version hash covers the junction list, and `IMPORTER_VERSION` is `3`. Pinned by `service/fixtures/stay-aboard/cases.json` `config` and `import`, over `feeds/stay-aboard`: two positive blocks (the real shape, and a 15-minute layover that gives two rides with sequence-suffixed ids) and nine negatives (different route, a junction listed only for another route, an unlisted junction, a 16-minute layover, different blocks, empty block ids, different services, A ending elsewhere, no pickup at the boarding stop).
 
 ### Versions are content-derived
 
@@ -90,6 +116,14 @@ Per poll, during the region's service hours (SF Bay: 05:00–00:30 local):
 2. Fetch `…/transit/tripupdates?agency=<id>` then `…/servicealerts?agency=<id>` (protobuf, 2 MB cap, 10 s timeout). On failure: stop, back off exponentially (180 s × 2ⁿ, cap 1 h, equal jitter) with `Retry-After` as a floor. Retries happen on later ticks and count against the same budget. The token is scrubbed from every error string.
 3. Decode with the hand-rolled protobuf reader; reject a feed whose header timestamp is missing, more than 60 s in the future (this also catches milliseconds sent as seconds) or went backwards; treat an equal timestamp as a duplicate (no write). A rejected feed never becomes the baseline for the next comparison, and a future baseline stored by an older build is discarded on the next poll, so one bad header can't freeze realtime. Rejections don't back off but are recorded in the budget file's `lastError` and logged.
 4. Join each TripUpdate on (start_date, trip_id) against the current version's day files; no start_date is accepted only if exactly one of yesterday/today runs the trip. Unknown, ambiguous, ADDED/UNSCHEDULED/DUPLICATED trips change nothing. Each StopTimeUpdate lands on one visit: by `stop_sequence` when the day file has `stopSequence` and it agrees with `stop_id`, otherwise by `stop_id` (platform, parent station or standalone ids → terminal) searching forward from the previous match, so a trip that calls at a terminal twice gets each update on the right call. Delays propagate downstream. Older per-trip observations never overwrite newer ones (late-arriving updates); a per-trip timestamp from the future falls back to the header's, and stored observations from the future are dropped before merging.
+   **Through trips** (stay-aboard, above) get their entries from A's and B's final entries in the same document, after late updates are merged. Upstream updates never name a through trip.
+   - It's `cancelled` (with no stops) when A or B is cancelled.
+   - Otherwise its stops are A's entry for the boarding visit (an estimate or a skip), then B's entry for the alighting visit. So it skips when A skips the boarding stop or B skips the alighting stop, and its departure estimate is A's at the boarding stop.
+   - `observedAt` is A's when it takes anything from A, else B's. A board's `predictionObservedAt` is then the age of A's estimate.
+   - There's no entry when it would carry nothing: neither cancelled nor any stop entry.
+   - In an outage it's kept like any trip, until its own last scheduled call. Its cancellation can outlive A's: SF → Oakland still calls at Oakland after A has reached Main Street.
+
+   Pinned by `service/fixtures/stay-aboard/cases.json` `realtime`, with inputs in `fixtures/realtime/stay-aboard-*.json`.
 5. **Outage.** When a poll fails and the last observation is more than 600 s old, publish `status: unavailable`. Predictions are dropped (they've expired). Explicit changes are kept: a trip `cancelled`, and each `skipped` stop (with its prediction cleared), stay with their own `observedAt` for their **dated sailing** (service date + trip id) until that sailing's last scheduled call has passed (delays never extend it) or the next accepted trip-updates feed replaces the trip list. A missing update is not a reinstatement, so the 17:25 cancelled at 16:53 stays cancelled when 511 fails at 17:05. Pruning happens on polls, not on a timer: every failed poll re-checks the kept changes against the current version's day files for their service dates, and a trip they no longer contain is dropped, because no board can show it. No poll runs during backoff or outside service hours (00:30–05:00 local), so `realtime.json` can still hold a change for a sailing that has already left until the next poll prunes or replaces it. That's harmless: the change only describes a departure in the past. Other trips and dates are never touched. Tests: `test/unit/realtime.test.ts` ("keeps explicit cancellations…") and `test/unit/api.test.ts` ("realtime outage", through `/departures`).
 6. Write `realtime.json` only if anything but `fetchedAt` changed.
 
@@ -114,6 +148,7 @@ Adding operators on the same token scales linearly: N operators × 2 feeds × 60
 
 ## Fixtures and tests
 
-- `service/fixtures/feeds/*`: synthetic GTFS (plain `.txt`, zipped in tests): `demo`, `calendar-dates-only`, `holiday-removal`, `after-midnight`, `dst`, `stations`, `malformed`. Publisher names say "synthetic", which forces `synthetic: true`.
-- `service/fixtures/realtime/*.json`: GTFS-RT scenarios encoded to protobuf at test time (`test/shared/gtfsrt-encode.ts`), including future and millisecond header timestamps, a future per-trip timestamp and a `stop_sequence`-only SKIPPED update.
+- `service/fixtures/feeds/*`: synthetic GTFS (plain `.txt`, zipped in tests): `demo`, `calendar-dates-only`, `holiday-removal`, `after-midnight`, `dst`, `stations`, `malformed`, `stay-aboard` (blocks and junctions; it uses the real route ids 11114/19417, so the real sfbay junction list applies). Publisher names say "synthetic", which forces `synthetic: true`.
+- `service/fixtures/realtime/*.json`: GTFS-RT scenarios encoded to protobuf at test time (`test/shared/gtfsrt-encode.ts`), including future and millisecond header timestamps, a future per-trip timestamp, a `stop_sequence`-only SKIPPED update, and the stay-aboard fan-out inputs (`stay-aboard-cancelled`, `stay-aboard-estimates`).
+- `service/fixtures/stay-aboard/cases.json` (from `build.mjs`): the junction config, the expected day-file trips and destinations for `feeds/stay-aboard`, and the expected realtime trips for the fan-out inputs, including two outage polls.
 - The real feed ZIP is never committed; `npm run test:feed` downloads it and writes provenance to `service/.data/feed-smoke/provenance.json` (untracked). The one exception for derived data is the bundled timetable snapshot (owner decision: the apps ship a real precached timetable): `npm run bundle` builds `sfbay-snapshot.deflate` + `.json` from the live feed into the four app folders listed in `service/AGENTS.md`, and those files are committed. The board serves `web/public/data/` and the marketing site (whenboat.com) copies the same two files for its live clock. Attribution is required, and the feed license is still UNVERIFIED (see `THIRD_PARTY_NOTICES.md`; `test/unit/notices.test.ts` fails if a destination or website is missing there).

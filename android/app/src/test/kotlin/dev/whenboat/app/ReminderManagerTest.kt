@@ -312,7 +312,7 @@ class ReminderManagerTest {
             clock.set(parseInstant("2026-12-07T17:00:00-08:00"))
             manager.onAlarm(key, { board }, ClockFormat.H12)
             // A restart before departure keeps it quietly, without a second alert or an alarm.
-            assertEquals(0, manager.rearmAll())
+            assertEquals(0, manager.rearmAll({ board }, ClockFormat.H12))
             assertEquals(1, store.current().reminders.size)
             assertTrue(scheduler.alarms.isEmpty())
             assertEquals(1, poster.leaves.size)
@@ -338,16 +338,16 @@ class ReminderManagerTest {
         runTest {
             arm()
             scheduler.alarms.clear() // a reboot drops every alarm
-            assertEquals(1, manager.rearmAll())
+            assertEquals(1, manager.rearmAll({ board }, ClockFormat.H12))
             assertEquals(parseInstant("2026-12-07T17:00:00-08:00"), scheduler.alarms[key]!!.first)
 
             scheduler.alarms.clear()
             clock.set(parseInstant("2026-12-07T17:05:00-08:00")) // off through the alert, boat not gone yet
-            manager.rearmAll()
+            manager.rearmAll({ board }, ClockFormat.H12)
             assertEquals(1, poster.leaves.size)
             assertTrue(store.current().armed.isEmpty())
             // Once is enough: the next start doesn't alert again.
-            manager.rearmAll()
+            manager.rearmAll({ board }, ClockFormat.H12)
             assertEquals(1, poster.leaves.size)
         }
 
@@ -412,6 +412,60 @@ class ReminderManagerTest {
                 assertTrue(store.current().reminders.isEmpty())
                 assertTrue(scheduler.alarms.isEmpty())
             }
+        }
+
+    @Test
+    fun aLateAlertSaysWhenItArrivedNotWhenItWasPlanned() =
+        runTest {
+            arm()
+            // Doze held the 5:00 alert until 5:12; the 5:20 hasn't left, so it still says Leave now.
+            clock.set(parseInstant("2026-12-07T17:12:00-08:00"))
+            manager.onAlarm(key, { board }, ClockFormat.H12)
+            assertEquals("Leave now for the 5:20 PM ferry from San Francisco to Alameda Seaplane.", poster.leaves.single().second)
+            assertEquals(listOf(parseInstant("2026-12-07T17:12:00-08:00")), poster.leftAt)
+        }
+
+    @Test
+    fun aDelayNeverRevivesALateAlertAndAnEarlierEstimateEndsItSooner() =
+        runTest {
+            fun estimated(at: String) = withT1720 { it.copy(predictedDeparture = at, predictionObservedAt = "2026-12-07T17:15:00-08:00") }
+            arm()
+            // Estimated 5:28 (a delay), delivered 5:21: the 5:20 counts as gone.
+            clock.set(parseInstant("2026-12-07T17:21:00-08:00"))
+            manager.onAlarm(key, { estimated("2026-12-07T17:28:00-08:00") }, ClockFormat.H12)
+            assertTrue(poster.leaves.isEmpty())
+            assertTrue(store.current().reminders.isEmpty())
+            // Estimated 5:16 (earlier), delivered 5:16:30: gone, before the timetable's 5:20.
+            clock.set(parseInstant("2026-12-07T15:30:00-08:00"))
+            arm()
+            clock.set(parseInstant("2026-12-07T17:16:30-08:00"))
+            manager.onAlarm(key, { estimated("2026-12-07T17:16:00-08:00") }, ClockFormat.H12)
+            assertTrue(poster.leaves.isEmpty())
+            assertTrue(store.current().reminders.isEmpty())
+        }
+
+    @Test
+    fun anAlertMissedWhileOffIsCheckedAgainstTheDataBeforeItPosts() =
+        runTest {
+            arm()
+            scheduler.alarms.clear()
+            // Back on at 5:05, but the 5:20 was cancelled meanwhile: its notice, never Leave now.
+            clock.set(parseInstant("2026-12-07T17:05:00-08:00"))
+            manager.rearmAll({ withT1720 { it.copy(status = SailingStatus.Cancelled) } }, ClockFormat.H12)
+            assertTrue(poster.leaves.isEmpty())
+            assertEquals(listOf("The 5:20 PM ferry was cancelled, so its reminder was removed."), poster.notices)
+            assertTrue(store.current().reminders.isEmpty())
+        }
+
+    @Test
+    fun restrictedBatteryUseIsNeverConfirmedAsOnTime() =
+        runTest {
+            gate.restricted = true
+            val out = assertIs<ArmOutcome.Armed>(arm())
+            assertTrue(out.restricted)
+            assertEquals(false, out.confirmed)
+            // The alarm is still set: Android delivers it when the app is next opened, and deliver decides then.
+            assertEquals(1, scheduler.alarms.size)
         }
 
     @Test

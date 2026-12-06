@@ -51,9 +51,12 @@ describe("board building (fixtures/boards/cases.json)", () => {
   }
 });
 
-// Per-pair date status cases the shared fixture doesn't pin yet (verifier
-// round 1). Hand-written here, from the rule in docs/domain/leave-time.md
-// ("Date status is per pair"), not derived from board.ts.
+// Per-pair date status, hand-written here from the rule in
+// docs/domain/leave-time.md ("Date status is per pair"), not derived from
+// board.ts. fixtures/boards now pins the main cases (every-sailing-cancelled,
+// one-way-day, uncovered-day-file-in-hand); these add the variants it doesn't:
+// skips and an `unavailable` document, a pickup/drop-off-only trip, feed
+// coverage ending, and no coverage at all.
 describe("per-pair date status beyond fixtures/boards", () => {
   const TZ = "America/Los_Angeles";
   const ref = (id: string): TerminalRef => ({ id, name: id, shortName: id });

@@ -13,12 +13,11 @@ import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.alternativeLabel
 import dev.whenboat.core.engine.clockTime
 import dev.whenboat.core.engine.computeAnswer
-import dev.whenboat.core.engine.dayLabel
 import dev.whenboat.core.engine.evaluate
 import dev.whenboat.core.engine.fullTime
-import dev.whenboat.core.engine.localDate
 import dev.whenboat.core.engine.nextTextChange
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.engine.rowDay
 import dev.whenboat.core.engine.spokenAnswer
 import dev.whenboat.core.model.DepartureBoard
 import java.time.Instant
@@ -64,9 +63,10 @@ data class RowUi(
     val sailingId: String,
     val departs: String,
     /**
-     * `tomorrow`, `Sun`, `Mon Dec 14` (:core dayLabel) when the boat departs on
-     * another terminal-local day than today, as the web's rows say it; null
-     * for today. A time with no day label never describes another day's boat.
+     * `tomorrow`, `Sun`, `Mon Dec 14` (:core rowDay, pinned by the labels
+     * fixtures) when the boat departs on another terminal-local day than
+     * today; null for today. A time with no day label never describes another
+     * day's boat.
      */
     val day: String? = null,
     /** `leave 5:00`, or the state in words: `past leave time`, `cancelled`, `skips this stop`, … */
@@ -96,6 +96,9 @@ enum class ReminderDelivery {
 
     /** Notifications (or this alert's channel) are off: it can't be heard. */
     NotificationsOff,
+
+    /** Battery use is restricted: Android holds the alarm until the app is opened, so it can't sound on time. */
+    Restricted,
 }
 
 data class NoticeUi(
@@ -155,7 +158,6 @@ private fun rows(
     val tz = board.timeZone
     val clock = inputs.clock
     val now = inputs.now
-    val today = localDate(now, tz)
     val armed = inputs.reminders.associateBy { it.sailingId }
     val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
     return board.sailings
@@ -175,7 +177,8 @@ private fun rows(
                 }
             val spokenMiddle = if (state == RowState.Catchable) "leave by ${fullTime(e.leaveBy, tz, clock)}" else middle
             val reminder = armed[e.sailing.id]
-            val day = departureDay(e.scheduled, today, tz)
+            // :core rowDay: the day it departs when that isn't today (`tomorrow`, `Mon`), null for today.
+            val day = rowDay(e.scheduled, now, tz)
             RowUi(
                 sailingId = e.sailing.id,
                 departs = clockTime(e.scheduled, tz, clock),
@@ -185,20 +188,11 @@ private fun rows(
                 reminderAt = reminder?.let { fullTime(Instant.ofEpochMilli(it.fireAt), tz, clock) },
                 spokenDeparture = "${fullTime(e.scheduled, tz, clock)} ferry${spokenDay(day)}, $spokenMiddle",
                 state = state,
-                reminderDelivery = reminder?.let { reminderDelivery(it, inputs.silencedSounds) } ?: ReminderDelivery.OnTime,
+                reminderDelivery =
+                    reminder?.let { reminderDelivery(it, inputs.silencedSounds, inputs.backgroundRestricted) } ?: ReminderDelivery.OnTime,
             )
         }
 }
-
-/**
- * The :core dayLabel of the terminal-local date a boat departs, relative to
- * [today]; null when it departs today. A GTFS 24:30 trip is `tomorrow`.
- */
-fun departureDay(
-    departure: Instant,
-    today: String,
-    timeZone: String,
-): String? = localDate(departure, timeZone).takeIf { it != today }?.let { dayLabel(it, today) }
 
 /** The day after `5:20 PM ferry` for TalkBack, worded as alternativeLabel does: ` tomorrow`, ` on Sun`. */
 fun spokenDay(day: String?): String =
@@ -217,9 +211,11 @@ fun spokenDay(day: String?): String =
 fun reminderDelivery(
     r: ArmedReminder,
     silenced: Set<ReminderSound>,
+    restricted: Boolean = false,
 ): ReminderDelivery =
     when {
         r.sound in silenced -> ReminderDelivery.NotificationsOff
+        restricted -> ReminderDelivery.Restricted
         !r.exact -> ReminderDelivery.About
         else -> ReminderDelivery.OnTime
     }
@@ -233,6 +229,7 @@ fun spokenReminder(
         ReminderDelivery.OnTime -> "reminder set for $at"
         ReminderDelivery.About -> "reminder set for about $at"
         ReminderDelivery.NotificationsOff -> "reminder set for $at, but notifications are off"
+        ReminderDelivery.Restricted -> "reminder set for $at, but battery use is restricted"
     }
 
 /**
@@ -248,6 +245,7 @@ fun noticeUi(
     now: Instant,
     clock: ClockFormat,
     silenced: Set<ReminderSound> = emptySet(),
+    restricted: Boolean = false,
 ): List<NoticeUi> =
     notices.mapNotNull { n ->
         when (n.kind) {
@@ -260,7 +258,7 @@ fun noticeUi(
                     NoticeKind.Moved,
                     n.detail,
                     fullTime(Instant.ofEpochMilli(r.fireAt), r.timeZone, clock),
-                    reminderDelivery(r, silenced),
+                    reminderDelivery(r, silenced, restricted),
                 )
             }
 
@@ -322,12 +320,22 @@ fun mainUiState(
             armedForAnswer?.let {
                 fullTime(Instant.ofEpochMilli(it.fireAt), board.timeZone, inputs.clock)
             },
-        reminderDelivery = armedForAnswer?.let { reminderDelivery(it, inputs.silencedSounds) } ?: ReminderDelivery.OnTime,
+        reminderDelivery =
+            armedForAnswer?.let { reminderDelivery(it, inputs.silencedSounds, inputs.backgroundRestricted) } ?: ReminderDelivery.OnTime,
         answerKey = "${answer.state}|${answer.primary?.sailingId}",
-        spoken = spokenAnswer(answer, board, route.plan, inputs.clock),
+        spoken = spokenAnswer(answer, board, route.plan, inputs.clock, now),
         rows = rows(board, route, answer, inputs),
         footnote = footnote(route, snapshot),
-        notices = noticeUi(inputs.notices, inputs.reminders, snapshot, now, inputs.clock, inputs.silencedSounds),
+        notices =
+            noticeUi(
+                inputs.notices,
+                inputs.reminders,
+                snapshot,
+                now,
+                inputs.clock,
+                inputs.silencedSounds,
+                inputs.backgroundRestricted,
+            ),
         advisory = advisory.ui,
         hasCommute = settings.commutes.isNotEmpty(),
         browsingAwayFromCommute = browse != null && settings.commutes.isNotEmpty(),

@@ -58,22 +58,39 @@ class Navigator {
     private val state = MutableStateFlow<List<Screen>>(listOf(Screen.Main))
     val stack: StateFlow<List<Screen>> = state.asStateFlow()
 
+    private val returned = MutableStateFlow<Screen?>(null)
+
+    /**
+     * The screen the last Back (or save, or delete) closed, until the screen
+     * underneath has put focus back on the control that opened it
+     * ([focusReturned]).
+     */
+    val returnedFrom: StateFlow<Screen?> = returned.asStateFlow()
+
     fun push(screen: Screen) {
+        returned.value = null
         state.value = state.value + screen
     }
 
     fun pop(): Boolean {
         if (state.value.size <= 1) return false
+        returned.value = state.value.last()
         state.value = state.value.dropLast(1)
         return true
     }
 
+    fun focusReturned() {
+        returned.value = null
+    }
+
     fun reset(vararg screens: Screen) {
+        returned.value = null
         state.value = listOf(Screen.Main) + screens
     }
 
     /** Back to where the rider was before Android ended the process in the background. */
     fun restore(screens: List<Screen>) {
+        returned.value = null
         state.value = listOf(Screen.Main) + screens.filterNot { it == Screen.Main }
     }
 }

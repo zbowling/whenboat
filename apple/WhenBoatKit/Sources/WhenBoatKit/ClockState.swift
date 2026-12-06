@@ -43,10 +43,11 @@ public struct ClockState: Sendable {
                 }
             }
             return SailingRowData(
-                sailing: e.sailing, departure: WBTime.clock(e.scheduled, tz, style), leaveBy: WBTime.clock(e.leaveBy, tz, style),
+                sailing: e.sailing, departure: WBTime.clock(e.scheduled, tz, style),
+                day: Labels.rowDay(departure: e.scheduled, now: now, timeZone: tz), leaveBy: WBTime.clock(e.leaveBy, tz, style),
                 spokenDeparture: WBTime.full(e.scheduled, tz, style), spokenLeaveBy: WBTime.full(e.leaveBy, tz, style),
                 status: status, selected: e.sailing.id == selected, reminderKey: key, armed: armed.contains(key),
-                serviceDate: e.sailing.serviceDate)
+                serviceDate: e.sailing.serviceDate, departureDate: WBTime.localDate(e.scheduled, tz))
         }
     }
 
@@ -128,6 +129,9 @@ public struct ClockState: Sendable {
 public struct SailingRowData: Identifiable, Hashable, Sendable {
     public var sailing: Sailing
     public var departure: String
+    /// `tomorrow`, `Mon`, `Mon Dec 14` under the time when the boat departs on
+    /// another terminal-local day than today; nil today (`Labels.rowDay`).
+    public var day: String?
     public var leaveBy: String
     public var spokenDeparture: String
     public var spokenLeaveBy: String
@@ -136,5 +140,8 @@ public struct SailingRowData: Identifiable, Hashable, Sendable {
     public var reminderKey: String
     public var armed: Bool
     public var serviceDate: String
+    /// The terminal-local date the boat departs (a GTFS 24:30 trip departs
+    /// the day after its service date).
+    public var departureDate: String
     public var id: String { sailing.id }
 }

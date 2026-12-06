@@ -1,7 +1,7 @@
-// One wording on every platform for a timetable date with nothing to list and
-// for a sailing offered instead of another. Pinned by
-// service/fixtures/labels/cases.json (docs/domain/leave-time.md, "Timetable
-// lines and alternatives").
+// One wording on every platform for a timetable date with nothing to list, for
+// a sailing offered instead of another, and for the day of a row whose boat
+// departs on another day. Pinned by service/fixtures/labels/cases.json
+// (docs/domain/leave-time.md, "Timetable lines and alternatives").
 package dev.whenboat.core.engine
 
 import dev.whenboat.core.model.DateStatus
@@ -48,4 +48,21 @@ fun alternativeLabel(
             else -> " on $day"
         }
     return "Use the ${fullTime(departure, timeZone, clock)} ferry$suffix"
+}
+
+/**
+ * The day under a main-screen row's time when its boat departs on another
+ * terminal-local day than today (`tomorrow`, `Mon`, `Mon Dec 14`); null for
+ * today. Labelled by the scheduled departure's date, never the service date,
+ * so a GTFS 24:30 trip seen at 11:50 PM is `tomorrow`. Pinned by
+ * service/fixtures/labels/cases.json `rowDays`.
+ */
+fun rowDay(
+    departure: Instant,
+    now: Instant,
+    timeZone: String,
+): String? {
+    val today = localDate(now, timeZone)
+    val departs = localDate(departure, timeZone)
+    return if (departs == today) null else dayLabel(departs, today)
 }

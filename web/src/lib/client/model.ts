@@ -4,6 +4,7 @@
 
 import { evaluate, nextTextChange } from "../engine/answer";
 import { BROWSING_CAPTION, directionCaption, type DirectionChoice } from "../engine/direction";
+import { rowDay } from "../engine/labels";
 import { absoluteDate, addDays, clockTime, dayLabel, fullTime, localDate, zonedInstant } from "../engine/time";
 import type { Answer, Clock, DateStatus, DepartureBoard, Plan } from "../engine/types";
 import type { Mode } from "./prefs";
@@ -15,7 +16,7 @@ export interface RowVM {
   serviceDate: string;
   dep: string;
   arr: string | null;
-  /** "tomorrow" / "Wed" when the sailing isn't today. */
+  /** The engine's `rowDay`: "tomorrow" / "Wed" when the boat departs on another day than today. */
   day: string | null;
   /** Terminal-local departure date (differs from serviceDate after midnight). */
   depDate: string;
@@ -43,7 +44,6 @@ const ROW_WORDS: Record<Exclude<RowKind, "catchable" | "noAlighting">, string> =
 
 export function rowsFor(board: DepartureBoard, now: number, plan: Plan, clock: Clock, answer: Answer | null) {
   const tz = board.timeZone;
-  const today = localDate(now, tz);
   const t = (ms: number) => clockTime(ms, tz, clock);
   return board.sailings.map((s): RowVM & { leaveBy: number; retainUntil: number; scheduled: number } => {
     const e = evaluate(s, now, plan);
@@ -59,7 +59,7 @@ export function rowsFor(board: DepartureBoard, now: number, plan: Plan, clock: C
       serviceDate: s.serviceDate,
       dep: t(e.scheduled),
       arr: s.scheduledArrival ? t(Date.parse(s.scheduledArrival)) : null,
-      day: localDate(e.scheduled, tz) === today ? null : dayLabel(localDate(e.scheduled, tz), today),
+      day: rowDay(e.scheduled, now, tz),
       depDate: localDate(e.scheduled, tz),
       label:
         kind === "catchable"

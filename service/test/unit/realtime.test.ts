@@ -9,12 +9,15 @@ import {
   type BudgetState,
 } from "../../src/lib/realtime/budget.ts";
 import { decodeFeed, StopRelationship, type RtFeed, type RtStopTimeUpdate } from "../../src/lib/realtime/gtfsrt.ts";
-import { normalizeAlerts, normalizeTripUpdates, statusAt } from "../../src/lib/realtime/normalize.ts";
+import { normalizeAlerts, normalizeTripUpdates, statusAt, withThroughTrips } from "../../src/lib/realtime/normalize.ts";
 import { inServiceHours, pollRealtime, type PollOptions } from "../../src/lib/realtime/poll.ts";
 import { countingStore, getJSON, putJSON, type ObjectStore } from "../../src/lib/store/types.ts";
-import type { DayFile, DayStop, RealtimeDoc } from "../../src/lib/types.ts";
+import { publishSnapshot } from "../../src/lib/publish/publish.ts";
+import { MemoryStore } from "../../src/lib/store/memory.ts";
+import type { DayFile, DayStop, DayTrip, RealtimeDoc, RealtimeTrip } from "../../src/lib/types.ts";
 import { sfbay } from "../../src/regions/sfbay.ts";
-import { at, fake511, MON_1650, rtBytes, seededStore } from "./helpers.ts";
+import { loadFeed, loadJSON } from "./feeds.ts";
+import { at, fake511, MON_1650, rtBytes, seededStore, snapshotOf } from "./helpers.ts";
 import { anything, like, urlOf } from "../shared/matchers.ts";
 import { encodeFeed, type FixtureFeed } from "../shared/gtfsrt-encode.ts";
 
@@ -618,5 +621,256 @@ describe("stop matching", () => {
       ["alpha", T("17:31"), false],
       ["charlie", T("17:51"), false],
     ]);
+  });
+});
+
+interface StayAboardRealtime {
+  import: { feed: string; now: string };
+  realtime: {
+    cases: {
+      id: string;
+      now: string;
+      feed?: string;
+      after?: string;
+      upstream?: "fails";
+      expect: { status: RealtimeDoc["status"]; trips: RealtimeTrip[] };
+    }[];
+  };
+}
+
+// fixtures/stay-aboard/cases.json `realtime`: polls of realtime/stay-aboard-*.json
+// against the feeds/stay-aboard import (hand-written in build.mjs).
+describe("stay-aboard realtime fan-out (fixtures/stay-aboard)", () => {
+  const fx = loadJSON("stay-aboard/cases.json") as StayAboardRealtime;
+  const byId = new Map(fx.realtime.cases.map((c) => [c.id, c]));
+  async function stayAboardStore() {
+    const now = at(fx.import.now);
+    const store = new MemoryStore(() => now);
+    await publishSnapshot(store, await snapshotOf(loadFeed(fx.import.feed), now), { now });
+    return store;
+  }
+  type Case = StayAboardRealtime["realtime"]["cases"][number];
+  async function play(store: ObjectStore, c: Case): Promise<void> {
+    const before = c.after ? byId.get(c.after) : undefined;
+    if (c.after && !before) throw new Error(`${c.id}: no case ${c.after}`);
+    if (before) await play(store, before);
+    const feed = c.feed;
+    const up = fake511({ tu: () => (c.upstream === "fails" || !feed ? new Response("down", { status: 500 }) : feed) });
+    await poll(store, at(c.now), up);
+  }
+  for (const c of fx.realtime.cases) {
+    it(c.id, async () => {
+      const store = await stayAboardStore();
+      await play(store, c);
+      const d = await doc(store);
+      expect({ status: d?.status, trips: d?.trips }).toEqual(c.expect);
+    });
+  }
+
+  it("derives a through trip from A and B after a late update is merged", async () => {
+    const store = await stayAboardStore();
+    await poll(store, at("2026-12-12T09:10:30-08:00"), fake511({ tu: () => "stay-aboard-estimates" }));
+    // 09:13: A's update is older than the one published (09:06 < 09:08), B's is newer and no longer skips Oakland.
+    const feed: FixtureFeed = {
+      header: { timestamp: at("2026-12-12T09:13:00-08:00") / 1000 },
+      entities: [
+        {
+          id: "a",
+          tripUpdate: {
+            trip: { tripId: "OA1-A", startDate: "20261212" },
+            timestamp: at("2026-12-12T09:06:00-08:00") / 1000,
+            stopTimeUpdates: [{ stopId: "72012", departure: { delay: 60 } }],
+          },
+        },
+        {
+          id: "b",
+          tripUpdate: {
+            trip: { tripId: "OA1-B", startDate: "20261212" },
+            stopTimeUpdates: [{ stopId: "7209", departure: { delay: 120 } }],
+          },
+        },
+      ],
+    };
+    await poll(
+      store,
+      at("2026-12-12T09:13:30-08:00"),
+      fake511({ tu: () => new Response(encodeFeed(feed) as Uint8Array<ArrayBuffer>) }),
+    );
+    expect(tripOf(await doc(store), "OA1-A+OA1-B")).toEqual({
+      serviceDate: "2026-12-12",
+      tripId: "OA1-A+OA1-B",
+      status: "scheduled",
+      observedAt: "2026-12-12T09:08:00-08:00",
+      stops: [
+        { terminal: "sf-ferry-building", predictedDeparture: "2026-12-12T09:24:00-08:00", skipped: false },
+        { terminal: "oakland", predictedDeparture: "2026-12-12T10:07:00-08:00", skipped: false },
+      ],
+    });
+  });
+
+  it("keeps a through trip's outage-kept cancellation when only alerts are new", async () => {
+    const store = await stayAboardStore();
+    const kept = byId.get("outage-keeps-a-through-cancellation-until-its-own-last-call");
+    if (!kept) throw new Error("fixture case missing");
+    await play(store, kept);
+    // 09:53: 511 answers again, but trip updates repeat the 09:05 feed (a duplicate); alerts are new.
+    const alerts = encodeFeed({ header: { timestamp: at("2026-12-12T09:52:00-08:00") / 1000 }, entities: [] });
+    const r = await poll(
+      store,
+      at("2026-12-12T09:53:00-08:00"),
+      fake511({
+        tu: () => "stay-aboard-cancelled",
+        alerts: () => new Response(alerts as Uint8Array<ArrayBuffer>),
+      }),
+    );
+    expect(r.status).not.toBe("failed");
+    expect((await doc(store))?.trips.map((t) => `${t.tripId} ${t.status}`)).toEqual([
+      "OA1-A+OA1-B cancelled",
+      "OA2-A+OA2-B@10-10 cancelled",
+      "OA2-A+OA2-B@20-10 cancelled",
+      "OA2-B cancelled",
+    ]);
+  });
+
+  it("ignores an upstream update that names a through trip", async () => {
+    const store = await stayAboardStore();
+    const feed: FixtureFeed = {
+      header: { timestamp: at("2026-12-12T09:05:00-08:00") / 1000 },
+      entities: [
+        {
+          id: "x",
+          tripUpdate: { trip: { tripId: "OA1-A+OA1-B", startDate: "20261212", scheduleRelationship: "CANCELED" } },
+        },
+      ],
+    };
+    const r = await poll(
+      store,
+      at("2026-12-12T09:05:30-08:00"),
+      fake511({ tu: () => new Response(encodeFeed(feed) as Uint8Array<ArrayBuffer>) }),
+    );
+    expect(r.stats).toEqual({ trips: 0, unknown: 1, ambiguous: 0, unsupported: 0 });
+    expect((await doc(store))?.trips).toEqual([]);
+  });
+
+  it("takes nothing from a visit an entry can't be placed on for certain", () => {
+    // A calls at x twice before the junction j: x 9:00 → y 9:10 → x 9:20 → j 9:30; B: j 9:35 → z 9:50.
+    const T = (hhmm: string) => `2026-12-12T${hhmm}:00-08:00`;
+    const stop = (terminal: string, hhmm: string, seq?: number): DayStop => ({
+      terminal,
+      stopId: terminal,
+      ...(seq === undefined ? {} : { stopSequence: seq }),
+      arrival: T(hhmm),
+      departure: T(hhmm),
+      pickup: "normal",
+      dropOff: "normal",
+    });
+    const through = (seqA: number, on: string, hhmm: string): DayTrip => ({
+      tripId: `A+B@${String(seqA)}-2`,
+      routeId: "R",
+      headsign: null,
+      stops: [stop(on, hhmm), stop("z", "09:50")],
+    });
+    const day: DayFile = {
+      apiVersion: 1,
+      region: "sfbay",
+      date: "2026-12-12",
+      status: "service",
+      timeZone: "America/Los_Angeles",
+      schedule: {
+        version: "test",
+        synthetic: true,
+        source: { id: "test", name: "Test", feedVersion: null, url: null },
+        coverage: null,
+      },
+      trips: [
+        {
+          tripId: "A",
+          routeId: "R",
+          stops: [stop("x", "09:00", 1), stop("y", "09:10", 2), stop("x", "09:20", 3), stop("j", "09:30", 4)],
+        },
+        through(1, "x", "09:00"),
+        through(2, "y", "09:10"),
+        through(3, "x", "09:20"),
+        { tripId: "B", routeId: "R", stops: [stop("j", "09:35", 1), stop("z", "09:50", 2)] },
+      ],
+    };
+    const entry = (stops: RealtimeTrip["stops"]): RealtimeTrip => ({
+      serviceDate: "2026-12-12",
+      tripId: "A",
+      status: "scheduled",
+      observedAt: T("08:55"),
+      stops,
+    });
+    const skip = (terminal: string) => ({ terminal, predictedDeparture: null, skipped: true });
+    const late = (terminal: string, hhmm: string) => ({ terminal, predictedDeparture: T(hhmm), skipped: false });
+    const derived = (stops: RealtimeTrip["stops"]) =>
+      withThroughTrips([entry(stops)], { [day.date]: day })
+        .filter((t) => t.tripId !== "A")
+        .map((t) => [t.tripId, t.stops.map((x) => (x.skipped ? `${x.terminal} skipped` : x.terminal))]);
+    // One x entry: the first or the second visit? Neither x ride takes it.
+    expect(derived([skip("x")])).toEqual([]);
+    // x then y: the x entry can only be the first visit.
+    expect(derived([skip("x"), late("y", "09:12")])).toEqual([
+      ["A+B@1-2", ["x skipped"]],
+      ["A+B@2-2", ["y"]],
+    ]);
+    // y then x: the x entry can only be the second visit.
+    expect(derived([late("y", "09:12"), skip("x")])).toEqual([
+      ["A+B@2-2", ["y"]],
+      ["A+B@3-2", ["x skipped"]],
+    ]);
+  });
+
+  it("observedAt is A's when the through trip takes anything from A (its cancellation first), else B's", async () => {
+    const sat = (await snapshotOf(loadFeed(fx.import.feed), at(fx.import.now))).days.find(
+      (d) => d.date === "2026-12-12",
+    );
+    if (!sat) throw new Error("no 2026-12-12 day file");
+    const T = (hhmm: string) => `2026-12-12T${hhmm}:00-08:00`;
+    const entry = (
+      tripId: string,
+      hhmm: string,
+      status: RealtimeTrip["status"],
+      stops: RealtimeTrip["stops"] = [],
+    ): RealtimeTrip => ({ serviceDate: "2026-12-12", tripId, status, observedAt: T(hhmm), stops });
+    const late = (terminal: string, hhmm: string) => ({ terminal, predictedDeparture: T(hhmm), skipped: false });
+    const skip = (terminal: string) => ({ terminal, predictedDeparture: null, skipped: true });
+    // OA1-A: SF 09:20 → Main Street 09:40; OA1-B: Main Street 09:45 → Oakland → SF.
+    const through = (...entries: RealtimeTrip[]) =>
+      withThroughTrips(entries, { [sat.date]: sat }).find((t) => t.tripId === "OA1-A+OA1-B");
+    const want = (hhmm: string, status: RealtimeTrip["status"], stops: RealtimeTrip["stops"] = []) =>
+      entry("OA1-A+OA1-B", hhmm, status, stops);
+    // Both cancelled: A's, whether it's older or newer than B's.
+    expect(through(entry("OA1-A", "09:01", "cancelled"), entry("OA1-B", "09:07", "cancelled"))).toEqual(
+      want("09:01", "cancelled"),
+    );
+    expect(through(entry("OA1-A", "09:07", "cancelled"), entry("OA1-B", "09:01", "cancelled"))).toEqual(
+      want("09:07", "cancelled"),
+    );
+    // Only A cancelled: A's, though B skips Oakland in a newer update.
+    expect(
+      through(entry("OA1-A", "09:02", "cancelled"), entry("OA1-B", "09:09", "scheduled", [skip("oakland")])),
+    ).toEqual(want("09:02", "cancelled"));
+    // Only B cancelled: B's, though A has a newer estimate at the boarding stop (the trip takes nothing from A).
+    expect(
+      through(
+        entry("OA1-A", "09:08", "scheduled", [late("sf-ferry-building", "09:24")]),
+        entry("OA1-B", "09:02", "cancelled"),
+      ),
+    ).toEqual(want("09:02", "cancelled"));
+    // A's entry is only for Main Street, not the boarding visit: B's, though A's is newer.
+    expect(
+      through(
+        entry("OA1-A", "09:08", "scheduled", [late("main-street-alameda", "09:44")]),
+        entry("OA1-B", "09:03", "scheduled", [skip("oakland")]),
+      ),
+    ).toEqual(want("09:03", "scheduled", [skip("oakland")]));
+    // Both give a stop: A's, though B's is newer.
+    expect(
+      through(
+        entry("OA1-A", "09:03", "scheduled", [late("sf-ferry-building", "09:24")]),
+        entry("OA1-B", "09:08", "scheduled", [skip("oakland")]),
+      ),
+    ).toEqual(want("09:03", "scheduled", [late("sf-ferry-building", "09:24"), skip("oakland")]));
   });
 });

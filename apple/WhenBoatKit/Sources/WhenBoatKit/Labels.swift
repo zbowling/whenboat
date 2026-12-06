@@ -1,8 +1,9 @@
 import Foundation
 
-// One wording, with a day label, for a timetable date with nothing to list
-// and for a sailing offered instead of another (docs/domain/leave-time.md,
-// "Timetable lines and alternatives"). Pinned by service/fixtures/labels.
+// One wording, with a day label, for a timetable date with nothing to list,
+// for a sailing offered instead of another and for a main-screen row from
+// another day (docs/domain/leave-time.md, "Timetable lines and
+// alternatives"). Pinned by service/fixtures/labels.
 
 public enum Labels {
     /// The line under a timetable date that has nothing to list, from the
@@ -32,5 +33,17 @@ public enum Labels {
         case "tomorrow": return "Use the \(time) ferry tomorrow"
         default: return "Use the \(time) ferry on \(day)"
         }
+    }
+
+    /// The day under a main-screen row's time when its boat departs on another
+    /// terminal-local day than today: `tomorrow`, `Mon` (2–6 days ahead) or
+    /// `Mon Dec 14`; nil for today. It uses the date the boat departs (its
+    /// scheduled departure in `timeZone`, the board's zone), never its service
+    /// date, so a GTFS 24:30 trip seen at 11:50 PM is `tomorrow` and seen at
+    /// 12:10 AM is today. Identical in 12 and 24 hour time.
+    public static func rowDay(departure: Date, now: Date, timeZone: String) -> String? {
+        let date = WBTime.localDate(departure, timeZone)
+        let today = WBTime.localDate(now, timeZone)
+        return date == today ? nil : WBTime.dayLabel(date, today: today)
     }
 }

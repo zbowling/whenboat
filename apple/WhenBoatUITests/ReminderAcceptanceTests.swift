@@ -107,6 +107,84 @@ final class ReminderAcceptanceTests: XCTestCase {
         attach("cancelled-alternative-sheet")
     }
 
+    /// A new timetable renames the 5:20's trip id: the reminder follows it
+    /// silently (the same bell, no removal notice, and the OS request moves
+    /// to the new key at the same 5:00 PM, read from the dump). Then the OS
+    /// hands the alert over late (docs/domain/leave-time.md "Delivery"): at
+    /// 5:12 the boat is still in port, so it shows; at 5:21 it has left, so
+    /// nothing shows and the reminder ends. Runs after the grant flow, on a
+    /// simulator that already allows notifications.
+    func testRenamedTripThenLateDelivery() throws {
+        app.launch()
+        armThe520(confirmation: "Boat horn set for 5:00 PM")
+        expect(element(containing: "Reminder set for 5:00 PM"), "bell row")
+
+        app.terminate()
+        let renamed = base + ["-WBDemoRename", "SEA-sf--1720"]
+        app.launchArguments = renamed
+        app.launch()
+        expect(element(containing: "Reminder set for 5:00 PM"), "the bell on the renamed 5:20")
+        XCTAssertFalse(element(containing: "no longer in the timetable").exists, "a renamed trip is not a removal")
+        XCTAssertFalse(element(containing: "was cancelled").exists, "a renamed trip is not a cancellation")
+        attach("renamed-keeps-the-reminder")
+
+        // Late, but the boat is still in port: the alert shows.
+        app.terminate()
+        app.launchArguments = renamed + ["-WBDemoDeliverAt", "2026-12-07T17:12:00-08:00"]
+        app.launch()
+        let leaveNow = banner(containing: "Leave now for the 5:20 PM ferry")
+        expect(leaveNow, "the late alert while the boat is in port", timeout: 12)
+        attach("late-delivery-in-port")
+        expect(element(containing: "Reminder set for 5:00 PM"), "the reminder after it sounded")
+        expectGone(leaveNow, "the late alert's banner", timeout: 20)
+
+        // After the boat has left: nothing, and the reminder ends.
+        app.terminate()
+        app.launchArguments = renamed + ["-WBDemoDeliverAt", "2026-12-07T17:21:00-08:00"]
+        app.launch()
+        expectGone(element(containing: "Reminder set for"), "the bell after a late delivery for a gone boat", timeout: 12)
+        XCTAssertFalse(leaveNow.waitForExistence(timeout: 6), "no Leave now for a boat that has gone")
+        attach("late-delivery-gone")
+    }
+
+    /// A new timetable renames two armed trips (docs/platforms/apple.md "Live
+    /// Activity"). The rider had taken the 5:20 off the Lock Screen (as a
+    /// swipe would): it stays off under its new key, never brought back by
+    /// itself. The 6:05 was on the Lock Screen: it stays on, under its new key
+    /// (its timer start, read from the dump, is unchanged). Runs after the
+    /// grant flow, on a simulator that already allows notifications.
+    func testRenamedTripKeepsTheLockScreenChoice() throws {
+        app.launch()
+        arm("5:20 PM ferry", confirmation: "Boat horn set for 5:00 PM")
+        arm("6:05 PM ferry", confirmation: "Boat horn set for 5:45 PM")
+        openFromTimetable("5:20 PM ferry")
+        expect(app.buttons["Remove from Lock Screen"], "the 5:20 on the Lock Screen once armed").tap()
+        expect(app.buttons["Show on Lock Screen"], "the 5:20 off the Lock Screen")
+        closeSheets()
+
+        app.terminate()
+        app.launchArguments = base + ["-WBDemoRename", "SEA-sf--1720,SEA-sf--1805"]
+        app.launch()
+        expect(element(containing: "Reminder set for 5:00 PM"), "the bell on the renamed 5:20")
+        openFromTimetable("5:20 PM ferry")
+        expect(app.buttons["Show on Lock Screen"], "the renamed 5:20 still off the Lock Screen")
+        XCTAssertFalse(app.buttons["Remove from Lock Screen"].exists, "a removed activity is never brought back by itself")
+        app.swipeUp()  // the Lock Screen link sits below the alert summary
+        attach("renamed-stays-off-the-lock-screen")
+        closeSheets()
+        openFromTimetable("6:05 PM ferry")
+        expect(app.buttons["Remove from Lock Screen"], "the renamed 6:05 still on the Lock Screen")
+        app.swipeUp()
+        attach("renamed-stays-on-the-lock-screen")
+        closeSheets()
+    }
+
+    /// A notification banner on screen (SpringBoard draws it, even over the app).
+    private func banner(containing text: String) -> XCUIElement {
+        XCUIApplication(bundleIdentifier: "com.apple.springboard").descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
     /// Opens an armed sailing from its bell row, removes the reminder and
     /// closes the sheet.
     private func removeReminder(from row: XCUIElement) {
@@ -118,12 +196,26 @@ final class ReminderAcceptanceTests: XCTestCase {
 
     /// Arms the 5:20 from the timetable (permission already given) and goes
     /// back to the main screen.
-    private func armThe520(confirmation: String) {
-        app.buttons["Full timetable"].tap()
-        let row = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "5:20 PM ferry")).firstMatch
-        expect(row, "5:20 row").tap()
+    private func armThe520(confirmation: String) { arm("5:20 PM ferry", confirmation: confirmation) }
+
+    /// Arms a sailing from the timetable (`5:20 PM ferry`, permission already
+    /// given) and goes back to the main screen.
+    private func arm(_ ferry: String, confirmation: String) {
+        openFromTimetable(ferry)
         expect(app.buttons["Set leave alert"], "Set leave alert").tap()
         expect(element(containing: confirmation), confirmation)
+        closeSheets()
+    }
+
+    /// Opens a sailing's reminder sheet from the full timetable.
+    private func openFromTimetable(_ ferry: String) {
+        app.buttons["Full timetable"].tap()
+        let row = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", ferry)).firstMatch
+        expect(row, "\(ferry) row").tap()
+    }
+
+    /// Closes the reminder sheet and the timetable under it.
+    private func closeSheets() {
         app.buttons["Close"].tap()
         if app.buttons["Done"].exists { app.buttons["Done"].tap() }
     }

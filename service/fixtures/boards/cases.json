@@ -761,6 +761,13 @@
         "status": "cancelled",
         "observedAt": "2026-12-07T19:58:00-08:00",
         "stops": []
+      },
+      {
+        "serviceDate": "2026-12-07",
+        "tripId": "A2",
+        "status": "cancelled",
+        "observedAt": "2026-12-07T19:58:00-08:00",
+        "stops": []
       }
     ],
     "alerts": [
@@ -1589,6 +1596,236 @@
             "activePeriods": []
           }
         ]
+      }
+    },
+    {
+      "id": "every-sailing-cancelled-stays-service",
+      "now": "2026-12-07T20:00:00-08:00",
+      "from": "main-street-alameda",
+      "to": "oakland",
+      "window": {
+        "start": "2026-12-07",
+        "days": 1
+      },
+      "cached": {
+        "start": "2026-12-07",
+        "end": "2026-12-08"
+      },
+      "useRealtime": true,
+      "expect": {
+        "apiVersion": 1,
+        "region": "sfbay",
+        "timeZone": "America/Los_Angeles",
+        "from": {
+          "id": "main-street-alameda",
+          "name": "Main Street Alameda Ferry Terminal",
+          "shortName": "Main Street Alameda"
+        },
+        "to": {
+          "id": "oakland",
+          "name": "Oakland Ferry Terminal",
+          "shortName": "Oakland"
+        },
+        "generatedAt": "2026-12-07T20:00:00-08:00",
+        "schedule": {
+          "version": "sb-fx-0001",
+          "synthetic": true,
+          "source": {
+            "id": "fixture",
+            "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+            "feedVersion": "fixture-1",
+            "url": null
+          },
+          "coverage": {
+            "start": "2026-12-07",
+            "end": "2026-12-08"
+          }
+        },
+        "realtime": {
+          "status": "fresh",
+          "observedAt": "2026-12-07T19:58:00-08:00",
+          "fetchedAt": "2026-12-07T19:58:30-08:00"
+        },
+        "dates": [
+          {
+            "date": "2026-12-07",
+            "status": "service"
+          }
+        ],
+        "sailings": [
+          {
+            "id": "sfbay:2026-12-07:A2:main-street-alameda:oakland",
+            "serviceDate": "2026-12-07",
+            "tripId": "A2",
+            "routeId": "OA",
+            "scheduledDeparture": "2026-12-07T18:25:00-08:00",
+            "scheduledArrival": "2026-12-07T18:40:00-08:00",
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "cancelled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          }
+        ],
+        "alerts": []
+      }
+    },
+    {
+      "id": "one-way-day-is-no-service-for-the-reverse-pair",
+      "now": "2026-12-14T08:00:00-08:00",
+      "from": "main-street-alameda",
+      "to": "sf-ferry-building",
+      "window": {
+        "start": "2026-12-14",
+        "days": 1
+      },
+      "cached": {
+        "start": "2026-12-12",
+        "end": "2026-12-16"
+      },
+      "useRealtime": false,
+      "expect": {
+        "apiVersion": 1,
+        "region": "sfbay",
+        "timeZone": "America/Los_Angeles",
+        "from": {
+          "id": "main-street-alameda",
+          "name": "Main Street Alameda Ferry Terminal",
+          "shortName": "Main Street Alameda"
+        },
+        "to": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco"
+        },
+        "generatedAt": "2026-12-14T08:00:00-08:00",
+        "schedule": {
+          "version": "sb-fx-0001",
+          "synthetic": true,
+          "source": {
+            "id": "fixture",
+            "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+            "feedVersion": "fixture-1",
+            "url": null
+          },
+          "coverage": {
+            "start": "2026-12-12",
+            "end": "2026-12-16"
+          }
+        },
+        "realtime": {
+          "status": "none",
+          "observedAt": null,
+          "fetchedAt": null
+        },
+        "dates": [
+          {
+            "date": "2026-12-14",
+            "status": "noService"
+          }
+        ],
+        "sailings": [],
+        "alerts": []
+      }
+    },
+    {
+      "id": "uncovered-day-file-in-hand-stays-not-covered",
+      "now": "2026-12-12T08:00:00-08:00",
+      "from": "alameda-bohol-circle",
+      "to": "jack-london-water-shuttle",
+      "window": {
+        "start": "2026-12-12",
+        "days": 4
+      },
+      "cached": {
+        "start": "2026-12-12",
+        "end": "2026-12-14"
+      },
+      "useRealtime": false,
+      "expect": {
+        "apiVersion": 1,
+        "region": "sfbay",
+        "timeZone": "America/Los_Angeles",
+        "from": {
+          "id": "alameda-bohol-circle",
+          "name": "Alameda Bohol Circle Dock",
+          "shortName": "Alameda Bohol Circle"
+        },
+        "to": {
+          "id": "jack-london-water-shuttle",
+          "name": "Jack London Square Water Shuttle Dock",
+          "shortName": "Jack London Water Shuttle"
+        },
+        "generatedAt": "2026-12-12T08:00:00-08:00",
+        "schedule": {
+          "version": "sb-fx-0001",
+          "synthetic": true,
+          "source": {
+            "id": "fixture",
+            "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+            "feedVersion": "fixture-1",
+            "url": null
+          },
+          "coverage": {
+            "start": "2026-12-12",
+            "end": "2026-12-14"
+          }
+        },
+        "realtime": {
+          "status": "none",
+          "observedAt": null,
+          "fetchedAt": null
+        },
+        "dates": [
+          {
+            "date": "2026-12-12",
+            "status": "service"
+          },
+          {
+            "date": "2026-12-13",
+            "status": "service"
+          },
+          {
+            "date": "2026-12-14",
+            "status": "notCovered"
+          },
+          {
+            "date": "2026-12-15",
+            "status": "notCovered"
+          }
+        ],
+        "sailings": [
+          {
+            "id": "sfbay:2026-12-12:WS1:alameda-bohol-circle:jack-london-water-shuttle",
+            "serviceDate": "2026-12-12",
+            "tripId": "WS1",
+            "routeId": "77075",
+            "scheduledDeparture": "2026-12-12T09:00:00-08:00",
+            "scheduledArrival": "2026-12-12T09:07:00-08:00",
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          },
+          {
+            "id": "sfbay:2026-12-13:WU1:alameda-bohol-circle:jack-london-water-shuttle",
+            "serviceDate": "2026-12-13",
+            "tripId": "WU1",
+            "routeId": "77075",
+            "scheduledDeparture": "2026-12-13T09:00:00-08:00",
+            "scheduledArrival": "2026-12-13T09:07:00-08:00",
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          }
+        ],
+        "alerts": []
       }
     }
   ]

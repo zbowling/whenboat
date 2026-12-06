@@ -5,17 +5,18 @@ pass: Swift, Kotlin and TypeScript. They are independent of networking. The
 service owns them, and each client test suite reads them from here by
 relative path.
 
-| Path                                         | What it pins                                                                                                                                                                                                                                                                                                                | Consumers                                                |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `scenarios/*.json` (`index.json` lists them) | The leave-time answer: state, chosen sailing, exact leave-by instant, seconds remaining, next option, missed sailing, estimate label, and every display string in 12 h and 24 h                                                                                                                                             | Apple, Android, web                                      |
-| `direction/cases.json`                       | Automatic morning/evening choice, windows, manual override expiry                                                                                                                                                                                                                                                           | Apple, Android, web                                      |
-| `reminders/cases.json`                       | "Catch this boat": reminder key, alert instant, notification text, confirmation, too-late and cancelled handling (`cases`); reconciling an armed reminder when new data arrives: move earlier, fire now, remove with alternatives, end, keep (`reconcile`)                                                                  | Apple, Android, web                                      |
-| `estimates/cases.json`                       | Optional walking estimate (path distance and pace, rounded up), the bay-crossing distance trap, drive-time parking question                                                                                                                                                                                                 | Apple, Android, web                                      |
-| `boards/cases.json`                          | Offline board building from day files + realtime: stop order, pickup/drop-off, realtime joins, coverage, per-pair date status                                                                                                                                                                                               | Apple, Android, web, service `/departures`               |
-| `advisories/cases.json`                      | Owner-written advisory banners: FNV-1a dismissal hash and key, a pair's route ids from cached day files, scope, active periods, severity order, one banner + count, attribution, dismissal, cache age, malformed items, `nextChange` (`hashVectors`, `dismissKeys`, `routeIds`, `cases`); the `/alerts` read path (`serve`) | Apple, Android, web (all but `serve`); service (`serve`) |
-| `labels/cases.json`                          | One wording with day labels: a timetable date's empty line (`dateLines`) and an offered alternative (`alternatives`, `Use the 6:05 PM ferry`)                                                                                                                                                                               | Apple, Android, web                                      |
-| `glance/cases.json`                          | Glance strings: the absolute title and ferry for a scenario's answer (`answers`, by scenario id), the live countdown line and route (`live`)                                                                                                                                                                                | Apple, Android                                           |
-| `feeds/`, `realtime/`                        | GTFS and GTFS-RT inputs for the importer and poller                                                                                                                                                                                                                                                                         | service                                                  |
+| Path                                         | What it pins                                                                                                                                                                                                                                                                                                                                                                                     | Consumers                                                |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| `scenarios/*.json` (`index.json` lists them) | The leave-time answer: state, chosen sailing, exact leave-by instant, seconds remaining, next option, missed sailing, estimate label, and every display string in 12 h and 24 h                                                                                                                                                                                                                  | Apple, Android, web                                      |
+| `direction/cases.json`                       | Automatic morning/evening choice, windows, manual override expiry                                                                                                                                                                                                                                                                                                                                | Apple, Android, web                                      |
+| `reminders/cases.json`                       | "Catch this boat": reminder key, alert instant, notification text, confirmation, too-late and cancelled handling (`cases`); reconciling an armed reminder when new data arrives: move earlier, fire now, remove with alternatives, end, keep, and re-keying a renamed trip (`reconcile`, with `rekey`); what an alert the OS delivers (maybe late) shows: show, drop, or the removal (`deliver`) | Apple, Android, web                                      |
+| `estimates/cases.json`                       | Optional walking estimate (path distance and pace, rounded up), the bay-crossing distance trap, drive-time parking question                                                                                                                                                                                                                                                                      | Apple, Android, web                                      |
+| `boards/cases.json`                          | Offline board building from day files + realtime: stop order, pickup/drop-off, realtime joins, coverage, per-pair date status                                                                                                                                                                                                                                                                    | Apple, Android, web, service `/departures`               |
+| `advisories/cases.json`                      | Owner-written advisory banners: FNV-1a dismissal hash and key, a pair's route ids from cached day files, scope, active periods, severity order, one banner + count, attribution, dismissal, cache age, malformed items, `nextChange` (`hashVectors`, `dismissKeys`, `routeIds`, `cases`); the `/alerts` read path (`serve`)                                                                      | Apple, Android, web (all but `serve`); service (`serve`) |
+| `labels/cases.json`                          | One wording with day labels: a timetable date's empty line (`dateLines`), an offered alternative (`alternatives`, `Use the 6:05 PM ferry`), the day under a main-screen row from another day (`rowDays`, `tomorrow`)                                                                                                                                                                             | Apple, Android, web                                      |
+| `glance/cases.json`                          | Glance strings: the absolute title and ferry for a scenario's answer (`answers`, by scenario id), the live countdown line and route (`live`)                                                                                                                                                                                                                                                     | Apple, Android                                           |
+| `stay-aboard/cases.json`                     | Stay-aboard through trips: the sfbay junction list (`config`), the day-file trips, order and destinations the importer must produce from `feeds/stay-aboard` (`import`, with positives and negatives), and the realtime fan-out from `realtime/stay-aboard-*.json`, outage included (`realtime`)                                                                                                 | service                                                  |
+| `feeds/`, `realtime/`                        | GTFS and GTFS-RT inputs for the importer and poller                                                                                                                                                                                                                                                                                                                                              | service                                                  |
 
 Must-know cases:
 
@@ -41,7 +42,26 @@ Must-know cases:
   `same-data-again-changes-nothing`: never later, never twice.
   `revised-deadline-passed-fires-now`: a deadline pulled into the past
   sounds the alert once, now. `boat-leaving-early-ends-the-reminder-silently`:
-  no "Leave now" for a boat that has gone.
+  no "Leave now" for a boat that has gone. `departed-at-exactly-*`,
+  `*-and-departed-ends-silently`, `alert-due-exactly-now-is-not-sounded-twice`
+  and `alternatives-start-after-the-reminders-sailing`: rule 1 is inclusive
+  and comes first, rule 5′ at the boundary, alternatives anchored at the
+  sailing.
+- `renamed-trip-keeps-the-reminder` (reminders `reconcile`): a new timetable
+  renames T1720 to T1720N at the same 5:20, so the reminder follows it
+  silently (`rekey`). `renamed-and-retimed-is-gone` and
+  `two-same-time-sailings-is-gone`: no unique same-time match, so it's gone.
+- `after-the-departure-drops-silently` (reminders `deliver`): an alert the OS
+  hands over after the boat left shows nothing. `late-but-the-boat-is-still-in-port-shows-the-alert`
+  still says Leave now, and `a-delay-never-revives-a-late-alert` drops it.
+- `every-sailing-cancelled-stays-service`,
+  `one-way-day-is-no-service-for-the-reverse-pair` and
+  `uncovered-day-file-in-hand-stays-not-covered` (boards): realtime never
+  changes a date, direction matters, and coverage wins over a day file in
+  hand.
+- `split-run-at-main-street` (stay-aboard `import`): the operator's one boat
+  SF 9:20 → Main Street 9:40 → Oakland 9:55, split in two GTFS trips, gives
+  one through trip `OA1-A+OA1-B`. Its nine negatives must give none.
 - `water-shuttle-monday-no-trips` (advisories): the shuttle runs nothing on
   Mondays, yet a route-scoped advisory still shows, because route ids come
   from every cached day file (`routeIds.shuttle-on-a-monday`).
@@ -50,6 +70,12 @@ Must-know cases:
   back.
 - `malformed-items` (advisories): a missing `terminals` array drops the item.
   It never turns it region-wide.
+
+`stay-aboard` is the service's alone. The service imports `feeds/stay-aboard`
+with the real sfbay config (`import`, `config`) and polls the
+`realtime/stay-aboard-*.json` inputs against it (`realtime`). Clients see
+through trips only as ordinary day-file trips and realtime entries, so they
+run nothing new for them.
 
 `glance` reuses scenarios by id: run the scenario's answer, then the glance
 function, in 12 h and 24 h. It doesn't pin the `to …` destination line, Demo

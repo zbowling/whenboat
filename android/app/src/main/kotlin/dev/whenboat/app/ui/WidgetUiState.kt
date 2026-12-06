@@ -1,10 +1,13 @@
 package dev.whenboat.app.ui
 
+import dev.whenboat.core.engine.Answer
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.glanceNextChange
 import dev.whenboat.core.engine.glanceText
+import dev.whenboat.core.engine.spokenGlance
+import dev.whenboat.core.model.DepartureBoard
 import java.time.Instant
 
 /** The same words as the footnote's and the widget's demo marker. */
@@ -30,6 +33,10 @@ data class WidgetUiState(
     val nextUpdate: Instant?,
     /** The sailing `Leave 5:00` is about; null outside leave states. */
     val sailingId: String? = null,
+    /** What TalkBack says for the title and detail: the same words with day periods (`Leave 5:00 PM. 5:20 PM ferry to …`). */
+    val spoken: String = listOfNotNull(headline, detail).joinToString(". "),
+    /** [next] as TalkBack says it (`Next option: leave 5:45 PM`). */
+    val spokenNext: String? = next,
 )
 
 data class LeaveParts(
@@ -100,9 +107,23 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
                 deepLink = "whenboat://board?from=${route.from.id}&to=${route.to.id}&commute=${commute.id}",
                 nextUpdate = nextUpdate,
                 sailingId = if (leaving) answer.primary?.sailingId else null,
+                spoken = spoken(answer, board, route, inputs),
+                spokenNext = spokenGlance(answer, board, route.plan, inputs.clock, now).next,
             )
         }
     }
+}
+
+/** `Leave 5:00 PM. 5:20 PM ferry to Alameda Seaplane`: the glance text as TalkBack says it. */
+private fun spoken(
+    answer: Answer,
+    board: DepartureBoard,
+    route: RouteContext,
+    inputs: UiInputs,
+): String {
+    val heard = spokenGlance(answer, board, route.plan, inputs.clock, inputs.now)
+    val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
+    return "${heard.title}. ${heard.detail}${if (leaving) " to ${route.to.shortName}" else ""}"
 }
 
 /**
@@ -144,9 +165,10 @@ fun tileUiState(inputs: UiInputs): TileUiState {
         armed = armed != null,
         sailingId = w.sailingId,
         // Synthetic data is always marked, also to TalkBack.
-        description = listOfNotNull(w.headline, w.detail, DEMO_MARKER.takeIf { w.demo }).joinToString(". "),
+        description = listOfNotNull(w.spoken, DEMO_MARKER.takeIf { w.demo }).joinToString(". "),
         reminderAt = armed?.let { fullTime(Instant.ofEpochMilli(it.fireAt), it.timeZone, inputs.clock) },
         demo = w.demo,
-        reminderDelivery = armed?.let { reminderDelivery(it, inputs.silencedSounds) } ?: ReminderDelivery.OnTime,
+        reminderDelivery =
+            armed?.let { reminderDelivery(it, inputs.silencedSounds, inputs.backgroundRestricted) } ?: ReminderDelivery.OnTime,
     )
 }

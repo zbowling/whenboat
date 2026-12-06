@@ -85,27 +85,11 @@ fun liveUpdateText(
     )
 
 /**
- * The live countdown for [sailingId] on [board] with [plan]: leave-by from the
- * per-sailing rule (a fresh earlier estimate moves it, a delay doesn't) and
- * the scheduled departure. Pinned by service/fixtures/glance/cases.json
- * `live`. Null when the board doesn't list the sailing.
- */
-fun liveUpdateText(
-    board: DepartureBoard,
-    sailingId: String,
-    plan: Plan,
-    now: Instant,
-    clock: ClockFormat,
-): LiveUpdateText? {
-    val s = board.sailings.firstOrNull { it.id == sailingId } ?: return null
-    val e = evaluate(s, now, plan)
-    return liveUpdateText(e.leaveBy, e.scheduled, board.from.shortName to board.to.shortName, board.timeZone, clock)
-}
-
-/**
  * The live countdown the app shows for an armed alert ([saved]: its sailing,
- * saved minutes and alert instant). It is the pinned per-sailing line above
- * for that sailing on [board], with leave-by never later than the alert
+ * saved minutes and alert instant): the per-sailing line
+ * service/fixtures/glance/cases.json `live` pins (leave-by from the
+ * per-sailing rule: a fresh earlier estimate moves it, a delay doesn't) for
+ * that sailing on [board], with leave-by never later than the alert
  * itself: once a fresh earlier estimate has moved the alert to 4:57, the
  * countdown keeps counting to 4:57 after the estimate clears, like the alert
  * ("Never later", docs/domain/leave-time.md) and like the iOS Live Activity,

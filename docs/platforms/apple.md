@@ -286,6 +286,50 @@ strict concurrency complete).
     `Reminder set · notifications are off`, and a notice offers to turn them
     on. Nothing is re-armed until they are.
   A reminder armed while reconcile runs is merged in, never overwritten.
+- **A renamed trip** (a new timetable version renamed its trip id; docs/domain/leave-time.md
+  "Finding the sailing"): reconcile's `rekey` (`ReminderPlanner.locate`:
+  the one sailing with the same service date and scheduled departure, on a
+  board that verifies the date) is applied silently before the action. The
+  OS request is identified by the key, so the identical request (same
+  `fireAt`, title, body and sound) is added under the new key and only then
+  is the old one withdrawn; if the OS doesn't take it, the reminder stays as
+  it was and the next data tries again. The bell follows the row's new key.
+  A confirmation on screen follows only the ids (`AppModel.followRekey`,
+  `ReminderPlanner.followRekey`), so it still states the alert it
+  confirmed: when the same data also moved the alert earlier or sounded it
+  early, `Boat horn set for 5:00 PM` ends at the next recompute and only
+  `Boat horn set for 4:57 PM` stays, as without a rename. The rider's Lock
+  Screen choice follows the boat (`LiveActivities.rekey`): a key shown once
+  counts as shown under the new key (`LiveActivityPlanner.shown`), so an
+  activity the rider swiped away or removed isn't brought back by
+  `showDue`; a running one is restarted under the new key with its timer
+  start and any earlier leave-by it kept (never later). Only the foreground
+  app can start one; otherwise `LiveActivities.reconcile` ends the old one
+  as gone. A rename that arrives the second the alert is due (rule 5′) has
+  no request to move; the old request still carries its reminder (see
+  Delivery). No confirmation, no sound, no notice. Checked by
+  `RenamedTripTests` (WhenBoatKit) and the reminder acceptance run
+  (`-WBDemoRename`, below).
+- **Delivery** (docs/domain/leave-time.md "Delivery"). When an alert
+  arrives while WhenBoat is in front, `userNotificationCenter(_:willPresent:)`
+  runs the engine's `ReminderPlanner.deliver` at that instant, with the
+  newest board for the reminder's pair (`ReminderScheduler.deliver`):
+  `show` presents the banner and sound as usual (the system stamps it with
+  the delivery instant); `drop` (the boat has gone: a fresh earlier
+  estimate, else the timetable time, else the saved departure; a delay
+  never extends it) presents nothing and ends the reminder; `remove`
+  presents nothing and shows reconcile's removal notice with its
+  alternatives instead. The reminder judged is the one armed under the
+  alert's identifier, else the one its request carries: every leave
+  alert's request carries its reminder in `userInfo`
+  (`ArmedReminder.userInfoValue`, `ReminderPlanner.delivered`), so an alert
+  under the old key of a trip renamed the second it was due, or one whose
+  saved reminders a later build can't read, is still judged (shown while
+  the boat is in port, nothing once it has gone). A routine heads-up, and a
+  leave alert with no reminder to judge (a request from a build before
+  this one), is presented unchanged, as before delivery was judged. When
+  WhenBoat isn't in front, iOS and macOS present the alert themselves
+  without running app code (see Platform differences).
 - **Routine heads-up** (Settings, off by default). Same semantics as
   Android: on commute days only, one per commute window, 10 minutes before
   the leave-by of the first boat catchable once the window opens (never
@@ -297,6 +341,22 @@ strict concurrency complete).
 - The watch receives the phone's notifications through the system's normal
   routing, with a haptic. The custom horn plays on the phone; the watch
   plays its own system sound.
+
+## Rows from another day
+
+A main-screen row (and an App Intent snippet row) whose boat departs on
+another terminal-local day than today carries the engine's day under its
+time (`Labels.rowDay`: `tomorrow`, `Mon`, `Mon Dec 14`; nil today), in the
+footnote size and `ink2`, so a time never describes another day's boat
+unlabelled: after the last boat, or on a Friday evening for a weekday-only
+route. VoiceOver says it after the ferry as an alternative does (`7:10 AM
+ferry tomorrow`, `4:40 PM ferry on Mon`), and so does the spoken intent
+answer. The timetable's rows sit under their service date's header, so
+one carries a day only when its boat departs on another date than its
+section's (a GTFS 24:30 trip). The large widget's rows carry it too (11 pt
+`ink2` under the time; a row with one is 40 pt tall instead of 34; not
+captured yet, since the demo widget is pinned to Monday 4:48 PM), and its
+timeline adds an entry when a row's day changes (at midnight).
 
 ## Timetable
 
@@ -367,7 +427,8 @@ and there is no push token or server.
   starts only for a boat leaving within 8 hours. An alert armed earlier (the
   evening before) gets its activity the first time WhenBoat is in the
   foreground within that window (`LiveActivities.showDue`); an activity the
-  rider swiped away is never brought back by itself. Removing the reminder
+  rider swiped away is never brought back by itself, also after a new
+  timetable renames its trip (`LiveActivityPlanner`). Removing the reminder
   ends it; Reset ends all of them.
 - **Content** comes from `CatchGlance` (WhenBoatKit, unit-tested):
   `San Francisco → Alameda Seaplane`, `Leave by 5:00`, `5:20 ferry`, and the
@@ -498,7 +559,11 @@ demo state: no commutes, reminders or pending notifications left by an
 earlier run, so the reminder UI test can run again on the same simulator.
 Also Debug only, in demo mode: `-WBDemoCancel <tripId>` cancels one demo
 trip on the fixed day, `-WBDemoEarlier <tripId>` publishes a fresh
-estimate 3 minutes early for one (an armed alert moves earlier), and
+estimate 3 minutes early for one (an armed alert moves earlier),
+`-WBDemoRename <tripId>[,<tripId>…]` renames demo trips on the fixed day
+to `<tripId>-renamed` at the same times (an armed reminder must follow it),
+`-WBDemoDeliverAt <instant>` hands every armed alert back a second after
+launch and judges it at that instant (a late delivery), and
 `-WBDemoAdvisory YES|noService` caches two synthetic advisories (every
 header says `Demo`; `noService` makes the first a no-service notice).
 `-WBOpenURL whenboat://…` opens a deep link at launch (another pair, or a
@@ -539,6 +604,17 @@ The run script is `apple/scripts/run-ios.sh`.
   (docs/domain/advisories.md: never on the menu bar extra). The Mac window
   shows the banner and fetches while it's on screen.
 
+- **Late delivery.** Android runs `deliver` in its alarm receiver and the
+  web in its timer, so a late alert for a boat that has gone always shows
+  nothing there. iOS and macOS present a notification themselves when
+  WhenBoat isn't in front, with the text fixed when it was armed (local
+  notifications have no hook at delivery and no expiry), so `deliver` runs
+  only for an alert that arrives while WhenBoat is in front. What keeps a
+  background `Leave now` from going out for a boat that has gone is
+  reconcile, which withdraws the request as soon as the app sees the boat
+  leave early, cancelled or gone. Whether iOS or macOS ever hands over a
+  missed calendar alert late (after the device was off or the Mac asleep at
+  its time) is not verified.
 - **Heads-up planning.** Android sets one inexact alarm and computes the
   text when it fires. iOS can't run code at fire time, so it plans every
   heads-up for today and the next two days ahead, with the text computed for
@@ -635,8 +711,12 @@ nothing has shipped on the Mac yet).
 the bundle prefix (`WB_BUNDLE_PREFIX = com.whenboat`) and the origins:
 
 - `WB_SITE_BASE = https://whenboat.com` (legal and support pages).
-  `whenboat.app` redirects to `.com`; the owner configures that redirect in
-  Cloudflare.
+  whenboat.com hosts the marketing site and the legal and support pages;
+  the web departure board is whenboat.app (`web/src/data/domains.json`).
+  Neither redirects to the other (owner decision, 2026-12-06). The Apple
+  apps claim no universal links on either host. The comment in
+  `Base.xcconfig` still describes the withdrawn whenboat.app → .com
+  redirect.
 - `WB_API_BASE = https://api.whenboat.com` for Release, and
   `WB_API_BASE[config=Debug] = http://localhost:8787` so Debug builds talk
   to the local Worker. `NSAllowsLocalNetworking` stays for Debug.
@@ -664,8 +744,16 @@ confirmation under the panel, `reminder-5-moved-earlier` is the 4:57 PM
 confirmation with the summary in the sentence's column after a 5:17
 estimate, `reminder-5-moved-earlier-removed` the same screen after Remove
 reminder (no confirmation, no bell), `reminder-6-cancelled` offers `Use the
-6:05 PM ferry` / `Use the 7:00 PM ferry` under the sentence) and the denied
-run
+6:05 PM ferry` / `Use the 7:00 PM ferry` under the sentence),
+`reminder-8-late-delivery-in-port` (the alert handed over late at 5:12
+while the 5:20, renamed, is still in port: the banner shows and the row
+keeps its bell) and `reminder-9-late-delivery-gone` (handed over at 5:21:
+no banner, no bell; both from the 2026-12-06 05:08 run),
+`reminder-10-renamed-stays-off-the-lock-screen` (the renamed 5:20, taken
+off the Lock Screen before the rename, still offers `Show on Lock Screen`)
+and `reminder-11-renamed-stays-on-the-lock-screen` (the renamed 6:05 still
+offers `Remove from Lock Screen`; both 2026-12-06 05:53, a rerun of that
+test on the run's kept grant simulator), and the denied run
 `reminder-denied-0-prompt` / `reminder-denied-1-denied` (status bar at the
 run's 3:30). The `widget-*-render.png` files are offscreen `ImageRenderer`
 renders of the widget views on macOS (the system's widget chrome and
@@ -689,8 +777,19 @@ Harbor Bay (weekdays only) on Sat Dec 12 at 10:00, `main-no-boats-today-pair`
 `timetable-no-boats-weekend` (`No boats today`, `No boats tomorrow`, then
 Monday's rows). `ipad/advisory-banner-light.png` and
 `ipad/advisory-banner-no-service-dark.png` (recaptured 2026-12-06 on a new
-iPad Pro 13" (M5) simulator, status bar pinned to 4:48 PM and cropped like
-the other iPad shots): the banner above the answer column only.
+iPad Pro 13" (M5) simulator, uncropped, the status bar reading `4:48 PM Mon
+Dec 7`): the banner above the answer column only. The iPad status bar draws
+a 2026 date's weekday wrong (`Thu Dec 7`), and drops the date when the
+battery or network flags come in the same `status_bar override` call, so
+the run set those first and then `--time "2020-12-07T16:48:00.000-08:00"`
+alone (a Monday Dec 7 too; the year isn't drawn). A bare `--time 4:48`
+also works: on new iPhone 17 and iPad Pro 13" (M5) simulators (iOS 27.2,
+2026-12-06) it exits 0, alone or with the battery and network flags, and
+`status_bar list` prints `Time: 4:48`; the ISO form is only needed to pin
+the date the iPad draws. `ios/main-rows-other-days.png`
+(2026-12-06, a new iPhone 17 simulator, demo mode browsing San Francisco →
+Harbor Bay, weekdays only, on Fri Dec 11 at 6:00 PM): `6:40` with no day,
+then `4:40` and `5:40` with `Mon` under the time.
 `docs/screenshots/ipad/` holds the iPad Pro 13" two-column layout in light
 and dark (status bar cropped: the simulator draws the pinned date as "Thu
 Dec 7"); `docs/screenshots/watch/app.png` the Series 11 (46 mm) watch app
@@ -713,16 +812,14 @@ iOS 27.2):
   right). `ios/widget-medium-installed-by-widget.png`: a new simulator where
   the app had only run in demo mode, so the widget installed the real
   bundled timetable itself (recaptured 2026-12-06 at the real clock, Sun
-  2:34 AM, current layout; the App Group then held one 10-day generation,
-  [2026-12-05, 2026-12-15)).
-  `ios/widget-medium-flip-0-before.png` / `-1-after.png` (recaptured
-  2026-12-06, current layout): the real bundled timetable at the real clock
-  (Sun 2:18 AM, status bar not pinned), before and after tapping the
+  about 5:15 AM, status bar pinned to 4:48; the App Group then held one
+  10-day generation, [2026-12-05, 2026-12-15)): `No boats today` (per-pair
+  status: no Seaplane boats on a Sunday), `to Alameda Seaplane`, no ferry
+  line. `ios/widget-medium-flip-0-before.png` / `-1-after.png` (recaptured
+  the same way right after, Sun about 5:18 AM): before and after tapping the
   widget's ↕︎ (the intent ran in the widget extension): San Francisco →
-  Alameda Seaplane, then Alameda Seaplane → San Francisco. These predate
-  per-pair date status and the glance pins: the same widget now says `No
-  boats today` for that pair on a Sunday, with no `7:10 ferry` line (not
-  recaptured yet).
+  Alameda Seaplane, then Alameda Seaplane → San Francisco, both `No boats
+  today`.
 - `ipad/widget-large.png`, `ipad/widget-large-dark.png` (recaptured
   2026-12-06, iPad Pro 13" (M5), iPadOS 27.2, demo widget, cropped from the
   Home Screen): the large widget, light and dark; see "Dark Home Screen
@@ -743,11 +840,20 @@ No Mac widget capture yet (Screen Recording permission, as for the menu bar).
 
 ### Reminder acceptance (iOS)
 
-`apple/scripts/reminder-acceptance.sh` runs the grant and the deny flows,
-each on a simulator it creates (and deletes, unless `KEEP=1`), and prints
-the OS notification queue. Last run (2026-12-06, iPhone 17, iOS 27.2, the
-grant test requiring the prompt): both passed, the grant run with its
-`permission-prompt` attachment. The queue, read after each change:
+`apple/scripts/reminder-acceptance.sh` runs the grant flow, then on the
+same simulator the renamed-trip and late-delivery test and the renamed-trip
+Lock Screen test, and the deny flow on a simulator of its own (each
+created, and deleted unless `KEEP=1`), and prints the OS notification queue
+with the running Live Activities (key, timer start, leave-by; the timers
+run on the real clock). Last run (2026-12-06 05:51, iPhone 17, iOS 27.2,
+the grant test requiring the prompt): all four passed, the grant run with
+its `permission-prompt` attachment. The same Lock Screen test, built with
+the earlier `LiveActivities.rekey` (no shown mark carried), failed on a
+fresh simulator: the renamed 5:20 offered `Remove from Lock Screen`, its
+activity brought back. The late-delivery steps judge the alert at the
+given instant while the app's clock stays at 3:30, so it's `deliver`, not
+reconcile, that ends the reminder at 5:21. The queue, read after each
+change:
 
 | # | Step | Pending |
 |---|---|---|
@@ -759,6 +865,21 @@ grant test requiring the prompt): both passed, the grant run with its
 | 6 | Remove reminder | none; the moved-earlier confirmation, its summary and the bell went with it |
 | 7 | arm it again (now at 4:57) | the 00:57Z request |
 | 8 | relaunch with the 5:20 cancelled | none; the notice offered `Use the 6:05 PM ferry` and `Use the 7:00 PM ferry` |
+| 9 | `testRenamedTripThenLateDelivery`, same simulator: arm the 5:20 | the 01:00Z request under `…\|SEA-sf--1720\|…` |
+| 10 | relaunch with the trip renamed (`-WBDemoRename`) | the same 01:00Z request, `horn.caf`, now under `sfbay\|2026-12-07\|SEA-sf--1720-renamed\|sf-ferry-building`, the old one gone; the row kept its bell (`Reminder set for 5:00 PM`), no notice |
+| 11 | relaunch, the alert handed over at 5:12 (`-WBDemoDeliverAt`) | the banner `Time to leave for the ferry` / `Leave now for the 5:20 PM ferry …` showed; the reminder stayed |
+| 12 | relaunch, the alert handed over at 5:21, after the boat left | no banner, the bell gone, none pending |
+
+At step 10 the running activity moved to the renamed key with the same
+timer start and leave-by (`13:49:44Z`, `15:19:44Z` on the real clock), so
+the Lock Screen countdown didn't restart. Then
+`testRenamedTripKeepsTheLockScreenChoice`, same simulator:
+
+| # | Step | Pending, and running activities |
+|---|---|---|
+| 13 | fresh demo state, arm the 5:20 and the 6:05 | `…\|SEA-sf--1720\|…` at 01:00Z and `…\|SEA-sf--1805\|…` at 01:45Z (5:45 PM PT), both `horn.caf`; an activity for each |
+| 14 | `Remove from Lock Screen` on the 5:20 (as a swipe would) | the sheet then offers `Show on Lock Screen` |
+| 15 | relaunch with both trips renamed (`-WBDemoRename SEA-sf--1720,SEA-sf--1805`) | both requests under their `-renamed` keys at the same instants; one activity, the 6:05's, under its renamed key with its timer start unchanged (`13:50:35Z`); the 5:20's sheet offers `Show on Lock Screen` (not brought back), the 6:05's `Remove from Lock Screen` |
 
 The advisory UI test (`AdvisoryBannerTests`: banner, `+1 more` list, ✕
 promoting the next notice, answer unchanged) and `CommuteSetupTests` passed

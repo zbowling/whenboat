@@ -1,0 +1,530 @@
+{
+  "description": "Stay-aboard through trips. For consecutive trips A then B (by first departure) of one block_id (non-empty) and one service_id, the importer adds a through trip when: A and B have the same route; A's last stop and B's first stop are the same terminal; the region config lists that terminal as a stay-aboard junction for that route; and B's departure there is at most 15 minutes after A's arrival there. One two-stop trip per ride: boarding = each stop of A before its last, with pickup ≠ none; alighting = each stop of B after its first, with drop-off ≠ none, at a terminal A never visits (so never the boarding terminal). Its stops are copies of A's boarding stop and B's alighting stop (times, stop id, pickup, drop-off) without stopSequence; routeId is A's; headsign is null. tripId = `{A}+{B}`, or `{A}+{B}@{A's stop_sequence}-{B's stop_sequence}` (GTFS values) when the pair yields more than one through trip. Through trips are never chained and are sorted with the other trips. They count as trips everywhere (catalog destinations, date status). Realtime: the normalizer derives each through trip's entry from A's and B's final entries in the same document (after late updates are merged): cancelled (stops []) when A or B is cancelled; otherwise A's entry for the boarding visit (prediction or skip) then B's entry for the alighting visit; observedAt is A's when it takes anything from A, else B's; no entry when it would carry nothing. Upstream updates never name a through trip. In an outage its explicit changes are kept like any trip's, until its own last scheduled call.",
+  "config": {
+    "description": "The sfbay region config's stay-aboard junctions, exactly. The test imports with the real sfbay config and checks it lists these and no others: never infer a junction from block data (Oakland → SF → Main Street would be a ride where everyone gets off at SF).",
+    "region": "sfbay",
+    "source": "sfbayferry",
+    "junctions": [
+      {
+        "routeId": "11114",
+        "terminal": "main-street-alameda",
+        "checked": "2026-12-06",
+        "evidence": "sfbayferry.com Oakland & Alameda weekend eastbound table: SF 9:20 → Main Street Alameda 9:40 → Oakland 9:55 is one boat"
+      }
+    ],
+    "maxLayoverMinutes": 15
+  },
+  "import": {
+    "feed": "stay-aboard",
+    "now": "2026-11-30T09:00:00-08:00",
+    "expect": {
+      "coverage": {
+        "start": "2026-12-12",
+        "end": "2026-12-15"
+      },
+      "warnings": [],
+      "days": [
+        {
+          "date": "2026-12-12",
+          "status": "service",
+          "tripIds": [
+            "OA1-A",
+            "OA1-A+OA1-B",
+            "OA1-B",
+            "NB-A",
+            "MX-A",
+            "NB-B",
+            "MX-B",
+            "SE-A",
+            "SE-B",
+            "LY-A",
+            "LY-B",
+            "BK-A",
+            "BK-B",
+            "SV-A",
+            "OA2-A",
+            "OA2-A+OA2-B@10-10",
+            "OA2-A+OA2-B@20-10",
+            "OA2-B",
+            "EL-A",
+            "EL-B",
+            "PU-A",
+            "PU-B",
+            "OK-A",
+            "OK-B"
+          ],
+          "through": [
+            {
+              "tripId": "OA1-A+OA1-B",
+              "routeId": "11114",
+              "headsign": null,
+              "stops": [
+                {
+                  "terminal": "sf-ferry-building",
+                  "stopId": "72012",
+                  "arrival": "2026-12-12T09:20:00-08:00",
+                  "departure": "2026-12-12T09:20:00-08:00",
+                  "pickup": "normal",
+                  "dropOff": "normal"
+                },
+                {
+                  "terminal": "oakland",
+                  "stopId": "7209",
+                  "arrival": "2026-12-12T09:55:00-08:00",
+                  "departure": "2026-12-12T10:05:00-08:00",
+                  "pickup": "normal",
+                  "dropOff": "normal"
+                }
+              ]
+            },
+            {
+              "tripId": "OA2-A+OA2-B@10-10",
+              "routeId": "11114",
+              "headsign": null,
+              "stops": [
+                {
+                  "terminal": "pier-41",
+                  "stopId": "7210",
+                  "arrival": "2026-12-12T15:50:00-08:00",
+                  "departure": "2026-12-12T15:50:00-08:00",
+                  "pickup": "normal",
+                  "dropOff": "normal"
+                },
+                {
+                  "terminal": "oakland",
+                  "stopId": "7209",
+                  "arrival": "2026-12-12T16:45:00-08:00",
+                  "departure": "2026-12-12T16:50:00-08:00",
+                  "pickup": "normal",
+                  "dropOff": "normal"
+                }
+              ]
+            },
+            {
+              "tripId": "OA2-A+OA2-B@20-10",
+              "routeId": "11114",
+              "headsign": null,
+              "stops": [
+                {
+                  "terminal": "sf-ferry-building",
+                  "stopId": "72011",
+                  "arrival": "2026-12-12T16:00:00-08:00",
+                  "departure": "2026-12-12T16:00:00-08:00",
+                  "pickup": "normal",
+                  "dropOff": "normal"
+                },
+                {
+                  "terminal": "oakland",
+                  "stopId": "7209",
+                  "arrival": "2026-12-12T16:45:00-08:00",
+                  "departure": "2026-12-12T16:50:00-08:00",
+                  "pickup": "normal",
+                  "dropOff": "normal"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2026-12-13",
+          "status": "service",
+          "tripIds": [
+            "OA1-A",
+            "OA1-A+OA1-B",
+            "OA1-B",
+            "NB-A",
+            "MX-A",
+            "NB-B",
+            "MX-B",
+            "SE-A",
+            "SE-B",
+            "LY-A",
+            "LY-B",
+            "BK-A",
+            "BK-B",
+            "SV-A",
+            "OA2-A",
+            "OA2-A+OA2-B@10-10",
+            "OA2-A+OA2-B@20-10",
+            "OA2-B",
+            "EL-A",
+            "EL-B",
+            "PU-A",
+            "PU-B",
+            "OK-A",
+            "OK-B"
+          ],
+          "through": [
+            {
+              "tripId": "OA1-A+OA1-B",
+              "routeId": "11114",
+              "headsign": null,
+              "stops": [
+                {
+                  "terminal": "sf-ferry-building",
+                  "stopId": "72012",
+                  "arrival": "2026-12-13T09:20:00-08:00",
+                  "departure": "2026-12-13T09:20:00-08:00",
+                  "pickup": "normal",
+                  "dropOff": "normal"
+                },
+                {
+                  "terminal": "oakland",
+                  "stopId": "7209",
+                  "arrival": "2026-12-13T09:55:00-08:00",
+                  "departure": "2026-12-13T10:05:00-08:00",
+                  "pickup": "normal",
+                  "dropOff": "normal"
+                }
+              ]
+            },
+            {
+              "tripId": "OA2-A+OA2-B@10-10",
+              "routeId": "11114",
+              "headsign": null,
+              "stops": [
+                {
+                  "terminal": "pier-41",
+                  "stopId": "7210",
+                  "arrival": "2026-12-13T15:50:00-08:00",
+                  "departure": "2026-12-13T15:50:00-08:00",
+                  "pickup": "normal",
+                  "dropOff": "normal"
+                },
+                {
+                  "terminal": "oakland",
+                  "stopId": "7209",
+                  "arrival": "2026-12-13T16:45:00-08:00",
+                  "departure": "2026-12-13T16:50:00-08:00",
+                  "pickup": "normal",
+                  "dropOff": "normal"
+                }
+              ]
+            },
+            {
+              "tripId": "OA2-A+OA2-B@20-10",
+              "routeId": "11114",
+              "headsign": null,
+              "stops": [
+                {
+                  "terminal": "sf-ferry-building",
+                  "stopId": "72011",
+                  "arrival": "2026-12-13T16:00:00-08:00",
+                  "departure": "2026-12-13T16:00:00-08:00",
+                  "pickup": "normal",
+                  "dropOff": "normal"
+                },
+                {
+                  "terminal": "oakland",
+                  "stopId": "7209",
+                  "arrival": "2026-12-13T16:45:00-08:00",
+                  "departure": "2026-12-13T16:50:00-08:00",
+                  "pickup": "normal",
+                  "dropOff": "normal"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2026-12-14",
+          "status": "service",
+          "tripIds": [
+            "SV-B"
+          ],
+          "through": []
+        }
+      ],
+      "destinations": {
+        "pier-41": [
+          "main-street-alameda",
+          "oakland",
+          "sf-ferry-building"
+        ],
+        "oakland": [
+          "sf-ferry-building"
+        ]
+      }
+    },
+    "positives": [
+      {
+        "id": "split-run-at-main-street",
+        "first": "OA1-A",
+        "second": "OA1-B",
+        "why": "The real weekend shape: SF 9:20 → Main St 9:40, then Main St 9:45 → Oakland 9:55 → SF 10:30. One ride is new (SF → Oakland). SF → SF is not a ride (A visited SF), and Main Street is neither a boarding nor an alighting stop of the through trip."
+      },
+      {
+        "id": "fifteen-minute-layover-and-two-rides",
+        "first": "OA2-A",
+        "second": "OA2-B",
+        "why": "Exactly 15 minutes at Main Street (inclusive). Boarding at Pier 41 or SF, alighting at Oakland: two rides, so both ids carry GTFS stop_sequences (10 and 20 in A, 10 in B). Seaplane has drop-off none in B, and SF was visited by A: no rides there."
+      }
+    ],
+    "negatives": [
+      {
+        "id": "different-route",
+        "first": "MX-A",
+        "second": "MX-B",
+        "why": "A is route 11114, B is 19417."
+      },
+      {
+        "id": "junction-listed-for-another-route",
+        "first": "SE-A",
+        "second": "SE-B",
+        "why": "Both route 19417; Main Street is a junction only for 11114."
+      },
+      {
+        "id": "junction-not-listed",
+        "first": "OK-A",
+        "second": "OK-B",
+        "why": "Route 11114 meets at SF, which isn't a junction: everyone gets off at SF (Oakland → SF → Main Street is not a ride)."
+      },
+      {
+        "id": "layover-16-minutes",
+        "first": "LY-A",
+        "second": "LY-B",
+        "why": "Main Street 13:20 → 13:36."
+      },
+      {
+        "id": "different-block",
+        "first": "BK-A",
+        "second": "BK-B",
+        "why": "Blocks OA WKND4 and OA WKND5."
+      },
+      {
+        "id": "no-block",
+        "first": "NB-A",
+        "second": "NB-B",
+        "why": "Both have an empty block_id, which is no block."
+      },
+      {
+        "id": "different-service",
+        "first": "SV-A",
+        "second": "SV-B",
+        "why": "Same block id, but A runs on weekends (WKND) and B on weekdays (WKDY)."
+      },
+      {
+        "id": "first-trip-ends-elsewhere",
+        "first": "EL-A",
+        "second": "EL-B",
+        "why": "B starts at Main Street, but A ends at Oakland."
+      },
+      {
+        "id": "no-pickup-at-the-boarding-stop",
+        "first": "PU-A",
+        "second": "PU-B",
+        "why": "A's only stop before Main Street has pickup none."
+      }
+    ]
+  },
+  "realtime": {
+    "description": "Normalized trips (sorted by service date, then trip id) after polling each GTFS-RT input in realtime/ against the stay-aboard import, on Saturday 2026-12-12. `after` names the case whose document was published before; `upstream: fails` is a failed poll.",
+    "cases": [
+      {
+        "id": "cancellations-fan-out",
+        "title": "A cancelled first half cancels its through trip; a cancelled second half cancels both of its through trips",
+        "now": "2026-12-12T09:05:30-08:00",
+        "feed": "stay-aboard-cancelled",
+        "expect": {
+          "status": "fresh",
+          "trips": [
+            {
+              "serviceDate": "2026-12-12",
+              "tripId": "OA1-A",
+              "status": "cancelled",
+              "observedAt": "2026-12-12T09:05:00-08:00",
+              "stops": []
+            },
+            {
+              "serviceDate": "2026-12-12",
+              "tripId": "OA1-A+OA1-B",
+              "status": "cancelled",
+              "observedAt": "2026-12-12T09:05:00-08:00",
+              "stops": []
+            },
+            {
+              "serviceDate": "2026-12-12",
+              "tripId": "OA2-A+OA2-B@10-10",
+              "status": "cancelled",
+              "observedAt": "2026-12-12T09:05:00-08:00",
+              "stops": []
+            },
+            {
+              "serviceDate": "2026-12-12",
+              "tripId": "OA2-A+OA2-B@20-10",
+              "status": "cancelled",
+              "observedAt": "2026-12-12T09:05:00-08:00",
+              "stops": []
+            },
+            {
+              "serviceDate": "2026-12-12",
+              "tripId": "OA2-B",
+              "status": "cancelled",
+              "observedAt": "2026-12-12T09:05:00-08:00",
+              "stops": []
+            }
+          ]
+        }
+      },
+      {
+        "id": "estimates-and-skips-fan-out",
+        "title": "A's 4-minute delay at SF and B's skip at Oakland both reach SF → Oakland; A's skip at Pier 41 reaches only Pier 41 → Oakland",
+        "now": "2026-12-12T09:10:30-08:00",
+        "feed": "stay-aboard-estimates",
+        "expect": {
+          "status": "fresh",
+          "trips": [
+            {
+              "serviceDate": "2026-12-12",
+              "tripId": "OA1-A",
+              "status": "scheduled",
+              "observedAt": "2026-12-12T09:08:00-08:00",
+              "stops": [
+                {
+                  "terminal": "sf-ferry-building",
+                  "predictedDeparture": "2026-12-12T09:24:00-08:00",
+                  "skipped": false
+                },
+                {
+                  "terminal": "main-street-alameda",
+                  "predictedDeparture": "2026-12-12T09:44:00-08:00",
+                  "skipped": false
+                }
+              ]
+            },
+            {
+              "serviceDate": "2026-12-12",
+              "tripId": "OA1-A+OA1-B",
+              "status": "scheduled",
+              "observedAt": "2026-12-12T09:08:00-08:00",
+              "stops": [
+                {
+                  "terminal": "sf-ferry-building",
+                  "predictedDeparture": "2026-12-12T09:24:00-08:00",
+                  "skipped": false
+                },
+                {
+                  "terminal": "oakland",
+                  "predictedDeparture": null,
+                  "skipped": true
+                }
+              ]
+            },
+            {
+              "serviceDate": "2026-12-12",
+              "tripId": "OA1-B",
+              "status": "scheduled",
+              "observedAt": "2026-12-12T09:10:00-08:00",
+              "stops": [
+                {
+                  "terminal": "oakland",
+                  "predictedDeparture": null,
+                  "skipped": true
+                }
+              ]
+            },
+            {
+              "serviceDate": "2026-12-12",
+              "tripId": "OA2-A",
+              "status": "scheduled",
+              "observedAt": "2026-12-12T09:10:00-08:00",
+              "stops": [
+                {
+                  "terminal": "pier-41",
+                  "predictedDeparture": null,
+                  "skipped": true
+                }
+              ]
+            },
+            {
+              "serviceDate": "2026-12-12",
+              "tripId": "OA2-A+OA2-B@10-10",
+              "status": "scheduled",
+              "observedAt": "2026-12-12T09:10:00-08:00",
+              "stops": [
+                {
+                  "terminal": "pier-41",
+                  "predictedDeparture": null,
+                  "skipped": true
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "outage-keeps-a-through-cancellation-until-its-own-last-call",
+        "title": "Upstream fails at 9:50 (last observation 9:05): OA1-A's cancellation goes (its last call was 9:40), the through trip's stays (it calls at Oakland until 10:05)",
+        "after": "cancellations-fan-out",
+        "now": "2026-12-12T09:50:00-08:00",
+        "upstream": "fails",
+        "expect": {
+          "status": "unavailable",
+          "trips": [
+            {
+              "serviceDate": "2026-12-12",
+              "tripId": "OA1-A+OA1-B",
+              "status": "cancelled",
+              "observedAt": "2026-12-12T09:05:00-08:00",
+              "stops": []
+            },
+            {
+              "serviceDate": "2026-12-12",
+              "tripId": "OA2-A+OA2-B@10-10",
+              "status": "cancelled",
+              "observedAt": "2026-12-12T09:05:00-08:00",
+              "stops": []
+            },
+            {
+              "serviceDate": "2026-12-12",
+              "tripId": "OA2-A+OA2-B@20-10",
+              "status": "cancelled",
+              "observedAt": "2026-12-12T09:05:00-08:00",
+              "stops": []
+            },
+            {
+              "serviceDate": "2026-12-12",
+              "tripId": "OA2-B",
+              "status": "cancelled",
+              "observedAt": "2026-12-12T09:05:00-08:00",
+              "stops": []
+            }
+          ]
+        }
+      },
+      {
+        "id": "outage-drops-a-through-cancellation-after-its-last-call",
+        "title": "Still failing at 10:10: the SF → Oakland through trip has made its last call (10:05), so its cancellation goes too",
+        "after": "outage-keeps-a-through-cancellation-until-its-own-last-call",
+        "now": "2026-12-12T10:10:00-08:00",
+        "upstream": "fails",
+        "expect": {
+          "status": "unavailable",
+          "trips": [
+            {
+              "serviceDate": "2026-12-12",
+              "tripId": "OA2-A+OA2-B@10-10",
+              "status": "cancelled",
+              "observedAt": "2026-12-12T09:05:00-08:00",
+              "stops": []
+            },
+            {
+              "serviceDate": "2026-12-12",
+              "tripId": "OA2-A+OA2-B@20-10",
+              "status": "cancelled",
+              "observedAt": "2026-12-12T09:05:00-08:00",
+              "stops": []
+            },
+            {
+              "serviceDate": "2026-12-12",
+              "tripId": "OA2-B",
+              "status": "cancelled",
+              "observedAt": "2026-12-12T09:05:00-08:00",
+              "stops": []
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

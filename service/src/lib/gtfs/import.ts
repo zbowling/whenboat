@@ -5,6 +5,7 @@
 import type { RegionConfig, SourceConfig } from "../../regions/types.ts";
 import { sha256Hex } from "../hash.ts";
 import { stableStringify } from "../json.ts";
+import { throughTripId } from "../through.ts";
 import { addDays, daysBetween, formatInstant, localDate, offsetMinutes, zonedInstant } from "../time.ts";
 import type {
   Coverage,
@@ -18,7 +19,7 @@ import type {
   TerminalCatalog,
   VersionMeta,
 } from "../types.ts";
-import { parseFeed, TABLES, WANTED_TABLES, type Feed, type Stop } from "./feed.ts";
+import { parseFeed, TABLES, WANTED_TABLES, type Feed, type Stop, type Trip } from "./feed.ts";
 import { ImportError, Issues } from "./issues.ts";
 import { dateRange, serviceCalendar } from "./services.ts";
 import { validateFeed } from "./validate.ts";
@@ -26,7 +27,8 @@ import { DEFAULT_UNZIP_LIMITS, unzipTables, ZipError, type UnzipLimits } from ".
 
 /** Bump whenever identical input would produce different output; it is part of the version hash. */
 // 2: day-file stops carry stopSequence (exact realtime joins for trips that revisit a stop).
-export const IMPORTER_VERSION = "2";
+// 3: stay-aboard through trips at configured junctions (the junction list is in the hash).
+export const IMPORTER_VERSION = "3";
 /** Longest coverage published per version; longer feeds are windowed from a month before now. */
 export const MAX_COVERAGE_DAYS = 400;
 
@@ -67,7 +69,8 @@ interface ParsedSource {
 interface StopTemplate {
   terminal: string;
   stopId: string;
-  seq: number;
+  /** GTFS stop_sequence; null on a through trip's copied stops. */
+  seq: number | null;
   arr: number | null;
   dep: number | null;
   pickup: StopAccess;
@@ -157,6 +160,92 @@ function sourceCoverage(feed: Feed, issues: Issues): Coverage | null {
   return { start: span.first, end: addDays(span.last, 1) };
 }
 
+/**
+ * Stay-aboard through trips (docs/data-pipeline.md "Stay-aboard through trips";
+ * pinned by fixtures/stay-aboard). For consecutive trips A then B (first
+ * departure order) of one non-empty block_id and one service_id: same route,
+ * A ends where B starts, that terminal is a configured junction for the route,
+ * and B leaves it at most `maxLayoverMinutes` after A arrives (B's departure
+ * minus A's arrival there, from 0: a B that leaves before A arrives is another
+ * boat). Each ride (board A before its last stop with pickup, alight B after
+ * its first stop with drop-off at a terminal A never visits) becomes a two-stop
+ * trip on A's service. A through trip passes the check validateFeed makes of
+ * every feed trip (first stop has a departure time, last stop an arrival time),
+ * so an untimed boarding or alighting stop never makes one. Only feed trips are
+ * joined, never through trips.
+ */
+function stayAboardTemplates(
+  feed: Feed,
+  cfg: SourceConfig,
+  tplByTrip: Map<string, TripTemplate>,
+  issues: Issues,
+): [serviceId: string, tpl: TripTemplate][] {
+  const rule = cfg.stayAboard;
+  if (!rule || rule.junctions.length === 0) return [];
+  const junction = new Set(rule.junctions.map((j) => `${j.routeId}\u0000${j.terminal}`));
+  const maxLayover = rule.maxLayoverMinutes * 60;
+  const blocks = new Map<string, { trip: Trip; tpl: TripTemplate }[]>();
+  for (const trip of feed.trips.values()) {
+    const tpl = tplByTrip.get(trip.id);
+    if (trip.blockId === null || !tpl) continue;
+    const k = `${trip.blockId}\u0000${trip.serviceId}`;
+    let list = blocks.get(k);
+    if (!list) blocks.set(k, (list = []));
+    list.push({ trip, tpl });
+  }
+  const used = new Set([...tplByTrip.values()].map((t) => t.tripId));
+  const out: [string, TripTemplate][] = [];
+  for (const list of blocks.values()) {
+    list.sort(
+      (x, y) => x.tpl.firstDep - y.tpl.firstDep || (x.trip.id < y.trip.id ? -1 : x.trip.id > y.trip.id ? 1 : 0),
+    );
+    for (const [n, b] of list.entries()) {
+      const a = list[n - 1];
+      if (a?.trip.routeId !== b.trip.routeId) continue;
+      const end = a.tpl.stops.at(-1);
+      const start = b.tpl.stops[0];
+      if (!end || start?.terminal !== end.terminal) continue;
+      if (!junction.has(`${a.trip.routeId}\u0000${end.terminal}`)) continue;
+      if (end.arr === null || start.dep === null) continue;
+      const layover = start.dep - end.arr;
+      if (layover < 0 || layover > maxLayover) continue;
+      const visited = new Set(a.tpl.stops.map((s) => s.terminal));
+      const boards = a.tpl.stops
+        .slice(0, -1)
+        .filter((s): s is StopTemplate & { dep: number } => s.pickup !== "none" && s.dep !== null);
+      const alights = b.tpl.stops
+        .slice(1)
+        .filter((s) => s.dropOff !== "none" && s.arr !== null && !visited.has(s.terminal));
+      const rides = boards.flatMap((on) => alights.map((off) => [on, off] as const));
+      for (const [on, off] of rides) {
+        const seqs = rides.length > 1 && on.seq !== null && off.seq !== null ? ([on.seq, off.seq] as const) : null;
+        const tripId = throughTripId(a.tpl.tripId, b.tpl.tripId, seqs);
+        if (used.has(tripId)) {
+          issues.warn(`stay-aboard trip ${tripId} collides with an existing trip id; not published`);
+          continue;
+        }
+        used.add(tripId);
+        out.push([
+          a.trip.serviceId,
+          {
+            key: tripId,
+            tripId,
+            routeId: a.tpl.routeId,
+            headsign: null,
+            // Sorted by its own first departure (the boarding stop's), not A's.
+            firstDep: on.dep,
+            stops: [
+              { ...on, seq: null },
+              { ...off, seq: null },
+            ],
+          },
+        ]);
+      }
+    }
+  }
+  return out;
+}
+
 export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
   const { region, now } = opts;
   if (opts.sources.length === 0) throw new Error("importFeeds needs at least one source");
@@ -209,6 +298,7 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
         id: p.input.config.id,
         prefix: p.input.config.versionPrefix,
         terminals: p.input.config.terminals,
+        stayAboard: p.input.config.stayAboard ?? null,
         tables: TABLES.map((t) => [t, p.files.get(t) ?? null]),
       })),
     }),
@@ -288,6 +378,7 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
       return slug;
     };
 
+    const tplByTrip = new Map<string, TripTemplate>();
     for (const trip of p.feed.trips.values()) {
       const sts = p.feed.stopTimes.get(trip.id) ?? [];
       const tpl: TripTemplate = {
@@ -306,9 +397,15 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
           dropOff: st.dropOff,
         })),
       };
+      tplByTrip.set(trip.id, tpl);
       const k = ns + trip.serviceId;
       let list = templatesByService.get(k);
       if (!list) templatesByService.set(k, (list = []));
+      list.push(tpl);
+    }
+    for (const [serviceId, tpl] of stayAboardTemplates(p.feed, cfg, tplByTrip, sIssues)) {
+      let list = templatesByService.get(ns + serviceId);
+      if (!list) templatesByService.set(ns + serviceId, (list = []));
       list.push(tpl);
     }
     calendars.push({ cal: serviceCalendar(p.feed), ns });
@@ -347,7 +444,7 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
           return {
             terminal: s.terminal,
             stopId: s.stopId,
-            stopSequence: s.seq,
+            ...(s.seq === null ? {} : { stopSequence: s.seq }),
             arrival,
             departure,
             pickup: s.pickup,

@@ -43,6 +43,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -54,6 +56,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -85,6 +88,18 @@ private val SHORT_WINDOW = 480.dp
 /** First launch: the bundled timetable usually answers well within this, so nothing is said before it. */
 private const val QUIET_START_MS = 1_500L
 
+/** The controls that open another screen: back from it, focus returns to the one that opened it. */
+private class Openers {
+    val settings = FocusRequester()
+    val timetable = FocusRequester()
+    val setup = FocusRequester()
+}
+
+/**
+ * [returnedFrom]: the screen Back just closed (Navigator.returnedFrom).
+ * Keyboard and D-pad focus goes back to the control that opened it, then
+ * [onFocusReturned] ([ReturnFocus]).
+ */
 @Composable
 fun MainScreen(
     state: MainUiState?,
@@ -93,22 +108,38 @@ fun MainScreen(
     actions: MainActions,
     modifier: Modifier = Modifier,
     advisoryActions: AdvisoryActions = AdvisoryActions(),
+    returnedFrom: Screen? = null,
+    onFocusReturned: () -> Unit = {},
 ) {
+    val openers = remember { Openers() }
+    ReturnFocus(returnedFrom, onFocusReturned) { screen ->
+        // The links are there only once there's data; "Set up my commute" only without a commute.
+        val links = state != null && state.hasData
+        when (screen) {
+            Screen.Settings -> openers.settings
+            is Screen.Timetable -> openers.timetable.takeIf { links }
+            is Screen.EditCommute -> openers.setup.takeIf { state != null && state.hasData && !state.hasCommute }
+            Screen.Main -> null
+        }
+    }
     val window = LocalWindowInfo.current.containerSize
     val (width, height) = with(LocalDensity.current) { window.width.toDp() to window.height.toDp() }
     val narrow = width <= NARROW_WIDTH
     val gutter = if (narrow) Space.gutterNarrow else Space.gutter
     val answerFirst = LocalDensity.current.fontScale >= ACCESSIBILITY_FONT_SCALE || height < SHORT_WINDOW
+    val pane = stringResource(R.string.app_name)
     Column(
         modifier
             .fillMaxSize()
             .background(WB.colors.bg)
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(rememberScrollState())
+            // Coming back from another screen, TalkBack says where it is.
+            .semantics { paneTitle = pane },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(Modifier.widthIn(max = MAX_COLUMN).fillMaxWidth()) {
-            MainContent(state, syncing, narrow, gutter, answerFirst, reduceMotion, actions, advisoryActions)
+            MainContent(state, syncing, narrow, gutter, answerFirst, reduceMotion, actions, advisoryActions, openers)
         }
     }
 }
@@ -123,9 +154,10 @@ private fun MainContent(
     reduceMotion: Boolean,
     actions: MainActions,
     advisoryActions: AdvisoryActions,
+    openers: Openers,
 ) {
     Column {
-        Masthead(gutter, actions.onSettings)
+        Masthead(gutter, actions.onSettings, openers.settings)
         if (state == null || !state.hasData) {
             Spacer(Modifier.height(Space.mastheadToRoute))
             EmptyPanel(syncing, gutter, actions.onRetry)
@@ -158,8 +190,8 @@ private fun MainContent(
         Spacer(Modifier.height(Space.panelToRows))
         Rows(state.rows, gutter, actions.onRow)
         Column(Modifier.padding(horizontal = gutter).padding(top = Space.rowsToLink - 12.dp)) {
-            TextLink(stringResource(R.string.full_timetable), actions.onTimetable)
-            if (!state.hasCommute) TextLink(stringResource(R.string.setup_commute), actions.onSetup)
+            TextLink(stringResource(R.string.full_timetable), actions.onTimetable, Modifier.focusRequester(openers.timetable))
+            if (!state.hasCommute) TextLink(stringResource(R.string.setup_commute), actions.onSetup, Modifier.focusRequester(openers.setup))
             if (state.browsingAwayFromCommute) TextLink(stringResource(R.string.back_to_commute), actions.onBackToCommute)
             Text(
                 state.footnote.replace(" · ", "\u00A0· "),
@@ -210,6 +242,7 @@ fun detailWithDot(
 private fun Masthead(
     gutter: Dp,
     onSettings: () -> Unit,
+    focus: FocusRequester,
 ) {
     Row(
         Modifier
@@ -227,7 +260,7 @@ private fun Masthead(
             style = fixedSize(WB.type.wordmark),
             color = WB.colors.ink,
         )
-        IconButton(onClick = onSettings, modifier = Modifier.size(Space.target)) {
+        IconButton(onClick = onSettings, modifier = Modifier.size(Space.target).focusRequester(focus)) {
             Icon(
                 WhenBoatIcons.Settings,
                 contentDescription = stringResource(R.string.settings),
@@ -271,6 +304,8 @@ private fun Route(
                 .clearAndSetSemantics {
                     contentDescription = spoken
                     role = Role.Button
+                    // A flip (or the automatic change at a window's end) is spoken; the countdown never is.
+                    liveRegion = LiveRegionMode.Polite
                     onClick(chooseLabel) {
                         actions.onRoute()
                         true
@@ -283,7 +318,13 @@ private fun Route(
             Label(stringResource(R.string.to), Modifier.padding(top = 4.dp))
             Text(state.toName, Modifier.padding(top = 2.dp), style = WB.type.stopName, color = WB.colors.ink)
         }
-        CircleButton(WhenBoatIcons.Swap, stringResource(R.string.switch_direction), actions.onFlip)
+        // The hint names the direction it shows next; the route above then says the new one.
+        CircleButton(
+            WhenBoatIcons.Swap,
+            stringResource(R.string.switch_direction),
+            actions.onFlip,
+            clickLabel = stringResource(R.string.flip_to, state.toName, state.fromName),
+        )
     }
 }
 
@@ -378,7 +419,8 @@ private fun AnswerText(
 /**
  * `Remind me to leave`, or a filled bell with `Reminder set · 5:00 PM` once the
  * OS accepted one; `about 5:00 PM` when Android could only promise an inexact
- * alarm, and `notifications are off` when it can't be heard at all (as on Apple).
+ * alarm, `notifications are off` when it can't be heard at all (as on Apple), and
+ * `battery use restricted` when Android holds it until the app is opened.
  */
 @Composable
 private fun RemindAction(
@@ -390,6 +432,7 @@ private fun RemindAction(
         when {
             reminderAt == null -> stringResource(R.string.action_remind)
             delivery == ReminderDelivery.NotificationsOff -> stringResource(R.string.reminder_set_notifications_off)
+            delivery == ReminderDelivery.Restricted -> stringResource(R.string.reminder_set_restricted)
             delivery == ReminderDelivery.About -> stringResource(R.string.reminder_set_short_inexact, reminderAt)
             else -> stringResource(R.string.reminder_set_short, reminderAt)
         }.keepTimesTogether()
@@ -546,6 +589,7 @@ private fun MovedLine(n: NoticeUi) {
             ReminderDelivery.OnTime -> n.message
             ReminderDelivery.About -> stringResource(R.string.reminder_set_short_inexact, at)
             ReminderDelivery.NotificationsOff -> stringResource(R.string.reminder_set_notifications_off)
+            ReminderDelivery.Restricted -> stringResource(R.string.reminder_set_restricted)
         }.keepTimesTogether()
     val style = WB.type.note
     val density = LocalDensity.current

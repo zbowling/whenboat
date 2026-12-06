@@ -7,16 +7,25 @@ import { handle, type ApiDeps, type CacheLike } from "../../src/api/app.ts";
 import type { TelemetrySink } from "../../src/api/telemetry.ts";
 import { keys } from "../../src/lib/publish/layout.ts";
 import { recordFailure } from "../../src/lib/publish/status.ts";
+import { publishSnapshot } from "../../src/lib/publish/publish.ts";
 import { pollRealtime } from "../../src/lib/realtime/poll.ts";
 import { MemoryStore } from "../../src/lib/store/memory.ts";
 import { putJSON } from "../../src/lib/store/types.ts";
-import type { AlertsResponse, DayFile, DepartureBoard, Health, Manifest, RealtimeDoc } from "../../src/lib/types.ts";
+import type {
+  AlertsResponse,
+  DayFile,
+  DepartureBoard,
+  Health,
+  Manifest,
+  RealtimeDoc,
+  TerminalCatalog,
+} from "../../src/lib/types.ts";
 import { sfbay } from "../../src/regions/sfbay.ts";
 import { encodeFeed, type FixtureFeed } from "../shared/gtfsrt-encode.ts";
 import { anyString } from "../shared/matchers.ts";
 import { assertMatches, CONTRACT_CACHE, documentedStatuses } from "./contract.ts";
-import { SERVICE_ROOT } from "./feeds.ts";
-import { at, fake511, MON_1650, seededStore } from "./helpers.ts";
+import { loadFeed, SERVICE_ROOT } from "./feeds.ts";
+import { at, fake511, MON_1650, seededStore, snapshotOf } from "./helpers.ts";
 
 interface ErrorBody {
   error: { code: string; message: string };
@@ -829,5 +838,55 @@ describe("realtime reaches /departures as data; only the timetable sets a date's
       predictedDeparture: null,
       predictionObservedAt: null,
     });
+  });
+});
+
+describe("stay-aboard through trips are ordinary trips to every endpoint", () => {
+  // feeds/stay-aboard (fixtures/stay-aboard): Saturday SF 9:20 → Main Street → Oakland
+  // is one boat split in two GTFS trips (EL-A is a direct SF → Oakland trip);
+  // realtime/stay-aboard-estimates: A leaves SF 4 min late, B skips Oakland, and the
+  // 15:50 boat skips Pier 41.
+  it("day files, terminals, realtime and /departures", async () => {
+    const importedAt = at("2026-11-30T09:00:00-08:00");
+    const store = new MemoryStore(() => importedAt);
+    await publishSnapshot(store, await snapshotOf(loadFeed("stay-aboard"), importedAt), { now: importedAt });
+    await pollRealtime(store, sfbay, {
+      apiKey: "k",
+      now: () => at("2026-12-12T09:10:30-08:00"),
+      random: () => 0.5,
+      fetch: fake511({ tu: () => "stay-aboard-estimates" }).fetch,
+    });
+    const d = deps({ store, now: () => at("2026-12-12T09:11:00-08:00") });
+
+    const day = await get("/v1/regions/sfbay/days/2026-12-12", d);
+    expect(day.status).toBe(200);
+    assertMatches("/v1/regions/{region}/days/{date}", "get", 200, day.body);
+    expect((day.body as DayFile).trips.find((t) => t.tripId === "OA1-A+OA1-B")?.stops).toHaveLength(2);
+
+    const terminals = await get("/v1/regions/sfbay/terminals", d);
+    assertMatches("/v1/regions/{region}/terminals", "get", 200, terminals.body);
+    expect((terminals.body as TerminalCatalog).terminals.find((t) => t.id === "pier-41")?.destinations).toContain(
+      "oakland",
+    );
+
+    const rows = async (from: string) => {
+      const r = await get(`/v1/regions/sfbay/departures?from=${from}&to=oakland&date=2026-12-12&days=1`, d);
+      expect(r.status).toBe(200);
+      assertMatches("/v1/regions/{region}/departures", "get", 200, r.body);
+      const b = r.body as DepartureBoard;
+      expect(b.dates).toEqual([{ date: "2026-12-12", status: "service" }]);
+      return b.sailings.map(
+        (s) =>
+          `${s.tripId} ${s.scheduledDeparture.slice(11, 16)}→${s.scheduledArrival?.slice(11, 16) ?? "?"} ${s.status} ${s.predictedDeparture?.slice(11, 16) ?? "-"}`,
+      );
+    };
+    expect(await rows("sf-ferry-building")).toEqual([
+      "OA1-A+OA1-B 09:20→09:55 skipped 09:24",
+      "OA2-A+OA2-B@20-10 16:00→16:45 scheduled -",
+      "EL-A 17:00→17:25 scheduled -",
+    ]);
+    expect(await rows("pier-41")).toEqual(["OA2-A+OA2-B@10-10 15:50→16:45 skipped -"]);
+    // Main Street → Oakland is B's own row, never a through trip's.
+    expect(await rows("main-street-alameda")).toContain("OA1-B 09:45→09:55 skipped -");
   });
 });

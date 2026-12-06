@@ -1,0 +1,30 @@
+{
+  "description": "Saturday 2026-12-12, poll at 09:05 against feeds/stay-aboard: the 09:20 SF → Main Street boat (OA1-A, the first half of a stay-aboard run) is CANCELED, and so is the 16:35 Main Street → Oakland → SF boat (OA2-B, the second half of another). Expectations: stay-aboard/cases.json realtime.",
+  "header": {
+    "timestamp": 1797095100
+  },
+  "entities": [
+    {
+      "id": "tu-oa1-a",
+      "tripUpdate": {
+        "trip": {
+          "tripId": "OA1-A",
+          "startDate": "20261212",
+          "scheduleRelationship": "CANCELED"
+        },
+        "timestamp": 1797095100
+      }
+    },
+    {
+      "id": "tu-oa2-b",
+      "tripUpdate": {
+        "trip": {
+          "tripId": "OA2-B",
+          "startDate": "20261212",
+          "scheduleRelationship": "CANCELED"
+        },
+        "timestamp": 1797095100
+      }
+    }
+  ]
+}

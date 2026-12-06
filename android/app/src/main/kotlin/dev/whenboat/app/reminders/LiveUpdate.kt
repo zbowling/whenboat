@@ -9,7 +9,8 @@
 // It starts when the alert is set, or three hours before leave-by for a later
 // alert, and it ends at departure (setTimeoutAfter), when the rider removes the
 // alert, or when the horn alert or a cancellation notice takes its place: those
-// use the reminder's notification id without the countdown's tag, and remove
+// use the reminder's notification id (ArmedReminder.notificationId, which a
+// renamed trip's re-key keeps) without the countdown's tag, and remove
 // the countdown before they post, so the rider sees one notification at a time
 // and a countdown cleanup can never remove an alert. Only the soonest alert
 // gets a countdown. Text: :core liveCountdownText (the per-sailing line the
@@ -34,9 +35,11 @@ import dev.whenboat.app.MainActivity
 import dev.whenboat.app.Profile
 import dev.whenboat.app.R
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.LiveUpdateText
 import dev.whenboat.core.engine.liveCountdownText
 import dev.whenboat.core.engine.liveUpdateStartsAt
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.model.DepartureBoard
 import java.time.Duration
 import java.time.Instant
 
@@ -133,8 +136,7 @@ object LiveUpdate {
         val now = profile.now()
         val snapshot = profile.timetable.snapshot.value
         val departs = parseInstant(r.scheduledDeparture)
-        // The per-sailing line the `live` fixtures pin, never later than this alert.
-        val text = liveCountdownText(r.saved, snapshot.boardFor(r, now), now, clock, r.timeZone)
+        val text = text(r, snapshot.boardFor(r, now), now, clock)
         Channels.ensure(context)
         val b =
             NotificationCompat
@@ -167,6 +169,19 @@ object LiveUpdate {
             // Notifications withdrawn after the check; the alert itself reports that.
         }
     }
+
+    /**
+     * What the countdown says for [r] with the newest [board] for its pair: the
+     * per-sailing line the `live` fixtures pin, never later than the alert
+     * (:core liveCountdownText). GlanceSurfacesTest checks it against every
+     * `live` case.
+     */
+    internal fun text(
+        r: ArmedReminder,
+        board: DepartureBoard?,
+        now: Instant,
+        clock: ClockFormat,
+    ): LiveUpdateText = liveCountdownText(r.saved, board, now, clock, r.timeZone)
 
     /** The route line in the design's style: hollow FROM dot, filled TO dot, the boat at the start. */
     @RequiresApi(Build.VERSION_CODES.BAKLAVA)
@@ -216,10 +231,3 @@ object LiveUpdate {
         if (at == null || profile.clockFrozen) am.cancel(pi) else am.set(AlarmManager.RTC, at.toEpochMilli(), pi)
     }
 }
-
-/**
- * Leave alerts, cancellation notices and the countdown share one id per
- * reminder. The countdown also has [LiveUpdate.TAG], so cancelling it never
- * cancels the alert that took its place.
- */
-internal val ArmedReminder.notificationId: Int get() = key.hashCode()

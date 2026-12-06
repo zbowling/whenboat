@@ -1,0 +1,23 @@
+route_id,service_id,trip_id,trip_headsign,block_id
+11114,WKND,OA1-A,Main Street Alameda,OA WKND1
+11114,WKND,OA1-B,San Francisco,OA WKND1
+11114,WKND,OA2-A,Main Street Alameda,OA WKND2
+11114,WKND,OA2-B,San Francisco,OA WKND2
+11114,WKND,MX-A,Main Street Alameda,MIX1
+19417,WKND,MX-B,Alameda Seaplane,MIX1
+19417,WKND,SE-A,Main Street Alameda,SEA9
+19417,WKND,SE-B,Alameda Seaplane,SEA9
+11114,WKND,OK-A,San Francisco,OA WKND9
+11114,WKND,OK-B,Main Street Alameda,OA WKND9
+11114,WKND,LY-A,Main Street Alameda,OA WKND3
+11114,WKND,LY-B,Oakland,OA WKND3
+11114,WKND,BK-A,Main Street Alameda,OA WKND4
+11114,WKND,BK-B,Oakland,OA WKND5
+11114,WKND,NB-A,Main Street Alameda,
+11114,WKND,NB-B,Oakland,
+11114,WKND,SV-A,Main Street Alameda,OA SV6
+11114,WKDY,SV-B,Oakland,OA SV6
+11114,WKND,EL-A,Oakland,OA WKND7
+11114,WKND,EL-B,Pier 41,OA WKND7
+11114,WKND,PU-A,Main Street Alameda,OA WKND8
+11114,WKND,PU-B,Oakland,OA WKND8

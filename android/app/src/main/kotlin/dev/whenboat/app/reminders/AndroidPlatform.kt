@@ -1,6 +1,7 @@
 package dev.whenboat.app.reminders
 
 import android.Manifest
+import android.app.ActivityManager
 import android.app.AlarmManager
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -112,6 +113,8 @@ class AndroidNotificationGate(
         return NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
 
+    override fun backgroundRestricted(): Boolean = context.getSystemService(ActivityManager::class.java).isBackgroundRestricted
+
     /** Sounds whose alerts can't be heard now: every one with notifications off, or a blocked channel. */
     fun silencedSounds(): Set<ReminderSound> {
         if (!notificationsAllowed()) return ReminderSound.entries.toSet()
@@ -156,6 +159,7 @@ class AndroidReminderPoster(
         reminder: ArmedReminder,
         title: String,
         body: String,
+        at: Instant,
     ) {
         if (!allowed()) return
         Channels.ensure(context)
@@ -169,7 +173,8 @@ class AndroidReminderPoster(
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setWhen(reminder.fireAt)
+                // When it arrived: a late alert must not look like an on-time one.
+                .setWhen(at.toEpochMilli())
                 .setShowWhen(true)
                 .setAutoCancel(true)
                 .setContentIntent(openSailing(reminder))
@@ -196,6 +201,32 @@ class AndroidReminderPoster(
                 .setContentIntent(openSailing(reminder))
                 .build()
         notify(reminder, n)
+    }
+
+    /**
+     * Rebuilds the alert still on screen with the renamed sailing's tap
+     * target; everything else (text, channel, the delivery time) is kept, and
+     * only-alert-once keeps the update silent. Nothing is posted when it's
+     * gone (dismissed, tapped, or replaced by a notice).
+     */
+    override fun retarget(reminder: ArmedReminder) {
+        if (!allowed()) return
+        val shown =
+            context
+                .getSystemService(NotificationManager::class.java)
+                .activeNotifications
+                .firstOrNull { it.tag == null && it.id == reminder.notificationId } ?: return
+        val n =
+            android.app.Notification.Builder
+                .recoverBuilder(context, shown.notification)
+                .setContentIntent(openSailing(reminder))
+                .setOnlyAlertOnce(true)
+                .build()
+        try {
+            NotificationManagerCompat.from(context).notify(reminder.notificationId, n)
+        } catch (_: SecurityException) {
+            // Permission withdrawn after the check; the alert keeps its old target.
+        }
     }
 
     /** Takes the countdown's place: the countdown (same id, its own tag) is removed first. */

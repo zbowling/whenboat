@@ -46,7 +46,10 @@ light/dark toggle. (The owner flagged exactly that on Android.)
   (a bell with a diagonal line: SF Symbol `bell.slash` on Apple, the same
   line icon drawn as `WhenBoatIcons.BellSlash` on Android) plus `Reminder
   set · notifications are off`. Android also says `Reminder set · about
-  5:00 PM`, with the filled bell, when it could only set an inexact alarm.
+  5:00 PM`, with the filled bell, when it could only set an inexact alarm,
+  and `Reminder set · battery use restricted`, with the struck-through
+  bell, when the rider has restricted WhenBoat's battery use (Android then
+  holds every alarm until the app is opened).
 - **Wave and boat** at the foot (see [tokens.md](tokens.md)).
 - **Accessibility:** one element whose label is the engine's spoken
   summary. The remind action is a separate button.
@@ -63,6 +66,17 @@ light/dark toggle. (The owner flagged exactly that on Android.)
 | no boarding / no drop-off | `ink2` | `no boarding here` / `no drop-off at …` | — | |
 
 The main screen shows up to three rows. The timetable shows them all.
+
+**A row from another day, as built (2026-12-06).** A main-screen row whose
+boat departs on another terminal-local day than today carries the engine's
+day under its time (`rowDay`, pinned by `labels/cases.json` `rowDays`:
+`tomorrow`, `Mon`, `Mon Dec 14`; nothing for today), in the small `ink2`
+size, on Apple, Android and the web, and the Apple large widget's rows do
+the same. A timetable row carries one only when its boat departs on
+another date than its section's (a GTFS 24:30 trip). On Apple and Android
+the spoken row says the day after the ferry (`7:10 AM ferry tomorrow`); on
+the web the day is in the time cell, but the row button's label (`… ferry,
+leave …. Remind me to leave`, `main.ts` `rowEl`) doesn't name it yet.
 
 **The struck-through bell, as built (2026-12-06).** It marks a reminder
 that is set but can't sound, never a missing one, and it is never shown by

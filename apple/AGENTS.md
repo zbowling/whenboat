@@ -68,7 +68,17 @@ scheme for iPhone, iPad and Mac, and the `WhenBoatWatch` scheme for the watch.
   `-WBDemoAdvisory YES|noService` caches synthetic ones for screenshots.
 - Reminder reconcile is the engine's `ReminderPlanner.reconcile`; the
   scheduler only carries out its action (end, keep, remove, fire now, move
-  earlier) and shows its words.
+  earlier) and shows its words. A `rekey` (a renamed trip) moves the OS
+  request to the new key silently, adding the new one before withdrawing the
+  old; a confirmation on screen follows only its ids
+  (`ReminderPlanner.followRekey`), and the Live Activity's shown mark
+  follows it (`LiveActivityPlanner.shown`). Every leave alert's request
+  carries its reminder (`ReminderScheduler.userInfo`). An alert that
+  arrives while the app is in front goes through `ReminderPlanner.deliver`
+  (`NotificationRouter` → `AppModel.presentation`), judged by the armed
+  reminder or else the one it carries (`ReminderPlanner.delivered`):
+  nothing for a boat that has gone, the removal notice for a cancelled one.
+  Rows from another day carry `Labels.rowDay` under the time.
   On the Mac, `WindowVisibility` (the window's own occlusion and close)
   says when the main window or the menu-bar popover shows it. A poll
   restarted within one interval waits out the rest of it.

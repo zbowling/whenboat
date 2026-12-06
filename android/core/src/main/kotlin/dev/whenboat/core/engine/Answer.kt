@@ -161,12 +161,17 @@ private data class Lines(
     val missed: Evaluated? = null,
 )
 
-/** One evaluation of a board at an instant; each answer state renders from it. */
+/**
+ * One evaluation of a board at an instant; each answer state renders from it.
+ * [time] renders a wall-clock time: the compact `5:20` on screen, or with its
+ * day period (`5:20 PM`) for speech, where `10:35` alone is ambiguous.
+ */
 private class AnswerContext(
     val board: DepartureBoard,
     val now: Instant,
     val plan: Plan,
     val clock: ClockFormat,
+    val time: (Instant, String, ClockFormat) -> String = ::clockTime,
 ) {
     val tz = board.timeZone
     val today = localDate(now, tz)
@@ -176,7 +181,7 @@ private class AnswerContext(
     val second = options.getOrNull(1)
     val coverage = board.schedule.coverage
 
-    fun t(at: Instant) = clockTime(at, tz, clock)
+    fun t(at: Instant) = time(at, tz, clock)
 
     fun state(): AnswerState {
         val todayStatus = board.dates.firstOrNull { it.date == today }?.status ?: DateStatus.Unknown
@@ -289,6 +294,31 @@ private class AnswerContext(
     fun unverified() = Lines("Timetable unverified", primary?.let(::nextDetail) ?: "Coverage unknown · check the operator", null)
 }
 
+private fun AnswerContext.lines(state: AnswerState): Lines =
+    when (state) {
+        AnswerState.Leave, AnswerState.LeaveNow -> leave(primary!!)
+        AnswerState.NoMoreToday, AnswerState.NoServiceToday -> noBoats(state)
+        AnswerState.Expired -> expired(board.schedule.coverage!!.end)
+        AnswerState.Unverified -> unverified()
+    }
+
+/**
+ * The answer's lines as they are heard: the same words as [computeAnswer]'s,
+ * with every time carrying its day period in 12-hour time (`Last boat today
+ * was 10:35 PM`, `Past your usual leave time for the 5:00 PM ferry`). For
+ * screen readers only; never shown. No zone note (the answer has it).
+ */
+internal fun spokenLines(
+    board: DepartureBoard,
+    now: Instant,
+    plan: Plan,
+    clock: ClockFormat,
+): AnswerText {
+    val ctx = AnswerContext(board, now, plan, clock, ::fullTime)
+    val lines = ctx.lines(ctx.state())
+    return AnswerText(lines.headline, lines.detail, lines.next, lines.notes, zoneNote = null)
+}
+
 fun computeAnswer(
     board: DepartureBoard,
     now: Instant,
@@ -299,13 +329,7 @@ fun computeAnswer(
 ): Answer {
     val ctx = AnswerContext(board, now, plan, clock)
     val state = ctx.state()
-    val lines =
-        when (state) {
-            AnswerState.Leave, AnswerState.LeaveNow -> ctx.leave(ctx.primary!!)
-            AnswerState.NoMoreToday, AnswerState.NoServiceToday -> ctx.noBoats(state)
-            AnswerState.Expired -> ctx.expired(board.schedule.coverage!!.end)
-            AnswerState.Unverified -> ctx.unverified()
-        }
+    val lines = ctx.lines(state)
     val zoneNote = if (deviceTimeZone != board.timeZone) "Times in ${zoneNamer.name(board.timeZone, now)}" else null
     val primary = ctx.primary
     val second = ctx.second

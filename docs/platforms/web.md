@@ -218,7 +218,9 @@ leave-by or departure, the armed alert's `fireAt`, the commute's next window
 end, and local midnight. `visibilitychange` and `focus` re-run it immediately, which
 also catches deadlines that passed while the tab was throttled. When the
 answer moves to a different sailing it fades in once over 200 ms (none
-under `prefers-reduced-motion`).
+under `prefers-reduced-motion`). A sailing is its boat here (the pair, its
+service date and timetable time), so a new timetable that only renames its
+trip id doesn't fade or re-announce the answer.
 
 ## Preferences and URLs
 
@@ -303,19 +305,35 @@ asserts no request, navigation, copied link or telemetry body contains them.
   edits or removes it. The sheet's Ferry row reads `5:20 PM · Mon Dec 7`,
   and the engine's summary is drawn with no-break spaces before each `·`
   and inside `5:00 PM` (layout only).
+- **Delivery.** When the timer hands the alert over, on time or late (a
+  throttled, hidden, closed or sleeping tab), the engine's `deliver()`
+  decides what it shows, with the board for the alert's pair at that
+  instant (leave-time.md, "Delivery"; `applyDelivery` in `alert.ts`):
+  nothing once the boat has gone (the alert ends), the removal notice if
+  the sailing was cancelled, skips the stop or is gone, and otherwise the
+  alert itself, in the engine's words, worded at delivery from the board
+  (so a 12/24 h change since arming shows); only with no board at all does
+  it show the body saved when it was armed.
 - On time (≤ 2 min late): the horn plays once, a `role="alert"` notice under
   the answer panel (ⓘ in blue, ✕ to dismiss) shows
   the engine's title and body (always, and it says so if the browser blocked
   sound), the tab title becomes "Leave now · …", and a system notification
   appears only if permission was already granted. The page never asks.
   The notice and the tab title end when the boat goes (see Reconcile).
-- More than 2 min late (tab hidden or closed): no horn; the banner reads
-  **Time to leave now** with up to two later boats, until the boat goes. A
-  page opened after that shows nothing for it. A sailing that realtime
-  cancels, that now skips the stop, or that a new timetable drops turns
-  into the engine's removal message (`The 7:00 PM ferry was cancelled, so
-  its reminder was removed.`, `That sailing is no longer in the
-  timetable`) with the same kind of offer (`mobile-alert-removed.png`).
+- More than 2 min late, with the boat still in port: the same notice, the
+  same words (`Time to leave for the ferry` / `Leave now for the 5:20 PM
+  ferry from …`), the same tab title and notification, but no horn, and one
+  line that says why: `This page was in the background or closed when this
+  alert was due, so no horn played.` (none for a Quiet alert). It offers no
+  other boats and never names the planned 5:00: it is stamped with the
+  delivery instant (`handledAt`; a system notification is created then, so
+  the browser shows that time). It ends when the boat goes
+  (`mobile-alert-late.png`). A page opened after that shows nothing for it.
+- A sailing that realtime cancels, that now skips the stop, or that a new
+  timetable drops turns into the engine's removal message (`The 7:00 PM
+  ferry was cancelled, so its reminder was removed.`, `That sailing is no
+  longer in the timetable`) with up to two later boats
+  (`mobile-alert-removed.png`).
   Each offered boat is the engine's `alternativeLabel`, named by the day it
   departs (`Use the 6:05 PM ferry`, `Use the 5:20 PM ferry on Wed`): one tap
   arms it with the same travel time and margin, primes the horn, announces
@@ -331,6 +349,16 @@ asserts no request, navigation, copied link or telemetry body contains them.
   on the stored alert against a board built for the alert's own pair, with
   its saved minutes and sound (`applyReconcile` in `alert.ts` stores the
   outcome):
+  - a new timetable that renames the sailing's trip (exactly one sailing
+    with the same service date and timetable time, on a board that
+    verifies the date) re-keys it silently: the stored `key` and
+    `sailingId` follow, the alert instant stays, nothing is announced, the
+    bell moves to the renamed row and an open reminder sheet follows it,
+    keeping its confirmation line; with none or several such sailings it is
+    gone (below), and a board that doesn't verify the date never re-keys it.
+    A sheet open on a sailing with no alert finds it the same way (the
+    engine's `sameSailing`), so arming it after a rename arms the renamed
+    boat;
   - a fresh earlier estimate moves it earlier (`5:00` → `4:57`): the timer
     holds the new instant, the answer's action reads `Reminder set ·
     4:57 PM` and the live region announces `Boat horn set for 4:57 PM` once;
@@ -378,6 +406,9 @@ the API's `Access-Control-Max-Age`); see
 - **No routine heads-up.** The optional quiet heads-up before routine
   commutes exists only in the Apple and Android apps; the web has only the
   foreground "Remind me to leave" alert.
+- **No horn for a late alert.** `deliver()` decides what a due alert shows,
+  not whether it sounds. The web treats a horn more than two minutes late
+  as obsolete: a late alert shows the same words with no horn, and says so.
 - **No background refresh.** The board syncs only while it's open (on load,
   while visible, on `online`). The apps refresh in the background.
 - **Reconcile only while the page is open.** The one foreground alert is
@@ -462,42 +493,61 @@ holds all of them:
   each redirected to its apex if wanted (a Redirect Rule, status 301,
   preserving path and query). The earlier plan, a whenboat.app →
   whenboat.com redirect, is withdrawn: don't create it.
-- **Other clients (not changed here):** Android's app links and Apple's
-  config comments still describe whenboat.com as the board, with
-  whenboat.app redirecting to it (`android/gradle.properties`
-  `whenboat.webHost`, `apple/Config/Base.xcconfig`). Share links from the
-  web board now use whenboat.app, so the apps' link handling needs the same
-  decision applied.
+- **Other clients:** Android's verified app links stay on whenboat.com
+  (`/board`, `/sailing/{id}`; `whenboat.webHost` in
+  `android/gradle.properties`, whose comment now says whenboat.app is the
+  board and not an app-link host). The Apple apps claim no universal links;
+  the comment in `apple/Config/Base.xcconfig` still describes the
+  withdrawn redirect. Share links from the web board use whenboat.app,
+  which no app claims, so they open the board in the browser.
 
 ## Tests
 
 - Vitest: the shared golden fixtures (engine: scenarios with
   `expect.nextChange`, direction cases with captions, `validateCommute`,
-  boards with per-pair date status, reminders and their `reconcile` cases,
-  labels (`dateLines`, `alternatives`), estimates; not `glance`, which has
-  no web surface) plus `test/client.test.ts` (prefs migration
+  boards with per-pair date status, reminders with their `reconcile` cases
+  (`rekey` asserted on every one) and `deliver` cases, labels
+  (`dateLines`, `alternatives`, `rowDays`), estimates; not `glance`, which
+  has no web surface) plus `test/client.test.ts` (prefs migration
   1 → 2, Drive totals, cache coverage, realtime at any age, share links,
   alert timing, what `applyReconcile` makes of the stored alert (moved once,
   sounded now once, removed after sounding, ended when the boat has gone
-  whether armed, sounded or late; a removal notice left alone), when the
-  board wakes for it (`alertWakeAt`: the alert instant, then the boat's
-  effective departure, the saved one when the board doesn't list it),
-  telemetry, engine captions and the 16:48 view model) and
+  whether armed, sounded or late; a removal notice left alone; a renamed
+  trip re-keyed silently with the same alert instant and nothing twice,
+  then moved to 4:57 by the normal rules, a sounded notice re-keyed and
+  ending at the renamed boat's departure, two same-time or a retimed
+  sailing gone), what `applyDelivery` makes of every `deliver` case (on
+  time `fired`, 12 minutes late `late`, stamped 17:12 with the saved 5:00
+  kept, every drop, the removal at delivery, a renamed trip shown under
+  its new key; the engine's 12 h body over one saved in 24 h, and that
+  saved body only with no board),
+  when the board wakes for it (`alertWakeAt`: the alert instant, then the
+  boat's effective departure, the saved one when the board doesn't list
+  it), telemetry, engine captions and the 16:48 view model) and
   `test/time.test.ts` (`zonedInstant` across DST gaps and overlaps east and
   west of UTC, including a midnight gap; it follows java.time: an overlap
   takes the earlier instant, a gap moves forward by its length).
-- Reconcile edges the shared fixtures don't pin yet (`test/engine.test.ts`,
-  "reconcile edges"; inputs are fixture boards with one change, the
-  expectations hand-written from leave-time.md). Each one fails a wrong
-  implementation that passes every fixture: rule 1 at exactly the
-  departure (`now > departure` is wrong) and at a fresh earlier estimate;
-  rule 1 with the saved departure when the board doesn't list the sailing
-  (gone, `noService`, not covered, no board); rule 1 before removal (a
-  cancelled or skipped boat whose time has passed ends silently, with no
-  message); rule 5′ with the saved alert exactly at now (`keep`, not a
-  second alert); alternatives after the sailing's departure, not after its
-  alert (a 5:10 boat isn't offered for a cancelled 5:20 alerted at 5:00).
-  They belong in `service/fixtures/build.mjs` for all three clients.
+- Re-key and delivery corners the shared fixtures don't pin
+  (`test/engine.test.ts`; fixture cases with one change, expectations
+  hand-written from leave-time.md): a board that doesn't verify the date
+  (`notCovered`, `unknown`) never re-keys, even with one same-time
+  sailing; a same-time sailing on another service date is a different
+  sailing (gone, never re-keyed); the re-key comes before rule 1, so a
+  renamed boat that has gone still reports `rekey` (`departed`, and `drop`
+  at delivery); a renamed trip is re-keyed at delivery too and shows the
+  alert; a board that doesn't verify the date shows the alert in full at
+  delivery, worded from that board; with no board before the saved
+  departure `deliver` shows the alert with a null body (the platform shows
+  the body it saved); and `sameSailing`, which the reminder sheet uses.
+  Each fails a wrong implementation that passes every fixture: a re-key
+  that skips the date check, one that ignores the service date, `rekey`
+  null on `departed`, `rekey` null at delivery, a null body whenever the
+  board doesn't list the sailing. The five
+  reconcile edges this file used to carry by hand are fixture cases now
+  (`departed-at-exactly-*`, `*-and-departed-ends-silently`,
+  `alert-due-exactly-now-is-not-sounded-twice`,
+  `alternatives-start-after-the-reminders-sailing`), and each of their
+  mutants fails them.
 - `test/snapshot.test.ts`: the committed `public/data/sfbay-snapshot.deflate`
   inflates through `DecompressionStream("deflate-raw")`, matches its sidecar
   (SHA-256, sizes), is real and contiguous, answers an ordinary weekday on
@@ -531,10 +581,14 @@ holds all of them:
   the inventory's Reset sentence), engine
   captions (automatic, until, outside commute hours, browsing), commute
   validation blocking Save (`e2e/settings.spec.ts`), the Drive parking
-  question and its total, the foreground alert (fires once at 17:00,
-  suppressed when > 2 min late, survives route change, edit/cancel,
-  notifications, notification tap without persisting the route, one-tap
-  alternatives after a late alert or a realtime cancellation, Quiet alerts),
+  question and its total, the foreground alert (fires once at 17:00;
+  delivered at 17:03 after a hidden tab: the alert's own title and body,
+  no horn and the line that says so, no offers, one notification, stored
+  as `late` at 17:03; within 2 min the horn still sounds; survives route
+  change, edit/cancel, notifications, notification tap without persisting
+  the route, one-tap alternatives after a realtime cancellation, focus on
+  the answer's `Reminder set · 5:45 PM` and its announcement, Quiet
+  alerts),
   reconcile in `e2e/alert.spec.ts` (a 5:17 estimate moves the 5:00 alert to
   4:57: nothing at 16:56:59, the horn and notification at 16:57:00, once,
   and still at 4:57 after the estimate goes stale; the same data delivered
@@ -548,7 +602,17 @@ holds all of them:
   alert's own timer can end it; each of these fails with the old
   behaviour; and a page reopened at 17:25 shows nothing for it), a sheet
   open on a sailing a new timetable drops (the same message and the same
-  two offers as the notice), per-pair status (Oakland → Alameda Seaplane:
+  two offers as the notice), a new timetable that renames the armed
+  5:20's trip (A1 → A1N at the same time: the stored key follows, no
+  notice, no message in the sheet left open after arming, which follows
+  it and keeps `Boat horn set for 5:00 PM`, nothing in the live region,
+  the bell on the renamed row, and it sounds at 5:00 once; it fails with
+  the re-key ignored, with a sheet that doesn't follow it, or with one
+  that clears its confirmation), a sheet open on the 5:20 with no alert
+  when the rename arrives (a new figure re-plans the same boat, never
+  `That sailing is no longer in the timetable`, and arming stores the
+  `A1N` key; it fails with a sheet that looks its sailing up by id only),
+  per-pair status (Oakland → Alameda Seaplane:
   `No boats today`, a `No boats …` line on every date) and
   the timetable's date lines (`No boats tomorrow`, `No verified timetable
   for Thu yet`),
@@ -579,9 +643,11 @@ holds all of them:
   `mobile-text-22.png`, `mobile-offline-foot.png` (the one status line),
   `mobile-settings-terminals.png` (whole terminal names),
   `mobile-settings-about.png` (the timetable version /support asks for),
-  `mobile-alert-removed.png` (a removed alert with its `Use the … ferry`
-  offers) and `mobile-reminder-gone.png` (the reminder sheet on a sailing
-  a new timetable dropped, with the notice's two offers).
+  `mobile-alert-late.png` (an alert delivered at 17:03: the alert's words
+  and the no-horn line), `mobile-alert-removed.png` (a removed alert with
+  its `Use the … ferry` offers) and `mobile-reminder-gone.png` (the
+  reminder sheet on a sailing a new timetable dropped, with the notice's
+  two offers).
 
 ## Design (calm v3 "Sky panel") and web-specific choices
 
@@ -611,7 +677,10 @@ follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
   chevron never sits alone on a line and the filled TO dot lines up with a
   word.
 - **Rows.** The whole row is the button (stretched over the row); the bell
-  shows only when a reminder is set. A sailing whose leave time just passed
+  shows only when a reminder is set. A boat that departs on another day
+  than today carries the engine's `rowDay` under its time (`tomorrow`,
+  `Mon`, `Mon Dec 14`); a timetable row shows it only when the boat departs
+  after its section's date. A sailing whose leave time just passed
   stays on top as `past leave time` while it's still in port.
 - **Footnote.** One line, as in the design and on Android: `Walk 15 min +
   5 min margin · San Francisco Bay Ferry timetable · Demo timetable` (the

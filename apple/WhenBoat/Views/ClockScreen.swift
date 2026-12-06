@@ -245,12 +245,20 @@ struct ClockBody: View {
 }
 
 extension SailingRowData {
-    var model: SailingRowModel {
-        SailingRowModel(
-            id: id, departure: departure, leaveBy: leaveBy, status: status,
+    /// The row as the main screen shows it: the engine's day under the time
+    /// when the boat departs on another day than today.
+    var model: SailingRowModel { model(day: day) }
+
+    /// The row with `day` (nil: no day) under its time. The timetable passes
+    /// one only when the boat departs on another date than its section's.
+    func model(day: String?) -> SailingRowModel {
+        var row = self
+        row.day = day
+        return SailingRowModel(
+            id: id, departure: departure, day: day, leaveBy: leaveBy, status: status,
             struck: sailing.status == .cancelled || sailing.status == .skipped,
-            selected: selected, armed: armed, spokenDeparture: spokenDeparture, spokenLeaveBy: spokenLeaveBy,
-            armedAt: armed ? spokenLeaveBy : nil)
+            selected: selected, armed: armed, spokenDeparture: spokenDeparture, spokenDay: row.spokenDay,
+            spokenLeaveBy: spokenLeaveBy, armedAt: armed ? spokenLeaveBy : nil)
     }
 }
 

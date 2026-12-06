@@ -416,6 +416,52 @@ class ModelTest {
         )
     }
 
+    /** Battery use restricted: Android holds every alarm until the app is opened, so nothing says it's on time. */
+    @Test
+    fun restrictedBatteryUseIsSaidEverywhereAReminderShows() {
+        val inputs = UiInputs(snap, Demo.settings, listOf(Demo.reminder), Demo.now, tz, ClockFormat.H12, backgroundRestricted = true)
+        val m = mainUiState(inputs, null)
+        assertEquals(dev.whenboat.app.ui.ReminderDelivery.Restricted, m.reminderDelivery)
+        assertEquals(
+            "reminder set for 5:00 PM, but battery use is restricted",
+            m.rows.first { it.sailingId == Demo.reminder.sailingId }.spokenReminder,
+        )
+        assertEquals(
+            "Reminder set for 5:00 PM, but battery use is restricted",
+            dev.whenboat.app.ui
+                .tileUiState(inputs)
+                .stateDescription,
+        )
+        // Notifications off says more (nothing can be heard at all), so it wins.
+        assertEquals(
+            dev.whenboat.app.ui.ReminderDelivery.NotificationsOff,
+            mainUiState(
+                inputs.copy(
+                    silencedSounds =
+                        dev.whenboat.core.engine.ReminderSound.entries
+                            .toSet(),
+                ),
+                null,
+            ).reminderDelivery,
+        )
+    }
+
+    /** Main-screen rows label another day's boat with :core rowDay (labels fixture `rowDays`). */
+    @Test
+    fun rowsOnAnotherDaySayTheDayTheyDepart() {
+        val late =
+            mainUiState(UiInputs(snap, Demo.settings, emptyList(), parseInstant("2026-12-07T23:30:00-08:00"), tz, ClockFormat.H12), null)
+        assertTrue(late.rows.isNotEmpty())
+        late.rows.forEach { r ->
+            assertEquals("tomorrow", r.day, r.toString())
+            assertTrue(r.spokenDeparture.contains(" ferry tomorrow, "), r.spokenDeparture)
+        }
+        mainUiState(
+            UiInputs(snap, Demo.settings, emptyList(), Demo.now, tz, ClockFormat.H12),
+            null,
+        ).rows.forEach { assertEquals(null, it.day) }
+    }
+
     @Test
     fun rowsAndTheTimetableSayHowTheAlertWillActuallyArriveToo() {
         val all =

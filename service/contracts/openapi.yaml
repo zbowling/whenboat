@@ -16,7 +16,9 @@ info:
     - Date ranges are `[start, end)`: `start` inclusive, `end` exclusive.
     - Identifiers: `region` and terminal ids are stable lowercase slugs owned by
       WhenBoat. Upstream ids (`tripId`, `stopId`, `routeId`) are scoped to the
-      region's current schedule version and may change between versions.
+      region's current schedule version and may change between versions. A
+      stay-aboard through trip's `tripId` is derived from the two upstream
+      trips it joins (`{A}+{B}`, or `{A}+{B}@{seqA}-{seqB}`).
     - Empty vs unavailable: a date with no sailings is `status: noService` (200).
       In a day file that is region-wide; in a board it is per pair, so a day
       the region runs boats but the pair has none is `noService` there.
@@ -576,7 +578,7 @@ components:
                     stopSequence:
                       type: integer
                       minimum: 0
-                      description: GTFS `stop_sequence`. Present from importer 2 on; older versions omit it.
+                      description: GTFS `stop_sequence`. Present from importer 2 on; older versions omit it, and so do the stops of stay-aboard through trips (importer 3).
                     arrival: { type: [string, "null"], format: date-time }
                     departure: { type: [string, "null"], format: date-time }
                     pickup: { $ref: "#/components/schemas/StopAccess" }

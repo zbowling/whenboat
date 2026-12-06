@@ -87,12 +87,7 @@ class SystemEventsReceiver : BroadcastReceiver() {
                     val g = context.graph
                     // A visible screen recomputes "today", the zone note and its next wake-up.
                     if (intent.action == Intent.ACTION_TIME_CHANGED || intent.action == Intent.ACTION_TIMEZONE_CHANGED) g.onClockChanged()
-                    g.live.reminders.rearmAll()
-                    g
-                        .profileFor("demo")
-                        ?.takeIf { it !== g.live }
-                        ?.reminders
-                        ?.rearmAll()
+                    g.rearmAll()
                     g.afterDataChange()
                     WidgetUpdater.updateAll(context)
                 }

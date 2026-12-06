@@ -235,7 +235,7 @@ object WidgetUpdater {
             if (layout == R.layout.widget_medium) setRoute(state)
             setContentDescription(
                 R.id.widget_root,
-                listOfNotNull(state.headline, state.detail, state.next, context.getString(R.string.demo_marker).takeIf { state.demo })
+                listOfNotNull(state.spoken, state.spokenNext, context.getString(R.string.demo_marker).takeIf { state.demo })
                     .joinToString(". "),
             )
             val open = Intent(Intent.ACTION_VIEW, state.deepLink.toUri(), context, MainActivity::class.java)

@@ -1,5 +1,12 @@
 import Foundation
+import UserNotifications
 import WhenBoatKit
+
+#if os(iOS)
+import UIKit
+#elseif os(macOS)
+import AppKit
+#endif
 
 // MARK: Notices
 
@@ -42,6 +49,65 @@ extension AppModel {
         if let t = reminderToast, isStale(t) { reminderToast = nil }
         if reminderNotices.contains(where: isStale) { reminderNotices.removeAll(where: isStale) }
         return end
+    }
+
+    /// Asks in context when undecided; otherwise opens the system settings.
+    func turnOnNotifications() async {
+        if await scheduler.authorizationStatus() == .notDetermined {
+            _ = await scheduler.requestPermission()
+            await reconcileReminders()
+            return
+        }
+        #if os(iOS)
+        if let u = URL(string: UIApplication.openNotificationSettingsURLString) { await UIApplication.shared.open(u) }
+        #elseif os(macOS)
+        if let u = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") { NSWorkspace.shared.open(u) }
+        #endif
+    }
+
+    /// An alert the OS delivers while WhenBoat is in front
+    /// (docs/domain/leave-time.md "Delivery"): shown only while its boat is
+    /// still there. A boat that has gone gets nothing, however late the OS
+    /// was, and a cancelled or gone sailing gets its removal notice instead.
+    /// `carried` is the reminder the request carries (`ReminderScheduler.userInfo`).
+    func presentation(identifier: String, carried: ArmedReminder?) async -> UNNotificationPresentationOptions {
+        var now = config.clock.now()
+        #if DEBUG
+        // A late delivery, for the simulator acceptance test (`-WBDemoDeliverAt`).
+        if config.demo, let late = Diagnostics.deliveryInstant { now = late }
+        #endif
+        switch scheduler.deliver(key: identifier, carried: carried, store: store, now: now, style: settings.clockStyle) {
+        case .present(let rekeyed):
+            if let rekeyed { await followRekeys([rekeyed]) }
+            recompute()
+            return [.banner, .sound, .list]
+        case .drop:
+            await reconcileReminders()
+            return []
+        case .replace(let notice):
+            reminderNotices = [notice] + reminderNotices.filter { $0.id != notice.id }
+            await reconcileReminders()
+            return []
+        }
+    }
+
+    /// A reminder re-keyed to its trip's new id (a new timetable renamed it):
+    /// a confirmation or notice that states it now states the new key, so
+    /// nothing on screen changes. Only the ids follow
+    /// (`ReminderPlanner.followRekey`): a confirmation whose alert the same
+    /// data moved earlier or sounded then ends at the next recompute, as
+    /// without a rename.
+    func followRekey(_ k: ReminderScheduler.Rekeyed) {
+        func follow(_ n: inout ReminderNotice) {
+            guard let confirmed = n.confirms, confirmed.key == k.old else { return }
+            n.confirms = ReminderPlanner.followRekey(confirmed, from: k.old, to: k.rekey)
+            if n.id == k.old { n.id = k.rekey.key }
+        }
+        if var t = reminderToast {
+            follow(&t)
+            reminderToast = t
+        }
+        for i in reminderNotices.indices { follow(&reminderNotices[i]) }
     }
 
     /// The banner and the list for the pair on screen.

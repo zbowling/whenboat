@@ -34,13 +34,13 @@ fun Modifier.rowAction(
         clearAndSetSemantics { contentDescription = spoken }
     }
 
-/** The bell beside a set reminder: filled, or struck through when it can't sound (as Apple's `bell.slash`). Null without one. */
+/** The bell beside a set reminder: filled, or struck through when it can't sound on time (as Apple's `bell.slash`). Null without one. */
 fun reminderIcon(
     set: Boolean,
     delivery: ReminderDelivery,
 ): ImageVector? =
     when {
         !set -> null
-        delivery == ReminderDelivery.NotificationsOff -> WhenBoatIcons.BellSlash
+        delivery == ReminderDelivery.NotificationsOff || delivery == ReminderDelivery.Restricted -> WhenBoatIcons.BellSlash
         else -> WhenBoatIcons.BellFilled
     }

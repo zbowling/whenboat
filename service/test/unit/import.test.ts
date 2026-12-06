@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { importFeeds, type Snapshot } from "../../src/lib/gtfs/import.ts";
+import { IMPORTER_VERSION, importFeeds, type Snapshot } from "../../src/lib/gtfs/import.ts";
 import { ImportError } from "../../src/lib/gtfs/issues.ts";
 import { crc32, unzipTables, ZipError } from "../../src/lib/gtfs/zip.ts";
+import { throughTripsOf } from "../../src/lib/through.ts";
+import type { DayFile, DayStop, DayTrip } from "../../src/lib/types.ts";
+import { regionById } from "../../src/regions/index.ts";
 import { sfbay } from "../../src/regions/sfbay.ts";
+import type { StayAboardJunction } from "../../src/regions/types.ts";
 import { parseInstant } from "../../src/lib/time.ts";
+import { throughRows } from "../shared/through-rows.ts";
 import { editTable, zipFeed } from "../shared/zip.ts";
-import { loadFeed } from "./feeds.ts";
+import { loadFeed, loadJSON } from "./feeds.ts";
 import { containing, like } from "../shared/matchers.ts";
 
 const NOW = parseInstant("2026-11-30T09:00:00-08:00");
@@ -352,5 +357,286 @@ describe("adding an operator is configuration only", () => {
     expect(ids).toContain("testgg:OA-IN");
     expect(ids).toContain("sfbayferry:SEA-WD-0630");
     expect(s.meta.sources.map((x) => x.id)).toEqual(["sfbayferry", "testgg"]);
+  });
+});
+
+interface StayAboardCases {
+  config: { region: string; source: string; junctions: StayAboardJunction[]; maxLayoverMinutes: number };
+  import: {
+    feed: string;
+    now: string;
+    expect: {
+      coverage: { start: string; end: string };
+      warnings: string[];
+      days: { date: string; status: string; tripIds: string[]; through: DayTrip[] }[];
+      destinations: Record<string, string[]>;
+    };
+    positives: { id: string; first: string; second: string }[];
+    negatives: { id: string; first: string; second: string }[];
+  };
+}
+
+// fixtures/stay-aboard/cases.json `config` and `import` (hand-written in build.mjs).
+describe("stay-aboard through trips (fixtures/stay-aboard)", () => {
+  const fx = loadJSON("stay-aboard/cases.json") as StayAboardCases;
+  const now = parseInstant(fx.import.now);
+  const isThrough = (id: string) => id.includes("+");
+
+  it("config: sfbay lists exactly the pinned junctions", () => {
+    const region = regionById(fx.config.region);
+    const source = region?.sources.find((x) => x.id === fx.config.source);
+    expect(source?.stayAboard).toEqual({
+      maxLayoverMinutes: fx.config.maxLayoverMinutes,
+      junctions: fx.config.junctions,
+    });
+    expect(region?.sources.filter((x) => x.id !== fx.config.source).map((x) => x.stayAboard)).toEqual(
+      region?.sources.filter((x) => x.id !== fx.config.source).map(() => undefined),
+    );
+  });
+
+  it("import: day files, through trips, order and destinations", async () => {
+    const s = await run(loadFeed(fx.import.feed), now);
+    const want = fx.import.expect;
+    expect(s.meta.importer).toBe(IMPORTER_VERSION);
+    expect(IMPORTER_VERSION).toBe("3");
+    expect(s.meta.schedule.coverage).toEqual(want.coverage);
+    expect(s.meta.warnings).toEqual(want.warnings);
+    expect(s.days.map((d) => d.date)).toEqual(want.days.map((d) => d.date));
+    for (const w of want.days) {
+      const d = day(s, w.date);
+      expect(d.status, w.date).toBe(w.status);
+      expect(
+        d.trips.map((t) => t.tripId),
+        w.date,
+      ).toEqual(w.tripIds);
+      // Exact objects: through-trip stops carry no stopSequence at all.
+      expect(JSON.parse(JSON.stringify(d.trips.filter((t) => isThrough(t.tripId)))), w.date).toStrictEqual(w.through);
+      // Feed trips keep their stop_sequence on every stop.
+      for (const t of d.trips.filter((x) => !isThrough(x.tripId)))
+        expect(t.stops.every((x) => typeof x.stopSequence === "number")).toBe(true);
+    }
+    for (const [terminal, destinations] of Object.entries(want.destinations))
+      expect(s.catalog.terminals.find((t) => t.id === terminal)?.destinations, terminal).toEqual(destinations);
+  });
+
+  it("import: positives join, negatives never do", async () => {
+    const s = await run(loadFeed(fx.import.feed), now);
+    const ids = new Set(s.days.flatMap((d) => d.trips.map((t) => t.tripId)));
+    for (const p of fx.import.positives)
+      expect(
+        [...ids].filter((id) => id.startsWith(`${p.first}+${p.second}`)),
+        p.id,
+      ).not.toEqual([]);
+    for (const n of fx.import.negatives)
+      expect(
+        [...ids].filter((id) => id.startsWith(`${n.first}+`) || id.includes(`+${n.second}`)),
+        n.id,
+      ).toEqual([]);
+    // Every derived trip comes from a positive pair.
+    const joined = fx.import.positives.map((p) => `${p.first}+${p.second}`);
+    expect([...ids].filter((id) => isThrough(id) && !joined.some((j) => id.startsWith(j)))).toEqual([]);
+  });
+
+  it("the realtime side finds each through trip's parts again from the day file alone", async () => {
+    const s = await run(loadFeed(fx.import.feed), now);
+    const parts = [...throughTripsOf(day(s, "2026-12-12")).values()].map((p) => [
+      p.trip.tripId,
+      `${p.first.tripId}#${String(p.first.stops[p.firstVisit]?.stopSequence)}`,
+      `${p.second.tripId}#${String(p.second.stops[p.secondVisit]?.stopSequence)}`,
+    ]);
+    expect(parts).toEqual([
+      ["OA1-A+OA1-B", "OA1-A#1", "OA1-B#2"],
+      ["OA2-A+OA2-B@10-10", "OA2-A#10", "OA2-B#10"],
+      ["OA2-A+OA2-B@20-10", "OA2-A#20", "OA2-B#10"],
+    ]);
+    expect(throughTripsOf(day(s, "2026-12-14")).size).toBe(0);
+  });
+
+  it("the junction list is part of the version; without it nothing joins", async () => {
+    const files = loadFeed(fx.import.feed);
+    const a = await run(files, now);
+    const bare = { ...src, stayAboard: { maxLayoverMinutes: 15, junctions: [] } };
+    const b = await importFeeds({
+      region: { ...sfbay, sources: [bare] },
+      sources: [{ config: bare, bytes: zipFeed(files), url: null, fetchedAt: new Date(now).toISOString() }],
+      now,
+      synthetic: true,
+    });
+    expect(b.version).not.toBe(a.version);
+    expect(b.days.flatMap((d) => d.trips.map((t) => t.tripId)).filter(isThrough)).toEqual([]);
+  });
+
+  it("a derived id that collides with a feed trip id is skipped with a warning", async () => {
+    const rename = (l: string) => (l.startsWith("NB-A,") ? l.replace("NB-A,", "OA1-A+OA1-B,") : true);
+    const files = editTable(editTable(loadFeed(fx.import.feed), "stop_times.txt", rename), "trips.txt", (l) =>
+      l.includes(",NB-A,") ? l.replace(",NB-A,", ",OA1-A+OA1-B,") : true,
+    );
+    const s = await run(files, now);
+    expect(s.meta.warnings).toEqual(["stay-aboard trip OA1-A+OA1-B collides with an existing trip id; not published"]);
+    const sat = day(s, "2026-12-12").trips.filter((t) => t.tripId === "OA1-A+OA1-B");
+    expect(sat.map((t) => t.stops.map((x) => x.stopSequence))).toEqual([[1, 2]]);
+  });
+
+  // Hand-written variants the fixture doesn't pin: feeds/stay-aboard's stops,
+  // routes and calendar with only these trips (route 11114, whose sfbay junction
+  // is Main Street, stop 7208), read on Saturday 2026-12-12.
+  async function saturday(trips: string[], stopTimes: string[]) {
+    const files = {
+      ...loadFeed(fx.import.feed),
+      "trips.txt": ["route_id,service_id,trip_id,trip_headsign,block_id", ...trips].join("\n") + "\n",
+      "stop_times.txt":
+        ["trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_type,drop_off_type", ...stopTimes].join(
+          "\n",
+        ) + "\n",
+    };
+    const s = await run(files, now);
+    expect(s.meta.warnings).toEqual([]);
+    return { s, sat: day(s, "2026-12-12") };
+  }
+  const tripIds = (d: DayFile) => d.trips.map((t) => t.tripId);
+  const destinations = (s: Snapshot, terminal: string) =>
+    s.catalog.terminals.find((t) => t.id === terminal)?.destinations;
+
+  it("the layover runs from A's arrival to B's departure at the junction, 0 to 15 minutes", async () => {
+    // Each A and each B stays a minute at Main Street, so arrival ≠ departure there.
+    const { sat } = await saturday(
+      ["L15-A,,L15", "L15-B,,L15", "L16-A,,L16", "L16-B,,L16", "L0-A,,L0", "L0-B,,L0", "LN-A,,LN", "LN-B,,LN"].map(
+        (t) => `11114,WKND,${t}`,
+      ),
+      [
+        // A arrives 09:20, B leaves 09:35: 15 minutes. Joins.
+        "L15-A,09:00:00,09:00:00,72012,1,,",
+        "L15-A,09:20:00,09:21:00,7208,2,,",
+        "L15-B,09:34:00,09:35:00,7208,1,,",
+        "L15-B,09:45:00,09:45:00,7209,2,,",
+        // A arrives 10:20, B leaves 10:36: 16. Never joins, though B arrives 14 minutes
+        // after A leaves and 15 after A arrives, and leaves 15 after A leaves.
+        "L16-A,10:00:00,10:00:00,72012,1,,",
+        "L16-A,10:20:00,10:21:00,7208,2,,",
+        "L16-B,10:35:00,10:36:00,7208,1,,",
+        "L16-B,10:46:00,10:46:00,7209,2,,",
+        // B leaves as A arrives (11:20): 0. Joins.
+        "L0-A,11:00:00,11:00:00,72012,1,,",
+        "L0-A,11:20:00,11:20:00,7208,2,,",
+        "L0-B,11:20:00,11:20:00,7208,1,,",
+        "L0-B,11:30:00,11:30:00,7209,2,,",
+        // B leaves at 12:19, a minute before A arrives: another boat. Never joins.
+        "LN-A,12:00:00,12:00:00,72012,1,,",
+        "LN-A,12:20:00,12:20:00,7208,2,,",
+        "LN-B,12:19:00,12:19:00,7208,1,,",
+        "LN-B,12:30:00,12:30:00,7209,2,,",
+      ],
+    );
+    expect(tripIds(sat).filter(isThrough)).toEqual(["L15-A+L15-B", "L0-A+L0-B"]);
+  });
+
+  it("sorts a through trip by its boarding departure, and reads a block in first-departure order", async () => {
+    const { sat } = await saturday(
+      ["SO-A,,SO", "SO-B,,SO", "MID,,", "Y-LATE,,ORD", "Z-EARLY,,ORD"].map((t) => `11114,WKND,${t}`),
+      [
+        // Pier 41 09:00 → SF 09:30 → Main Street 09:50, staying aboard to Oakland 10:05.
+        "SO-A,09:00:00,09:00:00,7210,1,,",
+        "SO-A,09:30:00,09:30:00,72011,2,,",
+        "SO-A,09:50:00,09:50:00,7208,3,,",
+        "SO-B,09:55:00,09:55:00,7208,1,,",
+        "SO-B,10:05:00,10:05:00,7209,2,,",
+        // Leaves SF at 09:15: after A's first departure (09:00), before its SF boarding (09:30).
+        "MID,09:15:00,09:15:00,72012,1,,",
+        "MID,09:40:00,09:40:00,7209,2,,",
+        // Listed and named in the opposite order to the one they run in.
+        "Y-LATE,13:25:00,13:25:00,7208,1,,",
+        "Y-LATE,13:35:00,13:35:00,7209,2,,",
+        "Z-EARLY,13:00:00,13:00:00,72012,1,,",
+        "Z-EARLY,13:20:00,13:20:00,7208,2,,",
+      ],
+    );
+    expect(tripIds(sat)).toEqual([
+      "SO-A",
+      "SO-A+SO-B@1-2",
+      "MID",
+      "SO-A+SO-B@2-2",
+      "SO-B",
+      "Z-EARLY",
+      "Z-EARLY+Y-LATE",
+      "Y-LATE",
+    ]);
+  });
+
+  it("an untimed boarding or alighting stop never makes a through trip", async () => {
+    // GTFS allows untimed intermediate stops; validateFeed only requires a timed first and last stop.
+    const { s, sat } = await saturday(
+      ["UT-A,,UT", "UT-B,,UT"].map((t) => `11114,WKND,${t}`),
+      [
+        // SF 09:00 → Pier 41 (untimed) → Main Street 09:40, then Oakland (untimed) → Seaplane 10:10.
+        "UT-A,09:00:00,09:00:00,72012,1,,",
+        "UT-A,,,7210,2,,",
+        "UT-A,09:40:00,09:40:00,7208,3,,",
+        "UT-B,09:45:00,09:45:00,7208,1,,",
+        "UT-B,,,7209,2,,",
+        "UT-B,10:10:00,10:10:00,7207,3,,",
+      ],
+    );
+    const stop = (terminal: string, stopId: string, time: string) => ({
+      terminal,
+      stopId,
+      arrival: `2026-12-12T${time}:00-08:00`,
+      departure: `2026-12-12T${time}:00-08:00`,
+      pickup: "normal",
+      dropOff: "normal",
+    });
+    // The one timed ride, so its id has no sequence suffix.
+    expect(JSON.parse(JSON.stringify(sat.trips.filter((t) => isThrough(t.tripId))))).toStrictEqual([
+      {
+        tripId: "UT-A+UT-B",
+        routeId: "11114",
+        headsign: null,
+        stops: [stop("sf-ferry-building", "72012", "09:00"), stop("alameda-seaplane", "7207", "10:10")],
+      },
+    ]);
+    expect(tripIds(sat)).toEqual(["UT-A", "UT-A+UT-B", "UT-B"]);
+    // No destination that only an untimed through-trip stop would serve.
+    expect(destinations(s, "pier-41")).toEqual(["main-street-alameda"]);
+    expect(destinations(s, "sf-ferry-building")).toEqual(["alameda-seaplane", "main-street-alameda", "pier-41"]);
+  });
+
+  it("the live-feed smoke check: rows by pair, none repeating a row A or B serves, all found again", async () => {
+    const s = await run(loadFeed(fx.import.feed), now);
+    expect(throughRows("sfbay", s.days)).toEqual({
+      pairs: { "sf-ferry-building → oakland": 4, "pier-41 → oakland": 2 },
+      duplicates: [],
+      unrecognized: [],
+    });
+    // It catches the case the rule allows but the spec says never happens: B calls
+    // at the boarding terminal before the alighting stop (x → j, then j → x → z).
+    const T = (hhmm: string) => `2026-12-12T${hhmm}:00-08:00`;
+    const call = (terminal: string, hhmm: string, seq?: number): DayStop => ({
+      terminal,
+      stopId: terminal,
+      ...(seq === undefined ? {} : { stopSequence: seq }),
+      arrival: T(hhmm),
+      departure: T(hhmm),
+      pickup: "normal",
+      dropOff: "normal",
+    });
+    const sat = day(s, "2026-12-12");
+    const revisits: DayFile = {
+      ...sat,
+      trips: [
+        { tripId: "A", routeId: "R", headsign: null, stops: [call("x", "09:00", 1), call("j", "09:20", 2)] },
+        { tripId: "A+B", routeId: "R", headsign: null, stops: [call("x", "09:00"), call("z", "09:50")] },
+        {
+          tripId: "B",
+          routeId: "R",
+          headsign: null,
+          stops: [call("j", "09:25", 1), call("x", "09:35", 2), call("z", "09:50", 3)],
+        },
+        { tripId: "A+C", routeId: "R", headsign: null, stops: [call("x", "09:00"), call("y", "09:50")] },
+      ],
+    };
+    expect(throughRows("sfbay", [revisits])).toEqual({
+      pairs: { "x → z": 1 },
+      duplicates: ["2026-12-12 A+B"],
+      unrecognized: ["2026-12-12 A+C"],
+    });
   });
 });

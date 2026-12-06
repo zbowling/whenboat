@@ -45,10 +45,12 @@ import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.group
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -321,7 +323,9 @@ fun TextLink(
 
 /**
  * A 44 dp circle with a `blue` icon, inside a 48 dp target: filled with `panel`
- * for the flip button, or a quiet `rule` outline for steppers.
+ * for the flip button, or a quiet `rule` outline for steppers. TalkBack says
+ * [description], the hint "Double-tap to [clickLabel]" (null: "to activate"),
+ * and [state] (a stepper's value), which it speaks again whenever it changes.
  */
 @Composable
 fun CircleButton(
@@ -331,13 +335,18 @@ fun CircleButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     filled: Boolean = true,
+    clickLabel: String? = null,
+    state: String? = null,
 ) {
     Box(
         modifier
             .sizeIn(minWidth = Space.target, minHeight = Space.target)
             .clip(WB.shapes.circle)
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = description, onClick = onClick)
-            .semantics { contentDescription = description },
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = clickLabel, onClick = onClick)
+            .semantics {
+                contentDescription = description
+                if (state != null) stateDescription = state
+            },
         contentAlignment = Alignment.Center,
     ) {
         val face =
@@ -407,21 +416,31 @@ fun Stepper(
         } + 4.dp
     Row(modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f).padding(end = 8.dp), style = WB.type.body, color = WB.colors.ink)
+        // The value is each button's state, so TalkBack says the new value after every press ("1 minute", "15 minutes").
+        val spokenValue = pluralStringResource(R.plurals.minutes_spoken, value, value)
         CircleButton(
             WhenBoatIcons.Minus,
             "Less: $label",
             { onChange((value - 1).coerceAtLeast(min)) },
             enabled = value > min,
             filled = false,
+            state = spokenValue,
         )
         Text(
             "$value $unit",
-            Modifier.padding(horizontal = 6.dp).width(slot).semantics { contentDescription = "$label: $value minutes" },
+            Modifier.padding(horizontal = 6.dp).width(slot).semantics { contentDescription = "$label: $spokenValue" },
             style = style,
             color = WB.colors.ink,
             textAlign = TextAlign.Center,
             maxLines = 1,
         )
-        CircleButton(WhenBoatIcons.Plus, "More: $label", { onChange((value + 1).coerceAtMost(max)) }, enabled = value < max, filled = false)
+        CircleButton(
+            WhenBoatIcons.Plus,
+            "More: $label",
+            { onChange((value + 1).coerceAtMost(max)) },
+            enabled = value < max,
+            filled = false,
+            state = spokenValue,
+        )
     }
 }

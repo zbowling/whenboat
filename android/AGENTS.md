@@ -7,11 +7,12 @@ component class names) stays `dev.whenboat.app`.
 
 ## Layout
 - `core/` pure Kotlin/JVM: contract models (`model/Contract.kt`) and the engine
-  (`engine/`: Answer, Board (per-pair date status), Direction, Reminder (plan +
-  reconcile), Labels (dateLine, alternativeLabel), Advisory (banner selection),
-  Estimate, Format, Time, GlanceText (title/ferry, live-countdown text:
-  `liveCountdownText` is what the app shows),
-  Speech). No Android imports.
+  (`engine/`: Answer, Board (per-pair date status), Direction, Reminder (plan,
+  reconcile with re-key, deliver), Labels (dateLine, alternativeLabel,
+  rowDay), Advisory (banner selection), Estimate, Format, Time, GlanceText
+  (title/ferry, live-countdown text: `liveCountdownText`, the one the app
+  shows, is the one the `live` fixtures pin), Speech (spokenAnswer,
+  spokenGlance: every time with its day period)). No Android imports.
 - `app/` Compose app. `data/` (HTTP, file cache, bundled snapshot, sync,
   WorkManager, `Advisories.kt`: the `/alerts` cache and dismissals), `settings/` (DataStore + schema migrations), `reminders/`
   (alarms, channels, receivers, heads-up, `LiveUpdate` countdown), `widget/`
@@ -68,19 +69,30 @@ advisory banner").
   `boardFor(r)` with its saved minutes, never later than the alert; the stored
   alert only when the board doesn't list the sailing.
 - A row time never describes another day's boat without its day: main rows
-  and timetable rows (after midnight) show `:core dayLabel` under the time
-  (`departureDay`), as on the web.
+  show `:core rowDay` under the time (labels fixture `rowDays`), timetable
+  rows after midnight `:core dayLabel`, as on the web.
 - "Boat horn set for …" only after AlarmManager accepted an exact alarm on an
   enabled horn channel; otherwise show the real state. Every "Reminder set"
   (remind action, rows, timetable rows, sheet, tile) goes through
   `reminderDelivery`: `about 5:00 PM`, `notifications are off`. Inexact alerts
   are a window ending at leave-by plus an idle backup; exact alerts get the
-  same idle backup (it survives revoking "Alarms & reminders"); an alarm that
-  arrives after departure never posts `Leave now`. Every process start re-arms.
+  same idle backup (it survives revoking "Alarms & reminders"). Every alert
+  Android hands over (alarm, backup, or one missed while off, found by a
+  re-arm) goes through `:core deliver` with the newest board: `drop` after
+  departure (never `Leave now`), `remove` posts the notice, `show` posts the
+  alert stamped with the delivery instant (`setWhen`), never the planned
+  one. Every process start re-arms (`AppGraph.rearmAll`). Restricted battery
+  use (`isBackgroundRestricted`) is never confirmed as on time.
 - The widget refresh is exact when allowed and always backed by a 10-minute
   window alarm; the medium layout is only used where `mediumMinSize` says every
   line fits (ScreenshotTest's fit check).
 - Reminder key `{region}|{serviceDate}|{tripId}|{originId}`; re-arming replaces.
+  A renamed trip (reconcile's `rekey`) moves the stored reminder, its notices
+  and its alarm to the new key silently, at the same instant; only a reminder
+  that stays armed gets an alarm under the new key (never one set just to be
+  taken back). It keeps `ArmedReminder.notificationId` (never derive the id
+  from the current key), and a sounded alert still showing is retargeted
+  silently (`ReminderPoster.retarget`).
   New data goes through `:core reconcile` for every stored reminder (saved
   minutes and sound): never later, never twice; cancellations, skipped stops
   and sailings gone from a verifying timetable remove + explain with
@@ -95,13 +107,18 @@ advisory banner").
   countdown, shortcuts or notifications, and never part of the answer. Header
   and description are shown verbatim.
 - The live countdown, the leave alert and the cancellation notice share one
-  notification id per reminder; the countdown alone has the tag `countdown`.
+  notification id per reminder (`ArmedReminder.notificationId`, stable across
+  re-keys and re-arms); the countdown alone has the tag `countdown`.
   The alert and notice cancel the countdown before posting, and refreshes only
   cancel (`countdown`, id), so a refresh working from a stale
   `activeNotifications` can never remove a queued alert.
 - Rows that can't be tapped are plain text, never disabled buttons; don't put
   the `selected` semantic on a row that must stay an action (Compose drops its
   click): say the state with `stateDescription`.
+- Every screen sets a `paneTitle`. A control that opens another screen takes
+  a `FocusRequester` that `ReturnFocus` (driven by `Navigator.returnedFrom`)
+  focuses on the way back; keyboard and D-pad only, as Compose keeps touch
+  mode focus off buttons. Spoken counts use plurals ("1 minute").
 - Channels `leave_alerts`, `leave_alerts_quiet`, `heads_up`, `leave_countdown`
   are created once, never deleted or recreated.
 - `res/xml/shortcuts.xml` hard-codes `targetPackage="com.whenboat.app"`
@@ -124,7 +141,12 @@ advisory banner").
 - Robolectric tests that read posted notifications run on a plain
   `Application` (`@Config(application = Application::class)`):
   `WhenBoatApplication` starts the graph in the background and its startup
-  cancels countdowns, racing the test.
+  cancels countdowns, racing the test. Every other Robolectric test runs on
+  `TestWhenBoatApplication` (`src/test/resources/robolectric.properties`),
+  which stops that startup after each test: Robolectric's posted
+  notifications are one static map, so a leftover startup could cancel a
+  later test's countdown (Linux CI flake). Keep `WhenBoatApplication` open;
+  `TestHarnessTest` fails if `robolectric.properties` goes missing.
 - No location permission, no third-party SDKs, no analytics beyond the opt-out
   route counter (`telemetry/`).
 - Versions: `gradle/libs.versions.toml` (pinned) + `*/gradle.lockfile`.

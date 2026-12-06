@@ -147,6 +147,7 @@ class MainActivity : ComponentActivity() {
 private fun Root(vm: AppViewModel) {
     val context = LocalContext.current
     val stack by vm.nav.stack.collectAsStateWithLifecycle()
+    val returnedFrom by vm.nav.returnedFrom.collectAsStateWithLifecycle()
     val main by vm.main.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val snapshot by vm.snapshot.collectAsStateWithLifecycle()
@@ -217,6 +218,8 @@ private fun Root(vm: AppViewModel) {
                         onNoticeAlternative = vm::openSailing,
                         onDismissNotice = vm.sheets::dismissNotice,
                     ),
+                returnedFrom = returnedFrom,
+                onFocusReturned = vm.nav::focusReturned,
             )
         }
 
@@ -235,7 +238,8 @@ private fun Root(vm: AppViewModel) {
                         .systemDefault()
                         .id,
                     clock,
-                    silencedSounds = vm.silencedSounds(),
+                    silencedSounds = vm.gate.silencedSounds(),
+                    backgroundRestricted = vm.gate.backgroundRestricted(),
                     advisories = advisories,
                 )
             val state = timetableUiState(inputs, screen.from, screen.to, date)
@@ -277,6 +281,8 @@ private fun Root(vm: AppViewModel) {
                         onReset = { vm.editor.resetAll {} },
                         onDemo = vm.editor::setDemo,
                     ),
+                returnedFrom = returnedFrom,
+                onFocusReturned = vm.nav::focusReturned,
             )
         }
 
@@ -331,7 +337,9 @@ private fun Root(vm: AppViewModel) {
                         clock,
                         existing,
                         alternatives,
-                        delivery = existing?.let { reminderDelivery(it, vm.silencedSounds()) } ?: ReminderDelivery.OnTime,
+                        delivery =
+                            existing?.let { reminderDelivery(it, vm.gate.silencedSounds(), vm.gate.backgroundRestricted()) }
+                                ?: ReminderDelivery.OnTime,
                     ),
                 onDismiss = { vm.sheets.close() },
                 onEdit = vm.sheets::edit,
@@ -389,6 +397,7 @@ internal fun RoutePicker(
                             .orEmpty()
                             .mapNotNull { snapshot.terminal(it) }
                     }
+                val pickLabel = stringResource(R.string.pick_terminal)
                 val selectedState = stringResource(R.string.state_selected)
                 val notSelectedState = stringResource(R.string.state_not_selected)
                 options.forEach { t ->
@@ -399,7 +408,7 @@ internal fun RoutePicker(
                         Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
-                            .clickable(role = Role.RadioButton) {
+                            .clickable(role = Role.RadioButton, onClickLabel = pickLabel) {
                                 val f = from
                                 if (f == null) from = t.id else onPick(BrowseRoute(f, t.id))
                             }.semantics { stateDescription = if (selected) selectedState else notSelectedState },

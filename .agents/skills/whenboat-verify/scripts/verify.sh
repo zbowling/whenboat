@@ -26,17 +26,20 @@ step() { # product, label, command…
   if "$@"; then record "$product" "$label" "ok"; else record "$product" "$label" "FAIL"; fi
 }
 
-# The products a changed path needs verified. The service unit tests also read
-# a few files that belong to other products (hosts, notices, fonts, the bundled
-# snapshot); that second list matches the `paths` filter in
-# .github/workflows/service.yml, and service/test/unit/ci.test.ts checks both.
+# The products a changed path needs verified. The first list follows each
+# product's own workflow `paths` filter: web/e2e/privacy.spec.ts reads
+# docs/privacy/inventory.md, so a change to it alone runs the web checks, as
+# .github/workflows/web.yml does. The service unit tests also read a few files
+# that belong to other products (hosts, notices, fonts, the bundled snapshot);
+# that second list matches the `paths` filter in .github/workflows/service.yml,
+# and service/test/unit/ci.test.ts checks that both cover every such file.
 products_for() {
   case "$1" in
     service/fixtures/*|service/contracts/*) echo fixtures; echo web; echo service; echo apple; echo android ;;
     service/*) echo service ;;
-    web/*) echo web ;;
-    apple/*) echo apple ;;
-    android/*) echo android ;;
+    web/*|docs/privacy/inventory.md|.github/workflows/web.yml) echo web ;;
+    apple/*|.github/workflows/apple.yml) echo apple ;;
+    android/*|.github/workflows/android.yml) echo android ;;
   esac
   case "$1" in
     .github/workflows/service.yml|.github/workflows/ingest.yml|THIRD_PARTY_NOTICES.md|\
@@ -85,6 +88,10 @@ for product in "$@"; do
       if [ "$FAST" != 1 ]; then
         step web "build" bash -c "cd web && npm run build --silent"
         step web "playwright e2e" bash -c "cd web && npm run test:e2e --silent"
+        # whenboat.com (web/site), as CI runs it after the board e2e: builds the
+        # site with its pinned clock and serves it with wrangler dev on 8792
+        # (SITE_PORT=… moves it; a server already on that port is reused).
+        step web "whenboat.com site (test:site)" bash -c "cd web && npm run test:site --silent"
       fi
       ;;
     service)

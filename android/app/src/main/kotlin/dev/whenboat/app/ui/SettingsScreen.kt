@@ -46,6 +46,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -53,6 +55,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -93,7 +96,14 @@ fun SettingsScreen(
     demoOn: Boolean,
     syncing: Boolean,
     actions: SettingsActions,
+    returnedFrom: Screen? = null,
+    onFocusReturned: () -> Unit = {},
 ) {
+    // Back from the commute editor, focus returns to the row that opened it: the commute's own
+    // (none once it's deleted), or "Add a commute" (id null).
+    val rowIds: List<String?> = settings.commutes.map { it.id } + null
+    val openers = remember(rowIds) { rowIds.associateWith { FocusRequester() } }
+    ReturnFocus(returnedFrom, onFocusReturned) { screen -> (screen as? Screen.EditCommute)?.let { openers[it.id] } }
     val context = LocalContext.current
     val uri = LocalUriHandler.current
     var confirmReset by rememberSaveable { mutableStateOf(false) }
@@ -103,7 +113,15 @@ fun SettingsScreen(
         resumed++
         onPauseOrDispose {}
     }
-    Column(Modifier.fillMaxSize().background(WB.colors.bg).windowInsetsPadding(WindowInsets.safeDrawing)) {
+    val pane = stringResource(R.string.settings)
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(WB.colors.bg)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            // TalkBack says the screen it opened, not just "Back".
+            .semantics { paneTitle = pane },
+    ) {
         Row(Modifier.fillMaxWidth().padding(start = Space.gutter - 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = actions.onBack, modifier = Modifier.size(Space.target)) {
                 Icon(WhenBoatIcons.Back, contentDescription = stringResource(R.string.back), tint = WB.colors.blue)
@@ -128,6 +146,7 @@ fun SettingsScreen(
                     c.name.ifBlank { "$home ⇄ $work" },
                     { actions.onEditCommute(c.id) },
                     supporting = stringResource(if (isDefault) R.string.default_commute else R.string.not_default),
+                    modifier = Modifier.focusRequester(openers.getValue(c.id)),
                 )
             }
             SettingsRow(
@@ -135,6 +154,7 @@ fun SettingsScreen(
                 { actions.onEditCommute(null) },
                 trailing = WhenBoatIcons.Plus,
                 trailingTint = WB.colors.blue,
+                modifier = Modifier.focusRequester(openers.getValue(null)),
             )
             Subheader(stringResource(R.string.browsing_defaults), stringResource(R.string.browsing_explain))
             Stepper(stringResource(R.string.to_the_terminal), settings.browse.accessMinutes, "min", { v ->
@@ -161,13 +181,25 @@ fun SettingsScreen(
                 }
             val notificationsOff = remember(resumed) { !gate.notificationsAllowed() }
             val hornSilent = remember(resumed) { gate.channelState(ReminderSound.Horn) != ChannelState.Enabled }
+            val restricted = remember(resumed) { gate.backgroundRestricted() }
             val status =
                 buildList {
                     if (notificationsOff) add(stringResource(R.string.status_notifications_off))
                     if (!notificationsOff && hornSilent) add(stringResource(R.string.status_horn_silent))
+                    if (restricted) add(stringResource(R.string.status_restricted))
                     if (!exactAllowed) add(stringResource(R.string.status_inexact))
                 }
             status.forEach { Text(it, Modifier.padding(vertical = 4.dp), style = WB.type.note, color = WB.colors.ink) }
+            if (restricted) {
+                SettingsRow(
+                    stringResource(R.string.open_battery_settings),
+                    {
+                        context.startActivity(
+                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()),
+                        )
+                    },
+                )
+            }
             HornPreview()
             SettingsRow(
                 stringResource(R.string.notification_settings),
@@ -325,9 +357,12 @@ private fun timetableSummary(s: TimetableSnapshot): String {
     return "$name · version ${m.schedule.version} · verified $range · $cached"
 }
 
-private fun attribution(s: TimetableSnapshot): String {
+/** The one attribution wording, as the service manifest gives it (service/src/regions/sfbay.ts) and the web shows it. */
+internal const val FALLBACK_ATTRIBUTION = "Timetable data from San Francisco Bay Ferry."
+
+internal fun attribution(s: TimetableSnapshot): String {
     val op = s.manifest?.operators?.firstOrNull()
-    val credit = op?.attribution ?: "Timetable data from SF Bay Ferry (San Francisco Bay Area Water Emergency Transportation Authority)."
+    val credit = op?.attribution ?: FALLBACK_ATTRIBUTION
     return "$credit WhenBoat is an independent app and is not affiliated with or endorsed by the operator."
 }
 
@@ -353,13 +388,14 @@ private fun Subheader(
 fun SettingsRow(
     title: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     supporting: String? = null,
     trailing: ImageVector? = WhenBoatIcons.Chevron,
     trailingTint: Color = WB.colors.ink2,
     enabled: Boolean = true,
 ) {
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)

@@ -76,7 +76,9 @@ struct TimetableView: View {
                             Button {
                                 model.presentedSheet = .reminder(sailingId: r.sailing.id)
                             } label: {
-                                SailingRow(r.model)
+                                // The section is the service date: a boat leaving on
+                                // another day (a GTFS 24:30 trip) says which.
+                                SailingRow(r.model(day: r.departureDate == date ? nil : WBTime.dayLabel(r.departureDate, today: today)))
                             }
                             .buttonStyle(.plain)
                             .id(r.sailing.id)

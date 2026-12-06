@@ -104,7 +104,7 @@ class LeaveTileService : TileService() {
             emitAll(
                 g.profile.flatMapLatest { p ->
                     combine(p.timetable.snapshot, p.settings.data, p.reminderStore.state) { snapshot, s, r ->
-                        val silenced = AndroidNotificationGate(this@LeaveTileService).silencedSounds()
+                        val gate = AndroidNotificationGate(this@LeaveTileService)
                         tileUiState(
                             UiInputs(
                                 snapshot,
@@ -113,7 +113,8 @@ class LeaveTileService : TileService() {
                                 p.now(),
                                 ZoneId.systemDefault().id,
                                 g.clockFormat(s),
-                                silencedSounds = silenced,
+                                silencedSounds = gate.silencedSounds(),
+                                backgroundRestricted = gate.backgroundRestricted(),
                             ),
                         )
                     }

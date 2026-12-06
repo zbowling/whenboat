@@ -114,7 +114,7 @@ private fun armedFor(
     time: (Instant) -> String,
 ): Pair<String?, ReminderDelivery> {
     val reminder = inputs.reminders.firstOrNull { it.sailingId == e.sailing.id } ?: return null to ReminderDelivery.OnTime
-    return time(Instant.ofEpochMilli(reminder.fireAt)) to reminderDelivery(reminder, inputs.silencedSounds)
+    return time(Instant.ofEpochMilli(reminder.fireAt)) to reminderDelivery(reminder, inputs.silencedSounds, inputs.backgroundRestricted)
 }
 
 private fun row(

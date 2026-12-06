@@ -91,6 +91,8 @@ export interface MockOptions {
   a1?: { predicted?: string; cancelled?: boolean };
   /** Trip ids a new timetable leaves out of every day file (pair it with a new `version`). */
   drop?: string[];
+  /** Trip ids a new timetable renames, old → new, at the same times (pair it with a new `version`). */
+  rename?: Record<string, string>;
   /** WhenBoat advisories served by GET /alerts (operator alerts join them with `realtime: "fixture"`). */
   advisories?: unknown[];
   /** Answer GET /alerts with this status instead (e.g. 503). */
@@ -172,7 +174,9 @@ export function dayFile(date: string, o: MockOptions = {}): DayFile | null {
   const s = schedule(o);
   if (!s.coverage || date < s.coverage.start || date >= s.coverage.end) return null;
   if (date === NO_SERVICE_DAY.date) return { ...NO_SERVICE_DAY, schedule: s };
-  const kept = trips().filter((t) => !o.drop?.includes(t.tripId));
+  const kept = trips()
+    .filter((t) => !o.drop?.includes(t.tripId))
+    .map((t) => ({ ...t, tripId: o.rename?.[t.tripId] ?? t.tripId }));
   const shifted = JSON.parse(JSON.stringify(kept).replaceAll("2026-12-07T", `${date}T`)) as DayTrip[];
   return { ...BASE_DAY, date, schedule: s, trips: shifted };
 }

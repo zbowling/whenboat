@@ -28,6 +28,7 @@ import {
   sameContent,
   statusAt,
   withoutFutureObservations,
+  withThroughTrips,
   type NormalizeStats,
 } from "./normalize.ts";
 import { REALTIME_CLOCK_SKEW_SECONDS, REALTIME_FRESH_SECONDS } from "../board.ts";
@@ -229,9 +230,12 @@ export async function pollRealtime(store: ObjectStore, region: RegionConfig, opt
       if (tu?.kind === "ok") {
         const r = normalizeTripUpdates(tu.feed, ctx);
         stats = r.stats;
-        trips.push(...mergeTrips((prev?.trips ?? []).filter(mine), r.trips, now));
+        // Through trips are derived from their parts' final entries, after late updates merge.
+        trips.push(...withThroughTrips(mergeTrips((prev?.trips ?? []).filter(mine), r.trips, now), days));
         observed = Math.min(observed ?? Infinity, (tu.feed.timestamp ?? 0) * 1000);
       } else {
+        // Kept as published, through trips included (an outage may have kept a
+        // through trip's cancellation after its first trip's went).
         trips.push(...(prev?.trips ?? []).filter(mine));
         if (prev?.observedAt) observed = Math.min(observed ?? Infinity, parseInstant(prev.observedAt));
       }

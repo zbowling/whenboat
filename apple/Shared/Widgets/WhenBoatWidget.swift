@@ -86,7 +86,7 @@ struct LeaveProvider: TimelineProvider {
             let rows = s.rows(limit: Self.rowCount, armed: armed, now: t)
             let key =
                 "\(s.answer.primary?.sailing.id ?? "-")|\(s.answer.state.rawValue)|\(s.route.from)|"
-                + rows.map { "\($0.id)\($0.status ?? "")" }.joined(separator: ",")
+                + rows.map { "\($0.id)\($0.status ?? "")\($0.day ?? "")" }.joined(separator: ",")
             if key != lastKey { out.append(LeaveEntry(date: t, state: s, message: nil, armed: armed)); lastKey = key }
             var next = WBTime.nextMidnight(after: t, s.board.timeZone)
             if let p = s.answer.primary, p.leaveBy.addingTimeInterval(1) < next { next = p.leaveBy.addingTimeInterval(1) }
@@ -358,11 +358,18 @@ struct WidgetRows: View {
         VStack(spacing: 0) {
             ForEach(rows) { r in
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
-                    Text(r.departure)
-                        .font(.helvetica(fixed: 15, .bold).monospacedDigit())
-                        .foregroundStyle(r.status == nil ? WB.ink : WB.ink2)
-                        .strikethrough(r.sailing.status == .cancelled || r.sailing.status == .skipped)
-                        .frame(width: 56, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(r.departure)
+                            .font(.helvetica(fixed: 15, .bold).monospacedDigit())
+                            .foregroundStyle(r.status == nil ? WB.ink : WB.ink2)
+                            .strikethrough(r.sailing.status == .cancelled || r.sailing.status == .skipped)
+                        // Another day's boat says which (`Labels.rowDay`).
+                        if let day = r.day {
+                            Text(day).font(.helvetica(fixed: 11).monospacedDigit()).foregroundStyle(WB.ink2).lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                    }
+                    .frame(width: 56, alignment: .leading)
                     Text(r.status ?? "leave \(r.leaveBy)")
                         .font(.helvetica(fixed: 15, r.selected && r.status == nil ? .medium : .regular).monospacedDigit())
                         .foregroundStyle(r.selected && r.status == nil ? WB.ink : WB.ink2)
@@ -372,7 +379,7 @@ struct WidgetRows: View {
                         Image(systemName: "bell.fill").font(.system(size: 12)).foregroundStyle(WB.blue)
                     }
                 }
-                .frame(height: 34)
+                .frame(height: r.day == nil ? 34 : 40)
                 .overlay(alignment: .bottom) { Rectangle().fill(WB.rule).frame(height: 1) }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(r.spoken + (r.armed ? ", leave alert set" : ""))

@@ -55,9 +55,16 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, @unc
         await MainActor.run { model?.openSailing(id, from: from, to: to) }
     }
 
+    /// The app is in front when the alert arrives: it runs the engine's
+    /// delivery rule first, so a late alert for a boat that has gone shows
+    /// nothing, and one for a cancelled boat shows the removal instead. The
+    /// request carries its reminder, for an alert no longer armed under its key.
     func userNotificationCenter(
         _ center: UNUserNotificationCenter, willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
-        [.banner, .sound, .list]
+        let identifier = notification.request.identifier
+        let carried = ArmedReminder(userInfoValue: notification.request.content.userInfo[ArmedReminder.userInfoKey])
+        guard let model else { return [.banner, .sound, .list] }
+        return await model.presentation(identifier: identifier, carried: carried)
     }
 }

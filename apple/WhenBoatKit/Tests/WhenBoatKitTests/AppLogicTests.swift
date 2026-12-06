@@ -55,6 +55,28 @@ struct AppLogicTests {
         try? FileManager.default.removeItem(at: dir)
     }
 
+    /// Rows from another day carry the engine's day (`Labels.rowDay`), on
+    /// screen and spoken: a Friday evening on a weekday-only route lists
+    /// tonight's boat, then Monday's.
+    @Test func rowsFromAnotherDaySayWhichDay() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("wb-test-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let friday = try #require(WBTime.parse("2026-12-11T18:00:00-08:00"))
+        let store = SnapshotStore(directory: dir)
+        DemoData.install(into: store, now: friday)
+        var s = UserSettings()
+        s.browsing = true
+        s.browseRoute = .init(region: "sfbay", from: "sf-ferry-building", to: "harbor-bay")
+        s.clock = .h12
+        let state = try #require(ClockState.make(settings: s, store: store, now: friday, deviceTimeZone: DemoData.zone))
+        let rows = state.rows(limit: 3, armed: [], now: friday)
+        #expect(rows.map(\.departure) == ["6:40", "4:40", "5:40"])
+        #expect(rows.map(\.day) == [nil, "Mon", "Mon"])
+        #expect(rows.map(\.departureDate) == ["2026-12-11", "2026-12-14", "2026-12-14"])
+        #expect(rows[1].spoken.hasPrefix("4:40 PM ferry on Mon, leave by "))
+        #expect(rows[0].spoken.hasPrefix("6:40 PM ferry, leave by "))
+    }
+
     @Test func flippingTheDemoCommuteShowsTheMorningTrip() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("wb-test-\(UUID().uuidString)")
         let store = SnapshotStore(directory: dir)

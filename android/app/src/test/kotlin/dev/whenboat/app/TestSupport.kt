@@ -56,22 +56,36 @@ class FakeGate(
     var allowed: Boolean = true,
     var horn: ChannelState = ChannelState.Enabled,
     var quiet: ChannelState = ChannelState.Enabled,
+    var restricted: Boolean = false,
 ) : NotificationGate {
     override fun notificationsAllowed() = allowed
 
     override fun channelState(sound: ReminderSound) = if (sound == ReminderSound.Horn) horn else quiet
+
+    override fun backgroundRestricted() = restricted
 }
 
 class RecordingPoster : ReminderPoster {
     val leaves = mutableListOf<Pair<ArmedReminder, String>>()
+
+    /** When each posted alert said it arrived. */
+    val leftAt = mutableListOf<Instant>()
     val notices = mutableListOf<String>()
+
+    /** The reminder each notice was posted for (its notification id says which alert it replaces). */
+    val noticedFor = mutableListOf<ArmedReminder>()
+
+    /** Sounded reminders whose showing alert was pointed at a renamed sailing. */
+    val retargeted = mutableListOf<ArmedReminder>()
 
     override fun postLeave(
         reminder: ArmedReminder,
         title: String,
         body: String,
+        at: Instant,
     ) {
         leaves += reminder to body
+        leftAt += at
     }
 
     override fun postNotice(
@@ -79,5 +93,10 @@ class RecordingPoster : ReminderPoster {
         message: String,
     ) {
         notices += message
+        noticedFor += reminder
+    }
+
+    override fun retarget(reminder: ArmedReminder) {
+        retargeted += reminder
     }
 }

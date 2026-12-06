@@ -6,6 +6,8 @@ import android.os.Looper
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.whenboat.app.settings.CommuteSettings
+import dev.whenboat.app.settings.WindowSettings
 import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.Screen
@@ -72,5 +74,41 @@ class AppViewModelTest {
                 ?.from
                 ?.id == served.from
         }
+    }
+
+    /**
+     * A notification or link that starts the process opens the sheet before
+     * the screen's settings flow has emitted: the minutes still come from the
+     * stored commute (30 + 7 here), never the browse defaults (10 + 5).
+     */
+    @Test
+    fun aSailingLinkOnAColdStartFillsTheSheetFromTheStoredCommute() {
+        runBlocking {
+            app.graph.start()
+            app.graph.live.settings.update {
+                it.copy(
+                    commutes =
+                        listOf(
+                            CommuteSettings(
+                                id = "c1",
+                                name = "",
+                                home = "alameda-seaplane",
+                                work = "sf-ferry-building",
+                                evening = WindowSettings(start = "16:00", end = "19:30", minutes = 30, marginMinutes = 7),
+                            ),
+                        ),
+                    defaultCommuteId = "c1",
+                )
+            }
+        }
+        val vm = AppViewModel(app, SavedStateHandle())
+        val today =
+            app.graph.live.timetable.snapshot.value
+                .today(app.graph.live.now())
+        val id = "sfbay:$today:T1:sf-ferry-building:alameda-seaplane"
+        val link = vm.handleLink(Uri.parse("whenboat://sailing/${Uri.encode(id)}"))!!
+        runMainUntil { link.isCompleted }
+        val sheet = assertNotNull(vm.sheets.state.value)
+        assertEquals(30 to 7, sheet.accessMinutes to sheet.marginMinutes)
     }
 }

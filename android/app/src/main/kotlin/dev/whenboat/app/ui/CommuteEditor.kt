@@ -54,8 +54,13 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -98,12 +103,15 @@ fun CommuteEditor(
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val home = snapshot.terminal(draft.home)
     val reachable = home?.destinations.orEmpty().mapNotNull { snapshot.terminal(it) }
+    val pane = stringResource(if (isNew) R.string.setup_commute else R.string.edit_commute)
     Column(
         Modifier
             .fillMaxSize()
             .background(WB.colors.bg)
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .imePadding(),
+            .imePadding()
+            // TalkBack says the screen it opened, not just "Back".
+            .semantics { paneTitle = pane },
     ) {
         Row(Modifier.fillMaxWidth().padding(start = Space.gutter - 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack, modifier = Modifier.size(Space.target)) {
@@ -199,7 +207,8 @@ fun CommuteEditor(
             )
             Toggle(stringResource(R.string.make_default), null, makeDefault) { makeDefault = it }
             val problems = draft.problems()
-            if (problems.isNotEmpty()) Problems(problems)
+            // Always there, empty when valid: TalkBack announces a live region's changes, not its arrival.
+            Problems(problems)
             PrimaryButton(
                 stringResource(R.string.save),
                 { onSave(makeDefault) },
@@ -298,7 +307,7 @@ private fun Problems(problems: List<String>) {
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(top = 16.dp)
+            .then(if (problems.isEmpty()) Modifier else Modifier.padding(top = 16.dp))
             .semantics { liveRegion = LiveRegionMode.Polite },
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -366,9 +375,10 @@ private fun WindowEditor(
     FlowRow(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.Center) {
         Text(startLabel, Modifier.weight(1f).align(Alignment.CenterVertically), style = WB.type.body, color = WB.colors.ink)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TimeButton(w.start, clock) { onChange(w.copy(start = it)) }
-            Text("–", Modifier.padding(horizontal = 4.dp), color = WB.colors.ink2)
-            TimeButton(w.end, clock) { onChange(w.copy(end = it)) }
+            TimeButton(w.start, clock, stringResource(R.string.window_starts)) { onChange(w.copy(start = it)) }
+            // The dash is for the eye; each time says what it sets.
+            Text("–", Modifier.padding(horizontal = 4.dp).clearAndSetSemantics {}, color = WB.colors.ink2)
+            TimeButton(w.end, clock, stringResource(R.string.window_ends)) { onChange(w.copy(end = it)) }
         }
     }
     Label(stringResource(R.string.getting_to_terminal), Modifier.padding(top = 12.dp))
@@ -411,10 +421,24 @@ private fun WindowEditor(
 private fun TimeButton(
     value: String,
     clock: ClockFormat,
+    /** `Window starts`: what this time sets, for TalkBack and the picker's title. */
+    what: String,
     onPick: (String) -> Unit,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
-    TextLink(windowTime(value, clock).keepTimesTogether(), { open = true })
+    val time = windowTime(value, clock)
+    TextLink(
+        time.keepTimesTogether(),
+        { open = true },
+        Modifier.clearAndSetSemantics {
+            contentDescription = "$what, $time"
+            role = Role.Button
+            onClick {
+                open = true
+                true
+            }
+        },
+    )
     if (open) {
         val state = rememberTimePickerState(value.take(2).toInt(), value.takeLast(2).toInt(), is24Hour = clock == ClockFormat.H24)
         AlertDialog(
@@ -426,6 +450,7 @@ private fun TimeButton(
                 }) { Text(stringResource(R.string.ok)) }
             },
             dismissButton = { TextButton({ open = false }) { Text(stringResource(R.string.cancel)) } },
+            title = { Text(what) },
             text = { TimePicker(state) },
             containerColor = WB.colors.bg,
         )

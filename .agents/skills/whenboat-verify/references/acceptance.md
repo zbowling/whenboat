@@ -86,6 +86,8 @@ reminder acceptance steps on Android.
 ```bash
 cd web && npm run test:e2e        # Playwright with a mocked API and a paused clock at 16:48 PT
 cd web && npm run screenshots     # writes docs/screenshots/web/
+cd web && npm run test:site       # whenboat.com: builds it at the pinned clock, wrangler dev on :8792 (SITE_PORT=… moves it)
+cd web && npm run screenshots:site # writes docs/screenshots/site/
 make dev                          # live: API on :8787 (after `make demo`) + board on :4321
 ```
 

@@ -20,13 +20,14 @@ import { computeAnswer } from "../engine/answer";
 import type { DayFile, RealtimeDoc } from "../engine/board";
 import { chooseDirection, type DirectionChoice } from "../engine/direction";
 import { alternativeLabel, dateLine } from "../engine/labels";
-import { alternativesAfter, planReminder, reconcile } from "../engine/reminder";
+import { alternativesAfter, deliver, planReminder, reconcile } from "../engine/reminder";
 import { clockTime, fullTime, localDate } from "../engine/time";
 import type { Answer, DepartureBoard, TerminalRef } from "../engine/types";
 import { API_BASE, APP_VERSION, OPERATOR_ATTRIBUTION, OPERATOR_FALLBACK, REGION } from "../config";
 import {
   alertFromPlan,
   alertWakeAt,
+  applyDelivery,
   applyReconcile,
   type ArmedAlert,
   checkAlert,
@@ -422,47 +423,55 @@ export function boot() {
   }
 
   /**
-   * Reconcile, then sound. Every render follows new data (a sync, a realtime
-   * poll, the cache on load) or a timer, so the alert is reconciled with the
-   * board the data now gives for its own pair, with its saved minutes and
-   * sound (the engine's reconcile(), the same rules as the apps): a fresh
-   * earlier estimate moves it earlier, a deadline pulled into the past
-   * sounds it now, a cancelled or vanished sailing removes it, a boat that
-   * has gone ends it silently (a sounded or late notice too: never "Leave
-   * now" for a boat that has gone). Never later, never twice: the same data
-   * again changes nothing. Returns when the alert next needs a look without
-   * new data: its alert instant, or the moment its boat goes.
+   * Reconcile, then deliver. Every render follows new data (a sync, a
+   * realtime poll, the cache on load) or a timer, so the alert is reconciled
+   * with the board the data now gives for its own pair, with its saved
+   * minutes and sound (the engine's reconcile(), the same rules as the apps):
+   * a renamed trip re-keys it silently, a fresh earlier estimate moves it
+   * earlier, a deadline pulled into the past sounds it now, a cancelled or
+   * vanished sailing removes it, a boat that has gone ends it silently (a
+   * sounded or late notice too: never "Leave now" for a boat that has gone).
+   * Never later, never twice: the same data again changes nothing. When the
+   * alert is due, the engine's deliver() decides what it shows, however late
+   * the timer ran: nothing once the boat has gone, the removal notice, or the
+   * alert's own title and body (no horn when it is more than two minutes
+   * late). Returns when the alert next needs a look without new data: its
+   * alert instant, or the moment its boat goes.
    */
   function runAlert(now: number): number | null {
     const board = isLive(alert) ? boardFor(alert.from, alert.to, now) : null;
     if (isLive(alert)) {
-      const r = reconcile({ reminder: savedReminder(alert), board, now, clock: clock() });
-      const next = applyReconcile(alert, r, now);
+      const prev = alert;
+      const r = reconcile({ reminder: savedReminder(prev), board, now, clock: clock() });
+      const next = applyReconcile(prev, r, now);
       if (next.changed) {
         setAlert(next.alert);
         // The timer holds the new instant now; only then say so.
         if (next.announce) setText($("live"), next.announce);
-        sheet.alertChanged(next.alert, next.announce);
+        sheet.alertChanged(next.alert, next.announce, prev);
       }
     }
     const c = checkAlert(alert, now);
-    if (c === "fire" && alert) {
-      const fired: ArmedAlert = { ...alert, state: "fired", handledAt: now };
-      setAlert(fired);
-      notifyIfGranted(fired, fired.title, fired.body, () => {
-        showAlertSailing(fired);
-      });
-      // A Quiet alert never plays the horn; the banner (and notification) still show.
-      if (fired.sound === "horn")
-        void playHorn(horn).then((ok) => {
-          if (alert?.key === fired.key) {
-            setAlert({ ...alert, played: ok });
-            drawBanner(Date.now());
-          }
+    if ((c === "fire" || c === "late") && alert) {
+      const prev = alert;
+      const d = deliver({ reminder: savedReminder(prev), board, now, clock: clock() });
+      const shown = applyDelivery(prev, d, now, c === "late");
+      setAlert(shown);
+      if (d.action !== "show") sheet.alertChanged(shown, null, prev);
+      if (shown && (shown.state === "fired" || shown.state === "late")) {
+        // A notification the browser shows now carries the delivery instant as its time.
+        notifyIfGranted(shown, shown.title, shown.body, () => {
+          showAlertSailing(shown);
         });
-    } else if (c === "late" && alert) {
-      // Deadline passed while the page was hidden or closed: no obsolete horn.
-      setAlert({ ...alert, state: "late", handledAt: now });
+        // On time only, and never for Quiet; the banner (and notification) still show.
+        if (shown.state === "fired" && shown.sound === "horn")
+          void playHorn(horn).then((ok) => {
+            if (alert?.key === shown.key) {
+              setAlert({ ...alert, played: ok });
+              drawBanner(Date.now());
+            }
+          });
+      }
     }
     return alertWakeAt(alert, board, now);
   }
@@ -518,37 +527,37 @@ export function boot() {
     show(banner, !!a);
     document.title = a && a.state !== "cancelled" ? `Leave now · ${BASE_TITLE}` : BASE_TITLE;
     if (!a) return;
-    const b = boardFor(a.from, a.to, now);
-    const ck = clock();
-    const plan = planReminder({ board: b, sailingId: a.sailingId, now, plan: a, sound: a.sound, clock: ck });
     const alts = $("alert-alts");
     alts.replaceChildren();
-    if (a.state === "fired") {
+    if (a.state === "fired" || a.state === "late") {
+      // The engine's title and body as deliver() gave them, on time or late:
+      // a late alert says the same thing, it just never plays the horn.
       setText($("alert-title"), a.title);
       setText($("alert-body"), a.body);
-      show($("alert-sound"), a.played === false);
-      setText($("alert-sound"), "The browser blocked the horn, so this alert is silent.");
+      const late = a.state === "late";
+      show($("alert-sound"), late ? a.sound === "horn" : a.played === false);
+      setText(
+        $("alert-sound"),
+        late
+          ? "This page was in the background or closed when this alert was due, so no horn played."
+          : "The browser blocked the horn, so this alert is silent.",
+      );
       return;
     }
     show($("alert-sound"), false);
+    const b = boardFor(a.from, a.to, now);
+    const ck = clock();
     // Up to two later boats, as the engine offers them; recomputed at each
     // render, so one whose leave time passes drops out.
     const offered = alternativesAfter(b, now, a, { id: a.sailingId, scheduled: Date.parse(a.scheduledDeparture) });
-    if (a.state === "late") {
-      setText($("alert-title"), plan.text.message ?? "Time to leave now");
-      setText(
-        $("alert-body"),
-        `This page was in the background or closed when your alert for the ${fullTime(Date.parse(a.scheduledDeparture), b.timeZone, ck)} ferry was due at ${fullTime(a.fireAt, b.timeZone, ck)}, so no horn played.`,
-      );
-    } else {
-      setText($("alert-title"), a.message ?? plan.text.message ?? "Your ferry was cancelled");
-      setText(
-        $("alert-body"),
-        offered.length
-          ? "Pick another sailing for a new alert with the same travel time. Nothing is re-armed automatically."
-          : "There’s no later sailing to offer. Nothing is re-armed automatically.",
-      );
-    }
+    const plan = planReminder({ board: b, sailingId: a.sailingId, now, plan: a, sound: a.sound, clock: ck });
+    setText($("alert-title"), a.message ?? plan.text.message ?? "Your ferry was cancelled");
+    setText(
+      $("alert-body"),
+      offered.length
+        ? "Pick another sailing for a new alert with the same travel time. Nothing is re-armed automatically."
+        : "There’s no later sailing to offer. Nothing is re-armed automatically.",
+    );
     // The engine's label for each (`Use the 6:05 PM ferry`, `… tomorrow`); one tap arms it.
     for (const c of offered) {
       const btn = h(
@@ -706,8 +715,11 @@ export function boot() {
       }
     } else armedLine.dataset.text = "";
 
-    // One 200 ms fade when the answer moves to a different sailing.
-    const id = answer.primary?.sailingId ?? null;
+    // One 200 ms fade when the answer moves to a different sailing. A sailing
+    // is its boat (pair, service date, timetable time), so a new timetable
+    // that only renames its trip (reconcile's re-key) is no move.
+    const p = answer.primary?.sailing;
+    const id = p ? `${board.from.id}|${board.to.id}|${p.serviceDate}|${p.scheduledDeparture}` : null;
     if (lastPrimary !== undefined && id !== lastPrimary) {
       const box = $("answer");
       box.classList.remove("fade");

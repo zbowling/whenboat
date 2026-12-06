@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # The iOS reminder acceptance test ("Catch this boat") on fresh simulators:
-# the grant flow (exactly one 5:00 PM request with horn.caf) and the deny flow,
-# each on its own new iPhone simulator, then the OS notification queue.
+# the grant flow (exactly one 5:00 PM request with horn.caf), then on the same
+# simulator a renamed trip and late deliveries, and renamed trips keeping the
+# rider's Lock Screen choice, and the deny flow on its own new iPhone
+# simulator; then the OS notification queue and the running Live Activities.
 #
 #   apple/scripts/reminder-acceptance.sh            # creates, runs, deletes two simulators
 #   KEEP=1 apple/scripts/reminder-acceptance.sh     # keeps them for inspection
@@ -63,6 +65,9 @@ run() { # device, test, result name, extra env
 fresh grant
 grant=$FRESH
 run "$grant" testArmThe520WithHornAtExactly500 grant
+# Same simulator (notifications allowed): a renamed trip, then late deliveries.
+run "$grant" testRenamedTripThenLateDelivery delivery
+run "$grant" testRenamedTripKeepsTheLockScreenChoice lockscreen
 fresh deny
 deny=$FRESH
 run "$deny" testDeniedPermissionNeverClaimsArmed deny TEST_RUNNER_WB_DENY_TEST=1
@@ -74,6 +79,7 @@ for i, line in enumerate(open(sys.argv[1])):
     d = json.loads(line)
     alerts = [(p["identifier"], p["fireAt"], p["sound"], p["interruptionLevel"]) for p in d["pending"]
               if not p["identifier"].startswith("routine")]
-    print(i, "authorization", d["authorization"], alerts)
+    activities = [(a["key"], a["timerStart"], a["leaveBy"]) for a in d.get("liveActivities", [])]
+    print(i, "authorization", d["authorization"], alerts, "activities", activities)
 PY
-echo "Screenshots: xcrun xcresulttool export attachments --path $RESULTS/grant.xcresult --output-path <dir>"
+echo "Screenshots: xcrun xcresulttool export attachments --path $RESULTS/<grant|delivery|lockscreen|deny>.xcresult --output-path <dir>"

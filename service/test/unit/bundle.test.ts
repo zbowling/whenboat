@@ -181,6 +181,7 @@ describe("committed sfbay snapshot (the real timetable the apps ship)", () => {
       terminals: "/v1/regions/sfbay/terminals",
       day: `/v1/regions/sfbay/versions/${schedule.version}/days/{date}`,
       realtime: "/v1/regions/sfbay/realtime",
+      alerts: "/v1/regions/sfbay/alerts",
     });
   });
 

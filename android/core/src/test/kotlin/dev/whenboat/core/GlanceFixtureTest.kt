@@ -8,7 +8,6 @@ import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.evaluate
 import dev.whenboat.core.engine.glanceText
 import dev.whenboat.core.engine.liveCountdownText
-import dev.whenboat.core.engine.liveUpdateText
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.model.DepartureBoard
 import kotlinx.serialization.json.int
@@ -23,8 +22,9 @@ import kotlin.test.assertEquals
 
 /**
  * glance/cases.json: the absolute title and ferry of a scenario's answer, and
- * the live countdown line, both from the pinned per-sailing function and from
- * the one the app's countdown calls ([liveCountdownText]).
+ * the live countdown line from the function the app's countdown calls
+ * ([liveCountdownText]) for an alert armed on that sailing with the case's
+ * minutes.
  */
 @RunWith(Parameterized::class)
 class GlanceFixtureTest(
@@ -79,13 +79,8 @@ class GlanceFixtureTest(
             evaluate(board.sailings.first { it.id == sailingId }, now, plan).leaveBy,
             "leaveBy",
         )
-        val text = liveUpdateText(board, sailingId, plan, now, clock)!!
-        assertEquals(parseInstant(e["leaveBy"].str!!), text.leaveBy, "leaveBy (text)")
-        assertEquals(e[h]!!.jsonObject["line"].str, text.title, "line")
-        assertEquals(e[h]!!.jsonObject["route"].str, text.route, "route")
-
-        // What the app's countdown shows (LiveUpdate): the same sailing for an alert
-        // armed from the timetable with these minutes, before any estimate arrived.
+        // What the app's countdown shows (LiveUpdate): the sailing's alert, armed from
+        // the timetable with these minutes before any estimate arrived.
         val s = board.sailings.first { it.id == sailingId }
         val scheduled = parseInstant(s.scheduledDeparture)
         val saved =
@@ -103,8 +98,8 @@ class GlanceFixtureTest(
                 sound = ReminderSound.Horn,
             )
         val shown = liveCountdownText(saved, board, now, clock, board.timeZone)
-        assertEquals(parseInstant(e["leaveBy"].str!!), shown.leaveBy, "leaveBy (countdown)")
-        assertEquals(e[h]!!.jsonObject["line"].str, shown.title, "line (countdown)")
-        assertEquals(e[h]!!.jsonObject["route"].str, shown.route, "route (countdown)")
+        assertEquals(parseInstant(e["leaveBy"].str!!), shown.leaveBy, "leaveBy")
+        assertEquals(e[h]!!.jsonObject["line"].str, shown.title, "line")
+        assertEquals(e[h]!!.jsonObject["route"].str, shown.route, "route")
     }
 }

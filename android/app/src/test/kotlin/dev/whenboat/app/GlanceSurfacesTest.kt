@@ -10,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.data.SyncOutcome
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.data.TimetableSource
+import dev.whenboat.app.data.WireJson
 import dev.whenboat.app.reminders.AndroidReminderPoster
 import dev.whenboat.app.reminders.Channels
 import dev.whenboat.app.reminders.InMemoryReminderStore
@@ -27,6 +28,7 @@ import dev.whenboat.app.ui.withDirection
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.RealtimeDoc
 import dev.whenboat.core.model.RealtimeStatus
 import dev.whenboat.core.model.RealtimeStop
@@ -39,6 +41,10 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -62,7 +68,10 @@ import kotlin.test.assertTrue
  * A plain [Application]: WhenBoatApplication starts the graph in the
  * background, and its startup ends in a countdown refresh for the live profile
  * (no reminders), which cancels whatever countdown a test has just posted.
- * That race was the intermittent "Array is empty" in these tests.
+ * Robolectric keeps posted notifications in one static map per sandbox, so a
+ * startup left running by an *earlier* test class could do the same here
+ * (Linux CI's NoSuchElementException); TestWhenBoatApplication ends each
+ * test's startup before the next test begins.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], application = Application::class)
@@ -93,7 +102,8 @@ class GlanceSurfacesTest {
         val t = tileUiState(inputs())
         assertEquals("Leave 5:00", t.label)
         assertEquals("5:20 ferry", t.subtitle)
-        assertEquals("Leave 5:00. 5:20 ferry to Alameda Seaplane. Demo timetable", t.description)
+        // Heard, each time has its day period (the visible text stays compact).
+        assertEquals("Leave 5:00 PM. 5:20 PM ferry to Alameda Seaplane. Demo timetable", t.description)
         assertEquals(Demo.reminder.sailingId, t.sailingId)
         assertFalse(t.armed)
         assertNull(t.reminderAt)
@@ -239,14 +249,51 @@ class GlanceSurfacesTest {
             assertEquals(1, nm.activeNotifications.size)
 
             // At leave-by the horn alert takes the countdown's place (same id, without the countdown's tag)...
-            AndroidReminderPoster(app).postLeave(Demo.reminder, Demo.reminder.title, Demo.reminder.body)
+            // Delivered late, at 17:12, it says 17:12: never the planned 17:00, which would pass for on time.
+            val delivered = at("2026-12-07T17:12:00-08:00")
+            AndroidReminderPoster(app).postLeave(Demo.reminder, Demo.reminder.title, Demo.reminder.body, delivered)
             store.update { ReminderState() }
             LiveUpdate.refresh(app, profile, ClockFormat.H12, wall)
             // ...and a refresh afterwards never removes the alert.
             val alert = nm.activeNotifications.single()
             assertEquals(Channels.LEAVE_HORN, alert.notification.channelId)
             assertEquals("Time to leave for the ferry", alert.notification.extras.getString(Notification.EXTRA_TITLE))
+            assertEquals(delivered.toEpochMilli(), alert.notification.`when`)
         }
+
+    /** The countdown says exactly what glance/cases.json `live` pins, for an alert armed on that sailing with its minutes. */
+    @Test
+    fun countdownTextIsTheLiveFixtureLine() {
+        val cases = WireJson.parseToJsonElement(TestFixtures.text("glance/cases.json")).jsonObject["live"]!!.jsonArray
+        assertTrue(cases.isNotEmpty())
+        for (c in cases.map { it.jsonObject }) {
+            val board = WireJson.decodeFromJsonElement(DepartureBoard.serializer(), c["board"]!!)
+            val plan = c["plan"]!!.jsonObject
+            val minutes = plan["accessMinutes"]!!.jsonPrimitive.int + plan["marginMinutes"]!!.jsonPrimitive.int
+            val s = board.sailings.first { it.id == c["sailingId"]!!.jsonPrimitive.content }
+            val departs = at(s.scheduledDeparture)
+            val armed =
+                Demo.reminder.copy(
+                    key = "${board.region}|${s.serviceDate}|${s.tripId}|${board.from.id}",
+                    serviceDate = s.serviceDate,
+                    tripId = s.tripId,
+                    sailingId = s.id,
+                    scheduledDeparture = s.scheduledDeparture,
+                    fireAt = departs.minus(Duration.ofMinutes(minutes.toLong())).toEpochMilli(),
+                    accessMinutes = plan["accessMinutes"]!!.jsonPrimitive.int,
+                    marginMinutes = plan["marginMinutes"]!!.jsonPrimitive.int,
+                    timeZone = board.timeZone,
+                )
+            val expect = c["expect"]!!.jsonObject
+            for ((clock, h) in listOf(ClockFormat.H12 to "h12", ClockFormat.H24 to "h24")) {
+                val text = LiveUpdate.text(armed, board, at(c["now"]!!.jsonPrimitive.content), clock)
+                val id = c["id"]!!.jsonPrimitive.content
+                assertEquals(expect[h]!!.jsonObject["line"]!!.jsonPrimitive.content, text.title, "$id $h line")
+                assertEquals(expect[h]!!.jsonObject["route"]!!.jsonPrimitive.content, text.route, "$id $h route")
+                assertEquals(at(expect["leaveBy"]!!.jsonPrimitive.content), text.leaveBy, "$id $h leave-by")
+            }
+        }
+    }
 
     @Test
     fun aCountdownCleanupWorkingFromAStaleListNeverRemovesTheLeaveAlert() =
@@ -259,13 +306,66 @@ class GlanceSurfacesTest {
             // NotificationManager queues posts: just after the alert is posted, the list can still show the countdown.
             val stale = nm.activeNotifications.toList()
             assertEquals(Channels.COUNTDOWN, stale.single().notification.channelId)
-            AndroidReminderPoster(app).postLeave(Demo.reminder, Demo.reminder.title, Demo.reminder.body)
+            AndroidReminderPoster(app).postLeave(Demo.reminder, Demo.reminder.title, Demo.reminder.body, Demo.now)
             store.update { ReminderState() }
             LiveUpdate.removeCountdowns(nm, stale, keep = null)
             val alert = nm.activeNotifications.single()
             assertEquals(Channels.LEAVE_HORN, alert.notification.channelId)
             assertEquals(Demo.reminder.key.hashCode(), alert.id)
         }
+
+    /**
+     * A new timetable renamed the trip after its alert sounded (ReminderManager's re-key): the
+     * alert still showing opens the renamed sailing, silently, and a later notice replaces it.
+     */
+    @Test
+    fun aRenamedTripsAlertOpensTheRenamedSailingAndItsNoticeStillReplacesIt() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val nm = app.getSystemService(NotificationManager::class.java)
+        nm.cancelAll()
+        val poster = AndroidReminderPoster(app)
+        val delivered = at("2026-12-07T17:01:00-08:00")
+        poster.postLeave(Demo.reminder, Demo.reminder.title, Demo.reminder.body, delivered)
+        val renamedId = "sfbay:2026-12-07:T1720N:sf-ferry-building:alameda-seaplane"
+        val renamed = Demo.reminder.copy(key = "sfbay|2026-12-07|T1720N|sf-ferry-building", tripId = "T1720N", sailingId = renamedId)
+        // The re-key keeps the id the alert was posted under.
+        assertEquals(Demo.reminder.key.hashCode(), renamed.notificationId)
+
+        poster.retarget(renamed)
+        val alert = nm.activeNotifications.single()
+        assertEquals(Demo.reminder.key.hashCode(), alert.id)
+        assertEquals("Time to leave for the ferry", alert.notification.extras.getString(Notification.EXTRA_TITLE))
+        assertEquals(
+            Demo.reminder.body,
+            alert.notification.extras
+                .getCharSequence(Notification.EXTRA_TEXT)
+                .toString(),
+        )
+        assertEquals(Channels.LEAVE_HORN, alert.notification.channelId)
+        // Still says when it arrived, and the update never sounds the horn again.
+        assertEquals(delivered.toEpochMilli(), alert.notification.`when`)
+        assertTrue(alert.notification.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
+        assertEquals(
+            Uri.parse("whenboat://sailing/${Uri.encode(renamedId)}"),
+            shadowOf(alert.notification.contentIntent).savedIntent.data,
+        )
+
+        // The renamed sailing is cancelled: its notice takes the alert's place, never beside it.
+        poster.postNotice(renamed, "The 5:20 PM ferry was cancelled, so its reminder was removed.")
+        val notice = nm.activeNotifications.single()
+        assertEquals(Channels.LEAVE_QUIET, notice.notification.channelId)
+        assertEquals(
+            "The 5:20 PM ferry was cancelled, so its reminder was removed.",
+            notice.notification.extras
+                .getCharSequence(Notification.EXTRA_TEXT)
+                .toString(),
+        )
+
+        // An alert the rider dismissed isn't brought back.
+        nm.cancelAll()
+        poster.retarget(renamed)
+        assertTrue(nm.activeNotifications.isEmpty())
+    }
 
     @Test
     fun theTilesStateSaysHowTheAlertWillArrive() {

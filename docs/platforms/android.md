@@ -10,7 +10,7 @@ SDK 36. Application id `com.whenboat.app` (the Kotlin namespace stays
 
 | Module | Contents |
 |---|---|
-| `:core` (Kotlin/JVM) | Contract models (kotlinx.serialization, field-for-field with `service/contracts/openapi.yaml`); the leave-time engine: `computeAnswer`, `nextTextChange`, `chooseDirection`, `directionCaption`, `validateCommute`, `planReminder`, `walkEstimate`/`accessTotal`, `buildBoard`/`cachedRange` (per-pair date status), `reconcile` (an armed reminder against new data), `dateLine`/`alternativeLabel` (empty timetable dates, offered sailings), `selectAdvisories`/`pairRouteIds`/`advisoryDismissKey` (the advisory banner), plus `glanceText` (title and ferry) / `glanceNextChange` (widgets, tile, heads-up), `liveUpdateText`/`liveUpdateStartsAt` (the live countdown) and `spokenAnswer` (TalkBack). Instants via `java.time`; display strings are built by hand so they match the web and Apple ports byte for byte. |
+| `:core` (Kotlin/JVM) | Contract models (kotlinx.serialization, field-for-field with `service/contracts/openapi.yaml`); the leave-time engine: `computeAnswer`, `nextTextChange`, `chooseDirection`, `directionCaption`, `validateCommute`, `planReminder`, `walkEstimate`/`accessTotal`, `buildBoard`/`cachedRange` (per-pair date status), `reconcile` (an armed reminder against new data, re-keying a renamed trip), `deliver` (an alert the OS hands over, maybe late), `dateLine`/`alternativeLabel`/`rowDay` (empty timetable dates, offered sailings, another day's row), `selectAdvisories`/`pairRouteIds`/`advisoryDismissKey` (the advisory banner), plus `glanceText` (title and ferry) / `glanceNextChange` (widgets, tile, heads-up), `liveCountdownText`/`liveUpdateStartsAt` (the live countdown) and `spokenAnswer`/`spokenGlance` (TalkBack, every time with its day period). Instants via `java.time`; display strings are built by hand so they match the web and Apple ports byte for byte. |
 | `:app` | Compose UI, data sync, reminders and the live countdown, widget, Quick Settings tile, app shortcuts, telemetry. |
 
 `AppGraph` wires everything by hand (no DI framework). A **profile** bundles a
@@ -71,12 +71,13 @@ geometry live in `ui/theme/WhenBoatTheme.kt`. The widget's colour resources
   word (struck through). Only catchable rows, and rows with a reminder, open
   the sheet. The list runs past today's last boat, so a boat that departs on
   another terminal-local day says which under its time, in 12 sp `ink2`
-  (`:core dayLabel`: `tomorrow`, `Sun`, `Mon Dec 14`), as the web's rows do;
+  (`:core rowDay`, pinned by `labels/cases.json` `rowDays`: `tomorrow`, `Sun`,
+  `Mon Dec 14`), as the web's rows do;
   TalkBack hears `7:10 AM ferry tomorrow, leave by 6:50 AM` (`… on Mon`).
   Today's boats carry no day, so the design study is unchanged. Before this a
   device showed `10:15 / 10:15 / 6:25` (Sat, Sun and Mon) under `Last boat of
-  the day`. Apple's rows don't label the day yet (`ClockState.rows`); the
-  time column grows to fit the widest day.
+  the day`. Apple's rows carry the same day (`Labels.rowDay`, the same
+  fixture); the time column grows to fit the widest day.
 - **Timetable:** title, `San Francisco → Alameda Seaplane`, then one section
   per service date (`TODAY · MON DEC 7`, a heading) with plain rows. Boats that
   have left are not listed (as on Apple), so today starts at the boats still in
@@ -249,31 +250,63 @@ side effects.
   An exact alert gets the same allow-while-idle backup at leave-by (inexact,
   so it never comes early); when the exact alarm fires first, posting cancels
   it.
-- **Never after departure**: an alarm that arrives once the boat has left
-  (its earliest expected departure) removes the reminder without a `Leave
-  now`, as a reminder missed while the phone was off does; reconciling drops
-  such a reminder too.
+- **Delivery** (`:core deliver`, pinned by `reminders/cases.json` `deliver`):
+  Android delivers alarms late under Doze, a standby bucket, an inexact
+  window or restricted battery use (then only when the app is next opened).
+  Whatever arrives (the alarm, its idle backup, or an alert missed while the
+  phone was off and found by a re-arm) goes through `deliver` with the newest
+  board for the pair first: `drop` once the boat has left (its effective
+  departure: a fresh earlier estimate, else the timetable time; a delay never
+  extends it) ends the reminder with nothing posted, never `Leave now`;
+  `remove` (cancelled, skips the stop, gone) posts the removal notice instead
+  of the alert; `show` posts the engine's title and body, stamped with the
+  delivery instant (`setWhen`), never the planned one, so a late alert doesn't
+  look on time in the shade.
+- **Renamed trips** (`:core reconcile`'s re-key): SF Bay Ferry's trip ids
+  embed the calendar period, so a new feed version can rename every trip.
+  When the newest board verifies the reminder's date and lists one sailing
+  with its service date and scheduled departure under a new trip id, the
+  stored reminder takes the new trip id, sailing id and key silently; its
+  alarm is replaced by one under the new key at the same instant (if
+  AlarmManager refuses, the old key and alarm stay and the next reconcile
+  tries again). None or several such sailings: it's gone, as before. Only a
+  reminder that stays armed (`keep`, `moveEarlier`) gets an alarm under the
+  new key; when the same reconcile or delivery fires, drops or removes it,
+  the old alarm is just cancelled, so no allow-while-idle alarm is set only
+  to go off at once. The reminder keeps its notification id
+  (`ArmedReminder.notificationId`, from the key it was first armed under and
+  kept when the same sailing is armed again), so a later `Reminder removed`
+  notice still replaces an alert posted under the old key. If the alert has
+  already sounded and is still showing, it's rebuilt silently
+  (`setOnlyAlertOnce`, same text and time) so a tap opens the renamed
+  sailing; a dismissed alert stays dismissed.
 - **Process start re-arms**: revoking "Alarms & reminders" cancels the app's
   exact alarms and kills it with no broadcast. The inexact backup survives, so
   the alert still comes (possibly late, and not after departure), and every
   process start re-arms the stored reminders (inexactly if it must) so the UI
   shows that state.
 - **Every "Reminder set" says how it will arrive** (`reminderDelivery`): on
-  time, `about` (inexact), or that it can't sound (notifications, or that
-  alert's channel, are off). The main screen says `Reminder set · about 5:00
-  PM` or `Reminder set · notifications are off` (Apple's words) with a
-  struck-through bell (Apple's `bell.slash`); rows, full-timetable rows and the
-  tile read "reminder set for about 5:00 PM" or "reminder set for 5:00 PM, but
-  notifications are off"; the sheet shows the filled bell and `Reminder set for
-  5:00 PM` only for an on-time alert that can sound, and otherwise the inexact
-  sentence with "Allow on-time alerts", or `Reminder set for 5:00 PM, but
-  notifications are off for this alert, so it can't sound.` with "Open
-  notification settings".
+  time, `about` (inexact), that it can't sound (notifications, or that
+  alert's channel, are off), or that battery use is restricted
+  (`ActivityManager.isBackgroundRestricted`: Android then holds every alarm
+  until the app is opened). The main screen says `Reminder set · about 5:00
+  PM`, `Reminder set · notifications are off` (Apple's words) or `Reminder set
+  · battery use restricted`, the last two with a struck-through bell (Apple's
+  `bell.slash`); rows, full-timetable rows and the tile read "reminder set for
+  about 5:00 PM", "reminder set for 5:00 PM, but notifications are off" or
+  "…, but battery use is restricted"; the sheet shows the filled bell and
+  `Reminder set for 5:00 PM` only for an on-time alert that can sound, and
+  otherwise the inexact sentence with "Allow on-time alerts", `Reminder set
+  for 5:00 PM, but notifications are off for this alert, so it can't sound.`
+  with "Open notification settings", or `Alert set for 5:00 PM, but battery
+  use for WhenBoat is restricted, so Android holds the alert until you open
+  the app.` with "Allow background battery use" (the app's system page).
+  Settings → Leave alerts lists the same restriction with that link.
 - **Confirmation honesty**: the engine's `Boat horn set for 5:00 PM` is shown
-  only when the alarm was accepted as exact *and* the horn channel is enabled
-  with sound. Otherwise the sheet shows the real state: notifications off (no
-  alarm), channel blocked (no alarm), channel silent, inexact, or scheduling
-  failed.
+  only when the alarm was accepted as exact, the horn channel is enabled with
+  sound, *and* battery use isn't restricted. Otherwise the sheet shows the
+  real state: notifications off (no alarm), channel blocked (no alarm),
+  channel silent, battery restricted, inexact, or scheduling failed.
 - **POST_NOTIFICATIONS** is requested when the rider taps "Set reminder",
   never at launch.
 - **Cold starts** (a notification, the widget, a shortcut or a link opening a
@@ -317,15 +350,13 @@ side effects.
   reconcile or process start after departure.
 - **Re-arm** on `BOOT_COMPLETED`, `TIME_SET`, `TIMEZONE_CHANGED`,
   `MY_PACKAGE_REPLACED`, exact-alarm permission grants and every process
-  start. A reminder missed while the phone was off fires on boot if the boat
-  hasn't left yet. `TIME_SET`/`TIMEZONE_CHANGED` also make a visible screen
+  start (`AppGraph.rearmAll`). A reminder missed while the phone was off is
+  delivered then through `deliver` (above). `TIME_SET`/`TIMEZONE_CHANGED` also make a visible screen
   recompute at once (the zone note, `today`, its next wake-up).
-- **Firing**: the receiver re-checks local data with `:core reconcile` (a
-  departed boat posts nothing; a cancelled, skipped or gone one posts the
-  removal notice instead), then posts the engine's title and body. The idle
-  backup of an alert that already sounded posts nothing. Tapping
-  opens `whenboat://sailing/{id}`, which is the full timetable on that date
-  with the reminder sheet open.
+- **Firing**: the receiver runs `deliver` (above). The idle backup of an
+  alert that already sounded posts nothing. Tapping opens
+  `whenboat://sailing/{id}`, which is the full timetable on that date with
+  the reminder sheet open.
 - The bell on rows is part of the row's label ("…, reminder set for 5:00 PM",
   or how it will really arrive, above). The sheet inspects, edits and removes
   the reminder. Changing the viewed route never touches reminders.
@@ -527,7 +558,8 @@ notification on the `leave_countdown` channel:
   soonest alert gets a countdown.
 - **Ends** at departure (`setTimeoutAfter`), when the rider removes the alert,
   on Reset, and when the horn alert or a cancellation notice takes its place.
-  Those use the reminder's notification id without the countdown's tag
+  Those use the reminder's notification id (kept when a renamed trip re-keys
+  it) without the countdown's tag
   (`countdown`) and remove the countdown just before they post, so the rider
   sees one notification at a time: at leave-by `Time to leave for the ferry`
   takes the countdown's place, and a cancelled sailing's `Reminder removed`
@@ -667,9 +699,10 @@ cross-midnight or overlapping window can't be stored.
 - `whenboat://commute/{evening|morning}` and `whenboat://remind[?sailing={id}]`:
   shortcuts and the tile only, in explicit intents (not in the intent filter).
 - `https://whenboat.com/board?…` and `/sailing/{id}` with `autoVerify`. The
-  host comes from `whenboat.webHost` in `gradle.properties`. `whenboat.app`
-  redirects to `whenboat.com` (configured by the owner in Cloudflare). The
-  owner must publish `https://whenboat.com/.well-known/assetlinks.json` with
+  host comes from `whenboat.webHost` in `gradle.properties`. whenboat.com
+  hosts the site and the legal pages; the web departure board is
+  whenboat.app (`web/src/data/domains.json`), which isn't an app-link host
+  and doesn't redirect to whenboat.com. The owner must publish `https://whenboat.com/.well-known/assetlinks.json` with
   the release certificate for `com.whenboat.app` for verification.
 
 Release builds use `https://api.whenboat.com`; debug builds use
@@ -705,11 +738,46 @@ retried, and demo data is never reported.
   the reminder sheet are buttons.
 - Note glyphs (ⓘ) scale with the note's text and sit on its first line.
 - The route is one node: "Evening, automatic. From San Francisco Ferry
-  Building to Alameda Seaplane Lagoon Ferry Terminal". Rows read "5:20 PM
-  ferry, leave by 5:00 PM, reminder set for 5:00 PM" (or "…for about 5:00 PM",
-  "…, but notifications are off"). Timetable section
-  headers are headings. Icon buttons are labelled Settings, Switch direction,
-  Dismiss.
+  Building to Alameda Seaplane Lagoon Ferry Terminal". It's a polite live
+  region, so a flip (or the automatic change at a window's end) is spoken;
+  the flip button's hint names the direction it shows next ("Double-tap to
+  show Alameda Seaplane Lagoon Ferry Terminal to San Francisco Ferry
+  Building"). Rows read "5:20 PM ferry, leave by 5:00 PM, reminder set for
+  5:00 PM" (or "…for about 5:00 PM", "…, but notifications are off", "…, but
+  battery use is restricted"). Timetable section headers are headings. Icon
+  buttons are labelled Settings, Switch direction, Dismiss.
+- Heard, every time has its day period: the answer's notes and lines (`Past
+  your usual leave time for the 5:00 PM ferry`, `Last boat today was 10:35
+  PM`) come from `:core spokenAnswer`, and the widget and tile from `:core
+  spokenGlance` (`Leave 5:00 PM. 5:20 PM ferry to Alameda Seaplane. Next
+  option: leave 5:45 PM`). The visible text stays compact.
+- Settings, Full timetable and the commute editor set a pane title, so
+  TalkBack names the screen it opened (and `WhenBoat` on the way back), not
+  just "Back".
+- Back from Settings, the timetable or the commute editor, keyboard and D-pad
+  focus returns to the control that opened it (the gear, `Full timetable`,
+  `Set up my commute`, or the commute's row in Settings, or `Add a commute`):
+  `Navigator.returnedFrom` and `ReturnFocus`. In touch mode Compose keeps
+  focus off buttons (`Focusability.SystemDefined`) and gives apps no public
+  way to place TalkBack's focus, so nothing moves there. TalkBack says the
+  pane title, and the rider starts from the top (not checked with TalkBack).
+- Steppers: each − / + button carries the value as its state ("17 minutes",
+  "1 minute"), which TalkBack speaks after every press; in the reminder sheet
+  the `ALERT AT` block is a polite live region, so the new alert time is
+  spoken too.
+- The reminder sheet draws its handle without a TalkBack node, so there's no
+  "Drag handle" stop. uiautomator lists Material's scrim (`Close sheet`)
+  before `Remind me to leave` in tree order, but Material3 1.4.0 gives the
+  sheet traversal index 0 and the scrim 1 (decompiled `ModalBottomSheetKt`),
+  so TalkBack's order starts with the sheet's content; AccessibilityTest
+  checks both. The first TalkBack focus itself (and after the notification
+  permission dialog) is unconfirmed: it needs a TalkBack image. Back and the
+  scrim dismiss the sheet.
+- The commute editor's window times read "Window starts, 6:30 AM" / "Window
+  ends, 10:00 AM" in the rider's clock (the dash between them is silent), and
+  the time picker is titled with the same words. Its validation messages sit
+  in a polite live region that is always present (empty when valid), so a
+  message is announced when it appears.
 - Text scales with the system, within the caps in `tokens.md`. From font
   scale 1.5 the answer panel comes first. Headlines shrink only as far as
   needed for their longest word to fit (28 sp floor); the number shrinks with
@@ -750,10 +818,20 @@ There's no location permission, no maps and no third-party SDKs.
   time; WhenBoat's inexact alert comes up to 10 minutes early (Doze: the
   backup at leave-by, which may be late and is dropped after departure).
   Apple has no such state.
+- **Restricted battery use.** With "Restricted" battery use Android holds
+  every alarm until the app is opened, so no alert can sound on time; the
+  app says so wherever a reminder shows and links to the app's system page.
+  Apple has no such state.
 - **Widget refresh without exact alarms.** Android only promises a window of
   at least 10 minutes to an app without "Alarms & reminders", so after a
   leave-by passes the widget can show it for up to 10 minutes. Apple's widget
   timeline switches on time. With exact alarms allowed it switches on time.
+- **Focus on the way back.** Keyboard and D-pad focus returns to the control
+  that opened a screen. TalkBack's doesn't: Compose has no public way for an
+  app to place accessibility focus, and its buttons take no input focus in
+  touch mode, so TalkBack says the pane title (`WhenBoat`) and the rider
+  starts from the top. Apple's navigation usually restores VoiceOver focus
+  by itself (not checked here).
 - **Number at 200 %.** Android 14+ scales large text non-linearly, so the
   96 sp number stays near 100 dp instead of reaching the 132 dp cap.
 - **Live countdown vs the iOS Live Activity.** After leave-by iOS keeps the
@@ -808,13 +886,20 @@ verification, then the debug APK.
 
 ## Verification
 
-Last run 2026-12-06 (the reconcile, per-pair status, labels, glance and
-advisory banner change, then round 2: the countdown read from the board,
-day labels on rows, the reconcile edges the fixtures don't pin yet) on
-macOS arm64 with
+Last run 2026-12-06 (the shared-rules follow-up, round 2: a re-keyed
+reminder keeps its notification id and sets no throwaway alarm, focus returns
+to the control that opened a screen, "1 minute"; round 1: reconcile re-keys a
+renamed trip, `deliver` on every alert Android hands over, `rowDays`, the
+late-QA fixes and the CI test-isolation fix; before that the reconcile,
+per-pair status, labels, glance and advisory banner change and its round 2)
+on macOS arm64 with
 `.agents/skills/whenboat-verify/scripts/verify.sh android` (spotless/ktlint +
 detekt, `:core:test`, `:app:testDebugUnitTest` + `:app:verifyRoborazziDebug`,
-Android Lint, debug APK: all ok).
+Android Lint, debug APK: all ok). `:core` 380 tests, `:app` 197, then two
+forced reruns of `:app:testDebugUnitTest` (197/197 each). The round-2
+re-key fixes were checked the other way: deriving the notification id from
+the new key, or always setting an alarm under it, fails ReminderRekeyTest;
+dropping the focus request fails AccessibilityTest.
 
 ### JVM tests
 
@@ -824,14 +909,17 @@ Android Lint, debug APK: all ok).
 | `:core` DirectionFixtureTest, incl. h12/h24 captions | 11 | pass |
 | `:core` CommuteValidationFixtureTest (`validation`) | 5 | pass |
 | `:core` ReminderFixtureTest: 7 × h12/h24 | 14 | pass |
-| `:core` ReconcileFixtureTest: `reminders/cases.json` `reconcile`, 18 × h12/h24 (action, alert instant, alternatives, every text incl. the labels) | 36 | pass |
-| `:core` LabelFixtureTest: `labels/cases.json` `dateLines` (11) and `alternatives` (6) × h12/h24 | 34 | pass |
-| `:core` GlanceFixtureTest: `glance/cases.json` `answers` (12 scenarios) and `live` (4) × h12/h24; each `live` case also through `liveCountdownText` (what the countdown shows) for an alert armed from the timetable | 32 | pass |
+| `:core` ReconcileFixtureTest: `reminders/cases.json` `reconcile`, 31 × h12/h24 (action, alert instant, alternatives, `rekey`, every text incl. the labels; the edges and the renamed-trip cases) | 62 | pass |
+| `:core` DeliverFixtureTest: `reminders/cases.json` `deliver`, 8 × h12/h24 (show, drop, remove, `rekey`, text) | 16 | pass |
+| `:core` RekeyEdgesTest: re-key edges the fixtures don't pin yet, hand-written from the spec (a board that doesn't verify the date never re-keys; a renamed boat that has left is re-keyed and departed; `deliver` carries the re-key for show, drop and remove; the same instant on another service date (GTFS 24:30 vs 00:30) is a different sailing) | 4 | pass |
+| `:core` LabelFixtureTest: `labels/cases.json` `dateLines` (11), `alternatives` (6) and `rowDays` (7) × h12/h24 | 48 | pass |
+| `:core` GlanceFixtureTest: `glance/cases.json` `answers` (12 scenarios) and `live` (4) × h12/h24; `live` through `liveCountdownText` (what the countdown shows) for an alert armed from the timetable | 32 | pass |
 | `:core` AdvisoryFixtureTest + AdvisoryLabelsTest: `advisories/cases.json` `hashVectors` (7), `dismissKeys` (4), `routeIds` (6), `cases` (35 × h12/h24), and `labels` | 88 | pass |
 | `:core` EstimateFixtureTest: 8 walk + 5 access | 13 | pass |
-| `:core` BoardFixtureTest, incl. per-pair date status | 9 | pass |
-| `:core` EngineExtrasTest: speech, glance, live countdown text and start; the app's countdown (a fresh earlier estimate before the move, never later than a moved alert after the estimate clears, a delay changes nothing, the saved alert when the board doesn't list the sailing); the five reconcile edges the fixtures don't pin yet (rule 1 at exactly the departure, from the saved departure, before a removal; rule 5′ at `fireAt == now`; alternatives after the sailing, not its alert); nextTextChange, glanceNextChange, zone name, cachedRange | 10 | pass |
-| `:app` ReminderManagerTest (fake alarm scheduler + fake clock; incl. a late inexact alarm after departure posts nothing, reconcile drops it, a reminder that can't be saved leaves no alarm; moved earlier with the engine's confirmation and summary as a notice, the same data again changes nothing, a refused move keeps the old alarm and says nothing; fire now once; a cancellation after the alert still tells the rider; the idle backup never alerts twice; a sounded reminder ends at departure) | 24 | pass |
+| `:core` BoardFixtureTest, incl. per-pair date status, every sailing cancelled, a one-way day and an uncovered day file in hand | 12 | pass |
+| `:core` EngineExtrasTest: speech (notes and lines heard with their day period; the widget's and tile's `spokenGlance`), glance, live countdown text and start; the app's countdown (a fresh earlier estimate before the move, never later than a moved alert after the estimate clears, a delay changes nothing, the saved alert when the board doesn't list the sailing); the five reconcile edges the fixtures don't pin yet (rule 1 at exactly the departure, from the saved departure, before a removal; rule 5′ at `fireAt == now`; alternatives after the sailing, not its alert); nextTextChange, glanceNextChange, zone name, cachedRange | 11 | pass |
+| `:app` ReminderManagerTest (fake alarm scheduler + fake clock; incl. a late inexact alarm after departure posts nothing, reconcile drops it, a reminder that can't be saved leaves no alarm; moved earlier with the engine's confirmation and summary as a notice, the same data again changes nothing, a refused move keeps the old alarm and says nothing; fire now once; a cancellation after the alert still tells the rider; the idle backup never alerts twice; a sounded reminder ends at departure; a late alert stamped with its delivery instant; a delay never revives a late alert and an earlier estimate ends it sooner; an alert missed while off is checked against the data before it posts; restricted battery use is never confirmed) | 28 | pass |
+| `:app` ReminderRekeyTest (a renamed trip, same fakes: it keeps its reminder and alarm under the new key silently, also when found only as the alarm arrives; renamed and retimed is gone; a refused new alarm keeps the old key and alarm until the next reconcile; a sounded reminder is re-keyed without an alarm, its showing alert retargeted and its notice posted under the alert's id; a moved-earlier notice moves with the key; no alarm set only to be taken back when the same call delivers, removes or departs it; re-arming keeps the notification id; reminders saved before the id existed get their key's) | 9 | pass |
 | `:app` AdvisoryTest (fetch: 200 cached with ETag and confirmed now, 304 confirms with `If-None-Match`, offline/4xx/5xx/wrong region/invalid document leave the cache untouched, 60 s gap, `links.alerts`; dismissals at most 50, pruned after a 200 for this region only, cleared by reset; the banner never changes the answer, rows or notices; the timetable gets the same banner, the widget and tile never; dismissed, 48 h old or never-confirmed lists show nothing; the view redraws when an advisory ends) | 8 | pass |
 | `:app` SettingsMigrationTest (incl. reset keeps the route-count opt-out) | 7 | pass |
 | `:app` TelemetryReporterTest | 3 | pass |
@@ -840,11 +928,12 @@ Android Lint, debug APK: all ok).
 | `:app` BundledTimetableTest (the shipped asset against its sidecar: sha256, sizes, version, day count and range, an offline answer inside its own coverage, early stop; a synthetic bundle with fixed dates: first launch offline, only wanted days inflated, roll-forward, expired fresh install says `Timetable expired`, offline sync, newer kept / older replaced / never re-installed over the service) | 9 | pass |
 | `:app` VisibleRefreshTest (owner item 6: first launch on the bundle, then the live manifest enables realtime → manifest synced first, then realtime every 30 s with a reconcile each, nothing after hiding; a later manifest turning realtime on starts it) | 2 | pass |
 | `:app` AppGraphTest (Robolectric: opt out → Reset → reopen → view a route → no telemetry request, and the control that does send; Reset reinstalls the bundle offline; a cold start reads nothing on the thread that builds the graph; WorkManager configured by the app with exception handlers, its startup initializer removed; process start re-arms dropped alarms; inexact alert = window ending at leave-by + idle backup, exact alert + backup; revoking exact alarms leaves the alert's and the widget's backups; widget refresh exact or a short window) | 10 | pass |
-| `:app` AppViewModelTest (Robolectric, real graph and bundle: a clock or zone change recomputes the screen; a board link for a pair the timetable doesn't serve changes nothing, a served one opens) | 2 | pass |
-| `:app` AccessibilityTest (Compose semantics: past-leave-time and cancelled rows are plain text, not disabled buttons; reminders that can't sound or are inexact are read that way on rows and the remind action; the sheet confirms an existing reminder only when it will sound on time; the route picker's current terminal stays an action with a "Selected" state) | 8 | pass |
-| `:app` ModelTest, DeepLinkTest (captions, countdown and widget splits rejoin to the engine text, the widget's ferry only in leave states, `dateLine` wording on weekends, expired days and the end of saved days, notice alternatives named by `alternativeLabel` in h12/h24, moved notices by delivery, timetable sections incl. departed rows dropped, expired and end-of-saved-days lines, next change; main rows keep the in-port and cancelled boats; main rows name another day's boat (`tomorrow`, `Mon`, and in words for TalkBack) and a timetable row past midnight its day; unknown terminals fall back; honest remind label, rows and timetable rows too; 10 + 5 browse default; no-break times; window times; saved navigation; malformed links) | 31 | pass |
+| `:app` AppViewModelTest (Robolectric, real graph and bundle: a clock or zone change recomputes the screen; a board link for a pair the timetable doesn't serve changes nothing, a served one opens; a sailing link on a cold start fills the sheet from the stored commute) | 3 | pass |
+| `:app` AccessibilityTest (Compose semantics: past-leave-time and cancelled rows are plain text, not disabled buttons; reminders that can't sound or are inexact are read that way on rows and the remind action; the sheet confirms an existing reminder only when it will sound on time, never under restricted battery use; the route picker's current terminal stays an action with a "Selected" state and the hint "choose"; the flip hint names the next direction and the route is a polite live region, the answer isn't; steppers carry their value as state ("1 minute", "2 minutes") and the alert block is a polite live region; the main screen, Settings, the timetable and the commute editor name themselves (one pane title at a time); back from Settings, the commute editor and the timetable, keyboard focus is on the control that opened them; the sheet has no drag-handle node and Material's scrim comes after its content in traversal order; window times say what they set; the editor's validation live region is there before it has a message) | 16 | pass |
+| `:app` ModelTest, DeepLinkTest (captions, countdown and widget splits rejoin to the engine text, the widget's ferry only in leave states, `dateLine` wording on weekends, expired days and the end of saved days, notice alternatives named by `alternativeLabel` in h12/h24, moved notices by delivery, timetable sections incl. departed rows dropped, expired and end-of-saved-days lines, next change; main rows keep the in-port and cancelled boats; main rows name another day's boat (`tomorrow`, `Mon`, and in words for TalkBack) and a timetable row past midnight its day; unknown terminals fall back; honest remind label, rows and timetable rows too; restricted battery use on the panel, rows and tile; rows on another day labelled by `rowDay`; 10 + 5 browse default; no-break times; window times; saved navigation; malformed links) | 33 | pass |
 | `:app` HeadsUpTest (window, commute days, no duplicate of a one-off reminder, absolute glance text) | 4 | pass |
-| `:app` GlanceSurfacesTest (tile text incl. the demo marker for TalkBack, armed state and empty states, its state description by delivery; shortcut links, assistant feature names, the commute flip, `shortcuts.xml` package and names; the countdown's start horizon, its notification fields under Robolectric, its text and chronometer from the cached estimate and never later than the alert, the horn replacing it, a cleanup from a stale list never removing the alert, removal, no permission) | 14 | pass |
+| `:app` GlanceSurfacesTest (tile text incl. the demo marker for TalkBack, with day periods, armed state and empty states, its state description by delivery; shortcut links, assistant feature names, the commute flip, `shortcuts.xml` package and names; the countdown's start horizon, its notification fields under Robolectric, its text and chronometer from the cached estimate and never later than the alert, its text against every `glance/cases.json` `live` case (`LiveUpdate.text`, what `post` shows), the horn replacing it and stamped with its delivery instant, a cleanup from a stale list never removing the alert, removal, no permission; a renamed trip's alert keeps its id, text and time, opens the renamed sailing without sounding again, is replaced by its notice, and isn't brought back once dismissed) | 16 | pass |
+| `:app` TestHarnessTest (Robolectric runs on `TestWhenBoatApplication`, so `robolectric.properties` is in place, and its `afterTest` leaves no startup running) | 1 | pass |
 | `:app` ScreenshotTest (Roborazzi + Robolectric native graphics, SDK 36; the widget at 200 % on a Pixel's 2×2 and 4×2 and on a short 4×2, with the fit check; the medium layout fits wherever it is chosen, at four font scales; the advisory banner light, dark and 200 %, its list, the timetable with a banner, a moved-alert notice, rows with another day's boats at 100 % and 200 %) | 34 | pass |
 
 `GlanceSurfacesTest` runs on a plain `Application`
@@ -856,6 +945,24 @@ in round 1 and again in round 2. Waiting 8 s for the startup after posting
 reproduced it every time; with the plain `Application` the suite passed in
 three forced reruns of all 170 app tests. It was a test race, not an app
 bug: on a device the startup refresh reads the real reminder store.
+
+That wasn't the whole race. Robolectric keeps posted notifications in one
+static map for the sandbox, shared by every Application a later test
+creates, and each earlier test running on `WhenBoatApplication` left its own
+startup running on `Dispatchers.Default` after it ended. On a slow runner
+(Linux CI, GitHub run 47640023429 attempt 1:
+`countdownIsOneOngoingNotificationThatTheHornReplaces`,
+`NoSuchElementException` at `activeNotifications.single()`) that leftover
+startup reached its countdown refresh in the middle of this test and
+cancelled the countdown. Every Robolectric test that doesn't name its own
+Application now runs on `TestWhenBoatApplication`
+(`app/src/test/resources/robolectric.properties`), whose `afterTest` cancels
+the graph's work and runs the main looper until it has stopped, so no
+startup outlives its test. `TestHarnessTest` fails if the properties file is
+missing (Robolectric would quietly fall back to the manifest's
+`WhenBoatApplication`). The flake was intermittent on Linux CI, so local
+passes can't prove it's gone: the Android workflow needs a few green runs on
+GitHub after this lands.
 
 The round-2 changes were checked the other way too: with the countdown built
 from the stored alert alone (no board), the new countdown test fails
@@ -888,6 +995,46 @@ medium, tall medium (`widget_medium_tall`), Pixel 4×2 (`widget_medium_pixel`),
 `widget_short_wide_font200`), dark and picker-preview widgets. They were recorded on macOS arm64. CI verifies them on
 Linux with a 1 % pixel tolerance. If font rasterisation differs there,
 re-record on CI and commit.
+
+### Emulator: shared-rules follow-up, round 2 (API 36, emulator-5566, debug APK, 2026-12-06)
+
+- Focus return with a keyboard (`adb shell input keyevent KEYCODE_TAB` /
+  `KEYCODE_ENTER` / `KEYCODE_BACK`, demo at Mon 16:48; focus read from
+  `uiautomator dump`): gear → Settings → Back puts focus on the gear; the
+  commute row → editor → Back puts it on that row; `Full timetable` →
+  timetable → Back puts it on `Full timetable`, scrolled into view
+  ([focus-returns-to-settings-gear.png](../screenshots/android/focus-returns-to-settings-gear.png),
+  [focus-returns-to-full-timetable.png](../screenshots/android/focus-returns-to-full-timetable.png)).
+  The same trip by touch (`input tap` on the gear and on Settings' back
+  arrow) leaves nothing focused or highlighted.
+- Not run on a device: a renamed trip (the demo can't publish a second
+  timetable version; ReminderRekeyTest and GlanceSurfacesTest cover it) and
+  TalkBack.
+
+### Emulator: shared-rules follow-up (API 36, emulator-5566, debug APK, 2026-12-06)
+
+- Malformed sailing links (`whenboat://sailing/sfbay:2026-13-45:…`,
+  `…:notadate:…`, the https form, and a real but far date `9999-12-31`) all
+  start the activity (`Status: ok`) with no `AndroidRuntime` error, and the
+  process stays up.
+- `cmd appops set com.whenboat.app RUN_ANY_IN_BACKGROUND ignore` (the
+  "Restricted" battery setting), demo at Mon 16:48: arming the 5:20 shows
+  `Alert set for 5:00 PM, but battery use for WhenBoat is restricted, so
+  Android holds the alert until you open the app.` with "Allow background
+  battery use" and no filled bell; the panel says `Reminder set · battery use
+  restricted` with the struck-through bell, the row reads "…, reminder set
+  for 5:00 PM, but battery use is restricted", and Settings → Leave alerts
+  lists the restriction with the same link. The sheet has no "Drag handle"
+  node; uiautomator lists the scrim (`Close sheet`) before `Remind me to
+  leave` in tree order, while TalkBack's traversal order puts the scrim last
+  (see Accessibility). Restored to `allow` afterwards
+  ([reminder-sheet-battery-restricted.png](../screenshots/android/reminder-sheet-battery-restricted.png),
+  [main-reminder-battery-restricted.png](../screenshots/android/main-reminder-battery-restricted.png)).
+- Not run on a device: TalkBack itself (the only image with TalkBack is the
+  owner's emulator-5560); the semantics above are checked in
+  AccessibilityTest instead. A real late alarm under Doze was not re-run;
+  the delivery rules are pinned by the `deliver` fixtures and
+  ReminderManagerTest.
 
 ### Emulator: round 2, day labels and the countdown (AVD `whenboat-qa-3`, API 36, emulator-5566)
 

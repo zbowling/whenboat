@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -76,7 +77,15 @@ fun TimetableScreen(
         }
     val list = rememberLazyListState()
     LaunchedEffect(state.focusDate) { if (focusIndex > lead) list.scrollToItem(focusIndex) }
-    Column(Modifier.fillMaxSize().background(WB.colors.bg).windowInsetsPadding(WindowInsets.safeDrawing)) {
+    val pane = stringResource(R.string.timetable)
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(WB.colors.bg)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            // TalkBack says the screen it opened, not just "Back".
+            .semantics { paneTitle = pane },
+    ) {
         Row(Modifier.fillMaxWidth().padding(start = gutter - 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack, modifier = Modifier.size(Space.target)) {
                 Icon(WhenBoatIcons.Back, contentDescription = stringResource(R.string.back), tint = WB.colors.blue)

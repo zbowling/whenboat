@@ -1212,6 +1212,302 @@ reminders.reconcile = {
   ],
 };
 
+// Reconcile edges the B2 verifiers proved unpinned (each one is a mutant that
+// passed every case above). Written by hand from the rule table.
+const NOT_COVERED_MON = () =>
+  board({ coverage: { start: "2026-09-01", end: MON }, dates: [{ date: MON, status: "notCovered" }, { date: TUE, status: "notCovered" }], sailings: [] });
+const WITHOUT_1720 = () => board({ dates: baseDates, sailings: baseSailings().filter((s) => s.tripId !== "T1720") });
+const ENDED = { action: "departed", fireAt: null, alternatives: [], text: SAYS_NOTHING };
+const byDeparture = (list) => [...list].sort((a, b) => Date.parse(a.scheduledDeparture) - Date.parse(b.scheduledDeparture) || (a.tripId < b.tripId ? -1 : 1));
+reminders.reconcile.cases.push(
+  {
+    id: "departed-at-exactly-the-timetable-departure",
+    title: "Rule 1 is inclusive: at 17:20:00 the 17:20 has gone, so the reminder ends silently",
+    now: at(MON, "17:20:00"),
+    reminder: armed1720(at(MON, "17:00")),
+    board: baseBoard(),
+    expect: ENDED,
+  },
+  {
+    id: "one-second-before-the-departure-keeps",
+    title: "At 17:19:59 the 17:20 hasn't gone; the 5:00 alert has sounded, so nothing changes",
+    now: at(MON, "17:19:59"),
+    reminder: armed1720(at(MON, "17:00")),
+    board: baseBoard(),
+    expect: { action: "keep", fireAt: at(MON, "17:00"), alternatives: [], text: SAYS_NOTHING },
+  },
+  {
+    id: "departed-at-exactly-an-earlier-estimate",
+    title: "Rule 1 is inclusive at a fresh earlier estimate too: estimated 5:17 (seen 5:10), it's 17:17:00",
+    now: at(MON, "17:17:00"),
+    reminder: armed1720(at(MON, "16:57")),
+    board: baseBoard({ T1720: { predicted: at(MON, "17:17"), observed: at(MON, "17:10") } }, { realtime: rtSeen("17:10") }),
+    expect: ENDED,
+  },
+  {
+    id: "gone-and-departed-ends-silently",
+    title: "A new timetable no longer lists the 17:20, and it's 17:25: rule 1 (the saved departure) wins over the removal",
+    now: at(MON, "17:25"),
+    reminder: armed1720(at(MON, "17:00")),
+    board: WITHOUT_1720(),
+    expect: ENDED,
+  },
+  {
+    id: "uncovered-and-departed-ends-silently",
+    title: "Data that doesn't verify Monday, at 17:25: rule 1 (the saved departure) comes before keep",
+    now: at(MON, "17:25"),
+    reminder: armed1720(at(MON, "17:00")),
+    board: NOT_COVERED_MON(),
+    expect: ENDED,
+  },
+  {
+    id: "no-board-and-departed-ends-silently",
+    title: "No board at all, at 17:25: the saved departure has passed, so it ends",
+    now: at(MON, "17:25"),
+    reminder: armed1720(at(MON, "17:00")),
+    board: null,
+    expect: ENDED,
+  },
+  {
+    id: "cancelled-and-departed-ends-silently",
+    title: "The 17:20 is cancelled and it's 17:21: no removal notice for a boat whose time has passed",
+    now: at(MON, "17:21"),
+    reminder: armed1720(at(MON, "17:00")),
+    board: baseBoard({ T1720: { status: "cancelled" } }),
+    expect: ENDED,
+  },
+  {
+    id: "alert-due-exactly-now-is-not-sounded-twice",
+    title: "Leave-by 5:00, alert at 5:00, it's 17:00:00: the OS is delivering it, so reconcile doesn't fire it again (rule 5′)",
+    now: at(MON, "17:00:00"),
+    reminder: armed1720(at(MON, "17:00")),
+    board: baseBoard(),
+    expect: { action: "keep", fireAt: at(MON, "17:00"), alternatives: [], text: SAYS_NOTHING },
+  },
+  {
+    id: "alternatives-start-after-the-reminders-sailing",
+    title: "A 5:10 boat departs after the 5:00 alert but before the cancelled 5:20: only the 6:05 and 7:00 are offered",
+    now: at(MON, "16:10"),
+    reminder: armed1720(at(MON, "17:00")),
+    board: board({ dates: baseDates, sailings: byDeparture([...baseSailings({ T1720: { status: "cancelled" } }), sailing(SF, SEA, MON, "T1710", at(MON, "17:10"))]) }),
+    expect: { action: "remove", fireAt: null, alternatives: [id(MON, "T1805"), id(MON, "T1900")], text: CANCELLED_1720 },
+  },
+);
+
+// A new timetable version renames trip ids (Android QA GP2-1: the operator's
+// ids embed the calendar period). Before the rules run, a trip id the board
+// doesn't list is looked up once, by the same pair, service date and
+// scheduled departure. Exactly one match re-keys the reminder silently.
+const renamed1720 = (to = "T1720N", mut = {}) =>
+  baseSailings(mut).map((s) => (s.tripId === "T1720" ? sailing(SF, SEA, MON, to, at(MON, "17:20"), mut[to] ?? {}) : s));
+const REKEY_1720N = { tripId: "T1720N", sailingId: id(MON, "T1720N"), key: `sfbay|${MON}|T1720N|sf-ferry-building` };
+const GONE_1720 = reconcileText(
+  { message: "That sailing is no longer in the timetable", alternatives: ["Use the 6:05 PM ferry", "Use the 7:00 PM ferry"] },
+  { message: "That sailing is no longer in the timetable", alternatives: ["Use the 18:05 ferry", "Use the 19:00 ferry"] },
+);
+reminders.reconcile.cases.push(
+  {
+    id: "renamed-trip-keeps-the-reminder",
+    title: "A new timetable renames T1720 to T1720N, still 5:20 PM: the reminder follows it silently and keeps its 5:00 alert",
+    now: at(MON, "16:10"),
+    reminder: armed1720(at(MON, "17:00")),
+    board: board({ dates: baseDates, sailings: renamed1720() }),
+    expect: { action: "keep", rekey: REKEY_1720N, fireAt: at(MON, "17:00"), alternatives: [], text: SAYS_NOTHING },
+  },
+  {
+    id: "renamed-trip-then-the-normal-rules",
+    title: "Renamed, with a fresh 5:17 estimate on the new id: re-keyed, then moved earlier to 4:57 as usual",
+    now: at(MON, "16:46"),
+    reminder: armed1720(at(MON, "17:00")),
+    board: board({ dates: baseDates, sailings: renamed1720("T1720N", { T1720N: { predicted: at(MON, "17:17"), observed: at(MON, "16:45") } }), realtime: rtSeen("16:45") }),
+    expect: {
+      action: "moveEarlier",
+      rekey: REKEY_1720N,
+      fireAt: at(MON, "16:57"),
+      alternatives: [],
+      text: reconcileText(
+        {
+          ...LEAVE_1720.h12,
+          confirmation: "Boat horn set for 4:57 PM",
+          summary: "San Francisco → Alameda Seaplane · 5:20 PM ferry · 15 min travel + 5 min margin · alert at 4:57 PM",
+        },
+        {
+          ...LEAVE_1720.h24,
+          confirmation: "Boat horn set for 16:57",
+          summary: "San Francisco → Alameda Seaplane · 17:20 ferry · 15 min travel + 5 min margin · alert at 16:57",
+        },
+      ),
+    },
+  },
+  {
+    id: "renamed-and-retimed-is-gone",
+    title: "Renamed and moved 3 minutes earlier (T1717N at 5:17): not the same sailing, so it's gone; the 5:17 departs before 5:20 and isn't offered",
+    now: at(MON, "16:10"),
+    reminder: armed1720(at(MON, "17:00")),
+    board: board({ dates: baseDates, sailings: byDeparture([...baseSailings().filter((s) => s.tripId !== "T1720"), sailing(SF, SEA, MON, "T1717N", at(MON, "17:17"))]) }),
+    expect: { action: "remove", rekey: null, fireAt: null, alternatives: [id(MON, "T1805"), id(MON, "T1900")], text: GONE_1720 },
+  },
+  {
+    id: "two-same-time-sailings-is-gone",
+    title: "T1720 is gone and two new sailings leave at 5:20 PM: ambiguous, so it's gone (neither departs after 5:20, so neither is offered)",
+    now: at(MON, "16:10"),
+    reminder: armed1720(at(MON, "17:00")),
+    board: board({
+      dates: baseDates,
+      sailings: byDeparture([...baseSailings().filter((s) => s.tripId !== "T1720"), sailing(SF, SEA, MON, "T1720A", at(MON, "17:20")), sailing(SF, SEA, MON, "T1720B", at(MON, "17:20"))]),
+    }),
+    expect: { action: "remove", rekey: null, fireAt: null, alternatives: [id(MON, "T1805"), id(MON, "T1900")], text: GONE_1720 },
+  },
+  // Re-key edges the Wave C verifiers proved unpinned (each a mutant that
+  // passed every case above on some platform). Written by hand from the rule.
+  {
+    id: "renamed-trip-on-a-board-that-doesnt-verify-the-date-is-not-rekeyed",
+    title: "Monday is `unknown` on this board, which happens to list a 5:20 PM T1720N: no re-key without a verified date, and missing data keeps the alert",
+    now: at(MON, "16:10"),
+    reminder: armed1720(at(MON, "17:00")),
+    board: board({ dates: [{ date: MON, status: "unknown" }, { date: TUE, status: "service" }], sailings: renamed1720() }),
+    expect: { action: "keep", rekey: null, fireAt: at(MON, "17:00"), alternatives: [], text: SAYS_NOTHING },
+  },
+  {
+    id: "renamed-trip-that-has-left-is-rekeyed-and-ends",
+    title: "Renamed to T1720N and it's 17:20:00: the re-key comes before rule 1, so it's reported, then the reminder ends silently",
+    now: at(MON, "17:20:00"),
+    reminder: armed1720(at(MON, "17:00")),
+    board: board({ dates: baseDates, sailings: renamed1720() }),
+    expect: { ...ENDED, rekey: REKEY_1720N },
+  },
+  {
+    id: "renamed-trip-ends-at-its-own-earlier-estimate",
+    title: "Renamed, with a fresh 5:17 estimate (seen 5:10) on the new id, at 17:17:00: rule 1 uses the renamed sailing's estimate, not the saved 5:20",
+    now: at(MON, "17:17:00"),
+    reminder: armed1720(at(MON, "16:57")),
+    board: board({ dates: baseDates, sailings: renamed1720("T1720N", { T1720N: { predicted: at(MON, "17:17"), observed: at(MON, "17:10") } }), realtime: rtSeen("17:10") }),
+    expect: { ...ENDED, rekey: REKEY_1720N },
+  },
+  {
+    id: "same-instant-on-another-service-date-is-not-the-same-sailing",
+    title: "T1720 is gone; the only 5:20 PM Monday sailing belongs to Sunday's service (a GTFS 41:20 time): a different service date, so it's gone",
+    now: at(MON, "16:10"),
+    reminder: armed1720(at(MON, "17:00")),
+    board: board({
+      dates: baseDates,
+      sailings: byDeparture([...baseSailings().filter((s) => s.tripId !== "T1720"), sailing(SF, SEA, "2026-12-06", "T4120", at(MON, "17:20"))]),
+    }),
+    expect: { action: "remove", rekey: null, fireAt: null, alternatives: [id(MON, "T1805"), id(MON, "T1900")], text: GONE_1720 },
+  },
+);
+// Every other case keeps its trip id: rekey is null.
+for (const c of reminders.reconcile.cases) if (!("rekey" in c.expect)) c.expect = { action: c.expect.action, rekey: null, ...c.expect };
+
+reminders.reconcile.description +=
+  " Before rule 1 the sailing is found by its trip id; when the board verifies the reminder's service date (service/noService) and doesn't list that trip id, the one sailing on the board with the same service date and the same scheduled departure (the reminder's pair: the board is built for it) is the same sailing under a new id. Exactly one such sailing: re-key the reminder silently (`rekey` gives its new tripId, sailingId and key; no message, no new alert, fireAt unchanged by the re-key itself) and apply the rules to it. None or several: the rules run without a sailing (rule 1 uses the saved departure; rule 3 says it's gone). `rekey` is null whenever the trip id didn't change.";
+
+// ---------------------------------------------------------------------------
+// Delivery: the OS hands a due alert to the app (an Android alarm, a web
+// timer, an Apple notification the app presents itself), maybe late (Doze, a
+// reboot, a restricted app: Android QA GP3-1). deliver(reminder, board, now)
+// is reconcile at the delivery instant with the newest board, mapped to what
+// the rider sees. Written by hand.
+// ---------------------------------------------------------------------------
+const DELIVER_LEAVE = reconcileText(LEAVE_1720.h12, LEAVE_1720.h24);
+reminders.deliver = {
+  description:
+    "deliver(reminder, board, now, clock) runs when the OS delivers an armed alert, with the newest board for the reminder's pair (or none) and the reminder's saved minutes. It is reconcile at now: departed (now ≥ the sailing's effective departure: a fresh earlier estimate, else the timetable time, else the saved departure; a delay never extends it) → drop: show nothing and end the reminder, however late the OS was. remove (gone from a board that verifies the date, cancelled, skips the stop) → remove: show reconcile's removal message and alternatives, never the alert. Anything else → show: the engine's alert title and body (as when it was armed), stamped with the delivery instant, never the planned one. `rekey` is reconcile's. Expectations: action (show | drop | remove), alternatives (sailing ids), text per clock (title and body for show; message and alternatives for remove; nothing for drop).",
+  cases: [
+    {
+      id: "on-time-shows-the-alert",
+      title: "The 5:00 alert arrives at 17:00:00",
+      now: at(MON, "17:00:00"),
+      reminder: armed1720(at(MON, "17:00")),
+      board: baseBoard(),
+      expect: { action: "show", rekey: null, alternatives: [], text: DELIVER_LEAVE },
+    },
+    {
+      id: "late-but-the-boat-is-still-in-port-shows-the-alert",
+      title: "Doze held the 5:00 alert until 17:12; the 5:20 hasn't left, so it still says Leave now",
+      now: at(MON, "17:12"),
+      reminder: armed1720(at(MON, "17:00")),
+      board: baseBoard(),
+      expect: { action: "show", rekey: null, alternatives: [], text: DELIVER_LEAVE },
+    },
+    {
+      id: "after-the-departure-drops-silently",
+      title: "The 5:00 alert arrives at 17:20:30, after the 5:20 left: nothing is shown",
+      now: at(MON, "17:20:30"),
+      reminder: armed1720(at(MON, "17:00")),
+      board: baseBoard(),
+      expect: { action: "drop", rekey: null, alternatives: [], text: SAYS_NOTHING },
+    },
+    {
+      id: "exactly-at-the-departure-drops",
+      title: "Delivered at 17:20:00: the boat has gone (inclusive)",
+      now: at(MON, "17:20:00"),
+      reminder: armed1720(at(MON, "17:00")),
+      board: baseBoard(),
+      expect: { action: "drop", rekey: null, alternatives: [], text: SAYS_NOTHING },
+    },
+    {
+      id: "after-an-earlier-estimated-departure-drops",
+      title: "Estimated to leave at 5:16 (seen 5:15); delivered at 17:16:30, before the timetable's 5:20: dropped",
+      now: at(MON, "17:16:30"),
+      reminder: armed1720(at(MON, "17:00")),
+      board: baseBoard({ T1720: { predicted: at(MON, "17:16"), observed: at(MON, "17:15") } }, { realtime: rtSeen("17:15") }),
+      expect: { action: "drop", rekey: null, alternatives: [], text: SAYS_NOTHING },
+    },
+    {
+      id: "a-delay-never-revives-a-late-alert",
+      title: "Estimated 5:28 (seen 5:19); delivered at 17:21: a delay never adds time, so the 5:20 counts as gone",
+      now: at(MON, "17:21"),
+      reminder: armed1720(at(MON, "17:00")),
+      board: baseBoard({ T1720: { predicted: at(MON, "17:28"), observed: at(MON, "17:19") } }, { realtime: rtSeen("17:19") }),
+      expect: { action: "drop", rekey: null, alternatives: [], text: SAYS_NOTHING },
+    },
+    {
+      id: "no-board-after-the-saved-departure-drops",
+      title: "No board at hand (cache evicted), delivered at 17:25: the saved 5:20 departure has passed",
+      now: at(MON, "17:25"),
+      reminder: armed1720(at(MON, "17:00")),
+      board: null,
+      expect: { action: "drop", rekey: null, alternatives: [], text: SAYS_NOTHING },
+    },
+    {
+      id: "cancelled-at-delivery-shows-the-removal-not-the-alert",
+      title: "The newest board says the 17:20 is cancelled when the 5:00 alert arrives at 17:00:30: the removal notice, never Leave now",
+      now: at(MON, "17:00:30"),
+      reminder: armed1720(at(MON, "17:00")),
+      board: baseBoard({ T1720: { status: "cancelled" } }),
+      expect: { action: "remove", rekey: null, alternatives: [id(MON, "T1805"), id(MON, "T1900")], text: CANCELLED_1720 },
+    },
+    // An OS alarm armed before a new timetable renamed the trip still carries
+    // the old key when it fires: delivery reports reconcile's re-key on every
+    // outcome, so the platform can move or end the right reminder.
+    {
+      id: "renamed-trip-shows-the-alert-with-the-rekey",
+      title: "T1720 was renamed T1720N (still 5:20 PM) after the 5:00 alarm was armed; it arrives at 17:00:00: shown, and re-keyed",
+      now: at(MON, "17:00:00"),
+      reminder: armed1720(at(MON, "17:00")),
+      board: board({ dates: baseDates, sailings: renamed1720() }),
+      expect: { action: "show", rekey: REKEY_1720N, alternatives: [], text: DELIVER_LEAVE },
+    },
+    {
+      id: "renamed-trip-after-the-departure-drops-with-the-rekey",
+      title: "Renamed, and the alarm arrives at 17:20:30 after the boat left: dropped, and still re-keyed",
+      now: at(MON, "17:20:30"),
+      reminder: armed1720(at(MON, "17:00")),
+      board: board({ dates: baseDates, sailings: renamed1720() }),
+      expect: { action: "drop", rekey: REKEY_1720N, alternatives: [], text: SAYS_NOTHING },
+    },
+    {
+      id: "renamed-trip-cancelled-at-delivery-removes-with-the-rekey",
+      title: "Renamed, and T1720N is cancelled when the alarm arrives at 17:00:30: the removal notice under the new key",
+      now: at(MON, "17:00:30"),
+      reminder: armed1720(at(MON, "17:00")),
+      board: board({ dates: baseDates, sailings: renamed1720("T1720N", { T1720N: { status: "cancelled" } }) }),
+      expect: { action: "remove", rekey: REKEY_1720N, alternatives: [id(MON, "T1805"), id(MON, "T1900")], text: CANCELLED_1720 },
+    },
+  ],
+};
+
 // ---------------------------------------------------------------------------
 // Access-time estimates (no maps, no location, no straight-line ETAs)
 // ---------------------------------------------------------------------------
@@ -1340,6 +1636,8 @@ const realtimeDoc = {
     { serviceDate: MON, tripId: "A7", status: "scheduled", observedAt: at(MON, "19:58"), stops: [{ terminal: SEA.id, predictedDeparture: null, skipped: true }] },
     { serviceDate: "2026-12-06", tripId: "A1", status: "cancelled", observedAt: at(MON, "19:58"), stops: [] },
     { serviceDate: MON, tripId: "UNKNOWN-TRIP", status: "cancelled", observedAt: at(MON, "19:58"), stops: [] },
+    // A2 is Monday's only trip from Main Street Alameda to Oakland (case every-sailing-cancelled-stays-service).
+    { serviceDate: MON, tripId: "A2", status: "cancelled", observedAt: at(MON, "19:58"), stops: [] },
   ],
   alerts: [
     { id: "a-sea", header: "Seaplane route: reduced service", description: null, url: null, effect: "REDUCED_SERVICE", activePeriods: [], routes: ["SEA"], terminals: [] },
@@ -1572,6 +1870,73 @@ const boards = {
         realtime: rtFresh,
         sailings: [builtSailing(MSA, SEA, MON, "A7", "SEA", at(MON, "21:25"), at(MON, "21:40"), { status: "skipped", alertIds: ["a-sea"] })],
         alerts: [boardAlert(realtimeDoc.alerts[0])],
+      }),
+    },
+    {
+      id: "every-sailing-cancelled-stays-service",
+      // Main Street Alameda → Oakland has one trip on Monday (A2), and
+      // realtime cancels it. Every sailing of the pair is cancelled, yet the
+      // date stays `service`: realtime marks sailings, never a date.
+      now: at(MON, "20:00"),
+      from: MSA.id,
+      to: OAK.id,
+      window: { start: MON, days: 1 },
+      cached: { start: MON, end: TUE },
+      useRealtime: true,
+      expect: builtBoard(MSA, OAK, {
+        coverage: { start: MON, end: TUE },
+        dates: [{ date: MON, status: "service" }],
+        realtime: rtFresh,
+        sailings: [builtSailing(MSA, OAK, MON, "A2", "OA", at(MON, "18:25"), at(MON, "18:40"), { status: "cancelled" })],
+        alerts: [],
+      }),
+    },
+    {
+      id: "one-way-day-is-no-service-for-the-reverse-pair",
+      // Dec 14's only Oakland & Alameda trip runs SF → Main Street → Oakland
+      // (OM1). Main Street → SF visits both terminals, but in the wrong order,
+      // so it has no trip: noService for this pair (the real weekday timetable
+      // has exactly this: Main Street Alameda → SF has none, SF → Main Street has one).
+      now: at(MON14, "08:00"),
+      from: MSA.id,
+      to: SF.id,
+      window: { start: MON14, days: 1 },
+      cached: WEEK,
+      useRealtime: false,
+      expect: builtBoard(MSA, SF, {
+        coverage: WEEK,
+        dates: [{ date: MON14, status: "noService" }],
+        realtime: noRealtime,
+        sailings: [],
+        alerts: [],
+      }),
+    },
+    {
+      id: "uncovered-day-file-in-hand-stays-not-covered",
+      // The cache covers Sat–Sun only, though the Monday and Tuesday day files
+      // are in hand. Monday (no shuttle trips) and Tuesday (shuttle trips) are
+      // both notCovered: the per-pair test and the sailings apply only inside
+      // board coverage.
+      now: at(SAT12, "08:00"),
+      from: BOHOL.id,
+      to: JLWS.id,
+      window: { start: SAT12, days: 4 },
+      cached: { start: SAT12, end: MON14 },
+      useRealtime: false,
+      expect: builtBoard(BOHOL, JLWS, {
+        coverage: { start: SAT12, end: MON14 },
+        dates: [
+          { date: SAT12, status: "service" },
+          { date: SUN13, status: "service" },
+          { date: MON14, status: "notCovered" },
+          { date: TUE15, status: "notCovered" },
+        ],
+        realtime: noRealtime,
+        sailings: [
+          builtSailing(BOHOL, JLWS, SAT12, "WS1", SHUTTLE, at(SAT12, "09:00"), at(SAT12, "09:07")),
+          builtSailing(BOHOL, JLWS, SUN13, "WU1", SHUTTLE, at(SUN13, "09:00"), at(SUN13, "09:07")),
+        ],
+        alerts: [],
       }),
     },
   ],
@@ -2581,7 +2946,7 @@ const advisories = {
 // ---------------------------------------------------------------------------
 const labels = {
   description:
-    "Engine strings the timetable, the reminder sheet and the notices render verbatim. dateLine(date, status, today) labels a timetable date with nothing to list; alternativeLabel(departure, now, timeZone, clock) names a sailing offered instead of one that was cancelled, skipped, gone or too late.",
+    "Engine strings the timetable, the reminder sheet, the notices and the main screen's rows render verbatim. dateLine(date, status, today) labels a timetable date with nothing to list; alternativeLabel(departure, now, timeZone, clock) names a sailing offered instead of one that was cancelled, skipped, gone or too late; rowDay(departure, now, timeZone) is the day under a main-screen row's time when its boat departs on another day.",
   dateLines: {
     description:
       "today = the terminal-local date of now; date = the service date; status = the board's per-pair date status. service → null (the rows say it). noService → `No boats {today|tomorrow|on Mon|on Mon Dec 14}`. notCovered and unknown → `No verified timetable for {today|tomorrow|Mon|Mon Dec 14} yet`. The day is the engine's day label: today, tomorrow, the weekday for 2–6 days ahead, else the date. Identical in 12 h and 24 h.",
@@ -2622,6 +2987,47 @@ const labels = {
         timeZone: PT,
         departure: at(TUE, "07:10"),
         expect: { h12: "Use the 7:10 AM ferry tomorrow", h24: "Use the 07:10 ferry tomorrow" },
+      },
+    ],
+  },
+  rowDays: {
+    description:
+      "rowDay(departure, now, timeZone): the day a main-screen row's boat departs, shown with its time when it isn't today (`5:20` over `tomorrow`). null when the scheduled departure's terminal-local date is today; otherwise the engine's day label of that date: `tomorrow`, the weekday for 2–6 days ahead, else the date (`Mon Dec 14`). Labelled by the date the boat departs, never its service date. Identical in 12 h and 24 h. timeZone is the board's zone.",
+    cases: [
+      { id: "today-has-no-day", now: at(MON, "16:10"), timeZone: PT, departure: at(MON, "18:05"), expect: null },
+      {
+        id: "saturday-night-then-sunday-morning",
+        note: "Saturday 9:50 PM: after the 10:00 PM row come Sunday's boats.",
+        now: at(SAT12, "21:50"),
+        timeZone: PT,
+        departure: at(SUN13, "09:00"),
+        expect: "tomorrow",
+      },
+      { id: "saturday-night-then-monday", now: at(SAT12, "21:50"), timeZone: PT, departure: at(MON14, "07:00"), expect: "Mon" },
+      {
+        id: "after-midnight-is-labelled-by-the-day-it-departs",
+        note: "A GTFS 24:30 trip on Monday's service date departs 00:30 Tuesday.",
+        now: at(MON, "23:50"),
+        timeZone: PT,
+        departure: at(TUE, "00:30"),
+        expect: "tomorrow",
+      },
+      {
+        id: "after-midnight-seen-after-midnight-is-today",
+        note: "The same 24:30 trip seen at 00:10 Tuesday departs today, though its service date is Monday.",
+        now: at(TUE, "00:10"),
+        timeZone: PT,
+        departure: at(TUE, "00:30"),
+        expect: null,
+      },
+      { id: "a-week-ahead-names-the-date", now: at(MON, "10:00"), timeZone: PT, departure: at(MON14, "17:20"), expect: "Mon Dec 14" },
+      {
+        id: "days-come-from-the-terminal-zone",
+        note: "now is 1:30 AM Tuesday in New York but 10:30 PM Monday at the terminal, so Tuesday's 7:10 is tomorrow, not today.",
+        now: "2026-12-08T01:30:00-05:00",
+        timeZone: PT,
+        departure: at(TUE, "07:10"),
+        expect: "tomorrow",
       },
     ],
   },
@@ -2706,6 +3112,135 @@ const glance = {
 };
 
 // ---------------------------------------------------------------------------
+// Stay-aboard through trips (importer rule; docs/data-pipeline.md). The
+// operator's weekend Oakland & Alameda table lists SF 9:20 → Main Street
+// 9:40 → Oakland 9:55 as one boat; its GTFS splits it at Main Street into two
+// trips of one block (OA WKND1: SF → Main St, then Main St → Oakland → SF).
+// The importer joins such a pair only at a junction the region config lists
+// for the route (sfbay: route 11114 at main-street-alameda, the only one
+// checked against a published table), with one two-stop trip per new ride.
+// Input: feeds/stay-aboard (synthetic) imported with the real sfbay config;
+// realtime/stay-aboard-*.json. Service only: clients just see more trips.
+// Every expectation below is written by hand.
+// ---------------------------------------------------------------------------
+const SA_SAT = "2026-12-12";
+const SA_SUN = "2026-12-13";
+const SA_MON = "2026-12-14";
+const saStop = (terminal, stopId, date, arr, dep = arr) => ({ terminal, stopId, arrival: at(date, arr), departure: at(date, dep), pickup: "normal", dropOff: "normal" });
+const saThrough = (date) => [
+  { tripId: "OA1-A+OA1-B", routeId: "11114", headsign: null, stops: [saStop("sf-ferry-building", "72012", date, "09:20"), saStop("oakland", "7209", date, "09:55", "10:05")] },
+  { tripId: "OA2-A+OA2-B@10-10", routeId: "11114", headsign: null, stops: [saStop("pier-41", "7210", date, "15:50"), saStop("oakland", "7209", date, "16:45", "16:50")] },
+  { tripId: "OA2-A+OA2-B@20-10", routeId: "11114", headsign: null, stops: [saStop("sf-ferry-building", "72011", date, "16:00"), saStop("oakland", "7209", date, "16:45", "16:50")] },
+];
+// Day-file order: first departure, then trip id (a through trip sorts by its boarding departure).
+const SA_WEEKEND_IDS = [
+  "OA1-A", "OA1-A+OA1-B", "OA1-B", "NB-A", "MX-A", "NB-B", "MX-B", "SE-A", "SE-B", "LY-A", "LY-B", "BK-A", "BK-B", "SV-A",
+  "OA2-A", "OA2-A+OA2-B@10-10", "OA2-A+OA2-B@20-10", "OA2-B", "EL-A", "EL-B", "PU-A", "PU-B", "OK-A", "OK-B",
+];
+const saObserved = (hhmm) => at(SA_SAT, hhmm);
+const saRt = (tripId, status, observed, stops = []) => ({ serviceDate: SA_SAT, tripId, status, observedAt: saObserved(observed), stops });
+const saPredicted = (terminal, hhmm) => ({ terminal, predictedDeparture: at(SA_SAT, hhmm), skipped: false });
+const saSkipped = (terminal) => ({ terminal, predictedDeparture: null, skipped: true });
+const SA_CANCELLED_TRIPS = [
+  saRt("OA1-A", "cancelled", "09:05"),
+  saRt("OA1-A+OA1-B", "cancelled", "09:05"),
+  saRt("OA2-A+OA2-B@10-10", "cancelled", "09:05"),
+  saRt("OA2-A+OA2-B@20-10", "cancelled", "09:05"),
+  saRt("OA2-B", "cancelled", "09:05"),
+];
+const stayAboard = {
+  description:
+    "Stay-aboard through trips. For consecutive trips A then B (by first departure) of one block_id (non-empty) and one service_id, the importer adds a through trip when: A and B have the same route; A's last stop and B's first stop are the same terminal; the region config lists that terminal as a stay-aboard junction for that route; and B's departure there is at most 15 minutes after A's arrival there. One two-stop trip per ride: boarding = each stop of A before its last, with pickup ≠ none; alighting = each stop of B after its first, with drop-off ≠ none, at a terminal A never visits (so never the boarding terminal). Its stops are copies of A's boarding stop and B's alighting stop (times, stop id, pickup, drop-off) without stopSequence; routeId is A's; headsign is null. tripId = `{A}+{B}`, or `{A}+{B}@{A's stop_sequence}-{B's stop_sequence}` (GTFS values) when the pair yields more than one through trip. Through trips are never chained and are sorted with the other trips. They count as trips everywhere (catalog destinations, date status). Realtime: the normalizer derives each through trip's entry from A's and B's final entries in the same document (after late updates are merged): cancelled (stops []) when A or B is cancelled; otherwise A's entry for the boarding visit (prediction or skip) then B's entry for the alighting visit; observedAt is A's when it takes anything from A, else B's; no entry when it would carry nothing. Upstream updates never name a through trip. In an outage its explicit changes are kept like any trip's, until its own last scheduled call.",
+  config: {
+    description: "The sfbay region config's stay-aboard junctions, exactly. The test imports with the real sfbay config and checks it lists these and no others: never infer a junction from block data (Oakland → SF → Main Street would be a ride where everyone gets off at SF).",
+    region: "sfbay",
+    source: "sfbayferry",
+    junctions: [{ routeId: "11114", terminal: "main-street-alameda", checked: "2026-12-06", evidence: "sfbayferry.com Oakland & Alameda weekend eastbound table: SF 9:20 → Main Street Alameda 9:40 → Oakland 9:55 is one boat" }],
+    maxLayoverMinutes: 15,
+  },
+  import: {
+    feed: "stay-aboard",
+    now: "2026-11-30T09:00:00-08:00",
+    expect: {
+      coverage: { start: SA_SAT, end: "2026-12-15" },
+      warnings: [],
+      days: [
+        { date: SA_SAT, status: "service", tripIds: SA_WEEKEND_IDS, through: saThrough(SA_SAT) },
+        { date: SA_SUN, status: "service", tripIds: SA_WEEKEND_IDS, through: saThrough(SA_SUN) },
+        { date: SA_MON, status: "service", tripIds: ["SV-B"], through: [] },
+      ],
+      // Pier 41 → Oakland exists only through OA2-A+OA2-B; Oakland gains nothing (OK-A/OK-B meet at SF).
+      destinations: {
+        "pier-41": ["main-street-alameda", "oakland", "sf-ferry-building"],
+        oakland: ["sf-ferry-building"],
+      },
+    },
+    positives: [
+      { id: "split-run-at-main-street", first: "OA1-A", second: "OA1-B", why: "The real weekend shape: SF 9:20 → Main St 9:40, then Main St 9:45 → Oakland 9:55 → SF 10:30. One ride is new (SF → Oakland). SF → SF is not a ride (A visited SF), and Main Street is neither a boarding nor an alighting stop of the through trip." },
+      { id: "fifteen-minute-layover-and-two-rides", first: "OA2-A", second: "OA2-B", why: "Exactly 15 minutes at Main Street (inclusive). Boarding at Pier 41 or SF, alighting at Oakland: two rides, so both ids carry GTFS stop_sequences (10 and 20 in A, 10 in B). Seaplane has drop-off none in B, and SF was visited by A: no rides there." },
+    ],
+    negatives: [
+      { id: "different-route", first: "MX-A", second: "MX-B", why: "A is route 11114, B is 19417." },
+      { id: "junction-listed-for-another-route", first: "SE-A", second: "SE-B", why: "Both route 19417; Main Street is a junction only for 11114." },
+      { id: "junction-not-listed", first: "OK-A", second: "OK-B", why: "Route 11114 meets at SF, which isn't a junction: everyone gets off at SF (Oakland → SF → Main Street is not a ride)." },
+      { id: "layover-16-minutes", first: "LY-A", second: "LY-B", why: "Main Street 13:20 → 13:36." },
+      { id: "different-block", first: "BK-A", second: "BK-B", why: "Blocks OA WKND4 and OA WKND5." },
+      { id: "no-block", first: "NB-A", second: "NB-B", why: "Both have an empty block_id, which is no block." },
+      { id: "different-service", first: "SV-A", second: "SV-B", why: "Same block id, but A runs on weekends (WKND) and B on weekdays (WKDY)." },
+      { id: "first-trip-ends-elsewhere", first: "EL-A", second: "EL-B", why: "B starts at Main Street, but A ends at Oakland." },
+      { id: "no-pickup-at-the-boarding-stop", first: "PU-A", second: "PU-B", why: "A's only stop before Main Street has pickup none." },
+    ],
+  },
+  realtime: {
+    description:
+      "Normalized trips (sorted by service date, then trip id) after polling each GTFS-RT input in realtime/ against the stay-aboard import, on Saturday 2026-12-12. `after` names the case whose document was published before; `upstream: fails` is a failed poll.",
+    cases: [
+      {
+        id: "cancellations-fan-out",
+        title: "A cancelled first half cancels its through trip; a cancelled second half cancels both of its through trips",
+        now: at(SA_SAT, "09:05:30"),
+        feed: "stay-aboard-cancelled",
+        expect: { status: "fresh", trips: SA_CANCELLED_TRIPS },
+      },
+      {
+        id: "estimates-and-skips-fan-out",
+        title: "A's 4-minute delay at SF and B's skip at Oakland both reach SF → Oakland; A's skip at Pier 41 reaches only Pier 41 → Oakland",
+        now: at(SA_SAT, "09:10:30"),
+        feed: "stay-aboard-estimates",
+        expect: {
+          status: "fresh",
+          trips: [
+            saRt("OA1-A", "scheduled", "09:08", [saPredicted("sf-ferry-building", "09:24"), saPredicted("main-street-alameda", "09:44")]),
+            // observedAt is A's (09:08), not B's (09:10): the SF estimate is A's observation.
+            saRt("OA1-A+OA1-B", "scheduled", "09:08", [saPredicted("sf-ferry-building", "09:24"), saSkipped("oakland")]),
+            saRt("OA1-B", "scheduled", "09:10", [saSkipped("oakland")]),
+            saRt("OA2-A", "scheduled", "09:10", [saSkipped("pier-41")]),
+            saRt("OA2-A+OA2-B@10-10", "scheduled", "09:10", [saSkipped("pier-41")]),
+            // OA2-A+OA2-B@20-10 has no entry: A says nothing about SF and B has no update.
+          ],
+        },
+      },
+      {
+        id: "outage-keeps-a-through-cancellation-until-its-own-last-call",
+        title: "Upstream fails at 9:50 (last observation 9:05): OA1-A's cancellation goes (its last call was 9:40), the through trip's stays (it calls at Oakland until 10:05)",
+        after: "cancellations-fan-out",
+        now: at(SA_SAT, "09:50"),
+        upstream: "fails",
+        expect: { status: "unavailable", trips: SA_CANCELLED_TRIPS.filter((t) => t.tripId !== "OA1-A") },
+      },
+      {
+        id: "outage-drops-a-through-cancellation-after-its-last-call",
+        title: "Still failing at 10:10: the SF → Oakland through trip has made its last call (10:05), so its cancellation goes too",
+        after: "outage-keeps-a-through-cancellation-until-its-own-last-call",
+        now: at(SA_SAT, "10:10"),
+        upstream: "fails",
+        expect: { status: "unavailable", trips: SA_CANCELLED_TRIPS.filter((t) => t.tripId !== "OA1-A" && t.tripId !== "OA1-A+OA1-B") },
+      },
+    ],
+  },
+};
+
+// ---------------------------------------------------------------------------
 function emit(rel, value) {
   const path = join(here, rel);
   const text = JSON.stringify(value, null, 2) + "\n";
@@ -2747,6 +3282,7 @@ emit("advisories/cases.json", advisories);
 for (const g of glance.answers) if (!scenarios.some((s) => s.id === g.scenario)) throw new Error(`glance names unknown scenario ${g.scenario}`);
 emit("labels/cases.json", labels);
 emit("glance/cases.json", glance);
+emit("stay-aboard/cases.json", stayAboard);
 
 if (CHECK && drift) { console.error(`${drift} fixture file(s) differ from build.mjs. Run: node service/fixtures/build.mjs`); process.exit(1); }
-console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance`);
+console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard`);

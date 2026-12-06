@@ -15,6 +15,7 @@ import {
 } from "../src/lib/client/advisories";
 import {
   alertWakeAt,
+  applyDelivery,
   applyReconcile,
   checkAlert,
   isLive,
@@ -22,7 +23,7 @@ import {
   savedReminder,
   type ArmedAlert,
 } from "../src/lib/client/alert";
-import { reconcile } from "../src/lib/engine/reminder";
+import { deliver, reconcile } from "../src/lib/engine/reminder";
 import { loadJSON } from "./fixtures";
 import { boardFromCache, cachedRange, chooseVersion, DataCache, wantedDates } from "../src/lib/client/cache";
 import {
@@ -620,6 +621,154 @@ describe("foreground alert: reconciling with new data (reminders/cases.json reco
   it("data that doesn't cover the date keeps it", () => {
     const a = stored("data-not-covering-the-date-keeps-the-alert");
     expect(step(a, "data-not-covering-the-date-keeps-the-alert").changed).toBe(false);
+  });
+
+  it("a renamed trip re-keys it silently: same alert instant, nothing announced, then nothing twice", () => {
+    const id = "renamed-trip-keeps-the-reminder"; // T1720 → T1720N, still 5:20
+    const r = step(stored(id), id);
+    expect(r.changed).toBe(true);
+    expect(r.announce).toBeNull();
+    expect(r.alert).toEqual({
+      ...stored(id),
+      key: "sfbay|2026-12-07|T1720N|sf-ferry-building",
+      sailingId: "fx:2026-12-07:T1720N:sf-ferry-building:alameda-seaplane",
+    });
+    expect(savedReminder(r.alert!).tripId).toBe("T1720N");
+    expect(step(r.alert!, id)).toEqual({ alert: r.alert, changed: false, announce: null });
+  });
+
+  it("a renamed trip then follows the normal rules: re-keyed and moved to 4:57", () => {
+    const id = "renamed-trip-then-the-normal-rules";
+    const r = step(stored(id), id);
+    expect(r.alert?.sailingId).toBe("fx:2026-12-07:T1720N:sf-ferry-building:alameda-seaplane");
+    expect(r.alert?.fireAt).toBe(parseInstant("2026-12-07T16:57:00-08:00"));
+    expect(r.announce).toBe("Boat horn set for 4:57 PM");
+  });
+
+  it("a sounded notice is re-keyed too, so it still ends when the renamed boat goes", () => {
+    const id = "renamed-trip-then-the-normal-rules"; // T1720N estimated 5:17, seen 16:45
+    const board = fixture(id).board;
+    const t = (hms: string) => parseInstant(`2026-12-07T${hms}-08:00`);
+    expect(alertWakeAt(stored(id, "fired"), board, t("16:46:00"))).toBe(t("17:17:00"));
+    const r = step(stored(id, "fired"), id);
+    expect(r).toMatchObject({ changed: true, announce: null });
+    expect(r.alert).toMatchObject({
+      state: "fired",
+      sailingId: "fx:2026-12-07:T1720N:sf-ferry-building:alameda-seaplane",
+    });
+    // By 17:17 that estimate is stale, so the renamed boat goes at its timetable 5:20.
+    expect(step(stored(id, "fired"), id, t("17:19:59")).alert?.state).toBe("fired");
+    expect(step(stored(id, "fired"), id, t("17:20:00")).alert).toBeNull();
+  });
+
+  it("two same-time sailings, or a retimed one: gone, offered the later boats", () => {
+    for (const id of ["two-same-time-sailings-is-gone", "renamed-and-retimed-is-gone"]) {
+      const r = step(stored(id), id);
+      expect(r.alert?.state, id).toBe("cancelled");
+      expect(r.alert?.sailingId, id).toBe(fixture(id).reminder.sailingId);
+      expect(r.alert?.message, id).toBe("That sailing is no longer in the timetable");
+    }
+  });
+});
+
+describe("foreground alert: what a due alert shows (reminders/cases.json deliver)", () => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
+  const cases = new Map<string, any>(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- as above.
+    loadJSON("reminders/cases.json").deliver.cases.map((c: any) => [c.id, c]),
+  );
+  const SF = { id: "sf-ferry-building", name: "San Francisco Ferry Building", shortName: "San Francisco" };
+  const SEA = { id: "alameda-seaplane", name: "Alameda Seaplane Lagoon Ferry Terminal", shortName: "Alameda Seaplane" };
+  // Armed while the rider's clock was 24 h; delivered (below) in 12 h. The notice is worded at
+  // delivery by the engine, so only a delivery with no board falls back to the saved words.
+  const SAVED_BODY = "Leave now for the 17:20 ferry from San Francisco to Alameda Seaplane.";
+  const ENGINE_BODY = "Leave now for the 5:20 PM ferry from San Francisco to Alameda Seaplane.";
+  const armed = (id: string): ArmedAlert => {
+    const r = cases.get(id).reminder;
+    return {
+      v: 1,
+      key: r.key,
+      sailingId: r.sailingId,
+      region: "sfbay",
+      from: SF,
+      to: SEA,
+      serviceDate: r.serviceDate,
+      scheduledDeparture: r.scheduledDeparture,
+      fireAt: parseInstant(r.fireAt),
+      accessMinutes: r.accessMinutes,
+      marginMinutes: r.marginMinutes,
+      sound: r.sound,
+      title: "saved title",
+      body: SAVED_BODY,
+      confirmation: "Boat horn set for 5:00 PM",
+      state: "armed",
+      handledAt: null,
+      played: null,
+    };
+  };
+  const at = (id: string, now = parseInstant(cases.get(id).now), board = cases.get(id).board) => {
+    const a = armed(id);
+    const late = checkAlert(a, now) === "late";
+    return applyDelivery(a, deliver({ reminder: savedReminder(a), board, now, clock: "h12" }), now, late);
+  };
+
+  it("on time: the notice in the engine's words now (not the saved ones), stamped with the delivery instant", () => {
+    const id = "on-time-shows-the-alert";
+    expect(at(id)).toMatchObject({
+      state: "fired",
+      handledAt: parseInstant(cases.get(id).now),
+      title: "Time to leave for the ferry",
+      body: ENGINE_BODY,
+    });
+  });
+
+  it("late, the boat still in port: the same words, no horn (late), stamped when it was shown", () => {
+    const id = "late-but-the-boat-is-still-in-port-shows-the-alert"; // due 17:00, delivered 17:12
+    const shown = at(id);
+    expect(shown).toMatchObject({ state: "late", title: "Time to leave for the ferry", body: ENGINE_BODY });
+    expect(shown?.handledAt).toBe(parseInstant("2026-12-07T17:12:00-08:00"));
+    expect(shown?.fireAt).toBe(parseInstant("2026-12-07T17:00:00-08:00"));
+  });
+
+  it("after the boat left, however late: nothing, and the alert ends", () => {
+    for (const id of [
+      "after-the-departure-drops-silently",
+      "exactly-at-the-departure-drops",
+      "after-an-earlier-estimated-departure-drops",
+      "a-delay-never-revives-a-late-alert",
+      "no-board-after-the-saved-departure-drops",
+    ])
+      expect(at(id), id).toBeNull();
+  });
+
+  it("cancelled at delivery: the removal notice, never the alert", () => {
+    const shown = at("cancelled-at-delivery-shows-the-removal-not-the-alert");
+    expect(shown).toMatchObject({
+      state: "cancelled",
+      message: "The 5:20 PM ferry was cancelled, so its reminder was removed.",
+    });
+    expect(isLive(shown)).toBe(false);
+  });
+
+  it("no board at hand before the boat leaves: the notice with the body saved when it was armed", () => {
+    const id = "no-board-after-the-saved-departure-drops";
+    const shown = at(id, parseInstant("2026-12-07T17:01:00-08:00"), null);
+    expect(shown).toMatchObject({ state: "fired", title: "Time to leave for the ferry", body: SAVED_BODY });
+  });
+
+  it("a renamed trip at delivery: shown under its new key and sailing id, the alert instant kept", () => {
+    const rc = loadJSON("reminders/cases.json").reconcile.cases.find(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- fixture JSON.
+      (c: any) => c.id === "renamed-trip-keeps-the-reminder",
+    );
+    const shown = at("on-time-shows-the-alert", parseInstant("2026-12-07T17:00:00-08:00"), rc.board);
+    expect(shown).toMatchObject({
+      state: "fired",
+      key: "sfbay|2026-12-07|T1720N|sf-ferry-building",
+      sailingId: "fx:2026-12-07:T1720N:sf-ferry-building:alameda-seaplane",
+      fireAt: parseInstant("2026-12-07T17:00:00-08:00"),
+      body: ENGINE_BODY,
+    });
   });
 });
 

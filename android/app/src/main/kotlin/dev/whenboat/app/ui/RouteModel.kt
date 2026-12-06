@@ -36,6 +36,8 @@ data class UiInputs(
     val notices: List<ReminderNotice> = emptyList(),
     /** Alert sounds that can't be delivered right now: notifications off (all), or that channel blocked. */
     val silencedSounds: Set<ReminderSound> = emptySet(),
+    /** Battery use is restricted: no alert can sound on time (Android holds alarms until the app is opened). */
+    val backgroundRestricted: Boolean = false,
     /** The cached advisory list and this device's dismissals (banners only; never the answer). */
     val advisories: AdvisoryState = AdvisoryState(),
 )

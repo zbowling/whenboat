@@ -3,12 +3,22 @@
 // always shows. Native apps schedule real OS notifications; the web doesn't
 // pretend to.
 
-import { type Reconciled, type ReminderPlan, reminderDeparture, type SavedReminder } from "../engine/reminder";
+import {
+  type Delivered,
+  type Reconciled,
+  type Rekey,
+  type ReminderPlan,
+  reminderDeparture,
+  type SavedReminder,
+} from "../engine/reminder";
 import type { DepartureBoard, TerminalRef } from "../engine/types";
 import { isRecord, type KV, readJSON, writeJSON } from "./storage";
 
 const KEY = "wb:alert";
-/** A horn more than this late is obsolete: show "Time to leave now" instead. */
+/**
+ * A horn more than this late is obsolete: the alert is still shown in its own
+ * words (deliver()'s title and body) as `late`, with no horn.
+ */
 export const LATE_LIMIT_MS = 2 * 60_000;
 
 export interface ArmedAlert {
@@ -28,12 +38,14 @@ export interface ArmedAlert {
   body: string;
   confirmation: string;
   /**
-   * armed → fired (on time) | late (deadline passed while unseen) |
-   * cancelled (removed by reconcile: cancelled, skips the stop, or gone from the timetable).
+   * armed → fired (delivered on time) | late (delivered more than two
+   * minutes late, so no horn) | cancelled (removed by reconcile or at
+   * delivery: cancelled, skips the stop, or gone from the timetable).
    */
   state: "armed" | "fired" | "late" | "cancelled";
   /** The engine's removal message, kept from the moment it was removed. */
   message?: string | null;
+  /** When it was delivered or removed (never the planned `fireAt`). */
   handledAt: number | null;
   /** Horn playback outcome when fired. */
   played: boolean | null;
@@ -103,41 +115,70 @@ export function savedReminder(a: ArmedAlert): SavedReminder {
 export const isLive = (a: ArmedAlert | null): a is ArmedAlert =>
   a !== null && (a.state === "armed" || a.state === "fired" || a.state === "late");
 
+/** The alert under its sailing's new trip id (a new timetable renamed it); nothing else changes. */
+const rekeyed = (a: ArmedAlert, k: Rekey | null): ArmedAlert =>
+  k && (k.key !== a.key || k.sailingId !== a.sailingId) ? { ...a, key: k.key, sailingId: k.sailingId } : a;
+
 /**
- * Applies the engine's reconcile() to the stored alert. `departed` ends it
- * whatever it showed: there's never a `Leave now` for a boat that has gone,
- * so a sounded (fired) or late notice goes with it. A removal turns any live
- * alert into the removal notice, even after it sounded (the rider may be
- * walking). Only an armed alert moves earlier or sounds now. `announce` is
- * the confirmation to announce once the timer holds the new instant (a move
- * only). A removal notice is no longer live and is never reconciled again.
+ * Applies the engine's reconcile() to the stored alert. A renamed trip
+ * re-keys it silently first (`rekey`: same alert instant, no announcement),
+ * whatever its state. `departed` ends it whatever it showed: there's never a
+ * `Leave now` for a boat that has gone, so a sounded (fired) or late notice
+ * goes with it. A removal turns any live alert into the removal notice, even
+ * after it sounded (the rider may be walking). Only an armed alert moves
+ * earlier or sounds now. `announce` is the confirmation to announce once the
+ * timer holds the new instant (a move only). A removal notice is no longer
+ * live and is never reconciled again.
  */
 export function applyReconcile(
   a: ArmedAlert,
   r: Reconciled,
   now: number,
 ): { alert: ArmedAlert | null; changed: boolean; announce: string | null } {
-  const same = { alert: a, changed: false, announce: null };
-  if (!isLive(a)) return same;
+  if (!isLive(a)) return { alert: a, changed: false, announce: null };
   if (r.action === "departed") return { alert: null, changed: true, announce: null };
+  const k = rekeyed(a, r.rekey);
+  const same = { alert: k, changed: k !== a, announce: null };
   if (r.action === "remove")
     return {
-      alert: { ...a, state: "cancelled", handledAt: now, message: r.text.message },
+      alert: { ...k, state: "cancelled", handledAt: now, message: r.text.message },
       changed: true,
       announce: null,
     };
-  if (a.state !== "armed") return same;
+  if (k.state !== "armed") return same;
   if ((r.action === "fireNow" || r.action === "moveEarlier") && r.fireAt !== null) {
     const moved: ArmedAlert = {
-      ...a,
+      ...k,
       fireAt: r.fireAt,
-      title: r.text.title ?? a.title,
-      body: r.text.body ?? a.body,
-      confirmation: r.text.confirmation ?? a.confirmation,
+      title: r.text.title ?? k.title,
+      body: r.text.body ?? k.body,
+      confirmation: r.text.confirmation ?? k.confirmation,
     };
     return { alert: moved, changed: true, announce: r.action === "moveEarlier" ? moved.confirmation : null };
   }
   return same;
+}
+
+/**
+ * Applies the engine's deliver() when the timer hands over the armed alert
+ * (`checkAlert` said `fire`, or `late` when it is more than two minutes
+ * late). `drop`: the boat has gone, so nothing shows and the alert ends.
+ * `remove`: the removal notice, never the alert. `show`: the notice with the
+ * engine's title and body (the saved body when there was no board to word
+ * it), `fired`, or `late` (no horn) when the delivery was late; it is stamped
+ * with the delivery instant (`handledAt`).
+ */
+export function applyDelivery(a: ArmedAlert, d: Delivered, now: number, late: boolean): ArmedAlert | null {
+  if (d.action === "drop") return null;
+  const k = rekeyed(a, d.rekey);
+  if (d.action === "remove") return { ...k, state: "cancelled", handledAt: now, message: d.text.message };
+  return {
+    ...k,
+    state: late ? "late" : "fired",
+    handledAt: now,
+    title: d.text.title ?? k.title,
+    body: d.text.body ?? k.body,
+  };
 }
 
 /**
