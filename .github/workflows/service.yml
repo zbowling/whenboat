@@ -2,10 +2,58 @@ name: service
 
 on:
   pull_request:
-    paths: ["service/**", ".github/workflows/service.yml"]
+    paths:
+      - "service/**"
+      - ".github/workflows/service.yml"
+      # Other products' files the service unit tests read: hosts
+      # (config.test.ts), notices and fonts (notices.test.ts), the bundled
+      # snapshot (bundle.test.ts), the ingest workflow. ci.test.ts fails if a
+      # file they read is missing here or in verify.sh.
+      - ".github/workflows/ingest.yml"
+      - "THIRD_PARTY_NOTICES.md"
+      - "apple/Config/Base.xcconfig"
+      - "android/gradle.properties"
+      - "android/app/build.gradle.kts"
+      - "android/app/src/main/AndroidManifest.xml"
+      - "web/src/data/domains.json"
+      - "web/wrangler.jsonc"
+      - "web/wrangler.site.jsonc"
+      - "web/astro.site.config.mjs"
+      - "apple/WhenBoat/Resources/Timetable/**"
+      - "apple/WhenBoatWatch/Timetable/**"
+      - "android/app/src/main/assets/timetable/**"
+      - "web/public/data/**"
+      - "**.ttf"
+      - "**.otf"
+      - "**.woff"
+      - "**.woff2"
   push:
     branches: [main]
-    paths: ["service/**", ".github/workflows/service.yml"]
+    paths:
+      - "service/**"
+      - ".github/workflows/service.yml"
+      # Other products' files the service unit tests read: hosts
+      # (config.test.ts), notices and fonts (notices.test.ts), the bundled
+      # snapshot (bundle.test.ts), the ingest workflow. ci.test.ts fails if a
+      # file they read is missing here or in verify.sh.
+      - ".github/workflows/ingest.yml"
+      - "THIRD_PARTY_NOTICES.md"
+      - "apple/Config/Base.xcconfig"
+      - "android/gradle.properties"
+      - "android/app/build.gradle.kts"
+      - "android/app/src/main/AndroidManifest.xml"
+      - "web/src/data/domains.json"
+      - "web/wrangler.jsonc"
+      - "web/wrangler.site.jsonc"
+      - "web/astro.site.config.mjs"
+      - "apple/WhenBoat/Resources/Timetable/**"
+      - "apple/WhenBoatWatch/Timetable/**"
+      - "android/app/src/main/assets/timetable/**"
+      - "web/public/data/**"
+      - "**.ttf"
+      - "**.otf"
+      - "**.woff"
+      - "**.woff2"
 
 permissions:
   contents: read

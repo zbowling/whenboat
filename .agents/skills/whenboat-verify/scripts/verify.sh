@@ -26,20 +26,42 @@ step() { # product, label, command…
   if "$@"; then record "$product" "$label" "ok"; else record "$product" "$label" "FAIL"; fi
 }
 
+# The products a changed path needs verified. The service unit tests also read
+# a few files that belong to other products (hosts, notices, fonts, the bundled
+# snapshot); that second list matches the `paths` filter in
+# .github/workflows/service.yml, and service/test/unit/ci.test.ts checks both.
+products_for() {
+  case "$1" in
+    service/fixtures/*|service/contracts/*) echo fixtures; echo web; echo service; echo apple; echo android ;;
+    service/*) echo service ;;
+    web/*) echo web ;;
+    apple/*) echo apple ;;
+    android/*) echo android ;;
+  esac
+  case "$1" in
+    .github/workflows/service.yml|.github/workflows/ingest.yml|THIRD_PARTY_NOTICES.md|\
+    apple/Config/Base.xcconfig|android/gradle.properties|android/app/build.gradle.kts|\
+    android/app/src/main/AndroidManifest.xml|web/src/data/domains.json|web/wrangler.jsonc|\
+    web/wrangler.site.jsonc|web/astro.site.config.mjs|apple/WhenBoat/Resources/Timetable/*|\
+    apple/WhenBoatWatch/Timetable/*|android/app/src/main/assets/timetable/*|web/public/data/*|\
+    *.ttf|*.otf|*.woff|*.woff2) echo service ;;
+  esac
+}
+
 changed_products() {
   local base
   base=$(git merge-base HEAD origin/main 2>/dev/null || git rev-list --max-parents=0 HEAD | tail -1)
   { git diff --name-only "$base"...HEAD; git diff --name-only; git diff --name-only --cached; git ls-files --others --exclude-standard; } 2>/dev/null |
-    awk -F/ '{print $1"/"$2}' | sort -u | while read -r p; do
-      case "$p" in
-        service/fixtures|service/contracts) echo fixtures; echo web; echo service; echo apple; echo android ;;
-        service/*) echo service ;;
-        web/*) echo web ;;
-        apple/*) echo apple ;;
-        android/*) echo android ;;
-      esac
-    done | sort -u
+    sort -u | while read -r f; do products_for "$f"; done | sort -u
 }
+
+# `verify.sh --products-for PATH…` prints the products those paths map to and
+# exits without running anything (used by service/test/unit/ci.test.ts).
+if [ "${1:-}" = "--products-for" ]; then
+  shift
+  for f in "$@"; do products_for "$f"; done | sort -u
+  exit 0
+fi
 
 if [ $# -eq 0 ]; then
   set -- $(changed_products)
