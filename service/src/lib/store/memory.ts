@@ -1,9 +1,13 @@
 import { sha256Hex } from "../hash.ts";
-import type { ObjectInfo, ObjectStore, PutOptions, StoredObject } from "./types.ts";
+import type { DeleteOptions, ListedObject, ObjectInfo, ObjectStore, PutOptions, StoredObject } from "./types.ts";
 
 const encoder = new TextEncoder();
 
-/** In-memory store with the same conditional-write semantics as R2. */
+/**
+ * In-memory store with R2's conditional-write semantics. Every precondition
+ * is checked in the same synchronous step as the write or delete it guards,
+ * so overlapping conditional puts on one etag can't both win.
+ */
 export class MemoryStore implements ObjectStore {
   readonly objects = new Map<string, StoredObject>();
   now: () => number;
@@ -22,18 +26,32 @@ export class MemoryStore implements ObjectStore {
   }
 
   async put(key: string, body: string | Uint8Array, opts: PutOptions = {}): Promise<string | null> {
+    const bytes = typeof body === "string" ? encoder.encode(body) : body;
+    // Content-derived like R2's MD5 etag for single-part uploads. Computed before the
+    // check: nothing may await between the check and the write.
+    const etag = (await sha256Hex(bytes)).slice(0, 32);
     const existing = this.objects.get(key);
     if (opts.ifNoneMatch === "*" && existing) return null;
     if (opts.ifMatch !== undefined && existing?.etag !== opts.ifMatch) return null;
-    const bytes = typeof body === "string" ? encoder.encode(body) : body;
-    // Content-derived like R2's MD5 etag for single-part uploads.
-    const etag = (await sha256Hex(bytes)).slice(0, 32);
     this.objects.set(key, { body: bytes, etag, uploaded: this.now() });
     return etag;
   }
 
-  delete(keys: string[]): Promise<void> {
-    for (const k of keys) this.objects.delete(k);
+  delete(keys: string[], opts: DeleteOptions = {}): Promise<void> {
+    for (const k of keys) {
+      if (opts.proceed && !opts.proceed()) break;
+      this.objects.delete(k);
+    }
+    return Promise.resolve();
+  }
+
+  /** Atomic per object, like R2's conditional put. */
+  deleteIfUnchanged(objects: ListedObject[], opts: DeleteOptions = {}): Promise<void> {
+    for (const { key, etag, uploaded } of objects) {
+      if (opts.proceed && !opts.proceed()) break;
+      const o = this.objects.get(key);
+      if (o?.etag === etag && o.uploaded === uploaded) this.objects.delete(key);
+    }
     return Promise.resolve();
   }
 

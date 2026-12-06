@@ -14,11 +14,14 @@ import { inServiceHours, pollRealtime, type PollOptions } from "../../src/lib/re
 import { countingStore, getJSON, putJSON, type ObjectStore } from "../../src/lib/store/types.ts";
 import { publishSnapshot } from "../../src/lib/publish/publish.ts";
 import { MemoryStore } from "../../src/lib/store/memory.ts";
+import { importFeeds } from "../../src/lib/gtfs/import.ts";
+import type { RegionConfig } from "../../src/regions/types.ts";
 import type { DayFile, DayStop, DayTrip, RealtimeDoc, RealtimeTrip } from "../../src/lib/types.ts";
 import { sfbay } from "../../src/regions/sfbay.ts";
 import { loadFeed, loadJSON } from "./feeds.ts";
-import { at, fake511, MON_1650, rtBytes, seededStore, snapshotOf } from "./helpers.ts";
-import { anything, like, urlOf } from "../shared/matchers.ts";
+import { at, fake511, MON_1650, rtBytes, seededStore, snapshotOf, SRC, steppedStore } from "./helpers.ts";
+import { zipFeed } from "../shared/zip.ts";
+import { anything, like, matching, urlOf } from "../shared/matchers.ts";
 import { encodeFeed, type FixtureFeed } from "../shared/gtfsrt-encode.ts";
 
 const MIN = 60_000;
@@ -363,6 +366,286 @@ describe("upstream budget and backoff", () => {
     expect(s.backoffUntil).toBe(180_000);
     expect(available({ ...emptyBudget(), calls: new Array<number>(39).fill(0) }, 1, 40)).toBe(1);
     expect(available({ ...emptyBudget(), calls: new Array<number>(39).fill(0) }, 1, 100)).toBe(21);
+  });
+});
+
+describe("overlapping polls", () => {
+  // An earlier invocation can still be running when the next cron tick starts. Whatever the
+  // order they finish in, the result must be what the newer upstream data says: a late or
+  // overlapping poll never moves observedAt back or drops a newer cancellation.
+  const t = (hms: string) => at(`2026-12-07T${hms}-08:00`);
+  const cancelled = (d: RealtimeDoc | null) =>
+    d?.trips.filter((x) => x.status === "cancelled").map((x) => x.tripId) ?? [];
+
+  /** A fake 511 whose trip-updates answer waits until released. */
+  function heldUpstream(tu: () => string | Response) {
+    const inner = fake511({ tu });
+    let arrive!: () => void;
+    let release!: () => void;
+    const arrived = new Promise<void>((r) => (arrive = r));
+    const gate = new Promise<void>((r) => (release = r));
+    const held = (async (input: string | URL | Request, init?: RequestInit) => {
+      if (urlOf(input).pathname.endsWith("/tripupdates")) {
+        arrive();
+        await gate;
+      }
+      return inner.fetch(input, init);
+    }) as typeof fetch;
+    return { fetch: held, calls: inner.calls, arrived, release };
+  }
+
+  // The reviewer's case: a 16:50 poll is still waiting on 511 when a 16:53 poll publishes a
+  // cancellation, then finishes with its older feed. 16:52:45 puts the newer observation
+  // within the older poll's clock skew, so it isn't mistaken for one from the future either.
+  for (const started of ["16:50:30", "16:52:45"])
+    it(`an older poll (started ${started}) that finishes last keeps the newer cancellation`, async () => {
+      const { store } = await seededStore();
+      const older = heldUpstream(() => "delay"); // header 16:50:00, no cancellations
+      const a = poll(store, t(started), older);
+      await older.arrived;
+      await poll(store, t("16:53:30"), fake511({ tu: () => "cancellation" })); // header 16:53:00
+      const published = await doc(store);
+      expect(published).toMatchObject({ status: "fresh", observedAt: "2026-12-07T16:53:00-08:00" });
+      expect(cancelled(published)).toEqual(["HB-WD-1725", "SEA-WD-1645"]);
+
+      older.release();
+      const r = await a;
+      expect(await doc(store)).toEqual(published);
+      expect(r).toMatchObject({ status: "unchanged", detail: matching(/tripupdates superseded/) });
+      expect((await budget(store)).lastHeader["SB:tripupdates"]).toBe(t("16:53:00") / 1000);
+
+      // The next tick gets the same 16:53 feed again (a duplicate): still cancelled.
+      await poll(store, t("16:56:30"), fake511({ tu: () => "cancellation" }));
+      expect(cancelled(await doc(store))).toEqual(["HB-WD-1725", "SEA-WD-1645"]);
+      expect((await doc(store))!.observedAt).toBe("2026-12-07T16:53:00-08:00");
+    });
+
+  it("an older poll whose 511 call fails after a newer poll published leaves that document alone", async () => {
+    const { store } = await seededStore();
+    const older = heldUpstream(() => new Response("busy", { status: 503 }));
+    const a = poll(store, t("16:50:30"), older);
+    await older.arrived;
+    await poll(store, t("16:53:30"), fake511({ tu: () => "cancellation" }));
+    const published = await doc(store);
+
+    older.release();
+    expect((await a).status).toBe("failed");
+    expect(await doc(store)).toEqual(published);
+    // Its failure is still recorded (and backs off), not lost to the newer poll's budget write.
+    expect(await budget(store)).toMatchObject({ consecutiveFailures: 1, lastError: "HTTP 503" });
+  });
+
+  it("an older poll whose write lands after a newer poll's re-reads and gives way", async () => {
+    const { store } = await seededStore();
+    const olderStore = steppedStore(store);
+    const write = olderStore.pause("put", keys.realtime("sfbay"));
+    const a = poll(olderStore.store, t("16:50:30"), fake511({ tu: () => "delay" }));
+    await write.reached; // read realtime.json, about to write the 16:50 feed
+    await poll(store, t("16:53:30"), fake511({ tu: () => "cancellation" }));
+    const published = await doc(store);
+
+    write.release();
+    await a;
+    expect(await doc(store)).toEqual(published);
+    expect(cancelled(await doc(store))).toEqual(["HB-WD-1725", "SEA-WD-1645"]);
+  });
+
+  it("a newer poll whose write loses to an older one merges onto it, as if they had run in turn", async () => {
+    // The 16:52 feed's OA-WD-1705 update was observed at 16:40: older than the 16:50 feed's,
+    // so in turn the 16:50 prediction survives (see "keeps the newer prediction…").
+    const tA = t("16:51:00");
+    const tB = t("16:52:30");
+    const { store: serial } = await seededStore();
+    await poll(serial, tA, fake511({ tu: () => "delay" }));
+    await poll(serial, tB, fake511({ tu: () => "late-arriving" }));
+    const expected = await doc(serial);
+    expect(tripOf(expected, "OA-WD-1705")!.observedAt).toBe("2026-12-07T16:50:00-08:00");
+
+    // Both read realtime.json before either writes; the older one writes first.
+    const { store } = await seededStore();
+    const sa = steppedStore(store);
+    const sb = steppedStore(store);
+    const writeA = sa.pause("put", keys.realtime("sfbay"));
+    const writeB = sb.pause("put", keys.realtime("sfbay"));
+    const a = poll(sa.store, tA, fake511({ tu: () => "delay" }));
+    await writeA.reached;
+    const b = poll(sb.store, tB, fake511({ tu: () => "late-arriving" }));
+    await writeB.reached;
+    writeA.release();
+    await a;
+    writeB.release();
+    expect((await b).status).toBe("updated");
+    expect(await doc(store)).toEqual(expected);
+  });
+
+  it("an outage write that lands after a newer poll's update gives way to it", async () => {
+    const { store } = await seededStore();
+    await poll(store, t("16:51:00"), fake511({ tu: () => "delay" })); // observed 16:50
+    // 17:01: A's 511 call is slow and fails; the last observation is then 11 minutes old, so A
+    // means to publish `unavailable`. B (17:01:30) started while A was still waiting on 511
+    // (before A's failure and backoff were recorded), and its fresh feed lands first.
+    const feed: FixtureFeed = {
+      header: { timestamp: t("17:01:00") / 1000 },
+      entities: [
+        {
+          id: "a",
+          tripUpdate: { trip: { tripId: "SEA-WD-1730", startDate: "20261207", scheduleRelationship: "CANCELED" } },
+        },
+      ],
+    };
+    const down = heldUpstream(() => new Response("down", { status: 500 }));
+    const sa = steppedStore(store);
+    const writeA = sa.pause("put", keys.realtime("sfbay"));
+    const a = poll(sa.store, t("17:01:00"), down);
+    await down.arrived;
+    const sb = steppedStore(store);
+    const writeB = sb.pause("put", keys.realtime("sfbay"));
+    const b = poll(
+      sb.store,
+      t("17:01:30"),
+      fake511({ tu: () => new Response(encodeFeed(feed) as Uint8Array<ArrayBuffer>) }),
+    );
+    await writeB.reached;
+    down.release();
+    await writeA.reached; // A has evaluated against the 16:50 document: `unavailable`
+    writeB.release();
+    expect((await b).status).toBe("updated");
+    const published = await doc(store);
+    expect(published).toMatchObject({ status: "fresh", observedAt: "2026-12-07T17:01:00-08:00" });
+
+    writeA.release();
+    expect((await a).status).toBe("failed");
+    expect(await doc(store)).toEqual(published);
+    expect(await budget(store)).toMatchObject({ consecutiveFailures: 1, lastError: "HTTP 500" });
+  });
+
+  /** A store that keeps a copy of realtime.json as each successful write left it. */
+  function recordingWrites(base: ObjectStore) {
+    const written: RealtimeDoc[] = [];
+    const store: ObjectStore = {
+      get: (k) => base.get(k),
+      head: (k) => base.head(k),
+      list: (p) => base.list(p),
+      delete: (k, o) => base.delete(k, o),
+      put: async (k, b, o) => {
+        const etag = await base.put(k, b, o);
+        if (etag !== null && k === keys.realtime("sfbay"))
+          written.push(JSON.parse(typeof b === "string" ? b : new TextDecoder().decode(b)) as RealtimeDoc);
+        return etag;
+      },
+    };
+    return { store, written };
+  }
+
+  for (const first of ["older", "newer"])
+    it(`two polls whose realtime.json writes go out together (the ${first} one first): one wins, the other re-reads`, async () => {
+      // Both have read realtime.json and evaluated against it. Only one compare-and-swap can
+      // succeed; if both did, the last to land would be kept, older feed or not.
+      const { store: base } = await seededStore();
+      const { store, written } = recordingWrites(base);
+      const sa = steppedStore(store);
+      const sb = steppedStore(store);
+      const writeA = sa.pause("put", keys.realtime("sfbay"));
+      const writeB = sb.pause("put", keys.realtime("sfbay"));
+      const a = poll(sa.store, t("16:50:30"), fake511({ tu: () => "delay" }));
+      await writeA.reached;
+      const b = poll(sb.store, t("16:53:30"), fake511({ tu: () => "cancellation" }));
+      await writeB.reached;
+      for (const w of first === "older" ? [writeA, writeB] : [writeB, writeA]) w.release();
+      await Promise.all([a, b]);
+
+      const final = await doc(base);
+      expect(final).toMatchObject({ status: "fresh", observedAt: "2026-12-07T16:53:00-08:00" });
+      expect(cancelled(final)).toEqual(["HB-WD-1725", "SEA-WD-1645"]);
+      const observed = written.map((d) => d.observedAt);
+      expect(observed).toEqual([...observed].sort());
+    });
+
+  it("a newer poll that stopped after recording its feed doesn't hold back an older poll's feed", async () => {
+    // B records its 16:53 feed in the budget file and is killed before it writes realtime.json.
+    // A's overlapping 16:50 feed is still newer than what realtime.json shows (16:47), so A
+    // publishes it. The next poll that gets the 16:53 feed again publishes that.
+    const { store } = await seededStore();
+    const quiet = encodeFeed({ header: { timestamp: t("16:47:00") / 1000 }, entities: [] });
+    await poll(store, t("16:47:30"), fake511({ tu: () => new Response(quiet as Uint8Array<ArrayBuffer>) }));
+    expect(await doc(store)).toMatchObject({ observedAt: "2026-12-07T16:47:00-08:00" });
+
+    const older = heldUpstream(() => "delay");
+    const a = poll(store, t("16:50:30"), older);
+    await older.arrived;
+    const killed: ObjectStore = {
+      get: (k) => store.get(k),
+      head: (k) => store.head(k),
+      list: (p) => store.list(p),
+      delete: (k, o) => store.delete(k, o),
+      put: (k, b, o) =>
+        k === keys.realtime("sfbay") ? Promise.reject(new Error("worker killed")) : store.put(k, b, o),
+    };
+    await expect(poll(killed, t("16:53:30"), fake511({ tu: () => "cancellation" }))).rejects.toThrow(/killed/);
+    expect((await budget(store)).lastHeader["SB:tripupdates"]).toBe(t("16:53:00") / 1000);
+
+    older.release();
+    expect((await a).status).toBe("updated");
+    expect(await doc(store)).toMatchObject({ status: "fresh", observedAt: "2026-12-07T16:50:00-08:00" });
+    expect(tripOf(await doc(store), "OA-WD-1705")).toBeDefined();
+
+    await poll(store, t("16:56:30"), fake511({ tu: () => "cancellation" }));
+    expect(await doc(store)).toMatchObject({ observedAt: "2026-12-07T16:53:00-08:00" });
+    expect(cancelled(await doc(store))).toEqual(["HB-WD-1725", "SEA-WD-1645"]);
+  });
+
+  it("with two operators, an older feed for one never replaces its newer entries, even after a budget reset", async () => {
+    // realtime.json's observedAt is the older of the two operators' observations, so it can't
+    // tell whether SB's 16:50 feed is older than what is published for SB (16:53).
+    const second = {
+      ...SRC,
+      id: "testgg",
+      versionPrefix: "gg",
+      name: "Second Operator (test)",
+      realtime: { provider: "511" as const, operatorId: "GG", verified: false },
+    };
+    const region: RegionConfig = { ...sfbay, sources: [SRC, second] };
+    const seeded = at("2026-11-30T09:00:00-08:00");
+    const store = new MemoryStore(() => seeded);
+    const snapshot = await importFeeds({
+      region,
+      sources: [SRC, second].map((config) => ({
+        config,
+        bytes: zipFeed(loadFeed("demo")),
+        url: null,
+        fetchedAt: new Date(seeded).toISOString(),
+      })),
+      now: seeded,
+      synthetic: true,
+    });
+    await publishSnapshot(store, snapshot, { now: seeded });
+    const gg = encodeFeed({ header: { timestamp: t("16:45:00") / 1000 }, entities: [] });
+    const both = (now: number, sb: string) =>
+      pollRealtime(store, region, {
+        apiKey: KEY,
+        now: () => now,
+        random: () => 0.5,
+        fetch: (input: string | URL | Request) => {
+          const url = urlOf(input);
+          const body = !url.pathname.endsWith("/tripupdates")
+            ? encodeFeed({ header: { timestamp: 1 }, entities: [] })
+            : url.searchParams.get("agency") === "SB"
+              ? rtBytes(sb)
+              : gg;
+          return Promise.resolve(new Response(body as Uint8Array<ArrayBuffer>));
+        },
+      });
+    const sbCancelled = (d: RealtimeDoc | null) => cancelled(d).sort();
+
+    await both(t("16:53:30"), "cancellation");
+    const published = await doc(store);
+    expect(published!.observedAt).toBe("2026-12-07T16:45:00-08:00"); // GG's, the older one
+    expect(sbCancelled(published)).toEqual(["sfbayferry:HB-WD-1725", "sfbayferry:SEA-WD-1645"]);
+
+    await store.delete([keys.realtimeBudget("511")]); // the owner resets the budget file
+    await both(t("16:54:00"), "delay"); // SB's 16:50 feed: older than SB's 16:53 entries
+    expect(sbCancelled(await doc(store))).toEqual(["sfbayferry:HB-WD-1725", "sfbayferry:SEA-WD-1645"]);
+    expect(await doc(store)).toEqual(published);
   });
 });
 

@@ -62,6 +62,15 @@ npx wrangler deployments list -c wrangler.api.jsonc --env production
 npx wrangler rollback [<version-id>] -c wrangler.api.jsonc --env production   # same for wrangler.ingest.jsonc
 ```
 
+**Damaged version** (the current version has lost objects): the API answers 503 "version … is incomplete" for the manifest, terminals or departures, or 404 `not_covered` for a date inside the coverage. The only known cause is the narrow cleanup race left on R2 ([data-pipeline.md](data-pipeline.md) "Publishing", residual risk). The scheduled ingest doesn't repair it while the feed bytes are unchanged, because it stops at "not modified" before it publishes. Republishing does:
+
+```sh
+npm run import -- status --s3                                   # upstream still serves the current version's feed?
+npm run import -- import --s3 --env production --force          # lists the version's folder, writes what's missing
+```
+
+`--force` downloads without validators and republishes. When the content still makes the current version, the result is `published` with `publish.previous: null`, and `publish.writes` counts the objects it restored (`unchanged` means nothing was missing). `--force` also overrides the blocked and older-data checks, so check `status` first: if upstream has moved on, this publishes its feed instead, as a complete new version.
+
 ## Posting an advisory
 
 An advisory is a banner you write for an outage the timetable can't show. The usual case is the water shuttle's only boat (MV Woodstock, route `77075`, terminals `alameda-bohol-circle` and `jack-london-water-shuttle`) being out. Apps show it above the answer when a rider views an affected route. The text is shown word for word and labelled "WhenBoat advisory". It never changes the answer, the rows or reminders. Rules: [domain/advisories.md](domain/advisories.md).
@@ -108,7 +117,7 @@ npm run advisory -- remove <id> --env production --yes                      # de
 
 ## Rotate credentials
 
-- **511 token:** get a new token at 511.org → `npx wrangler secret put API_KEY_511 -c wrangler.ingest.jsonc --env production` (staging: `API_KEY_511_NONPROD … --env staging`, with a different token) → applies on the next cron tick → stop using the old one. The budget file `state/realtime-511.json` lives in each environment's bucket and is per provider, not per token; delete it if the new token has a fresh quota and you want the window reset.
+- **511 token:** get a new token at 511.org → `npx wrangler secret put API_KEY_511 -c wrangler.ingest.jsonc --env production` (staging: `API_KEY_511_NONPROD … --env staging`, with a different token) → applies on the next cron tick → stop using the old one. The budget file `state/realtime-511.json` lives in each environment's bucket and is per provider, not per token; delete it if the new token has a fresh quota and you want the window reset. It also holds the newest header seen per feed, for the regression and duplicate checks. Deleting it is still safe: `realtime.json` records, per feed, the newest header it reflects (`feedHeaders`), and an older feed is never published.
 - **R2 S3 credentials:** create a new bucket-scoped token → update the four GitHub secrets → run the ingest workflow manually and check it succeeds → delete the old token in the dashboard. The workflow hands these secrets only to its "Check configuration" and "Import and publish" steps and installs dependencies with `npm ci --omit=dev --ignore-scripts`, so no package install script sees them.
 - Disabling realtime: `npx wrangler secret delete API_KEY_511 -c wrangler.ingest.jsonc --env production` (or set `REALTIME_MAX_CALLS_PER_HOUR = "0"` and redeploy), then delete `regions/sfbay/realtime.json` so the manifest stops reporting `supported: true`.
 
@@ -132,6 +141,7 @@ Without stored logs:
 3. GitHub → Actions → ingest: the failing run's log lists every validation issue (file, row, code).
 4. `npm run test:feed` locally: is the **operator's** feed itself ending soon (`feed.feedEnd` in `.data/feed-smoke/provenance.json`)? If so, nothing to fix here; contact the operator.
 5. `skipped (older)` in the log means upstream published an older `feed_version` than current; verify, then `import --force`.
+   `is being deleted by a cleanup run … retry once that has finished` means another publish's cleanup was deleting this very version (two runs overlapped). Nothing was changed. Re-run the import, or let the next scheduled run retry. A claim left by a run that died lapses after an hour; `npm run import -- status --s3` shows it under `pointer.retiring` (`since` is the wall-clock time of the claim, even for a run with `--now`).
 6. GitHub disables scheduled workflows in public repositories after 60 days without activity — re-enable in the Actions tab.
 
 ## Alerts to configure

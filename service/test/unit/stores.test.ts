@@ -6,6 +6,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import type { RollbackResult } from "../../src/lib/publish/publish.ts";
 import { MemoryStore } from "../../src/lib/store/memory.ts";
 import type { IngestStatus, Pointer } from "../../src/lib/types.ts";
+import { R2Store, type R2BucketLike } from "../../src/lib/store/r2.ts";
 import { S3Store } from "../../src/lib/store/s3.ts";
 import { signV4 } from "../../src/lib/store/sigv4.ts";
 import type { ObjectStore } from "../../src/lib/store/types.ts";
@@ -132,6 +133,119 @@ describe("object stores share conditional-write semantics", () => {
   });
   it("FsStore refuses keys that escape its root", async () => {
     await expect(new FsStore(join(tmp, "fs2")).put("../evil", "x")).rejects.toThrow(/escapes/);
+  });
+});
+
+describe("compare-and-swap is atomic", () => {
+  // Writers that read the same etag and write at the same moment: exactly one wins, as on R2.
+  // The pointer and the realtime commit depend on it. A check that another put can slip past
+  // before the write would let them all win, and the last one to land would be kept.
+  const text = (o: { body: Uint8Array } | null) => (o ? new TextDecoder().decode(o.body) : null);
+  async function race(store: ObjectStore, other: ObjectStore = store) {
+    const e0 = (await store.put("cas/doc.json", "0"))!;
+    const swapped = await Promise.all(
+      ["a", "b", "c"].map((v, i) => (i % 2 ? other : store).put("cas/doc.json", v, { ifMatch: e0 })),
+    );
+    const won = ["a", "b", "c"].filter((_, i) => swapped[i] !== null);
+    expect(won).toHaveLength(1);
+    expect(text(await store.get("cas/doc.json"))).toBe(won[0]);
+
+    const created = await Promise.all(
+      ["x", "y", "z"].map((v, i) => (i % 2 ? other : store).put("cas/new.json", v, { ifNoneMatch: "*" })),
+    );
+    const first = ["x", "y", "z"].filter((_, i) => created[i] !== null);
+    expect(first).toHaveLength(1);
+    expect(text(await store.get("cas/new.json"))).toBe(first[0]);
+  }
+
+  it("MemoryStore", () => race(new MemoryStore()));
+  it("FsStore", () => race(new FsStore(join(tmp, "fs-cas"))));
+  it("FsStore, two instances over one directory in one process", () =>
+    race(new FsStore(join(tmp, "fs-cas2")), new FsStore(join(tmp, "fs-cas2"))));
+});
+
+describe("deletes stop when the caller says so", () => {
+  // Cleanup passes `proceed`, which the store asks before each request (each key, or each chunk
+  // of keys), so a cleanup run past its deadline sends no more deletes (lib/publish/publish.ts).
+  async function exercise(store: ObjectStore, conditional: boolean) {
+    for (const k of ["p/1", "p/2", "p/3"]) await store.put(k, k);
+    let asked = 0;
+    const proceed = () => ++asked <= 1;
+    if (conditional) await store.deleteIfUnchanged!(await store.list("p/"), { proceed });
+    else await store.delete(["p/1", "p/2", "p/3"], { proceed });
+    expect((await store.list("p/")).map((o) => o.key)).toEqual(["p/2", "p/3"]);
+  }
+
+  it("MemoryStore", async () => {
+    await exercise(new MemoryStore(), false);
+    await exercise(new MemoryStore(), true);
+  });
+  it("FsStore", async () => {
+    await exercise(new FsStore(join(tmp, "fs-stop1")), false);
+    await exercise(new FsStore(join(tmp, "fs-stop2")), true);
+  });
+  it("S3Store: one DELETE request per key, asked before each", async () => {
+    const s3 = fakeS3();
+    const store = new S3Store({
+      endpoint: "https://acct.r2.cloudflarestorage.com",
+      bucket: "whenboat-data-test",
+      accessKeyId: "AKIDTEST",
+      secretAccessKey: "secret",
+      fetch: s3.fetch,
+    });
+    await exercise(store, false);
+    expect(s3.requests.filter((r) => r.method === "DELETE")).toHaveLength(1);
+  });
+  it("R2Store: one binding call per 1000 keys, asked before each", async () => {
+    const calls: string[][] = [];
+    const bucket = {
+      delete: (k: string | string[]) => {
+        calls.push(typeof k === "string" ? [k] : k);
+        return Promise.resolve();
+      },
+    } as unknown as R2BucketLike;
+    const keysToDelete = Array.from({ length: 2500 }, (_, i) => `k/${i}`);
+    let asked = 0;
+    await new R2Store(bucket).delete(keysToDelete, { proceed: () => ++asked <= 2 });
+    expect(calls.map((c) => c.length)).toEqual([1000, 1000]);
+  });
+});
+
+describe("conditional delete (deleteIfUnchanged)", () => {
+  // Cleanup deletes an object only if it hasn't been rewritten since it was listed, where the
+  // store can say so. R2's Workers binding has no conditional delete, and whether R2's S3 API
+  // honors one is UNVERIFIED, so those stores don't offer it (lib/publish/publish.ts).
+  async function exercise(store: ObjectStore, tick: () => void) {
+    await store.put("c/x.json", "1");
+    await store.put("c/y.json", "1");
+    const listed = await store.list("c/");
+    tick();
+    await store.put("c/x.json", "2"); // rewritten with new content after the listing
+    await store.put("c/y.json", "1"); // rewritten with the same content after the listing
+    await store.deleteIfUnchanged!([...listed, { key: "c/missing.json", etag: "e", uploaded: 0 }]);
+    expect((await store.list("c/")).map((o) => o.key)).toEqual(["c/x.json", "c/y.json"]);
+    await store.deleteIfUnchanged!(await store.list("c/"));
+    expect(await store.list("c/")).toEqual([]);
+  }
+
+  it("MemoryStore", async () => {
+    let t = 1000;
+    await exercise(new MemoryStore(() => t), () => (t += 1000));
+  });
+  it("FsStore", async () => {
+    // mtime resolution: wait until the clock has visibly moved on.
+    await exercise(new FsStore(join(tmp, "fs-cond")), () => {
+      const start = Date.now();
+      while (Date.now() - start < 20) {
+        /* spin */
+      }
+    });
+  });
+  it("is not offered over R2's binding or S3 API", () => {
+    const s3: ObjectStore = new S3Store({ endpoint: "https://x", bucket: "b", accessKeyId: "a", secretAccessKey: "s" });
+    const r2: ObjectStore = new R2Store({} as R2BucketLike);
+    expect("deleteIfUnchanged" in s3).toBe(false);
+    expect("deleteIfUnchanged" in r2).toBe(false);
   });
 });
 

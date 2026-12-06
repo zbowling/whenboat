@@ -165,6 +165,14 @@ export interface RealtimeDoc {
   fetchedAt: ISODateTime | null;
   trips: RealtimeTrip[];
   alerts: RealtimeAlert[];
+  /**
+   * Stored realtime.json only, never served (the API leaves it out): per feed
+   * (`{operator}:tripupdates`, `{operator}:servicealerts`), the header timestamp
+   * (epoch s) of the newest feed the document reflects. It is written with the
+   * entries it describes, so a poll can tell whether its feed is newer than what
+   * is published for that operator (lib/realtime/poll.ts).
+   */
+  feedHeaders?: Record<string, number>;
 }
 
 export interface Sailing {
@@ -254,6 +262,22 @@ export interface Pointer {
   /** Versions an operator rolled back from; imports refuse to republish them. */
   blocked: string[];
   updatedAt: ISODateTime;
+  /**
+   * Bumped by every write, so a compare-and-swap against an older read fails
+   * even if the pointer has since changed back to the same content. Absent
+   * before the first write that set it.
+   */
+  seq?: number;
+  /** Unreferenced versions a cleanup run is deleting (lib/publish/publish.ts). Omitted when empty. */
+  retiring?: RetiringClaim[];
+}
+
+/** One cleanup run's claim on a version it is deleting. Nothing publishes or rewrites the version meanwhile. */
+export interface RetiringClaim {
+  version: string;
+  /** Random id of the claiming run: only that run deletes under the claim. */
+  claim: string;
+  since: ISODateTime;
 }
 
 /** `regions/{region}/status/ingest.json` — written only when something changes. */

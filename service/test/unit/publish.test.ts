@@ -5,12 +5,13 @@ import { readIngestStatus } from "../../src/lib/publish/status.ts";
 import { runStaticImport } from "../../src/lib/pipeline/static-import.ts";
 import { MemoryStore } from "../../src/lib/store/memory.ts";
 import { countingStore, getJSON, type ObjectStore, type PutOptions } from "../../src/lib/store/types.ts";
-import type { TerminalCatalog } from "../../src/lib/types.ts";
+import type { Snapshot } from "../../src/lib/gtfs/import.ts";
+import type { TerminalCatalog, VersionMeta } from "../../src/lib/types.ts";
 import { sfbay } from "../../src/regions/sfbay.ts";
 import type { RegionConfig } from "../../src/regions/types.ts";
 import { editTable, zipFeed } from "../shared/zip.ts";
 import { loadFeed } from "./feeds.ts";
-import { at, snapshotOf } from "./helpers.ts";
+import { at, snapshotOf, steppedStore } from "./helpers.ts";
 import { containing, matching } from "../shared/matchers.ts";
 
 const DAY = 86_400_000;
@@ -192,6 +193,293 @@ describe("publishing", () => {
   });
 });
 
+describe("publishing while another run cleans up", () => {
+  // Two publishes can overlap: the daily ingest and an owner's `npm run import`, say. One run's
+  // cleanup must never delete a version that is current, or that becomes current again while
+  // it runs, and a publish must never point at a version whose objects a cleanup removed.
+  const HOUR = 3600_000;
+  const pointerOf = async (store: ObjectStore) => (await readPointer(store, "sfbay"))!.value;
+
+  /** Objects missing from the versions the pointer references (current and history). */
+  async function missingObjects(store: ObjectStore): Promise<string[]> {
+    const p = await pointerOf(store);
+    const missing: string[] = [];
+    for (const { version: v } of [p.current, ...p.history]) {
+      const meta = await getJSON<VersionMeta>(store, keys.versionMeta("sfbay", v));
+      if (!meta) {
+        missing.push(`${v}/version.json`);
+        continue;
+      }
+      if (!(await store.head(keys.terminals("sfbay", v)))) missing.push(`${v}/terminals.json`);
+      for (const d of meta.value.dates)
+        if (!(await store.head(keys.day("sfbay", v, d.date)))) missing.push(`${v}/days/${d.date}.json`);
+    }
+    return missing;
+  }
+
+  /** v1…v5 published `step` apart (a day): v5 is current and v4…v1 fill the history, so v6 drops v1. */
+  async function fullHistory(step = DAY) {
+    const store = new MemoryStore(() => T0);
+    const vs: Snapshot[] = [];
+    for (let i = 1; i <= HISTORY_SIZE; i++) {
+      store.now = () => T0 + i * step;
+      const s = await snapshotOf(variant(i), T0 + i * step);
+      await publishSnapshot(store, s, { now: T0 + i * step });
+      vs.push(s);
+    }
+    const v1 = vs[0]!;
+    const now6 = T0 + 6 * step;
+    store.now = () => now6;
+    const v6 = await snapshotOf(variant(6), now6);
+    /** A fresh fetch whose content is v1's again: the same version, fetched after v6. */
+    const v1Again = (t: number) => snapshotOf(variant(1), t);
+    return { store, v1, v6, now6, v1Again };
+  }
+
+  it("never deletes a dropped version that another publish made current again (the reviewer's case)", async () => {
+    const { store, v1, v6, now6, v1Again } = await fullHistory();
+    // P1 publishes v6, which drops v1, and has listed the version folders for its cleanup…
+    const p1 = steppedStore(store);
+    const listed = p1.pause("list", keys.versionsPrefix("sfbay"), { after: true });
+    const r1 = publishSnapshot(p1.store, v6, { now: now6 });
+    await listed.reached;
+    // …when P2 publishes v1's content again (its objects are still there, so it writes none).
+    const again = await v1Again(now6 + 1000);
+    expect(again.version).toBe(v1.version);
+    expect(await publishSnapshot(store, again, { now: now6 + 1000 })).toMatchObject({
+      status: "published",
+      version: v1.version,
+    });
+    listed.release();
+    const done = await r1;
+    expect((await pointerOf(store)).current.version).toBe(v1.version);
+    expect(await missingObjects(store)).toEqual([]);
+    expect(done.status === "published" && done.deletedVersions).not.toContain(v1.version);
+  });
+
+  it("a publish that found a version's objects re-checks them when cleanup deleted them before its CAS", async () => {
+    const { store, v1, v6, now6, v1Again } = await fullHistory();
+    const p1 = steppedStore(store);
+    const cleanup = p1.pause("list", keys.versionsPrefix("sfbay"));
+    const r1 = publishSnapshot(p1.store, v6, { now: now6 });
+    await cleanup.reached; // v6 is current; P1's cleanup is about to start
+    // P2 holds once it has seen v1's objects in place, however it looks (version.json or a listing).
+    const p2 = steppedStore(store);
+    const found = [
+      p2.pause("head", keys.versionMeta("sfbay", v1.version), { after: true }),
+      p2.pause("list", keys.versionPrefix("sfbay", v1.version), { after: true }),
+    ];
+    const r2 = publishSnapshot(p2.store, await v1Again(now6 + 1000), { now: now6 + 1000 });
+    await Promise.race(found.map((f) => f.reached));
+    cleanup.release();
+    expect(await r1).toMatchObject({ status: "published", deletedVersions: [v1.version] });
+    expect(await store.head(keys.versionMeta("sfbay", v1.version))).toBeNull();
+    for (const f of found) f.release();
+    expect(await r2).toMatchObject({ status: "published", version: v1.version });
+    expect((await pointerOf(store)).current.version).toBe(v1.version);
+    expect(await missingObjects(store)).toEqual([]);
+  });
+
+  it("a version being deleted is not published until its cleanup has finished", async () => {
+    const { store, v1, v6, now6, v1Again } = await fullHistory();
+    const p1 = steppedStore(store);
+    const deleting = p1.pause("delete", (k) => k.startsWith(keys.versionPrefix("sfbay", v1.version)));
+    const r1 = publishSnapshot(p1.store, v6, { now: now6 });
+    await deleting.reached; // P1 is about to delete v1's objects
+    const again = await v1Again(now6 + 1000);
+    await expect(publishSnapshot(store, again, { now: now6 + 1000 })).rejects.toThrow(/being deleted/);
+    expect((await pointerOf(store)).current.version).toBe(v6.version);
+    deleting.release();
+    expect(await r1).toMatchObject({ status: "published", deletedVersions: [v1.version] });
+    // Once it has finished, the same publish goes through and writes v1 out in full.
+    expect(await publishSnapshot(store, again, { now: now6 + 2000 })).toMatchObject({
+      status: "published",
+      previous: v6.version,
+    });
+    expect(await missingObjects(store)).toEqual([]);
+  });
+
+  it("the orphan sweep never deletes a blocked version that a forced publish made current again", async () => {
+    const store = new MemoryStore(() => T0);
+    await publishSnapshot(store, await snapshotOf(variant(1), T0), { now: T0 });
+    store.now = () => T0 + DAY;
+    const bad = await snapshotOf(variant(2), T0 + DAY);
+    await publishSnapshot(store, bad, { now: T0 + DAY });
+    await rollback(store, "sfbay", { now: T0 + DAY + 1 }); // bad is blocked; its objects stay
+    const now4 = T0 + 4 * DAY;
+    store.now = () => now4;
+    const p1 = steppedStore(store);
+    const listed = p1.pause("list", keys.versionsPrefix("sfbay"), { after: true });
+    const r1 = publishSnapshot(p1.store, await snapshotOf(variant(3), now4), { now: now4 });
+    await listed.reached; // to P1, bad is unreferenced and three days old: an orphan
+    expect(
+      await publishSnapshot(store, await snapshotOf(variant(2), now4 + 1000), { now: now4 + 1000, force: true }),
+    ).toMatchObject({ status: "published", version: bad.version });
+    listed.release();
+    expect(await r1).toMatchObject({ status: "published", deletedVersions: [] });
+    expect((await pointerOf(store)).current.version).toBe(bad.version);
+    expect(await missingObjects(store)).toEqual([]);
+  });
+
+  it("a cleanup that stalls past its lease never deletes what the run that took over rewrote", async () => {
+    const { store, v1, v6, now6, v1Again } = await fullHistory();
+    const z = steppedStore(store);
+    const deleting = z.pause("delete", (k) => k.startsWith(keys.versionPrefix("sfbay", v1.version)));
+    const rz = publishSnapshot(z.store, v6, { now: now6 });
+    await deleting.reached; // Z has claimed and listed v1, and its first delete is on the way…
+    // …but stalls for two hours, past its claim's one-hour lease. A publish of v1's content
+    // takes the claim over and writes v1 again.
+    const later = now6 + 2 * HOUR;
+    store.now = () => later;
+    expect(await publishSnapshot(store, await v1Again(later), { now: later })).toMatchObject({
+      status: "published",
+      version: v1.version,
+    });
+    deleting.release();
+    expect(await rz).toMatchObject({ status: "published" });
+    expect((await pointerOf(store)).current.version).toBe(v1.version);
+    expect(await missingObjects(store)).toEqual([]);
+  });
+
+  /** The store as R2's Workers binding presents it: no conditional delete. */
+  const withoutConditionalDelete = (base: ObjectStore): ObjectStore => ({
+    get: (k) => base.get(k),
+    head: (k) => base.head(k),
+    put: (k, b, o) => base.put(k, b, o),
+    list: (p) => base.list(p),
+    delete: (k, o) => base.delete(k, o),
+  });
+
+  /** The run's Worker is killed during its first delete call: one object goes, then nothing more. */
+  const killedWhileDeleting = (base: ObjectStore): ObjectStore => ({
+    ...withoutConditionalDelete(base),
+    delete: async (k) => {
+      await base.delete(k.slice(0, 1));
+      throw new Error("worker killed");
+    },
+  });
+
+  it("a cleanup that died leaves a claim: waited for while fresh, taken over once its lease has run out", async () => {
+    const { store, v1, v6, now6, v1Again } = await fullHistory();
+    const folder = keys.versionPrefix("sfbay", v1.version);
+    const before = (await store.list(folder)).length;
+    await expect(publishSnapshot(killedWhileDeleting(store), v6, { now: now6 })).rejects.toThrow(/worker killed/);
+    expect((await pointerOf(store)).current.version).toBe(v6.version);
+    expect(await store.list(folder)).toHaveLength(before - 1); // v1 has lost an object
+
+    // Ten minutes later another publish of v1's content would point at the damaged folder.
+    const soon = now6 + 10 * 60_000;
+    await expect(publishSnapshot(store, await v1Again(soon), { now: soon })).rejects.toThrow(/being deleted/);
+    expect((await pointerOf(store)).current.version).toBe(v6.version);
+    const later = now6 + 2 * HOUR;
+    store.now = () => later;
+    expect(await publishSnapshot(store, await v1Again(later), { now: later })).toMatchObject({
+      status: "published",
+      version: v1.version,
+    });
+    const p = await pointerOf(store);
+    expect(p.current.version).toBe(v1.version);
+    expect(p.retiring).toBeUndefined();
+    expect(await missingObjects(store)).toEqual([]);
+  });
+
+  it("a later cleanup finishes a version whose cleanup died, before it would count as an orphan", async () => {
+    // Versions an hour apart: two hours after the death, v1's objects are 7 hours old, so only
+    // the lapsed claim (not the 24-hour orphan sweep) says they are garbage.
+    const { store, v1, v6, now6 } = await fullHistory(HOUR);
+    await expect(publishSnapshot(killedWhileDeleting(store), v6, { now: now6 })).rejects.toThrow(/worker killed/);
+    const later = now6 + 2 * HOUR;
+    store.now = () => later;
+    const r = await publishSnapshot(store, await snapshotOf(variant(7), later), { now: later });
+    expect(r).toMatchObject({ status: "published" });
+    expect(r.status === "published" && r.deletedVersions).toContain(v1.version);
+    expect(versionsIn(store)).not.toContain(v1.version);
+    expect((await pointerOf(store)).retiring).toBeUndefined();
+  });
+
+  it("a cleanup still running when its claim is taken over sends no more deletes (no conditional delete, as on R2)", async () => {
+    // P1 deleted v1's version.json and read the pointer again before its next delete: its claim
+    // stood. It was still running an hour after claiming when P2 took the lapsed claim over and
+    // wrote v1 out again. P1's next delete would remove what P2 wrote, so it must not be sent.
+    const { store, v1, v6, now6, v1Again } = await fullHistory();
+    let p1Clock = now6;
+    const p1 = steppedStore(withoutConditionalDelete(store));
+    const marker = p1.pause("delete", keys.versionMeta("sfbay", v1.version), { after: true });
+    const r1 = publishSnapshot(p1.store, v6, { now: now6, clock: () => p1Clock });
+    await marker.reached;
+    const recheck = p1.pause("get", keys.pointer("sfbay"), { after: true });
+    marker.release();
+    await recheck.reached; // the claim still stands
+    p1Clock = now6 + 61 * 60_000;
+    const later = now6 + 2 * HOUR;
+    store.now = () => later;
+    expect(await publishSnapshot(store, await v1Again(later), { now: later })).toMatchObject({
+      status: "published",
+      version: v1.version,
+    });
+    recheck.release();
+    expect(await r1).toMatchObject({ status: "published", deletedVersions: [] });
+    expect((await pointerOf(store)).current.version).toBe(v1.version);
+    expect(await missingObjects(store)).toEqual([]);
+  });
+
+  it("a cleanup whose deletes run past its deadline stops between requests and gives its claim back", async () => {
+    // Each delete request takes ten minutes here (a slow link, a laptop that slept). From 30
+    // minutes after its claim, half the lease, the run sends no more deletes.
+    const { store, v6, now6 } = await fullHistory();
+    let clock = now6;
+    let sent = 0;
+    const slow: ObjectStore = {
+      ...withoutConditionalDelete(store),
+      delete: async (ks, o) => {
+        for (const k of ks) {
+          if (o?.proceed && !o.proceed()) return;
+          sent++;
+          await store.delete([k]);
+          clock += 10 * 60_000;
+        }
+      },
+    };
+    const r = await publishSnapshot(slow, v6, { now: now6, clock: () => clock });
+    expect(sent).toBe(3);
+    expect(r).toMatchObject({ status: "published", deletedVersions: [] });
+    expect((await pointerOf(store)).retiring).toBeUndefined();
+  });
+
+  it("claims run on the wall clock, never on a pinned `now` (import --now)", async () => {
+    // An owner's run with `now` pinned three hours back dies mid-cleanup. Its claim must read as
+    // fresh to a run ten minutes later, not as three hours old and lapsed.
+    const { store, v6, now6, v1Again } = await fullHistory();
+    const pinned = now6 - 3 * HOUR;
+    await expect(publishSnapshot(killedWhileDeleting(store), v6, { now: pinned, clock: () => now6 })).rejects.toThrow(
+      /worker killed/,
+    );
+    expect((await pointerOf(store)).retiring?.map((c) => c.since)).toEqual([new Date(now6).toISOString()]);
+    const soon = now6 + 10 * 60_000;
+    await expect(publishSnapshot(store, await v1Again(soon), { now: soon })).rejects.toThrow(/being deleted/);
+  });
+
+  it("republishing the current version restores objects it has lost", async () => {
+    const store = new MemoryStore(() => T0);
+    const s = await snapshotOf(demo, T0);
+    await publishSnapshot(store, s, { now: T0 });
+    await store.delete([
+      keys.versionMeta("sfbay", s.version),
+      keys.terminals("sfbay", s.version),
+      keys.day("sfbay", s.version, s.days[3]!.date),
+    ]);
+    expect(await missingObjects(store)).toEqual([`${s.version}/version.json`]);
+    const r = await publishSnapshot(store, await snapshotOf(demo, T0 + DAY), { now: T0 + DAY });
+    expect(r).toMatchObject({ status: "published", version: s.version, writes: 3 });
+    expect(await missingObjects(store)).toEqual([]);
+    expect(await publishSnapshot(store, await snapshotOf(demo, T0 + 2 * DAY), { now: T0 + 2 * DAY })).toEqual({
+      status: "unchanged",
+      version: s.version,
+      writes: 0,
+    });
+  });
+});
+
 describe("static import runs", () => {
   const region: RegionConfig = {
     ...sfbay,
@@ -229,6 +517,34 @@ describe("static import runs", () => {
       await runStaticImport(counted, region, { now: () => T0 + 2 * DAY, fetch: noValidators.fetch, synthetic: true }),
     ).toMatchObject({ status: "notModified" });
     expect(counted.keysWritten.filter((k) => !k.endsWith("static-fetch.json"))).toEqual([]);
+  });
+
+  it("stamps cleanup claims with the wall clock when `now` is pinned (import --now)", async () => {
+    const src = region.sources[0]!.id;
+    const store = new MemoryStore(() => T0);
+    for (let i = 1; i <= HISTORY_SIZE; i++)
+      await runStaticImport(store, region, { now: () => T0 + i * DAY, files: { [src]: zipFeed(variant(i)) } });
+    const real = T0 + 6 * DAY;
+    // The sixth version drops the first, and the run dies during that cleanup's first delete.
+    const dying: ObjectStore = {
+      get: (k) => store.get(k),
+      head: (k) => store.head(k),
+      put: (k, b, o) => store.put(k, b, o),
+      list: (p) => store.list(p),
+      delete: async (k) => {
+        await store.delete(k.slice(0, 1));
+        throw new Error("worker killed");
+      },
+    };
+    const r = await runStaticImport(dying, region, {
+      now: () => real - 3 * 3600_000,
+      clock: () => real,
+      files: { [src]: zipFeed(variant(6)) },
+    });
+    expect(r).toMatchObject({ status: "failed", error: "worker killed" });
+    expect((await readPointer(store, "sfbay"))!.value.retiring?.map((c) => c.since)).toEqual([
+      new Date(real).toISOString(),
+    ]);
   });
 
   it("rejects a malformed feed without moving the pointer, then recovers", async () => {

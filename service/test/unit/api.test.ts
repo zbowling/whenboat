@@ -657,6 +657,26 @@ describe("storage keys", () => {
     const r = await get("/v1/regions/sfbay/realtime", deps({ store, now: () => at("2026-12-07T18:00:00-08:00") }));
     expect((r.body as RealtimeDoc).status).toBe("stale");
   });
+
+  it("never serves the poller's per-feed bookkeeping (feedHeaders)", async () => {
+    const store = new MemoryStore();
+    const served = {
+      apiVersion: 1,
+      region: "sfbay",
+      status: "fresh",
+      observedAt: "2026-12-07T16:50:00-08:00",
+      fetchedAt: "2026-12-07T16:51:00-08:00",
+      trips: [],
+      alerts: [],
+    } satisfies RealtimeDoc;
+    await putJSON(store, keys.realtime("sfbay"), {
+      ...served,
+      feedHeaders: { "SB:tripupdates": 1796691000, "SB:servicealerts": 1796690990 },
+    } satisfies RealtimeDoc);
+    const r = await get("/v1/regions/sfbay/realtime", deps({ store, now: () => at("2026-12-07T16:52:00-08:00") }));
+    expect(r.body).toEqual(served);
+    assertMatches("/v1/regions/{region}/realtime", "get", 200, r.body);
+  });
 });
 
 describe("realtime outage", () => {

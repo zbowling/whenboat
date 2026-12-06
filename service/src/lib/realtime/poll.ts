@@ -1,5 +1,12 @@
 // One realtime poll for a region: budget check + reservation, upstream calls
-// (511), decode, normalize against the current snapshot, conditional write.
+// (511), decode, normalize against the current snapshot, then a commit that an
+// older or overlapping poll can never use to undo a newer one. realtime.json
+// records, per feed, the header of the newest feed it reflects (`feedHeaders`,
+// written with the entries themselves). A feed no newer than that is never
+// published, and the document is written only by compare-and-swap against the
+// version the poll evaluated: on a conflict the poll re-reads it and evaluates
+// again. The budget file's `lastHeader` (newest header seen per feed) only
+// feeds the regression and duplicate checks; it never holds a feed back.
 
 import type { RegionConfig, SourceConfig } from "../../regions/types.ts";
 import { readBounded } from "../bytes.ts";
@@ -35,6 +42,8 @@ import { REALTIME_CLOCK_SKEW_SECONDS, REALTIME_FRESH_SECONDS } from "../board.ts
 
 export const DEFAULT_511_BASE = "https://api.511.org/transit";
 const MAX_RT_BYTES = 2 * 1024 * 1024;
+/** Compare-and-swap attempts for the budget claim and for realtime.json. */
+const COMMIT_ATTEMPTS = 5;
 
 export interface PollOptions {
   apiKey: string | undefined;
@@ -67,9 +76,36 @@ export interface PollResult {
 type Kind = "tripupdates" | "servicealerts";
 type Outcome =
   | { kind: "ok"; feed: RtFeed }
-  | { kind: "duplicate" }
+  | { kind: "duplicate"; feed: RtFeed }
+  /** Older than what realtime.json already reflects for this feed: never published. */
+  | { kind: "superseded"; header: number; newer: number }
   | { kind: "rejected"; reason: string }
   | { kind: "error"; message: string; retryAfter: number | null };
+
+/**
+ * Forgets ledger entries from the future: an older build accepted them, and
+ * they would block every correct feed. "Future" is judged by the newest clock
+ * that has written to the budget (its latest reserved call), so a poll that
+ * started earlier never discards a newer poll's genuine entry.
+ */
+function healed(state: BudgetState, now: number): BudgetState {
+  const limit = Math.floor(Math.max(now, ...state.calls) / 1000) + REALTIME_CLOCK_SKEW_SECONDS;
+  const kept = Object.entries(state.lastHeader).filter(([, t]) => t <= limit);
+  return kept.length === Object.keys(state.lastHeader).length
+    ? state
+    : { ...state, lastHeader: Object.fromEntries(kept) };
+}
+
+/** Keys in one order, so an unchanged document compares equal (sameContent). */
+const canonical = (h: Record<string, number>) =>
+  Object.fromEntries(Object.entries(h).sort(([a], [b]) => (a < b ? -1 : 1)));
+
+/** Epoch ms of an instant string, or null when it is absent or unreadable. */
+function msOf(instant: string | null | undefined): number | null {
+  if (!instant) return null;
+  const t = parseInstant(instant);
+  return Number.isFinite(t) ? t : null;
+}
 
 export function inServiceHours(region: RegionConfig, now: number): boolean {
   const m = localMinuteOfDay(now, region.timeZone);
@@ -107,17 +143,6 @@ async function fetchRt(url: string, opts: PollOptions, now: number): Promise<Uin
   }
 }
 
-async function readDays(
-  store: ObjectStore,
-  region: string,
-  version: string,
-  dates: Iterable<string>,
-): Promise<Record<string, DayFile | undefined>> {
-  const days: Record<string, DayFile | undefined> = {};
-  for (const d of new Set(dates)) days[d] = (await getJSON<DayFile>(store, keys.day(region, version, d)))?.value;
-  return days;
-}
-
 function stopTerminalMap(src: SourceConfig, catalog: TerminalCatalog | null, ns: string): Map<string, string> {
   const m = new Map<string, string>();
   for (const [id, t] of Object.entries(src.terminals)) m.set(ns + id, t.slug);
@@ -140,14 +165,11 @@ export async function pollRealtime(store: ObjectStore, region: RegionConfig, opt
   // Reserve budget before calling so overlapping invocations can't overspend.
   const budgetKey = keys.realtimeBudget("511");
   const read = await getJSON<BudgetState>(store, budgetKey);
-  let state = read?.value ?? emptyBudget();
   // Upstream timestamps may not be in the future (allowing for clock skew). A
   // future value accepted before this check would make every later, correct
   // feed look like a regression, so forget it and let the next feed through.
+  let state = healed(read?.value ?? emptyBudget(), now);
   const latestPlausible = Math.floor(now / 1000) + REALTIME_CLOCK_SKEW_SECONDS;
-  const healed = Object.entries(state.lastHeader).filter(([, t]) => t <= latestPlausible);
-  if (healed.length !== Object.keys(state.lastHeader).length)
-    state = { ...state, lastHeader: Object.fromEntries(healed) };
   if (now < state.backoffUntil)
     return { status: "backoff", writes: 0, calls: 0, detail: `until ${new Date(state.backoffUntil).toISOString()}` };
   const avail = available(state, now, opts.maxCallsPerHour ?? DEFAULT_MAX_CALLS_PER_HOUR);
@@ -157,8 +179,8 @@ export async function pollRealtime(store: ObjectStore, region: RegionConfig, opt
     ...sources.map(({ op }) => ({ op, kind: "servicealerts" as const })),
   ].slice(0, avail);
   state = reserve(state, now, plan.length);
-  let etag = await putJSON(store, budgetKey, state, read ? { ifMatch: read.etag } : { ifNoneMatch: "*" });
-  if (etag === null) return { status: "concurrent", writes: 0, calls: 0 };
+  const reserved = await putJSON(store, budgetKey, state, read ? { ifMatch: read.etag } : { ifNoneMatch: "*" });
+  if (reserved === null) return { status: "concurrent", writes: 0, calls: 0 };
   let writes = 1;
 
   const base = opts.baseUrl ?? DEFAULT_511_BASE;
@@ -181,11 +203,8 @@ export async function pollRealtime(store: ObjectStore, region: RegionConfig, opt
         outcomes.set(key, { kind: "rejected", reason: `header timestamp ${feed.timestamp} is in the future` });
       else if (last !== undefined && feed.timestamp < last)
         outcomes.set(key, { kind: "rejected", reason: `header timestamp ${feed.timestamp} regressed from ${last}` });
-      else if (last !== undefined && feed.timestamp === last) outcomes.set(key, { kind: "duplicate" });
-      else {
-        outcomes.set(key, { kind: "ok", feed });
-        state = { ...state, lastHeader: { ...state.lastHeader, [key]: feed.timestamp } };
-      }
+      else if (last !== undefined && feed.timestamp === last) outcomes.set(key, { kind: "duplicate", feed });
+      else outcomes.set(key, { kind: "ok", feed });
     } catch (e) {
       const f = e instanceof UpstreamFailure ? e : new UpstreamFailure(`decode error: ${(e as Error).message}`, null);
       outcomes.set(key, { kind: "error", message: f.message, retryAfter: f.retryAfter });
@@ -197,105 +216,209 @@ export async function pollRealtime(store: ObjectStore, region: RegionConfig, opt
   for (const [k, o] of outcomes) if (o.kind === "rejected") rejected.push(`${k} rejected: ${o.reason}`);
   for (const r of rejected) log(`${region.id} realtime ${r}`);
 
-  const stored = (await getJSON<RealtimeDoc>(store, keys.realtime(region.id)))?.value ?? null;
-  // Observations from the future (written before the check above existed) are not evidence.
-  const prev = stored ? withoutFutureObservations(stored, now) : null;
-  const fetchedAt = formatInstant(now, region.timeZone);
-  let next: RealtimeDoc | null = null;
-  let stats: NormalizeStats | undefined;
-  const accepted = [...outcomes.values()].some((o) => o.kind === "ok");
-
-  if (accepted) {
-    const v = pointer.current.version;
-    const today = localDate(now, region.timeZone);
-    const days = await readDays(store, region.id, v, [addDays(today, -1), today, addDays(today, 1)]);
-    const catalog = (await getJSON<TerminalCatalog>(store, keys.terminals(region.id, v)))?.value ?? null;
-
-    const multi = region.sources.length > 1;
-    const trips: RealtimeTrip[] = [];
-    const alerts: RealtimeAlert[] = [];
-    let observed: number | null = null;
-    for (const { src, op } of sources) {
-      const ns = multi ? `${src.id}:` : "";
-      const ctx = {
-        region: region.id,
-        timeZone: region.timeZone,
-        days,
-        stopTerminals: stopTerminalMap(src, catalog, ns),
-        ns,
-        now,
-      };
-      const mine = (t: { tripId: string }) => t.tripId.startsWith(ns);
-      const tu = outcomes.get(`${op}:tripupdates`);
-      if (tu?.kind === "ok") {
-        const r = normalizeTripUpdates(tu.feed, ctx);
-        stats = r.stats;
-        // Through trips are derived from their parts' final entries, after late updates merge.
-        trips.push(...withThroughTrips(mergeTrips((prev?.trips ?? []).filter(mine), r.trips, now), days));
-        observed = Math.min(observed ?? Infinity, (tu.feed.timestamp ?? 0) * 1000);
-      } else {
-        // Kept as published, through trips included (an outage may have kept a
-        // through trip's cancellation after its first trip's went).
-        trips.push(...(prev?.trips ?? []).filter(mine));
-        if (prev?.observedAt) observed = Math.min(observed ?? Infinity, parseInstant(prev.observedAt));
-      }
-      const al = outcomes.get(`${op}:servicealerts`);
-      if (al?.kind === "ok") alerts.push(...normalizeAlerts(al.feed, ctx));
-      else alerts.push(...(prev?.alerts ?? []).filter((a) => !multi || a.routes.every((r) => r.startsWith(ns))));
+  // Commit, step 1: record this poll's outcome in the budget file by CAS (re-read
+  // and redone on a conflict): its success, or its failure and backoff, and the
+  // newest header seen per feed. What gets published is step 2's decision alone.
+  let ledger: { value: BudgetState; etag: string | null } = { value: state, etag: reserved };
+  let recorded = false;
+  for (let attempt = 0; attempt < COMMIT_ATTEMPTS && !recorded; attempt++) {
+    if (attempt > 0) {
+      const again = await getJSON<BudgetState>(store, budgetKey);
+      ledger = again ? { value: healed(again.value, now), etag: again.etag } : { value: emptyBudget(), etag: null };
     }
-    const observedAt = observed === null ? null : formatInstant(observed, region.timeZone);
-    next = {
-      apiVersion: 1,
-      region: region.id,
-      status: statusAt({ status: "fresh", observedAt }, now),
-      observedAt,
-      fetchedAt,
-      trips,
-      alerts,
+    const lastHeader = { ...ledger.value.lastHeader };
+    for (const [k, o] of outcomes)
+      if (o.kind === "ok") lastHeader[k] = Math.max(lastHeader[k] ?? 0, o.feed.timestamp ?? 0);
+    let settled: BudgetState = { ...ledger.value, lastHeader };
+    settled = failure ? failed(settled, now, failure.message, failure.retryAfter, opts.random) : succeeded(settled);
+    // Rejections are not upstream failures (no backoff), but they stay visible in the budget file.
+    if (!failure && rejected.length > 0) settled = { ...settled, lastError: rejected.join("; ").slice(0, 300) };
+    const etag = await putJSON(
+      store,
+      budgetKey,
+      settled,
+      ledger.etag ? { ifMatch: ledger.etag } : { ifNoneMatch: "*" },
+    );
+    if (etag !== null) {
+      writes++;
+      recorded = true;
+    }
+  }
+  if (!recorded) return { status: "concurrent", writes, calls, detail: "the budget file kept changing" };
+
+  const dayFiles = new Map<string, Promise<DayFile | undefined>>();
+  const readDays = async (dates: Iterable<string>) => {
+    const days: Record<string, DayFile | undefined> = {};
+    for (const d of new Set(dates)) {
+      let f = dayFiles.get(d);
+      if (!f) {
+        f = getJSON<DayFile>(store, keys.day(region.id, pointer.current.version, d)).then((r) => r?.value);
+        dayFiles.set(d, f);
+      }
+      days[d] = await f;
+    }
+    return days;
+  };
+  let catalog: Promise<TerminalCatalog | null> | undefined;
+  const readCatalog = () =>
+    (catalog ??= getJSON<TerminalCatalog>(store, keys.terminals(region.id, pointer.current.version)).then(
+      (r) => r?.value ?? null,
+    ));
+
+  const notes = new Set<string>();
+  let stats: NormalizeStats | undefined;
+  /** What realtime.json should become, given what it is now. Null: leave it. */
+  const evaluate = async (stored: RealtimeDoc | null): Promise<RealtimeDoc | null> => {
+    stats = undefined;
+    // The newest clock that wrote this document. A poll that started before the
+    // one that wrote it must not take that poll's observations for ones from
+    // the future (those are dropped as an older build's leftovers).
+    const clock = Math.max(now, msOf(stored?.fetchedAt) ?? now);
+    const prev = stored ? withoutFutureObservations(stored, clock) : null;
+    const prevObserved = msOf(prev?.observedAt);
+    const fetchedAt = formatInstant(clock, region.timeZone);
+    const plausible = Math.floor(clock / 1000) + REALTIME_CLOCK_SKEW_SECONDS;
+    /**
+     * Header (epoch s) of the newest feed of this kind the document reflects
+     * for this operator, or null when it can't tell. A document written before
+     * `feedHeaders` existed falls back to its observedAt for trip updates: exact
+     * with one operator, the oldest operator's with several.
+     */
+    const reflected = (k: string): number | null => {
+      const h = prev?.feedHeaders ? prev.feedHeaders[k] : undefined;
+      if (h !== undefined) return h <= plausible ? h : null;
+      return !prev?.feedHeaders && prevObserved !== null && k.endsWith(":tripupdates")
+        ? Math.floor(prevObserved / 1000)
+        : null;
     };
-  } else if (failure) {
+    const feedHeaders: Record<string, number> = {};
+    for (const { op } of sources)
+      for (const kind of ["tripupdates", "servicealerts"] as const) {
+        const h = reflected(`${op}:${kind}`);
+        if (h !== null) feedHeaders[`${op}:${kind}`] = h;
+      }
+    // Each feed against what the document reflects for it: newer is published, the
+    // same changes nothing, older is superseded (an overlapping poll published a newer
+    // one). The ledger doesn't decide this: a poll that recorded a feed there may have
+    // stopped before writing it.
+    const effective = new Map(outcomes);
+    for (const [k, o] of outcomes) {
+      if (o.kind !== "ok" && o.kind !== "duplicate") continue;
+      const header = o.feed.timestamp ?? 0;
+      const known = reflected(k);
+      if (known === null || header > known) effective.set(k, { kind: "ok", feed: o.feed });
+      else if (header === known) effective.set(k, { kind: "duplicate", feed: o.feed });
+      else effective.set(k, { kind: "superseded", header, newer: known });
+    }
+    for (const [k, o] of effective)
+      if (o.kind === "superseded") notes.add(`${k} superseded: header ${o.header} is older than ${o.newer}`);
+
+    if ([...effective.values()].some((o) => o.kind === "ok")) {
+      const today = localDate(now, region.timeZone);
+      const days = await readDays([addDays(today, -1), today, addDays(today, 1)]);
+      const cat = await readCatalog();
+      const multi = region.sources.length > 1;
+      const trips: RealtimeTrip[] = [];
+      const alerts: RealtimeAlert[] = [];
+      let observed: number | null = null;
+      for (const { src, op } of sources) {
+        const ns = multi ? `${src.id}:` : "";
+        const ctx = {
+          region: region.id,
+          timeZone: region.timeZone,
+          days,
+          stopTerminals: stopTerminalMap(src, cat, ns),
+          ns,
+          now,
+        };
+        const mine = (t: { tripId: string }) => t.tripId.startsWith(ns);
+        const tuKey = `${op}:tripupdates`;
+        const tu = effective.get(tuKey);
+        if (tu?.kind === "ok") {
+          const r = normalizeTripUpdates(tu.feed, ctx);
+          stats = r.stats;
+          // Through trips are derived from their parts' final entries, after late updates merge.
+          trips.push(...withThroughTrips(mergeTrips((prev?.trips ?? []).filter(mine), r.trips, clock), days));
+          observed = Math.min(observed ?? Infinity, (tu.feed.timestamp ?? 0) * 1000);
+          feedHeaders[tuKey] = tu.feed.timestamp ?? 0;
+        } else {
+          // Kept as published, through trips included (an outage may have kept a
+          // through trip's cancellation after its first trip's went).
+          trips.push(...(prev?.trips ?? []).filter(mine));
+          const own = feedHeaders[tuKey];
+          const kept = own !== undefined ? own * 1000 : prevObserved;
+          if (kept !== null) observed = Math.min(observed ?? Infinity, kept);
+        }
+        const alKey = `${op}:servicealerts`;
+        const al = effective.get(alKey);
+        if (al?.kind === "ok") {
+          alerts.push(...normalizeAlerts(al.feed, ctx));
+          feedHeaders[alKey] = al.feed.timestamp ?? 0;
+        } else alerts.push(...(prev?.alerts ?? []).filter((a) => !multi || a.routes.every((r) => r.startsWith(ns))));
+      }
+      const observedAt = observed === null ? null : formatInstant(observed, region.timeZone);
+      return {
+        apiVersion: 1,
+        region: region.id,
+        status: statusAt({ status: "fresh", observedAt }, clock),
+        observedAt,
+        fetchedAt,
+        trips,
+        alerts,
+        feedHeaders: canonical(feedHeaders),
+      };
+    }
+    if (!failure) return null;
     // Upstream down and what we have is too old to call fresh: say so instead of serving silence.
     // Stale predictions go; explicit cancellations and skipped stops stay until their sailing
     // passes (re-checked on every failed poll; unchanged content isn't rewritten).
-    const stale = !prev?.observedAt || (now - parseInstant(prev.observedAt)) / 1000 > REALTIME_FRESH_SECONDS;
-    if (stale) {
-      const explicit = (prev?.trips ?? []).filter(hasExplicitChange);
-      const days = await readDays(
-        store,
-        region.id,
-        pointer.current.version,
-        explicit.map((t) => t.serviceDate),
-      );
-      next = {
-        apiVersion: 1,
-        region: region.id,
-        status: "unavailable",
-        observedAt: prev?.observedAt ?? null,
-        fetchedAt,
-        trips: explicitChangesOnly(explicit, days, now),
-        alerts: prev?.alerts ?? [],
-      };
-    }
-  }
+    const stale = prevObserved === null || (clock - prevObserved) / 1000 > REALTIME_FRESH_SECONDS;
+    if (!stale) return null;
+    const explicit = (prev?.trips ?? []).filter(hasExplicitChange);
+    const days = await readDays(explicit.map((t) => t.serviceDate));
+    return {
+      apiVersion: 1,
+      region: region.id,
+      status: "unavailable",
+      observedAt: prev?.observedAt ?? null,
+      fetchedAt,
+      trips: explicitChangesOnly(explicit, days, clock),
+      alerts: prev?.alerts ?? [],
+      feedHeaders: canonical(feedHeaders),
+    };
+  };
 
+  // Commit, step 2: write realtime.json only if it changes, and only over the
+  // version evaluated against. Otherwise another poll wrote it meanwhile: read it
+  // again and re-evaluate (its feeds may now supersede ours, or ours merge onto it).
+  const docKey = keys.realtime(region.id);
+  let docRead = await getJSON<RealtimeDoc>(store, docKey);
   let result: PollResult["status"] = failure ? "failed" : "unchanged";
-  if (next && !sameContent(stored, next)) {
-    await putJSON(store, keys.realtime(region.id), next);
-    writes++;
-    if (!failure) result = "updated";
+  for (let attempt = 0; ; attempt++) {
+    const stored = docRead?.value ?? null;
+    const next = await evaluate(stored);
+    if (!next || sameContent(stored, next)) break;
+    if (attempt === COMMIT_ATTEMPTS) {
+      result = "concurrent";
+      notes.add("realtime.json kept changing");
+      break;
+    }
+    const etag = await putJSON(store, docKey, next, docRead ? { ifMatch: docRead.etag } : { ifNoneMatch: "*" });
+    if (etag !== null) {
+      writes++;
+      if (!failure) result = "updated";
+      break;
+    }
+    docRead = await getJSON<RealtimeDoc>(store, docKey);
   }
+  for (const n of notes) log(`${region.id} realtime ${n}`);
 
-  state = failure ? failed(state, now, failure.message, failure.retryAfter, opts.random) : succeeded(state);
-  // Rejections are not upstream failures (no backoff), but they stay visible in the budget file.
-  if (!failure && rejected.length > 0) state = { ...state, lastError: rejected.join("; ").slice(0, 300) };
-  etag = await putJSON(store, budgetKey, state, { ifMatch: etag });
-  if (etag !== null) writes++;
-  const detail = failure ? failure.message : rejected.length > 0 ? rejected.join("; ") : undefined;
+  const details = [...(failure ? [failure.message] : rejected), ...notes];
   return {
     status: result,
     writes,
     calls,
-    ...(detail ? { detail } : {}),
+    ...(details.length > 0 ? { detail: details.join("; ") } : {}),
     ...(stats ? { stats } : {}),
   };
 }

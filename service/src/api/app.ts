@@ -123,7 +123,9 @@ function region(id: string, deps: ApiDeps): RegionConfig {
 
 function realtimeView(doc: RealtimeDoc | null, region: string, now: number): RealtimeDoc {
   if (!doc) return { apiVersion: 1, region, status: "none", observedAt: null, fetchedAt: null, trips: [], alerts: [] };
-  return { ...doc, status: statusAt(doc, now) };
+  const view: RealtimeDoc = { ...doc, status: statusAt(doc, now) };
+  delete view.feedHeaders; // the poller's bookkeeping, not part of the contract
+  return view;
 }
 
 async function health(d: Data): Promise<Payload> {

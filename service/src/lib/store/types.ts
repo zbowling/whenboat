@@ -19,13 +19,35 @@ export interface PutOptions {
   ifNoneMatch?: "*";
 }
 
+export type ListedObject = ObjectInfo & { key: string };
+
+export interface DeleteOptions {
+  /**
+   * Asked before each request the call sends (each key, or each chunk of
+   * keys). Once it returns false the call deletes nothing more and resolves.
+   */
+  proceed?: () => boolean;
+}
+
 export interface ObjectStore {
   get(key: string): Promise<StoredObject | null>;
   head(key: string): Promise<ObjectInfo | null>;
-  /** Returns the new etag, or null when a precondition failed. */
+  /**
+   * Returns the new etag, or null when a precondition failed. A conditional
+   * put is atomic: of several racing on the same etag, exactly one wins.
+   */
   put(key: string, body: string | Uint8Array, opts?: PutOptions): Promise<string | null>;
-  delete(keys: string[]): Promise<void>;
-  list(prefix: string): Promise<(ObjectInfo & { key: string })[]>;
+  delete(keys: string[], opts?: DeleteOptions): Promise<void>;
+  /**
+   * Conditional delete: removes each object only while its etag and upload
+   * time are still the listed ones, so an object rewritten since it was listed
+   * (even with identical bytes) stays. Missing objects are skipped. Optional:
+   * R2's Workers binding has no conditional delete, and whether R2's S3 API
+   * honors one is UNVERIFIED, so those stores leave it out and callers fall back
+   * to `delete`.
+   */
+  deleteIfUnchanged?(objects: ListedObject[], opts?: DeleteOptions): Promise<void>;
+  list(prefix: string): Promise<ListedObject[]>;
 }
 
 const decoder = new TextDecoder();
@@ -70,14 +92,21 @@ export function countingStore(
       s.keysWritten.push(k);
       return inner.put(k, b, o);
     },
-    delete: async (keys: string[]) => {
+    delete: async (keys: string[], o?: DeleteOptions) => {
       s.deletes += keys.length;
-      return inner.delete(keys);
+      return inner.delete(keys, o);
     },
     list: (p: string) => {
       s.reads++;
       return inner.list(p);
     },
   };
-  return s;
+  const conditional = inner.deleteIfUnchanged?.bind(inner);
+  if (!conditional) return s;
+  return Object.assign(s, {
+    deleteIfUnchanged: async (objects: ListedObject[], o?: DeleteOptions) => {
+      s.deletes += objects.length;
+      return conditional(objects, o);
+    },
+  });
 }

@@ -23,6 +23,11 @@ interface StaticFetchState {
 
 export interface StaticImportOptions {
   now: () => number;
+  /**
+   * The wall clock for cleanup claims (lib/publish/publish.ts). Defaults to
+   * `now`; a caller that pins `now` (import --now) passes the real clock.
+   */
+  clock?: () => number;
   fetch?: typeof fetch;
   /** Local bytes instead of downloading (CLI `--file`, demo seeding). Keyed by source id. */
   files?: Record<string, Uint8Array>;
@@ -108,6 +113,7 @@ export async function runStaticImport(
     });
     const result = await publishSnapshot(store, snapshot, {
       now: opts.now(),
+      clock: opts.clock ?? opts.now,
       replacements: region.replacements,
       ...(opts.refuseSynthetic ? { refuseSynthetic: true } : {}),
       ...(opts.force ? { force: true } : {}),

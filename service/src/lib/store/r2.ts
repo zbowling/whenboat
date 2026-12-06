@@ -1,7 +1,7 @@
 // Adapter for an R2 bucket binding (Workers, or getPlatformProxy in Node).
 // Structural types keep this file free of Workers-only type imports.
 
-import type { ObjectInfo, ObjectStore, PutOptions, StoredObject } from "./types.ts";
+import type { DeleteOptions, ObjectInfo, ObjectStore, PutOptions, StoredObject } from "./types.ts";
 
 interface R2ObjectLike {
   key: string;
@@ -61,8 +61,12 @@ export class R2Store implements ObjectStore {
     return res ? res.etag : null;
   }
 
-  async delete(keys: string[]): Promise<void> {
-    for (let i = 0; i < keys.length; i += 1000) await this.bucket.delete(keys.slice(i, i + 1000));
+  /** Unconditional: the binding's delete takes no `onlyIf`, so this store has no deleteIfUnchanged. */
+  async delete(keys: string[], opts: DeleteOptions = {}): Promise<void> {
+    for (let i = 0; i < keys.length; i += 1000) {
+      if (opts.proceed && !opts.proceed()) return;
+      await this.bucket.delete(keys.slice(i, i + 1000));
+    }
   }
 
   async list(prefix: string): Promise<(ObjectInfo & { key: string })[]> {

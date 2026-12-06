@@ -55,7 +55,10 @@ const { values, positionals } = parseArgs({
 const command = positionals[0] ?? "import";
 const pinned = values.now ? Date.parse(values.now) : null;
 if (values.now && Number.isNaN(pinned)) throw new Error("--now must be an RFC 3339 instant");
-const now = () => pinned ?? Date.now();
+/** The clock provider. Cleanup claims always run on the wall clock: one stamped with a pinned time
+ *  would look lapsed (or never lapse) to every other run. */
+const wallClock = () => Date.now();
+const now = () => pinned ?? wallClock();
 const log = (m: string): void => {
   if (!values.quiet) console.error(m);
 };
@@ -132,6 +135,7 @@ try {
     if (bytes && !only) fail("--file/--dir needs a single-source region");
     const result = await runStaticImport(target.store, region, {
       now,
+      clock: wallClock,
       ...(bytes && only ? { files: { [only.id]: bytes } } : {}),
       synthetic: values.synthetic,
       refuseSynthetic: refuse,

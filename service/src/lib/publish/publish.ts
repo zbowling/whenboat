@@ -1,10 +1,23 @@
 // Publishing a snapshot: immutable version objects first, then a
 // compare-and-swap on current.json. A run that lost the race, or that carries
 // older source data than the current pointer, never replaces it.
+//
+// Cleanup is coordinated through the same pointer, all the way to the delete.
+// A run claims the unreferenced versions it will delete (`retiring`, by CAS),
+// deletes each one version.json first, reads the pointer again before every
+// delete call and stops as soon as its claim is gone or the version is
+// referenced, and releases the claim when done. It sends no delete once its
+// claim is half a lease old (by the wall clock, never a pinned `now`), so a
+// stalled run is done deleting long before another run may take its claim over.
+// A publisher never points at a version under a live claim. One that read the
+// pointer before the claim may still write some of that version's objects, but
+// it checks a version's objects by listing them between its pointer read and
+// its CAS, `seq` makes that CAS fail when a claim came (and went) in between,
+// and the cleanup lists the folder a second time to remove what it wrote.
 
 import type { Snapshot } from "../gtfs/import.ts";
-import { getJSON, putJSON, type ObjectStore } from "../store/types.ts";
-import type { Pointer, RetiredTerminal, TerminalCatalog, VersionRef } from "../types.ts";
+import { getJSON, putJSON, type ListedObject, type ObjectStore } from "../store/types.ts";
+import type { Pointer, RetiredTerminal, RetiringClaim, TerminalCatalog, VersionRef } from "../types.ts";
 import { keys } from "./layout.ts";
 
 /** Versions retained (current + rollback history). Older ones are deleted. */
@@ -13,8 +26,21 @@ const MAX_BLOCKED = 20;
 const CAS_ATTEMPTS = 5;
 /** Unreferenced version folders younger than this may belong to a run still in flight. */
 const ORPHAN_GRACE_MS = 24 * 3600_000;
+/**
+ * A cleanup claim older than this belongs to a run that died or stalled (a
+ * scheduled Worker gets 15 minutes); another run may take it over.
+ */
+export const RETIRE_LEASE_MS = 3600_000;
+/**
+ * A cleanup run sends no delete once its claim is this old by its own clock:
+ * half the lease, so clock skew between runs and a slow request have half an
+ * hour before another run's takeover.
+ */
+export const RETIRE_DEADLINE_MS = RETIRE_LEASE_MS / 2;
+const DELETE_BATCH = 1000;
 
 export type PublishResult =
+  /** `deletedVersions`: the versions whose deletion this run's cleanup finished. */
   | { status: "published"; version: string; previous: string | null; writes: number; deletedVersions: string[] }
   | { status: "unchanged"; version: string; writes: 0 }
   | {
@@ -26,7 +52,15 @@ export type PublishResult =
     };
 
 export interface PublishOptions {
+  /** The run's time: publishedAt, updatedAt and the older-data check. */
   now: number;
+  /**
+   * The wall clock, for cleanup claims: their `since`, whether another run's
+   * claim has lapsed, how old an orphan folder is (upload times come from the
+   * store's clock) and this run's own deletion deadline. A caller that pins
+   * `now` (import --now) must pass the real clock here. Defaults to `now`.
+   */
+  clock?: () => number;
   /** Retired terminal → replacement slug (from region config). */
   replacements?: Record<string, string>;
   /** Production: never point current at demo/fixture data. */
@@ -71,6 +105,17 @@ export async function readPointer(
   return getJSON<Pointer>(store, keys.pointer(region));
 }
 
+/** `next` as the write after `prev`: `seq` bumped, an empty claim list left out. */
+function successor(prev: Pointer | null, next: Pointer): Pointer {
+  const { retiring, ...rest } = next;
+  return { ...rest, seq: (prev?.seq ?? 0) + 1, ...(retiring?.length ? { retiring } : {}) };
+}
+
+const referenced = (p: Pointer) => new Set([p.current.version, ...p.history.map((v) => v.version)]);
+
+/** A claim younger than the lease: its run may still be deleting. */
+const held = (c: RetiringClaim, clock: () => number) => clock() - Date.parse(c.since) < RETIRE_LEASE_MS;
+
 function retiredSince(
   previous: TerminalCatalog | null,
   next: TerminalCatalog,
@@ -86,30 +131,49 @@ function retiredSince(
     .map((id) => ({ id, replacedBy: replacements[id] && live.has(replacements[id]) ? replacements[id] : null }));
 }
 
-async function writeVersion(
+/**
+ * Writes whichever objects of `snapshot`'s version are missing, version.json
+ * last, and returns the number of writes. What exists is found by listing the
+ * folder, never from version.json alone: a cleanup racing an earlier writer can
+ * leave version.json over a folder that has lost day files. Without
+ * version.json the catalog is (re)computed against `previous`. `rewrite`
+ * writes everything again, after taking over from a cleanup that may still be
+ * running, so that a store with conditional deletes keeps the new objects.
+ */
+async function completeVersion(
   store: ObjectStore,
   snapshot: Snapshot,
-  pointer: Pointer | null,
+  previous: string | null,
   replacements: Record<string, string>,
+  rewrite: boolean,
 ): Promise<number> {
   const { region, version } = snapshot;
-  if (await store.head(keys.versionMeta(region, version))) return 0;
-  const previous = pointer
-    ? ((await getJSON<TerminalCatalog>(store, keys.terminals(region, pointer.current.version)))?.value ?? null)
-    : null;
-  const catalog: TerminalCatalog = {
-    ...snapshot.catalog,
-    retired: retiredSince(previous, snapshot.catalog, replacements),
-  };
+  const present = new Set(rewrite ? [] : (await store.list(keys.versionPrefix(region, version))).map((o) => o.key));
+  const marker = keys.versionMeta(region, version);
+  const terminals = keys.terminals(region, version);
+  const days = snapshot.days.filter((d) => !present.has(keys.day(region, version, d.date)));
+  const catalog = !present.has(marker) || !present.has(terminals);
+  if (days.length === 0 && !catalog) return 0;
+
+  const puts = days.map((d) => () => putJSON(store, keys.day(region, version, d.date), d));
+  if (catalog)
+    puts.push(async () => {
+      const before = previous
+        ? ((await getJSON<TerminalCatalog>(store, keys.terminals(region, previous)))?.value ?? null)
+        : null;
+      const value: TerminalCatalog = {
+        ...snapshot.catalog,
+        retired: retiredSince(before, snapshot.catalog, replacements),
+      };
+      return putJSON(store, terminals, value);
+    });
   let writes = 0;
-  const puts = snapshot.days.map((d) => () => putJSON(store, keys.day(region, version, d.date), d));
-  puts.push(() => putJSON(store, keys.terminals(region, version), catalog));
   // Bounded concurrency keeps Worker subrequest fan-out modest.
   for (let i = 0; i < puts.length; i += 16) {
     await Promise.all(puts.slice(i, i + 16).map((p) => p()));
     writes += Math.min(16, puts.length - i);
   }
-  await putJSON(store, keys.versionMeta(region, version), snapshot.meta);
+  await putJSON(store, marker, snapshot.meta);
   return writes + 1;
 }
 
@@ -122,73 +186,203 @@ export async function publishSnapshot(
   if (opts.refuseSynthetic && snapshot.meta.synthetic)
     return { status: "skipped", reason: "synthetic", version, current: null, writes: 0 };
   const ref = refFor(snapshot, opts.now);
+  const clock = opts.clock ?? (() => opts.now);
+  const replacements = opts.replacements ?? {};
   let writes = 0;
+  let rewrite = false;
 
   for (let attempt = 0; attempt < CAS_ATTEMPTS; attempt++) {
     const read = await readPointer(store, region);
     const pointer = read?.value ?? null;
-    if (pointer?.current.version === version)
+    if (pointer?.current.version === version) {
+      // Already current, so no cleanup will touch it: restore anything it has lost.
+      writes += await completeVersion(store, snapshot, pointer.history[0]?.version ?? null, replacements, false);
       return writes === 0
         ? { status: "unchanged", version, writes: 0 }
         : { status: "published", version, previous: null, writes, deletedVersions: [] };
+    }
     if (pointer && !opts.force) {
       if (pointer.blocked.includes(version))
         return { status: "skipped", reason: "blocked", version, current: pointer.current.version, writes: 0 };
       if (isOlder(ref, pointer.current))
         return { status: "skipped", reason: "older", version, current: pointer.current.version, writes: 0 };
     }
+    const claim = pointer?.retiring?.find((c) => c.version === version);
+    if (read && claim) {
+      if (held(claim, clock))
+        throw new Error(
+          `publish ${version}: it is being deleted by a cleanup run that claimed it at ${claim.since}; retry once that has finished`,
+        );
+      // The run that claimed it died or stalled past its lease. Withdrawing the claim stops it
+      // at its next check; then every object is written again.
+      const next = successor(read.value, { ...read.value, retiring: read.value.retiring?.filter((c) => c !== claim) });
+      if ((await putJSON(store, keys.pointer(region), next, { ifMatch: read.etag })) !== null) {
+        writes++;
+        rewrite = true;
+      }
+      continue;
+    }
 
-    writes += await writeVersion(store, snapshot, pointer, opts.replacements ?? {});
+    writes += await completeVersion(store, snapshot, pointer?.current.version ?? null, replacements, rewrite);
+    rewrite = false;
 
     const history = pointer ? [pointer.current, ...pointer.history].filter((v) => v.version !== version) : [];
     const kept = history.slice(0, HISTORY_SIZE - 1);
-    const next: Pointer = {
+    const next = successor(pointer, {
       schema: 1,
       region,
       current: ref,
       history: kept,
       blocked: (pointer?.blocked ?? []).filter((v) => v !== version).slice(-MAX_BLOCKED),
       updatedAt: new Date(opts.now).toISOString(),
-    };
+      // Other runs' cleanup claims carry over untouched.
+      ...(pointer?.retiring ? { retiring: pointer.retiring } : {}),
+    });
     const etag = await putJSON(store, keys.pointer(region), next, read ? { ifMatch: read.etag } : { ifNoneMatch: "*" });
     if (etag === null) continue; // Another run moved the pointer; re-evaluate against it.
     writes++;
 
     const dropped = history.slice(HISTORY_SIZE - 1).map((v) => v.version);
-    const deletedVersions = await collectGarbage(store, region, next, opts.now, dropped);
-    return { status: "published", version, previous: pointer?.current.version ?? null, writes, deletedVersions };
+    const gc = await collectGarbage(store, region, clock, dropped);
+    return {
+      status: "published",
+      version,
+      previous: pointer?.current.version ?? null,
+      writes: writes + gc.writes,
+      deletedVersions: gc.deleted,
+    };
   }
   throw new Error(`publish ${version}: pointer kept changing; gave up after ${CAS_ATTEMPTS} attempts`);
 }
 
-/** Deletes versions no longer referenced by the pointer (dropped now, or orphaned for over a day). */
+/**
+ * Deletes version folders the pointer no longer references: those this run
+ * just dropped from the history, orphans older than ORPHAN_GRACE_MS (crashed
+ * runs), and versions whose cleanup claim has outlived RETIRE_LEASE_MS. It
+ * decides on a fresh read of the pointer, never on the pointer the calling run
+ * wrote, claims what it will delete before deleting anything, and releases the
+ * claims when done, or once its claims are RETIRE_DEADLINE_MS old by `clock`.
+ * Returns the versions whose deletion it finished, and its pointer writes. A
+ * pointer that keeps changing leaves the work to a later run.
+ */
 export async function collectGarbage(
   store: ObjectStore,
   region: string,
-  pointer: Pointer,
-  now: number,
+  clock: () => number,
   dropped: string[] = [],
-): Promise<string[]> {
-  const live = new Set([pointer.current.version, ...pointer.history.map((v) => v.version)]);
-  const objects = await store.list(keys.versionsPrefix(region));
-  const byVersion = new Map<string, { keys: string[]; newest: number }>();
-  const prefixLen = keys.versionsPrefix(region).length;
-  for (const o of objects) {
-    const v = o.key.slice(prefixLen).split("/")[0] ?? "";
-    let e = byVersion.get(v);
-    if (!e) byVersion.set(v, (e = { keys: [], newest: 0 }));
-    e.keys.push(o.key);
-    e.newest = Math.max(e.newest, o.uploaded);
+): Promise<{ deleted: string[]; writes: number }> {
+  const prefix = keys.versionsPrefix(region);
+  const newest = new Map<string, number>();
+  for (const o of await store.list(prefix)) {
+    const v = o.key.slice(prefix.length).split("/")[0] ?? "";
+    newest.set(v, Math.max(newest.get(v) ?? 0, o.uploaded));
   }
-  const deleted: string[] = [];
-  for (const [v, e] of byVersion) {
-    if (live.has(v)) continue;
-    if (dropped.includes(v) || now - e.newest > ORPHAN_GRACE_MS) {
-      await store.delete(e.keys);
-      deleted.push(v);
+  const token = crypto.randomUUID();
+  let claimed: string[] = [];
+  let claimedAt = 0;
+  let writes = 0;
+  for (let attempt = 0; attempt < CAS_ATTEMPTS && claimed.length === 0; attempt++) {
+    const read = await readPointer(store, region);
+    if (!read) return { deleted: [], writes };
+    const p = read.value;
+    const live = referenced(p);
+    const claims = (p.retiring ?? []).filter((c) => !live.has(c.version));
+    const others = claims.filter((c) => held(c, clock));
+    const lapsed = claims.filter((c) => !held(c, clock)).map((c) => c.version);
+    const now = clock();
+    const candidates = [...new Set([...newest.keys(), ...lapsed])]
+      .filter((v) => !live.has(v) && !others.some((c) => c.version === v))
+      .filter((v) => lapsed.includes(v) || dropped.includes(v) || now - (newest.get(v) ?? now) > ORPHAN_GRACE_MS)
+      .sort();
+    if (candidates.length === 0) return { deleted: [], writes };
+    const since = new Date(now).toISOString();
+    const mine = candidates.map((version) => ({ version, claim: token, since }));
+    const next = successor(p, { ...p, retiring: [...others, ...mine] });
+    if ((await putJSON(store, keys.pointer(region), next, { ifMatch: read.etag })) !== null) {
+      writes++;
+      claimed = candidates;
+      claimedAt = now;
     }
   }
-  return deleted.sort();
+  const deleted: string[] = [];
+  // Asked before every delete request: false from half a lease after the claim on.
+  const inTime = () => clock() - claimedAt < RETIRE_DEADLINE_MS;
+  for (const v of claimed) {
+    if (!inTime()) break;
+    if (await deleteClaimed(store, region, v, token, inTime)) deleted.push(v);
+  }
+  // A run that stopped at its deadline gives its claims back too: it sends no more deletes.
+  if (claimed.length > 0) writes += await releaseClaims(store, region, token);
+  return { deleted, writes };
+}
+
+/** True while `token`'s claim on `version` stands and the pointer doesn't reference it. */
+async function stillClaimed(store: ObjectStore, region: string, version: string, token: string): Promise<boolean> {
+  const p = (await readPointer(store, region))?.value;
+  return !!p && !referenced(p).has(version) && !!p.retiring?.some((c) => c.version === version && c.claim === token);
+}
+
+/**
+ * Deletes one claimed version: version.json first, so the folder reads as
+ * incomplete from the first deletion on, then the rest in batches. The pointer
+ * is read again right before every delete call, and the run stops as soon as
+ * its claim is gone or the version is referenced. `inTime` is asked right
+ * after that check and by the store before each request it sends, and the run
+ * stops once it says no. Deletes are conditional on each object being unchanged
+ * since it was listed where the store allows it (R2's binding doesn't). A
+ * second pass removes anything a writer that started before the claim added
+ * meanwhile. True when it deleted anything and finished, its claim holding
+ * throughout.
+ */
+async function deleteClaimed(
+  store: ObjectStore,
+  region: string,
+  version: string,
+  token: string,
+  inTime: () => boolean,
+): Promise<boolean> {
+  const marker = keys.versionMeta(region, version);
+  let any = false;
+  const stop = { now: false };
+  const proceed = () => {
+    if (!inTime()) stop.now = true;
+    return !stop.now;
+  };
+  for (let pass = 0; pass < 2; pass++) {
+    const listed = await store.list(keys.versionPrefix(region, version));
+    if (listed.length === 0) break;
+    const batches: ListedObject[][] = [listed.filter((o) => o.key === marker)];
+    const rest = listed.filter((o) => o.key !== marker);
+    for (let i = 0; i < rest.length; i += DELETE_BATCH) batches.push(rest.slice(i, i + DELETE_BATCH));
+    for (const batch of batches) {
+      if (batch.length === 0) continue;
+      if (!(await stillClaimed(store, region, version, token))) return false;
+      if (!proceed()) return false;
+      if (store.deleteIfUnchanged) await store.deleteIfUnchanged(batch, { proceed });
+      else
+        await store.delete(
+          batch.map((o) => o.key),
+          { proceed },
+        );
+      if (stop.now) return false;
+      any = true;
+    }
+  }
+  return any;
+}
+
+/** Removes this run's claims. If the pointer keeps changing they stay, and lapse after the lease. */
+async function releaseClaims(store: ObjectStore, region: string, token: string): Promise<number> {
+  for (let attempt = 0; attempt < CAS_ATTEMPTS; attempt++) {
+    const read = await readPointer(store, region);
+    if (!read?.value.retiring?.some((c) => c.claim === token)) return 0;
+    const next = successor(read.value, {
+      ...read.value,
+      retiring: read.value.retiring.filter((c) => c.claim !== token),
+    });
+    if ((await putJSON(store, keys.pointer(region), next, { ifMatch: read.etag })) !== null) return 1;
+  }
+  return 0;
 }
 
 export interface RollbackResult {
@@ -219,14 +413,15 @@ export async function rollback(
       );
     if (!(await store.head(keys.versionMeta(region, target.version))))
       throw new Error(`version ${target.version} objects are missing`);
-    const next: Pointer = {
+    const next = successor(p, {
       schema: 1,
       region,
       current: target,
       history: p.history.filter((v) => v.version !== target.version),
       blocked: [...p.blocked.filter((v) => v !== p.current.version), p.current.version].slice(-MAX_BLOCKED),
       updatedAt: new Date(opts.now).toISOString(),
-    };
+      ...(p.retiring ? { retiring: p.retiring } : {}),
+    });
     if ((await putJSON(store, keys.pointer(region), next, { ifMatch: read.etag })) !== null)
       return { from: p.current.version, to: target.version };
   }

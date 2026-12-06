@@ -3,7 +3,7 @@
 // Conditional writes use If-Match / If-None-Match on PutObject (412 → null).
 
 import { amzDate, sha256HexOf, signV4, uriEncode } from "./sigv4.ts";
-import type { ObjectInfo, ObjectStore, PutOptions, StoredObject } from "./types.ts";
+import type { DeleteOptions, ObjectInfo, ObjectStore, PutOptions, StoredObject } from "./types.ts";
 
 export interface S3Config {
   /** e.g. https://<account-id>.r2.cloudflarestorage.com */
@@ -122,8 +122,10 @@ export class S3Store implements ObjectStore {
     return unquote(res.headers.get("ETag"));
   }
 
-  async delete(keys: string[]): Promise<void> {
+  /** Unconditional: R2's support for If-Match on DeleteObject is UNVERIFIED, so no deleteIfUnchanged. */
+  async delete(keys: string[], opts: DeleteOptions = {}): Promise<void> {
     for (const key of keys) {
+      if (opts.proceed && !opts.proceed()) return;
       const res = await this.request("DELETE", key);
       if (!res.ok && res.status !== 404) await this.fail(res, `DELETE ${key}`);
       else await res.body?.cancel();
