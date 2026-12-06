@@ -1,0 +1,67 @@
+// Woodstock's home-screen widget text (docs/design/woodstock.md, "Widgets and
+// Lock Screen"): WhenBoat's RemoteViews layouts and glance text, for the
+// direction remembered in the app (no commute, no flip). The small stack is
+// `Leave` / `5:16` / `5:26 ferry` / `Towards Oakland`; the medium one adds the
+// route with the dock labels and the engine's next line. Always the dark set:
+// the flavor's res/values/colors.xml.
+package dev.whenboat.app.woodstock
+
+import dev.whenboat.app.ui.DeepLink
+import dev.whenboat.app.ui.FerryParts
+import dev.whenboat.app.ui.UiInputs
+import dev.whenboat.app.ui.WidgetUiState
+import dev.whenboat.app.ui.leaveParts
+import dev.whenboat.app.ui.resolveRoute
+import dev.whenboat.core.engine.AnswerState
+import dev.whenboat.core.engine.computeAnswer
+import dev.whenboat.core.engine.glanceNextChange
+import dev.whenboat.core.engine.glanceText
+import dev.whenboat.core.engine.spokenGlance
+
+/** Absolute leave-by text for Woodstock's widget, never a countdown. Advisories never show here. */
+fun woodstockWidgetUiState(inputs: UiInputs): WidgetUiState {
+    val snapshot = inputs.snapshot
+    val now = inputs.now
+    val direction = ShuttleDirection.remembered(inputs.settings)
+    val route = resolveRoute(snapshot, inputs.settings, direction.route, now)?.takeIf { ShuttleDirection.of(it.from.id, it.to.id) != null }
+    val board = route?.let { snapshot.mainBoard(it.from.id, it.to.id, now) }
+    if (route == null || board == null) {
+        // Glance surfaces show the mark, never the app's name.
+        return WidgetUiState(
+            "No timetable yet",
+            "Open the app to download it",
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            snapshot.synthetic,
+            DeepLink.boardLink(),
+            null,
+        )
+    }
+    val answer = computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock)
+    val g = glanceText(answer, inputs.clock)
+    val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
+    val heard = spokenGlance(answer, board, route.plan, inputs.clock, now)
+    return WidgetUiState(
+        headline = g.title,
+        detail = g.ferry ?: answer.text.detail,
+        leave = if (leaving) leaveParts(g.title) else null,
+        // `Towards Oakland` replaces WhenBoat's `to …` line.
+        ferry = g.ferry?.let { FerryParts(it, direction.label) },
+        // No captions on the route, as in the app (no commutes, so no `EVENING · FROM`).
+        fromLabel = null,
+        fromName = Docks.label(route.from.id, route.from.name),
+        toName = Docks.label(route.to.id, route.to.name),
+        next = answer.text.next,
+        demo = snapshot.synthetic,
+        deepLink = DeepLink.boardLink(route.from.id, route.to.id),
+        // glanceNextChange already includes the next terminal-local midnight.
+        nextUpdate = glanceNextChange(answer, now)?.takeIf { it > now },
+        sailingId = if (leaving) answer.primary?.sailingId else null,
+        spoken = listOfNotNull(heard.title, heard.detail, direction.label.takeIf { leaving }).joinToString(". "),
+        spokenNext = heard.next,
+    )
+}

@@ -165,58 +165,7 @@ fun SettingsScreen(
             })
 
             // 2. Leave alerts
-            Section(stringResource(R.string.alerts))
-            Column(Modifier.selectableGroup()) {
-                Choice(stringResource(R.string.sound_horn), settings.reminderSound == ReminderSound.Horn) {
-                    actions.update { it.copy(reminderSound = ReminderSound.Horn) }
-                }
-                Choice(stringResource(R.string.sound_quiet), settings.reminderSound == ReminderSound.Quiet) {
-                    actions.update { it.copy(reminderSound = ReminderSound.Quiet) }
-                }
-            }
-            val gate = remember { AndroidNotificationGate(context) }
-            val exactAllowed =
-                remember(resumed) {
-                    Build.VERSION.SDK_INT < 31 || context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
-                }
-            val notificationsOff = remember(resumed) { !gate.notificationsAllowed() }
-            val hornSilent = remember(resumed) { gate.channelState(ReminderSound.Horn) != ChannelState.Enabled }
-            val restricted = remember(resumed) { gate.backgroundRestricted() }
-            val status =
-                buildList {
-                    if (notificationsOff) add(stringResource(R.string.status_notifications_off))
-                    if (!notificationsOff && hornSilent) add(stringResource(R.string.status_horn_silent))
-                    if (restricted) add(stringResource(R.string.status_restricted))
-                    if (!exactAllowed) add(stringResource(R.string.status_inexact))
-                }
-            status.forEach { Text(it, Modifier.padding(vertical = 4.dp), style = WB.type.note, color = WB.colors.ink) }
-            if (restricted) {
-                SettingsRow(
-                    stringResource(R.string.open_battery_settings),
-                    {
-                        context.startActivity(
-                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()),
-                        )
-                    },
-                )
-            }
-            HornPreview()
-            SettingsRow(
-                stringResource(R.string.notification_settings),
-                { context.startActivity(Channels.appNotificationSettingsIntent(context)) },
-                supporting = stringResource(R.string.notification_settings_explain),
-            )
-            if (!exactAllowed && Build.VERSION.SDK_INT >= 31) {
-                SettingsRow(
-                    stringResource(R.string.allow_exact_title),
-                    {
-                        context.startActivity(
-                            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri()),
-                        )
-                    },
-                    supporting = stringResource(R.string.allow_exact_explain),
-                )
-            }
+            LeaveAlertsSection(settings, actions.update, resumed)
             Toggle(stringResource(R.string.heads_up), stringResource(R.string.heads_up_explain), settings.headsUp) { on ->
                 actions.update { it.copy(headsUp = on) }
             }
@@ -291,23 +240,7 @@ fun SettingsScreen(
             }
         }
     }
-    if (confirmReset) {
-        AlertDialog(
-            onDismissRequest = { confirmReset = false },
-            title = { Text(stringResource(R.string.reset_all)) },
-            text = { Text(stringResource(R.string.reset_explain)) },
-            confirmButton = {
-                TextButton({
-                    confirmReset = false
-                    actions.onReset()
-                }) { Text(stringResource(R.string.reset_confirm), color = WB.colors.blue) }
-            },
-            dismissButton = { TextButton({ confirmReset = false }) { Text(stringResource(R.string.cancel), color = WB.colors.blue) } },
-            containerColor = WB.colors.bg,
-            titleContentColor = WB.colors.ink,
-            textContentColor = WB.colors.ink2,
-        )
-    }
+    if (confirmReset) ResetDialog(onReset = actions.onReset, onDismiss = { confirmReset = false })
 }
 
 /** `Updating…`, `Updated Mon Dec 7, 4:52 PM`, or that the last try failed and the saved timetable is still used. */
@@ -367,7 +300,7 @@ internal fun attribution(s: TimetableSnapshot): String {
 }
 
 @Composable
-private fun Section(title: String) {
+internal fun Section(title: String) {
     Label(title, Modifier.padding(top = 32.dp, bottom = 4.dp).semantics { heading() })
 }
 
@@ -411,7 +344,7 @@ fun SettingsRow(
 }
 
 @Composable
-private fun Choice(
+internal fun Choice(
     label: String,
     selected: Boolean,
     onSelect: () -> Unit,
@@ -467,7 +400,7 @@ fun Toggle(
 
 /** Plays the bundled horn. Only ever on an explicit tap. */
 @Composable
-private fun HornPreview() {
+internal fun HornPreview() {
     val context = LocalContext.current
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
     DisposableEffect(Unit) { onDispose { player?.release() } }

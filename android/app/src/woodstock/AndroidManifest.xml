@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Woodstock by WhenBoat (docs/design/woodstock.md). The shared manifest
+  (src/main) is WhenBoat's; Woodstock keeps its launcher activity, receivers,
+  widget and WorkManager setup, and takes out the surfaces that are
+  WhenBoat's alone:
+  - the whenboat:// and verified https link filters. Woodstock claims no
+    scheme and no host: its notifications and widget open it with explicit
+    intents (woodstock://… data, DeepLink.sailingLink / boardLink);
+  - the app shortcuts (res/xml/shortcuts.xml targets com.whenboat.app);
+  - the Quick Settings tile;
+  - the Live Update permission (the live countdown isn't in Woodstock v1).
+  The label is @string/app_name, "Woodstock" in this flavor.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission
+        android:name="android.permission.POST_PROMOTED_NOTIFICATIONS"
+        tools:node="remove" />
+
+    <application>
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            tools:node="merge">
+            <!-- Every filter of the shared manifest goes; the launcher one comes back below. -->
+            <intent-filter tools:node="removeAll" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                tools:node="remove" />
+        </activity>
+
+        <service
+            android:name=".tile.LeaveTileService"
+            tools:node="remove" />
+    </application>
+</manifest>

@@ -13,9 +13,9 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import androidx.core.net.toUri
 import dev.whenboat.app.MainActivity
 import dev.whenboat.app.R
+import dev.whenboat.app.ui.DeepLink
 import dev.whenboat.core.engine.ReminderSound
 import java.time.Duration
 import java.time.Instant
@@ -151,7 +151,7 @@ class AndroidReminderPoster(
         PendingIntent.getActivity(
             context,
             r.notificationId,
-            Intent(Intent.ACTION_VIEW, "whenboat://sailing/${Uri.encode(r.sailingId)}".toUri(), context, MainActivity::class.java),
+            Intent(Intent.ACTION_VIEW, DeepLink.sailingLink(r.sailingId), context, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
@@ -167,7 +167,7 @@ class AndroidReminderPoster(
             NotificationCompat
                 .Builder(context, Channels.forSound(reminder.sound))
                 .setSmallIcon(R.drawable.ic_stat_whenboat)
-                .setColor(ContextCompat.getColor(context, R.color.blue))
+                .setColor(ContextCompat.getColor(context, R.color.notification_accent))
                 .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -192,7 +192,7 @@ class AndroidReminderPoster(
             NotificationCompat
                 .Builder(context, Channels.LEAVE_QUIET)
                 .setSmallIcon(R.drawable.ic_stat_whenboat)
-                .setColor(ContextCompat.getColor(context, R.color.blue))
+                .setColor(ContextCompat.getColor(context, R.color.notification_accent))
                 .setContentTitle(context.getString(R.string.notice_title))
                 .setContentText(message)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(message))

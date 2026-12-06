@@ -2,7 +2,7 @@
 layout: ../layouts/Legal.astro
 title: Licenses
 description: Third-party notices, timetable data attribution and the provenance of WhenBoat's sound and mark.
-lastUpdated: "[OWNER: date of publication]"
+lastUpdated: "December 6, 2026"
 ---
 
 ## Code these websites send to your browser

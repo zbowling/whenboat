@@ -18,7 +18,8 @@ style:
     # Compose UI is laid out in literal dp/sp taken from docs/design; naming
     # every 8.dp would add noise, not meaning. Engine code still names its numbers.
     ignoreAnnotated: ['Composable']
-    excludes: ['**/test/**', '**/ui/theme/**']
+    # Tests (src/test, and the woodstock flavor's src/testWoodstock) and the theme tokens.
+    excludes: ['**/test/**', '**/testWoodstock/**', '**/ui/theme/**']
 
 complexity:
   LongParameterList:
@@ -35,3 +36,6 @@ complexity:
   TooManyFunctions:
     # Count the public surface only; small private helpers are encouraged.
     ignorePrivate: true
+    # detekt's defaults exempt tests (one function per case); the woodstock
+    # flavor's tests live in src/testWoodstock, which those globs don't match.
+    excludes: ['**/test/**', '**/androidTest/**', '**/testWoodstock/**']

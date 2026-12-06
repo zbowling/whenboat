@@ -3,4 +3,8 @@
     <dimen name="widget_radius">16dp</dimen>
     <!-- Android 10–11 can't clip widget content to the corners, so the wave is inset there. -->
     <dimen name="widget_wave_inset">10dp</dimen>
+    <!-- How strongly the widget's wave and route line show `widget_sea`
+         (WhenBoat: 70 % and 55 %, as in the app; Woodstock: 100 %). -->
+    <item name="widget_wave_alpha" format="float" type="dimen">0.7</item>
+    <item name="widget_route_alpha" format="float" type="dimen">0.55</item>
 </resources>

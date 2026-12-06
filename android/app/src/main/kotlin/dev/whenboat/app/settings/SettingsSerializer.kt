@@ -1,8 +1,10 @@
 // Settings persistence with explicit schema versions.
 //
 // v1 was the first shape this app wrote: a single optional `commute`, a
-// nullable `use24Hour` flag and `shareRouteCounts`. v2 (current) holds many
-// commutes with a default, a three-way clock preference and reminder prefs.
+// nullable `use24Hour` flag and `shareRouteCounts`. v2 holds many commutes
+// with a default, a three-way clock preference and reminder prefs. v3
+// (current) adds `minutesToTerminal` (Woodstock's time to each dock), empty
+// for every earlier file.
 // Each step upgrades one version; add a new step for every schema change and
 // a case to SettingsMigrationTest.
 package dev.whenboat.app.settings
@@ -25,7 +27,7 @@ import java.io.InputStream
 import java.io.OutputStream
 
 object SettingsMigrations {
-    private val steps: Map<Int, (JsonObject) -> JsonObject> = mapOf(1 to ::v1ToV2)
+    private val steps: Map<Int, (JsonObject) -> JsonObject> = mapOf(1 to ::v1ToV2, 2 to ::v2ToV3)
 
     fun migrate(raw: JsonObject): JsonObject {
         var obj = raw
@@ -55,6 +57,12 @@ object SettingsMigrations {
             put("telemetryEnabled", JsonPrimitive(v1["shareRouteCounts"]?.jsonPrimitive?.booleanOrNull ?: true))
             v1["browse"]?.let { put("browse", it) }
         }
+
+    /** v3 adds the rider's minutes to each terminal; nobody had set any before. */
+    private fun v2ToV3(v2: JsonObject): JsonObject =
+        JsonObject(v2 + mapOf("schemaVersion" to JsonPrimitive(V3), "minutesToTerminal" to JsonObject(emptyMap())))
+
+    private const val V3 = 3
 }
 
 object SettingsSerializer : Serializer<AppSettings> {

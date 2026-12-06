@@ -3,11 +3,37 @@ name: web
 on:
   push:
     branches: [main]
-    # e2e/privacy.spec.ts reads docs/privacy/inventory.md.
-    paths: ["web/**", "service/fixtures/**", "docs/privacy/inventory.md", ".github/workflows/web.yml"]
+    # e2e/privacy.spec.ts reads docs/privacy/inventory.md; whenboat.com's
+    # home page builds from the app screenshots it imports (site/pages/index.astro).
+    paths:
+      - "web/**"
+      - "service/fixtures/**"
+      - "docs/privacy/inventory.md"
+      - "docs/screenshots/ios/widget-small-render.png"
+      - "docs/screenshots/ios/widget-small-dark-render.png"
+      - "docs/screenshots/ios/live-activity-lock-screen.png"
+      - "docs/screenshots/ios/reminder-3-armed.png"
+      - "docs/screenshots/android/main-dark.png"
+      - "docs/screenshots/ipad/main-light.png"
+      - "docs/screenshots/watch/app.png"
+      - "docs/screenshots/woodstock/ios/main-dark.png"
+      - ".github/workflows/web.yml"
   pull_request:
-    # e2e/privacy.spec.ts reads docs/privacy/inventory.md.
-    paths: ["web/**", "service/fixtures/**", "docs/privacy/inventory.md", ".github/workflows/web.yml"]
+    # e2e/privacy.spec.ts reads docs/privacy/inventory.md; whenboat.com's
+    # home page builds from the app screenshots it imports (site/pages/index.astro).
+    paths:
+      - "web/**"
+      - "service/fixtures/**"
+      - "docs/privacy/inventory.md"
+      - "docs/screenshots/ios/widget-small-render.png"
+      - "docs/screenshots/ios/widget-small-dark-render.png"
+      - "docs/screenshots/ios/live-activity-lock-screen.png"
+      - "docs/screenshots/ios/reminder-3-armed.png"
+      - "docs/screenshots/android/main-dark.png"
+      - "docs/screenshots/ipad/main-light.png"
+      - "docs/screenshots/watch/app.png"
+      - "docs/screenshots/woodstock/ios/main-dark.png"
+      - ".github/workflows/web.yml"
   workflow_dispatch:
 
 permissions:

@@ -22,7 +22,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.service.notification.StatusBarNotification
 import androidx.annotation.RequiresApi
@@ -34,6 +33,7 @@ import androidx.core.net.toUri
 import dev.whenboat.app.MainActivity
 import dev.whenboat.app.Profile
 import dev.whenboat.app.R
+import dev.whenboat.app.ui.DeepLink
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.LiveUpdateText
 import dev.whenboat.core.engine.liveCountdownText
@@ -142,7 +142,7 @@ object LiveUpdate {
             NotificationCompat
                 .Builder(context, Channels.COUNTDOWN)
                 .setSmallIcon(R.drawable.ic_stat_whenboat)
-                .setColor(ContextCompat.getColor(context, R.color.blue))
+                .setColor(ContextCompat.getColor(context, R.color.notification_accent))
                 .setContentTitle(text.title)
                 .setContentText(text.route)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
@@ -189,7 +189,12 @@ object LiveUpdate {
         NotificationCompat
             .ProgressStyle()
             .setProgressSegments(
-                listOf(NotificationCompat.ProgressStyle.Segment(ROUTE_LENGTH).setColor(ContextCompat.getColor(context, R.color.blue))),
+                listOf(
+                    NotificationCompat.ProgressStyle
+                        .Segment(
+                            ROUTE_LENGTH,
+                        ).setColor(ContextCompat.getColor(context, R.color.notification_accent)),
+                ),
             ).setProgress(0)
             .setProgressStartIcon(IconCompat.createWithResource(context, R.drawable.widget_dot_from))
             .setProgressEndIcon(IconCompat.createWithResource(context, R.drawable.widget_dot_to))
@@ -202,7 +207,7 @@ object LiveUpdate {
         PendingIntent.getActivity(
             context,
             r.notificationId,
-            Intent(Intent.ACTION_VIEW, "whenboat://sailing/${Uri.encode(r.sailingId)}".toUri(), context, MainActivity::class.java),
+            Intent(Intent.ACTION_VIEW, DeepLink.sailingLink(r.sailingId), context, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 

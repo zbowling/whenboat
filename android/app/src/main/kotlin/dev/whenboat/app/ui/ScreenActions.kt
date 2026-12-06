@@ -20,6 +20,8 @@ data class MainActions(
     val onRetry: () -> Unit = {},
     val onNoticeAlternative: (String) -> Unit = {},
     val onDismissNotice: (String) -> Unit = {},
+    /** Woodstock's direction switch: show this pair (and remember it on the device). */
+    val onDirection: (BrowseRoute) -> Unit = {},
 )
 
 /** What an advisory banner or `Notices for this route` can do. */
@@ -48,4 +50,7 @@ data class SheetView(
     val alternatives: List<Pair<String, String>>,
     /** How [existing] can actually arrive: on time, about then, or not heard at all. */
     val delivery: ReminderDelivery = ReminderDelivery.OnTime,
+    /** The From and To rows: the terminals' names (Woodstock: its dock labels). */
+    val fromLabel: String = board.from.name,
+    val toLabel: String = board.to.name,
 )

@@ -4,6 +4,7 @@
 package dev.whenboat.app.data
 
 import android.content.Context
+import dev.whenboat.app.Variant
 import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.CommuteSettings
@@ -54,6 +55,15 @@ private object DebugDemoFactory : DemoTimetableFactory {
         context: Context,
         config: DemoConfig,
     ): TimetableSource {
+        // Woodstock by WhenBoat shows its own synthetic shuttle week (ShuttleDemoTimetable).
+        if (Variant.current == Variant.Woodstock) {
+            val boards =
+                context.assets
+                    .open("demo/boards.json")
+                    .bufferedReader()
+                    .use { it.readText() }
+            return StaticTimetableSource(ShuttleDemoTimetable.build(boards, config))
+        }
         val scenario =
             context.assets
                 .open("demo/evening-12-min.json")
@@ -68,10 +78,16 @@ private object DebugDemoFactory : DemoTimetableFactory {
     }
 
     override fun seedSettings(settings: AppSettings): AppSettings =
-        settings.copy(
-            commutes = listOf(DemoTimetable.commute),
-            defaultCommuteId = DemoTimetable.commute.id,
-        )
+        if (!Variant.current.commuteSurfaces) {
+            // Woodstock has no commutes: the demo gets the study's example timing (8 min to each dock + 2 min
+            // margin), once, so its screens can be compared with docs/design/studies/woodstock. Not the app's defaults.
+            ShuttleDemoTimetable.seedSettings(settings)
+        } else {
+            settings.copy(
+                commutes = listOf(DemoTimetable.commute),
+                defaultCommuteId = DemoTimetable.commute.id,
+            )
+        }
 }
 
 private class StaticTimetableSource(

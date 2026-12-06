@@ -428,7 +428,7 @@ repo file supports it, or a decision is still open.
 | 30 | The host (Cloudflare) sees your IP address | docs/privacy/inventory.md; web/src/pages/privacy.md | OK |
 | 31 | Free, no subscription, no ads | Owner's brief. No repo file states a price or in-app purchases. | OWNER TO CONFIRM: set Free in both store consoles, with no in-app purchases. |
 | 32 | iPhone and Android apps "coming soon"; not in the stores yet | `web/src/data/store-links.json` (URLs null); README (Status: nothing submitted) | OK |
-| 33 | The full web board is at whenboat.app and works today | Owner decision | OWNER TO CONFIRM: README says nothing is deployed. `web/src/data/domains.json` and docs/platforms/web.md still describe the reverse (board at whenboat.com, whenboat.app redirecting to it). Update both before launch. |
+| 33 | The full web board is at whenboat.app and works today | Owner decision (2026-12-06): board on whenboat.app; marketing, legal and support pages on whenboat.com; API on api.whenboat.com (`web/src/data/domains.json`, docs/platforms/web.md, the legal pages and the checklist all say so) | OK: the board was deployed at whenboat.app on 2026-12-06, from the bundled timetable. |
 | 34 | Independent; not affiliated with or endorsed by SF Bay Ferry, WETA, MTC or 511 | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md); [web/src/pages/terms.md](../../web/src/pages/terms.md) | OK |
 | 35 | Live updates aren't on; the board says `Timetable times only` | web/src/pages/support.md; docs/platforms/web.md; checklist (511) | OK |
 | 36 | When live updates arrive: no extra time for delays; cancelled boats and their alerts drop out | docs/domain/leave-time.md (Per sailing, Catch this boat); docs/platforms/apple.md (reconcile) | OWNER TO CONFIRM: built and tested on synthetic data only. Live data needs written MTC authorization. |
@@ -443,10 +443,10 @@ repo file supports it, or a decision is still open.
 ### Owner decisions this page depends on
 
 1. **Price:** Free in both stores, with no in-app purchases (#31).
-2. **Domains:** flip `web/src/data/domains.json`, docs/platforms/web.md, the
-   API host in the legal pages and the release checklist (which still says
-   `whenboat.example`). Decide where `/privacy`, `/terms`, `/licenses` and
-   `/support` live (both sites, or whenboat.com only) (#33).
+2. **Domains:** decided 2026-12-06 and applied everywhere: the board on
+   whenboat.app; this page and `/privacy`, `/terms`, `/licenses` and
+   `/support` on whenboat.com; the API on api.whenboat.com. Buying the
+   domains and setting up DNS still need your approval (#33).
 3. **Deploy the board** at whenboat.app before this page goes live (#33).
 4. **Telemetry default** (#29).
 5. **Open source and a license** (#42).

@@ -44,6 +44,11 @@ public struct UserSettings: Codable, Hashable, Sendable {
     /// macOS: WhenBoat is a menu-bar app by default; this brings back the Dock icon and window.
     public var showInDock: Bool = false
     public var walkSamples: [WalkSample] = []
+    /// A single-route companion app's minutes to each of its two terminals,
+    /// keyed by terminal id (Woodstock: the time to each dock, `FixedPair`).
+    /// Nil in WhenBoat, which keeps minutes per commute direction and for
+    /// browsing; nil is never encoded, so WhenBoat's stored settings don't change.
+    public var accessMinutesByTerminal: [String: Int]?
 
     public init() {}
 
@@ -68,6 +73,7 @@ public struct UserSettings: Codable, Hashable, Sendable {
         showInMenuBar = try c.decodeIfPresent(Bool.self, forKey: .showInMenuBar) ?? d.showInMenuBar
         showInDock = try c.decodeIfPresent(Bool.self, forKey: .showInDock) ?? d.showInDock
         walkSamples = try c.decodeIfPresent([WalkSample].self, forKey: .walkSamples) ?? d.walkSamples
+        accessMinutesByTerminal = try c.decodeIfPresent([String: Int].self, forKey: .accessMinutesByTerminal)
     }
 
     public var defaultCommute: Commute? {
@@ -148,7 +154,20 @@ public final class SettingsStore: @unchecked Sendable {
         lock.withLock { defaults.set(SettingsCodec.encode(s), forKey: key) }
     }
 
-    public func reset() {
-        lock.withLock { defaults.removeObject(forKey: key) }
+    /// Reset: every stored choice back to its default except whether
+    /// anonymous route counts are shared, which Reset keeps (`telemetry`, or
+    /// the stored choice when nil) and writes back at once. The store is never
+    /// left empty: whatever loads next (the app's next activation, a widget,
+    /// the next launch) finds the rider's choice, never the default (on).
+    /// Returns what it stored.
+    @discardableResult
+    public func reset(keepingTelemetry telemetry: Bool? = nil) -> UserSettings {
+        lock.withLock {
+            var fresh = UserSettings()
+            fresh.telemetryEnabled =
+                telemetry ?? (defaults.data(forKey: key).map(SettingsCodec.decode) ?? UserSettings()).telemetryEnabled
+            defaults.set(SettingsCodec.encode(fresh), forKey: key)
+            return fresh
+        }
     }
 }

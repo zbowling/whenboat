@@ -40,7 +40,7 @@
                     android:fontFamily="@font/arimo"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:textColor="@color/ink2"
+                    android:textColor="@color/widget_ink2"
                     android:textFontWeight="500"
                     android:textSize="15sp" />
 
@@ -55,11 +55,13 @@
                     android:fontFamily="@font/arimo"
                     android:maxLines="1"
                     android:text="@string/demo_marker"
-                    android:textColor="@color/ink2"
+                    android:textColor="@color/widget_ink2"
                     android:textSize="11sp"
                     android:visibility="gone" />
             </LinearLayout>
 
+            <!-- The headline in ink (`No boats today`); WidgetUpdater.render gives the leave
+                 time (`5:16`) widget_num, Woodstock's yellow. -->
             <TextView
                 android:id="@+id/widget_big"
                 android:layout_width="wrap_content"
@@ -69,7 +71,7 @@
                 android:includeFontPadding="false"
                 android:letterSpacing="-0.035"
                 android:maxLines="3"
-                android:textColor="@color/ink"
+                android:textColor="@color/widget_ink"
                 android:textFontWeight="700"
                 android:textSize="52sp" />
 
@@ -82,7 +84,7 @@
                 android:fontFamily="@font/arimo"
                 android:fontFeatureSettings="tnum"
                 android:maxLines="3"
-                android:textColor="@color/ink"
+                android:textColor="@color/widget_ink"
                 android:textFontWeight="500"
                 android:textSize="15sp" />
 
@@ -93,7 +95,7 @@
                 android:ellipsize="end"
                 android:fontFamily="@font/arimo"
                 android:maxLines="2"
-                android:textColor="@color/ink2"
+                android:textColor="@color/widget_ink2"
                 android:textSize="13sp" />
         </LinearLayout>
         <RelativeLayout
@@ -125,20 +127,24 @@
                 android:letterSpacing="0.08"
                 android:maxLines="1"
                 android:textAllCaps="true"
-                android:textColor="@color/ink2"
+                android:textColor="@color/widget_ink2"
                 android:textFontWeight="600"
                 android:textSize="11sp" />
 
+            <!-- The names sit 10dp after the dots (where the captions start) and follow the
+                 captions down; with the captions gone (Woodstock has none) they start at the top. -->
             <TextView
                 android:id="@+id/widget_from_name"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_alignStart="@id/widget_from_label"
                 android:layout_below="@id/widget_from_label"
+                android:layout_alignWithParentIfMissing="true"
+                android:layout_marginStart="10dp"
                 android:layout_marginTop="2dp"
+                android:layout_toEndOf="@id/widget_dot_from"
                 android:fontFamily="@font/arimo"
                 android:maxLines="2"
-                android:textColor="@color/ink"
+                android:textColor="@color/widget_ink"
                 android:textFontWeight="500"
                 android:textSize="15sp" />
 
@@ -155,7 +161,7 @@
                 android:maxLines="1"
                 android:text="@string/to"
                 android:textAllCaps="true"
-                android:textColor="@color/ink2"
+                android:textColor="@color/widget_ink2"
                 android:textFontWeight="600"
                 android:textSize="11sp" />
 
@@ -163,12 +169,13 @@
                 android:id="@+id/widget_to_name"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_alignStart="@id/widget_from_label"
                 android:layout_below="@id/widget_to_label"
+                android:layout_marginStart="10dp"
                 android:layout_marginTop="2dp"
+                android:layout_toEndOf="@id/widget_dot_from"
                 android:fontFamily="@font/arimo"
                 android:maxLines="2"
-                android:textColor="@color/ink"
+                android:textColor="@color/widget_ink"
                 android:textFontWeight="500"
                 android:textSize="15sp" />
 
@@ -203,7 +210,7 @@
                 android:fontFamily="@font/arimo"
                 android:fontFeatureSettings="tnum"
                 android:maxLines="2"
-                android:textColor="@color/ink2"
+                android:textColor="@color/widget_ink2"
                 android:textSize="13sp" />
         </RelativeLayout>
     </LinearLayout>

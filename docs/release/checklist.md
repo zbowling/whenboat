@@ -5,6 +5,11 @@ Development values are clearly marked in config and must not ship. Last
 reviewed 2026-12-06 against the builds and
 [../testing.md](../testing.md).
 
+**Woodstock by WhenBoat** (`com.whenboat.woodstock`), the water-shuttle
+variant built from the same code, has its own section:
+[Woodstock by WhenBoat](#woodstock-by-whenboat). Everything else here
+(identity, data rights, legal pages, Cloudflare, policy) applies to it too.
+
 **Still pending owner authorization, and not done by any agent:**
 production deploys (API, ingest, board, site), enabling live 511, and
 store submission. Staging deploys and the advisory CLI against staging or
@@ -13,27 +18,48 @@ production also need the owner's Cloudflare login.
 ## Identity, contact and legal pages
 
 - [ ] **Publisher legal name, postal address and jurisdiction.** Used in the
-  privacy, terms and support pages.
-- [ ] **Support email address.** Used on `/privacy`, `/terms` and
-  `/support`; the apps link to `whenboat.com/support`.
+  privacy, terms and support pages. The name is set: **Zac Bowling** (owner,
+  2026-12-06, "for now"), filled in on `/privacy`, `/terms` and the site
+  footer (`© 2026 Zac Bowling`). The postal address is set: **PO Box 994,
+  1415 Webster St, Alameda, CA** (owner, 2026-12-06), on `/privacy`; add
+  the box's ZIP code if it differs from what the post office uses. Governing
+  law is set: California, with Alameda County courts, subject to mandatory
+  consumer law where the rider lives (owner, 2026-12-06, on `/terms`). Every
+  legal page reads "Last updated: December 6, 2026". Still open: the GDPR /
+  US state-law paragraph (`/privacy`), the logo line and the license
+  confirmations (`/licenses`, `/terms`), and a legal review. Both sites were redeployed with these values on
+  2026-12-06.
+- [x] **Support email address:** `hello@whenboat.com` (owner, 2026-12-06),
+  filled in on `/privacy`, `/terms` and `/support`. The apps link to
+  `whenboat.com/support`.
+- [x] **`hello@whenboat.com` delivers.** Cloudflare Email Routing is on for
+  the whenboat.com zone (enabled 2026-12-06 on your go-ahead): one literal
+  rule forwards `hello@` to your verified personal inbox, and the catch-all
+  drops. Cloudflare added the MX and SPF records.
 - [ ] **Fill every `[OWNER: …]` placeholder** in the legal and support
   pages (they ship to riders as written):
-  - `web/src/pages/privacy.md`: legal name, postal address, support email
-    (twice), the GDPR / US state-law paragraph, the Workers Logs sentence,
+  - `web/src/pages/privacy.md`: legal name, postal address, the GDPR / US state-law paragraph, the Workers Logs sentence,
     the publication date
   - `web/src/pages/terms.md`: legal name, governing law and jurisdiction,
-    support email, the data-license confirmation, 511 authorization, the
+    the data-license confirmation, 511 authorization, the
     publication date
   - `web/src/pages/licenses.md`: the SF Bay Ferry license, the Pixabay
     horn license, ownership of (or the license for) the logo, the
     publication date
-  - `web/src/pages/support.md`: support email, publication date
+  - `web/src/pages/support.md`: publication date
   - `web/src/pages/apps.astro`: the store URLs (in
     `web/src/data/store-links.json`)
   - `web/src/layouts/Legal.astro` and `web/site/layouts/Legal.astro`: the
     "Last updated" date
 - [ ] **Effective dates** for the privacy and terms pages. No date is
   invented in the drafts.
+- [ ] **The legal pages name Woodstock.** `/privacy` says it covers "the
+  WhenBoat apps for iPhone, iPad, Mac, Apple Watch and Android", and none
+  of the pages mentions Woodstock by WhenBoat, whose settings link to the
+  same `/privacy`, `/terms`, `/licenses` and `/support` (and whose store
+  listings will too). Add it (iPhone, iPad, Android) to their scope before
+  submitting it. It collects and sends the same data, so nothing else on
+  them changes ([../privacy/inventory.md](../privacy/inventory.md#woodstock-by-whenboat)).
 - [ ] **Legal review** of every page marked "Draft — requires owner review".
 
 ## Data rights (verify before any public release)
@@ -60,13 +86,19 @@ production also need the owner's Cloudflare login.
 - [ ] **Horn sound.** Confirm the Pixabay Content License on the item's page
   (ID 103003) at publication.
 - [ ] **Logo.** Confirm ownership of, or the license for, the mark.
-- [ ] **"Woodstock" name and trademark.** whenboat.com shows "Meet Woodstock
-  by WhenBoat." and the design studies propose a Woodstock app (not built).
-  Pick the name and clear "Woodstock" for trademark (it is also a
-  well-known cartoon character and a festival). The advisory example text
-  uses it only as the shuttle boat's name.
+- [ ] **"Woodstock" trademark.** The name is decided: the owner accepted
+  the store name **"Woodstock by WhenBoat"** (home-screen name
+  "Woodstock") on 2026-12-05, knowing an iOS app called "Woodstock Water
+  Shuttle" already exists, and isn't worried about confusion. The name is
+  the shuttle boat's (MV Woodstock); whenboat.com shows "Meet Woodstock by
+  WhenBoat.", and the advisory example text uses it only as the boat's
+  name. Still yours before submission: a trademark clearance check on
+  "Woodstock" (it is also a well-known cartoon character and a festival;
+  the apps never use bird imagery), and reserving the name in App Store
+  Connect (app names must be unique there) and Play Console.
 - [ ] **No operator endorsement.** Store text and the sites say WhenBoat is
-  independent. Don't use operator logos.
+  independent. Don't use operator logos. Woodstock's About says `Not
+  affiliated with San Francisco Bay Ferry.` right next to the attribution.
 
 ## Apple: signing, App IDs and capabilities
 
@@ -84,10 +116,15 @@ production also need the owner's Cloudflare login.
   | `com.whenboat.app.watchkitapp` | watchOS | **App Groups** `group.com.whenboat.watch` |
   | `com.whenboat.app.watchkitapp.complications` | watchOS | **App Groups** `group.com.whenboat.watch` |
   | `com.whenboat.uitests` | iOS (development only) | none |
+  | `com.whenboat.woodstock` (Woodstock) | iOS, iPadOS | **App Groups** `group.com.whenboat.woodstock`; **Time Sensitive Notifications** |
+  | `com.whenboat.woodstock.widgets` (Woodstock) | iOS, iPadOS | **App Groups** `group.com.whenboat.woodstock` |
+  | `com.whenboat.woodstock.uitests` (Woodstock) | iOS (development only) | none |
 
   Nothing else needs a capability: Live Activities are an Info.plist key,
   there is no push, App Intents need no SiriKit entitlement, and background
-  fetch is an Info.plist mode. Details:
+  fetch is an Info.plist mode. Woodstock has no Live Activities key, no URL
+  scheme and no associated domains; its background refresh
+  (`com.whenboat.woodstock.refresh`) is an Info.plist entry. Details:
   [../platforms/apple.md](../platforms/apple.md#capabilities-the-owner-must-enable-release-checklist).
 - [ ] **Distribution signing**: an App Store Connect API key (or Xcode
   Cloud) for upload, and a Developer ID certificate if the Mac app is also
@@ -96,33 +133,37 @@ production also need the owner's Cloudflare login.
 ## Android: signing and Play
 
 - [x] **`applicationId`** is `com.whenboat.app` (`android/gradle.properties`,
-  owner decision).
+  owner decision). Woodstock's flavor is `com.whenboat.woodstock`
+  (`woodstock.applicationId` in the same file), label `Woodstock`.
 - [ ] **Upload keystore**, kept outside git (`android/keystore.properties`),
   and **Play App Signing** enrollment.
 - [ ] **Play declarations:** the exact-alarm use (`SCHEDULE_EXACT_ALARM`,
   rider-requested leave alerts; the app falls back to inexact alarms and
   says so) and `POST_PROMOTED_NOTIFICATIONS` (Android 16 Live Updates, the
-  leave countdown).
+  leave countdown). Woodstock declares the exact-alarm use too, but not
+  `POST_PROMOTED_NOTIFICATIONS`: its manifest removes it.
 - [ ] **Which web host owns the verified app links** (`whenboat.webHost`,
   currently `whenboat.com`), and publish its `/.well-known/assetlinks.json`
-  with the upload and app-signing certificate fingerprints.
+  with the upload and app-signing certificate fingerprints. Woodstock
+  claims no links, so it needs no entry there.
 
 ## Cloudflare: account, zones and routes
 
 - [ ] **Domains.** Decided (2026-12-06): API `api.whenboat.com`, departure
   board `whenboat.app`, marketing, legal and support pages `whenboat.com`
-  (and `www.whenboat.com`). Buying the domains and setting up DNS is not
-  done and needs your approval.
-- [ ] **Zones on your Cloudflare account** for `whenboat.com` and
-  `whenboat.app`. The first production deploy of each Worker creates its
-  custom domain from these routes:
+  (and `www.whenboat.com`). Both domains are registered through Cloudflare
+  and their zones are on your account.
+- [ ] **Production Workers.** The zones for `whenboat.com` and
+  `whenboat.app` exist. The first production deploy of each Worker creates
+  its custom domain from these routes:
   - `service/wrangler.api.jsonc` → `whenboat-api-production` on
-    `api.whenboat.com` (`workers_dev: false`)
-  - `web/wrangler.jsonc` → `whenboat-web` on `whenboat.app`
+    `api.whenboat.com` (`workers_dev: false`). **Not deployed.**
+  - `web/wrangler.jsonc` → `whenboat-web` on `whenboat.app`. **Deployed
+    2026-12-06.**
   - `web/wrangler.site.jsonc` → `whenboat-site` on `whenboat.com` and
-    `www.whenboat.com`
+    `www.whenboat.com`. **Deployed 2026-12-06.**
   - `service/wrangler.ingest.jsonc` → `whenboat-ingest-production` (cron
-    only, no route)
+    only, no route). **Not deployed.**
 
   The values are set in `apple/Config/Base.xcconfig` (`WB_API_BASE`,
   `WB_SITE_BASE`), `android/gradle.properties` (`whenboat.apiBase.release`,
@@ -218,20 +259,109 @@ decided by an agent.
   weekends. All are offered in the terminal picker; hiding them on such
   days would be a separate decision.
 
+## Woodstock by WhenBoat
+
+The water-shuttle variant ([../design/woodstock.md](../design/woodstock.md)),
+built 2026-12-06 for iPhone, iPad and Android phones from the same engine,
+fixtures, timetable snapshot, API and shared code. What ran where:
+[../testing.md](../testing.md#woodstock-by-whenboat).
+
+- [x] **Identifiers in the builds.** Store name `Woodstock by WhenBoat`,
+  home-screen name `Woodstock`. Apple: `com.whenboat.woodstock` and
+  `com.whenboat.woodstock.widgets`, App Group `group.com.whenboat.woodstock`
+  (its own, so nothing is shared with WhenBoat's store). Android:
+  `com.whenboat.woodstock`. The name is accepted; the trademark check is
+  open ([above](#data-rights-verify-before-any-public-release)).
+- [ ] **Register Woodstock's App IDs** (the Woodstock rows in the Apple
+  table above) before any signed device or release build. Every Woodstock
+  run so far was on a simulator or emulator.
+- [ ] **Version numbers.** Woodstock uses WhenBoat's today: Apple
+  `MARKETING_VERSION` 1.0.0, build 1 (`apple/project.yml`); Android
+  `versionName` 0.1.0, `versionCode` 1 (`android/app/build.gradle.kts`).
+  Decide whether it keeps them or gets its own.
+- [ ] **Android signing.** Both flavors read the same
+  `android/keystore.properties`. Decide whether Woodstock uses the same
+  upload key, and enroll it in Play App Signing as its own app.
+- [ ] **Store listings** for Woodstock as its own app in App Store Connect
+  and Play Console: the DRAFT name, subtitle, description and keywords,
+  reviewer notes and the screenshots list in
+  [store-worksheet.md](store-worksheet.md#woodstock-by-whenboat). The
+  privacy answers are WhenBoat's. Play icon:
+  `android/store/woodstock/play-icon-512.png` (generated by `make assets`).
+- [ ] **Telemetry and the user agent.** Woodstock's anonymous route counts
+  look exactly like WhenBoat's (`platform` `ios` or `android`, `source`
+  `browse`, or `reminder` on Android; the shuttle's two directions only),
+  so the server can't tell the apps apart. Android sends WhenBoat's user agent
+  (`WhenBoat-Android/<version>`); Apple sends the system's default. Decide
+  whether Woodstock should identify itself (an additive change to the
+  telemetry contract).
+
+Product decisions that are yours (nothing here was decided by an agent;
+the builds keep the engine's wording and the shared behaviour):
+
+- [ ] The noun `ferry` for the shuttle, in engine strings (`5:26 ferry`,
+  `Time to leave for the ferry`) and in the widget gallery copy (`Leave for
+  the ferry`).
+- [ ] Light or dark by default. Woodstock follows the system setting now.
+- [ ] Mondays and other no-service days. Woodstock (Apple and Android)
+  shows tomorrow's first boats under `No boats today`, each with `tomorrow`
+  under its time (the shared row rule; WhenBoat shows the shuttle the same
+  way). Study D draws no rows.
+- [ ] Default dock times and margin before the rider sets any: WhenBoat's
+  browse defaults (10 min to each dock, 5 min margin) today. The study's
+  8 + 2 appear only in demo mode.
+- [ ] Attribution in About only (`Timetable data from San Francisco Bay
+  Ferry.` next to `Not affiliated with San Francisco Bay Ferry.`): the
+  approved footer drops WhenBoat's operator segment. Whether that is enough
+  depends on the feed's license, still unverified (above).
+- [ ] Dock labels in notification bodies. Engine strings keep the data's
+  short names (`from Alameda Bohol Circle to Jack London Water Shuttle`);
+  using `Alameda Landing` / `Jack London Square` there would be an engine
+  change.
+- [ ] Apple, from AX1 text sizes up: where the direction switch's halves
+  stack, VoiceOver gets a tab row of the two halves instead of the
+  segmented control (the spec allows either).
+- [ ] Optional taste check on the icon: the iOS dark variant is the same
+  opaque navy tile, and the tinted variant a white boat over a `#8C8C8C`
+  sea.
+
+Not built yet:
+
+- [ ] **The ride line** (`7 min ride`, in study D's route block). It needs
+  an engine ride label pinned in `service/fixtures` and implemented in
+  TypeScript, Swift and Kotlin before either app can show it
+  ([../design/woodstock.md](../design/woodstock.md#ride-line)). Woodstock
+  leaves it out on both platforms until then.
+
+On hardware (record each in [../testing.md](../testing.md)):
+
+- [ ] The horn from a Woodstock leave alert on an iPhone and an Android
+  phone (locked, silent mode off and on, under Focus / Do Not Disturb).
+- [ ] VoiceOver on the direction switch at the default size and from AX1
+  (`Selected`, `1 of 2`, `Tab`); TalkBack on a physical phone (it was run
+  on the emulator only).
+- [ ] The Lock Screen inline accessory (no test places it), Android 10–11
+  widget sizing, and a release build of each app on a device.
+
 ## Engineering blockers found while compiling this list
 
 Not owner inputs, but they block a release:
 
-- [ ] **In-app third-party notices.** `/licenses` says the apps list their
-  own notices, but neither does: both apps link to `/licenses`, which
-  doesn't list Android's Apache-2.0 components or Arimo (OFL 1.1), and the
-  OFL text in the APK (`assets/licenses/arimo-OFL.txt`) is never shown.
+- [ ] **In-app third-party notices.** `/licenses` now names the Android
+  app's Apache-2.0 components and Arimo (OFL 1.1), and both apps' Settings
+  link to it. Still open: whether a link is enough, or the apps should
+  show the license texts themselves. Apache-2.0 asks that recipients get a
+  copy of the license, and the OFL text ships in the APK
+  (`assets/licenses/arimo-OFL.txt`) but is never shown. `/licenses` also
+  speaks only of "the WhenBoat apps", so it needs to name Woodstock (see
+  the identity item above). Decide with your legal review.
 - [ ] **Stale screenshots** listed in [../testing.md](../testing.md#screenshots).
-- [ ] **CI has not run on the 2026-12-06 changes** (nothing is pushed).
-- [ ] **Fixture gaps** that only some implementations check today (the
-  reconcile edges and the per-pair board cases in
-  [../testing.md](../testing.md#shared-spec-golden-fixtures)) belong in
-  `service/fixtures/build.mjs` so every client runs them.
+- [ ] **Fixture gaps** that only some implementations check today belong
+  in `service/fixtures/build.mjs` so every client runs them. The reconcile
+  edges and the re-key edges are pinned now. What's left is in
+  [../testing.md](../testing.md#shared-spec-golden-fixtures). One is a
+  decision first: the delivery `show` body when the board doesn't list the
+  sailing, where the three engines differ.
 
 ## Secrets (set in CI or `wrangler secret put`; never in git)
 

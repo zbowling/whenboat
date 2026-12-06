@@ -23,7 +23,7 @@ public struct DismissButton: View {
     }
 }
 
-/// ⓘ, or for `NO_SERVICE` a circle with a slash: the same size and `blue`.
+/// ⓘ, or for `NO_SERVICE` a circle with a slash: the same size, in `accent` (`blue`).
 public struct AdvisoryGlyphView: View {
     let glyph: AdvisoryGlyph
     public init(_ glyph: AdvisoryGlyph) { self.glyph = glyph }
@@ -31,7 +31,7 @@ public struct AdvisoryGlyphView: View {
     public var body: some View {
         Image(systemName: glyph == .noService ? "nosign" : "info.circle")
             .font(.wbNote)
-            .foregroundStyle(WB.blue)
+            .foregroundStyle(WB.accent)
             .accessibilityHidden(true)
     }
 }

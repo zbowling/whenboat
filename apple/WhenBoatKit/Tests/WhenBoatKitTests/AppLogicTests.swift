@@ -30,6 +30,49 @@ struct AppLogicTests {
         #expect(back == s)
     }
 
+    /// A store of its own, removed when the test ends.
+    private func withSettingsStore(_ body: (SettingsStore) throws -> Void) throws {
+        let suite = "wb-settings-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        try body(SettingsStore(defaults: defaults))
+    }
+
+    /// Reset forgets every choice but whether route counts are shared. A
+    /// rider whose other settings were already the defaults turned route
+    /// counts off, then Reset: before, Reset emptied the store and the app
+    /// saved only a change (none here), so the next load (the app's next
+    /// activation, the Mac's popover or window) found the default, on.
+    @Test func resetKeepsRouteCountsOffForTheNextLoad() throws {
+        try withSettingsStore { store in
+            var off = UserSettings()
+            off.telemetryEnabled = false
+            store.save(off)
+            store.reset()
+            #expect(store.load().telemetryEnabled == false, "the next load finds route counts still off")
+            #expect(store.load() == off)
+
+            var commuter = off
+            commuter.commutes = [DemoData.commute]
+            commuter.defaultCommuteId = DemoData.commute.id
+            store.save(commuter)
+            store.reset()
+            #expect(store.load() == off, "every other choice back to its default")
+        }
+    }
+
+    /// The app passes its own choice (demo mode's off may never have been
+    /// stored), and Reset stores it whether or not anything else changes.
+    @Test func resetStoresTheChoiceItIsGiven() throws {
+        try withSettingsStore { store in
+            let fresh = store.reset(keepingTelemetry: false)
+            #expect(fresh.telemetryEnabled == false)
+            #expect(store.load() == fresh, "stored at once, never left empty")
+            #expect(store.reset(keepingTelemetry: true).telemetryEnabled)
+            #expect(store.load() == UserSettings(), "on, as chosen")
+        }
+    }
+
     /// The demo timetable reproduces the canonical answer at the screenshot instant.
     @Test func demoDataAnswersTheCanonicalScreenshot() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("wb-test-\(UUID().uuidString)")

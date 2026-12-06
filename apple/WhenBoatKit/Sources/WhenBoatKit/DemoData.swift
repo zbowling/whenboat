@@ -6,6 +6,13 @@ import Foundation
 public enum DemoData {
     public static let zone = "America/Los_Angeles"
     public static let screenshotInstant = WBTime.parse("2026-12-07T16:48:00-08:00")!
+    /// Woodstock's screenshot instant: Tue 2026-12-08 5:04 PM, the approved
+    /// study's moment (a Monday has no water shuttle).
+    public static let waterShuttleInstant = WBTime.parse("2026-12-08T17:04:00-08:00")!
+
+    /// Which synthetic network: WhenBoat's San Francisco Bay demo, or the
+    /// Oakland–Alameda Water Shuttle alone, for Woodstock by WhenBoat.
+    public enum Network: Sendable { case bay, waterShuttle }
 
     static let terminals: [Terminal] = [
         .init(
@@ -48,16 +55,46 @@ public enum DemoData {
         ("HB", ["harbor-bay", "sf-ferry-building"], ["06:30", "07:30", "08:30"], [], 25),
     ]
 
+    /// The synthetic water shuttle: the real terminal ids (so Woodstock's dock
+    /// labels apply) on a made-up timetable, one boat shuttling every 22
+    /// minutes with a 7-minute ride, every day but Monday.
+    static let shuttleTerminals: [Terminal] = [
+        .init(
+            id: "alameda-bohol-circle", name: "Alameda Bohol Circle Dock", shortName: "Alameda Bohol Circle", operator: "demo",
+            url: nil, wheelchairBoarding: true, destinations: ["jack-london-water-shuttle"]),
+        .init(
+            id: "jack-london-water-shuttle", name: "Jack London Square Water Shuttle Dock", shortName: "Jack London Water Shuttle",
+            operator: "demo", url: nil, wheelchairBoarding: true, destinations: ["alameda-bohol-circle"]),
+    ]
+
+    static func catalog(_ network: Network) -> [Terminal] { network == .bay ? terminals : shuttleTerminals }
+
+    /// (route, stops, times, minutes between stops) running on an ISO weekday.
+    static func sailings(_ network: Network, weekday: Int) -> [(String, [String], [String], Int)] {
+        switch network {
+        case .bay:
+            return patterns.map { ($0.0, $0.1, weekday >= 6 ? $0.3 : $0.2, $0.4) }
+        case .waterShuttle:
+            guard weekday != 1 else { return [] }
+            // From Alameda every 22 minutes 7:10 AM to 7:16 PM; back 11 minutes after each.
+            let starts = stride(from: 7 * 60 + 10, through: 19 * 60 + 16, by: 22)
+            let clock = { (m: Int) in String(format: "%02d:%02d", m / 60, m % 60) }
+            return [
+                ("77075", ["alameda-bohol-circle", "jack-london-water-shuttle"], starts.map(clock), 7),
+                ("77075", ["jack-london-water-shuttle", "alameda-bohol-circle"], starts.map { clock($0 + 11) }, 7),
+            ]
+        }
+    }
+
     static let schedule = ScheduleInfo(
         version: "demo-1", synthetic: true,
         source: .init(id: "demo", name: "WhenBoat demo (synthetic, not a real timetable)", feedVersion: "demo-1", url: nil),
         coverage: nil)
 
-    public static func day(_ date: String) -> DayFile {
-        let weekend = WBTime.isoWeekday(date) >= 6
+    public static func day(_ date: String, network: Network = .bay) -> DayFile {
         var trips: [DayTrip] = []
-        for (route, stops, weekday, weekendTimes, gap) in patterns {
-            for t in weekend ? weekendTimes : weekday {
+        for (route, stops, times, gap) in sailings(network, weekday: WBTime.isoWeekday(date)) {
+            for t in times {
                 let h = Int(t.prefix(2))!, m = Int(t.suffix(2))!
                 let start = WBTime.instant(date: date, hour: h, minute: m, zone: zone)
                 let s = stops.enumerated().map { i, terminal in
@@ -78,7 +115,7 @@ public enum DemoData {
     }
 
     /// Writes a three-week demo snapshot around `now` into `store`.
-    public static func install(into store: SnapshotStore, now: Date) {
+    public static func install(into store: SnapshotStore, now: Date, network: Network = .bay) {
         let today = WBTime.localDate(now, zone)
         let start = WBTime.addDays(today, -1)
         let end = WBTime.addDays(today, 20)
@@ -99,11 +136,12 @@ public enum DemoData {
         do {
             let staging = try store.stage(version: schedule.version)
             try staging.write(
-                TerminalCatalog(apiVersion: 1, region: "sfbay", scheduleVersion: schedule.version, terminals: terminals, retired: []),
+                TerminalCatalog(
+                    apiVersion: 1, region: "sfbay", scheduleVersion: schedule.version, terminals: catalog(network), retired: []),
                 to: "terminals.json")
             var d = start
             while d < end {
-                var file = day(d)
+                var file = day(d, network: network)
                 file.schedule.coverage = coverage
                 try staging.write(file, to: "days/\(d).json")
                 d = WBTime.addDays(d, 1)
@@ -117,6 +155,16 @@ public enum DemoData {
         } catch {
             assertionFailure("demo install failed: \(error)")
         }
+    }
+
+    /// Woodstock's demo choices on the water shuttle: the approved study's
+    /// 8 minutes to each dock and a 2 minute margin, Towards Oakland.
+    public static func waterShuttleSettings(_ s: UserSettings) -> UserSettings {
+        let pair = FixedPair.waterShuttle
+        var s = s
+        s.accessMinutesByTerminal = [pair.a: 8, pair.b: 8]
+        s.browseMarginMinutes = 2
+        return pair.choosing(.outbound, in: s)
     }
 
     /// The screenshot commute: home Alameda Seaplane, work SF Ferry Building.

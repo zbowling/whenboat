@@ -7,25 +7,147 @@ import UIKit
 import AppKit
 #endif
 
-/// Design tokens for calm v3 "Sky panel" (docs/design/tokens.md). The names
+/// Which product this process draws: WhenBoat (calm v3 "Sky panel") or
+/// Woodstock by WhenBoat (study D "Harbor night", docs/design/woodstock.md).
+/// Read once from the bundle's Info.plist key `WBVariant`, which only the
+/// Woodstock app and its widget extension set (`woodstock`).
+public enum WBVariant: String, Sendable {
+    case whenBoat, woodstock
+
+    public static let current: Self =
+        (Bundle.main.object(forInfoDictionaryKey: "WBVariant") as? String).flatMap(Self.init(rawValue:)) ?? .whenBoat
+}
+
+/// Design tokens for calm v3 "Sky panel" (docs/design/tokens.md) and, in the
+/// Woodstock app, study D "Harbor night" (docs/design/woodstock.md). The names
 /// match Android and the web exactly. Light, dark and both increased-contrast
 /// sets resolve at runtime; the watch is always dark.
 public enum WB {
+    static let harbor = WBVariant.current == .woodstock
+
     /// The page.
-    public static let bg = dynamic(light: 0xFFFFFF, dark: 0x08172A, lightHC: 0xFFFFFF, darkHC: 0x000000)
-    /// The answer panel, the flip button and the reminder sheet's alert block.
-    public static let panel = dynamic(light: 0xF3F8FE, dark: 0x0D2038, lightHC: 0xEEF5FE, darkHC: 0x0A1A30)
-    /// Primary text, the number, the boat.
-    public static let ink = dynamic(light: 0x0B2545, dark: 0xEAF2FF, lightHC: 0x04152B, darkHC: 0xFFFFFF)
+    public static let bg = harbor ? Harbor.bg : Sky.bg
+    /// The answer panel, the flip button (the direction switch's chosen half) and the reminder sheet's alert block.
+    public static let panel = harbor ? Harbor.panel : Sky.panel
+    /// Primary text, the number (WhenBoat), the boat (WhenBoat).
+    public static let ink = harbor ? Harbor.ink : Sky.ink
     /// Secondary text, labels, the footnote.
-    public static let ink2 = dynamic(light: 0x5B6B82, dark: 0x93A6C0, lightHC: 0x33445C, darkHC: 0xC9D6E8)
-    /// The single accent: lead, links, the route line, the bell, the wave, the mark's speed dash.
-    public static let blue = dynamic(light: 0x1B6CD8, dark: 0x6EAEFF, lightHC: 0x0B4FA8, darkHC: 0x9CC8FF)
+    public static let ink2 = harbor ? Harbor.ink2 : Sky.ink2
+    /// WhenBoat's single accent: lead, links, the route line, the bell, the wave, the mark's speed dash.
+    /// Shared components use the roles below; only WhenBoat's own surfaces (the flip, the Live Activity) use it directly.
+    public static let blue = Sky.blue
     /// Row hairlines.
-    public static let rule = dynamic(light: 0xE4ECF6, dark: 0x17304D, lightHC: 0x9DB3CC, darkHC: 0x4C6A90)
+    public static let rule = harbor ? Harbor.rule : Sky.rule
+
+    // MARK: Roles (docs/design/woodstock.md, "Role mapping")
+
+    // In WhenBoat each role is exactly the token it always was, so WhenBoat
+    // renders unchanged; Woodstock passes its own.
+
+    /// Actions and links, bells, note glyphs, the primary button's fill, form tints: `blue` | `ink`.
+    public static let accent = harbor ? Harbor.ink : blue
+    /// `Leave in`: `blue` | `ink2`.
+    public static let lead = harbor ? Harbor.ink2 : blue
+    /// The detail's middle dot: `blue` | `ink2`.
+    public static let dot = harbor ? Harbor.ink2 : blue
+    /// The answer number and its unit, and `Leave now`: `ink` | `num` (yellow in dark).
+    public static let number = harbor ? Harbor.num : Sky.ink
+    /// Graphics only, never text: route dots, speed dashes: `blue` | `sea`.
+    public static let sea = harbor ? Harbor.sea : blue
+    /// The wave's stroke: `blue` at 70 % | `sea`.
+    public static let wave = harbor ? Harbor.sea : blue.opacity(0.7)
+    /// The route's dashed line: `blue` at 55 % | `sea`.
+    public static let routeLine = harbor ? Harbor.sea : blue.opacity(0.55)
+    /// The boat on the wave (hull and funnel): `ink` | `boat` (yellow).
+    public static let boat = harbor ? Harbor.boat : Sky.ink
+    /// The boat's outline: none | `edge` (ink, in the light sets only).
+    public static let boatEdge: Color? = harbor ? Harbor.edge : nil
+
+    /// Calm v3 "Sky panel".
+    enum Sky {
+        static let bg = dynamic(light: 0xFFFFFF, dark: 0x08172A, lightHC: 0xFFFFFF, darkHC: 0x000000)
+        static let panel = dynamic(light: 0xF3F8FE, dark: 0x0D2038, lightHC: 0xEEF5FE, darkHC: 0x0A1A30)
+        static let ink = dynamic(light: 0x0B2545, dark: 0xEAF2FF, lightHC: 0x04152B, darkHC: 0xFFFFFF)
+        static let ink2 = dynamic(light: 0x5B6B82, dark: 0x93A6C0, lightHC: 0x33445C, darkHC: 0xC9D6E8)
+        static let blue = dynamic(light: 0x1B6CD8, dark: 0x6EAEFF, lightHC: 0x0B4FA8, darkHC: 0x9CC8FF)
+        static let rule = dynamic(light: 0xE4ECF6, dark: 0x17304D, lightHC: 0x9DB3CC, darkHC: 0x4C6A90)
+    }
+
+    /// Study D "Harbor night" (web/brand/studies/woodstock/d-harbor-night.html,
+    /// whose token blocks and increased-contrast comment are authoritative).
+    /// Yellow means one thing: the boat, and when to leave for it.
+    enum Harbor {
+        /// One token's four values; nil is "none" (transparent).
+        struct Shades: Sendable {
+            var light: Int?
+            var dark: Int?
+            var lightHC: Int?
+            var darkHC: Int?
+            var color: Color { WB.dynamicOrClear(light: light, dark: dark, lightHC: lightHC, darkHC: darkHC) }
+        }
+
+        enum Hex {
+            static let bg = Shades(light: 0xFFFFFF, dark: 0x0B1626, lightHC: 0xFFFFFF, darkHC: 0x000000)
+            static let panel = Shades(light: 0xEEF3F9, dark: 0x13243B, lightHC: 0xE8EEF6, darkHC: 0x0B1626)
+            static let ink = Shades(light: 0x0B1626, dark: 0xF3EEE3, lightHC: 0x050B14, darkHC: 0xFFFFFF)
+            static let ink2 = Shades(light: 0x525C6C, dark: 0x9DAABD, lightHC: 0x3A4352, darkHC: 0xC3CDDB)
+            /// The number: never yellow on a light ground.
+            static let num = Shades(light: 0x0B1626, dark: 0xFFC93C, lightHC: 0x050B14, darkHC: 0xFFD34F)
+            static let boat = Shades(light: 0xFFC93C, dark: 0xFFC93C, lightHC: 0xFFC93C, darkHC: 0xFFD34F)
+            /// The boat's outline, light sets only: the yellow alone is 1.4:1 on the light panel.
+            static let edge = Shades(light: 0x0B1626, dark: nil, lightHC: 0x050B14, darkHC: nil)
+            static let sea = Shades(light: 0x4A78B8, dark: 0x5E8DCC, lightHC: 0x2C5A99, darkHC: 0x8DB4E8)
+            static let rule = Shades(light: 0xE2E8F0, dark: 0x22365A, lightHC: 0x9FB0C6, darkHC: 0x4C6A90)
+        }
+
+        static let bg = Hex.bg.color
+        static let panel = Hex.panel.color
+        static let ink = Hex.ink.color
+        static let ink2 = Hex.ink2.color
+        static let num = Hex.num.color
+        static let boat = Hex.boat.color
+        static let edge = Hex.edge.color
+        static let sea = Hex.sea.color
+        static let rule = Hex.rule.color
+    }
 
     static func rgb(_ hex: Int) -> (CGFloat, CGFloat, CGFloat) {
         (CGFloat((hex >> 16) & 0xFF) / 255, CGFloat((hex >> 8) & 0xFF) / 255, CGFloat(hex & 0xFF) / 255)
+    }
+
+    /// A token that is transparent where its set has no value (`nil`).
+    static func dynamicOrClear(light: Int?, dark: Int?, lightHC: Int?, darkHC: Int?) -> Color {
+        #if os(watchOS)
+        guard let dark else { return .clear }
+        let (r, g, b) = rgb(dark)  // the watch is always dark
+        return Color(red: r, green: g, blue: b)
+        #elseif canImport(UIKit)
+        return Color(
+            uiColor: UIColor { traits in
+                let isDark = traits.userInterfaceStyle == .dark
+                let high = traits.accessibilityContrast == .high
+                guard let hex = isDark ? (high ? darkHC : dark) : (high ? lightHC : light) else { return .clear }
+                let (r, g, b) = rgb(hex)
+                return UIColor(red: r, green: g, blue: b, alpha: 1)
+            })
+        #else
+        return Color(
+            nsColor: NSColor(name: nil) { appearance in
+                let match = appearance.bestMatch(from: [
+                    .aqua, .darkAqua, .accessibilityHighContrastAqua, .accessibilityHighContrastDarkAqua,
+                ])
+                let hex: Int?
+                switch match {
+                case .darkAqua?: hex = dark
+                case .accessibilityHighContrastAqua?: hex = lightHC
+                case .accessibilityHighContrastDarkAqua?: hex = darkHC
+                default: hex = light
+                }
+                guard let hex else { return .clear }
+                let (r, g, b) = rgb(hex)
+                return NSColor(srgbRed: r, green: g, blue: b, alpha: 1)
+            })
+        #endif
     }
 
     static func dynamic(light: Int, dark: Int, lightHC: Int, darkHC: Int) -> Color {
@@ -175,5 +297,23 @@ public extension View {
     /// The uppercase label style used for FROM / TO and section headers.
     func wbLabelStyle() -> some View {
         font(.wbLabel).tracking(0.88).textCase(.uppercase).foregroundStyle(WB.ink2)
+    }
+}
+
+// MARK: Terminal labels
+
+public extension EnvironmentValues {
+    /// Visible labels that stand in for terminal names, keyed by terminal id:
+    /// Woodstock's dock labels (`Alameda Landing`, `Jack London Square`,
+    /// docs/design/woodstock.md). Empty in WhenBoat, which shows the data's names.
+    /// Never used in engine strings, which keep the data's names verbatim.
+    @Entry var terminalLabels: [String: String] = [:]
+}
+
+public extension TerminalRef {
+    /// The label a companion app gives this terminal, else the data's `name`
+    /// (`short`: `shortName`).
+    func label(_ labels: [String: String], short: Bool = false) -> String {
+        labels[id] ?? (short ? shortName : name)
     }
 }

@@ -38,6 +38,11 @@ products_for() {
     service/fixtures/*|service/contracts/*) echo fixtures; echo web; echo service; echo apple; echo android ;;
     service/*) echo service ;;
     web/*|docs/privacy/inventory.md|.github/workflows/web.yml) echo web ;;
+    # whenboat.com's home page imports these app screenshots (site/pages/index.astro).
+    docs/screenshots/ios/widget-small-render.png|docs/screenshots/ios/widget-small-dark-render.png|\
+    docs/screenshots/ios/live-activity-lock-screen.png|docs/screenshots/ios/reminder-3-armed.png|\
+    docs/screenshots/android/main-dark.png|docs/screenshots/ipad/main-light.png|\
+    docs/screenshots/watch/app.png|docs/screenshots/woodstock/ios/main-dark.png) echo web ;;
     apple/*|.github/workflows/apple.yml) echo apple ;;
     android/*|.github/workflows/android.yml) echo android ;;
   esac
@@ -115,6 +120,12 @@ for product in "$@"; do
           step apple "build ${dest#*=}" bash -c "cd apple && xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoat -destination '$dest' -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build -quiet"
         done
         step apple "build watchOS" bash -c "cd apple && xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoatWatch -destination 'generic/platform=watchOS Simulator' -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build -quiet"
+        # Woodstock by WhenBoat: the iPhone and iPad variant and its widgets, from the shared code.
+        step apple "build Woodstock (iOS)" bash -c "cd apple && xcodebuild -project WhenBoat.xcodeproj -scheme Woodstock -destination 'generic/platform=iOS Simulator' -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build -quiet"
+        # The UI tests compile (they run in apple/scripts/*-acceptance.sh on fresh simulators).
+        for scheme in WhenBoatUITests WoodstockUITests; do
+          step apple "build $scheme" bash -c "cd apple && xcodebuild -project WhenBoat.xcodeproj -scheme $scheme -destination 'generic/platform=iOS Simulator' -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build-for-testing -quiet"
+        done
       fi
       ;;
     android)
@@ -126,11 +137,14 @@ for product in "$@"; do
       fi
       step android "lint (spotless/ktlint + detekt)" bash -c "cd android && ./gradlew -q spotlessCheck detekt"
       step android "core vs golden fixtures" bash -c "cd android && ./gradlew -q :core:test"
-      # Same as CI: unit tests plus the Roborazzi golden comparison.
-      step android "app unit + screenshot goldens" bash -c "cd android && ./gradlew -q :app:testDebugUnitTest :app:verifyRoborazziDebug"
+      # Same as CI, per product flavor: unit tests plus the Roborazzi golden comparison.
+      # whenboat = WhenBoat (src/test, goldens in src/test/screenshots); woodstock = Woodstock
+      # by WhenBoat (its own tests in src/testWoodstock, goldens in src/testWoodstock/screenshots).
+      step android "WhenBoat: unit + screenshots" bash -c "cd android && ./gradlew -q :app:testWhenboatDebugUnitTest :app:verifyRoborazziWhenboatDebug"
+      step android "Woodstock: unit + screenshots" bash -c "cd android && ./gradlew -q :app:testWoodstockDebugUnitTest :app:verifyRoborazziWoodstockDebug"
       if [ "$FAST" != 1 ]; then
-        step android "Android Lint" bash -c "cd android && ./gradlew -q :app:lintDebug"
-        step android "assemble debug APK" bash -c "cd android && ./gradlew -q :app:assembleDebug"
+        step android "Android Lint (both flavors)" bash -c "cd android && ./gradlew -q :app:lintWhenboatDebug :app:lintWoodstockDebug"
+        step android "assemble debug APKs (both)" bash -c "cd android && ./gradlew -q :app:assembleWhenboatDebug :app:assembleWoodstockDebug"
       fi
       ;;
     *) echo "unknown product: $product (use fixtures web service apple android all)"; exit 2 ;;

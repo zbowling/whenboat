@@ -4,7 +4,9 @@ Kotlin + Jetpack Compose (Material 3 restyled with the calm v3 "Sky panel"
 tokens from [`docs/design/`](../design/README.md)), minSdk 29, compile/target
 SDK 36. Application id `com.whenboat.app` (the Kotlin namespace stays
 `dev.whenboat.app`). Code: [`android/`](../../android/). Commands:
-[`android/README.md`](../../android/README.md).
+[`android/README.md`](../../android/README.md). The same code also builds
+**Woodstock by WhenBoat** (`com.whenboat.woodstock`), the `woodstock`
+product flavor: see [Woodstock by WhenBoat](#woodstock-by-whenboat-the-woodstock-flavor).
 
 ## Architecture
 
@@ -661,10 +663,11 @@ cross-midnight or overlapping window can't be stored.
 ## Settings, persistence, backup
 
 - Settings live in a JSON DataStore (`datastore/settings.json`) with an
-  explicit `schemaVersion` (currently 2). `SettingsMigrations` upgrades one
+  explicit `schemaVersion` (currently 3). `SettingsMigrations` upgrades one
   version per step. The v1 → v2 step (one `commute` and a `use24Hour` flag
   become a list of commutes and a three-way clock preference) was written to
-  exercise the migration path. Corrupt files fall back to defaults. A file
+  exercise the migration path. v2 → v3 adds `minutesToTerminal` (empty):
+  Woodstock's time to each dock; WhenBoat doesn't set it. Corrupt files fall back to defaults. A file
   from a newer build is read leniently. `SettingsMigrationTest` covers all of
   these against a real DataStore.
 - Armed reminders: `datastore/reminders.json`. Telemetry de-duplication:
@@ -674,7 +677,8 @@ cross-midnight or overlapping window can't be stored.
   no advisories.
 - **Backup** (`data_extraction_rules.xml` for 12+, `backup_rules.xml` for
   10–11) includes **only `settings.json`**: commutes, clock format, telemetry
-  choice and reminder preferences (sound, heads-up). Excluded:
+  choice and reminder preferences (sound, heads-up); in Woodstock also the
+  remembered direction (`browse`) and the time to each dock. Excluded:
   - the timetable cache, which is re-downloadable and dated;
   - armed reminders, which are alarms tied to this device and expire within
     hours, so restoring them elsewhere would ring for stale sailings;
@@ -684,7 +688,16 @@ cross-midnight or overlapping window can't be stored.
   demo, deletes the cache (waiting for a running sync, which holds the same
   lock), puts the bundled timetable straight back (no network needed) and
   queues a sync. It keeps the rider's choice about anonymous route counts,
-  so a reset never opts anyone back in (as on Apple).
+  so a reset never opts anyone back in (as on Apple). `SettingsStore.reset`
+  is a single DataStore `updateData` that writes `AppSettings(telemetryEnabled
+  = <the stored choice>)`. The settings file is never deleted or cleared
+  first, so Apple's Reset bug can't happen here. That bug: the stored
+  settings were cleared, and the kept choice wasn't written back because
+  it equalled the in-memory value, so route counts came back on. When the
+  reset settings equal the stored ones (route counts off was the only
+  change), DataStore skips the write and the file still says off. Test:
+  AppGraphTest `resetKeepsAnOptOutThatWasTheOnlyChangeThroughAReopen` (two
+  Resets, a reopen, then a route view sends nothing).
 - **Navigation state:** the screen stack, an open reminder sheet and an
   unsaved commute draft are kept in the activity's saved state, so a rider who
   switches apps comes back to the same place even if Android ended the
@@ -704,6 +717,18 @@ cross-midnight or overlapping window can't be stored.
   whenboat.app (`web/src/data/domains.json`), which isn't an app-link host
   and doesn't redirect to whenboat.com. The owner must publish `https://whenboat.com/.well-known/assetlinks.json` with
   the release certificate for `com.whenboat.app` for verification.
+- **Woodstock** claims none of these and no scheme or host of its own: its
+  notification and widget taps are explicit intents to `MainActivity` with
+  `woodstock://sailing/{id}` and `woodstock://board?from=…&to=…`
+  (`DeepLink.sailingLink` / `boardLink`, `Variant.linkScheme`). Its
+  `DeepLink.parse` ignores `whenboat://`, every https link
+  (`Variant.webLinks`) and the shortcut and tile links (`commute`,
+  `remind`; `Variant.commuteSurfaces`). `MainActivity` is exported (it's the
+  launcher activity), so any app can still send it an explicit VIEW intent
+  with any data: the view model takes a board or sailing link only for a pair
+  the timetable serves **and** the product shows (`BrowseRoute.inProduct`: Woodstock's
+  two shuttle directions), so `woodstock://board?from=sf-ferry-building&to=oakland`
+  changes nothing.
 
 Release builds use `https://api.whenboat.com`; debug builds use
 `http://10.0.2.2:8787` (cleartext allowed only for the emulator host in the
@@ -871,6 +896,161 @@ There's no location permission, no maps and no third-party SDKs.
   the label shows once the rider makes it large. Earlier versions always show
   the label and subtitle.
 
+## Woodstock by WhenBoat (the `woodstock` flavor)
+
+Built 2026-12-06 from [`docs/design/woodstock.md`](../design/woodstock.md)
+(study D "Harbor night"). One Gradle flavor dimension, `variant`:
+`whenboat` (default, WhenBoat as before) and `woodstock` (application id
+`woodstock.applicationId` = `com.whenboat.woodstock`, label `Woodstock`).
+It is a variant, not a fork: the engine, fixtures, bundled snapshot, API,
+sync, reminders (plan, reconcile with re-key, `deliver`), per-pair day
+status, `rowDay` rows, advisory banners and every engine string are the
+shared code. The shuttle keeps working in WhenBoat unchanged.
+
+**How the code divides.**
+
+| Where | What |
+|---|---|
+| `app/src/main/.../Variant.kt` | `Variant.current` (from `BuildConfig.FLAVOR`): the app's own link scheme (`whenboat` / `woodstock`), `webLinks` (whether https board and sailing links are parsed: WhenBoat only) and `commuteSurfaces` (commutes, heads-up, shortcuts, tile, live countdown, and so the shortcut and tile links: WhenBoat only). |
+| `ui/theme/WhenBoatTheme.kt` | Woodstock's four token sets (light, dark, both increased-contrast sets from the study's `:root` blocks and comment) next to WhenBoat's. `Tokens` gained role fields that default to WhenBoat's colours: `lead` (`Leave in`), `dot` (the detail's middle dot), `num` (number, unit and `Leave now`), `sea` (route line, dots, wave, speed dash) with `routeAlpha`/`waveAlpha`, `boat` and `boatEdge`. Woodstock's `blue` is its `ink` (no text accent), so links, the remind action, bells, ⓘ, the filled button and the settings tint are `ink`. |
+| `app/src/{whenboat,woodstock}/kotlin/.../variant/VariantUi.kt` | The bridge: the same five functions in each flavor, plus `variantRoutes` (WhenBoat `null`: every pair; Woodstock the two shuttle directions, `Towards Oakland` first). MainActivity and the widget call them; WhenBoat's call its existing screens with the same arguments. `BrowseRoute.inProduct` and `defaultPair` (`RouteModel.kt`) read `variantRoutes`. |
+| `app/src/woodstock/kotlin/.../woodstock/` | `Shuttle.kt` (directions by terminal id, dock labels, footer, `woodstockUiState`), `WoodstockMainScreen.kt` (masthead, direction switch, route block, then the shared `AnswerPanel`, `Rows`, `Notice`, `AdvisoryBanner`, `EmptyPanel`), `WoodstockSettingsScreen.kt`, `WoodstockWidget.kt`. |
+| `app/src/woodstock/res/` | `app_name` and the strings that name the app, widget gallery copy, `values/colors.xml` (window chrome tokens; the widget's always-dark `widget_*` set in `values/` only), `values-night/colors.xml`, `dimens.xml` (wave and route line at 100 %), and the generated launcher icons (`make assets`). |
+| `app/src/woodstock/AndroidManifest.xml` | Removes every intent filter of `MainActivity` but the launcher's (no `whenboat://`, no verified https host, no scheme of its own), the app shortcuts, the Quick Settings tile and `POST_PROMOTED_NOTIFICATIONS`. |
+| `app/src/debug/.../ShuttleDemoTimetable.kt` | Woodstock's debug demo: a synthetic shuttle week from the fixtures' facts (dock names, 7-minute ride, no Monday boats), every 22 min from 7:10 AM to 8:00 PM, back 11 min later; the demo profile gets the study's example timing (8 min to each dock + 2 min margin). |
+
+**Shared code changes that keep WhenBoat identical.** The widget layouts and
+drawables reference `widget_*` colours (aliases of WhenBoat's tokens in
+`src/main`) and float `dimen`s for the wave and line opacity; the medium
+layout's names align to the dots rather than the captions, so they still sit
+right when Woodstock hides the captions. `Mark()` takes hull, dash and an
+optional outline (Woodstock's light boat is yellow outlined in `ink`, 2.4
+units with round joins). `AnswerPanel`, `Rows`, `Notice`, `EmptyPanel`, the
+settings' `LeaveAlertsSection`, `ResetDialog`, `Section`, `Choice` and
+`HornPreview` became `internal` (two moved to `SettingsSections.kt`).
+`SheetView` takes From/To labels (default: the terminal names). Notification
+taps and the widget build their links through `DeepLink.sailingLink` /
+`boardLink` in the product's scheme. Notifications use
+`R.color.notification_accent` (WhenBoat's `blue`, Woodstock's `sea`).
+`AppSettings.minutesToTerminal` (settings schema v3, migration v2 → v3 adds
+an empty map) is the rider's minutes to a terminal for a pair that isn't a
+commute direction; WhenBoat never sets it. Proof: WhenBoat's 33 goldens,
+re-recorded after the change, are byte-identical (SHA-1) to a re-record
+before it, and its merged debug and release manifests are identical.
+
+**Only the shuttle.** Every way a pair reaches the screen passes
+`BrowseRoute.inProduct` (`RouteModel.kt`): `resolveRoute` skips a browsed, stored or
+commute pair the product doesn't show; `defaultPair` is the first of
+`variantRoutes` the timetable serves, or none (the honest empty panel, never
+the first route the data has); `AppViewModel.setBrowse`, board links and
+sailing links (notification taps, notice alternatives) refuse other pairs.
+`woodstockUiState` also drops a shared answer whose route isn't a shuttle
+direction rather than show it under the shuttle's labels. So a stored
+`settings.browse` for another pair (as a link could leave it before this
+check) shows `Towards Oakland` on the next start. Tests:
+WoodstockModelTest (`onlyTheShuttlesTwoDirectionsAreInTheProduct`,
+`aStoredOrBrowsedPairThatIsntTheShuttleFallsBackToTowardsOakland`,
+`aTimetableWithoutTheShuttleShowsNoRouteRatherThanAnother`,
+`anotherRoutesAnswerIsNeverShownUnderTheShuttlesLabels`) and
+WoodstockSurfacesTest (over the real graph and bundle:
+`httpsShortcutAndTileLinksAreNotWoodstockLinks`,
+`aBoardLinkForAnotherPairChangesNothing`,
+`aSailingLinkForAnotherPairOpensNothing`,
+`aStoredPairThatIsntTheShuttleStartsOnTowardsOakland`).
+
+**The screen.** Masthead: the mark (`ink`, `sea` dash), `Woodstock`, `by
+WhenBoat` (one heading, `Woodstock by WhenBoat`), the gear. The direction
+switch: `Row(selectableGroup())` with `selectable(role = Role.Tab)` halves
+(48 dp), the chosen one a `panel` capsule with a 1.5 dp `ink` outline, bold;
+the other medium `ink2`. Tapping the chosen half does nothing (Compose drops
+the click from a selected node, which is what we want here); from 150 %
+font the halves stack. The choice is `settings.browse` via
+`AppViewModel.setBrowse` (device only; Reset clears it; first launch
+`Towards Oakland`); the widget reads the same store. Route block: dock labels
+(`Alameda Landing`, `Jack London Square`) on the `sea` line, one TalkBack
+element with the official names (`From Alameda Landing, Alameda Bohol Circle
+Dock, to …`), a polite live region. Then the shared banner, panel, rows,
+`Full timetable ›` (`ink2` chevron) and the footer `8 min to the dock + 2
+min margin` (`· Demo timetable` on synthetic data), pushed to the bottom of a
+short screen. On a day the pair has no trips (the engine's
+`noServiceToday`: every Monday) the screen is the study's Monday (owner
+decision 2026-12-06): no rows, and no `Remind me to leave`, neither the
+action nor the panel's tap (the panel is plain text for TalkBack), with
+30 dp from the words to the wave's box (the study's `.quiet .wave`) and
+`Full timetable ›` 4 dp under the panel, as it sits under the rows. The
+shared `AnswerPanel` does this only when it's passed
+`quietWithoutService = true`, which only Woodstock does, in both of its
+calls (route first, and answer first at large text or in a short window);
+WhenBoat keeps its rows and the remind action for tomorrow's boat in every
+state. The words are the engine's, unchanged. Tests pin each part: see
+[Woodstock Monday and the Reset check](#woodstock-monday-and-the-reset-check-2026-12-06-emulator-5562-avd-whenboat-qa-1-api-36).
+The footer is laid out by `DotSeparatedText` (`ui/DotSeparatedText.kt`,
+Apple's rule): one line when it fits, otherwise broken at a dot, which is
+then not drawn; only a part wider than the line wraps inside it (`8 min` and
+`5:00 PM` never split); TalkBack reads the one string. At large text or in a short window the panel comes before the
+route; the switch stays above it.
+
+**Settings.** Your timing (`Time to Alameda Landing`, `Time to Jack London
+Square`, `Margin`), WhenBoat's leave-alerts block without the heads-up
+toggle, Privacy (route counts, privacy policy), About (`Woodstock by WhenBoat
+0.1.0`, the operator attribution followed by `Not affiliated with San
+Francisco Bay Ferry.`, terms, licenses, support), Reset (also forgets the
+direction and dock times). No timing set yet: WhenBoat's browse defaults
+(10 + 5), not the study's 8 + 2.
+
+**Widget.** WhenBoat's RemoteViews layouts with `woodstockWidgetUiState`:
+`Leave` / `5:16` (yellow) / `5:26 ferry` / `Towards Oakland`. Only the leave
+time is `widget_num`: every other headline (`No boats today`, `No more boats
+today`, `Timetable expired`) is `widget_ink`. `WidgetUpdater.render` sets the
+headline colour on every update, because a launcher reapplies an update to
+the views it already shows and a colour left out keeps the last one (API 31+:
+`setColorStateList` with the resource, which the launcher resolves, so
+WhenBoat's still follows night mode; Android 10–11: a resolved colour, only
+where num isn't ink, i.e. Woodstock's fixed dark set). Tests:
+WoodstockScreenshotTest `widgetHeadlineIsYellowOnlyForTheLeaveTime` (and
+`…AtNight`: leave, Monday, last minute, after the last boat, applied one
+after another to the same view in both layouts) and WhenBoat's
+WidgetHeadlineColourTest (its leave time still follows light and dark). The medium one
+adds the route with dock labels and no captions, and the engine's next line.
+Without captions the TO name gets an 8 dp top gap; `setRoute` sets that
+padding on every update, 0 when there are captions, for the same reason
+(otherwise WhenBoat's medium widget kept the gap after `Set up your commute`
+or `No timetable yet`, leaving `Alameda Seaplane` 8 dp below its `TO`; test:
+WhenBoat's WidgetRouteGapTest, below).
+Always the dark set (also in night mode), boat yellow without an outline,
+wave `sea` at 100 %. Gallery copy `Leave for the ferry` / `When to leave for
+the ferry, from the timetable on this device.` (WhenBoat's Apple wording).
+Advisories never show there. A tap opens Woodstock (`woodstock://board…`,
+explicit).
+
+**Not in Woodstock v1 on Android:** live countdown / Live Update (and its
+channel), the commute heads-up (and its channel), app shortcuts, the Quick
+Settings tile, the ride line (no engine string yet), live boat position.
+
+**Differences from the design doc:** one on the main screen, and WhenBoat
+has it too. woodstock.md lists `DotSeparatedText` under "Identical, through
+the shared code": the panel's detail breaks at its dot and drops it there.
+Apple's shared panel does this (`DotSeparatedText(answer.text.detail, …)` in
+WhenBoatUI's `Components.swift`). Android's shared `AnswerText` draws the
+detail with `detailWithDot`, which keeps the dot with the part before it
+and wraps between words. Monday's `Next: tomorrow 7:10 AM ferry · leave by
+7:00 AM` reads `… ferry ·` / `leave by 7:00 AM` in the JVM golden and `…
+ferry · leave` / `by 7:00 AM` on the emulator. This is older than Woodstock
+and the Monday change, and both left it alone: the detail is WhenBoat's
+panel too, so fixing it changes WhenBoat's screen and goldens and needs its
+own change. The rest matches since the Monday change (2026-12-06). Until
+then Monday showed tomorrow's rows and the remind action; the owner chose
+the study's version ("no rows on monday, match the study").
+
+**Open question for the owner (the spec doesn't cover it):** on a day with
+no boats, a reminder already armed for tomorrow's boat (set on Sunday
+evening, say) isn't shown on the main screen. The remind action, which
+would read `Reminder set · 7:00 AM`, and the rows with their bells are both
+left out. Only `Full timetable` shows it: tomorrow's row has the bell and
+opens the sheet, where it can be removed (from the code; not checked on a
+device). The alert itself still sounds as armed. Android does what the
+States row says and nothing more.
+
 ## Lint and CI
 
 ktlint 1.8.0 runs through Spotless (`ktlint_official`, 140 columns,
@@ -881,10 +1061,24 @@ baseline. Android Lint uses `android/lint.xml` with `abortOnError` and
 no errors and warnings only in the widget layouts (`clipToOutline` before API
 31, the weighted spacer views and nested layouts lint calls useless),
 `widget_wave.xml` and the `rule` colour that mirrors the tokens. CI
-(`.github/workflows/android.yml`) runs lint, then tests and screenshot
-verification, then the debug APK.
+(`.github/workflows/android.yml`) runs lint (Android Lint for both flavors),
+then the tests and screenshot verification of both flavors
+(`:app:testWhenboatDebugUnitTest` + `:app:verifyRoborazziWhenboatDebug`,
+`:app:testWoodstockDebugUnitTest` + `:app:verifyRoborazziWoodstockDebug`),
+then both debug APKs (two artifacts). `src/test` compiles for both flavors but
+only runs for WhenBoat (`app/build.gradle.kts` filters the woodstock test
+tasks to `dev.whenboat.app.woodstock.*`); detekt also scans `src/whenboat`,
+`src/woodstock` and `src/testWoodstock`.
 
 ## Verification
+
+The unflavored debug task names the repo's commands used before the flavors
+(`make test-android` → `:app:testDebugUnitTest`, the README's and the
+acceptance recipe's `:app:installDebug`, docs/testing.md's
+`:app:verifyRoborazziDebug`, also `recordRoborazziDebug` and
+`compareRoborazziDebug`) are aggregate tasks in `app/build.gradle.kts`: each
+runs its task for both flavors, like AGP's own `assembleDebug`. CI and
+`verify.sh` name the flavored tasks.
 
 Last run 2026-12-06 (the shared-rules follow-up, round 2: a re-keyed
 reminder keeps its notification id and sets no throwaway alarm, focus returns
@@ -900,6 +1094,195 @@ forced reruns of `:app:testDebugUnitTest` (197/197 each). The round-2
 re-key fixes were checked the other way: deriving the notification id from
 the new key, or always setting an alarm under it, fails ReminderRekeyTest;
 dropping the focus request fails AccessibilityTest.
+
+### Woodstock flavor (2026-12-06, macOS arm64, emulator `whenboat-qa-1` = emulator-5562, API 36)
+
+- `verify.sh android`: spotless/ktlint + detekt, `:core:test`, WhenBoat unit +
+  screenshots, Woodstock unit + screenshots, Android Lint (both flavors), both
+  debug APKs: all ok.
+- WhenBoat unchanged: its 197 existing tests and 33 goldens pass unmodified
+  (198 with the new SettingsMigrationTest case for schema v3); all 33
+  goldens re-recorded after the change are byte-identical to a re-record
+  before it (`advisory_list.png` re-records differently from the committed
+  file on this machine both before and after; verify passes within the 1 %
+  threshold); its merged debug and release manifests are identical.
+- Woodstock JVM tests (`src/testWoodstock`, 46): WoodstockModelTest (15: the
+  study's Tuesday verbatim from the engine, Monday per-pair `No boats today`,
+  dock minutes follow FROM, footer, dock labels and fallback, timetable
+  subtitle, the advisory on route 77075 is a banner only, notification text
+  keeps the data's names, About's attribution, the widget follows the
+  remembered direction, palette), WoodstockSurfacesTest (5, Robolectric on the woodstock manifest:
+  app id and name, no `whenboat://`, https or `woodstock://` link opens it,
+  launcher only, no shortcuts, tile or Live Update permission, only the two
+  leave-alert channels with the horn, direction remembered across a cold
+  start and cleared by a settings reset) and WoodstockScreenshotTest (26
+  goldens in `app/src/testWoodstock/screenshots`: light, dark, Monday, Towards
+  Alameda, `Leave now` in dark, 200 %, both increased-contrast sets, 360 dp,
+  advisory light and dark, timetable, settings, reminder sheet, the widget
+  small/medium/night/Monday/picker and two 200 % fit checks).
+- Emulator (`docs/screenshots/woodstock/android/`): demo at Tue 5:04 PM shows
+  `Leave in 12 min`, `Leave by 5:16 · 5:26 ferry`, rows 5:26 / 5:48 / 6:10
+  (light and dark, as the study); Mon 9:12 AM `No boats today`, `Next:
+  tomorrow 7:10 AM ferry · leave by 7:00 AM`; `Towards Alameda` switches the
+  route, answer and footer, and survives a force-stop; 200 % stacks the
+  switch and puts the panel first; timetable `Alameda Landing → Jack London
+  Square`; settings; the widget added from the Pixel launcher's picker (its
+  preview and icon), small and 4 × 2, unchanged in night mode, a tap opens
+  Woodstock. On live data (bundled timetable, first launch: `10 min to the
+  dock + 5 min margin`, no demo marker) a leave alert set for 7:21 AM posted
+  at 7:21 on `leave_alerts` (sound `raw/whenboat_horn`), accent `#4A78B8`,
+  `Time to leave for the ferry` / `Leave now for the 7:42 AM ferry from
+  Alameda Bohol Circle to Jack London Water Shuttle.` The switch's nodes
+  (uiautomator): the chosen half `selected`, not clickable; the other
+  clickable. No live countdown notification was posted.
+- Both release APKs build (R8, resource shrinking, lint vital); not run.
+- Not verified in this round: TalkBack's spoken words (done in round 2,
+  below), Android 10–11 widget sizing, a release build on a device, the
+  advisory banner from a served `/alerts` on the emulator (JVM only).
+
+### Woodstock flavor, round 2 (2026-12-06, emulator-5562, AVD `whenboat-qa-1`, API 36.1)
+
+- Links: on live bundled data (Sun 8:04 AM, `Towards Oakland`, `Leave in 6
+  min`), `adb shell am start -a android.intent.action.VIEW -d
+  'woodstock://board?from=sf-ferry-building&to=oakland' -n
+  com.whenboat.woodstock/dev.whenboat.app.MainActivity` leaves the shuttle's
+  answer, route and TalkBack label as they were
+  ([link-other-route-ignored.png](../screenshots/woodstock/android/link-other-route-ignored.png));
+  so do `https://whenboat.com/board?from=sf-ferry-building&to=oakland` and
+  `woodstock://commute/evening` (no commute editor opens). With
+  `settings.json` written by hand to `browse: sf-ferry-building → oakland`
+  (the state the old link left) and a force-stop, the app starts on
+  `Towards Oakland` with the shuttle's answer and route.
+- Widget: demo Tue 5:04 PM (`Leave` / `5:16` yellow) then demo Mon 9:12 AM on
+  the same medium widget: `No boats today` is warm-white `ink`
+  ([widget-medium-monday-after-leave.png](../screenshots/woodstock/android/widget-medium-monday-after-leave.png)).
+  Before the fix it stayed yellow, both from the layout and from the
+  reapplied colour of the previous update.
+- Footer at 200 % on the emulator (demo): `8 min to the dock + 2 min margin`
+  / `Demo timetable`, broken at the dot and the dot dropped
+  ([main-font-200-footer.png](../screenshots/woodstock/android/main-font-200-footer.png)).
+- <a id="woodstock-talkback"></a>**Woodstock: TalkBack.** TalkBack 16.0.0
+  (the image's), explore by touch. `adb shell input` taps skip touch
+  exploration, so the touches were written to the emulator's touchscreen
+  (`sendevent` on `/dev/input/event1`, held 0.6 s), which goes through
+  Android's touch explorer like a finger; the words are TalkBack's own
+  (`SpeechControllerImpl: Speaking fragment text=…` with its developer log
+  level at verbose, and its speech overlay on). Demo Tue 5:04 PM:
+
+  | Touched | TalkBack said |
+  |---|---|
+  | Masthead | `Woodstock by WhenBoat`, `Heading` |
+  | `Towards Oakland` (chosen) | `selected.`, `Towards Oakland`, `Tab`, `1 of 2. In list. 2 items` (no `Double-tap to activate`) |
+  | `Towards Alameda` | `Towards Alameda`, `Tab`, `2 of 2`, `Double-tap to activate` |
+  | Route block | `From Alameda Landing, Alameda Bohol Circle Dock, to Jack London Square, Jack London Square Water Shuttle Dock.` |
+  | Double-tap on `Towards Alameda` | `selected`; the half becomes the chosen capsule and the route reads `Jack London Square` → `Alameda Landing` |
+
+  The route block's polite live region was not announced after the switch
+  (Compose sent subtree changes only); the new route is read when focused.
+  Screenshots with TalkBack's focus and speech overlay:
+  [talkback-towards-oakland.png](../screenshots/woodstock/android/talkback-towards-oakland.png),
+  [talkback-towards-alameda.png](../screenshots/woodstock/android/talkback-towards-alameda.png).
+  Not run on a physical phone. TalkBack and its preferences were set back
+  afterwards.
+- `verify.sh android`: all six checks ok. JVM: Woodstock 58 tests
+  (WoodstockModelTest 20, WoodstockSurfacesTest 9, WoodstockScreenshotTest
+  29), WhenBoat 199 (the new
+  WidgetHeadlineColourTest). Re-recorded Woodstock goldens: only
+  `widget_small_monday.png` (headline ink) and `main_font_200.png` (the
+  footer breaks at the dot: `8 min to the dock + 2 min` / `margin` / `Demo
+  timetable`) changed. WhenBoat's goldens are unchanged.
+- The new tests fail without the fixes: a widget coloured only for the leave
+  time fails both `widgetHeadlineIsYellowOnlyForTheLeaveTime` tests; with
+  `inProduct` always true, five route tests fail (the board link shows SF →
+  Oakland, a sailing link opens SF → Oakland's timetable); without only the
+  view model's check, the board link is stored (`nothing stored` fails).
+
+### Woodstock Monday and the Reset check (2026-12-06, emulator-5562, AVD `whenboat-qa-1`, API 36)
+
+- **Monday, as the study** (owner decision 2026-12-06): demo Mon 9:12 AM,
+  `Towards Oakland`: `No boats today` / `Next: tomorrow 7:10 AM ferry · leave
+  by 7:00 AM`, then the wave, then `Full timetable ›` right under the panel,
+  and the footer at the bottom. No rows and no `Remind me to leave`.
+  uiautomator: the panel's node (`No boats today. Next: tomorrow 7:10 AM
+  ferry, leave by 7:00 AM.`) is `clickable=false`. That node ends at y 1080
+  and the wave's crest (14 dp into its box) is at y 1196 in the capture, so
+  the box starts 79 px under the words: 30 dp at 2.625 px/dp
+  ([main-monday-no-service.png](../screenshots/woodstock/android/main-monday-no-service.png)).
+  Compared by eye with `d-harbor-night-3.png`: the same structure and
+  spacing. The differences: the demo's times (7:10, where the study has
+  the real 7:20), no `7 min ride` (no engine string yet), the footer's
+  `· Demo timetable`, and the detail wrapping between words instead of
+  breaking at its dot, which woodstock.md asks for (an Android gap in both
+  flavors, older than this change: see
+  [Differences from the design doc](#woodstock-by-whenboat-the-woodstock-flavor)).
+- Tests, in WoodstockScreenshotTest. `mondayShowsNoRowsAndNoRemindAction`:
+  on Monday the shared model still has tomorrow's boat and rows, but the
+  screen has no row node, no `Remind me to leave` text, no click labelled
+  `Remind me to leave`, a panel with no click action, and a clickable `Full
+  timetable`; the words end 30 dp (± 0.25) above the wave's box, measured
+  from unclipped semantics positions (the wave's canvas has the test tag
+  `WAVE_TAG`, which gives TalkBack nothing to read). The goldens, at a 1 %
+  threshold, can't see a 1 dp move: the panel without an action already put
+  the wave 29 dp under the words. `mondayIsQuietWhenLargeTextPutsTheAnswerFirst`
+  (200 %) and `mondayIsQuietWhenAShortWindowPutsTheAnswerFirst` (852 × 393
+  dp) run the same checks on the answer-first layout, which has its own
+  `AnswerPanel` call, and check that the panel is above the route there.
+  `tuesdayHasRowsAndTheRemindAction` is the control: the same matchers find
+  the panel's tap, the action and every row on Tuesday. Re-recorded only
+  `main_monday_no_service.png` and `main_monday_no_service_dark.png`.
+- Each test fails when its part is taken out (a scratch copy of the tree
+  with goldens compared; the repo untouched): the flag off in both
+  Woodstock calls (the three Monday tests: the panel keeps `OnClick`; both
+  Monday goldens differ); rows always shown (the three: 3 nodes with the
+  click label; both goldens); the quiet gap back to the old 20 dp (the
+  three: `Expected <30.0> … actual <29.0>`, while the goldens pass); the
+  flag off only in the answer-first call (both answer-first tests: the panel
+  keeps `OnClick`); `quiet` without the `noServiceToday` check (the Tuesday
+  control). Each file was put back and compared with `cmp`.
+- WhenBoat unchanged: `AnswerPanel`'s flag is off by default and only
+  Woodstock passes it. WhenBoat's NoBoatsTodayPanelTest (2: route first, and
+  answer first at 200 %) shows the demo commute on Sat Dec 12 at 10:00,
+  `No boats today` with Monday's boat: the panel has its tap, `Remind me to
+  leave` sits between the words and the wave, and every row is there and
+  clickable. With the default turned on, both fail. No WhenBoat golden
+  changed: `git status android/app/src/test/screenshots` is empty after
+  `verify.sh android`.
+- **Reset and route counts** (Apple's bug, checked on Android): it can't
+  happen here. Reset is one DataStore update that writes the kept choice
+  with the defaults, and the file is never cleared first (see [Settings,
+  persistence, backup](#settings-persistence-backup)). Pinned by AppGraphTest
+  `resetKeepsAnOptOutThatWasTheOnlyChangeThroughAReopen`, the case where
+  DataStore skips the write; it passes with no code change.
+- `verify.sh android` (09:32): all six checks ok. JVM: WhenBoat 202,
+  Woodstock 60 (WoodstockModelTest 20, WoodstockSurfacesTest 9,
+  WoodstockScreenshotTest 31). Again at 09:53 after the review's test
+  additions (the gap, the answer-first layout, WhenBoat's no-service panel):
+  all six ok; WhenBoat 204 (NoBoatsTodayPanelTest 2 new), Woodstock 62
+  (WoodstockScreenshotTest 33); no golden re-recorded (the wave's test tag
+  draws nothing), and `git status android/app/src/test/screenshots` empty.
+
+### Widget route gap, review fix (2026-12-06, emulator-5564, API 36, Pixel launcher)
+
+- The bug: the caption-less route's 8 dp gap above the TO name was only ever
+  set, never taken off. WhenBoat's `Set up your commute` and `No timetable
+  yet` have no captions, so a medium widget that showed either one kept the
+  gap once a commute was set, because the launcher reapplies updates to the
+  views it already shows. `Alameda Seaplane` then sat about 8 dp below its
+  `TO` until the launcher inflated the widget again. HEAD never set this
+  padding. `setRoute` now sets it on every update: 0 with captions, 8 dp
+  without.
+- Device: whenboatDebug, `pm clear`, the widget widened to 4 × 2 on `Set up
+  your commute`, then the demo started (it seeds a commute) and Home. The
+  widget shows `TO` → `Alameda Seaplane` with the same gap as `EVENING · FROM`
+  → `San Francisco`, and it is pixel-identical to the same widget inflated
+  afresh after `am force-stop` of the launcher. The widget was set back to
+  2 × 2 afterwards.
+- `WidgetRouteGapTest` (WhenBoat, 2) applies one state's RemoteViews and then
+  reapplies another's onto the same views, the way a launcher does:
+  `Set up your commute` → the demo commute, and no captions → captions → no
+  captions. Without the fix both fail (`Expected <0>, actual <8>`).
+- `verify.sh android`: all six checks ok. JVM: WhenBoat 201, Woodstock 58.
+  No golden changed.
 
 ### JVM tests
 
@@ -927,7 +1310,7 @@ dropping the focus request fails AccessibilityTest.
 | `:app` TimetableStorageTest (Robolectric: unwritable disk answers from memory and never throws; unwritable status file; an older service version replaces the bundle once, no ping-pong, ETag kept; an app update's newer bundle clears the sync time; corrupt day and catalog files repaired from the bundle, and a lost catalog on its own; nothing read until `load()`; Reset waits for a running sync and for a realtime poll) | 9 | pass |
 | `:app` BundledTimetableTest (the shipped asset against its sidecar: sha256, sizes, version, day count and range, an offline answer inside its own coverage, early stop; a synthetic bundle with fixed dates: first launch offline, only wanted days inflated, roll-forward, expired fresh install says `Timetable expired`, offline sync, newer kept / older replaced / never re-installed over the service) | 9 | pass |
 | `:app` VisibleRefreshTest (owner item 6: first launch on the bundle, then the live manifest enables realtime → manifest synced first, then realtime every 30 s with a reconcile each, nothing after hiding; a later manifest turning realtime on starts it) | 2 | pass |
-| `:app` AppGraphTest (Robolectric: opt out → Reset → reopen → view a route → no telemetry request, and the control that does send; Reset reinstalls the bundle offline; a cold start reads nothing on the thread that builds the graph; WorkManager configured by the app with exception handlers, its startup initializer removed; process start re-arms dropped alarms; inexact alert = window ending at leave-by + idle backup, exact alert + backup; revoking exact alarms leaves the alert's and the widget's backups; widget refresh exact or a short window) | 10 | pass |
+| `:app` AppGraphTest (Robolectric: opt out → Reset → reopen → view a route → no telemetry request, also when the opt-out was the only change (Reset then writes nothing, twice), and the control that does send; Reset reinstalls the bundle offline; a cold start reads nothing on the thread that builds the graph; WorkManager configured by the app with exception handlers, its startup initializer removed; process start re-arms dropped alarms; inexact alert = window ending at leave-by + idle backup, exact alert + backup; revoking exact alarms leaves the alert's and the widget's backups; widget refresh exact or a short window) | 11 | pass |
 | `:app` AppViewModelTest (Robolectric, real graph and bundle: a clock or zone change recomputes the screen; a board link for a pair the timetable doesn't serve changes nothing, a served one opens; a sailing link on a cold start fills the sheet from the stored commute) | 3 | pass |
 | `:app` AccessibilityTest (Compose semantics: past-leave-time and cancelled rows are plain text, not disabled buttons; reminders that can't sound or are inexact are read that way on rows and the remind action; the sheet confirms an existing reminder only when it will sound on time, never under restricted battery use; the route picker's current terminal stays an action with a "Selected" state and the hint "choose"; the flip hint names the next direction and the route is a polite live region, the answer isn't; steppers carry their value as state ("1 minute", "2 minutes") and the alert block is a polite live region; the main screen, Settings, the timetable and the commute editor name themselves (one pane title at a time); back from Settings, the commute editor and the timetable, keyboard focus is on the control that opened them; the sheet has no drag-handle node and Material's scrim comes after its content in traversal order; window times say what they set; the editor's validation live region is there before it has a message) | 16 | pass |
 | `:app` ModelTest, DeepLinkTest (captions, countdown and widget splits rejoin to the engine text, the widget's ferry only in leave states, `dateLine` wording on weekends, expired days and the end of saved days, notice alternatives named by `alternativeLabel` in h12/h24, moved notices by delivery, timetable sections incl. departed rows dropped, expired and end-of-saved-days lines, next change; main rows keep the in-port and cancelled boats; main rows name another day's boat (`tomorrow`, `Mon`, and in words for TalkBack) and a timetable row past midnight its day; unknown terminals fall back; honest remind label, rows and timetable rows too; restricted battery use on the panel, rows and tile; rows on another day labelled by `rowDay`; 10 + 5 browse default; no-break times; window times; saved navigation; malformed links) | 33 | pass |
@@ -935,6 +1318,7 @@ dropping the focus request fails AccessibilityTest.
 | `:app` GlanceSurfacesTest (tile text incl. the demo marker for TalkBack, with day periods, armed state and empty states, its state description by delivery; shortcut links, assistant feature names, the commute flip, `shortcuts.xml` package and names; the countdown's start horizon, its notification fields under Robolectric, its text and chronometer from the cached estimate and never later than the alert, its text against every `glance/cases.json` `live` case (`LiveUpdate.text`, what `post` shows), the horn replacing it and stamped with its delivery instant, a cleanup from a stale list never removing the alert, removal, no permission; a renamed trip's alert keeps its id, text and time, opens the renamed sailing without sounding again, is replaced by its notice, and isn't brought back once dismissed) | 16 | pass |
 | `:app` TestHarnessTest (Robolectric runs on `TestWhenBoatApplication`, so `robolectric.properties` is in place, and its `afterTest` leaves no startup running) | 1 | pass |
 | `:app` ScreenshotTest (Roborazzi + Robolectric native graphics, SDK 36; the widget at 200 % on a Pixel's 2×2 and 4×2 and on a short 4×2, with the fit check; the medium layout fits wherever it is chosen, at four font scales; the advisory banner light, dark and 200 %, its list, the timetable with a banner, a moved-alert notice, rows with another day's boats at 100 % and 200 %) | 34 | pass |
+| `:app` WidgetRouteGapTest (medium widget RemoteViews reapplied onto the same views, as a launcher does: after `Set up your commute` the TO name has no gap under its caption; a route without captions gets 8 dp and loses it with captions) | 2 | pass |
 
 `GlanceSurfacesTest` runs on a plain `Application`
 (`@Config(application = Application::class)`). With `WhenBoatApplication`,

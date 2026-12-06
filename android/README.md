@@ -4,6 +4,13 @@ One answer for your usual ferry: "Leave in 12 min". Kotlin, Jetpack Compose,
 minSdk 29, target/compile SDK 36. Architecture and verification notes:
 [`docs/platforms/android.md`](../docs/platforms/android.md).
 
+The same codebase builds two apps (product flavor dimension `variant`):
+
+| Flavor | App | Application id | Home-screen name |
+|---|---|---|---|
+| `whenboat` (default) | WhenBoat | `com.whenboat.app` | WhenBoat |
+| `woodstock` | Woodstock by WhenBoat, the Oakland–Alameda Water Shuttle companion ([design](../docs/design/woodstock.md)) | `com.whenboat.woodstock` | Woodstock |
+
 ## Requirements
 
 - JDK 21 (pinned in `mise.toml`): `mise install` in this directory.
@@ -19,13 +26,16 @@ export ANDROID_HOME=~/Library/Android/sdk   # or create local.properties with sd
 ## Build, test, lint
 
 ```bash
-./gradlew :app:assembleDebug                  # app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:assembleDebug                  # both: app/build/outputs/apk/{whenboat,woodstock}/debug/*.apk
 ./gradlew :core:test                          # golden fixtures from ../service/fixtures
-./gradlew :app:testDebugUnitTest              # reminders, settings migration, telemetry, sync, models
-./gradlew :app:verifyRoborazziDebug           # JVM screenshot tests vs app/src/test/screenshots
-./gradlew :app:recordRoborazziDebug           # re-record screenshot goldens
-./gradlew spotlessCheck detekt :app:lintDebug # ktlint, detekt, Android Lint
+./gradlew :app:testWhenboatDebugUnitTest      # WhenBoat: reminders, settings migration, telemetry, sync, models
+./gradlew :app:verifyRoborazziWhenboatDebug   # WhenBoat's JVM screenshots vs app/src/test/screenshots
+./gradlew :app:testWoodstockDebugUnitTest     # Woodstock's own tests (app/src/testWoodstock)
+./gradlew :app:verifyRoborazziWoodstockDebug  # Woodstock's screenshots vs app/src/testWoodstock/screenshots
+./gradlew :app:recordRoborazziWhenboatDebug   # re-record goldens (…WoodstockDebug for Woodstock's)
+./gradlew spotlessCheck detekt :app:lintWhenboatDebug :app:lintWoodstockDebug
 ./gradlew spotlessApply                       # fix formatting
+./gradlew :app:testDebugUnitTest              # both flavors' unit tests (also installDebug, record/verify/compareRoborazziDebug)
 ```
 
 CI runs the same commands (`.github/workflows/android.yml`).
@@ -39,12 +49,16 @@ Gradle sync, choose the `app` run configuration and a device running Android
 Command line, with an emulator or device attached:
 
 ```bash
-./gradlew :app:installDebug
+./gradlew :app:installWhenboatDebug
 adb shell am start -n com.whenboat.app/dev.whenboat.app.MainActivity
+./gradlew :app:installWoodstockDebug
+adb shell am start -n com.whenboat.woodstock/dev.whenboat.app.MainActivity
 ```
 
-The application id is `com.whenboat.app`; the Kotlin namespace (and so the
-component class names) stays `dev.whenboat.app`.
+The application ids are `com.whenboat.app` and `com.whenboat.woodstock`
+(`whenboat.applicationId`, `woodstock.applicationId` in `gradle.properties`);
+the Kotlin namespace (and so the component class names) stays
+`dev.whenboat.app` for both.
 
 ### Data
 

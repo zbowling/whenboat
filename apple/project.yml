@@ -192,6 +192,107 @@ targets:
         TARGETED_DEVICE_FAMILY: "4"
         SKIP_INSTALL: YES
 
+  # Woodstock by WhenBoat (docs/design/woodstock.md): a variant of the iPhone
+  # and iPad app for the Oakland–Alameda Water Shuttle, sharing WhenBoatKit,
+  # WhenBoatUI and the app's model, views and services file by file (never a
+  # copy). `WBVariant: woodstock` selects the Harbor-night palette and the
+  # fixed pair at runtime; the WOODSTOCK build condition leaves WhenBoat-only
+  # surfaces (Live Activity, App Intents, controls, the watch bridge) out of
+  # the shared files. Its own App Group: group.com.whenboat.woodstock.
+  Woodstock:
+    type: application
+    platform: iOS
+    sources:
+      - path: Woodstock
+      - path: WhenBoat/App/AppModel.swift
+      - path: WhenBoat/App/AppModel+Background.swift
+      - path: WhenBoat/App/AppModel+Notices.swift
+      - path: WhenBoat/App/AppModel+Support.swift
+      - path: WhenBoat/App/SceneSupport.swift
+      - path: WhenBoat/Views/ClockScreen.swift
+      - path: WhenBoat/Views/NoticesView.swift
+      - path: WhenBoat/Views/ReminderSheet.swift
+      - path: WhenBoat/Views/TimetableView.swift
+      - path: WhenBoat/Services/Diagnostics.swift
+      - path: WhenBoat/Services/HornPreview.swift
+      - path: Shared/App/AppConfig.swift
+      - path: Shared/App/ReminderScheduler.swift
+      # The horn and the bundled timetable (it already holds the shuttle), not copied.
+      - path: WhenBoat/Resources/horn.caf
+      - path: WhenBoat/Resources/Timetable
+    dependencies:
+      - package: WhenBoatKit
+        product: WhenBoatKit
+      - package: WhenBoatKit
+        product: WhenBoatUI
+      - target: WoodstockWidgets
+    info:
+      path: Woodstock/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Woodstock
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.travel
+        ITSAppUsesNonExemptEncryption: false
+        WBAPIBase: $(WB_API_BASE)
+        WBSiteBase: $(WB_SITE_BASE)
+        WBAppGroup: $(WB_APP_GROUP)
+        WBVariant: woodstock
+        UILaunchScreen:
+          UIColorName: ""
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+        NSAppTransportSecurity:
+          # Development only: the local Worker runs on http://localhost:8787.
+          NSAllowsLocalNetworking: true
+        # Background app refresh (AppModel.backgroundRefresh): data, reminder reconcile, widgets.
+        BGTaskSchedulerPermittedIdentifiers: [$(PRODUCT_BUNDLE_IDENTIFIER).refresh]
+        UIBackgroundModes: [fetch]
+    settings:
+      base:
+        PRODUCT_NAME: Woodstock
+        PRODUCT_BUNDLE_IDENTIFIER: $(WB_BUNDLE_PREFIX).woodstock
+        WB_APP_GROUP: group.$(WB_BUNDLE_PREFIX).woodstock
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) WOODSTOCK
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_ENTITLEMENTS: Woodstock/Resources/Woodstock.entitlements
+
+  WoodstockWidgets:
+    type: app-extension
+    platform: iOS
+    # Home Screen and Lock Screen on iPhone and iPad, sharing Woodstock's App Group.
+    sources:
+      - path: WoodstockWidgets
+      - path: Woodstock/Shared/Woodstock.swift
+      - path: Shared/Widgets/LeaveTimeline.swift
+      - path: Shared/Widgets/WidgetParts.swift
+    dependencies:
+      - package: WhenBoatKit
+        product: WhenBoatKit
+      - package: WhenBoatKit
+        product: WhenBoatUI
+    info:
+      path: WoodstockWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Woodstock
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WBAppGroup: $(WB_APP_GROUP)
+        WBVariant: woodstock
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(WB_BUNDLE_PREFIX).woodstock.widgets
+        WB_APP_GROUP: group.$(WB_BUNDLE_PREFIX).woodstock
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) WOODSTOCK
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
+        CODE_SIGN_ENTITLEMENTS: WoodstockWidgets/WoodstockWidgets.entitlements
+
   WhenBoatUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -203,6 +304,22 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(WB_BUNDLE_PREFIX).uitests
         TEST_TARGET_NAME: WhenBoat
+        GENERATE_INFOPLIST_FILE: YES
+
+  # Woodstock's flows on the simulator, and (TEST_RUNNER_WB_SCREENSHOTS=1)
+  # its widgets through WhenBoat's SpringBoard screenshot test.
+  WoodstockUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: WoodstockUITests
+      - path: WhenBoatUITests/SurfaceScreenshots.swift
+    dependencies:
+      - target: Woodstock
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(WB_BUNDLE_PREFIX).woodstock.uitests
+        TEST_TARGET_NAME: Woodstock
         GENERATE_INFOPLIST_FILE: YES
 
 schemes:
@@ -233,3 +350,24 @@ schemes:
         WhenBoatWatch: all
     run:
       config: Debug
+  WoodstockUITests:
+    build:
+      targets:
+        Woodstock: all
+        WoodstockUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - WoodstockUITests
+  Woodstock:
+    build:
+      targets:
+        Woodstock: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - package: WhenBoatKit/WhenBoatKitTests
+    archive:
+      config: Release

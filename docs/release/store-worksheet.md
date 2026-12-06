@@ -2,7 +2,9 @@
 
 **Draft. The owner reviews and submits; nothing here has been submitted.**
 Every answer below matches the shipped feature set and
-[../privacy/inventory.md](../privacy/inventory.md).
+[../privacy/inventory.md](../privacy/inventory.md). Woodstock by WhenBoat,
+a separate store app, is at the end:
+[Woodstock by WhenBoat](#woodstock-by-whenboat).
 
 ## Listing copy
 
@@ -112,3 +114,133 @@ Every answer below matches the shipped feature set and
 | Watch | `run-ios.sh` with a watch simulator paired. Launch the watch app with the same arguments. |
 | Android | See `android/README.md` (adb extras `whenboat.demo` and `whenboat.fixedNow`). |
 | Web | `cd web && npm run screenshots` |
+
+## Woodstock by WhenBoat
+
+A separate app in each store, built from the same code
+([../design/woodstock.md](../design/woodstock.md)): the Oakland–Alameda
+Water Shuttle only, as `Towards Oakland` and `Towards Alameda`, on iPhone,
+iPad and Android phones. No watch, Mac, Live Activity, Live Update, Quick
+Settings tile or app shortcuts. **Every piece of copy below is a DRAFT for
+the owner**; none of it is in an app or has been submitted.
+
+### Identity
+
+| | Apple | Google Play |
+|---|---|---|
+| App id | `com.whenboat.woodstock` (widgets `com.whenboat.woodstock.widgets`) | `com.whenboat.woodstock` |
+| App Group | `group.com.whenboat.woodstock` | — |
+| Store name | `Woodstock by WhenBoat` (21 characters) | the same |
+| Home-screen name | `Woodstock` | `Woodstock` |
+| Category | Travel (`LSApplicationCategoryType`); owner to confirm | Travel & Local; owner to confirm |
+| Icon | generated, `apple/Woodstock/Resources/Assets.xcassets` | `android/store/woodstock/play-icon-512.png` (generated) |
+
+The owner accepted the name "Woodstock by WhenBoat" on 2026-12-05; the
+trademark check and reserving the name are still open
+([checklist.md](checklist.md#data-rights-verify-before-any-public-release)).
+The name is the shuttle boat's, never a bird: no bird imagery anywhere,
+and no operator logos or colours.
+
+### Listing copy (DRAFT)
+
+Listing copy isn't engine text. Which noun the apps use for the shuttle is
+still an open owner decision (engine strings say `ferry`); this draft says
+`boat` and `shuttle`, and should follow that decision once it's made.
+
+- **Subtitle (Apple, ≤ 30):** DRAFT "When to leave for the shuttle" (29).
+  Alternative: "Oakland–Alameda water shuttle" (29).
+- **Short description (Play, ≤ 80):** DRAFT "When to leave for the
+  Oakland–Alameda Water Shuttle. Works offline, no account." (79)
+- **Description:** DRAFT
+
+  > Woodstock answers one question for the Oakland–Alameda Water Shuttle:
+  > how much longer can you stay and still catch the next boat?
+  >
+  > Pick Towards Oakland or Towards Alameda, and set how long it takes you
+  > to reach each dock. Woodstock then shows "Leave in 12 min", your
+  > leave-by time and boat, and the next option, worked out on your phone
+  > from the published timetable.
+  >
+  > - Leave alerts with a warm boat-horn toot, even with the app closed and
+  >   offline.
+  > - Home Screen and Lock Screen widgets. (Play: "A home screen widget.")
+  > - Honest about data: days with no boats are said plainly, and expired
+  >   or missing timetables are labelled, never guessed.
+  > - No account, no location access, no ads, no tracking.
+  >
+  > Named after the shuttle's small yellow boat. Woodstock by WhenBoat is
+  > independent and isn't affiliated with or endorsed by San Francisco Bay
+  > Ferry or any ferry operator. Check official notices for service
+  > changes.
+
+- **Keywords (Apple, ≤ 100):** DRAFT water shuttle, ferry, Alameda,
+  Oakland, Jack London Square, Alameda Landing, boat, timetable, commute,
+  leave (99 as a comma list without spaces). No operator name: other
+  parties' trademarks don't belong in keywords.
+- **Privacy policy, support:** `https://whenboat.com/privacy` and
+  `https://whenboat.com/support`, once those pages name Woodstock
+  ([checklist.md](checklist.md#identity-contact-and-legal-pages)).
+
+### Privacy answers: the same as WhenBoat
+
+Woodstock collects and sends exactly what WhenBoat does: the same optional
+anonymous route count, only ever for the shuttle's two directions
+([../privacy/inventory.md](../privacy/inventory.md#woodstock-by-whenboat)).
+Use WhenBoat's answers unchanged:
+
+- **App Store privacy label:** as [Apple: App Privacy](#apple-app-privacy-nutrition-label)
+  (Product Interaction and Coarse Location, not linked, not tracking,
+  Analytics). Privacy manifests: `apple/Woodstock/Resources/PrivacyInfo.xcprivacy`
+  and `apple/WoodstockWidgets/PrivacyInfo.xcprivacy`, identical to
+  WhenBoat's apart from their comment line. EULA, export compliance and
+  required-reason APIs as WhenBoat.
+- **Play Data safety:** as [Google Play: Data safety](#google-play-data-safety).
+  Permissions to justify: WhenBoat's list **without**
+  `POST_PROMOTED_NOTIFICATIONS` (no live countdown in Woodstock). Its
+  merged release manifest asks for `POST_NOTIFICATIONS`,
+  `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, `ACCESS_NETWORK_STATE`
+  and `INTERNET`, plus `WAKE_LOCK` and `FOREGROUND_SERVICE` from the
+  AndroidX libraries' manifests (WhenBoat's merged manifest has those two
+  as well). No location permission.
+
+### Reviewer notes (DRAFT, both stores)
+
+> Woodstock opens straight into the next boat of the Oakland–Alameda Water
+> Shuttle; no sign-in. Switch direction with "Towards Oakland" and
+> "Towards Alameda". To test a leave alert, tap "Remind me to leave", or
+> "Full timetable" and any upcoming boat, then "Set leave alert". The
+> shuttle doesn't run on Mondays, so on a Monday the app says "No boats
+> today" and shows Tuesday's first boats. It downloads the public San
+> Francisco Bay Ferry timetable from our API and works offline afterwards.
+> There is no account and no server-side user data. Optional anonymous
+> route counts can be turned off in Settings.
+
+### Screenshots to shoot
+
+Shoot on the production timetable with the clock pinned to a Tuesday
+evening (as the dev captures: `-WBFixedNow 2026-12-08T17:04:00-08:00` on
+Apple, the `whenboat.fixedNow` extra on Android), at the sizes App Store
+Connect and Play Console currently require (the dev captures are iPhone
+17, 6.3-inch; check whether a 6.9-inch set is needed). Shots taken in
+demo mode show `Demo timetable` and can't be used as is.
+
+| # | Screen | Dev capture to match |
+|---|---|---|
+| 1 | Main, light, Towards Oakland: `Leave in 12 min` | `docs/screenshots/woodstock/ios/main-light.png`, `android/main-light.png` |
+| 2 | Main, dark | `ios/main-dark.png`, `android/main-dark.png` |
+| 3 | Towards Alameda | `ios/towards-alameda.png`, `android/main-towards-alameda.png` |
+| 4 | A leave alert set (`Reminder set · 5:16 PM`), or the sheet | `ios/reminder-armed.png`, `ios/reminder-sheet-armed.png`, `android/reminder-sheet-armed.png` |
+| 5 | Home Screen widgets, small and medium | `ios/widgets-small-medium-home-light.png`, `android/widget-medium.png`, `android/widget-small.png` |
+| 6 | Lock Screen accessory (Apple only) | `ios/lock-screen-rectangular.png` |
+| 7 | Full timetable | `ios/timetable.png`, `android/timetable.png` |
+| 8 | Monday: `No boats today` with Tuesday's first boats | `ios/monday-no-service.png`, `android/main-monday-no-service.png` |
+| 9 | iPad, two columns, light and dark | `ios/ipad-light.png`, `ios/ipad-dark.png` |
+
+The iOS captures use the real bundled timetable, except the widget, Lock
+Screen and advisory shots (demo). The Android main, timetable and widget
+captures are demo (`main-live-first-launch.png` and `widget-medium-live.png`
+are on the real timetable). Recipes:
+[../platforms/apple.md](../platforms/apple.md#woodstock-docsscreenshotswoodstockios)
+and [../../android/README.md](../../android/README.md) (`installWoodstockDebug`,
+then the `whenboat.demo` and `whenboat.fixedNow` extras on
+`com.whenboat.woodstock`).

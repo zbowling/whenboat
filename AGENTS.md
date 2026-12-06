@@ -10,6 +10,7 @@ publishes data. Product name is exactly **WhenBoat**.
 |---|---|---|---|
 | `apple/` | iPhone, iPad, Mac (+ menu bar), widgets, watch; `WhenBoatKit` Swift package | Xcode 27.2, XcodeGen (mise) | [apple/AGENTS.md](apple/AGENTS.md) |
 | `android/` | Kotlin + Compose app, widget, reminders; `:core` engine | JDK 21 (mise), Android SDK 36 | [android/AGENTS.md](android/AGENTS.md) |
+| `apple/Woodstock*`, `android/app/src/woodstock` | **Woodstock by WhenBoat**: the water-shuttle variant (iPhone, iPad, Android phone, widgets), built from the same engine, fixtures and shared code, never a copy | as `apple/`, `android/` | [docs/design/woodstock.md](docs/design/woodstock.md) |
 | `service/` | Cloudflare Workers API + ingest, OpenAPI, **golden fixtures** | Node 24 (mise), wrangler | [service/AGENTS.md](service/AGENTS.md) |
 | `web/` | Astro static site: departure board, legal pages, brand assets | Node 24 (mise) | [web/AGENTS.md](web/AGENTS.md) |
 | `docs/` | Progressive-disclosure docs | — | [docs/README.md](docs/README.md) |
@@ -27,8 +28,8 @@ publishes data. Product name is exactly **WhenBoat**.
    is owner-written advisory text, which is shown verbatim and always
    labelled "WhenBoat advisory", never as the operator's words.
    Advisories are banners only and never change an answer, row or reminder:
-   [docs/domain/advisories.md](docs/domain/advisories.md) (service, owner
-   CLI and web built; Apple and Android not yet).
+   [docs/domain/advisories.md](docs/domain/advisories.md) (built in the
+   service, the owner CLI, the web board and both apps).
 3. **Injected clock everywhere.** Nothing calls the system clock directly
    except the clock provider. Work in instants, and render in the terminal's
    time zone.

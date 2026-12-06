@@ -98,7 +98,8 @@ struct WideClockScreen: View {
 
 /// Route → advisory → answer panel → notices → rows → link → footnote. At
 /// accessibility text sizes the advisory and the answer panel lead and the
-/// route follows them.
+/// route follows them. The pieces from the advisory down (`ClockAdvisory`,
+/// `ClockPanel`, `ClockFooter`) are shared with Woodstock's screen.
 struct ClockBody: View {
     @Environment(AppModel.self) private var model
     @Environment(\.presentSheet) private var present
@@ -119,25 +120,17 @@ struct ClockBody: View {
         if let s = model.state {
             VStack(alignment: .leading, spacing: 0) {
                 if typeSize.isAccessibilitySize {
-                    advisory.padding(.top, 16)
-                    panel(s).padding(.top, banner == nil ? 16 : 12)
+                    ClockAdvisory(gutter: gutter, shows: showsAdvisory).padding(.top, 16)
+                    ClockPanel(state: s, narrow: narrow).padding(.top, banner == nil ? 16 : 12)
                     route(s).padding(.top, WB.Metric.routeToPanel)
                 } else {
                     route(s).padding(.top, WB.Metric.mastheadToRoute)
-                    advisory.padding(.top, WB.Metric.routeToPanel - 8)
-                    panel(s).padding(.top, banner == nil ? WB.Metric.routeToPanel : 12)
+                    ClockAdvisory(gutter: gutter, shows: showsAdvisory).padding(.top, WB.Metric.routeToPanel - 8)
+                    ClockPanel(state: s, narrow: narrow).padding(.top, banner == nil ? WB.Metric.routeToPanel : 12)
                 }
-                notices.padding(.horizontal, gutter)
-                if showsRows {
-                    rows(s).padding(.horizontal, gutter).padding(.top, WB.Metric.panelToRows)
-                    Button("Full timetable") { show(.timetable) }
-                        .buttonStyle(WBLinkButtonStyle())
-                        .padding(.horizontal, gutter)
-                        .padding(.top, WB.Metric.rowsToLink - 11)
-                }
-                Footnote(state: s, settings: model.settings)
-                    .padding(.horizontal, gutter)
-                    .padding(.top, showsRows ? 16 : 24)
+                ClockFooter(
+                    state: s, rowsLimit: rowsLimit, showsRows: showsRows, gutter: gutter,
+                    footnote: Footnote.text(s, model.settings))
             }
         } else {
             EmptyClock().padding(.horizontal, WB.Metric.panelMargin).padding(.top, WB.Metric.mastheadToRoute)
@@ -145,18 +138,6 @@ struct ClockBody: View {
     }
 
     private var banner: AdvisoryItem? { showsAdvisory ? model.advisories.banner : nil }
-
-    /// One banner per view: the first visible advisory, `+N more` for the rest.
-    @ViewBuilder private var advisory: some View {
-        if let item = banner {
-            AdvisoryNotice(
-                banner: item, moreLabel: model.advisories.moreLabel, onOpenList: { show(.notices) },
-                onDismiss: { model.dismissAdvisory(item) }
-            )
-            .padding(.horizontal, gutter)
-            .id(item.dismissKey)
-        }
-    }
 
     private func route(_ s: ClockState) -> some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -174,15 +155,54 @@ struct ClockBody: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .padding(.horizontal, gutter)
     }
+}
 
-    private func panel(_ s: ClockState) -> some View {
+/// One banner per view: the first visible advisory, `+N more` for the rest.
+/// Nothing (and no space) when there is none or `shows` is false.
+struct ClockAdvisory: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.presentSheet) private var present
+    var gutter: CGFloat = WB.Metric.gutter
+    var shows = true
+
+    var body: some View {
+        if shows, let item = model.advisories.banner {
+            AdvisoryNotice(
+                banner: item, moreLabel: model.advisories.moreLabel,
+                onOpenList: { if let present { present(.notices) } else { model.presentedSheet = .notices } },
+                onDismiss: { model.dismissAdvisory(item) }
+            )
+            .padding(.horizontal, gutter)
+            .id(item.dismissKey)
+        }
+    }
+}
+
+/// The answer panel with `Remind me to leave` (or `Reminder set · 5:00 PM`)
+/// when there is a boat to leave for, and only then (never on a day with no
+/// boats), at the panel's side margins.
+struct ClockPanel: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.presentSheet) private var present
+    let state: ClockState
+    var narrow = false
+    /// The gap between the words and the wave when the caller sets it
+    /// (Woodstock on a day with no boats); nil is WhenBoat's.
+    var waveGap: CGFloat?
+
+    private func show(_ sheet: AppModel.Sheet) {
+        if let present { present(sheet) } else { model.presentedSheet = sheet }
+    }
+
+    var body: some View {
+        let s = state
         Group {
             if let p = s.answer.primary, s.answer.state == .leave || s.answer.state == .leaveNow {
                 AnswerPanel(answer: s.answer, style: s.style, narrow: narrow) {
                     remindAction(s, p.sailing).padding(.top, 4)
                 }
             } else {
-                AnswerPanel(answer: s.answer, style: s.style, narrow: narrow)
+                AnswerPanel(answer: s.answer, style: s.style, narrow: narrow, footSpacing: waveGap)
             }
         }
         .padding(.horizontal, WB.Metric.panelMargin)
@@ -192,7 +212,7 @@ struct ClockBody: View {
     private func remindAction(_ s: ClockState, _ sailing: Sailing) -> some View {
         let key = ReminderPlanner.key(
             region: s.board.region, serviceDate: sailing.serviceDate, tripId: sailing.tripId, originId: s.from.id)
-        let armed = model.scheduler.armed.first { $0.key == key }
+        let armed = model.armedReminders.first { $0.key == key }
         let title: String
         let symbol: String
         if let armed {
@@ -214,6 +234,67 @@ struct ClockBody: View {
         }
         .buttonStyle(WBLinkButtonStyle(font: .wbAction))
         .accessibilityLabel(title)
+    }
+}
+
+/// Under the answer panel: notices, up to `rowsLimit` rows, `Full timetable`
+/// (with a chevron in Woodstock) and the footnote (nil: the caller places it,
+/// as Woodstock does at the foot of the screen).
+struct ClockFooter: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.presentSheet) private var present
+    let state: ClockState
+    var rowsLimit: Int?
+    /// The rows and `Full timetable` (false: the iPad's and Mac's column,
+    /// where the timetable is beside the answer).
+    var showsRows = true
+    /// False: `Full timetable` without the rows, `linkUnderPanel` under the
+    /// panel (Woodstock on a day the pair has no boats, as in study D's
+    /// `.more`). WhenBoat lists its rows in every state.
+    var listsRows = true
+    var gutter: CGFloat = WB.Metric.gutter
+    let footnote: String?
+    /// `Full timetable ›`: Woodstock's link ends in an `ink2` chevron.
+    var linkChevron = false
+
+    /// The gap between the panel (or a notice under it) and the link's 44 pt
+    /// target when there are no rows.
+    static let linkUnderPanel: CGFloat = 6
+
+    private func show(_ sheet: AppModel.Sheet) {
+        if let present { present(sheet) } else { model.presentedSheet = sheet }
+    }
+
+    var body: some View {
+        notices.padding(.horizontal, gutter)
+        if showsRows {
+            if listsRows {
+                rows(state).padding(.horizontal, gutter).padding(.top, WB.Metric.panelToRows)
+            }
+            Button {
+                show(.timetable)
+            } label: {
+                if linkChevron {
+                    HStack(spacing: 6) {
+                        Text("Full timetable")
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(WB.ink2)
+                            .accessibilityHidden(true)
+                    }
+                } else {
+                    Text("Full timetable")
+                }
+            }
+            .buttonStyle(WBLinkButtonStyle())
+            .padding(.horizontal, gutter)
+            .padding(.top, listsRows ? WB.Metric.rowsToLink - 11 : Self.linkUnderPanel)
+        }
+        if let footnote {
+            Footnote(text: footnote)
+                .padding(.horizontal, gutter)
+                .padding(.top, showsRows ? 16 : 24)
+        }
     }
 
     /// Notices sit under the answer panel: a sentence and up to two one-tap actions.
@@ -263,13 +344,13 @@ extension SailingRowData {
 }
 
 /// `Walk 15 min + 5 min margin · San Francisco Bay Ferry timetable`, with
-/// `Demo timetable` (the visible synthetic marker) for demo data.
+/// `Demo timetable` (the visible synthetic marker) for demo data. Broken only
+/// at a dot.
 struct Footnote: View {
-    let state: ClockState
-    let settings: UserSettings
+    let text: String
 
     var body: some View {
-        DotSeparatedText(Self.text(state, settings))
+        DotSeparatedText(text)
             .font(.wbFootnote).foregroundStyle(WB.ink2)
             .lineSpacing(2.4)
     }
@@ -286,13 +367,17 @@ struct Footnote: View {
             case nil: "\(state.plan.accessMinutes) min to the terminal"
             }
         let source = state.synthetic ? "Demo timetable" : "\(state.board.schedule.source.name) timetable"
-        let realtime: String? =
-            switch state.board.realtime.status {
-            case .fresh: "live estimates"
-            case .stale: "estimates delayed"
-            default: nil
-            }
-        return ["\(access) + \(state.plan.marginMinutes) min margin", source, realtime].compactMap { $0 }.joined(separator: " · ")
+        return ["\(access) + \(state.plan.marginMinutes) min margin", source, realtime(state)].compactMap { $0 }
+            .joined(separator: " · ")
+    }
+
+    /// `live estimates` or `estimates delayed` while the overlay is on.
+    nonisolated static func realtime(_ state: ClockState) -> String? {
+        switch state.board.realtime.status {
+        case .fresh: "live estimates"
+        case .stale: "estimates delayed"
+        default: nil
+        }
     }
 }
 

@@ -58,8 +58,13 @@ Apple. See [`.github/workflows/`](.github/workflows/).
 See [docs/testing.md](docs/testing.md) for exactly what was built and run on
 which machine, simulator or device, and what still needs a runner or a
 human. Owner-only release inputs are in
-[docs/release/checklist.md](docs/release/checklist.md). Nothing is deployed
-or submitted.
+[docs/release/checklist.md](docs/release/checklist.md).
+
+Deployed (2026-12-06, on the owner's go-ahead): the marketing site at
+[whenboat.com](https://whenboat.com) (and www) and the web departure board at
+[whenboat.app](https://whenboat.app). Both run from the bundled timetable.
+The API (`api.whenboat.com`) and the ingest cron aren't deployed yet, and
+nothing is submitted to the stores.
 
 ## License
 

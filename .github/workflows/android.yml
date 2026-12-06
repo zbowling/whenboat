@@ -1,5 +1,7 @@
 # Android: lint (ktlint, detekt, Android Lint), the shared golden fixtures,
-# app JVM tests, screenshot verification and a debug APK.
+# app JVM tests, screenshot verification and debug APKs, for both product
+# flavors: whenboat (WhenBoat) and woodstock (Woodstock by WhenBoat,
+# docs/design/woodstock.md).
 name: Android
 
 on:
@@ -42,21 +44,32 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      - name: Lint (ktlint via Spotless, detekt, Android Lint)
-        run: ./gradlew spotlessCheck detekt :app:lintDebug
+      - name: Lint (ktlint via Spotless, detekt, Android Lint for both flavors)
+        run: ./gradlew spotlessCheck detekt :app:lintWhenboatDebug :app:lintWoodstockDebug
 
-      - name: Tests (golden fixtures, app JVM tests, screenshot verification)
-        run: ./gradlew :core:test :app:testDebugUnitTest :app:verifyRoborazziDebug
+      - name: Tests (golden fixtures, app JVM tests, screenshot verification, both flavors)
+        run: >-
+          ./gradlew :core:test
+          :app:testWhenboatDebugUnitTest :app:verifyRoborazziWhenboatDebug
+          :app:testWoodstockDebugUnitTest :app:verifyRoborazziWoodstockDebug
 
-      - name: Build debug APK
-        run: ./gradlew :app:assembleDebug
+      - name: Build debug APKs
+        run: ./gradlew :app:assembleWhenboatDebug :app:assembleWoodstockDebug
 
-      - name: Upload APK
+      - name: Upload WhenBoat APK
         if: success()
         uses: actions/upload-artifact@v7
         with:
           name: whenboat-debug-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          path: android/app/build/outputs/apk/whenboat/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload Woodstock APK
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: woodstock-debug-apk
+          path: android/app/build/outputs/apk/woodstock/debug/*.apk
           if-no-files-found: error
 
       - name: Upload reports

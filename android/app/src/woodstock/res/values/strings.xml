@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Woodstock by WhenBoat (docs/design/woodstock.md). App chrome only: every
+     answer, notification and confirmation string still comes from :core,
+     verbatim (the noun `ferry` included, pending the owner's decision).
+     The first group replaces WhenBoat's strings that name the app; the rest
+     are Woodstock's own labels. -->
+<resources>
+    <string name="app_name" translatable="false">Woodstock</string>
+    <string name="no_data_body">Woodstock downloads the ferry timetable once, then works offline. It never shows times it can\'t verify.</string>
+    <string name="armed_inexact">Alert set for about %1$s. Woodstock isn\'t allowed to set exact alarms, so Android may deliver it up to 10 minutes early, or late while the phone is idle.</string>
+    <string name="armed_restricted">Alert set for %1$s, but battery use for Woodstock is restricted, so Android holds the alert until you open the app.</string>
+    <string name="notifications_off">Notifications are off for Woodstock, so no reminder was set.</string>
+    <string name="status_notifications_off">Notifications are off for Woodstock.</string>
+    <string name="status_restricted">Battery use for Woodstock is restricted, so alerts can\'t sound until you open the app.</string>
+    <!-- No leave countdown in Woodstock v1. -->
+    <string name="notification_settings_explain">Sound and vibration for leave alerts</string>
+    <string name="reset_explain">Removes your reminders and settings from this device, including your direction and your times to each dock, and puts back the timetable that comes with Woodstock. Your choice about anonymous route counts stays as it is.</string>
+
+    <!-- Widget: the gallery copy is WhenBoat's (Apple's) until the owner decides the noun. -->
+    <string name="widget_label">Leave for the ferry</string>
+    <string name="widget_description">When to leave for the ferry, from the timetable on this device.</string>
+    <string name="widget_preview_time" translatable="false">5:16</string>
+    <string name="widget_preview_ferry" translatable="false">5:26 ferry</string>
+    <string name="widget_preview_destination" translatable="false">Towards Oakland</string>
+
+    <!-- Masthead: the mark, `Woodstock`, `by WhenBoat`; TalkBack hears one heading. -->
+    <string name="woodstock_by">by WhenBoat</string>
+    <string name="woodstock_full_name">Woodstock by WhenBoat</string>
+
+    <!-- Settings -->
+    <string name="time_to_dock">Time to %1$s</string>
+    <string name="margin">Margin</string>
+    <string name="not_affiliated">Not affiliated with San Francisco Bay Ferry.</string>
+</resources>

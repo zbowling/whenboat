@@ -53,8 +53,8 @@ struct SettingsView: View {
                     Toggle(
                         "Quiet heads-up before routine commutes",
                         isOn: Binding(get: { model.settings.routineHeadsUp }, set: { model.setRoutineHeadsUp($0) }))
-                    if !model.scheduler.armed.isEmpty {
-                        ForEach(model.scheduler.armed) { r in
+                    if !model.armedReminders.isEmpty {
+                        ForEach(model.armedReminders) { r in
                             HStack {
                                 Image(systemName: "bell.fill").foregroundStyle(WB.blue)
                                 Text(

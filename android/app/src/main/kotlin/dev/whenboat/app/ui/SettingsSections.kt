@@ -1,0 +1,119 @@
+// Settings building blocks that WhenBoat's screen and Woodstock's share
+// (docs/design/woodstock.md, "Settings": leave alerts and reset are worded
+// as in WhenBoat).
+package dev.whenboat.app.ui
+
+import android.app.AlarmManager
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import dev.whenboat.app.R
+import dev.whenboat.app.reminders.AndroidNotificationGate
+import dev.whenboat.app.reminders.ChannelState
+import dev.whenboat.app.reminders.Channels
+import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.ui.theme.WB
+import dev.whenboat.core.engine.ReminderSound
+
+/**
+ * Leave alerts: the sound (`Boat horn` / `Quiet alert`), what's undermining
+ * alerts right now in words with the fix, the horn preview, the notification
+ * settings and, only while they're not allowed, on-time alerts. [resumed]
+ * changes whenever the screen comes back from system settings.
+ */
+@Composable
+internal fun LeaveAlertsSection(
+    settings: AppSettings,
+    update: ((AppSettings) -> AppSettings) -> Unit,
+    resumed: Int,
+) {
+    val context = LocalContext.current
+    Section(stringResource(R.string.alerts))
+    Column(Modifier.selectableGroup()) {
+        Choice(stringResource(R.string.sound_horn), settings.reminderSound == ReminderSound.Horn) {
+            update { it.copy(reminderSound = ReminderSound.Horn) }
+        }
+        Choice(stringResource(R.string.sound_quiet), settings.reminderSound == ReminderSound.Quiet) {
+            update { it.copy(reminderSound = ReminderSound.Quiet) }
+        }
+    }
+    val gate = remember { AndroidNotificationGate(context) }
+    val exactAllowed =
+        remember(resumed) {
+            Build.VERSION.SDK_INT < 31 || context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+        }
+    val notificationsOff = remember(resumed) { !gate.notificationsAllowed() }
+    val hornSilent = remember(resumed) { gate.channelState(ReminderSound.Horn) != ChannelState.Enabled }
+    val restricted = remember(resumed) { gate.backgroundRestricted() }
+    val status =
+        buildList {
+            if (notificationsOff) add(stringResource(R.string.status_notifications_off))
+            if (!notificationsOff && hornSilent) add(stringResource(R.string.status_horn_silent))
+            if (restricted) add(stringResource(R.string.status_restricted))
+            if (!exactAllowed) add(stringResource(R.string.status_inexact))
+        }
+    status.forEach { Text(it, Modifier.padding(vertical = 4.dp), style = WB.type.note, color = WB.colors.ink) }
+    if (restricted) {
+        SettingsRow(
+            stringResource(R.string.open_battery_settings),
+            {
+                context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()),
+                )
+            },
+        )
+    }
+    HornPreview()
+    SettingsRow(
+        stringResource(R.string.notification_settings),
+        { context.startActivity(Channels.appNotificationSettingsIntent(context)) },
+        supporting = stringResource(R.string.notification_settings_explain),
+    )
+    if (!exactAllowed && Build.VERSION.SDK_INT >= 31) {
+        SettingsRow(
+            stringResource(R.string.allow_exact_title),
+            {
+                context.startActivity(
+                    Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri()),
+                )
+            },
+            supporting = stringResource(R.string.allow_exact_explain),
+        )
+    }
+}
+
+/** `Reset all data`, confirmed: everything but the route-count choice goes. */
+@Composable
+internal fun ResetDialog(
+    onReset: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.reset_all)) },
+        text = { Text(stringResource(R.string.reset_explain)) },
+        confirmButton = {
+            TextButton({
+                onDismiss()
+                onReset()
+            }) { Text(stringResource(R.string.reset_confirm), color = WB.colors.blue) }
+        },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel), color = WB.colors.blue) } },
+        containerColor = WB.colors.bg,
+        titleContentColor = WB.colors.ink,
+        textContentColor = WB.colors.ink2,
+    )
+}

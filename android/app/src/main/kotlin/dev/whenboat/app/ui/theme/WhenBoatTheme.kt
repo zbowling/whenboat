@@ -3,6 +3,9 @@
 // stock components pick them up. Screens read WB.colors, WB.type and
 // WB.shapes and never define their own. Token names match Apple and the web.
 // The RemoteViews widget mirrors the colours in res/values*/colors.xml.
+// Woodstock by WhenBoat's study D "Harbor night" palette lives here too
+// (docs/design/woodstock.md, "Tokens"): the same type, space and shapes, and
+// the role colours below in place of WhenBoat's single `blue` accent.
 package dev.whenboat.app.ui.theme
 
 import android.app.UiModeManager
@@ -38,8 +41,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.whenboat.app.R
+import dev.whenboat.app.Variant
 
-/** The six colours. There are no others (docs/design/tokens.md). */
+/**
+ * The six colours. There are no others (docs/design/tokens.md). The roles
+ * after [dark] are where a shared component uses one of them; each defaults to
+ * WhenBoat's choice, and only Woodstock's palette sets them
+ * (docs/design/woodstock.md, "Role mapping").
+ */
 @Immutable
 data class Tokens(
     /** Page. */
@@ -50,11 +59,31 @@ data class Tokens(
     val ink: Color,
     /** Secondary text, labels, the footnote. */
     val ink2: Color,
-    /** The single accent: lead, links, the route line, the bell, the wave, the mark's speed dash. */
+    /**
+     * The single accent: lead, links, the route line, the bell, the wave, the
+     * mark's speed dash. Woodstock has no text accent (its actions are `ink`
+     * semibold), so its `blue` is its `ink`; its graphics use [sea].
+     */
     val blue: Color,
     /** Row hairlines. */
     val rule: Color,
     val dark: Boolean,
+    /** `Leave in`. */
+    val lead: Color = blue,
+    /** The middle dot in the answer's detail (`Leave by 5:16 · 5:26 ferry`). */
+    val dot: Color = blue,
+    /** The answer's number and unit (`12` `min`) and `Leave now`; other headlines stay [ink]. */
+    val num: Color = ink,
+    /** Graphics only, never text: the route line and its dots, the wave, the speed dash. */
+    val sea: Color = blue,
+    /** The route line's opacity. */
+    val routeAlpha: Float = 0.55f,
+    /** The wave's opacity. */
+    val waveAlpha: Float = 0.7f,
+    /** The boat on the wave (hull and funnel). */
+    val boat: Color = ink,
+    /** The boat's outline, where the boat alone would not hold on the panel; Unspecified: none. */
+    val boatEdge: Color = Color.Unspecified,
 )
 
 val LightTokens =
@@ -101,15 +130,110 @@ val DarkHighContrastTokens =
         dark = true,
     )
 
+// ---- Woodstock by WhenBoat: study D "Harbor night" ----------------------------
+// web/brand/studies/woodstock/d-harbor-night.html is authoritative: its .light
+// and .dark blocks, and the increased-contrast sets in its comment. Yellow means
+// one thing, the boat and when to leave for it: in dark only the number and the
+// boat are yellow; in light only the boat, outlined in ink. Text is never
+// yellow on a light ground.
+
+private val HarborNavy = Color(0xFF0B1626)
+private val WoodstockYellow = Color(0xFFFFC93C)
+private val WoodstockYellowHighContrast = Color(0xFFFFD34F)
+
+val WoodstockLightTokens =
+    Tokens(
+        bg = Color(0xFFFFFFFF),
+        panel = Color(0xFFEEF3F9),
+        ink = HarborNavy,
+        ink2 = Color(0xFF525C6C),
+        blue = HarborNavy,
+        rule = Color(0xFFE2E8F0),
+        dark = false,
+        lead = Color(0xFF525C6C),
+        dot = Color(0xFF525C6C),
+        num = HarborNavy,
+        sea = Color(0xFF4A78B8),
+        routeAlpha = 1f,
+        waveAlpha = 1f,
+        boat = WoodstockYellow,
+        boatEdge = HarborNavy,
+    )
+
+val WoodstockDarkTokens =
+    Tokens(
+        bg = HarborNavy,
+        panel = Color(0xFF13243B),
+        ink = Color(0xFFF3EEE3),
+        ink2 = Color(0xFF9DAABD),
+        blue = Color(0xFFF3EEE3),
+        rule = Color(0xFF22365A),
+        dark = true,
+        lead = Color(0xFF9DAABD),
+        dot = Color(0xFF9DAABD),
+        num = WoodstockYellow,
+        sea = Color(0xFF5E8DCC),
+        routeAlpha = 1f,
+        waveAlpha = 1f,
+        boat = WoodstockYellow,
+    )
+
+val WoodstockLightHighContrastTokens =
+    Tokens(
+        bg = Color(0xFFFFFFFF),
+        panel = Color(0xFFE8EEF6),
+        ink = Color(0xFF050B14),
+        ink2 = Color(0xFF3A4352),
+        blue = Color(0xFF050B14),
+        rule = Color(0xFF9FB0C6),
+        dark = false,
+        lead = Color(0xFF3A4352),
+        dot = Color(0xFF3A4352),
+        num = Color(0xFF050B14),
+        sea = Color(0xFF2C5A99),
+        routeAlpha = 1f,
+        waveAlpha = 1f,
+        boat = WoodstockYellow,
+        boatEdge = Color(0xFF050B14),
+    )
+
+val WoodstockDarkHighContrastTokens =
+    Tokens(
+        bg = Color(0xFF000000),
+        panel = HarborNavy,
+        ink = Color(0xFFFFFFFF),
+        ink2 = Color(0xFFC3CDDB),
+        blue = Color(0xFFFFFFFF),
+        rule = Color(0xFF4C6A90),
+        dark = true,
+        lead = Color(0xFFC3CDDB),
+        dot = Color(0xFFC3CDDB),
+        num = WoodstockYellowHighContrast,
+        sea = Color(0xFF8DB4E8),
+        routeAlpha = 1f,
+        waveAlpha = 1f,
+        boat = WoodstockYellowHighContrast,
+    )
+
 fun tokens(
     dark: Boolean,
     highContrast: Boolean,
+    variant: Variant = Variant.current,
 ): Tokens =
-    when {
-        dark && highContrast -> DarkHighContrastTokens
-        dark -> DarkTokens
-        highContrast -> LightHighContrastTokens
-        else -> LightTokens
+    if (variant == Variant.Woodstock) {
+        when {
+            dark && highContrast -> WoodstockDarkHighContrastTokens
+            dark -> WoodstockDarkTokens
+            highContrast -> WoodstockLightHighContrastTokens
+            else -> WoodstockLightTokens
+        }
+    } else {
+        when {
+            dark && highContrast -> DarkHighContrastTokens
+            dark -> DarkTokens
+            highContrast -> LightHighContrastTokens
+            else -> LightTokens
+        }
     }
 
 val LocalTokens = staticCompositionLocalOf { LightTokens }
@@ -401,13 +525,15 @@ private fun materialType(t: WhenBoatType): Typography {
     )
 }
 
+/** The app's theme: WhenBoat's tokens, or Woodstock's in the woodstock flavor ([variant]). */
 @Composable
 fun WhenBoatTheme(
     dark: Boolean = isSystemInDarkTheme(),
     highContrast: Boolean = prefersHighContrast(LocalContext.current),
+    variant: Variant = Variant.current,
     content: @Composable () -> Unit,
 ) {
-    val t = tokens(dark, highContrast)
+    val t = tokens(dark, highContrast, variant)
     val type = WhenBoatTypography
     CompositionLocalProvider(LocalTokens provides t, LocalType provides type, LocalShapes provides WhenBoatShapeSet) {
         MaterialTheme(colorScheme = scheme(t), typography = materialType(type), content = content)

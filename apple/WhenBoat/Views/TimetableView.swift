@@ -2,11 +2,13 @@ import SwiftUI
 import WhenBoatKit
 import WhenBoatUI
 
-/// The full timetable for the current pair, one section per service date. A
-/// sheet on iPhone; the right-hand column on iPad and the Mac window.
+/// The full timetable for the current pair, one section per service date,
+/// with `Demo timetable` under the subtitle for synthetic data. A sheet on
+/// iPhone; the right-hand column on iPad and the Mac window.
 struct TimetableView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.terminalLabels) private var labels
     let showsClose: Bool
     /// The advisory banner above the list. Off in the right-hand column, where
     /// the banner above the answer beside it serves both.
@@ -26,11 +28,21 @@ struct TimetableView: View {
             .padding(.horizontal, WB.Metric.gutter)
             .padding(.top, showsClose ? 20 : 28)
             if let s = model.state {
-                Text("\(s.from.shortName) → \(s.to.shortName)")
+                Text("\(s.from.label(labels, short: true)) → \(s.to.label(labels, short: true))")
                     .font(.wbSubtitle).foregroundStyle(WB.ink2)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, WB.Metric.gutter)
                     .padding(.top, 2)
+                // Synthetic data always shows the visible marker (the footnote's
+                // source of truth, `schedule.synthetic`), as on Android.
+                if s.synthetic {
+                    Text("Demo timetable")
+                        .font(.wbFootnote).foregroundStyle(WB.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, WB.Metric.gutter)
+                        .padding(.top, 4)
+                        .accessibilityIdentifier("timetable-demo-marker")
+                }
                 if showsAdvisory, let item = model.advisories.banner {
                     AdvisoryNotice(
                         banner: item, moreLabel: model.advisories.moreLabel,

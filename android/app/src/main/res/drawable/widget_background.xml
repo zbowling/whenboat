@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The widget is one sky panel (calm v3): `panel`, no border. -->
+<!-- The widget is one sky panel (calm v3): `widget_panel`, no border. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/panel" />
+    <solid android:color="@color/widget_panel" />
     <corners android:radius="@dimen/widget_radius" />
 </shape>

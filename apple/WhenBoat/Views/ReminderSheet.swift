@@ -7,6 +7,7 @@ import WhenBoatUI
 struct ReminderSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.terminalLabels) private var labels
     let sailingId: String
     @State private var access = 15
     @State private var margin = 5
@@ -22,17 +23,20 @@ struct ReminderSheet: View {
                     let plan = ReminderPlanner.plan(
                         board: s.board, sailingId: sailingId, now: model.now, accessMinutes: access,
                         marginMinutes: margin, sound: sound, style: s.style)
-                    let armed = model.scheduler.armed.first { $0.key == plan.key }
+                    let armed = model.armedReminders.first { $0.key == plan.key }
                     Section {
-                        LabeledContent("From", value: s.from.name)
-                        LabeledContent("To", value: s.to.name)
+                        LabeledContent("From", value: s.from.label(labels))
+                        LabeledContent("To", value: s.to.label(labels))
                         LabeledContent(
                             "Ferry",
                             value: WBTime.full(WBTime.parse(sailing.scheduledDeparture)!, s.board.timeZone, s.style) + " · "
                                 + WBTime.absoluteDate(sailing.serviceDate))
                     }
                     Section("Your timing") {
-                        Stepper("Travel to the terminal: \(access) min", value: $access, in: 0...180)
+                        // Woodstock names the dock, as its settings do: `Time to Alameda Landing`.
+                        Stepper(
+                            labels[s.from.id].map { "Time to \($0): \(access) min" } ?? "Travel to the terminal: \(access) min",
+                            value: $access, in: 0...180)
                         Stepper("Boarding margin: \(margin) min", value: $margin, in: 0...60)
                         Picker("Sound", selection: $sound) {
                             Text("Boat horn").tag(ReminderSound.horn)
@@ -88,7 +92,7 @@ struct ReminderSheet: View {
                         .listRowBackground(Color.clear)
                     } footer: {
                         Text(
-                            "WhenBoat asks for notification permission the first time you set an alert. Alerts are scheduled on this device and work offline and with the app closed. Your Focus and sound settings still apply."
+                            "\(model.config.appName) asks for notification permission the first time you set an alert. Alerts are scheduled on this device and work offline and with the app closed. Your Focus and sound settings still apply."
                         ).font(.wbZone)
                     }
                     .onAppear {
@@ -103,7 +107,7 @@ struct ReminderSheet: View {
             }
             .formStyle(.grouped)
             .font(.wbBody)
-            .tint(WB.blue)
+            .tint(WB.accent)
             .navigationTitle("Remind me to leave")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -175,6 +179,7 @@ struct AlertBlock: View {
 
 /// Shown only after the OS answered: armed, armed without sound, denied, or why not.
 struct OutcomeText: View {
+    @Environment(AppModel.self) private var model
     let outcome: ReminderScheduler.Outcome
 
     var body: some View {
@@ -183,7 +188,7 @@ struct OutcomeText: View {
         case .armedSilently(let text): line(text, "bell.slash", .wbNote)
         case .denied:
             VStack(alignment: .leading, spacing: 4) {
-                line("Notifications are off for WhenBoat, so no alert was set.", "exclamationmark.triangle", .wbNote)
+                line("Notifications are off for \(model.config.appName), so no alert was set.", "exclamationmark.triangle", .wbNote)
                 #if os(iOS)
                 Button("Open Settings") {
                     if let u = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(u) }
@@ -198,7 +203,7 @@ struct OutcomeText: View {
 
     private func line(_ text: String, _ symbol: String, _ font: Font) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: symbol).font(.wbNote).foregroundStyle(WB.blue).accessibilityHidden(true)
+            Image(systemName: symbol).font(.wbNote).foregroundStyle(WB.accent).accessibilityHidden(true)
             Text(text).font(font).foregroundStyle(WB.ink).fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)

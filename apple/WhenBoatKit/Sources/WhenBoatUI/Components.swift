@@ -1,5 +1,6 @@
 import SwiftUI
 import WhenBoatKit
+import WidgetKit
 
 // Calm v3 "Sky panel" components (docs/design/components.md). Every string
 // comes from the engine; these views only lay it out.
@@ -7,21 +8,45 @@ import WhenBoatKit
 // MARK: Masthead
 
 /// The mark and the wordmark on the left, one trailing control (the gear).
+/// A companion app adds its byline (`Woodstock` `by WhenBoat`), and the two
+/// read as one heading.
 public struct Masthead<Trailing: View>: View {
+    let name: String
+    let byline: String?
     let trailing: Trailing
-    public init(@ViewBuilder trailing: () -> Trailing) { self.trailing = trailing() }
+
+    public init(name: String = "WhenBoat", byline: String? = nil, @ViewBuilder trailing: () -> Trailing) {
+        self.name = name
+        self.byline = byline
+        self.trailing = trailing()
+    }
 
     public var body: some View {
         HStack(spacing: 8) {
             WhenBoatMark().frame(width: 34, height: 17)
-            Text("WhenBoat").font(.wbWordmark).tracking(-0.17).foregroundStyle(WB.ink)
-                .accessibilityAddTraits(.isHeader)
+            wordmark
             Spacer(minLength: 8)
             trailing
         }
         .frame(minHeight: WB.Metric.tapTarget)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder private var wordmark: some View {
+        if let byline {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(name).font(.wbWordmark).tracking(-0.2).foregroundStyle(WB.ink)
+                Text(byline).font(.helvetica(fixed: 13)).foregroundStyle(WB.ink2)
+            }
+            .fixedSize()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(name) \(byline)")
+            .accessibilityAddTraits(.isHeader)
+        } else {
+            Text(name).font(.wbWordmark).tracking(-0.17).foregroundStyle(WB.ink)
+                .accessibilityAddTraits(.isHeader)
+        }
     }
 }
 
@@ -102,19 +127,26 @@ public struct RouteView: View {
 }
 
 /// The transit-map line: hollow FROM dot, dashed line, filled TO dot.
-struct RouteLine: View {
+public struct RouteLine: View {
     var top: CGFloat
     var bottom: CGFloat
     var dot: CGFloat = 12
 
-    var body: some View {
+    /// `top` and `bottom` inset the dots, to center them on the first and last lines.
+    public init(top: CGFloat, bottom: CGFloat, dot: CGFloat = 12) {
+        self.top = top
+        self.bottom = bottom
+        self.dot = dot
+    }
+
+    public var body: some View {
         VStack(spacing: dot / 4) {
-            Circle().strokeBorder(WB.blue, lineWidth: dot * 2.5 / 12).frame(width: dot, height: dot)
+            Circle().strokeBorder(WB.sea, lineWidth: dot * 2.5 / 12).frame(width: dot, height: dot)
             VerticalLine()
-                .stroke(WB.blue.opacity(0.55), style: StrokeStyle(lineWidth: dot / 6, dash: [dot / 3, dot * 3.5 / 12]))
+                .stroke(WB.routeLine, style: StrokeStyle(lineWidth: dot / 6, dash: [dot / 3, dot * 3.5 / 12]))
                 .frame(width: 2)
                 .frame(maxHeight: .infinity)
-            Circle().fill(WB.blue).frame(width: dot, height: dot)
+            Circle().fill(WB.sea).frame(width: dot, height: dot)
         }
         .padding(.top, top)
         .padding(.bottom, bottom)
@@ -132,25 +164,39 @@ struct VerticalLine: Shape {
 }
 
 /// The route in miniature for the medium widget: short names on the same
-/// dashed line, no caption and no flip.
+/// dashed line, no caption and no flip. Without `labels` (a companion app,
+/// whose route has no FROM / TO labels) the names alone.
 public struct MiniRoute: View {
     let from: String
     let to: String
+    let labels: Bool
 
-    public init(from: String, to: String) {
+    public init(from: String, to: String, labels: Bool = true) {
         self.from = from
         self.to = to
+        self.labels = labels
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text("From").wbLabelStyle()
-            name(from)
-            Text("To").wbLabelStyle().padding(.top, 3)
-            name(to)
+        Group {
+            if labels {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("From").wbLabelStyle()
+                    name(from)
+                    Text("To").wbLabelStyle().padding(.top, 3)
+                    name(to)
+                }
+                .padding(.leading, 20)
+                .overlay(alignment: .leading) { RouteLine(top: 1.5, bottom: 4.5, dot: 9).frame(width: 10) }
+            } else {
+                VStack(alignment: .leading, spacing: 8) {
+                    name(from)
+                    name(to)
+                }
+                .padding(.leading, 20)
+                .overlay(alignment: .leading) { RouteLine(top: 4.5, bottom: 4.5, dot: 9).frame(width: 10) }
+            }
         }
-        .padding(.leading, 20)
-        .overlay(alignment: .leading) { RouteLine(top: 1.5, bottom: 4.5, dot: 9).frame(width: 10) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("From \(from) to \(to)")
     }
@@ -235,21 +281,26 @@ public struct AnswerPanel<Action: View>: View {
     let style: ClockStyle
     let narrow: Bool
     let showsBoat: Bool
+    let footSpacing: CGFloat?
     let action: Action
 
+    /// `footSpacing`: the gap between the words and the wave, when the caller
+    /// sets it (Woodstock's 30 on a day with no boats); nil is WhenBoat's.
     public init(
-        answer: Answer, style: ClockStyle, narrow: Bool = false, showsBoat: Bool = true, @ViewBuilder action: () -> Action
+        answer: Answer, style: ClockStyle, narrow: Bool = false, showsBoat: Bool = true, footSpacing: CGFloat? = nil,
+        @ViewBuilder action: () -> Action
     ) {
         self.answer = answer
         self.style = style
         self.narrow = narrow
         self.showsBoat = showsBoat
+        self.footSpacing = footSpacing
         self.action = action()
     }
 
     public var body: some View {
         // Without an action the text needs the room the action's tap target gave it.
-        SkyPanel(showsBoat: showsBoat, footSpacing: Action.self == EmptyView.self ? 32 : 16) {
+        SkyPanel(showsBoat: showsBoat, footSpacing: footSpacing ?? (Action.self == EmptyView.self ? 32 : 16)) {
             VStack(alignment: .leading, spacing: 0) {
                 AnswerText(answer: answer, style: style, narrow: narrow)
                 // Stops growing where the detail does, so at the largest sizes
@@ -261,8 +312,8 @@ public struct AnswerPanel<Action: View>: View {
 }
 
 public extension AnswerPanel where Action == EmptyView {
-    init(answer: Answer, style: ClockStyle, narrow: Bool = false, showsBoat: Bool = true) {
-        self.init(answer: answer, style: style, narrow: narrow, showsBoat: showsBoat) { EmptyView() }
+    init(answer: Answer, style: ClockStyle, narrow: Bool = false, showsBoat: Bool = true, footSpacing: CGFloat? = nil) {
+        self.init(answer: answer, style: style, narrow: narrow, showsBoat: showsBoat, footSpacing: footSpacing) { EmptyView() }
     }
 }
 
@@ -315,19 +366,20 @@ public struct AnswerText: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 0) {
             if answer.state == .leave, let parts = answer.text.headlineParts {
-                Text(parts.lead).font(leadFont).tracking(-0.22).foregroundStyle(WB.blue)
+                Text(parts.lead).font(leadFont).tracking(-0.22).foregroundStyle(WB.lead)
                 figures(parts).padding(.top, -0.06 * numberSize)
             } else {
                 Text(answer.text.headline)
                     .font(.wbHeadline(headlineSize))
                     .tracking(-0.02 * headlineSize)
                     .lineSpacing(-0.1 * headlineSize)
-                    .foregroundStyle(WB.ink)
+                    // `Leave now` is the answer itself; other headlines are plain ink.
+                    .foregroundStyle(answer.state == .leaveNow ? WB.number : WB.ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
             // Everything under the headline stops growing at AX3, so at the
             // largest sizes it stays clearly below the 64 pt headline, in order.
-            DotSeparatedText(answer.text.detail, dot: WB.blue)
+            DotSeparatedText(answer.text.detail, dot: WB.dot)
                 .font(detailFont)
                 .foregroundStyle(WB.ink)
                 .lineSpacing(1)
@@ -362,9 +414,9 @@ public struct AnswerText: View {
 
     private func figure(_ f: HeadlineParts.Figure) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: WBType.unitGap * numberSize / WBType.number) {
-            Text(f.number).font(.wbNumber(numberSize)).tracking(-0.035 * numberSize).foregroundStyle(WB.ink)
+            Text(f.number).font(.wbNumber(numberSize)).tracking(-0.035 * numberSize).foregroundStyle(WB.number)
             if let unit = f.unit {
-                Text(unit).font(.wbUnit(unitSize)).tracking(-0.01 * unitSize).foregroundStyle(WB.ink)
+                Text(unit).font(.wbUnit(unitSize)).tracking(-0.01 * unitSize).foregroundStyle(WB.number)
             }
         }
         .fixedSize()
@@ -372,7 +424,7 @@ public struct AnswerText: View {
 
 }
 
-/// A note or notice sentence: a 15 pt `blue` ⓘ, then the sentence in `ink`.
+/// A note or notice sentence: a 15 pt ⓘ in `accent` (`blue`), then the sentence in `ink`.
 /// What goes `below` it (a summary line, one-tap actions) sits in the
 /// sentence's column, so it starts exactly under the text whatever the
 /// glyph's width at this text size.
@@ -389,7 +441,7 @@ public struct NoteLine<Below: View>: View {
 
     public var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: symbol).font(.wbNote).foregroundStyle(WB.blue).accessibilityHidden(true)
+            Image(systemName: symbol).font(.wbNote).foregroundStyle(WB.accent).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 Text(text).font(.wbNote).foregroundStyle(WB.ink).fixedSize(horizontal: false, vertical: true)
                 below
@@ -408,26 +460,30 @@ extension NoteLine where Below == EmptyView {
 
 /// The panel's foot: one static wave line, edge to edge, with the owner's mark
 /// riding the crest 52 pt from the trailing edge. The boat is dropped below
-/// 120 pt of width. Nothing here moves.
+/// 120 pt of width. Nothing here moves. `accentable` marks the boat for a
+/// widget's accented rendering mode.
 public struct WaveFoot: View {
     let showsBoat: Bool
     let height: CGFloat
+    let accentable: Bool
 
-    public init(showsBoat: Bool = true, height: CGFloat = 34) {
+    public init(showsBoat: Bool = true, height: CGFloat = 34, accentable: Bool = false) {
         self.showsBoat = showsBoat
         self.height = height
+        self.accentable = accentable
     }
 
     public var body: some View {
         WaveShape()
-            .stroke(WB.blue.opacity(0.7), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            .stroke(WB.wave, style: StrokeStyle(lineWidth: 2, lineCap: .round))
             .frame(maxWidth: .infinity)
             .frame(height: height)
             .overlay(alignment: .topTrailing) {
                 GeometryReader { g in
                     if showsBoat, g.size.width >= 120 {
                         let scale = height / 34
-                        WhenBoatMark()
+                        WhenBoatMark(boat: WB.boat, dash: WB.sea, edge: WB.boatEdge)
+                            .widgetAccentable(accentable)
                             .frame(width: 40 * scale, height: 20 * scale)
                             .position(x: g.size.width - (52 + 20) * scale, y: (-9 + 10) * scale)
                     }
@@ -456,105 +512,10 @@ public struct WaveShape: Shape {
     }
 }
 
-// MARK: Rows
-
-/// One upcoming sailing: departure, leave-by (or the status word), optional bell.
-public struct SailingRowModel: Identifiable, Hashable, Sendable {
-    public var id: String
-    public var departure: String
-    /// The engine's `tomorrow`, `Mon` or `Mon Dec 14` under the time when the
-    /// boat departs on another day than today (`Labels.rowDay`); nil today.
-    public var day: String?
-    public var leaveBy: String
-    public var status: String?
-    /// Cancelled or skipping this stop: the time is struck through.
-    public var struck: Bool
-    public var selected: Bool
-    public var armed: Bool
-    public var spokenDeparture: String
-    /// ` tomorrow`, ` on Mon`: said after `5:20 PM ferry`; empty today.
-    public var spokenDay: String
-    public var spokenLeaveBy: String
-    public var armedAt: String?
-
-    public init(
-        id: String, departure: String, day: String? = nil, leaveBy: String, status: String?, struck: Bool = false, selected: Bool,
-        armed: Bool, spokenDeparture: String, spokenDay: String = "", spokenLeaveBy: String, armedAt: String?
-    ) {
-        self.id = id
-        self.departure = departure
-        self.day = day
-        self.leaveBy = leaveBy
-        self.status = status
-        self.struck = struck
-        self.selected = selected
-        self.armed = armed
-        self.spokenDeparture = spokenDeparture
-        self.spokenDay = spokenDay
-        self.spokenLeaveBy = spokenLeaveBy
-        self.armedAt = armedAt
-    }
-}
-
-/// A 48 pt row, columns `64 | flex | 28`, with a `rule` hairline. A boat on
-/// another day carries its day under the time (`5:20` over `tomorrow`), so a
-/// time never describes another day's boat unlabelled. At accessibility
-/// sizes the time sits above the leave-by so nothing truncates.
-public struct SailingRow: View {
-    let row: SailingRowModel
-    @ScaledMetric(relativeTo: .body) private var timeColumn: CGFloat = WB.Metric.rowTimeColumn
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    public init(_ row: SailingRowModel) { self.row = row }
-
-    public var body: some View {
-        let layout =
-            typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 0))
-        HStack(alignment: .center, spacing: 0) {
-            layout {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(row.departure)
-                        .font(.wbRowTime)
-                        .foregroundStyle(row.status == nil ? WB.ink : WB.ink2)
-                        .strikethrough(row.struck)
-                    if let day = row.day {
-                        Text(day).font(.wbFootnote).foregroundStyle(WB.ink2).fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .frame(minWidth: typeSize.isAccessibilitySize ? nil : timeColumn, alignment: .leading)
-                Text(row.status ?? "leave \(row.leaveBy)")
-                    .font(.wbRowLeave(selected: row.selected && row.status == nil))
-                    .foregroundStyle(row.selected && row.status == nil ? WB.ink : WB.ink2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 8)
-            Group {
-                if row.armed {
-                    Image(systemName: "bell.fill").font(.wbNote).foregroundStyle(WB.blue)
-                }
-            }
-            .frame(width: WB.Metric.rowTrailingColumn, alignment: .trailing)
-        }
-        .padding(.vertical, 10)
-        .frame(minHeight: WB.Metric.rowHeight)
-        .overlay(alignment: .bottom) { Rectangle().fill(WB.rule).frame(height: 1) }
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            [
-                "\(row.spokenDeparture) ferry\(row.spokenDay)",
-                row.status ?? "leave by \(row.spokenLeaveBy)",
-                row.armedAt.map { "Reminder set for \($0)" },
-            ].compactMap { $0 }.joined(separator: ", "))
-    }
-}
-
 // MARK: Buttons
 
-/// The filled primary button: `blue`, page-colored text (white in light mode),
-/// radius 14, 50 tall.
+/// The filled primary button: `accent` (`blue`), page-colored text (white in
+/// light mode), radius 14, 50 tall.
 public struct WBPrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     public init() {}
@@ -566,13 +527,13 @@ public struct WBPrimaryButtonStyle: ButtonStyle {
             .multilineTextAlignment(.center)
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity, minHeight: WB.Metric.buttonHeight)
-            .background(RoundedRectangle(cornerRadius: WB.Metric.buttonRadius, style: .continuous).fill(WB.blue))
+            .background(RoundedRectangle(cornerRadius: WB.Metric.buttonRadius, style: .continuous).fill(WB.accent))
             .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.45)
             .contentShape(RoundedRectangle(cornerRadius: WB.Metric.buttonRadius, style: .continuous))
     }
 }
 
-/// Text actions and links in `blue` (`Full timetable`, `Try again`).
+/// Text actions and links in `accent` (`blue`): `Full timetable`, `Try again`.
 public struct WBLinkButtonStyle: ButtonStyle {
     let font: Font
     public init(font: Font = .wbLink) { self.font = font }
@@ -580,7 +541,7 @@ public struct WBLinkButtonStyle: ButtonStyle {
     public func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(font)
-            .foregroundStyle(WB.blue)
+            .foregroundStyle(WB.accent)
             .opacity(configuration.isPressed ? 0.6 : 1)
             .frame(minHeight: WB.Metric.tapTarget)
             .contentShape(Rectangle())

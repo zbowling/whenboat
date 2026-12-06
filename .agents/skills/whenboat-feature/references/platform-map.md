@@ -39,3 +39,9 @@ Never edit generated icons, marks or sounds in a platform folder. Change
 - the Android adaptive and monochrome icons, the status-bar icon,
   `whenboat_mark.xml` and the horn
 - the web favicon, the touch and manifest icons, `mark.svg` and the horn
+- the Woodstock by WhenBoat icons from `web/brand/woodstock-harbor.svg`:
+  `apple/Woodstock/Resources/Assets.xcassets`, the `woodstock` flavor's
+  `android/app/src/woodstock/res/` adaptive and monochrome icon,
+  `android/store/woodstock/play-icon-512.png` and
+  `web/brand/icons/woodstock-icon-1024.png`
+  ([docs/design/woodstock.md](../../../../docs/design/woodstock.md#icon))

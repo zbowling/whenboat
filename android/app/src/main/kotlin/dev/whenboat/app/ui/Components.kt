@@ -39,12 +39,14 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.VectorGroup
 import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.group
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
@@ -149,23 +151,31 @@ object WhenBoatIcons {
 
 // ---- The mark, the wave and the boat ------------------------------------------
 
+/** The mark's outline width in its own 100-unit grid: about 1 dp at 40 dp wide (docs/design/woodstock.md). */
+private const val MARK_EDGE = 2.4f
+
 /**
  * The owner's mark (res/drawable/whenboat_mark.xml, generated from web/brand),
- * recoloured at the use site: hull → `ink`, speed dash → `blue`, so it reads in
- * dark mode and increased contrast.
+ * recoloured at the use site: hull and funnel → [hull] (`ink`), speed dash →
+ * [dash] (`sea`, which is WhenBoat's `blue`), so it reads in dark mode and
+ * increased contrast. A specified [edge] outlines the hull and funnel (window
+ * cut-outs included) with round joins: Woodstock's yellow boat on a light panel.
  */
 @Composable
 fun Mark(
     modifier: Modifier = Modifier,
     width: Dp = 40.dp,
+    hull: Color = WB.colors.ink,
+    dash: Color = WB.colors.sea,
+    edge: Color = Color.Unspecified,
 ) {
     val src = ImageVector.vectorResource(R.drawable.whenboat_mark)
-    val ink = WB.colors.ink
-    val blue = WB.colors.blue
     val recolored =
-        remember(src, ink, blue) {
+        remember(src, hull, dash, edge) {
             // The generated mark uses navy for the hull and vermilion for the dash.
-            fun map(c: Color) = if (c.red > c.blue) blue else ink
+            fun isDash(c: Color) = c.red > c.blue
+
+            fun map(c: Color) = if (isDash(c)) dash else hull
             ImageVector
                 .Builder(src.name, src.defaultWidth, src.defaultHeight, src.viewportWidth, src.viewportHeight)
                 .apply {
@@ -178,13 +188,21 @@ fun Mark(
                                     }
 
                                     is VectorPath -> {
+                                        val fill = node.fill as? SolidColor
+                                        val outlined = edge.isSpecified && fill != null && !isDash(fill.value)
                                         addPath(
                                             pathData = node.pathData,
                                             pathFillType = node.pathFillType,
                                             name = node.name,
-                                            fill = (node.fill as? SolidColor)?.let { SolidColor(map(it.value)) },
-                                            stroke = (node.stroke as? SolidColor)?.let { SolidColor(map(it.value)) },
-                                            strokeLineWidth = node.strokeLineWidth,
+                                            fill = fill?.let { SolidColor(map(it.value)) },
+                                            stroke =
+                                                if (outlined) {
+                                                    SolidColor(edge)
+                                                } else {
+                                                    (node.stroke as? SolidColor)?.let { SolidColor(map(it.value)) }
+                                                },
+                                            strokeLineWidth = if (outlined) MARK_EDGE else node.strokeLineWidth,
+                                            strokeLineJoin = if (outlined) StrokeJoin.Round else node.strokeLineJoin,
                                         )
                                     }
                                 }
@@ -202,9 +220,12 @@ private const val WAVE_W = 390f
 private const val WAVE_H = 34f
 private val WAVE_HEIGHT = 34.dp
 
+/** The wave line's box, for tests that measure the panel. A test tag only: TalkBack still has nothing to read there. */
+internal const val WAVE_TAG = "wave"
+
 /** The boat sits 52 dp from the trailing edge with its hull on the crest, 9 dp above the wave box. */
 private val BOAT_END = 52.dp
-private val BOAT_RISE = 9.dp
+internal val BOAT_RISE = 9.dp
 
 /** The second crest is at x = 300 of the 390-wide box; at that width the boat's trailing edge is 52 from the end. */
 private const val CREST_TO_END = 90f / WAVE_W
@@ -219,20 +240,27 @@ fun boatEnd(width: Dp): Dp = maxOf(BOAT_END, width * CREST_TO_END - BOAT_PAST_CR
 
 /** Below this width the boat is dropped and only the wave remains. */
 private val BOAT_MIN_WIDTH = 120.dp
-private const val WAVE_ALPHA = 0.7f
 
 /**
  * The single wave line with the boat riding it: the panel's foot. Static, never
- * animated. Decorative, so it is hidden from screen readers.
+ * animated. Decorative, so it is hidden from screen readers. The wave is `sea`
+ * (WhenBoat: `blue` at 70 %); the boat is `boat` with its `boatEdge`.
  */
 @Composable
 fun WaveWithBoat(
     modifier: Modifier = Modifier,
     showBoat: Boolean = true,
 ) {
-    val blue = WB.colors.blue
+    val sea = WB.colors.sea
+    val waveAlpha = WB.colors.waveAlpha
     BoxWithConstraints(modifier.fillMaxWidth().height(WAVE_HEIGHT + BOAT_RISE)) {
-        Canvas(Modifier.fillMaxWidth().height(WAVE_HEIGHT).align(Alignment.BottomStart)) {
+        Canvas(
+            Modifier
+                .fillMaxWidth()
+                .height(WAVE_HEIGHT)
+                .align(Alignment.BottomStart)
+                .testTag(WAVE_TAG),
+        ) {
             val sx = size.width / WAVE_W
             val sy = size.height / WAVE_H
 
@@ -248,15 +276,15 @@ fun WaveWithBoat(
                     cubicTo(x(240f), y(22f), x(260f), y(14f), x(300f), y(14f))
                     cubicTo(x(340f), y(14f), x(360f), y(22f), x(390f), y(22f))
                 }
-            drawPath(p, blue.copy(alpha = WAVE_ALPHA), style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+            drawPath(p, sea.copy(alpha = waveAlpha), style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
         }
         if (showBoat && maxWidth >= BOAT_MIN_WIDTH) {
-            Mark(Modifier.align(Alignment.TopEnd).padding(end = boatEnd(maxWidth)))
+            Mark(Modifier.align(Alignment.TopEnd).padding(end = boatEnd(maxWidth)), hull = WB.colors.boat, edge = WB.colors.boatEdge)
         }
     }
 }
 
-/** A 2 dp dashed line between a hollow FROM dot and a filled TO dot, in the transit-map style. */
+/** A 2 dp dashed line between a hollow FROM dot and a filled TO dot, in the transit-map style, in `sea`. */
 @Composable
 fun RouteRail(
     /** Distance from the top to the FROM dot's centre. */
@@ -265,7 +293,8 @@ fun RouteRail(
     toCenter: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val blue = WB.colors.blue
+    val blue = WB.colors.sea
+    val lineAlpha = WB.colors.routeAlpha
     Canvas(modifier.width(18.dp).fillMaxHeight()) {
         val cx = size.width / 2
         val r = 6.dp.toPx()
@@ -273,7 +302,7 @@ fun RouteRail(
         val top = fromCenter.toPx()
         val bottom = size.height - toCenter.toPx()
         drawLine(
-            color = blue.copy(alpha = 0.55f),
+            color = blue.copy(alpha = lineAlpha),
             start = Offset(cx, top + r + 3.dp.toPx()),
             end = Offset(cx, bottom - r - 3.dp.toPx()),
             strokeWidth = 2.dp.toPx(),

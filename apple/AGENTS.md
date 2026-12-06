@@ -9,7 +9,9 @@ XcodeGen and committed. It contains:
 | `WhenBoatWidgets` | widget extension for iOS **and** macOS: Home Screen, Lock Screen, iPad/Mac large, Mac desktop + Notification Center, Live Activity + Dynamic Island, the Control Center control | `Shared/Widgets/` + `Shared/App/` + `WhenBoatWidgets/` |
 | `WhenBoatWatch` | watchOS 11+ app | `WhenBoatWatch/` |
 | `WhenBoatWatchWidgets` | watch complications (WidgetKit) | `Shared/Widgets/` + `WhenBoatWatchWidgets/` |
-| `WhenBoatKit` (local package) | all | `WhenBoatKit/Sources/WhenBoatKit` (domain, data, bundled timetable), `WhenBoatUI` (calm v3 tokens + components) |
+| `Woodstock` | iOS 18+ / iPadOS 18+: Woodstock by WhenBoat, the water-shuttle variant ([docs/design/woodstock.md](../docs/design/woodstock.md)) | `Woodstock/` + WhenBoat's model, views and services listed file by file in `project.yml` |
+| `WoodstockWidgets` | Woodstock's Home Screen and Lock Screen widgets | `WoodstockWidgets/` + `Shared/Widgets/LeaveTimeline.swift`, `WidgetParts.swift` |
+| `WhenBoatKit` (local package) | all | `WhenBoatKit/Sources/WhenBoatKit` (domain, data, bundled timetable), `WhenBoatUI` (calm v3 tokens + components, and Woodstock's Harbor-night tokens) |
 
 ## Commands
 
@@ -20,6 +22,7 @@ make apple-project                   # regenerate the .xcodeproj after editing p
 make build-apple                     # iOS sim + macOS + watchOS builds, unsigned
 make run-ios                         # demo mode at the screenshot instant in the simulator
 apple/scripts/reminder-acceptance.sh # reminder grant + deny flows on fresh simulators, then the OS queue
+apple/scripts/woodstock-acceptance.sh # Woodstock's flows (switch, AX5, other-way alert, no shuttle, permission row, horn alert) on a fresh simulator
 ```
 
 Commit `WhenBoat.xcodeproj` exactly as XcodeGen writes it. Xcode, while it
@@ -29,7 +32,9 @@ XcodeGen's output, so regenerate (`make apple-project`) right before
 staging the project.
 
 Open in Xcode with `open apple/WhenBoat.xcodeproj`. Use the `WhenBoat`
-scheme for iPhone, iPad and Mac, and the `WhenBoatWatch` scheme for the watch.
+scheme for iPhone, iPad and Mac, the `WhenBoatWatch` scheme for the watch,
+and the `Woodstock` scheme for Woodstock by WhenBoat (`WoodstockUITests` for
+its flows).
 
 ## Invariants
 
@@ -92,6 +97,11 @@ scheme for iPhone, iPad and Mac, and the `WhenBoatWatch` scheme for the watch.
 - The Live Activity is local only (`pushType: nil`). Surface screenshots
   run with `TEST_RUNNER_WB_SCREENSHOTS=1` (`WhenBoatUITests/SurfaceScreenshots`);
   `-WBWidgetDemo YES` (Debug) puts the widgets on the demo instant.
+- Views read the armed alerts from `AppModel.armedReminders` (and
+  `armedKeys`), the observable mirror `recompute` refreshes, never
+  `scheduler.armed`: SwiftUI can't observe the scheduler, so a view reading
+  it (the panel's `Reminder set · 5:00 PM`) goes stale. Anything that changes
+  the armed list ends in a `recompute`.
 - Reminder confirmations come from `ReminderPlanner`, and they appear only
   after `UNUserNotificationCenter.add` succeeds. They stay only while that
   alert is armed as stated (`ReminderNotice.confirms`,
@@ -108,6 +118,21 @@ scheme for iPhone, iPad and Mac, and the `WhenBoatWatch` scheme for the watch.
   screen. The widget extension installs 10 days itself, from the containing
   app's bundle, when the store is empty. After adding resources or sources,
   run `make apple-project`.
+- Woodstock is a variant, never a fork ([docs/platforms/apple.md](../docs/platforms/apple.md#woodstock-by-whenboat-iphone-and-ipad-variant)).
+  Info.plist `WBVariant: woodstock` picks the Harbor-night palette
+  (`WBVariant.current`) and the fixed pair (`AppConfig.fixedPair`,
+  `FixedPair.shape` on every settings change; a direction shown for a
+  moment, from a tapped alert, gets its own FROM dock's minutes through
+  `FixedPair.showing` in `shownSettings`). The app and its widgets compute
+  with `ClockState.make(…, only: fixedPair)`: a timetable without the
+  shuttle's docks gives their empty state, never the catalog's first route
+  that `make` falls back to (WhenBoat passes nil and keeps it). The
+  `WOODSTOCK` build condition leaves WhenBoat-only surfaces (Live Activity,
+  intents, watch bridge) out of shared files. Shared views take colors from the `WB` roles
+  (`accent`, `lead`, `dot`, `number`, `sea`, `wave`, `routeLine`, `boat`,
+  `boatEdge`), never `WB.blue`, unless the view is WhenBoat-only; in
+  WhenBoat each role is the token it replaced. A file added to the app that
+  Woodstock needs must be added to its `sources` in `project.yml`.
 - Visual work follows `.agents/skills/whenboat-design`: tokens only from
   `Theme.swift` (`WB.*`, `Font.wb*`), Helvetica Neue, one sky panel, one
   blue accent, one boat on the wave. Strings come from the engine verbatim;

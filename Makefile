@@ -59,7 +59,7 @@ test-web: ## Web engine tests + Playwright e2e
 test-apple: ## WhenBoatKit against the shared fixtures (needs Xcode)
 	cd apple/WhenBoatKit && $(APPLE_ENV) swift test
 
-SWIFT_SOURCES := WhenBoat WhenBoatWatch Shared WhenBoatKit/Sources WhenBoatKit/Tests WhenBoatKit/Package.swift
+SWIFT_SOURCES := WhenBoat WhenBoatWatch Shared Woodstock WoodstockWidgets WhenBoatKit/Sources WhenBoatKit/Tests WhenBoatKit/Package.swift
 
 .PHONY: lint-apple
 lint-apple: ## swift-format (bundled with Xcode) + SwiftLint (mise)
@@ -76,21 +76,22 @@ apple-project: ## Regenerate apple/WhenBoat.xcodeproj from apple/project.yml
 	cd apple && mise exec -- xcodegen
 
 .PHONY: build-apple
-build-apple: ## Build iOS (simulator), macOS and watchOS without signing
+build-apple: ## Build WhenBoat for iOS (simulator), macOS and watchOS, and Woodstock for iOS, without signing
 	cd apple && $(APPLE_ENV) xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoat -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 	cd apple && $(APPLE_ENV) xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoat -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build
 	cd apple && $(APPLE_ENV) xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoatWatch -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
+	cd apple && $(APPLE_ENV) xcodebuild -project WhenBoat.xcodeproj -scheme Woodstock -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 
 .PHONY: run-ios
 run-ios: ## Build and launch the iOS app in the simulator in demo mode at the screenshot instant
 	apple/scripts/run-ios.sh "$(IOS_SIM)"
 
 .PHONY: test-android
-test-android: ## Android core fixtures + app unit tests
+test-android: ## Android core fixtures + app unit tests, both flavors (WhenBoat and Woodstock)
 	cd android && ./gradlew :core:test :app:testDebugUnitTest
 
 .PHONY: build-android
-build-android: ## Assemble the Android debug APK
+build-android: ## Assemble the Android debug APKs (WhenBoat and Woodstock)
 	cd android && ./gradlew :app:assembleDebug
 
 .PHONY: verify

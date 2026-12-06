@@ -126,8 +126,8 @@ fun ReminderSheetContent(
             color = WB.colors.ink,
         )
         Group(stringResource(R.string.route_and_ferry)) {
-            Field(stringResource(R.string.from), board.from.name)
-            Field(stringResource(R.string.to), board.to.name)
+            Field(stringResource(R.string.from), view.fromLabel)
+            Field(stringResource(R.string.to), view.toLabel)
             sailing?.let {
                 val dep = parseInstant(it.scheduledDeparture)
                 Field(

@@ -13,6 +13,7 @@ import androidx.annotation.ArrayRes
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.net.toUri
 import dev.whenboat.app.R
+import dev.whenboat.app.Variant
 import dev.whenboat.core.engine.Direction
 
 object Shortcuts {
@@ -54,11 +55,12 @@ object Shortcuts {
         intent: Intent,
     ): Uri? = intent.data ?: intent.getStringExtra(EXTRA_FEATURE)?.let { linkForFeature(context, it) }
 
-    /** Tells the launcher the rider did what a shortcut does, so it ranks that shortcut. */
+    /** Tells the launcher the rider did what a shortcut does, so it ranks that shortcut (WhenBoat only: Woodstock has none). */
     fun reportUsed(
         context: Context,
         id: String,
     ) {
+        if (!Variant.current.commuteSurfaces) return
         ShortcutManagerCompat.reportShortcutUsed(context, id)
     }
 

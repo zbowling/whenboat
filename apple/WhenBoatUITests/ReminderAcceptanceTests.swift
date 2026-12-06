@@ -107,6 +107,52 @@ final class ReminderAcceptanceTests: XCTestCase {
         attach("cancelled-alternative-sheet")
     }
 
+    /// Arming the answer's own sailing from the panel: once the OS accepted
+    /// it, the panel's action reads `Reminder set · 5:00 PM` (a filled bell)
+    /// as soon as the sheet closes, and `Remind me to leave` again after
+    /// Remove reminder. At 4:48 PM the answer is the 5:20 (leave by 5:00).
+    /// Asks for permission on a fresh simulator; after the grant flow it
+    /// doesn't need to.
+    func testThePanelSaysReminderSetForItsOwnSailing() throws {
+        app.launchArguments = [
+            "-WBDemo", "YES", "-WBDemoFresh", "YES", "-WBFixedNow", "2026-12-07T16:48:00-08:00",
+            "-WBDumpNotifications", "YES", "-WBClock", "h12",
+        ]
+        app.launch()
+        expect(element(containing: "for the 5:20 PM ferry"), "the 5:20 is the answer at 4:48")
+        expect(app.buttons["Remind me to leave"], "the panel's action").tap()
+        expect(element(containing: "Ferry, 5:20 PM · Mon Dec 7"), "the answer's sailing in the sheet")
+        expect(app.buttons["Set leave alert"], "Set leave alert").tap()
+        allowIfAsked(until: element(containing: "Boat horn set for 5:00 PM"))
+        expect(element(containing: "Boat horn set for 5:00 PM"), "Boat horn set for 5:00 PM")
+        app.buttons["Close"].tap()
+        let panel = expect(app.buttons["Reminder set · 5:00 PM"], "the panel's action once armed")
+        XCTAssertFalse(app.buttons["Remind me to leave"].exists, "the panel still offered to remind")
+        attach("panel-reminder-set")
+        panel.tap()
+        expect(app.buttons["Remove reminder"], "Remove reminder").tap()
+        expectGone(app.buttons["Remove reminder"], "Remove reminder after tapping it")
+        app.buttons["Close"].tap()
+        expect(app.buttons["Remind me to leave"], "the panel's action after Remove reminder")
+        XCTAssertFalse(app.buttons["Reminder set · 5:00 PM"].exists)
+    }
+
+    /// Taps Allow if the permission prompt comes before `done` shows (a fresh
+    /// simulator); on one that already allows notifications there is none.
+    private func allowIfAsked(until done: XCUIElement) {
+        let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        let deadline = Date().addingTimeInterval(20)
+        while Date() < deadline, !done.exists {
+            if alert.exists {
+                for label in ["Allow", "Allow Notifications"] where alert.buttons[label].exists {
+                    alert.buttons[label].tap()
+                    return
+                }
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        }
+    }
+
     /// A new timetable renames the 5:20's trip id: the reminder follows it
     /// silently (the same bell, no removal notice, and the OS request moves
     /// to the new key at the same 5:00 PM, read from the dump). Then the OS
@@ -373,5 +419,108 @@ final class CommuteSetupTests: XCTestCase {
         add(shot)
         let problem = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Pick at least one day")).firstMatch
         XCTAssertTrue(problem.waitForExistence(timeout: 4), "the validation message is shown")
+    }
+}
+
+/// Synthetic data always shows a visible Demo marker (AGENTS.md invariant 6):
+/// the timetable says `Demo timetable` under its subtitle, as Android's does,
+/// from the footnote's source of truth (`schedule.synthetic`). The real
+/// bundled timetable has none.
+@MainActor
+final class TimetableDemoMarkerTests: XCTestCase {
+    override func setUp() async throws { continueAfterFailure = false }
+
+    private func openTimetable(_ extra: [String]) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = extra + ["-WBFixedNow", "2026-12-07T16:48:00-08:00", "-WBClock", "h12", "-WBOpen", "timetable"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10), "the timetable sheet")
+        return app
+    }
+
+    func testTheDemoTimetableSaysSo() throws {
+        let app = openTimetable(["-WBDemo", "YES", "-WBDemoFresh", "YES"])
+        let subtitle = app.staticTexts["San Francisco → Alameda Seaplane"]
+        XCTAssertTrue(subtitle.waitForExistence(timeout: 5), "the subtitle")
+        let marker = app.staticTexts["timetable-demo-marker"]
+        XCTAssertTrue(marker.exists, "the Demo marker in the timetable")
+        XCTAssertEqual(marker.label, "Demo timetable")
+        XCTAssertGreaterThanOrEqual(marker.frame.minY, subtitle.frame.maxY, "under the subtitle")
+        XCTAssertLessThan(marker.frame.minY - subtitle.frame.maxY, 12, "right under it")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "timetable-demo"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    func testTheRealTimetableHasNoMarker() throws {
+        let app = openTimetable([])
+        XCTAssertTrue(app.staticTexts["Timetable"].exists)
+        XCTAssertFalse(app.staticTexts["timetable-demo-marker"].exists, "real data: no Demo marker")
+    }
+}
+
+/// Reset keeps the rider's choice about anonymous route counts. On a new
+/// install (every other setting at its default) route counts are turned off,
+/// then Reset: the next launch still has them off. Before the fix the store
+/// was left empty (the app saves only a change, and nothing else changed),
+/// so the next load found the default, on. Real data: demo mode always
+/// starts with them off.
+@MainActor
+final class SettingsResetTests: XCTestCase {
+    override func setUp() async throws { continueAfterFailure = false }
+
+    /// No `-WBClock`: a forced clock format differs from the default, so
+    /// Reset would change something and save, hiding the bug.
+    private func openSettings() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-WBFixedNow", "2026-12-07T16:48:00-08:00", "-WBOpen", "settings"]
+        app.launch()
+        return app
+    }
+
+    func testResetKeepsRouteCountsOff() throws {
+        var app = openSettings()
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10), "the Settings sheet")
+        var counts = app.switches["Share anonymous route counts"]
+        scroll(app, to: counts, up: true)
+        setSwitch(counts, on: false)
+        let reset = app.buttons["Reset WhenBoat"]
+        scroll(app, to: reset, up: true)
+        reset.tap()
+        let confirm = app.buttons["Reset"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "the confirmation")
+        confirm.tap()
+        XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
+        scroll(app, to: counts, up: false)
+        XCTAssertEqual(counts.value as? String, "0", "still off after Reset")
+
+        app.terminate()
+        app = openSettings()
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10))
+        counts = app.switches["Share anonymous route counts"]
+        scroll(app, to: counts, up: true)
+        XCTAssertEqual(counts.value as? String, "0", "the next launch finds route counts still off")
+        setSwitch(counts, on: true)
+    }
+
+    /// Swipes the Settings form (lazily loaded) until `element` is on screen.
+    private func scroll(_ app: XCUIApplication, to element: XCUIElement, up: Bool) {
+        for _ in 0..<10 where !(element.exists && element.isHittable) { up ? app.swipeUp() : app.swipeDown() }
+        XCTAssertTrue(element.exists && element.isHittable, "\(element) on screen")
+    }
+
+    /// Sets a switch, tapping its toggle at the trailing edge when a tap on
+    /// the middle of the row doesn't change it.
+    private func setSwitch(_ toggle: XCUIElement, on: Bool) {
+        let wanted = on ? "1" : "0"
+        guard toggle.value as? String != wanted else { return }
+        toggle.tap()
+        let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", wanted), object: toggle)
+        if XCTWaiter().wait(for: [changed], timeout: 3) != .completed {
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        }
+        let done = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", wanted), object: toggle)
+        XCTAssertEqual(XCTWaiter().wait(for: [done], timeout: 5), .completed, "\(toggle.label) \(wanted)")
     }
 }

@@ -327,7 +327,8 @@ class AppGraph(
      * through the live profile's clock provider.
      */
     suspend fun refreshLiveUpdate(p: Profile = current) {
-        if (p !== current) return
+        // The live countdown is a WhenBoat surface (not in Woodstock v1).
+        if (p !== current || !Variant.current.commuteSurfaces) return
         p.timetable.load()
         LiveUpdate.refresh(app, p, clockFormat(p.settings.current())) { at ->
             if (p.clockFrozen) live.now().plus(Duration.between(p.now(), at)) else at

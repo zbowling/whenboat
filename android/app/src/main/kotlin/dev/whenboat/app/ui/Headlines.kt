@@ -101,8 +101,8 @@ fun AnswerNumber(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(QUANTITY_GAP)) {
             quantities.forEach { q ->
                 Row {
-                    Text(q.number, Modifier.alignByBaseline(), style = n, color = WB.colors.ink, softWrap = false)
-                    Text(q.unit, Modifier.alignByBaseline().padding(start = UNIT_GAP), style = u, color = WB.colors.ink, softWrap = false)
+                    Text(q.number, Modifier.alignByBaseline(), style = n, color = WB.colors.num, softWrap = false)
+                    Text(q.unit, Modifier.alignByBaseline().padding(start = UNIT_GAP), style = u, color = WB.colors.num, softWrap = false)
                 }
             }
         }

@@ -2,12 +2,12 @@
 layout: ../layouts/Legal.astro
 title: Support
 description: How to get help with WhenBoat and how to report a wrong sailing.
-lastUpdated: "[OWNER: date of publication]"
+lastUpdated: "December 6, 2026"
 ---
 
 ## Get help
 
-Email **[OWNER: support email address]**. We read every message. We can't see your settings, because they never leave your device, so please describe what you're seeing.
+Email [hello@whenboat.com](mailto:hello@whenboat.com). We read every message. We can't see your settings, because they never leave your device, so please describe what you're seeing.
 
 ## Report a wrong sailing
 

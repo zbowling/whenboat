@@ -39,7 +39,7 @@ jobs:
       - name: Lint (swift-format + SwiftLint)
         working-directory: apple
         run: |
-          xcrun swift-format lint --strict --recursive --configuration .swift-format WhenBoat WhenBoatWatch Shared WhenBoatKit/Sources WhenBoatKit/Tests WhenBoatKit/Package.swift
+          xcrun swift-format lint --strict --recursive --configuration .swift-format WhenBoat WhenBoatWatch Shared Woodstock WoodstockWidgets WhenBoatKit/Sources WhenBoatKit/Tests WhenBoatKit/Package.swift
           mise exec -- swiftlint lint --strict --quiet --reporter github-actions-logging
 
       - name: Project is in sync with project.yml
@@ -61,3 +61,18 @@ jobs:
       - name: Build watchOS (simulator, unsigned)
         working-directory: apple
         run: xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoatWatch -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build -quiet
+
+      # Woodstock by WhenBoat (docs/design/woodstock.md): the iPhone and iPad
+      # variant and its widget extension, from the same shared code.
+      - name: Build Woodstock (iOS simulator, unsigned)
+        working-directory: apple
+        run: xcodebuild -project WhenBoat.xcodeproj -scheme Woodstock -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build -quiet
+
+      # The UI tests compile; they run on fresh simulators through
+      # apple/scripts/reminder-acceptance.sh and woodstock-acceptance.sh.
+      - name: Build UI tests (WhenBoat, Woodstock)
+        working-directory: apple
+        run: |
+          for scheme in WhenBoatUITests WoodstockUITests; do
+            xcodebuild -project WhenBoat.xcodeproj -scheme "$scheme" -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build-for-testing -quiet
+          done

@@ -1,0 +1,38 @@
+// Which product this build is: WhenBoat, or "Woodstock by WhenBoat", the slim
+// companion for the Oakland–Alameda Water Shuttle (docs/design/woodstock.md).
+// Both are this one app (Gradle flavor dimension "variant"): the same engine,
+// fixtures, bundled timetable and API, through the same code. What differs
+// lives in the flavor's own source set (src/whenboat, src/woodstock); the
+// shared code only asks this enum the few questions below, and the flavor's
+// variant/VariantUi.kt which routes the product shows (variantRoutes).
+package dev.whenboat.app
+
+enum class Variant(
+    /** The Gradle product flavor (BuildConfig.FLAVOR). */
+    val flavor: String,
+    /**
+     * The scheme of the app's own links (`whenboat://sailing/…`). Woodstock's
+     * are explicit intents only: it claims no scheme and no https host.
+     */
+    val linkScheme: String,
+    /**
+     * Whether `https://whenboat.com/board…` and `/sailing/…` links open the
+     * app (WhenBoat's verified host). Woodstock claims no host, and refuses
+     * these links in an explicit intent too.
+     */
+    val webLinks: Boolean,
+    /**
+     * WhenBoat's commute surfaces: commutes, the commute heads-up, app
+     * shortcuts, the Quick Settings tile and the live countdown. Not in
+     * Woodstock v1 (docs/design/woodstock.md, "Not in v1").
+     */
+    val commuteSurfaces: Boolean,
+) {
+    WhenBoat("whenboat", "whenboat", webLinks = true, commuteSurfaces = true),
+    Woodstock("woodstock", "woodstock", webLinks = false, commuteSurfaces = false),
+    ;
+
+    companion object {
+        val current: Variant = entries.firstOrNull { it.flavor == BuildConfig.FLAVOR } ?: WhenBoat
+    }
+}

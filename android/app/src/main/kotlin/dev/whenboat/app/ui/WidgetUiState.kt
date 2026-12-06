@@ -68,7 +68,7 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
     fun message(
         headline: String,
         detail: String,
-    ) = WidgetUiState(headline, detail, null, null, null, null, null, null, snapshot.synthetic, "whenboat://board", null)
+    ) = WidgetUiState(headline, detail, null, null, null, null, null, null, snapshot.synthetic, DeepLink.boardLink(), null)
     return when {
         commute == null -> {
             message("Set up your commute", "Tap to pick your usual ferry")
@@ -104,7 +104,7 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
                 toName = route.to.shortName,
                 next = answer.text.next,
                 demo = snapshot.synthetic,
-                deepLink = "whenboat://board?from=${route.from.id}&to=${route.to.id}&commute=${commute.id}",
+                deepLink = DeepLink.boardLink(route.from.id, route.to.id, commute.id),
                 nextUpdate = nextUpdate,
                 sailingId = if (leaving) answer.primary?.sailingId else null,
                 spoken = spoken(answer, board, route, inputs),

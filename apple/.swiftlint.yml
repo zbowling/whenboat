@@ -4,6 +4,8 @@ included:
   - WhenBoat
   - WhenBoatWatch
   - Shared
+  - Woodstock
+  - WoodstockWidgets
   - WhenBoatKit/Sources
   - WhenBoatKit/Tests
 excluded:

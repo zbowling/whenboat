@@ -1,0 +1,212 @@
+import SwiftUI
+import WhenBoatKit
+import WhenBoatUI
+import WidgetKit
+
+// Widget pieces shared by WhenBoat's widgets and complications and
+// Woodstock's widgets (docs/design/surfaces.md, docs/design/woodstock.md).
+
+/// The medium and large widgets' left column: a fixed width for the time, so
+/// full names fit beside it.
+enum WidgetColumns {
+    static let leave: CGFloat = 120
+}
+
+/// What every widget shows: the stable `Leave 5:00` cut for layout, the ferry
+/// and the destination. Widgets can't promise minute updates, so no countdown.
+/// The title and ferry are the engine's glance strings (`Answer.absoluteTitle`,
+/// `Answer.ferry`, pinned by service/fixtures/glance).
+struct WidgetGlance {
+    /// `Leave 5:00`, or the engine's headline in every other state.
+    let title: String
+    /// `5:00` when there is a sailing to leave for (the title's time, for layout).
+    let leaveTime: String?
+    /// `5:20 ferry` in leave states only: a time with no day label never
+    /// describes another day's boat.
+    let ferry: String?
+    let destination: String
+    let synthetic: Bool
+    let headline: String
+
+    /// `destination` replaces the TO terminal's short name (Woodstock's dock label).
+    init(_ s: ClockState, destination: String? = nil) {
+        title = s.absoluteTitle
+        headline = s.answer.text.headline
+        let leaving = s.answer.state == .leave || s.answer.state == .leaveNow
+        leaveTime = leaving ? s.answer.primary.map { WBTime.clock($0.leaveBy, s.board.timeZone, s.style) } : nil
+        ferry = s.ferry
+        self.destination = destination ?? s.to.shortName
+        synthetic = s.synthetic
+    }
+}
+
+/// `Leave` / `5:00` / `5:20 ferry` / `to Alameda Seaplane`: the small widget,
+/// and the medium and large widgets' left column (docs/design/surfaces.md).
+/// There the Demo marker moves to the right column, so the left column ends
+/// well clear of the wave.
+struct LeaveBlock: View {
+    let glance: WidgetGlance
+    var showsDemo = true
+    /// The line under the ferry: `to Alameda Seaplane`, or Woodstock's `Towards Oakland`.
+    var caption: String?
+    /// Marks the time for the accented rendering mode (Woodstock).
+    var accentable = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let time = glance.leaveTime {
+                Text("Leave").font(.helvetica(15, .medium, relativeTo: .subheadline)).foregroundStyle(WB.ink2)
+                Text(time)
+                    .font(.helvetica(fixed: 52, .bold).monospacedDigit())
+                    .tracking(-1.8)
+                    .foregroundStyle(WB.number)
+                    .widgetAccentable(accentable)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .padding(.vertical, -5)
+                if let ferry = glance.ferry {
+                    Text(ferry).font(.helvetica(15, .medium, relativeTo: .subheadline).monospacedDigit()).foregroundStyle(WB.ink)
+                }
+            } else {
+                Text(glance.headline)
+                    .font(.helvetica(fixed: 22, .bold))
+                    .foregroundStyle(WB.ink)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.7)
+            }
+            Text(caption ?? "to \(glance.destination)")
+                .font(.helvetica(13, relativeTo: .footnote))
+                .foregroundStyle(WB.ink2)
+                .lineLimit(2)
+                .padding(.top, 1)
+            if glance.synthetic && showsDemo { DemoMarker() }
+        }
+    }
+}
+
+/// `Demo timetable`: synthetic data is always marked (invariant 6).
+struct DemoMarker: View {
+    var body: some View {
+        Text("Demo timetable").font(.helvetica(11, relativeTo: .caption2)).foregroundStyle(WB.ink2)
+    }
+}
+
+#if !os(watchOS)
+/// The large widget's next four sailings: departure, `leave 5:00` (or the
+/// status word), the bell when a leave alert is set, `rule` hairlines.
+struct WidgetRows: View {
+    let rows: [SailingRowData]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(rows) { r in
+                HStack(alignment: .firstTextBaseline, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(r.departure)
+                            .font(.helvetica(fixed: 15, .bold).monospacedDigit())
+                            .foregroundStyle(r.status == nil ? WB.ink : WB.ink2)
+                            .strikethrough(r.sailing.status == .cancelled || r.sailing.status == .skipped)
+                        // Another day's boat says which (`Labels.rowDay`).
+                        if let day = r.day {
+                            Text(day).font(.helvetica(fixed: 11).monospacedDigit()).foregroundStyle(WB.ink2).lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                    }
+                    .frame(width: 56, alignment: .leading)
+                    Text(r.status ?? "leave \(r.leaveBy)")
+                        .font(.helvetica(fixed: 15, r.selected && r.status == nil ? .medium : .regular).monospacedDigit())
+                        .foregroundStyle(r.selected && r.status == nil ? WB.ink : WB.ink2)
+                        .lineLimit(1)
+                    Spacer(minLength: 8)
+                    if r.armed {
+                        Image(systemName: "bell.fill").font(.system(size: 12)).foregroundStyle(WB.accent)
+                    }
+                }
+                .frame(height: r.day == nil ? 34 : 40)
+                .overlay(alignment: .bottom) { Rectangle().fill(WB.rule).frame(height: 1) }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(r.spoken + (r.armed ? ", leave alert set" : ""))
+            }
+        }
+    }
+}
+#endif
+
+/// Lock Screen and watch-face rectangular: `Leave 5:00`, `5:20 ferry ·
+/// Alameda Seaplane`, `Next option: leave 5:45`, each on one line. When the
+/// text is too large for three lines, the third goes before anything clips.
+struct LockScreenRectangular: View {
+    let glance: WidgetGlance
+    let state: ClockState
+
+    private var third: String? { state.answer.text.zoneNote ?? state.answer.text.next }
+
+    var body: some View {
+        // Too large for every line: the third goes first, then the ferry. Demo
+        // data keeps its marker on every step (it is always visible).
+        ViewThatFits(in: .vertical) {
+            if glance.synthetic {
+                lines(ferry: true, third: Self.demo)
+                lines(ferry: false, third: Self.demo)
+                Text("\(glance.title) · Demo").font(.helvetica(17, .bold, relativeTo: .headline).monospacedDigit()).lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            } else {
+                lines(ferry: true, third: third)
+                lines(ferry: true, third: nil)
+                title
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+
+    static let demo = "Demo timetable"
+
+    private var title: some View {
+        Text(glance.title).font(.helvetica(17, .bold, relativeTo: .headline).monospacedDigit()).lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .widgetAccentable()
+    }
+
+    private func lines(ferry showsFerry: Bool, third: String?) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            title
+            if showsFerry, let ferry = glance.ferry {
+                ViewThatFits(in: .horizontal) {
+                    Text("\(ferry) · \(glance.destination)").lineLimit(1)
+                    Text(ferry).lineLimit(1)
+                }
+                .font(.helvetica(14, relativeTo: .footnote).monospacedDigit())
+            }
+            if let third {
+                Text(third).font(.helvetica(14, relativeTo: .footnote).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.85)
+            }
+        }
+    }
+}
+
+/// Lock Screen inline: `Leave 5:00 · 5:20 ferry`, with `· Demo` for demo data.
+struct InlineLeave: View {
+    let glance: WidgetGlance
+
+    var body: some View {
+        // Demo data always carries a visible marker, even here.
+        Text([glance.title, glance.ferry, glance.synthetic ? "Demo" : nil].compactMap { $0 }.joined(separator: " · "))
+    }
+}
+
+/// Lock Screen circular: `LEAVE` over `5:00`, `DEMO` under it for demo data.
+struct CircularLeave: View {
+    let glance: WidgetGlance
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text("LEAVE").font(.helvetica(fixed: 9, .bold)).tracking(0.5)
+            Text(glance.leaveTime ?? "—")
+                .font(.helvetica(fixed: 17, .bold).monospacedDigit())
+                .minimumScaleFactor(0.6)
+                .lineLimit(1)
+            if glance.synthetic { Text("DEMO").font(.helvetica(fixed: 8, .bold)).tracking(0.5) }
+        }
+        .widgetAccentable()
+    }
+}

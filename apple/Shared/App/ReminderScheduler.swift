@@ -102,7 +102,9 @@ final class ReminderScheduler {
 
         let settings = await center.notificationSettings()
         if sound == .horn, settings.soundSetting != .enabled {
-            return .armedSilently("Alert set for \(WBTime.full(fireAt, board.timeZone, .device)) — sounds are off for WhenBoat in Settings")
+            return .armedSilently(
+                "Alert set for \(WBTime.full(fireAt, board.timeZone, .device)) — sounds are off for \(AppConfig.current.appName) in Settings"
+            )
         }
         return .armed(confirmation: plan.text.confirmation ?? "")
     }
@@ -288,7 +290,7 @@ final class ReminderScheduler {
         if !allowed, !keep.isEmpty {
             found.notices.append(
                 ReminderNotice(
-                    id: "permission", message: "Notifications are off for WhenBoat, so your leave alerts can't sound.",
+                    id: "permission", message: "Notifications are off for \(AppConfig.current.appName), so your leave alerts can't sound.",
                     action: .turnOnNotifications))
         }
         return found

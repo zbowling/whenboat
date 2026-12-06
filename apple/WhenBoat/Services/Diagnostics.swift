@@ -55,7 +55,7 @@ enum Diagnostics {
     /// The running Live Activities (iOS): key, timer start and leave-by.
     @MainActor
     private static func runningActivities() -> [[String: String]] {
-        #if os(iOS)
+        #if os(iOS) && !WOODSTOCK
         LiveActivities.running.map { a in
             let s = a.content.state
             return [
@@ -89,6 +89,28 @@ enum Diagnostics {
         else { return }
         shared.set(UserDefaults.standard.bool(forKey: "WBWidgetDemo"), forKey: "WBWidgetDemo")
         WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// `-WBDockMinutes <n>` (or `<a>,<b>`: the outbound FROM dock, then the
+    /// other), `-WBMarginMinutes <n>` and `-WBWay outbound|inbound` (a
+    /// companion app such as Woodstock): the rider's time to each dock, the
+    /// margin and the direction, saved where the widgets read them, for
+    /// screenshots and UI tests on a fresh simulator.
+    static func applyTimingIfAsked(_ s: inout UserSettings, pair: FixedPair?, store: SettingsStore) {
+        guard let pair else { return }
+        let args = UserDefaults.standard
+        let docks = args.string(forKey: "WBDockMinutes").map { $0.split(separator: ",").compactMap { Int($0) } }
+        let margin = args.object(forKey: "WBMarginMinutes").map { _ in args.integer(forKey: "WBMarginMinutes") }
+        let way = args.string(forKey: "WBWay").flatMap(FixedPair.Way.init(rawValue:))
+        guard docks != nil || margin != nil || way != nil else { return }
+        if let a = docks?.first {
+            let b = docks?.dropFirst().first ?? a
+            s = pair.setting(minutes: b, to: pair.b, in: pair.setting(minutes: a, to: pair.a, in: s))
+        }
+        if let margin { s.browseMarginMinutes = margin }
+        if let way { s = pair.choosing(way, in: s) }
+        s = pair.shape(s)
+        store.save(s)
     }
 
     /// `-WBDemoFresh YES` (demo mode): starts from a clean demo state, with no
@@ -186,7 +208,9 @@ enum Diagnostics {
     /// Every header says `Demo`. `YES` gives a reduced-service notice on the
     /// Seaplane route plus a Ferry Building notice (`+1 more`); `noService`
     /// makes the first one a no-service notice (the slashed-circle glyph).
-    static func injectDemoAdvisories(into store: SnapshotStore, now: Date) {
+    /// On the water shuttle (Woodstock), the same two kinds: a reduced or no
+    /// service notice on route 77075 and an Alameda Landing dock notice.
+    static func injectDemoAdvisories(into store: SnapshotStore, now: Date, network: DemoData.Network = .bay) {
         guard let mode = UserDefaults.standard.string(forKey: "WBDemoAdvisory"), mode != "NO" else { return }
         let none = mode == "noService"
         let updated = WBTime.rfc3339(now.addingTimeInterval(-3600), DemoData.zone)
@@ -200,22 +224,41 @@ enum Diagnostics {
                     "updatedAt": .string(updated),
                 ].merging(fields) { $1 })
         }
-        let alerts: [JSONValue] = [
+        let shuttle: [JSONValue] = [
             item([
-                "id": .string("wb-demo-seaplane"), "routes": .array([.string("SEA")]),
+                "id": .string("wb-demo-shuttle"), "routes": .array([.string("77075")]),
                 "effect": .string(none ? "NO_SERVICE" : "REDUCED_SERVICE"),
                 "header": .string(
                     none
-                        ? "Demo: no Seaplane boats this evening while the dock is repaired."
-                        : "Demo: Seaplane boats are running every 45 minutes this evening."),
+                        ? "Demo: Woodstock is out of service this evening while the boat is repaired."
+                        : "Demo: Woodstock is running every 44 minutes this evening."),
                 "description": .string("A synthetic notice for demo mode. The demo timetable doesn't change."),
                 "url": .string("https://whenboat.com"),
             ]),
             item([
-                "id": .string("wb-demo-gate"), "terminals": .array([.string("sf-ferry-building")]), "effect": .string("OTHER_EFFECT"),
-                "header": .string("Demo: Gate E at the Ferry Building is closed. Board at Gate F."),
+                "id": .string("wb-demo-dock"), "terminals": .array([.string("alameda-bohol-circle")]), "effect": .string("OTHER_EFFECT"),
+                "header": .string("Demo: the Alameda Landing gangway is narrowed. Allow an extra minute."),
             ]),
         ]
+        let alerts: [JSONValue] =
+            network == .waterShuttle
+            ? shuttle
+            : [
+                item([
+                    "id": .string("wb-demo-seaplane"), "routes": .array([.string("SEA")]),
+                    "effect": .string(none ? "NO_SERVICE" : "REDUCED_SERVICE"),
+                    "header": .string(
+                        none
+                            ? "Demo: no Seaplane boats this evening while the dock is repaired."
+                            : "Demo: Seaplane boats are running every 45 minutes this evening."),
+                    "description": .string("A synthetic notice for demo mode. The demo timetable doesn't change."),
+                    "url": .string("https://whenboat.com"),
+                ]),
+                item([
+                    "id": .string("wb-demo-gate"), "terminals": .array([.string("sf-ferry-building")]), "effect": .string("OTHER_EFFECT"),
+                    "header": .string("Demo: Gate E at the Ferry Building is closed. Board at Gate F."),
+                ]),
+            ]
         try? store.writeAdvisoryFeed(AdvisoryFeed(region: "sfbay", alerts: alerts, etag: nil, fetchedAt: now))
     }
 }

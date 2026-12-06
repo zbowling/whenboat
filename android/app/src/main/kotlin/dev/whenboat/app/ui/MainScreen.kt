@@ -74,6 +74,7 @@ import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.ui.theme.capped
 import dev.whenboat.app.ui.theme.fixedSize
+import dev.whenboat.core.engine.AnswerState
 import kotlinx.coroutines.delay
 
 /** From this system font scale on, the answer panel moves above the route (design: AX1+). */
@@ -83,13 +84,13 @@ const val ACCESSIBILITY_FONT_SCALE = 1.5f
 private const val MAX_NOTES = 3
 
 /** Below this window height (a phone in landscape) the answer comes before the route, so it's on the first screen. */
-private val SHORT_WINDOW = 480.dp
+internal val SHORT_WINDOW = 480.dp
 
 /** First launch: the bundled timetable usually answers well within this, so nothing is said before it. */
 private const val QUIET_START_MS = 1_500L
 
 /** The controls that open another screen: back from it, focus returns to the one that opened it. */
-private class Openers {
+internal class Openers {
     val settings = FocusRequester()
     val timetable = FocusRequester()
     val setup = FocusRequester()
@@ -224,7 +225,7 @@ fun InfoLine(text: String) {
     }
 }
 
-/** The detail with its middle dot in `blue`: `Leave work by 5:00 · 5:20 ferry`. */
+/** The detail with its middle dot in [accent] (`blue`; Woodstock's `ink2`): `Leave work by 5:00 · 5:20 ferry`. */
 fun detailWithDot(
     detail: String,
     accent: Color,
@@ -328,15 +329,33 @@ private fun Route(
     }
 }
 
-/** The one sky surface: lead, number, detail, next, notes, the remind action, the wave and the boat. */
+/** The engine's `noServiceToday`: the pair has no trips today (`No boats today`, the next boat on another day). */
+internal val MainUiState.noServiceToday: Boolean get() = answer?.state == AnswerState.NoServiceToday
+
+/** Between the words and the wave's box in a quiet panel: the study's `.quiet .wave` (woodstock.md, States). */
+private val QUIET_TO_WAVE = 30.dp
+
+/**
+ * The one sky surface: lead, number, detail, next, notes, the remind action, the wave and the boat.
+ *
+ * [quietWithoutService] is Woodstock's: on the engine's `noServiceToday` the
+ * panel holds only the words and the wave, 30 dp apart, with no `Remind me to
+ * leave` and no tap to remind (woodstock.md, States). WhenBoat leaves it off
+ * and offers tomorrow's boat in every state.
+ */
 @Composable
-private fun AnswerPanel(
+internal fun AnswerPanel(
     state: MainUiState,
     narrow: Boolean,
     gutter: Dp,
     reduceMotion: Boolean,
     actions: MainActions,
+    quietWithoutService: Boolean = false,
 ) {
+    fun MainUiState.quiet() = quietWithoutService && noServiceToday
+
+    // With a boat to catch, the panel is a button and has the remind action; never when it is quiet.
+    fun MainUiState.remindable() = answer?.primary != null && !quiet()
     Column(
         Modifier
             .padding(horizontal = gutter - Space.panelOutset)
@@ -357,8 +376,9 @@ private fun AnswerPanel(
             // One element whose label is the engine's spoken summary. It isn't a live region:
             // TalkBack would re-read the whole summary every minute as the countdown moves.
             // Only with a boat to catch is it also a button (the remind action below is the main one).
+            val remindable = s.remindable()
             val tap =
-                if (a?.primary != null) {
+                if (remindable) {
                     Modifier.clickable(role = Role.Button, onClickLabel = remindLabel, onClick = actions.onAnswer)
                 } else {
                     Modifier
@@ -369,7 +389,7 @@ private fun AnswerPanel(
                     .then(tap)
                     .clearAndSetSemantics {
                         contentDescription = s.spoken
-                        if (a?.primary != null) {
+                        if (remindable) {
                             role = Role.Button
                             onClick(remindLabel) {
                                 actions.onAnswer()
@@ -381,8 +401,16 @@ private fun AnswerPanel(
                 if (a != null) AnswerText(s, narrow)
             }
         }
-        if (state.answer?.primary != null) RemindAction(state.reminderAt, state.reminderDelivery, actions.onAnswer)
-        WaveWithBoat(Modifier.padding(top = if (state.answer?.primary != null) 4.dp else 20.dp))
+        val remindable = state.remindable()
+        if (remindable) RemindAction(state.reminderAt, state.reminderDelivery, actions.onAnswer)
+        // The boat rises BOAT_RISE above the wave's box, so a quiet panel's 30 dp is measured to the wave itself.
+        val waveTop =
+            when {
+                state.quiet() -> QUIET_TO_WAVE - BOAT_RISE
+                remindable -> 4.dp
+                else -> 20.dp
+            }
+        WaveWithBoat(Modifier.padding(top = waveTop))
     }
 }
 
@@ -394,13 +422,14 @@ private fun AnswerText(
     val a = s.answer ?: return
     val cd = s.countdown
     if (cd != null) {
-        Text(cd.lead, style = WB.type.lead, color = WB.colors.blue)
+        Text(cd.lead, style = WB.type.lead, color = WB.colors.lead)
         AnswerNumber(cd.quantities, narrow)
     } else {
-        FittedHeadline(a.text.headline)
+        // `Leave now` is the answer itself, so it takes the number's colour; other headlines are ink.
+        FittedHeadline(a.text.headline, color = if (a.state == AnswerState.LeaveNow) WB.colors.num else WB.colors.ink)
     }
     Text(
-        detailWithDot(a.text.detail, WB.colors.blue),
+        detailWithDot(a.text.detail, WB.colors.dot),
         Modifier.padding(top = if (cd != null) 6.dp else 16.dp),
         style = WB.type.detail,
         color = WB.colors.ink,
@@ -447,7 +476,7 @@ private fun RemindAction(
 
 /** Up to three upcoming sailings as plain rows: `5:20   leave 5:00   🔔`, another day's boat with its day under the time. */
 @Composable
-private fun Rows(
+internal fun Rows(
     rows: List<RowUi>,
     gutter: Dp,
     onRow: (String) -> Unit,
@@ -538,7 +567,7 @@ private fun UpcomingRow(
  * summary.
  */
 @Composable
-private fun Notice(
+internal fun Notice(
     n: NoticeUi,
     gutter: Dp,
     actions: MainActions,
@@ -614,7 +643,7 @@ private fun MovedLine(n: NoticeUi) {
  * timetable…` in the panel with no wave, or the honest sentence and `Try again`.
  */
 @Composable
-private fun EmptyPanel(
+internal fun EmptyPanel(
     syncing: Boolean,
     gutter: Dp,
     onRetry: () -> Unit,

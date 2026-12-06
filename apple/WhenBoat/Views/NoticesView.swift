@@ -9,6 +9,7 @@ import WhenBoatUI
 struct NoticesView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.terminalLabels) private var labels
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -25,7 +26,7 @@ struct NoticesView: View {
             .padding(.horizontal, WB.Metric.gutter)
             .padding(.top, 20)
             if let s = model.state {
-                Text("\(s.from.shortName) → \(s.to.shortName)")
+                Text("\(s.from.label(labels, short: true)) → \(s.to.label(labels, short: true))")
                     .font(.wbSubtitle).foregroundStyle(WB.ink2)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, WB.Metric.gutter)

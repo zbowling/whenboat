@@ -11,6 +11,7 @@ import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.CommuteSettings
 import dev.whenboat.app.settings.WindowSettings
+import dev.whenboat.app.variant.variantRoutes
 import dev.whenboat.core.engine.BROWSING_CAPTION
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Direction
@@ -46,7 +47,15 @@ data class UiInputs(
 data class BrowseRoute(
     val from: String,
     val to: String,
-)
+) {
+    /**
+     * Whether this product shows the pair at all: WhenBoat any pair; Woodstock
+     * only the shuttle's two directions (the flavor's `variantRoutes`). Links,
+     * the stored pair and the default all pass through it, so Woodstock never
+     * shows another route's answer under the shuttle's labels.
+     */
+    fun inProduct(): Boolean = variantRoutes?.contains(this) ?: true
+}
 
 data class RouteContext(
     val from: Terminal,
@@ -72,7 +81,13 @@ private fun directionOf(
         else -> null
     }
 
+/**
+ * The route shown before the rider picked one: WhenBoat's from San Francisco;
+ * a product with fixed routes (Woodstock) its first one the timetable serves,
+ * and none rather than another route.
+ */
 fun defaultPair(snapshot: TimetableSnapshot): BrowseRoute? {
+    variantRoutes?.let { fixed -> return fixed.firstOrNull { snapshot.serves(it) } }
     val from = snapshot.terminal("sf-ferry-building") ?: snapshot.terminals.firstOrNull { it.destinations.isNotEmpty() }
     val to = from?.destinations?.firstOrNull { snapshot.terminal(it) != null }
     return if (from != null && to != null) BrowseRoute(from.id, to) else null
@@ -105,17 +120,22 @@ private fun browsedRoute(
     val commute = settings.defaultCommute
     val dir = commute?.let { directionOf(it, pair.from, pair.to) }
     val w = dir?.let { commute.window(it) }
-    val plan = if (w != null) Plan(w.totalAccessMinutes, w.marginMinutes, dir.place()) else browsePlan(settings)
+    val plan = if (w != null) Plan(w.totalAccessMinutes, w.marginMinutes, dir.place()) else browsePlan(settings, pair.from)
     return RouteContext(from, to, plan, commute.takeIf { w != null }, null, w, TelemetrySource.Browse)
 }
 
-private fun browsePlan(settings: AppSettings) = Plan(settings.browse.accessMinutes, settings.browse.marginMinutes, null)
+/** A pair that isn't a commute direction: the rider's minutes to its FROM terminal if they set them, else the browse defaults. */
+private fun browsePlan(
+    settings: AppSettings,
+    fromId: String,
+) = Plan(settings.minutesToTerminal[fromId] ?: settings.browse.accessMinutes, settings.browse.marginMinutes, null)
 
 /**
  * Which route and plan the main screen shows right now. A commute or saved
  * pair naming a terminal this timetable doesn't have (retired, or from a link)
  * falls back to the default pair, browsing, so a valid timetable is never
- * hidden behind "No timetable yet".
+ * hidden behind "No timetable yet". A pair this product doesn't show
+ * ([BrowseRoute.inProduct]) is skipped the same way.
  */
 fun resolveRoute(
     snapshot: TimetableSnapshot,
@@ -124,9 +144,13 @@ fun resolveRoute(
     now: Instant,
 ): RouteContext? {
     val commute = settings.defaultCommute
-    if (browse == null && commute != null) commuteRoute(snapshot, settings, commute, now)?.let { return it }
+    if (browse == null && commute != null) {
+        commuteRoute(snapshot, settings, commute, now)?.takeIf { BrowseRoute(it.from.id, it.to.id).inProduct() }?.let { return it }
+    }
     val saved = settings.browse.from?.let { f -> settings.browse.to?.let { t -> BrowseRoute(f, t) } }
-    return listOfNotNull(browse, saved, defaultPair(snapshot)).firstNotNullOfOrNull { browsedRoute(snapshot, settings, it) }
+    return listOfNotNull(browse, saved, defaultPair(snapshot))
+        .filter { it.inProduct() }
+        .firstNotNullOfOrNull { browsedRoute(snapshot, settings, it) }
 }
 
 /** True when [route] is a pair this timetable can answer for: both terminals known and a direct boat between them. */
@@ -142,7 +166,8 @@ fun planFor(
     val match =
         (listOfNotNull(settings.defaultCommute) + settings.commutes)
             .firstNotNullOfOrNull { c -> directionOf(c, fromId, toId)?.let { c.window(it) to it } }
-    return match?.let { (w, dir) -> Plan(w.totalAccessMinutes, w.marginMinutes, dir.place()) to w.mode } ?: (browsePlan(settings) to null)
+    return match?.let { (w, dir) -> Plan(w.totalAccessMinutes, w.marginMinutes, dir.place()) to w.mode }
+        ?: (browsePlan(settings, fromId) to null)
 }
 
 /** The engine's caption above the route; a route the rider picked shows `BROWSING`. */

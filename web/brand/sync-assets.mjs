@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Renders the WhenBoat icon and logo from the owner's mark
-// (web/brand/whenboat-wake.svg) and copies the horn sound into every platform.
+// (web/brand/whenboat-wake.svg), the Woodstock by WhenBoat icons from
+// web/brand/woodstock-harbor.svg, and copies the horn sound into every platform.
 // Re-run after changing anything in web/brand/:
 //
 //   cd web && node brand/sync-assets.mjs
@@ -217,6 +218,123 @@ enum MarkPaths {
 `,
 );
 
+// ---- Woodstock by WhenBoat: app icons (docs/design/woodstock.md#icon) ----
+// Rendered from web/brand/woodstock-harbor.svg (study D "Harbor night"). These
+// outputs are new paths only: nothing above reads the Woodstock source, so the
+// WhenBoat outputs stay byte-identical. The Woodstock app reuses the WhenBoat
+// mark (MarkPaths.swift, whenboat_mark.xml), status-bar icon and horn as they
+// are, so none of those is copied again.
+const woodstockSource = readFileSync(join(brand, "woodstock-harbor.svg"), "utf8");
+/** The attributes of the element with this id in woodstock-harbor.svg. */
+function woodstockPart(id) {
+  const m = woodstockSource.match(new RegExp(`<\\w+\\s([^>]*\\bid="${id}"[^>]*?)\\/?>`));
+  if (!m) throw new Error(`woodstock-harbor.svg: expected an element with id="${id}"`);
+  return Object.fromEntries([...m[1].matchAll(/([\w:-]+)="([^"]*)"/g)].map((a) => [a[1], a[2]]));
+}
+const WS = {
+  tile: woodstockPart("tile"),
+  sea: woodstockPart("sea"),
+  boat: woodstockPart("boat"),
+  hull: woodstockPart("hull"),
+  funnel: woodstockPart("funnel"),
+  wake: woodstockPart("wake"),
+};
+// The Woodstock boat is the owner's mark, never a redrawn copy.
+for (const [part, d] of [
+  ["hull", BOAT],
+  ["funnel", FUNNEL],
+  ["wake", DASH],
+]) {
+  if (WS[part].d !== d) throw new Error(`woodstock-harbor.svg: #${part} must be the owner's mark from whenboat-wake.svg, verbatim`);
+}
+const wsPlace = WS.boat.transform.match(/^translate\(([-\d.]+)[\s,]+([-\d.]+)\)\s*scale\(([-\d.]+)\)$/);
+if (!wsPlace) throw new Error('woodstock-harbor.svg: #boat needs transform="translate(x y) scale(s)"');
+const [WS_TX, WS_TY, WS_SCALE] = wsPlace.slice(1).map(Number);
+const WS_STROKE = Number(WS.sea["stroke-width"]);
+
+/** The Woodstock icon in its 100-unit grid. `tile: null` leaves the background transparent. */
+function woodstockSVG({ tile, sea, hull, funnel, wake }) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  ${tile ? `<rect width="100" height="100" fill="${tile}"/>` : ""}
+  <path fill="none" stroke="${sea}" stroke-width="${WS_STROKE}" stroke-linecap="round" d="${WS.sea.d}"/>
+  <g transform="translate(${WS_TX} ${WS_TY}) scale(${WS_SCALE})">
+    <path fill="${hull}" fill-rule="evenodd" d="${BOAT}"/>
+    <path fill="${funnel}" d="${FUNNEL}"/>
+    <path fill="${wake}" d="${DASH}"/>
+  </g>
+</svg>`;
+}
+const woodstock = woodstockSVG({ tile: WS.tile.fill, sea: WS.sea.stroke, hull: WS.hull.fill, funnel: WS.funnel.fill, wake: WS.wake.fill });
+// Tinted (iOS 18+): grayscale on transparent; the system tints by luminance. The
+// boat stays brightest, the sea quieter, as yellow and blue do in colour.
+const WS_TINT_SEA = "#8C8C8C";
+const woodstockTinted = woodstockSVG({ tile: null, sea: WS_TINT_SEA, hull: "#FFFFFF", funnel: "#FFFFFF", wake: WS_TINT_SEA });
+
+// Master (store listings, docs).
+write(join(brand, "icons", "woodstock-icon-1024.png"), png(woodstock, 1024));
+
+// Apple: the Woodstock app target's own asset catalog, iPhone and iPad only (no
+// Mac or watch in v1). Dark is the same navy tile, opaque on purpose: D is a
+// dark-first design and the icon is identical on every wallpaper.
+const woodstockCatalog = join(root, "apple", "Woodstock", "Resources", "Assets.xcassets");
+const woodstockIcons = join(woodstockCatalog, "AppIcon.appiconset");
+write(join(woodstockIcons, "icon-ios-1024.png"), png(woodstock, 1024));
+write(join(woodstockIcons, "icon-ios-1024-dark.png"), png(woodstock, 1024));
+write(join(woodstockIcons, "icon-ios-1024-tinted.png"), png(woodstockTinted, 1024));
+write(
+  join(woodstockIcons, "Contents.json"),
+  JSON.stringify(
+    {
+      images: [
+        { idiom: "universal", platform: "ios", size: "1024x1024", filename: "icon-ios-1024.png" },
+        { idiom: "universal", platform: "ios", size: "1024x1024", filename: "icon-ios-1024-dark.png", appearances: [{ appearance: "luminosity", value: "dark" }] },
+        { idiom: "universal", platform: "ios", size: "1024x1024", filename: "icon-ios-1024-tinted.png", appearances: [{ appearance: "luminosity", value: "tinted" }] },
+      ],
+      info: { author: "xcode", version: 1 },
+    },
+    null,
+    2,
+  ) + "\n",
+);
+write(join(woodstockCatalog, "Contents.json"), JSON.stringify({ info: { author: "xcode", version: 1 } }, null, 2) + "\n");
+
+// Android: the `woodstock` product flavor's resources. Same resource names as
+// src/main, so the flavor overrides the WhenBoat icon and the manifest's
+// @mipmap/ic_launcher needs no change. 108 dp canvas: the 100-unit tile maps
+// onto the 72 dp a mask shows (as the iOS tile does), and the wave runs past
+// the canvas on both sides.
+const woodstockRes = join(root, "android", "app", "src", "woodstock", "res");
+const WS_AS = 0.72;
+const argb = (hex) => `#FF${hex.replace("#", "").toUpperCase()}`;
+const woodstockVector = ({ sea, hull, funnel, wake }) => `<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated by web/brand/sync-assets.mjs from web/brand/woodstock-harbor.svg. Do not edit by hand. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="18" android:translateY="18" android:scaleX="${WS_AS}" android:scaleY="${WS_AS}">
+        <path android:strokeColor="${sea}" android:strokeWidth="${WS_STROKE}" android:strokeLineCap="round" android:pathData="${WS.sea.d}" />
+        <group android:translateX="${WS_TX}" android:translateY="${WS_TY}" android:scaleX="${WS_SCALE}" android:scaleY="${WS_SCALE}">
+            <path android:fillColor="${hull}" android:fillType="evenOdd" android:pathData="${BOAT}" />
+            <path android:fillColor="${funnel}" android:pathData="${FUNNEL}" />
+            <path android:fillColor="${wake}" android:pathData="${DASH}" />
+        </group>
+    </group>
+</vector>
+`;
+write(
+  join(woodstockRes, "drawable", "ic_launcher_foreground.xml"),
+  woodstockVector({ sea: argb(WS.sea.stroke), hull: argb(WS.hull.fill), funnel: argb(WS.funnel.fill), wake: argb(WS.wake.fill) }),
+);
+// Themed icon (Android 13+): the system reads only the alpha, so boat and wave in one colour.
+write(join(woodstockRes, "drawable", "ic_launcher_monochrome.xml"), woodstockVector({ sea: "#FF000000", hull: "#FF000000", funnel: "#FF000000", wake: "#FF000000" }));
+write(
+  join(woodstockRes, "drawable", "ic_launcher_background.xml"),
+  `<?xml version="1.0" encoding="utf-8"?>\n<!-- Generated by web/brand/sync-assets.mjs from web/brand/woodstock-harbor.svg. -->\n<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="${WS.tile.fill}" /></shape>\n`,
+);
+write(join(woodstockRes, "mipmap-anydpi-v26", "ic_launcher.xml"), adaptive.replace("sync-assets.mjs.", "sync-assets.mjs (Woodstock flavor)."));
+write(join(woodstockRes, "mipmap-anydpi-v26", "ic_launcher_round.xml"), adaptive.replace("sync-assets.mjs.", "sync-assets.mjs (Woodstock flavor)."));
+write(join(root, "android", "store", "woodstock", "play-icon-512.png"), png(woodstock, 512));
+
 // ---- Sounds ----
 const horn = join(brand, "horn");
 const copy = (from, to) => {
@@ -229,3 +347,4 @@ copy(join(horn, "horn.m4a"), join(pub, "sounds", "horn.m4a"));
 copy(join(horn, "horn.wav"), join(pub, "sounds", "horn.wav"));
 
 console.log("icons, mark and sounds synced to apple/, android/, web/public/ from web/brand/whenboat-wake.svg");
+console.log("Woodstock icons synced to apple/Woodstock/, android/app/src/woodstock/, android/store/woodstock/ from web/brand/woodstock-harbor.svg");

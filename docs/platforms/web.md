@@ -485,8 +485,10 @@ holds all of them:
   origin. Share links use the page's own origin, so in production they are
   `https://whenboat.app/?from=…&to=…`.
 - **Worker:** `wrangler.jsonc` → `env.production` serves the `whenboat.app`
-  apex as a custom domain (config only; nothing is deployed). whenboat.com
-  is the marketing site's Worker (`wrangler.site.jsonc`). Staging stays on
+  apex as a custom domain. Deployed 2026-12-06 as `whenboat-web` (version
+  `bd5c93b6`) on the owner's go-ahead. whenboat.com is the marketing site's
+  Worker, `whenboat-site`, deployed the same day (version `69b54af7`, on
+  whenboat.com and www.whenboat.com). It's (`wrangler.site.jsonc`). Staging stays on
   workers.dev; build it with
   `PUBLIC_API_BASE=<staging API> npm run deploy:staging`.
 - **Owner, in Cloudflare:** both zones on the owner's account; `www.` of
@@ -744,6 +746,7 @@ follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
   verified in Chromium only. Helvetica Neue rendering on Windows/Android
   browsers falls back to Helvetica/Arial (not checked).
 - The production domains themselves: `whenboat.app` (board),
-  `whenboat.com` (marketing and legal) and `api.whenboat.com` are owner
-  configuration in Cloudflare; nothing is deployed.
+  `whenboat.com` (marketing and legal) are deployed (2026-12-06);
+  `api.whenboat.com` isn't yet, so the board runs from its bundled
+  timetable.
 - Screen readers beyond axe and keyboard checks.

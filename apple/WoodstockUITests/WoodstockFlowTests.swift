@@ -1,0 +1,365 @@
+import XCTest
+
+/// Woodstock on the real bundled timetable at Tue 2026-12-08 5:04 PM (and
+/// Mon 2026-12-07 9:12 AM for a day with no boats), with 8 minutes to each
+/// dock and a 2 minute margin (docs/design/woodstock.md). The direction
+/// switch reads as a segmented control, switches the answer, and is
+/// remembered on the device.
+@MainActor
+final class WoodstockFlowTests: XCTestCase {
+    override func setUp() async throws { continueAfterFailure = false }
+
+    /// `docks`: the minutes to Alameda Landing, then to Jack London Square.
+    private func launch(_ extra: [String] = [], docks: String = "8", now: String = "2026-12-08T17:04:00-08:00") -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments =
+            ["-WBFixedNow", now, "-WBDockMinutes", docks, "-WBMarginMinutes", "2", "-WBClock", "h12"] + extra
+        app.launch()
+        return app
+    }
+
+    func testSwitchChangesTheAnswerAndIsRemembered() throws {
+        var app = launch(["-WBWay", "outbound"])
+        let control = app.segmentedControls["direction"]
+        XCTAssertTrue(control.waitForExistence(timeout: 10), "the switch is one segmented control for VoiceOver")
+        XCTAssertTrue(control.buttons["Towards Oakland"].isSelected)
+        XCTAssertFalse(control.buttons["Towards Alameda"].isSelected)
+        XCTAssertTrue(
+            app.otherElements[
+                "From Alameda Landing, Alameda Bohol Circle Dock, to Jack London Square, Jack London Square Water Shuttle Dock"
+            ].exists, "the route speaks the dock labels and the official names")
+        XCTAssertTrue(answer(app, containing: "Leave in 12 minutes. Leave by 5:16 PM for the 5:26 PM ferry").exists)
+        XCTAssertEqual(rows(app).count, 3, "three rows on a day with boats")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remind'")).firstMatch.exists, "the remind action")
+        XCTAssertTrue(app.staticTexts["Woodstock by WhenBoat"].exists, "the masthead is one heading")
+        expectHalvesOnTheSwitch(app, control)
+        attach("flow-0-towards-oakland")
+
+        control.buttons["Towards Alameda"].tap()
+        XCTAssertTrue(control.buttons["Towards Alameda"].waitForSelection(), "the other half is chosen at once")
+        XCTAssertTrue(
+            app.otherElements[
+                "From Jack London Square, Jack London Square Water Shuttle Dock, to Alameda Landing, Alameda Bohol Circle Dock"
+            ].waitForExistence(timeout: 5))
+        XCTAssertTrue(answer(app, containing: "for the 5:15 PM ferry").exists)
+        attach("flow-1-towards-alameda")
+
+        // Tapping the chosen half does nothing.
+        control.buttons["Towards Alameda"].tap()
+        XCTAssertTrue(control.buttons["Towards Alameda"].isSelected)
+
+        // Remembered: a new launch without -WBWay shows Towards Alameda.
+        app.terminate()
+        app = launch()
+        let again = app.segmentedControls["direction"]
+        XCTAssertTrue(again.waitForExistence(timeout: 10))
+        XCTAssertTrue(again.buttons["Towards Alameda"].isSelected, "the last choice is remembered on the device")
+        attach("flow-2-remembered")
+        again.buttons["Towards Oakland"].tap()
+        XCTAssertTrue(again.buttons["Towards Oakland"].waitForSelection())
+    }
+
+    /// Monday 9:12 AM (the shuttle doesn't run on Mondays), on the real
+    /// bundled timetable: study D's quiet panel (owner decision 2026-12-06,
+    /// docs/design/woodstock.md, States). The engine's `No boats today` and
+    /// next boat, then no rows and no `Remind me to leave`, 30 pt between the
+    /// words and the wave (`.quiet .wave`) and `Full timetable ›` 6 under the
+    /// panel; the switch, the route and the footer stay.
+    func testMondayShowsNoRowsAndNoRemindAction() throws {
+        let app = launch(["-WBWay", "outbound"], now: "2026-12-07T09:12:00-08:00")
+        let words = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'No boats today'")).firstMatch
+        XCTAssertTrue(words.waitForExistence(timeout: 10), "the engine's answer for a day with no boats")
+        XCTAssertTrue(answer(app, containing: "Next: tomorrow 7:20 AM ferry").exists)
+        XCTAssertTrue(app.segmentedControls["direction"].buttons["Towards Oakland"].isSelected, "the switch stays")
+        XCTAssertTrue(
+            app.otherElements[
+                "From Alameda Landing, Alameda Bohol Circle Dock, to Jack London Square, Jack London Square Water Shuttle Dock"
+            ].exists, "the route stays")
+        XCTAssertEqual(rows(app).count, 0, "no rows on a day with no boats")
+        XCTAssertEqual(
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remind' OR label BEGINSWITH 'Reminder set'")).count, 0,
+            "no remind action")
+        let link = app.buttons["Full timetable"]
+        XCTAssertTrue(link.exists, "Full timetable stays")
+        XCTAssertTrue(answer(app, containing: "8 min to the dock + 2 min margin").exists, "the footer stays")
+        // The words, 30 to the wave, the 34 pt wave (the panel's foot), then 6 to the link.
+        XCTAssertEqual(link.frame.minY - words.frame.maxY, 30 + 34 + 6, accuracy: 1, "words \(words.frame), link \(link.frame)")
+        attach("monday-0-no-rows")
+
+        link.tap()
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5), "the timetable opens")
+        XCTAssertTrue(
+            app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH '7:20 AM ferry'")).firstMatch.exists,
+            "tomorrow's boats are in the timetable")
+        app.buttons["Done"].tap()
+    }
+
+    /// At the largest text size the halves stack, Towards Oakland on top, and
+    /// VoiceOver's elements are the drawn halves (a tab row): a segmented
+    /// control's side-by-side segments would cross them.
+    func testLargestTextStacksTheHalves() throws {
+        let app = launch(["-WBWay", "outbound", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        let control = app.descendants(matching: .any)["direction"]
+        XCTAssertTrue(control.waitForExistence(timeout: 10))
+        let oakland = control.buttons["Towards Oakland"]
+        let alameda = control.buttons["Towards Alameda"]
+        XCTAssertTrue(oakland.isSelected)
+        XCTAssertFalse(alameda.isSelected)
+        XCTAssertLessThanOrEqual(oakland.frame.maxY, alameda.frame.minY + 1, "Towards Oakland on top")
+        XCTAssertEqual(oakland.frame.width, control.frame.width, accuracy: 1, "each half is full width")
+        XCTAssertGreaterThanOrEqual(alameda.frame.height, 44)
+        expectHalvesOnTheSwitch(app, control)
+        attach("ax5-0-stacked")
+        alameda.tap()
+        XCTAssertTrue(alameda.waitForSelection())
+        XCTAssertTrue(answer(app, containing: "for the 5:15 PM ferry").waitForExistence(timeout: 5))
+        attach("ax5-1-towards-alameda")
+    }
+
+    /// The halves' accessibility frames lie on the drawn switch, clear of the
+    /// route under it (VoiceOver's focus outlines and touch exploration).
+    private func expectHalvesOnTheSwitch(_ app: XCUIApplication, _ control: XCUIElement) {
+        let route = app.otherElements.matching(NSPredicate(format: "label BEGINSWITH 'From '")).firstMatch
+        XCTAssertTrue(route.exists)
+        for half in ["Towards Oakland", "Towards Alameda"] {
+            let f = control.buttons[half].frame
+            XCTAssertTrue(control.frame.insetBy(dx: -0.5, dy: -0.5).contains(f), "\(half) \(f) is on the switch \(control.frame)")
+            XCTAssertFalse(f.intersects(route.frame), "\(half) \(f) is clear of the route \(route.frame)")
+        }
+    }
+
+    /// A tapped alert for the other direction (the shared `openSailing`, here
+    /// through `-WBOpenURL`) while Towards Oakland is remembered, with 8 min
+    /// to Alameda Landing and 20 to Jack London Square: the answer uses the
+    /// 20 minutes to its own FROM dock (leave by 5:15 for the 5:37, not by
+    /// 5:05 for the 5:15), and tapping the remembered half goes back to it.
+    func testAnAlertForTheOtherWayUsesItsDockAndTheSwitchGoesBack() throws {
+        let app = launch(
+            [
+                "-WBWay", "outbound", "-WBOpenURL",
+                "whenboat://sailing/x?from=jack-london-water-shuttle&to=alameda-bohol-circle",
+            ], docks: "8,20")
+        let done = app.buttons["Done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 10), "the alert opens the timetable")
+        done.tap()
+        let control = app.segmentedControls["direction"]
+        XCTAssertTrue(control.waitForExistence(timeout: 5))
+        XCTAssertTrue(control.buttons["Towards Alameda"].isSelected, "the switch shows the alert's direction")
+        XCTAssertTrue(answer(app, containing: "Leave by 5:15 PM for the 5:37 PM ferry").waitForExistence(timeout: 5))
+        XCTAssertTrue(answer(app, containing: "20 min to the dock + 2 min margin").exists, "Jack London Square's minutes")
+        XCTAssertFalse(answer(app, containing: "for the 5:15 PM ferry").exists, "never Alameda Landing's 8 minutes")
+        attach("transient-0-alert")
+
+        control.buttons["Towards Oakland"].tap()
+        XCTAssertTrue(control.buttons["Towards Oakland"].waitForSelection(), "the remembered half goes back at once")
+        XCTAssertTrue(answer(app, containing: "Leave by 5:16 PM for the 5:26 PM ferry").waitForExistence(timeout: 5))
+        XCTAssertTrue(answer(app, containing: "8 min to the dock + 2 min margin").exists)
+        attach("transient-1-back")
+    }
+
+    /// A timetable without the shuttle's docks (a suspension retires them):
+    /// the honest empty panel under the remembered direction, never the
+    /// catalog's first route (the demo bay's San Francisco → Alameda
+    /// Seaplane) worked out with Alameda Landing's minutes, and nothing to
+    /// arm an alert for.
+    func testATimetableWithoutTheShuttleShowsNoOtherRoute() throws {
+        let app = launch(["-WBDemo", "YES", "-WBDemoNetwork", "bay", "-WBWay", "outbound"])
+        let control = app.segmentedControls["direction"]
+        XCTAssertTrue(control.waitForExistence(timeout: 10))
+        XCTAssertTrue(control.buttons["Towards Oakland"].isSelected)
+        XCTAssertTrue(app.staticTexts["Getting the timetable…"].waitForExistence(timeout: 5), "the empty panel")
+        expectNoOtherRoute(app)
+        attach("no-shuttle-0-towards-oakland")
+        control.buttons["Towards Alameda"].tap()
+        XCTAssertTrue(control.buttons["Towards Alameda"].waitForSelection())
+        XCTAssertTrue(app.staticTexts["Getting the timetable…"].exists)
+        expectNoOtherRoute(app)
+        attach("no-shuttle-1-towards-alameda")
+    }
+
+    private func expectNoOtherRoute(_ app: XCUIApplication) {
+        for text in ["San Francisco", "Alameda Seaplane", "Leave by", "min to the dock"] {
+            XCTAssertFalse(answer(app, containing: text).exists, "\(text): another route's answer")
+        }
+        XCTAssertFalse(app.buttons["Remind me to leave"].exists, "no alert for another route's boat")
+    }
+
+    /// Settings' `Notifications are off for Woodstock` row follows iOS
+    /// Settings while the sheet stays open: denied in context, turned on from
+    /// the row's own button, then off and on again. Needs Woodstock undecided
+    /// (a fresh simulator, apple/scripts/woodstock-acceptance.sh), so its name
+    /// runs it before testLeaveAlertWithTheHorn, and it leaves them on.
+    func testDeniedNotificationsRowFollowsIOSSettings() throws {
+        let app = launch(["-WBWay", "outbound"])
+        removeLeftoverAlert(app)
+        let remind = app.buttons["Remind me to leave"]
+        XCTAssertTrue(remind.waitForExistence(timeout: 10))
+        remind.tap()
+        let set = app.buttons["Set leave alert"]
+        XCTAssertTrue(set.waitForExistence(timeout: 5))
+        set.tap()
+        let prompt = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        if prompt.waitForExistence(timeout: 15) {
+            for label in ["Don’t Allow", "Don't Allow"] where prompt.buttons[label].exists {
+                prompt.buttons[label].tap()
+                break
+            }
+        } else if !answer(app, containing: "so no alert was set").exists {
+            removeLeftoverAlert(app)
+            throw XCTSkip("Notifications were already allowed for Woodstock here: run on a fresh simulator (woodstock-acceptance.sh)")
+        }
+        XCTAssertTrue(answer(app, containing: "Notifications are off for Woodstock, so no alert was set.").waitForExistence(timeout: 10))
+        app.buttons["Close"].tap()
+
+        app.buttons["Settings"].tap()
+        let row = answer(app, containing: "Notifications are off for Woodstock, so your leave alerts can't sound.")
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "denied: the row says so")
+        attach("permission-0-denied")
+        app.buttons["Turn on notifications"].tap()
+
+        let ios = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        XCTAssertTrue(ios.wait(for: .runningForeground, timeout: 10), "the row's button opens iOS Settings")
+        let allow = allowNotifications(in: ios)
+        setSwitch(allow, on: true)
+        app.activate()
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10), "back on the Settings sheet, still open")
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5), "turned on: the row goes without closing the sheet")
+        XCTAssertFalse(app.buttons["Turn on notifications"].exists)
+        attach("permission-1-turned-on")
+
+        ios.activate()
+        setSwitch(allow, on: false)
+        app.activate()
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "turned off with the sheet open: the row comes back")
+        attach("permission-2-turned-off")
+
+        // Leave them on, as the horn test expects.
+        ios.activate()
+        setSwitch(allow, on: true)
+        app.activate()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 10))
+        app.buttons["Done"].tap()
+    }
+
+    /// Woodstock's `Allow Notifications` switch in iOS Settings. The row's
+    /// button opens that page, but on a just-booted simulator Settings can
+    /// open at its root instead (still `Optimizing Search and Siri`): then
+    /// Apps › Woodstock › Notifications.
+    private func allowNotifications(in ios: XCUIApplication) -> XCUIElement {
+        let allow = ios.switches["Allow Notifications"]
+        if allow.waitForExistence(timeout: 5) { return allow }
+        attach("ios-settings-root")
+        // In the page's list, never the status bar's `Woodstock` breadcrumb.
+        let lists = ios.descendants(matching: .any).matching(
+            NSPredicate(
+                format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.collectionView.rawValue,
+                XCUIElement.ElementType.table.rawValue))
+        for name in ["Apps", "Woodstock", "Notifications"] {
+            let item = lists.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
+            var swipes = 0
+            while !(item.exists && item.isHittable), swipes < 8 {
+                ios.swipeUp()
+                swipes += 1
+            }
+            XCTAssertTrue(item.isHittable, "iOS Settings: \(name)")
+            item.tap()
+        }
+        XCTAssertTrue(allow.waitForExistence(timeout: 10), "on Woodstock's notification settings")
+        return allow
+    }
+
+    /// Sets an iOS Settings switch, tapping its toggle at the trailing edge
+    /// when a tap on the middle of the row doesn't change it.
+    private func setSwitch(_ toggle: XCUIElement, on: Bool) {
+        let wanted = on ? "1" : "0"
+        guard toggle.value as? String != wanted else { return }
+        toggle.tap()
+        let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", wanted), object: toggle)
+        if XCTWaiter().wait(for: [changed], timeout: 3) != .completed {
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        }
+        let done = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", wanted), object: toggle)
+        XCTAssertEqual(XCTWaiter().wait(for: [done], timeout: 5), .completed, "Allow Notifications \(wanted)")
+    }
+
+    /// A leave alert with the horn, through WhenBoat's shared reminder code:
+    /// the 5:26 from Alameda Landing, 8 min to the dock + 2 min margin, alerts
+    /// at 5:16 PM. The panel's action turns into `Reminder set · 5:16 PM` at
+    /// once. The OS queue is written by `-WBDumpNotifications` and read from
+    /// the app's container afterwards (docs/platforms/apple.md).
+    func testLeaveAlertWithTheHorn() throws {
+        let app = launch(["-WBWay", "outbound", "-WBDumpNotifications", "YES"])
+        // Real data keeps reminders across runs: start and end with none armed.
+        removeLeftoverAlert(app)
+        addTeardownBlock { @MainActor in self.removeLeftoverAlert(app) }
+        let remind = app.buttons["Remind me to leave"]
+        XCTAssertTrue(remind.waitForExistence(timeout: 10))
+        remind.tap()
+        XCTAssertTrue(answer(app, containing: "Alameda Landing").waitForExistence(timeout: 5), "From uses the dock label")
+        XCTAssertTrue(answer(app, containing: "Time to Alameda Landing: 8 min").exists)
+        XCTAssertTrue(answer(app, containing: "alert at 5:16 PM").exists, "the planner's summary")
+        attach("alert-0-sheet")
+        XCTAssertFalse(app.buttons["Show on Lock Screen"].exists, "no Live Activity in v1")
+        app.buttons["Set leave alert"].tap()
+        let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        if alert.waitForExistence(timeout: 15) {
+            for label in ["Allow", "Allow Notifications"] where alert.buttons[label].exists {
+                alert.buttons[label].tap()
+                break
+            }
+        }
+        XCTAssertTrue(
+            answer(app, containing: "Boat horn set for 5:16 PM").waitForExistence(timeout: 10), "confirmed once the OS accepted it")
+        attach("alert-1-armed")
+        app.buttons["Close"].tap()
+        let set = app.buttons["Reminder set · 5:16 PM"]
+        XCTAssertTrue(set.waitForExistence(timeout: 5), "the panel's action says so at once (a filled bell)")
+        XCTAssertFalse(app.buttons["Remind me to leave"].exists)
+        XCTAssertTrue(answer(app, containing: "Reminder set for 5:16 PM").exists, "the row's bell")
+        attach("alert-2-main")
+        set.tap()
+        let remove = app.buttons["Remove reminder"]
+        XCTAssertTrue(remove.waitForExistence(timeout: 5))
+        remove.tap()
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.buttons["Remind me to leave"].waitForExistence(timeout: 5), "and back after Remove reminder")
+        XCTAssertFalse(answer(app, containing: "Reminder set").exists)
+    }
+
+    /// Removes the panel sailing's alert if one is armed (a run that stopped
+    /// part way), from wherever the app is.
+    private func removeLeftoverAlert(_ app: XCUIApplication) {
+        for close in ["Close", "Done"] where app.buttons[close].exists { app.buttons[close].tap() }
+        // `Remind me to leave`, or `Reminder set · 5:16 PM` when one is armed.
+        let action = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remind'")).firstMatch
+        guard action.waitForExistence(timeout: 10), action.label.hasPrefix("Reminder set") else { return }
+        action.tap()
+        let remove = app.buttons["Remove reminder"]
+        if remove.waitForExistence(timeout: 5) { remove.tap() }
+        if app.buttons["Close"].waitForExistence(timeout: 2) { app.buttons["Close"].tap() }
+    }
+
+    /// The main screen's rows: buttons spoken `5:26 PM ferry, leave by 5:16 PM`.
+    private func rows(_ app: XCUIApplication) -> XCUIElementQuery {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS ' ferry'"))
+    }
+
+    private func answer(_ app: XCUIApplication, containing text: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    private func attach(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}
+
+extension XCUIElement {
+    /// Waits up to 5 seconds for the element to be selected.
+    fileprivate func waitForSelection() -> Bool {
+        let selected = NSPredicate(format: "isSelected == true")
+        return XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: selected, object: self)], timeout: 5) == .completed
+    }
+}

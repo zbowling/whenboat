@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.reminders.AndroidAlarmScheduler
 import dev.whenboat.app.reminders.INEXACT_WINDOW
 import dev.whenboat.app.reminders.ScheduleResult
+import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.model.TelemetrySource
 import kotlinx.coroutines.Job
@@ -80,6 +81,37 @@ class AppGraphTest {
             )
             close(g)
             // …reopen, view a route: no telemetry request.
+            val reopened = open(root, api)
+            assertFalse(
+                reopened.live.settings
+                    .current()
+                    .telemetryEnabled,
+            )
+            api.offline = false
+            viewARoute(reopened)
+            assertTrue(api.telemetry.isEmpty(), "sent ${api.telemetry}")
+        }
+
+    /**
+     * Apple's Reset once dropped an opt-out because the kept choice matched the
+     * value it already held, so it was never written back after the clear.
+     * Here Reset is one DataStore update that writes the kept choice together
+     * with the defaults, and never deletes the file first. With the opt-out as
+     * the only change the new settings equal the stored ones, DataStore skips
+     * the write, and the file it left already says off.
+     */
+    @Test
+    fun resetKeepsAnOptOutThatWasTheOnlyChangeThroughAReopen() =
+        runBlocking {
+            val root = tmp.newFolder()
+            val api = FakeService(offline = true)
+            val g = open(root, api)
+            g.installBundledTimetable()
+            g.live.settings.update { it.copy(telemetryEnabled = false) }
+            assertEquals(AppSettings(telemetryEnabled = false), g.live.settings.current(), "Reset will change nothing")
+            g.resetAll()
+            g.resetAll()
+            close(g)
             val reopened = open(root, api)
             assertFalse(
                 reopened.live.settings

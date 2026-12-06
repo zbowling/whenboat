@@ -2,6 +2,10 @@
 
 This page lists everything WhenBoat stores, sends, asks for, shows outside
 the app or embeds, reconciled against the builds (last on 2026-12-06).
+It also covers **Woodstock by WhenBoat**, the water-shuttle variant built
+from the same code: it does the same, with fewer surfaces and its own
+storage; [Woodstock by WhenBoat](#woodstock-by-whenboat) lists where it
+differs.
 Update it in the same change as any code that adds a network call, a store,
 a permission, a surface outside the app or a dependency.
 `web/e2e/privacy.spec.ts` checks every call the web board makes against the
@@ -113,6 +117,29 @@ Advisory banners never appear on any of these surfaces
 - **Upstream data:** San Francisco Bay Ferry GTFS (operator-direct). 511.org
   GTFS-Realtime is disabled until MTC authorizes redistribution. There is no
   Swiftly integration or key. Advisories are written by the owner.
+
+## Woodstock by WhenBoat
+
+Woodstock (`com.whenboat.woodstock`: iPhone, iPad and Android phones) runs
+WhenBoat's sync, reminders, advisories, settings and telemetry code, so
+every row above applies to it, with these differences (checked against the
+builds on 2026-12-06):
+
+| Area | Woodstock |
+|---|---|
+| Network calls | The same calls with the same rules as WhenBoat's iPhone and iPad app (Apple) and Android app. Apple's background refresh is its own task, `com.whenboat.woodstock.refresh`. There is no watch, Mac or menu bar, so none of their calls. Apple requests carry the system's default user agent; Android sends WhenBoat's, `WhenBoat-Android/<version>`. |
+| Anonymous route counts | The same `POST /v1/telemetry`, toggle and default as WhenBoat, and only ever for the shuttle's two directions (`alameda-bohol-circle` ↔ `jack-london-water-shuttle`), with `platform` `ios` or `android` and `source` `browse` (on Android also `reminder`, when an alert is set): the server can't tell them from WhenBoat's. |
+| Embedded | The same timetable snapshot and horn, not copies: the Apple target bundles `apple/WhenBoat/Resources/Timetable/` and `horn.caf`; the Android flavor ships `src/main` assets (and Arimo) like WhenBoat. |
+| Stored on the device (Apple) | Its own App Group, `group.com.whenboat.woodstock` (app and widgets), never WhenBoat's `group.com.whenboat.shared`: the same keys (`whenboat.settings`, `whenboat.reminders`, `whenboat.telemetry.sent.*`, `whenboat.advisories.dismissed`) and cache folders, the same backup rules. The settings also hold the direction last chosen (`browseRoute`) and the minutes to each dock (`accessMinutesByTerminal`, never encoded in WhenBoat). No commutes, no stopwatch, no heads-up schedule. |
+| Stored on the device (Android) | Its own app sandbox, with WhenBoat's files and backup rules. `datastore/settings.json` (schema v3 in both apps) holds the direction (`browse`) and the minutes to each dock (`minutesToTerminal`, an empty map in WhenBoat), and is in Auto Backup like WhenBoat's. No commutes, no heads-up. |
+| Shown outside the app | Leave alerts and cancellation notices (the engine's text, which names the terminals as the data does); Home Screen widgets (small, medium, and large on iPad; always the dark set); iPhone Lock Screen accessories (rectangular, inline, circular); the Android home-screen widget. **No** Live Activity or Dynamic Island, live countdown, Quick Settings tile, watch complication, menu bar, controls or app shortcuts. |
+| Permissions | Apple: notifications and the Time Sensitive entitlement; no Live Activities key, no URL scheme, no associated domains. Android: WhenBoat's list without `POST_PROMOTED_NOTIFICATIONS` (the flavor manifest removes it), and no link filters, shortcuts or tile. No location on either. |
+| Privacy manifests | `apple/Woodstock/Resources/PrivacyInfo.xcprivacy` and `apple/WoodstockWidgets/PrivacyInfo.xcprivacy`, identical to WhenBoat's apart from their comment line. |
+| Reset | Reset in Woodstock's settings runs WhenBoat's reset: it deletes the same data, including the direction and dock times, and never turns route counts back on. |
+
+Debug builds of both apps talk to a local API (`http://localhost:8787` on
+the simulator, `http://10.0.2.2:8787` on the emulator); release builds use
+`https://api.whenboat.com`.
 
 ## Infrastructure logs
 

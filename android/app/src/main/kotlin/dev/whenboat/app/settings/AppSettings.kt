@@ -13,7 +13,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
 
-const val SETTINGS_SCHEMA_VERSION = 2
+const val SETTINGS_SCHEMA_VERSION = 3
 
 /** ISO Monday..Friday, the default commute days. */
 val WEEKDAYS: List<Int> = (DayOfWeek.MONDAY.value..DayOfWeek.FRIDAY.value).toList()
@@ -127,6 +127,13 @@ data class AppSettings(
     val reminderSound: ReminderSound = ReminderSound.Horn,
     /** Optional quiet routine heads-up inside commute windows. Off by default. */
     val headsUp: Boolean = false,
+    /**
+     * The rider's minutes to a terminal, by terminal id, for routes from it
+     * that aren't a commute direction (instead of [BrowseSettings.accessMinutes]).
+     * Woodstock's "Time to Alameda Landing" and "Time to Jack London Square"
+     * (since v3); WhenBoat doesn't set it, so it stays empty there.
+     */
+    val minutesToTerminal: Map<String, Int> = emptyMap(),
 ) {
     val defaultCommute: CommuteSettings?
         get() = commutes.firstOrNull { it.id == defaultCommuteId } ?: commutes.firstOrNull()

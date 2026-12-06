@@ -1,0 +1,91 @@
+// The WhenBoat flavor's side of the product bridge: where the shared app
+// (MainActivity, the widget) asks "which screen, which words", WhenBoat
+// answers with its own, exactly as before the Woodstock flavor existed.
+// src/woodstock has the same functions for Woodstock by WhenBoat.
+package dev.whenboat.app.variant
+
+import androidx.compose.runtime.Composable
+import dev.whenboat.app.data.TimetableSnapshot
+import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.ui.AdvisoryActions
+import dev.whenboat.app.ui.BrowseRoute
+import dev.whenboat.app.ui.MainActions
+import dev.whenboat.app.ui.MainScreen
+import dev.whenboat.app.ui.MainUiState
+import dev.whenboat.app.ui.Screen
+import dev.whenboat.app.ui.SettingsActions
+import dev.whenboat.app.ui.SettingsScreen
+import dev.whenboat.app.ui.TimetableUiState
+import dev.whenboat.app.ui.UiInputs
+import dev.whenboat.app.ui.WidgetUiState
+import dev.whenboat.app.ui.widgetUiState
+import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.model.TerminalRef
+import java.time.Instant
+
+@Suppress("UnusedParameter") // Woodstock's screen also reads the settings and the snapshot (its dock labels).
+@Composable
+fun VariantMainScreen(
+    state: MainUiState?,
+    settings: AppSettings,
+    snapshot: TimetableSnapshot,
+    syncing: Boolean,
+    reduceMotion: Boolean,
+    actions: MainActions,
+    advisoryActions: AdvisoryActions,
+    returnedFrom: Screen?,
+    onFocusReturned: () -> Unit,
+) {
+    MainScreen(
+        state = state,
+        syncing = syncing,
+        reduceMotion = reduceMotion,
+        advisoryActions = advisoryActions,
+        actions = actions,
+        returnedFrom = returnedFrom,
+        onFocusReturned = onFocusReturned,
+    )
+}
+
+@Composable
+fun VariantSettingsScreen(
+    settings: AppSettings,
+    snapshot: TimetableSnapshot,
+    now: Instant,
+    clock: ClockFormat,
+    demoOn: Boolean,
+    syncing: Boolean,
+    actions: SettingsActions,
+    returnedFrom: Screen?,
+    onFocusReturned: () -> Unit,
+) {
+    SettingsScreen(
+        settings = settings,
+        snapshot = snapshot,
+        now = now,
+        clock = clock,
+        demoOn = demoOn,
+        syncing = syncing,
+        actions = actions,
+        returnedFrom = returnedFrom,
+        onFocusReturned = onFocusReturned,
+    )
+}
+
+/** The full timetable as WhenBoat titles it (`San Francisco → Alameda Seaplane`). */
+@Suppress("UnusedParameter") // Woodstock retitles it with its dock labels.
+fun variantTimetable(
+    state: TimetableUiState,
+    fromId: String,
+    toId: String,
+    snapshot: TimetableSnapshot,
+): TimetableUiState = state
+
+/** A terminal's name on the reminder sheet's From and To rows. */
+fun variantStopLabel(t: TerminalRef): String = t.name
+
+/** The home-screen widget's text: the default commute's leave-by time. */
+fun variantWidgetUiState(inputs: UiInputs): WidgetUiState = widgetUiState(inputs)
+
+/** Every pair the timetable serves: WhenBoat has no fixed routes. */
+val variantRoutes: List<BrowseRoute>? = null

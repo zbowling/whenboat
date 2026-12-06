@@ -11,9 +11,11 @@ Last full pass: **2026-12-06** on the owner's macOS arm64 dev machine
 trip's re-key, late delivery, the day under another day's row, stay-aboard
 through trips, the Android QA fixes) and, before it, the reconcile,
 per-pair date status, shared labels, glance and native advisory banner
-work. **GitHub Actions has not run on these changes yet** (nothing is
-pushed), so every result below is from the dev machine, its simulators or
-its emulators.
+work. Then, the same day, **Woodstock by WhenBoat**, the water-shuttle
+variant: [its own section](#woodstock-by-whenboat), plus the WhenBoat
+checks it touched. **GitHub Actions has not run on these changes yet**
+(nothing is pushed), so every result below is from the dev machine, its
+simulators or its emulators.
 
 ## Shared spec (golden fixtures)
 
@@ -36,7 +38,7 @@ its emulators.
 | Implementation | Command | Result | Ran on |
 |---|---|---|---|
 | TypeScript (web) | `cd web && npm test` | 432 passed in 8 files: every family the web reads (`reconcile` with `rekey`, `deliver`, `rowDays`), client modules, and the web's hand-written re-key and delivery corners | macOS dev machine, 2026-12-06 06:18 |
-| Swift (WhenBoatKit) | `swift test` in `apple/WhenBoatKit` (also inside `verify.sh apple`) | 100 tests in 24 suites passed (`reconcile` ×70, `deliver` ×22): every family Apple reads (`reconcile` with `rekey`, `deliver`, `rowDays`), plus app logic, sync (offline coverage, staged replacement, realtime after manifest sync), the shipped snapshot, the advisory cache and model, reminder confirmations and renamed trips (`RenamedTripTests`) | macOS dev machine (Xcode 27.2), 2026-12-06 06:19 |
+| Swift (WhenBoatKit) | `swift test` in `apple/WhenBoatKit` (also inside `verify.sh apple`) | 112 tests in 25 suites passed after the Apple fixes for Woodstock's Monday, Reset and the timetable's Demo marker (2026-12-06 09:42; the 2 new are Reset's, in `AppLogicTests`); 110 after the Woodstock review fixes (09:22; 109 after the Woodstock work, 100 in 24 suites before it; the 10 `WoodstockTests` are new) (`reconcile` ×70, `deliver` ×22): every family Apple reads (`reconcile` with `rekey`, `deliver`, `rowDays`), plus app logic, sync (offline coverage, staged replacement, realtime after manifest sync), the shipped snapshot, the advisory cache and model, reminder confirmations and renamed trips (`RenamedTripTests`) | macOS dev machine (Xcode 27.2), 2026-12-06 06:19 |
 | Kotlin (`:core`) | `make test-android` (via `verify.sh android`) | 394 passed: every family Android reads, in h12 and h24 (`ReconcileFixtureTest` 70 with `rekey`, `DeliverFixtureTest` 22, `LabelFixtureTest` 48 with `rowDays`), the 4 re-key edges (`RekeyEdgesTest`) and 11 engine extras | macOS dev machine, 2026-12-06 06:19 |
 | Service | `cd service && npm test` | the 12 boards cases and the `stay-aboard` family inside 274 passed | macOS dev machine, 2026-12-06 06:12 |
 | Fixture drift | `.agents/skills/whenboat-verify/scripts/verify.sh fixtures` (`node service/fixtures/build.mjs --check`) | up to date | macOS dev machine, 2026-12-06 06:12 |
@@ -94,11 +96,14 @@ still repeats them.
 
 | Check | Where | Result |
 |---|---|---|
-| `verify.sh apple`: swift-format + SwiftLint (strict), WhenBoatKit vs fixtures, xcodeproj in sync with `project.yml`, iOS Simulator, macOS and watchOS builds (unsigned) | macOS dev machine, 2026-12-06 05:54 (WhenBoatKit run again at 06:11: 100 tests, 24 suites) | ✅ all ok (see the note on the watch scheme below) |
-| iPhone 17 simulator (iOS 27.2), demo mode: main light, dark, 24 h, largest text, 15:30 caption wrap, timetable, reminder sheet, settings, setup; the real bundled timetable offline, and with a local stub service cancelling a sailing | dev machine, 2026-12-05 and 06 | ✅ `docs/screenshots/ios/` |
+| `verify.sh apple`: swift-format + SwiftLint (strict), WhenBoatKit vs fixtures, xcodeproj in sync with `project.yml`, iOS Simulator, macOS and watchOS builds (unsigned); since Woodstock also the Woodstock (iOS) build and build-for-testing of `WhenBoatUITests` and `WoodstockUITests` | macOS dev machine, 2026-12-06 05:54; again after Woodstock round 2; again at 09:43 after the Woodstock Monday, Reset and timetable Demo marker fixes | ✅ all ok, 9 of 9 in the last run (see the note on the watch scheme below) |
+| iPhone 17 simulator (iOS 27.2), demo mode: main light, dark, 24 h, largest text, 15:30 caption wrap, timetable, reminder sheet, settings, setup; the real bundled timetable offline, and with a local stub service cancelling a sailing | dev machine, 2026-12-05 and 06 | ✅ `docs/screenshots/ios/` (`timetable.png`, `advisory-timetable.png` and `timetable-no-boats-weekend.png` recaptured 2026-12-06 with `Demo timetable` under the subtitle, otherwise as before) |
+| Timetable Demo marker (XCUITest `TimetableDemoMarkerTests`): in demo mode `Demo timetable` sits right under the subtitle of the timetable sheet (`wbFootnote`, `ink2`, from `schedule.synthetic` as the footnote's marker); on the real bundled timetable there is none | new iPhone 17 simulator, 2026-12-06 09:40 | ✅ 2 of 2. Seen by eye in the iPad Pro 13" (M5) right-hand column (demo, 4:48 PM; not saved to `docs/screenshots/ipad/`). The Mac window's column is the same `TimetableView`, built for macOS only, not run |
+| Reset keeps route counts off (XCUITest `SettingsResetTests`, real data, no `-WBClock` so nothing but the toggle differs from the defaults): route counts off, `Reset WhenBoat`, `Reset`, then a new launch still has them off | new iPhone 17 simulator, 2026-12-06 09:39 | ✅ with the fix. With the store's old `reset` (it removed the stored settings) the same test fails: `the next launch finds route counts still off` read `1`. The unit test `resetKeepsRouteCountsOffForTheNextLoad` fails the same way with the old store. The Mac shares `AppModel.resetEverything` and `reloadSettings` (its popover and window activation); built, not run |
+| WhenBoat unchanged by Woodstock's Monday layout: demo main at 4:48 PM and San Francisco → Harbor Bay on Sat Dec 12 at 10:00 (`No boats today`, the no-action panel's 32 pt), captured from this build and pixel-compared with `ios/main-light.png` and `ios/main-no-boats-today-pair.png` | new iPhone 17 simulator, 2026-12-06 09:31 | ✅ main: only the status bar differs; Harbor Bay: the panel identical, the rows below it differ only by the `Mon` day labels added earlier the same day (`main-rows-other-days`), which that older shot predates; WhenBoat still lists its rows and offers `Remind me to leave` |
 | iPad Pro 13" (M5) simulator (iPadOS 27.2): two-column clock + timetable, light and dark; the large widget, light and dark | dev machine, 2026-12-06 | ✅ `docs/screenshots/ipad/` |
 | Apple Watch Series 11 (46 mm) simulator: the watch app; one manifest and one realtime request per activation against a local stub advertising realtime every 15 s, none in the background | dev machine, 2026-12-06 | ✅ `docs/screenshots/watch/app.png` |
-| **Reminder acceptance** (`apple/scripts/reminder-acceptance.sh`: the grant flow, then on the same simulator a renamed trip with late delivery and a renamed trip's Lock Screen choice, and the deny flow on a simulator of its own), iPhone 17, iOS 27.2 | dev machine, 2026-12-06 05:51 | ✅ all four; details below |
+| **Reminder acceptance** (`apple/scripts/reminder-acceptance.sh`: the grant flow, the panel's own `Reminder set · 5:00 PM` after arming the answer's sailing (new with Woodstock), then on the same simulator a renamed trip with late delivery and a renamed trip's Lock Screen choice, and the deny flow on a simulator of its own), iPhone 17, iOS 27.2 | dev machine, 2026-12-06 05:51; again at 08:32 on new simulators; again at 09:46–09:51 after the Woodstock Monday, Reset and Demo marker fixes | ✅ all five each time (one `horn.caf` request at `2026-12-08T01:00:00Z` per arm); details below |
 | Advisory banner (XCUITest `AdvisoryBannerTests`: banner, `+1 more` list, ✕ promotes the next notice, `Leave in 12 min` unchanged) and `CommuteSetupTests`, new iPhone 17 simulator | dev machine, 2026-12-06 | ✅ |
 | Advisory screenshots: iPhone light, dark (no service), 24 h, AX5, list (light, dark), timetable; iPad light and dark (no service) | dev machine, 2026-12-06 | ✅ `docs/screenshots/ios/advisory-*`, `docs/screenshots/ipad/advisory-*` |
 | Per-pair date status: San Francisco → Harbor Bay (weekdays only) browsed on Sat Dec 12 at 10:00: `No boats today`, `Next: Mon 4:40 PM ferry · leave by 4:25 PM`; the timetable's `No boats today` and `No boats tomorrow` | dev machine, 2026-12-06 | ✅ `ios/main-no-boats-today-pair.png`, `ios/timetable-no-boats-weekend.png` |
@@ -152,7 +157,7 @@ simulator, never the app) is in
 [platforms/apple.md](platforms/apple.md#reminder-acceptance-ios).
 
 ```bash
-apple/scripts/reminder-acceptance.sh   # grant, rename + late delivery, Lock Screen choice, deny; prints the OS queue after each step
+apple/scripts/reminder-acceptance.sh   # grant, panel, rename + late delivery, Lock Screen choice, deny; prints the OS queue after each step
 ```
 
 ## Android
@@ -162,14 +167,107 @@ Full detail, with every suite and emulator run:
 
 | Check | Where | Result |
 |---|---|---|
-| `verify.sh android`: spotless/ktlint + detekt, `:core` vs golden fixtures (380), `:app` unit tests (197) + `:app:verifyRoborazziDebug`, Android Lint, debug APK | macOS dev machine, 2026-12-06 05:58 | ✅ all ok; then two forced reruns of `:app:testDebugUnitTest`, 197/197 each |
+| `verify.sh android`: spotless/ktlint + detekt, `:core` vs golden fixtures (380), `:app` unit tests (197) + `:app:verifyRoborazziDebug`, Android Lint, debug APK | macOS dev machine, 2026-12-06 05:58 | ✅ all ok; then two forced reruns of `:app:testDebugUnitTest`, 197/197 each. Since the flavors it runs per flavor; last run (after the Woodstock Monday review's tests, 2026-12-06 09:53) all six ok, WhenBoat 204, Woodstock 62 ([below](#woodstock-by-whenboat)) |
 | `:app` JVM tests (Robolectric, Roborazzi): 197. New in the shared-rules follow-up: a renamed trip (`ReminderRekeyTest`, 9: the reminder, its alarm and notices move to the new key silently, the notification id stays, a refused new alarm keeps the old key, no alarm set only to be taken back; `GlanceSurfacesTest`: a sounded alert retargeted, not brought back once dismissed); every alert Android hands over goes through `deliver` (`ReminderManagerTest`, 28: nothing after departure, the removal notice, the alert stamped with its delivery instant, a delay never revives it, an alert missed while off checked first); restricted battery use is never confirmed as on time; keyboard focus returns to the control that opened a screen, pane titles, steppers read "1 minute" (`AccessibilityTest`, 16); every Robolectric test runs on `TestWhenBoatApplication`, whose `afterTest` leaves no startup running (`TestHarnessTest`; the CI flake fix). From before: reconcile in the app (moved earlier only after AlarmManager accepted it, fire now once, a cancellation after the alert still notifies, never twice), the `/alerts` cache (200/304/failures, 60 s gap, dismissals ≤ 50, reset) and banner placement (never on widget, tile, countdown or notifications), the countdown read from the cached board and never later than the alert, rows naming another day's boat, the rider's opt-out kept through Reset, and 34 screenshot goldens | macOS dev machine, 2026-12-06 | ✅ |
 | The five reconcile edges (fixture cases now) and the re-key edges the fixtures don't pin (above) | macOS dev machine, 2026-12-06 | ✅ `:core` `EngineExtrasTest`, `RekeyEdgesTest` (4); deriving the notification id from the new key, or always arming under it, fails `ReminderRekeyTest`; dropping the focus request fails `AccessibilityTest` |
 | Emulator API 36 (emulator-5566), debug APK, the Android QA follow-up: keyboard focus (`input keyevent` TAB / ENTER / BACK, read with `uiautomator dump`) returns to the gear, the commute row and `Full timetable` on the way back, and by touch nothing is left focused; restricted battery use (`cmd appops set com.whenboat.app RUN_ANY_IN_BACKGROUND ignore`): the sheet's `Alert set for 5:00 PM, but battery use for WhenBoat is restricted, …`, the panel's `Reminder set · battery use restricted` and the row, with the struck-through bell, and Settings → Leave alerts; the sheet has no drag-handle node; malformed sailing links (`2026-13-45`, `notadate`, the https form, `9999-12-31`) open without a crash | dev machine emulator, 2026-12-06 | ✅ `android/focus-returns-to-*.png`, `android/*-battery-restricted.png` |
 | Emulator AVD `whenboat-qa-3` (API 36, emulator-5566): synthetic cancel of an armed 5:20 → `Reminder removed` + `Use the 6:05 PM ferry` / `Use the 7:00 PM ferry`; per-pair status on the bundled timetable (the shuttle's Monday: `No boats tomorrow`); advisory banner, list, dismissal, dark mode, timetable banner and 304 against an on-device `/alerts` stub; rows naming `Mon` under each time on a Friday night; the countdown `Leave by 5:00 · 5:20 ferry` on the new path | dev machine emulator, 2026-12-06 | ✅ `docs/screenshots/android/` |
 | Emulator AVD `whenboat-api36` (API 36.0, emulator-5554): full disk, cold start, two alerts due at once, widget refresh alarms, exact alarms revoked, notifications revoked (struck-through bell), the route picker, the widget at 200 % | dev machine emulator, 2026-12-06 | ✅ |
 | Emulator AVD `whenboat-api361` (API 36.1): shortcuts, the promoted live countdown with its chip, the horn replacing it, the tile | dev machine emulator, 2026-12-06 | ✅ |
+| Reset and the route-count opt-out (Apple's Reset bug, checked on Android): `SettingsStore.reset` is one DataStore update that writes the kept choice with the defaults and never clears the file first; when nothing else changed, DataStore skips the write and the file already says off | JVM (`AppGraphTest`), macOS dev machine, 2026-12-06 | ✅ can't happen; `resetKeepsAnOptOutThatWasTheOnlyChangeThroughAReopen` (route counts off as the only change, Reset twice, reopen, view a route: no request) passes with no code change |
 | Not run on Android: a renamed trip on a device (the demo can't publish a second timetable version; `ReminderRekeyTest` and `GlanceSurfacesTest` cover it); a real late alarm under Doze (the `deliver` fixtures and `ReminderManagerTest` cover the rules); TalkBack itself, including its first focus in the reminder sheet; `/alerts` from the real service (local or staging; the emulator couldn't reach the host); the 5-minute advisory poll and `More` watched on a device; a moved-earlier alert, fire-now and the estimate-driven countdown on a device (the demo can't publish an estimate); exact alarms on the QA AVD (`SCHEDULE_EXACT_ALARM` never granted there, so alerts were inexact and said so); API 29–35 (only API 36 images are installed) | — | gap |
+
+## Woodstock by WhenBoat
+
+The water-shuttle variant ([design/woodstock.md](design/woodstock.md)),
+built 2026-12-06: the Apple targets `Woodstock` and `WoodstockWidgets`, and
+the Android flavor `woodstock`. Each platform had two rounds; the second
+fixed what checks of the first found (on Apple, a separate verifier's:
+rows marked "verifier"). It adds no fixture and no engine rule, so the shared fixture runs
+above cover its answers; the fixtures stayed in sync throughout
+(`node service/fixtures/build.mjs --check`). After the Woodstock docs
+changed, `verify.sh fixtures service web` passed again at 08:42 (fixtures
+in sync; service 274; web 432 unit and fixture tests, 108 board e2e
+including the privacy check that reads the inventory, 44 site tests).
+Details:
+[platforms/apple.md](platforms/apple.md#woodstock-by-whenboat-iphone-and-ipad-variant),
+[platforms/android.md](platforms/android.md#woodstock-flavor-2026-12-06-macos-arm64-emulator-whenboat-qa-1--emulator-5562-api-36).
+
+**Icons.** `make assets` generates Woodstock's icons from
+`web/brand/woodstock-harbor.svg`. Run twice after the change, WhenBoat's 42
+generated files stayed byte-identical (SHA-256); `actool` compiled the
+Woodstock catalog for iPhone and iPad (iOS 18) with no warnings; `aapt2`
+36.1.0 compiled the 5 flavor resources; the 1024 render matches the
+study's icon panel. ✅ dev machine.
+
+**Apple** (iPhone 17 simulators, iOS 27.2, and an iPad Pro 13" (M5)):
+
+| Check | Where | Result |
+|---|---|---|
+| `verify.sh apple` with the `build Woodstock (iOS)`, `build WhenBoatUITests` and `build WoodstockUITests` steps | dev machine, round 2; again after the review fixes, 2026-12-06 09:22; again at 09:43 after Monday's layout | ✅ 9 of 9 each time |
+| `WoodstockTests` (10, in WhenBoatKit): the fixed pair's shaping and Reset, minutes per dock, WhenBoat's settings encoding unchanged, the demo shuttle (no Monday, 7-minute ride) and the bay demo unchanged, the study's answers (`Leave by 5:16 · 5:26 ferry`, `Next option: leave 5:38`, Monday `No boats today`), WhenBoat's colour roles equal its old tokens, Harbor-night contrast (text ≥ 4.5:1 in all four sets, sea ≥ 3:1), a direction shown for a moment uses its own dock's minutes; since the review, a timetable without the shuttle's docks gives no answer through `ClockState.make(…, only:)` in either way, for a tapped alert or another route, while WhenBoat (`only: nil`) keeps the shared fallback (`neverAnotherRouteWhenTheTimetableLacksTheShuttle`) | dev machine, 2026-12-06 09:10 | ✅ |
+| `apple/scripts/woodstock-acceptance.sh`, `WoodstockFlowTests` on a new simulator (`11B2DC93`): the switch changes the answer and survives a relaunch, its segments' accessibility frames sit on the switch; AX5 stacks the halves; an alert for the other direction (8 min to Alameda Landing, 20 to Jack London Square) shows `Leave by 5:15 PM for the 5:37 PM ferry` and `20 min to the dock + 2 min margin`, and tapping the remembered half goes back; a horn alert from the panel (`Reminder set · 5:16 PM`, the row's bell, then removed) | dev machine, 2026-12-06 08:25 | ✅ 4 of 4. The OS queue: one request `sfbay\|2026-12-08\|20261102_20270228_oas_twt_oas_37\|alameda-bohol-circle` at `2026-12-09T01:16:00Z`, `horn.caf`, time-sensitive, then none after Remove reminder |
+| Review fixes, `apple/scripts/woodstock-acceptance.sh` on a new simulator: `WoodstockFlowTests` 6 of 6, with two new tests. `testATimetableWithoutTheShuttleShowsNoOtherRoute` (Debug `-WBDemo YES -WBDemoNetwork bay`, the demo bay without the shuttle): `Getting the timetable…` under `Towards Oakland`, then `Towards Alameda`, with no `San Francisco`, `Alameda Seaplane`, `Leave by`, `min to the dock` or `Remind me to leave`. `testDeniedNotificationsRowFollowsIOSSettings`: `Don’t Allow` in context, the Settings sheet's `Notifications are off for Woodstock, so your leave alerts can't sound.`, `Turn on notifications`, then `Allow Notifications` on, off and on in iOS Settings; back in Woodstock each time the sheet is still open and the row goes, comes back and goes | dev machine, 2026-12-06 09:18 | ✅ 6 of 6; the horn test after it still arms one `horn.caf` request at `2026-12-09T01:16:00Z`. The same run with both fixes taken out (09:22): those two fail (`the empty panel`; `turned on: the row goes without closing the sheet`) and the other four pass. On the just-booted simulator iOS Settings opened at its root rather than Woodstock's notification page, so the test goes Apps › Woodstock › Notifications when it has to; where the button lands on hardware isn't checked. The widget's empty state without the shuttle is covered by the unit test only |
+| After Monday's layout, `apple/scripts/woodstock-acceptance.sh` on a new simulator: `WoodstockFlowTests` 7 of 7, with `testMondayShowsNoRowsAndNoRemindAction` new | dev machine, 2026-12-06 09:43–09:46 | ✅ 7 of 7; the OS queue: one `horn.caf` request at `2026-12-09T01:16:00Z` while armed, then none |
+| Real delivery (verifier): a demo 8:16 AM sailing armed on the real clock | simulator, 2026-12-06 08:06 | ✅ delivered at 08:06:00, time-sensitive, `horn.caf`, a banner from `Woodstock`: `Time to leave for the ferry` / `Leave now for the 8:16 AM ferry from Alameda Bohol Circle to Jack London Water Shuttle.` The sound itself wasn't heard |
+| Engine strings (verifier): Woodstock and WhenBoat on the same pair at 10 + 5 min, compared through the accessibility tree at 7 instants × 2 directions (Tue 5:04 PM, Tue 5:10:30 PM `Leave now`, Tue 5:00 AM, Tue 11:30 PM, Mon 9:12 AM, Sun 8:00 AM, Sat 9:50 PM) | simulator | ✅ 14 of 14: every answer, headline, detail, next line, `rowDay` and row label identical; only WhenBoat's own chrome differs |
+| Monday on the real bundled timetable, Mon 2026-12-07 9:12 AM (10 + 5) | simulator | ✅ `No boats today` / `Next: tomorrow 7:20 AM ferry · leave by 7:05 AM` (Towards Alameda: 7:31 / 7:16), as in WhenBoat |
+| Monday as in study D (owner decision 2026-12-06, "no rows on monday, match the study"): on `noServiceToday` no rows and no `Remind me to leave`, 30 pt between the panel's words and the wave, `Full timetable ›` 6 pt under the panel; the switch, route and footer stay. UI test `testMondayShowsNoRowsAndNoRemindAction` (Mon 9:12 AM, 8 + 2, real bundled timetable): no row buttons, no remind action, `Full timetable` present and exactly 30 + 34 + 6 pt below the words, and the timetable it opens lists Tuesday's 7:20. `testSwitchChangesTheAnswerAndIsRemembered` now also checks Tuesday's three rows and its remind action | new iPhone 17 simulator, 2026-12-06 09:38 | ✅ 2 of 2. With the quiet layout taken out (`isQuiet` false) the Monday test fails: `no rows on a day with no boats` (3, not 0). `monday-no-service.png` and `-dark` recaptured (9:12, 8 + 2) and compared by eye with the study's Monday panel: same order and spacing, no rows; the Tuesday screen is pixel-identical to `main-light.png`. iPad Pro 13" (M5): the answer column has the 30 pt panel and no remind action, the timetable column stays (seen, not saved) |
+| Study D (verifier, signed simulator builds): colours sampled in light, dark and both increased-contrast sets | iPhone 17, iPad Pro 13" | ✅ every token exact, including the light number in ink `#0B1626` and the boat's ink edge; captures pixel-identical to `ios/main-light.png` and `main-dark.png`. Gaps: no ride line, Monday's rows |
+| Kept apart from WhenBoat (verifier): App Groups `group.com.whenboat.woodstock` vs `group.com.whenboat.shared` in the signed entitlements, separate OS notification queues, background task `com.whenboat.woodstock.refresh`, no URL types or associated domains, widget kind `WoodstockLeave`; with both apps' small widgets on one Home Screen, each opens its own app; no `Show on Lock Screen` in Woodstock | simulator | ✅ |
+| Widgets: small and medium added through the gallery (`SurfaceScreenshots/testAddWidget`, `TEST_RUNNER_WB_WIDGET_APP=Woodstock`); the small one's caption follows the app's direction | simulator | ✅ the same dark set on light and dark Home Screens. The dark `panel` draws as a lighter gradient (`#2E3F51`→`#203046`), probably iOS 27's widget material; not investigated |
+| Lock Screen: `LockScreenWidget` placed the rectangular accessory | new iPhone 17 (`DAF1F5A8`), 2026-12-06 08:20 | ✅ `Leave 5:16` / `5:26 ferry` / `Demo timetable`; the gallery offers the circular one (`LEAVE 5:16 DEMO`). No test places the inline one |
+| Accessibility (XCUITest dumps): one segmented control, the chosen half `Selected`, segments 181 × 44 on the 370 × 44 switch (12 of 12 dumps; 98 pt tall over the route before the round-2 fix); at AX5 the stacked halves are the elements (370 × 46.7 each); the route is one element with the official names (`From Alameda Landing, Alameda Bohol Circle Dock, to Jack London Square, Jack London Square Water Shuttle Dock`); the masthead one heading, `Woodstock by WhenBoat` | simulator | ✅ VoiceOver's speech not checked |
+| Settings and About (verifier): `Time to Alameda Landing` and `Time to Jack London Square` (kept per dock), Margin, `Sound, Boat horn`, `Preview boat horn`, Privacy, `Woodstock by WhenBoat, 1.0.0`, `Timetable data from San Francisco Bay Ferry. Not affiliated with San Francisco Bay Ferry.`, Terms, `Licenses & data sources`, Support, `Reset Woodstock` | simulator | ✅ |
+| Advisory banners: demo notices on route 77075 (`-WBDemoAdvisory YES\|noService`), and in non-demo runs an owner advisory on route 77075 served by the local API (`localhost:8787`) | simulator (author, verifier) | ✅ a banner above the answer, the answer unchanged |
+| WhenBoat unchanged: screens built from HEAD (`git archive`) and from this tree, 12 captures (main light, dark, 24 h, AX5, timetable, settings, reminder sheet, two advisory states, the shuttle pair, its Monday); `ReminderAcceptanceTests/testArmThe520WithHornAtExactly500` | simulators (verifier); main light again after round 2 | ✅ pixel-identical except the sheets' toolbar glass, which differs between two captures of one build too; 0 differing pixels for main light after round 2 |
+
+Found by the first verifier and fixed in round 2, each now with a test
+that fails on the old code: after arming the answer's own sailing, the
+panel kept `Remind me to leave` in **both apps** (the split-out panel read
+the scheduler, which SwiftUI can't observe; now `AppModel.armedReminders`,
+`ReminderAcceptanceTests/testThePanelSaysReminderSetForItsOwnSailing`);
+after a tapped alert showed the other direction, tapping the remembered
+half did nothing (`endingTransient`; the same fix covers WhenBoat's route
+picker and `Back to my commute`); that direction used the remembered
+direction's dock minutes, which isn't conservative (`FixedPair.showing`);
+the segments' accessibility frames covered the route. `WoodstockFlowTests`
+now clears any alert left armed, so a failed run can't make the next pass.
+
+Found by the independent review and fixed on Apple, each with a test that
+fails without the fix: a timetable without the shuttle's docks (a
+suspension retires them) made the app and widget show the catalog's first
+route (in the demo bay, San Francisco → Alameda Seaplane) with Alameda
+Landing's minutes under `Towards Oakland`, and let an alert be armed for
+that boat; now both compute with `ClockState.make(…, only: fixedPair)` and
+show their empty state, as Android does. And the Settings sheet's
+`Notifications are off for Woodstock` row was read once when the sheet
+appeared, so it stayed wrong after the rider changed the permission in iOS
+Settings with the sheet open; now it is read each time the scene becomes
+active.
+
+**Android** (macOS arm64; emulator-5562, AVD `whenboat-qa-1`, API 36 and
+36.1):
+
+| Check | Where | Result |
+|---|---|---|
+| `verify.sh android`: spotless/ktlint + detekt, `:core:test`, WhenBoat unit + screenshots, Woodstock unit + screenshots, Android Lint (both flavors), both debug APKs | dev machine, round 2; again after the Monday change, 2026-12-06 09:32; again at 09:53 after the review's Monday tests | ✅ all six each time; round 2: Woodstock 58 JVM tests (WoodstockModelTest 20, WoodstockSurfacesTest 9, WoodstockScreenshotTest 29 goldens), WhenBoat 199; after the Monday change: Woodstock 60 (WoodstockScreenshotTest 31), WhenBoat 202; at 09:53: Woodstock 62 (WoodstockScreenshotTest 33), WhenBoat 204 (`NoBoatsTodayPanelTest` 2); `git status android/app/src/test/screenshots` empty each time |
+| WhenBoat unchanged: its existing tests and goldens pass unmodified; all 33 goldens re-recorded after the change are byte-identical (SHA-1) to a re-record before it; merged debug and release manifests identical | dev machine | ✅ (`advisory_list.png` re-records differently from the committed file on this machine before and after; it verifies within the 1 % threshold) |
+| Demo, Tue 5:04 PM, light and dark: `Leave in 12 min`, `Leave by 5:16 · 5:26 ferry`, rows 5:26 / 5:48 / 6:10; Mon 9:12 AM `No boats today`, `Next: tomorrow 7:10 AM ferry · leave by 7:00 AM`; `Towards Alameda` switches route, answer and footer and survives a force-stop; 200 % stacks the switch, puts the panel first and breaks the footer at its dot | emulator | ✅ `docs/screenshots/woodstock/android/` |
+| Monday as the study (owner decision 2026-12-06, "no rows on monday, match the study"): on the engine's `noServiceToday` no rows and no `Remind me to leave` (neither the action nor the panel's tap), 30 dp from the words to the wave, `Full timetable ›` right under the panel, in both layouts (route first; answer first at large text or in a short window); WhenBoat unchanged (`AnswerPanel`'s `quietWithoutService` is off unless Woodstock passes it) | emulator-5562 (`whenboat-qa-1`, API 36), JVM | ✅ demo Mon 9:12 AM `Towards Oakland` ([main-monday-no-service.png](screenshots/woodstock/android/main-monday-no-service.png)), compared by eye with `d-harbor-night-3.png`: same structure and spacing; differences are the demo's 7:10 (the study's 7:20), no `7 min ride`, the footer's `· Demo timetable`, and the detail wrapping between words where woodstock.md (shared `DotSeparatedText`) and Apple break it at its dot (an older Android gap in both flavors, not changed here: docs/platforms/android.md, Differences from the design doc). uiautomator: the panel node is `clickable=false`; the wave's box starts 79 px (30 dp) under it. JVM: `mondayShowsNoRowsAndNoRemindAction`, `mondayIsQuietWhenLargeTextPutsTheAnswerFirst` and `mondayIsQuietWhenAShortWindowPutsTheAnswerFirst` (no rows, no remind text or click label, a panel without a click, `Full timetable`, and the words 30 ± 0.25 dp above the wave's box, which the 1 %-threshold goldens can't see); `tuesdayHasRowsAndTheRemindAction` is the control; WhenBoat's `NoBoatsTodayPanelTest` (2) pins its no-service panel (tap, action between the words and the wave, rows). In a scratch copy each fails with its part taken out: flag off in both calls or rows always shown (the three Monday tests and both goldens), the old 20 dp (the three, `actual <29.0>`; goldens pass), flag off in the answer-first call only (both answer-first tests), `quiet` without the day check (the control), WhenBoat's default on (both). Only `main_monday_no_service` and `…_dark` re-recorded; WhenBoat's goldens unchanged. Open for the owner: a reminder armed for tomorrow's boat isn't shown on Monday's main screen (only in `Full timetable`) |
+| Leave alert on the live bundled timetable: set for 7:21 AM | emulator | ✅ posted at 7:21 on `leave_alerts`, sound `raw/whenboat_horn`, accent `#4A78B8`, `Time to leave for the ferry` / `Leave now for the 7:42 AM ferry from Alameda Bohol Circle to Jack London Water Shuttle.`; only the two leave-alert channels exist and no countdown was posted. The sound wasn't heard |
+| Only the shuttle (round 2): `woodstock://board` and `https://whenboat.com/board` for another pair, and `woodstock://commute/evening`, change nothing; a stored other pair starts on `Towards Oakland`. WoodstockSurfacesTest (Robolectric, Woodstock's merged manifest): no `whenboat://`, https or `woodstock://` filter, launcher only, no shortcuts, tile or Live Update permission | emulator, JVM | ✅ |
+| Widget: added from the Pixel launcher's picker at 2 × 2 and 4 × 2; dark in night mode too; a tap opens Woodstock; `No boats today` after a leave state is `ink`, not yellow (round-2 fix, `widgetHeadlineIsYellowOnlyForTheLeaveTime`) | emulator, JVM | ✅ |
+| WhenBoat's medium widget after `Set up your commute` (review fix): the caption-less route's 8 dp gap above the TO name is set back to 0 on every update, so once a commute is set `Alameda Seaplane` sits under `TO` as before Woodstock (`WidgetRouteGapTest`, 2: reapplies one state onto another's views; both fail without the fix) | emulator-5564 (API 36, Pixel launcher), JVM | ✅ widened to 4 × 2 on `Set up your commute`, then the demo commute: the widget is pixel-identical to the same widget inflated afresh after a launcher restart |
+| TalkBack 16.0.0, explore by touch | emulator, round 2 | ✅ masthead `Woodstock by WhenBoat`, `Heading`; the chosen half `selected`, `Towards Oakland`, `Tab`, `1 of 2`; the other `Towards Alameda`, `Tab`, `2 of 2`, `Double-tap to activate`; the route with the official names; double-tap switches. The route's live region isn't announced after a switch (read when focused) |
+| Advisory on route 77075 as a banner only, the answer unchanged | JVM (WoodstockModelTest) | ✅; not from a served `/alerts` on the emulator |
+| Release APKs (R8, resource shrinking, lint vital) | dev machine | built, not run |
+
+**Not verified for Woodstock yet:** anything on hardware (the horn heard,
+locked, silent, Focus; VoiceOver's speech; TalkBack on a phone); the Lock
+Screen inline accessory; Android 10–11 widget sizing; a release build on a
+device; a signed device build (the App IDs aren't registered); CI. The
+ride line isn't built (it waits on an engine label in `service/fixtures`).
 
 ## Service
 
@@ -195,6 +293,7 @@ Full detail, with every suite and emulator run:
 | The 108 e2e tests cover axe (no serious or critical issues), keyboard use, 200 % zoom, RTL, 24 h, offline, ETag, telemetry and GPC, every network call against [privacy/inventory.md](privacy/inventory.md), an alert at exactly 17:00, per-pair status and the timetable's date lines, and reconcile: a 5:17 estimate moves the 5:00 alert to 4:57 and it sounds at 16:57:00, once; a deadline pulled into the past sounds it now, once; the same data again adds nothing; a cancellation after it sounded shows the removal message with `Use the … ferry` offers; a sounded or late notice and the "Leave now" tab title end when the boat goes (17:20:00, or a fresh 5:17 estimate), on the alert's own timer; a sheet open on a sailing a new timetable drops offers what the notice offers; a late alert (17:03 after a hidden tab) shows its own words with no horn and one notification; a new timetable that renames the 5:20's trip re-keys the alert silently (the open sheet follows it and keeps its confirmation), and a sheet open on the unarmed 5:20 follows the rename and arms the renamed boat. The reconcile and notice-ending tests each fail with the old code. | dev machine (Chromium), 2026-12-06 | ✅ |
 | Re-key and delivery corners the fixtures don't pin (above), 7 engine tests, plus the client's engine-words-over-saved-words delivery check | dev machine, 2026-12-06 05:25 | ✅ each matching wrong implementation fails them (a re-key without the date check or the service date, `rekey` null on `departed` or at delivery, a null body whenever the board doesn't list the sailing, the saved body always) |
 | whenboat.com site: `npm run test:site` (the hero clock, CSP, pages, `/licenses` against the shipped scripts, a11y), with `/licenses` now naming the apps' components | dev machine (Chromium), 2026-12-06 06:13 (inside `verify.sh web`) | ✅ 44 passed. Also in CI (`.github/workflows/web.yml`, after the board e2e) |
+| whenboat.com home page: the hero clock on the visitor's real time by default (switch off; the labelled weekday only as the no-JS first paint, a failed load, or opt-in), drawn as the app inside a CSS phone; eight real app screenshots in drawn devices (`screens.spec.ts`); `npm run build:site`, `test:site`, `screenshots:site`, `lint`, `check:site`, `vitest site/test` | dev machine (Chromium), 2026-12-06 10:10 | ✅ 51 passed (19 unit). `docs/screenshots/site/` recaptured and checked by eye at 320, 390, 768, 1024 and 1440, light and dark. Not yet in CI |
 | Board client JS size (`node scripts/size.mjs`) | dev machine, 2026-12-06 05:27 | 24.2 KB gzip (71.5 KB raw); CSS 5.9 KB gzip |
 | Screenshots (`npm run screenshots`) | dev machine, 2026-12-06 | `docs/screenshots/web/` |
 
@@ -224,8 +323,22 @@ show behaviour that has since changed:
 `android/settings-gear-before-after.png` is a deliberate before/after of
 the gear fix, not a current screen. Some Android and watch status bars show
 the real time (they can't be pinned). The Roborazzi goldens in
-`android/app/src/test/screenshots/` are separate and are verified by
-`:app:verifyRoborazziDebug`.
+`android/app/src/test/screenshots/` (WhenBoat) and
+`android/app/src/testWoodstock/screenshots/` (Woodstock) are separate and
+are verified by `:app:verifyRoborazziDebug`, which now runs both flavors.
+
+Woodstock's device shots, `docs/screenshots/woodstock/ios/` (25) and
+`docs/screenshots/woodstock/android/` (22), were compared with study D
+(`docs/design/studies/woodstock/d-harbor-night-all.png`) by their authors
+and the verifiers. For this page, at 2026-12-06, also by eye:
+`ios/main-light.png`, `ios/monday-no-service.png`,
+`ios/widgets-small-medium-home-light.png`, `android/main-dark.png` and
+`android/widget-medium.png`. All match the study except the known gaps: no
+`7 min ride` line, and Monday shows tomorrow's rows (on iOS no longer:
+`ios/monday-no-service.png` and `-dark` were recaptured 2026-12-06 with no
+rows, as in the study). The iOS shots use the
+real bundled timetable, except the widgets, Lock Screen and advisory shots;
+most Android shots are demo and say `Demo timetable`.
 
 ## Needs a runner or a human (not verified yet)
 
@@ -272,3 +385,8 @@ the real time (they can't be pinned). The Roborazzi goldens in
   late alarm under Doze was not re-run. The web ran both in Chromium e2e.
 - **Cold-start time and app bundle size** on hardware. Android cold start
   was measured on the emulator only.
+- **Woodstock on hardware**: the horn from its leave alerts, VoiceOver on
+  the direction switch (default size and from AX1), TalkBack on a phone,
+  the Lock Screen inline accessory, Android 10–11 widget sizing, and a
+  signed or release build on a device
+  ([Woodstock by WhenBoat](#woodstock-by-whenboat)).

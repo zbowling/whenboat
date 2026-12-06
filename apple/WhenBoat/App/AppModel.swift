@@ -27,6 +27,10 @@ final class AppModel {
 
     var settings: UserSettings {
         didSet {
+            // A companion app keeps every change on its one route (Woodstock:
+            // the direction chosen, the time to its dock). Assigning here
+            // doesn't run this observer again.
+            if let pair = config.fixedPair, pair.shape(settings) != settings { settings = pair.shape(settings) }
             // SwiftUI may write a binding with the value it already has; doing
             // work then re-triggers observation and can recurse.
             guard settings != oldValue else { return }
@@ -35,7 +39,7 @@ final class AppModel {
             if settings.showInDock != oldValue.showInDock { MacActivation.apply(showInDock: settings.showInDock) }
             #endif
             recompute()
-            #if os(iOS)
+            #if os(iOS) && !WOODSTOCK
             // Demo mode never reaches the rider's real watch.
             if !config.demo { WatchBridge.shared.push(settings: settings) }
             #endif
@@ -60,6 +64,12 @@ final class AppModel {
     var presentedSheet: Sheet?
     /// Reminder keys with a Live Activity on the Lock Screen (iOS).
     private(set) var lockScreenKeys: Set<String> = []
+    /// The armed leave alerts as of the last recompute: the scheduler's saved
+    /// list (the source of truth), mirrored here so views observe it. Every
+    /// arm, removal, reconcile and delivery ends in a recompute, so the panel's
+    /// `Reminder set · 5:00 PM`, the rows' bells and the lists follow at once.
+    /// Views read this, never `scheduler.armed`, which SwiftUI can't observe.
+    private(set) var armedReminders: [ArmedReminder] = []
     /// The owner's advisories for the pair on screen (docs/domain/advisories.md).
     let advisoryModel: AdvisoryModel
 
@@ -103,26 +113,13 @@ final class AppModel {
             // once, offline, and an app update can bring a newer one.
             Self.installBundledTimetable(into: store, now: start)
         }
-        if config.demo {
-            DemoData.install(into: store, now: start)
-            #if DEBUG
-            Diagnostics.injectDemoCancellation(into: store, now: start)
-            Diagnostics.injectDemoEarlierEstimate(into: store, now: start)
-            Diagnostics.injectDemoAdvisories(into: store, now: start)
-            Diagnostics.renameDemoTrip(in: store, now: start)
-            #endif
-            if s.commutes.isEmpty {
-                s.commutes = [DemoData.commute]
-                s.defaultCommuteId = DemoData.commute.id
-                s.telemetryEnabled = false
-            }
-            s.directionOverride = nil
-            s.browsing = false
-        }
+        if config.demo { Self.startDemo(&s, store: store, config: config, now: start) }
         if let forced = config.forcedClock { s.clock = forced }
         #if DEBUG
         Diagnostics.applyWidgetDemo(appGroup: config.appGroup)
+        Diagnostics.applyTimingIfAsked(&s, pair: config.fixedPair, store: settingsStore)
         #endif
+        if let pair = config.fixedPair { s = pair.shape(s) }
         settings = s
         advisoryModel.onChange = { [weak self] in self?.recompute() }
         recompute()
@@ -130,13 +127,15 @@ final class AppModel {
         #if DEBUG
         Diagnostics.openURLIfAsked(self)
         #endif
+        #if !WOODSTOCK
         // An App Intent that ran in this process (Siri, Shortcuts, the control)
-        // changed settings or reminders: show it.
+        // changed settings or reminders: show it. (Woodstock has no intents in v1.)
         let center = NotificationCenter.default
         intentObserver = center.addObserver(forName: .whenBoatIntentChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.intentChanged() }
         }
-        #if os(iOS)
+        #endif
+        #if os(iOS) && !WOODSTOCK
         lockScreenKeys = LiveActivities.keys
         #endif
     }
@@ -144,17 +143,23 @@ final class AppModel {
     // MARK: Time
 
     /// The settings the screen shows: the saved ones plus any transient flip.
+    /// A companion app's other direction shown for a moment (a tapped alert, a
+    /// reminder alternative) uses the time to its own FROM dock, never the
+    /// remembered direction's (`FixedPair.showing`).
     private var shownSettings: UserSettings {
-        guard let o = transientOverride else { return settings }
         var s = settings
-        s.directionOverride = o
+        if let o = transientOverride { s.directionOverride = o }
+        if let pair = config.fixedPair, let r = transientRoute { s = pair.showing(r, in: s) }
         return s
     }
 
     func recompute() {
         now = config.clock.now()
+        let armed = scheduler.armed
+        if armed != armedReminders { armedReminders = armed }
         store.invalidate()
-        state = ClockState.make(settings: shownSettings, store: store, now: now, routeOverride: transientRoute)
+        // Woodstock shows only its pair: none rather than another route (`only`).
+        state = ClockState.make(settings: shownSettings, store: store, now: now, routeOverride: transientRoute, only: config.fixedPair)
         advisoryModel.update(state: state, now: now)
         confirmationsEnd = endStaleConfirmations()
         scheduleNextTick()
@@ -178,7 +183,7 @@ final class AppModel {
         }
     }
 
-    private func reloadWidgets() {
+    func reloadWidgets() {
         #if canImport(WidgetKit)
         WidgetCenter.shared.reloadAllTimelines()
         #endif
@@ -205,7 +210,7 @@ final class AppModel {
             if stale || store.isEmpty { await refresh() }
         }
         await afterDataChange()
-        #if os(iOS)
+        #if os(iOS) && !WOODSTOCK
         // A leave alert armed for a boat more than 8 hours away gets its Live
         // Activity once it comes within reach (only the foreground app can start one).
         await LiveActivities.showDue(armed: scheduler.armed, store: store, at: liveMoment, defaults: defaults)
@@ -219,6 +224,9 @@ final class AppModel {
 
     // MARK: Realtime while visible
 
+    /// The main window (Mac) or the app's scene (iPhone, iPad).
+    static let sceneSurface = "scene"
+
     /// A surface showing the answer appeared or went away: `scene` (the
     /// iPhone or iPad scene while active, or the Mac's main window while it is
     /// on screen) and `popover` (the Mac menu-bar window while it is open). The
@@ -227,7 +235,7 @@ final class AppModel {
     func setVisible(_ surface: String, _ visible: Bool) {
         if visible { visibleSurfaces.insert(surface) } else { visibleSurfaces.remove(surface) }
         // Advisories show in the main view only (not in the menu-bar popover).
-        if surface == WhenBoatApp.sceneSurface { advisoryModel.setPolling(visible) }
+        if surface == Self.sceneSurface { advisoryModel.setPolling(visible) }
         if visibleSurfaces.isEmpty {
             realtimePoll?.cancel()
             realtimePoll = nil
@@ -265,12 +273,13 @@ final class AppModel {
         guard !config.demo else { return }
         var stored = settingsStore.load()
         if let forced = config.forcedClock { stored.clock = forced }
+        if let pair = config.fixedPair { stored = pair.shape(stored) }
         if stored != settings { settings = stored }
     }
 
     private func intentChanged() {
         reloadSettings()
-        #if os(iOS)
+        #if os(iOS) && !WOODSTOCK
         lockScreenKeys = LiveActivities.keys
         #endif
         recompute()
@@ -278,7 +287,7 @@ final class AppModel {
 
     /// Moves Live Activity timers onto the real clock while the app's clock is
     /// pinned (`-WBFixedNow` screenshots); 0 otherwise.
-    private var timerOffset: TimeInterval { config.fixedNow.map { WBClock.system.now().timeIntervalSince($0) } ?? 0 }
+    var timerOffset: TimeInterval { config.fixedNow.map { WBClock.system.now().timeIntervalSince($0) } ?? 0 }
 
     /// The app left the screen: transient views end, the commute comes back.
     func movedToBackground() {
@@ -294,7 +303,7 @@ final class AppModel {
         defer { syncing = false }
         let outcome = await sync.refresh(now: config.clock.now())
         if case .failed = outcome, store.isEmpty {
-            notice = "Couldn't download the timetable. Check your connection — WhenBoat works offline once it has one."
+            notice = "Couldn't download the timetable. Check your connection — \(config.appName) works offline once it has one."
         }
         // The manifest may have just advertised realtime (or a new interval).
         if case .failed = outcome {} else { startRealtimePolling() }
@@ -323,7 +332,7 @@ final class AppModel {
         let ids = Set(found.map(\.id))
         reminderNotices = found + reminderNotices.filter { !ids.contains($0.id) && $0.action == .none }
         await rescheduleHeadsUps()
-        #if os(iOS)
+        #if os(iOS) && !WOODSTOCK
         // The same data moves, ends or cancels the Lock Screen activities.
         await LiveActivities.reconcile(store: store, at: liveMoment)
         lockScreenKeys = LiveActivities.keys
@@ -336,35 +345,6 @@ final class AppModel {
 
     private func rescheduleHeadsUps() async {
         await scheduler.rescheduleHeadsUps(settings: settings, store: store, now: config.clock.now())
-    }
-
-    // MARK: Background refresh
-
-    /// The system-scheduled refresh ("a few times a day"): new timetable data,
-    /// reminder reconcile (a cancellation removes its alert even while the app
-    /// is closed), heads-ups and widget timelines.
-    func backgroundRefresh() async {
-        if !config.demo { _ = await sync.refresh(now: config.clock.now()) }
-        store.invalidate()
-        await reconcileReminders()
-        reloadWidgets()
-        scheduleBackgroundRefresh()
-    }
-
-    static var backgroundRefreshIdentifier: String { (Bundle.main.bundleIdentifier ?? "com.whenboat.app") + ".refresh" }
-
-    func scheduleBackgroundRefresh() {
-        #if os(iOS)
-        guard !config.demo else { return }
-        let request = BGAppRefreshTaskRequest(identifier: Self.backgroundRefreshIdentifier)
-        // A few times a day, and right after a Live Activity's boat leaves so it can end.
-        var earliest = config.clock.now().addingTimeInterval(4 * 3600)
-        if let gone = LiveActivities.nextDeparture?.addingTimeInterval(-timerOffset), gone < earliest {
-            earliest = max(gone, config.clock.now().addingTimeInterval(60))
-        }
-        request.earliestBeginDate = earliest
-        try? BGTaskScheduler.shared.submit(request)
-        #endif
     }
 
     // MARK: Intent
@@ -386,17 +366,30 @@ final class AppModel {
     }
 
     func browse(from: String, to: String) {
-        transientRoute = nil
-        transientOverride = nil
-        settings.browseRoute = .init(from: from, to: to)
-        settings.browsing = true
+        endingTransient {
+            settings.browseRoute = .init(from: from, to: to)
+            settings.browsing = true
+        }
     }
 
     func returnToCommute() {
+        endingTransient {
+            settings.browsing = false
+            settings.directionOverride = nil
+        }
+    }
+
+    /// Ends a transient route or flip, then changes the settings. A settings
+    /// change recomputes by itself; when the saved settings already are what
+    /// is asked (the remembered direction, chosen while a tapped alert shows
+    /// the other one), the screen still goes back to them.
+    private func endingTransient(_ change: () -> Void) {
+        let wasTransient = transientRoute != nil || transientOverride != nil
+        let before = settings
         transientRoute = nil
         transientOverride = nil
-        settings.browsing = false
-        settings.directionOverride = nil
+        change()
+        if wasTransient, settings == before { recompute() }
     }
 
     /// Whether the screen shows something other than the rider's commute.
@@ -480,8 +473,11 @@ final class AppModel {
     /// once-a-day route markers go too.
     func resetEverything() {
         let keepTelemetry = settings.telemetryEnabled
-        Task { await scheduler.removeAll() }
-        #if os(iOS)
+        Task {
+            await scheduler.removeAll()
+            recompute()
+        }
+        #if os(iOS) && !WOODSTOCK
         Task { [defaults] in
             await LiveActivities.endAll(defaults: defaults)
             lockScreenKeys = []
@@ -490,12 +486,16 @@ final class AppModel {
         for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(Telemetry.markerPrefix) {
             defaults.removeObject(forKey: key)
         }
-        settingsStore.reset()
+        // Every choice back to its default but the route counts', stored at
+        // once: `settings` saves only a change, so when nothing else differs
+        // no save follows, and the next load (`reloadSettings` on activation,
+        // the Mac's popover and window too) would find the default, on.
+        let fresh = settingsStore.reset(keepingTelemetry: keepTelemetry)
         advisoryModel.reset()
         // Back to the timetable the app ships with, switched in one step: a
         // widget or App Intent reading meanwhile never finds an empty store.
         if config.demo {
-            DemoData.install(into: store, now: config.clock.now())
+            DemoData.install(into: store, now: config.clock.now(), network: config.demoNetwork)
         } else if !Self.reinstallBundledTimetable(into: store, now: config.clock.now()) {
             store.removeAll()
         }
@@ -503,8 +503,7 @@ final class AppModel {
         transientOverride = nil
         reminderNotices = []
         reminderToast = nil
-        var fresh = UserSettings()
-        fresh.telemetryEnabled = keepTelemetry
+        // Woodstock: back to Towards Oakland, with no dock times (`FixedPair.shape`).
         settings = fresh
         Task { await refresh() }
     }
@@ -534,7 +533,7 @@ final class AppModel {
 extension AppModel {
     /// Whether "Show on Lock Screen" can be offered for a boat leaving then.
     func canShowOnLockScreen(departure: Date) -> Bool {
-        #if os(iOS)
+        #if os(iOS) && !WOODSTOCK
         LiveActivities.canShow(departure: departure, now: config.clock.now())
         #else
         false
@@ -558,7 +557,7 @@ extension AppModel {
 
     @discardableResult
     fileprivate func showLiveActivity(key: String, board: DepartureBoard, sailingId: String, access: Int, margin: Int) async -> Bool {
-        #if os(iOS)
+        #if os(iOS) && !WOODSTOCK
         let shown = await LiveActivities.show(
             key: key, board: board, sailingId: sailingId, plan: Plan(accessMinutes: access, marginMinutes: margin, placeLabel: nil),
             at: liveMoment, defaults: defaults)
@@ -575,7 +574,7 @@ extension AppModel {
     /// rider's choice to have none (`LiveActivities.rekey`).
     func followRekeys(_ rekeyed: [ReminderScheduler.Rekeyed]) async {
         for k in rekeyed { followRekey(k) }
-        #if os(iOS)
+        #if os(iOS) && !WOODSTOCK
         guard !rekeyed.isEmpty else { return }
         for k in rekeyed {
             await LiveActivities.rekey(from: k.old, to: k.reminder, store: store, at: liveMoment, defaults: defaults)
@@ -585,13 +584,13 @@ extension AppModel {
     }
 
     fileprivate func endLiveActivity(key: String) async {
-        #if os(iOS)
+        #if os(iOS) && !WOODSTOCK
         await LiveActivities.end(key: key)
         lockScreenKeys = LiveActivities.keys
         #endif
     }
 
-    #if os(iOS)
+    #if os(iOS) && !WOODSTOCK
     /// The app's instant, the rider's clock style and the timer offset.
     fileprivate var liveMoment: LiveActivityMoment {
         LiveActivityMoment(now: config.clock.now(), style: settings.clockStyle, offset: timerOffset)

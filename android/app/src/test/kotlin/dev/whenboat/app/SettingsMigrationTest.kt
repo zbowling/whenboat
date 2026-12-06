@@ -85,6 +85,31 @@ class SettingsMigrationTest {
             assertEquals(original, read(out.toString()))
         }
 
+    /**
+     * v3 adds the rider's minutes to each terminal (Woodstock's time to each
+     * dock): a v2 file gets none and keeps the rest.
+     */
+    @Test
+    fun v2MigratesToV3WithNoMinutesToTerminals() =
+        runTest {
+            val s =
+                read(
+                    """{"schemaVersion":2,"commutes":[],"defaultCommuteId":null,"clock":"h24","telemetryEnabled":false,""" +
+                        """"browse":{"from":"alameda-bohol-circle","to":"jack-london-water-shuttle",""" +
+                        """"accessMinutes":12,"marginMinutes":3}}""",
+                )
+            assertEquals(SETTINGS_SCHEMA_VERSION, s.schemaVersion)
+            assertEquals(emptyMap(), s.minutesToTerminal)
+            assertEquals("alameda-bohol-circle" to "jack-london-water-shuttle", s.browse.from to s.browse.to)
+            assertEquals(12 to 3, s.browse.accessMinutes to s.browse.marginMinutes)
+            assertEquals(ClockPreference.H24, s.clock)
+            assertEquals(false, s.telemetryEnabled)
+            val withDocks = AppSettings(minutesToTerminal = mapOf("alameda-bohol-circle" to 8, "jack-london-water-shuttle" to 9))
+            val out = ByteArrayOutputStream()
+            SettingsSerializer.writeTo(withDocks, out)
+            assertEquals(withDocks, read(out.toString()))
+        }
+
     @Test
     fun aNewerFileKeepsWhatThisBuildUnderstands() =
         runTest {

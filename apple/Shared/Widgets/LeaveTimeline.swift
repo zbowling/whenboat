@@ -1,0 +1,141 @@
+import SwiftUI
+import WhenBoatKit
+import WhenBoatUI
+import WidgetKit
+
+// Shared by the widget extension (iPhone, iPad and Mac), the watchOS
+// complication extension and Woodstock's widget extension. Widgets cannot promise minute updates, so they show
+// the stable absolute leave-by time ("Leave 5:00"), and the timeline only
+// changes when what it shows changes (docs/design/surfaces.md).
+
+struct LeaveEntry: TimelineEntry {
+    let date: Date
+    let state: ClockState?
+    let message: String?
+    /// Reminder keys with a leave alert set (the large widget's bell).
+    var armed: Set<String> = []
+    var relevance: TimelineEntryRelevance? {
+        guard let p = state?.answer.primary, state?.answer.state == .leave || state?.answer.state == .leaveNow else { return nil }
+        let minutes = max(0, p.secondsRemaining / 60)
+        return TimelineEntryRelevance(score: Float(max(0, 120 - minutes)))
+    }
+}
+
+struct LeaveProvider: TimelineProvider {
+    let appGroup: String? = Bundle.main.object(forInfoDictionaryKey: "WBAppGroup") as? String
+    /// Woodstock's one route (the extension's `WBVariant`); nil in WhenBoat.
+    static let fixedPair: FixedPair? = WBVariant.current == .woodstock ? .waterShuttle : nil
+    /// The widget's clock provider: the only place it reads the time.
+    var clock: WBClock = .system
+    /// Rows the large widget lists.
+    static let rowCount = 4
+    /// Days of the bundled timetable a widget installs (from yesterday) when it
+    /// is added before the app was ever opened: what its entries reach.
+    static let bundledDays = 10
+
+    /// Precomputed entries plus the first transition past them, where the
+    /// timeline reloads (nil when there is no data to compute from).
+    struct Plan {
+        var entries: [LeaveEntry]
+        var resume: Date?
+    }
+
+    func placeholder(in context: Context) -> LeaveEntry { Self.demoEntry() }
+
+    func getSnapshot(in context: Context, completion: @escaping (LeaveEntry) -> Void) {
+        #if DEBUG
+        if screenshotDemo { return completion(Self.demoEntry()) }
+        #endif
+        completion(context.isPreview ? Self.demoEntry() : entries(now: clock.now(), limit: 1).entries.first ?? Self.demoEntry())
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<LeaveEntry>) -> Void) {
+        #if DEBUG
+        if screenshotDemo { return completion(Timeline(entries: [Self.demoEntry()], policy: .never)) }
+        #endif
+        let now = clock.now()
+        let plan = entries(now: now, limit: 24)
+        // Reload at the next real transition, never on a short poll. With no data,
+        // wait: the app reloads every timeline after it downloads the timetable.
+        let reload = min(
+            max(plan.resume ?? now.addingTimeInterval(6 * 3600), now.addingTimeInterval(60)), now.addingTimeInterval(12 * 3600))
+        completion(Timeline(entries: plan.entries, policy: .after(reload)))
+    }
+
+    /// Precomputes one entry per change of what a widget shows, from local
+    /// data: the answer's sailing or state passing, terminal-local midnight
+    /// ("today" moves and "No more boats today" becomes the first morning
+    /// boat), the commute's direction change, and a listed row's boat leaving.
+    func entries(now: Date, limit: Int) -> Plan {
+        let defaults = appGroup.flatMap(UserDefaults.init(suiteName:)) ?? .standard
+        var settings = SettingsStore(defaults: defaults).load()
+        // Woodstock: the direction last chosen in the app (Towards Oakland before any).
+        if let pair = Self.fixedPair { settings = pair.shape(settings) }
+        let store = SnapshotStore.shared(appGroup: appGroup)
+        // Added before the app was ever opened: install the timetable that ships
+        // in the app (found from the extension), as the app does on launch.
+        if store.isEmpty { BundledTimetable.installIfNeeded(into: store, from: .main, now: now, maxDays: Self.bundledDays) }
+        let armed = Set(ArmedReminder.load(from: defaults).map(\.key))
+        var out: [LeaveEntry] = []
+        var t = now
+        var lastKey: String?
+        while out.count < limit {
+            // Woodstock: only the shuttle, never the catalog's first route when it lacks a dock (`only`).
+            guard let s = ClockState.make(settings: settings, store: store, now: t, only: Self.fixedPair) else {
+                if out.isEmpty {
+                    // When the timetable can't be read (or, in Woodstock, lacks the
+                    // shuttle): the app's own empty state.
+                    return Plan(entries: [LeaveEntry(date: now, state: nil, message: Self.emptyMessage)], resume: nil)
+                }
+                return Plan(entries: out, resume: t)
+            }
+            let rows = s.rows(limit: Self.rowCount, armed: armed, now: t)
+            let key =
+                "\(s.answer.primary?.sailing.id ?? "-")|\(s.answer.state.rawValue)|\(s.route.from)|"
+                + rows.map { "\($0.id)\($0.status ?? "")\($0.day ?? "")" }.joined(separator: ",")
+            if key != lastKey { out.append(LeaveEntry(date: t, state: s, message: nil, armed: armed)); lastKey = key }
+            var next = WBTime.nextMidnight(after: t, s.board.timeZone)
+            if let p = s.answer.primary, p.leaveBy.addingTimeInterval(1) < next { next = p.leaveBy.addingTimeInterval(1) }
+            if let d = s.direction?.nextAutoChange, d < next { next = d }
+            for r in rows {
+                let gone = Engine.evaluate(r.sailing, now: t, plan: s.plan).retainUntil
+                if gone > t, gone < next { next = gone }
+            }
+            if next <= t { next = t.addingTimeInterval(60) }
+            if next.timeIntervalSince(now) > 18 * 3600 { return Plan(entries: out, resume: next) }
+            t = next
+        }
+        return Plan(entries: out, resume: t)
+    }
+
+    #if DEBUG
+    /// Debug builds only: the app's `-WBWidgetDemo YES` makes the widgets show
+    /// the demo timetable at the screenshot instant (labelled "Demo timetable"),
+    /// from a temporary directory; real settings and the real cache are untouched.
+    private var screenshotDemo: Bool {
+        appGroup.flatMap(UserDefaults.init(suiteName:))?.bool(forKey: Self.screenshotDemoKey) ?? false
+    }
+    #endif
+
+    static let screenshotDemoKey = "WBWidgetDemo"
+    /// The app's empty state, word for word (no app name in the widget).
+    static let emptyMessage = "Getting the timetable…"
+
+    static func demoEntry() -> LeaveEntry {
+        let store = SnapshotStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("WhenBoatWidgetPreview"))
+        if fixedPair != nil {
+            // Woodstock: the synthetic water shuttle at the study's Tuesday 5:04 PM.
+            let now = DemoData.waterShuttleInstant
+            DemoData.install(into: store, now: now, network: .waterShuttle)
+            let s = DemoData.waterShuttleSettings(UserSettings())
+            return LeaveEntry(date: now, state: ClockState.make(settings: s, store: store, now: now), message: nil)
+        }
+        DemoData.install(into: store, now: DemoData.screenshotInstant)
+        var s = UserSettings()
+        s.commutes = [DemoData.commute]
+        s.defaultCommuteId = DemoData.commute.id
+        return LeaveEntry(
+            date: DemoData.screenshotInstant, state: ClockState.make(settings: s, store: store, now: DemoData.screenshotInstant),
+            message: nil)
+    }
+}

@@ -30,6 +30,34 @@ extension AppModel {
         return false
     }
 
+    /// Demo mode (`-WBDemo YES`): the synthetic timetable in its own store, the
+    /// Debug hooks' synthetic overlays, and the demo choices: WhenBoat's demo
+    /// commute, or for Woodstock the approved study's timing, Towards Oakland.
+    /// The rider's real settings and cache are never touched.
+    static func startDemo(_ s: inout UserSettings, store: SnapshotStore, config: AppConfig, now: Date) {
+        DemoData.install(into: store, now: now, network: config.demoNetwork)
+        #if DEBUG
+        Diagnostics.injectDemoCancellation(into: store, now: now)
+        Diagnostics.injectDemoEarlierEstimate(into: store, now: now)
+        Diagnostics.injectDemoAdvisories(into: store, now: now, network: config.demoNetwork)
+        Diagnostics.renameDemoTrip(in: store, now: now)
+        #endif
+        if config.fixedPair != nil {
+            if s.accessMinutesByTerminal == nil {
+                s = DemoData.waterShuttleSettings(s)
+                s.telemetryEnabled = false
+            }
+        } else {
+            if s.commutes.isEmpty {
+                s.commutes = [DemoData.commute]
+                s.defaultCommuteId = DemoData.commute.id
+                s.telemetryEnabled = false
+            }
+            s.directionOverride = nil
+            s.browsing = false
+        }
+    }
+
     static func sheet(from arg: String, state: ClockState?) -> Sheet? {
         switch arg {
         case "timetable": return .timetable

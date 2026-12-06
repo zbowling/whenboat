@@ -61,8 +61,8 @@ import kotlin.test.assertTrue
 /**
  * JVM screenshot tests (Robolectric native graphics + Roborazzi) at the fixed
  * fixture instant, Mon 2026-12-07 16:48 PT, on the synthetic demo timetable.
- * Goldens: app/src/test/screenshots. Record: ./gradlew :app:recordRoborazziDebug
- * Verify: ./gradlew :app:verifyRoborazziDebug
+ * Goldens: app/src/test/screenshots. Record: ./gradlew :app:recordRoborazziWhenboatDebug
+ * Verify: ./gradlew :app:verifyRoborazziWhenboatDebug
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

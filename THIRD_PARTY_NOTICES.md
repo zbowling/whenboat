@@ -49,9 +49,12 @@ CSS Vite plugin, sharp, wrangler and workerd, Vitest, Playwright,
 
 The public notices page (`/licenses` on whenboat.com) presents this
 information to riders, and each app's Settings links to it (Apple: Licenses
-& data sources; Android: Open-source licenses). **Gap before release:**
-`/licenses` covers the data, the sound, the mark and the websites' code, and
-says the apps list their own notices, but neither app shows any in-app
-notices yet: the Android app's Apache-2.0 components and Arimo's OFL text
-(`assets/licenses/arimo-OFL.txt`, which ships in the APK) are never shown
-to riders. Listed in [docs/release/checklist.md](docs/release/checklist.md).
+& data sources; Android: Open-source licenses). Woodstock by WhenBoat, the
+water-shuttle variant built from the same code, ships the same components
+and links to the same page. `/licenses` names the Android app's Apache-2.0
+components and Arimo (OFL 1.1). **Open before release:** whether that link
+is enough, or the apps should show the license texts in the app. Apache-2.0
+asks that recipients get a copy of the license, and Arimo's OFL text
+(`assets/licenses/arimo-OFL.txt`) ships in the APK but is never shown. Also,
+`/licenses` doesn't name Woodstock yet. Both are listed in
+[docs/release/checklist.md](docs/release/checklist.md).

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The dashed ferry line between the dots: 2 dp `blue` at 55 %, stretched to fit. -->
+<!-- The dashed ferry line between the dots: 2 dp `widget_sea` (WhenBoat: `blue` at 55 %), stretched to fit. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="2dp"
     android:height="28dp"
@@ -7,7 +7,7 @@
     android:viewportHeight="28">
     <path
         android:pathData="M1 0 V4 M1 8 V12 M1 16 V20 M1 24 V28"
-        android:strokeAlpha="0.55"
-        android:strokeColor="@color/blue"
+        android:strokeAlpha="@dimen/widget_route_alpha"
+        android:strokeColor="@color/widget_sea"
         android:strokeWidth="2" />
 </vector>

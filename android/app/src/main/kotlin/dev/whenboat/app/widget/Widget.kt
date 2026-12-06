@@ -29,7 +29,7 @@ import dev.whenboat.app.reminders.INEXACT_WINDOW
 import dev.whenboat.app.reminders.async
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.WidgetUiState
-import dev.whenboat.app.ui.widgetUiState
+import dev.whenboat.app.variant.variantWidgetUiState
 import java.time.ZoneId
 
 object WidgetUpdater {
@@ -55,6 +55,9 @@ object WidgetUpdater {
 
     /** Inexact refreshes may come this late (the smallest window Android allows). */
     private val REFRESH_WINDOW_MS = INEXACT_WINDOW.toMillis()
+
+    /** Between the FROM and TO names when the route has no captions. */
+    private const val STOP_GAP_DP = 8
 
     // Text sizes from surfaces.md, in sp.
     private const val LEAD_SP = 15f
@@ -126,8 +129,9 @@ object WidgetUpdater {
         val g = context.graph
         val p = g.current
         val s = p.settings.current()
+        // WhenBoat's default commute, or Woodstock's remembered direction (the flavor's VariantUi.kt).
         val state =
-            widgetUiState(UiInputs(p.timetable.snapshot.value, s, emptyList(), p.now(), ZoneId.systemDefault().id, g.clockFormat(s)))
+            variantWidgetUiState(UiInputs(p.timetable.snapshot.value, s, emptyList(), p.now(), ZoneId.systemDefault().id, g.clockFormat(s)))
         for (id in ids) mgr.updateAppWidget(id, views(context, state, mgr.getAppWidgetOptions(id)))
         val next = state.nextUpdate
         if (next == null || p.clockFrozen) {
@@ -212,6 +216,7 @@ object WidgetUpdater {
             setTextViewTextSize(R.id.widget_big, TypedValue.COMPLEX_UNIT_DIP, (if (leave != null) TIME_SP else MESSAGE_SP) * scale)
             // A time never wraps; a sentence such as `No more boats today` may take three lines.
             setInt(R.id.widget_big, "setMaxLines", if (leave != null) 1 else MESSAGE_LINES)
+            colourHeadline(context, leave != null)
             setText(R.id.widget_ferry, ferry?.ferry ?: state.detail)
             // At large text sizes the destination (also on the medium widget's route) is dropped before anything clips.
             val dropDestination = fontScale >= DROP_DESTINATION_SCALE && (layout != R.layout.widget_medium || state.toName != null)
@@ -232,7 +237,7 @@ object WidgetUpdater {
                 ),
             )
             setViewVisibility(R.id.widget_boat, if (boat) View.VISIBLE else View.GONE)
-            if (layout == R.layout.widget_medium) setRoute(state)
+            if (layout == R.layout.widget_medium) setRoute(context, state)
             setContentDescription(
                 R.id.widget_root,
                 listOfNotNull(state.spoken, state.spokenNext, context.getString(R.string.demo_marker).takeIf { state.demo })
@@ -245,14 +250,51 @@ object WidgetUpdater {
             )
         }
 
-    /** The medium layout's right column: FROM/TO in the route style and the engine's next line. */
-    private fun RemoteViews.setRoute(state: WidgetUiState) {
+    /**
+     * The medium layout's right column: FROM/TO in the route style and the
+     * engine's next line. Without a [WidgetUiState.fromLabel] (Woodstock, whose
+     * route has no captions) the captions go and a small gap separates the names.
+     */
+    private fun RemoteViews.setRoute(
+        context: Context,
+        state: WidgetUiState,
+    ) {
         val route = state.fromName != null && state.toName != null
         setViewVisibility(R.id.widget_route, if (route) View.VISIBLE else View.GONE)
+        val captions = state.fromLabel != null
+        setViewVisibility(R.id.widget_from_label, if (captions) View.VISIBLE else View.GONE)
+        setViewVisibility(R.id.widget_to_label, if (captions) View.VISIBLE else View.GONE)
+        // Set both ways, like the headline colour: a launcher reapplies new views to the ones it shows, so a gap
+        // left over from a state without captions (WhenBoat's `Set up your commute`) would push TO down for good.
+        val gap = if (captions) 0 else (STOP_GAP_DP * context.resources.displayMetrics.density).toInt()
+        setViewPadding(R.id.widget_to_name, 0, gap, 0, 0)
         setTextViewText(R.id.widget_from_label, state.fromLabel.orEmpty())
         setTextViewText(R.id.widget_from_name, state.fromName.orEmpty())
         setTextViewText(R.id.widget_to_name, state.toName.orEmpty())
         setText(R.id.widget_next, state.next)
+    }
+
+    /**
+     * The leave time (`5:16`) in `widget_num`, every other headline (`No boats
+     * today`, `Timetable expired`) in `widget_ink`: in Woodstock yellow means
+     * only the time to leave (docs/design/woodstock.md, role table). Both are
+     * always set, because a launcher reapplies new views to the ones it already
+     * shows, so a colour left out would keep the last one. WhenBoat's num is its
+     * ink, so its widget looks the same either way.
+     */
+    private fun RemoteViews.colourHeadline(
+        context: Context,
+        leave: Boolean,
+    ) {
+        val colour = if (leave) R.color.widget_num else R.color.widget_ink
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // Resolved by the launcher, so a colour that follows night mode keeps following it.
+            setColorStateList(R.id.widget_big, "setTextColor", colour)
+        } else if (context.getColor(R.color.widget_num) != context.getColor(R.color.widget_ink)) {
+            // Android 10–11 only take a resolved colour, which would stop following night mode. Only Woodstock needs
+            // one, and its widget set is the same in both modes; WhenBoat keeps the layout's ink, which follows it.
+            setTextColor(R.id.widget_big, context.getColor(colour))
+        }
     }
 
     /** The layout's text at [scale] × its design size, fixed (dp) so the launcher doesn't scale it again. */

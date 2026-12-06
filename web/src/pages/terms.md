@@ -2,10 +2,10 @@
 layout: ../layouts/Legal.astro
 title: Terms
 description: Terms for the WhenBoat website, apps and public API, including data licenses and the Android end-user license.
-lastUpdated: "[OWNER: date of publication]"
+lastUpdated: "December 6, 2026"
 ---
 
-These terms cover the WhenBoat website (whenboat.com), the web departure board (whenboat.app), the WhenBoat apps, and the WhenBoat public API. They are offered by **[OWNER: publisher's legal name]** ("we"). By using WhenBoat you agree to them.
+These terms cover the WhenBoat website (whenboat.com), the web departure board (whenboat.app), the WhenBoat apps, and the WhenBoat public API. They are offered by Zac Bowling ("we"). By using WhenBoat you agree to them.
 
 ## WhenBoat is independent
 
@@ -67,6 +67,6 @@ We may update these terms. We will change the "Last updated" date and, for signi
 
 ## Governing law and contact
 
-[OWNER: governing law and jurisdiction, subject to mandatory consumer law where you live.]
+These terms are governed by the laws of the State of California, without regard to its conflict-of-laws rules. Any dispute about them will be heard in the state or federal courts located in Alameda County, California. Nothing here takes away a protection that the mandatory consumer law of the place where you live gives you.
 
-Questions: **[OWNER: support email address]**.
+Questions: [hello@whenboat.com](mailto:hello@whenboat.com).

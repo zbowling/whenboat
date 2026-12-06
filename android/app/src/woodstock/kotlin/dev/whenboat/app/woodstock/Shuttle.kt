@@ -1,0 +1,123 @@
+// Woodstock by WhenBoat's pure presentation model (docs/design/woodstock.md):
+// the two directions of the Oakland–Alameda Water Shuttle, the dock labels,
+// and what the main screen and the widget add to WhenBoat's shared models.
+// Every answer string still comes from :core through those shared models.
+package dev.whenboat.app.woodstock
+
+import dev.whenboat.app.data.TimetableSnapshot
+import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.ui.BrowseRoute
+import dev.whenboat.app.ui.MainUiState
+import dev.whenboat.app.ui.planFor
+import dev.whenboat.core.engine.Plan
+
+/** The shuttle's two docks: terminal ids from the timetable, never looked up from a label. */
+object Docks {
+    const val ALAMEDA = "alameda-bohol-circle"
+    const val JACK_LONDON = "jack-london-water-shuttle"
+
+    /**
+     * What riders, the operator's own shuttle timetable and the approved design
+     * call the docks. Woodstock configuration, keyed by terminal id. Never in
+     * engine strings: notification bodies keep the data's own names.
+     */
+    private val labels = mapOf(ALAMEDA to "Alameda Landing", JACK_LONDON to "Jack London Square")
+
+    /** The visible label: the table's, else the catalog's own name (a label is never invented). */
+    fun label(
+        id: String,
+        catalogName: String?,
+    ): String = labels[id] ?: catalogName ?: id
+
+    fun label(
+        snapshot: TimetableSnapshot,
+        id: String,
+    ): String = label(id, snapshot.terminal(id)?.name)
+
+    /** Spoken: the label, then the official name from the data (`Alameda Landing, Alameda Bohol Circle Dock`). */
+    fun spoken(
+        id: String,
+        catalogName: String?,
+    ): String {
+        val label = label(id, catalogName)
+        return if (catalogName != null && catalogName != label) "$label, $catalogName" else label
+    }
+}
+
+/** The direction switch's two halves, leading first. */
+enum class ShuttleDirection(
+    val label: String,
+    val from: String,
+    val to: String,
+) {
+    TowardsOakland("Towards Oakland", Docks.ALAMEDA, Docks.JACK_LONDON),
+    TowardsAlameda("Towards Alameda", Docks.JACK_LONDON, Docks.ALAMEDA),
+    ;
+
+    val route: BrowseRoute get() = BrowseRoute(from, to)
+
+    companion object {
+        /** The direction a pair runs in, or null for a pair that isn't the shuttle. */
+        fun of(
+            from: String?,
+            to: String?,
+        ): ShuttleDirection? = entries.firstOrNull { it.from == from && it.to == to }
+
+        /**
+         * The last choice, remembered on the device (settings.browse, which the
+         * widget reads too); `Towards Oakland` on first launch and after Reset.
+         */
+        fun remembered(settings: AppSettings): ShuttleDirection = of(settings.browse.from, settings.browse.to) ?: TowardsOakland
+    }
+}
+
+/** `8 min to the dock + 2 min margin`, with WhenBoat's `· Demo timetable` on synthetic data. */
+fun dockFooter(
+    plan: Plan,
+    synthetic: Boolean,
+): String {
+    val lead = "${plan.accessMinutes} min to the dock + ${plan.marginMinutes} min margin"
+    return if (synthetic) "$lead · Demo timetable" else lead
+}
+
+/** What Woodstock's main screen shows on top of WhenBoat's shared [MainUiState]. */
+data class WoodstockUiState(
+    /** The shared answer, rows, notices and advisory banner, for the selected direction. */
+    val main: MainUiState?,
+    val direction: ShuttleDirection,
+    /** FROM and TO dock labels: `Alameda Landing`, `Jack London Square`. */
+    val fromLabel: String,
+    val toLabel: String,
+    /** The route as one element: `From Alameda Landing, Alameda Bohol Circle Dock, to Jack London Square, …`. */
+    val spokenRoute: String,
+    /** `8 min to the dock + 2 min margin`: the rider's time to the FROM dock and margin. */
+    val footer: String,
+)
+
+/**
+ * The shared [main] state under the shuttle's switch, labels and footer. Only
+ * a shuttle answer is ever shown under them: the shared route choice never
+ * gives Woodstock another pair (`inProduct`), and an answer for one is dropped
+ * here as well, leaving the honest empty panel rather than a mislabelled
+ * answer. With no answer the remembered direction decides the labels.
+ */
+fun woodstockUiState(
+    main: MainUiState?,
+    settings: AppSettings,
+    snapshot: TimetableSnapshot,
+): WoodstockUiState {
+    val shown = main?.takeIf { m -> m.route == null || ShuttleDirection.of(m.route.from.id, m.route.to.id) != null }
+    val route = shown?.route
+    val direction = ShuttleDirection.of(route?.from?.id, route?.to?.id) ?: ShuttleDirection.remembered(settings)
+    val fromName = route?.from?.name ?: snapshot.terminal(direction.from)?.name
+    val toName = route?.to?.name ?: snapshot.terminal(direction.to)?.name
+    val plan = route?.plan ?: planFor(settings, direction.from, direction.to).first
+    return WoodstockUiState(
+        main = shown,
+        direction = direction,
+        fromLabel = Docks.label(direction.from, fromName),
+        toLabel = Docks.label(direction.to, toName),
+        spokenRoute = "From ${Docks.spoken(direction.from, fromName)}, to ${Docks.spoken(direction.to, toName)}.",
+        footer = dockFooter(plan, snapshot.synthetic),
+    )
+}

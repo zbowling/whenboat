@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Woodstock's wave and route line are `sea` at full strength. -->
+    <item name="widget_wave_alpha" format="float" type="dimen">1.0</item>
+    <item name="widget_route_alpha" format="float" type="dimen">1.0</item>
+</resources>

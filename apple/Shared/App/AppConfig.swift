@@ -4,7 +4,9 @@ import WhenBoatKit
 /// Build-time configuration (Config/Base.xcconfig → Info.plist) and launch
 /// arguments used for demo mode, previews and screenshots. Shared by the app
 /// and its widget extension (App Intents run in either), which read the same
-/// App Group: `group.com.whenboat.shared` on iOS and macOS alike.
+/// App Group: `group.com.whenboat.shared` on iOS and macOS alike, and
+/// `group.com.whenboat.woodstock` for Woodstock by WhenBoat, which sets
+/// `WBVariant` (docs/design/woodstock.md).
 struct AppConfig: Sendable {
     let apiBase: URL
     let siteBase: URL
@@ -15,6 +17,12 @@ struct AppConfig: Sendable {
     let openSheet: String?
     let platform: String
     let appVersion: String
+    /// The app's name on the Home Screen (`WhenBoat`, `Woodstock`), for its
+    /// own sentences: `Notifications are off for Woodstock…`.
+    let appName: String
+    /// A single-route companion app's one route (Woodstock: the water
+    /// shuttle); nil in WhenBoat. Settings are kept on it (`FixedPair.shape`).
+    let fixedPair: FixedPair?
 
     @MainActor static let current: AppConfig = {
         let info = Bundle.main.infoDictionary ?? [:]
@@ -36,11 +44,22 @@ struct AppConfig: Sendable {
             forcedClock: args.string(forKey: "WBClock").flatMap(UserSettings.ClockPreference.init(rawValue:)),
             openSheet: args.string(forKey: "WBOpen"),
             platform: platform,
-            appVersion: info["CFBundleShortVersionString"] as? String ?? "0"
+            appVersion: info["CFBundleShortVersionString"] as? String ?? "0",
+            appName: info["CFBundleDisplayName"] as? String ?? "WhenBoat",
+            fixedPair: info["WBVariant"] as? String == "woodstock" ? .waterShuttle : nil
         )
     }()
 
     var clock: WBClock { fixedNow.map(WBClock.fixed) ?? .system }
+
+    /// The synthetic network demo mode installs: the water shuttle alone for Woodstock.
+    var demoNetwork: DemoData.Network {
+        #if DEBUG
+        // `-WBDemoNetwork bay`: Woodstock on a timetable without the shuttle (WoodstockFlowTests).
+        if UserDefaults.standard.string(forKey: "WBDemoNetwork") == "bay" { return .bay }
+        #endif
+        return fixedPair == .waterShuttle ? .waterShuttle : .bay
+    }
 
     /// Where settings, reminders and telemetry markers live. Demo mode uses its
     /// own suite so it never touches the rider's real data.

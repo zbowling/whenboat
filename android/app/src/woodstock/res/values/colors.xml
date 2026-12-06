@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Woodstock by WhenBoat: study D "Harbor night" (docs/design/woodstock.md,
+     "Tokens"). The window chrome mirrors WoodstockLightTokens in
+     ui/theme/WhenBoatTheme.kt (dark: values-night/). Woodstock has no text
+     accent, so its `blue` is its `ink`; graphics use `sea`. -->
+<resources>
+    <color name="bg">#FFFFFF</color>
+    <color name="panel">#EEF3F9</color>
+    <color name="ink">#0B1626</color>
+    <color name="ink2">#525C6C</color>
+    <color name="blue">#0B1626</color>
+    <color name="rule">#E2E8F0</color>
+
+    <!-- The widget is always the dark set, in both appearances (values/ only, so
+         night mode doesn't change it): navy panel, warm-white text, the yellow
+         number and boat with no outline, the sea wave. -->
+    <color name="widget_panel">#13243B</color>
+    <color name="widget_ink">#F3EEE3</color>
+    <color name="widget_ink2">#9DAABD</color>
+    <color name="widget_num">#FFC93C</color>
+    <color name="widget_boat">#FFC93C</color>
+    <color name="widget_sea">#5E8DCC</color>
+
+    <!-- Notification accent: `sea`. -->
+    <color name="notification_accent">#4A78B8</color>
+</resources>

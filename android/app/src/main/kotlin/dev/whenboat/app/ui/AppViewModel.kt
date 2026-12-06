@@ -269,12 +269,16 @@ class AppViewModel(
         Shortcuts.reportUsed(getApplication(), Shortcuts.idFor(flipped))
     }
 
-    /** Viewing another pair never touches armed reminders. Only a pair the timetable serves is saved (no commute). */
+    /**
+     * Viewing another pair never touches armed reminders. Only a pair the
+     * timetable serves and this product shows ([BrowseRoute.inProduct]) is taken, and
+     * saved when there's no commute.
+     */
     fun setBrowse(
         route: BrowseRoute?,
         loaded: AppSettings = settings.value,
     ) {
-        if (route != null && !snapshot.value.serves(route)) return
+        if (route != null && !shows(route)) return
         browse.value = route
         if (route != null && loaded.commutes.isEmpty()) {
             editor.update { it.copy(browse = it.browse.copy(from = route.from, to = route.to)) }
@@ -285,7 +289,8 @@ class AppViewModel(
      * A deep link, a notification, the widget, a shortcut or the tile. On a cold
      * start the screen's flows still hold defaults, so this waits for the stored
      * settings, reminders and the (bundled) timetable before deciding anything.
-     * Links naming a date or terminals the timetable doesn't have are ignored.
+     * Links naming a date or terminals the timetable doesn't have, or a pair
+     * this product doesn't show (Woodstock: anything but the shuttle), are ignored.
      */
     fun handleLink(uri: Uri): Job? {
         val link = DeepLink.parse(uri) ?: return null
@@ -307,7 +312,7 @@ class AppViewModel(
     private suspend fun showBoard(link: DeepLink.Board) {
         val s = profile.value.settings.current()
         val route = BrowseRoute(link.from, link.to)
-        if (!snapshot.value.serves(route)) return
+        if (!shows(route)) return
         nav.reset()
         setBrowse(if (isAutomaticCommuteRoute(link, s)) null else route, s)
     }
@@ -361,8 +366,11 @@ class AppViewModel(
         return choice.from == link.from && choice.to == link.to
     }
 
+    /** A pair the timetable serves and this product shows. */
+    private fun shows(route: BrowseRoute): Boolean = snapshot.value.serves(route) && route.inProduct()
+
     private fun servesSailing(sailingId: String): Boolean =
-        DeepLink.sailingParts(sailingId)?.let { snapshot.value.serves(BrowseRoute(it.from, it.to)) } == true
+        DeepLink.sailingParts(sailingId)?.let { shows(BrowseRoute(it.from, it.to)) } == true
 
     /** A notice's alternative: the full timetable on that date with its reminder sheet. */
     fun openSailing(sailingId: String) {

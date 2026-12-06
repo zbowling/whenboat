@@ -2,12 +2,12 @@
 layout: ../layouts/Legal.astro
 title: Privacy
 description: What WhenBoat keeps on your device, what it sends, and how to turn things off.
-lastUpdated: "[OWNER: date of publication]"
+lastUpdated: "December 6, 2026"
 ---
 
 WhenBoat tells you when to leave for the ferry. It does that on your device, from a timetable it downloads. There is no account and no server-side profile of you. This page covers the WhenBoat website (whenboat.com), the web departure board (whenboat.app) and the WhenBoat apps for iPhone, iPad, Mac, Apple Watch and Android.
 
-This policy is published by **[OWNER: publisher's legal name]**, **[OWNER: postal address]**. Contact: **[OWNER: support email address]**.
+This policy is published by Zac Bowling, PO Box 994, 1415 Webster St, Alameda, CA. Contact: [hello@whenboat.com](mailto:hello@whenboat.com).
 
 ## The short version
 
@@ -94,4 +94,4 @@ If this policy changes, we will update the "Last updated" date above and describ
 
 ## Contact
 
-Questions about privacy: **[OWNER: support email address]**.
+Questions about privacy: [hello@whenboat.com](mailto:hello@whenboat.com).

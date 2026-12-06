@@ -1,0 +1,228 @@
+import Foundation
+import SwiftUI
+import Testing
+
+@testable import WhenBoatKit
+@testable import WhenBoatUI
+
+/// Woodstock by WhenBoat (docs/design/woodstock.md): the fixed pair kept in
+/// the shared settings, the synthetic water shuttle, and the palette roles,
+/// which leave WhenBoat exactly as it was.
+@Suite("Woodstock")
+struct WoodstockTests {
+    let pair = FixedPair.waterShuttle
+
+    // MARK: Fixed pair
+
+    @Test func startsTowardsOaklandWithDefaultMinutes() {
+        // A fresh install, and Reset: WhenBoat's defaults browse San Francisco.
+        let s = pair.shape(UserSettings())
+        #expect(s.browsing)
+        #expect(s.browseRoute == .init(from: "alameda-bohol-circle", to: "jack-london-water-shuttle"))
+        #expect(pair.way(in: s) == .outbound)
+        #expect(s.browseAccessMinutes == UserSettings().browseAccessMinutes)
+        #expect(s.directionOverride == nil)
+        #expect(pair.shape(s) == s, "idempotent")
+    }
+
+    @Test func choosingAWayUsesTheTimeToItsFromDock() {
+        var s = pair.setting(minutes: 8, to: pair.a, in: UserSettings())
+        s = pair.setting(minutes: 6, to: pair.b, in: s)
+        #expect(s.browseAccessMinutes == 8, "Towards Oakland leaves from Alameda Landing")
+        let back = pair.choosing(.inbound, in: s)
+        #expect(back.browseRoute == .init(from: "jack-london-water-shuttle", to: "alameda-bohol-circle"))
+        #expect(back.browseAccessMinutes == 6, "Towards Alameda leaves from Jack London Square")
+        #expect(pair.minutes(to: pair.a, in: back) == 8, "the other dock keeps its time")
+        #expect(pair.choosing(.outbound, in: back).browseAccessMinutes == 8)
+    }
+
+    /// A tapped alert shows Towards Alameda while Towards Oakland is
+    /// remembered: the answer uses the 20 minutes to Jack London Square, never
+    /// the 8 to Alameda Landing (the 5:37, leave by 5:15; not the 5:15, leave
+    /// by 5:05). The remembered choice is untouched.
+    @Test func showingTheOtherWayForAMomentUsesItsOwnDock() throws {
+        var s = pair.setting(minutes: 8, to: pair.a, in: UserSettings())
+        s = pair.setting(minutes: 20, to: pair.b, in: s)
+        s.browseMarginMinutes = 2
+        s.clock = .h12
+        s = pair.choosing(.outbound, in: s)
+        let inbound = pair.route(.inbound)
+        let shown = pair.showing(inbound, in: s)
+        #expect(shown.browseAccessMinutes == 20)
+        #expect(shown.browseMarginMinutes == 2)
+        #expect(pair.way(in: s) == .outbound && s.browseAccessMinutes == 8, "the saved settings keep the remembered way")
+        #expect(pair.showing(pair.route(.outbound), in: s) == s)
+        let other = UserSettings.Route(from: "sf-ferry-building", to: "oakland")
+        #expect(pair.showing(other, in: s) == s, "any other route is unchanged")
+
+        let store = SnapshotStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("wb-ws-\(UUID().uuidString)"))
+        let now = DemoData.waterShuttleInstant
+        DemoData.install(into: store, now: now, network: .waterShuttle)
+        let state = try #require(
+            ClockState.make(settings: shown, store: store, now: now, deviceTimeZone: DemoData.zone, routeOverride: inbound))
+        #expect(state.from.id == pair.b)
+        #expect(state.plan.accessMinutes == 20)
+        let unshaped = try #require(
+            ClockState.make(settings: s, store: store, now: now, deviceTimeZone: DemoData.zone, routeOverride: inbound))
+        #expect(unshaped.plan.accessMinutes == 8, "what the screen showed before: Alameda Landing's minutes")
+        let p = try #require(state.answer.primary)
+        #expect(p.leaveBy == p.departure.addingTimeInterval(-22 * 60), "20 min to Jack London Square + 2 min margin")
+        let q = try #require(unshaped.answer.primary)
+        #expect(q.leaveBy == q.departure.addingTimeInterval(-10 * 60))
+    }
+
+    @Test func keepsAnyOtherRouteOnThePair() {
+        var s = UserSettings()
+        s.browseRoute = .init(from: "sf-ferry-building", to: "oakland")
+        s.directionOverride = DirectionOverride(direction: .evening, setAt: Date(timeIntervalSince1970: 0))
+        let shaped = pair.shape(s)
+        #expect(pair.way(in: shaped) == .outbound)
+        #expect(shaped.directionOverride == nil)
+        #expect(pair.way(from: "sf-ferry-building", to: "oakland") == nil)
+        #expect(FixedPair.Way.outbound.reversed == .inbound)
+    }
+
+    /// A timetable without the shuttle's docks (a suspension retires them, or
+    /// a feed renumbers them): `make` falls back to the catalog's first route
+    /// with Alameda Landing's minutes, which Woodstock's app and widget must
+    /// never show under `Towards Oakland`, nor arm an alert for. With `only:`
+    /// (what both call) there is no answer, so they show their empty state.
+    /// WhenBoat (`only: nil`) keeps the fallback.
+    @Test func neverAnotherRouteWhenTheTimetableLacksTheShuttle() throws {
+        let store = SnapshotStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("wb-ws-\(UUID().uuidString)"))
+        let now = DemoData.screenshotInstant
+        DemoData.install(into: store, now: now, network: .bay)
+        #expect(store.terminal(pair.a) == nil && store.terminal(pair.b) == nil)
+        let s = pair.setting(minutes: 8, to: pair.a, in: UserSettings())
+
+        let fallback = try #require(ClockState.make(settings: s, store: store, now: now, deviceTimeZone: DemoData.zone))
+        #expect(pair.way(from: fallback.from.id, to: fallback.to.id) == nil, "the shared fallback is another route")
+        #expect(fallback.plan.accessMinutes == 8, "worked out with Alameda Landing's minutes")
+        #expect(fallback.answer.primary != nil)
+
+        #expect(ClockState.make(settings: s, store: store, now: now, deviceTimeZone: DemoData.zone, only: pair) == nil)
+        for way in FixedPair.Way.allCases {
+            let shown = pair.showing(pair.route(way), in: s)
+            #expect(
+                ClockState.make(
+                    settings: shown, store: store, now: now, deviceTimeZone: DemoData.zone, routeOverride: pair.route(way), only: pair)
+                    == nil, "a tapped alert for \(way) shows none either")
+        }
+        // An alert for another route (never armed in Woodstock) shows none, even where that route exists.
+        let other = UserSettings.Route(from: "sf-ferry-building", to: "oakland")
+        let alert = ClockState.make(settings: s, store: store, now: now, deviceTimeZone: DemoData.zone, routeOverride: other, only: pair)
+        #expect(alert == nil)
+
+        let whenBoat = try #require(ClockState.make(settings: s, store: store, now: now, deviceTimeZone: DemoData.zone, only: nil))
+        #expect(whenBoat.route == fallback.route, "WhenBoat is unchanged")
+
+        // With the shuttle in the timetable, both ways answer as before.
+        let shuttle = DemoData.waterShuttleInstant
+        DemoData.install(into: store, now: shuttle, network: .waterShuttle)
+        for way in FixedPair.Way.allCases {
+            let state = try #require(
+                ClockState.make(settings: pair.choosing(way, in: s), store: store, now: shuttle, deviceTimeZone: DemoData.zone, only: pair))
+            #expect(pair.way(from: state.from.id, to: state.to.id) == way)
+        }
+    }
+
+    /// WhenBoat never sets the per-terminal minutes, and nil isn't encoded, so
+    /// WhenBoat's stored settings are byte for byte what they were.
+    @Test func whenBoatSettingsEncodeAsBefore() throws {
+        let json = try #require(String(data: SettingsCodec.encode(UserSettings()), encoding: .utf8))
+        #expect(!json.contains("accessMinutesByTerminal"))
+        let woodstock = pair.setting(minutes: 8, to: pair.a, in: UserSettings())
+        let decoded = SettingsCodec.decode(SettingsCodec.encode(woodstock))
+        #expect(decoded.accessMinutesByTerminal == [pair.a: 8])
+        #expect(decoded == woodstock)
+    }
+
+    // MARK: Synthetic water shuttle
+
+    @Test func demoShuttleHasNoMondayAndAJourneyOfSevenMinutes() throws {
+        let monday = DemoData.day("2026-12-07", network: .waterShuttle)
+        #expect(monday.status == .noService)
+        #expect(monday.trips.isEmpty)
+        let tuesday = DemoData.day("2026-12-08", network: .waterShuttle)
+        #expect(tuesday.status == .service)
+        #expect(tuesday.schedule.synthetic)
+        let first = try #require(tuesday.trips.first)
+        #expect(first.routeId == "77075")
+        #expect(first.stops.map(\.terminal) == [pair.a, pair.b])
+        let dep = try #require(first.stops.first?.departure.flatMap(WBTime.parse))
+        let arr = try #require(first.stops.last?.arrival.flatMap(WBTime.parse))
+        #expect(arr.timeIntervalSince(dep) == 7 * 60)
+        // The bay demo is unchanged by the new network.
+        #expect(DemoData.day("2026-12-07").trips.count == 33)
+        #expect(DemoData.day("2026-12-07") == DemoData.day("2026-12-07", network: .bay))
+    }
+
+    @Test func demoShuttleAnswersTheStudysTuesday() throws {
+        let store = SnapshotStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("wb-ws-\(UUID().uuidString)"))
+        let now = DemoData.waterShuttleInstant
+        DemoData.install(into: store, now: now, network: .waterShuttle)
+        var s = DemoData.waterShuttleSettings(UserSettings())
+        s.clock = .h12
+        let state = try #require(ClockState.make(settings: s, store: store, now: now, deviceTimeZone: DemoData.zone))
+        #expect(state.from.id == pair.a)
+        #expect(state.plan.accessMinutes == 8)
+        #expect(state.plan.marginMinutes == 2)
+        #expect(state.synthetic)
+        #expect(state.answer.text.detail == "Leave by 5:16 · 5:26 ferry")
+        #expect(state.answer.text.next == "Next option: leave 5:38")
+
+        let monday = WBTime.parse("2026-12-07T09:12:00-08:00")!
+        DemoData.install(into: store, now: monday, network: .waterShuttle)
+        let quiet = try #require(ClockState.make(settings: s, store: store, now: monday, deviceTimeZone: DemoData.zone))
+        #expect(quiet.answer.text.headline == "No boats today")
+    }
+
+    // MARK: Palette
+
+    /// In WhenBoat (no `WBVariant` in the bundle) every role is exactly the
+    /// token it replaced, so WhenBoat renders as before.
+    @Test func whenBoatRolesAreItsOldTokens() {
+        #expect(WBVariant.current == .whenBoat)
+        #expect(WB.accent == WB.blue)
+        #expect(WB.lead == WB.blue)
+        #expect(WB.dot == WB.blue)
+        #expect(WB.sea == WB.blue)
+        #expect(WB.number == WB.ink)
+        #expect(WB.boat == WB.ink)
+        #expect(WB.boatEdge == nil)
+        #expect(WB.bg == WB.Sky.bg && WB.panel == WB.Sky.panel && WB.ink2 == WB.Sky.ink2 && WB.rule == WB.Sky.rule)
+    }
+
+    /// Harbor night's text pairs meet AA in all four sets; `sea` is graphic
+    /// only (3:1); the yellow `num` is never on a light ground.
+    @Test func harborTextMeetsContrast() {
+        typealias Hex = WB.Harbor.Hex
+        let sets: [(String, KeyPath<WB.Harbor.Shades, Int?>)] = [
+            ("light", \.light), ("dark", \.dark), ("light HC", \.lightHC), ("dark HC", \.darkHC),
+        ]
+        for (name, k) in sets {
+            let bg = Hex.bg[keyPath: k]!, panel = Hex.panel[keyPath: k]!
+            for (fg, ground, min) in [
+                (Hex.ink, bg, 4.5), (Hex.ink, panel, 4.5), (Hex.ink2, bg, 4.5), (Hex.ink2, panel, 4.5), (Hex.num, panel, 4.5),
+                (Hex.sea, bg, 3.0), (Hex.sea, panel, 3.0),
+            ] {
+                let ratio = Self.contrast(fg[keyPath: k]!, ground)
+                #expect(ratio >= min, "\(name): \(String(fg[keyPath: k]!, radix: 16)) on \(String(ground, radix: 16)) is \(ratio)")
+            }
+        }
+        #expect(Hex.num.light == Hex.ink.light && Hex.num.lightHC == Hex.ink.lightHC, "the light number is ink, never yellow")
+        #expect(Hex.edge.dark == nil && Hex.edge.darkHC == nil && Hex.edge.light == Hex.ink.light)
+    }
+
+    static func contrast(_ a: Int, _ b: Int) -> Double {
+        func luminance(_ hex: Int) -> Double {
+            let c = [(hex >> 16) & 0xFF, (hex >> 8) & 0xFF, hex & 0xFF].map { v -> Double in
+                let s = Double(v) / 255
+                return s <= 0.03928 ? s / 12.92 : pow((s + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+        }
+        let (l1, l2) = (luminance(a), luminance(b))
+        return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
+    }
+}

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # The iOS reminder acceptance test ("Catch this boat") on fresh simulators:
 # the grant flow (exactly one 5:00 PM request with horn.caf), then on the same
-# simulator a renamed trip and late deliveries, and renamed trips keeping the
-# rider's Lock Screen choice, and the deny flow on its own new iPhone
-# simulator; then the OS notification queue and the running Live Activities.
+# simulator the panel's `Reminder set · 5:00 PM`, a renamed trip and late
+# deliveries, and renamed trips keeping the rider's Lock Screen choice, and the
+# deny flow on its own new iPhone simulator; then the OS notification queue
+# and the running Live Activities.
 #
 #   apple/scripts/reminder-acceptance.sh            # creates, runs, deletes two simulators
 #   KEEP=1 apple/scripts/reminder-acceptance.sh     # keeps them for inspection
@@ -65,6 +66,8 @@ run() { # device, test, result name, extra env
 fresh grant
 grant=$FRESH
 run "$grant" testArmThe520WithHornAtExactly500 grant
+# The panel's own action follows arming and removal (`Reminder set · 5:00 PM`).
+run "$grant" testThePanelSaysReminderSetForItsOwnSailing panel
 # Same simulator (notifications allowed): a renamed trip, then late deliveries.
 run "$grant" testRenamedTripThenLateDelivery delivery
 run "$grant" testRenamedTripKeepsTheLockScreenChoice lockscreen

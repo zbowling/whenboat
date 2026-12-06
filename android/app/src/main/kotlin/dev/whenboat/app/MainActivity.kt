@@ -58,12 +58,10 @@ import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.CommuteEditor
 import dev.whenboat.app.ui.MainActions
-import dev.whenboat.app.ui.MainScreen
 import dev.whenboat.app.ui.ReminderDelivery
 import dev.whenboat.app.ui.ReminderSheet
 import dev.whenboat.app.ui.Screen
 import dev.whenboat.app.ui.SettingsActions
-import dev.whenboat.app.ui.SettingsScreen
 import dev.whenboat.app.ui.SheetView
 import dev.whenboat.app.ui.TimetableScreen
 import dev.whenboat.app.ui.UiInputs
@@ -72,6 +70,10 @@ import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.app.ui.theme.animationsDisabled
 import dev.whenboat.app.ui.timetableUiState
+import dev.whenboat.app.variant.VariantMainScreen
+import dev.whenboat.app.variant.VariantSettingsScreen
+import dev.whenboat.app.variant.variantStopLabel
+import dev.whenboat.app.variant.variantTimetable
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.alternativeLabel
 import dev.whenboat.core.engine.catchable
@@ -190,8 +192,11 @@ private fun Root(vm: AppViewModel) {
     when (val screen = stack.last()) {
         Screen.Main -> {
             shownAdvisory = main?.advisory
-            MainScreen(
+            // WhenBoat's MainScreen, or Woodstock's (the flavor's VariantUi.kt).
+            VariantMainScreen(
                 state = main,
+                settings = settings,
+                snapshot = snapshot,
                 syncing = syncing,
                 reduceMotion = reduceMotion,
                 advisoryActions = advisoryActions,
@@ -217,6 +222,7 @@ private fun Root(vm: AppViewModel) {
                         onRetry = vm::syncNow,
                         onNoticeAlternative = vm::openSailing,
                         onDismissNotice = vm.sheets::dismissNotice,
+                        onDirection = { vm.setBrowse(it) },
                     ),
                 returnedFrom = returnedFrom,
                 onFocusReturned = vm.nav::focusReturned,
@@ -242,7 +248,7 @@ private fun Root(vm: AppViewModel) {
                     backgroundRestricted = vm.gate.backgroundRestricted(),
                     advisories = advisories,
                 )
-            val state = timetableUiState(inputs, screen.from, screen.to, date)
+            val state = variantTimetable(timetableUiState(inputs, screen.from, screen.to, date), screen.from, screen.to, snapshot)
             shownAdvisory = state.advisory
             LaunchedEffect(state.nextChange, profile) {
                 val next = state.nextChange ?: return@LaunchedEffect
@@ -264,7 +270,7 @@ private fun Root(vm: AppViewModel) {
         }
 
         Screen.Settings -> {
-            SettingsScreen(
+            VariantSettingsScreen(
                 settings = settings,
                 snapshot = snapshot,
                 now = remember(profile, clockTick, snapshot) { profile.now() },
@@ -340,6 +346,8 @@ private fun Root(vm: AppViewModel) {
                         delivery =
                             existing?.let { reminderDelivery(it, vm.gate.silencedSounds(), vm.gate.backgroundRestricted()) }
                                 ?: ReminderDelivery.OnTime,
+                        fromLabel = variantStopLabel(board.from),
+                        toLabel = variantStopLabel(board.to),
                     ),
                 onDismiss = { vm.sheets.close() },
                 onEdit = vm.sheets::edit,

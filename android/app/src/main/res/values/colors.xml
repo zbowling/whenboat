@@ -2,11 +2,27 @@
 <!-- Calm v3 tokens for the RemoteViews widget and window chrome: mirrors of
      ui/theme/WhenBoatTheme.kt (docs/design/tokens.md). Dark values are in
      values-night/. Keep the three in sync. -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <color name="bg">#FFFFFF</color>
     <color name="panel">#F3F8FE</color>
     <color name="ink">#0B2545</color>
     <color name="ink2">#5B6B82</color>
     <color name="blue">#1B6CD8</color>
     <color name="rule">#E4ECF6</color>
+
+    <!-- The widget's colours, by role. WhenBoat's are these tokens, so its widget
+         follows light and dark mode. The woodstock flavor gives them its
+         always-dark set (src/woodstock/res/values/colors.xml, values/ only). -->
+    <color name="widget_panel">@color/panel</color>
+    <color name="widget_ink">@color/ink</color>
+    <color name="widget_ink2">@color/ink2</color>
+    <!-- `5:00` in `Leave 5:00`. -->
+    <color name="widget_num">@color/ink</color>
+    <!-- The boat's hull and funnel: used by widget_mark, which :app:themedWidgetMark generates at build time. -->
+    <color name="widget_boat" tools:ignore="UnusedResources">@color/ink</color>
+    <!-- The wave, the route line and dots, the boat's speed dash. -->
+    <color name="widget_sea">@color/blue</color>
+
+    <!-- Notification accent (setColor): WhenBoat's blue; Woodstock's sea. -->
+    <color name="notification_accent">@color/blue</color>
 </resources>

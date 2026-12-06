@@ -1,0 +1,353 @@
+package dev.whenboat.app.woodstock
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import dev.whenboat.app.Variant
+import dev.whenboat.app.data.TimetableSnapshot
+import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.ui.BrowseRoute
+import dev.whenboat.app.ui.DeepLink
+import dev.whenboat.app.ui.RouteContext
+import dev.whenboat.app.ui.UiInputs
+import dev.whenboat.app.ui.defaultPair
+import dev.whenboat.app.ui.dotLines
+import dev.whenboat.app.ui.mainUiState
+import dev.whenboat.app.ui.planFor
+import dev.whenboat.app.ui.resolveRoute
+import dev.whenboat.app.ui.theme.WoodstockDarkHighContrastTokens
+import dev.whenboat.app.ui.theme.WoodstockDarkTokens
+import dev.whenboat.app.ui.theme.WoodstockLightHighContrastTokens
+import dev.whenboat.app.ui.theme.WoodstockLightTokens
+import dev.whenboat.app.ui.theme.tokens
+import dev.whenboat.app.ui.timetableUiState
+import dev.whenboat.app.variant.variantRoutes
+import dev.whenboat.app.variant.variantTimetable
+import dev.whenboat.core.engine.AnswerState
+import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.Plan
+import dev.whenboat.core.engine.ReminderRequest
+import dev.whenboat.core.engine.ReminderSound
+import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.engine.planReminder
+import dev.whenboat.core.model.TelemetrySource
+import dev.whenboat.core.model.Terminal
+import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * Woodstock's pure model over the shared engine and screen models: the
+ * direction switch, the dock labels, the footer, the widget's text, and that
+ * every answer string is still the engine's (docs/design/woodstock.md).
+ */
+class WoodstockModelTest {
+    @Test
+    fun thisBuildIsWoodstockWithItsOwnLinkSchemeAndNoCommuteSurfaces() {
+        assertEquals(Variant.Woodstock, Variant.current)
+        assertEquals("woodstock", Variant.current.linkScheme)
+        assertEquals(false, Variant.current.commuteSurfaces)
+        assertEquals("woodstock://board?from=a&to=b", DeepLink.boardLink("a", "b"))
+        assertEquals("woodstock://board", DeepLink.boardLink())
+    }
+
+    @Test
+    fun theDirectionsAreDefinedByTerminalIds() {
+        assertEquals(ShuttleDirection.TowardsOakland, ShuttleDirection.of(Docks.ALAMEDA, Docks.JACK_LONDON))
+        assertEquals(ShuttleDirection.TowardsAlameda, ShuttleDirection.of(Docks.JACK_LONDON, Docks.ALAMEDA))
+        assertNull(ShuttleDirection.of("sf-ferry-building", Docks.ALAMEDA))
+        assertEquals(listOf("Towards Oakland", "Towards Alameda"), ShuttleDirection.entries.map { it.label })
+    }
+
+    @Test
+    fun firstLaunchAndResetShowTowardsOaklandAndTheChoiceIsRemembered() {
+        // AppSettings() is what Reset leaves (besides the route-count choice).
+        assertEquals(ShuttleDirection.TowardsOakland, ShuttleDirection.remembered(AppSettings()))
+        val first = ShuttleFixture.ui(ShuttleFixture.inputs(settings = AppSettings()))
+        assertEquals(ShuttleDirection.TowardsOakland, first.direction)
+        assertEquals(
+            Docks.ALAMEDA,
+            first.main
+                ?.route
+                ?.from
+                ?.id,
+        )
+        val remembered = ShuttleFixture.ui(ShuttleFixture.inputs(settings = ShuttleFixture.settings(ShuttleDirection.TowardsAlameda)))
+        assertEquals(ShuttleDirection.TowardsAlameda, remembered.direction)
+        assertEquals(
+            Docks.JACK_LONDON,
+            remembered.main
+                ?.route
+                ?.from
+                ?.id,
+        )
+    }
+
+    @Test
+    fun theStudysTuesdayIsTheEnginesAnswerVerbatim() {
+        val ui = ShuttleFixture.ui()
+        val a = assertNotNull(ui.main?.answer)
+        assertEquals("Leave in 12 min", a.text.headline)
+        assertEquals("Leave by 5:16 · 5:26 ferry", a.text.detail)
+        assertEquals("Next option: leave 5:38", a.text.next)
+        assertEquals(
+            listOf("5:26" to "leave 5:16", "5:48" to "leave 5:38", "6:10" to "leave 6:00"),
+            ui.main!!.rows.map {
+                it.departs to
+                    it.leave
+            },
+        )
+        assertEquals("Alameda Landing", ui.fromLabel)
+        assertEquals("Jack London Square", ui.toLabel)
+        assertEquals(
+            "From Alameda Landing, Alameda Bohol Circle Dock, to Jack London Square, Jack London Square Water Shuttle Dock.",
+            ui.spokenRoute,
+        )
+        assertEquals("8 min to the dock + 2 min margin · Demo timetable", ui.footer)
+    }
+
+    /**
+     * Monday: the engine's per-pair `No boats today`. The rows are WhenBoat's
+     * (shared, docs/design/components.md "A row from another day"): tomorrow's
+     * first boats, each with `tomorrow` under its time, so no time ever
+     * describes another day's boat without its day.
+     */
+    @Test
+    fun mondayHasNoBoatsForThePairNeverNoMoreBoats() {
+        val ui = ShuttleFixture.ui(ShuttleFixture.inputs(ShuttleFixture.MON))
+        val a = assertNotNull(ui.main?.answer)
+        assertEquals(AnswerState.NoServiceToday, a.state)
+        assertEquals("No boats today", a.text.headline)
+        assertEquals("Next: tomorrow 7:10 AM ferry · leave by 7:00 AM", a.text.detail)
+        assertEquals(
+            listOf("tomorrow"),
+            ui.main!!
+                .rows
+                .map { it.day }
+                .distinct(),
+        )
+        assertEquals(
+            "7:10",
+            ui.main!!
+                .rows
+                .first()
+                .departs,
+        )
+    }
+
+    @Test
+    fun theTimeToTheDockFollowsTheFromDock() {
+        val settings = ShuttleFixture.settings(ShuttleDirection.TowardsAlameda, toAlameda = 8, toJackLondon = 12, margin = 3)
+        val ui = ShuttleFixture.ui(ShuttleFixture.inputs(settings = settings))
+        assertEquals(Plan(12, 3, null), ui.main?.route?.plan)
+        assertEquals("12 min to the dock + 3 min margin · Demo timetable", ui.footer)
+        // The reminder sheet's pre-filled minutes come from the same place.
+        assertEquals(Plan(8, 3, null), planFor(settings, Docks.ALAMEDA, Docks.JACK_LONDON).first)
+        // No time set for a dock yet: WhenBoat's browse defaults (10 + 5), not the study's examples.
+        assertEquals(Plan(10, 5, null), planFor(AppSettings(), Docks.JACK_LONDON, Docks.ALAMEDA).first)
+    }
+
+    @Test
+    fun aboutCreditsTheTimetableInTheOneWordingThenSaysNotAffiliated() {
+        assertEquals("Timetable data from San Francisco Bay Ferry.", attributionOf(ShuttleFixture.withOperatorAttribution()))
+        // The demo's synthetic operator says what it is.
+        assertEquals("Synthetic demo data. Not real ferry times.", attributionOf(ShuttleFixture.snapshot()))
+    }
+
+    /** `DotSeparatedText`: one line when it fits, else broken only at a dot, which is then dropped. */
+    @Test
+    fun theFooterBreaksOnlyAtADotAndDropsItThere() {
+        val parts = listOf("8 min to the dock + 2 min margin", "Demo timetable")
+        val width: (String) -> Int = { it.length }
+        assertEquals(listOf("8 min to the dock + 2 min margin · Demo timetable"), dotLines(parts, 60, width))
+        assertEquals(parts, dotLines(parts, 40, width))
+        assertEquals(listOf("a · b", "c"), dotLines(listOf("a", "b", "c"), 5, width))
+        // A part wider than the line still gets its own line (the text then wraps inside it).
+        assertEquals(parts, dotLines(parts, 10, width))
+        assertEquals(listOf("8 min to the dock + 2 min margin"), dotLines(listOf("8 min to the dock + 2 min margin"), 10, width))
+    }
+
+    @Test
+    fun theFooterOnRealDataHasNoDemoMarker() {
+        assertEquals("8 min to the dock + 2 min margin", dockFooter(Plan(8, 2, null), synthetic = false))
+    }
+
+    @Test
+    fun anUnknownDockFallsBackToTheCatalogsNameNeverAnInventedLabel() {
+        assertEquals("Alameda Landing", Docks.label(Docks.ALAMEDA, "Alameda Bohol Circle Dock"))
+        assertEquals("Oakland Ferry Terminal", Docks.label("oakland", "Oakland Ferry Terminal"))
+        assertEquals("Oakland Ferry Terminal", Docks.spoken("oakland", "Oakland Ferry Terminal"))
+    }
+
+    @Test
+    fun theTimetableIsTitledWithTheDockLabelsInTheSelectedDirection() {
+        val inputs = ShuttleFixture.inputs()
+        val d = ShuttleDirection.TowardsAlameda
+        val state = variantTimetable(timetableUiState(inputs, d.from, d.to, null), d.from, d.to, inputs.snapshot)
+        assertEquals("Jack London Square → Alameda Landing", state.subtitle)
+        assertEquals("Jack London Square" to "Alameda Landing", state.fromName to state.toName)
+    }
+
+    @Test
+    fun theAdvisoryOnTheShuttlesRouteIsABannerAndNeverChangesTheAnswer() {
+        val plain = ShuttleFixture.ui()
+        val withAdvisory = ShuttleFixture.ui(ShuttleFixture.inputs(advisories = ShuttleFixture.advisories))
+        assertNull(plain.main?.advisory)
+        assertEquals(
+            "Woodstock runs every 44 minutes today while one engine is repaired.",
+            withAdvisory.main
+                ?.advisory
+                ?.banner
+                ?.header,
+        )
+        assertEquals(plain.main?.answer, withAdvisory.main?.answer)
+        assertEquals(plain.main?.rows, withAdvisory.main?.rows)
+    }
+
+    @Test
+    fun notificationTextKeepsTheDatasNamesNotTheDockLabels() {
+        val snap = ShuttleFixture.snapshot()
+        val board = snap.dayBoard(Docks.ALAMEDA, Docks.JACK_LONDON, "2026-12-08", ShuttleFixture.TUE)!!
+        val sailing = board.sailings.first { it.scheduledDeparture == "2026-12-08T17:26:00-08:00" }
+        val plan = planReminder(board, ReminderRequest(sailing.id, Plan(8, 2), ReminderSound.Horn), ShuttleFixture.TUE, ClockFormat.H12)
+        assertEquals(parseInstant("2026-12-08T17:16:00-08:00"), plan.fireAt)
+        assertEquals("Time to leave for the ferry", plan.text.title)
+        assertEquals("Leave now for the 5:26 PM ferry from Alameda Bohol Circle to Jack London Water Shuttle.", plan.text.body)
+    }
+
+    // ---- Only the shuttle, whatever a link, a stored setting or the data says -----
+
+    /** Another route's two terminals, added to the demo week, so a pair that isn't the shuttle can resolve. */
+    private val sf = Terminal("sf-ferry-building", "San Francisco Ferry Building", "SF", "demo", destinations = listOf("oakland"))
+    private val oakland = Terminal("oakland", "Oakland Ferry Terminal", "Oakland", "demo", destinations = listOf("sf-ferry-building"))
+    private val sfToOakland = BrowseRoute(sf.id, oakland.id)
+
+    private fun TimetableSnapshot.withTerminals(terminals: List<Terminal>) = copy(catalog = catalog!!.copy(terminals = terminals))
+
+    @Test
+    fun onlyTheShuttlesTwoDirectionsAreInTheProduct() {
+        assertEquals(listOf(ShuttleDirection.TowardsOakland.route, ShuttleDirection.TowardsAlameda.route), variantRoutes)
+        assertTrue(ShuttleDirection.TowardsOakland.route.inProduct())
+        assertTrue(ShuttleDirection.TowardsAlameda.route.inProduct())
+        assertFalse(sfToOakland.inProduct())
+        assertFalse(BrowseRoute(Docks.ALAMEDA, "oakland").inProduct())
+    }
+
+    /**
+     * A pair that isn't the shuttle, stored in settings.browse (as a board link
+     * could leave it before links were checked) or handed in as the browsed
+     * pair, is skipped: Towards Oakland shows, never SF → Oakland under the
+     * shuttle's labels.
+     */
+    @Test
+    fun aStoredOrBrowsedPairThatIsntTheShuttleFallsBackToTowardsOakland() {
+        val snap = ShuttleFixture.snapshot().let { it.withTerminals(it.terminals + sf + oakland) }
+        val stored = ShuttleFixture.settings().let { it.copy(browse = it.browse.copy(from = sf.id, to = oakland.id)) }
+        assertEquals(ShuttleDirection.TowardsOakland, ShuttleDirection.remembered(stored))
+        for (browse in listOf(null, sfToOakland)) {
+            val route = assertNotNull(resolveRoute(snap, stored, browse, ShuttleFixture.TUE))
+            assertEquals(ShuttleDirection.TowardsOakland.route, BrowseRoute(route.from.id, route.to.id))
+        }
+        val inputs = UiInputs(snap, stored, emptyList(), ShuttleFixture.TUE, ShuttleFixture.ZONE, ClockFormat.H12)
+        val ui = woodstockUiState(mainUiState(inputs, sfToOakland), stored, snap)
+        assertEquals(ShuttleDirection.TowardsOakland, ui.direction)
+        assertEquals(
+            Docks.ALAMEDA,
+            ui.main
+                ?.route
+                ?.from
+                ?.id,
+        )
+        assertEquals(
+            "Leave in 12 min",
+            ui.main
+                ?.answer
+                ?.text
+                ?.headline,
+        )
+        assertEquals(
+            ShuttleDirection.TowardsOakland.route.from,
+            woodstockWidgetUiState(inputs).deepLink.substringAfter("from=").substringBefore("&"),
+        )
+    }
+
+    /** A timetable without the shuttle shows the honest empty state, never the first route it does have. */
+    @Test
+    fun aTimetableWithoutTheShuttleShowsNoRouteRatherThanAnother() {
+        val snap = ShuttleFixture.snapshot().withTerminals(listOf(sf, oakland))
+        assertNull(defaultPair(snap))
+        assertNull(resolveRoute(snap, AppSettings(), null, ShuttleFixture.TUE))
+        val inputs = UiInputs(snap, AppSettings(), emptyList(), ShuttleFixture.TUE, ShuttleFixture.ZONE, ClockFormat.H12)
+        val ui = woodstockUiState(mainUiState(inputs, null), AppSettings(), snap)
+        assertEquals(false, ui.main?.hasData)
+        assertEquals("Alameda Landing" to "Jack London Square", ui.fromLabel to ui.toLabel)
+        assertEquals("No timetable yet", woodstockWidgetUiState(inputs).headline)
+    }
+
+    /** The screen model's own check: an answer for another pair is dropped, never shown under the shuttle's labels. */
+    @Test
+    fun anotherRoutesAnswerIsNeverShownUnderTheShuttlesLabels() {
+        val elsewhere = ShuttleFixture.main().copy(route = RouteContext(sf, oakland, Plan(8, 2), null, null, null, TelemetrySource.Browse))
+        val ui = woodstockUiState(elsewhere, ShuttleFixture.settings(), ShuttleFixture.snapshot())
+        assertNull(ui.main)
+        assertEquals(ShuttleDirection.TowardsOakland, ui.direction)
+        assertEquals("Alameda Landing" to "Jack London Square", ui.fromLabel to ui.toLabel)
+        assertFalse("San Francisco" in ui.spokenRoute, ui.spokenRoute)
+    }
+
+    private fun widget(inputs: UiInputs) = woodstockWidgetUiState(inputs)
+
+    @Test
+    fun theWidgetFollowsTheRememberedDirectionWithAbsoluteLeaveBy() {
+        val w = widget(ShuttleFixture.inputs())
+        assertEquals("Leave 5:16", w.headline)
+        assertEquals("Leave" to "5:16", w.leave?.lead to w.leave?.time)
+        assertEquals("5:26 ferry" to "Towards Oakland", w.ferry?.ferry to w.ferry?.destination)
+        assertEquals("Alameda Landing" to "Jack London Square", w.fromName to w.toName)
+        assertNull(w.fromLabel, "the route has no captions")
+        assertEquals("Next option: leave 5:38", w.next)
+        assertTrue(w.demo)
+        assertEquals("woodstock://board?from=${Docks.ALAMEDA}&to=${Docks.JACK_LONDON}", w.deepLink)
+        assertEquals("Leave 5:16 PM. 5:26 PM ferry. Towards Oakland", w.spoken)
+        // Never a countdown: it redraws once, just after leave-by, when `Leave 5:16` stops being true.
+        val leaveBy = parseInstant("2026-12-08T17:16:00-08:00")
+        val next = assertNotNull(w.nextUpdate)
+        assertTrue(next > leaveBy && next <= leaveBy.plusSeconds(1), "next update $next")
+
+        val back = widget(ShuttleFixture.inputs(settings = ShuttleFixture.settings(ShuttleDirection.TowardsAlameda)))
+        assertEquals("Towards Alameda", back.ferry?.destination)
+        assertEquals("Jack London Square" to "Alameda Landing", back.fromName to back.toName)
+    }
+
+    @Test
+    fun theWidgetOnMondayShowsTheEnginesHeadlineAndDetail() {
+        val w = widget(ShuttleFixture.inputs(ShuttleFixture.MON))
+        assertEquals("No boats today", w.headline)
+        assertNull(w.leave)
+        assertNull(w.ferry)
+        assertEquals("Next: tomorrow 7:10 AM ferry · leave by 7:00 AM", w.detail)
+    }
+
+    @Test
+    fun thePaletteIsStudyD() {
+        assertEquals(WoodstockLightTokens, tokens(dark = false, highContrast = false))
+        assertEquals(WoodstockDarkTokens, tokens(dark = true, highContrast = false))
+        assertEquals(WoodstockLightHighContrastTokens, tokens(dark = false, highContrast = true))
+        assertEquals(WoodstockDarkHighContrastTokens, tokens(dark = true, highContrast = true))
+        // Yellow means the boat and when to leave for it: the number is yellow only in dark, never text on light.
+        assertEquals(WoodstockLightTokens.ink, WoodstockLightTokens.num)
+        assertEquals(0xFFFFC93C.toInt(), WoodstockDarkTokens.num.toArgbInt())
+        assertEquals(0xFFFFC93C.toInt(), WoodstockLightTokens.boat.toArgbInt())
+        assertEquals(WoodstockLightTokens.ink, WoodstockLightTokens.boatEdge)
+        // No text accent: actions are ink; the lead and the detail's dot are ink2.
+        assertEquals(WoodstockLightTokens.ink, WoodstockLightTokens.blue)
+        assertEquals(WoodstockDarkTokens.ink2, WoodstockDarkTokens.lead)
+        assertEquals(WoodstockDarkTokens.ink2, WoodstockDarkTokens.dot)
+        assertEquals(1f, WoodstockLightTokens.waveAlpha)
+        assertEquals(1f, WoodstockLightTokens.routeAlpha)
+    }
+
+    private fun Color.toArgbInt(): Int = toArgb()
+}

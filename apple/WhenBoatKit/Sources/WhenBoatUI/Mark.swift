@@ -6,20 +6,36 @@ import SwiftUI
 public struct WhenBoatMark: View {
     var boat: Color
     var dash: Color
+    var edge: Color?
 
-    public init(boat: Color = WB.ink, dash: Color = WB.blue) {
+    /// `edge` outlines the hull and funnel (the window cut-outs too): Woodstock's
+    /// yellow boat on a light ground. `dash` defaults to `sea` (`blue` in WhenBoat).
+    public init(boat: Color = WB.ink, dash: Color = WB.sea, edge: Color? = nil) {
         self.boat = boat
         self.dash = dash
+        self.edge = edge
     }
 
     public var body: some View {
         ZStack {
             MarkShape(part: .boat).fill(boat, style: FillStyle(eoFill: true))
             MarkShape(part: .funnel).fill(boat)
+            if let edge { MarkOutline().fill(edge) }
             MarkShape(part: .dash).fill(dash)
         }
         .aspectRatio(2, contentMode: .fit)
         .accessibilityHidden(true)
+    }
+}
+
+/// The hull's and funnel's outline: a 2.4-unit stroke in the mark's 100-unit
+/// grid (about 1 pt at 40 pt wide), with round joins (docs/design/woodstock.md).
+struct MarkOutline: Shape {
+    func path(in rect: CGRect) -> Path {
+        var hull = MarkShape(part: .boat).path(in: rect)
+        hull.addPath(MarkShape(part: .funnel).path(in: rect))
+        let scale = min(rect.width / 100, rect.height / 50)
+        return hull.strokedPath(StrokeStyle(lineWidth: 2.4 * scale, lineJoin: .round))
     }
 }
 

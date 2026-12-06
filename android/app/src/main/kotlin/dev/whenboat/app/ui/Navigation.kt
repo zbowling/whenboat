@@ -1,6 +1,8 @@
 package dev.whenboat.app.ui
 
 import android.net.Uri
+import androidx.core.net.toUri
+import dev.whenboat.app.Variant
 import dev.whenboat.app.data.StoreJson
 import dev.whenboat.app.data.isIsoDate
 import dev.whenboat.app.reminders.ArmOutcome
@@ -138,6 +140,11 @@ data class SavedUi(
  * shortcuts and the Quick Settings tile also send `whenboat://commute/{evening|morning}`
  * and `whenboat://remind[?sailing={id}]` in explicit intents; those hosts are
  * not in the manifest's intent filter, so browsers can't open them.
+ * Woodstock uses its own scheme (`woodstock://board…`, `woodstock://sailing/{id}`,
+ * [Variant.linkScheme]) in explicit intents only: it claims no scheme or host,
+ * so it parses no https link ([Variant.webLinks]) and none of the shortcut and
+ * tile links ([Variant.commuteSurfaces]). Which pairs a parsed link may show is
+ * the view model's check ([BrowseRoute.inProduct]), as links come from anywhere.
  */
 sealed interface DeepLink {
     data class Board(
@@ -174,8 +181,8 @@ sealed interface DeepLink {
             val segments = uri.pathSegments
             val (target, id) =
                 when (uri.scheme) {
-                    "whenboat" -> uri.host to segments.firstOrNull()
-                    "https" -> segments.firstOrNull() to segments.getOrNull(1)
+                    Variant.current.linkScheme -> uri.host to segments.firstOrNull()
+                    "https" -> if (Variant.current.webLinks) segments.firstOrNull() to segments.getOrNull(1) else null to null
                     else -> null to null
                 }
             val from = uri.getQueryParameter("from")
@@ -183,12 +190,12 @@ sealed interface DeepLink {
             return when {
                 target == "board" && from != null && to != null -> Board(from, to, uri.getQueryParameter("commute"))
                 target == "sailing" && id != null -> Sailing(id)
-                uri.scheme == "whenboat" -> internal(uri, target, id)
+                uri.scheme == Variant.current.linkScheme && Variant.current.commuteSurfaces -> internal(uri, target, id)
                 else -> null
             }
         }
 
-        /** Shortcut and tile links, which only arrive in explicit intents. */
+        /** Shortcut and tile links, which only arrive in explicit intents (WhenBoat only: Woodstock has neither). */
         private fun internal(
             uri: Uri,
             target: String?,
@@ -200,6 +207,19 @@ sealed interface DeepLink {
                 target == "remind" -> Remind(uri.getQueryParameter("sailing"))
                 else -> null
             }
+
+        /** The app's own link to a sailing (a notification's tap): `whenboat://sailing/{id}`. */
+        fun sailingLink(id: String): Uri = "${Variant.current.linkScheme}://sailing/${Uri.encode(id)}".toUri()
+
+        /** The app's own link to a route (a widget's tap): `whenboat://board?from=…&to=…[&commute=…]`, or just `whenboat://board`. */
+        fun boardLink(
+            from: String? = null,
+            to: String? = null,
+            commute: String? = null,
+        ): String {
+            val query = listOfNotNull(from?.let { "from=$it" }, to?.let { "to=$it" }, commute?.let { "commute=$it" })
+            return "${Variant.current.linkScheme}://board" + if (query.isEmpty()) "" else query.joinToString("&", prefix = "?")
+        }
 
         /** Null unless [id] has all its parts and a real service date (links come from anywhere). */
         fun sailingParts(id: String): SailingParts? {

@@ -15,7 +15,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -26,6 +25,7 @@ import dev.whenboat.app.R
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.graph
 import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.ui.DeepLink
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Commute
@@ -201,14 +201,14 @@ object HeadsUp {
             PendingIntent.getActivity(
                 context,
                 2,
-                Intent(Intent.ACTION_VIEW, "whenboat://sailing/${Uri.encode(m.sailingId)}".toUri(), context, MainActivity::class.java),
+                Intent(Intent.ACTION_VIEW, DeepLink.sailingLink(m.sailingId), context, MainActivity::class.java),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
         val n =
             NotificationCompat
                 .Builder(context, Channels.HEADS_UP)
                 .setSmallIcon(R.drawable.ic_stat_whenboat)
-                .setColor(ContextCompat.getColor(context, R.color.blue))
+                .setColor(ContextCompat.getColor(context, R.color.notification_accent))
                 .setContentTitle(m.title)
                 .setContentText(m.body)
                 .setAutoCancel(true)

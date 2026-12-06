@@ -16,7 +16,7 @@ extension AppModel {
         reminderNotices.removeAll { $0.id == n.id }
     }
 
-    var armedKeys: Set<String> { Set(scheduler.armed.map(\.key)) }
+    var armedKeys: Set<String> { Set(armedReminders.map(\.key)) }
 
     /// `Boat horn set for 5:00 PM` under the panel once the OS accepted the
     /// request. It ends with the alert it confirms (removed, re-armed,

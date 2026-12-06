@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Woodstock's dark tokens (WoodstockDarkTokens). The widget's colours are in
+     values/ only: it is always dark. -->
+<resources>
+    <color name="bg">#0B1626</color>
+    <color name="panel">#13243B</color>
+    <color name="ink">#F3EEE3</color>
+    <color name="ink2">#9DAABD</color>
+    <color name="blue">#F3EEE3</color>
+    <color name="rule">#22365A</color>
+    <color name="notification_accent">#5E8DCC</color>
+</resources>

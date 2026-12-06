@@ -11,6 +11,7 @@ import android.media.AudioAttributes
 import android.net.Uri
 import android.provider.Settings
 import dev.whenboat.app.R
+import dev.whenboat.app.Variant
 import dev.whenboat.core.engine.ReminderSound
 
 object Channels {
@@ -63,6 +64,9 @@ object Channels {
                 },
             )
         }
+        // The countdown and the commute heads-up are WhenBoat surfaces: Woodstock never
+        // creates their channels, so its notification settings list only its alerts.
+        if (!Variant.current.commuteSurfaces) return
         if (nm.getNotificationChannel(COUNTDOWN) == null) {
             // Silent and not a heads-up; DEFAULT (not LOW or MIN) so the countdown keeps
             // its status-bar icon and stays eligible for promotion to a Live Update.

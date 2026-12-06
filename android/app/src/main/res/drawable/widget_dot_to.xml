@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TO: a filled `blue` dot. -->
+<!-- TO: a filled `widget_sea` dot. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="10dp"
     android:height="10dp"
     android:viewportWidth="12"
     android:viewportHeight="12">
     <path
-        android:fillColor="@color/blue"
+        android:fillColor="@color/widget_sea"
         android:pathData="M6 0 A6 6 0 1 1 5.99 0 Z" />
 </vector>

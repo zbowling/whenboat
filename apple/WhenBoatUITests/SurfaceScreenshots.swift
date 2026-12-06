@@ -3,6 +3,8 @@ import XCTest
 /// Screenshots of the surfaces outside the app: the Live Activity (Lock Screen
 /// and Dynamic Island) and the Home Screen widgets. They drive SpringBoard, so
 /// they run only on request: `TEST_RUNNER_WB_SCREENSHOTS=1` (docs/platforms/apple.md).
+/// WoodstockUITests compiles this file too: `testAddWidget` and
+/// `testHomeScreen` then add and show Woodstock's widget (`WB_WIDGET_APP=Woodstock`).
 /// Demo mode at the screenshot instant; the Live Activity's system timer runs
 /// on the real clock from the 12 minutes left at 16:48.
 @MainActor
@@ -90,15 +92,15 @@ final class SurfaceScreenshots: XCTestCase {
         let search = springboard.searchFields.firstMatch
         if search.waitForExistence(timeout: 4) {
             search.tap()
-            search.typeText("WhenBoat")
+            search.typeText(appName)
             sleep(2)
         }
         attach("widget-step-2-search")
-        let result = springboard.cells.containing(NSPredicate(format: "label CONTAINS[c] 'WhenBoat'")).firstMatch
+        let result = springboard.cells.containing(NSPredicate(format: "label CONTAINS[c] %@", appName)).firstMatch
         if result.waitForExistence(timeout: 4) {
             result.tap()
         } else {
-            springboard.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'WhenBoat'")).firstMatch.tap()
+            springboard.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", appName)).firstMatch.tap()
         }
         sleep(2)
         for _ in 0..<page { springboard.swipeLeft(); sleep(1) }
@@ -113,6 +115,9 @@ final class SurfaceScreenshots: XCTestCase {
         sleep(3)
         attach("widget-step-4-home")
     }
+
+    /// The app whose widget the gallery search finds: `WhenBoat`, or `Woodstock`.
+    private var appName: String { ProcessInfo.processInfo.environment["WB_WIDGET_APP"] ?? "WhenBoat" }
 
     /// The first Home Screen page as it is now (after `testAddWidget`).
     func testHomeScreen() throws {
