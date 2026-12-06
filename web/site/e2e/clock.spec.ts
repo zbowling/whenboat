@@ -25,10 +25,15 @@ test("first paint, before any script: the engine's answer at the pinned weekday,
   await ctx.close();
 });
 
+// Our Permissions-Policy (public/_headers) also denies device APIs that some
+// Chromium builds don't ship (Linux CI has no Web Bluetooth), and those
+// builds log the unknown name. That is header noise, not the island failing.
+const PLATFORM_FEATURE = /^Error with Permissions-Policy header: Unrecognized feature: '(bluetooth|serial|hid|usb)'\.$/;
+
 test("hydrates cleanly and loads the bundled timetable", async ({ page }) => {
   const errors: string[] = [];
   page.on("console", (m) => {
-    if (m.type() === "error" || m.type() === "warning") errors.push(m.text());
+    if ((m.type() === "error" || m.type() === "warning") && !PLATFORM_FEATURE.test(m.text())) errors.push(m.text());
   });
   page.on("pageerror", (e) => errors.push(e.message));
   const snapshot = page.waitForResponse((r) => r.url().endsWith("/data/sfbay-snapshot.deflate"));
