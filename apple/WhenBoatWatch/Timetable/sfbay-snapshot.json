@@ -1,0 +1,35 @@
+{
+  "apiVersion": 1,
+  "region": "sfbay",
+  "file": "sfbay-snapshot.deflate",
+  "format": "raw DEFLATE (RFC 1951, no zlib/gzip header) of UTF-8 JSON {apiVersion, region, generatedAt, manifest, terminals, days}",
+  "version": "sb-2026-12-04-dbd47722",
+  "feedVersion": "2026-12-04",
+  "coverage": {
+    "start": "2026-12-04",
+    "end": "2027-03-01"
+  },
+  "feedCoverage": {
+    "start": "2026-11-02",
+    "end": "2027-03-01"
+  },
+  "days": 87,
+  "sha256": "278a505013b73c31bdcb7c7c457009d34b46a6a4b1785805072bc6a1608568d3",
+  "bytes": {
+    "compressed": 308530,
+    "raw": 7106966
+  },
+  "generatedAt": "2026-12-05T22:49:13-08:00",
+  "source": [
+    {
+      "url": "https://gtfs.sanfranciscobayferry.com/gtfs.zip",
+      "feedVersion": "2026-12-04",
+      "sha256": "43f105a8d341bf6b1c8a82e64e166035c2076e234f36ea3130bcfcbb3ade77a9",
+      "fetchedAt": "2026-12-05T22:49:13-08:00"
+    }
+  ],
+  "attribution": [
+    "Timetable data from San Francisco Bay Ferry."
+  ],
+  "license": "SF Bay Ferry GTFS — Mobility Database lists ODC-By; owner to verify; attribution required"
+}

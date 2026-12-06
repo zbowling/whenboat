@@ -39,6 +39,10 @@ fixtures: ## Regenerate the golden fixture JSON from service/fixtures/build.mjs
 assets: ## Re-render icons, marks and copy the horn into every platform (from web/brand)
 	cd web && node brand/sync-assets.mjs
 
+.PHONY: bundle-timetable
+bundle-timetable: ## Rebuild the timetable snapshot every app bundles, from the LIVE operator feed (network)
+	cd service && npm run bundle
+
 .PHONY: test-service
 test-service: ## Service unit + contract tests
 	cd service && npm test

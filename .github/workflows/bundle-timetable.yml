@@ -1,0 +1,61 @@
+# Regenerates the timetable snapshot every app bundles, from the LIVE SF Bay
+# Ferry feed, checks it, and uploads the files as an artifact. It never
+# commits: an owner reviews the artifact (coverage, feed version, sizes) and
+# commits it with `make bundle-timetable` or by copying the files in.
+name: bundle-timetable
+
+on:
+  schedule:
+    - cron: "41 14 * * 1" # Mondays 14:41 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bundle-timetable
+  cancel-in-progress: false
+
+jobs:
+  bundle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: service
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.22.3 # keep in sync with service/mise.toml
+          cache: npm
+          cache-dependency-path: service/package-lock.json
+      - run: npm ci
+      - name: Build the snapshot from the live feed
+        run: |
+          mkdir -p .data/bundle
+          npm run --silent bundle > .data/bundle/summary.json
+          cat .data/bundle/summary.json
+      - name: Round-trip the regenerated files
+        run: npx vitest run --project unit test/unit/bundle.test.ts
+      - name: Summary
+        run: |
+          {
+            echo "### Bundled timetable"
+            echo '```json'
+            cat .data/bundle/summary.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bundled-timetable
+          path: |
+            apple/WhenBoat/Resources/Timetable/
+            apple/WhenBoatWatch/Timetable/
+            android/app/src/main/assets/timetable/
+            web/public/data/sfbay-snapshot.*
+            service/.data/bundle/summary.json
+          if-no-files-found: error
+          retention-days: 30

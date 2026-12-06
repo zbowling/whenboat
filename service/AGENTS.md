@@ -11,7 +11,7 @@ Workers plus a CLI, all sharing one runtime-neutral library.
 - `src/lib/realtime/` — protobuf decoder, normalizer, 511 budget/backoff, poller. `src/lib/board.ts` — board algorithm (copy of web's; pinned by `fixtures/boards`).
 - `src/lib/store/` — `ObjectStore` over R2 binding, S3 API (SigV4), memory; `tools/lib/fs-store.ts` for local dirs.
 - `src/api/` — `whenboat-api` (`app.ts` is runtime-neutral; `index.ts` is the Worker). `src/ingest/` — `whenboat-ingest` (scheduled).
-- `tools/` — `import.ts` (CLI: import/rollback/status), `measure-import.ts`, `deploy-staging.ts`.
+- `tools/` — `import.ts` (CLI: import/rollback/status), `bundle-snapshot.ts` (+ `lib/bundle.ts`: the timetable every app bundles), `measure-import.ts`, `deploy-staging.ts`.
 
 ## Commands (Node 24.22.3 via `mise install`; `npm ci` first)
 
@@ -21,6 +21,7 @@ Workers plus a CLI, all sharing one runtime-neutral library.
 - `npm run demo:seed` then `npm run dev` (API :8787); `npm run dev:ingest` (:8788, `/__scheduled?cron=…`).
 - `npm run import -- <import|rollback|status> [--dir|--file] [--out DIR | --local-r2 | --s3]`; `import --s3` also needs `--env staging|production`.
 - `npm run measure` — real-feed import/realtime/API cost numbers (see docs/data-pipeline.md).
+- `npm run bundle` (`make bundle-timetable`) — LIVE feed → `sfbay-snapshot.deflate` + `.json` sidecar in `apple/WhenBoat/Resources/Timetable/`, `apple/WhenBoatWatch/Timetable/`, `android/app/src/main/assets/timetable/`, `web/public/data/` (network). CI: `bundle-timetable.yml` (weekly + manual) uploads an artifact; it never commits.
 - `npm run deploy:staging` — prints the plan; executes only with `WHENBOAT_DEPLOY=staging … -- --execute`. Never deploy from an agent run.
 
 ## Invariants (tests enforce these)
@@ -36,11 +37,12 @@ Workers plus a CLI, all sharing one runtime-neutral library.
 - API: unexpected errors answer the contract's 503 (CORS, `Retry-After`), logging only the message.
 - Workers Logs: off in production by default for both Workers (owner may enable; see docs/operations.md "Logs").
 - Telemetry: strict schema, ≤ 4 KiB, `Sec-GPC: 1` dropped, never log body or IP.
-- Never commit the real feed, data derived from it, `.dev.vars`, or anything under `.data/`/`.wrangler/`.
+- Never commit the real feed ZIP or data derived from it, except the bundled timetable snapshot (owner decision: apps ship a real precached timetable; attribution required; license UNVERIFIED). Never commit `.dev.vars` or anything under `.data/`/`.wrangler/`.
+- Bundled snapshot: one raw-DEFLATE (no zlib/gzip header) JSON `{apiVersion, region, generatedAt, manifest, terminals, days}`; `synthetic: false` only (the CLI refuses synthetic feeds); `manifest`/`terminals` come from the API handlers over an in-memory publish, `days` holds every DayFile from yesterday to coverage end. Format change = bump `BUNDLE_API_VERSION` and update every reader.
 
 ## Tests
 
-- `test/unit/` (Node): import (+ ZIP CRC), publish/CAS/rollback/GC, realtime + budget + stop matching, ingest token per environment, API contract (ajv on openapi.yaml), stores + CLI, board fixture, deployment config (Workers Logs defaults, ingest workflow secrets).
+- `test/unit/` (Node): import (+ ZIP CRC), publish/CAS/rollback/GC, realtime + budget + stop matching, ingest token per environment, API contract (ajv on openapi.yaml), stores + CLI, board fixture, deployment config (Workers Logs defaults, ingest workflow secrets), bundled snapshot (`bundle.test.ts`: demo round trip + the committed files in all four apps).
 - `test/workers/` (workerd): R2 `onlyIf` semantics, Cache API, Worker fetch/scheduled handlers.
 - `test/feed/` (Node) and `test/feed-workerd/`: live feed only, via `npm run test:feed`.
 - `test/shared/`: deterministic ZIP builder and the test-only GTFS-RT encoder.

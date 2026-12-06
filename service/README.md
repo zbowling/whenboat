@@ -16,4 +16,8 @@ npm run dev            # http://localhost:8787/v1/regions/sfbay/manifest
 - Deploy, rollback, secrets, alerts, usage estimates: [../docs/operations.md](../docs/operations.md)
 - Agent/contributor map and invariants: [AGENTS.md](AGENTS.md)
 
+Bundled timetable: `npm run bundle` (or `make bundle-timetable`) downloads the live feed and writes
+`sfbay-snapshot.deflate` (raw DEFLATE JSON: manifest, terminals, day files from yesterday to coverage end) plus a
+provenance sidecar into each app, so they work before reaching the API. Format: [tools/lib/bundle.ts](tools/lib/bundle.ts).
+
 Timetable data: San Francisco Bay Ferry (license UNVERIFIED — see operations.md). Fixture feeds in `fixtures/feeds/` are synthetic.
