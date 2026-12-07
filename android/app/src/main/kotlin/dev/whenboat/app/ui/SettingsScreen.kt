@@ -79,6 +79,7 @@ import dev.whenboat.core.engine.absoluteDate
 import dev.whenboat.core.engine.addDays
 import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.localDate
+import dev.whenboat.core.engine.operatorRanges
 import java.time.Instant
 
 /**
@@ -289,7 +290,7 @@ private fun syncStatus(
     }
 }
 
-private fun timetableSummary(s: TimetableSnapshot): String {
+internal fun timetableSummary(s: TimetableSnapshot): String {
     val m = s.manifest ?: return "No timetable downloaded yet."
     val cov = m.schedule.coverage
     val range = cov?.let { "${absoluteDate(it.start)} – ${absoluteDate(addDays(it.end, -1))}" } ?: "coverage unknown"
@@ -302,12 +303,11 @@ private fun timetableSummary(s: TimetableSnapshot): String {
                 days.first(),
             )} – ${absoluteDate(days.last())})"
         }
-    val ranges = m.schedule.operators.orEmpty()
+    // Each operator's own last date, in the engine's words: one can run out before another.
+    val ranges = operatorRanges(m.schedule.operators, s.synthetic)
     val name = if (s.synthetic) "Demo timetable (synthetic)" else (s.sourceName() ?: m.schedule.source.name)
-    return if (!s.synthetic && ranges.size > 1) {
-        // Each operator's own last date: one can run out before another.
-        val each = ranges.joinToString(" · ") { "${it.name} through ${absoluteDate(addDays(it.coverage.end, -1))}" }
-        "$each · version ${m.schedule.version} · $cached"
+    return if (ranges.isNotEmpty()) {
+        "${ranges.joinToString(" · ")} · version ${m.schedule.version} · $cached"
     } else {
         "$name · version ${m.schedule.version} · verified $range · $cached"
     }

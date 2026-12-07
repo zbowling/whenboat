@@ -436,7 +436,10 @@ internal class AnswerContext(
      */
     fun expired(end: String): Lines {
         val last = addDays(end, -1)
-        val carried = board.schedule.operators.orEmpty().any { o -> o.carriedForwardFrom?.let { it <= last } ?: false }
+        val carried =
+            board.schedule.operators
+                .orEmpty()
+                .any { o -> o.carriedForwardFrom?.let { it <= last } ?: false }
         return Lines(
             "Timetable expired",
             "${if (carried) "Timetable" else "Verified timetable"} ended ${absoluteDate(last)}",

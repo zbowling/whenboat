@@ -8,6 +8,7 @@ import dev.whenboat.core.model.DateStatus
 import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.Sailing
 import dev.whenboat.core.model.SailingStatus
+import dev.whenboat.core.model.ScheduleOperator
 import dev.whenboat.core.model.StopAccess
 import java.time.Instant
 
@@ -131,6 +132,23 @@ fun operatorWords(
         else -> "${sorted.dropLast(1).joinToString(", ")} and ${sorted.last()} ${what}s"
     }
 }
+
+/**
+ * Settings → About's line per operator, in the schedule's order: `Golden
+ * Gate Ferry through Sun Jan 10` (the operator's own last date). Empty
+ * unless the schedule is real data listing more than one operator: About
+ * then keeps its single `verified through` line. Pinned by
+ * operators/cases.json `operatorRanges`.
+ */
+fun operatorRanges(
+    operators: List<ScheduleOperator>?,
+    synthetic: Boolean,
+): List<String> =
+    if (synthetic || operators == null || operators.size < 2) {
+        emptyList()
+    } else {
+        operators.map { "${it.name} through ${absoluteDate(addDays(it.coverage.end, -1))}" }
+    }
 
 /**
  * The footnote's operator segment for a board: its operators' names (the

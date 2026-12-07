@@ -6,7 +6,9 @@ import dev.whenboat.core.engine.buildBoard
 import dev.whenboat.core.engine.locationApplies
 import dev.whenboat.core.engine.operatorAlerts
 import dev.whenboat.core.engine.operatorLine
+import dev.whenboat.core.engine.operatorRanges
 import dev.whenboat.core.engine.operatorWords
+import dev.whenboat.core.engine.pairHere
 import dev.whenboat.core.engine.pairOperators
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.model.Coverage
@@ -41,7 +43,17 @@ class OperatorsFixtureTest(
 ) {
     companion object {
         private val doc by lazy { Fixtures.load("operators/cases.json") }
-        private val FAMILIES = listOf("boards", "pairOperators", "locationEstimates", "operatorWords", "operatorLine", "operatorAlerts")
+        private val FAMILIES =
+            listOf(
+                "boards",
+                "pairOperators",
+                "locationEstimates",
+                "pairHere",
+                "operatorWords",
+                "operatorLine",
+                "operatorRanges",
+                "operatorAlerts",
+            )
 
         private fun cases(family: String): List<JsonObject> =
             (doc[family] as? JsonArray ?: doc[family]!!.jsonObject["cases"]!!.jsonArray).map { it.jsonObject }
@@ -84,6 +96,18 @@ class OperatorsFixtureTest(
 
             "operatorLine" -> {
                 assertEquals(c["expect"].str, operatorLine(board(c), c["date"].str!!))
+            }
+
+            "pairHere" -> {
+                val got = pairHere(Fixtures.here(c["here"]), c["applies"]!!.jsonPrimitive.boolean)
+                assertEquals(Fixtures.here(c["expect"]), got)
+            }
+
+            "operatorRanges" -> {
+                val schedule = c["schedule"]!!.jsonObject
+                val operators = schedule["operators"]?.let { json.decodeFromJsonElement(ListSerializer(ScheduleOperator.serializer()), it) }
+                val got = operatorRanges(operators, schedule["synthetic"]!!.jsonPrimitive.boolean)
+                assertEquals(c["expect"]!!.jsonArray.map { it.str }, got)
             }
 
             else -> {
