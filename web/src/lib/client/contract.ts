@@ -1,7 +1,7 @@
 // Response shapes from service/contracts/openapi.yaml that the engine types
 // don't already cover (DayFile and RealtimeDoc live in engine/board.ts).
 
-import type { ISODate } from "../engine/types";
+import type { ISODate, ScheduleOperator } from "../engine/types";
 
 export interface Coverage {
   start: ISODate;
@@ -27,6 +27,8 @@ export interface Manifest {
     source: { id: string; name: string; feedVersion: string | null; url: string | null };
     coverage: Coverage | null;
     publishedAt?: string;
+    /** Each operator's own range, with several operators or carried-forward dates. */
+    operators?: ScheduleOperator[];
   };
   realtime: {
     supported: boolean;
@@ -52,6 +54,8 @@ export interface Terminal {
   name: string;
   shortName: string;
   operator?: string;
+  /** Every operator serving the terminal (multi-operator versions). */
+  operators?: string[];
   url?: string | null;
   wheelchairBoarding?: boolean | null;
   destinations?: string[];

@@ -32,6 +32,12 @@ export interface AdvisoryView {
   to: string;
   /** See pairRouteIds(). */
   routeIds: readonly string[];
+  /**
+   * False on a pair none of whose operators has realtime (board.ts
+   * `operatorAlerts`): `source: "operator"` items are another operator's and
+   * are dropped before every other rule. Absent: true.
+   */
+  operatorAlerts?: boolean;
 }
 
 export interface AdvisoryInput {
@@ -256,6 +262,7 @@ export function selectAdvisories(i: AdvisoryInput): AdvisorySelection {
   for (const x of i.alerts) {
     const v = validate(x);
     if (!v || seen.has(`${v.source}|${v.id}`)) continue;
+    if (v.source === "operator" && view.operatorAlerts === false) continue;
     seen.add(`${v.source}|${v.id}`);
     valid.push(v);
   }

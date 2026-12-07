@@ -84,8 +84,9 @@ test("/support quotes only what the board shows: the footnote's source, the vers
   await page.goto("/support");
   const text = (await page.locator("main").innerText()).replace(/\s+/g, " ");
   const quoted = [...text.matchAll(/[“"]([^”"]+)[”"]/g)].map((m) => version(m[1]!));
-  // "Timetable expired" is the engine's headline once the timetable runs out (data.spec.ts).
-  const elsewhere = ["Timetable expired"];
+  // "Timetable expired" is the engine's headline once the timetable runs out (data.spec.ts);
+  // the other operator's footnote words are the engine's too (fixtures/operators, operatorLine).
+  const elsewhere = ["Timetable expired", "Golden Gate Ferry timetable"];
   expect(quoted.filter((q) => !shown.includes(q) && !elsewhere.includes(q))).toEqual([]);
   expect(quoted).toEqual(expect.arrayContaining(["version sb-…", "San Francisco Bay Ferry timetable"]));
   expect(text).toContain("in Settings, under About");

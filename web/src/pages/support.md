@@ -22,11 +22,11 @@ Every board is built from a specific timetable version, so with these details we
 
 ## Live updates
 
-In this release, WhenBoat shows **timetable times only** for San Francisco Bay Ferry, and the footnote under the times names where they come from: "San Francisco Bay Ferry timetable". Live predictions from 511 SF Bay need written authorization from MTC before we can redistribute them, and they are not enabled yet. A missing live update never means a boat is on time. Once live updates are on, the board adds a line only when they're delayed or unavailable.
+In this release, WhenBoat shows **timetable times only**, and the footnote under the times names where they come from: "San Francisco Bay Ferry timetable", or "Golden Gate Ferry timetable" for Larkspur, Sausalito, Tiburon and Angel Island. Live predictions from 511 SF Bay need written authorization from MTC before we can redistribute them, and they are not enabled yet. A missing live update never means a boat is on time. Once live updates are on, the board adds a line only when they're delayed or unavailable.
 
 ## Service alerts
 
-For cancellations, weather and holiday changes, check [San Francisco Bay Ferry](https://sanfranciscobayferry.com/) directly. Operator notices always override WhenBoat.
+For cancellations, weather and holiday changes, check [San Francisco Bay Ferry](https://sanfranciscobayferry.com/) or, for Larkspur, Sausalito, Tiburon and Angel Island, [Golden Gate Ferry](https://www.goldengate.org/ferry/) directly. Operator notices always override WhenBoat.
 
 ## Common questions
 
