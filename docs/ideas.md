@@ -272,6 +272,18 @@ What this says about the model:
   remembering trips on the device; the time a rider actually leaves for a
   boat is the best evidence of their real door-to-boat time, and should
   raise the app's time for that terminal quickly.
+- **It's a curve, not a number (owner, 2026-12-07):** at commute hours it
+  takes longer to park and the lines get long; off-peak both shrink. The
+  allowance should follow the time of day at each terminal.
+- **San Francisco Ferry Building:** there is no parking, but the boarding
+  lines get very long at specific hours (owner-reported; hours to be
+  pinned down). The line allowance there applies to everyone, whatever way
+  they arrived.
+- **How people reach the Ferry Building:** some take a ride-hail or
+  robotaxi, and some connect from the Muni streetcar lines. Neither is
+  "walk" or "drive and park": a drop-off has no parking time, and a
+  streetcar connection has its own wait. Worth a "dropped off" way of
+  getting there, and later a transit connection.
 - Collect a handful of real door-to-lot, lot-to-line and line-to-boat
   times at Seaplane, Harbor Bay and Main Street before changing numbers.
 
