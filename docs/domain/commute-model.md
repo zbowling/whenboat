@@ -786,9 +786,14 @@ recordLook(memory, look, now) → memory
   null, `est` is null).
 - **The list shows all of it.** `Trips WhenBoat remembers` prints every
   field in words, one row per entry: `Alameda Seaplane Lagoon → San
-  Francisco`, then `around 6:45 AM · nearest Alameda Seaplane Lagoon ·
-  12 min walk away`, with ` · you picked this` when picked. Nothing is
-  stored that the list doesn't show.
+  Francisco`, then `around 6:45 AM · boat around 7:15 AM · nearest Alameda
+  Seaplane Lagoon · 12 min walk away`. The parts, in order, each only when
+  the entry has it: the time (`around 6:45 AM`, or `6:45 to 7:30 AM` when
+  `firstAt` and `lastAt` differ); `boat around 7:15 AM` (`boatAt`);
+  `nearest …` (`near`); `12 min walk away` (`est`); then one of `you picked
+  this` (`picked`), `WhenBoat's guess` (`guessed`) or `from your old
+  commute` (`seeded`). UI labels, owner copy. Nothing is stored that the
+  list doesn't show.
 - Logs and crash reports never print an entry (the type is redacted like
   `HereFix`).
 
@@ -1825,7 +1830,7 @@ Settings at the largest text size (frames 4a and 4b).
 | **`Time to the terminal`** | the row | button; name `Time to San Francisco Ferry Building`, value `10 minutes` | Opens a radio group: `5 minutes` … `60 minutes`; one is selected. |
 | **`Use my location`** | the switch | a switch; value on or off; the status row under it (`Location is off for WhenBoat`) is part of its value | `Open Settings` is a separate button. |
 | **`Trips WhenBoat remembers`** | each day | a heading (`Today`, `Friday, December 4`) | |
-| | each entry | one element: `Alameda Seaplane Lagoon to San Francisco, around 6:45 AM, nearest Alameda Seaplane Lagoon, 12 minute walk away, you picked this.` | The arrow is read as `to`. Not a button. |
+| | each entry | one element: `Alameda Seaplane Lagoon to San Francisco, around 6:45 AM, boat around 7:15 AM, nearest Alameda Seaplane Lagoon, 12 minute walk away, you picked this.` | The arrow is read as `to`. Not a button. |
 | | `Forget my trips` | button, marked destructive; it asks once, `Forget every trip?` with `Forget` and `Cancel` | After it, the empty state `No trips remembered.` is announced. |
 | **The web board's ask card** | the card | a region named `Use your location`; its heading, text, `Use my location` and `Not now` in that order | It never takes focus on load, and nothing is announced on load. After either button, focus goes to the route. |
 | **Woodstock** | the switch | the existing two-option control; `Near you` is part of the selected half's name | The ask is the same screen with its own words. |
