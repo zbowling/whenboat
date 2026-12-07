@@ -38,7 +38,7 @@ private fun minutes(n: Int) = if (n == 1) "$n minute" else "$n minutes"
 private fun marginHeard(margin: Int) = "plus ${minutesPossessive(margin)} margin"
 
 /** The line allowance, between the travel and the margin: ` + 8 min line`, heard `, plus 8 minutes for the line`; empty for 0. */
-private fun lineWords(line: Int) = if (line > 0) Spoken(" + $line min line", ", plus ${minutes(line)} for the line") else Spoken("", "")
+internal fun lineWords(line: Int) = if (line > 0) Spoken(" + $line min line", ", plus ${minutes(line)} for the line") else Spoken("", "")
 
 /**
  * The typed plan: a commute window `Walk 15 min + 5 min margin` (`Drive 10 min

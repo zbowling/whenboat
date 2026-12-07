@@ -74,7 +74,11 @@ enum class ShuttleDirection(
          * The last choice, remembered on the device (settings.browse, which the
          * widget reads too); `Towards Oakland` on first launch and after Reset.
          */
-        fun remembered(settings: AppSettings): ShuttleDirection = of(settings.browse.from, settings.browse.to) ?: TowardsOakland
+        fun remembered(settings: AppSettings): ShuttleDirection =
+            // The commute model keeps the direction as the seed (and the pick in the device file).
+            settings.seed?.takeIf { settings.tripModel }?.let { of(it.from, it.to) }
+                ?: of(settings.browse.from, settings.browse.to)
+                ?: TowardsOakland
     }
 }
 

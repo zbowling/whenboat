@@ -13,7 +13,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
 
-const val SETTINGS_SCHEMA_VERSION = 6
+const val SETTINGS_SCHEMA_VERSION = 7
 
 /**
  * `Parking and walk to the gate` for a drive whose minutes leave it out, until
@@ -187,7 +187,96 @@ data class AppSettings(
      * timetable steps and sail-offs still run. Reset turns it back on.
      */
     val waveMotion: Boolean = true,
+    /**
+     * The commute model (docs/domain/commute-model.md; since v7): the trip on
+     * screen comes from `chooseTrip`, the time to the terminal from the pace,
+     * the buffer and the usual time, and [commutes], [defaultCommuteId],
+     * [overrides], [browse], [minutesToTerminal], [estimateFromLocation] and
+     * [headsUp] above are a legacy passthrough, kept one release for a
+     * downgrade and no longer read. Every stored file has it on (the v7
+     * migration and [fresh]); only an `AppSettings()` built in code (the
+     * commute-era tests) is still the old shape, until the cleanup step.
+     */
+    val tripModel: Boolean = false,
+    /** `Use my location`: the rider's wish. The OS grant is never stored; the switch reads on only with both. */
+    val useLocation: Boolean = false,
+    /** `Your pace`: a step id of `:core` PaceSteps (`quick`, `usual`, `unhurried`); an unknown one counts as 100%. */
+    val pace: String = "usual",
+    /** `Arrive early`: minutes added to every leave-by, 0…30; a new install starts at 0. */
+    val bufferMinutes: Int = 0,
+    /** `Getting there`: `walk`, `auto`, `drive` or `other` (`:core` GettingThere); WhenBoat never assumes a car. */
+    val gettingThere: String = "walk",
+    /** The rider has answered `Not walking?` once. */
+    val gettingThereAsked: Boolean = false,
+    /** A time the rider chose to a terminal (or one migration carried over), and whether they get there their own way. */
+    val terminals: Map<String, TerminalTime> = emptyMap(),
+    /**
+     * A time the rider had set for every route without a commute (the old
+     * browse time, when they changed it): the typed time to any terminal with
+     * none of its own in [terminals], so no route's leave-by moves later.
+     * Null for a new install.
+     */
+    val carriedMinutes: Int? = null,
+    /** The fallback's pick or the migrated commute: the trip shown until the trip memory has entries. */
+    val seed: TripSeed? = null,
+    /** What the v7 migration still owes the device file (seeded entries, setup shown), and what it dropped. */
+    val carryOver: CarryOver? = null,
 ) {
     val defaultCommute: CommuteSettings?
         get() = commutes.firstOrNull { it.id == defaultCommuteId } ?: commutes.firstOrNull()
+
+    companion object {
+        /** A new install, Reset, or an unreadable file: the commute model with every default. */
+        fun fresh(): AppSettings = AppSettings(tripModel = true)
+    }
 }
+
+@Serializable
+data class TerminalTime(
+    val typedMinutes: Int? = null,
+    val ownTime: Boolean = false,
+    /**
+     * The typed time was a drive (a migrated commute leg by car, its parking
+     * included): the terminal's boarding-line allowance still applies to it,
+     * whatever `Getting there` says, as it did for that leg.
+     */
+    val drove: Boolean = false,
+)
+
+/** The typed time to [id]: the terminal's own, else the one carried for every other terminal; null with neither. */
+fun AppSettings.typedTime(id: String): TerminalTime? = terminals[id] ?: carriedMinutes?.let { TerminalTime(typedMinutes = it) }
+
+@Serializable
+data class TripSeed(
+    val from: String,
+    val to: String,
+)
+
+/**
+ * What the v7 migration found. [pending] until the app has written its
+ * device-file part (the seeded trips; setup counted as shown when location
+ * was already on and is still granted). [dropped] and [notes] are what the
+ * rider is told once in Settings, so nothing goes silently.
+ */
+@Serializable
+data class CarryOver(
+    val pending: Boolean = true,
+    val locationWasOn: Boolean = false,
+    /** Seeded trips: the migrated commute's two directions and a browsed pair. */
+    val trips: List<SeededTrip> = emptyList(),
+    /** Names of commutes that are no longer kept as commutes. */
+    val dropped: List<String> = emptyList(),
+    /** `headsUpRetired`, `parking`, `walkTiming`, `labels`. */
+    val notes: List<String> = emptyList(),
+    /** The rider has seen (and closed) the note. */
+    val seen: Boolean = false,
+)
+
+@Serializable
+data class SeededTrip(
+    val from: String,
+    val to: String,
+    /** Minutes of the terminal's day, rounded down to 15. */
+    val at: Int,
+    val picked: Boolean = false,
+)

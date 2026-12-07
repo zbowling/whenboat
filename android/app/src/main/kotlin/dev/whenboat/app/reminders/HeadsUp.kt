@@ -129,7 +129,9 @@ object HeadsUp {
         val pi = pending(context, profile.kind.key)
         val commute = settings.defaultCommute
         val snapshot = profile.timetable.snapshot.value
-        if (!settings.headsUp || commute == null || profile.clockFrozen) {
+        // The commute model retires the routine heads-up (commute-model.md section 8): nothing is scheduled.
+        val wanted = settings.headsUp && !settings.tripModel
+        if (!wanted || commute == null || profile.clockFrozen) {
             am.cancel(pi)
             return
         }
@@ -187,7 +189,7 @@ object HeadsUp {
         val driver = g.loadDriverDefaults(profile)
         val commuteSettings = s.defaultCommute
         val snapshot = profile.timetable.snapshot.value
-        if (s.headsUp && commuteSettings != null) {
+        if (!s.tripModel && s.headsUp && commuteSettings != null) {
             val armed =
                 profile.reminderStore
                     .current()

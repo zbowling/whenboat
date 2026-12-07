@@ -1,0 +1,317 @@
+package dev.whenboat.app
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.captureRoboImage
+import dev.whenboat.app.here.LocationAccess
+import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.settings.SettingsSerializer
+import dev.whenboat.app.settings.TripSeed
+import dev.whenboat.app.trips.TripDevice
+import dev.whenboat.app.ui.LocationUi
+import dev.whenboat.app.ui.MainActions
+import dev.whenboat.app.ui.MainScreen
+import dev.whenboat.app.ui.PickReason
+import dev.whenboat.app.ui.SetupActions
+import dev.whenboat.app.ui.SetupUi
+import dev.whenboat.app.ui.TerminalChoice
+import dev.whenboat.app.ui.TimingSection
+import dev.whenboat.app.ui.TripSettingsUi
+import dev.whenboat.app.ui.TripSetupScreen
+import dev.whenboat.app.ui.UiInputs
+import dev.whenboat.app.ui.mainUiState
+import dev.whenboat.app.ui.theme.Space
+import dev.whenboat.app.ui.theme.WB
+import dev.whenboat.app.ui.theme.WhenBoatTheme
+import dev.whenboat.app.ui.tripRows
+import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.TravelMode
+import dev.whenboat.core.engine.TripEntry
+import dev.whenboat.core.engine.TripEstimate
+import dev.whenboat.core.engine.parseInstant
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.ByteArrayInputStream
+import java.time.LocalDate
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * The commute model's goldens (docs/domain/commute-model.md): the first-run
+ * ask and its fallbacks, the main screen located at a terminal, a walk away
+ * and far away, the way back in the evening, a rider migrated from a commute,
+ * and `Your timing` with the remembered trips. On the demo timetable with the
+ * demo's synthetic travel table and an injected fix, so every located screen
+ * carries its `Demo` markers. Goldens: app/src/test/screenshots/trip_*.png.
+ */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w393dp-h852dp-xxhdpi")
+class TripScreenshotTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val options = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.01f))
+    private val at0700 = parseInstant("2026-12-07T07:00:00-08:00")
+    private val at1648 = Demo.now
+    private val seeded = TripDemo.located.copy(seed = TripSeed(TripDemo.SEAPLANE, TripDemo.SF))
+
+    private fun capture(
+        name: String,
+        dark: Boolean = false,
+        content: @Composable () -> Unit,
+    ) {
+        compose.setContent { WhenBoatTheme(dark = dark, highContrast = false) { content() } }
+        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = options)
+    }
+
+    private val terminals =
+        Demo.snapshot().let { snap -> snap.terminals.filter { it.destinations.isNotEmpty() }.map { TerminalChoice(it.id, it.name) } }
+
+    private fun setup(
+        name: String,
+        state: SetupUi,
+        dark: Boolean = false,
+    ) = capture(name, dark) { TripSetupScreen(state, terminals, SetupActions()) }
+
+    @Test fun firstRunAsk() = setup("trip_ask", SetupUi.Ask)
+
+    @Test fun firstRunAskDark() = setup("trip_ask_dark", SetupUi.Ask, dark = true)
+
+    @Test fun finding() = setup("trip_finding", SetupUi.Finding)
+
+    /** Refused (or `Pick a terminal myself`): the list alone, no reproach. */
+    @Test fun refused() = setup("trip_pick_refused", SetupUi.Pick(PickReason.Refused))
+
+    @Test fun approximate() = setup("trip_pick_approximate", SetupUi.Pick(PickReason.Approximate))
+
+    @Test fun noFix() = setup("trip_pick_no_fix", SetupUi.Pick(PickReason.NoFix))
+
+    @Test fun farWithNothingKnown() = setup("trip_pick_far", SetupUi.Pick(PickReason.Far))
+
+    private fun main(
+        name: String,
+        inputs: UiInputs,
+        dark: Boolean = false,
+    ) {
+        val state = mainUiState(inputs, null)
+        capture(name, dark) { MainScreen(state, syncing = false, reduceMotion = true, actions = MainActions()) }
+    }
+
+    /** Granted, standing at the Ferry Building's gate at 4:48 PM: the departure, not a leave time. */
+    @Test fun atTheTerminal() = main("trip_main_at_terminal", TripDemo.inputs(at1648, spot = TripDemo.atSf, hint = true))
+
+    /** Granted, about 1.4 km up Market Street: the leave time from here, at the rider's pace. */
+    @Test fun aWalkAway() = main("trip_main_walk_away", TripDemo.inputs(at1648, spot = TripDemo.downtown))
+
+    @Test fun aWalkAwayDark() = main("trip_main_walk_away_dark", TripDemo.inputs(at1648, spot = TripDemo.downtown), dark = true)
+
+    /** Granted but far from every terminal: the trip the rider is known for, on the usual time. */
+    @Test fun farAway() = main("trip_main_far_away", TripDemo.inputs(at0700, settings = seeded, spot = TripDemo.farAway))
+
+    /** Refused: the same trip and the usual time, and nothing on screen about location. */
+    @Test
+    fun refusedMain() =
+        main("trip_main_refused", TripDemo.inputs(at0700, settings = seeded, spot = TripDemo.atSf, access = LocationAccess.Denied))
+
+    private val morning =
+        TripEntry(
+            "2026-12-07",
+            TripDemo.SEAPLANE,
+            TripDemo.SEAPLANE,
+            TripDemo.SF,
+            7 * 60,
+            7 * 60,
+            7 * 60 + 15,
+            false,
+            false,
+            TripEstimate(TravelMode.Walk, 12, 9),
+            false,
+        )
+
+    /** 4:48 PM after this morning's trip to the city: `YOUR WAY BACK`. */
+    @Test
+    fun theWayBack() =
+        main(
+            "trip_main_way_back",
+            TripDemo.inputs(at1648, settings = TripDemo.located.copy(useLocation = false), device = TripDevice(memory = listOf(morning))),
+        )
+
+    private val migrated: AppSettings =
+        runBlocking {
+            SettingsSerializer.readFrom(
+                ByteArrayInputStream(
+                    """{"schemaVersion":6,"defaultCommuteId":"c1","commutes":[{"id":"c1","name":"","home":"alameda-seaplane",
+                       "work":"sf-ferry-building","days":[1,2,3,4,5],
+                       "morning":{"start":"06:30","end":"10:00","mode":"walk","minutes":23,"marginMinutes":5},
+                       "evening":{"start":"16:00","end":"19:30","mode":"walk","minutes":15,"marginMinutes":5}}]}""".toByteArray(),
+                ),
+            )
+        }
+
+    /** The seeded trips as the app writes them at the first launch after the update (AppGraph.settleTrips). */
+    private val carried =
+        migrated.carryOver!!.trips.map { TripEntry("2026-12-06", null, it.from, it.to, it.at, it.at, null, it.picked, false, null, true) }
+
+    /** A rider who had a commute, the evening after the update: the same boat, their 15 minutes, their 5-minute margin. */
+    @Test
+    fun aMigratedCommute() {
+        val inputs = TripDemo.inputs(at1648, settings = migrated, device = TripDevice(memory = carried))
+        val state = mainUiState(inputs, null)
+        assertEquals(TripDemo.SF, state.route?.from?.id)
+        assertTrue("15 min to the terminal + 5 min early" in state.footnote, state.footnote)
+        // The commute-era answer for the same instant: the same leave time.
+        val before =
+            mainUiState(UiInputs(Demo.snapshot(), Demo.settings, emptyList(), at1648, "America/Los_Angeles", ClockFormat.H12), null)
+        assertEquals(before.answer?.primary?.leaveBy, state.answer?.primary?.leaveBy)
+        main("trip_main_migrated", inputs)
+    }
+
+    private fun timing(
+        name: String,
+        settings: AppSettings,
+        location: LocationUi,
+    ) = capture(name) {
+        Column(Modifier.fillMaxSize().background(WB.colors.bg).padding(horizontal = Space.gutter)) {
+            TimingSection(settings, location, {}, {}, {}, {}, resumed = 0)
+        }
+    }
+
+    private val ends = listOf(TerminalChoice(TripDemo.SF, "San Francisco"), TerminalChoice(TripDemo.SEAPLANE, "Alameda Seaplane"))
+
+    /** Location on, a walk away: the pace footer shows what the pace does to the estimate from here. */
+    @Test
+    @Config(qualifiers = "w393dp-h1500dp-xxhdpi")
+    fun settingsPaceAndBuffer() {
+        val effect = mainUiState(TripDemo.inputs(at1648, spot = TripDemo.downtown), null).paceEffect
+        timing(
+            "trip_settings_timing",
+            TripDemo.located.copy(pace = "quick", bufferMinutes = 3),
+            LocationUi(LocationAccess.Precise, trips = TripSettingsUi(effect = effect, terminals = ends)),
+        )
+    }
+
+    /** Location off: three rows (one `Time to …` for the terminal on screen), then the remembered trips with `Forget my trips`. */
+    @Test
+    @Config(qualifiers = "w393dp-h1700dp-xxhdpi")
+    fun settingsTripMemory() {
+        val memory =
+            carried +
+                morning +
+                TripEntry(
+                    "2026-12-07",
+                    TripDemo.SF,
+                    TripDemo.SF,
+                    TripDemo.SEAPLANE,
+                    1005,
+                    1008,
+                    1040,
+                    true,
+                    false,
+                    TripEstimate(TravelMode.Walk, 21, 12),
+                    false,
+                )
+        timing(
+            "trip_settings_memory",
+            migrated,
+            LocationUi(
+                LocationAccess.Denied,
+                trips = TripSettingsUi(rows = rows(memory), terminals = ends.take(1)),
+            ),
+        )
+    }
+
+    private fun rows(memory: List<TripEntry>) =
+        tripRows(
+            memory,
+            Demo.snapshot(),
+            ClockFormat.H12,
+            ApplicationProvider.getApplicationContext<android.app.Application>().resources,
+            LocalDate.parse("2026-12-07"),
+        )
+
+    /** The remembered trips sit under their day, and TalkBack reads each as one sentence, the arrow as `to`. */
+    @Test
+    fun rememberedTripsAreGroupedByDayAndSpoken() {
+        val list = rows(carried + morning)
+        assertEquals(listOf("Today", "Sunday, December 6", "Sunday, December 6"), list.map { it.day })
+        assertEquals("around 7:00 AM · boat around 7:15 AM · nearest Alameda Seaplane · 12 min walk away", list.first().detail)
+        assertEquals(
+            "Alameda Seaplane to San Francisco, around 7:00 AM, boat around 7:15 AM, nearest Alameda Seaplane, 12 minute walk away.",
+            list.first().spoken,
+        )
+        assertTrue(list.last().detail.endsWith("from your old commute"), list.last().detail)
+    }
+
+    /** Location off at 200% text, 320 dp wide: three rows, and `Arrive early` sits above its stepper, never squeezed beside it. */
+    @Test
+    @Config(qualifiers = "w320dp-h1400dp-xxhdpi", fontScale = 2f)
+    fun settingsAtTheLargestText() {
+        timing(
+            "trip_settings_large_text",
+            seeded.copy(useLocation = false, bufferMinutes = 12),
+            LocationUi(LocationAccess.Denied, trips = TripSettingsUi(terminals = ends.take(1))),
+        )
+        // One stop for the value, named as the spec says; the visible label is not a second one.
+        compose.onNodeWithContentDescription("Arrive early at the terminal").assertExists()
+        // With location off there is nothing to scale and no table to choose.
+        compose.onNodeWithText("Your pace").assertDoesNotExist()
+        compose.onNodeWithText("Getting there").assertDoesNotExist()
+        compose.onNodeWithText("Time to San Francisco").assertExists()
+        compose.onNodeWithText("5 min").assertDoesNotExist()
+    }
+
+    /** Refused in the system prompt: the wish is on, the switch reads off, and the status row says why. */
+    @Test
+    @Config(qualifiers = "w393dp-h1300dp-xxhdpi")
+    fun theSwitchReadsOnOnlyWithTheGrant() {
+        timing(
+            "trip_settings_refused",
+            seeded.copy(useLocation = true),
+            LocationUi(LocationAccess.Denied, trips = TripSettingsUi(terminals = ends.take(1))),
+        )
+        compose.onNode(isToggleable()).assertIsOff()
+        compose.onNodeWithText("Location is off for WhenBoat").assertExists()
+    }
+
+    /** `Closest to me` is in the picker with location off too: it says so, and choosing it is how the rider turns location on. */
+    @Test
+    fun closestToMeIsInThePickerWithLocationOff() {
+        var chosen = 0
+        compose.setContent {
+            WhenBoatTheme(dark = false, highContrast = false) {
+                RoutePicker(Demo.snapshot(), null, {}, {}, onClosest = { chosen++ }, closestValue = "Location is off")
+            }
+        }
+        compose.onNodeWithText("Location is off", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Closest to me", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Closest to me").performClick()
+        assertEquals(1, chosen)
+    }
+
+    /** The ask at 200% text on a small phone: `Use my location` stays pinned at the bottom; the quiet button ends the column. */
+    @Test
+    @Config(qualifiers = "w320dp-h568dp-xxhdpi", fontScale = 2f)
+    fun firstRunAskAtTheLargestText() {
+        setup("trip_ask_large_text", SetupUi.Ask)
+        compose.onNodeWithText("Use my location").assertIsDisplayed()
+    }
+}

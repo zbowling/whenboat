@@ -433,6 +433,49 @@ fun travelBand(
     )
 }
 
+/**
+ * [band] (as [travelBand] found it for [fix]) with the three outputs the
+ * commute model adds: the floor a fast rider can't beat, `precise` (accuracy
+ * ≤ 30 m) and `agrees` (an agreeing [previous] band at least 20 s older,
+ * reach within 2 min), exactly as `confident` reads them. Null without the
+ * terminal in the table.
+ */
+@Suppress("LongParameterList") // travelBand's inputs, and the band it found.
+fun paceBand(
+    table: TravelTable?,
+    terminal: String,
+    mode: TravelMode,
+    fix: Fix,
+    parking: Int?,
+    previous: Band?,
+    band: Band,
+): PaceBand? {
+    val t = table?.terminals?.get(terminal) ?: return null
+    val agrees =
+        previous != null &&
+            previous.observedAt <= band.observedAt.minusSeconds(TravelTuning.AGREE_OLDER_SECONDS) &&
+            Math.abs(previous.reachMinutes - band.reachMinutes) <= TravelTuning.AGREE_REACH_MINUTES
+    val parts =
+        FloorParts(
+            mode = mode,
+            loMinutes = band.loMinutes,
+            hiMinutes = band.hiMinutes,
+            reachMinutes = band.reachMinutes,
+            crossingDelayMinutes = t.crossingDelayMinutes,
+            approachDelayMinutes = t.approachDelayMinutes,
+            parkingMinutes = (parking ?: t.parkAndWalkMinutes).takeIf { mode == TravelMode.Drive },
+        )
+    return PaceBand(
+        loMinutes = band.loMinutes,
+        hiMinutes = band.hiMinutes,
+        reachMinutes = band.reachMinutes,
+        floorMinutes = bandFloor(parts),
+        precise = fix.accuracyMeters <= TravelTuning.PRECISE_ACCURACY_METERS,
+        agrees = agrees,
+        observedAt = band.observedAt,
+    )
+}
+
 /** A string and how it is heard. */
 data class Spoken(
     val text: String,

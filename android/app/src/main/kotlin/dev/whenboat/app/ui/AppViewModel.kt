@@ -20,6 +20,7 @@ import dev.whenboat.app.shortcuts.Shortcuts
 import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.Override
+import dev.whenboat.core.engine.TripPair
 import dev.whenboat.core.engine.chooseDirection
 import dev.whenboat.core.model.TelemetrySource
 import kotlinx.coroutines.CoroutineScope
@@ -73,7 +74,7 @@ class AppViewModel(
 
     val settings: StateFlow<AppSettings> =
         // As the timetable names each saved terminal now (Profile.settingsData): read-time, never saved.
-        profile.flatMapLatest { it.settingsData }.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
+        profile.flatMapLatest { it.settingsData }.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings.fresh())
     val reminders: StateFlow<ReminderState> =
         profile.flatMapLatest { it.reminderStore.state }.stateIn(viewModelScope, SharingStarted.Eagerly, ReminderState())
     val snapshot: StateFlow<TimetableSnapshot> =
@@ -115,7 +116,28 @@ class AppViewModel(
             scope,
             onArmed = { from, to -> recordRoute(from, to, TelemetrySource.Reminder) },
             hereFor = { from, to -> here.hereFor(from, to) },
+            planOf = { from, to ->
+                main.value
+                    ?.route
+                    ?.takeIf { it.from.id == from && it.to.id == to }
+                    ?.plan
+            },
+            trips = { trips.inputs.value },
         )
+
+    /** The commute model on the main screen: the trip, the ask, the pick, the memory (ui/TripController.kt). */
+    val trips: TripController =
+        TripController(g, profile, settings, snapshot, scope) {
+            val m = main.value
+            val boat = m?.answer?.primary?.let { p -> m.board?.sailings?.firstOrNull { it.id == p.sailingId } }
+            LookNow(
+                boat?.let {
+                    dev.whenboat.core.engine
+                        .parseInstant(it.scheduledDeparture)
+                },
+                m?.est,
+            )
+        }
 
     /** The in-memory location state and the grant: the main screen and the reminder sheet only. */
     private val hereInputs = combine(g.here.state, g.here.access) { st, access -> HereInputs(st, access) }
@@ -126,8 +148,9 @@ class AppViewModel(
             reminders,
             browse,
             clockTick,
-            combine(advisories.state, hereInputs, driver) { adv, located, d -> Triple(adv, located, d) },
-        ) { (p, snap, s), r, b, _, (adv, located, d) ->
+            combine(advisories.state, hereInputs, driver, trips.inputs) { adv, located, d, t -> Triple(adv, located, d) to t },
+        ) { (p, snap, s), r, b, _, (rest, t) ->
+            val (adv, located, d) = rest
             val inputs =
                 UiInputs(
                     snap,
@@ -142,6 +165,7 @@ class AppViewModel(
                     adv,
                     located,
                     driver = d,
+                    trips = t,
                 )
             mainUiState(inputs, b)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -209,6 +233,7 @@ class AppViewModel(
         // The widget's text sizes follow the system font size when it is drawn: coming back
         // from Settings → Font size, redraw it now rather than at its next change.
         WidgetUpdater.updateAll(getApplication())
+        if (p.settingsNow().tripModel) trips.onShow(p)
         coroutineScope {
             // Location: a fix on show when there's no usable band, then one before each band expires.
             launch { here.whileVisible(p) }
@@ -225,7 +250,8 @@ class AppViewModel(
 
     /** The app went to the background: like Apple, it comes back to the commute, not a pair browsed earlier. */
     fun onBackground() {
-        if (settings.value.commutes.isNotEmpty()) browse.value = null
+        trips.onHide()
+        if (settings.value.commutes.isNotEmpty() || settings.value.tripModel) browse.value = null
     }
 
     private fun isStale(
@@ -274,6 +300,16 @@ class AppViewModel(
     /** With a commute: a manual flip until the next window end. Browsing: swap the pair. */
     fun flipDirection() {
         val route = main.value?.route ?: return
+        if (route.trip != null) {
+            // The commute model: the way back is a pick, shown and remembered at once.
+            browse.value = null
+            trips.pick(TripPair(route.to.id, route.from.id))
+        } else {
+            flipCommute(route)
+        }
+    }
+
+    private fun flipCommute(route: RouteContext) {
         val choice = route.choice
         val commute = route.commute
         if (browse.value != null || choice == null || commute == null) {
@@ -303,6 +339,12 @@ class AppViewModel(
         loaded: AppSettings = settings.value,
     ) {
         if (route != null && !shows(route)) return
+        if (loaded.tripModel) {
+            // The commute model: a pair the rider chose is a pick (it wins until it lapses), never a session-only view.
+            browse.value = null
+            if (route != null) trips.pick(TripPair(route.from, route.to))
+            return
+        }
         browse.value = route
         if (route != null && loaded.commutes.isEmpty()) {
             editor.update { it.copy(browse = it.browse.copy(from = route.from, to = route.to)) }
@@ -338,7 +380,9 @@ class AppViewModel(
         val route = BrowseRoute(link.from, link.to)
         if (!shows(route)) return
         nav.reset()
-        setBrowse(if (isAutomaticCommuteRoute(link, s)) null else route, s)
+        // A widget's own link shows the trip the app chooses (location included): tapping a widget is never a pick.
+        val automatic = if (s.tripModel) link.auto else isAutomaticCommuteRoute(link, s)
+        setBrowse(route.takeUnless { automatic }, s)
     }
 
     /** "Evening commute" / "Morning commute": the default commute in that direction, like the flip button. */
@@ -347,6 +391,8 @@ class AppViewModel(
         browse.value = null
         sheets.close()
         val p = profile.value
+        // The commute model has no commute to flip: the shortcut shows the trip the app chose.
+        if (p.settingsNow().tripModel) return
         if (p.settingsNow().defaultCommute == null) {
             openEditor(null)
             return
@@ -379,6 +425,7 @@ class AppViewModel(
                 ZoneId.systemDefault().id,
                 g.clockFormat(s),
                 driver = g.loadDriverDefaults(p),
+                trips = if (s.tripModel) g.tripsInputs(p, s).copy(choice = trips.choice.value) else TripsInputs(),
             )
         // With a hold in memory for this route: the first sailing catchable under the sheet's own default.
         val choice = here.remindChoice(inputs, sailingId)
