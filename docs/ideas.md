@@ -287,6 +287,45 @@ What this says about the model:
 - Collect a handful of real door-to-lot, lot-to-line and line-to-boat
   times at Seaplane, Harbor Bay and Main Street before changing numbers.
 
+## Rider feedback and crowd-sourced terminal data
+
+Added 2026-12-07 (owner). The curves for parking, lines and travel time
+should be fitted to what really happens, and riders are the only source.
+
+- **"Did you make it?"** After a boat the rider was aiming for, ask once,
+  gently: made it, missed it, or took a different boat. With opt-in, also
+  keep how long it really took them door to boat.
+- **Quick questions now and then,** one tap each and easy to ignore: is the
+  line long today? is there still bike parking? how full is the boat? how
+  full is the parking lot?
+- **What it feeds:** the per-terminal, per-hour allowances for parking and
+  the line, the "often full by" notes, bike-space warnings, and the rider's
+  own usual time.
+
+This changes a standing rule, so it needs its own spec and an owner
+decision before any of it is built. Today the app sends nothing about
+riders and the service keeps no rider state (AGENTS.md invariant 5; v1 has
+no telemetry). The shape that keeps the spirit of that rule:
+
+- **Two tiers.** On the device only, with no sharing: the rider's own
+  answers tune their own estimates (this needs no server and could ship
+  first). Shared, opt-in only: an answer leaves the phone as an anonymous
+  report.
+- **What a shared report holds:** the terminal, the boat or a coarse time
+  bucket, the question and the answer. No account, no device or install
+  identifier, no location, no free text. Whether the rider "made it" is
+  shared only as a count.
+- **Off until the rider turns it on,** with plain words about what is sent,
+  and a list in Settings of what was sent. The privacy page, the App Store
+  privacy label and Play's data safety form all change when this ships.
+- **Never nag:** at most one question per trip, rare random ones, none
+  while the rider is rushing for a boat, and a "don't ask me" switch.
+- **Honest use:** crowd answers set "often" and "usually" wording and
+  defaults; they are never shown as live conditions unless enough recent
+  reports exist, and then labelled as riders' reports.
+- Abuse and noise: rate limits, sanity ranges, and a minimum number of
+  reports before anything changes for other riders.
+
 ## Playful touches (easter eggs)
 
 Added 2026-12-06; the owner asked for these sooner rather than later. The
