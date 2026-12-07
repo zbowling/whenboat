@@ -4,7 +4,8 @@ import XCTest
 /// Mon 2026-12-07 9:12 AM for a day with no boats), with 8 minutes to each
 /// dock and a 2 minute margin (docs/design/woodstock.md). The direction
 /// switch reads as a segmented control, switches the answer, and is
-/// remembered on the device.
+/// remembered on the device. `-WBSetup done`: a rider who has answered the
+/// first-run ask (a fresh simulator would show it over everything).
 @MainActor
 final class WoodstockFlowTests: XCTestCase {
     override func setUp() async throws { continueAfterFailure = false }
@@ -13,7 +14,7 @@ final class WoodstockFlowTests: XCTestCase {
     private func launch(_ extra: [String] = [], docks: String = "8", now: String = "2026-12-08T17:04:00-08:00") -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments =
-            ["-WBFixedNow", now, "-WBDockMinutes", docks, "-WBMarginMinutes", "2", "-WBClock", "h12"] + extra
+            ["-WBFixedNow", now, "-WBDockMinutes", docks, "-WBMarginMinutes", "2", "-WBClock", "h12", "-WBSetup", "done"] + extra
         app.launch()
         return app
     }
@@ -82,7 +83,7 @@ final class WoodstockFlowTests: XCTestCase {
         let link = app.buttons["Full timetable"]
         XCTAssertTrue(link.exists, "Full timetable stays")
         // The footer, as heard: the engine's spoken footnote.
-        XCTAssertTrue(answer(app, containing: "8 minutes to the dock, plus 2 minutes' margin").exists, "the footer stays")
+        XCTAssertTrue(answer(app, containing: "8 minutes to the dock, plus 2 minutes early").exists, "the footer stays")
         // The words, 30 to the wave, the panel's foot (the track: the 34 pt wave box and the
         // boarding label's lane under it, 28 + 15 + 5 = 48 pt at the default size), then 6 to the link.
         XCTAssertEqual(link.frame.minY - words.frame.maxY, 30 + 48 + 6, accuracy: 1, "words \(words.frame), link \(link.frame)")
@@ -277,7 +278,7 @@ final class WoodstockFlowTests: XCTestCase {
         XCTAssertTrue(control.waitForExistence(timeout: 5))
         XCTAssertTrue(control.buttons["Towards Alameda"].isSelected, "the switch shows the alert's direction")
         XCTAssertTrue(answer(app, containing: "Leave by 5:15 PM for the 5:37 PM ferry").waitForExistence(timeout: 5))
-        XCTAssertTrue(answer(app, containing: "20 minutes to the dock, plus 2 minutes' margin").exists, "Jack London Square's minutes")
+        XCTAssertTrue(answer(app, containing: "20 minutes to the dock, plus 2 minutes early").exists, "Jack London Square's minutes")
         // The spoken answer still names the 5:15, in its note (`Past your
         // usual leave time for the 5:15 PM ferry`), never as the boat to leave for.
         XCTAssertFalse(answer(app, containing: "Leave by 5:05 PM for the 5:15 PM ferry").exists, "never Alameda Landing's 8 minutes")
@@ -286,7 +287,7 @@ final class WoodstockFlowTests: XCTestCase {
         control.buttons["Towards Oakland"].tap()
         XCTAssertTrue(control.buttons["Towards Oakland"].waitForSelection(), "the remembered half goes back at once")
         XCTAssertTrue(answer(app, containing: "Leave by 5:16 PM for the 5:26 PM ferry").waitForExistence(timeout: 5))
-        XCTAssertTrue(answer(app, containing: "8 minutes to the dock, plus 2 minutes' margin").exists)
+        XCTAssertTrue(answer(app, containing: "8 minutes to the dock, plus 2 minutes early").exists)
         attach("transient-1-back")
     }
 
