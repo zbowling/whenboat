@@ -81,31 +81,43 @@ fun travelFootnote(
     timeZone: String,
     clock: ClockFormat,
 ): Spoken? {
-    val words =
-        when (basis) {
-            is TravelBasis.Estimate -> {
-                estimateWords(basis, timeZone, clock)
-            }
-
-            is TravelBasis.Usual -> {
-                usualWords(basis.time, accessTo)
-            }
-
-            is TravelBasis.DriveFloor -> {
-                Spoken(
-                    "at least ${basis.minutes} min to the ${accessTo.wire}",
-                    "at least ${minutesHeard(basis.minutes)} to the ${accessTo.wire}",
-                )
-            }
-
-            TravelBasis.AtTerminal -> {
-                null
-            }
-        }
-    // None, or below zero, is no buffer; above 30 passes through, as in leaveBy.
-    val buffer = maxOf(0, bufferMinutes ?: 0)
-    val early = Spoken(" + $buffer min early", ", plus ${minutesHeard(buffer)} early").takeIf { buffer > 0 }
+    val words = travelWords(basis, accessTo, timeZone, clock)
+    val early = earlyWords(bufferMinutes)
     return words?.let { if (early != null) Spoken(it.text + early.text, it.spoken + early.spoken) else it }
+}
+
+/** [travelFootnote]'s travel words alone, before any buffer; null at the terminal. */
+internal fun travelWords(
+    basis: TravelBasis,
+    accessTo: AccessTo,
+    timeZone: String,
+    clock: ClockFormat,
+): Spoken? =
+    when (basis) {
+        is TravelBasis.Estimate -> {
+            estimateWords(basis, timeZone, clock)
+        }
+
+        is TravelBasis.Usual -> {
+            usualWords(basis.time, accessTo)
+        }
+
+        is TravelBasis.DriveFloor -> {
+            Spoken(
+                "at least ${basis.minutes} min to the ${accessTo.wire}",
+                "at least ${minutesHeard(basis.minutes)} to the ${accessTo.wire}",
+            )
+        }
+
+        TravelBasis.AtTerminal -> {
+            null
+        }
+    }
+
+/** ` + 5 min early`, heard `, plus 5 minutes early`. None, or below zero, is no buffer; above 30 passes through, as in leaveBy. */
+internal fun earlyWords(bufferMinutes: Int?): Spoken? {
+    val buffer = maxOf(0, bufferMinutes ?: 0)
+    return Spoken(" + $buffer min early", ", plus ${minutesHeard(buffer)} early").takeIf { buffer > 0 }
 }
 
 /** Whether the rider is at FROM's gate, and whether reach classes are suppressed (standing at another terminal). */

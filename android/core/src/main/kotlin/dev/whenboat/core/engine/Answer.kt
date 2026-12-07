@@ -33,7 +33,41 @@ data class Plan(
      * carry it whatever its mode.
      */
     val line: PlanLine? = null,
+    /**
+     * The commute model's travel side (docs/domain/commute-model.md section
+     * 3): then [accessMinutes] is the usual time `T`, [marginMinutes] the
+     * buffer, and the basis, the place word, the footnote and the gate come
+     * from it. Null: every rule is as before.
+     */
+    val paced: PacedPlan? = null,
 )
+
+/**
+ * What the commute model decided for one answer, from the phase A functions
+ * ([paceBasis], [atFrom], [usualMinutes]). The platform builds it; the engine
+ * only applies it. NOT YET PINNED by a scenario fixture (fixture plan E):
+ * this is the conservative composition of the pinned parts.
+ */
+data class PacedPlan(
+    /** [paceBasis]'s minutes: what today's sailings use (a below-`T` one only inside the 90-minute horizon, [rowBasis]). */
+    val basis: Int,
+    /** [paceBasis]'s `fromBand`: the place word `here`, rule 2's wording. */
+    val fromBand: Boolean,
+    /** What [basis] is, for the footnote. */
+    val travel: TravelBasis,
+    /** The usual time, for the footnote of an answer that uses `T` (another day, beyond the horizon). */
+    val usual: UsualTime,
+    /** The travel is a drive: the boarding-line allowance applies, as where a drive's parking is added. */
+    val drive: Boolean = false,
+    /** Standing at a terminal other than FROM: no reach classes. */
+    val suppressReach: Boolean = false,
+    /** At FROM's gate: the answer is `Departs in 8 min` while a boat leaves today. */
+    val atFrom: Boolean = false,
+    /** When the fix that put the rider at the gate stops being current: one of the answer's refresh instants. */
+    val atUntil: Instant? = null,
+) {
+    override fun toString(): String = "PacedPlan(redacted)"
+}
 
 enum class EstimateKind { None, Fresh, Stale }
 
@@ -125,6 +159,8 @@ data class Answer(
     val footnote: List<FootnoteSegment> = emptyList(),
     /** The one sentence screen readers hear ([spokenAnswer]). */
     val spoken: String = "",
+    /** The commute model's `atTerminal` state: `Departs in 8 min`, rows with the arrival only, no leave-by. */
+    val atTerminal: Boolean = false,
 )
 
 /** Whole seconds, rounded toward negative infinity ([Duration.getSeconds] floors). */
@@ -279,25 +315,43 @@ internal class HereContext(
      */
     val held = here?.held?.takeIf { !here.notInUse && it.key == HoldKey(board.from.id, here.mode, plan.accessMinutes) }
 
-    /** Minutes today's sailings use: the hold while near, never below `T`. */
-    val basis = held?.takeIf { near }?.let { maxOf(plan.accessMinutes, it.basisMinutes) } ?: plan.accessMinutes
+    private val paced = plan.paced
+
+    /** Minutes today's sailings use: the hold while near, never below `T`; with the commute model, [PacedPlan.basis]. */
+    val basis = paced?.basis ?: held?.takeIf { near }?.let { maxOf(plan.accessMinutes, it.basisMinutes) } ?: plan.accessMinutes
+
+    /** The minutes one sailing uses: another day `T`; today the basis, a below-`T` one only inside the horizon. */
+    private fun minutesFor(e: Evaluated) =
+        if (departsToday(e)) rowBasis(basis, plan.accessMinutes, e.effectiveDeparture, now) else plan.accessMinutes
 
     /** The current band while usable. */
     val band = here?.band?.takeIf { bandUsable(it, here.mode, now) }
 
     /** Plainly at the route's other terminal: reach classes are suppressed. */
     val otherEnd =
-        band != null &&
-            here?.other?.takeIf { bandUsable(it, here.mode, now) }?.let { it.hiMinutes < band.reachMinutes } == true
+        paced?.suppressReach == true ||
+            (
+                band != null &&
+                    here?.other?.takeIf { bandUsable(it, here.mode, now) }?.let { it.hiMinutes < band.reachMinutes } == true
+            )
 
     /** A from-here leave-by comes from a drive band, whose minutes include parking: it takes the line allowance. */
-    val fromDriveBand = here?.mode == TravelMode.Drive
+    val fromDriveBand = paced?.drive ?: (here?.mode == TravelMode.Drive)
 
     /** A sailing that uses the from-here basis (the detail then says `Leave here by`). */
-    fun usesHere(e: Evaluated) = basis > plan.accessMinutes && departsToday(e)
+    fun usesHere(e: Evaluated) =
+        if (paced != null) paced.fromBand && departsToday(e) && minutesFor(e) == basis else basis > plan.accessMinutes && departsToday(e)
+
+    /** Whether [e] uses the basis rather than `T` (the footnote then names the basis). */
+    fun onBasis(e: Evaluated) = paced != null && departsToday(e) && minutesFor(e) == basis
 
     /** Every sailing on the board, in board order: today's on the basis, other days on `T`. */
-    val all = typedAll.map { if (usesHere(it)) evaluate(it.sailing, now, plan, basis, fromDriveBand) else it }
+    val all =
+        if (paced != null) {
+            typedAll.map { evaluate(it.sailing, now, plan, minutesFor(it), paced.drive) }
+        } else {
+            typedAll.map { if (usesHere(it)) evaluate(it.sailing, now, plan, basis, fromDriveBand) else it }
+        }
 
     /** The held label: `from here` while its band is the current usable band, else `from where you were at 4:40`. */
     fun heldLabel(
@@ -494,6 +548,7 @@ fun computeAnswer(
     zoneNamer: ZoneNamer = DefaultZoneNamer,
     here: Here? = null,
 ): Answer {
+    if (plan.paced?.atFrom == true) gateAnswer(board, now, plan, deviceTimeZone, clock, zoneNamer, here)?.let { return it }
     val ctx = AnswerContext(board, now, plan, clock, here)
     val state = ctx.state()
     val lines = ctx.lines(state)
