@@ -836,7 +836,8 @@ without a commute use the browsing minutes in Settings → Browsing other
 routes (default 10 + 5).
 
 For a drive that leaves parking out, `Parking and walk` starts at the
-terminal's usual minutes (5 where the table has none); see
+terminal's usual minutes where its driver defaults are approved (Alameda
+Seaplane; 5 everywhere else); see
 [Driver defaults](#driver-defaults-parking-and-the-boarding-line).
 
 A drive's parking, once kept apart (`Add to travel time`, or saved that
@@ -1410,10 +1411,18 @@ every reader takes that as "no allowance".
 - **Commute setup.** `Parking and walk` (after "Does that include parking
   and walking to the gate?" → No) starts at the usual minutes of the
   terminal that direction leaves from (`DriverDefaults.parkingStart`;
-  morning: `Near home`, evening: `Near work`), never under the 5 it
-  started at before, and follows the terminal picker until the rider steps
-  it. A saved commute keeps the parking the rider gave: nothing rewrites
-  it.
+  morning: `Near home`, evening: `Near work`) **only where the driver
+  defaults are approved** (`DriverDefaults.commuteUsual`: a terminal that
+  lists a line, so Alameda Seaplane alone; 5 at every other terminal,
+  owner question D3), never under the 5 it started at before, and follows
+  the terminal picker until the rider steps it. A saved commute keeps the
+  parking the rider gave: nothing rewrites it. Two help lines under a
+  drive's parking at such a terminal, the same words as Android and the
+  web (`DriverDefaults.editorHelp`; draft copy, owner to confirm):
+  `WhenBoat’s usual for Alameda Seaplane is 12 min.` only
+  while the rider's own number is under it, and
+  `Busy boats from Alameda Seaplane get 8 min more for the boarding line.`
+  while that parking is above 0.
 - **Settings.** `Parking and walk to the gate` (From where you are, with
   Drive) already starts at the table's value for the terminal on screen,
   so it reads 12 at Seaplane once the table ships. Its footer is the

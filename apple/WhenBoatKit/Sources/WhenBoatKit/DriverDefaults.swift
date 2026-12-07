@@ -33,11 +33,45 @@ public struct DriverDefaults: Codable, Hashable, Sendable {
         line = table.terminals.compactMapValues { $0.line.isEmpty ? nil : $0.line }
     }
 
+    /// The terminal's usual parking as a commute editor may use it, or nil.
+    /// Only a terminal whose driver defaults the owner approved counts, which
+    /// for now reads as: it lists a boarding line (Alameda Seaplane alone).
+    /// Every other terminal's number is still the band's estimate and nothing
+    /// more, so its editor keeps the 5 it always had (owner question D3).
+    public static func commuteUsual(_ defaults: Self?, terminal: String) -> Int? {
+        guard let defaults, lineMinutes(defaults, terminal: terminal) != nil else { return nil }
+        return defaults.parking[terminal]
+    }
+
     /// Where the commute editor's `Parking and walk` starts for a drive to
-    /// `terminal`: the terminal's usual minutes, never under the 5 it started
-    /// at before (a default only makes a leave-by earlier).
+    /// `terminal`: its approved usual minutes (`commuteUsual`), never under
+    /// the 5 it started at before (a default only makes a leave-by earlier);
+    /// 5 at every other terminal.
     public static func parkingStart(_ defaults: Self?, terminal: String) -> Int {
-        max(parkingMinutes, defaults?.parking[terminal] ?? parkingMinutes)
+        max(parkingMinutes, commuteUsual(defaults, terminal: terminal) ?? parkingMinutes)
+    }
+
+    /// The most the line allowance adds at `terminal`, or nil when it has none.
+    public static func lineMinutes(_ defaults: Self?, terminal: String) -> Int? {
+        guard let most = defaults?.line[terminal]?.map(\.minutes).max(), most > 0 else { return nil }
+        return most
+    }
+
+    /// The commute editor's help lines under a drive's `Parking and walk`
+    /// (the same words on every platform; draft copy, owner to confirm).
+    /// `parking` is the drive's own parking, kept apart, or nil when its
+    /// minutes are the rider's own total. `name` is the terminal's short name.
+    /// - `usual`: the terminal's usual parking, only while the rider's own
+    ///   number is under it (a saved number is never rewritten).
+    /// - `line`: the allowance the engine adds on the terminal's busy boats,
+    ///   only where it does (a drive with more than 0 min of parking apart).
+    public static func editorHelp(_ defaults: Self?, terminal: String, name: String, parking: Int?) -> (usual: String?, line: String?) {
+        guard let parking else { return (nil, nil) }
+        let usual = commuteUsual(defaults, terminal: terminal).flatMap { parking < $0 ? "WhenBoat’s usual for \(name) is \($0) min." : nil }
+        let line = lineMinutes(defaults, terminal: terminal).flatMap {
+            parking > 0 ? "Busy boats from \(name) get \($0) min more for the boarding line." : nil
+        }
+        return (usual, line)
     }
 
     /// A plan's `line` for boats from `terminal` (`Travel.planLine`, from the

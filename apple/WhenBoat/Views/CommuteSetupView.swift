@@ -133,11 +133,21 @@ struct WindowEditor: View {
     /// The rider's own number once they step it; until then the terminal's usual one.
     @State private var steppedParking: Int?
 
-    /// `Parking and walk` starts at the terminal's usual minutes (travel-time.md
-    /// "Driver defaults"; 5 where the table has none), and follows the terminal
-    /// picked above until the rider changes it.
+    /// `Parking and walk` starts at the terminal's usual minutes where its
+    /// driver defaults are approved (travel-time.md "Driver defaults"; 5
+    /// everywhere else), and follows the terminal picked above until the rider
+    /// changes it.
     private var parkingMinutes: Int {
         steppedParking ?? DriverDefaults.parkingStart(model.settings.driverDefaults, terminal: terminal)
+    }
+
+    /// The two calm lines under a drive's parking: the terminal's usual
+    /// minutes while the rider's own are under them, and the boarding-line
+    /// allowance on its busy boats. The words are `DriverDefaults.editorHelp`'s.
+    private var driverHelp: (usual: String?, line: String?) {
+        let name = model.store.terminals?.terminals.first { $0.id == terminal }?.shortName ?? ""
+        let parking = window.driveParkingMinutes ?? (driveIncludesParking == false ? parkingMinutes : nil)
+        return DriverDefaults.editorHelp(model.settings.driverDefaults, terminal: terminal, name: name, parking: parking)
     }
 
     var body: some View {
@@ -181,6 +191,8 @@ struct WindowEditor: View {
                         }
                     }
                 }
+                if let usual = driverHelp.usual { Text(usual).font(.wbZone).foregroundStyle(WB.ink2) }
+                if let line = driverHelp.line { Text(line).font(.wbZone).foregroundStyle(WB.ink2) }
                 Text("WhenBoat doesn't predict traffic.").font(.wbZone).foregroundStyle(WB.ink2)
             }
             Stepper("Boarding margin: \(window.marginMinutes) min", value: $window.marginMinutes, in: 0...60)

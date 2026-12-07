@@ -68,13 +68,40 @@ struct DriverDefaultsTests {
     }
 
     /// The commute editor's `Parking and walk` starts at the terminal's usual
-    /// minutes, and never under the 5 it started at before.
-    @Test func theEditorsParkingStartsAtTheTerminalsAndNeverUnderFive() {
+    /// minutes only where its driver defaults are approved (it lists a line:
+    /// owner question D3), never under the 5 it started at before, and at 5
+    /// at every other terminal.
+    @Test func theEditorsParkingStartsAtAnApprovedTerminalsAndNeverUnderFive() {
+        #expect(DriverDefaults.commuteUsual(Self.defaults, terminal: "alameda-seaplane") == 12)
         #expect(DriverDefaults.parkingStart(Self.defaults, terminal: "alameda-seaplane") == 12)
-        #expect(DriverDefaults.parkingStart(Self.defaults, terminal: "sf-ferry-building") == 15)
+        #expect(DriverDefaults.commuteUsual(Self.defaults, terminal: "sf-ferry-building") == nil)
+        #expect(DriverDefaults.parkingStart(Self.defaults, terminal: "sf-ferry-building") == 5)
         #expect(DriverDefaults.parkingStart(Self.defaults, terminal: "mare-island") == 5)
         #expect(DriverDefaults.parkingStart(Self.defaults, terminal: "unknown") == 5)
         #expect(DriverDefaults.parkingStart(nil, terminal: "alameda-seaplane") == 5)
+        var low = Self.defaults
+        low.parking["alameda-seaplane"] = 4
+        #expect(DriverDefaults.parkingStart(low, terminal: "alameda-seaplane") == 5)
+    }
+
+    /// The editor's two help lines: the same words as Android and the web.
+    @Test func theEditorsHelpLinesNameTheUsualAndTheLine() {
+        func help(_ terminal: String, _ parking: Int?) -> (usual: String?, line: String?) {
+            DriverDefaults.editorHelp(Self.defaults, terminal: terminal, name: "Alameda Seaplane", parking: parking)
+        }
+        let line = "Busy boats from Alameda Seaplane get 8 min more for the boarding line."
+        #expect(help("alameda-seaplane", 12).usual == nil)
+        #expect(help("alameda-seaplane", 12).line == line)
+        #expect(help("alameda-seaplane", 6).usual == "WhenBoat’s usual for Alameda Seaplane is 12 min.")
+        #expect(help("alameda-seaplane", 6).line == line)
+        // A drop-off (0 min parking) takes no line; the rider's own total (nil) takes neither.
+        #expect(help("alameda-seaplane", 0).line == nil)
+        #expect(help("alameda-seaplane", nil).usual == nil)
+        #expect(help("alameda-seaplane", nil).line == nil)
+        // Every other terminal: nothing.
+        #expect(help("sf-ferry-building", 5).usual == nil)
+        #expect(help("sf-ferry-building", 5).line == nil)
+        #expect(DriverDefaults.editorHelp(nil, terminal: "alameda-seaplane", name: "Alameda Seaplane", parking: 6).usual == nil)
     }
 
     // MARK: Settings
