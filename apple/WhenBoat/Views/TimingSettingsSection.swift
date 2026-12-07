@@ -141,7 +141,7 @@ struct TimingSettingsSection: View {
     }
 
     private var memoryLink: some View {
-        NavigationLink("Trips \(app) remembers") { TripMemoryView() }.accessibilityIdentifier("timing-memory")
+        SettingsPageLink(title: "Trips \(app) remembers", identifier: "timing-memory") { TripMemoryView() }
     }
 
     /// `How fast you get to the terminal. From here now: 21 min → 17 min.`
@@ -288,3 +288,61 @@ struct TripMemoryView: View {
             "Kept on this \(TripSetupView.device) for 8 weeks. Not in your backups. Never sent to WhenBoat or anyone else. The next trip \(app) picks from these is shown \(surfaces)."
     }
 }
+
+/// A settings row that opens a page of its own (`Trips WhenBoat remembers`,
+/// `What stays on this device`). iPhone and iPad push it. The Mac shows it
+/// as a sheet with Done: a page pushed inside the Mac Settings window, or a
+/// Mac sheet, gets a round back chevron floating in the title bar.
+struct SettingsPageLink<Page: View>: View {
+    let title: String
+    var identifier = ""
+    @ViewBuilder let page: () -> Page
+    #if os(macOS)
+    @Environment(AppModel.self) private var model
+    @State private var shown = false
+    #endif
+
+    var body: some View {
+        #if os(macOS)
+        LabeledContent(title) {
+            Button("Show…") { shown = true }
+                .accessibilityLabel(title)
+                .accessibilityIdentifier(identifier)
+        }
+        .sheet(isPresented: $shown) {
+            MacPageSheet(title: title, page: page).environment(model)
+        }
+        // `-WBOpen settings/<identifier>` opens Settings at this page (screenshots).
+        .onAppear { if !identifier.isEmpty, model.config.openSheet == "settings/\(identifier)" { shown = true } }
+        #else
+        NavigationLink(title, destination: page).accessibilityIdentifier(identifier)
+        #endif
+    }
+}
+
+#if os(macOS)
+/// The Mac's sheet for a settings page: its title on top, the page, and Done.
+private struct MacPageSheet<Page: View>: View {
+    @Environment(\.dismiss) private var dismiss
+    let title: String
+    let page: () -> Page
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(title)
+                .font(.wbBody.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 16)
+            page()
+            HStack {
+                Spacer()
+                Button("Done") { dismiss() }
+                    .keyboardShortcut(.defaultAction)
+            }
+            .padding([.horizontal, .bottom], 20)
+        }
+        .frame(minWidth: 460, idealWidth: 480, minHeight: 440, idealHeight: 560)
+    }
+}
+#endif

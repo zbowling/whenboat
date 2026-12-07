@@ -133,6 +133,10 @@ extension AppModel {
     }
 
     static func sheet(from arg: String, state: ClockState?) -> Sheet? {
+        #if os(macOS)
+        // The Mac opens its Settings window instead (`MenuBarLabel`), optionally at a page: `settings/timing-memory`.
+        if arg == "settings" || arg.hasPrefix("settings/") { return nil }
+        #endif
         switch arg {
         case "timetable": return .timetable
         case "settings": return .settings

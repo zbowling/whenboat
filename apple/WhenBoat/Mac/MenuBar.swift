@@ -9,6 +9,7 @@ import WhenBoatUI
 /// Updates only at text-change instants.
 struct MenuBarLabel: View {
     let model: AppModel
+    @MainActor private static var openedSettings = false
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
 
@@ -25,6 +26,12 @@ struct MenuBarLabel: View {
             let (openWindow, openSettings) = (openWindow, openSettings)
             MenuBarContextMenu.shared.openMain = { MenuBarPopover.showMainWindow(openWindow) }
             MenuBarContextMenu.shared.openSettings = { openSettings() }
+            // `-WBOpen settings` (or `settings/<page>`) opens the Settings window once at launch.
+            if let open = model.config.openSheet, open == "settings" || open.hasPrefix("settings/"), !Self.openedSettings {
+                Self.openedSettings = true
+                openSettings()
+                NSApp.activate()
+            }
         }
     }
 
