@@ -36,7 +36,6 @@ The WhenBoat API (`api.whenboat.com`) serves read-only timetable data. No key is
 - Respect the `Cache-Control` and `ETag` headers, and don't poll realtime faster than the `realtime.pollSeconds` value in the manifest.
 - Don't overload or disrupt the service. We may rate-limit, block abusive traffic, change the API with notice in the manifest's `apiVersion`, or discontinue it.
 - Keep each operator's attribution, as the manifest's `operators` gives it ("Timetable data from San Francisco Bay Ferry."), wherever you display its data.
-- Golden Gate Ferry's timetable has no published license. Where the API carries it, WhenBoat does not offer it for reuse: ask the operator.
 - The API comes with no warranty and no uptime commitment.
 - Data marked `synthetic: true` is demo data and must never be presented as a real timetable. Production never serves it.
 
@@ -45,7 +44,7 @@ The WhenBoat API (`api.whenboat.com`) serves read-only timetable data. No key is
 Upstream terms apply to the data WhenBoat redistributes:
 
 - **San Francisco Bay Ferry timetable (GTFS)**: reported by the [Mobility Database](https://mobilitydatabase.org/) as licensed under the [Open Data Commons Attribution License](https://opendatacommons.org/licenses/by/) (ODC-By). Attribution: "Timetable data from San Francisco Bay Ferry."
-- **Golden Gate Ferry timetable (GTFS)**: published by the Golden Gate Bridge, Highway and Transportation District with no license. WhenBoat uses only its ferry routes and credits it: "Timetable data from Golden Gate Ferry." It is not licensed for reuse by others.
+- **Golden Gate Ferry timetable (GTFS)**: published by the Golden Gate Bridge, Highway and Transportation District. WhenBoat uses only its ferry routes and credits it: "Timetable data from Golden Gate Ferry."
 - **511 SF Bay realtime data**: redistribution requires MTC's written authorization. Realtime from 511 is **not enabled in this release**.
 
 ## Android end-user license
