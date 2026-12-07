@@ -51,7 +51,7 @@ products_for() {
   case "$1" in
     .github/workflows/service.yml|.github/workflows/ingest.yml|THIRD_PARTY_NOTICES.md|\
     apple/Config/Base.xcconfig|android/gradle.properties|android/app/build.gradle.kts|\
-    android/app/src/main/AndroidManifest.xml|web/src/data/domains.json|web/wrangler.jsonc|\
+    android/app/src/main/AndroidManifest.xml|web/src/data/domains.json|web/src/data/sfbay-driver-defaults.json|web/wrangler.jsonc|\
     web/public/.well-known/assetlinks.json|web/site/public/.well-known/assetlinks.json|\
     web/wrangler.site.jsonc|web/astro.site.config.mjs|apple/WhenBoat/Resources/Timetable/*|\
     apple/WhenBoatWatch/Timetable/*|android/app/src/main/assets/timetable/*|web/public/data/*|\
