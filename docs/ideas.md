@@ -1,0 +1,254 @@
+# Future feature ideas
+
+A parking lot for ideas that aren't specified or scheduled. Nothing here is
+built or promised. When an idea is picked up it gets a spec in
+`docs/domain/` and fixtures first, like everything else
+([product.md](product.md) says what the app is for).
+
+Facts below were checked **2026-12-06** against official operator/city pages
+(`sfbayferry.com`, `alamedaca.gov`, `harborbay.org`, `cityofvallejo.net`),
+local reporting, and WhenBoat's bundled SF Bay Ferry timetable
+(`2026-11-02` to `2027-02-28`). Items marked **community-reported** or
+**owner-reported** come from local riders (e.g. `r/alameda`, `r/bayarea`) and
+haven't been confirmed against an official source.
+
+## Rider-life gotchas ("the friendliest ferry app")
+
+The aim: tell riders the small local things a regular knows, just in time,
+without nagging. Added 2026-12-06.
+
+### Parking fills up
+
+- **Seaplane Lagoon (Alameda):** paid parking **Tuesday to Thursday, 6:00 AM–4:00 PM**
+  ($0.75/hr or $3.00/day, ~$3.35 with app fee; free Mon, Fri, weekends and
+  holidays; no monthly permits, no overnight parking). Pay via **ParkSmarter**
+  (works *after* boarding), text-to-pay, or pay-by-plate kiosk (`alamedaca.gov`).
+  - **When it fills (community-reported):** regularly fills well before the
+    ~8:45 AM boat on Tue–Thu, especially after weekday Main Street service
+    ended; `r/alameda` regulars recommend arriving by **8:30 AM** for a marked
+    stall. Parking outside marked stalls (dirt, curbs, hatched areas) draws
+    citations.
+- **Weekday fallbacks when Seaplane is full:**
+  - *Correction (checked 2026-12-06):* **Main Street Alameda no longer runs
+    weekday San Francisco ferries** (eliminated in the **November 2, 2026**
+    schedule; live timetable has 0 Mon–Fri `Main Street → SF` boats, only 2
+    morning hops to Oakland and 2 trips to South SF). Main Street is now a
+    **weekend-only** SF fallback (14 boats/day Sat–Sun).
+  - Real weekday fallbacks: industrial street overflow (Pan Am Way, W. Midway
+    Ave, Viking St — ~10–15 min walk; watch posted signs, community-reported),
+    **Harbor Bay** (also $3 Tue–Thu), **Oakland Jack London Square** (101
+    Washington St garage, free up to 12 hrs with ferry validation), or
+    **Alameda Landing + Woodstock Water Shuttle → Oakland Ferry** (free
+    shuttle Tue–Sun).
+- **Harbor Bay (215 Adelphian Way, Alameda):** ~250 spaces; same City of
+  Alameda paid-parking rule as Seaplane (**$0.75/hr or $3.00/day, Tue–Thu
+  6:00 AM–4:00 PM** via ParkSmarter, text, or kiosk; free Mon/Fri/weekends; no
+  overnight parking).
+  - **Permit-parking boundary:** surrounding Bay Farm Island residential
+    communities (**Columbia, The Headlands, Bay Colony, Freeport, Baywood
+    Village**) enforce HOA-managed preferential residential permits and
+    **2–4 hour weekday street limits** with Alameda PD (`harborbay.org`,
+    `alamedaca.gov`). Neighborhood overflow is routinely ticketed.
+
+Open design question (the owner's): how to say this in the app at the right
+moment. Starting points, none decided:
+
+- A quiet per-terminal "good to know" line, shown only when it applies: the
+  rider's way of getting there is Drive, it is a day and time the note
+  covers, and the boat is one the note affects. Example: "Seaplane parking
+  often fills by 8:30 on Tue–Thu".
+- When the lot is likely full for the boat the rider is aiming at, show a
+  working fallback next to it (e.g. Harbor Bay or Oakland, or Main Street on
+  weekends), with its arrival time, so the trade-off is visible.
+- Same rules as advisories: WhenBoat's words, labelled as ours, never the
+  operator's; a note never changes the answer or a reminder. "Often" and
+  "usually", never a claim that the lot is full right now (we have no live
+  data).
+- Where the facts come from and how they stay current: owner-written notes
+  per terminal with a checked date, like advisories, rather than anything
+  scraped.
+
+### Pay-for-parking (and validate) reminder
+
+Remind riders who probably drove to pay or validate parking when they arrive
+at a terminal where it's required. Possible triggers: the rider's mode is
+Drive and they arrive at the terminal (location, on the device, only if they
+have it on), or a line on the "On my way" Live Activity as they reach the
+terminal.
+
+Verified parking rules by terminal (checked 2026-12-06):
+
+| Terminal | Fee & days | Hours | How to pay / validate | Overnight |
+|---|---|---|---|---|
+| **Alameda Seaplane** | $0.75/hr or $3/day, **Tue–Thu** (free Mon/Fri/wknd) | 6 AM–4 PM | ParkSmarter (can pay after boarding), text, or kiosk | No |
+| **Harbor Bay** | $0.75/hr or $3/day, **Tue–Thu** (free Mon/Fri/wknd) | 6 AM–4 PM | ParkSmarter (can pay after boarding), text, or kiosk | No |
+| **Oakland (Jack London Sq.)** | **Free up to 12 hrs** with validation (101 Washington St Garage) | Daily | Validate on dock or onboard (near bar/bow); typing the **last 6 digits** works if the barcode scanner balks ($20 lost ticket) | No |
+| **Vallejo** | **~$8 / 24 hrs** (~$50/mo) | **24/7/365** | City of Vallejo waterfront garage & surface lots | Yes (up to 5 days) |
+| **Main Street Alameda** | Free (~324+ spaces) | — | — | No |
+| **Richmond** | Free | — | — | No |
+| **South SF (Oyster Point)** | Free | — | — | No |
+| **Mare Island** | Free | — | — | No |
+
+### Bikes
+
+Some sailings can't take any more bikes (first-come, first-served; crew cut
+off bike boarding once designated stowage is full for egress safety). No live
+count exists, so any note can only say "often full", never a count.
+
+Verified rules & vessel capacities (`sfbayferry.com`, `alamedaca.gov`, checked 2026-12-06):
+
+- **Vessel bike capacity:**
+  - *Hydrus* class (*Hydrus, Cetus, Carina, Argo*): **50 bikes** (lower aft deck)
+  - *Gemini* class (*Gemini, Pisces, Scorpio, Taurus*): **34 bikes** (bow)
+  - *Dorado* class (*Dorado, Delphinus, Karl, Zalophus*): **25 bikes** (some sources cite 25–35+)
+  - *Pyxis* class (*Pyxis, Lyra, Vela*): **24 bikes** (sometimes cited as 25; lower aft deck)
+  - *Peralta*: **20 bikes**
+  - *Bay Breeze*: smallest bike capacity in the fleet (community-reported; exact official number unverified)
+  - *MV Woodstock* (Oakland–Alameda Water Shuttle): **14 bikes** (+ 31 passengers; exterior racks, cargo bikes & strollers welcome)
+- **E-bikes & cargo bikes:** Class 1–3 e-bikes (≤ 750W) and compact cargo /
+  recumbent bikes **≤ 7 ft** long are allowed. **Must be powered off** in
+  terminals and onboard; **no onboard charging**. Oversized cargo bikes
+  (> 7 ft), trailers, and tricycles are prohibited. Stricter enforcement on
+  bulky setups during weekday peaks (**7:00–9:00 AM**, **4:30–6:30 PM**).
+- **Saltwater spray (community-reported):** outer-deck racks expose bikes and
+  e-bike displays/batteries to bay spray on choppy crossings.
+
+### Service cuts
+
+- **Verified (November 2, 2026 schedule, `sfbayferry.com` / `ktvu.com`):**
+  WETA enacted targeted cuts and route shifts driven by surging diesel fuel
+  costs and operating efficiency:
+  - **Vallejo:** permanently eliminated the weekday **11:30 AM** northbound
+    SF → Vallejo departure (11:05 AM and 12:10 PM remain).
+  - **Main Street Alameda:** eliminated weekday Oakland ↔ SF stops at Main
+    Street, consolidating weekday Alameda–SF commuters onto expanded
+    **Alameda Seaplane** and **Harbor Bay** schedules.
+  - **South San Francisco:** separate temporary dredging suspension ran
+    Nov 1–30, 2026 (reopened Nov 30 / Dec 1).
+  - **Fares:** WETA shifted to route-specific fare adjustments (~4% on select
+    routes) to offset fuel/operating inflation.
+- **Feature idea:** the timetable import picks up new schedules by itself; the
+  value here is warning riders *ahead of time* when a newly published future
+  timetable drops a sailing they regularly catch (an advisory, or a "this
+  sailing ends after …" note computed from the schedule diff).
+
+### Other gotchas regulars know (checked 2026-12-06)
+
+- **SF Ferry Building gates (`sfbayferry.com`):**
+  - **Gate E:** Vallejo (+ Ballpark Short Hop)
+  - **Gate F:** Richmond & Alameda Seaplane (plus some Harbor Bay)
+  - **Gate G:** Oakland & Main Street Alameda
+  - **Gate B (north side):** Golden Gate Ferry & Treasure Island Ferry — easy
+    for visitors to line up at the wrong operator's gate.
+  - **Boarding:** gates typically open **~10 min** before departure; official
+    guidance is **10–15 min** early (**5 min** minimum), no hard minute
+    cutoff, but crew close the gate once the line finishes boarding. Arrive
+    20–30 min early on sunny weekends or game days. Everyone must disembark at
+    the end of a trip (no continuous round-trips).
+- **Last-boat & day-of-week traps (verified in live timetable `2026-11-02..2027-02-28`):**
+  - **No weekend service:** Alameda Seaplane, Harbor Bay, South SF. (Weekday
+    Seaplane riders going to SF on Sat/Sun must switch to **Main Street
+    Alameda**.)
+  - **No weekday SF service:** Main Street Alameda (`Main Street → SF` is
+    Sat/Sun only).
+  - **Woodstock (Water Shuttle):** **no Monday service**, **1–2.5 hr midday
+    crew/lunch breaks**, and **Tue–Thu ends 2 hours earlier** (last boat
+    7:30 / 7:41 PM) than **Fri–Sun** (9:36 / 9:25 PM).
+  - **Early weekday last boats:** South SF → East Bay **5:30 PM**; SF → Harbor
+    Bay **8:10 PM**; SF → Vallejo/Mare Island **8:10 PM** (8:40 PM wknd);
+    SF → Richmond **8:15 PM** (8:50 PM wknd); SF → Oakland **9:35 PM**
+    (10:15 PM wknd); SF → Seaplane **10:35 PM** (while outbound Seaplane → SF
+    stops at **7:50 PM**).
+- **Event days — Oracle Park & Chase Center (`sfbayferry.com`):**
+  - **Clipper is NOT valid on direct event ferries.** Riders must pre-buy
+    event tickets in the SF Bay Ferry app/portal, and they frequently sell
+    out.
+  - Return boats leave strictly **30 min** after the final out/buzzer (allow
+    15–20 min to walk from Chase Center to Pier 48).
+  - Fallback: regular commuter ferries into the Ferry Building *do* take
+    Clipper; a Chase Center event ticket includes free Muni.
+- **Fare & Clipper 2.0 quirks (`sfbayferry.com`, live since Dec 10, 2025):**
+  - **Tag on AND tag off:** SF Bay Ferry charges max route fare on tag-on and
+    refunds the difference on tag-off; forgetting to tag off bills the max
+    fare (unlike Golden Gate Ferry, which is generally tag-on only).
+  - **Contactless bank cards & Apple/Google Pay:** accepted for **full adult
+    fares only** (same tag-on/tag-off rule; beware card clash in wallets).
+    Youth, Senior, RTC/Clipper Access, and Clipper START discounts still
+    require a Clipper card.
+  - **1 card/device per rider:** groups and families must use the SF Bay Ferry
+    mobile app.
+  - **Transfers:** up to **$2.85** automatic inter-agency discount within
+    2 hours using the same Clipper or contactless card.
+  - **BayPass:** valid on SF Bay Ferry, still requires tagging on and off.
+  - **Woodstock Water Shuttle:** **free** — no Clipper or ticket needed.
+- **Weather (community-reported):** upper decks get cold and windy once
+  underway even on warm East Bay days.
+
+### Remaining research / verification
+
+- Confirm exact `Bay Breeze` bike capacity and whether specific sailings
+  publish assigned vessel classes in GTFS/realtime.
+- Ground-truth exact overflow tow/ticket zones near Seaplane Lagoon and
+  typical fill times at Harbor Bay.
+- Track any future WETA fuel/budget schedule cuts beyond the Nov 2, 2026
+  timetable.
+
+## Live vessel awareness via AIS (post-v1)
+
+Deferred on purpose for v1 ([product.md](product.md) §6: ship the timetable
+first). Researched **2026-12-06**.
+
+Using VHF Automatic Identification System (AIS) broadcasts could give
+WhenBoat independent vessel awareness without waiting on 511/Swiftly
+redistribution permission:
+
+- **Assigned vessel → bike capacity:** identify which boat is inbound (e.g.
+  *Hydrus*, 50 bikes, vs *Peralta*, 20 bikes) for bike commuters.
+- **Boarding & departure confirmation:** confirm a vessel is actually at the
+  pier or pulling away (upgrading timetable-only `likely boarding` /
+  `departed` cues).
+- **Independent delay detection:** surface late-running boats and updated
+  arrival/pickup times while still keeping Invariant 4 (a late boat never
+  adds time to leave-by).
+
+### Data sources & exchanges (checked 2026-12-06)
+
+| Source | Access model | App / commercial use | Notes |
+|---|---|---|---|
+| **Own SDR station (`AIS-catcher`)** | Passive receive-only VHF on **161.975 / 162.025 MHz** | **Clean rights** — you own your own reception (47 U.S.C. § 605(a) explicitly exempts ship-related radio broadcasts; receive-only needs no FCC license; never transmit) | One TCXO RTL-SDR monitors both AIS channels simultaneously and HTTP-POSTs filtered JSON to a Cloudflare Worker (~2–10 s latency, no rate limits). Indoor/attic 162 MHz dipole: ~5–15 NM LOS; rooftop marine whip: ~30–50+ NM LOS. |
+| **AISHub (`aishub.net`)** | **Free barter exchange** (contribute a local SDR feed → receive aggregated REST JSON/XML/CSV or NMEA) | **Allowed** in commercial/public apps with attribution (`Data: AISHub contributors` + link to `https://www.aishub.net`). **No reselling/forwarding raw feeds.** | ~1 req/min API polling. Pairs well with an own SDR for redundancy and North Bay / Vallejo coverage behind terrain. |
+| **Open Waters AIS (`openwaters.io`)** | Open replacement for AISStream (`wss://ais.openwaters.io/v1/stream`, GeoJSON bbox API; `aiscast` is AGPL-3.0) | Free for personal use; commercial app use requires contributing a receiver (within volume limits) or a paid plan | SF Bay coverage depends on active local feeders. |
+| **AISStream (`aisstream.io`)** | Previously free WebSocket | **Do not use** — shutting down permanently **2026-12-31**; new signups and API keys already disabled | — |
+| **MarineTraffic / VesselFinder / Spire** | Commercial paid APIs | Paid license only (scraping violates ToS) | — |
+| **Digitraffic / NOAA MarineCadastre** | Open government data | Free / CC-BY | Digitraffic is Northern Europe only; MarineCadastre is historical only (USCG NAIS has no public live stream). |
+
+### What SF Bay ferries broadcast & technical catches
+
+- **Mainline SF Bay Ferry & Golden Gate Ferry vessels:** under
+  **33 CFR § 164.46**, passenger vessels certificated for > 150 passengers or
+  ≥ 65 ft must broadcast **Class A AIS** (e.g. *Hydrus* MMSI `367765240`).
+  ITU-R M.1371 reporting intervals: **2 s** cruising (> 23 kn), **6 s** at
+  14–23 kn (2 s turning), **10 s** at 0–14 kn (3.3 s turning), and **3 min**
+  when moored (< 3 kn).
+- ***MV Woodstock* (45 ft, 31 passengers):** below the mandatory Class A
+  threshold; may run Class B (~30 s underway / 3 min stopped, lower power) or
+  no transponder. Needs an over-the-air SDR check during shuttle hours.
+- **Trip matching is the hard part:** AIS broadcasts MMSI, position, speed,
+  heading and nav status—not GTFS trip IDs. Mapping vessels to scheduled
+  sailings requires pier geofences, corridor/heading matching, and careful
+  handling of deadhead runs, multi-stop trips, vessel swaps, and spare boats
+  moored near active berths.
+
+### Open verification before a spec
+
+- Catalogue exact MMSIs for the active SF Bay Ferry, Golden Gate Ferry, and
+  (if equipped) *MV Woodstock* fleets via SDR capture.
+- Measure actual Bay-wide line-of-sight reception (Central Bay vs Richmond,
+  South SF, Vallejo/Mare Island) and confirm AISHub contributor density in
+  the North Bay.
+
+## Already specified, not built
+
+See [README.md](README.md): the commute model, the Live Activity "On my
+way", share links and the App Clip, and connections beyond the timetable.
+Golden Gate Ferry is planned for the release after beta 2.

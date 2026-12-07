@@ -1,5 +1,44 @@
 # The commute model: your route, the direction and your time to the terminal
 
+> **Owner decision 2026-12-06 (settings, supersedes section 3's per-terminal
+> minute adjustment):** the "Your timing" settings become two things, in
+> friendly words.
+> 1. **A pace choice** that scales the time WhenBoat works out, as a
+>    percentage of the travel time, not minutes. It must read as "how fast
+>    you get to the terminal". The owner's examples: "I usually need a few
+>    more minutes (be conservative)" and "I'm fast (I'm a fast runner or
+>    will ignore red lights)", "or something fun". Exact labels, the number
+>    of steps and the percentages are to be proposed for the owner to pick.
+> 2. **An explicit buffer** below it: extra minutes to arrive early
+>    ("because maybe the line gets long"). **Default 0.**
+>
+> **Location (owner, same day): "We should just ask for location."** The
+> app asks for location as part of setup (one clear ask with the reason),
+> rather than hiding it behind a Settings switch with typed minutes as the
+> normal path. This reverses travel-time.md's "off by default, the toggle
+> is the only thing that prompts". If the rider declines, the app still
+> works on a plain default time to the terminal, changeable in Settings,
+> and never nags.
+>
+> **Be automatically smart (owner, same day):** "Just be automatically
+> smart and try to do the right thing every time." With location:
+> - pick the **closest terminal** as where you're leaving from, across all
+>   terminals and not only the two ends of one saved route (this moves
+>   "several routes, location choosing the route" from Deferred into scope);
+> - **assume the likely destination** for that terminal;
+> - **remember earlier trips on the device** and assume the return journey
+>   later the same day (out in the morning from A to B means B to A in the
+>   evening).
+> A manual pick always wins and is one tap. What is remembered is terminal
+> pairs and times only, never coordinates, on the device only. The typed
+> screen is only the fallback for a rider who refuses location.
+>
+> The typed "Time to {terminal}: 10 min" steppers go away as the main
+> control. Still to settle in the revision: what a rider without location
+> sets (a typed time is the only basis there), how the faster choice is
+> floored so it stays conservative, and that the default margin changes
+> from today's 5 minutes (2 in Woodstock) to 0.
+>
 > **Owner decision 2026-12-06 (wording):** on the way the headline is
 > option A, `You have 14 min` (owner: "A: You have 14 min"), with one line
 > under it such as `On track · 5 min to spare` or the `Can't walk to the
