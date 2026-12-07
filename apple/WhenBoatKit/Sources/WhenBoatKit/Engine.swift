@@ -388,7 +388,7 @@ public enum Engine {
         /// The commute model's basis for today's sailings (nil for a plan of
         /// the older kind): the minutes, whether they are from the band
         /// (`fromBand`), and whether the drive figure raised them.
-        let tripBasis: (minutes: Int, fromBand: Bool, driveFloor: Bool)?
+        let tripBasis: TripBasis?
         /// The rider is at FROM (the commute model's `atFrom`).
         var atFrom: Bool { plan.trip?.atFrom ?? false }
         let all: [Evaluated]
@@ -421,8 +421,8 @@ public enum Engine {
             if let trip = plan.trip {
                 // The commute model (commute-model.md "The candidate, the hold and the basis").
                 self.held = nil
-                self.fromDriveBand = tripLine
                 let rows = Engine.tripRows(trip, board: board, now: now, plan: plan, near: near, typed: typed, departsToday: departsToday)
+                self.fromDriveBand = rows.basis.drives
                 tripBasis = rows.basis
                 basisMinutes = rows.basis.minutes
                 all = rows.all

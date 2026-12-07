@@ -24,8 +24,9 @@ public struct TripPlan: Hashable, Sendable {
     public var atFrom: Bool
     /// At another tabled terminal: no reach classes.
     public var suppressReach: Bool
-    /// The time in use may be a drive's, so a leave-by takes the
-    /// from-terminal's boarding-line allowance.
+    /// The usual time takes the from-terminal's boarding-line allowance
+    /// (`Pace.usualTakesLine`). Rows on the basis take the basis's own
+    /// (`Pace.rowTravel`): a band's mode, or the drive floor's.
     public var line: Bool
     /// When the gate result behind `atFrom` or `suppressReach` goes stale
     /// with its fix: the answer changes then.
@@ -43,8 +44,8 @@ public struct TripPlan: Hashable, Sendable {
 
 extension Engine {
     /// The basis of today's sailings: its minutes, whether they are from the
-    /// band, and whether the drive figure raised them.
-    typealias TripBasis = (minutes: Int, fromBand: Bool, driveFloor: Bool)
+    /// band, whether the drive figure raised them, and whether rows on it take the line.
+    typealias TripBasis = (minutes: Int, fromBand: Bool, driveFloor: Bool, drives: Bool)
 
     /// Today's rows for a trip ("The candidate, the hold and the basis"):
     /// basis 0 at the terminal (no pace, no buffer, no line), else the usual
@@ -59,29 +60,33 @@ extension Engine {
             var gate = plan.with(accessMinutes: 0)
             gate.marginMinutes = 0
             gate.line = nil
-            return ((0, false, false), typed.map { departsToday($0) ? Self.evaluate($0.sailing, now: now, plan: gate) : $0 })
+            return ((0, false, false, false), typed.map { departsToday($0) ? Self.evaluate($0.sailing, now: now, plan: gate) : $0 })
         }
         let key = trip.held.map { PaceHoldKey(terminal: board.from.id, mode: $0.key.mode, usualMinutes: t, pace: trip.pace) }
         let held = trip.held.flatMap { $0.key == key && $0.key.mode == trip.mode ? $0 : nil }
         var b = PaceHold.basis(near: near, held: held, usual: t, hereBand: trip.hereBand)
         var floor = false
-        if !b.fromBand, near, trip.mode == nil, let drive = trip.driveFloor {
-            // The drive figure can only add time.
+        // Beyond the walk table at any hour (not only near departure, as on Android and the web): the drive
+        // figure can only add time.
+        if !b.fromBand, trip.mode == nil, let drive = trip.driveFloor {
             let beyond = Pace.beyondWalkBasis(usual: t, driveBand: drive, pace: trip.pace)
             if beyond.source == .driveFloor {
                 b = PaceHold.Basis(basis: beyond.minutes, fromBand: false)
                 floor = true
             }
         }
-        let all =
-            b.basis == t
-            ? typed
-            : typed.map { e in
-                guard departsToday(e) else { return e }
-                let row = Pace.rowBasis(basis: b.basis, usual: t, effectiveDeparture: e.effectiveDeparture, now: now)
-                return row == t ? e : Self.evaluate(e.sailing, now: now, plan: plan.with(accessMinutes: row), fromDriveBand: trip.line)
-            }
-        return ((b.basis, b.fromBand, floor), all)
+        // pace/cases.json `rowTravel`: rows on T keep the usual time's own line; rows on the basis take the basis's.
+        let source: Pace.BasisSource = b.fromBand ? .band : floor ? .driveFloor : .usual
+        let bandMode = held?.key.mode ?? trip.mode
+        let drives = source == .band ? bandMode == .drive : source == .driveFloor ? true : trip.line
+        let all = typed.map { e -> Evaluated in
+            let r = Pace.rowTravel(
+                today: departsToday(e), basis: b.basis, usual: t, source: source, bandMode: bandMode, usualDrives: trip.line,
+                effectiveDeparture: e.effectiveDeparture, now: now)
+            return r.minutes == t && r.drives == trip.line
+                ? e : Self.evaluate(e.sailing, now: now, plan: plan.with(accessMinutes: r.minutes), fromDriveBand: r.drives)
+        }
+        return ((b.basis, b.fromBand, floor, drives), all)
     }
 
     /// `Departs in 8 min`, `You're at the terminal · 5:20 ferry`, and the next boat the same day.

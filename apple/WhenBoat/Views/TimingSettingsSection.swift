@@ -58,7 +58,12 @@ struct TimingSettingsSection: View {
         }
         if on {
             Section {
-                Picker("Getting there", selection: $model.settings.gettingThere) {
+                // Any choice here answers `Not walking?` too (as on Android and the web).
+                Picker(
+                    "Getting there",
+                    selection: Binding(
+                        get: { model.settings.gettingThere }, set: { model.answerGettingThere(GettingThere(setting: $0)) })
+                ) {
                     ForEach(Pace.gettingThere, id: \.id) { option in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(option.label)
@@ -116,7 +121,7 @@ struct TimingSettingsSection: View {
     /// stays at the trailing edge (stacked at accessibility text sizes).
     /// VoiceOver reads `Time to San Francisco Ferry Building`, `10 minutes`.
     private func typedRow(_ id: String, name: String) -> some View {
-        let minutes = model.settings.terminals[id]?.typedMinutes ?? PaceConstants.defaultMinutes
+        let minutes = model.settings.typedTime(id)?.typedMinutes ?? PaceConstants.defaultMinutes
         let picker = Picker("Time to \(name)", selection: typed(id)) {
             ForEach(choices(id), id: \.self) { Text("\($0) min").tag($0) }
         }
@@ -190,13 +195,13 @@ struct TimingSettingsSection: View {
 
     /// The short list (5, 10, 15, 20, 30, 45, 60), with the rider's own number when it isn't one of them.
     private func choices(_ terminal: String) -> [Int] {
-        let current = model.settings.terminals[terminal]?.typedMinutes ?? PaceConstants.defaultMinutes
+        let current = model.settings.typedTime(terminal)?.typedMinutes ?? PaceConstants.defaultMinutes
         return Array(Set(PaceConstants.typedChoices + [current])).sorted()
     }
 
     private func typed(_ terminal: String) -> Binding<Int> {
         Binding(
-            get: { model.settings.terminals[terminal]?.typedMinutes ?? PaceConstants.defaultMinutes },
+            get: { model.settings.typedTime(terminal)?.typedMinutes ?? PaceConstants.defaultMinutes },
             set: { model.setTypedMinutes($0, terminal: terminal) })
     }
 
@@ -239,15 +244,30 @@ struct TripMemoryView: View {
                 entry, index: index, name: { model.store.terminal($0)?.name ?? $0 }, appName: app, timeZone: zone,
                 style: model.settings.clockStyle)
         }
-        let dates = rows.reduce(into: [String]()) { if !$0.contains($1.date) { $0.append($1.date) } }
-        // Each day is a heading; today's reads `Today`.
-        let today = WBTime.longDate(WBTime.localDate(model.now, zone))
+        let localDates = model.rememberedTrips.reduce(into: [String]()) { if !$0.contains($1.date) { $0.append($1.date) } }
+        // Each day is a heading: `Today`, `Yesterday`, else the date.
+        let today = WBTime.localDate(model.now, zone)
+        let pick = model.tripDevice.pick.map {
+            TripMemoryText.pickRow($0, name: { model.store.terminal($0)?.name ?? $0 }, timeZone: zone, style: model.settings.clockStyle)
+        }
         Form {
-            if rows.isEmpty {
+            if let pick {
+                Section("Your choice now") {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(pick.title).foregroundStyle(WB.ink)
+                        Text(pick.detail).font(.wbZone).foregroundStyle(WB.ink2)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(pick.spoken)
+                }
+            }
+            if rows.isEmpty, pick == nil {
                 Section { Text("No trips remembered.").foregroundStyle(WB.ink2) }
             }
-            ForEach(dates, id: \.self) { date in
-                Section(date == today ? "Today" : date) {
+            ForEach(localDates, id: \.self) { local in
+                let date = WBTime.longDate(local)
+                Section(TripMemoryText.heading(local, today: today)) {
                     ForEach(rows.filter { $0.date == date }) { row in
                         VStack(alignment: .leading, spacing: 3) {
                             Text(row.title).foregroundStyle(WB.ink)
@@ -262,7 +282,7 @@ struct TripMemoryView: View {
             }
             Section {
                 Button("Forget my trips", role: .destructive) { confirm = true }
-                    .disabled(rows.isEmpty)
+                    .disabled(rows.isEmpty && pick == nil)
                     .accessibilityIdentifier("memory-forget")
             } footer: {
                 Text(Self.footer(app: app, companion: model.config.fixedPair != nil)).font(.wbZone)

@@ -512,10 +512,14 @@ extension ReminderPlanner {
             // The commute model keeps the rule exactly (commute-model.md "The
             // reminder sheet"): the estimate applies only when it is above `T`,
             // so a held basis below `T` never lowers the sheet's default.
-            guard let basis = ctx.tripBasis, basis.fromBand || basis.driveFloor, ctx.near, basis.minutes > plan.accessMinutes,
-                !trip.atFrom, ctx.departsToday(e), WBTime.millis(e.effectiveDeparture) <= WBTime.millis(now) + horizon
+            // Beyond the walk table the drive floor applies to every one of today's boats, as the rows use it
+            // (pace/cases.json `rowTravel`), so an alert set here fires at the row's leave-by; a band only near
+            // departure, within the horizon.
+            let inHorizon = ctx.near && WBTime.millis(e.effectiveDeparture) <= WBTime.millis(now) + horizon
+            guard let basis = ctx.tripBasis, basis.driveFloor || (basis.fromBand && inHorizon), basis.minutes > plan.accessMinutes,
+                !trip.atFrom, ctx.departsToday(e)
             else { return SheetDefault(minutes: base, caption: []) }
-            let raised = basis.minutes + e.lineMinutes
+            let raised = basis.minutes + Engine.lineMinutes(plan, scheduledDeparture: e.scheduled, fromDriveBand: basis.drives)
             guard raised > base else { return SheetDefault(minutes: base, caption: []) }
             var about = FootnoteBasis.driveFloor(minutes: basis.minutes)
             if basis.fromBand, let held = trip.held {

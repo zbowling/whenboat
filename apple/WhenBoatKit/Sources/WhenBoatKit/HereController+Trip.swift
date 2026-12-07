@@ -95,6 +95,14 @@ extension HereController {
         }
     }
 
+    /// `Pace.refixAt`'s inputs for the trip on screen, from the last `tripHere`.
+    struct TripRefix {
+        var setting: String
+        var walk: Pace.RefixBand?
+        var drive: Pace.RefixBand?
+        var gateFixAt: Date?
+    }
+
     /// The band to the terminal in hand in a mode, or why none (`Travel.band`).
     var needsConfirm: Bool {
         if let h = nearHold, h.challenger != nil { return true }
@@ -193,6 +201,11 @@ extension HereController {
             let key = PaceHoldKey(terminal: from, mode: mode, usualMinutes: t, pace: settings.pace)
             paceHold = PaceHold.next(paceHold, .fix(key: key, near: near, band: used?.pace))
         }
+        // What the next fix is due by (pace/cases.json `refixAt`): the band the answer uses, and a gate fix.
+        tripRefix = TripRefix(
+            setting: setting, walk: walk.map { Pace.RefixBand(observedAt: $0.band.observedAt, hiMinutes: $0.band.hiMinutes) },
+            drive: drive.map { Pace.RefixBand(observedAt: $0.band.observedAt, hiMinutes: $0.band.hiMinutes) },
+            gateFixAt: gate == from ? fix.observedAt : nil)
         let beyond = GettingThere(setting: setting) == .walk && walk == nil ? drive?.pace.minutes : nil
         var here: Here
         if let mode = choice.mode, let used {

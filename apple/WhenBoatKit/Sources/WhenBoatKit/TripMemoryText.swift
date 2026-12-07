@@ -59,13 +59,9 @@ public enum TripMemoryText {
             parts.append("\(est.hi) min \(est.mode.rawValue) away")
             spokenParts.append("\(est.hi) minute \(est.mode.rawValue) away")
         }
-        var kind: String?
-        if e.picked {
-            kind = "you picked this"
-        } else if e.guessed {
-            kind = "\(appName)'s guess"
-        }
-        if e.seeded { kind = [kind, "from your old commute"].compactMap { $0 }.joined(separator: " · ") }
+        // Exactly one, in the spec's order (as on Android and the web).
+        let kind: String? =
+            e.picked ? "you picked this" : e.guessed ? "\(appName)'s guess" : e.seeded ? "from your old commute" : nil
         let title = "\(name(e.from)) → \(name(e.to))"
         let date = WBTime.longDate(e.date)
         let detail = parts.joined(separator: " · ")
@@ -75,5 +71,24 @@ public enum TripMemoryText {
         return TripMemoryRow(
             id: "\(index)|\(e.date)|\(e.near ?? "")|\(e.from)|\(e.to)", date: date, title: title, detail: detail, kind: kind,
             spoken: spoken)
+    }
+
+    /// The day heading: `Today`, `Yesterday`, else `Friday, December 4` (as on Android and the web).
+    public static func heading(_ date: String, today: String) -> String {
+        date == today ? "Today" : date == WBTime.addDays(today, -1) ? "Yesterday" : WBTime.longDate(date)
+    }
+
+    /// The stored pick while there is one: device data like the memory, so
+    /// the list names it (commute-model.md, Pinned), in the web's and
+    /// Android's words, under `Your choice now`.
+    public static func pickRow(_ pick: TripPick, name: (String) -> String, timeZone: String, style: ClockStyle) -> TripMemoryRow {
+        let at = WBTime.full(pick.setAt, timeZone, style)
+        var parts = ["your choice at \(at)"]
+        if !pick.at.isEmpty { parts.append("picked near \(pick.at.map(name).joined(separator: " or "))") }
+        parts.append("kept for 2 hours after you last look")
+        let title = "\(name(pick.from)) → \(name(pick.to))"
+        return TripMemoryRow(
+            id: "pick", date: "", title: title, detail: parts.joined(separator: " · "), kind: nil,
+            spoken: (["\(name(pick.from)) to \(name(pick.to))"] + parts).joined(separator: ", ") + ".")
     }
 }
