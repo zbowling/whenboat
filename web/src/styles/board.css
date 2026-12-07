@@ -655,6 +655,8 @@ button.adv-header:hover {
 .lw-in {
   display: flex;
   flex-wrap: wrap;
+  /* The selected row's words are a heavier face than its arrival: one baseline. */
+  align-items: baseline;
   margin-inline-start: calc(-1 * var(--join));
 }
 
@@ -662,11 +664,28 @@ button.adv-header:hover {
   padding-inline-start: var(--join);
 }
 
+/* The arrival's own text starts where the words do, and its dot hangs in
+   the --join gutter before it. So when the arrival is itself too long for
+   the row (200% zoom, `arrives 12:10 Mon Dec 14`) and breaks, its second
+   line starts at the row's edge too, never under the clipped gutter. */
+.lw .arr {
+  padding-inline-start: var(--join);
+}
+
 .lw .dot {
   display: inline-block;
   width: var(--join);
+  margin-inline-start: calc(-1 * var(--join));
   white-space: pre;
   text-align: center;
+}
+
+/* The selected row's words are emphasised; its arrival stays as quiet as
+   every other row's, as in the apps. */
+.rows tr.sel .lw .arr,
+.tt tr.sel .lw .arr {
+  color: var(--ink2);
+  font-weight: 400;
 }
 
 .sub {

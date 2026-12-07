@@ -71,7 +71,8 @@ class AppViewModel(
     val nav = Navigator()
 
     val settings: StateFlow<AppSettings> =
-        profile.flatMapLatest { it.settings.data }.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
+        // As the timetable names each saved terminal now (Profile.settingsData): read-time, never saved.
+        profile.flatMapLatest { it.settingsData }.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
     val reminders: StateFlow<ReminderState> =
         profile.flatMapLatest { it.reminderStore.state }.stateIn(viewModelScope, SharingStarted.Eagerly, ReminderState())
     val snapshot: StateFlow<TimetableSnapshot> =
@@ -326,7 +327,7 @@ class AppViewModel(
     }
 
     private suspend fun showBoard(link: DeepLink.Board) {
-        val s = profile.value.settings.current()
+        val s = profile.value.settingsNow()
         val route = BrowseRoute(link.from, link.to)
         if (!shows(route)) return
         nav.reset()
@@ -339,7 +340,7 @@ class AppViewModel(
         browse.value = null
         sheets.close()
         val p = profile.value
-        if (p.settings.current().defaultCommute == null) {
+        if (p.settingsNow().defaultCommute == null) {
             openEditor(null)
             return
         }
@@ -360,7 +361,7 @@ class AppViewModel(
         browse.value = null
         sheets.close()
         // A cold start: read the stores, not the screen's defaults.
-        val s = p.settings.current()
+        val s = p.settingsNow()
         val r = p.reminderStore.current()
         val inputs = UiInputs(p.timetable.snapshot.value, s, r.armed, p.now(), ZoneId.systemDefault().id, g.clockFormat(s))
         // With a hold in memory for this route: the first sailing catchable under the sheet's own default.
@@ -399,7 +400,7 @@ class AppViewModel(
         p: Profile = profile.value,
     ) {
         val parts = DeepLink.sailingParts(sailingId)?.takeIf { servesSailing(sailingId) } ?: return
-        val s = p.settings.current()
+        val s = p.settingsNow()
         val r = p.reminderStore.current().armed
         nav.reset(Screen.Timetable(parts.from, parts.to, parts.date))
         sheets.open(parts.from, parts.to, parts.date, sailingId, s, r)

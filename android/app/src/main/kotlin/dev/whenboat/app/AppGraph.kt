@@ -44,6 +44,7 @@ import dev.whenboat.app.reminders.boardFor
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.ClockPreference
 import dev.whenboat.app.settings.SettingsStore
+import dev.whenboat.app.settings.following
 import dev.whenboat.app.telemetry.TelemetryReporter
 import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.ClockFormat
@@ -52,10 +53,13 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.time.Clock
@@ -83,6 +87,20 @@ class Profile(
 ) {
     /** True for the demo's pinned clock: nothing should wait for time to pass. */
     val clockFrozen: Boolean get() = kind == ProfileKind.Demo
+
+    /**
+     * The saved settings with every terminal id as the timetable that answers
+     * now names it (settings/RetiredTerminals.kt). Read-time only and never
+     * saved back, as on Apple and the web: the stored ids stay as the rider
+     * saved them, so a timetable from before the rename (a rollback, or
+     * ingest that lags the APK) still finds the commute under the id it
+     * knows. Every surface reads settings through this or [settingsData];
+     * [settings] itself is for writes and for what no timetable touches.
+     */
+    suspend fun settingsNow(): AppSettings = settings.current().following(timetable.snapshot.value)
+
+    /** [settingsNow] as a flow: again whenever the settings or the timetable change. */
+    val settingsData: Flow<AppSettings> = combine(settings.data, timetable.snapshot) { s, snapshot -> s.following(snapshot) }
 
     fun now(): Instant = clock.instant()
 }
@@ -347,6 +365,7 @@ class AppGraph(
 
     fun boardLookup(p: Profile): BoardLookup =
         { r ->
+            // For the reminder's pair as the timetable names it now (a renamed terminal).
             p.timetable.snapshot.value
                 .boardFor(r, p.now())
         }
@@ -411,7 +430,8 @@ class AppGraph(
     /** Every data or settings change funnels here: reminders, widget, heads-up, countdown. */
     suspend fun afterDataChange(p: Profile = current) {
         p.timetable.load()
-        val s = p.settings.current()
+        // Renamed terminals are followed as the settings are read, never written back.
+        val s = p.settingsNow()
         p.reminders.reconcile(boardLookup(p), clockFormat(s))
         if (p === current) {
             WidgetUpdater.updateAll(app)

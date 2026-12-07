@@ -81,14 +81,20 @@ export class DataCache {
   /**
    * Saves the latest catalog. The one it replaces stays while its version's
    * day files are cached: until the new version has today's file, those
-   * files answer, and their terminal ids are that catalog's.
+   * files answer, and their terminal ids are that catalog's. False when
+   * storage is full: then nothing is replaced (the old catalog is still the
+   * latest, never lost while its day files answer), `catalogOf` has none for
+   * the new version, and the sync that asked fails and tries again.
    */
-  setCatalog(body: TerminalCatalog, etag: string | null, now: number) {
+  setCatalog(body: TerminalCatalog, etag: string | null, now: number): boolean {
     const prev = this.catalog;
     const old = prev?.body.scheduleVersion;
-    if (prev && old !== undefined && old !== body.scheduleVersion && this.versions().has(old))
-      writeJSON(this.kv, K.keptCatalog(old), prev);
-    writeJSON(this.kv, K.catalog, { body, etag, savedAt: now } satisfies Stored<TerminalCatalog>);
+    const keep = prev && old !== undefined && old !== body.scheduleVersion && this.versions().has(old);
+    if (keep && !writeJSON(this.kv, K.keptCatalog(old), prev)) return false;
+    if (writeJSON(this.kv, K.catalog, { body, etag, savedAt: now } satisfies Stored<TerminalCatalog>)) return true;
+    // The copy just kept would only repeat the latest.
+    if (keep) this.kv.removeItem(K.keptCatalog(old));
+    return false;
   }
 
   /** The cached catalog published with `version`: the latest, or one kept with that version's day files. */
@@ -223,6 +229,21 @@ export function chooseVersion(
   if (manifestVersion && cached.get(manifestVersion)?.includes(today)) return manifestVersion;
   for (const [v, dates] of cached) if (v !== manifestVersion && dates.includes(today)) return v;
   return manifestVersion ?? [...cached.keys()][0] ?? null;
+}
+
+/**
+ * The schedule of the timetable that answers today (the version
+ * boardFromCache reads): the manifest's, unless its version has no file for
+ * today and another cached one does. Then it is that version's own, from
+ * one of its day files, so Settings → About never names a timetable this
+ * browser hasn't got. Null with nothing saved.
+ */
+export function scheduleInUse(c: CacheView, today: string): DepartureBoard["schedule"] | null {
+  const mine = c.manifest?.schedule ?? null;
+  const version = chooseVersion(mine?.version ?? null, c.versions, today);
+  if (version === null || version === mine?.version) return mine;
+  const first = c.versions.get(version)?.[0];
+  return (first ? c.getDay(version, first)?.schedule : null) ?? mine;
 }
 
 /**

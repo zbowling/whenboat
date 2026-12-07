@@ -120,6 +120,95 @@ struct TimetableConnectionTests {
         }
     }
 
+    /// Review 2026-12-06 b: the boat you're on keeps its connection line. A
+    /// rider who has just boarded the shuttle opens the timetable to see
+    /// which Oakland ferry it meets; the `departed` row was built without its
+    /// line (and the note went with it when no other row had one), though
+    /// connections.md lists every boat of the date, past ones included. On
+    /// the real bundled timetable, a minute after a shuttle with a connection
+    /// leaves: that boat is the departed row, and its line is there for it.
+    @Test func theBoatYoureOnKeepsItsConnection() throws {
+        let s = try BundledTimetableTests.sidecar()
+        let morning = BundledTimetableTests.ordinaryMorning(s)
+        let store = BundledTimetableTests.tempStore()
+        _ = BundledTimetable.installIfNeeded(
+            into: store, data: BundledTimetableTests.dataURL, sidecar: BundledTimetableTests.sidecarURL, now: morning)
+        var settings = UserSettings()
+        settings.browsing = true
+        settings.browseRoute = .init(from: "alameda-bohol-circle", to: "jack-london-water-shuttle")
+        settings.clock = .h12
+        let zone = "America/Los_Angeles"
+        let before = try #require(ClockState.make(settings: settings, store: store, now: morning, deviceTimeZone: zone))
+        let lines = Connections.timetable(shown: before.board, store: store, style: .h12, now: morning)
+        let today = WBTime.localDate(morning, zone)
+        let boat = try #require(
+            before.board.sailings.first { $0.serviceDate == today && lines[$0.id] != nil && WBTime.parse($0.scheduledDeparture)! > morning }
+        )
+        let aboard = WBTime.parse(boat.scheduledDeparture)!.addingTimeInterval(60)
+        let state = try #require(ClockState.make(settings: settings, store: store, now: aboard, deviceTimeZone: zone))
+        let departed = try #require(state.departedRow(now: aboard))
+        #expect(departed.id == boat.id)
+        #expect(!state.rows(limit: nil, armed: [], now: aboard).contains { $0.id == boat.id }, "listed only as the boat you're on")
+        let line = try #require(Connections.timetable(shown: state.board, store: store, style: .h12, now: aboard)[departed.id])
+        #expect(line.label == lines[boat.id]?.label, "the same line it had before it left")
+        // The timetable gives the departed row its line, and counts it for the note.
+        let view = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Views/TimetableView.swift"))
+        #expect(view.contains("connection: connections[d.id]"))
+        #expect(view.contains("let listed = [departed].compactMap { $0 } + rows"))
+        #expect(view.contains("listed.contains(where: { connections[$0.id] != nil })"))
+        // As heard: the status and arrival, then the line.
+        let heard = SailingRowModel(
+            id: departed.id, departure: departed.departure, leaveBy: departed.leaveBy, status: departed.status,
+            statusText: departed.statusText, spokenStatus: departed.spokenStatus, selected: false, armed: false,
+            spokenDeparture: departed.spokenDeparture, spokenLeaveBy: departed.spokenLeaveBy, armedAt: nil, connection: line.label,
+            spokenConnection: line.spoken, arrival: departed.arrival, spokenArrival: departed.spokenArrival
+        ).spokenLabel
+        #expect(heard.contains(", departed, arrives at "))
+        #expect(heard.hasSuffix(". \(try #require(line.spoken))"))
+
+        // Third review 2026-12-06: Woodstock, the app this rider is using, had no departed row
+        // at all, so the boat and its line left the list the moment it sailed. Its timetable
+        // lists the row too, built as Woodstock builds every row: no arrival, shown or heard.
+        let woodstock = departed.rowModel(day: nil, connection: line, arrivals: false)
+        #expect(woodstock.statusText == "departed" && woodstock.arrival == nil && woodstock.spokenArrival == nil)
+        #expect(woodstock.connection == line.label)
+        #expect(woodstock.spokenLabel == "\(departed.spokenDeparture) ferry, departed. \(try #require(line.spoken))")
+        #expect(!woodstock.spokenLabel.contains("arrives"))
+        // WhenBoat's row is the same with its arrival.
+        let whenboat = departed.rowModel(day: nil, connection: line, arrivals: true)
+        #expect(whenboat.arrival == departed.arrival && whenboat.spokenLabel == heard)
+        // The timetable asks the state, not the gate the main screen's rows use
+        // (`SailingRowData.departed`, nil in Woodstock); the main screen keeps its gate.
+        #expect(view.contains("let departed = s.departedRow(now: model.now)"))
+        #expect(!view.contains("SailingRowData.departed("))
+        let clock = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Views/ClockScreen.swift"))
+        #expect(clock.contains("if let d = SailingRowData.departed(s, now: model.now)"))
+        #expect(clock.contains("rowModel(day: day, connection: connection, arrivals: arrivals && Self.showsArrivals)"))
+    }
+
+    /// The rules are San Francisco Bay's (their terminal ids are that
+    /// region's): a board of any other region gets none and asks for no
+    /// ferry boards, even with the same terminal ids (as on Android).
+    @Test func anotherRegionHasNoRules() {
+        #expect(Connections.rules(for: "sfbay") == Connections.rules)
+        #expect(Connections.rules(for: "puget").isEmpty)
+        let c = Fixtures.find(Self.operatorCases, "operator-tue-thu")
+        var shown = Fixtures.decode(DepartureBoard.self, c["shown"]!)
+        #expect(shown.region == "sfbay")
+        let ferries = (c["ferries"] as! [Any]).map { Fixtures.decode(DepartureBoard.self, $0) }
+        #expect(
+            !Connections.timetable(shown: shown, style: .h12) { from, to in ferries.first { $0.from.id == from && $0.to.id == to } }.isEmpty
+        )
+        shown.region = "puget"
+        var asked = 0
+        let lines = Connections.timetable(shown: shown, style: .h12) { from, to in
+            asked += 1
+            return ferries.first { $0.from.id == from && $0.to.id == to }
+        }
+        #expect(lines.isEmpty)
+        #expect(asked == 0)
+    }
+
     /// Timetables only (connections.md, Where it shows): no surface but the
     /// timetable reads the lines. Widgets, complications, the watch, the
     /// Live Activity, notifications and reminders, App Intents, the menu bar

@@ -88,8 +88,11 @@ const arrivalJoins = (l: Locator) =>
       const oneLine = (rs: DOMRect[]) => new Set(rs.map((x) => Math.round(x.top))).size === 1;
       // The words may wrap on their own at the narrowest widths, as they always have.
       if (!oneLine(tr)) return `broken: ${lw.textContent}`;
-      const lastWords = Math.max(...wr.map((x) => Math.round(x.top)));
-      const sameLine = lastWords === Math.round(tr[0]!.top);
+      // The same line when the arrival's middle is within the last words' box: the selected
+      // row's words are a heavier face than its arrival, whose text box needn't start at the same pixel.
+      const last = wr.reduce((a, b) => (b.top > a.top ? b : a));
+      const mid = (tr[0]!.top + tr[0]!.bottom) / 2;
+      const sameLine = mid > last.top && mid < last.bottom;
       if (sameLine && dot.left >= box.left && dot.right <= box.right) return "inline";
       if (!sameLine && dot.right <= box.left + 0.5 && tr[0]!.left - box.left < 1) return "wrapped";
       return `broken: ${lw.textContent}`;
@@ -195,6 +198,65 @@ for (const width of [390, 320])
     expect((await arrivalJoins(page.locator("#tt-days"))).filter((j) => j.startsWith("broken"))).toEqual([]);
     expect(await noHorizontalScroll(page)).toBe(true);
   });
+
+// Review 2026-12-06 (section B): at 200 % zoom the arrival is itself wider than
+// the row and breaks; its second line started in the clipped gutter, losing
+// its first characters.
+test("200% zoom: an arrival too long for the row breaks, and no line of it is clipped", async ({ page }) => {
+  await page.setViewportSize({ width: 195, height: 422 });
+  await openBoard(page, { prefs: COMMUTE_PREFS });
+  for (const scope of ["#rows", "#tt-days"]) {
+    const rows = await page
+      .locator(scope)
+      .locator(".lw")
+      .evaluateAll((els) =>
+        els.map((lw) => {
+          const box = lw.getBoundingClientRect();
+          const r = document.createRange();
+          r.selectNodeContents(lw.querySelector(".arr-t")!);
+          const lines = [...r.getClientRects()].filter((x) => x.width > 0);
+          const dot = lw.querySelector(".dot")!.getBoundingClientRect();
+          return {
+            text: lw.textContent,
+            lines: new Set(lines.map((x) => Math.round(x.top))).size,
+            // Every line of the arrival is inside the row's clip box.
+            clipped: lines.some((x) => x.left < box.left - 0.5 || x.right > box.right + 0.5),
+            // Its dot is beside the words, or off the start of a wrapped line (in the clipped gutter).
+            dot: dot.left >= box.left - 0.5 || dot.right <= box.left + 0.5,
+          };
+        }),
+      );
+    expect(rows.length, scope).toBeGreaterThan(0);
+    // This width must really break the arrival, or the test proves nothing.
+    expect(Math.max(...rows.map((c) => c.lines)), scope).toBeGreaterThan(1);
+    expect(
+      rows.filter((c) => c.clipped || !c.dot),
+      scope,
+    ).toEqual([]);
+  }
+  expect(await noHorizontalScroll(page)).toBe(true);
+});
+
+// Review 2026-12-06 (section B): the selected row's emphasis took its arrival with it.
+test("the selected row emphasises its words, not its arrival (as in the apps)", async ({ page }) => {
+  await openBoard(page, { prefs: COMMUTE_PREFS });
+  const style = (sel: string) =>
+    page
+      .locator(sel)
+      .first()
+      .evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return { color: cs.color, weight: cs.fontWeight };
+      });
+  for (const scope of ["#rows", "#tt-days"]) {
+    const quiet = await style(`${scope} tr:not(.sel) .lw .arr-t`);
+    expect(await style(`${scope} tr.sel .lw .arr-t`), scope).toEqual(quiet);
+    expect(quiet.weight).toBe("400");
+    // The words keep their emphasis.
+    expect((await style(`${scope} tr.sel .lw .w`)).weight, scope).toBe("500");
+    expect((await style(`${scope} tr.sel .lw .w`)).color, scope).not.toBe(quiet.color);
+  }
+});
 
 test("200% zoom: the longest figure (1 hr 30 min, 24-hour times) still fits the panel", async ({ page }) => {
   await page.setViewportSize({ width: 195, height: 422 });

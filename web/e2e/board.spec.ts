@@ -297,6 +297,20 @@ test("realtime overlay: estimates and cancellations are words", async ({ page })
   await expect(page.locator("#net")).toBeHidden();
 });
 
+// Review 2026-12-06 (section B): `past leave time est. 5:28, arrives at 5:45 PM`
+// split the row words from the arrival.
+test("a row with an estimate and no button is heard in the order shown: words, arrival, estimate", async ({ page }) => {
+  await openBoard(page, {
+    prefs: COMMUTE_PREFS,
+    at: "2026-12-07T17:01:00-08:00",
+    mock: { realtime: "fixture", realtimeAt: "2026-12-07T17:00:00-08:00" },
+  });
+  const row = page.locator('#rows tr[data-sailing-row*=":A1:"]');
+  await expect(row.getByRole("button")).toHaveCount(0);
+  expect((await rowTexts(page))[0]).toBe("5:20 past leave time · arrives 5:45 est. 5:28");
+  await expect(row.getByRole("cell", { name: /^past leave time\s*, arrives at 5:45 PM\s*est\. 5:28$/ })).toHaveCount(1);
+});
+
 test("delayed live updates get the one status line", async ({ page }) => {
   await openBoard(page, {
     prefs: COMMUTE_PREFS,

@@ -16,5 +16,7 @@ WB_WATCH_APP_GROUP = group.$(WB_BUNDLE_PREFIX).watch
 WB_API_BASE = https:/$()/api.whenboat.com
 WB_API_BASE[config=Debug] = http:/$()/localhost:8787
 WB_SITE_BASE = https:/$()/whenboat.com
+// No App Transport Security exception in any Info.plist: Release talks https
+// only, and a Debug build reaches http://localhost without one.
 
 #include? "Local.xcconfig"

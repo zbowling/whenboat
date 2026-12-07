@@ -61,12 +61,10 @@ final class ReminderScheduler {
 
     // MARK: Persistence (the source of truth for the bell markers)
 
-    /// Reconcile's own writes go here; the rider's go through `reminders`
-    /// (`put`, `remove`, `noteChanged`), which records them for every writer.
-    var armed: [ArmedReminder] {
-        get { reminders.armed }
-        set { reminders.armed = newValue }
-    }
+    /// What is armed. Read only: every change goes through `reminders`, one
+    /// locked read-modify-write each, so none puts back a list read before
+    /// another writer's change (review 2026-12-06 b, finding 4).
+    var armed: [ArmedReminder] { reminders.armed }
 
     // MARK: Permission
 
@@ -106,9 +104,10 @@ final class ReminderScheduler {
             from: board.from, to: board.to, scheduledDeparture: WBTime.parse(sailing.scheduledDeparture)!, fireAt: fireAt,
             accessMinutes: access, marginMinutes: margin, sound: sound, timeZone: board.timeZone,
             title: plan.text.title, body: plan.text.body)
-        // A refused request leaves the alert that was armed, armed (finding 6).
-        if let failure = await schedule(reminder, trigger: .at(fireAt, zone: board.timeZone)) { return .failed(failure) }
-        reminders.put(reminder)
+        // Saved, then handed to the OS (`SavedReminders.arm`): a reconcile that
+        // places a request for this key meanwhile places this one. A refused
+        // request leaves the alert that was armed, armed (finding 6).
+        if let failure = await reminders.arm(reminder, in: queue, clock: AppConfig.current.clock) { return .failed(failure) }
 
         let settings = await center.notificationSettings()
         if sound == .horn, settings.soundSetting != .enabled {
@@ -217,30 +216,36 @@ final class ReminderScheduler {
     /// it, in the saved list and in the OS queue (`ReminderPlanner.merge`,
     /// finding 7; `SavedReminders`, code review 2026-12-06 finding 4).
     func reconcile(store: SnapshotStore, now: Date, style: ClockStyle) async -> Reconciled {
-        // The version first: a change between the two reads counts as the rider's.
-        let start = reminders.version
-        let snapshot = armed
+        // The edit version and the list in one locked read.
+        let (start, snapshot) = reminders.snapshot()
         guard !snapshot.isEmpty else { return Reconciled() }
-        var pass = Pass()
+        var pass = Pass(start: start)
         let pending = Set(await center.pendingNotificationRequests().map(\.identifier))
         let allowed = Self.allows(await authorizationStatus())
         for saved in snapshot {
             // Changed by the rider while this awaited the OS: theirs stands.
             guard !reminders.changed(since: start).contains(saved.key) else { continue }
-            let board = store.board(from: saved.from.id, to: saved.to.id, windowStart: saved.serviceDate, days: 2, now: now)
-            let out = ReminderPlanner.reconcile(saved, board: board, now: now, style: style)
+            // Its terminals as the timetable names them now: one armed before a
+            // rename is found on the new pair's board and re-keyed there.
+            let out = ReminderPlanner.reconcile(saved, following: store.terminals, now: now, style: style) {
+                store.board(from: $0, to: $1, windowStart: saved.serviceDate, days: 2, now: now)
+            }
             await carryOut(out, for: saved, pass: &pass, now: now, lost: !pending.contains(saved.key), allowed: allowed)
         }
         // The rider's changes since the snapshot win, and a reminder armed
         // while this ran is kept; reconcile's outcome applies to the rest.
-        let merged = reminders.finishReconcile(snapshot: snapshot, outcome: pass.outcome, touched: pass.touched, since: start)
-        // A request placed for a reminder no longer armed goes, and one the
-        // rider changed meanwhile is theirs again in the OS queue.
-        if !merged.withdraw.isEmpty { center.removePendingNotificationRequests(withIdentifiers: merged.withdraw) }
+        // A request placed for a reminder no longer armed goes, under the
+        // store's lock with the merge (a re-arm can't fall between the two),
+        // and one the rider changed meanwhile is theirs again in the OS queue.
+        let merged = reminders.finishReconcile(
+            snapshot: snapshot, outcome: pass.outcome, touched: pass.touched, since: start, withdraw: { queue.remove($0) })
         // Each as saved when it goes, and none another writer changed after the merge: Siri
-        // re-arming one while an earlier request awaits the OS places its own.
+        // re-arming one while an earlier request awaits the OS places its own. One changed
+        // while its request awaited the OS is placed again as saved (`SavedReminders.settle`).
         if allowed {
-            await reminders.resubmit(merged, now: now) { r in _ = await self.schedule(r, trigger: .at(r.fireAt, zone: r.timeZone)) }
+            await reminders.resubmit(
+                merged, clock: AppConfig.current.clock, withdraw: { self.queue.remove($0) },
+                place: { r in _ = await self.schedule(r, trigger: .at(r.fireAt, zone: r.timeZone)) })
         }
         if !allowed, !pass.outcome.isEmpty {
             pass.found.notices.append(
@@ -255,6 +260,8 @@ final class ReminderScheduler {
     /// for each saved key (absent once ended or removed), and the keys whose
     /// OS requests it placed or withdrew (`ReminderPlanner.merge`).
     private struct Pass {
+        /// The store's edit version this reconcile started from.
+        var start: Int
         var found = Reconciled()
         var outcome: [String: ArmedReminder] = [:]
         var touched: Set<String> = []
@@ -303,11 +310,15 @@ final class ReminderScheduler {
             fired.fireAt = out.fireAt ?? now
             // Saved first: the OS hands it back within a second (`deliver`
             // looks it up by its key, which a re-key just changed).
-            if rekeyed { armed = armed.map { $0.key == saved.key ? fired : $0 } }
+            // One locked write, and not over the rider's change since this began.
+            if rekeyed, !reminders.rekey(saved.key, to: fired, record: false, unlessChangedSince: pass.start) {
+                pass.outcome[saved.key] = saved  // theirs stands (`merge`); followed with the next data
+                return
+            }
             if allowed, await place(fired, .after(1), &pass) {
                 moved(fired)
             } else {
-                if rekeyed { armed = armed.map { $0.key == fired.key ? saved : $0 } }
+                if rekeyed { reminders.rekey(fired.key, to: saved, record: false, unlessChangedSince: pass.start) }
                 pass.outcome[saved.key] = saved  // tried again with the next data, while the boat is still there
             }
         case .moveEarlier:
@@ -380,17 +391,17 @@ final class ReminderScheduler {
     func deliver(key: String, carried: ArmedReminder?, store: SnapshotStore, now: Date, style: ClockStyle) -> Delivery {
         if key.hasPrefix(HeadsUpPlanner.identifierPrefix) { return .present(nil) }
         guard let saved = ReminderPlanner.delivered(key, armed: armed, carried: carried) else { return .present(nil) }
-        let board = store.board(from: saved.from.id, to: saved.to.id, windowStart: saved.serviceDate, days: 2, now: now)
-        let out = ReminderPlanner.deliver(saved, board: board, now: now, style: style)
+        let out = ReminderPlanner.deliver(saved, following: store.terminals, now: now, style: style) {
+            store.board(from: $0, to: $1, windowStart: saved.serviceDate, days: 2, now: now)
+        }
         let r = out.rekey.map(saved.rekeyed) ?? saved
         switch out.action {
         case .show:
             // It sounds now; a renamed trip keeps the reminder under its new key.
             guard let rekey = out.rekey else { return .present(nil) }
-            if armed.contains(where: { $0.key == saved.key }) {
-                armed = armed.filter { $0.key != r.key }.map { $0.key == saved.key ? r : $0 }
-                reminders.noteChanged([saved.key, r.key])
-            }
+            // One locked read-modify-write: an App Intent's change between a
+            // read and a write here would be lost.
+            reminders.rekey(saved.key, to: r, record: true)
             return .present(Rekeyed(saved: saved, rekey: rekey))
         case .drop:
             center.removePendingNotificationRequests(withIdentifiers: [saved.key, r.key])
@@ -416,7 +427,9 @@ final class ReminderScheduler {
             $0.hasPrefix(HeadsUpPlanner.identifierPrefix)
         }
         center.removePendingNotificationRequests(withIdentifiers: stale)
-        guard settings.routineHeadsUp, let commute = settings.defaultCommute, Self.allows(await authorizationStatus()) else { return }
+        // A renamed terminal's id as the timetable names it now (`UserSettings.following`).
+        let commute = settings.following(store.terminals).defaultCommute
+        guard settings.routineHeadsUp, let commute, Self.allows(await authorizationStatus()) else { return }
         let plans = HeadsUpPlanner.plan(
             commute: commute, now: now, deviceTimeZone: TimeZone.current.identifier, style: settings.clockStyle,
             armedKeys: Set(armed.map(\.key))

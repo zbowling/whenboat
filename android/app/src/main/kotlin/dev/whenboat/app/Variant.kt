@@ -18,12 +18,6 @@ enum class Variant(
      */
     val linkScheme: String,
     /**
-     * Whether `https://whenboat.com/board…` and `/sailing/…` links open the
-     * app (WhenBoat's verified host). Woodstock claims no host, and refuses
-     * these links in an explicit intent too.
-     */
-    val webLinks: Boolean,
-    /**
      * WhenBoat's commute surfaces: commutes, the commute heads-up, app
      * shortcuts, the Quick Settings tile and the live countdown. Not in
      * Woodstock v1 (docs/design/woodstock.md, "Not in v1").
@@ -43,8 +37,8 @@ enum class Variant(
      */
     val arrivals: Boolean,
 ) {
-    WhenBoat("whenboat", "whenboat", webLinks = true, commuteSurfaces = true, accessTo = AccessTo.Terminal, arrivals = true),
-    Woodstock("woodstock", "woodstock", webLinks = false, commuteSurfaces = false, accessTo = AccessTo.Dock, arrivals = false),
+    WhenBoat("whenboat", "whenboat", commuteSurfaces = true, accessTo = AccessTo.Terminal, arrivals = true),
+    Woodstock("woodstock", "woodstock", commuteSurfaces = false, accessTo = AccessTo.Dock, arrivals = false),
     ;
 
     companion object {

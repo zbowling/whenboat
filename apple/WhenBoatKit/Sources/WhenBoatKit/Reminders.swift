@@ -156,6 +156,61 @@ public enum ReminderPlanner {
                 summary: summary(dep, board, access: r.accessMinutes, margin: r.marginMinutes, fire: fire)))
     }
 
+    // MARK: A renamed terminal
+
+    /// `reconcile` for a reminder that may have been armed before one of its
+    /// terminals was renamed (review 2026-12-06 b, finding 1, for reminders;
+    /// the web board's `followTerminals`). The reminder's terminals are read
+    /// through `catalog` (`ArmedReminder.following`), `board` gives the board
+    /// for the pair as named now, and the rules run on that. When a terminal
+    /// was renamed and the boat is on that board, the outcome carries a
+    /// `rekey` to the sailing's ids there, the key under the new origin id
+    /// and the new terminals, so the saved reminder, its OS request and the
+    /// row's bell all move to the ids the timetable uses now. Without a
+    /// rename this is `reconcile` on the reminder as saved.
+    public static func reconcile(
+        _ saved: ArmedReminder, following catalog: TerminalCatalog?, now: Date, style: ClockStyle,
+        board: (_ from: String, _ to: String) -> DepartureBoard?
+    ) -> ReminderReconcile {
+        let r = saved.following(catalog)
+        let b = board(r.from.id, r.to.id)
+        var out = reconcile(r, board: b, now: now, style: style)
+        out.rekey = followed(out.rekey, saved: saved, as: r, board: b)
+        return out
+    }
+
+    /// `deliver` for the same reminder: see `reconcile(_:following:…)`.
+    public static func deliver(
+        _ saved: ArmedReminder, following catalog: TerminalCatalog?, now: Date, style: ClockStyle,
+        board: (_ from: String, _ to: String) -> DepartureBoard?
+    ) -> ReminderDelivery {
+        let r = saved.following(catalog)
+        let b = board(r.from.id, r.to.id)
+        var out = deliver(r, board: b, now: now, style: style)
+        out.rekey = followed(out.rekey, saved: saved, as: r, board: b)
+        return out
+    }
+
+    /// The rekey for `saved` once its terminals are `r`'s: the engine's own
+    /// (a renamed trip, found on the new pair's board) with the terminals
+    /// added, or one made here for the sailing found by its trip id. Nil when
+    /// no terminal changed and the engine gave none, or when the boat isn't
+    /// on the board (the reminder then stays under the ids it has).
+    private static func followed(
+        _ rekey: ReminderRekey?, saved: ArmedReminder, as r: ArmedReminder, board: DepartureBoard?
+    ) -> ReminderRekey? {
+        guard r.from != saved.from || r.to != saved.to else { return rekey }
+        if var k = rekey {
+            k.from = r.from
+            k.to = r.to
+            return k
+        }
+        guard let s = locate(r, board: board).sailing else { return nil }
+        return ReminderRekey(
+            tripId: s.tripId, sailingId: s.id,
+            key: key(region: r.region, serviceDate: s.serviceDate, tripId: s.tripId, originId: r.from.id), from: r.from, to: r.to)
+    }
+
     /// The reminder's sailing on `board`, found before rule 1: the sailing
     /// with its service date and trip id. A new timetable version can rename
     /// trip ids, so when the board verifies the date and doesn't list the trip
@@ -340,9 +395,15 @@ public struct ReminderRekey: Hashable, Sendable {
     public var sailingId: String
     /// `{region}|{serviceDate}|{tripId}|{originTerminalId}` with the new trip id.
     public var key: String
+    /// The reminder's terminals under their new ids, when the timetable
+    /// renamed one (`ReminderPlanner.reconcile(_:following:…)`); nil when
+    /// they are unchanged.
+    public var from: TerminalRef?
+    public var to: TerminalRef?
 
-    public init(tripId: String, sailingId: String, key: String) {
+    public init(tripId: String, sailingId: String, key: String, from: TerminalRef? = nil, to: TerminalRef? = nil) {
         self.tripId = tripId; self.sailingId = sailingId; self.key = key
+        self.from = from; self.to = to
     }
 }
 
@@ -354,6 +415,26 @@ extension ArmedReminder {
         r.key = k.key
         r.tripId = k.tripId
         r.sailingId = k.sailingId
+        if let from = k.from { r.from = from }
+        if let to = k.to { r.to = to }
+        return r
+    }
+
+    /// The reminder with its terminals as `catalog` names them now
+    /// (`TerminalCatalog.resolved`): one armed before a terminal was renamed
+    /// keeps the retired id, and a board asked for by that id doesn't exist.
+    /// Only the two terminals change; the key and sailing id follow once the
+    /// boat is found on the new pair's board (`ReminderPlanner.reconcile(_:
+    /// following:…)`). Unchanged when the catalog retires neither, when one
+    /// is gone for good, or when both ends would become one terminal.
+    public func following(_ catalog: TerminalCatalog?) -> Self {
+        guard let catalog, !catalog.retired.isEmpty,
+            let f = catalog.resolved(from.id), let t = catalog.resolved(to.id), f != t, f != from.id || t != to.id,
+            let a = catalog.terminals.first(where: { $0.id == f }), let b = catalog.terminals.first(where: { $0.id == t })
+        else { return self }
+        var r = self
+        r.from = a.ref
+        r.to = b.ref
         return r
     }
 

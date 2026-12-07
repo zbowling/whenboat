@@ -147,6 +147,31 @@ final class WoodstockFlowTests: XCTestCase {
         XCTAssertTrue(control.buttons["Towards Oakland"].waitForSelection())
     }
 
+    /// Third review 2026-12-06: a rider who has just boarded the 6:10 opens
+    /// the timetable to see which ferry it meets. Woodstock had no departed
+    /// row, so the boat and its line were gone the moment it left. A minute
+    /// after it sails the row is first under today: `departed`, no arrival
+    /// (Woodstock shows none), and the same line it had before. It is not a
+    /// button (nothing to remind), and the main screen has no such row.
+    func testTheBoatYouAreOnKeepsItsLineInTheFullTimetable() throws {
+        let app = launch(["-WBWay", "outbound"], now: "2026-12-08T18:11:00-08:00")
+        XCTAssertTrue(app.segmentedControls["direction"].waitForExistence(timeout: 10))
+        XCTAssertFalse(answer(app, containing: "departed").exists, "no departed row on Woodstock's main screen")
+        app.buttons["Full timetable"].tap()
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5))
+        let list = app.collectionViews.firstMatch
+        let row = list.descendants(matching: .any).matching(identifier: "departed-row").firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "the boat you're on is listed")
+        XCTAssertEqual(row.label, "6:10 PM ferry, departed. For the 6:30 PM ferry to San Francisco")
+        XCTAssertFalse(answer(app, containing: "arrives").exists, "Woodstock shows no arrivals")
+        XCTAssertFalse(rows(app).matching(NSPredicate(format: "label BEGINSWITH '6:10 PM ferry'")).firstMatch.exists, "not a button")
+        XCTAssertTrue(app.staticTexts["timetable-connections-note"].exists, "its line counts for the note")
+        let next = rows(app).firstMatch
+        XCTAssertLessThan(row.frame.minY, next.frame.minY, "first in today's section")
+        attach("connections-3-the-boat-youre-on")
+        app.buttons["Done"].tap()
+    }
+
     /// Friday pairs Friday's own boats (connections.md, Friday): the shuttle
     /// runs its weekend table and the ferries their weekday one, so the 9:46,
     /// not the 9:24 the printed schedule marks, is the one for the 10:05.

@@ -117,10 +117,10 @@ test("a row without a button keeps its line, heard from a visually hidden span",
   await expect(row.locator("td.l")).toContainText("past leave time");
   await expect(row.locator("tr.conn")).toHaveText(TWO);
   await expect(row.locator("tr.conn")).toHaveAttribute("aria-hidden", "true");
-  await expect(row.locator("td.l .vh")).toHaveText(`, arrives at 5:22 PM. ${TWO_HEARD}`);
+  await expect(row.locator("td.l .vh")).toHaveText([", arrives at 5:22 PM", `. ${TWO_HEARD}`]);
   // The cell is heard as the row words, the arrival, then the line with their day periods (never the shown "5:30").
   await expect(
-    row.getByRole("cell", { name: /^past leave time ?, arrives at 5:22 PM\. For the 5:30 PM ferry/ }),
+    row.getByRole("cell", { name: /^past leave time ?, arrives at 5:22 PM ?\. For the 5:30 PM ferry/ }),
   ).toHaveCount(1);
   await expect(row.getByRole("cell", { name: /5:30 ferry/ })).toHaveCount(0);
   // A row with a button never repeats it outside the button.

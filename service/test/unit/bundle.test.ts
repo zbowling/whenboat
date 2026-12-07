@@ -176,6 +176,10 @@ describe("committed sfbay snapshot (the real timetable the apps ship)", () => {
     ]);
     expect(sidecar.version).toBe(schedule.version);
     expect(sidecar.license).toBe(LICENSE_NOTE);
+    // Published with the timetable (linked from /licenses): who lists the
+    // license and what it requires, never a note to ourselves.
+    expect(LICENSE_NOTE).toMatch(/Mobility Database lists its license as .*ODC-By.*Attribution required\.$/);
+    expect(LICENSE_NOTE).not.toMatch(/owner|verify|to-?do/i);
     expect(bundle.manifest.operators.map((o) => o.attribution)).toEqual(sidecar.attribution);
     expect(bundle.manifest.links).toEqual({
       terminals: "/v1/regions/sfbay/terminals",

@@ -259,13 +259,42 @@ export class HereSession {
     this.useMyLocation();
   }
 
-  /** A fix from a tap (the switch, or Settings' `Use my location`). Must run synchronously in the tap. */
+  /**
+   * A fix from a tap (the switch, or Settings' `Use my location`). Must run
+   * synchronously in the tap. A browser has no way to ask for the grant but
+   * a fix, so the tap takes one whenever the grant isn't `granted` yet. With
+   * the grant already given it takes none for a route no fix can help (a
+   * bike, transit or other window, or a from-terminal the loaded table
+   * doesn't list): the apps' toggle asks for the permission, never for a
+   * position it can't use. With the grant given and the table not loaded
+   * yet, the table is loaded first and the fix follows only if it lists the
+   * from-terminal.
+   */
   useMyLocation(): void {
     if (!this.supported) return;
     this.#loopKey = null;
     this.#loopStopped = false;
     this.#tableFailed = false;
+    if (this.#access === "granted" && !this.#refused) {
+      if (this.#noUse()) return;
+      // The table isn't in memory yet (it loads only while the switch is on,
+      // so this is the ordinary first switch-on): whether the from-terminal is
+      // listed can't be known inside the tap. No prompt is needed, so the fix
+      // needn't be asked for synchronously: the table first, then a fix only
+      // if the terminal is in it.
+      if (this.#table === undefined) {
+        void this.#locate(false, null, true);
+        return;
+      }
+    }
     void this.#locate(true);
+  }
+
+  /** The route on screen can't use a fix: a mode with no table, or a from-terminal the loaded table doesn't list. */
+  #noUse(): boolean {
+    const r = this.#route;
+    if (!r) return false;
+    return !estimated(r.mode) || (this.#table != null && !(r.from in this.#table.terminals));
   }
 
   /** The board became visible (a show): the hold's 15-minute rule, the grant again, and a fresh trigger. */
@@ -337,12 +366,15 @@ export class HereSession {
 
   /**
    * One fix (a tap's, or an automatic one), unless one is on its way. An
-   * automatic fix needs the table first: with none it makes no request and
-   * the estimate is off (`noTable`). The route is read again when the fix
+   * automatic fix needs the table first, and the route's from-terminal in
+   * it: without them it makes no request and the estimate is off (`noTable`). The route is read again when the fix
    * arrives, since the board may have moved on. `before` is the band a
-   * re-fix replaces: when it brings no new band the timer stops.
+   * re-fix replaces: when it brings no new band the timer stops. `byTap`:
+   * a tap's fix taken after the table (useMyLocation with the grant given):
+   * like an automatic one, except that the switch being saved as on isn't
+   * required (the tap is what is turning it on).
    */
-  #locate(tap: boolean, before: Band | null = null): Promise<void> {
+  #locate(tap: boolean, before: Band | null = null, byTap = false): Promise<void> {
     if (this.#pending) return this.#pending;
     const gen = this.#generation;
     // Synchronously inside the tap, before anything is awaited.
@@ -352,7 +384,9 @@ export class HereSession {
     const run = async () => {
       const table = await this.#ensureTable();
       if (gen !== this.#generation) return;
-      if (!asked && !table) {
+      // Nor without the route's from-terminal in it (as on Android): nothing could be looked up.
+      const from = this.#route?.from;
+      if (!asked && (!table || (from !== undefined && !(from in table.terminals)))) {
         this.#state = this.#state.failed("noTable");
         return;
       }
@@ -365,7 +399,7 @@ export class HereSession {
         const access = await this.#d.provider.access();
         if (gen !== this.#generation) return;
         this.#setAccess(access);
-        if (!(access === "granted" && this.#d.visible() && this.#d.enabled())) {
+        if (!(access === "granted" && this.#d.visible() && (byTap || this.#d.enabled()))) {
           this.#state = this.#state.stopped();
           return;
         }

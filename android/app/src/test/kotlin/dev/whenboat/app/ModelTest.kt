@@ -165,7 +165,7 @@ class ModelTest {
             t.sections
                 .first { it.date == "2026-12-07" }
                 .rows
-                .first { it.departs == "5:20 PM" }
+                .first { it.departs == "5:20" }
         assertEquals("cancelled", row.middle)
         assertEquals(RowState.Cancelled, row.state)
         val m = main(snapshot = cancelled)
@@ -227,10 +227,10 @@ class ModelTest {
         val today = first.rows
         // Boats that have left are gone (as on Apple), except the boat you're on, first until
         // its timetable arrival: at 4:48 the 4:35 (arrives 5:00); then the boats still in port.
-        assertEquals("4:35 PM" to "departed", today.first().departs to today.first().middle)
-        assertEquals(1, today.count { it.departs == "4:35 PM" })
-        assertEquals("leave 5:00 PM", today[1].middle)
-        assertEquals("5:20 PM", today[1].departs)
+        assertEquals("4:35" to "departed", today.first().departs to today.first().middle)
+        assertEquals(1, today.count { it.departs == "4:35" })
+        assertEquals("leave 5:00", today[1].middle)
+        assertEquals("5:20", today[1].departs)
         assertEquals(timetableUiState(inputs(), "sf-ferry-building", "alameda-seaplane", "2026-12-09").focusDate, "2026-12-09")
     }
 
@@ -350,7 +350,7 @@ class ModelTest {
                 .first { it.date == "2026-12-07" }
                 .rows
         val past = rows.last()
-        assertEquals("12:30 AM", past.departs)
+        assertEquals("12:30", past.departs)
         assertEquals("tomorrow", past.day)
         assertEquals("12:30 AM ferry tomorrow, leave by 12:10 AM, arrives at 12:55 AM", past.spoken)
         assertTrue(rows.dropLast(1).all { it.day == null })
@@ -398,7 +398,7 @@ class ModelTest {
         assertEquals(expires, s.nextChange)
         // Without the estimate the next change is the 3-hour mark.
         assertEquals(parseInstant("2026-12-07T13:15:00.001-08:00"), main(browse = sf, now = noon).nextChange)
-        // The full timetable's rows (`leave 5:00 PM · est. 5:15 PM`) wake then too.
+        // The full timetable's rows (`leave 5:00 · est. 5:15`) wake then too.
         assertEquals(expires, timetableUiState(inputs(now = noon, snapshot = withEstimate), sf.from, sf.to, null).nextChange)
     }
 

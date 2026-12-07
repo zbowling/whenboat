@@ -88,6 +88,67 @@ struct HereRouteTests {
         #expect(shortened.driveParkingMinutes == nil)
     }
 
+    /// Review 2026-12-06 b, finding 2: once added, the parking could be
+    /// neither changed nor cleared (the editor hid it for good), and lowering
+    /// `Travel time` ate into it (`Drive 0 min + 15 min parking`). The
+    /// editor's `Parking and walk` row changes it, `Remove parking and walk`
+    /// clears it, and `Travel time` is the travel alone.
+    @Test func parkingKeptApartCanBeChangedAndCleared() {
+        let drive = CommuteWindow(start: "16:00", end: "19:30", accessMinutes: 12, marginMinutes: 5, mode: .drive, placeLabel: "work")
+        let added = drive.addingParking(20)
+        #expect(added.travelMinutes == 12 && added.accessMinutes == 32)
+        // Changed: the whole minutes follow, the travel time stays.
+        let less = added.settingParking(8)
+        #expect(less.accessMinutes == 20 && less.driveParkingMinutes == 8 && less.travelMinutes == 12)
+        // Travel time stepped down: the parking stays whole on top of it.
+        let shorter = added.settingTravelMinutes(5)
+        #expect(shorter.accessMinutes == 25 && shorter.driveParkingMinutes == 20 && shorter.travelMinutes == 5)
+        #expect(added.settingTravelMinutes(0).accessMinutes == 20, "never fewer minutes than the parking the rider gave")
+        // Cleared: the minutes are the travel time again, and nothing says parking.
+        let cleared = added.settingParking(nil)
+        #expect(cleared == drive)
+        var commute = DemoData.commute
+        commute.evening = added
+        #expect(Engine.planSegment(commute.plan(.evening)).text == "Drive 12 min + 20 min parking + 5 min margin")
+        commute.evening = less
+        #expect(Engine.planSegment(commute.plan(.evening)).text == "Drive 12 min + 8 min parking + 5 min margin")
+        commute.evening = cleared
+        #expect(commute.plan(.evening).parkingMinutes == nil)
+        #expect(Engine.planSegment(commute.plan(.evening)).text == "Drive 12 min + 5 min margin")
+        // A saved window whose parking outgrew its minutes (travel time lowered by an earlier build).
+        var stale = added
+        stale.accessMinutes = 15
+        #expect(stale.travelMinutes == 0 && stale.settingTravelMinutes(10).accessMinutes == 25)
+        #expect(stale.settingTravelMinutes(10).parkingMinutes == 15)
+        // Nothing to change without parking kept apart, or for another way of getting there.
+        #expect(drive.settingParking(10) == drive)
+        #expect(added.changingMode(to: .walk).settingParking(nil) == added.changingMode(to: .walk))
+        #expect(added.changingMode(to: .walk).travelMinutes == 32)
+        // A mis-tap to Walk and back keeps the parking with its minutes.
+        #expect(added.changingMode(to: .walk).changingMode(to: .drive) == added)
+        // Third review 2026-12-06: Walk, the minutes stepped down to 10, Drive again. The
+        // kept parking no longer applies to minutes the rider set as a walk; it used to
+        // come back clamped, as `Drive 0 min + 10 min parking`.
+        let walked = added.changingMode(to: .walk).settingTravelMinutes(10)
+        #expect(walked.accessMinutes == 10 && walked.parkingMinutes == nil)
+        let back = walked.changingMode(to: .drive)
+        #expect(back.travelMinutes == 10 && back.driveParkingMinutes == nil)
+        commute.evening = back
+        #expect(Engine.planSegment(commute.plan(.evening)).text == "Drive 10 min + 5 min margin")
+        // The same minutes set again as a walk change nothing.
+        #expect(added.changingMode(to: .walk).settingTravelMinutes(32) == added.changingMode(to: .walk))
+    }
+
+    /// The editor offers both: the stepper on the parking kept apart and the
+    /// way to take it out, and its `Travel time` is the travel alone.
+    @Test func theEditorCanChangeAndClearTheParking() throws {
+        let editor = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Views/CommuteSetupView.swift"))
+        for word in ["window.settingParking($0)", "window.settingParking(nil)", "window.settingTravelMinutes($0)", "window.travelMinutes"] {
+            #expect(editor.contains(word), "\(word)")
+        }
+        #expect(!editor.contains("$window.accessMinutes"), "no control steps the whole minutes past the parking")
+    }
+
     /// Finding 7: with the switch on, a commute window that bikes has no
     /// estimate, so nothing asks for a fix (the screen appearing, pull to
     /// refresh, the switch's tap) and no re-fix waits.
@@ -109,6 +170,43 @@ struct HereRouteTests {
         await c.settle()
         #expect(fake.requested.isEmpty)
         #expect(!c.refixScheduled)
+    }
+
+    /// Review 2026-12-06 b, finding 7: the route's terminal isn't in the
+    /// travel table (a new terminal the bundled table predates), so there is
+    /// no band to work out. Nothing asks the OS for a position: the screen
+    /// appearing, pull to refresh, the switch's tap, a new grant. It used to
+    /// ask every time the screen appeared, for a fix nothing could use.
+    @Test func aTerminalTheTableLacksTakesNoFix() async throws {
+        let screen = DemoScreen()
+        let fake = FakeLocationProvider(.granted(precise: true))
+        fake.fixes = [screen.fix(north: 1600), screen.fix(north: 1600)]
+        var table = try #require(DemoTravel.table(.bay))
+        table.terminals["sf-ferry-building"] = nil
+        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { table })
+        c.setEnabled(true)
+        #expect(screen.typed.from.id == "sf-ferry-building")
+        _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
+        c.show()
+        await c.settle()
+        c.refresh()
+        await c.turnedOn()
+        fake.change(.granted(precise: true))
+        c.hide()
+        c.show()
+        await c.settle()
+        #expect(fake.requested.isEmpty, "no position asked for a terminal without an estimate")
+        #expect(!c.refixScheduled)
+        // The answer is today's.
+        let here = try #require(c.here(for: screen.typed, settings: screen.settings, now: screen.now))
+        #expect(here.status == .off)
+        #expect(screen.located(c).answer.text == screen.typed.answer.text)
+        // The other way (from a terminal the table has) still asks.
+        var back = screen
+        back.settings.browseRoute = back.settings.browseRoute.flipped
+        _ = c.here(for: back.typed, settings: back.settings, now: back.now)
+        await c.settle()
+        #expect(fake.requested.count == 1)
     }
 
     /// Review of the finding 7 fix: the screen shows before its first state

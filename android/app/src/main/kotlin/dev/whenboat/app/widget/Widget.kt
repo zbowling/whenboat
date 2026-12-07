@@ -41,14 +41,16 @@ object WidgetUpdater {
 
     /** The headline size when the answer isn't a leave-by time (`No more boats today`). */
     private const val MESSAGE_SP = 24f
-    private const val TIME_SP = 52f
+
+    /** The leave-by time's size. WidgetNumberClipTest ties the layouts' shadow radius to it. */
+    internal const val TIME_SP = 52f
     private const val MESSAGE_LINES = 3
 
     /**
      * A widget has a fixed box, so its text grows with the system font size only
      * up to here; beyond it lines would be cut by the wave or the edge.
      */
-    private const val MAX_TEXT_SCALE = 1.3f
+    internal const val MAX_TEXT_SCALE = 1.3f
 
     /** From this font scale the small stack drops its last line (`to Alameda Seaplane`) rather than clip it. */
     private const val DROP_DESTINATION_SCALE = 1.3f
@@ -128,7 +130,7 @@ object WidgetUpdater {
         }
         val g = context.graph
         val p = g.current
-        val s = p.settings.current()
+        val s = p.settingsNow()
         // WhenBoat's default commute, or Woodstock's remembered direction (the flavor's VariantUi.kt).
         val state =
             variantWidgetUiState(UiInputs(p.timetable.snapshot.value, s, emptyList(), p.now(), ZoneId.systemDefault().id, g.clockFormat(s)))

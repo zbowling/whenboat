@@ -219,4 +219,19 @@ public struct TerminalCatalog: Codable, Hashable, Sendable {
     public var scheduleVersion: String
     public var terminals: [Terminal]
     public var retired: [Retired]
+
+    /// A saved terminal id as this catalog names it now: itself when the
+    /// catalog lists it, else its replacement through `retired[].replacedBy`
+    /// (a renamed terminal; at most 4 hops, as on the web board's
+    /// `resolveRetired`). Nil when the terminal is gone for good, the chain
+    /// loops or runs longer, or it ends at an id the catalog doesn't list.
+    public func resolved(_ id: String) -> String? {
+        var current = id
+        for _ in 0...4 {
+            if terminals.contains(where: { $0.id == current }) { return current }
+            guard let next = retired.first(where: { $0.id == current })?.replacedBy else { return nil }
+            current = next
+        }
+        return nil
+    }
 }

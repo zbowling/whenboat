@@ -450,19 +450,51 @@ Activity, controls, App Shortcuts, live boat position.
   rider left it, in the list and the OS queue (code review 2026-12-06
   finding 4; `ReminderQueueTests`, which also checks that nothing else
   writes the list). Each read-modify-write of the list or the edit record
-  (`put`, `remove`, `noteChanged`, `finishReconcile`) holds one lock: an
-  in-process `NSLock` per lock file and `flock` on `reminders.lock` in the
-  App Group container (`AppConfig.remindersLockFile`; demo mode
-  `reminders-demo.lock`), so the app and the widget extension never both
-  read version N and write N+1. Reconcile's resubmit places each key as
-  saved when it goes, and leaves one changed after its merge to the writer
-  that changed it. **Remaining window (accepted, unverified on device):**
-  the OS request itself is placed outside the lock (an `await`), and an
-  App Intent places its request before it saves; so if Siri re-arms a key
-  after the resubmit's check but before its own save, and the app's
-  request lands after Siri's, the OS can hold the older time until the
-  next reconcile or re-arm. Cross-process `UserDefaults` coherence through
-  `cfprefsd` is assumed, not tested.
+  (`put`, `remove`, `restore`, `rekey`, `noteChanged`, `finishReconcile`)
+  holds one lock: an in-process `NSLock` per lock file and `flock` on
+  `reminders.lock` in the App Group container
+  (`AppConfig.remindersLockFile`; demo mode `reminders-demo.lock`), so the
+  app and the widget extension never both read version N and write N+1.
+  Second review (2026-12-06 b, finding 4; `SavedRemindersTests`):
+  - The list has no setter. Delivery's re-key and reconcile's fire-now
+    used to read the list, map it and write it back with nothing held
+    between, which dropped an App Intent's `put` made in between. Both are
+    `SavedReminders.rekey` now (reconcile's gives way to a key the rider
+    changed since it began).
+  - Every read (`armed`, `version`, `changed(since:)`, `snapshot()`) takes
+    the lock, and reconcile starts from `snapshot()`: the list and its edit
+    version of one moment, never one writer's list with the version before
+    its record.
+  - **Saved first, then the OS** (`SavedReminders.arm`). `arm` used to
+    place the request and save after the OS accepted it; a reconcile that
+    finished in between saw no change and put the old alert's request back
+    over the new one, so the alert sounded at the old, later time. Saved
+    first, every writer that places a request for the key meanwhile places
+    the saved one. A request the OS refuses takes the save back
+    (`restore`), so the alert that was armed stays armed and pending.
+    While the OS is awaited the saved list already names the new alert
+    (the row's bell can show a moment before the confirmation, which still
+    waits for the OS).
+  - Reconcile's withdrawal runs under the lock with its merge
+    (`finishReconcile(withdraw:)`): a re-arm can't fall between the two
+    and lose its request.
+  - After a request is in, the saved copy is read again
+    (`SavedReminders.settle`, in `arm` and in reconcile's resubmit): if
+    another writer changed it while the OS was awaited, the saved copy is
+    placed again, or its request withdrawn if it was removed. A saved copy
+    that is due, or due within a second (`settleMargin`), is never placed
+    again: the writer that saved it (a reconcile's fire-now) placed
+    `.after(1)`, and a calendar trigger at an instant already past would
+    replace that and never sound. "Due" is read from the injected clock
+    (`AppConfig.current.clock`) each round, not from the `now` `arm`
+    captured before it asked for permission and awaited the OS (third
+    review 2026-12-06; `aFireNowWhileArmAwaitedTheOSKeepsItsRequest`).
+    **Inferred, not observed on a device:** that a past calendar trigger
+    never sounds.
+  **Unverified on device:** two processes' requests reaching the OS in the
+  order they were sent, and cross-process `UserDefaults` coherence through
+  `cfprefsd`, are assumed, not tested (the tests run both writers in one
+  process, on separate defaults objects and one lock file).
 - **A renamed trip** (a new timetable version renamed its trip id; docs/domain/leave-time.md
   "Finding the sailing"): reconcile's `rekey` (`ReminderPlanner.locate`:
   the one sailing with the same service date and scheduled departure, on a
@@ -553,7 +585,19 @@ the menu-bar title):
   above the main screen's rows and first in its date's section of the
   timetable (so on iPad and the Mac window, whose rows are the timetable
   column, it shows there), until its timetable arrival. It is not a button:
-  no reminder, no hint. `ClockState.nextRefresh` wakes at that arrival.
+  no reminder, no hint. `ClockState.nextRefresh` wakes at that arrival
+  (it is in `Engine.nextTextChange`, so the state adds nothing of its own).
+  In the timetable it keeps its connection line and counts for the note
+  (`theBoatYoureOnKeepsItsConnection`). Woodstock's main screen has no
+  such row (`SailingRowData.departed`), but its `Full timetable` lists it
+  like WhenBoat's (`s.departedRow`), built without an arrival
+  (`SailingRowData.rowModel(arrivals: false)`): `6:10  departed`, then
+  `For the 6:30 ferry to San Francisco`. Third review 2026-12-06: it had
+  none, so the shuttle rider this line is for lost it on boarding
+  (`WoodstockFlowTests.testTheBoatYouAreOnKeepsItsLineInTheFullTimetable`).
+- **An armed row** says when its alert sounds, `Reminder set for 4:50 PM`
+  (`SailingRowData.armedAt`, from `AppModel.armedAlerts`), which is the
+  leave-by only when the reminder was armed with the plan's minutes.
 - **Layout.** `SailingRowModel.words` joins the engine's words and the
   arrival with ` · ` and `SailingRow` lays them out with
   `DotSeparatedText`, so a narrow row or an accessibility size breaks at the
@@ -596,7 +640,9 @@ looked at). Both apps draw it with the same `TimetableView` and `SailingRow`.
   Towards Alameda is off in v1 (Q5), so Jack London → Alameda Landing has no
   lines and no note. The terminal catalog doesn't publish `connections` yet
   (Build order step 3), so the apps don't read it; when it does, the catalog's
-  rules replace this copy. The web and Android keep the same copy.
+  rules replace this copy. The web and Android keep the same copy. They are
+  San Francisco Bay's: `Connections.rules(for:)` gives a board of any other
+  region none (`anotherRegionHasNoRules`).
 - **The boards.** `Connections.timetable(shown:store:style:now:)` builds the
   ferry boards (`oakland` → each ferry terminal) from the same cached day
   files and realtime document as the shown board, over the same window (the
@@ -789,6 +835,55 @@ evening window starts at or after the morning one ends). Routes picked
 without a commute use the browsing minutes in Settings → Browsing other
 routes (default 10 + 5).
 
+A drive's parking, once kept apart (`Add to travel time`, or saved that
+way), is its own row: `Parking and walk: 20 min` steps it
+(`CommuteWindow.settingParking`), `Remove parking and walk` clears it (the
+minutes go back to the travel alone and the band takes the terminal's
+usual parking), and `Travel time` shows and steps the travel alone
+(`travelMinutes`, `settingTravelMinutes`), so lowering it never eats into
+the parking. Before, the editor hid the parking for good once added
+(review 2026-12-06 b, finding 2; `parkingKeptApartCanBeChangedAndCleared`).
+Switching to another way of getting there and back keeps the parking with
+its minutes (a mis-tap), unless the rider changes the minutes while it is
+not a drive: those are then the whole minutes and the kept parking is
+dropped, so Drive 12 + 20 → Walk → 10 → Drive reads `Drive 10 min`, never
+`Drive 0 min + 10 min parking` (third review 2026-12-06). Model-level
+test only; the editor was not driven in a simulator for this.
+
+**A renamed terminal.** Saved terminal ids are read through the catalog's
+`retired[].replacedBy` (`TerminalCatalog.resolved`, at most 4 hops;
+`UserSettings.following`), in `ClockState.make` (every surface), the
+routine heads-up, the intents' commute lookups and the Settings list, so a
+commute saved before a rename keeps its pair and its own minutes instead
+of dropping to the browsing defaults (review 2026-12-06 b, finding 1,
+parity with the web's `resolveSaved`; `RenamedTerminalTests`). It is
+read-time only: settings are rewritten only when the rider saves the
+commute in the editor, so a watch or widget on an older timetable keeps
+the id it knows. Not built: the web's reverse lookup for an id newer than
+the active catalog (after Reset reinstalls an older bundled timetable).
+There is no shared fixture for this yet; the Swift tests follow the web's
+`resolveRetired` cases.
+
+Armed reminders follow too (third review 2026-12-06, as the web's
+`followTerminals`). One armed before a rename keeps the retired ids, so
+its board lookup found nothing: reconcile and delivery could only "keep",
+the row under the new id had no bell, and arming from that row made a
+second OS request for the same boat. Reconcile and delivery now read the
+reminder's terminals through the catalog (`ArmedReminder.following`), build
+the board for the pair as named now, and re-key the reminder to the
+sailing found there: its id, the key under the new origin id, and the new
+terminals (`ReminderPlanner.reconcile(_:following:…)`, `ReminderRekey.from`
+/ `.to`). The scheduler then moves the saved reminder and its OS request
+exactly as for a renamed trip (same alert, same instant, old request
+withdrawn once the new one is in). A tapped alert that still carries old
+ids is followed in `AppModel.show(from:to:)`, so it opens the commute's
+own direction, not a transient browse. A terminal gone for good is left
+as saved. Kit tests: `RenamedTerminalTests` (`anArmedReminderFollowsTheRename`,
+`aFollowedReminderWhoseBoatIsGoneIsRemoved`, the intents' plan and the
+heads-up commute). **Not run in a simulator:** the OS request moving to the
+new key after a real catalog change; the scheduler path is the renamed-trip
+one, which `ReminderAcceptanceTests.testRenamedTripThenLateDelivery` covers.
+
 ## Design notes
 
 - Type is Helvetica Neue everywhere (`Font.custom` with the PostScript
@@ -839,7 +934,8 @@ routes (default 10 + 5).
   saved before that, or whose minutes already include parking, has none.
   Switching `Getting there` away from Drive and back keeps it
   (`CommuteWindow.changingMode`): only a drive counts it
-  (`driveParkingMinutes`), and the minutes still include it.
+  (`driveParkingMinutes`), and the minutes still include it. The editor
+  can change or clear it afterwards (Commute setup).
 - The Mac menu bar's and Siri's `WhenToLeaveIntent` say the engine's
   spoken answer (`Answer.spoken`, Kotlin's `Speech.kt` wording): `Leave in
   12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option:
@@ -1408,7 +1504,23 @@ the bundle prefix (`WB_BUNDLE_PREFIX = com.whenboat`) and the origins:
   redirect.
 - `WB_API_BASE = https://api.whenboat.com` for Release, and
   `WB_API_BASE[config=Debug] = http://localhost:8787` so Debug builds talk
-  to the local Worker. `NSAllowsLocalNetworking` stays for Debug.
+  to the local Worker. No Info.plist carries an App Transport Security
+  exception. `NSAllowsLocalNetworking` was `true` everywhere, then a build
+  setting (`YES` for Debug, `NO` otherwise), which reaches the built
+  Info.plist as a string, and ATS doesn't read the string `NO` as false.
+  Measured on macOS 27.2 with a minimal app fetching plain http from
+  `localhost` and a `.local` host: `<false/>` blocks both (-1022);
+  `<string>NO</string>`, `<string>YES</string>`, `<true/>` and no key at
+  all load both, and public http stays blocked in every case (third review
+  2026-12-06). So the key did nothing in either configuration and is gone
+  (`ProjectConfigTests.noTransportSecurityException`). The iOS 27.2
+  simulator fetched from `http://localhost` with the setting forced to `NO`
+  (checked 2026-12-06), which by the measurement above is the same as no
+  key. **Unverified:** a Debug build on a physical device, or the watch
+  simulator, reaching a plain-http host on the local network
+  (`Config/Local.xcconfig`); if one can't, add a real boolean for Debug
+  only (a per-configuration plist or a build phase), never a build-setting
+  string.
 
 Override locally in `Config/Local.xcconfig` (gitignored). See
 [../release/checklist.md](../release/checklist.md).
