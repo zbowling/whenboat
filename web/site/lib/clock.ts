@@ -20,7 +20,6 @@ import { boardFromCache, type CacheView } from "../../src/lib/client/cache";
 import { withSnapshot, type Snapshot } from "../../src/lib/client/snapshot";
 import {
   assumptions,
-  caption,
   headlineLayout,
   headlineParts,
   nextChange,
@@ -181,7 +180,9 @@ export function clockView(tt: Timetable, s: ClockState, now: number, deviceTimeZ
   const { headline, detail, next, notes, zoneNote } = answer.text;
   const layout = headlineLayout(headline);
   return {
-    caption: caption(null, tz, "h12"),
+    // The board shows a caption only for a trip it picked for a reason it can name (`NEAR YOU`, `YOUR CHOICE`,
+    // `YOUR WAY BACK`); a pair picked from the pickers here, with no location and no memory, has none.
+    caption: "",
     headline:
       layout.lead && layout.figure
         ? { kind: "figure", lead: layout.lead, parts: headlineParts(layout.figure) }

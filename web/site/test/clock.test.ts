@@ -127,7 +127,8 @@ describe("clock view is the engine's answer", () => {
       expect(v.foot).toBe(
         `${s.access} min to the terminal + ${s.margin} min margin · San Francisco Bay Ferry timetable`,
       );
-      expect(v.caption).toBe("BROWSING");
+      // No caption: the board names a trip only when it picked it (`NEAR YOU`, `YOUR CHOICE`, `YOUR WAY BACK`).
+      expect(v.caption).toBe("");
       // The visitor is in New York: the label above the phone names the terminal's zone.
       expect(v.zone).toBe("PT");
     });

@@ -148,8 +148,8 @@ const SIZES = {
       <Separator className="mt-10" />
       <div class="mt-8 space-y-3 text-[17px] leading-[1.55] text-ink2">
         <p>
-          Set it up as a commute and it points to work in the morning and home in the evening, on its own. One tap flips
-          it.
+          It remembers the trips you take, so it shows your way out in the morning and your way back in the evening, on
+          its own. One tap flips it.
         </p>
         <p class="font-medium text-ink">It rounds down, never up. A late boat never buys you extra time.</p>
       </div>
@@ -345,10 +345,10 @@ const SIZES = {
         <li>
           {/* Draft from docs/marketing/pitch.md B1 (owner copy to confirm; not deployed: awaiting the owner's OK, see
                docs/marketing/site.md), made true for the web board too (owner decision 2026-12-06): location is
-               optional on whenboat.app, never on this site. Follows travel-time.md's Settings footer. */}
+               optional on whenboat.app, never on this site. Follows commute-model.md's Settings footer. */}
           <span class="block font-bold text-ink">Location stays on your device.</span>Location is optional. Turn it on
-          and WhenBoat estimates your trip to the terminal, only while it's open. WhenBoat never sends or saves where
-          you are.
+          and WhenBoat finds your closest terminal and works out when you need to leave, only while it's open. It keeps
+          no coordinates and sends your location nowhere.
         </li>
         <li>
           <span class="block font-bold text-ink">Your commute stays on your device.</span>Your terminals, times and
@@ -516,9 +516,9 @@ const SIZES = {
         <div class="a">
           <p>
             Almost nothing. There's no account. Location is optional: WhenBoat uses it on your device, only while it's
-            open, and never sends or saves it. Your commute and alerts stay on your device too. Like any app or website,
-            our host (Cloudflare) sees your IP address when the timetable downloads. WhenBoat sends no usage data, not
-            even an anonymous count of the routes you use.{" "}
+            open. Your location stays on your device, and WhenBoat keeps no coordinates. The trips it remembers and your
+            alerts stay on your device too. Like any app or website, our host (Cloudflare) sees your IP address when the
+            timetable downloads. WhenBoat sends no usage data, not even an anonymous count of the routes you use.{" "}
             <a href="/privacy" class="link">
               Privacy policy
             </a>
