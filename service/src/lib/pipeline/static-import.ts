@@ -4,9 +4,10 @@
 
 import type { RegionConfig } from "../../regions/types.ts";
 import { fetchFeed, type FetchState } from "../gtfs/fetch.ts";
-import { importFeeds, type SourceInput } from "../gtfs/import.ts";
+import { IMPORTER_VERSION, importFeeds, type SourceInput } from "../gtfs/import.ts";
 import { ImportError } from "../gtfs/issues.ts";
 import { sha256Hex } from "../hash.ts";
+import { stableStringify } from "../json.ts";
 import { keys } from "../publish/layout.ts";
 import { publishSnapshot, readPointer, type PublishResult } from "../publish/publish.ts";
 import { recordFailure, recordSuccess } from "../publish/status.ts";
@@ -19,6 +20,14 @@ interface SourceFetchState extends FetchState {
 interface StaticFetchState {
   schema: 1;
   sources: Record<string, SourceFetchState>;
+  /**
+   * Fingerprint of the importer version and the region's source configs the
+   * last finished run used. Unchanged feed bytes normally end a run early; a
+   * change here (a source switched on, a standing schedule's `through` or
+   * holidays, a coverage cap, a new importer) imports them again instead.
+   * Absent in state written before this existed, which counts as a change.
+   */
+  config?: string;
 }
 
 export interface StaticImportOptions {
@@ -63,8 +72,11 @@ export async function runStaticImport(
     };
     const pointer = (await readPointer(store, region.id))?.value ?? null;
     const inputs: SourceInput[] = [];
-    const nextState: StaticFetchState = { schema: 1, sources: { ...stateDoc.sources } };
-    let changed = false;
+    const config = await sha256Hex(stableStringify({ importer: IMPORTER_VERSION, sources: region.sources }));
+    const nextState: StaticFetchState = { schema: 1, sources: { ...stateDoc.sources }, config };
+    let changed = stateDoc.config !== config;
+    if (changed && pointer && !opts.force && stateDoc.config !== undefined)
+      log(`${region.id}: the importer or the source config changed; importing again`);
 
     for (const src of region.sources) {
       const local = opts.files?.[src.id];

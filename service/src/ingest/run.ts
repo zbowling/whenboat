@@ -7,6 +7,12 @@ import type { ObjectStore } from "../lib/store/types.ts";
 import { enabledRegions } from "../regions/index.ts";
 
 export const REALTIME_CRON = "*/3 * * * *";
+/**
+ * The static import runs once a day, at 02:17 Pacific Standard Time (03:17 in
+ * summer), after the last boat. A daytime run is held back until a new feed
+ * can't cut today's remaining sailings (docs/data-pipeline.md "Before
+ * production", item 2).
+ */
 export const STATIC_CRON = "17 10 * * *";
 
 export interface IngestEnv {
@@ -62,7 +68,7 @@ export async function runScheduled(
       console.log(m);
     });
   const out: Record<string, unknown> = {};
-  for (const region of enabledRegions(env.REGIONS)) {
+  for (const region of enabledRegions(env.REGIONS, env.ENVIRONMENT)) {
     if (cron === STATIC_CRON) {
       if (env.STATIC_IMPORT_IN_WORKER !== "true") {
         out[region.id] = { status: "static-import-disabled" };

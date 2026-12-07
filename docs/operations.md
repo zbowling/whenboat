@@ -64,6 +64,8 @@ npx wrangler deployments list -c wrangler.api.jsonc --env production
 npx wrangler rollback [<version-id>] -c wrangler.api.jsonc --env production   # same for wrangler.ingest.jsonc
 ```
 
+Rolling a Worker back to a build from before the multi-operator importer is safe for the data: SF Bay Ferry's version id is the same under both. The older importer drops the config fingerprint from `state/static-fetch.json`, so the first import after rolling forward again fetches the feed once more and writes that state file, nothing else ("Operators and standing schedules" below).
+
 **Damaged version** (the current version has lost objects): the API answers 503 "version … is incomplete" for the manifest, terminals or departures, or 404 `not_covered` for a date inside the coverage. The only known cause is the narrow cleanup race left on R2 ([data-pipeline.md](data-pipeline.md) "Publishing", residual risk). The scheduled ingest doesn't repair it while the feed bytes are unchanged, because it stops at "not modified" before it publishes. Republishing does:
 
 ```sh
@@ -155,6 +157,19 @@ Without stored logs:
 5. `skipped (older)` in the log means upstream published an older `feed_version` than current; verify, then `import --force`.
    `is being deleted by a cleanup run … retry once that has finished` means another publish's cleanup was deleting this very version (two runs overlapped). Nothing was changed. Re-run the import, or let the next scheduled run retry. A claim left by a run that died lapses after an hour; `npm run import -- status --s3` shows it under `pointer.retiring` (`since` is the wall-clock time of the claim, even for a run with `--now`).
 6. GitHub disables scheduled workflows in public repositories after 60 days without activity — re-enable in the Actions tab.
+
+## Operators and standing schedules
+
+Golden Gate Ferry is the second source in `sfbay`, and it is off in staging and production (`enabledIn` in `service/src/regions/sfbay.ts`). [data-pipeline.md](data-pipeline.md) "Several operators in one region" has the rules; "Before production" there lists what is not built yet and should be decided before it is turned on.
+
+- **Turn it on:** only after every "Before production" item is built or accepted. Add the environment to `enabledIn` **and** an `enabledSignOff` entry for it (`{ date, by: "owner", note }`; without it the source stays off there and a unit test fails), deploy both Workers, and let the next scheduled import run (or dispatch the ingest workflow). The import sees the changed config and publishes again without `--force`. From then on the version id is `sfbay-<sha8>`.
+- **Shipping this code with Golden Gate off republishes nothing.** SF Bay Ferry alone is still importer 3 and keeps its version id. The first scheduled run after the deploy fetches the feed once more (the fetch state has no config fingerprint yet), finds the published version, and writes only `state/static-fetch.json`. If that run reports `published` with a new `sb-…` id instead, stop and look: the version hash changed, which it must not.
+- **Old and new code on one bucket** (a Worker rollback, or a Worker import beside the Actions job): the older importer writes `state/static-fetch.json` without the fingerprint, so each switch back to the newer code fetches and imports once more. With the version id stable that is one state write and no snapshot writes; it is noise, not a republish.
+- **Local:** `npm run import -- import --local-r2` downloads both real feeds. `npm run demo:seed` still seeds only the demo operator. Two local folders: `npm run import -- import --dir sfbayferry=fixtures/feeds/demo --dir goldengateferry=fixtures/feeds/golden-gate --local-r2`.
+- **`/health` says `degraded` and an operator's `coverageEnd` is within 7 days:** for Golden Gate that is its standing schedule's `through` date. Look for a newer feed first (the District overwrites its ZIP in place). If there is none, read the District's current printed card and holiday page, then set `checked`, move `through` (at most 45 days past `checked`) and list every holiday up to the new date, including those that run the normal weekday schedule (`runs: "weekday"`). A unit test fails on a longer reach or an unlisted weekday holiday, and the import warns about one. The next import publishes it.
+- **Read the import warnings after a Golden Gate feed swap.** `version.json` `warnings` names each `service_id` carried forward and each last-week row not carried (an event or a special week). A regular service missing from the first list, or an event in it, means the three-week rule misjudged the feed: add a coverage cap and tell the owner.
+- **The District announces a change the feed doesn't have:** if any boat leaves earlier or stops running, add a `coverageCaps` entry at the change date with the notice's URL, and remove it when a corrected feed is out. An advisory can tell riders, but never changes an answer.
+- **Check the real feed locally:** save the ZIP as `service/.data/golden-gate/GTFSTransitData.zip` (git-ignored) or point `GOLDEN_GATE_FEED_ZIP` at it, and run `npm test`. A copy other than the one checked on 2026-12-06 runs the structural checks only.
 
 ## Alerts to configure
 

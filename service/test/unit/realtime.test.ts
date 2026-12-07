@@ -684,6 +684,7 @@ describe("overlapping polls", () => {
       ...SRC,
       id: "testgg",
       versionPrefix: "gg",
+      idPrefix: "t2:",
       name: "Second Operator (test)",
       realtime: { provider: "511" as const, operatorId: "GG", verified: false },
     };
@@ -723,11 +724,11 @@ describe("overlapping polls", () => {
     await both(t("16:53:30"), "cancellation");
     const published = await doc(store);
     expect(published!.observedAt).toBe("2026-12-07T16:45:00-08:00"); // GG's, the older one
-    expect(sbCancelled(published)).toEqual(["sfbayferry:HB-WD-1725", "sfbayferry:SEA-WD-1645"]);
+    expect(sbCancelled(published)).toEqual(["HB-WD-1725", "SEA-WD-1645"]);
 
     await store.delete([keys.realtimeBudget("511")]); // the owner resets the budget file
     await both(t("16:54:00"), "delay"); // SB's 16:50 feed: older than SB's 16:53 entries
-    expect(sbCancelled(await doc(store))).toEqual(["sfbayferry:HB-WD-1725", "sfbayferry:SEA-WD-1645"]);
+    expect(sbCancelled(await doc(store))).toEqual(["HB-WD-1725", "SEA-WD-1645"]);
     expect(await doc(store)).toEqual(published);
   });
 });

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { IMPORTER_VERSION, importFeeds, type Snapshot } from "../../src/lib/gtfs/import.ts";
+import {
+  IMPORTER_VERSION,
+  importFeeds,
+  LEGACY_IMPORTER_VERSION,
+  usesOperatorOptions,
+  type Snapshot,
+} from "../../src/lib/gtfs/import.ts";
 import { ImportError } from "../../src/lib/gtfs/issues.ts";
 import { crc32, unzipTables, ZipError } from "../../src/lib/gtfs/zip.ts";
 import { throughTripsOf } from "../../src/lib/through.ts";
@@ -37,6 +43,98 @@ async function rejected(files: Record<string, string>, now = NOW): Promise<Impor
 
 const day = (s: Snapshot, date: string) => s.days.find((d) => d.date === date)!;
 const trip = (s: Snapshot, date: string, id: string) => day(s, date).trips.find((t) => t.tripId === id)!;
+
+describe("a single source that uses none of the multi-operator options keeps its version id", () => {
+  // These ids are what main's importer 3 (d45daea) gave for the same fixtures
+  // before a second operator could be configured. If one changes, SF Bay
+  // Ferry's published version id changes with it on the next production
+  // import: every object is republished under a new id and every client
+  // downloads the same timetable again. Don't update them to make a change
+  // pass; keep the hash input for this case byte-identical instead.
+  const PINNED: Record<string, string> = {
+    demo: "sb-demo-1-1f3f92ce",
+    "stay-aboard": "sb-sa-1-60f682a8",
+    "after-midnight": "sb-am-1-3ddcbc98",
+    dst: "sb-dst-1-9094051b",
+    "holiday-removal": "sb-hol-1-1728f812",
+    stations: "sb-st-1-cb46eed7",
+    "calendar-dates-only": "sb-cdo-1-4ac42caa",
+  };
+  const production = regionById("sfbay", "production")!;
+  const only = production.sources[0]!;
+  const importOne = (feed: string, config = only) =>
+    importFeeds({
+      region: { ...production, sources: [config] },
+      sources: [{ config, bytes: zipFeed(loadFeed(feed)), url: null, fetchedAt: "2026-12-06T00:00:00.000Z" }],
+      now: parseInstant("2026-11-05T12:00:00-08:00"),
+    });
+
+  it("production's view of sfbay is SF Bay Ferry alone, with none of those options", () => {
+    expect(production.sources.map((s) => s.id)).toEqual(["sfbayferry"]);
+    expect(usesOperatorOptions(only)).toBe(false);
+    expect([LEGACY_IMPORTER_VERSION, IMPORTER_VERSION]).toEqual(["3", "4"]);
+  });
+
+  it.each(Object.entries(PINNED))("%s imports as %s, stamped importer 3", async (feed, version) => {
+    const s = await importOne(feed);
+    expect(s.version).toBe(version);
+    expect(s.meta.importer).toBe("3");
+    expect(s.meta.contentSha256.slice(0, 8)).toBe(version.slice(-8));
+    expect(s.meta.schedule).not.toHaveProperty("operators");
+  });
+
+  it("each multi-operator option moves a source to importer 4 and a different id", async () => {
+    const variants: [string, Partial<typeof only>][] = [
+      ["idPrefix", { idPrefix: "x:" }],
+      ["routeTypes", { routeTypes: [4] }],
+      [
+        "restrictedPairs",
+        { restrictedPairs: [{ from: "oakland", to: "harbor-bay", checked: "2026-12-06", evidence: "test" }] },
+      ],
+      [
+        "standingSchedule",
+        { standingSchedule: { through: "2026-11-20", checked: "2026-11-01", evidence: "test", holidays: [] } },
+      ],
+      [
+        "coverageCaps",
+        { coverageCaps: [{ before: "2027-06-01", notice: "https://example.test/notice", checked: "2026-12-06" }] },
+      ],
+    ];
+    for (const [name, extra] of variants) {
+      expect(usesOperatorOptions({ ...only, ...extra }), name).toBe(true);
+      const s = await importOne("demo", { ...only, ...extra });
+      expect(s.meta.importer, name).toBe("4");
+      expect(s.version, name).not.toBe(PINNED.demo);
+    }
+    // Empty lists and an empty prefix are the defaults, and `enabledIn` is not content.
+    for (const extra of [
+      { idPrefix: "" },
+      { restrictedPairs: [] },
+      { coverageCaps: [] },
+      { enabledIn: ["production"] },
+    ]) {
+      expect(usesOperatorOptions({ ...only, ...extra })).toBe(false);
+      expect((await importOne("demo", { ...only, ...extra })).version).toBe(PINNED.demo);
+    }
+  });
+
+  it("without feed_info it keeps importer 3's coverage: the span of every service date, additions included", async () => {
+    // Only a source with a route filter or a standing schedule takes its
+    // coverage from calendar.txt alone (operators.test.ts). SF Bay Ferry must
+    // not lose an added date past its calendar rows if it ever drops feed_info.
+    const noInfo = Object.fromEntries(Object.entries(loadFeed("demo")).filter(([name]) => name !== "feed_info.txt"));
+    expect(Object.keys(noInfo)).toHaveLength(Object.keys(loadFeed("demo")).length - 1);
+    const files = {
+      ...noInfo,
+      "calendar_dates.txt": noInfo["calendar_dates.txt"]!.trimEnd() + "\nWKND,20271106,1\n",
+    };
+    const s = await run(files);
+    expect(s.meta.schedule.coverage).toEqual({ start: "2026-11-01", end: "2027-11-07" });
+    expect(day(s, "2027-11-06").trips.length).toBeGreaterThan(0);
+    expect(s.meta.warnings.join("\n")).not.toMatch(/dropped, since an added date/);
+    expect(s.meta.importer).toBe("3");
+  });
+});
 
 describe("demo feed", () => {
   it("imports with content-derived version, coverage and provenance", async () => {
@@ -327,7 +425,7 @@ describe("day files carry stop_sequence for exact realtime joins", () => {
 
 describe("adding an operator is configuration only", () => {
   it("merges two sources into one region version with shared terminal slugs", async () => {
-    const second = { ...src, id: "testgg", versionPrefix: "gg", name: "Second Operator (test)" };
+    const second = { ...src, id: "testgg", versionPrefix: "gg", idPrefix: "t2:", name: "Second Operator (test)" };
     const region = { ...sfbay, sources: [src, second] };
     const s = await importFeeds({
       region,
@@ -339,23 +437,27 @@ describe("adding an operator is configuration only", () => {
       synthetic: true,
     });
     expect(s.version).toMatch(/^sfbay-[0-9a-f]{8}$/);
-    expect(s.meta.schedule.coverage).toEqual({ start: "2026-12-01", end: "2026-12-08" });
-    expect(s.meta.schedule.source).toMatchObject({
-      id: "sfbay",
-      name: "San Francisco Bay Ferry + Second Operator (test)",
-      feedVersion: "demo-1+st-1",
-    });
-    const sf = s.catalog.terminals.find((t) => t.id === "sf-ferry-building")!;
-    expect(sf.upstream.stopIds).toEqual([
-      "sfbayferry:72011",
-      "sfbayferry:72012",
-      "sfbayferry:72013",
-      "testgg:72011",
-      "testgg:72012",
+    // The union: the second feed's one week never cuts the first operator's year.
+    expect(s.meta.schedule.coverage).toEqual({ start: "2026-11-01", end: "2027-11-01" });
+    expect(s.meta.schedule.operators!.map((o) => [o.id, o.coverage, o.carriedForwardFrom])).toEqual([
+      ["sfbayferry", { start: "2026-11-01", end: "2027-11-01" }, null],
+      ["testgg", { start: "2026-12-01", end: "2026-12-08" }, null],
     ]);
-    const ids = day(s, "2026-12-03").trips.map((t) => t.tripId);
-    expect(ids).toContain("testgg:OA-IN");
-    expect(ids).toContain("sfbayferry:SEA-WD-0630");
+    // Synthetic data never carries a real operator's name.
+    expect(s.meta.schedule.source).toMatchObject({ id: "sfbay", feedVersion: "demo-1+st-1", url: null });
+    expect(s.meta.schedule.source.name).not.toMatch(/San Francisco Bay Ferry|Second Operator/);
+    for (const o of s.meta.schedule.operators!) expect(o.name).toMatch(/synthetic/i);
+    const sf = s.catalog.terminals.find((t) => t.id === "sf-ferry-building")!;
+    // The first operator's ids stay bare; the second's carry its prefix.
+    expect(sf.upstream.stopIds).toEqual(["72011", "72012", "72013", "t2:72011", "t2:72012"]);
+    expect(sf).toMatchObject({ operator: "sfbayferry", operators: ["sfbayferry", "testgg"], url: null });
+    const trips = day(s, "2026-12-03").trips;
+    expect(trips.find((t) => t.tripId === "t2:OA-IN")).toMatchObject({ operator: "testgg" });
+    expect(trips.find((t) => t.tripId === "SEA-WD-0630")).toMatchObject({ operator: "sfbayferry" });
+    // Outside the second operator's week only the first operator's trips are published.
+    expect(day(s, "2026-12-10").trips.every((t) => t.operator === "sfbayferry")).toBe(true);
+    expect(day(s, "2026-12-10").trips.length).toBeGreaterThan(0);
+    expect(s.meta.warnings).toContainEqual(expect.stringMatching(/^testgg: coverage ends 2026-12-08, before/));
     expect(s.meta.sources.map((x) => x.id)).toEqual(["sfbayferry", "testgg"]);
   });
 });
@@ -397,8 +499,8 @@ describe("stay-aboard through trips (fixtures/stay-aboard)", () => {
   it("import: day files, through trips, order and destinations", async () => {
     const s = await run(loadFeed(fx.import.feed), now);
     const want = fx.import.expect;
-    expect(s.meta.importer).toBe(IMPORTER_VERSION);
-    expect(IMPORTER_VERSION).toBe("3");
+    // One source with none of importer 4's options is still importer 3 (below).
+    expect(s.meta.importer).toBe(LEGACY_IMPORTER_VERSION);
     expect(s.meta.schedule.coverage).toEqual(want.coverage);
     expect(s.meta.warnings).toEqual(want.warnings);
     expect(s.days.map((d) => d.date)).toEqual(want.days.map((d) => d.date));
