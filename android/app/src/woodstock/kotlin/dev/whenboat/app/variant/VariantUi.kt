@@ -14,6 +14,7 @@ import dev.whenboat.app.ui.MainUiState
 import dev.whenboat.app.ui.Screen
 import dev.whenboat.app.ui.SettingsActions
 import dev.whenboat.app.ui.TimetableUiState
+import dev.whenboat.app.ui.TrackMotion
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.WidgetUiState
 import dev.whenboat.app.woodstock.Docks
@@ -37,6 +38,7 @@ fun VariantMainScreen(
     advisoryActions: AdvisoryActions,
     returnedFrom: Screen?,
     onFocusReturned: () -> Unit,
+    motion: TrackMotion,
 ) {
     WoodstockMainScreen(
         ui = woodstockUiState(state, settings, snapshot),
@@ -46,6 +48,7 @@ fun VariantMainScreen(
         advisoryActions = advisoryActions,
         returnedFrom = returnedFrom,
         onFocusReturned = onFocusReturned,
+        motion = motion,
     )
 }
 

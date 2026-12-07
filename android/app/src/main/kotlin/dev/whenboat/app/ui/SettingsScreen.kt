@@ -182,7 +182,7 @@ fun SettingsScreen(
                 actions.update { it.copy(headsUp = on) }
             }
 
-            // 4. Display: clock and the home-screen widget
+            // 4. Display: clock, Wave motion and the home-screen widget
             Section(stringResource(R.string.display))
             Subheader(stringResource(R.string.clock))
             val systemLabel = stringResource(if (DateFormat.is24HourFormat(context)) R.string.clock_system_24 else R.string.clock_system_12)
@@ -195,6 +195,7 @@ fun SettingsScreen(
                     actions.update { it.copy(clock = ClockPreference.H24) }
                 }
             }
+            WaveMotionToggle(settings, actions.update)
             val widgets = remember { AppWidgetManager.getInstance(context) }
             if (widgets.isRequestPinAppWidgetSupported) {
                 SettingsRow(

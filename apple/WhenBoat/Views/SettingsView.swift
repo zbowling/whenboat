@@ -76,12 +76,17 @@ struct SettingsView: View {
                         "The heads-up is one silent notification per commute window on your commute days, 10 minutes before you'd leave for the first boat. It's skipped when you've set a leave alert for that boat."
                     ).font(.wbZone)
                 }
-                Section("Display") {
+                Section {
                     Picker("Clock", selection: $model.settings.clock) {
                         Text("Follow system").tag(UserSettings.ClockPreference.system)
                         Text("12-hour").tag(UserSettings.ClockPreference.h12)
                         Text("24-hour").tag(UserSettings.ClockPreference.h24)
                     }
+                    WaveMotionToggle()
+                } header: {
+                    Text("Display")
+                } footer: {
+                    WaveMotionToggle.footer
                 }
                 #if os(macOS)
                 Section {

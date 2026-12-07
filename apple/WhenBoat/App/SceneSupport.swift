@@ -33,4 +33,7 @@ struct PresentSheetAction: Sendable {
 
 extension EnvironmentValues {
     @Entry var presentSheet: PresentSheetAction?
+    /// The Mac's menu-bar window shows this answer panel (sheets open on the
+    /// main window, never over it).
+    @Entry var inMenuBarPopover = false
 }
