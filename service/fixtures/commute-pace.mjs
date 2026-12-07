@@ -395,6 +395,59 @@ export function paceFixtures() {
       ],
     },
 
+    usualLine: {
+      description:
+        "usualTakesLine({ usual: { source, mode }, gettingThere, terminal: { ownTime, drove } | null }) → boolean: whether the usual time takes the from-terminal's boarding-line allowance (travel-time.md `lineMinutes`, drivers only). learned → usual.mode is drive (the estimate it came from was a drive's). typed or default (a carried browse time counts as typed): drove (a migrated drive leg, which had the line) OR (NOT terminal.ownTime AND gettingThere is drive or auto). A rider who has said they may drive gets the line on their own number: the conservative reading, so a leave-by is never later than a drive's (owner question). `walk` and `Bike, bus or another way` never take it unless drove. A missing terminal counts as { ownTime: false, drove: false }.",
+      cases: [
+        { id: "learned-drive", note: "A learned drive time takes the line.", usual: { source: "learned", mode: "drive" }, gettingThere: "auto", terminal: null, expect: true },
+        { id: "learned-walk-under-drive", note: "A learned walk time never does, whatever the setting.", usual: { source: "learned", mode: "walk" }, gettingThere: "drive", terminal: { ownTime: false, drove: true }, expect: false },
+        { id: "default-walk", note: "Nothing typed, Walk: no line.", usual: { source: "default", mode: null }, gettingThere: "walk", terminal: null, expect: false },
+        { id: "default-drive", note: "Nothing typed, Drive: the default 10 is a drive's, so it takes the line (Seaplane Mon 7:25, buffer 0: leave by 7:07).", usual: { source: "default", mode: null }, gettingThere: "drive", terminal: null, expect: true },
+        { id: "default-auto", note: "Walk or drive: the rider may drive, so the line.", usual: { source: "default", mode: null }, gettingThere: "auto", terminal: null, expect: true },
+        { id: "typed-walk", note: "A typed 15 under Walk: no line.", usual: { source: "typed", mode: null }, gettingThere: "walk", terminal: { ownTime: false, drove: false }, expect: false },
+        { id: "typed-walk-drove", note: "A migrated drive leg's time keeps the line under any setting.", usual: { source: "typed", mode: null }, gettingThere: "walk", terminal: { ownTime: false, drove: true }, expect: true },
+        { id: "typed-auto", note: "A typed 15 under Walk or drive (Seaplane Mon 7:25: leave by 7:02).", usual: { source: "typed", mode: null }, gettingThere: "auto", terminal: { ownTime: false, drove: false }, expect: true },
+        { id: "typed-drive", note: "A typed time under Drive.", usual: { source: "typed", mode: null }, gettingThere: "drive", terminal: { ownTime: false, drove: false }, expect: true },
+        { id: "typed-other", note: "Bike, bus or another way: the rider's own door-to-gate number, no line.", usual: { source: "typed", mode: null }, gettingThere: "other", terminal: { ownTime: false, drove: false }, expect: false },
+        { id: "own-time-under-drive", note: "A terminal the rider reaches their own way (a migrated bike leg) never takes it from the setting.", usual: { source: "typed", mode: null }, gettingThere: "drive", terminal: { ownTime: true, drove: false }, expect: false },
+        { id: "own-time-drove", note: "Unless a drive leg also left from it.", usual: { source: "typed", mode: null }, gettingThere: "other", terminal: { ownTime: true, drove: true }, expect: true },
+      ],
+    },
+
+    rowTravel: {
+      description:
+        "rowTravel({ today, basis, T, source, bandMode, usualDrives, effectiveDeparture, now }) → { minutes, drives }: the travel minutes one row's leave-by uses and whether that row takes the line (lineMinutes(plan, sailing, drives)). today: the sailing departs on today's terminal-local date. basis: the plan's basis (paceBasis, or beyondWalkBasis beyond the walk table, which applies at any hour: it is never gated on the 90-minute horizon). source: what set the basis: `usual` (basis = T), `band` (from the band; bandMode its mode) or `driveFloor` (beyond the walk table). usualDrives: usualTakesLine for T. Other days → { T, usualDrives }. Today: m = rowBasis({ basis, T, effectiveDeparture, now }); m = T AND basis ≠ T (a below-T basis past the horizon) → { T, usualDrives }; else { basis, drives }, drives = bandMode is drive for `band`, true for `driveFloor` (it is a drive figure), usualDrives for `usual`. So rows on the usual time keep the usual time's own line, and rows on a band take the band's.",
+      cases: [
+        { id: "other-day", note: "Tomorrow's 7:25 with a walk band today at a drove terminal: T and its line (never 8 minutes later than with location off).", today: false, basis: 15, T: 25, source: "band", bandMode: "walk", usualDrives: true, effectiveDeparture: at("07:25", "2026-12-08"), now: at("16:48"), expect: { minutes: 25, drives: true } },
+        { id: "walk-band-today", note: "Today's row on a walk band at a drove terminal: the walk's minutes, no line.", today: true, basis: 27, T: 25, source: "band", bandMode: "walk", usualDrives: true, effectiveDeparture: at("17:20"), now: at("16:48"), expect: { minutes: 27, drives: false } },
+        { id: "drive-band-today", note: "A drive band: its minutes and the line.", today: true, basis: 27, T: 21, source: "band", bandMode: "drive", usualDrives: false, effectiveDeparture: at("17:20"), now: at("16:48"), expect: { minutes: 27, drives: true } },
+        { id: "drive-band-equal-T", note: "A band basis equal to T is still the band's row.", today: true, basis: 21, T: 21, source: "band", bandMode: "drive", usualDrives: false, effectiveDeparture: at("20:10"), now: at("16:48"), expect: { minutes: 21, drives: true } },
+        { id: "below-T-past-horizon", note: "A drive band at 17 below T 21, the 7:00 past 90 minutes: T, with T's own line (none here).", today: true, basis: 17, T: 21, source: "band", bandMode: "drive", usualDrives: false, effectiveDeparture: at("19:00"), now: at("16:48"), expect: { minutes: 21, drives: false } },
+        { id: "below-T-inside", note: "The same band for the 5:20: the band and its line.", today: true, basis: 17, T: 21, source: "band", bandMode: "drive", usualDrives: false, effectiveDeparture: at("17:20"), now: at("16:48"), expect: { minutes: 17, drives: true } },
+        { id: "drive-floor-later-boat", note: "Beyond the walk table, 18 over T 10: every one of today's boats, the 8:30 too, at 18 with the line.", today: true, basis: 18, T: 10, source: "driveFloor", bandMode: null, usualDrives: false, effectiveDeparture: at("20:30"), now: at("16:48"), expect: { minutes: 18, drives: true } },
+        { id: "drive-floor-other-day", note: "Tomorrow: T.", today: false, basis: 18, T: 10, source: "driveFloor", bandMode: null, usualDrives: false, effectiveDeparture: at("07:25", "2026-12-08"), now: at("16:48"), expect: { minutes: 10, drives: false } },
+        { id: "usual-today", note: "No estimate: T and its own line.", today: true, basis: 15, T: 15, source: "usual", bandMode: null, usualDrives: true, effectiveDeparture: at("17:20"), now: at("16:48"), expect: { minutes: 15, drives: true } },
+      ],
+    },
+
+    refixAt: {
+      description:
+        "refixAt({ setting, walkBand, driveBand, gateFixAt }) → instant | null: when the next one-shot fix is due while the main screen stays visible (commute-model.md `When fixes are taken`; travel-time.md's refresh before a band expires). walkBand and driveBand are the usable bands to FROM ({ observedAt, hiMinutes }) or null; gateFixAt is the observedAt of the fix that made atTerminal say FROM when no band did, else null. The band the answer uses: setting other → none (only show and pull to refresh take fixes); else chooseMode's mode band; with mode none and setting walk, the drive band (beyond the walk table, its floor raises the basis). Its fix is due at observedAt + maxAge(mode) − 45 s (walk 120 s → 75 s, drive 90 s → 45 s). A gate fix is due at gateFixAt + 120 − 45 s, whatever the setting, so `You're at the terminal` doesn't lapse while the rider stands there. The earlier of the two; null with neither. Confirming fixes (20 s) and the platform's floor of one fix timeout are separate.",
+      cases: [
+        { id: "walk-band", note: "Walk: 75 s after the walk band's fix.", setting: "walk", walkBand: { observedAt: at("16:48"), hiMinutes: 21 }, driveBand: { observedAt: at("16:48"), hiMinutes: 9 }, gateFixAt: null, expect: at("16:49:15") },
+        { id: "drive-band", note: "Drive: 45 s.", setting: "drive", walkBand: { observedAt: at("16:48"), hiMinutes: 21 }, driveBand: { observedAt: at("16:48"), hiMinutes: 9 }, gateFixAt: null, expect: at("16:48:45") },
+        { id: "auto-short-walk", note: "Walk or drive, a 20-minute walk: the walk's band.", setting: "auto", walkBand: { observedAt: at("16:48"), hiMinutes: 20 }, driveBand: { observedAt: at("16:48"), hiMinutes: 8 }, gateFixAt: null, expect: at("16:49:15") },
+        { id: "auto-long-walk", note: "Walk or drive, a 30-minute walk: the drive's.", setting: "auto", walkBand: { observedAt: at("16:48"), hiMinutes: 30 }, driveBand: { observedAt: at("16:48"), hiMinutes: 12 }, gateFixAt: null, expect: at("16:48:45") },
+        { id: "beyond-the-walk-table", note: "Walk with no walk band and a drive band: the drive floor is what the answer uses, so its band is refreshed (else the floor drops at 90 s and the leave-by moves later).", setting: "walk", walkBand: null, driveBand: { observedAt: at("16:48"), hiMinutes: 18 }, gateFixAt: null, expect: at("16:48:45") },
+        { id: "gate-with-no-band", note: "At a gate cell with no band (Oakland, Main Street Alameda): 75 s after the gate fix.", setting: "walk", walkBand: null, driveBand: null, gateFixAt: at("16:48"), expect: at("16:49:15") },
+        { id: "gate-and-band-earlier", note: "Both: the earlier.", setting: "walk", walkBand: { observedAt: at("16:47:30"), hiMinutes: 2 }, driveBand: null, gateFixAt: at("16:48"), expect: at("16:48:45") },
+        { id: "other-band-ignored", note: "Bike, bus or another way: no re-fix for a band.", setting: "other", walkBand: { observedAt: at("16:48"), hiMinutes: 21 }, driveBand: { observedAt: at("16:48"), hiMinutes: 9 }, gateFixAt: null, expect: null },
+        { id: "other-at-the-gate", note: "But at the gate the at-the-terminal answer is kept.", setting: "other", walkBand: null, driveBand: null, gateFixAt: at("16:48"), expect: at("16:49:15") },
+        { id: "drive-without-a-drive-band", note: "Drive with only a walk band: no estimate, no re-fix.", setting: "drive", walkBand: { observedAt: at("16:48"), hiMinutes: 21 }, driveBand: null, gateFixAt: null, expect: null },
+        { id: "nothing", note: "No band, no gate.", setting: "walk", walkBand: null, driveBand: null, gateFixAt: null, expect: null },
+      ],
+    },
+
     leaveBy: {
       description:
         "leaveBy({ effectiveDeparture, travelMinutes, bufferMinutes }) = effectiveDeparture − travelMinutes − bufferMinutes, in instants. The buffer is added to every leave-by, never scaled by the pace and never changed by location; it starts at 0. A stored buffer that is null or negative counts as 0 (it can never make a leave-by later); a stored value above the stepper's 30 is used as it is, never clamped down (clamping would make a leave-by later). At the terminal there is no leave-by, so no buffer (atTerminalText).",
