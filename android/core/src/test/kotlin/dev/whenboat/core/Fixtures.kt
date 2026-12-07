@@ -10,6 +10,7 @@ import dev.whenboat.core.engine.HereStatus
 import dev.whenboat.core.engine.HoldKey
 import dev.whenboat.core.engine.OffReason
 import dev.whenboat.core.engine.Plan
+import dev.whenboat.core.engine.RowStatus
 import dev.whenboat.core.engine.TravelDemo
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.parseInstant
@@ -88,6 +89,12 @@ object Fixtures {
     }
 
     fun clockKey(clock: ClockFormat) = if (clock == ClockFormat.H12) "h12" else "h24"
+
+    /** A row's words as the fixtures list them: sailingId, status, spoken, arrival, arrivalSpoken. */
+    fun rowWords(r: JsonObject): List<String?> =
+        listOf(r["sailingId"].str, r["status"].str, r["spoken"].str, r["arrival"].str, r["arrivalSpoken"].str)
+
+    fun rowWords(r: RowStatus): List<String?> = listOf(r.sailingId, r.text, r.spoken, r.arrival, r.arrivalSpoken)
 
     /** Footnote segments as the fixtures write them: `{ kind, text, url }`, and the spoken list beside them. */
     fun segments(e: JsonElement?): List<Triple<String, String?, String?>> =

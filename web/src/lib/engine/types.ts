@@ -101,15 +101,19 @@ export interface FootnoteSegment {
   spoken: string | null;
 }
 
-/** A row's status words on the main screen, for a sailing still in port. */
+/** A row's status words on the main screen, for a sailing still in port (or, as `departed`, the boat you're on). */
 export interface RowStatus {
   sailingId: string;
-  /** `leave 5:00`, `past leave time`, `cancelled`, `skips this stop`, `no boarding here`, `no drop-off at …`, a reach class. */
+  /** `leave 5:00`, `past leave time`, `cancelled`, `skips this stop`, `no boarding here`, `no drop-off at …`, a reach class, `departed`. */
   status: string;
   /** `leave by 5:00 PM`; the other words as shown, `leave now, might make it`. */
   spoken: string;
   /** With location: whether a boat whose leave time has passed can still be reached. */
   reach: "tight" | "cannot" | null;
+  /** `arrives 5:45` (the timetable's arrival at the destination); null on a row the rider can't take. Joined after the status with ` · ` by layout. */
+  arrival: string | null;
+  /** `arrives at 5:45 PM`. */
+  arrivalSpoken: string | null;
 }
 
 export interface Answer {
@@ -128,9 +132,16 @@ export interface Answer {
   /** Status words for every sailing still in port, in board order. How many a surface shows is layout. */
   rows: RowStatus[];
   /**
+   * The boat you're on: the latest usable sailing that has left port and
+   * hasn't reached its timetable arrival (`departed · arrives 5:45`), else
+   * null. Shown above the rows on the main screen and the web board only.
+   */
+  departed: RowStatus | null;
+  /**
    * Instants, besides the countdown and midnight, at which the text can
    * change without new data: a fresh estimate going stale, a shown band
-   * expiring, the typed answer's boat coming near. nextTextChange reads them.
+   * expiring, the typed answer's boat coming near, the departed row's
+   * timetable arrival. nextTextChange reads them.
    */
   refreshAt: number[];
 }

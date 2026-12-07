@@ -66,6 +66,8 @@ struct TimetableView: View {
 
     private func list(_ s: ClockState) -> some View {
         let rows = s.rows(limit: nil, armed: model.armedKeys, now: model.now)
+        // The boat you're on, first in its date's section until its timetable arrival.
+        let departed = SailingRowData.departed(s, now: model.now)
         // The rows' connection lines by sailing id (only the shuttle towards Oakland has any).
         let connections = model.connections
         let today = WBTime.localDate(model.now, s.board.timeZone)
@@ -75,7 +77,7 @@ struct TimetableView: View {
             s.board.dates.filter { $0.date >= today }.compactMap { d in
                 Labels.dateLine(date: d.date, status: d.status, today: today).map { (d.date, $0) }
             }, uniquingKeysWith: { a, _ in a })
-        let dates = Set(rows.map(\.serviceDate)).union(lines.keys).sorted()
+        let dates = Set(rows.map(\.serviceDate) + [departed?.serviceDate].compactMap { $0 }).union(lines.keys).sorted()
         let inset = EdgeInsets(top: 0, leading: WB.Metric.gutter, bottom: 0, trailing: WB.Metric.gutter)
         return ScrollViewReader { proxy in
             List {
@@ -96,6 +98,13 @@ struct TimetableView: View {
                 }
                 ForEach(dates, id: \.self) { date in
                     Section {
+                        if let d = departed, d.serviceDate == date {
+                            SailingRow(d.model(day: d.departureDate == date ? nil : WBTime.dayLabel(d.departureDate, today: today)))
+                                .listRowInsets(inset)
+                                .listRowBackground(WB.bg)
+                                .listRowSeparator(.hidden)
+                                .accessibilityIdentifier("departed-row")
+                        }
                         if let line = lines[date], !rows.contains(where: { $0.serviceDate == date }) {
                             Text(line)
                                 .font(.wbNext).foregroundStyle(WB.ink2)

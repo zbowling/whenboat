@@ -62,6 +62,14 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
   reminder sheet or an alert. The shown line is `aria-hidden`; it is heard
   in the row button's label, or from a `.vh` span in a row with no button
   (`../docs/platforms/web.md` "Connections in the timetable").
+- Arrivals (`../docs/domain/commute-model.md` section 4): each row shows
+  the engine's `arrival` after its words (`leave 5:00 · arrives 5:45`; the
+  join is layout, `.lw` in `board.css`, wrapping whole with its dot
+  clipped), heard as `arrivalSpoken` in the row button or a `.vh` span. The
+  answer's `departed` is one row above the main rows until its timetable
+  arrival (`departedRow` in `model.ts`). Never in the panel, the sheet or
+  an alert (`../docs/platforms/web.md` "Arrivals on the rows and the
+  timetable").
 - Every network call the board makes has a row in
   `../docs/privacy/inventory.md`; `e2e/privacy.spec.ts` fails on any that
   doesn't. Rider pages (`/support`) quote only what the board shows.

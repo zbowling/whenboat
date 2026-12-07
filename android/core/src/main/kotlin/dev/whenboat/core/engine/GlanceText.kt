@@ -44,8 +44,9 @@ fun glanceText(
  * terminal-local midnight and just after the chosen sailing's leave-by passes
  * (a different sailing becomes the answer), and every instant a fresh
  * estimate stops being fresh. These are [nextTextChange]'s instants without
- * its minute countdown, which glance surfaces never show; outside leave states
- * the two are identical. Glance surfaces never take location. Callers also
+ * its minute countdown, which glance surfaces never show, and without the
+ * departed row's arrival (glance surfaces don't show that row). Glance
+ * surfaces never take location. Callers also
  * redraw at the next direction change.
  */
 fun glanceNextChange(

@@ -46,4 +46,40 @@ public enum Labels {
         let today = WBTime.localDate(now, timeZone)
         return date == today ? nil : WBTime.dayLabel(date, today: today)
     }
+
+    /// `arrives 5:45` (a row, the timetable) or `Arrives 5:45` (a line of its own).
+    public enum ArrivalStyle: String, Hashable, Sendable { case row, line }
+
+    /// An arrival as shown and as heard.
+    public struct Arrival: Hashable, Sendable {
+        /// `arrives 5:45`, `arrives 17:45`, `arrives 12:10 tomorrow`.
+        public var text: String
+        /// `arrives at 5:45 PM`.
+        public var spoken: String
+    }
+
+    /// When the boat reaches the destination terminal, by the timetable
+    /// (docs/domain/commute-model.md section 4, "Arrival"): `arrives 5:45`
+    /// (24 h `arrives 17:45`), heard `arrives at 5:45 PM`; `Arrives 5:45` in
+    /// line style. A day word follows (`arrives 12:10 tomorrow`, `arrives
+    /// 12:15 Wed`) only when the arrival's terminal-local date differs from
+    /// both the date it leaves and today. Nil for a sailing the rider can't
+    /// ride to the destination (cancelled, skipped, no boarding, no drop-off)
+    /// and when the timetable has no arrival after its departure (compared as
+    /// instants: a fall-back night's 01:50 PDT → 01:15 PST counts). Estimates
+    /// never move it. Pinned by service/fixtures/labels `arrivals`.
+    public static func arrival(
+        _ sailing: Sailing, now: Date, timeZone: String, clock: ClockStyle, style: ArrivalStyle = .row
+    ) -> Arrival? {
+        guard sailing.status == .scheduled, sailing.boarding != .none, sailing.alighting != .none,
+            let t = sailing.scheduledArrival.flatMap(WBTime.parse),
+            let departure = WBTime.parse(sailing.scheduledDeparture), t > departure
+        else { return nil }
+        let date = WBTime.localDate(t, timeZone)
+        let today = WBTime.localDate(now, timeZone)
+        let day = date != WBTime.localDate(departure, timeZone) && date != today ? " \(WBTime.dayLabel(date, today: today))" : ""
+        let word = style == .row ? "arrives" : "Arrives"
+        return Arrival(
+            text: "\(word) \(WBTime.clock(t, timeZone, clock))\(day)", spoken: "\(word) at \(WBTime.full(t, timeZone, clock))\(day)")
+    }
 }

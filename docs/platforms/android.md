@@ -666,6 +666,59 @@ min` under it.
 - The main screen and the timetable also redraw at the selection's
   `nextChange` (a period starting or ending, the 48 h cut-off).
 
+## Arrivals (main rows, full timetable)
+
+Built 2026-12-06 from [docs/domain/commute-model.md](../domain/commute-model.md)
+section 4, with owner question 9's recommended answers only (no route
+model, adjustment or direction changes).
+
+- **Rows.** Each main row and each timetable row carries the engine's
+  timetable arrival after its status, joined by ` · ` (layout, not pinned):
+  `5:20  leave 5:00 · arrives 5:45`, h24 `arrives 17:45`, another day
+  `arrives 12:10 tomorrow`. The words are `RowStatus.arrival` (main rows) and
+  `:core arrivalLabel` row style (timetable rows), verbatim; null, and so
+  absent, on cancelled, skipped, no-boarding, no-drop-off and `can't … there
+  in time` rows. `past leave time` and `leave now · might make it` keep it.
+  `RowWords` (`ui/RowParts.kt`) draws it: the status keeps its row style
+  (medium `ink` on the answer's row), the arrival is always regular `ink2`;
+  on one line when it fits, else broken only at a dot, which is then not
+  drawn, with `arrives` kept beside its time (checked at 200 % font).
+- **TalkBack.** The row's one node hears the arrival after the status:
+  `5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM`, then any reminder;
+  a timetable row with a connection: `…, arrives at 7:49 AM. For the 8:00 AM
+  ferry …`.
+- **The boat you're on.** `Answer.departed` (`:core departedRow`) as one
+  quiet row above the upcoming rows: `5:20  departed · arrives 5:45`, styled
+  like `past leave time`, plain text (no reminder, never a button), heard
+  `5:20 PM ferry, departed, arrives at 5:45 PM`. It is in addition to the
+  three upcoming rows. The screen redraws at its arrival and whenever a boat
+  leaves port (`retainUntil`), so it appears and goes on time (`nextChange`).
+  At the design-study instant (Mon 16:48) it shows the 4:35 (`departed ·
+  arrives 5:00`), as the spec's table B0 does, so the main goldens gained
+  that row. The full timetable shows the same boat first in its date's
+  section (`4:35 PM  departed · arrives 5:00`, heard `4:35 PM ferry,
+  departed, arrives at 5:00 PM`, not a button, no connection line), as
+  Apple's and the web's do, and redraws at its arrival; other departed
+  boats are still dropped.
+- **Not here:** the answer panel, the spoken answer, widgets, the tile, the
+  live countdown, notifications, the reminder sheet, and Woodstock.
+  Woodstock leaves arrivals and the departed row out by layout
+  (`Variant.arrivals` = false → `UiInputs.arrivals`), on its rows and its
+  timetable; its goldens are unchanged.
+- **Timetable times.** The timetable's leave times carry the day period
+  (`leave 5:00 PM`) but the engine's row-style arrival doesn't
+  (`arrives 5:45`); rendered verbatim, so a row reads `leave 11:50 AM ·
+  arrives 12:15`. A day-period form for the timetable's lines is not in the
+  spec; left for the owner rather than rephrased here.
+- **Not marked:** a later boat that arrives first is shown with both
+  arrivals and nothing else (owner question 9, recommended).
+- Tests: `ArrivalsModelTest` (rows and timetable carry the engine's arrival
+  in h12/h24, none on a cancelled boat, the departed row's words, state,
+  spoken form and redraw instant, none without arrivals), AccessibilityTest
+  `theBoatYoureOnIsOnePlainTextLineAboveTheRows`, WoodstockModelTest
+  `theShuttleShowsNoArrivalsAndNoBoatYoureOn`, goldens `main_boat_youre_on`
+  (light, dark) and every main and timetable golden re-recorded.
+
 ## Connections (full timetable)
 
 Built 2026-12-06 from [docs/domain/connections.md](../domain/connections.md)
@@ -1384,6 +1437,18 @@ re-key fixes were checked the other way: deriving the notification id from
 the new key, or always setting an alarm under it, fails ReminderRekeyTest;
 dropping the focus request fails AccessibilityTest.
 
+### Arrivals (2026-12-06, macOS arm64, emulator-5612, own AVD on API 36, deleted after)
+
+`verify.sh android` green: spotless/ktlint + detekt, `:core:test`, WhenBoat
+unit + screenshots, Woodstock unit + screenshots (Woodstock goldens
+unchanged), Android Lint, both debug APKs. On the emulator, demo at Mon
+17:30: the main screen shows `5:20 departed · arrives 5:45` above `6:05
+leave 5:45 · arrives 6:30`, `7:00 …`, `8:10 …`; uiautomator reads `5:20 PM
+ferry, departed, arrives at 5:45 PM` and `6:05 PM ferry, leave by 5:45 PM,
+arrives at 6:30 PM`; the full timetable's rows read `…, arrives at …`.
+Woodstock at Tue 17:28: no departed row, rows heard `5:48 PM ferry, leave by
+5:38 PM` with no arrival.
+
 ### Connections (2026-12-06, macOS arm64, emulator-5580, AVD `whenboat-conn-surface`, API 36)
 
 `verify.sh android`: spotless/ktlint + detekt, `:core:test` (973), WhenBoat
@@ -1737,7 +1802,7 @@ On a fresh API 36 emulator (own AVD, America/Los_Angeles, Sun 2026-12-06
 | `:app` AppViewModelTest (Robolectric, real graph and bundle: a route on screen counts nothing in v1 (no reporter, no `telemetry.json`); a clock or zone change recomputes the screen; a board link for a pair the timetable doesn't serve changes nothing, a served one opens; a sailing link on a cold start fills the sheet from the stored commute) | 4 | pass |
 | `:app` RouteCountsOffTest (WhenBoat's Settings, with a stored "on": no `Share anonymous route counts` switch, no "route count" or "anonymous" text, two switches left (heads-up, demo), Reset's dialog included); Woodstock: WoodstockRouteCountsOffTest, the same on its Settings (one switch left, the demo) | 1 + 1 | pass |
 | `:app` AccessibilityTest (Compose semantics: past-leave-time and cancelled rows are plain text, not disabled buttons; reminders that can't sound or are inexact are read that way on rows and the remind action; the sheet confirms an existing reminder only when it will sound on time, never under restricted battery use; the route picker's current terminal stays an action with a "Selected" state and the hint "choose"; the flip hint names the next direction and the route is a polite live region, the answer isn't; steppers carry their value as state ("1 minute", "2 minutes") and the alert block is a polite live region; the main screen, Settings, the timetable and the commute editor name themselves (one pane title at a time); back from Settings, the commute editor and the timetable, keyboard focus is on the control that opened them; the sheet has no drag-handle node and Material's scrim comes after its content in traversal order; window times say what they set; the editor's validation live region is there before it has a message) | 16 | pass |
-| `:app` ModelTest, DeepLinkTest (captions, countdown and widget splits rejoin to the engine text, the widget's ferry only in leave states, `dateLine` wording on weekends, expired days and the end of saved days, notice alternatives named by `alternativeLabel` in h12/h24, moved notices by delivery, timetable sections incl. departed rows dropped, expired and end-of-saved-days lines, next change; main rows keep the in-port and cancelled boats; main rows name another day's boat (`tomorrow`, `Mon`, and in words for TalkBack) and a timetable row past midnight its day; unknown terminals fall back; honest remind label, rows and timetable rows too; restricted battery use on the panel, rows and tile; rows on another day labelled by `rowDay`; 10 + 5 browse default; no-break times; window times; saved navigation; malformed links) | 33 | pass |
+| `:app` ModelTest, DeepLinkTest (captions, countdown and widget splits rejoin to the engine text, the widget's ferry only in leave states, `dateLine` wording on weekends, expired days and the end of saved days, notice alternatives named by `alternativeLabel` in h12/h24, moved notices by delivery, timetable sections incl. departed rows dropped but the boat you're on, expired and end-of-saved-days lines, next change; main rows keep the in-port and cancelled boats; main rows name another day's boat (`tomorrow`, `Mon`, and in words for TalkBack) and a timetable row past midnight its day; unknown terminals fall back; honest remind label, rows and timetable rows too; restricted battery use on the panel, rows and tile; rows on another day labelled by `rowDay`; 10 + 5 browse default; no-break times; window times; saved navigation; malformed links) | 33 | pass |
 | `:app` HeadsUpTest (window, commute days, no duplicate of a one-off reminder, absolute glance text) | 4 | pass |
 | `:app` GlanceSurfacesTest (tile text incl. the demo marker for TalkBack, with day periods, armed state and empty states, its state description by delivery; shortcut links, assistant feature names, the commute flip, `shortcuts.xml` package and names; the countdown's start horizon, its notification fields under Robolectric, its text and chronometer from the cached estimate and never later than the alert, its text against every `glance/cases.json` `live` case (`LiveUpdate.text`, what `post` shows), the horn replacing it and stamped with its delivery instant, a cleanup from a stale list never removing the alert, removal, no permission; a renamed trip's alert keeps its id, text and time, opens the renamed sailing without sounding again, is replaced by its notice, and isn't brought back once dismissed) | 16 | pass |
 | `:app` TestHarnessTest (Robolectric runs on `TestWhenBoatApplication`, so `robolectric.properties` is in place, and its `afterTest` leaves no startup running) | 1 | pass |

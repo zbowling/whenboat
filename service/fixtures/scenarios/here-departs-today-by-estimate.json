@@ -208,16 +208,24 @@
         {
           "sailingId": "fx:2026-12-08:T0005:sf-ferry-building:alameda-seaplane",
           "status": "leave 11:32",
-          "spoken": "leave by 11:32 PM"
+          "spoken": "leave by 11:32 PM",
+          "arrival": "arrives 12:30",
+          "arrivalSpoken": "arrives at 12:30 AM"
         }
       ],
       "h24": [
         {
           "sailingId": "fx:2026-12-08:T0005:sf-ferry-building:alameda-seaplane",
           "status": "leave 23:32",
-          "spoken": "leave by 23:32"
+          "spoken": "leave by 23:32",
+          "arrival": "arrives 00:30",
+          "arrivalSpoken": "arrives at 00:30"
         }
       ]
+    },
+    "departed": {
+      "h12": null,
+      "h24": null
     }
   }
 }

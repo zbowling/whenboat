@@ -11,11 +11,14 @@ import dev.whenboat.core.engine.BROWSING_CAPTION
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.DateWindow
 import dev.whenboat.core.engine.Here
+import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.RowKind
+import dev.whenboat.core.engine.RowStatus
 import dev.whenboat.core.engine.alternativeLabel
 import dev.whenboat.core.engine.clockTime
 import dev.whenboat.core.engine.computeAnswer
+import dev.whenboat.core.engine.evaluate
 import dev.whenboat.core.engine.footnoteLine
 import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.nextTextChange
@@ -87,6 +90,12 @@ data class RowUi(
      * next boats (travel-time.md, "Interactions", Reminders).
      */
     val reach: Boolean = false,
+    /**
+     * `arrives 5:45` (:core arrivalLabel via RowStatus.arrival), shown after
+     * [leave] with ` · `; null on a row the rider can't take, and in
+     * Woodstock. Its heard form is already part of [spokenDeparture].
+     */
+    val arrival: String? = null,
 ) {
     /** `reminder set for 5:00 PM`, `… for about 5:00 PM`, or that it can't sound; null without a reminder. */
     val spokenReminder: String? get() = reminderAt?.let { spokenReminder(it, reminderDelivery) }
@@ -140,6 +149,12 @@ data class MainUiState(
     val answerKey: String = "none",
     val spoken: String = "",
     val rows: List<RowUi> = emptyList(),
+    /**
+     * The boat you're on (:core Answer.departed): one quiet row above [rows],
+     * `5:20  departed · arrives 5:45`, until its timetable arrival. Plain text
+     * (no reminder); null when there is none, and always in Woodstock.
+     */
+    val departed: RowUi? = null,
     val footnote: String = "",
     /** The footnote as TalkBack reads it: the engine's spoken forms (`Walk 15 minutes, plus 5 minutes' margin. …`). */
     val footnoteSpoken: String = "",
@@ -168,12 +183,54 @@ data class MainUiState(
 private fun RowKind.state(): RowState =
     when (this) {
         RowKind.Leave -> RowState.Catchable
+
         RowKind.PastLeaveTime, RowKind.MightMakeIt, RowKind.CantMakeIt -> RowState.PastLeaveTime
+
         RowKind.Cancelled -> RowState.Cancelled
+
         RowKind.SkipsStop -> RowState.SkipsStop
+
         RowKind.NoBoarding -> RowState.NoBoarding
+
         RowKind.NoDropOff -> RowState.NoDropOff
+
+        // The boat you're on (Answer.departed, never in Answer.rows): quiet like past leave time, never a button.
+        RowKind.Departed -> RowState.PastLeaveTime
     }
+
+/** The heard row: `5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM` (the arrival only when shown). */
+private fun spokenRow(
+    ferry: String,
+    row: RowStatus,
+    arrivals: Boolean,
+): String = listOfNotNull(ferry, row.spoken, row.arrivalSpoken?.takeIf { arrivals }).joinToString(", ")
+
+/**
+ * The boat you're on, from :core Answer.departed: its departure time, the
+ * engine's `departed` and its arrival, heard `5:20 PM ferry, departed,
+ * arrives at 5:45 PM`. Never a button: it has no leave-by or reminder.
+ */
+private fun departedRow(
+    board: DepartureBoard,
+    answer: Answer,
+    inputs: UiInputs,
+): RowUi? {
+    val row = answer.departed?.takeIf { inputs.arrivals }
+    val sailing = row?.let { r -> board.sailings.firstOrNull { it.id == r.sailingId } } ?: return null
+    val scheduled = parseInstant(sailing.scheduledDeparture)
+    val day = rowDay(scheduled, inputs.now, board.timeZone)
+    return RowUi(
+        sailingId = row.sailingId,
+        departs = clockTime(scheduled, board.timeZone, inputs.clock),
+        day = day,
+        leave = row.text,
+        selected = false,
+        reminderAt = null,
+        spokenDeparture = spokenRow("${fullTime(scheduled, board.timeZone, inputs.clock)} ferry${spokenDay(day)}", row, arrivals = true),
+        state = row.kind.state(),
+        arrival = row.arrival,
+    )
+}
 
 /**
  * Up to three sailings still in port, in timetable order (as on Apple): the one
@@ -208,11 +265,12 @@ private fun rows(
                 leave = row.text,
                 selected = leaving && row.sailingId == answer.primary?.sailingId,
                 reminderAt = reminder?.let { fullTime(Instant.ofEpochMilli(it.fireAt), tz, clock) },
-                spokenDeparture = "${fullTime(scheduled, tz, clock)} ferry${spokenDay(day)}, ${row.spoken}",
+                spokenDeparture = spokenRow("${fullTime(scheduled, tz, clock)} ferry${spokenDay(day)}", row, inputs.arrivals),
                 state = row.kind.state(),
                 reach = row.kind == RowKind.MightMakeIt || row.kind == RowKind.CantMakeIt,
                 reminderDelivery =
                     reminder?.let { reminderDelivery(it, inputs.silencedSounds, inputs.backgroundRestricted) } ?: ReminderDelivery.OnTime,
+                arrival = row.arrival?.takeIf { inputs.arrivals },
             )
         }
 }
@@ -318,14 +376,40 @@ private fun nextChange(
     route: RouteContext,
     advisory: AdvisoryPick,
     now: Instant,
+    arrivals: List<Instant> = emptyList(),
 ): Instant? =
-    listOfNotNull(
-        nextTextChange(answer, now),
-        route.choice?.nextAutoChange,
-        route.choice?.overrideExpiresAt,
-        advisory.nextChange,
+    (
+        arrivals +
+            listOfNotNull(
+                nextTextChange(answer, now),
+                route.choice?.nextAutoChange,
+                route.choice?.overrideExpiresAt,
+                advisory.nextChange,
+            )
     ).filter { it > now }
         .minOrNull()
+
+/**
+ * When the boat-you're-on row can change: the shown one reaches its timetable
+ * arrival, or a boat leaves port and becomes it (`retainUntil`). Empty without
+ * arrivals (Woodstock).
+ */
+private fun departedChanges(
+    board: DepartureBoard,
+    answer: Answer,
+    plan: Plan,
+    inputs: UiInputs,
+): List<Instant> {
+    if (!inputs.arrivals) return emptyList()
+    val arrival =
+        answer.departed?.let { d ->
+            board.sailings
+                .firstOrNull { it.id == d.sailingId }
+                ?.scheduledArrival
+                ?.let(::parseInstant)
+        }
+    return listOfNotNull(arrival) + board.sailings.map { evaluate(it, inputs.now, plan).retainUntil }
+}
 
 fun mainUiState(
     inputs: UiInputs,
@@ -360,6 +444,7 @@ fun mainUiState(
         answerKey = "${answer.state}|${answer.primary?.sailingId}",
         spoken = answer.spoken,
         rows = rows(board, answer, inputs),
+        departed = departedRow(board, answer, inputs),
         footnote = footnoteLine(answer.footnote, operatorFootnote(snapshot)),
         footnoteSpoken = footnoteSpoken(answer.footnote, operatorFootnote(snapshot)),
         footnoteLinks = footnoteLinks(answer.footnote),
@@ -378,7 +463,7 @@ fun mainUiState(
         browsingAwayFromCommute = browse != null && inputs.settings.commutes.isNotEmpty(),
         route = route,
         board = board,
-        nextChange = nextChange(answer, route, advisory, now),
+        nextChange = nextChange(answer, route, advisory, now, departedChanges(board, answer, route.plan, inputs)),
         hereRoute = located.first,
         here = located.second,
     )

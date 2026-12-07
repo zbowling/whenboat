@@ -25,6 +25,7 @@ import {
   zonedInstant,
   zoneName,
 } from "./time";
+import { arrivalLabel } from "./labels";
 import {
   type Band,
   bandLabel,
@@ -468,7 +469,14 @@ export function computeAnswer(args: {
     .map((e) => {
       const reach = reachOf(e);
       const words = rowStatus(e, now, board, clock, reach && here ? { kind: reach, mode: here.mode } : null);
-      return { sailingId: e.sailing.id, ...words, reach };
+      const arrival = reach === "cannot" ? null : arrivalLabel(e.sailing, now, tz, clock, "row");
+      return {
+        sailingId: e.sailing.id,
+        ...words,
+        reach,
+        arrival: arrival?.text ?? null,
+        arrivalSpoken: arrival?.spoken ?? null,
+      };
     });
   const reachShown = rows.some((r) => r.reach !== null);
 
@@ -520,6 +528,10 @@ export function computeAnswer(args: {
     refreshAt.push(hb.band.observedAt + TRAVEL_LIMITS[here.mode].maxAgeSeconds * 1000 + 1);
   if (here && !hb.near && hb.typedPrimary && departsToday(hb.typedPrimary))
     refreshAt.push(hb.typedPrimary.effectiveDeparture - HERE_HORIZON_MINUTES * 60_000);
+  // The boat you're on goes at its timetable arrival.
+  const departed = departedRow(board, now, clock);
+  const departedSailing = departed ? board.sailings.find((s) => s.id === departed.sailingId) : undefined;
+  if (departedSailing?.scheduledArrival) refreshAt.push(parseInstant(departedSailing.scheduledArrival));
 
   return {
     state,
@@ -539,7 +551,41 @@ export function computeAnswer(args: {
     spoken,
     footnote,
     rows,
+    departed,
     refreshAt,
+  };
+}
+
+/**
+ * The boat you're on (docs/domain/commute-model.md "The boat you're on"):
+ * the latest usable sailing on the board that is no longer in port
+ * (`retainUntil ≤ now`) and hasn't reached its timetable arrival, with a
+ * non-null arrival label: status `departed` and the arrival (`departed ·
+ * arrives 5:45`). Null when there is none. A boat still in port (a fresh
+ * later estimate keeps it there) has its own row instead, never both. No
+ * leave-by, reach class or reminder; it never changes the answer. Pinned by
+ * labels `departedRows` and every scenario's `departed`.
+ */
+export function departedRow(board: DepartureBoard, now: number, clock: Clock): RowStatus | null {
+  const tz = board.timeZone;
+  const onTheWater = board.sailings
+    .map((s) => evaluate(s, now, { accessMinutes: 0, marginMinutes: 0 }))
+    .filter(
+      (e) =>
+        e.usable && e.retainUntil <= now && parseInstant(e.sailing.scheduledArrival ?? "1970-01-01T00:00:00Z") > now,
+    )
+    .map((e) => ({ e, arrival: arrivalLabel(e.sailing, now, tz, clock, "row") }))
+    .filter((x) => x.arrival !== null)
+    .sort((a, b) => byDeparture(a.e, b.e));
+  const last = onTheWater.at(-1);
+  if (!last) return null;
+  return {
+    sailingId: last.e.sailing.id,
+    status: "departed",
+    spoken: "departed",
+    reach: null,
+    arrival: last.arrival!.text,
+    arrivalSpoken: last.arrival!.spoken,
   };
 }
 
@@ -577,7 +623,8 @@ export function noBoatsAhead(board: DepartureBoard, today: string): string {
  * states, or its leave-by + 1 ms otherwise; and the answer's `refreshAt`:
  * every fresh estimate on the board going stale (`observedAt + 601 s`, which
  * can make a boat catchable again), and with location the shown band's
- * expiry and the instant the typed answer's boat comes near. Surfaces
+ * expiry and the instant the typed answer's boat comes near; and the
+ * departed row's timetable arrival, when it goes. Surfaces
  * schedule exactly one refresh here instead of polling. Pinned by
  * `expect.nextChange`.
  */

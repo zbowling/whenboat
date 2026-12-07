@@ -190,6 +190,27 @@ class WoodstockModelTest {
         assertEquals("Oakland Ferry Terminal", Docks.spoken("oakland", "Oakland Ferry Terminal"))
     }
 
+    /**
+     * No arrival on Woodstock's rows, timetable or a boat-you're-on row: the
+     * ride is 7 minutes (docs/domain/commute-model.md section 4, owner
+     * question 9). The engine still has them; Woodstock leaves them out by layout.
+     */
+    @Test
+    fun theShuttleShowsNoArrivalsAndNoBoatYoureOn() {
+        assertFalse(Variant.current.arrivals)
+        val inputs = ShuttleFixture.inputs(now = parseInstant("2026-12-08T17:28:00-08:00"))
+        assertFalse(inputs.arrivals)
+        val main = assertNotNull(ShuttleFixture.ui(inputs).main)
+        assertNotNull(main.answer?.departed, "the engine has the 5:26 in transit")
+        assertTrue(main.answer!!.rows.any { it.arrival != null }, "the engine has arrivals")
+        assertNull(main.departed)
+        assertTrue(main.rows.all { it.arrival == null && "arrives" !in it.spokenDeparture })
+        val d = ShuttleDirection.TowardsOakland
+        val rows = timetableUiState(inputs, d.from, d.to, null).sections.flatMap { it.rows }
+        assertTrue(rows.isNotEmpty())
+        assertTrue(rows.all { it.arrival == null && "arrives" !in it.spoken })
+    }
+
     @Test
     fun theTimetableIsTitledWithTheDockLabelsInTheSelectedDirection() {
         val inputs = ShuttleFixture.inputs()

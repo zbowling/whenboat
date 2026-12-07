@@ -238,66 +238,106 @@
         {
           "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
           "status": "cancelled",
-          "spoken": "cancelled"
+          "spoken": "cancelled",
+          "arrival": null,
+          "arrivalSpoken": null
         },
         {
           "sailingId": "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
           "status": "leave 5:45",
-          "spoken": "leave by 5:45 PM"
+          "spoken": "leave by 5:45 PM",
+          "arrival": "arrives 6:30",
+          "arrivalSpoken": "arrives at 6:30 PM"
         },
         {
           "sailingId": "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane",
           "status": "leave 6:40",
-          "spoken": "leave by 6:40 PM"
+          "spoken": "leave by 6:40 PM",
+          "arrival": "arrives 7:25",
+          "arrivalSpoken": "arrives at 7:25 PM"
         },
         {
           "sailingId": "fx:2026-12-07:T2010:sf-ferry-building:alameda-seaplane",
           "status": "leave 7:50",
-          "spoken": "leave by 7:50 PM"
+          "spoken": "leave by 7:50 PM",
+          "arrival": "arrives 8:35",
+          "arrivalSpoken": "arrives at 8:35 PM"
         },
         {
           "sailingId": "fx:2026-12-08:T0710:sf-ferry-building:alameda-seaplane",
           "status": "leave 6:50",
-          "spoken": "leave by 6:50 AM"
+          "spoken": "leave by 6:50 AM",
+          "arrival": "arrives 7:35",
+          "arrivalSpoken": "arrives at 7:35 AM"
         },
         {
           "sailingId": "fx:2026-12-08:T0840:sf-ferry-building:alameda-seaplane",
           "status": "leave 8:20",
-          "spoken": "leave by 8:20 AM"
+          "spoken": "leave by 8:20 AM",
+          "arrival": "arrives 9:05",
+          "arrivalSpoken": "arrives at 9:05 AM"
         }
       ],
       "h24": [
         {
           "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
           "status": "cancelled",
-          "spoken": "cancelled"
+          "spoken": "cancelled",
+          "arrival": null,
+          "arrivalSpoken": null
         },
         {
           "sailingId": "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
           "status": "leave 17:45",
-          "spoken": "leave by 17:45"
+          "spoken": "leave by 17:45",
+          "arrival": "arrives 18:30",
+          "arrivalSpoken": "arrives at 18:30"
         },
         {
           "sailingId": "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane",
           "status": "leave 18:40",
-          "spoken": "leave by 18:40"
+          "spoken": "leave by 18:40",
+          "arrival": "arrives 19:25",
+          "arrivalSpoken": "arrives at 19:25"
         },
         {
           "sailingId": "fx:2026-12-07:T2010:sf-ferry-building:alameda-seaplane",
           "status": "leave 19:50",
-          "spoken": "leave by 19:50"
+          "spoken": "leave by 19:50",
+          "arrival": "arrives 20:35",
+          "arrivalSpoken": "arrives at 20:35"
         },
         {
           "sailingId": "fx:2026-12-08:T0710:sf-ferry-building:alameda-seaplane",
           "status": "leave 06:50",
-          "spoken": "leave by 06:50"
+          "spoken": "leave by 06:50",
+          "arrival": "arrives 07:35",
+          "arrivalSpoken": "arrives at 07:35"
         },
         {
           "sailingId": "fx:2026-12-08:T0840:sf-ferry-building:alameda-seaplane",
           "status": "leave 08:20",
-          "spoken": "leave by 08:20"
+          "spoken": "leave by 08:20",
+          "arrival": "arrives 09:05",
+          "arrivalSpoken": "arrives at 09:05"
         }
       ]
+    },
+    "departed": {
+      "h12": {
+        "sailingId": "fx:2026-12-07:T1635:sf-ferry-building:alameda-seaplane",
+        "status": "departed",
+        "spoken": "departed",
+        "arrival": "arrives 5:00",
+        "arrivalSpoken": "arrives at 5:00 PM"
+      },
+      "h24": {
+        "sailingId": "fx:2026-12-07:T1635:sf-ferry-building:alameda-seaplane",
+        "status": "departed",
+        "spoken": "departed",
+        "arrival": "arrives 17:00",
+        "arrivalSpoken": "arrives at 17:00"
+      }
     }
   }
 }

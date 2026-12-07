@@ -209,6 +209,34 @@ class ScreenshotTest {
     }
 
     /**
+     * 5:30 PM, on the 5:20 (commute-model.md "The boat you're on"): one quiet
+     * row above the upcoming ones, `5:20  departed · arrives 5:45`, until 5:45.
+     */
+    private fun boatYoureOn(
+        name: String,
+        dark: Boolean,
+    ) {
+        val state =
+            mainUiState(
+                UiInputs(
+                    Demo.snapshot(),
+                    Demo.settings,
+                    emptyList(),
+                    parseInstant("2026-12-07T17:30:00-08:00"),
+                    "America/Los_Angeles",
+                    ClockFormat.H12,
+                ),
+                null,
+            )
+        compose.setContent { WhenBoatTheme(dark = dark, highContrast = false) { MainScreen(state, false, true, MainActions()) } }
+        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = options)
+    }
+
+    @Test fun mainBoatYoureOn() = boatYoureOn("main_boat_youre_on", dark = false)
+
+    @Test fun mainBoatYoureOnDark() = boatYoureOn("main_boat_youre_on_dark", dark = true)
+
+    /**
      * Mon 20:30 on San Francisco → Alameda Seaplane: today's last boat, then
      * tomorrow's two, each with `tomorrow` under its time.
      */

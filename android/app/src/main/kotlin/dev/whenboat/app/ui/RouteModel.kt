@@ -52,6 +52,11 @@ data class UiInputs(
      * notifications never read it: they plan with typed minutes.
      */
     val here: HereInputs? = null,
+    /**
+     * Rows carry the timetable arrival and the main screen the boat you're on
+     * ([Variant.arrivals]: WhenBoat yes, Woodstock no).
+     */
+    val arrivals: Boolean = Variant.current.arrivals,
 )
 
 /** The in-memory location state and the grant, for the main screen only (widgets, the tile and shortcuts never get it). */

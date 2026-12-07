@@ -1137,12 +1137,32 @@ arrivalLabel(sailing, now, timeZone, clock, style) → { text, spoken } | null  
 ### The boat you're on
 
 ```
-departedRow(board, now) = the latest usable sailing on the shown pair with effectiveDep ≤ now < scheduledArrival
-                          and a non-null arrivalLabel
+departedRow(board, now, clock) = the latest usable sailing on the shown pair with retainUntil ≤ now < scheduledArrival
+                                 and a non-null arrivalLabel, latest by (effectiveDep, scheduledDep, id)
 row: the departure time, status `departed`, arrival appended:  `5:20  departed · arrives 5:45`
      spoken `5:20 PM ferry, departed, arrives at 5:45 PM`
 ```
 
+- **Built (engines, 2026-12-06):** `retainUntil ≤ now` (no longer in port)
+  rather than `effectiveDep ≤ now`: a boat a fresh estimate keeps in port
+  (later, or earlier until its timetable time) already has its own row, so
+  it is never both a row and the departed row (pinned in labels
+  `departedRows`). It is a separate field of the answer, `departed`, not one
+  of `rows`, so the widgets, the watch, intents and Woodstock, which read
+  `rows`, don't show it; the main screen and the web board put it above the
+  rows. A spoken day word reuses the visible one (`arrives at 12:15 AM Wed`;
+  pinned for the departed row by `departed-arrives-tomorrow`).
+- **Built: when it goes.** Its timetable arrival is one of the answer's
+  refresh instants (`refreshAt`, so `nextTextChange`), in all three
+  engines: the screen redraws as it arrives (pinned, e.g. 20:30 →
+  `nextChange` 20:35 in `no-more-boats-today`). Glance surfaces, which don't
+  show the row, leave it out of their own refresh.
+- **Built: the timetable (owner can revisit).** The boat you're on is also
+  the first row of its date's section in every client's full timetable
+  (Apple's, which on iPad and the Mac window is the rows column, Android's
+  and the web's), with the same words and arrival, never a button. Any
+  other boat that has left carries no arrival: Apple and Android don't list
+  it, and the web timetable's earlier departed rows say just `departed`.
 - One quiet row above today's rows, until the boat's timetable arrival. No
   leave-by, no reach class, no reminder, never "live" or a position. Sitting
   down at 5:22 to text a pickup time, the rider sees `5:20 departed · arrives
@@ -1150,7 +1170,10 @@ row: the departure time, status `departed`, arrival appended:  `5:20  departed �
 - It needs no location. If location or time of day has already turned the
   screen around, the row is about the shown pair only.
 - Woodstock leaves it out by layout, as it does the arrival (a 7-minute
-  ride).
+  ride). That rule is for the Woodstock apps only: on whenboat.app the
+  water-shuttle pair is an ordinary pair and shows arrivals and the
+  departed row like any other (`4:45 departed · arrives 4:52`), since the
+  board has no Woodstock layout.
 - Engine strings, owner copy (owner question 9).
 
 ### Row strings
@@ -1519,8 +1542,8 @@ existing fixture keeps passing while platforms move one at a time.
 | last homeward | `lastHomewardDeparture(board, serviceDate): Homeward` | `DirectionChooser.lastHomewardDeparture(_:serviceDate:)` | `lastHomewardDeparture(board, serviceDate)` |
 | validation | `validateRoute({ home, other }): string[]` | `RouteSetup.validate(home:other:)` | `validateRoute(home, other)` |
 | migration | `routeFromCommutes(legacy): MigratedRoute` | `RouteSetup.migrate(_:)` | `routeFromCommutes(legacy)` |
-| arrival | `arrivalLabel(sailing, now, timeZone, clock, style)` in `labels.ts`; `RowStatus.arrival`, `arrivalSpoken` | `Labels.arrival(_:now:timeZone:clock:style:)` | `arrivalLabel(...)` |
-| departed row | the answer's `rows` gain the departed row (`status: departed`) | the same | the same |
+| arrival | `arrivalLabel(sailing, now, timeZone, clock, style)` in `labels.ts`; `RowStatus.arrival`, `arrivalSpoken` | `Labels.arrival(_:now:timeZone:clock:style:)` | `arrivalLabel(sailing, now, timeZone, clock, style)` in `Labels.kt` |
+| departed row | `departedRow(board, now, clock)` in `answer.ts`; the answer's `departed: RowStatus \| null` (`status: departed`; beside `rows`, not in them) | `Engine.departedRow(board:now:style:)`, `RowStatus.Kind.departed` | `departedRow(board, now, clock)`, `Answer.departed`, `RowKind.Departed` |
 | break | `breakAfter(board, sailing): boolean`; the answer's `text.next` | `Engine.breakAfter(_:_:)` | `breakAfter(board, sailing)` |
 | at the terminal | the answer's new state `atTerminal`; `here` gains `atTerminal` | the same | the same |
 | On my way | the answer's `onMyWayTarget: sailingId \| null` | the same | the same |

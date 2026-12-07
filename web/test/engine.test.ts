@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeAnswer, footnotePlan, nextTextChange } from "../src/lib/engine/answer";
+import { computeAnswer, departedRow, footnotePlan, nextTextChange } from "../src/lib/engine/answer";
 import { chooseDirection, directionCaption, validateCommute } from "../src/lib/engine/direction";
 import {
   deliver,
@@ -10,7 +10,7 @@ import {
   sheetAccessMinutes,
 } from "../src/lib/engine/reminder";
 import { accessTotal, walkEstimate } from "../src/lib/engine/estimate";
-import { alternativeLabel, dateLine, rowDay } from "../src/lib/engine/labels";
+import { alternativeLabel, arrivalLabel, dateLine, rowDay } from "../src/lib/engine/labels";
 import { parseInstant } from "../src/lib/engine/time";
 import {
   type Band,
@@ -23,7 +23,7 @@ import {
   travelBand,
   type TravelTable,
 } from "../src/lib/engine/travel";
-import type { FootnoteSegment } from "../src/lib/engine/types";
+import type { FootnoteSegment, RowStatus } from "../src/lib/engine/types";
 import { loadJSON, scenarioIds } from "./fixtures";
 
 const inst = (s: string | null) => (s === null ? null : parseInstant(s));
@@ -78,8 +78,17 @@ describe("golden leave-time scenarios", () => {
         expect(nextTextChange(a, parseInstant(sc.now))).toBe(parseInstant(e.nextChange));
         expect(a.spoken).toBe(e.spoken[clock]);
         expect(pinned(a.footnote)).toEqual({ segments: e.footnoteSegments[clock], spoken: e.footnoteSpoken[clock] });
-        if (e.rows)
-          expect(a.rows.map(({ sailingId, status, spoken }) => ({ sailingId, status, spoken }))).toEqual(e.rows[clock]);
+        if (e.rows) {
+          const words = ({ sailingId, status, spoken, arrival, arrivalSpoken }: RowStatus) => ({
+            sailingId,
+            status,
+            spoken,
+            arrival,
+            arrivalSpoken,
+          });
+          expect(a.rows.map(words)).toEqual(e.rows[clock]);
+          expect(a.departed && words(a.departed)).toEqual(e.departed[clock]);
+        }
       });
     }
   }
@@ -353,6 +362,34 @@ describe("the day under a row from another day", () => {
   const doc = loadJSON("labels/cases.json");
   for (const c of doc.rowDays.cases)
     it(c.id, () => expect(rowDay(parseInstant(c.departure), parseInstant(c.now), c.timeZone)).toBe(c.expect));
+});
+
+describe("arrivals", () => {
+  const doc = loadJSON("labels/cases.json");
+  for (const c of doc.arrivals.cases) {
+    for (const clock of ["h12", "h24"] as const) {
+      it(`${c.id} [${clock}]`, () => {
+        for (const style of ["row", "line"] as const) {
+          expect(arrivalLabel(c.sailing, parseInstant(c.now), c.timeZone, clock, style)).toEqual(
+            c.expect === null ? null : c.expect[style][clock],
+          );
+        }
+      });
+    }
+  }
+});
+
+describe("the boat you're on", () => {
+  const doc = loadJSON("labels/cases.json");
+  for (const c of doc.departedRows.cases) {
+    for (const clock of ["h12", "h24"] as const) {
+      it(`${c.id} [${clock}]`, () => {
+        const r = departedRow(c.board, parseInstant(c.now), clock);
+        expect(r && { ...r, reach: undefined }).toEqual(c.expect[clock] && { ...c.expect[clock], reach: undefined });
+        if (r) expect(r.reach).toBeNull();
+      });
+    }
+  }
 });
 
 describe("the footnote's typed plan", () => {

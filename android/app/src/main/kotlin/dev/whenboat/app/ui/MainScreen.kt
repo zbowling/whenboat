@@ -189,7 +189,7 @@ private fun MainContent(
         }
         state.notices.forEach { n -> Notice(n, gutter, actions) }
         Spacer(Modifier.height(Space.panelToRows))
-        Rows(state.rows, gutter, actions.onRow)
+        Rows(state.rows, gutter, actions.onRow, departed = state.departed)
         Column(Modifier.padding(horizontal = gutter).padding(top = Space.rowsToLink - 12.dp)) {
             TextLink(stringResource(R.string.full_timetable), actions.onTimetable, Modifier.focusRequester(openers.timetable))
             if (!state.hasCommute) TextLink(stringResource(R.string.setup_commute), actions.onSetup, Modifier.focusRequester(openers.setup))
@@ -477,16 +477,23 @@ private fun RemindAction(
     )
 }
 
-/** Up to three upcoming sailings as plain rows: `5:20   leave 5:00   🔔`, another day's boat with its day under the time. */
+/**
+ * Up to three upcoming sailings as plain rows: `5:20   leave 5:00 · arrives
+ * 5:45   🔔`, another day's boat with its day under the time. Above them, the
+ * boat you're on ([departed]: `4:35   departed · arrives 5:00`), quiet and
+ * never a button, until its timetable arrival.
+ */
 @Composable
 internal fun Rows(
     rows: List<RowUi>,
     gutter: Dp,
     onRow: (String) -> Unit,
+    departed: RowUi? = null,
 ) {
-    val timeWidth = timeColumnWidth(rows.map { it.departs }, rows.mapNotNull { it.day })
+    val all = listOfNotNull(departed) + rows
+    val timeWidth = timeColumnWidth(all.map { it.departs }, all.mapNotNull { it.day })
     Column(Modifier.padding(horizontal = gutter)) {
-        rows.forEach { row -> UpcomingRow(row, timeWidth) { onRow(row.sailingId) } }
+        all.forEach { row -> UpcomingRow(row, timeWidth) { onRow(row.sailingId) } }
     }
 }
 
@@ -547,11 +554,12 @@ private fun UpcomingRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             RowTime(row.departs, row.day, timeWidth, muted, struck)
-            Text(
+            RowWords(
                 row.leave,
-                Modifier.weight(1f),
+                row.arrival,
                 style = if (row.selected) WB.type.rowLeaveSelected else WB.type.rowLeave,
                 color = if (row.selected) WB.colors.ink else WB.colors.ink2,
+                modifier = Modifier.weight(1f),
             )
             Box(Modifier.width(Space.rowTrailingColumn), contentAlignment = Alignment.CenterEnd) {
                 reminderIcon(row.reminderAt != null, row.reminderDelivery)?.let { icon ->

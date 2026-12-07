@@ -122,7 +122,8 @@ class ConnectionScreenshotTest {
         show()
         compose
             .onAllNodesWithContentDescription(
-                "7:42 AM ferry, leave by 7:27 AM. For the 8:00 AM ferry to San Francisco and the 8:05 AM to South San Francisco.",
+                "7:42 AM ferry, leave by 7:27 AM, arrives at 7:49 AM. " +
+                    "For the 8:00 AM ferry to San Francisco and the 8:05 AM to South San Francisco.",
             ).assertCountEquals(1)
         // The visible line isn't a node of its own: the row's description carries it.
         compose.onAllNodesWithText("For the 8:00 ferry to San Francisco and the 8:05 to South San Francisco").assertCountEquals(0)

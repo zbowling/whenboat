@@ -172,6 +172,18 @@ listed).
     time`;
   - `past leave time`;
   - otherwise `leave 5:00` (heard `leave by 5:00 PM`).
+- **Arrival** on each row (owner decision 2026-12-06,
+  [commute-model.md section 4](commute-model.md#4-the-office-glance-leave-and-arrive-for-each-boat)):
+  `arrives 5:45` (heard `arrives at 5:45 PM`) from the timetable's arrival
+  at the destination, `arrivalLabel`; none on `cancelled`, `skips this
+  stop`, `no boarding here`, `no drop-off at …` and `can't … there in
+  time`. Layout joins it after the status with ` · ` (`leave 5:00 · arrives
+  5:45`), on the main screen and the timetable only (not widgets, the watch,
+  notifications or Woodstock rows).
+- **The boat you're on**, beside the rows (`departed`): the latest usable
+  sailing no longer in port whose timetable arrival is still ahead,
+  `departed · arrives 5:45`, else none. Pinned by every scenario's
+  `departed` and labels `arrivals` / `departedRows`.
 
 ## Direction
 

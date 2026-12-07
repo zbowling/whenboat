@@ -753,15 +753,16 @@ const scenarios = [
 // whole seconds passes 600 (code-review finding 5: an earlier estimate that
 // expires can make a boat catchable again). With location (the `here`
 // scenarios): the usable band's expiry + 1 ms when the band shows in the text,
-// and, when not near, the instant the typed primary comes near.
+// and, when not near, the instant the typed primary comes near. And the
+// departed row's timetable arrival (the boat you're on), when its row goes.
 // ---------------------------------------------------------------------------
 const NEXT_CHANGE = {
   "evening-12-min": "2026-12-07T16:48:00.001-08:00",
   "evening-delay-keeps-leave-time": "2026-12-07T16:48:00.001-08:00",
   "evening-cancelled-selects-next": "2026-12-07T16:48:00.001-08:00",
-  "leave-now-25-seconds": "2026-12-07T17:00:00.001-08:00",
+  "leave-now-25-seconds": "2026-12-07T17:00:00.000-08:00", // the departed 16:35 arrives at 17:00, 1 ms before the countdown
   "deadline-60-seconds": "2026-12-07T16:59:00.001-08:00",
-  "deadline-59-seconds": "2026-12-07T17:00:00.001-08:00",
+  "deadline-59-seconds": "2026-12-07T17:00:00.000-08:00", // the departed 16:35 arrives at 17:00
   "deadline-exact-second": "2026-12-07T17:00:00.001-08:00",
   "deadline-one-second-after": "2026-12-07T17:01:00.001-08:00",
   "early-departure-moves-deadline": "2026-12-07T16:48:00.001-08:00",
@@ -775,15 +776,16 @@ const NEXT_CHANGE = {
   "browsing-without-commute": "2026-12-07T16:48:00.001-08:00",
   "device-in-another-time-zone": "2026-12-07T16:48:00.001-08:00",
   "last-boat-of-the-day": "2026-12-07T19:30:00.001-08:00",
-  "no-more-boats-today": "2026-12-08T00:00:00.000-08:00",
-  "no-verified-timetable-tomorrow": "2026-12-08T00:00:00.000-08:00",
+  // The 20:10 is on the water (departed) until its 20:35 arrival, when its row goes.
+  "no-more-boats-today": "2026-12-07T20:35:00.000-08:00",
+  "no-verified-timetable-tomorrow": "2026-12-07T20:35:00.000-08:00", // 20:30: the departed 20:10 arrives at 20:35
   "weekend-no-service": "2026-12-13T00:00:00.000-08:00",
   "holiday-no-service": "2026-12-26T00:00:00.000-08:00",
   "expired-coverage": "2026-12-08T00:00:00.000-08:00",
   "unknown-coverage": "2026-12-08T00:00:00.000-08:00",
   "after-midnight-gtfs-over-24h": "2026-12-08T00:05:00.001-08:00",
   "dst-spring-forward": "2027-03-14T01:50:00.001-08:00",
-  "no-verified-timetable-after-no-service-day": "2026-12-08T00:00:00.000-08:00",
+  "no-verified-timetable-after-no-service-day": "2026-12-07T20:35:00.000-08:00", // 20:30: the departed 20:10 arrives at 20:35
   "next-ferry-after-midnight": "2026-12-13T00:00:00.000-08:00",
   "shuttle-monday-no-boats-today": "2026-12-15T00:00:00.000-08:00",
   "seaplane-saturday-no-boats-today": "2026-12-13T00:00:00.000-08:00",
@@ -824,7 +826,7 @@ const NEXT_CHANGE = {
   "here-departs-today-by-estimate": "2026-12-07T23:25:00.001-08:00",
   // The 16:35 comes near at 16:35 − 90 min, 1 ms before the countdown's boundary.
   "here-beyond-horizon": "2026-12-07T15:05:00.000-08:00",
-  "here-tomorrow-typed": "2026-12-08T00:00:00.000-08:00",
+  "here-tomorrow-typed": "2026-12-07T20:35:00.000-08:00", // the departed 20:10 arrives at 20:35
   // The band (seen 22:20) expires at 22:22:00.001 and takes the note with it.
   "here-no-more-today-note": "2026-12-07T22:22:00.001-08:00",
   "here-last-boat-slack": "2026-12-07T22:22:00.001-08:00",
@@ -833,6 +835,9 @@ const NEXT_CHANGE = {
   "here-demo-location": "2026-12-07T16:40:00.001-08:00",
   "here-demo-table": "2026-12-07T16:40:00.001-08:00",
   "here-demo-both": "2026-12-07T16:40:00.001-08:00",
+  // Arrivals (docs/domain/commute-model.md section 4): the countdown's next minute.
+  "departed-shows-until-arrival": "2026-12-07T17:22:00.001-08:00",
+  "arrival-order-differs": "2026-12-07T16:48:00.001-08:00",
 };
 
 // ---------------------------------------------------------------------------
@@ -1002,12 +1007,61 @@ const FOOTNOTES = { "shuttle-monday-no-boats-today": footnote(PLAN_WALK_10, OPER
 // (retainUntil > now), in board order; how many a surface shows is layout.
 // `leave 5:00` (heard `leave by 5:00 PM`), or the state in words. Pinned where
 // a scenario lists them.
-const leaveRow = (sailingId, h12, h24, heardH12) => ({ sailingId, status: { h12: `leave ${h12}`, h24: `leave ${h24}` }, spoken: { h12: `leave by ${heardH12}`, h24: `leave by ${h24}` } });
-const wordRow = (sailingId, words, heard = words) => ({ sailingId, status: both(words), spoken: both(heard) });
+//
+// Each row also carries the scheduled arrival at the destination terminal
+// (docs/domain/commute-model.md section 4, "Arrival"): `arrives 5:45` (h24
+// `arrives 17:45`, heard `arrives at 5:45 PM`), timetable only. None (null)
+// on `cancelled`, `skips this stop`, `no boarding here`, `no drop-off at …`
+// and `can't walk|drive there in time`. ARRIVES holds each sailing's arrival
+// words, written by hand next to its board; a row of a sailing that isn't
+// listed fails the build.
+const arrives = (h12, h24, heardH12) => ({
+  arrival: { h12: `arrives ${h12}`, h24: `arrives ${h24}` },
+  arrivalSpoken: { h12: `arrives at ${heardH12}`, h24: `arrives at ${h24}` },
+});
+const NO_ARRIVAL = { arrival: { h12: null, h24: null }, arrivalSpoken: { h12: null, h24: null } };
+// Board B0 (baseBoard): every boat arrives 25 minutes after it leaves.
+const ARRIVES = {
+  [id(MON, "T1635")]: arrives("5:00", "17:00", "5:00 PM"),
+  [id(MON, "T1720")]: arrives("5:45", "17:45", "5:45 PM"),
+  [id(MON, "T1805")]: arrives("6:30", "18:30", "6:30 PM"),
+  [id(MON, "T1900")]: arrives("7:25", "19:25", "7:25 PM"),
+  [id(MON, "T2010")]: arrives("8:35", "20:35", "8:35 PM"),
+  [id(TUE, "T0710")]: arrives("7:35", "07:35", "7:35 AM"),
+  [id(TUE, "T0840")]: arrives("9:05", "09:05", "9:05 AM"),
+  // after-midnight-gtfs-over-24h: Monday's GTFS 24:30 leaves 00:30 Tue and arrives 00:55 Tue (no day: the date it departs).
+  [id(MON, "T2430")]: arrives("12:55", "00:55", "12:55 AM"),
+};
+const arrivalOf = (sailingId) => {
+  const a = ARRIVES[sailingId];
+  if (!a) throw new Error(`no hand-written arrival for ${sailingId}`);
+  return a;
+};
+const leaveRow = (sailingId, h12, h24, heardH12, arr = arrivalOf(sailingId)) => ({
+  sailingId,
+  status: { h12: `leave ${h12}`, h24: `leave ${h24}` },
+  spoken: { h12: `leave by ${heardH12}`, h24: `leave by ${h24}` },
+  ...arr,
+});
+// A row the rider could still take (`past leave time`, `leave now · might make it`): with its arrival.
+const wordRow = (sailingId, words, heard = words, arr = arrivalOf(sailingId)) => ({ sailingId, status: both(words), spoken: both(heard), ...arr });
+// `cancelled`, `skips this stop`, `no boarding here`, `no drop-off at …`, `can't … there in time`: no arrival.
+const unusableRow = (sailingId, words) => ({ sailingId, status: both(words), spoken: both(words), ...NO_ARRIVAL });
 const rowList = (...list) => {
-  const pick = (c) => list.map((r) => ({ sailingId: r.sailingId, status: r.status[c], spoken: r.spoken[c] }));
+  const pick = (c) =>
+    list.map((r) => ({ sailingId: r.sailingId, status: r.status[c], spoken: r.spoken[c], arrival: r.arrival[c], arrivalSpoken: r.arrivalSpoken[c] }));
   return { h12: pick("h12"), h24: pick("h24") };
 };
+// The boat you're on (commute-model.md "The boat you're on"): the latest
+// usable sailing no longer in port (retainUntil ≤ now) whose timetable
+// arrival is still ahead (now < scheduledArrival). Status `departed`, the
+// arrival appended; null when there is none. Pinned beside every listed
+// `rows` (DEPARTED, by scenario id, by hand).
+const departedRow = (sailingId, arr = arrivalOf(sailingId)) => {
+  const pick = (c) => ({ sailingId, status: "departed", spoken: "departed", arrival: arr.arrival[c], arrivalSpoken: arr.arrivalSpoken[c] });
+  return { h12: pick("h12"), h24: pick("h24") };
+};
+const NO_DEPARTED = { h12: null, h24: null };
 const TUE_ROWS_20 = [leaveRow(id(TUE, "T0710"), "6:50", "06:50", "6:50 AM"), leaveRow(id(TUE, "T0840"), "8:20", "08:20", "8:20 AM")];
 const MON_ROWS_20_FROM_1805 = [
   leaveRow(id(MON, "T1805"), "5:45", "17:45", "5:45 PM"),
@@ -1023,10 +1077,10 @@ const ROWS = {
   "early-departure-moves-deadline": ROWS_1720_FIRST(leaveRow(id(MON, "T1720"), "4:57", "16:57", "4:57 PM")),
   // The fresh 17:28 keeps the 17:20 in port until then.
   "missed-with-delay-estimate": ROWS_1720_FIRST(wordRow(id(MON, "T1720"), "past leave time")),
-  "evening-cancelled-selects-next": ROWS_1720_FIRST(wordRow(id(MON, "T1720"), "cancelled")),
-  "skipped-stop": ROWS_1720_FIRST(wordRow(id(MON, "T1720"), "skips this stop")),
-  "no-drop-off-at-destination": ROWS_1720_FIRST(wordRow(id(MON, "T1720"), "no drop-off at Alameda Seaplane")),
-  "no-boarding-here": ROWS_1720_FIRST(wordRow(id(MON, "T1720"), "no boarding here")),
+  "evening-cancelled-selects-next": ROWS_1720_FIRST(unusableRow(id(MON, "T1720"), "cancelled")),
+  "skipped-stop": ROWS_1720_FIRST(unusableRow(id(MON, "T1720"), "skips this stop")),
+  "no-drop-off-at-destination": ROWS_1720_FIRST(unusableRow(id(MON, "T1720"), "no drop-off at Alameda Seaplane")),
+  "no-boarding-here": ROWS_1720_FIRST(unusableRow(id(MON, "T1720"), "no boarding here")),
   "far-away-absolute": rowList(...TUE_ROWS_20),
   "no-more-boats-today": rowList(...TUE_ROWS_20),
   "after-midnight-gtfs-over-24h": rowList(leaveRow(id(MON, "T2430"), "12:10", "00:10", "12:10 AM"), leaveRow(id(TUE, "T0710"), "6:50", "06:50", "6:50 AM")),
@@ -1038,6 +1092,60 @@ const ROWS = {
     ...MON_ROWS_20_FROM_1805,
     ...TUE_ROWS_20,
   ),
+};
+
+// The departed row beside each listed `rows`, by hand: B0's 16:35 is on the
+// water from 16:35 until its 17:00 arrival, the 20:10 from 20:10 until 20:35.
+// A boat still in port (a fresh later estimate) keeps its own row instead.
+const ON_1635 = departedRow(id(MON, "T1635"));
+const ON_2010 = departedRow(id(MON, "T2010"));
+const DEPARTED = {
+  "after-midnight-gtfs-over-24h": NO_DEPARTED, // 00:05 Tue: the 20:10 arrived at 20:35
+  "deadline-one-second-after": NO_DEPARTED, // 17:00:01: the 16:35 arrived at 17:00
+  "early-departure-moves-deadline": ON_1635,
+  "evening-12-min": ON_1635,
+  "evening-cancelled-selects-next": ON_1635,
+  "expired-early-estimate-last-boat-catchable-again": ON_1635,
+  "expiring-early-estimate-on-the-last-boat": ON_1635,
+  "expiring-early-estimate-on-the-next-boat": NO_DEPARTED, // 13:00
+  "far-away-absolute": NO_DEPARTED,
+  "here-approximate-ignores-hold": ON_1635,
+  "here-band-expired": NO_DEPARTED, // 17:10
+  "here-beyond-horizon": NO_DEPARTED,
+  "here-browse-closer": ON_1635,
+  "here-browse-farther": ON_1635,
+  "here-cannot-delay-reopens": NO_DEPARTED, // 17:16: the 17:20 is still in port (fresh 17:28)
+  "here-cannot-unconfident": NO_DEPARTED,
+  "here-cannot": NO_DEPARTED,
+  "here-commute-closer": ON_1635,
+  "here-commute-farther": NO_DEPARTED, // 16:30: the 16:35 is still in port
+  "here-commute-fits": ON_1635,
+  "here-demo-both": ON_1635,
+  "here-demo-location": ON_1635,
+  "here-demo-table": ON_1635,
+  "here-denied-ignores-hold": ON_1635,
+  "here-departs-today-by-estimate": NO_DEPARTED, // 23:25: the 20:10 arrived at 20:35
+  "here-drive": ON_1635,
+  "here-held": ON_1635,
+  "here-last-boat-slack": NO_DEPARTED, // 22:20: the 19:00 arrived at 19:25
+  "here-no-more-today-note": NO_DEPARTED,
+  "here-off-approximate": ON_1635,
+  "here-off-denied": ON_1635,
+  "here-off-not-estimated": ON_1635,
+  "here-off-segment": ON_1635,
+  "here-pending": ON_1635,
+  "here-tight-boundary": NO_DEPARTED,
+  "here-tight": ON_1635, // 16:58
+  "here-tomorrow-typed": ON_2010, // 20:30
+  "here-typed-with-reach": NO_DEPARTED, // 16:30
+  "here-woodstock-other-end": NO_DEPARTED,
+  "here-woodstock": NO_DEPARTED,
+  "hours-away": NO_DEPARTED,
+  "missed-with-delay-estimate": NO_DEPARTED, // 17:05: the 16:35 arrived; the 17:20 is still in port (fresh 17:28)
+  "no-boarding-here": ON_1635,
+  "no-drop-off-at-destination": ON_1635,
+  "no-more-boats-today": ON_2010, // 20:30
+  "skipped-stop": ON_1635,
 };
 
 // ---------------------------------------------------------------------------
@@ -2420,7 +2528,7 @@ const TUE_ROWS_15 = [leaveRow(id(TUE, "T0710"), "6:55", "06:55", "6:55 AM"), lea
 const MON_ROWS_26_FROM_1805 = [leaveRow(T1805, "5:39", "17:39", "5:39 PM"), leaveRow(T1900, "6:34", "18:34", "6:34 PM"), leaveRow(T2010, "7:44", "19:44", "7:44 PM")];
 const ROWS_26 = (row1720) => rowList(row1720, ...MON_ROWS_26_FROM_1805, ...TUE_ROWS_15);
 const TIGHT_ROW = (sailingId) => wordRow(sailingId, "leave now · might make it", "leave now, might make it");
-const CANNOT_WALK_ROW = (sailingId) => wordRow(sailingId, "can't walk there in time");
+const CANNOT_WALK_ROW = (sailingId) => unusableRow(sailingId, "can't walk there in time");
 // Today's rows on T 10 (leave = departure − 15 min).
 const MON_ROWS_15_FROM_1720 = [
   leaveRow(T1720, "5:05", "17:05", "5:05 PM"),
@@ -2502,6 +2610,7 @@ const EVENING_ANSWER = {
 const lastBoat2235 = () =>
   board({ dates: baseDates, sailings: byDeparture([...baseSailings().filter((s) => s.tripId !== "T2010"), sailing(SF, SEA, MON, "T2235", at(MON, "22:35"))]) });
 const T2235 = id(MON, "T2235");
+ARRIVES[T2235] = arrives("11:00", "23:00", "11:00 PM");
 // Mon 22:20, browsing: at T the 22:35's leave-by is 22:20, exactly now, so the
 // typed answer is the 22:35 (near) and the hold applies. Its from-here basis
 // makes the 22:35 uncatchable, so the answer is tomorrow's 7:10 on T and rule 2
@@ -2534,6 +2643,17 @@ const lastBoatNote = (band, basis, notes12, notes24, heard12, heard24, label, he
 const shuttleBoard = (from, to, trips) =>
   board({ from, to, dates: [{ date: TUE, status: "service" }], sailings: trips.map(([trip, hhmm]) => sailing(from, to, TUE, trip, at(TUE, hhmm))) });
 const shuttleId = (from, to, trip) => id(TUE, trip, from, to);
+// These synthetic shuttles keep sailing()'s 25-minute default. The engine
+// gives every row its arrival; Woodstock's layout leaves it out (a 7-minute ride).
+Object.assign(ARRIVES, {
+  [shuttleId(BOHOL, JLWS, "O1726")]: arrives("5:51", "17:51", "5:51 PM"),
+  [shuttleId(BOHOL, JLWS, "O1748")]: arrives("6:13", "18:13", "6:13 PM"),
+  [shuttleId(BOHOL, JLWS, "O1810")]: arrives("6:35", "18:35", "6:35 PM"),
+  [shuttleId(JLWS, BOHOL, "A1726")]: arrives("5:51", "17:51", "5:51 PM"),
+  [shuttleId(JLWS, BOHOL, "A1748")]: arrives("6:13", "18:13", "6:13 PM"),
+  [shuttleId(JLWS, BOHOL, "A1810")]: arrives("6:35", "18:35", "6:35 PM"),
+  [shuttleId(JLWS, BOHOL, "A1832")]: arrives("6:57", "18:57", "6:57 PM"),
+});
 const WOODSTOCK_DOCK = dockPlan(8, 2);
 // Off because location isn't in use (travel-time.md "Off and fallbacks", first
 // row): `denied`, `approximate` and `notEstimated` (bike, transit, other) are
@@ -2582,6 +2702,8 @@ const heldButOff = (id, offReason, title) => ({
 // `near` and today's from-here basis applies. By its scheduled departure or its
 // service date it would be tomorrow's, and the answer typed.
 const T0005 = id(TUE, "T0005");
+// Timetabled 00:05 → 00:30 Tue: no day on its arrival (the date it is timetabled to leave), whatever its estimate says.
+ARRIVES[T0005] = arrives("12:30", "00:30", "12:30 AM");
 const earlyAfterMidnight = () =>
   board({
     dates: baseDates,
@@ -3017,6 +3139,87 @@ scenarios.push(
   farther("here-demo-location", "here-browse-farther with an injected fix: Demo location", { table: false, location: true }, DEMO_LOCATION),
   farther("here-demo-table", "here-browse-farther with a synthetic travel table: Demo travel times", { table: true, location: false }, DEMO_TRAVEL),
   farther("here-demo-both", "here-browse-farther with both: the location marker comes first", { table: true, location: true }, DEMO_LOCATION, DEMO_TRAVEL),
+);
+
+// ---------------------------------------------------------------------------
+// Arrivals (docs/domain/commute-model.md section 4, owner question 9's
+// recommended answers): every row the rider could still take shows its
+// timetable arrival, and the boat you're on stays as a departed row until
+// its timetable arrival. Neither changes the answer. Written by hand.
+// ---------------------------------------------------------------------------
+// B0 with the 17:20 going via Oakland (arrives 18:10) and a direct 17:35
+// (arrives 18:00): the later boat arrives first. Both rows show their own
+// arrival, nothing marks it (owner question 9: not marked), and the answer is
+// the 17:20 as in evening-12-min, next the 17:35.
+const V1720 = id(MON, "V1720");
+const D1735 = id(MON, "D1735");
+ARRIVES[V1720] = arrives("6:10", "18:10", "6:10 PM");
+ARRIVES[D1735] = arrives("6:00", "18:00", "6:00 PM");
+const overtakingBoard = () =>
+  board({
+    dates: baseDates,
+    sailings: [
+      sailing(SF, SEA, MON, "V1720", at(MON, "17:20"), { arrival: at(MON, "18:10") }),
+      sailing(SF, SEA, MON, "D1735", at(MON, "17:35"), { arrival: at(MON, "18:00") }),
+      sailing(SF, SEA, MON, "T1805", at(MON, "18:05")),
+      sailing(SF, SEA, TUE, "T0710", at(TUE, "07:10")),
+      sailing(SF, SEA, TUE, "T0840", at(TUE, "08:40")),
+    ],
+  });
+DEPARTED["departed-shows-until-arrival"] = departedRow(T1720);
+DEPARTED["arrival-order-differs"] = NO_DEPARTED;
+scenarios.push(
+  {
+    id: "departed-shows-until-arrival",
+    title: "At 5:22 the 5:20 has left: it stays as a departed row, `departed · arrives 5:45`, until 5:45; the answer is the 6:05",
+    now: at(MON, "17:22"),
+    board: baseBoard(),
+    plan: EVENING,
+    expect: {
+      state: "leave",
+      primary: { ...next1805, secondsRemaining: 1380 },
+      next: next1900,
+      missed: null,
+      estimate: "none",
+      text: textBoth(
+        { headline: "Leave in 23 min", detail: "Leave work by 5:45 · 6:05 ferry", next: "Next option: leave 6:40" },
+        { headline: "Leave in 23 min", detail: "Leave work by 17:45 · 18:05 ferry", next: "Next option: leave 18:40" },
+      ),
+      spoken: sp(
+        "Leave in 23 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM.",
+        "Leave in 23 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40.",
+      ),
+      rows: rowList(...MON_ROWS_20_FROM_1805, ...TUE_ROWS_20),
+    },
+  },
+  {
+    id: "arrival-order-differs",
+    title: "A later direct boat (5:35, arrives 6:00) arrives before an earlier one via Oakland (5:20, arrives 6:10): both rows show their own arrival, unmarked, and the answer is unchanged",
+    now: at(MON, "16:48"),
+    board: overtakingBoard(),
+    plan: EVENING,
+    expect: {
+      state: "leave",
+      primary: { sailingId: V1720, leaveBy: at(MON, "17:00"), secondsRemaining: 720 },
+      next: { sailingId: D1735, leaveBy: at(MON, "17:15") },
+      missed: null,
+      estimate: "none",
+      text: textBoth(
+        { headline: "Leave in 12 min", detail: "Leave work by 5:00 · 5:20 ferry", next: "Next option: leave 5:15" },
+        { headline: "Leave in 12 min", detail: "Leave work by 17:00 · 17:20 ferry", next: "Next option: leave 17:15" },
+      ),
+      spoken: sp(
+        "Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:15 PM.",
+        "Leave in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:15.",
+      ),
+      rows: rowList(
+        leaveRow(V1720, "5:00", "17:00", "5:00 PM"),
+        leaveRow(D1735, "5:15", "17:15", "5:15 PM"),
+        leaveRow(T1805, "5:45", "17:45", "5:45 PM"),
+        ...TUE_ROWS_20,
+      ),
+    },
+  },
 );
 
 // ---------------------------------------------------------------------------
@@ -4022,6 +4225,16 @@ const advisories = {
 // a day label, like the answer's "Next: …" detail: today, tomorrow, the
 // weekday for 2–6 days ahead, else the date. Written by hand.
 // ---------------------------------------------------------------------------
+// Arrivals (docs/domain/commute-model.md section 4): an arrival label in both
+// styles, written from hand-picked times (h12 without day period, h24, h12
+// heard) and an optional day word.
+const arrLabel = (h12, h24, heard12, day = null) => {
+  const d = day ? ` ${day}` : "";
+  return {
+    row: { h12: { text: `arrives ${h12}${d}`, spoken: `arrives at ${heard12}${d}` }, h24: { text: `arrives ${h24}${d}`, spoken: `arrives at ${h24}${d}` } },
+    line: { h12: { text: `Arrives ${h12}${d}`, spoken: `Arrives at ${heard12}${d}` }, h24: { text: `Arrives ${h24}${d}`, spoken: `Arrives at ${h24}${d}` } },
+  };
+};
 const labels = {
   description:
     "Engine strings the timetable, the reminder sheet, the notices and the main screen's rows render verbatim. dateLine(date, status, today) labels a timetable date with nothing to list; alternativeLabel(departure, now, timeZone, clock) names a sailing offered instead of one that was cancelled, skipped, gone or too late; rowDay(departure, now, timeZone) is the day under a main-screen row's time when its boat departs on another day.",
@@ -4106,6 +4319,201 @@ const labels = {
         timeZone: PT,
         departure: at(TUE, "07:10"),
         expect: "tomorrow",
+      },
+    ],
+  },
+  arrivals: {
+    description:
+      "arrivalLabel(sailing, now, timeZone, clock, style) (docs/domain/commute-model.md section 4, \"Arrival\"): null when status ≠ scheduled, boarding = none, alighting = none, scheduledArrival is null, or scheduledArrival ≤ scheduledDeparture as instants. Otherwise t = scheduledArrival (the timetable; estimates are ignored). day = the engine's day label of t's terminal-local date relative to now's (`tomorrow`, `Wed`, `Mon Dec 14`, as rowDay) when that date differs from both the scheduled departure's and now's, else none. row: text `arrives {main-screen time of t}[ {day}]`, spoken `arrives at {time with day period}[ {day}]`. line: the same capitalised (`Arrives 5:45`, `Arrives at 5:45 PM`). timeZone is the board's zone. The day word is the same on screen and heard.",
+    cases: [
+      { id: "b0-5-20", now: at(MON, "16:48"), timeZone: PT, sailing: sailing(SF, SEA, MON, "T1720", at(MON, "17:20")), expect: arrLabel("5:45", "17:45", "5:45 PM") },
+      {
+        id: "after-midnight-tomorrow",
+        note: "23:45 → 00:10 seen Monday 23:00: it arrives on another date than it leaves and than today.",
+        now: at(MON, "23:00"),
+        timeZone: PT,
+        sailing: sailing(SF, SEA, MON, "T2345", at(MON, "23:45")),
+        expect: arrLabel("12:10", "00:10", "12:10 AM", "tomorrow"),
+      },
+      {
+        id: "after-midnight-seen-after-midnight",
+        note: "The same boat, departed, seen Tuesday 00:05: it arrives today now.",
+        now: at(TUE, "00:05"),
+        timeZone: PT,
+        sailing: sailing(SF, SEA, MON, "T2345", at(MON, "23:45")),
+        expect: arrLabel("12:10", "00:10", "12:10 AM"),
+      },
+      {
+        id: "tomorrow-morning-same-date-as-departure",
+        note: "Tuesday's 7:10 seen Monday: it arrives the date it leaves, so no day (the row's own day says tomorrow).",
+        now: at(MON, "16:48"),
+        timeZone: PT,
+        sailing: sailing(SF, SEA, TUE, "T0710", at(TUE, "07:10")),
+        expect: arrLabel("7:35", "07:35", "7:35 AM"),
+      },
+      {
+        id: "crosses-midnight-days-ahead",
+        note: "Tuesday 23:50 → Wednesday 00:15 seen Monday.",
+        now: at(MON, "16:48"),
+        timeZone: PT,
+        sailing: sailing(SF, SEA, TUE, "T2350", at(TUE, "23:50")),
+        expect: arrLabel("12:15", "00:15", "12:15 AM", "Wed"),
+      },
+      {
+        id: "crosses-midnight-a-week-ahead",
+        note: "Sunday Dec 13 23:50 → Monday Dec 14 00:15 seen Monday Dec 7.",
+        now: at(MON, "16:48"),
+        timeZone: PT,
+        sailing: sailing(SF, SEA, SUN13, "T2350", at(SUN13, "23:50")),
+        expect: arrLabel("12:15", "00:15", "12:15 AM", "Mon Dec 14"),
+      },
+      {
+        id: "fall-back-night",
+        note: "2026-11-01 01:50 PDT → 01:15 PST: earlier on the wall clock, 25 minutes later as instants.",
+        now: "2026-11-01T01:00:00-07:00",
+        timeZone: PT,
+        sailing: sailing(SF, SEA, "2026-11-01", "T0150", "2026-11-01T01:50:00-07:00", { arrival: "2026-11-01T01:15:00-08:00" }),
+        expect: arrLabel("1:15", "01:15", "1:15 AM"),
+      },
+      {
+        id: "fresh-later-estimate-is-ignored",
+        note: "A fresh 17:28 estimate doesn't move the timetable arrival (v1 has no estimated arrival).",
+        now: at(MON, "17:05"),
+        timeZone: PT,
+        sailing: sailing(SF, SEA, MON, "T1720", at(MON, "17:20"), { predicted: at(MON, "17:28"), observed: at(MON, "17:04") }),
+        expect: arrLabel("5:45", "17:45", "5:45 PM"),
+      },
+      {
+        id: "fresh-earlier-estimate-is-ignored",
+        now: at(MON, "17:05"),
+        timeZone: PT,
+        sailing: sailing(SF, SEA, MON, "T1720", at(MON, "17:20"), { predicted: at(MON, "17:15"), observed: at(MON, "17:04") }),
+        expect: arrLabel("5:45", "17:45", "5:45 PM"),
+      },
+      {
+        id: "multi-stop-trip-to-later-stop",
+        note: "boards multi-stop-trip-to-later-stop: SF → Main Street Alameda → Oakland, shown SF → Oakland, arrives when it reaches Oakland.",
+        now: at(MON, "17:00"),
+        timeZone: PT,
+        sailing: builtSailing(SF, OAK, MON, "A2", "OA", at(MON, "18:05"), at(MON, "18:40")),
+        expect: arrLabel("6:40", "18:40", "6:40 PM"),
+      },
+      {
+        id: "stay-aboard-through-trip",
+        note: "Saturday SF 9:20 → Oakland 9:55, one boat through Main Street (stay-aboard): it arrives at its joined Oakland stop.",
+        now: at(SAT12, "09:00"),
+        timeZone: PT,
+        sailing: builtSailing(SF, OAK, SAT12, "OA1-A+OA1-B", "11114", at(SAT12, "09:20"), at(SAT12, "09:55")),
+        expect: arrLabel("9:55", "09:55", "9:55 AM"),
+      },
+      {
+        id: "days-come-from-the-terminal-zone",
+        note: "now is 2:00 AM Tuesday in New York but 11:00 PM Monday at the terminal, so the 00:10 arrival is tomorrow.",
+        now: "2026-12-08T02:00:00-05:00",
+        timeZone: PT,
+        sailing: sailing(SF, SEA, MON, "T2345", at(MON, "23:45")),
+        expect: arrLabel("12:10", "00:10", "12:10 AM", "tomorrow"),
+      },
+      { id: "cancelled", now: at(MON, "16:48"), timeZone: PT, sailing: sailing(SF, SEA, MON, "T1720", at(MON, "17:20"), { status: "cancelled" }), expect: null },
+      { id: "skipped", now: at(MON, "16:48"), timeZone: PT, sailing: sailing(SF, SEA, MON, "T1720", at(MON, "17:20"), { status: "skipped" }), expect: null },
+      { id: "no-boarding", now: at(MON, "16:48"), timeZone: PT, sailing: sailing(SF, SEA, MON, "T1720", at(MON, "17:20"), { boarding: "none" }), expect: null },
+      { id: "no-drop-off", now: at(MON, "16:48"), timeZone: PT, sailing: sailing(SF, SEA, MON, "T1720", at(MON, "17:20"), { alighting: "none" }), expect: null },
+      { id: "phone-boarding-still-shows", now: at(MON, "16:48"), timeZone: PT, sailing: sailing(SF, SEA, MON, "T1720", at(MON, "17:20"), { boarding: "phone", alighting: "coordinate" }), expect: arrLabel("5:45", "17:45", "5:45 PM") },
+      { id: "null-arrival", now: at(MON, "16:48"), timeZone: PT, sailing: { ...sailing(SF, SEA, MON, "T1720", at(MON, "17:20")), scheduledArrival: null }, expect: null },
+      { id: "arrival-equals-departure", now: at(MON, "16:48"), timeZone: PT, sailing: sailing(SF, SEA, MON, "T1720", at(MON, "17:20"), { arrival: at(MON, "17:20") }), expect: null },
+      { id: "arrival-before-departure", now: at(MON, "16:48"), timeZone: PT, sailing: sailing(SF, SEA, MON, "T1720", at(MON, "17:20"), { arrival: at(MON, "17:10") }), expect: null },
+    ],
+  },
+  departedRows: {
+    description:
+      "departedRow(board, now, clock): the boat you're on (docs/domain/commute-model.md \"The boat you're on\"). The latest usable sailing (status scheduled, boarding and alighting not none, a non-null arrivalLabel) that is no longer in port (retainUntil ≤ now: the scheduled departure, or a fresh estimate's later departure) and whose scheduledArrival is after now; latest by (effective departure, scheduled departure, id). { sailingId, status `departed`, spoken `departed`, arrival, arrivalSpoken } with the row arrival, else null. A boat still in port keeps its own row (it is never also departed).",
+    cases: [
+      { id: "b0-at-4-48", note: "The 4:35 is on the water until 5:00.", now: at(MON, "16:48"), board: baseBoard(), expect: departedRow(id(MON, "T1635")) },
+      { id: "at-its-departure", note: "At 5:20:00 the 5:20 has left port (retainUntil ≤ now); the 4:35 arrived at 5:00.", now: at(MON, "17:20"), board: baseBoard(), expect: departedRow(id(MON, "T1720")) },
+      { id: "until-its-arrival", now: at(MON, "17:44:59.999"), board: baseBoard(), expect: departedRow(id(MON, "T1720")) },
+      { id: "gone-at-its-arrival", now: at(MON, "17:45"), board: baseBoard(), expect: NO_DEPARTED },
+      { id: "before-the-first-boat", now: at(MON, "16:00"), board: baseBoard(), expect: NO_DEPARTED },
+      {
+        id: "latest-of-two-on-the-water",
+        note: "At 5:40 the 5:20 (arrives 5:45) and a 5:35 (arrives 6:00) are both out: the latest.",
+        now: at(MON, "17:40"),
+        board: board({ dates: baseDates, sailings: byDeparture([...baseSailings(), sailing(SF, SEA, MON, "D1735", at(MON, "17:35"))]) }),
+        expect: departedRow(id(MON, "D1735"), arrives("6:00", "18:00", "6:00 PM")),
+      },
+      {
+        id: "latest-usable-wins",
+        note: "The same, with no drop-off on the 5:35: the 5:20.",
+        now: at(MON, "17:40"),
+        board: board({ dates: baseDates, sailings: byDeparture([...baseSailings(), sailing(SF, SEA, MON, "D1735", at(MON, "17:35"), { alighting: "none" })]) }),
+        expect: departedRow(id(MON, "T1720")),
+      },
+      { id: "cancelled-is-not-departed", now: at(MON, "16:48"), board: baseBoard({ T1635: { status: "cancelled" } }), expect: NO_DEPARTED },
+      { id: "skipped-is-not-departed", now: at(MON, "16:48"), board: baseBoard({ T1635: { status: "skipped" } }), expect: NO_DEPARTED },
+      { id: "no-boarding-is-not-departed", now: at(MON, "16:48"), board: baseBoard({ T1635: { boarding: "none" } }), expect: NO_DEPARTED },
+      {
+        id: "null-arrival-is-not-departed",
+        now: at(MON, "16:48"),
+        board: (() => {
+          const b = baseBoard();
+          b.sailings[0].scheduledArrival = null;
+          return b;
+        })(),
+        expect: NO_DEPARTED,
+      },
+      {
+        id: "delayed-boat-still-in-port",
+        note: "A fresh 5:28 estimate keeps the 5:20 in port at 5:26: it has its own row, not a departed one (the 4:35 arrived at 5:00).",
+        now: at(MON, "17:26"),
+        board: baseBoard({ T1720: { predicted: at(MON, "17:28"), observed: at(MON, "17:25") } }, { realtime: { status: "fresh", observedAt: at(MON, "17:25"), fetchedAt: at(MON, "17:25:20") } }),
+        expect: NO_DEPARTED,
+      },
+      {
+        id: "delayed-boat-departed-keeps-timetable-arrival",
+        note: "At 5:30 (the estimate still fresh) it has left: departed, and it still arrives 5:45 by the timetable.",
+        now: at(MON, "17:30"),
+        board: baseBoard({ T1720: { predicted: at(MON, "17:28"), observed: at(MON, "17:25") } }, { realtime: { status: "fresh", observedAt: at(MON, "17:25"), fetchedAt: at(MON, "17:25:20") } }),
+        expect: departedRow(id(MON, "T1720")),
+      },
+      {
+        id: "stale-later-estimate-is-ignored",
+        note: "A stale 5:28 estimate keeps nothing in port: at 5:22 the 5:20 has left.",
+        now: at(MON, "17:22"),
+        board: baseBoard({ T1720: { predicted: at(MON, "17:28"), observed: at(MON, "17:00") } }, { realtime: { status: "stale", observedAt: at(MON, "17:00"), fetchedAt: at(MON, "17:00:20") } }),
+        expect: departedRow(id(MON, "T1720")),
+      },
+      {
+        id: "early-estimate-still-in-port",
+        note: "A fresh 5:10 estimate on the 5:20, at 5:12: still in port until its timetable 5:20 (retainUntil), so it keeps its own row.",
+        now: at(MON, "17:12"),
+        board: baseBoard({ T1720: { predicted: at(MON, "17:10"), observed: at(MON, "17:05") } }, { realtime: { status: "fresh", observedAt: at(MON, "17:05"), fetchedAt: at(MON, "17:05:20") } }),
+        expect: NO_DEPARTED,
+      },
+      {
+        id: "departed-before-midnight-seen-after",
+        note: "23:45 → 00:10 seen Tuesday 00:05: no day on its arrival, it's today now.",
+        now: at(TUE, "00:05"),
+        board: board({ dates: baseDates, sailings: [sailing(SF, SEA, MON, "T2345", at(MON, "23:45")), sailing(SF, SEA, TUE, "T0710", at(TUE, "07:10"))] }),
+        expect: departedRow(id(MON, "T2345"), arrives("12:10", "00:10", "12:10 AM")),
+      },
+      {
+        id: "departed-arrives-tomorrow",
+        note: "The same boat seen Monday 23:58, on the water: it arrives on another date than it left and than today, so the day word shows, and is heard, as on any row.",
+        now: at(MON, "23:58"),
+        board: board({ dates: baseDates, sailings: [sailing(SF, SEA, MON, "T2345", at(MON, "23:45")), sailing(SF, SEA, TUE, "T0710", at(TUE, "07:10"))] }),
+        expect: departedRow(id(MON, "T2345"), {
+          arrival: { h12: "arrives 12:10 tomorrow", h24: "arrives 00:10 tomorrow" },
+          arrivalSpoken: { h12: "arrives at 12:10 AM tomorrow", h24: "arrives at 00:10 tomorrow" },
+        }),
+      },
+      {
+        id: "tie-breaks-on-id",
+        note: "Two boats leave 5:35 (same effective and scheduled departure) and both are out at 5:40: the later id, D1735b, is the row.",
+        now: at(MON, "17:40"),
+        board: board({
+          dates: baseDates,
+          sailings: byDeparture([...baseSailings(), sailing(SF, SEA, MON, "D1735a", at(MON, "17:35")), sailing(SF, SEA, MON, "D1735b", at(MON, "17:35"))]),
+        }),
+        expect: departedRow(id(MON, "D1735b"), arrives("6:00", "18:00", "6:00 PM")),
       },
     ],
   },
@@ -5945,6 +6353,9 @@ for (const s of scenarios) {
   const { spoken, footnoteSegments, footnoteSpoken, rows, ...core } = s.expect;
   const foot = footnoteSegments ? { footnoteSegments, footnoteSpoken } : (FOOTNOTES[s.id] ?? TYPED_FOOTNOTE.get(s.plan));
   const listed = rows ?? ROWS[s.id];
+  const departed = DEPARTED[s.id];
+  if (listed && departed === undefined) throw new Error(`missing DEPARTED for ${s.id}`);
+  if (!listed && departed !== undefined) throw new Error(`DEPARTED without rows for ${s.id}`);
   const doc = {
     id: s.id,
     title: s.title,
@@ -5953,7 +6364,7 @@ for (const s of scenarios) {
     plan: s.plan,
     here: s.here ?? null,
     board: s.board,
-    expect: { ...core, nextChange: NEXT_CHANGE[s.id], spoken: spoken ?? SPOKEN[s.id], ...foot, ...(listed ? { rows: listed } : {}) },
+    expect: { ...core, nextChange: NEXT_CHANGE[s.id], spoken: spoken ?? SPOKEN[s.id], ...foot, ...(listed ? { rows: listed, departed } : {}) },
   };
   if (!NEXT_CHANGE[s.id]) throw new Error(`missing NEXT_CHANGE for ${s.id}`);
   if (!doc.expect.spoken) throw new Error(`missing spoken for ${s.id}`);
@@ -5963,13 +6374,15 @@ for (const s of scenarios) {
 }
 emit("scenarios/index.json", {
   description:
-    "Leave-time golden scenarios. Every client must pass every case. Inputs: now, deviceTimeZone, plan, here and board. plan = { accessMinutes, marginMinutes, placeLabel, mode, parkingMinutes, ownMinutes, accessTo }: mode is the commute window's way of getting there (walk, bike, drive, transit, other), null while browsing and in Woodstock; parkingMinutes is the part of a drive's accessMinutes that is parking and the walk to the gate, or null; ownMinutes is true for a commute window and a Woodstock dock time; accessTo is `terminal`, or `dock` in Woodstock. here is null (no location: the answer is exactly today's) or the in-memory location state of docs/domain/travel-time.md: { mode, status (pending | off | band), offReason, band, other, held, demo }, each band { loMinutes, hiMinutes, reachMinutes, observedAt, confident }, held { key: { terminal, mode, T }, basisMinutes, band } as holdBasis left it; a hold counts as none when its key isn't the current from-terminal, mode and T, or while here is off for denied, approximate or notEstimated (the switch-off case: basis T). expect pins state, primary, next, missed (the sailing rule 2's note is about, when that note shows), estimate, text (h12, h24), nextChange, spoken (spokenAnswer, h12 and h24), footnoteSegments and footnoteSpoken (the engine's footnote, in order: plan, at most one `here` segment, the `operator` placeholder for the platform's own segments, which stay as each platform has them and are not pinned, the attribution with its url, the demo markers; footnoteSpoken is null at the operator), and, where listed, rows: the status words of the main screen's rows, one for every sailing still in port (retainUntil > now) in board order (how many a surface shows is layout).",
+    "Leave-time golden scenarios. Every client must pass every case. Inputs: now, deviceTimeZone, plan, here and board. plan = { accessMinutes, marginMinutes, placeLabel, mode, parkingMinutes, ownMinutes, accessTo }: mode is the commute window's way of getting there (walk, bike, drive, transit, other), null while browsing and in Woodstock; parkingMinutes is the part of a drive's accessMinutes that is parking and the walk to the gate, or null; ownMinutes is true for a commute window and a Woodstock dock time; accessTo is `terminal`, or `dock` in Woodstock. here is null (no location: the answer is exactly today's) or the in-memory location state of docs/domain/travel-time.md: { mode, status (pending | off | band), offReason, band, other, held, demo }, each band { loMinutes, hiMinutes, reachMinutes, observedAt, confident }, held { key: { terminal, mode, T }, basisMinutes, band } as holdBasis left it; a hold counts as none when its key isn't the current from-terminal, mode and T, or while here is off for denied, approximate or notEstimated (the switch-off case: basis T). expect pins state, primary, next, missed (the sailing rule 2's note is about, when that note shows), estimate, text (h12, h24), nextChange, spoken (spokenAnswer, h12 and h24), footnoteSegments and footnoteSpoken (the engine's footnote, in order: plan, at most one `here` segment, the `operator` placeholder for the platform's own segments, which stay as each platform has them and are not pinned, the attribution with its url, the demo markers; footnoteSpoken is null at the operator), and, where listed, rows: the status words of the main screen's rows, one for every sailing still in port (retainUntil > now) in board order (how many a surface shows is layout), each with its arrival, and departed: the boat you're on, or null.",
   rules: {
     spoken:
       "Kotlin's core/engine/Speech.kt. Leave states: the headline in words (`Leave in 12 minutes`, `Leave in 1 minute`, `Leave in 1 hour 15 minutes`, `Leave in 2 hours`, `Leave now`, `Leave at 6:50 AM`); `{Leave here by | Leave {place} by | Leave by} {leave-by} for the {departure} ferry`; `Next option: leave at {t}` or `Last boat of the day`; the notes; the zone note. Other states: the headline, the detail, the next line, the notes, the zone note. Every time carries its day period in 12 h (`5:20 PM`; 24 h `17:20`), and ` · ` becomes `, `. Parts are joined with `. ` and end with `.`.",
     footnote:
       "plan: when the answer's primary uses a from-here basis (near, basis > T, and it departs today), `{held label} + {margin} min margin`, the held label reading `from here` when the held band is the current usable band and `from where you were at {time}` otherwise; else the typed plan, `{Walk|Bike|Drive|Transit|Other} {minutes} min[ + {parking} min parking] + {margin} min margin` for a commute window (minutes = accessMinutes − parkingMinutes) or `{accessMinutes} min to the {terminal|dock} + {margin} min margin` (labels footnotePlans). here, at most one: the current band's bare label when the plan is typed and a reach class is shown; `no estimate from here` when near, here.status is off for an attempt that gave nothing (any offReason but denied, approximate and notEstimated) and no hold is in effect. Then the operator placeholder. The attribution `© OpenStreetMap contributors` (https://www.openstreetmap.org/copyright) if and only if a band label is shown. Then `Demo location` (here.demo.location and a location segment is shown) and `Demo travel times` (here.demo.table and a band label is shown). Spoken: `{n} to {m} minutes' walk from here, plus 5 minutes' margin`, `Walk 15 minutes, plus 5 minutes' margin`, `No estimate from here`, `Copyright OpenStreetMap contributors`.",
-    rows: "For each sailing still in port, in order: `cancelled`, `skips this stop`, `no boarding here`, `no drop-off at {to.shortName}`; with location, a reach class: `leave now · might make it` (heard `leave now, might make it`), `can't walk there in time`, `can't drive there in time`; `past leave time` when its leave-by has passed; else `leave {leave-by}` (heard `leave by {leave-by with day period}`). Today's sailings use the from-here basis while near; other days use T.",
+    rows: "For each sailing still in port, in order: `cancelled`, `skips this stop`, `no boarding here`, `no drop-off at {to.shortName}`; with location, a reach class: `leave now · might make it` (heard `leave now, might make it`), `can't walk there in time`, `can't drive there in time`; `past leave time` when its leave-by has passed; else `leave {leave-by}` (heard `leave by {leave-by with day period}`). Today's sailings use the from-here basis while near; other days use T. Each row also has arrival and arrivalSpoken (docs/domain/commute-model.md section 4): labels arrivalLabel in row style (`arrives 5:45`, heard `arrives at 5:45 PM`), from the timetable's scheduledArrival only; null on `cancelled`, `skips this stop`, `no boarding here`, `no drop-off at …` and `can't … there in time`. How a surface joins status and arrival (` · `) is layout.",
+    departed:
+      "The boat you're on: the latest usable sailing (scheduled, boarding and alighting not none, non-null arrivalLabel) no longer in port (retainUntil ≤ now) whose scheduledArrival is after now, by (effective departure, scheduled departure, id); null when there is none. { sailingId, status `departed`, spoken `departed`, arrival, arrivalSpoken }. A boat still in port (a fresh later estimate) keeps its own row instead. The same with or without location; it never changes the answer.",
   },
   scenarios: index,
 });

@@ -640,6 +640,35 @@ button.adv-header:hover {
   text-wrap: pretty; /* no lone last word ("Francisco") */
 }
 
+/* The arrival after the row words (`leave 5:00 · arrives 5:45`; the join
+   is layout, commute-model.md section 4): the same ink and size as the
+   words, no glyph, no colour. Each piece wraps whole: where the row is too
+   narrow the arrival takes a second line, and its dot, which sits in the
+   --join gutter before it, is clipped off the line's start, so no line
+   begins or ends with "·". */
+.lw {
+  --join: 0.85em;
+  display: block;
+  overflow: hidden;
+}
+
+.lw-in {
+  display: flex;
+  flex-wrap: wrap;
+  margin-inline-start: calc(-1 * var(--join));
+}
+
+.lw .w {
+  padding-inline-start: var(--join);
+}
+
+.lw .dot {
+  display: inline-block;
+  width: var(--join);
+  white-space: pre;
+  text-align: center;
+}
+
 .sub {
   display: block;
   margin-top: 2px;

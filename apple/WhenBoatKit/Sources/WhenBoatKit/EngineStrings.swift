@@ -27,7 +27,8 @@ public struct FootnoteSegment: Hashable, Sendable {
     public static let operatorPlaceholder = Self(kind: .operator, text: nil, spoken: nil)
 }
 
-/// The status words of one main-screen row (a sailing still in port).
+/// The status words of one main-screen row (a sailing still in port, or the
+/// boat you're on as `departed`).
 public struct RowStatus: Hashable, Sendable {
     public enum Kind: String, Hashable, Sendable {
         /// `leave 5:00` (heard `leave by 5:00 PM`): catchable.
@@ -39,13 +40,21 @@ public struct RowStatus: Hashable, Sendable {
         case cannot
         /// `past leave time`.
         case pastLeaveTime
+        /// `departed`: the boat you're on, until its timetable arrival (`Engine.departedRow`).
+        case departed
     }
     public var sailingId: String
     public var kind: Kind
     public var text: String
     public var spoken: String
     /// The row's leave-by: a from-here basis for today's boats while near.
+    /// A departed row has none: its departure.
     public var leaveBy: Date
+    /// `arrives 5:45` (`Labels.arrival`, row style); nil on a row the rider
+    /// can't take. Joined after the status with ` · ` by layout.
+    public var arrival: String?
+    /// `arrives at 5:45 PM`.
+    public var arrivalSpoken: String?
 }
 
 extension Engine {
@@ -65,7 +74,13 @@ extension Engine {
         let tz = board.timeZone
         return ctx.all.filter { $0.retainUntil > now }.map { e in
             func row(_ kind: RowStatus.Kind, _ text: String, _ spoken: String? = nil) -> (Evaluated, RowStatus) {
-                (e, RowStatus(sailingId: e.sailing.id, kind: kind, text: text, spoken: spoken ?? text, leaveBy: e.leaveBy))
+                let arrival = kind == .cannot ? nil : Labels.arrival(e.sailing, now: now, timeZone: tz, clock: style)
+                return (
+                    e,
+                    RowStatus(
+                        sailingId: e.sailing.id, kind: kind, text: text, spoken: spoken ?? text, leaveBy: e.leaveBy,
+                        arrival: arrival?.text, arrivalSpoken: arrival?.spoken)
+                )
             }
             switch e.sailing.status {
             case .cancelled: return row(.cancelled, "cancelled")
@@ -82,6 +97,34 @@ extension Engine {
             if e.leaveBy < now { return row(.pastLeaveTime, "past leave time") }
             return row(.leave, "leave \(WBTime.clock(e.leaveBy, tz, style))", "leave by \(WBTime.full(e.leaveBy, tz, style))")
         }
+    }
+
+    /// The boat you're on (docs/domain/commute-model.md "The boat you're
+    /// on"): the latest usable sailing on the board that is no longer in port
+    /// (`retainUntil ≤ now`) and hasn't reached its timetable arrival, with an
+    /// arrival label: `departed` and its arrival (`departed · arrives 5:45`).
+    /// Nil when there is none. A boat still in port (a fresh later estimate
+    /// keeps it there) has its own row instead, never both. No leave-by,
+    /// reach class or reminder; it never changes the answer. Pinned by labels
+    /// `departedRows` and every scenario's `departed`.
+    public static func departedRow(board: DepartureBoard, now: Date, style: ClockStyle) -> RowStatus? {
+        let tz = board.timeZone
+        let bare = Plan(accessMinutes: 0, marginMinutes: 0, placeLabel: nil)
+        let onTheWater = board.sailings.map { evaluate($0, now: now, plan: bare) }
+            .filter { e in
+                e.usable && e.retainUntil <= now && (e.sailing.scheduledArrival.flatMap(WBTime.parse).map { $0 > now } ?? false)
+            }
+            .compactMap { e in Labels.arrival(e.sailing, now: now, timeZone: tz, clock: style).map { (e, $0) } }
+        guard
+            let (e, arrival) = onTheWater.max(by: { a, b in
+                if a.0.effectiveDeparture != b.0.effectiveDeparture { return a.0.effectiveDeparture < b.0.effectiveDeparture }
+                if a.0.scheduled != b.0.scheduled { return a.0.scheduled < b.0.scheduled }
+                return a.0.sailing.id < b.0.sailing.id
+            })
+        else { return nil }
+        return RowStatus(
+            sailingId: e.sailing.id, kind: .departed, text: "departed", spoken: "departed", leaveBy: e.effectiveDeparture,
+            arrival: arrival.text, arrivalSpoken: arrival.spoken)
     }
 
     // MARK: Footnote

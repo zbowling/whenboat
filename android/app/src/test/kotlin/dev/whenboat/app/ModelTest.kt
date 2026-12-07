@@ -225,10 +225,12 @@ class ModelTest {
         assertEquals("No boats on Sat", t.sections.first { it.date == "2026-12-12" }.message)
         assertNull(first.message)
         val today = first.rows
-        // Boats that have left are gone (as on Apple), so today starts at the boats still in port.
-        assertTrue(today.none { it.departs == "4:35 PM" })
-        assertEquals("leave 5:00 PM", today.first().middle)
-        assertEquals("5:20 PM", today.first().departs)
+        // Boats that have left are gone (as on Apple), except the boat you're on, first until
+        // its timetable arrival: at 4:48 the 4:35 (arrives 5:00); then the boats still in port.
+        assertEquals("4:35 PM" to "departed", today.first().departs to today.first().middle)
+        assertEquals(1, today.count { it.departs == "4:35 PM" })
+        assertEquals("leave 5:00 PM", today[1].middle)
+        assertEquals("5:20 PM", today[1].departs)
         assertEquals(timetableUiState(inputs(), "sf-ferry-building", "alameda-seaplane", "2026-12-09").focusDate, "2026-12-09")
     }
 
@@ -300,7 +302,7 @@ class ModelTest {
         assertEquals(RowState.PastLeaveTime, s.rows.first().state)
         assertEquals(listOf(false, true, false), s.rows.map { it.selected })
         assertEquals(listOf(false, true, true), s.rows.map { it.enabled })
-        assertEquals("5:20 PM ferry, past leave time", s.rows.first().spokenDeparture)
+        assertEquals("5:20 PM ferry, past leave time, arrives at 5:45 PM", s.rows.first().spokenDeparture)
     }
 
     /**
@@ -318,13 +320,13 @@ class ModelTest {
         assertEquals("Last boat of the day", evening.answer!!.text.next)
         assertEquals(listOf("9:05", "7:10", "8:40"), evening.rows.map { it.departs })
         assertEquals(listOf(null, "tomorrow", "tomorrow"), evening.rows.map { it.day })
-        assertEquals("9:05 PM ferry, leave by 8:45 PM", evening.rows[0].spokenDeparture)
-        assertEquals("7:10 AM ferry tomorrow, leave by 6:50 AM", evening.rows[1].spokenDeparture)
+        assertEquals("9:05 PM ferry, leave by 8:45 PM, arrives at 9:40 PM", evening.rows[0].spokenDeparture)
+        assertEquals("7:10 AM ferry tomorrow, leave by 6:50 AM, arrives at 7:35 AM", evening.rows[1].spokenDeparture)
         // Fri 21:30: no weekend boats (verified no-service days), so all three are Monday's.
         val friday = main(browse = sf, now = parseInstant("2026-12-11T21:30:00-08:00"))
         assertEquals(listOf("7:10", "8:40", "4:35"), friday.rows.map { it.departs })
         assertEquals(listOf("Mon", "Mon", "Mon"), friday.rows.map { it.day })
-        assertEquals("4:35 PM ferry on Mon, leave by 4:15 PM", friday.rows[2].spokenDeparture)
+        assertEquals("4:35 PM ferry on Mon, leave by 4:15 PM, arrives at 5:00 PM", friday.rows[2].spokenDeparture)
         // Today's boats carry no day (the design study is unchanged).
         assertTrue(main().rows.all { it.day == null })
     }
@@ -350,7 +352,7 @@ class ModelTest {
         val past = rows.last()
         assertEquals("12:30 AM", past.departs)
         assertEquals("tomorrow", past.day)
-        assertEquals("12:30 AM ferry tomorrow, leave by 12:10 AM", past.spoken)
+        assertEquals("12:30 AM ferry tomorrow, leave by 12:10 AM, arrives at 12:55 AM", past.spoken)
         assertTrue(rows.dropLast(1).all { it.day == null })
         val sf = BrowseRoute("sf-ferry-building", "alameda-seaplane")
         val main = main(browse = sf, now = parseInstant("2026-12-07T21:30:00-08:00"), snapshot = withLate)
@@ -440,8 +442,9 @@ class ModelTest {
         assertEquals("2027-01-04", last.date)
         assertEquals("No verified timetable for Mon Jan 4 yet", last.message)
         assertTrue(last.rows.isEmpty())
-        // And it recomputes when the next leave-by passes: the 5:20's 5:00 PM.
-        assertEquals(parseInstant("2026-12-07T17:00:00.001-08:00"), t.nextChange)
+        // And it recomputes when a row next changes: the 4:35 on the water arrives at 5:00:00.000
+        // and leaves the list, 1 ms before the 5:20's leave-by passes.
+        assertEquals(parseInstant("2026-12-07T17:00:00.000-08:00"), t.nextChange)
     }
 
     @Test
@@ -537,13 +540,13 @@ class ModelTest {
         assertEquals("reminder set for about 5:00 PM", row(Demo.reminder.copy(exact = false)).spokenReminder)
         assertEquals("reminder set for 5:00 PM, but notifications are off", row(Demo.reminder, all).spokenReminder)
         assertEquals(dev.whenboat.app.ui.ReminderDelivery.NotificationsOff, row(Demo.reminder, all).reminderDelivery)
-        assertEquals("5:20 PM ferry, leave by 5:00 PM, reminder set for 5:00 PM", timetableRow(Demo.reminder).spoken)
+        assertEquals("5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM, reminder set for 5:00 PM", timetableRow(Demo.reminder).spoken)
         assertEquals(
-            "5:20 PM ferry, leave by 5:00 PM, reminder set for 5:00 PM, but notifications are off",
+            "5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM, reminder set for 5:00 PM, but notifications are off",
             timetableRow(Demo.reminder, all).spoken,
         )
         assertEquals(
-            "5:20 PM ferry, leave by 5:00 PM, reminder set for about 5:00 PM",
+            "5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM, reminder set for about 5:00 PM",
             timetableRow(Demo.reminder.copy(exact = false)).spoken,
         )
     }

@@ -307,21 +307,80 @@ answer, a row's words, the reminder sheet, an alert or a notification.
   two-ferry line. Nothing moves to another boat.
 - **What a screen reader gets,** as recorded from Chromium's accessibility
   tree (2026-12-06, `e2e/connections.spec.ts`):
-  - **A row with a button:** `5:15 PM ferry, leave by 5:00 PM. For the
-    5:30 PM ferry to San Francisco and the 5:40 PM to South San Francisco.
-    Remind me to leave`. When a reminder is set: `…. Reminder set for 5:00
-    PM. Edit or remove`. That's the row words, then the connection, then
-    the reminder state, in the spec's order. The same sailing on the main
-    screen keeps `5:15 PM ferry, leave by 5:00 PM. Remind me to leave`.
+  - **A row with a button:** `5:15 PM ferry, leave by 5:00 PM, arrives at
+    5:22 PM. For the 5:30 PM ferry to San Francisco and the 5:40 PM to
+    South San Francisco. Remind me to leave`. When a reminder is set: `….
+    Reminder set for 5:00 PM. Edit or remove`. That's the row words and
+    the arrival ([Arrivals](#arrivals-on-the-rows-and-the-timetable)), then
+    the connection, then the reminder state, in the spec's order. The same
+    sailing on the main screen keeps `5:15 PM ferry, leave by 5:00 PM,
+    arrives at 5:22 PM. Remind me to leave`.
   - **A row with no button** (past leave time, or departed): the shown line
-    is `aria-hidden`, and a visually hidden `. For the 5:30 PM ferry …`
-    follows the row words in the same cell. The row reads `5:15 past leave
-    time. For the 5:30 PM ferry to San Francisco and the 5:40 PM to South
-    San Francisco`.
+    is `aria-hidden`, and a visually hidden `, arrives at 5:22 PM. For the
+    5:30 PM ferry …` follows the row words in the same cell. The row reads
+    `5:15 past leave time, arrives at 5:22 PM. For the 5:30 PM ferry to San
+    Francisco and the 5:40 PM to South San Francisco`.
   - The note is a paragraph, read before the first day's heading. A
     connection is never a focus stop of its own.
   - Real screen readers (VoiceOver, NVDA, TalkBack on Chrome) are
     UNVERIFIED.
+
+### Arrivals on the rows and the timetable
+
+Built 2026-12-06 from [commute-model.md](../domain/commute-model.md)
+section 4 with owner question 9's recommended answers (the v1 cut's item
+a): the timetable's arrival at the destination terminal, next to each
+row's words. Display only: it never changes the answer, a leave-by, a
+reach class, the reminder sheet or an alert.
+
+- **The words are the engine's.** A row the answer words takes its
+  `RowStatus.arrival` / `arrivalSpoken` (`arrives 5:45`, h24 `arrives
+  17:45`, `arrives 12:10 tomorrow`, heard `arrives at 5:45 PM`); any other
+  row (another day) asks `arrivalLabel(…, "row")`; a departed row takes
+  the answer's `departed` when it is the boat you're on, else has none. `rowsFor` (`model.ts`) carries them as `RowVM.arrival` and
+  `spoken.arrival`. There's none on `cancelled`, `skips this stop`, `no
+  boarding here`, `no drop-off at …` or `can't walk there in time` (the
+  engine returns null), and estimates never move it (`est. 5:28` stays
+  under the words; the arrival stays `arrives 5:45`).
+- **Where.** The main rows (`#rows`) and every full-timetable row the
+  rider could take, plus the boat you're on (its timetable row reads
+  `departed · arrives 5:45`, as on Apple and Android); an earlier departed
+  boat reads just `departed` (it keeps its connection line, a timetable
+  fact). Not in
+  the answer panel, the footnote, the reminder sheet, the alert or its
+  notification. Plan-ahead's panel forms (`… · arrives 9:30` in the late
+  evening) aren't built: plan-ahead isn't. The water shuttle pair
+  (Alameda Bohol Circle ↔ Jack London) is an ordinary pair on
+  whenboat.app and shows arrivals like any other; only the Woodstock apps
+  leave them out (the board has no Woodstock layout).
+- **The boat you're on.** The answer's `departed` (the latest usable
+  sailing that has left port and hasn't reached its timetable arrival) is
+  one quiet row above the next three: `5:20  departed · arrives 5:45`
+  (`departedRow` in `model.ts`, the engine's words). Time in `ink2` like
+  any row that isn't catchable, no button, no bell, no leave-by, no reach
+  class. The board's one timer also wakes at its arrival (the engine's
+  `refreshAt`, so `nextTextChange`), so it leaves the
+  screen at 5:45:00 by the timetable. A later boat that arrives first is
+  not marked (owner question 9).
+- **The join is layout** (the spec doesn't pin it): the words, ` · `, the
+  arrival, in the row's own ink and size, no glyph or colour. The row
+  words cell holds `.lw > .lw-in` (a wrapping flex line) with the words and
+  the `aria-hidden` arrival as two pieces. The dot sits in a 0.85 em gutter
+  at the start of the arrival, and the line starts 0.85 em before the
+  cell, clipped. So where the arrival doesn't fit beside the words it takes
+  the next line whole, and its dot is clipped off: no line starts or ends
+  with `·`. That happens in the timetable's 280 px column at 720–834 px
+  (`leave 5:00` / `arrives 5:45`), and on a phone for `leave now · might
+  make it · arrives 5:45` or `… arrives 12:10 tomorrow`. At 200 % zoom the
+  arrival can still wrap inside itself rather than scroll sideways.
+- **What a screen reader gets** (Chromium's accessibility tree,
+  2026-12-06): a row button says `5:20 PM ferry, leave by 5:00 PM, arrives
+  at 5:45 PM. Remind me to leave` (`…, arrives at 5:45 PM, reminder set
+  for 4:58 PM. Edit or remove` once set); a row with no button reads its
+  time, the shown words and a visually hidden `, arrives at 5:45 PM` (the
+  departed row: `5:20`, `departed, arrives at 5:45 PM`). The shown `·`
+  and the time without a day period are never heard. Real screen readers
+  are UNVERIFIED.
 
 ### Recompute scheduling
 
@@ -329,7 +388,8 @@ No per-second ticking. After each render the script sets a single
 `setTimeout` for the earliest of: `nextTextChange(answer)` (the next
 terminal-local midnight, the countdown's next minute boundary, the 3-hour
 boundary while the headline is absolute, or the deadline), any shown row's
-leave-by or departure, the armed alert's `fireAt`, the commute's next window
+leave-by or departure, a departed boat's timetable arrival (the boat
+you're on leaves the rows then), the armed alert's `fireAt`, the commute's next window
 end, and local midnight. `visibilitychange` and `focus` re-run it immediately, which
 also catches deadlines that passed while the tab was throttled. When the
 answer moves to a different sailing it fades in once over 200 ms (none
@@ -683,8 +743,8 @@ answers change before that build ships; see
   work by 5:00 PM for the 5:20 PM ferry. …`); the engine computes the same
   sentence here (`answer.spoken`), and the live region doesn't use it yet.
   Everything else is heard as the apps say it (2026-12-06): a row's button
-  is `5:20 PM ferry, leave by 5:00 PM. Remind me to leave` (the engine's
-  row `spoken`, with day periods); the footnote's `#foot-heard` and the
+  is `5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM. Remind me to
+  leave` (the engine's row `spoken` and `arrivalSpoken`, with day periods); the footnote's `#foot-heard` and the
   reminder sheet's caption read the engine's spoken segments (`12 to 30
   minutes' walk from here, plus 5 minutes' margin. San Francisco Bay Ferry
   timetable. Demo timetable`), with the shown words aria-hidden and the
@@ -813,11 +873,12 @@ holds all of them:
 
 - Vitest: the shared golden fixtures (engine: scenarios with
   `expect.nextChange`, `spoken`, `footnoteSegments`, `footnoteSpoken` and
-  `rows`, the `here-*` ones with their location input, direction cases with
+  `rows` (with each row's `arrival` and `arrivalSpoken`) and `departed`,
+  the `here-*` ones with their location input, direction cases with
   captions, `validateCommute`, boards with per-pair date status, reminders
   with their `reconcile` cases (`rekey` asserted on every one), `deliver`,
   `sheet` and `remindTarget` cases, labels (`dateLines`, `alternatives`,
-  `rowDays`, `footnotePlans`), travel (`decode`, `lookup`, `labels`,
+  `rowDays`, `footnotePlans`, `arrivals` in both styles, `departedRows`), travel (`decode`, `lookup`, `labels`,
   `hold`), estimates; not `glance`, which has no web surface), plus
   `test/model.test.ts` (the board's row words and footnote plan are the
   engine's on every scenario without location, and its one timer wakes
@@ -908,7 +969,10 @@ holds all of them:
   `pier-41` and `pier-48`, loaded without credentials or referrer; a
   layer whose bytes don't fill its grid, or a non-integer number, is no
   table). `test/model.test.ts` checks the rows' words, spoken words,
-  which rows open the sheet (catchable, or with a reach class), leave-bys
+  arrivals (shown and heard, and the departed row, equal to the engine's
+  `rows` / `departed` and to the hand-written scenario rows; B0 at 16:48
+  in both clocks; the departed row until 17:44:59.999 and the timer at
+  17:45; none on rows the rider can't take), which rows open the sheet (catchable, or with a reach class), leave-bys
   and the footnote's shown and spoken parts against every scenario, the
   `here-*` ones included.
 - `e2e/location.spec.ts` (the Geolocation and Permissions APIs stubbed in
@@ -988,9 +1052,20 @@ holds all of them:
   inflates through `DecompressionStream("deflate-raw")`, matches its sidecar
   (SHA-256, sizes), is real and contiguous, answers an ordinary weekday on
   its own, reads expired after its coverage, and sits under the cache.
+- `e2e/board.spec.ts` "arrivals": the 5:20 at 17:19 is `past leave time ·
+  arrives 5:45` (heard `, arrives at 5:45 PM`, the shown arrival
+  `aria-hidden`); at 17:20:01 `5:20 departed · arrives 5:45` sits above the
+  next three with no button and the cell heard `departed, arrives at 5:45
+  PM`, the panel never says `arrives`; still there at 17:44:59.999, gone at
+  17:45:00 by the board's own timer. The realtime test keeps `arrives 5:45`
+  under an `est. 5:28` estimate; the location tests have no arrival on
+  `can't walk there in time`.
 - `e2e/layout.spec.ts`: the two-column layout at 720, 744, 768, 820, 834
   and 1024 px (timetable column ≥ 280 px; "Timetable", day headers and every
-  "leave 5:00" on one line), 200 % zoom at 195 CSS px (the unit stays with
+  "leave 5:00" on one line; an arrival beside its words or whole on the next
+  line with its dot clipped, never split; the main rows' `leave 5:00 ·
+  arrives 5:45` on one line), the arrival join at 390 and 320 px with
+  location's longest row (`leave now · might make it` / `arrives 17:45`), 200 % zoom at 195 CSS px (the unit stays with
   its number and fits the panel; no word of a stop name or the headline is
   broken; the caption never starts a line with "·"; the chevron stays with
   the last word), 22 px text (the TO chevron and dot line up with the

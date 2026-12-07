@@ -5,6 +5,7 @@
 // scenario's rows, footnoteSegments, footnoteSpoken and nextChange.
 package dev.whenboat.core.engine
 
+import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.SailingStatus
 import dev.whenboat.core.model.StopAccess
 import java.time.Duration
@@ -31,8 +32,38 @@ internal fun AnswerContext.rows(): List<RowStatus> =
     all.filter { it.retainUntil > now }.map { e ->
         val (kind, text) = rowWords(e)
         val spoken = if (kind == RowKind.Leave) "leave by ${fullTime(e.leaveBy, tz, clock)}" else text.replace(" · ", ", ")
-        RowStatus(e.sailing.id, kind, text, spoken, e.leaveBy)
+        val arrival = if (kind == RowKind.CantMakeIt) null else arrivalLabel(e.sailing, now, tz, clock)
+        RowStatus(e.sailing.id, kind, text, spoken, e.leaveBy, arrival?.text, arrival?.spoken)
     }
+
+/**
+ * The boat you're on (docs/domain/commute-model.md "The boat you're on"): the
+ * latest usable sailing on [board] that is no longer in port (`retainUntil ≤
+ * now`) and hasn't reached its timetable arrival, with an [arrivalLabel]:
+ * `departed` and its arrival (`departed · arrives 5:45`). Null when there is
+ * none. A boat still in port (a fresh later estimate keeps it there) has its
+ * own row instead, never both. No leave-by, reach class or reminder; it never
+ * changes the answer. Pinned by labels `departedRows` and every scenario's
+ * `departed`.
+ */
+fun departedRow(
+    board: DepartureBoard,
+    now: Instant,
+    clock: ClockFormat,
+): RowStatus? {
+    val bare = Plan(accessMinutes = 0, marginMinutes = 0)
+    val (e, arrival) =
+        board.sailings
+            .asSequence()
+            .map { evaluate(it, now, bare) }
+            .filter {
+                it.usable && it.retainUntil <= now && it.sailing.scheduledArrival
+                    ?.let(::parseInstant)
+                    ?.isAfter(now) == true
+            }.mapNotNull { e -> arrivalLabel(e.sailing, now, board.timeZone, clock)?.let { e to it } }
+            .maxWithOrNull(compareBy(catchableOrder) { it.first }) ?: return null
+    return RowStatus(e.sailing.id, RowKind.Departed, "departed", "departed", e.effectiveDeparture, arrival.text, arrival.spoken)
+}
 
 /** The footnote's segments, and whether the current band shows in the text (its expiry is then a text change). */
 internal class Footnote(

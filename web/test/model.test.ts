@@ -4,9 +4,10 @@
 // one timer wakes when a fresh estimate goes stale (review finding 5).
 import { describe, expect, it } from "vitest";
 import { computeAnswer, evaluate, footnotePlan, nextTextChange, rowStatus } from "../src/lib/engine/answer";
+import { arrivalLabel } from "../src/lib/engine/labels";
 import { parseInstant } from "../src/lib/engine/time";
 import type { Band, Here } from "../src/lib/engine/travel";
-import { assumptions, footnoteParts, nextChange, rowsFor } from "../src/lib/client/model";
+import { assumptions, departedRow, footnoteParts, nextChange, rowsFor, upcoming } from "../src/lib/client/model";
 import type { Mode } from "../src/lib/client/prefs";
 import { loadJSON, scenarioIds } from "./fixtures";
 
@@ -50,6 +51,25 @@ describe("the board's rows say the engine's words", () => {
         );
         // Heard as the engine says them (`leave by 5:00 PM`, `leave now, might make it`).
         expect(inPort.map((r) => r.spoken.label)).toEqual(a.rows.map((r) => r.spoken));
+        // The arrival is the engine's, shown and heard (`arrives 5:45`, `arrives at 5:45 PM`).
+        expect(inPort.map((r) => [r.arrival, r.spoken.arrival])).toEqual(
+          a.rows.map((r) => [r.arrival, r.arrivalSpoken]),
+        );
+        if (sc.expect.rows)
+          expect(inPort.map((r) => r.arrival)).toEqual(sc.expect.rows[clock].map((r: Json) => r.arrival));
+        // The boat you're on is the engine's departed row, words and arrival.
+        const d = departedRow(rowsFor(sc.board, now, sc.plan, clock, a, hereIn(sc.here)), a);
+        const shown = d && {
+          sailingId: d.sailingId,
+          status: d.label,
+          spoken: d.spoken.label,
+          arrival: d.arrival,
+          arrivalSpoken: d.spoken.arrival,
+        };
+        expect(shown).toEqual(a.departed && { ...a.departed, reach: undefined });
+        // The hand-written one, where the scenario pins its rows.
+        if (sc.expect.rows) expect(shown).toEqual(sc.expect.departed[clock]);
+        if (d) expect([d.kind, d.canRemind, d.isAnswer]).toEqual(["departed", false, false]);
         // A row opens the reminder sheet when it's catchable, or when location says it might
         // (or can't) still be made: the rider may know better, so it can still be armed.
         expect(inPort.map((r) => r.canRemind)).toEqual(
@@ -93,8 +113,8 @@ describe("the board's rows say the engine's words", () => {
     ]);
     // Both open the sheet; a screen reader hears the departure's day period and the engine's spoken words.
     expect(rows.slice(0, 2).map((r) => [r.canRemind, r.spoken])).toEqual([
-      [true, { dep: "5:20 PM", label: "leave now, might make it" }],
-      [true, { dep: "6:05 PM", label: "leave by 5:39 PM" }],
+      [true, { dep: "5:20 PM", label: "leave now, might make it", arrival: "arrives at 5:45 PM" }],
+      [true, { dep: "6:05 PM", label: "leave by 5:39 PM", arrival: "arrives at 6:30 PM" }],
     ]);
   });
 
@@ -103,6 +123,85 @@ describe("the board's rows say the engine's words", () => {
       for (const r of rowsFor(sc.board, parseInstant(sc.now), sc.plan, "h12", answerFor(sc, "h12"), hereIn(sc.here)))
         if (r.kind === "missed" && r.label === "past leave time")
           expect(r.canRemind, `${sc.id} ${r.sailingId}`).toBe(false);
+  });
+});
+
+describe("arrivals on the board (commute-model.md section 4)", () => {
+  const evening = all.find((x) => x.id === "evening-12-min")!;
+
+  it("B0 at 16:48: the departed 4:35 above `leave 5:00 · arrives 5:45` and the next two", () => {
+    const now = parseInstant(evening.now);
+    for (const [clock, want] of [
+      [
+        "h12",
+        [
+          ["4:35", "departed", "arrives 5:00", "arrives at 5:00 PM"],
+          ["5:20", "leave 5:00", "arrives 5:45", "arrives at 5:45 PM"],
+          ["6:05", "leave 5:45", "arrives 6:30", "arrives at 6:30 PM"],
+          ["7:00", "leave 6:40", "arrives 7:25", "arrives at 7:25 PM"],
+        ],
+      ],
+      [
+        "h24",
+        [
+          ["16:35", "departed", "arrives 17:00", "arrives at 17:00"],
+          ["17:20", "leave 17:00", "arrives 17:45", "arrives at 17:45"],
+          ["18:05", "leave 17:45", "arrives 18:30", "arrives at 18:30"],
+          ["19:00", "leave 18:40", "arrives 19:25", "arrives at 19:25"],
+        ],
+      ],
+    ] as const) {
+      const a = answerFor(evening, clock, now);
+      const rows = rowsFor(evening.board, now, evening.plan, clock, a);
+      const shown = [departedRow(rows, a), ...upcoming(rows, a)].flatMap((r) => (r ? [r] : []));
+      expect(shown.map((r) => [r.dep, r.label, r.arrival, r.spoken.arrival])).toEqual(want);
+    }
+  });
+
+  it("the departed row stays until its timetable arrival, and the board wakes then", () => {
+    const at = (iso: string) => {
+      const now = parseInstant(iso);
+      const a = answerFor(evening, "h12", now);
+      const rows = rowsFor(evening.board, now, evening.plan, "h12", a);
+      return { a, rows, now };
+    };
+    const before = at("2026-12-07T16:59:59-08:00");
+    expect(departedRow(before.rows, before.a)?.dep).toBe("4:35");
+    expect(nextChange(before.a, before.rows, before.now, evening.board.timeZone)).toBeLessThanOrEqual(
+      parseInstant("2026-12-07T17:00:00-08:00"),
+    );
+    // The engine's own next text change is the arrival (refreshAt), not only the board's.
+    expect(nextTextChange(before.a, before.now)).toBe(parseInstant("2026-12-07T17:00:00-08:00"));
+    // The boat you're on carries the answer's arrival, on the main rows and in the timetable.
+    expect(departedRow(before.rows, before.a)?.arrival).toBe("arrives 5:00");
+    expect(before.rows.find((r) => r.dep === "4:35")?.arrival).toBe("arrives 5:00");
+    const arrived = at("2026-12-07T17:00:00-08:00");
+    expect(departedRow(arrived.rows, arrived.a)).toBeNull();
+  });
+
+  it("every timetable row the rider could take carries the engine's arrival, and the boat you're on; others none", () => {
+    for (const sc of all) {
+      const now = parseInstant(sc.now);
+      const a = answerFor(sc, "h12");
+      const words = new Map(a.rows.map((r) => [r.sailingId, r]));
+      for (const r of rowsFor(sc.board, now, sc.plan, "h12", a, hereIn(sc.here))) {
+        const s = sc.board.sailings.find((x: Json) => x.id === r.sailingId);
+        const engine = arrivalLabel(s, now, sc.board.timeZone, "h12", "row");
+        // A row the answer words takes the answer's (none on `can't walk there in time`).
+        // A departed boat has one only when it is the boat you're on (the
+        // answer's `departed`, word for word).
+        const want =
+          r.kind === "departed"
+            ? a.departed?.sailingId === r.sailingId
+              ? a.departed.arrival
+              : null
+            : words.has(r.sailingId)
+              ? words.get(r.sailingId)!.arrival
+              : (engine?.text ?? null);
+        expect(r.arrival, `${sc.id} ${r.sailingId}`).toBe(want);
+        if (["cancelled", "skipped", "noBoarding", "noAlighting"].includes(r.kind)) expect(r.arrival).toBeNull();
+      }
+    }
   });
 });
 
