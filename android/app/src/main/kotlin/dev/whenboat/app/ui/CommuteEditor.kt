@@ -135,14 +135,6 @@ fun CommuteEditor(
                 )
                 return@Column
             }
-            Group(stringResource(R.string.operator))
-            Column(Modifier.selectableGroup()) {
-                val ops = snapshot.manifest?.operators.orEmpty()
-                ops.forEach { op ->
-                    Radio(op.name, draft.operatorId == op.id || ops.size == 1) { onChange(draft.copy(operatorId = op.id)) }
-                }
-            }
-
             Group(stringResource(R.string.boarding_terminal))
             Text(stringResource(R.string.boarding_terminal_explain), style = WB.type.footnote, color = WB.colors.ink2)
             Column(Modifier.selectableGroup()) {

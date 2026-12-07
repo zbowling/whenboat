@@ -16,6 +16,7 @@ import dev.whenboat.app.settings.CommuteSettings
 import dev.whenboat.app.settings.WindowSettings
 import dev.whenboat.app.variant.variantRoutes
 import dev.whenboat.core.engine.AccessTo
+import dev.whenboat.core.engine.Answer
 import dev.whenboat.core.engine.BROWSING_CAPTION
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Direction
@@ -27,6 +28,10 @@ import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.captionName
 import dev.whenboat.core.engine.chooseDirection
 import dev.whenboat.core.engine.directionCaption
+import dev.whenboat.core.engine.localDate
+import dev.whenboat.core.engine.operatorLine
+import dev.whenboat.core.engine.operatorWords
+import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.TelemetrySource
 import dev.whenboat.core.model.Terminal
 import java.time.Instant
@@ -234,12 +239,22 @@ fun caption(
 ): String = route.choice?.let { directionCaption(it, timeZone, clock) } ?: BROWSING_CAPTION
 
 /**
- * The footnote's operator segment, which the engine leaves to each platform
- * (`Walk 15 min + 5 min margin · San Francisco Bay Ferry timetable`, design
- * footnote): synthetic data always says `Demo timetable` here.
+ * The footnote's operator segment, from the engine ([operatorLine]): the
+ * pair's operator (`Walk 15 min + 5 min margin · Golden Gate Ferry
+ * timetable`), `… usual schedule` when the answer's date is carried forward,
+ * and always `Demo timetable` for synthetic data. The date is the answer's
+ * sailing's service date, else today at the terminal.
  */
-fun operatorFootnote(snapshot: TimetableSnapshot): String =
-    if (snapshot.synthetic) "Demo timetable" else "${snapshot.sourceName() ?: "Operator"} timetable"
+fun operatorFootnote(
+    snapshot: TimetableSnapshot,
+    board: DepartureBoard,
+    answer: Answer,
+    now: Instant,
+): String {
+    if (snapshot.synthetic) return operatorWords(emptyList(), synthetic = true, carriedForward = false)
+    val sailing = answer.primary?.let { p -> board.sailings.firstOrNull { it.id == p.sailingId } }
+    return operatorLine(board, sailing?.serviceDate ?: localDate(now, board.timeZone))
+}
 
 /** The route as one spoken element: `Evening, automatic. From … to …`. */
 fun spokenRoute(

@@ -115,6 +115,20 @@ data class ScheduleInfo(
     val synthetic: Boolean,
     val source: ScheduleSource,
     val coverage: Coverage?,
+    /** In a day file: every operator. On a board: the pair's operators. Absent: one operator, [source]. */
+    val operators: List<ScheduleOperator>? = null,
+)
+
+/** One operator's part of a schedule version (multi-operator versions, or carried-forward dates). */
+@Serializable
+data class ScheduleOperator(
+    val id: String,
+    val name: String,
+    /** Service dates this operator's sailings are published for, `[start, end)`. */
+    val coverage: Coverage,
+    /** First date repeating the operator's standing weekly pattern instead of its feed's calendar, or null. */
+    val carriedForwardFrom: IsoDate? = null,
+    val realtime: Boolean,
 )
 
 @Serializable
@@ -128,6 +142,8 @@ data class BoardRealtime(
 data class DateEntry(
     val date: IsoDate,
     val status: DateStatus,
+    /** `true` when the date's sailings for this pair repeat a standing weekly pattern; absent otherwise. */
+    val carriedForward: Boolean? = null,
 )
 
 @Serializable
@@ -188,6 +204,8 @@ data class DayTrip(
     val routeId: String,
     val headsign: String? = null,
     val stops: List<DayStop>,
+    /** The operator running the trip (multi-operator versions). */
+    val operator: String? = null,
 )
 
 @Serializable
@@ -199,6 +217,8 @@ data class DayFile(
     val timeZone: String,
     val schedule: ScheduleInfo,
     val trips: List<DayTrip>,
+    /** Operators whose sailings on this date repeat a standing weekly pattern. */
+    val carriedForward: List<String>? = null,
 )
 
 // ---- Realtime --------------------------------------------------------------
@@ -272,6 +292,8 @@ data class ManifestSchedule(
     val source: ManifestSource,
     val coverage: Coverage?,
     val publishedAt: IsoDateTime? = null,
+    /** Each operator's own range, with several operators or carried-forward dates. */
+    val operators: List<ScheduleOperator>? = null,
 )
 
 @Serializable
@@ -334,7 +356,31 @@ data class Terminal(
     val wheelchairBoarding: Boolean? = null,
     val destinations: List<String>,
     val upstream: Upstream? = null,
+    /** Every operator serving the terminal (multi-operator versions); absent means `[operator]`. */
+    val operators: List<String>? = null,
 ) {
+    fun ref() = TerminalRef(id, name, shortName)
+
+    /** The catalog entry as the board builder reads it. */
+    fun pairTerminal() = PairTerminal(id, name, shortName, operator, operators, destinations)
+}
+
+/**
+ * A terminal as the catalog lists it. Without [operator] and [operators] it
+ * names no operator: the pair's operators are then unknown and the board is
+ * built without any of the several-operator rules.
+ */
+@Serializable
+data class PairTerminal(
+    val id: String,
+    val name: String,
+    val shortName: String,
+    val operator: String? = null,
+    val operators: List<String>? = null,
+    val destinations: List<String>? = null,
+) {
+    constructor(ref: TerminalRef) : this(ref.id, ref.name, ref.shortName)
+
     fun ref() = TerminalRef(id, name, shortName)
 }
 

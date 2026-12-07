@@ -156,7 +156,6 @@
 
     <!-- Commute editor -->
     <string name="edit_commute">Edit commute</string>
-    <string name="operator">Operator</string>
     <string name="boarding_terminal">Home terminal</string>
     <string name="boarding_terminal_explain">Where you board in the morning.</string>
     <string name="destination">Work terminal</string>
