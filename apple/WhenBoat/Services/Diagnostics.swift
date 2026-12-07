@@ -7,6 +7,42 @@ import WidgetKit
 /// Debug-only hooks used by the simulator acceptance tests (docs/testing.md).
 /// Never compiled into release builds.
 enum Diagnostics {
+    // MARK: Live Activity demo (screenshots, UI tests)
+
+    /// `-WBDemoTrip onTrack|close|cannot|arrived` (demo mode only): On my way
+    /// scripts the trip's band in place of OS location, tagged `Demo location`.
+    static func demoTrip(_ config: AppConfig) -> LiveDemoTrip? {
+        guard config.demo else { return nil }
+        return UserDefaults.standard.string(forKey: "WBDemoTrip").flatMap(LiveDemoTrip.init(rawValue:))
+    }
+
+    @MainActor private static var liveDemoStarted = false
+
+    /// `-WBDemoLive show|trip` (demo mode only): once per launch, ends any
+    /// activity left from an earlier run and shows the answer's boat on the
+    /// Lock Screen with the answer's minutes, as Show on Lock Screen does
+    /// (`trip`: then On my way, WhenBoat only). `-WBDemoLiveAt <instant>` then
+    /// evaluates every activity at that later instant, as a background refresh
+    /// would (the next-boat switch at last call, the end at departure).
+    @MainActor
+    static func startLiveDemoIfAsked(_ model: AppModel) async {
+        #if os(iOS)
+        guard model.config.demo, !liveDemoStarted, let what = UserDefaults.standard.string(forKey: "WBDemoLive") else { return }
+        liveDemoStarted = true
+        await model.endAllLiveActivities()
+        guard let s = model.state, let p = s.answer.primary else { return }
+        let id = p.sailing.id
+        let (access, margin) = (s.plan.accessMinutes, s.plan.marginMinutes)
+        _ = await model.showOnLockScreen(sailingId: id, access: access, margin: margin)
+        #if !WOODSTOCK
+        if what == "trip" { await model.startTrip(sailingId: id, access: access, margin: margin) }
+        #endif
+        if let later = UserDefaults.standard.string(forKey: "WBDemoLiveAt").flatMap(WBTime.parse) {
+            await model.reconcileLiveActivities(at: later)
+        }
+        #endif
+    }
+
     /// `-WBDumpNotifications YES`: writes the OS's pending notification requests
     /// to Documents/pending-notifications.json so a test can verify exactly what
     /// was scheduled (identifier, fire date, sound) without UI scraping.
@@ -52,15 +88,16 @@ enum Diagnostics {
         }
     }
 
-    /// The running Live Activities (iOS): key, timer start and leave-by.
+    /// The running Live Activities (iOS): key, phase, the big row's words and leave-by.
     @MainActor
     private static func runningActivities() -> [[String: String]] {
-        #if os(iOS) && !WOODSTOCK
+        #if os(iOS)
         LiveActivities.running.map { a in
             let s = a.content.state
             return [
-                "key": a.attributes.key, "timerStart": ISO8601DateFormatter().string(from: s.timerStart),
-                "leaveBy": ISO8601DateFormatter().string(from: s.leaveBy),
+                "key": a.attributes.key, "phase": s.face.phase.rawValue, "claim": s.face.claim.rawValue,
+                "lines": s.face.lines.compactMap { $0?.text }.joined(separator: " | "),
+                "leaveBy": ISO8601DateFormatter().string(from: s.wall(s.face.leaveBy)),
             ]
         }
         #else

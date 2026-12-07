@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# The Live Activity (docs/domain/live-activity.md) on a fresh iPhone 17
+# simulator, demo mode: each state on the Lock Screen and in the Dynamic
+# Island (compact, then expanded), WhenBoat then Woodstock's next shuttle,
+# after the two button flows (`On my way` → `Stop`; Woodstock's `Show on Lock
+# Screen`). The system timers run on the real clock from each state's instant.
+# Screenshots land in build/live-activity-screenshots/<state>/.
+#
+#   apple/scripts/live-activity-screenshots.sh          # creates, runs, deletes the simulator
+#   KEEP=1 apple/scripts/live-activity-screenshots.sh   # keeps it for inspection
+#   DERIVED=… RESULTS=… apple/scripts/live-activity-screenshots.sh
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
+DERIVED="${DERIVED:-build/DerivedDataLive}"
+RESULTS="${RESULTS:-build/live-activity-screenshots}"
+PHONE_TYPE="${PHONE_TYPE:-iPhone 17}"
+rm -rf "$RESULTS" && mkdir -p "$RESULTS"
+
+for scheme in WhenBoatUITests WoodstockUITests; do
+  xcodebuild build-for-testing -project WhenBoat.xcodeproj -scheme "$scheme" \
+    -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DERIVED" -quiet
+done
+WB_RUN=$(find "$DERIVED/Build/Products" -maxdepth 1 -name 'WhenBoatUITests_*.xctestrun' | head -1)
+WS_RUN=$(find "$DERIVED/Build/Products" -maxdepth 1 -name 'WoodstockUITests_*.xctestrun' | head -1)
+
+phone=$(xcrun simctl create "Live Activity iPhone $$" "$PHONE_TYPE")
+cleanup() {
+  [ "${KEEP:-0}" = 1 ] && return
+  xcrun simctl delete "$phone" 2>/dev/null || true
+}
+trap cleanup EXIT
+xcrun simctl bootstatus "$phone" -b >/dev/null
+xcrun simctl status_bar "$phone" override --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 --dataNetwork wifi
+
+# run <name> <xctestrun> <status-bar time> <test> [env…]
+run() {
+  local name=$1 xctestrun=$2 time=$3 test=$4
+  shift 4
+  # The status bar wants milliseconds: 2026-12-07T16:48:00.000-08:00.
+  xcrun simctl status_bar "$phone" override --time "${time/:00-08:00/:00.000-08:00}"
+  # A just-installed app sometimes fails to launch on the simulator ("No such process"): one retry.
+  env "$@" xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=$phone" \
+    -resultBundlePath "$RESULTS/$name.xcresult" -only-testing:"$test" -quiet \
+    || { rm -rf "$RESULTS/$name.xcresult"; env "$@" xcodebuild test-without-building -xctestrun "$xctestrun" \
+      -destination "id=$phone" -resultBundlePath "$RESULTS/$name.xcresult" -only-testing:"$test" -quiet; } \
+    || echo "FAILED: $name"
+  mkdir -p "$RESULTS/$name"
+  xcrun xcresulttool export attachments --path "$RESULTS/$name.xcresult" --output-path "$RESULTS/$name" >/dev/null || true
+  python3 -I - "$RESULTS/$name" <<'PY'
+import json, os, sys
+d = sys.argv[1]
+m = os.path.join(d, "manifest.json")
+if os.path.exists(m):
+    for test in json.load(open(m)):
+        for a in test.get("attachments", []):
+            src = os.path.join(d, a["exportedFileName"])
+            name = a.get("suggestedHumanReadableName", a["exportedFileName"]).split("_0_")[0]
+            if os.path.exists(src) and name:
+                os.replace(src, os.path.join(d, name + os.path.splitext(src)[1]))
+PY
+}
+
+T="WhenBoatUITests/LiveActivityScreens"
+W="WoodstockUITests/LiveActivityScreens"
+D=2026-12-07
+# The button flows first, before any activity is left from a state.
+run on-my-way-flow "$WB_RUN" "${D}T16:58:00-08:00" "$T/testOnMyWayStartsATrip"
+run woodstock-flow "$WS_RUN" 2026-12-08T17:10:00-08:00 "$W/testShowOnLockScreenUnderTheAnswer"
+# state <name> <status-bar time> <launch arguments>
+state() { run "$1" "$WB_RUN" "$2" "$T/testLiveActivityState" TEST_RUNNER_WB_LIVE="$1" TEST_RUNNER_WB_LIVE_ARGS="$3"; }
+state countdown "${D}T16:48:00-08:00" "-WBFixedNow ${D}T16:48:00-08:00 -WBDemoLive show"
+state leave-now "${D}T17:01:00-08:00" "-WBFixedNow ${D}T16:48:00-08:00 -WBDemoLive show -WBDemoLiveAt ${D}T17:01:00-08:00"
+state next-boat-switch "${D}T17:04:00-08:00" "-WBFixedNow ${D}T16:48:00-08:00 -WBDemoLive show -WBDemoLiveAt ${D}T17:04:00-08:00"
+state on-my-way "${D}T16:58:00-08:00" "-WBFixedNow ${D}T16:58:00-08:00 -WBDemoLive trip"
+state on-track "${D}T16:58:00-08:00" "-WBFixedNow ${D}T16:58:00-08:00 -WBDemoLive trip -WBDemoTrip onTrack"
+state might-make "${D}T16:58:00-08:00" "-WBFixedNow ${D}T16:58:00-08:00 -WBDemoLive trip -WBDemoTrip close"
+state cannot-next-boat "${D}T16:58:00-08:00" "-WBFixedNow ${D}T16:58:00-08:00 -WBDemoLive trip -WBDemoTrip cannot"
+state arrived "${D}T16:58:00-08:00" "-WBFixedNow ${D}T16:58:00-08:00 -WBDemoLive trip -WBDemoTrip arrived"
+run woodstock-next-shuttle "$WS_RUN" 2026-12-08T17:10:00-08:00 "$W/testLiveActivityState" \
+  TEST_RUNNER_WB_LIVE=woodstock-next-shuttle TEST_RUNNER_WB_LIVE_ARGS="-WBFixedNow 2026-12-08T17:10:00-08:00 -WBDemoLive show"
+run woodstock-switch "$WS_RUN" 2026-12-08T17:17:00-08:00 "$W/testLiveActivityState" \
+  TEST_RUNNER_WB_LIVE=woodstock-switch TEST_RUNNER_WB_LIVE_ARGS="-WBFixedNow 2026-12-08T17:10:00-08:00 -WBDemoLive show -WBDemoLiveAt 2026-12-08T17:17:00-08:00"
+# Last: its final content stays on the Lock Screen until the boat's arrival.
+state ended "${D}T17:20:00-08:00" "-WBFixedNow ${D}T16:58:00-08:00 -WBDemoLive trip -WBDemoTrip arrived -WBDemoLiveAt ${D}T17:20:00-08:00"
+echo "Screenshots: $RESULTS"

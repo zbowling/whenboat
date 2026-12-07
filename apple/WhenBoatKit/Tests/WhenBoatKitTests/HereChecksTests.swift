@@ -156,7 +156,8 @@ struct HereSourceChecks {
     }
 
     /// When In Use only, with the spec's purpose strings, in the two iPhone
-    /// and iPad apps; no other target asks, and none runs location in the background.
+    /// and iPad apps; no other target asks. Only WhenBoat has the `location`
+    /// background mode, for a trip the rider started (owner decision 2026-12-06).
     @Test func purposeStringsAndNoBackgroundLocation() throws {
         func plist(_ rel: String) throws -> [String: Any] {
             try PropertyListSerialization.propertyList(from: Data(contentsOf: Self.apple.appendingPathComponent(rel)), format: nil)
@@ -165,7 +166,7 @@ struct HereSourceChecks {
         let apps = [
             (
                 "WhenBoat/Resources/Info.plist",
-                "WhenBoat uses your location on this device to find your closest terminal and work out when you need to leave. Your location never leaves this device."
+                "WhenBoat uses your location on this device to find your closest terminal, work out when you need to leave and, after you tap On my way, whether you'll make your boat. Your location never leaves this device."
             ),
             (
                 "Woodstock/Resources/Info.plist",
@@ -177,7 +178,10 @@ struct HereSourceChecks {
             #expect(p["NSLocationWhenInUseUsageDescription"] as? String == words, "\(file)")
             #expect(p["NSLocationAlwaysAndWhenInUseUsageDescription"] == nil && p["NSLocationAlwaysUsageDescription"] == nil)
             #expect(p["NSLocationDefaultAccuracyReduced"] == nil && p["NSLocationTemporaryUsageDescriptionDictionary"] == nil)
-            #expect(!((p["UIBackgroundModes"] as? [String]) ?? []).contains("location"), "\(file)")
+            // Owner decision 2026-12-06 (docs/domain/live-activity.md): WhenBoat reads location in the
+            // background only during a trip the rider starts with On my way; Woodstock never (decision 13b).
+            let background = ((p["UIBackgroundModes"] as? [String]) ?? []).contains("location")
+            #expect(background == file.hasPrefix("WhenBoat/"), "\(file)")
         }
         for file in [
             "WhenBoatWidgets/Info.plist", "WhenBoatWatch/Info.plist", "WhenBoatWatchWidgets/Info.plist", "WoodstockWidgets/Info.plist",
@@ -185,5 +189,85 @@ struct HereSourceChecks {
             let p = try plist(file)
             #expect(!p.keys.contains { $0.hasPrefix("NSLocation") }, "\(file)")
         }
+    }
+
+    // MARK: On my way (docs/domain/live-activity.md, owner decision 2026-12-06)
+
+    /// A trip's continuous updates live in the adapter only, WhenBoat only,
+    /// and only `LiveTripController` (started by a rider's tap) asks for them.
+    @Test func tripLocationOnlyInTheAdapterAndTheController() throws {
+        let adapter = Self.code(try Self.read("WhenBoat/Services/CoreLocationProvider.swift"))
+        #expect(adapter.contains("CLBackgroundActivitySession()") && adapter.contains("CLLocationUpdate.liveUpdates"))
+        let ext = try #require(adapter.range(of: "extension CoreLocationProvider: TripLocationSource"))
+        let only = try #require(adapter.range(of: "#if !WOODSTOCK", options: .backwards, range: adapter.startIndex..<ext.lowerBound))
+        #expect(adapter[only.upperBound..<ext.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "WhenBoat only")
+        #expect(adapter.range(of: "CLBackgroundActivitySession()")!.lowerBound > ext.lowerBound)
+        var starting: [String] = []
+        for dir in ["WhenBoat", "Shared", "Woodstock", "WoodstockWidgets", "WhenBoatWidgets", "WhenBoatWatch", "WhenBoatWatchWidgets"] {
+            for f in Self.swiftFiles(under: dir) where Self.code(try Self.read(f)).contains(".startTrip(mode:") { starting.append(f) }
+        }
+        #expect(starting == ["WhenBoat/App/LiveTripController.swift"])
+    }
+
+    /// Opening a URL never starts a trip or location: deep links, `widgetURL`,
+    /// `Link` and `onOpenURL` navigate only. No intent, widget or background
+    /// path starts one either; `Stop` only ends.
+    @Test func noURLOrIntentStartsATrip() throws {
+        let support = Self.code(try Self.read("WhenBoat/App/AppModel+Support.swift"))
+        let open = try #require(support.range(of: "func open(_ url: URL) {"))
+        let body = support[open.upperBound...].prefix { $0 != "\u{0}" }
+        let end = body.range(of: "\n    }\n")!.lowerBound
+        let handler = String(body[..<end])
+        for word in ["onMyWay", "startTrip", "liveTrips", "TripLocationSource"] {
+            #expect(!handler.contains(word), "the URL handler: \(word)")
+        }
+        let surfaces = [
+            "Shared", "WhenBoatWidgets", "WhenBoat/Intents", "WhenBoat/Mac", "WhenBoatWatch", "WhenBoatWatchWidgets", "WoodstockWidgets",
+        ]
+        for dir in surfaces {
+            for f in Self.swiftFiles(under: dir) {
+                let text = Self.code(try Self.read(f))
+                for word in ["onMyWay(", "startTrip(", "liveTrips", "tripFollow("] where text.contains(word) {
+                    // The activity hands a trip's follow state to the controller; it never starts one itself.
+                    #expect(f == "Shared/App/LiveActivities.swift" && word == "tripFollow(", "\(f): \(word)")
+                }
+            }
+        }
+        let stop = Self.code(try Self.read("Shared/App/LiveTripIntents.swift"))
+        #expect(stop.contains("LiveActivities.end(key: key)"))
+        // The leave alert's action reaches the trip through the notification delegate only.
+        #expect(support.contains("response.actionIdentifier == LeaveAlertCategory.onMyWay"))
+    }
+
+    /// Every presentation (Lock Screen, watch, compact, minimal, expanded)
+    /// draws the fallback once the content is stale: none reads the content
+    /// without that branch.
+    @Test func everyPresentationHasAStaleBranch() throws {
+        let views = Self.code(try Self.read("Shared/Widgets/CatchLiveActivity.swift"))
+        #expect(views.components(separatedBy: "shown(stale: context.isStale)").count - 1 >= 3)
+        #expect(!views.contains("context.state.face"), "the content itself, without the stale branch")
+        #expect(views.contains("LiveLockScreenOrWatch(context: context)"))
+        #expect(views.contains("let face = s.shown(stale: context.isStale)"))
+        #expect(views.contains(".supplementalActivityFamilies([.small])"))
+    }
+
+    /// The trip's location state stays in memory: never logged, stored or put in the activity.
+    @Test func noPersistenceOrLogsInTheTripCode() throws {
+        let files = [
+            "WhenBoat/App/LiveTripController.swift", "WhenBoatKit/Sources/WhenBoatKit/LiveTripRun.swift",
+            "WhenBoatKit/Sources/WhenBoatKit/HereController+Live.swift", "WhenBoatKit/Sources/WhenBoatKit/LiveActivityRun.swift",
+        ]
+        let forbidden = [
+            "@SceneStorage", "@AppStorage", "NSUserActivity", "UserDefaults", "FileManager", "write(to", "NSKeyedArchiver", "Keychain",
+            "print(", "debugPrint(", "NSLog", "os_log", "Logger", "dump(", "URLSession", "WCSession",
+        ]
+        for f in files {
+            let text = Self.code(try Self.read(f))
+            for word in forbidden { #expect(!text.contains(word), "\(f): \(word)") }
+        }
+        // The activity's content state holds the engine's words and follow state, never a band or the pending "can't".
+        let state = Self.code(try Self.read("WhenBoatKit/Sources/WhenBoatKit/LiveActivityRun.swift"))
+        let fields = state[state.range(of: "public struct LiveActivityState")!.lowerBound...].prefix(900)
+        for word in ["LiveHere", "LiveBand", "LiveMemory", "HereFix", "TravelBand"] { #expect(!fields.contains(word), "\(word)") }
     }
 }

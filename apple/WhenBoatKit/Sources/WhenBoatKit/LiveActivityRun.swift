@@ -1,0 +1,145 @@
+import Foundation
+
+// What the app keeps in a Live Activity and what it does with each
+// `LiveContent.make` result (docs/domain/live-activity.md, "Keeping it
+// current without push"). ActivityKit stays in the app; the rules are here,
+// tested (`LiveActivityRunTests`).
+
+/// The Live Activity's content state: the engine's content, the follow state
+/// the next call needs (iOS keeps it in the activity, so a relaunch finds it
+/// again), and the demo offset. Never a fix, a band or the pending "can't":
+/// `LiveMemory` stays in process memory. Under 4 KB (`LiveActivityRunTests`).
+public struct LiveActivityState: Codable, Hashable, Sendable {
+    public var face: LiveFace
+    /// Shown from `face.staleAt` until the next update, on every presentation.
+    public var fallback: LiveFace?
+    public var stopLocation: Bool
+    public var follow: LiveFollow
+    /// Seconds added to every engine instant before the OS draws or schedules
+    /// it (the demo clock, `-WBFixedNow`); 0 otherwise.
+    public var offset: TimeInterval
+
+    public init(face: LiveFace, fallback: LiveFace?, stopLocation: Bool, follow: LiveFollow, offset: TimeInterval) {
+        self.face = face; self.fallback = fallback; self.stopLocation = stopLocation; self.follow = follow; self.offset = offset
+    }
+
+    /// What a presentation draws: the fallback once the OS says the content is stale.
+    public func shown(stale: Bool) -> LiveFace { stale ? (fallback ?? face) : face }
+
+    /// An engine instant on the device clock, for an OS timer, bar or date.
+    public func wall(_ d: Date) -> Date { d.addingTimeInterval(offset) }
+
+    /// The engine instant behind a device-clock date.
+    public func engine(_ d: Date) -> Date { d.addingTimeInterval(-offset) }
+}
+
+/// What the app does with one evaluation.
+public enum LiveActivityAction: Hashable, Sendable {
+    /// Post this state; the OS shows its fallback from `staleDate` (device clock).
+    /// `alert` lights up the activity once (the trip's first `cannot` move).
+    case update(LiveActivityState, staleDate: Date?, alert: LiveAlertText?)
+    /// Leave the activity as it is (no board, or one that doesn't verify the date).
+    case keep
+    /// End with final content, dismissed at `dismissAt` (device clock).
+    case end(LiveActivityState, dismissAt: Date?)
+    /// End at once (a boat gone after its departure, a late relaunch).
+    case endNow
+}
+
+public enum LiveActivityRun {
+    /// Every update carries this score (`update` otherwise resets it to 0).
+    public static let relevanceScore = 100.0
+    /// A claim is renewed this long before its `staleAt` when a newer usable band exists (UNVERIFIED tuning).
+    public static let renewSeconds = 45.0
+
+    /// The engine's settings for an activity: its own minutes, the rider's
+    /// pace and way of getting there, the variant and the clock style.
+    public static func settings(
+        accessMinutes: Int, marginMinutes: Int, mode: TravelMode, pace: String, variant: LiveVariant, deviceZone: String,
+        style: ClockStyle
+    ) -> LiveSettings {
+        LiveSettings(
+            accessMinutes: accessMinutes, marginMinutes: marginMinutes, mode: mode, pace: pace, variant: variant, noun: "ferry",
+            deviceZone: deviceZone, style: style)
+    }
+
+    /// The armed alert for the floor: only the one for this activity's boat
+    /// chain (the engine sets no floor from an alert with other minutes).
+    public static func alert(_ armed: [ArmedReminder], key: String) -> LiveAlert? {
+        armed.first { $0.key == key }.map {
+            LiveAlert(sailingId: $0.sailingId, fireAt: $0.fireAt, accessMinutes: $0.accessMinutes, marginMinutes: $0.marginMinutes)
+        }
+    }
+
+    /// The action for a result. `previous` keeps the compact ring's start
+    /// while it counts to the same instant, so the minimal ring doesn't
+    /// restart on every update.
+    public static func action(_ r: LiveResult, offset: TimeInterval, previous: LiveActivityState?) -> LiveActivityAction {
+        switch r.status {
+        case .keep:
+            return .keep
+        case .end:
+            guard let c = r.content else { return .endNow }
+            let s = LiveActivityState(face: c.face, fallback: nil, stopLocation: true, follow: r.follow, offset: offset)
+            return .end(s, dismissAt: c.face.dismissAt.map(s.wall))
+        case .show:
+            guard let c = r.content else { return .keep }
+            var s = LiveActivityState(face: c.face, fallback: c.fallback, stopLocation: c.stopLocation, follow: r.follow, offset: offset)
+            if let p = previous {
+                s.face.compact = keepStart(s.face.compact, p.face.compact)
+                if var f = s.fallback {
+                    f.compact = keepStart(f.compact, p.fallback?.compact)
+                    s.fallback = f
+                }
+            }
+            return .update(s, staleDate: c.face.staleAt.map(s.wall), alert: c.alert)
+        }
+    }
+
+    private static func keepStart(_ c: LiveCompact?, _ p: LiveCompact?) -> LiveCompact? {
+        guard var c, let t = c.timer, let pt = p?.timer, pt.target == t.target, pt.start < t.start else { return c }
+        c.timer = LiveTimer(start: pt.start, target: t.target)
+        return c
+    }
+
+    /// Whether an update changes what any presentation draws or when it goes
+    /// stale. A trip posts only when this is true, the claim needs renewing,
+    /// or there is an alert (docs/domain/live-activity.md "While it runs").
+    public static func changes(_ next: LiveActivityState, from previous: LiveActivityState?) -> Bool {
+        guard let previous else { return true }
+        return visible(next) != visible(previous)
+    }
+
+    /// Ignores what moves on every evaluation without changing a word: the
+    /// compact ring's start, `nextChangeAt`, a claim's `staleAt` (renewal decides
+    /// that one) and Woodstock's next-shuttle mark.
+    static func visible(_ s: LiveActivityState) -> LiveActivityState {
+        func strip(_ f: LiveFace?) -> LiveFace? {
+            guard var f else { return nil }
+            if let t = f.compact?.timer { f.compact?.timer = LiveTimer(start: Date(timeIntervalSince1970: 0), target: t.target) }
+            f.progress?.marks.removeAll { $0.kind == .next }
+            f.nextChangeAt = nil
+            if f.claim != .none { f.staleAt = nil }
+            return f
+        }
+        var v = s
+        v.face = strip(s.face)!
+        v.fallback = strip(s.fallback)
+        return v
+    }
+
+    /// A claim on screen goes stale within `renewSeconds` while a newer usable band exists: post it again.
+    public static func needsRenewal(_ shown: LiveActivityState?, next: LiveActivityState, now: Date) -> Bool {
+        guard let shown, shown.face.claim != .none, let stale = shown.face.staleAt, next.face.claim != .none,
+            let nextStale = next.face.staleAt, nextStale > stale
+        else { return false }
+        return stale.timeIntervalSince(now) < renewSeconds
+    }
+
+    /// When the app should look again (engine instants): the earliest
+    /// `nextChangeAt` or `endAt` of the running activities, or a final
+    /// content's `dismissAt`.
+    public static func nextLook(_ states: [LiveActivityState]) -> Date? {
+        states.flatMap { s in [s.face.nextChangeAt, s.face.dismissAt ?? s.face.endAt].compactMap { $0 } }.min()
+    }
+}

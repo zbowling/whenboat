@@ -105,6 +105,23 @@ struct ReminderSheet: View {
                                     .buttonStyle(WBLinkButtonStyle())
                                 }
                             }
+                            #if os(iOS) && !WOODSTOCK
+                            // On my way (docs/domain/live-activity.md): the trip on the Lock Screen, a tap only.
+                            if model.lockScreenTrips.contains(plan.key) {
+                                Button("Stop") { model.stopTrip(key: plan.key) }
+                                    .buttonStyle(WBLinkButtonStyle())
+                            } else if model.canStartTrip(sailingId: sailingId, access: access, margin: margin) {
+                                Button("On my way") {
+                                    working = true
+                                    Task {
+                                        await model.startTrip(sailingId: sailingId, access: access, margin: margin)
+                                        working = false
+                                    }
+                                }
+                                .buttonStyle(WBLinkButtonStyle())
+                                .disabled(working)
+                            }
+                            #endif
                         }
                         // Inset from the section's own rounded clip so the button keeps radius 14.
                         .padding(.vertical, 12)

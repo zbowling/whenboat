@@ -15,6 +15,8 @@ struct WhenBoatApp: App {
     init() {
         UNUserNotificationCenter.current().delegate = router
         #if os(iOS)
+        // The leave alert's `On my way` action.
+        UNUserNotificationCenter.current().setNotificationCategories([LeaveAlertCategory.category])
         let config = AppConfig.current
         WatchBridge.shared.activate(
             settingsStore: config.demo

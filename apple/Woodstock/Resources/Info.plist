@@ -30,6 +30,8 @@
 	<string>public.app-category.travel</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Woodstock uses your location on this device to tell which dock you're closer to and when you need to leave. Your location never leaves this device.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

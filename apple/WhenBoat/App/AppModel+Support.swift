@@ -159,6 +159,14 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, @unc
         guard let id = info["sailingId"] as? String else { return }
         let from = info["from"] as? String
         let to = info["to"] as? String
+        #if os(iOS) && !WOODSTOCK
+        // The leave alert's `On my way` action (`.foreground`): a rider's tap, delivered here, never through a URL.
+        if response.actionIdentifier == LeaveAlertCategory.onMyWay {
+            let carried = ArmedReminder(userInfoValue: info[ArmedReminder.userInfoKey])
+            await MainActor.run { model?.onMyWayFromAlert(carried, sailingId: id) }
+            return
+        }
+        #endif
         await MainActor.run { model?.openSailing(id, from: from, to: to) }
     }
 
@@ -180,7 +188,8 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, @unc
 }
 
 extension AppModel {
-    /// whenboat://board?from=…&to=…, whenboat://commute and whenboat://sailing/<id>?from=…&to=…
+    /// whenboat://board?from=…&to=…, whenboat://commute, whenboat://sailing/<id>?from=…&to=… and
+    /// whenboat://remind/<id>?from=…&to=…. A URL only navigates: it never starts a trip or location.
     func open(_ url: URL) {
         guard url.scheme == "whenboat" else { return }
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
@@ -194,6 +203,9 @@ extension AppModel {
             recompute()
         case "sailing":
             if let id = url.pathComponents.dropFirst().first { openSailing(id, from: q("from"), to: q("to")) }
+        case "remind":
+            // The Live Activity's `On my way`: the sailing's reminder sheet, where the rider taps On my way. Navigation only.
+            if let id = url.pathComponents.dropFirst().first { openReminder(id, from: q("from"), to: q("to")) }
         default: break
         }
     }

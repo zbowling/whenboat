@@ -23,7 +23,7 @@ final class AppModel {
     let sync: SyncEngine
     let scheduler: ReminderScheduler
     let telemetry: Telemetry
-    private let defaults: UserDefaults
+    let defaults: UserDefaults
 
     var settings: UserSettings {
         didSet {
@@ -109,7 +109,15 @@ final class AppModel {
         }
     }
     /// Reminder keys with a Live Activity on the Lock Screen (iOS).
-    private(set) var lockScreenKeys: Set<String> = []
+    var lockScreenKeys: Set<String> = []
+    /// Keys whose Live Activity follows a trip the rider started with On my way (WhenBoat, iOS).
+    var lockScreenTrips: Set<String> = []
+    /// The last instant the open app looked at the activities (`lookAtLiveActivitiesIfDue`).
+    @ObservationIgnored var liveLastLook: Date?
+    #if os(iOS) && !WOODSTOCK
+    /// On my way: the trip's location, gate and scripted demo trips (`LiveTripController`).
+    @ObservationIgnored lazy var liveTrips = LiveTripController(model: self)
+    #endif
     /// The armed leave alerts as of the last recompute: the scheduler's saved
     /// list (the source of truth), mirrored here so views observe it. Every
     /// arm, removal, reconcile and delivery ends in a recompute, so the panel's
@@ -199,8 +207,12 @@ final class AppModel {
             MainActor.assumeIsolated { self?.intentChanged() }
         }
         #endif
+        #if os(iOS)
+        liveActivitiesChanged()
+        #endif
         #if os(iOS) && !WOODSTOCK
-        lockScreenKeys = LiveActivities.keys
+        // The gate runs at every launch: a trip's location resumes only if it passes.
+        liveTrips.resume()
         #endif
     }
 
@@ -217,6 +229,9 @@ final class AppModel {
         if lines != connections { connections = lines }
         advisoryModel.update(state: state, now: now)
         confirmationsEnd = endStaleConfirmations()
+        #if os(iOS)
+        lookAtLiveActivitiesIfDue()
+        #endif
         scheduleNextTick()
     }
 
@@ -230,6 +245,10 @@ final class AppModel {
         if let change = advisories.nextChange, change < wake { wake = change }
         // A confirmation's boat leaves.
         if let end = confirmationsEnd, end < wake { wake = end }
+        #if os(iOS)
+        // A Live Activity's next change (its last call, its boat's end) while the app is open.
+        if let look = liveActivityLook, look < wake { wake = look }
+        #endif
         let delay = max(0.05, wake.timeIntervalSince(now))
         tick = Task { [weak self] in
             try? await Task.sleep(for: .seconds(delay))
@@ -266,11 +285,13 @@ final class AppModel {
             if stale || store.isEmpty { await refresh() }
         }
         await afterDataChange()
-        #if os(iOS) && !WOODSTOCK
+        #if os(iOS)
         // A leave alert armed for a boat more than 8 hours away gets its Live
         // Activity once it comes within reach (only the foreground app can start one).
-        await LiveActivities.showDue(armed: scheduler.armed, store: store, at: liveMoment, defaults: defaults)
-        lockScreenKeys = LiveActivities.keys
+        await showDueLiveActivities()
+        #if DEBUG
+        await Diagnostics.startLiveDemoIfAsked(self)
+        #endif
         #endif
         scheduleBackgroundRefresh()
         #if DEBUG
@@ -337,8 +358,12 @@ final class AppModel {
     private func intentChanged() {
         reloadSettings()
         takePendingPick()
+        #if os(iOS)
+        liveActivitiesChanged()
+        #endif
         #if os(iOS) && !WOODSTOCK
-        lockScreenKeys = LiveActivities.keys
+        // `Stop` on the Live Activity ended a trip: its location stops at once.
+        liveTrips.check()
         #endif
         recompute()
     }
@@ -389,10 +414,9 @@ final class AppModel {
         let ids = Set(found.map(\.id))
         reminderNotices = found + reminderNotices.filter { !ids.contains($0.id) && $0.action == .none }
         await rescheduleHeadsUps()
-        #if os(iOS) && !WOODSTOCK
+        #if os(iOS)
         // The same data moves, ends or cancels the Lock Screen activities.
-        await LiveActivities.reconcile(store: store, at: liveMoment)
-        lockScreenKeys = LiveActivities.keys
+        await reconcileLiveActivities()
         #endif
         recompute()
         #if DEBUG
@@ -489,11 +513,8 @@ final class AppModel {
             await scheduler.removeAll()
             recompute()
         }
-        #if os(iOS) && !WOODSTOCK
-        Task { [defaults] in
-            await LiveActivities.endAll(defaults: defaults)
-            lockScreenKeys = []
-        }
+        #if os(iOS)
+        Task { await endAllLiveActivities() }
         #endif
         Telemetry.removeMarkers(from: defaults)
         // Every choice back to its default, stored at once: `settings` saves
@@ -527,74 +548,4 @@ final class AppModel {
         writeDecision()
         Task { await refresh() }
     }
-}
-
-// MARK: Live Activity (iOS)
-
-extension AppModel {
-    /// Whether "Show on Lock Screen" can be offered for a boat leaving then.
-    func canShowOnLockScreen(departure: Date) -> Bool {
-        #if os(iOS) && !WOODSTOCK
-        LiveActivities.canShow(departure: departure, now: config.clock.now())
-        #else
-        false
-        #endif
-    }
-
-    /// "Show on Lock Screen" from the reminder sheet: the activity without a leave alert.
-    @discardableResult
-    func showOnLockScreen(sailingId: String, access: Int, margin: Int) async -> Bool {
-        guard let s = state else { return false }
-        let key = s.board.sailings.first { $0.id == sailingId }.map {
-            ReminderPlanner.key(region: s.board.region, serviceDate: $0.serviceDate, tripId: $0.tripId, originId: s.board.from.id)
-        }
-        guard let key else { return false }
-        return await showLiveActivity(key: key, board: s.board, sailingId: sailingId, access: access, margin: margin)
-    }
-
-    func removeFromLockScreen(key: String) {
-        Task { await endLiveActivity(key: key) }
-    }
-
-    @discardableResult
-    fileprivate func showLiveActivity(key: String, board: DepartureBoard, sailingId: String, access: Int, margin: Int) async -> Bool {
-        #if os(iOS) && !WOODSTOCK
-        let shown = await LiveActivities.show(
-            key: key, board: board, sailingId: sailingId, plan: Plan(accessMinutes: access, marginMinutes: margin, placeLabel: nil),
-            at: liveMoment, defaults: defaults)
-        lockScreenKeys = LiveActivities.keys
-        scheduleBackgroundRefresh()
-        return shown
-        #else
-        return false
-        #endif
-    }
-
-    /// Reminders a renamed trip re-keyed: a confirmation or notice on screen
-    /// follows each one (`followRekey`), and so does its Live Activity, or the
-    /// rider's choice to have none (`LiveActivities.rekey`).
-    func followRekeys(_ rekeyed: [ReminderScheduler.Rekeyed]) async {
-        for k in rekeyed { followRekey(k) }
-        #if os(iOS) && !WOODSTOCK
-        guard !rekeyed.isEmpty else { return }
-        for k in rekeyed {
-            await LiveActivities.rekey(from: k.old, to: k.reminder, store: store, at: liveMoment, defaults: defaults)
-        }
-        lockScreenKeys = LiveActivities.keys
-        #endif
-    }
-
-    fileprivate func endLiveActivity(key: String) async {
-        #if os(iOS) && !WOODSTOCK
-        await LiveActivities.end(key: key)
-        lockScreenKeys = LiveActivities.keys
-        #endif
-    }
-
-    #if os(iOS) && !WOODSTOCK
-    /// The app's instant, the rider's clock style and the timer offset.
-    fileprivate var liveMoment: LiveActivityMoment {
-        LiveActivityMoment(now: config.clock.now(), style: settings.clockStyle, offset: timerOffset)
-    }
-    #endif
 }

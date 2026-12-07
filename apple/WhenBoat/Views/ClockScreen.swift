@@ -221,6 +221,9 @@ struct ClockPanel: View {
             if let p = s.answer.primary, s.answer.state == .leave || s.answer.state == .leaveNow {
                 AnswerPanel(answer: s.answer, style: s.style, narrow: narrow, track: track) {
                     remindAction(s, p.sailing).padding(.top, 4)
+                    #if WOODSTOCK && os(iOS)
+                    WoodstockLockScreenLink(state: s, sailing: p.sailing)
+                    #endif
                 }
             } else {
                 AnswerPanel(answer: s.answer, style: s.style, narrow: narrow, footSpacing: waveGap, track: track)

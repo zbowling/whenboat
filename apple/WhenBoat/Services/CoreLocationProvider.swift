@@ -5,11 +5,17 @@ import WhenBoatKit
 
 /// CoreLocation behind `LocationProvider` (docs/domain/travel-time.md, the
 /// Apple row of "Opt-in and permissions"), iPhone and iPad only: When In Use
-/// only, never background location; one `requestLocation()` per fix, never
-/// continuous updates; walk asks ten metres, drive a hundred, and the one
-/// retry after a `rough` fix the best. No `NSLocationDefaultAccuracyReduced`
-/// and no temporary full accuracy: under Approximate Location there is no
-/// estimate.
+/// only; one `requestLocation()` per fix for the main screen; walk asks ten
+/// metres, drive a hundred, and the one retry after a `rough` fix the best.
+/// No `NSLocationDefaultAccuracyReduced` and no temporary full accuracy:
+/// under Approximate Location there is no estimate.
+///
+/// The one exception (owner decision 2026-12-06, docs/domain/live-activity.md):
+/// a trip the rider started with On my way reads continuous updates, also in
+/// the background, through a `CLBackgroundActivitySession` and
+/// `CLLocationUpdate.liveUpdates` (`TripLocationSource`). The app's
+/// `LiveTripController` starts it only from a rider's tap and only after its
+/// gate passes, and stops it when the gate fails. Still When In Use only.
 ///
 /// `CLLocation` never leaves this file. A fix leaves as plain numbers
 /// (`HereFix.reading`): its age measured on the real clock
@@ -18,6 +24,11 @@ import WhenBoatKit
 @MainActor
 final class CoreLocationProvider: NSObject, LocationProvider, @preconcurrency CLLocationManagerDelegate {
     private let manager = CLLocationManager()
+    #if !WOODSTOCK
+    /// A trip's background session and its updates (nil outside a trip; WhenBoat only).
+    fileprivate var tripSession: CLBackgroundActivitySession?
+    fileprivate var tripUpdates: Task<Void, Never>?
+    #endif
     /// The app's instant (pinned under `-WBFixedNow`).
     private let clock: WBClock
     private var permissionWaiters: [CheckedContinuation<LocationPermission, Never>] = []
@@ -105,4 +116,41 @@ final class CoreLocationProvider: NSObject, LocationProvider, @preconcurrency CL
         onPermissionChange?()
     }
 }
+
+#if !WOODSTOCK
+// MARK: A trip (TripLocationSource), WhenBoat only: Woodstock has no trips (decision 13b).
+
+extension CoreLocationProvider: TripLocationSource {
+    /// Navigation-grade updates for a drive; `.fitness` for a walk (whether
+    /// `.otherNavigation` paces better is probe P1, UNVERIFIED).
+    func startTrip(mode: TravelMode, onFix: @escaping @MainActor (HereFix) -> Void) {
+        stopTrip()
+        tripSession = CLBackgroundActivitySession()
+        let configuration: CLLocationUpdate.LiveConfiguration = mode == .drive ? .automotiveNavigation : .fitness
+        let clock = clock
+        tripUpdates = Task { @MainActor in
+            do {
+                for try await update in CLLocationUpdate.liveUpdates(configuration) {
+                    if Task.isCancelled { break }
+                    guard let l = update.location,
+                        let fix = HereFix.reading(
+                            latitude: l.coordinate.latitude, longitude: l.coordinate.longitude, horizontalAccuracy: l.horizontalAccuracy,
+                            speed: l.speed, timestamp: l.timestamp, now: clock.now(), system: WBClock.system.now())
+                    else { continue }
+                    onFix(fix)
+                }
+            } catch {
+                // No fix; the error itself is never logged. The claim expires on its own.
+            }
+        }
+    }
+
+    func stopTrip() {
+        tripUpdates?.cancel()
+        tripUpdates = nil
+        tripSession?.invalidate()
+        tripSession = nil
+    }
+}
+#endif
 #endif
