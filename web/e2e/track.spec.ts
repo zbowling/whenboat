@@ -21,6 +21,33 @@ const tx = async (page: Page, selector: string) =>
 const boatX = (page: Page, look: string) => num(page, `#sea .t-boat[data-look="${look}"]`, "data-x");
 const still = (page: Page) => page.emulateMedia({ reducedMotion: "reduce" });
 const answerHeight = (page: Page) => page.locator("#answer").evaluate((el) => el.getBoundingClientRect().height);
+/**
+ * The label's lane as the page has it, beside what the text needs. One line or two is the font's
+ * to decide (track-motion `laneLines`: the widest label, measured, with 3% to spare, against the
+ * room from the text inset to the docked boat's bow), so a test never names the count where fonts
+ * differ: at 320 px with large text Helvetica Neue's Medium needs two lines and Arial or Liberation
+ * Sans (Linux, CI) fits on one.
+ */
+const lane = (page: Page) =>
+  sea(page).evaluate((el) => {
+    const measure = el.querySelector(".track-measure")!;
+    const widest = measure.getBoundingClientRect().width;
+    const room = el.clientWidth - 72 + 19 - 22; // TRACK_DOCK_INSET, BOW, LANE_INSET
+    return {
+      lines: Number(el.dataset.lines),
+      needs: widest * 1.03 > room ? 2 : 1,
+      height: el.getBoundingClientRect().height,
+      lineHeight: parseFloat(getComputedStyle(measure).fontSize) * 1.25,
+    };
+  });
+/** The lane is as many lines as the widest label needs, and the foot is the wave, that lane and 5 px. */
+const expectLane = async (page: Page) => {
+  await expect(sea(page)).toHaveAttribute("data-lines", /^[12]$/);
+  const l = await lane(page);
+  expect(l.lines).toBe(l.needs);
+  expect(l.height).toBeCloseTo(28 + l.lines * l.lineHeight + 5, 1);
+  return l.lines;
+};
 
 test("Leave in 12 min: one solid boat 12 steps before the buoy, the pier ahead, nothing spoken about it", async ({
   page,
@@ -358,11 +385,19 @@ test("the foot never shifts the layout: the lane is reserved in every state and 
   await expect.poll(() => tx(page, "#sea .t-pier > g")).toBe(235);
   // A new width puts everything in its place at once: the buoy 34 px before the docked boat.
   expect(await tx(page, "#sea .t-buoy")).toBeCloseTo(216 - 34, 1);
+  // 195 px (200% zoom): 88 px of room is less than the widest label in any font, so the lane is two lines.
+  await page.setViewportSize({ width: 195, height: 800 });
+  await expect(sea(page)).toHaveAttribute("data-lines", "2");
+  expect(await expectLane(page)).toBe(2);
+  expect(await sea(page).evaluate((el) => el.getBoundingClientRect().height)).toBe(28 + 2 * 15 + 5);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await expect(sea(page)).toHaveAttribute("data-lines", "1");
   // Large text: the lane grows with it (and wraps to two lines when it must), never the label's arrival.
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 22 } });
   await page.reload();
-  await expect(sea(page)).toHaveAttribute("data-lines", "2");
+  // One line or two is the font's to decide here (see `lane`); either way the label below stays inside it.
+  await expectLane(page);
   await page.clock.runFor(22 * 60_000 - 500); // 17:09:59.5: the note about the 5:20 is up, boarding hasn't started
   await expect(page.locator("#sea .track-label")).toBeHidden();
   const top = await footTop();
@@ -417,7 +452,9 @@ for (const size of [
       rows: await page.locator("#upcoming-title").evaluate((el) => el.getBoundingClientRect().top),
     });
     await expect(headline(page)).toHaveText("Leave in 5 min");
-    await expect(sea(page)).toHaveAttribute("data-lines", size.large ? "2" : "1");
+    // Large text: one line or two by the font (see `lane`); the test is that nothing moves either way.
+    if (size.large) await expectLane(page);
+    else await expect(sea(page)).toHaveAttribute("data-lines", "1");
     await expect(page.locator("#notes li")).toHaveCount(0);
     await expect(page.locator("#sea .track-label")).toBeHidden();
     const before = await place();

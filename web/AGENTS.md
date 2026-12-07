@@ -15,11 +15,17 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
 - `npm run build` — static site in `dist/`. `npm run size` reports JS/CSS.
 - `npm run test:e2e` — Playwright; builds with a fake API host and serves
   `dist/` through `wrangler dev` (real `_headers`/404). API is mocked.
-- `npm run screenshots` — writes `../docs/screenshots/web/*.png`.
+- `npm run screenshots` — writes `../docs/screenshots/web/*.png`. It is a
+  Playwright project with its own assertions and CI runs it, so run it (or
+  `verify.sh web`, which does, with `SCREENSHOT_DIR` set to a temp folder so
+  the checked-in PNGs stay as they are) after any board change.
 - `npm run dev` — against the service dev server (`PUBLIC_API_BASE`).
 - `../.agents/skills/whenboat-verify/scripts/verify.sh web` runs what CI
-  runs: lint, check, `npm test`, build, `test:e2e` and the whenboat.com
-  `test:site` (`FAST=1` skips the build and both Playwright runs).
+  runs: lint, check, `npm test`, build, `test:e2e`, the screenshots project
+  and the whenboat.com `test:site` (`FAST=1` skips the build and the
+  Playwright runs). CI runs on Linux, where Helvetica resolves to another
+  font with other widths: a spec never pins a count of wrapped lines that
+  the font decides.
   `BOARD_PORT=…` and `SITE_PORT=…` move the two Playwright servers.
 
 ## Rules
