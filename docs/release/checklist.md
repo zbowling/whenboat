@@ -10,10 +10,17 @@ variant built from the same code, has its own section:
 [Woodstock by WhenBoat](#woodstock-by-whenboat). Everything else here
 (identity, data rights, legal pages, Cloudflare, policy) applies to it too.
 
-**Still pending owner authorization, and not done by any agent:**
-production deploys (API, ingest, board, site), enabling live 511, and
-store submission. Staging deploys and the advisory CLI against staging or
-production also need the owner's Cloudflare login.
+**Production is deployed** (2026-12-06): the API (`api.whenboat.com`), the
+ingest Worker and the production R2 bucket, seeded with the real feed; the
+daily import's GitHub secrets are set and a run succeeded; `whenboat.com`
+and `whenboat.app` were redeployed the same day with the final legal pages.
+**Needs a redeploy:** the legal pages' Woodstock and ZIP additions merged
+after that (beta 2's merge of the second review's fixes) are not live yet.
+
+**Still pending owner authorization, and not done by any agent:** every
+further production deploy (API, ingest, board, site), enabling live 511,
+and store submission. Staging deploys and the advisory CLI against staging
+or production also need the owner's Cloudflare login.
 
 ## Identity, contact and legal pages
 
@@ -26,8 +33,9 @@ production also need the owner's Cloudflare login.
   law is set: California, with Alameda County courts, subject to mandatory
   consumer law where the rider lives (owner, 2026-12-06, on `/terms`). Every
   legal page reads "Last updated: December 6, 2026". Both sites were
-  redeployed with these values on 2026-12-06. Still open: a legal review
-  (below).
+  redeployed with these values on 2026-12-06. The Woodstock and ZIP
+  additions to the legal pages came after that deploy and still need a
+  redeploy of both sites. Still open: a legal review (below).
 - [x] **Support email address:** `hello@whenboat.com` (owner, 2026-12-06),
   filled in on `/privacy`, `/terms` and `/support`. The apps link to
   `whenboat.com/support`.
@@ -204,11 +212,14 @@ production also need the owner's Cloudflare login.
   `whenboat.app` exist. The first production deploy of each Worker creates
   its custom domain from these routes:
   - `service/wrangler.api.jsonc` → `whenboat-api-production` on
-    `api.whenboat.com` (`workers_dev: false`). **Not deployed.**
+    `api.whenboat.com` (`workers_dev: false`). **Deployed 2026-12-06.**
   - `web/wrangler.jsonc` → `whenboat-web` on `whenboat.app`. **Deployed
-    2026-12-06.**
+    2026-12-06** (redeployed that day with the final legal pages; the
+    Woodstock and ZIP additions since then need another redeploy).
   - `web/wrangler.site.jsonc` → `whenboat-site` on `whenboat.com` and
-    `www.whenboat.com`. **Deployed 2026-12-06.**
+    `www.whenboat.com`. **Deployed 2026-12-06** (redeployed that day with
+    the final legal pages; the Woodstock and ZIP additions since then need
+    another redeploy).
     Its home page clock runs on the visitor's real time from the bundled
     timetable, which covers service days up to **2027-02-28**. Before
     then, run `make bundle-timetable`, rebuild (`npm run build:site`) and
@@ -216,14 +227,16 @@ production also need the owner's Cloudflare login.
     expired`. The site build warns six weeks ahead
     ([../marketing/site.md](../marketing/site.md)).
   - `service/wrangler.ingest.jsonc` → `whenboat-ingest-production` (cron
-    only, no route). **Not deployed.**
+    only, no route). **Deployed 2026-12-06.**
 
   The values are set in `apple/Config/Base.xcconfig` (`WB_API_BASE`,
   `WB_SITE_BASE`), `android/gradle.properties` (`whenboat.apiBase.release`,
   `whenboat.webHost`), `web/src/data/domains.json` and the OpenAPI
   `servers`. Change them together: `service/test/unit/config.test.ts` fails
   when any of them drift apart.
-- [ ] **Resources:** R2 buckets `whenboat-data-staging` and
+- [ ] **Resources:** the production R2 bucket exists and was seeded with
+  the real feed on 2026-12-06; the daily import's GitHub secrets are set and
+  a run succeeded. The full list: R2 buckets `whenboat-data-staging` and
   `whenboat-data-production`, Analytics Engine datasets
   `whenboat_telemetry_staging` and `whenboat_telemetry_production`, and the
   staging Workers (on workers.dev).
@@ -344,8 +357,9 @@ fixtures, timetable snapshot, API and shared code. What ran where:
   table above) before any signed device or release build. Every Woodstock
   run so far was on a simulator or emulator.
 - [ ] **Version numbers.** Woodstock uses WhenBoat's today: Apple
-  `MARKETING_VERSION` 1.0.0, build 1 (`apple/project.yml`); Android
-  `versionName` 0.1.0, `versionCode` 1 (`android/app/build.gradle.kts`).
+  `MARKETING_VERSION` 1.0.0, build 2 (`apple/project.yml`, TestFlight
+  beta 2); Android `versionName` 1.0.0, `versionCode` 2
+  (`android/app/build.gradle.kts`).
   Decide whether it keeps them or gets its own.
 - [ ] **Android signing.** Both flavors read the same
   `android/keystore.properties`. Decide whether Woodstock uses the same
