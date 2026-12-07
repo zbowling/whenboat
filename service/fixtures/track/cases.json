@@ -1540,6 +1540,31 @@
       }
     },
     {
+      "scenario": "here-off-no-table",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": 10,
+        "leaveMark": 0.8333,
+        "boats": [
+          {
+            "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+            "role": "primary",
+            "noted": false,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 22,
+            "progress": 0.6333,
+            "dockAt": "2026-12-07T17:10:00-08:00",
+            "boardingEnd": "2026-12-07T17:20:00-08:00",
+            "departsAt": "2026-12-07T17:20:00-08:00"
+          }
+        ],
+        "boarding": null,
+        "nextChange": "2026-12-07T16:48:00.001-08:00"
+      }
+    },
+    {
       "scenario": "here-pending",
       "expect": {
         "mode": "countdown",

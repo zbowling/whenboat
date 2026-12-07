@@ -815,6 +815,7 @@ const NEXT_CHANGE = {
   "here-held": "2026-12-07T16:43:00.001-08:00",
   "here-band-expired": "2026-12-07T17:10:00.001-08:00",
   "here-off-segment": "2026-12-07T16:48:00.001-08:00",
+  "here-off-no-table": "2026-12-07T16:48:00.001-08:00",
   "here-pending": "2026-12-07T16:48:00.001-08:00",
   "here-off-denied": "2026-12-07T16:48:00.001-08:00",
   "here-off-approximate": "2026-12-07T16:48:00.001-08:00",
@@ -1133,6 +1134,7 @@ const DEPARTED = {
   "here-off-denied": ON_1635,
   "here-off-not-estimated": ON_1635,
   "here-off-segment": ON_1635,
+  "here-off-no-table": ON_1635,
   "here-pending": ON_1635,
   "here-tight-boundary": NO_DEPARTED,
   "here-tight": ON_1635, // 16:58
@@ -2952,6 +2954,15 @@ scenarios.push(
     board: baseBoard(),
     plan: EVENING,
     here: hereState({ status: "off", offReason: "outOfArea" }),
+    expect: { ...EVENING_ANSWER, ...footnote(PLAN_WALK_15, HERE_SEG("no estimate from here", "No estimate from here"), OPERATOR_SEG) },
+  },
+  {
+    id: "here-off-no-table",
+    title: "Near departure from a terminal the travel table doesn't hold, or to another operator's gates (pairHere): typed times, and the footnote says so, the same in both directions",
+    now: at(MON, "16:48"),
+    board: baseBoard(),
+    plan: EVENING,
+    here: hereState({ status: "off", offReason: "noTable" }),
     expect: { ...EVENING_ANSWER, ...footnote(PLAN_WALK_15, HERE_SEG("no estimate from here", "No estimate from here"), OPERATOR_SEG) },
   },
   {
@@ -6596,6 +6607,7 @@ const TRACK_SCENARIOS = {
     nextChange: at(MON, "17:10:00.001"),
   }),
   "here-off-segment": TK_EVENING,
+  "here-off-no-table": TK_EVENING,
   "here-pending": TK_EVENING,
   "here-off-denied": TK_EVENING,
   "here-off-approximate": TK_EVENING,
@@ -7072,7 +7084,7 @@ const named = (b) => ({
 });
 const operators = {
   description:
-    "Several operators in one region (docs/domain/leave-time.md \"Several operators\"). worlds: what a device holds (the catalog's terminals with `operator`, `operators` and `destinations`; the manifest's feedCoverage and schedule.operators, or null; the cached day files; one realtime document). boards: buildBoard for a pair, as boards/cases.json, plus the catalog entries of both terminals and the manifest's operators; expect is the whole board (generatedAt = now). Rules: pair operators = the operators serving both terminals (unknown when the catalog names none: then nothing here applies); from = to, or a `to` missing from a non-empty from.destinations, has no sailings; board coverage = feedCoverage ∩ cached ∩ every pair operator's range in the manifest's operators (an operator missing from that list covers nothing; an empty intersection is left with end before start); a date inside it is still notCovered unless its day file's schedule.operators covers it for every pair operator (a day file without them, while the manifest has them, covers only its schedule.source.id); a date is marked carriedForward: true when it is covered and its day file's carriedForward lists a pair operator; when the day files list operators and no pair operator has realtime, the realtime document is ignored (status none, no estimates, cancellations or alerts); the board's schedule.operators is the pair's, in pair order, from the schedule the board uses. pairOperators, locationApplies, operatorWords, operatorLine and operatorAlerts are pure.",
+    "Several operators in one region (docs/domain/leave-time.md \"Several operators\"). worlds: what a device holds (the catalog's terminals with `operator`, `operators` and `destinations`; the manifest's feedCoverage and schedule.operators, or null; the cached day files; one realtime document). boards: buildBoard for a pair, as boards/cases.json, plus the catalog entries of both terminals and the manifest's operators; expect is the whole board (generatedAt = now). Rules: pair operators = the operators serving both terminals (unknown when the catalog names none: then nothing here applies); from = to, or a `to` missing from a non-empty from.destinations, has no sailings; board coverage = feedCoverage ∩ cached ∩ every pair operator's range in the manifest's operators (an operator missing from that list covers nothing; an empty intersection is left with end before start); a date inside it is still notCovered unless its day file's schedule.operators covers it for every pair operator (a day file without them, while the manifest has them, covers only its schedule.source.id); a date is marked carriedForward: true when it is covered and its day file's carriedForward lists a pair operator; when the day files list operators and no pair operator has realtime, the realtime document is ignored (status none, no estimates, cancellations or alerts); the board's schedule.operators is the pair's, in pair order, from the schedule the board uses. pairOperators, locationApplies, pairHere, operatorWords, operatorLine, operatorRanges and operatorAlerts are pure.",
   worlds: opWorlds,
   boards: operatorBoards,
   pairOperators: {
@@ -7098,6 +7110,21 @@ const operators = {
       { id: "pair-both-operators-run", from: SHARED_CATALOG[0], to: SHARED_CATALOG[5], expect: false },
       { id: "single-operator-catalog", from: SINGLE_CATALOG[0], to: SINGLE_CATALOG[2], expect: true },
       { id: "catalog-names-no-operator", from: SF, to: OAK, expect: true },
+    ],
+  },
+  pairHere: {
+    description:
+      "pairHere(here, applies) → here: the location state a pair's answer takes, where applies = locationApplies(from, to). Unchanged when applies, when here is null (the switch is off) or when it is off for denied, approximate or notEstimated (the typed plan, nothing said). Otherwise the pair has no table to its gates: { mode, status: off, offReason: noTable, band: null, other: null, held: null, demo } with mode and demo kept. So near departure San Francisco → Larkspur reads `no estimate from here`, exactly as Larkspur → San Francisco does while Larkspur has no table (scenario here-off-no-table), and a band or hold to another operator's gates is never used.",
+    cases: [
+      { id: "applies-band-kept", here: hereState({ band: B1640 }), applies: true, expect: hereState({ band: B1640 }) },
+      { id: "switch-off-stays-off", here: null, applies: false, expect: null },
+      { id: "band-to-the-other-gates-is-no-table", here: hereState({ band: B1640, other: B22_38_1630 }), applies: false, expect: hereState({ status: "off", offReason: "noTable" }) },
+      { id: "pending-is-no-table", here: hereState({ status: "pending" }), applies: false, expect: hereState({ status: "off", offReason: "noTable" }) },
+      { id: "hold-is-dropped", here: hereState({ status: "off", offReason: "stale", held: holdOf(SF.id, "walk", 15, 38, B22_38_1630) }), applies: false, expect: hereState({ status: "off", offReason: "noTable" }) },
+      { id: "drive-keeps-mode-and-demo", here: hereState({ mode: "drive", band: B1640, demo: { table: true, location: true } }), applies: false, expect: hereState({ mode: "drive", status: "off", offReason: "noTable", demo: { table: true, location: true } }) },
+      { id: "denied-says-nothing", here: hereState({ status: "off", offReason: "denied" }), applies: false, expect: hereState({ status: "off", offReason: "denied" }) },
+      { id: "approximate-says-nothing", here: hereState({ status: "off", offReason: "approximate" }), applies: false, expect: hereState({ status: "off", offReason: "approximate" }) },
+      { id: "not-estimated-says-nothing", here: hereState({ status: "off", offReason: "notEstimated" }), applies: false, expect: hereState({ status: "off", offReason: "notEstimated" }) },
     ],
   },
   operatorWords: {
@@ -7131,6 +7158,16 @@ const operators = {
       { id: "shared-pair", board: named(sausalitoShared), date: MON, expect: "Golden Gate Ferry and San Francisco Bay Ferry timetables" },
       { id: "single-operator-board", board: named(oaklandSingle), date: MON14, expect: "San Francisco Bay Ferry timetable" },
       { id: "synthetic-board", board: larkspurCarried, date: MON14, expect: "Demo timetable" },
+    ],
+  },
+  operatorRanges: {
+    description:
+      "operatorRanges(schedule) → string[]: Settings → About's line per operator, in the schedule's order, `{name} through {the operator's last date}` (coverage.end − 1, as Sun Jan 10). Empty unless the schedule is real data listing more than one operator: About then keeps its single `verified through` line. Shown verbatim on every platform.",
+    cases: [
+      { id: "two-operators", schedule: named({ schedule: STANDING }).schedule, expect: ["San Francisco Bay Ferry through Sun Feb 28", "Golden Gate Ferry through Sun Jan 10"] },
+      { id: "one-listed-operator", schedule: named({ schedule: { ...STANDING, operators: [B_STANDING] } }).schedule, expect: [] },
+      { id: "no-operators-listed", schedule: named({ schedule: SINGLE_SCHEDULE }).schedule, expect: [] },
+      { id: "synthetic", schedule: STANDING, expect: [] },
     ],
   },
   operatorAlerts: {
