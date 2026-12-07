@@ -15,7 +15,7 @@
 // board reads the catalog of the version that answers (activeCatalog), so a
 // terminal id always means what those day files mean by it.
 
-import { buildBoard, type DayFile, type PairTerminal, type RealtimeDoc } from "../engine/board";
+import { buildBoard, type DayFile, pairOperators, type PairTerminal, type RealtimeDoc } from "../engine/board";
 import { addDays, localDate, localParts } from "../engine/time";
 import type { DepartureBoard } from "../engine/types";
 import type { AlertsDoc, Coverage, Manifest, TerminalCatalog } from "./contract";
@@ -338,8 +338,15 @@ export function boardFromCache(
     realtime: rt,
     now,
   });
-  // No day file at all: keep the manifest's schedule identity for the footnote.
-  if (board.schedule.version === "none" && c.manifest)
+  // No day file at all: keep the manifest's schedule identity for the
+  // footnote, with the pair's operators only (in pair order), as buildBoard
+  // gives them. A board never credits an operator that doesn't run the pair.
+  if (board.schedule.version === "none" && c.manifest) {
+    const listed = c.manifest.schedule.operators;
+    const pair = pairOperators(from, to);
+    const mine = listed && pair ? pair.flatMap((id) => listed.filter((o) => o.id === id)) : (listed ?? undefined);
     board.schedule = { ...c.manifest.schedule, coverage: board.schedule.coverage };
+    if (mine) board.schedule.operators = mine;
+  }
   return board;
 }

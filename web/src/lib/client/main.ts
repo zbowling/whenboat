@@ -26,7 +26,7 @@ import { locationApplies, operatorAlerts } from "../engine/board";
 import { alternativeLabel, dateLine, operatorLine } from "../engine/labels";
 import { alternativesAfter, deliver, planReminder, reconcile } from "../engine/reminder";
 import { clockTime, fullTime, localDate } from "../engine/time";
-import type { Here } from "../engine/travel";
+import { type Here, pairHere } from "../engine/travel";
 import type { Answer, DepartureBoard, TerminalRef } from "../engine/types";
 import { API_BASE, APP_VERSION, CONNECTION_RULES, OPERATOR_ATTRIBUTION, OPERATOR_FALLBACK, REGION } from "../config";
 import {
@@ -897,34 +897,22 @@ export function boot() {
     const operators = m?.operators.length ? m.operators : null;
     // The one footnote line (docs/design/README.md): the engine's segments
     // (the plan, or with location the band label or `no estimate from
-    // here`), the operator's timetable, "Demo timetable" for synthetic
-    // data, then with a band label the OpenStreetMap attribution and the
-    // location's demo markers.
+    // here`), the operator's words, then with a band label the
+    // OpenStreetMap attribution and the location's demo markers.
     // Screen readers hear the engine's spoken segments (#foot-heard); the
     // shown words are aria-hidden, except the attribution link, which is
     // named by its spoken words.
-    // The operator's words are the engine's: the pair's operator, `usual
-    // schedule` on a carried-forward date. Synthetic data keeps the manifest's
-    // first operator before its static `Demo timetable` marker, as this board
-    // always has (the e2e mocks are synthetic), and so does a board with no
-    // day file at all.
+    // The operator's words are the engine's on every board (`operatorLine`):
+    // the pair's operator, `usual schedule` on a carried-forward date, and
+    // `Demo timetable` alone for synthetic data, as in the apps. Only a
+    // board with no timetable at all (no day file and no manifest) has none.
     const footDate = answer.primary?.sailing.serviceDate ?? localDate(now, board.timeZone);
-    const first = operators?.[0]?.name;
-    const words =
-      board.schedule.synthetic || board.schedule.version === "none"
-        ? first
-          ? `${first} timetable`
-          : null
-        : operatorLine(board, footDate);
+    const words = board.schedule.version === "none" ? null : operatorLine(board, footDate);
     const foot = footnoteParts(answer.footnote, words);
     // A no-break space keeps each "·" off the start of a wrapped line (layout only).
     setText($("assume"), keepDots(foot.lead));
-    show($("synthetic"), board.schedule.synthetic);
     const after = drawFootAfter(foot.after);
-    setText(
-      $("foot-heard"),
-      [foot.leadSpoken, board.schedule.synthetic ? "Demo timetable" : "", after].filter(Boolean).join(". "),
-    );
+    setText($("foot-heard"), [foot.leadSpoken, after].filter(Boolean).join(". "));
     drawSource(operators);
     // Where the timetable came from, only when something is degraded
     // (offline, unreachable, the built-in timetable, delayed live updates).
@@ -988,6 +976,13 @@ export function boot() {
       parts.push(".");
     }
     parts.push(" Always check the operator for service notices.");
+    // Settings → About credits the same operators, in the same words.
+    setText(
+      $("s-credit"),
+      (operators ?? [{ attribution: OPERATOR_ATTRIBUTION }])
+        .map((op) => op.attribution.replace(/\.?\s*$/, "."))
+        .join(" "),
+    );
     const key = parts.map((p) => (typeof p === "string" ? p : (p as HTMLElement).outerHTML)).join("");
     if (src.dataset.text !== key) {
       src.replaceChildren(...parts);
@@ -1314,7 +1309,6 @@ export function boot() {
     drawConnectionsNote(false);
     setText($("assume"), "");
     setText($("foot-heard"), "");
-    show($("synthetic"), false);
     drawFootAfter([]);
     $("share", HTMLButtonElement).disabled = true;
   }
@@ -1390,11 +1384,13 @@ export function boot() {
     // A commute saved under a terminal's old id is found under its new one.
     const pc = planFor(prefs, route.from, route.to, resolveId);
     // With the switch on: the engine's `here` from page memory (no request, no fix here).
-    // Only for a pair whose boats leave from the gates the travel table
-    // holds; otherwise the typed plan answers, and nothing is said.
-    const located = locationApplies(terms.get(from.id) ?? from, terms.get(to.id) ?? to)
-      ? here.forRoute({ board, now, plan: pc.plan, travel: pc.travel })
-      : here.forRoute(null);
+    // A pair whose boats leave from other gates than the travel table holds
+    // has no table (`pairHere`): the typed plan answers and, near departure,
+    // the footnote reads `no estimate from here`, as for any such terminal.
+    const located = pairHere(
+      here.forRoute({ board, now, plan: pc.plan, travel: pc.travel }),
+      locationApplies(terms.get(from.id) ?? from, terms.get(to.id) ?? to),
+    );
     shownHere = located ? { from: route.from, to: route.to, here: located } : null;
     const answer = computeAnswer({ board, now, plan: pc.plan, deviceTimeZone: deviceTz, clock: ck, here: located });
     const rows = rowsFor(board, now, pc.plan, ck, answer, located);

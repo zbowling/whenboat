@@ -94,7 +94,8 @@ test("first visit with the API down: the timetable built into the site answers",
   await expect(page.locator("#board")).toHaveAttribute("data-state", "ready");
   // A real answer from the operator's timetable, never a demo one.
   await expect(headline(page)).toHaveText(/^Leave (in \d|at \d|now)/);
-  await expect(page.locator("#synthetic")).toBeHidden();
+  await expect(page.locator("#foot-shown")).toContainText("San Francisco Bay Ferry timetable");
+  await expect(page.locator("#foot-shown")).not.toContainText("Demo timetable");
   expect((await rowTexts(page)).length).toBeGreaterThan(0);
   await expect(page.locator("#net")).toContainText(`Can’t reach WhenBoat. Using the timetable built into this site on`);
   // Riders get the day it was built, never an internal version id.
@@ -121,7 +122,8 @@ test("a stalled API doesn't hold up a first visit: the built-in timetable answer
   await page.clock.runFor(2_100);
   await expect(page.locator("#board")).toHaveAttribute("data-state", "ready", { timeout: 5_000 });
   await expect(headline(page)).toHaveText(/^Leave (in \d|at \d|now)/);
-  await expect(page.locator("#synthetic")).toBeHidden();
+  await expect(page.locator("#foot-shown")).toContainText("San Francisco Bay Ferry timetable");
+  await expect(page.locator("#foot-shown")).not.toContainText("Demo timetable");
   await expect(page.locator("#net")).toHaveText(/^Using the timetable built into this site on \w{3} \w{3} \d+\.$/);
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("wb:cache:day")))).toEqual([]);
   // The API answers after all: its timetable takes over and the status line goes.

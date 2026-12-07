@@ -113,16 +113,19 @@ test("the marketing page: one h1, no store badges, the web board link, no open-s
   await expect(page.getByRole("link", { name: "Source code" })).toHaveCount(0);
 });
 
-test("the footer credits the operator in the board's words, linked like the board's", async ({ page }) => {
-  // The words the service manifest publishes (and the board's footer and terms.md use).
-  const operator = readSnapshot().manifest.operators[0]!;
-  const credit = operator.attribution.replace(/\.$/, "");
+test("the footer credits every operator in the board's words, linked like the board's", async ({ page }) => {
+  // The words the service manifest publishes (and the board's footer and terms.md use),
+  // for every operator whose times the built-in timetable holds.
+  const operators = readSnapshot().manifest.operators;
+  expect(operators.length).toBeGreaterThan(0);
+  const credits = operators.map((o) => o.attribution.replace(/\.$/, ""));
   for (const path of ["/", "/privacy"]) {
     await openSite(page, path);
     const footer = page.locator("footer");
-    await expect(footer).toContainText(`${credit}. Check operator notices before you travel.`);
+    await expect(footer).toContainText(`${credits.join(". ")}. Check operator notices before you travel.`);
     await expect(footer).not.toContainText("Schedule data");
-    await expect(footer.getByRole("link", { name: credit })).toHaveAttribute("href", operator.url);
+    for (const [i, operator] of operators.entries())
+      await expect(footer.getByRole("link", { name: credits[i]! })).toHaveAttribute("href", operator.url);
   }
 });
 

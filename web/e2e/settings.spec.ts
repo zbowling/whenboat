@@ -59,9 +59,7 @@ test("Drive asks about parking and the walk to the gate; the board uses the tota
   // 15 + 8 parking + 5 margin: leave by 4:52 for the 5:20.
   await expect(detail(page)).toHaveText("Leave work by 4:52 · 5:20 ferry");
   await expect(headline(page)).toHaveText("Leave in 4 min");
-  await expect(page.locator("#assume")).toHaveText(
-    "Drive 15 min + 8 min parking + 5 min margin · San Francisco Bay Ferry timetable",
-  );
+  await expect(page.locator("#assume")).toHaveText("Drive 15 min + 8 min parking + 5 min margin · Demo timetable");
   expect((await storedPrefs(page)).commutes[0]!.evening).toMatchObject({
     mode: "drive",
     minutes: 15,

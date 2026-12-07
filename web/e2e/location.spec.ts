@@ -24,7 +24,7 @@ import { COMMUTE_PREFS } from "./support/mock-data";
 
 const LINK = "/?from=sf-ferry-building&to=alameda-seaplane";
 const SWITCH = "Estimate from my location";
-const OP = "San Francisco Bay Ferry timetable · Demo timetable";
+const OP = "Demo timetable";
 const OSM = "© OpenStreetMap contributors · Demo travel times";
 /** The footnote line as shown (screen readers hear #foot-heard instead, and the link by its spoken name). */
 const foot = (page: Page) => page.locator("#foot-shown");
@@ -104,7 +104,7 @@ test("only the switch's tap asks, with the spec's options; allowed, the board le
   await expect(osm).toHaveAttribute("target", "_blank");
   // Heard: the engine's spoken plan, the operator and the demo marker, then the link and the table's marker.
   await expect(page.locator("#foot-heard")).toHaveText(
-    "12 to 30 minutes' walk from here, plus 5 minutes' margin. San Francisco Bay Ferry timetable. Demo timetable",
+    "12 to 30 minutes' walk from here, plus 5 minutes' margin. Demo timetable",
   );
   // One download of the region's table, for the switch; one fix; never a watch.
   expect(table).toHaveLength(1);
@@ -365,7 +365,9 @@ test("switching off forgets at once; on again asks again; Reset leaves it off", 
   const on = async (n: number) => {
     await openSettings(page);
     await page.getByRole("switch", { name: SWITCH }).check();
-    expect(await geoCalls(page)).toHaveLength(n);
+    // With the grant already given, the fix follows the table's download (no
+    // prompt is needed, so it isn't asked for inside the tap): wait for it.
+    await expect.poll(() => geoCalls(page)).toHaveLength(n);
     await answerFix(page, NEAR_GATE);
     await save(page);
     await expect(detail(page)).toHaveText("Leave here by 5:30 · 6:05 ferry");

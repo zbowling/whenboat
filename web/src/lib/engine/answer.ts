@@ -442,7 +442,9 @@ export function computeAnswer(args: {
       // the operator's feed: it isn't called "Verified" (leave-time.md,
       // "Several operators").
       const last = addDays(coverage!.end, -1);
-      const carried = (board.schedule.operators ?? []).some((o) => o.carriedForwardFrom != null && o.carriedForwardFrom <= last);
+      const carried = (board.schedule.operators ?? []).some(
+        (o) => o.carriedForwardFrom != null && o.carriedForwardFrom <= last,
+      );
       return {
         detail: `${carried ? "Timetable" : "Verified timetable"} ended ${absoluteDate(last)}`,
         next: "Check the operator for current times",

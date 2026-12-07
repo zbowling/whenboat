@@ -457,3 +457,19 @@ export const NO_ESTIMATE_REASONS: ReadonlySet<OffReason> = new Set<OffReason>([
   "barrier",
   "noTable",
 ]);
+
+/**
+ * The location state a pair's answer takes, where `applies` is
+ * `locationApplies(from, to)`. Unchanged when it applies, with the switch off
+ * (null) or off for a reason that says nothing (denied, approximate,
+ * notEstimated). Otherwise the pair has no table to its gates: off for
+ * `noTable`, with no band, other end or hold, so near departure it reads `no
+ * estimate from here` like any terminal without a table, and a band to
+ * another operator's gates is never used. Pinned by operators/cases.json
+ * `pairHere`.
+ */
+export function pairHere(here: Here | null, applies: boolean): Here | null {
+  if (applies || here === null) return here;
+  if (here.status === "off" && here.offReason !== null && !NO_ESTIMATE_REASONS.has(here.offReason)) return here;
+  return { mode: here.mode, status: "off", offReason: "noTable", band: null, other: null, held: null, demo: here.demo };
+}

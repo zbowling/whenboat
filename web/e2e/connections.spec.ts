@@ -180,7 +180,7 @@ test("the timetable built into the site: real shuttle rows get the engine's line
   api.setOffline(true);
   await page.goto(SHUTTLE);
   await expect(page.locator("#board")).toHaveAttribute("data-state", "ready");
-  await expect(page.locator("#synthetic")).toBeHidden();
+  await expect(page.locator("#foot-shown")).not.toContainText("Demo timetable");
   await expect(page.locator("#tt-conn-note")).toHaveText(NOTE);
   const shown = await lines(day(page, date)).allTextContents();
   expect(shown.length).toBeGreaterThan(0);
