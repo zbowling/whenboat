@@ -32,11 +32,15 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
 - Never invent data. Expired / unverified / offline states must stay honest.
 - Preferences live only in localStorage. URLs carry `from`/`to` only.
   Saved terminal ids are read through `retired[].replacedBy`
-  (`resolveId` in `main.ts`) everywhere, `planFor` and the armed alert's
-  own terminals included.
+  (`resolveId` in `main.ts`) everywhere, `planFor`, the armed alert's
+  own terminals and an open reminder sheet's (re-read before each
+  `compute()`) included.
 - `render()` also redraws an open reminder sheet (`sheet.update()`): it
   is worked out from the live clock, data and fix, never once when it
-  opens. Anything new the sheet shows must come from `update()`.
+  opens. Anything new the sheet shows must come from `update()`. A redraw
+  that disables the focused `Set leave alert` moves the focus to the first
+  offered boat (else Close), and a delivered alert clears the sheet's
+  `Boat horn set for …` line (`alertChanged` on every delivery).
 - Location (`Estimate from my location`, owner decision 2026-12-06;
   `../docs/platforms/web.md` "From where you are"): the position, bands and
   hold live only in `HereSession`'s memory (`here-session.ts`, `here.ts`),
@@ -53,7 +57,10 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
   the sheet caption, row buttons), never the shown `·`, `+` or `©`. All browser location goes through the `LocationProvider` in
   `location.ts`. No fix for a route that can't use one (a mode with no
   table, a from-terminal the table doesn't list), except the tap's one
-  call while the grant isn't `granted` (the only way a browser asks).
+  call while the grant isn't `granted` (the only way a browser asks). A
+  tap with the grant given and the table not loaded yet (the first
+  switch-on) loads the table first and takes the fix only if it lists
+  the terminal.
   whenboat.com never asks (`geolocation=()`); the board's
   `_headers` say `geolocation=(self)`.
 - No route counts in v1: `TELEMETRY_AVAILABLE` (`src/lib/config.ts`) is

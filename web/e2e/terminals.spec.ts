@@ -177,11 +177,38 @@ test("Settings with a terminal retired for good: its picker shows the terminal's
   const face = page.locator('[data-face-for="s-home"]');
   await expect(face).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
   await expect(page.locator('[data-face-for="s-work"]')).toHaveText("San Francisco Ferry Building");
-  // It can be kept, not chosen again; picking another terminal drops it from the list.
+  // It can be kept, not chosen again.
   const former = page.locator("#s-home option[data-former]");
   await expect(former).toHaveCount(1);
   await expect(former).toBeDisabled();
   await page.locator("#s-save").click();
   await expect(page.locator("#settings")).toBeHidden();
   expect(await savedCommutes(page)).toMatchObject([{ home: LAGOON.from, work: "sf-ferry-building" }]);
+  // Picking another terminal drops it from the list (third review 2026-12-06: it used to stay).
+  await page.locator("#open-settings").click();
+  await expect(former).toHaveCount(1);
+  await page.locator("#s-home").selectOption("oakland");
+  await expect(former).toHaveCount(0);
+  await expect(face).toHaveText("Oakland Ferry Terminal");
+});
+
+// Third review 2026-12-06: with no catalog left that knows the id (the kept one
+// pruned), there was no name to show and the face was blank again.
+test("Settings with a saved terminal no catalog knows: its picker shows the saved id, never a blank", async ({
+  page,
+}) => {
+  const prefs = {
+    ...COMMUTE_PREFS,
+    commutes: COMMUTE_PREFS.commutes.map((c) => ({ ...c, home: "old-pier-9" })),
+  };
+  await openBoard(page, { prefs });
+  await expect(headline(page)).toHaveText("Choose your route");
+  await page.locator("#open-settings").click();
+  await expect(page.locator('[data-face-for="s-home"]')).toHaveText("old-pier-9");
+  const former = page.locator("#s-home option[data-former]");
+  await expect(former).toHaveCount(1);
+  await expect(former).toBeDisabled();
+  await page.locator("#s-save").click();
+  await expect(page.locator("#settings")).toBeHidden();
+  expect(await savedCommutes(page)).toMatchObject([{ home: "old-pier-9", work: "sf-ferry-building" }]);
 });

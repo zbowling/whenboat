@@ -460,9 +460,10 @@ finding 1, 2026-12-06): a renamed terminal keeps `Leave work by 5:00`,
 never the browsing default's `Leave by 5:05`. Prefs keep the saved ids
 until the rider saves Settings, whose terminal pickers show the renamed
 terminal and save its new id; a terminal gone with no replacement gets an
-option of its own, by its former name, selected and disabled (the picker's
-face reads the name, never blank), so Save keeps the saved id and the
-commute. A commute that the answering timetable can't place shows `Choose
+option of its own, by its former name (the saved id itself when no
+catalog the page still has knows the terminal), selected and disabled (the
+picker's face reads the name, never blank), so Save keeps the saved id and
+the commute; picking another terminal removes that option. A commute that the answering timetable can't place shows `Choose
 your route` but stays the view, so a later timetable that has the terminal
 again brings it back without a reload.
 
@@ -522,13 +523,23 @@ asserts no request, navigation, copied link or telemetry body contains them.
   reopening. The sheet also keeps one timeout of its own, at the alert time
   of the minutes typed in it, the one instant the board's timer may not
   wake for; it is cleared when the sheet closes. The steppers are the
-  rider's and are never rewritten by a redraw.
+  rider's and are never rewritten by a redraw. When a redraw disables
+  `Set leave alert` while it has the focus, the focus moves to the first
+  offered boat's button, or to Close when none is offered, never to the
+  page behind the dialog. When the sheet's own alert sounds (or is removed)
+  while it is open, the `Boat horn set for 5:00 PM` line is cleared, so it
+  never sits under `Time to leave now` (third review 2026-12-06).
 - **The alert's terminals are saved ids like any other**: before each
   reconcile they are read through `resolveId`, so a new timetable that
   renames a terminal keeps the alert on its boat under the new id
   (reconcile then re-keys the sailing by its day and departure), never
   `That sailing is no longer in the timetable`. A terminal retired with no
-  replacement stays as saved.
+  replacement stays as saved. An open sheet does the same with the
+  terminals it was opened on, before every redraw (`SheetDeps.resolve`), and
+  then finds its boat by day and departure, with or without an alert: a
+  rename that lands while the sheet is open leaves it on its boat, still
+  armable (third review 2026-12-06; `e2e/alert.spec.ts` "renames the
+  terminal under an open sheet").
 - The sheet follows the design's reminder sheet: `Route and ferry`
   (From, To, Ferry), `Your timing` (minutes, margin, and a Sound choice:
   Boat horn / Quiet), the alert block on `panel` (`ALERT AT`, `5:00 PM` at
@@ -694,7 +705,11 @@ picks a route or a direction.
   never for a from-terminal the loaded table doesn't list (`noTable`, as
   on Android; review 2026-12-06, #7). A tap with the grant already
   `granted` takes none either for such a terminal or for a bike, transit
-  or other window; while the grant isn't `granted` the tap still makes
+  or other window. The table loads only while the switch is on, so on the
+  ordinary first switch-on it isn't in memory yet: that tap loads the
+  table first and takes its fix only if the table lists the terminal (no
+  prompt is needed with the grant given, so the fix needn't be asked for
+  inside the tap). While the grant isn't `granted` the tap still makes
   its one call, because a fix is the only way a browser can be asked for
   the grant. Every automatic fix reads the grant again just before it
   asks, so a grant that lapsed while the page was hidden or frozen (no
