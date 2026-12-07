@@ -193,6 +193,201 @@ describe("publishing", () => {
   });
 });
 
+describe("the catalog's retired list against the version a publish actually replaces", () => {
+  // Review 2026-12-06, finding 6: the same three versions published one after another and
+  // overlapping gave the same current version and history, but only the sequential run kept
+  // the retired terminal's replacement. A run that lost the pointer CAS kept the catalog it had
+  // computed against the pointer it first read, so riders who saved Harbor Bay couldn't follow
+  // it to its replacement.
+  const replacements = { "harbor-bay": "alameda-seaplane" };
+  const noHB = editTable(
+    editTable(demo, "trips.txt", (l) => !l.startsWith("HB,")),
+    "stop_times.txt",
+    (l) => !l.startsWith("HB-"),
+  );
+  /** A: no Harbor Bay. B: Harbor Bay is back. C: Harbor Bay gone again (replaced by Seaplane). */
+  const versions = async () => ({
+    a: await snapshotOf(noHB, T0, new Date(T0).toISOString()),
+    b: await snapshotOf(demo, T0 + DAY, new Date(T0 + DAY).toISOString()),
+    c: await snapshotOf(
+      editTable(noHB, "feed_info.txt", (l) => l.replace("demo-1", "demo-3")),
+      T0 + 2 * DAY,
+      new Date(T0 + 2 * DAY).toISOString(),
+    ),
+  });
+  const pointerAndCatalogs = async (store: ObjectStore) => {
+    const p = (await readPointer(store, "sfbay"))!.value;
+    const catalogs: Record<string, TerminalCatalog["retired"] | undefined> = {};
+    for (const v of [p.current, ...p.history])
+      catalogs[v.version] = (await getJSON<TerminalCatalog>(store, keys.terminals("sfbay", v.version)))?.value.retired;
+    return { current: p.current.version, history: p.history.map((v) => v.version), catalogs };
+  };
+  async function sequential() {
+    const { a, b, c } = await versions();
+    const store = new MemoryStore(() => T0);
+    for (const [s, now] of [
+      [a, T0],
+      [b, T0 + DAY],
+      [c, T0 + 2 * DAY],
+    ] as const)
+      await publishSnapshot(store, s, { now, replacements });
+    return pointerAndCatalogs(store);
+  }
+
+  it("published one after another, C lists Harbor Bay as retired and replaced", async () => {
+    const { c } = await versions();
+    const seq = await sequential();
+    expect(seq.current).toBe(c.version);
+    expect(seq.catalogs[c.version]).toEqual([{ id: "harbor-bay", replacedBy: "alameda-seaplane" }]);
+  });
+
+  it("C's run read A, lost its CAS to B, and retried: its catalog is computed against B", async () => {
+    const { a, b, c } = await versions();
+    const store = new MemoryStore(() => T0);
+    await publishSnapshot(store, a, { now: T0, replacements });
+    const runC = steppedStore(store);
+    const cas = runC.pause("put", keys.pointer("sfbay"));
+    const r = publishSnapshot(runC.store, c, { now: T0 + 2 * DAY, replacements });
+    await cas.reached; // C has written its version against A and is about to move the pointer
+    await publishSnapshot(store, b, { now: T0 + DAY, replacements });
+    cas.release();
+    expect(await r).toMatchObject({ status: "published", version: c.version, previous: b.version });
+    expect(await pointerAndCatalogs(store)).toEqual(await sequential());
+  });
+
+  it("a folder left by a run that stopped before its CAS is completed against the version it replaces", async () => {
+    const { a, b, c } = await versions();
+    const store = new MemoryStore(() => T0);
+    await publishSnapshot(store, a, { now: T0, replacements });
+    const killed: ObjectStore = {
+      get: (k) => store.get(k),
+      head: (k) => store.head(k),
+      list: (p) => store.list(p),
+      delete: (k, o) => store.delete(k, o),
+      put: (k, body, o) =>
+        k === keys.pointer("sfbay") ? Promise.reject(new Error("worker killed")) : store.put(k, body, o),
+    };
+    await expect(publishSnapshot(killed, c, { now: T0 + 2 * DAY, replacements })).rejects.toThrow(/killed/);
+    await publishSnapshot(store, b, { now: T0 + DAY, replacements });
+    // The next run with C's bytes finds C's folder complete, but computed against A.
+    expect(await publishSnapshot(store, c, { now: T0 + 2 * DAY + 1000, replacements })).toMatchObject({
+      status: "published",
+      previous: b.version,
+    });
+    expect(await pointerAndCatalogs(store)).toEqual(await sequential());
+  });
+
+  it("two runs of the same version against different pointers: the catalog left is the winner's", async () => {
+    // P read A and is about to write C's catalog against A; meanwhile B is published and Q
+    // publishes C against B. P's late write must not leave C (now current) computed against A.
+    const { a, b, c } = await versions();
+    const store = new MemoryStore(() => T0);
+    await publishSnapshot(store, a, { now: T0, replacements });
+    const runP = steppedStore(store);
+    const write = runP.pause("put", keys.terminals("sfbay", c.version));
+    const p = publishSnapshot(runP.store, c, { now: T0 + 2 * DAY, replacements });
+    await write.reached;
+    await publishSnapshot(store, b, { now: T0 + DAY, replacements });
+    expect(await publishSnapshot(store, c, { now: T0 + 2 * DAY + 1000, replacements })).toMatchObject({
+      status: "published",
+      previous: b.version,
+    });
+    write.release();
+    await p;
+    expect(await pointerAndCatalogs(store)).toEqual(await sequential());
+  });
+
+  it("an existing version that is already current writes nothing, after a rollback too", async () => {
+    const { a, b, c } = await versions();
+    const store = new MemoryStore(() => T0);
+    for (const [s, now] of [
+      [a, T0],
+      [b, T0 + DAY],
+      [c, T0 + 2 * DAY],
+    ] as const)
+      await publishSnapshot(store, s, { now, replacements });
+    await rollback(store, "sfbay", { now: T0 + 3 * DAY, to: a.version });
+    const before = await pointerAndCatalogs(store);
+    const counted = countingStore(store);
+    expect(await publishSnapshot(counted, a, { now: T0 + 3 * DAY + 1000, replacements })).toEqual({
+      status: "unchanged",
+      version: a.version,
+      writes: 0,
+    });
+    expect(counted.writes).toBe(0);
+    expect(await pointerAndCatalogs(store)).toEqual(before);
+  });
+
+  // Review of the finding 6 fix: a recompute against an older pointer must never take a retired
+  // entry away from a catalog that is already stored (E1, E1b, E4 from that review).
+  const retiredOf = async (s: ObjectStore, v: string) =>
+    (await getJSON<TerminalCatalog>(s, keys.terminals("sfbay", v)))?.value.retired;
+  const HB = [{ id: "harbor-bay", replacedBy: "alameda-seaplane" }];
+  const vD = async () =>
+    snapshotOf(
+      editTable(noHB, "feed_info.txt", (l) => l.replace("demo-1", "demo-4")),
+      T0 + 3 * DAY,
+      new Date(T0 + 3 * DAY).toISOString(),
+    );
+
+  it("a stale run that finds the current version complete, then dies at its CAS, leaves its catalog alone", async () => {
+    const { a, b, c } = await versions();
+    const store = new MemoryStore(() => T0);
+    await publishSnapshot(store, a, { now: T0, replacements });
+    const killing: ObjectStore = {
+      get: (k) => store.get(k),
+      head: (k) => store.head(k),
+      list: (p) => store.list(p),
+      delete: (k, o) => store.delete(k, o),
+      put: (k, body, o) =>
+        k === keys.pointer("sfbay") ? Promise.reject(new Error("worker killed")) : store.put(k, body, o),
+    };
+    const runP = steppedStore(killing);
+    const listed = runP.pause("list", keys.versionPrefix("sfbay", c.version));
+    const p = publishSnapshot(runP.store, c, { now: T0 + 2 * DAY, replacements });
+    await listed.reached; // P read pointer A
+    await publishSnapshot(store, b, { now: T0 + DAY, replacements });
+    await publishSnapshot(store, c, { now: T0 + 2 * DAY + 1000, replacements });
+    expect(await retiredOf(store, c.version)).toEqual(HB);
+    listed.release();
+    await expect(p).rejects.toThrow(/killed/);
+    expect((await readPointer(store, "sfbay"))!.value.current.version).toBe(c.version);
+    expect(await retiredOf(store, c.version)).toEqual(HB);
+  });
+
+  it("a stale run that ends 'older' leaves a history version's catalog as published, for a rollback", async () => {
+    const { a, b, c } = await versions();
+    const d = await vD();
+    const store = new MemoryStore(() => T0);
+    await publishSnapshot(store, a, { now: T0, replacements });
+    const runP = steppedStore(store);
+    const listed = runP.pause("list", keys.versionPrefix("sfbay", c.version));
+    const p = publishSnapshot(runP.store, c, { now: T0 + 2 * DAY, replacements });
+    await listed.reached;
+    await publishSnapshot(store, b, { now: T0 + DAY, replacements });
+    await publishSnapshot(store, c, { now: T0 + 2 * DAY + 1000, replacements });
+    await publishSnapshot(store, d, { now: T0 + 3 * DAY, replacements });
+    listed.release();
+    expect(await p).toMatchObject({ status: "skipped", reason: "older" });
+    await rollback(store, "sfbay", { now: T0 + 4 * DAY, to: c.version });
+    expect(await retiredOf(store, c.version)).toEqual(HB);
+  });
+
+  it("a force-republish of C after a rollback to A keeps C's retired entry", async () => {
+    const { a, b, c } = await versions();
+    const store = new MemoryStore(() => T0);
+    for (const [s, now] of [
+      [a, T0],
+      [b, T0 + DAY],
+      [c, T0 + 2 * DAY],
+    ] as const)
+      await publishSnapshot(store, s, { now, replacements });
+    await rollback(store, "sfbay", { now: T0 + 3 * DAY, to: a.version });
+    await publishSnapshot(store, c, { now: T0 + 3 * DAY + 1000, replacements, force: true });
+    expect(await retiredOf(store, c.version)).toEqual(HB);
+  });
+});
+
 describe("publishing while another run cleans up", () => {
   // Two publishes can overlap: the daily ingest and an owner's `npm run import`, say. One run's
   // cleanup must never delete a version that is current, or that becomes current again while
@@ -579,6 +774,56 @@ describe("static import runs", () => {
     });
     expect(good).toMatchObject({ status: "published" });
     expect((await readIngestStatus(store, "sfbay")).consecutiveFailures).toBe(0);
+  });
+
+  it("a run that succeeds after an overlapping run that started later failed leaves that failure recorded", async () => {
+    // The owner's `npm run import` overlaps the scheduled run: the older run's success must not
+    // hide that the newer run found a broken feed (/health would say ok until the next day).
+    const store = new MemoryStore(() => T0);
+    const good = server(() => zipFeed(demo));
+    await runStaticImport(store, region, { now: () => T0, fetch: good.fetch, synthetic: true });
+    let arrive!: () => void;
+    let release!: () => void;
+    const arrived = new Promise<void>((r) => (arrive = r));
+    const gate = new Promise<void>((r) => (release = r));
+    const slow = (async (url: string | URL | Request, init?: RequestInit) => {
+      arrive();
+      await gate;
+      return good.fetch(url, init);
+    }) as typeof fetch;
+    const older = runStaticImport(store, region, { now: () => T0 + DAY, fetch: slow, synthetic: true });
+    await arrived;
+    const newer = await runStaticImport(store, region, {
+      now: () => T0 + DAY + 60_000,
+      fetch: server(() => zipFeed(loadFeed("malformed")), '"v2"').fetch,
+      synthetic: true,
+    });
+    expect(newer).toMatchObject({ status: "failed" });
+    release();
+    expect(await older).toMatchObject({ status: "notModified" });
+    expect(await readIngestStatus(store, "sfbay")).toMatchObject({
+      consecutiveFailures: 1,
+      lastFailureAt: new Date(T0 + DAY + 60_000).toISOString(),
+      lastError: containing("GTFS import rejected"),
+    });
+    // A run that starts after the failure and succeeds clears it.
+    expect(
+      await runStaticImport(store, region, { now: () => T0 + 2 * DAY, fetch: good.fetch, synthetic: true }),
+    ).toMatchObject({ status: "notModified", writes: 1 });
+    expect(await readIngestStatus(store, "sfbay")).toMatchObject({ consecutiveFailures: 0, lastError: null });
+  });
+
+  it("overlapping failures are each counted", async () => {
+    const store = new MemoryStore(() => T0);
+    const stepped = steppedStore(store);
+    const write = stepped.pause("put", keys.ingestStatus("sfbay"));
+    const down = (() => Promise.resolve(new Response("bad gateway", { status: 502 }))) as typeof fetch;
+    const first = runStaticImport(stepped.store, region, { now: () => T0, fetch: down });
+    await write.reached; // read the (clean) status, about to write one failure
+    await runStaticImport(store, region, { now: () => T0 + 60_000, fetch: down });
+    write.release();
+    expect(await first).toMatchObject({ status: "failed" });
+    expect(await readIngestStatus(store, "sfbay")).toMatchObject({ consecutiveFailures: 2 });
   });
 
   it("bounds the download size", async () => {

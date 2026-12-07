@@ -575,6 +575,30 @@ class ModelTest {
         )
     }
 
+    /**
+     * Review 2026-12-06, finding 2 (Android's form): a drive that answered "No,
+     * add minutes for it" and left `Parking and walk to the gate` at the 5 the
+     * editor shows stored no number, so its 5 minutes counted as 0. Drive 10 +
+     * 5 parking + 5 margin is Leave by 5:00 for the 5:20; counting 0 said 5:05.
+     */
+    @Test
+    fun aDrivesParkingLeftAtTheEditorsFiveCountsThoseFiveMinutes() {
+        val commute = Demo.settings.commutes.single()
+        val drive =
+            dev.whenboat.app.settings.WindowSettings(
+                start = "16:00",
+                end = "19:30",
+                mode = dev.whenboat.app.settings.AccessMode.Drive,
+                minutes = 10,
+                includesParkingAndWalk = false,
+                parkingAndWalkMinutes = null,
+            )
+        val s = main(settings = Demo.settings.copy(commutes = listOf(commute.copy(evening = drive))))
+        assertEquals("Leave work by 5:00 · 5:20 ferry", s.answer!!.text.detail)
+        assertEquals("Drive 10 min + 5 min parking + 5 min margin · Demo timetable", s.footnote)
+        assertEquals(15, drive.totalAccessMinutes)
+    }
+
     @Test
     fun browsingWithoutACommuteAssumesTenPlusFiveLikeAppleAndTheWeb() {
         val s =

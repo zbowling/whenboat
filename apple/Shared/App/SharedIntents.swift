@@ -146,7 +146,7 @@ enum ReminderActions {
         let reminder = ReminderPlanner.plan(
             board: board, sailingId: target, now: ctx.now, accessMinutes: plan.accessMinutes, marginMinutes: plan.marginMinutes,
             sound: settings.reminderSound, style: settings.clockStyle)
-        let scheduler = ReminderScheduler(defaults: ctx.defaults)
+        let scheduler = ReminderScheduler(defaults: ctx.defaults, lockFile: AppConfig.current.remindersLockFile)
         let outcome = await scheduler.arm(
             plan: reminder, board: board, sailing: sailing, access: plan.accessMinutes, margin: plan.marginMinutes,
             sound: settings.reminderSound, now: ctx.now)

@@ -58,9 +58,14 @@ struct ReminderSheet: View {
                                     links: Footnote.links(sheetDefault.caption)))
                         }
                     }
+                    // The main screen's row says this boat can't be reached in time
+                    // (travel-time.md, "Interactions"): the sheet keeps saying so, from the
+                    // live clock and fix, never `Time to leave now`.
+                    let cannot = ReminderPlanner.sheetCannotLine(
+                        board: s.board, sailingId: sailingId, plan: s.plan, here: s.here, now: model.now, style: s.style)
                     Section {
                         // Inset from the section's own rounded clip so the block keeps radius 18.
-                        AlertBlock(plan: plan, state: s, outcome: outcome)
+                        AlertBlock(plan: plan, state: s, outcome: outcome, cannot: cannot)
                             .padding(.vertical, 6)
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
@@ -158,6 +163,8 @@ struct AlertBlock: View {
     let plan: ReminderPlan
     let state: ClockState
     let outcome: ReminderScheduler.Outcome?
+    /// The engine's cannot line for this sailing, or nil.
+    var cannot: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -174,8 +181,13 @@ struct AlertBlock: View {
                 if let zone = state.answer.text.zoneNote {
                     Text(zone).font(.wbSummary).foregroundStyle(WB.ink2).padding(.top, 4)
                 }
+                // The rider's own minutes (a taxi) arm it; the explanation stays.
+                if let cannot {
+                    Text(cannot).font(.wbSummary).foregroundStyle(WB.ink).padding(.top, 8)
+                        .accessibilityIdentifier("reminder.cannot")
+                }
             case .tooLate, .cancelled, .unknownSailing:
-                NoteLine(text: plan.text.message ?? "") {
+                NoteLine(text: plan.result == .tooLate ? (cannot ?? plan.text.message ?? "") : (plan.text.message ?? "")) {
                     ForEach(plan.alternatives, id: \.self) { alt in
                         if let a = state.board.sailings.first(where: { $0.id == alt }), let dep = WBTime.parse(a.scheduledDeparture) {
                             // The engine's `Use the 6:05 PM ferry` (`… tomorrow`, `… on Mon`), under the sentence.

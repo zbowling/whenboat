@@ -188,6 +188,29 @@ struct ReminderSheetTests {
     nonisolated(unsafe) static let doc = Fixtures.json("reminders/cases.json")
     static var sheetCases: Any? { (doc["sheet"] as! [String: Any])["cases"] }
     static var targetCases: Any? { (doc["remindTarget"] as! [String: Any])["cases"] }
+    static var cannotCases: Any? { (doc["sheetCannot"] as! [String: Any])["cases"] }
+
+    /// The sheet's cannot line (review 2026-12-06, S1): a row saying `can't walk there in time`
+    /// must not open a sheet saying `Time to leave now`.
+    @Test(arguments: StyledCase.all(Fixtures.ids(cannotCases)))
+    func cannotLine(_ sc: StyledCase) throws {
+        let c = Fixtures.find(Self.cannotCases, sc.id)
+        let board = Fixtures.decode(DepartureBoard.self, c["board"]!)
+        let plan = Fixtures.decode(Plan.self, c["plan"]!)
+        let here = Fixtures.here(c["here"])
+        let now = try #require(Fixtures.date(c["now"]))
+        let sailingId = c["sailingId"] as! String
+        let line = ReminderPlanner.sheetCannotLine(board: board, sailingId: sailingId, plan: plan, here: here, now: now, style: sc.style)
+        let expected = ((c["expect"] as! [String: Any])["line"] as! [String: Any])[sc.style.rawValue] as? String
+        #expect(line == expected)
+        if line != nil {
+            let row = Engine.rows(board: board, now: now, plan: plan, here: here, style: sc.style).first { $0.sailingId == sailingId }
+            #expect(row?.kind == .cannot)
+        }
+        #expect(
+            ReminderPlanner.sheetCannotLine(board: board, sailingId: "no-such-sailing", plan: plan, here: here, now: now, style: sc.style)
+                == nil)
+    }
 
     @Test(arguments: StyledCase.all(Fixtures.ids(sheetCases)))
     func sheet(_ sc: StyledCase) throws {

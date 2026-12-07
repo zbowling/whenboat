@@ -1,9 +1,12 @@
 package dev.whenboat.core
 
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.RowKind
+import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.remindTarget
 import dev.whenboat.core.engine.sheetAccessMinutes
+import dev.whenboat.core.engine.sheetCannotLine
 import dev.whenboat.core.model.DepartureBoard
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.int
@@ -15,7 +18,10 @@ import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 import kotlin.test.assertEquals
 
-/** reminders/cases.json `sheet` (the reminder sheet's default minutes and caption) and `remindTarget`, in 12 h and 24 h. */
+/**
+ * reminders/cases.json `sheet` (the reminder sheet's default minutes and caption), `sheetCannot` (its
+ * cannot line, review 2026-12-06 S1) and `remindTarget`, in 12 h and 24 h.
+ */
 @RunWith(Parameterized::class)
 class SheetFixtureTest(
     private val family: String,
@@ -30,7 +36,7 @@ class SheetFixtureTest(
         @JvmStatic
         @Parameterized.Parameters(name = "{0}/{1} [{2}]")
         fun cases(): List<Array<Any>> =
-            listOf("sheet", "remindTarget").flatMap { f ->
+            listOf("sheet", "sheetCannot", "remindTarget").flatMap { f ->
                 cases(f).flatMap { c -> ClockFormat.entries.map { arrayOf<Any>(f, c["id"].str!!, it) } }
             }
     }
@@ -51,6 +57,15 @@ class SheetFixtureTest(
             assertEquals(e["minutes"]!!.jsonPrimitive.int, sheet.minutes, "minutes")
             assertEquals(Fixtures.segments(e["caption"]!!.jsonObject[key]), sheet.caption.map(Fixtures::wire), "caption")
             assertEquals(e["captionSpoken"]!!.jsonObject[key]!!.jsonArray.map { it.str }, sheet.caption.map { it.spoken }, "captionSpoken")
+        } else if (family == "sheetCannot") {
+            val sailingId = c["sailingId"].str!!
+            val line = sheetCannotLine(board, sailingId, plan, here, now, clock)
+            assertEquals(e["line"]!!.jsonObject[Fixtures.clockKey(clock)].str, line, "line")
+            if (line != null) {
+                val answer = computeAnswer(board, now, plan, board.timeZone, clock, here = here)
+                assertEquals(RowKind.CantMakeIt, answer.rows.first { it.sailingId == sailingId }.kind, "row")
+            }
+            assertEquals(null, sheetCannotLine(board, "no-such-sailing", plan, here, now, clock))
         } else {
             val target = remindTarget(board, plan, here, now, clock) { armed }
             assertEquals(e["sailingId"].str, target?.sailing?.id, "sailingId")

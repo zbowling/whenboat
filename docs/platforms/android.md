@@ -12,7 +12,7 @@ product flavor: see [Woodstock by WhenBoat](#woodstock-by-whenboat-the-woodstock
 
 | Module | Contents |
 |---|---|
-| `:core` (Kotlin/JVM) | Contract models (kotlinx.serialization, field-for-field with `service/contracts/openapi.yaml`); the leave-time engine: `computeAnswer`, `nextTextChange`, `chooseDirection`, `directionCaption`, `validateCommute`, `planReminder`, `walkEstimate`/`accessTotal`, `buildBoard`/`cachedRange` (per-pair date status), `reconcile` (an armed reminder against new data, re-keying a renamed trip), `deliver` (an alert the OS hands over, maybe late), `dateLine`/`alternativeLabel`/`rowDay` (empty timetable dates, offered sailings, another day's row), `selectAdvisories`/`pairRouteIds`/`advisoryDismissKey` (the advisory banner), plus `glanceText` (title and ferry) / `glanceNextChange` (widgets, tile, heads-up), `liveCountdownText`/`liveUpdateStartsAt` (the live countdown) and `spokenAnswer`/`spokenGlance` (TalkBack, every time with its day period). The answer also carries the main screen's row status (`Answer.rows`: words as shown and heard), the footnote's segments (`Answer.footnote`, with an operator placeholder each surface fills in through `footnoteLine`) and the spoken answer (`Answer.spoken`). Travel time from where you are: `travelBand` (fix → band from the travel table), `bandLabel`, `holdBasis`, `nearDeparture`, `sheetAccessMinutes`/`remindTarget`, and `computeAnswer(…, here)`; `Fix`, `Band`, `Held` and `Here` print redacted ([From where you are](#from-where-you-are-location)). Instants via `java.time`; display strings are built by hand so they match the web and Apple ports byte for byte. |
+| `:core` (Kotlin/JVM) | Contract models (kotlinx.serialization, field-for-field with `service/contracts/openapi.yaml`); the leave-time engine: `computeAnswer`, `nextTextChange`, `chooseDirection`, `directionCaption`, `validateCommute`, `planReminder`, `walkEstimate`/`accessTotal`, `buildBoard`/`cachedRange` (per-pair date status), `reconcile` (an armed reminder against new data, re-keying a renamed trip), `deliver` (an alert the OS hands over, maybe late), `dateLine`/`alternativeLabel`/`rowDay` (empty timetable dates, offered sailings, another day's row), `selectAdvisories`/`pairRouteIds`/`advisoryDismissKey` (the advisory banner), plus `glanceText` (title and ferry) / `glanceNextChange` (widgets, tile, heads-up), `liveCountdownText`/`liveUpdateStartsAt` (the live countdown) and `spokenAnswer`/`spokenGlance` (TalkBack, every time with its day period). The answer also carries the main screen's row status (`Answer.rows`: words as shown and heard), the footnote's segments (`Answer.footnote`, with an operator placeholder each surface fills in through `footnoteLine`) and the spoken answer (`Answer.spoken`). Travel time from where you are: `travelBand` (fix → band from the travel table), `bandLabel`, `holdBasis`, `nearDeparture`, `sheetAccessMinutes`/`remindTarget`/`sheetCannotLine`, and `computeAnswer(…, here)`; `Fix`, `Band`, `Held` and `Here` print redacted ([From where you are](#from-where-you-are-location)). Instants via `java.time`; display strings are built by hand so they match the web and Apple ports byte for byte. |
 | `:app` | Compose UI, data sync, reminders and the live countdown, widget, Quick Settings tile, app shortcuts, location (`here/`: the one-shot provider, the bundled travel table, the in-memory session; [From where you are](#from-where-you-are-location)), the route counter (off in v1: [Telemetry](#telemetry)). |
 
 `AppGraph` wires everything by hand (no DI framework). A **profile** bundles a
@@ -120,7 +120,21 @@ geometry live in `ui/theme/WhenBoatTheme.kt`. The widget's colour resources
   hairline when off), access mode and pace are radio rows (`Walk`, `Bike`, …),
   window times follow the rider's clock (`4:00 PM`, and a 12- or 24-hour
   picker to match), and `Delete commute` sits apart from Save in `ink2` and
-  asks first.
+  asks first. A drive's `No, add minutes for it` shows `Parking and walk to
+  the gate` at 5 min and saves no number until the stepper moves
+  (travel-time.md, "Stored as null until the rider sets it"): the typed
+  minutes count those 5, never 0 (`WindowSettings.parkingMinutes`; review
+  2026-12-06, finding 2: ModelTest
+  `aDrivesParkingLeftAtTheEditorsFiveCountsThoseFiveMinutes`), while the
+  location band keeps the table's park-and-walk (`bandParking`; Oakland 10,
+  SF 15: a saved 5 shrank the band's upper bound and let a location
+  leave-by come up to 10 min later; `CommuteEditorTest`). An alert armed
+  before this keeps its saved minutes (leave-time.md "Reconcile": the
+  reminder's saved travel time, never the current commute's), so one armed
+  on a commute an earlier build counted 5 short may still fire up to 5 min
+  after the screen's new leave-by until the rider re-arms it. Accepted: the
+  rider chose those minutes in the sheet, and reconcile never replans from
+  settings on any platform.
 - **The boat:** `Mark` recolours the generated `whenboat_mark.xml` at the use
   site (hull `ink`, speed dash `blue`). The widget can't recolour a drawable
   per path, so `:app:themedWidgetMark` derives `widget_mark.xml` from the same
@@ -912,11 +926,20 @@ fix, keeps the state in memory and passes `here` to `computeAnswer`.
   the screen becoming visible with no usable band, and while visible at
   `band.observedAt + maxAge − 45 s` (75 s walk, 45 s drive); a re-fix that
   brings no new band ends that timer. None for a bike, transit or other
-  window (no table). One at a time; hiding cancels a pending one. Never from WorkManager, receivers, the
+  window (no table). A fresh band that isn't `confident` (an imprecise fix
+  with nothing to agree with) counts as usable for these decisions
+  (`HereState.usableBand`), so a show inside its life takes no new fix; it
+  waits at most until that band's re-fix (75 s walk, 45 s drive after it was
+  observed). Accepted (review 2026-12-06): an unconfident band can only turn
+  `cannot` into `might make it`, never move a leave-by later, and asking
+  again on every show would gain little before the timer does. One at a time; hiding cancels a pending one. Never from WorkManager, receivers, the
   widget, the tile, shortcuts or reminders. Android has no pull to refresh,
-  so the spec's third trigger doesn't exist here. With no travel table no
-  request is made at all: near departure the footnote says `no estimate from
-  here` (`noTable`).
+  so the spec's third trigger doesn't exist here. With no travel table, or
+  none for the route's from-terminal (a synced timetable newer than the
+  bundled table), no request is made at all: near departure the footnote
+  says `no estimate from here` (`noTable`). An off lookup (`rough`, `moving`,
+  `outOfArea`, …) is no usable band, so the next show asks again
+  (`HereSessionTest`).
 - **In memory only** (`here/HereSession.kt`, `here/HereState.kt`): one session
   per process in `AppGraph.here`, so a hold survives hide and show (and a
   finished activity) but never process death. The state holds the latest fix,
@@ -932,7 +955,8 @@ fix, keeps the state in memory and passes `here` to `computeAnswer`.
   alert's minutes (`reminders.json`, excluded from backup), as the spec says.
 - **The model** (`ui/HereModel.kt`): `hereRoute` gives the route's mode (a
   commute window's own; else the browsing mode), the parking a drive's band
-  takes (a window whose minutes include parking takes the table's), `T` and
+  takes (a window whose minutes include parking, or one saved without a
+  parking number by an earlier build, takes the table's), `T` and
   `ownMinutes` from the plan, and `near` (`:core nearDeparture`). The route,
   `T`, mode or `near` changing looks the fix in memory up again (no new
   request), and holdBasis follows. `mainUiState` passes `here` only with the
@@ -953,7 +977,15 @@ fix, keeps the state in memory and passes `here` to `computeAnswer`.
 - **Reminder sheet**: the travel stepper starts at `:core sheetAccessMinutes`
   when the sheet is for the route the main screen shows, with the caption
   (band label, attribution link, demo markers) under it; moving the stepper
-  makes the minutes the rider's and removes the caption. **Tile and `Remind
+  makes the minutes the rider's and removes the caption. For a sailing whose
+  row says `can't walk there in time` (or drive), the sheet shows `:core
+  sheetCannotLine` (`Can't walk to the 5:20 PM ferry in time`) instead of
+  `Time to leave now`, with the next boats, and keeps it under the alert when
+  the rider's own minutes arm it (review 2026-12-06, S1; the web and Apple
+  do the same). It is worked out on every recompute of the main screen from
+  the live clock and fix (`ReminderSheetController.cannotLine`, into
+  `SheetView`), so it comes and goes with the row while the sheet stays
+  open, and it is never saved. **Tile and `Remind
   me`**: while a hold is in memory for that route, the sheet opens for
   `:core remindTarget` (the first sailing catchable under the sheet's own
   default), even though the tile names its typed sailing; otherwise typed,
@@ -1076,10 +1108,14 @@ precise-location declaration: [store-worksheet.md](../release/store-worksheet.md
   the engine gets `denied` either way. There is no pull to refresh, so no
   fix on refresh. The fix is asked for while the activity is visible (any
   screen), and the show event is the activity starting.
-- **The reminder sheet for a boat location says can't be made** opens with
-  the default from the hold, so its alert block says the leave time has
-  passed and offers the next boats; the rider can lower the stepper to arm
-  it. The spec's "cannot line" in the sheet isn't shown.
+- **The reminder sheet for a boat location says can't be made** (resolved
+  2026-12-06, review S1) opens with the default from the hold, so the leave
+  time has passed: the alert block says the cannot line (`:core
+  sheetCannotLine`), not `Time to leave now`, and offers the next boats; the
+  rider can lower the stepper to arm it, and the line stays
+  (`HereReminderTest`, which also opens the sheet at 5:05 and leaves it open
+  to 5:12). Reminders `sheetCannot` pins it on all three platforms
+  (`SheetFixtureTest`).
 - **Woodstock's unset dock time** (resolved 2026-12-06). A Woodstock dock
   time is the rider's own (`ownMinutes` true) on both platforms, also on a
   fresh install before any is set, as the spec's Woodstock interactions now
@@ -1593,6 +1629,7 @@ dropping the focus request fails AccessibilityTest.
 | `:core` GlanceFixtureTest: `glance/cases.json` `answers` (12 scenarios) and `live` (4) × h12/h24; `live` through `liveCountdownText` (what the countdown shows) for an alert armed from the timetable | 32 | pass |
 | `:core` AdvisoryFixtureTest + AdvisoryLabelsTest: `advisories/cases.json` `hashVectors` (7), `dismissKeys` (4), `routeIds` (6), `cases` (35 × h12/h24), and `labels` | 88 | pass |
 | `:core` EstimateFixtureTest: 8 walk + 5 access | 13 | pass |
+| `:core` SheetFixtureTest `sheetCannot` (reminders `sheetCannot`: the sheet's cannot line, h12/h24; none for a catchable, tight, unconfident, reopened or unknown sailing, or without location; with a fresh estimate's ` · est.`) | 14 | pass |
 | `:core` BoardFixtureTest, incl. per-pair date status, every sailing cancelled, a one-way day and an uncovered day file in hand | 12 | pass |
 | `:core` EngineExtrasTest: speech (notes and lines heard with their day period; the widget's and tile's `spokenGlance`), glance, live countdown text and start; the app's countdown (a fresh earlier estimate before the move, never later than a moved alert after the estimate clears, a delay changes nothing, the saved alert when the board doesn't list the sailing); the five reconcile edges the fixtures don't pin yet (rule 1 at exactly the departure, from the saved departure, before a removal; rule 5′ at `fireAt == now`; alternatives after the sailing, not its alert); nextTextChange, glanceNextChange, zone name, cachedRange | 11 | pass |
 | `:app` ReminderManagerTest (fake alarm scheduler + fake clock; incl. a late inexact alarm after departure posts nothing, reconcile drops it, a reminder that can't be saved leaves no alarm; moved earlier with the engine's confirmation and summary as a notice, the same data again changes nothing, a refused move keeps the old alarm and says nothing; fire now once; a cancellation after the alert still tells the rider; the idle backup never alerts twice; a sounded reminder ends at departure; a late alert stamped with its delivery instant; a delay never revives a late alert and an earlier estimate ends it sooner; an alert missed while off is checked against the data before it posts; restricted battery use is never confirmed) | 28 | pass |
@@ -1608,7 +1645,8 @@ dropping the focus request fails AccessibilityTest.
 | `:app` AppViewModelTest (Robolectric, real graph and bundle: a route on screen counts nothing in v1 (no reporter, no `telemetry.json`); a clock or zone change recomputes the screen; a board link for a pair the timetable doesn't serve changes nothing, a served one opens; a sailing link on a cold start fills the sheet from the stored commute) | 4 | pass |
 | `:app` RouteCountsOffTest (WhenBoat's Settings, with a stored "on": no `Share anonymous route counts` switch, no "route count" or "anonymous" text, two switches left (heads-up, demo), Reset's dialog included); Woodstock: WoodstockRouteCountsOffTest, the same on its Settings (one switch left, the demo) | 1 + 1 | pass |
 | `:app` AccessibilityTest (Compose semantics: past-leave-time and cancelled rows are plain text, not disabled buttons; reminders that can't sound or are inexact are read that way on rows and the remind action; the sheet confirms an existing reminder only when it will sound on time, never under restricted battery use; the route picker's current terminal stays an action with a "Selected" state and the hint "choose"; the flip hint names the next direction and the route is a polite live region, the answer isn't; steppers carry their value as state ("1 minute", "2 minutes") and the alert block is a polite live region; the main screen, Settings, the timetable and the commute editor name themselves (one pane title at a time); back from Settings, the commute editor and the timetable, keyboard focus is on the control that opened them; the sheet has no drag-handle node and Material's scrim comes after its content in traversal order; window times say what they set; the editor's validation live region is there before it has a message) | 16 | pass |
-| `:app` ModelTest, DeepLinkTest (captions, countdown and widget splits rejoin to the engine text, the widget's ferry only in leave states, `dateLine` wording on weekends, expired days and the end of saved days, notice alternatives named by `alternativeLabel` in h12/h24, moved notices by delivery, timetable sections incl. departed rows dropped, expired and end-of-saved-days lines, next change; main rows keep the in-port and cancelled boats; main rows name another day's boat (`tomorrow`, `Mon`, and in words for TalkBack) and a timetable row past midnight its day; unknown terminals fall back; honest remind label, rows and timetable rows too; restricted battery use on the panel, rows and tile; rows on another day labelled by `rowDay`; 10 + 5 browse default; no-break times; window times; saved navigation; malformed links) | 33 | pass |
+| `:app` ModelTest, DeepLinkTest (captions, countdown and widget splits rejoin to the engine text, the widget's ferry only in leave states, `dateLine` wording on weekends, expired days and the end of saved days, notice alternatives named by `alternativeLabel` in h12/h24, moved notices by delivery, timetable sections incl. departed rows dropped, expired and end-of-saved-days lines, next change; main rows keep the in-port and cancelled boats; main rows name another day's boat (`tomorrow`, `Mon`, and in words for TalkBack) and a timetable row past midnight its day; unknown terminals fall back; honest remind label, rows and timetable rows too; restricted battery use on the panel, rows and tile; rows on another day labelled by `rowDay`; 10 + 5 browse default; a drive's parking left at the editor's 5 counts 5; no-break times; window times; saved navigation; malformed links) | 36 | pass |
+| `:app` CommuteEditorTest (a drive's `No, add minutes for it` saves the 5 min the parking stepper shows) | 1 | pass |
 | `:app` HeadsUpTest (window, commute days, no duplicate of a one-off reminder, absolute glance text) | 4 | pass |
 | `:app` GlanceSurfacesTest (tile text incl. the demo marker for TalkBack, with day periods, armed state and empty states, its state description by delivery; shortcut links, assistant feature names, the commute flip, `shortcuts.xml` package and names; the countdown's start horizon, its notification fields under Robolectric, its text and chronometer from the cached estimate and never later than the alert, its text against every `glance/cases.json` `live` case (`LiveUpdate.text`, what `post` shows), the horn replacing it and stamped with its delivery instant, a cleanup from a stale list never removing the alert, removal, no permission; a renamed trip's alert keeps its id, text and time, opens the renamed sailing without sounding again, is replaced by its notice, and isn't brought back once dismissed) | 16 | pass |
 | `:app` TestHarnessTest (Robolectric runs on `TestWhenBoatApplication`, so `robolectric.properties` is in place, and its `afterTest` leaves no startup running) | 1 | pass |

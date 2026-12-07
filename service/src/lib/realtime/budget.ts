@@ -47,7 +47,11 @@ export function retryAfterMs(value: string | null, now: number): number | null {
   return Number.isNaN(at) ? null : Math.max(0, at - now);
 }
 
-/** Exponential backoff with equal jitter; Retry-After is a floor, never shortened. */
+/**
+ * Exponential backoff with equal jitter; Retry-After is a floor, never
+ * shortened. Nor is a backoff already recorded: an overlapping poll's failure
+ * (a Retry-After it got, say) can end later than this one's.
+ */
 export function failed(
   state: BudgetState,
   now: number,
@@ -62,11 +66,18 @@ export function failed(
   return {
     ...state,
     consecutiveFailures: failures,
-    backoffUntil: now + Math.round(wait),
+    backoffUntil: Math.max(state.backoffUntil, now + Math.round(wait)),
     lastError: message.slice(0, 300),
   };
 }
 
-export function succeeded(state: BudgetState): BudgetState {
+/**
+ * A poll that reserved its calls at `reservedAt` succeeded. A poll never
+ * reserves while backing off, so a backoff that ends after `reservedAt` was
+ * recorded meanwhile by an overlapping poll that failed (a 429's Retry-After,
+ * say): it stands, with its failure count and error. Anything else is cleared.
+ */
+export function succeeded(state: BudgetState, reservedAt: number): BudgetState {
+  if (state.backoffUntil > reservedAt) return state;
   return { ...state, consecutiveFailures: 0, backoffUntil: 0, lastError: null };
 }

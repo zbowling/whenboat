@@ -49,30 +49,24 @@ final class ReminderScheduler {
     private let center = UNUserNotificationCenter.current()
     /// The leave alerts' requests (`ReminderQueue` keeps them in step).
     private let queue: any AlertQueue = SystemAlertQueue()
-    private let defaults: UserDefaults
-    private let key = ArmedReminder.defaultsKey
+    /// The saved reminders and their edit record, shared with every other
+    /// scheduler on this store (each App Intent makes its own): a reconcile
+    /// here sees a change made through Siri or Shortcuts meanwhile (code
+    /// review 2026-12-06 finding 4).
+    private let reminders: SavedReminders
 
-    init(defaults: UserDefaults) { self.defaults = defaults }
+    /// `lockFile`: the App Group's lock for the saved reminders
+    /// (`AppConfig.remindersLockFile`), shared with the widget extension.
+    init(defaults: UserDefaults, lockFile: URL?) { reminders = SavedReminders(defaults: defaults, lockFile: lockFile) }
 
     // MARK: Persistence (the source of truth for the bell markers)
 
+    /// Reconcile's own writes go here; the rider's go through `reminders`
+    /// (`put`, `remove`, `noteChanged`), which records them for every writer.
     var armed: [ArmedReminder] {
-        get { (defaults.data(forKey: key)).flatMap { try? JSONDecoder.wb.decode([ArmedReminder].self, from: $0) } ?? [] }
-        set { defaults.set(try? JSONEncoder.wb.encode(newValue), forKey: key) }
+        get { reminders.armed }
+        set { reminders.armed = newValue }
     }
-
-    /// Each key the rider armed, edited or removed (or an alert's delivery
-    /// ended), with the revision it changed at, so a reconcile that awaited
-    /// the OS meanwhile leaves those changes as they are (`ReminderPlanner.merge`).
-    private var revision = 0
-    private var changedAt: [String: Int] = [:]
-
-    private func noteChanged(_ keys: [String]) {
-        revision += 1
-        for k in keys { changedAt[k] = revision }
-    }
-
-    private func changed(since start: Int) -> Set<String> { Set(changedAt.filter { $0.value > start }.keys) }
 
     // MARK: Permission
 
@@ -114,8 +108,7 @@ final class ReminderScheduler {
             title: plan.text.title, body: plan.text.body)
         // A refused request leaves the alert that was armed, armed (finding 6).
         if let failure = await schedule(reminder, trigger: .at(fireAt, zone: board.timeZone)) { return .failed(failure) }
-        armed = armed.filter { $0.key != plan.key } + [reminder]
-        noteChanged([plan.key])
+        reminders.put(reminder)
 
         let settings = await center.notificationSettings()
         if sound == .horn, settings.soundSetting != .enabled {
@@ -172,8 +165,7 @@ final class ReminderScheduler {
 
     func remove(key: String) {
         center.removePendingNotificationRequests(withIdentifiers: [key])
-        armed = armed.filter { $0.key != key }
-        noteChanged([key])
+        reminders.remove([key])
     }
 
     func removeAll() async {
@@ -182,8 +174,7 @@ final class ReminderScheduler {
         }
         let keys = armed.map(\.key)
         center.removePendingNotificationRequests(withIdentifiers: keys + routine)
-        armed = []
-        noteChanged(keys)
+        reminders.remove(keys)
     }
 
     // MARK: Reconcile
@@ -221,32 +212,35 @@ final class ReminderScheduler {
     /// request; anything else (a delay, an estimate that went away, data that
     /// doesn't cover the date, the same data again) keeps it. A request the OS
     /// lost is submitted again unchanged. A reminder the rider armed, edited
-    /// or removed while this awaited the OS stays as the rider left it, in the
-    /// saved list and in the OS queue (`ReminderPlanner.merge`, finding 7).
+    /// or removed while this awaited the OS, here or through any other writer
+    /// of the same store (an App Intent's scheduler), stays as the rider left
+    /// it, in the saved list and in the OS queue (`ReminderPlanner.merge`,
+    /// finding 7; `SavedReminders`, code review 2026-12-06 finding 4).
     func reconcile(store: SnapshotStore, now: Date, style: ClockStyle) async -> Reconciled {
+        // The version first: a change between the two reads counts as the rider's.
+        let start = reminders.version
         let snapshot = armed
         guard !snapshot.isEmpty else { return Reconciled() }
-        let start = revision
         var pass = Pass()
         let pending = Set(await center.pendingNotificationRequests().map(\.identifier))
         let allowed = Self.allows(await authorizationStatus())
         for saved in snapshot {
             // Changed by the rider while this awaited the OS: theirs stands.
-            guard !changed(since: start).contains(saved.key) else { continue }
+            guard !reminders.changed(since: start).contains(saved.key) else { continue }
             let board = store.board(from: saved.from.id, to: saved.to.id, windowStart: saved.serviceDate, days: 2, now: now)
             let out = ReminderPlanner.reconcile(saved, board: board, now: now, style: style)
             await carryOut(out, for: saved, pass: &pass, now: now, lost: !pending.contains(saved.key), allowed: allowed)
         }
         // The rider's changes since the snapshot win, and a reminder armed
         // while this ran is kept; reconcile's outcome applies to the rest.
-        let merged = ReminderPlanner.merge(
-            snapshot: snapshot, outcome: pass.outcome, current: armed, changed: changed(since: start), touched: pass.touched)
-        armed = merged.armed
+        let merged = reminders.finishReconcile(snapshot: snapshot, outcome: pass.outcome, touched: pass.touched, since: start)
         // A request placed for a reminder no longer armed goes, and one the
         // rider changed meanwhile is theirs again in the OS queue.
         if !merged.withdraw.isEmpty { center.removePendingNotificationRequests(withIdentifiers: merged.withdraw) }
-        for r in merged.resubmit where r.fireAt > now && allowed {
-            _ = await schedule(r, trigger: .at(r.fireAt, zone: r.timeZone))
+        // Each as saved when it goes, and none another writer changed after the merge: Siri
+        // re-arming one while an earlier request awaits the OS places its own.
+        if allowed {
+            await reminders.resubmit(merged, now: now) { r in _ = await self.schedule(r, trigger: .at(r.fireAt, zone: r.timeZone)) }
         }
         if !allowed, !pass.outcome.isEmpty {
             pass.found.notices.append(
@@ -395,18 +389,16 @@ final class ReminderScheduler {
             guard let rekey = out.rekey else { return .present(nil) }
             if armed.contains(where: { $0.key == saved.key }) {
                 armed = armed.filter { $0.key != r.key }.map { $0.key == saved.key ? r : $0 }
-                noteChanged([saved.key, r.key])
+                reminders.noteChanged([saved.key, r.key])
             }
             return .present(Rekeyed(saved: saved, rekey: rekey))
         case .drop:
             center.removePendingNotificationRequests(withIdentifiers: [saved.key, r.key])
-            armed = armed.filter { $0.key != saved.key && $0.key != r.key }
-            noteChanged([saved.key, r.key])
+            reminders.remove([saved.key, r.key])
             return .drop
         case .remove:
             center.removePendingNotificationRequests(withIdentifiers: [saved.key, r.key])
-            armed = armed.filter { $0.key != saved.key && $0.key != r.key }
-            noteChanged([saved.key, r.key])
+            reminders.remove([saved.key, r.key])
             return .replace(Self.removal(r, out.alternatives, out.text))
         }
     }

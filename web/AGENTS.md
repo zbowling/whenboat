@@ -31,6 +31,8 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
   fixtures; formatting-only edits are fine, semantic edits are not.
 - Never invent data. Expired / unverified / offline states must stay honest.
 - Preferences live only in localStorage. URLs carry `from`/`to` only.
+  Saved terminal ids are read through `retired[].replacedBy`
+  (`resolveId` in `main.ts`) everywhere, `planFor` included.
 - Location (`Estimate from my location`, owner decision 2026-12-06;
   `../docs/platforms/web.md` "From where you are"): the position, bands and
   hold live only in `HereSession`'s memory (`here-session.ts`, `here.ts`),
@@ -89,13 +91,16 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
   (`planReminder`, `reconcile` with a renamed trip's `rekey`, `deliver`,
   pinned by `../service/fixtures/reminders/cases.json`, with the sheet's
   `sheetAccessMinutes` and `remindTarget`; `sameSailing` for an
-  open sheet, checked by `test/engine.test.ts`) and `advisory.ts` (which
+  open sheet and `sheetCannotLine`, the sheet's line for a boat the board
+  says can't be reached, checked by `test/engine.test.ts`) and `advisory.ts` (which
   advisory banner a view shows; pinned by
   `../service/fixtures/advisories/cases.json`).
 - `src/lib/client/` — board runtime: `main.ts` (orchestration, scheduler),
   `sync.ts` (the timetable sync: which day files to ask for, what a 404
   means, retry backoff and `Retry-After`; `test/sync.test.ts`),
-  `cache.ts` (offline cache), `snapshot.ts` (bundled-timetable fallback),
+  `cache.ts` (offline cache; `activeCatalog`: the terminal catalog of the
+  version that answers today, read before every render), `snapshot.ts`
+  (bundled-timetable fallback),
   `api.ts`, `prefs.ts` (schema + migration),
   `route.ts` (share links), `alert.ts` + `reminder-ui.ts` (foreground
   alert), `settings-ui.ts`, `telemetry.ts` (route counts, behind

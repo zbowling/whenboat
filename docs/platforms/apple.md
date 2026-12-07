@@ -436,6 +436,27 @@ Activity, controls, App Shortcuts, live boat position.
     `Reminder set · notifications are off`, and a notice offers to turn them
     on. Nothing is re-armed until they are.
   A reminder armed while reconcile runs is merged in, never overwritten.
+  The saved list and its edit record are one store (`SavedReminders`,
+  WhenBoatKit, in the App Group defaults): every writer (the app's
+  scheduler, the one each App Intent makes for Siri, Shortcuts and the
+  control, delivery and reconcile) goes through it, so a re-arm or removal
+  made through Siri or Shortcuts while the app reconciles stays as the
+  rider left it, in the list and the OS queue (code review 2026-12-06
+  finding 4; `ReminderQueueTests`, which also checks that nothing else
+  writes the list). Each read-modify-write of the list or the edit record
+  (`put`, `remove`, `noteChanged`, `finishReconcile`) holds one lock: an
+  in-process `NSLock` per lock file and `flock` on `reminders.lock` in the
+  App Group container (`AppConfig.remindersLockFile`; demo mode
+  `reminders-demo.lock`), so the app and the widget extension never both
+  read version N and write N+1. Reconcile's resubmit places each key as
+  saved when it goes, and leaves one changed after its merge to the writer
+  that changed it. **Remaining window (accepted, unverified on device):**
+  the OS request itself is placed outside the lock (an `await`), and an
+  App Intent places its request before it saves; so if Siri re-arms a key
+  after the resubmit's check but before its own save, and the app's
+  request lands after Siri's, the OS can hold the older time until the
+  next reconcile or re-arm. Cross-process `UserDefaults` coherence through
+  `cfprefsd` is assumed, not tested.
 - **A renamed trip** (a new timetable version renamed its trip id; docs/domain/leave-time.md
   "Finding the sailing"): reconcile's `rekey` (`ReminderPlanner.locate`:
   the one sailing with the same service date and scheduled departure, on a
@@ -692,10 +713,15 @@ routes (default 10 + 5).
   timetable` (Woodstock: none), or `Demo timetable` as the visible synthetic
   marker, plus `live estimates` / `estimates delayed` when realtime is fresh
   or stale. VoiceOver hears the engine's spoken segments (`Walk 15 minutes,
-  plus 5 minutes' margin`). Apple keeps a drive window's minutes as one
-  total (parking included), so its plan has no `parkingMinutes` and the
-  footnote never splits out ` + 6 min parking` as Kotlin's and the web's
-  can.
+  plus 5 minutes' margin`). A drive window's minutes are one total;
+  parking the rider adds in the commute editor (`Add to travel time`) is
+  kept apart as `CommuteWindow.parkingMinutes`, so the plan carries
+  `parkingMinutes` and the footnote splits out ` + 20 min parking` as
+  Kotlin's and the web's do (code review 2026-12-06 finding 2). A window
+  saved before that, or whose minutes already include parking, has none.
+  Switching `Getting there` away from Drive and back keeps it
+  (`CommuteWindow.changingMode`): only a drive counts it
+  (`driveParkingMinutes`), and the minutes still include it.
 - The answer panel's VoiceOver label, the Mac menu bar's and Siri's
   `WhenToLeaveIntent` say the engine's spoken answer (`Answer.spoken`,
   Kotlin's `Speech.kt` wording): `Leave in 12 minutes. Leave work by 5:00 PM
@@ -759,10 +785,26 @@ App Intents, Siri, Shortcuts or controls.
   `Date()`), stamped on the app's injected clock (under `-WBFixedNow` the
   pinned instant with the real age). A fix is taken only while the main
   screen shows: when it appears with the switch on, a precise grant and no
-  usable band; on pull to refresh; and before the band expires
-  (`observedAt + maxAge − 45 s`: 75 s walk, 45 s drive). Hiding the screen
-  cancels a pending fix. Never from background refresh, reminders,
-  reconcile, intents or widgets. Without a table no fix is taken.
+  usable band; on pull to refresh; when the screen turns to a new route
+  (from-terminal, mode or parking) with no usable band; and before the band
+  expires (`observedAt + maxAge − 45 s`: 75 s walk, 45 s drive), only while
+  there is one. A usable band is one the route on screen gets from the fix:
+  a fresh reading that is rough, stale, from the future or out of the
+  table's area is none, so the next show asks again. A commute window that
+  bikes, takes transit or says other has no estimate: nothing asks, a
+  pending fix is cancelled and no re-fix waits (code review 2026-12-06
+  finding 7). Before the screen's first state the route is unknown and a
+  show asks nothing; the first recompute's route asks (a commute that
+  bikes never does). Hiding the screen cancels a pending fix. Never from
+  background refresh, reminders, reconcile, intents or widgets. Without a
+  table no fix is taken.
+- **The reminder sheet's cannot line.** For a sailing whose row says
+  `can't walk there in time` (or drive), the sheet says the engine's
+  `ReminderPlanner.sheetCannotLine` (`Can't walk to the 5:20 PM ferry in
+  time`) in place of `Time to leave now`, and keeps it under the summary
+  when the rider's own minutes arm the alert. It is worked out on each
+  render from the live clock and fix, so it comes and goes with the row
+  (review 2026-12-06, S1; pinned by reminders `sheetCannot`).
 - **The engine's input.** `HereController` (WhenBoatKit, owned by
   `AppModel` through `AppModel+Location.swift`) keeps the fix, each
   terminal's lookup and the hold in memory only, and builds the engine's
@@ -772,8 +814,9 @@ App Intents, Siri, Shortcuts or controls.
   recompute and its `show` event when the screen appears, the off reasons
   (`noFix`, `noTable`, `denied`, `approximate`, and the lookup's). A commute
   window uses its own mode (bike, transit and other keep typed minutes,
-  `here` nil) and the table's park-and-walk; browsing and Woodstock use
-  `Getting there` and the rider's parking. The answer, rows, footnote
+  `here` nil) and, for a drive, the parking the rider gave apart
+  (`Plan.parkingMinutes`), else the table's park-and-walk; browsing and
+  Woodstock use `Getting there` and the rider's parking. The answer, rows, footnote
   (with `© OpenStreetMap contributors` linked to
   openstreetmap.org/copyright, and a VoiceOver action) and the reminder
   sheet's default (`ReminderPlanner.sheetAccessMinutes`, with its caption
@@ -812,7 +855,9 @@ App Intents, Siri, Shortcuts or controls.
   fixed clocks with normal, zero and negative ages and a pinned now; the
   switch, prompts, denied, approximate, a lapsed Allow Once, the rough
   retry, no fix, no table, pending and cancel on hide, the re-fix, the hold
-  across hide and show and its release, redaction), `HereDemoTests` (demo
+  across hide and show and its release, redaction), `HereRouteTests` (no
+  fix for a bike window, a rough reading never counts as usable, a drive
+  commute's own parking in its band), `HereDemoTests` (demo
   screens, every typed surface planning the typed answer with a hold in
   memory, the bundled table's sidecar checks and the real table when the
   pipeline has built it), `HereChecksTests` (the two alignments below, and

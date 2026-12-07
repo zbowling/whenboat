@@ -203,6 +203,7 @@ struct HereLocationTests {
         fake.fixes = [screen.fix(north: 1600)]
         let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
         c.setEnabled(true)
+        _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
         c.show()
         await c.settle()
         #expect(fake.prompts == 0, "showing the screen never prompts")
@@ -327,6 +328,7 @@ struct HereLocationTests {
         fake.holds = true
         let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
         c.setEnabled(true)
+        _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
         c.show()
         await c.settle()
         let here = try #require(c.here(for: screen.typed, settings: screen.settings, now: screen.now))
@@ -344,6 +346,7 @@ struct HereLocationTests {
         fake.fixes = [screen.fix(north: 1600)]
         let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
         c.setEnabled(true)
+        _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
         c.show()
         await c.settle()
         #expect(c.refixScheduled)
@@ -379,6 +382,7 @@ struct HereLocationTests {
         fake.fixes = [screen.fix(north: 1600)]
         let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
         c.setEnabled(true)
+        _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
         c.show()
         await c.settle()
         _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
@@ -403,6 +407,7 @@ struct HereLocationTests {
             fake.fixes = [screen.fix(north: 1600)]
             let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
             c.setEnabled(true)
+            _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
             c.show()
             await c.settle()
             _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
@@ -436,6 +441,7 @@ struct HereLocationTests {
             provider: InjectedLocationProvider(DemoTravel.location(.waterShuttle), clock: .fixed(screen.now)),
             clock: .fixed(screen.now), loadTable: { DemoTravel.table(.waterShuttle) })
         c.setEnabled(true)
+        _ = c.here(for: typed, settings: s, now: screen.now)
         c.show()
         await c.settle()
         let here = try #require(c.here(for: typed, settings: s, now: screen.now))
@@ -455,6 +461,7 @@ struct HereLocationTests {
         let now = NowBox(screen.now)
         let c = HereController(provider: fake, clock: WBClock { now.value }, loadTable: { DemoTravel.table(.bay) })
         c.setEnabled(true)
+        _ = c.here(for: screen.typed, settings: screen.settings, now: now.value)
         c.show()
         await c.settle()
         _ = c.here(for: screen.typed, settings: screen.settings, now: now.value)

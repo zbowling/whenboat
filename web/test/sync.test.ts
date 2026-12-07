@@ -3,10 +3,11 @@
 // runs it: e2e/sync.spec.ts checks the same rules in Chromium.
 import { describe, expect, it } from "vitest";
 import type { Fetched } from "../src/lib/client/api";
-import { DataCache } from "../src/lib/client/cache";
+import { boardFromCache, DataCache } from "../src/lib/client/cache";
 import { MemoryKV } from "../src/lib/client/storage";
 import { FULL_SYNC_EVERY_MS, MANIFEST_POLL_MS, TimetableSync } from "../src/lib/client/sync";
-import { catalog, dayFile, manifest, type MockOptions, realtime, T0 } from "../e2e/support/mock-data";
+import { localDate } from "../src/lib/engine/time";
+import { catalog, dayFile, manifest, type MockOptions, realtime, T0, TZ } from "../e2e/support/mock-data";
 
 /**
  * How the fake API answers one day file. "unavailable" is the service's 503
@@ -42,6 +43,8 @@ function harness(initial: MockOptions = {}) {
     day: (() => "file") as (date: string) => DayAnswer | Fetched<never>,
     /** Answer the manifest with this instead (a 503, say). */
     manifestError: null as Fetched<never> | null,
+    /** Answer the terminal catalog with this instead (a 503, say). */
+    terminalsError: null as Fetched<never> | null,
     asked: [] as string[],
   };
   const get = <T>(link: string, etag?: string | null): Promise<Fetched<T>> => {
@@ -54,7 +57,7 @@ function harness(initial: MockOptions = {}) {
       const m = manifest(h.mock);
       return Promise.resolve(ok(m, `"m-${m.schedule.version}-${m.schedule.coverage?.end ?? "none"}"`));
     }
-    if (link === "/v1/regions/sfbay/terminals") return Promise.resolve(ok(catalog(h.mock)));
+    if (link === "/v1/regions/sfbay/terminals") return Promise.resolve(h.terminalsError ?? ok(catalog(h.mock)));
     if (link === "/v1/regions/sfbay/realtime") return Promise.resolve(ok(realtime(h.mock)));
     const date = DAY.exec(link)?.[1];
     if (!date) throw new Error(`unexpected link ${link}`);
@@ -187,6 +190,76 @@ describe("timetable sync", () => {
     h.now += sync.pollDelay();
     expect(await sync.run()).toEqual({ net: "online", fallback: false, incomplete: false });
     expect([...cache.versions().keys()]).toEqual(["v2"]); // the old version pruned once v2 has today
+  });
+
+  it("a new version's catalog goes with its day files: until it has today's, the cached version answers with its own", async () => {
+    // Review finding 3 (2026-12-06): the new catalog renames Alameda Seaplane
+    // and its day files 404, while the old version's 8 days answer today.
+    const { h, cache, sync } = harness();
+    await sync.run();
+    const v1 = manifest().schedule.version;
+    const active = () =>
+      cache.activeCatalog(
+        { manifest: cache.manifest?.body ?? null, versions: cache.versions() },
+        localDate(h.now, TZ),
+        null,
+      );
+    const ids = () => active()?.terminals.map((t) => t.id) ?? [];
+    expect(active()?.scheduleVersion).toBe(v1);
+    h.mock = { version: "v2", renameTerminal: { from: "alameda-seaplane", to: "alameda-seaplane-lagoon" } };
+    h.day = () => "missing";
+    h.now += FULL_SYNC_EVERY_MS;
+    expect(await sync.run()).toEqual({ net: "error", fallback: false, incomplete: true });
+    // The new catalog is saved (its ETag answers the next sync), but the board reads the old one.
+    expect(cache.catalog?.body.scheduleVersion).toBe("v2");
+    expect(active()?.scheduleVersion).toBe(v1);
+    expect(ids()).toContain("alameda-seaplane");
+    expect(ids()).not.toContain("alameda-seaplane-lagoon");
+    // Its day files arrive: v2 answers, with its own catalog, and v1's goes with v1's files.
+    h.day = () => "file";
+    h.now += sync.pollDelay();
+    expect(await sync.run()).toEqual({ net: "online", fallback: false, incomplete: false });
+    expect(active()?.scheduleVersion).toBe("v2");
+    expect(ids()).toContain("alameda-seaplane-lagoon");
+    expect(cache.catalogOf(v1)).toBeNull();
+    expect(cache.catalogOf("v2")?.body.scheduleVersion).toBe("v2");
+  });
+
+  it("a new version whose catalog fails to load never answers with another version's catalog", async () => {
+    // Review of the finding 3 fix: v2 renames Alameda Seaplane, GET /terminals answers 503 and
+    // v2's day files 200. v2's files were stored and v1's pruned, so v2 answered with v1's
+    // catalog (old ids): "No boats today" while the page said online.
+    const { h, cache, sync } = harness();
+    await sync.run();
+    const v1 = manifest().schedule.version;
+    const today = () => localDate(h.now, TZ);
+    const view = () => ({ manifest: cache.manifest?.body ?? null, versions: cache.versions() });
+    const active = () => cache.activeCatalog(view(), today(), null);
+    h.mock = { version: "v2", renameTerminal: { from: "alameda-seaplane", to: "alameda-seaplane-lagoon" } };
+    h.terminalsError = UNAVAILABLE;
+    h.now += FULL_SYNC_EVERY_MS;
+    const r = await sync.run();
+    expect(r.net).toBe("error"); // never "online" with a timetable it can't name
+    expect(r.fallback).toBe(false); // v1 still answers today
+    expect([...cache.versions().keys()]).toEqual([v1]);
+    expect(active()?.scheduleVersion).toBe(v1);
+    expect(active()?.terminals.map((t) => t.id)).toContain("alameda-seaplane");
+    // The board for the saved pair, named by the active catalog, has today's sailings.
+    const ref = (id: string) => active()!.terminals.find((t) => t.id === id)!;
+    const board = boardFromCache(
+      { ...view(), getDay: (v, d) => cache.getDay(v, d), realtime: null },
+      ref("sf-ferry-building"),
+      ref("alameda-seaplane"),
+      h.now,
+      "sfbay",
+    );
+    expect(board.sailings.filter((x) => x.serviceDate === today()).length).toBeGreaterThan(0);
+    // The catalog loads on the retry: v2 answers, with its own.
+    h.terminalsError = null;
+    h.now += sync.pollDelay();
+    expect(await sync.run()).toEqual({ net: "online", fallback: false, incomplete: false });
+    expect(active()?.scheduleVersion).toBe("v2");
+    expect(active()?.terminals.map((t) => t.id)).toContain("alameda-seaplane-lagoon");
   });
 
   it("unknown coverage: a not_covered 404 is the service's answer for that version, remembered until it changes", async () => {

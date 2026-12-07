@@ -7,6 +7,7 @@ package dev.whenboat.app.ui
 import dev.whenboat.app.here.HereRoute
 import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.settings.WindowSettings
 import dev.whenboat.core.engine.Here
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.nearDeparture
@@ -15,6 +16,17 @@ import java.time.Instant
 
 /** The browsing mode as the engine's: Walk or Drive only. */
 fun AccessMode.browsingMode(): TravelMode = if (this == AccessMode.Drive) TravelMode.Drive else TravelMode.Walk
+
+/**
+ * The parking a commute window's drive band takes: the number the rider set
+ * with the stepper, else null (the table's park-and-walk). A window whose
+ * minutes leave parking out but whose stepper never moved counts the
+ * editor's 5 in its typed minutes ([WindowSettings.parkingMinutes]), but
+ * never in the band: 5 is below most terminals' usual parking, and a smaller
+ * band's upper bound lets a location leave-by come later (review of the
+ * finding 2 fix, 2026-12-06).
+ */
+fun WindowSettings.bandParking(): Int? = parkingAndWalkMinutes.takeIf { mode == AccessMode.Drive && includesParkingAndWalk == false }
 
 /**
  * The location side of [route]: a commute window's own mode and parking (a
@@ -31,12 +43,7 @@ fun hereRoute(
 ): HereRoute {
     val w = route.window
     val mode = w?.let { TravelMode.of(it.mode.wire) } ?: settings.browse.mode.browsingMode()
-    val parking =
-        if (w != null) {
-            w.parkingAndWalkMinutes.takeIf { w.mode == AccessMode.Drive && w.includesParkingAndWalk == false }
-        } else {
-            settings.browse.parkingMinutes
-        }
+    val parking = if (w != null) w.bandParking() else settings.browse.parkingMinutes
     return HereRoute(
         from = route.from.id,
         to = route.to.id,
