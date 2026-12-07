@@ -5,7 +5,7 @@ import Testing
 
 // service/fixtures/track/cases.json: boat progress on the answer panel's track.
 
-private enum TrackFixture {
+enum TrackFixture {
     nonisolated(unsafe) static let doc = Fixtures.json("track/cases.json")
     static func list(_ key: String) -> [[String: Any]] { doc[key] as! [[String: Any]] }
     static var cases: [[String: Any]] { list("cases") }

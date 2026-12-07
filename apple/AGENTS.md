@@ -191,7 +191,10 @@ its flows).
   `web/brand/splash` via `make assets`). A boat that has left is the
   engine's `track.departing`, drawn as a mirrored outline (`TrackLinger`)
   placed and faded only by the injected clock, with no label, no tap and
-  the lowest priority. None of it is an accessibility element or on any
+  the lowest priority. It must never look catchable: never above 55 %,
+  clear of the pier within 2 to 4 s, and a departed boat never sails off
+  toward the pier. The splash and the horn preview share one audio queue
+  (`AppAudio`). The splash has been heard by nobody: don't ship it unheard. None of it is an accessibility element or on any
   other surface (`TrackPlayTests`).
 - From where you are (iPhone and iPad, WhenBoat and Woodstock; never the
   Mac): opt-in `Estimate from my location` (`HereSettingsSection`, the only

@@ -31,47 +31,34 @@ enum TapFeedback {
 
 /// Plays the bundled splash at `TrackPlayful.splashGain` of its level.
 ///
-/// As `HornPreview` does, every AVAudioSession and player call runs on one
-/// private serial queue; the main thread only enqueues the request. The
-/// `.ambient` session follows the Ring/Silent switch and mixes under the
-/// rider's music without ducking it.
+/// Every AVAudioSession and player call runs on `AppAudio`'s serial queue,
+/// the one the horn preview uses, so the two never fight over the session;
+/// the main thread only enqueues the request. While a horn preview is
+/// sounding there is no splash. The `.ambient` session follows the
+/// Ring/Silent switch and mixes under the rider's music without ducking it.
 final class SplashPlayer: @unchecked Sendable {
-    // @unchecked Sendable: `player` and `generation` are only touched on `queue`.
+    // @unchecked Sendable: `player` is only touched on `AppAudio.queue`.
 
     static let shared = SplashPlayer()
 
-    private let queue = DispatchQueue(label: "com.whenboat.splash", qos: .userInitiated)
     private var player: AVAudioPlayer?
-    private var generation = 0
 
     func play() {
         guard let url = Bundle.main.url(forResource: "splash", withExtension: "caf") else { return }
-        queue.async { [self] in
-            generation &+= 1
-            let mine = generation
-            #if os(iOS)
-            let session = AVAudioSession.sharedInstance()
-            if session.category != .ambient { try? session.setCategory(.ambient) }
-            try? session.setActive(true)
-            #endif
+        let audio = AppAudio.shared
+        audio.queue.async { [self] in
+            guard !audio.isHornPlaying else { return }
+            let mine = audio.begin()
             if player == nil {
                 player = try? AVAudioPlayer(contentsOf: url)
                 player?.volume = Float(TrackPlayful.splashGain)
             }
-            guard let player else { return endSession() }
+            guard let player else { return audio.end(mine) }
             player.currentTime = 0
-            guard player.play() else { return endSession() }
-            queue.asyncAfter(deadline: .now() + player.duration + 0.5) { [self] in
-                guard generation == mine else { return }  // a newer splash owns the session
-                endSession()
+            guard player.play() else { return audio.end(mine) }
+            audio.queue.asyncAfter(deadline: .now() + player.duration + 0.5) {
+                audio.end(mine)  // unless a newer clip owns the session
             }
         }
-    }
-
-    /// Call on `queue` only.
-    private func endSession() {
-        #if os(iOS)
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-        #endif
     }
 }

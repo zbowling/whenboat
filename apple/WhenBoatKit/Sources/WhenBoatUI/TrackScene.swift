@@ -325,7 +325,7 @@ public struct TrackScene: Sendable, Hashable {
             // the mirrored outline (0.6 s); found later, or with no lingering boat drawn for it
             // (another boat is beside the berth), it fades where it is.
             let turning = c.lingering == id && c.now.timeIntervalSince(g.departsAt) <= Self.sailOffWindow
-            let d = turning ? TrackPlayful.lingerTurn : 0.2
+            let d = turning ? TrackPlayful.lingerTurn : TrackPlayful.lingerHiddenFade
             g.opacity.move(to: 0, at: c.t, duration: d, curve: .easeInOut)
             g.gone = c.t.addingTimeInterval(d)
         } else if !c.swapAll && !c.backward && c.now >= g.departsAt {
@@ -422,7 +422,10 @@ public struct TrackScene: Sendable, Hashable {
             ends += [b.x.end, b.opacity.end]
             if let gone = b.gone { ends.append(gone) } else if let wobble = b.wobble { ends.append(wobble.end) }
         }
-        for l in lingers { ends.append(l.gone ?? l.appear.end) }
+        for l in lingers {
+            ends.append(l.gone ?? l.appear.end)
+            if l.gone == nil, let pull = l.pullUntil { ends.append(pull) }
+        }
         return ends.filter { $0 > t }.max()
     }
 
@@ -484,7 +487,7 @@ public struct TrackScene: Sendable, Hashable {
 
 extension TrackScene {
     /// The lingering boat this track draws, if any (spec §17.2): the latest
-    /// departure only, heading out from the berth by up to 12 pt but never
+    /// departure only, heading out from the berth by up to 18 pt but never
     /// nearer than `passGap` to the buoy, and not at all when a drawn boat is
     /// within `overlap` of anywhere on its way (it has the lowest priority).
     static func lingering(_ track: Track, layout: TrackLayout) -> TrackLinger? {
@@ -512,6 +515,7 @@ extension TrackScene {
         l.standing = reduced
         if let i = lingers.firstIndex(where: { $0.gone == nil && $0.sailingId == l.sailingId }) {
             l.appear = lingers[i].appear
+            l.pullUntil = reduced ? nil : lingers[i].pullUntil
             lingers[i] = l
             return
         }
@@ -526,6 +530,9 @@ extension TrackScene {
             l.appear.set(0)
             l.appear.move(to: 1, at: c.t, duration: c.fade, curve: .easeInOut)
         }
+        // The injected clock places it; these are only the frames its first seconds need.
+        let pulling = TrackPlayful.lingerDriftSeconds - c.now.timeIntervalSince(l.departedAt)
+        if !reduced, c.full, pulling > 0 { l.pullUntil = c.t.addingTimeInterval(pulling) }
         lingers.append(l)
     }
 

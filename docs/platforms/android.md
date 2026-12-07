@@ -227,9 +227,10 @@ branch `motion-track` for both flavors; not approved.
   distance / 12 dp, gone about 0.7 s in, so it never passes behind the pier;
   only within 10 s of
   `departsAt`: a boat that left while away is simply gone). Since spec §17.2
-  the sail-off is only the fallback for a boat that can't linger (see
-  **Playful touches** below): a boat that departs normally cross-fades into
-  the lingering outline instead; cancelled, another pair or the switch to
+  the sail-off is only the fallback for a track with no `departing` (see
+  **Playful touches** below): a boat that departs cross-fades into the
+  lingering outline, or fades where it is when none is drawn for it;
+  cancelled, another pair or the switch to
   rest fade (200 ms). The label fades in (300 ms, 3 dp rise) and out
   (200 ms). A cold launch (the activity's first track, `TrackMotion.entered`,
   rememberSaveable) draws the wave on (700 ms) and fades the boats, buoy and
@@ -319,18 +320,25 @@ branch `motion-track` for both flavors; not approved.
     drawn behind every boat as the mark's `ink2` outline on `panel`,
     **mirrored** so its bow points away from the pier, never solid, never
     yellow, never dashed, with no label and nothing spoken. At `departsAt`
-    the boat cross-fades into it in place over 0.6 s (no sail-off toward the
-    pier); it drifts out to open water, up to 12 dp across the 2 minutes and
-    never nearer than `TRACK_PASS_GAP` to the buoy (7 dp at 288 and 308 dp),
-    fades over its last 30 s and is gone at `lingerUntil`. Where it is and
-    how faded come from `lingerPose` on the clock provider
-    (`TrackMotion.now`, read each frame while it turns, then at 15 fps, or
-    4 fps with the ambient off), so back from the background it is wherever
-    the timetable puts it, with no replay. It isn't drawn when a drawn boat
-    is within `TRACK_OVERLAP` of anywhere on its way (the next boat in at
-    the berth), and it rests with the track once the answer is stale. Wave
+    the boat cross-fades into it over 0.6 s (no sail-off toward the pier).
+    **It never looks catchable** (revised 2026-12-06 after review): it is
+    never drawn above 55 % (`LINGER_OPACITY`) and it pulls clear of the pier
+    at once, an ease-out over 4 s (`lingerOut`: 88 % of the way at 2 s) to
+    up to 18 dp out, never nearer than `TRACK_PASS_GAP` to the buoy (7 dp at
+    288 and 308 dp), then holds; 55 % for the first minute, fading over the
+    second, gone at `lingerUntil`. Where it is and how faded come from
+    `lingerPose` on the clock provider (`TrackMotion.now`, read each frame
+    for the 4 s pull-away, then at 15 fps, or 4 fps with the ambient off),
+    so back from the background it is wherever the timetable puts it, with
+    no replay; opened with no boat to cross-fade from (even at the instant
+    of departure) it is simply there, already turned
+    (`TrackAnimator.lingerTurning`). It isn't drawn when a drawn boat is
+    within `TRACK_OVERLAP` of anywhere on its way (the next boat in at the
+    berth); its boat then fades where it is over 200 ms, as on Apple
+    (`leaving` → `Leaving.Departed`: nothing in `FootTarget.departing` ever
+    sails off). It rests with the track once the answer is stale. Wave
     motion off and Battery Saver stop only its bob. Remove animations: it
-    stands turned at its full drift, opaque, and is gone at once. It never
+    stands turned at its full drift at 55 %, and is gone at once. It never
     delays the next boat: the boats, buoy and label are exactly what they
     are without it (`theBoatThatLeftLingersAndTheNextBoatIsNeverDelayed`).
   - **Tests:** `TrackPlayfulTest` (the fixture's numbers; the envelope, a tap
@@ -346,8 +354,12 @@ branch `motion-track` for both flavors; not approved.
     Robolectric's SoundPool: the gain, `Quiet alert`, vibrate, silent, Do Not
     Disturb, once a second, 3 s after an alert, not loaded, released),
     `TrackScreenshotTest` (`track_linger_*.png`: the turn 0.3 s in and done
-    at 1.5 s, its Remove-animations twin, a minute out light and dark, half
-    faded with 15 s left, gone at 5:22, 320 dp) and
+    at 1.5 s, pulled away at 5 s, opened at the instant of departure, its
+    Remove-animations twin, a minute out light and dark, fading with 15 s
+    left, gone at 5:22, 320 dp; the two `_remove_animations` goldens used to
+    show the panel before the change, because the paused test clock never
+    applied the new state with nothing animating: the harness now waits for
+    idle and captures 100 ms on) and
     `WoodstockTrackScreenshotTest` (`track_linger*.png`: the outline, never
     yellow, beside the yellow 5:48).
   - **Looked at on a device** (2026-12-06, a throwaway API 36 emulator,
@@ -357,11 +369,18 @@ branch `motion-track` for both flavors; not approved.
     after the 5:26 shuttle (Woodstock, never yellow);
     `docs/screenshots/android/track-linger.png`,
     `woodstock-track-linger.png`. Taps on the boat and the buoy were taken
-    without a crash. **Not seen or heard:** the demo clock is fixed, so the
-    turn, the drift and the fade were not watched running (the goldens and
-    `lingerPose` pin them); the wobble was not watched as motion; the haptic
-    and the splash (its level against the ringer volume, on a real speaker)
-    need a phone and the owner's ear.
+    without a crash. A running demo clock (debug only):
+    `--es whenboat.startNow 2026-12-07T17:19:50-08:00` starts the clock
+    there and lets it run, as Apple's `-WBStartNow` does, so a departure can
+    be watched and recorded (`Profile.clockRunning`: the open app waits for
+    the next change, `appWaits`; alarms, widgets and background work still
+    treat it as the demo's clock). With it the turn, the pull-away and the
+    dimmed outline were watched running on a throwaway API 36 emulator in
+    both flavors (2026-12-06). **Not felt or heard:** the haptic and the
+    splash (its level against the ringer volume, on a real speaker) need a
+    phone and the owner's ear, and **the splash must not ship until the
+    owner has listened**; Remove animations and TalkBack were not checked on
+    a device.
 - **Tests:** `TrackModelTest` (the wave, drift, tilt, the targets, labels,
   the wake-up at boarding, the validity window, every run condition),
   `TrackMotionTest` (pixels drift only while current, still with Wave motion

@@ -217,8 +217,9 @@ struct TrackFootBody: View {
         let height = TrackLane.height(lines: lines, lineHeight: labelLine)
         let fast = busyUntil != nil
         let moving = ambient.isRunning || settleUntil != nil
-        // The lingering boat drifts 0.1 pt a second and fades over 30 s on the injected clock:
-        // a few frames a second are enough when nothing else moves (Wave motion off, Low Power Mode).
+        // The lingering boat fades over its last minute on the injected clock: a few frames a second
+        // are enough when nothing else moves (Wave motion off, Low Power Mode). Its pull-away, the
+        // first few seconds after the departure, gets every frame.
         let drifting = motion.visible && onScreen && !motion.still && scene.isLingering(now: clock.now())
         let interval = fast ? 1.0 / 60 : moving ? 1.0 / 15 : 1.0 / 4
         let clock = clock

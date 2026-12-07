@@ -64,9 +64,43 @@ struct TrackTapTests {
         #expect(TrackPlayful.lingerTurn == Self.number("LINGER_TURN_SECONDS"))
         #expect(TrackPlayful.lingerDrift == Self.number("LINGER_DRIFT_POINTS"))
         #expect(TrackPlayful.lingerFade == Self.number("LINGER_FADE_SECONDS"))
+        #expect(TrackPlayful.tapAttack == Self.number("TAP_ATTACK_SECONDS"))
+        #expect(TrackPlayful.lingerDriftSeconds == Self.number("LINGER_DRIFT_SECONDS"))
+        #expect(TrackPlayful.lingerOpacity == Self.number("LINGER_OPACITY"))
+        #expect(TrackPlayful.lingerHiddenFade == Self.number("LINGER_HIDDEN_FADE_SECONDS"))
         #expect(TrackPlayful.tapSeconds == 2)
         let constants = Fixtures.json("track/cases.json")["constants"] as! [String: Any]
         #expect(TrackConstants.lingerMinutes == (constants["TRACK_LINGER_MINUTES"] as! NSNumber).intValue)
+    }
+
+    /// The fixtures' hand-worked poses: how far out and how dim, by the seconds since it left.
+    @Test func theLingerPosesAreTheFixtures() throws {
+        let poses = try #require(Self.playful["lingerPoses"] as? [[String: Any]])
+        #expect(poses.count >= 7)
+        let departed = Date(timeIntervalSince1970: 1_800_000_000)
+        let l = TrackLinger(
+            sailingId: "a", departedAt: departed, lingerUntil: departed.addingTimeInterval(Double(TrackConstants.lingerMinutes) * 60),
+            from: 286, maxDrift: TrackPlayful.lingerDrift, standing: false, appear: Tween(1), gone: nil)
+        for p in poses {
+            let s = (p["seconds"] as! NSNumber).doubleValue
+            let pose = try #require(l.pose(now: departed.addingTimeInterval(s)))
+            #expect(abs((286 - pose.x) - (p["out"] as! NSNumber).doubleValue) < 0.005, "\(s) s")
+            #expect(abs(pose.opacity - (p["opacity"] as! NSNumber).doubleValue) < 1e-9, "\(s) s")
+        }
+    }
+
+    /// The wobble rises over `TAP_ATTACK_SECONDS` from whatever strength it has: a repeat tap never jumps.
+    @Test func aWobbleRisesFromItsCurrentStrength() {
+        let t = Date(timeIntervalSince1970: 1_800_000_000)
+        var w = TapWobble(at: t)
+        #expect(w.strength(at: t) == 0 && abs(w.strength(at: t + 0.075) - 0.5) < 1e-5 && abs(w.strength(at: t + 0.15) - 1) < 1e-5)
+        // Half way through the ease it is at 0.25; a tap there carries on from 0.25, never from 1 or 0.
+        let again = t + TrackPlayful.tapHold + TrackPlayful.tapEase / 2
+        #expect(abs(w.strength(at: again) - 0.25) < 1e-5)
+        let rock = w.rock(at: again)
+        w.tap(at: again)
+        #expect(abs(w.strength(at: again) - 0.25) < 1e-5 && abs(w.rock(at: again) - rock) < 1e-5)
+        #expect(abs(w.strength(at: again + 0.075) - 0.625) < 1e-5 && abs(w.strength(at: again + 0.15) - 1) < 1e-5)
     }
 
     /// The scene at 4:48 PM (`Leave in 12 min`): the solid 5:20 and the buoy.
@@ -293,7 +327,14 @@ struct TrackSplashTests {
             feedback.contains(
                 "if gate.play(at: .now, sound: sound, surface: popover ? .menuBarPopover : .screen) { SplashPlayer.shared.play() }"))
         #expect(feedback.contains("UIImpactFeedbackGenerator(style: .light).impactOccurred()"))
-        #expect(feedback.contains("setCategory(.ambient)") && feedback.contains("player?.volume = Float(TrackPlayful.splashGain)"))
+        #expect(feedback.contains("player?.volume = Float(TrackPlayful.splashGain)"))
+        // One owner of the audio session, shared with the horn preview: the splash never plays
+        // over a preview, and only the latest clip of either kind ends the session.
+        let horn = Src.code(try Src.read("WhenBoat/Services/HornPreview.swift"))
+        #expect(horn.contains("setCategory(.ambient)") && !horn.contains(".playback"))
+        #expect(feedback.contains("guard !audio.isHornPlaying else { return }") && !feedback.contains("AVAudioSession"))
+        #expect(feedback.contains("AppAudio.shared") && horn.contains("audio.hornPlaying(for: next.duration)"))
+        #expect(horn.components(separatedBy: "DispatchQueue(").count == 2 && !feedback.contains("DispatchQueue("))
         #expect(!feedback.contains(".playback") && !feedback.contains("Date()"))
         let screen = Src.code(try Src.read("WhenBoat/Views/ClockScreen.swift"))
         #expect(screen.contains("TapFeedback.tapped(sound: model.settings.reminderSound, popover: inPopover)"))

@@ -170,6 +170,10 @@ class TrackScreenshotTest {
         compose.mainClock.advanceTimeBy(FRAME)
         shown = b
         now = parseInstant(to)
+        // Apply the new state before the next frame. Without this, with nothing animating (Remove
+        // animations) the paused clock never recomposed, and the `_remove_animations` goldens showed
+        // the panel before the change.
+        compose.waitForIdle()
         compose.mainClock.advanceTimeBy(FRAME)
         now = parseInstant(to).plusMillis(ms)
         compose.mainClock.advanceTimeBy(ms - FRAME)
@@ -180,7 +184,7 @@ class TrackScreenshotTest {
     @Test fun switchMidway() = transition("track_switch_300ms", "2026-12-07T16:59:30-08:00", "2026-12-07T17:00:00.001-08:00", 300, false)
 
     @Test fun switchRemoveAnimations() =
-        transition("track_switch_remove_animations", "2026-12-07T16:59:30-08:00", "2026-12-07T17:00:00.001-08:00", FRAME, true)
+        transition("track_switch_remove_animations", "2026-12-07T16:59:30-08:00", "2026-12-07T17:00:00.001-08:00", SETTLED, true)
 
     // ---- The boat that left lingers (spec §17.2) ----
 
@@ -197,7 +201,7 @@ class TrackScreenshotTest {
             false,
         )
 
-    /** 1.5 s on: turned, its bow away from the pier, an outline with no label; the 6:05 is the solid boat. */
+    /** 1.5 s on: turned, dimmed, its bow away from the pier and most of the way out; no label; the 6:05 is the solid boat. */
     @Test fun lingerTurned() =
         transition(
             "track_linger_turned_1500ms",
@@ -207,17 +211,31 @@ class TrackScreenshotTest {
             false,
         )
 
-    /** Remove animations: at departure it stands turned at its full drift at once, with no cross-fade. */
+    /** 5 s on: open water between it and the pier. It has pulled all the way out and is never drawn above 55 %. */
+    @Test fun lingerPulledAway() =
+        transition(
+            "track_linger_pulled_away_5s",
+            "2026-12-07T17:19:59-08:00",
+            // A millisecond past the minute, so the answer is still current 5 s on (at 5:20:00.000 it is valid for 1 ms).
+            "2026-12-07T17:20:00.001-08:00",
+            5000,
+            false,
+        )
+
+    /** Opened at the very instant of departure, with no boat to cross-fade from: it is there, already turned, at the berth. */
+    @Test fun lingerAtTheInstantOfDeparture() = panel("track_linger_at_departure", "2026-12-07T17:20:00-08:00", reduce = false)
+
+    /** Remove animations: at departure it stands turned and dimmed at its full drift at once, with no cross-fade. */
     @Test
     fun lingerRemoveAnimations() =
-        transition("track_linger_remove_animations", "2026-12-07T17:19:59-08:00", "2026-12-07T17:20:00-08:00", FRAME, true)
+        transition("track_linger_remove_animations", "2026-12-07T17:19:59-08:00", "2026-12-07T17:20:00-08:00", SETTLED, true)
 
-    /** 5:21: a minute out, half its drift from the berth, opaque. `Leave in 24 min` is for the 6:05, as without it. */
+    /** 5:21: a minute out, clear of the pier, at 55 %. `Leave in 24 min` is for the 6:05, as without it. */
     @Test fun lingerOneMinuteOut() = panel("track_linger_1min", "2026-12-07T17:21:00-08:00", reduce = false)
 
     @Test fun lingerOneMinuteOutDark() = panel("track_linger_1min_dark", "2026-12-07T17:21:00-08:00", dark = true, reduce = false)
 
-    /** 5:21:45: 15 s left, half faded (the fade is its exit, the last 30 s). */
+    /** 5:21:45: 15 s left, a quarter of the way through its fade's last half (the fade is the last 60 s). */
     @Test fun lingerFading() = panel("track_linger_fading", "2026-12-07T17:21:45-08:00", reduce = false)
 
     /** 5:22: gone. Only the 6:05, the buoy and the pier. */
@@ -265,6 +283,9 @@ class TrackScreenshotTest {
     private companion object {
         const val PANEL = "panel"
         const val FRAME = 16L
+
+        /** Under Remove animations the text's snap and the label take a few frames to land after the track's. */
+        const val SETTLED = 100L
         const val COLD_LAUNCH_MS = 350L
     }
 }

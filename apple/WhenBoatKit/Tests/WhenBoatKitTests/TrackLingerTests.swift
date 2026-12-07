@@ -6,17 +6,23 @@ import Testing
 @testable import WhenBoatUI
 
 // The lingering departed boat (motion spec §17.2): a boat that has left stays
-// on the water for `TrackConstants.lingerMinutes` as a mirrored outline, placed
-// and faded by the injected clock alone, then is gone. The demo helpers are in
-// TrackMotionTests.swift; `playAmbient`, `playInstant` and `Tapped` are in
+// on the water for `TrackConstants.lingerMinutes` as a dimmed, mirrored outline
+// that pulls clear of the pier within seconds, placed and faded by the injected
+// clock alone, then is gone. It must never look like a boat still in port.
+// The demo helpers are in TrackMotionTests.swift; `playAmbient`, `playInstant` and `Tapped` are in
 // TrackPlayTests.swift.
+
+/// How far out the demo's lingering boat goes at 358 pt: the buoy is at
+/// 245.33, so 286 − (245.33 + 27) = 13.67 of the 18 pt.
+let demoDrift = 286 - (286 - 244.0 / 6 + 27)
 
 @Suite("Track play: the lingering boat")
 struct TrackLingerTests {
     /// 5:20:00: the 5:20 has left. It cross-fades in place (0.6 s) into the
-    /// lingering boat: no sail-off toward the pier. The injected clock then
-    /// carries it up to 12 pt out from the berth over its 2 minutes, fades it
-    /// over the last 30 s, and at 5:22:00 it is gone.
+    /// lingering boat, never drawn above 55 %: no sail-off toward the pier.
+    /// The injected clock pulls it out from the berth within 4 s (most of it
+    /// in the first two), fades it over the last minute, and at 5:22:00 it is
+    /// gone.
     @Test func atDepartureTheBoatTurnsAwayDriftsOutAndFades() throws {
         var scene = TrackScene()
         try apply(&scene, "07T17:19:00.001", at: t0)
@@ -28,22 +34,34 @@ struct TrackLingerTests {
         let l = try #require(scene.lingers.first)
         #expect(scene.lingers.count == 1 && l.sailingId.contains(TrackDemo.sailing520))
         #expect(try l.departedAt == playInstant("07T17:20:00") && l.lingerUntil == playInstant("07T17:22:00"))
-        #expect(l.from == 286 && l.maxDrift == 12 && !l.standing)
+        #expect(l.from == 286 && abs(l.maxDrift - demoDrift) < 1e-9 && abs(demoDrift - 13.6667) < 0.0001 && !l.standing)
         #expect(l.appear.from == 0 && l.appear.to == 1 && l.appear.duration == 0.6 && l.appear.start == t0 + 59)
-        #expect(scene.busyUntil(after: t0 + 59) == t0 + 59.6)
+        #expect(scene.busyUntil(after: t0 + 59) == t0 + 63, "every frame while it pulls away")
         func linger(_ local: String, at t: Date = t0 + 100) throws -> TrackFrame.Linger? {
             scene.frame(at: t, ambient: AmbientWave(), now: try playInstant(local)).lingers.first
         }
         // Half way through the turn both are part drawn, in the same place.
         let mid = scene.frame(at: t0 + 59.3, ambient: AmbientWave(), now: try playInstant("07T17:20:00.300"))
-        #expect(mid.lingers.count == 1 && abs(mid.lingers[0].opacity - 0.5) < 0.01 && abs(mid.lingers[0].x - 285.97) < 0.001)
+        // 0.3 s out: 1 − (1 − 0.075)³ = 0.2085 of its drift, and half of 55 %.
+        #expect(mid.lingers.count == 1 && abs(mid.lingers[0].opacity - 0.275) < 0.01)
+        #expect(abs(mid.lingers[0].x - (286 - demoDrift * 0.208546875)) < 0.001)
         #expect(mid.boats.contains { $0.id.contains(TrackDemo.sailing520) && abs($0.opacity - 0.5) < 0.01 && $0.x == 286 })
-        // The clock alone moves it: 0.1 pt a second, away from the pier.
-        #expect(try linger("07T17:20:30")?.x == 283 && linger("07T17:20:30")?.opacity == 1)
-        #expect(try linger("07T17:21:00")?.x == 280 && linger("07T17:21:00")?.opacity == 1)
-        #expect(try linger("07T17:21:30")?.x == 277 && linger("07T17:21:30")?.opacity == 1, "the fade starts here")
-        #expect(try abs((linger("07T17:21:45")?.opacity ?? 0) - 0.5) < 1e-9 && linger("07T17:21:45")?.x == 275.5)
+        // The clock alone moves it, away from the pier: open water at once, then it holds.
+        func out(_ local: String) throws -> Double { 286 - (try linger(local)?.x ?? .nan) }
+        #expect(try abs(out("07T17:20:01") - demoDrift * 0.578125) < 1e-6, "1 s: 1 − 0.75³")
+        #expect(try abs(out("07T17:20:02") - demoDrift * 0.875) < 1e-6, "2 s: seven eighths of the way")
+        #expect(try abs(out("07T17:20:04") - demoDrift) < 1e-9 && abs(out("07T17:21:59") - demoDrift) < 1e-9)
+        // Never a boat in port: at most 55 %, and fading from 5:21.
+        #expect(try linger("07T17:20:30")?.opacity == 0.55 && linger("07T17:21:00")?.opacity == 0.55, "the fade starts at 5:21")
+        #expect(try abs((linger("07T17:21:30")?.opacity ?? 0) - 0.275) < 1e-9)
+        #expect(try abs((linger("07T17:21:45")?.opacity ?? 0) - 0.1375) < 1e-9)
         #expect(try abs(linger("07T17:21:59.999")?.opacity ?? 1) < 0.001)
+        var last = 286.0
+        for s in stride(from: 0.0, to: 120, by: 0.5) {
+            let pose = try #require(l.pose(now: l.departedAt.addingTimeInterval(s)))
+            #expect(pose.opacity <= 0.55 && pose.x <= last && pose.x >= 286 - demoDrift - 1e-9, "\(s) s")
+            last = pose.x
+        }
         #expect(try linger("07T17:22:00") == nil && linger("07T17:25:00") == nil, "gone at lingerUntil, whatever the frame time")
         // The same frame time, a later clock: frame times never place it.
         #expect(try linger("07T17:21:00", at: t0 + 60)?.x == linger("07T17:21:00", at: t0 + 5000)?.x)
@@ -92,7 +110,8 @@ struct TrackLingerTests {
         let l = try #require(scene.lingers.first)
         #expect(l.appear.duration == 0.2, "a fade in place, not the 0.6 s turn")
         let f = scene.frame(at: t0 + 4, ambient: AmbientWave(), now: try playInstant("07T17:21:00.001"))
-        #expect(abs((f.lingers.first?.x ?? 0) - 279.9999) < 0.001 && f.lingers.first?.opacity == 1)
+        #expect(abs((f.lingers.first?.x ?? 0) - (286 - demoDrift)) < 1e-9 && abs((f.lingers.first?.opacity ?? 0) - 0.55) < 0.0001)
+        #expect(l.pullUntil == nil && scene.busyUntil(after: t0 + 3) == t0 + 3.2, "no pull-away to watch a minute on")
         var late = TrackScene()
         try apply(&late, "07T17:15:00.001", at: t0)
         try apply(&late, "07T17:25:00.001", at: t0 + 3)
@@ -100,11 +119,17 @@ struct TrackLingerTests {
         // A first frame inside the window (a launch from a widget tap): it is simply there.
         var cold = TrackScene()
         try apply(&cold, "07T17:21:00", at: t0)
-        #expect(cold.lingers.first?.appear.duration == 0 && cold.frame(at: t0, ambient: AmbientWave()).lingers.first?.x == 280)
+        #expect(cold.lingers.first?.appear.duration == 0)
+        #expect(abs((cold.frame(at: t0, ambient: AmbientWave()).lingers.first?.x ?? 0) - (286 - demoDrift)) < 1e-9)
+        // And at the very instant of departure, with no boat to cross-fade from: there, already turned.
+        var instant = TrackScene()
+        try apply(&instant, "07T17:20:00", at: t0)
+        let first = try #require(instant.frame(at: t0, ambient: AmbientWave()).lingers.first)
+        #expect(instant.lingers.first?.appear.duration == 0 && first.opacity == 0.55 && first.x == 286)
     }
 
     /// Reduce Motion: no turn, no drift, no fade. The mirrored outline stands
-    /// at its full drift and is gone at once at `lingerUntil` (a 200 ms
+    /// at its full drift, at 55 % the whole time, and is gone at once at `lingerUntil` (a 200 ms
     /// cross-fade with Prefer Cross-Fade Transitions).
     @Test func reduceMotionStandsItStillThenItIsGone() throws {
         var scene = TrackScene()
@@ -116,7 +141,7 @@ struct TrackLingerTests {
         #expect(try scene.busyUntil(after: t0 + 59) == nil && !scene.isLingering(now: playInstant("07T17:20:30")), "no frames are needed")
         for local in ["07T17:20:00", "07T17:20:45", "07T17:21:30", "07T17:21:59.999"] {
             let f = scene.frame(at: t0 + 59, ambient: AmbientWave(), now: try playInstant(local))
-            #expect(f.lingers.count == 1 && f.lingers[0].x == 274 && f.lingers[0].opacity == 1, "\(local)")
+            #expect(f.lingers.count == 1 && abs(f.lingers[0].x - (286 - demoDrift)) < 1e-9 && f.lingers[0].opacity == 0.55, "\(local)")
         }
         #expect(try scene.frame(at: t0 + 59, ambient: AmbientWave(), now: playInstant("07T17:22:00")).lingers.isEmpty)
         try apply(&scene, "07T17:22:00", at: t0 + 179, style: .reduced(crossFade: false))
@@ -128,7 +153,7 @@ struct TrackLingerTests {
         #expect(fading.lingers.first?.appear.duration == 0.2 && fading.lingers.first?.standing == true)
         try apply(&fading, "07T17:22:00", at: t0 + 179, style: .reduced(crossFade: true))
         #expect(fading.lingers.first?.gone == t0 + 179.2)
-        #expect(abs((fading.frame(at: t0 + 179.1, ambient: AmbientWave()).lingers.first?.opacity ?? 0) - 0.5) < 0.01)
+        #expect(abs((fading.frame(at: t0 + 179.1, ambient: AmbientWave()).lingers.first?.opacity ?? 0) - 0.275) < 0.01)
         #expect(fading.frame(at: t0 + 179.2, ambient: AmbientWave()).lingers.isEmpty)
     }
 
@@ -140,16 +165,18 @@ struct TrackLingerTests {
         try apply(&scene, "07T17:20:30", at: t0)
         #expect(try scene.isLingering(now: playInstant("07T17:20:30")) && !scene.isLingering(now: playInstant("07T17:22:00")))
         let still = (0..<40).map { scene.frame(at: t0 + Double($0) * 0.25, ambient: AmbientWave(), pixel: 0).lingers[0] }
-        #expect(Set(still.map(\.top)).count == 1 && still[0].x == 283)
-        #expect(still[0].top == -9 + TrackWave.y(x: 283, width: width, phase: 0) - TrackWave.y(x: 286, width: width, phase: 0))
+        let x = 286 - demoDrift
+        #expect(Set(still.map(\.top)).count == 1 && abs(still[0].x - x) < 1e-9)
+        #expect(abs(still[0].top - (-9 + TrackWave.y(x: x, width: width, phase: 0) - TrackWave.y(x: 286, width: width, phase: 0))) < 1e-9)
         let bobbing = (0..<40).map { scene.frame(at: t0 + Double($0) * 0.25, ambient: playAmbient, pixel: 0).lingers[0].top }
         #expect((bobbing.max() ?? 0) - (bobbing.min() ?? 0) > 2)
     }
 
     /// The buoy is never crowded: on the narrowest panels (288 and 308 pt)
     /// it is held 34 pt from the berth, so the drift stops at 7 pt, 27 pt
-    /// (`passGap`) clear of it.
-    @Test(arguments: [288.0, 308.0, 358.0])
+    /// (`passGap`) clear of it; at 358 pt it gets 13.67; a wide panel (iPad,
+    /// the Mac window) gives it the whole 18.
+    @Test(arguments: [288.0, 308.0, 358.0, 700.0])
     func itNeverComesNearerThanThePassGapToTheBuoy(panel: Double) throws {
         var scene = TrackScene()
         let (track, now) = try TrackDemo.track("07T17:20:00")
@@ -157,7 +184,7 @@ struct TrackLingerTests {
             TrackFootInput(track: track, now: now, validUntil: nil, routeKey: "demo", variant: .whenboat), width: panel, style: .snap,
             launch: false, at: t0)
         let l = try #require(scene.lingers.first)
-        #expect(abs(l.maxDrift - (panel < 320 ? 7 : 12)) < 1e-9)
+        #expect(abs(l.maxDrift - (panel < 320 ? 7 : panel < 400 ? demoDrift : 18)) < 1e-9)
         let end = scene.frame(at: t0, ambient: AmbientWave(), now: try playInstant("07T17:21:59"))
         let (boat, buoy) = (try #require(end.lingers.first), try #require(end.buoys.first))
         #expect(boat.x - buoy.x >= TrackConstants.passGap - 1e-9 && end.xDock - boat.x <= l.maxDrift + 1e-9)
@@ -191,6 +218,33 @@ struct TrackLingerTests {
         #expect(both.lingers.map(\.sailingId) == ["later"])
     }
 
+    /// The fixtures' `linger-beside-the-next-boat-in` (a 15 minute headway):
+    /// at 5:20:00 the 5:35 is already beside the berth, so no outline is drawn
+    /// for the 5:20. Its boat fades in place over 200 ms; it never sails off
+    /// toward the pier (Android's `Leaving.Departed` is the same rule).
+    @Test func besideTheNextBoatInTheDepartedBoatFadesInPlace() throws {
+        var sc = try #require(TrackFixture.cases.first { $0["id"] as! String == "linger-beside-the-next-boat-in" })
+        func input(_ now: String) throws -> (TrackFootInput, Track) {
+            sc["now"] = now
+            let (_, t, at) = try TrackFixture.run(sc, .h12)
+            return (TrackFootInput(track: t, now: at, validUntil: nil, routeKey: "headway", variant: .whenboat), t)
+        }
+        let id = "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane"
+        var scene = TrackScene()
+        scene.apply(try input("2026-12-07T17:19:30-08:00").0, width: width, style: .full, launch: false, at: t0)
+        #expect(scene.glyphs.contains { $0.sailingId == id && $0.gone == nil }, "the 5:20 is at the berth, boarding")
+        let (left, track) = try input("2026-12-07T17:20:00-08:00")
+        #expect(track.departing.map(\.sailingId) == [id])
+        #expect(TrackScene.lingering(track, layout: Engine.trackLayout(track, width: width, variant: .whenboat)) == nil)
+        scene.apply(left, width: width, style: .full, launch: false, at: t0 + 30)
+        let g = try #require(scene.glyphs.first { $0.sailingId == id })
+        #expect(scene.lingers.isEmpty && g.sailFrom == nil && g.x.to == 286 && g.x.duration == 0)
+        #expect(g.opacity.to == 0 && g.opacity.duration == TrackPlayful.lingerHiddenFade && g.gone == t0 + 30.2)
+        // The same at the fixture's own instant, 5:21: still none drawn.
+        let (_, later) = try input("2026-12-07T17:21:00-08:00")
+        #expect(TrackScene.lingering(later, layout: Engine.trackLayout(later, width: width, variant: .whenboat)) == nil)
+    }
+
     /// A route flip takes it off with everything else (200 ms), and it never survives a new width's snap.
     @Test func aFlipFadesItWithTheRest() throws {
         var scene = TrackScene()
@@ -215,7 +269,8 @@ struct TrackLingerTests {
         let l = try #require(scene.lingers.first)
         #expect(try l.lingerUntil == playInstant("08T17:28:00") && l.appear.duration == 0.6)
         let f = scene.frame(at: t0 + 100, ambient: AmbientWave(), now: try playInstant("08T17:27:00"))
-        #expect(f.lingers.count == 1 && f.lingers[0].x == l.from - l.maxDrift / 2 && f.boats.allSatisfy { $0.id != l.sailingId })
+        #expect(f.lingers.count == 1 && abs(f.lingers[0].x - (l.from - l.maxDrift)) < 1e-9 && f.lingers[0].opacity == 0.55)
+        #expect(f.boats.allSatisfy { $0.id != l.sailingId })
     }
 }
 
@@ -332,9 +387,10 @@ struct TrackLingerDrawingTests {
     }
 
     /// The goldens for a look: `WB_TRACK_RENDERS=<dir>` writes
-    /// `track-linger-<state>[-dark].png`, the foot at 5:20:00 (just turned),
-    /// 5:21:00 (half way out), 5:21:45 (half faded) and under Reduce Motion,
-    /// at 3×. The render is the same every time.
+    /// `track-linger-<state>[-dark].png`, the foot at 5:20:00 (just turned,
+    /// still at the berth, already dimmed), 5:20:02 (pulled away: open water
+    /// to the pier), 5:21:00 (a minute out), 5:21:45 (fading) and under
+    /// Reduce Motion, at 3×. The render is the same every time.
     @MainActor
     @Test(arguments: [ColorScheme.light, .dark])
     func theLingerRendersTheSameEveryTime(scheme: ColorScheme) throws {
@@ -343,8 +399,8 @@ struct TrackLingerDrawingTests {
         var standing = TrackScene()
         try apply(&standing, "07T17:20:00", at: t0, style: .reduced(crossFade: false))
         let states: [(String, TrackScene, String)] = [
-            ("departed", scene, "07T17:20:00"), ("one-minute", scene, "07T17:21:00"), ("fading", scene, "07T17:21:45"),
-            ("reduce-motion", standing, "07T17:21:00"),
+            ("departed", scene, "07T17:20:00"), ("pulled-away", scene, "07T17:20:02"), ("one-minute", scene, "07T17:21:00"),
+            ("fading", scene, "07T17:21:45"), ("reduce-motion", standing, "07T17:21:00"),
         ]
         for (name, s, local) in states {
             let f = s.frame(at: t0 + 1, ambient: AmbientWave(), now: try playInstant(local))

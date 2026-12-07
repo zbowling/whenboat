@@ -127,7 +127,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Debug builds only: `--ez whenboat.demo true --es whenboat.fixedNow 2026-12-07T16:48:00-08:00`. */
+    /**
+     * Debug builds only: `--ez whenboat.demo true --es whenboat.fixedNow 2026-12-07T16:48:00-08:00`, or
+     * `--es whenboat.startNow <instant>` for a clock that starts there and runs.
+     */
     private suspend fun applyDemoExtras(intent: Intent) {
         if (!BuildConfig.DEMO_ALLOWED || !intent.hasExtra(DemoConfig.EXTRA_DEMO)) return
         // Accept both `--ez whenboat.demo true` and `--es whenboat.demo true`.
@@ -138,8 +141,10 @@ class MainActivity : ComponentActivity() {
             graph.setDemo(null)
             return
         }
+        val start = intent.getStringExtra(DemoConfig.EXTRA_START_NOW)?.let { runCatching { parseInstant(it) }.getOrNull() }
         val fixed =
-            intent.getStringExtra(DemoConfig.EXTRA_FIXED_NOW)?.let { runCatching { parseInstant(it) }.getOrNull() }
+            start
+                ?: intent.getStringExtra(DemoConfig.EXTRA_FIXED_NOW)?.let { runCatching { parseInstant(it) }.getOrNull() }
                 ?: DemoConfig.DEFAULT_FIXED_NOW
         val cancel =
             intent
@@ -150,7 +155,7 @@ class MainActivity : ComponentActivity() {
                 ?.filter { it.isNotEmpty() }
                 ?.toSet()
                 .orEmpty()
-        graph.setDemo(DemoConfig(fixed, cancel))
+        graph.setDemo(DemoConfig(fixed, start != null, cancel))
         // `--es whenboat.demo.location 37795500,-122410000,10`: the injected fix (`Demo location`); absent, the default spot.
         graph.setDemoLocation(DemoLocation.parse(intent.getStringExtra(DemoConfig.EXTRA_LOCATION)))
     }
@@ -295,7 +300,7 @@ private fun Root(vm: AppViewModel) {
             shownAdvisory = state.advisory
             LaunchedEffect(state.nextChange, profile) {
                 val next = state.nextChange ?: return@LaunchedEffect
-                if (profile.clockFrozen) return@LaunchedEffect
+                if (!profile.appWaits) return@LaunchedEffect
                 delay(
                     java.time.Duration
                         .between(profile.now(), next)

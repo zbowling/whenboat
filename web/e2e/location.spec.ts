@@ -365,7 +365,8 @@ test("switching off forgets at once; on again asks again; Reset leaves it off", 
   const on = async (n: number) => {
     await openSettings(page);
     await page.getByRole("switch", { name: SWITCH }).check();
-    expect(await geoCalls(page)).toHaveLength(n);
+    // The request follows the permission query, a task or two after the switch: wait for it (it raced on a busy machine).
+    await expect.poll(async () => (await geoCalls(page)).length).toBe(n);
     await answerFix(page, NEAR_GATE);
     await save(page);
     await expect(detail(page)).toHaveText("Leave here by 5:30 · 6:05 ferry");

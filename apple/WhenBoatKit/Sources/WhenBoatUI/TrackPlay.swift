@@ -5,7 +5,9 @@ import WhenBoatKit
 // docs/design/studies/motion/spec-draft.md): a tap on a boat or the buoy makes
 // it bob faster and rock for two seconds, with a light haptic and a quiet
 // splash; a boat that has left lingers for `TrackConstants.lingerMinutes` as a
-// mirrored outline heading out to open water, then fades. Easter eggs: none
+// dimmed, mirrored outline that pulls clear of the pier within seconds and
+// then fades: it is on its way out the whole time, never a boat at the dock.
+// Easter eggs: none
 // carries information, none moves a boat along the track (x belongs to the
 // timetable), and nothing here is an accessibility element. Pure values, like
 // the rest of the motion model: the view supplies the frame time, the tap's
@@ -20,7 +22,10 @@ public enum TrackPlayful {
     public static let tapRockDegrees = 3.0
     /// `TAP_ROCK_PERIOD_SECONDS`: the rock's sine.
     public static let tapRockPeriod: TimeInterval = 0.8
-    /// `TAP_HOLD_SECONDS`: the wobble at full strength.
+    /// `TAP_ATTACK_SECONDS`: a wobble comes up to full strength over this (a
+    /// repeat tap rises from wherever it had eased to), so nothing jumps.
+    public static let tapAttack: TimeInterval = 0.15
+    /// `TAP_HOLD_SECONDS`: the wobble at full strength until this long after the tap.
     public static let tapHold: TimeInterval = 1.4
     /// `TAP_EASE_SECONDS`: then it eases back (ease-out); 2 s in all.
     public static let tapEase: TimeInterval = 0.6
@@ -34,16 +39,19 @@ public enum TrackPlayful {
     public static let splashAlertQuiet: TimeInterval = 3
     /// `LINGER_TURN_SECONDS`: at its departure the boat cross-fades into the mirrored outline, in place.
     public static let lingerTurn: TimeInterval = 0.6
-    /// `LINGER_DRIFT_POINTS`: it drifts this far from the pier across its window, at most.
-    public static let lingerDrift = 12.0
+    /// `LINGER_DRIFT_POINTS`: it pulls this far out from the berth, at most.
+    public static let lingerDrift = 18.0
+    /// `LINGER_DRIFT_SECONDS`: the pull-away, an ease-out (most of it in the first two seconds).
+    public static let lingerDriftSeconds: TimeInterval = 4
+    /// `LINGER_OPACITY`: the most it is ever drawn at. A boat that has left never looks like one in port.
+    public static let lingerOpacity = 0.55
     /// `LINGER_FADE_SECONDS`: it fades out over the last of its window.
-    public static let lingerFade: TimeInterval = 30
+    public static let lingerFade: TimeInterval = 60
+    /// `LINGER_HIDDEN_FADE_SECONDS`: a departed boat with no lingering outline drawn for it fades in place.
+    public static let lingerHiddenFade: TimeInterval = 0.2
 
     /// The whole wobble: hold, then ease.
     public static let tapSeconds = tapHold + tapEase
-    /// A wobble comes up to full strength over this (a repeat tap rises from
-    /// wherever it had eased to), so nothing jumps when it starts.
-    static let tapAttack: TimeInterval = 0.15
     /// The lamp buoy's middle above its waterline (15.8 pt above, 2.4 below): its target's center.
     static let buoyCenter = 6.7
 }
@@ -135,24 +143,37 @@ public struct TrackLinger: Hashable, Sendable {
     public var lingerUntil: Date
     /// Where it left from: the berth.
     public var from: Double
-    /// How far it may drift: 12 pt, less where the buoy is near (never nearer than `passGap` to it).
+    /// How far out it goes: 18 pt, less where the buoy is near (never nearer than `passGap` to it).
     public var maxDrift: Double
-    /// Reduce Motion: it stands at its full drift, with no turn and no fade, and is gone at once.
+    /// Reduce Motion: it stands at its full drift, dimmed, with no turn and no fade, and is gone at once.
     public var standing: Bool
     /// 0 → 1 as it appears: the turn at its departure, or a fade in where the clock puts it.
     public var appear: Tween
     /// Set when it is leaving early (a route flip, a boat drawn beside it, a track at rest).
     public var gone: Date?
+    /// Frame time its pull-away from the berth ends at: until then the foot draws every frame.
+    public var pullUntil: Date?
 
     /// Its place and opacity at the injected clock's `now`; nil once its window is over.
     public func pose(now: Date) -> (x: Double, opacity: Double)? {
         // Leaving early under Reduce Motion's cross-fade, it holds its pose while it fades.
         guard now < lingerUntil || (standing && gone != nil) else { return nil }
-        if standing { return (from - maxDrift, 1) }
-        let window = lingerUntil.timeIntervalSince(departedAt)
-        let p = window > 0 ? max(0, min(1, now.timeIntervalSince(departedAt) / window)) : 1
-        let fade = max(0, min(1, lingerUntil.timeIntervalSince(now) / TrackPlayful.lingerFade))
-        return (from - min(maxDrift, TrackPlayful.lingerDrift * p), fade)
+        if standing { return (from - maxDrift, TrackPlayful.lingerOpacity) }
+        return (from - maxDrift * Self.out(now.timeIntervalSince(departedAt)), Self.opacity(lingerUntil.timeIntervalSince(now)))
+    }
+
+    /// 0…1: how much of its drift it has made `seconds` after its departure.
+    /// An ease-out over `lingerDriftSeconds`, so open water shows between it
+    /// and the pier almost at once.
+    public static func out(_ seconds: TimeInterval) -> Double {
+        let p = max(0, min(1, seconds / TrackPlayful.lingerDriftSeconds))
+        return 1 - pow(1 - p, 3)
+    }
+
+    /// Its opacity with `left` seconds of its window to go: never above
+    /// `lingerOpacity`, and down to nothing over the last `lingerFade`.
+    public static func opacity(_ left: TimeInterval) -> Double {
+        TrackPlayful.lingerOpacity * max(0, min(1, left / TrackPlayful.lingerFade))
     }
 }
 

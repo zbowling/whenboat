@@ -69,7 +69,7 @@ final class TrackTests: XCTestCase {
     }
 
     /// 5:21 PM, a minute after the 5:20 left (motion spec §17.2): it lingers
-    /// as a mirrored outline heading out from the berth, with no label and
+    /// as a dimmed, mirrored outline clear of the pier, with no label and
     /// nothing spoken; the 6:05 is the boat the number is for, as it has been
     /// since 5:20:00. The rows already say the 5:20 departed.
     func testDepartedBoatLingers() throws {
@@ -81,7 +81,7 @@ final class TrackTests: XCTestCase {
         attach(app, "track-9-departed-lingers")
     }
 
-    /// 5:21:45 PM: the same boat three quarters of the way out, half faded.
+    /// 5:21:45 PM: the same boat with 15 s left, a quarter of its 55 %.
     func testDepartedBoatFades() throws {
         let app = launch("17:21:45")
         _ = answer(app, "Leave in 23 minutes. Leave work by 5:45 PM for the 6:05 PM ferry.")

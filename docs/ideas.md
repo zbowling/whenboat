@@ -256,9 +256,12 @@ says about the timetable.
 
 **Specified** in the motion spec's
 [§17](design/studies/motion/spec-draft.md#17-playful-touches-owner-request-2026-12-06).
-The engine half of the lingering boat (`track.departing`, a 2 minute window,
-proposed) is built and pinned in all three engines. The views, the haptic
-and the splash sound (and its synthesized asset) are not built yet.
+**Built** on Apple and Android in both apps (the tap's wobble, the haptic,
+the synthesized splash and the lingering boat); not on the web board, which
+draws no track. The engine half of the lingering boat (`track.departing`, a
+2 minute window, proposed) is pinned in all three engines. **Unverified:**
+nobody has heard the splash or felt the haptic on a device, the Mac click
+has not been driven, and Reduce Motion has not been checked on a device.
 
 - **Tap the boat:** it bobs faster for a moment and rocks a little side to
   side, then settles.
@@ -267,14 +270,17 @@ and the splash sound (and its synthesized asset) are not built yet.
   switch and the app's sound setting, and stay out of the way of the horn.
 - **A missed boat lingers:** after its departure time the boat turns away
   from the dock, stays for a minute or three as it heads out, then slowly
-  fades. Today it sails off behind the pier at departure.
+  fades. As built: a dimmed, mirrored outline that pulls clear of the pier
+  in its first two seconds, holds for a minute and fades over the next.
 
-Settled in §17: how the linger stays honest (a mirrored outline with no
-label, heading away from the pier, never one of the track's boats),
+Settled in §17: how the linger stays honest (a dimmed, mirrored outline
+with no label, clear of the pier within seconds, never one of the track's
+boats),
 haptics, Reduce Motion (no wobble, no linger animation), VoiceOver and
 TalkBack (decorative, not announced, not focusable). Still for the owner:
-whether 2 minutes is right, which way the boat heads, and how the splash
-sounds.
+whether 2 minutes is right, which way the boat heads, whether the dimmed
+pull-away and the quiet turn read right, whether the wobble is big enough,
+and how the splash sounds (it must not ship unheard).
 
 ## Languages
 

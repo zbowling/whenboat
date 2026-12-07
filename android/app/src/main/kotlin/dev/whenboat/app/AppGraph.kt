@@ -85,9 +85,17 @@ class Profile(
     val clock: Clock,
     /** Advisory banners: the live service's list, or none for the demo. */
     val advisories: AdvisorySource = NoAdvisories(),
+    /** Debug only (`whenboat.startNow`): the demo's clock was started at an instant and runs on. */
+    val clockRunning: Boolean = false,
 ) {
-    /** True for the demo's pinned clock: nothing should wait for time to pass. */
+    /**
+     * True for the demo's clock, pinned or running: it isn't the device's, so no alarm, widget update or
+     * background work should wait for its time to pass.
+     */
     val clockFrozen: Boolean get() = kind == ProfileKind.Demo
+
+    /** Whether the open app waits for the next change: live data, or the demo's running clock. Never the pinned one. */
+    val appWaits: Boolean get() = !clockFrozen || clockRunning
 
     /**
      * The saved settings with every terminal id as the timetable that answers
@@ -296,6 +304,7 @@ class AppGraph(
         r: ReminderStore,
         clock: Clock,
         advisories: AdvisorySource = NoAdvisories(),
+        clockRunning: Boolean = false,
     ) = Profile(
         kind = kind,
         timetable = t,
@@ -311,12 +320,14 @@ class AppGraph(
             ),
         clock = clock,
         advisories = advisories,
+        clockRunning = clockRunning,
     )
 
     fun demoConfig(): DemoConfig? {
         if (!BuildConfig.DEMO_ALLOWED || !demoPrefs.getBoolean("enabled", false)) return null
         return DemoConfig(
             fixedNow = Instant.ofEpochMilli(demoPrefs.getLong("fixedNow", DemoConfig.DEFAULT_FIXED_NOW.toEpochMilli())),
+            running = demoPrefs.getBoolean("running", false),
             cancelledTrips = demoPrefs.getStringSet("cancel", emptySet()).orEmpty(),
         )
     }
@@ -328,7 +339,13 @@ class AppGraph(
             factory.create(app, config),
             demoSettings,
             demoReminderStore,
-            Clock.fixed(config.fixedNow, ZoneOffset.UTC),
+            // Pinned, or (`whenboat.startNow`) started there and running: an offset of the one system clock.
+            if (config.running) {
+                Clock.offset(systemClock, Duration.between(systemClock.instant(), config.fixedNow))
+            } else {
+                Clock.fixed(config.fixedNow, ZoneOffset.UTC)
+            },
+            clockRunning = config.running,
         )
     }
 
@@ -339,6 +356,7 @@ class AppGraph(
         demoPrefs.edit {
             putBoolean("enabled", config != null)
             putLong("fixedNow", (config ?: DemoConfig()).fixedNow.toEpochMilli())
+            putBoolean("running", config?.running == true)
             putStringSet("cancel", config?.cancelledTrips.orEmpty())
         }
         if (config == null && current.kind == ProfileKind.Demo) current.reminders.clearAll()

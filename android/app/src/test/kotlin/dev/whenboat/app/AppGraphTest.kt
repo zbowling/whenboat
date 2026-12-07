@@ -395,4 +395,40 @@ class AppGraphTest {
         assertEquals(at, left.triggerAtMs)
         assertTrue(left.windowLengthMs in 1..Duration.ofMinutes(10).toMillis())
     }
+
+    /**
+     * Debug only, `whenboat.startNow`: the demo's clock starts at the instant and runs, so the open app waits
+     * for the next change (a departure can be watched), while alarms, widgets and background work still treat
+     * it as the demo's clock. `whenboat.fixedNow` stays pinned and waits for nothing.
+     */
+    @Test
+    fun theDemoClockCanBeStartedAndLeftRunning() {
+        val g = open(tmp.newFolder(), FakeService())
+        val start =
+            dev.whenboat.core.engine
+                .parseInstant("2026-12-07T17:19:50-08:00")
+        runBlocking {
+            g.setDemo(
+                dev.whenboat.app.data
+                    .DemoConfig(fixedNow = start, running = true),
+            )
+        }
+        val running = g.current
+        assertEquals(ProfileKind.Demo, running.kind)
+        assertTrue(running.clockFrozen && running.clockRunning && running.appWaits)
+        val first = running.now()
+        assertTrue(!first.isBefore(start) && Duration.between(start, first) < Duration.ofSeconds(30))
+        Thread.sleep(20)
+        assertTrue(running.now().isAfter(first), "time passes")
+        runBlocking {
+            g.setDemo(
+                dev.whenboat.app.data
+                    .DemoConfig(fixedNow = start),
+            )
+        }
+        val pinned = g.current
+        assertTrue(pinned.clockFrozen && !pinned.clockRunning && !pinned.appWaits)
+        assertEquals(start, pinned.now())
+        assertEquals(start, pinned.now())
+    }
 }
