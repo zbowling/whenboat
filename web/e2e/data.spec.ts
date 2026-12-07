@@ -20,7 +20,7 @@ test("reload with the API unreachable: answers from localStorage, never invents"
   await page.reload();
   await page.clock.pauseAt(new Date("2026-12-07T16:50:00-08:00"));
   await expect(headline(page)).toHaveText("Leave in 10 min");
-  await expect(detail(page)).toHaveText("Leave work by 5:00 · 5:20 ferry");
+  await expect(detail(page)).toHaveText("Leave by 5:00 · 5:20 ferry");
   await expect(page.locator("#net")).toHaveText(/^Can’t reach WhenBoat\. Using the timetable saved 4:4\d\.$/);
 });
 
@@ -158,7 +158,7 @@ test("first visit with no network and no bundled timetable: honest, no fabricate
   // Try again, with the API back.
   api.setOffline(false);
   await page.locator("#retry").click();
-  await expect(headline(page)).toHaveText("Leave in 17 min");
+  await expect(headline(page)).toHaveText("Leave in 22 min");
   await expect(page.locator("#status")).toBeHidden();
 });
 
@@ -214,8 +214,8 @@ test.describe("route counts: none in v1", () => {
     await expect(dialog.getByRole("link", { name: "Privacy" })).toBeVisible();
     // GPC changes nothing else: Settings still saves, nothing is sent.
     await page.locator("input[name=s-clock][value=h24]").check();
-    await page.locator("#s-save").click();
-    await expect(detail(page)).toHaveText("Leave work by 17:00 · 17:20 ferry");
+    await page.locator("#s-done").click();
+    await expect(detail(page)).toHaveText("Leave by 17:00 · 17:20 ferry");
     await page.waitForTimeout(300);
     expect(api.telemetry).toEqual([]);
     expect(problems).toEqual([]);
@@ -232,15 +232,12 @@ test("share link has only from/to, and no preference ever reaches a URL", async 
   await page.locator("#from").selectOption("sf-ferry-building");
   await page.locator("#to").selectOption("alameda-seaplane");
   await page.locator("#open-settings").click();
-  await page.locator("#s-commute").selectOption("__new");
-  await page.locator("#s-evening-place").fill("Quayside");
-  await page.locator("#s-evening-access").fill("37");
-  await page.locator("#s-evening-margin").fill("4");
-  await page.locator("#s-browse-access").fill("23");
+  await page.getByLabel("Time to San Francisco Ferry Building").selectOption("30");
+  await page.getByLabel("Arrive early at the terminal, minutes").fill("4");
   await page.locator("input[name=s-clock][value=h24]").check();
-  await page.locator("#s-save").click();
-  // 37 + 4 min: the 17:20 needed leaving at 16:39, so the answer is the 18:05.
-  await expect(detail(page)).toHaveText("Leave Quayside by 17:24 · 18:05 ferry");
+  await page.locator("#s-done").click();
+  // 30 + 4 min: the 17:20 needed leaving at 16:46, so the answer is the 18:05.
+  await expect(detail(page)).toHaveText("Leave by 17:31 · 18:05 ferry");
   await page.locator("#flip").click();
   await page.locator("#flip").click();
   await page.locator("#share").click();
@@ -252,8 +249,9 @@ test("share link has only from/to, and no preference ever reaches a URL", async 
   // Telemetry bodies carry no preference either.
   const all = [...seen, ...api.urls, page.url(), copied, JSON.stringify(api.telemetry)];
   for (const s of all) {
-    expect(s).not.toContain("Quayside");
-    expect(s).not.toMatch(/[?&](access|margin|place|label|clock|home|work|telemetry)=/i);
+    expect(s).not.toMatch(
+      /[?&](access|margin|place|label|clock|home|work|telemetry|pace|buffer|early|terminals?|minutes|location|near)=/i,
+    );
     for (const k of new URL(s.startsWith("http") ? s : "http://x/").searchParams.keys())
       expect(["from", "to"]).toContain(k);
   }
@@ -263,10 +261,11 @@ test("settings: reset clears everything stored on this device", async ({ page })
   await openBoard(page, { path: "/?from=sf-ferry-building&to=alameda-seaplane" });
   await page.locator("#to").selectOption("oakland"); // writes wb:route
   await page.locator("#open-settings").click();
-  await page.locator("#s-browse-access").fill("23");
-  await page.locator("#s-save").click(); // writes wb:prefs
+  await page.getByLabel("Arrive early at the terminal, minutes").fill("7"); // saved as it's typed
+  await page.locator("#s-done").click();
   const before = await page.evaluate(() => Object.keys(localStorage));
-  expect(before).toEqual(expect.arrayContaining(["wb:prefs", "wb:route"]));
+  // The trip picked is the last trip, a pick and (acted on) a remembered trip.
+  expect(before).toEqual(expect.arrayContaining(["wb:prefs", "wb:route", "wb:pick", "wb:trips"]));
   expect(before).not.toContain("wb:telemetry"); // no route counts in v1
   await page.locator("#open-settings").click();
   await page.locator("#s-reset").click();
@@ -275,7 +274,8 @@ test("settings: reset clears everything stored on this device", async ({ page })
   await expect(headline(page)).toHaveText("Choose your route");
   expect(new URL(page.url()).search).toBe("");
   const after = await page.evaluate(() => Object.keys(localStorage));
-  for (const k of ["wb:prefs", "wb:route", "wb:telemetry"]) expect(after).not.toContain(k);
+  for (const k of ["wb:prefs", "wb:route", "wb:telemetry", "wb:pick", "wb:trips", "wb:asked"])
+    expect(after).not.toContain(k);
 });
 
 test("reset with settings from an earlier build (route counts on): everything goes, nothing is sent after", async ({

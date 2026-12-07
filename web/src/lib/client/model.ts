@@ -3,9 +3,8 @@
 // segments included; this file only lays them out with captions and the
 // operator's name around them.
 
-import { estimateExpiry, evaluate, footnotePlan, hereBasis, nextTextChange, rowStatus } from "../engine/answer";
+import { estimateExpiry, evaluate, evaluateBoard, footnotePlan, nextTextChange, rowStatus } from "../engine/answer";
 import { type ConnectionRule, connections } from "../engine/connections";
-import { BROWSING_CAPTION, directionCaption, type DirectionChoice } from "../engine/direction";
 import { arrivalLabel, operatorRanges, rowDay } from "../engine/labels";
 import { absoluteDate, addDays, clockTime, dayLabel, fullTime, localDate, zonedInstant } from "../engine/time";
 import type { Here } from "../engine/travel";
@@ -87,16 +86,13 @@ export function rowsFor(
 ) {
   const tz = board.timeZone;
   const t = (ms: number) => clockTime(ms, tz, clock);
-  const today = localDate(now, tz);
-  const hb = here ? hereBasis(board, now, plan, here) : null;
-  const located = hb && hb.basis > hb.T ? hb : null;
+  // Each sailing exactly as the answer evaluates it (the commute model's
+  // basis and the location basis included), so a row's leave-by is the
+  // answer's.
+  const evaluated = evaluateBoard(board, now, plan, here);
   const words = new Map(answer?.rows.map((r) => [r.sailingId, r]));
-  return board.sailings.map((s): Row => {
-    const typed = evaluate(s, now, plan);
-    const e =
-      located && localDate(typed.effectiveDeparture, tz) === today
-        ? evaluate(s, now, located.located, located.fromDriveBand)
-        : typed;
+  return board.sailings.map((s, i): Row => {
+    const e = evaluated[i] ?? evaluate(s, now, plan);
     let kind: RowKind;
     if (e.retainUntil <= now) kind = "departed";
     else if (s.status === "cancelled") kind = "cancelled";
@@ -262,15 +258,6 @@ export function nextChange(answer: Answer, rows: ReturnType<typeof rowsFor>, now
   // Local midnight: "today" moves, so the window and labels do too.
   candidates.push(zonedInstant(addDays(localDate(now, timeZone), 1), 0, 0, timeZone));
   return Math.min(...candidates.filter((x) => x > now));
-}
-
-/**
- * The caption above the route, from the engine: `EVENING · AUTOMATIC`,
- * `MORNING · UNTIL 7:30`, `EVENING · OUTSIDE COMMUTE HOURS` for a commute;
- * `BROWSING` only for a route the rider picked without a commute.
- */
-export function caption(choice: DirectionChoice | null, timeZone: string, clock: Clock): string {
-  return choice ? directionCaption(choice, timeZone, clock) : BROWSING_CAPTION;
 }
 
 /**
@@ -465,12 +452,13 @@ export function statusLine(board: DepartureBoard, s: SyncState, now: number, clo
 
 /**
  * How the engine's headline is laid out in the answer panel, without changing
- * a word of it: `Leave in` / `Leave at` becomes the small blue lead and the
+ * a word of it: `Leave in` / `Leave at` (at the terminal, `Departs in` /
+ * `Departs at`) becomes the small blue lead and the
  * rest the big figure ("12 min", "1 hr 15 min", "6:50"); any other headline
  * ("Leave now", "No more boats today", "Timetable expired") is one line.
  */
 export function headlineLayout(s: string): { lead: string | null; figure: string | null; line: string | null } {
-  const m = /^(Leave (?:in|at)) (\S.*)$/.exec(s);
+  const m = /^((?:Leave|Departs) (?:in|at)) (\S.*)$/.exec(s);
   return m ? { lead: m[1] ?? null, figure: m[2] ?? null, line: null } : { lead: null, figure: null, line: s };
 }
 

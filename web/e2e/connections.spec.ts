@@ -54,13 +54,13 @@ test("the shuttle's timetable: the engine's line under a connecting row, heard i
 
   // Heard once, inside the row's one button: after the row words, before the reminder state.
   await expect(sailing(t, "W2").getByRole("button")).toHaveAccessibleName(
-    `5:15 PM ferry, leave by 5:00 PM, arrives at 5:22 PM. ${TWO_HEARD}. Remind me to leave`,
+    `5:15 PM ferry, leave by 5:05 PM, arrives at 5:22 PM. ${TWO_HEARD}. Remind me to leave`,
   );
   await expect(sailing(t, "W3").getByRole("button")).toHaveAccessibleName(
-    `5:45 PM ferry, leave by 5:30 PM, arrives at 5:52 PM. ${SOUTH_HEARD}. Remind me to leave`,
+    `5:45 PM ferry, leave by 5:35 PM, arrives at 5:52 PM. ${SOUTH_HEARD}. Remind me to leave`,
   );
   await expect(sailing(t, "W4").getByRole("button")).toHaveAccessibleName(
-    "6:15 PM ferry, leave by 6:00 PM, arrives at 6:22 PM. Remind me to leave",
+    "6:15 PM ferry, leave by 6:05 PM, arrives at 6:22 PM. Remind me to leave",
   );
   // The shown line (no AM/PM) is hidden from assistive tech, and isn't a stop of its own.
   await expect(sailing(t, "W2").locator("tr.conn")).toHaveAttribute("aria-hidden", "true");
@@ -72,7 +72,7 @@ test("the shuttle's timetable: the engine's line under a connecting row, heard i
   await expect(page.locator("#rows")).not.toContainText("For the");
   await expect(page.locator("#answer")).not.toContainText("For the");
   await expect(page.locator('#rows [data-sailing-row*=":W2:"]').getByRole("button")).toHaveAccessibleName(
-    "5:15 PM ferry, leave by 5:00 PM, arrives at 5:22 PM. Remind me to leave",
+    "5:15 PM ferry, leave by 5:05 PM, arrives at 5:22 PM. Remind me to leave",
   );
 
   // The whole row is the target: the line opens the 5:15's reminder sheet too.
@@ -87,14 +87,14 @@ test("the shuttle's timetable: the engine's line under a connecting row, heard i
 
   // Armed: the reminder state comes after the connection, and the alert itself never names the ferry.
   await page.locator("#r-arm").click();
-  await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 5:00 PM");
+  await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 5:05 PM");
   await page.keyboard.press("Escape");
   await expect(page.locator("#reminder")).toBeHidden();
   await expect(sailing(t, "W2").getByRole("button")).toHaveAccessibleName(
-    `5:15 PM ferry, leave by 5:00 PM, arrives at 5:22 PM. ${TWO_HEARD}. Reminder set for 5:00 PM. Edit or remove`,
+    `5:15 PM ferry, leave by 5:05 PM, arrives at 5:22 PM. ${TWO_HEARD}. Reminder set for 5:05 PM. Edit or remove`,
   );
   await expect(page.locator('#rows [data-sailing-row*=":W2:"]').getByRole("button")).toHaveAccessibleName(
-    "5:15 PM ferry, leave by 5:00 PM, arrives at 5:22 PM, reminder set for 5:00 PM. Edit or remove",
+    "5:15 PM ferry, leave by 5:05 PM, arrives at 5:22 PM, reminder set for 5:05 PM. Edit or remove",
   );
   await expect(lines(t)).toHaveText([TWO, SOUTH]);
   expect(problems).toEqual([]);
@@ -110,8 +110,8 @@ test("24-hour clock: the engine's 24 h line and heard line", async ({ page }) =>
 });
 
 test("a row without a button keeps its line, heard from a visually hidden span", async ({ page }) => {
-  // 5:05: the 5:15's leave time has passed; the row stays, with no button.
-  await openBoard(page, { path: SHUTTLE, at: "2026-12-07T17:05:00-08:00" });
+  // 5:06: the 5:15's leave time (5:05, the default 10 minutes) has passed; the row stays, with no button.
+  await openBoard(page, { path: SHUTTLE, at: "2026-12-07T17:06:00-08:00" });
   const row = sailing(today(page), "W2");
   await expect(row.getByRole("button")).toHaveCount(0);
   await expect(row.locator("td.l")).toContainText("past leave time");

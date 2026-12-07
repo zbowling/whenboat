@@ -29,6 +29,7 @@ import {
   zoneName,
 } from "./time";
 import { arrivalLabel } from "./labels";
+import { atTerminalText, rowBasis, travelFootnote } from "./pace";
 import {
   type Band,
   bandLabel,
@@ -300,6 +301,12 @@ export interface HereBasis {
   located: LeavePlan;
   /** A from-here leave-by comes from a drive band, whose minutes include parking: it takes the line allowance. */
   fromDriveBand: boolean;
+  /**
+   * The commute model (`plan.commute`): the rider is at the from-terminal
+   * and a boat they can take leaves today, so today's leave-bys are the
+   * departures themselves (basis 0, no buffer).
+   */
+  atGate: boolean;
 }
 
 const departsOn = (e: Evaluated, today: string, tz: string) => localDate(e.effectiveDeparture, tz) === today;
@@ -309,6 +316,35 @@ export function hereBasis(board: DepartureBoard, now: number, plan: Plan, here: 
   const today = localDate(now, tz);
   const T = plan.accessMinutes;
   const typedPrimary = catchable(board, now, { ...plan, line: null })[0] ?? null;
+  const commute = plan.commute ?? null;
+  if (commute) {
+    const near =
+      here !== null &&
+      typedPrimary !== null &&
+      departsOn(typedPrimary, today, tz) &&
+      typedPrimary.effectiveDeparture <= now + HERE_HORIZON_MINUTES * 60_000;
+    const band = here && bandUsable(here.band, here.mode, now) ? here.band : null;
+    const key = here ? { terminal: board.from.id, mode: here.mode, T } : null;
+    const held = here?.held && key && sameHoldKey(here.held.key, key) ? here.held : null;
+    const atGate =
+      commute.atFrom &&
+      board.sailings.some((s) => {
+        const e = evaluate(s, now, { accessMinutes: 0, marginMinutes: 0 });
+        return e.usable && e.effectiveDeparture > now && departsOn(e, today, tz);
+      });
+    return {
+      T,
+      typedPrimary,
+      near,
+      held,
+      basis: commute.basisMinutes,
+      band,
+      otherEnd: commute.suppressReach,
+      located: { ...plan, accessMinutes: commute.basisMinutes },
+      fromDriveBand: commute.basisDrives,
+      atGate,
+    };
+  }
   if (!here)
     return {
       T,
@@ -320,6 +356,7 @@ export function hereBasis(board: DepartureBoard, now: number, plan: Plan, here: 
       otherEnd: false,
       located: plan,
       fromDriveBand: false,
+      atGate: false,
     };
   const near =
     typedPrimary !== null &&
@@ -343,6 +380,7 @@ export function hereBasis(board: DepartureBoard, now: number, plan: Plan, here: 
     otherEnd,
     located: { ...plan, accessMinutes: basis },
     fromDriveBand: here.mode === "drive",
+    atGate: false,
   };
 }
 
@@ -350,7 +388,17 @@ export function hereBasis(board: DepartureBoard, now: number, plan: Plan, here: 
 function evaluateAll(board: DepartureBoard, now: number, plan: Plan, hb: HereBasis): Evaluated[] {
   const tz = board.timeZone;
   const today = localDate(now, tz);
+  const commute = plan.commute ?? null;
   return board.sailings.map((s) => {
+    if (commute) {
+      // Other days use the usual time; today's the basis, which below the usual time reaches only 90 minutes ahead.
+      const usual = evaluate(s, now, plan, commute.usualDrives);
+      if (!departsOn(usual, today, tz)) return usual;
+      if (hb.atGate) return evaluate(s, now, { accessMinutes: 0, marginMinutes: 0 });
+      const minutes = rowBasis({ basis: hb.basis, T: hb.T, effectiveDeparture: usual.effectiveDeparture, now });
+      if (minutes === hb.T && hb.basis !== hb.T) return usual;
+      return evaluate(s, now, hb.located, hb.fromDriveBand);
+    }
     const typed = evaluate(s, now, plan);
     return hb.basis > hb.T && departsOn(typed, today, tz) ? evaluate(s, now, hb.located, hb.fromDriveBand) : typed;
   });
@@ -434,13 +482,19 @@ export function computeAnswer(args: {
     state = "unverified";
   }
   const leaving = state === "leave" || state === "leaveNow";
+  const commute = plan.commute ?? null;
+  /** The at-the-terminal answer: the rider is at the gate and the answer is today's next boat. */
+  const atGate = hb.atGate && leaving && primary !== null && departsToday(primary);
   /** The answer's sailing has a from-here leave-by (`Leave here by`). */
-  const fromHere = hb.basis > hb.T && primary !== null && departsToday(primary);
+  const fromHere = commute
+    ? commute.fromBand && !hb.atGate && primary !== null && departsToday(primary)
+    : hb.basis > hb.T && primary !== null && departsToday(primary);
 
   // Reach classes: today's usable sailings in port whose leave time has passed, with a usable band.
   const reachOf = (e: Evaluated): "tight" | "cannot" | null => {
     const band = hb.band;
-    if (!band || hb.otherEnd || !e.usable || e.retainUntil <= now || e.leaveBy >= now || !departsToday(e)) return null;
+    if (!band || hb.otherEnd || hb.atGate || !e.usable || e.retainUntil <= now || e.leaveBy >= now || !departsToday(e))
+      return null;
     const later = all.some(
       (x) => x.usable && x.sailing.serviceDate === e.sailing.serviceDate && x.scheduled > e.scheduled,
     );
@@ -476,7 +530,15 @@ export function computeAnswer(args: {
     }
     // 2. The outgoing sailing whose leave time has passed but which has not left.
     if (missed)
-      notes.push(missedNote(missed, missedReach, here?.mode ?? null, hb.basis > hb.T && departsToday(missed), t));
+      notes.push(
+        missedNote(
+          missed,
+          missedReach,
+          here?.mode ?? null,
+          (commute ? commute.fromBand : hb.basis > hb.T) && departsToday(missed),
+          t,
+        ),
+      );
     if (leaving) {
       // 3. Estimate for the answer itself.
       if (p.estimate === "fresh" && p.predicted !== p.scheduled) {
@@ -540,7 +602,7 @@ export function computeAnswer(args: {
 
   const shown = (ms: number) => clockTime(ms, tz, clock);
   const heard = (ms: number) => fullTime(ms, tz, clock);
-  const headline = leaving
+  const headline0 = leaving
     ? headlineFor(secondsUntil(primary!.leaveBy, now), primary!.leaveBy, tz, clock)
     : state === "noMoreToday"
       ? "No more boats today"
@@ -549,15 +611,42 @@ export function computeAnswer(args: {
         : state === "expired"
           ? "Timetable expired"
           : "Timetable unverified";
-  const { detail, next: nextLine } = linesWith(shown);
+  const lines = linesWith(shown);
   const notes = notesWith(shown);
+  // At the terminal: the departure, in words (commute-model.md "At the terminal").
+  const gate = atGate
+    ? atTerminalText({
+        now,
+        departure: primary.effectiveDeparture,
+        ferry: primary.scheduled,
+        next:
+          second?.sailing.serviceDate === primary.sailing.serviceDate
+            ? {
+                ferry: second.scheduled,
+                arrival:
+                  second.sailing.scheduledArrival && arrivalLabel(second.sailing, now, tz, clock, "row") !== null
+                    ? parseInstant(second.sailing.scheduledArrival)
+                    : null,
+              }
+            : null,
+        accessTo: plan.accessTo === "dock" ? "dock" : "terminal",
+        timeZone: tz,
+        clock,
+      })
+    : null;
+  const headline = gate ? gate.headline : headline0;
+  const detail = gate ? gate.detail : lines.detail;
+  const nextLine = gate ? gate.next : lines.next;
   const zoneNote = deviceTimeZone !== tz ? `Times in ${zoneName(tz, now)}` : null;
 
   // The spoken answer (Kotlin's Speech.kt is the reference): day periods, ` · ` as `, `, one sentence.
   const said = (s: string) => s.replaceAll(" · ", ", ");
   const spokenNotes = notesWith(heard).map(said);
   let parts: string[];
-  if (leaving) {
+  if (gate) {
+    // `Departs in 8 minutes. You're at the terminal for the 5:20 PM ferry. Then …`, then the notes.
+    parts = [gate.spoken.replace(/\.$/, ""), ...spokenNotes];
+  } else if (leaving) {
     const p = primary!;
     parts = [
       spokenHeadline(secondsUntil(p.leaveBy, now), p.leaveBy, tz, clock),
@@ -581,6 +670,16 @@ export function computeAnswer(args: {
       const reach = reachOf(e);
       const words = rowStatus(e, now, board, clock, reach && here ? { kind: reach, mode: here.mode } : null);
       const arrival = reach === "cannot" ? null : arrivalLabel(e.sailing, now, tz, clock, "row");
+      // At the terminal a boat you can take says only when it arrives: no leave-by.
+      if (hb.atGate && e.usable && departsToday(e) && arrival)
+        return {
+          sailingId: e.sailing.id,
+          status: arrival.text,
+          spoken: arrival.spoken,
+          reach: null,
+          arrival: null,
+          arrivalSpoken: null,
+        };
       return {
         sailingId: e.sailing.id,
         ...words,
@@ -598,7 +697,29 @@ export function computeAnswer(args: {
   let fromHereLabel = false;
   /** The answer's sailing's line allowance, as the plan segment names it. */
   const answerLine = lineWords(primary?.lineMinutes ?? 0);
-  if (fromHere && here && hb.held) {
+  if (commute) {
+    // One number, the one the leave time used (commute-model.md "Footnote"); none at the terminal.
+    const usesBasis =
+      primary !== null &&
+      departsToday(primary) &&
+      rowBasis({ basis: hb.basis, T: hb.T, effectiveDeparture: primary.effectiveDeparture, now }) === hb.basis;
+    const basis = gate ? ({ kind: "atTerminal" } as const) : usesBasis ? commute.footnote : commute.usualFootnote;
+    const said = travelFootnote({
+      basis,
+      bufferMinutes: plan.marginMinutes,
+      accessTo: plan.accessTo === "dock" ? "dock" : "terminal",
+      timeZone: tz,
+      clock,
+      lineMinutes: primary?.lineMinutes ?? 0,
+    });
+    if (said) footnote.push(segment("plan", said.text, said.spoken));
+    // Whatever came from the travel table carries its attribution: an estimate, a learned usual time, a reach class.
+    const estimated =
+      basis.kind === "band" || basis.kind === "driveFloor" || (basis.kind === "usual" && basis.source === "learned");
+    bandShown = estimated || reachShown;
+    locationShown = basis.kind === "band" || basis.kind === "driveFloor" || reachShown;
+    fromHereLabel = hb.band !== null;
+  } else if (fromHere && here && hb.held) {
     const { current, label } = heldLabel(hb, here, tz, clock);
     footnote.push(
       segment(
@@ -649,6 +770,7 @@ export function computeAnswer(args: {
   return {
     state,
     timeZone: tz,
+    ...(gate ? { atTerminal: true } : {}),
     primary: primary
       ? {
           sailingId: primary.sailing.id,

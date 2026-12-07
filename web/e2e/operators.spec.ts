@@ -39,16 +39,14 @@ async function fits(page: Page) {
 test("the second operator's pair: its own timetable in the footnote, both operators credited", async ({ page }) => {
   const { problems } = await openLarkspur(page, `${MON}T16:51:00-08:00`);
   await expect(page.locator("#to-name")).toHaveText("Larkspur Ferry Terminal");
-  // 10 min to the terminal + 5 min margin: the 5:28 means leaving by 5:13.
-  await expect(headline(page)).toHaveText("Leave in 22 min");
-  await expect(detail(page)).toHaveText("Leave by 5:13 · 5:28 ferry");
+  // A new visitor, 10 min to the terminal and no buffer: the 5:28 means leaving by 5:18.
+  await expect(headline(page)).toHaveText("Leave in 27 min");
+  await expect(detail(page)).toHaveText("Leave by 5:18 · 5:28 ferry");
   // In departure order, whichever arrives first.
   expect((await rowTexts(page)).map((r) => r.slice(0, 4))).toEqual(["5:28", "5:38", "6:03"]);
   // Whose times these are: the pair's operator only, and never a demo marker on real data.
-  await expect(foot(page)).toHaveText("10 min to the terminal + 5 min margin · Golden Gate Ferry timetable");
-  await expect(heard(page)).toHaveText(
-    "10 minutes to the terminal, plus 5 minutes' margin. Golden Gate Ferry timetable",
-  );
+  await expect(foot(page)).toHaveText("10 min to the terminal · Golden Gate Ferry timetable");
+  await expect(heard(page)).toHaveText("10 minutes to the terminal. Golden Gate Ferry timetable");
   await expect(page.locator("#foot")).not.toContainText("San Francisco Bay Ferry");
   // This operator has no live updates: nothing claims any, and nothing warns.
   await expect(page.locator("#net")).toHaveText("");
@@ -77,12 +75,10 @@ test("the second operator's pair: its own timetable in the footnote, both operat
   expect(problems).toEqual([]);
 });
 
-test("estimate from my location: the second operator's gates have no estimate, and the footnote says so", async ({
-  page,
-}) => {
+test("use my location: the second operator's gates have no estimate, so the usual time answers", async ({ page }) => {
   // The travel table holds the first operator's gates at the shared terminal,
-  // so this pair has no table (`pairHere`): the typed plan answers, a fix near
-  // those gates is never used, and near departure the footnote says so.
+  // so this pair has no table (`pairHere`): the usual time answers, and a fix
+  // near those gates is never used for it.
   await stubGeolocation(page, { state: "granted" });
   await serveTravelTable(page);
   await openBoard(page, {
@@ -96,18 +92,18 @@ test("estimate from my location: the second operator's gates have no estimate, a
   await expect(page.locator("#to-name")).toHaveText("Larkspur Ferry Terminal");
   await expect(headline(page)).toHaveText("Leave in 22 min");
   await expect(detail(page)).toHaveText("Leave by 5:13 · 5:28 ferry");
-  await expect(foot(page)).toHaveText(
-    "10 min to the terminal + 5 min margin · no estimate from here · Golden Gate Ferry timetable",
-  );
-  await expect(heard(page)).toHaveText(
-    "10 minutes to the terminal, plus 5 minutes' margin. No estimate from here. Golden Gate Ferry timetable",
-  );
+  // This rider browsed with the old 10 + 5: the margin is now `Arrive early`.
+  await expect(foot(page)).toHaveText("10 min to the terminal + 5 min early · Golden Gate Ferry timetable");
+  await expect(heard(page)).toHaveText("10 minutes to the terminal, plus 5 minutes early. Golden Gate Ferry timetable");
 });
 
-test("every picker lists the terminals by name, Settings in the same order as the route pickers", async ({ page }) => {
+test("every picker lists the terminals by name, after `Closest to me`", async ({ page }) => {
   await open(page, OAKLAND, `${MON}T16:51:00-08:00`);
   const names = (sel: string) => page.locator(`${sel} option:not([disabled])`).allTextContents();
-  const from = await names("#from");
+  const all = await names("#from");
+  // The first row goes back to automatic (and is the one tap that asks for location).
+  expect(all[0]).toBe("Closest to me");
+  const from = all.slice(1);
   const sorted = [...from].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   expect(from).toEqual(sorted);
   // By name, not by id: `sausalito` sorts before `sf-ferry-building`.
@@ -115,18 +111,16 @@ test("every picker lists the terminals by name, Settings in the same order as th
   expect(from).toContain("Larkspur Ferry Terminal");
   const to = await names("#to");
   expect(to).toEqual([...to].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
-  // Settings, with no commute saved: the catalog's terminals, not the static page's list.
+  // Settings has no terminal picker: its one time row names the terminal on screen.
   await page.locator("#open-settings").click();
-  await expect(page.locator("#settings")).toBeVisible();
-  expect(await page.locator("#s-home option").allTextContents()).toEqual(from);
-  expect(await page.locator("#s-work option").allTextContents()).toEqual(from);
+  await expect(page.locator("#s-time-label")).toHaveText("Time to San Francisco Ferry Building");
 });
 
 test("the shared terminal's picker offers both operators' destinations, and each pair names its own", async ({
   page,
 }) => {
   await open(page, OAKLAND, `${MON}T16:51:00-08:00`);
-  await expect(foot(page)).toHaveText("10 min to the terminal + 5 min margin · San Francisco Bay Ferry timetable");
+  await expect(foot(page)).toHaveText("10 min to the terminal · San Francisco Bay Ferry timetable");
   const offered = await page
     .locator("#to option:not([disabled]):not([hidden])")
     .evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
@@ -142,7 +136,7 @@ test("the shared terminal's picker offers both operators' destinations, and each
     expect(offered).toContain(id);
   await page.locator("#to").selectOption("larkspur");
   await expect(page.locator("#to-name")).toHaveText("Larkspur Ferry Terminal");
-  await expect(foot(page)).toHaveText("10 min to the terminal + 5 min margin · Golden Gate Ferry timetable");
+  await expect(foot(page)).toHaveText("10 min to the terminal · Golden Gate Ferry timetable");
 });
 
 test("a carried-forward date: the boats as usual, 'usual schedule' in the footnote, and it fits at 320 px", async ({
@@ -152,13 +146,11 @@ test("a carried-forward date: the boats as usual, 'usual schedule' in the footno
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openLarkspur(page, `${MON14}T16:51:00-08:00`);
   // The same answer as any Monday: no warning, no "expired".
-  await expect(headline(page)).toHaveText("Leave in 22 min");
-  await expect(detail(page)).toHaveText("Leave by 5:13 · 5:28 ferry");
+  await expect(headline(page)).toHaveText("Leave in 27 min");
+  await expect(detail(page)).toHaveText("Leave by 5:18 · 5:28 ferry");
   await expect(page.locator("#net")).toHaveText("");
-  await expect(foot(page)).toHaveText("10 min to the terminal + 5 min margin · Golden Gate Ferry usual schedule");
-  await expect(heard(page)).toHaveText(
-    "10 minutes to the terminal, plus 5 minutes' margin. Golden Gate Ferry usual schedule",
-  );
+  await expect(foot(page)).toHaveText("10 min to the terminal · Golden Gate Ferry usual schedule");
+  await expect(heard(page)).toHaveText("10 minutes to the terminal. Golden Gate Ferry usual schedule");
   await fits(page);
   await page.screenshot({ path: info.outputPath("operators-carried-320.png") });
   // axe schedules its work with timers; let the paused fake clock run.
@@ -167,7 +159,7 @@ test("a carried-forward date: the boats as usual, 'usual schedule' in the footno
   expect(axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
   // The other operator's pair on the same day is from its feed.
   await open(page, OAKLAND, `${MON14}T09:00:00-08:00`);
-  await expect(foot(page)).toHaveText("10 min to the terminal + 5 min margin · San Francisco Bay Ferry timetable");
+  await expect(foot(page)).toHaveText("10 min to the terminal · San Francisco Bay Ferry timetable");
 });
 
 test("one operator's timetable ran out: its pair says so, the other operator's boats still answer", async ({
@@ -185,5 +177,5 @@ test("one operator's timetable ran out: its pair says so, the other operator's b
   await open(page, OAKLAND, `${JAN11}T08:00:00-08:00`);
   await expect(headline(page)).toHaveText(/^Leave (in|at) /);
   expect((await rowTexts(page))[0]).toMatch(/^10:30/);
-  await expect(foot(page)).toHaveText("10 min to the terminal + 5 min margin · San Francisco Bay Ferry timetable");
+  await expect(foot(page)).toHaveText("10 min to the terminal · San Francisco Bay Ferry timetable");
 });

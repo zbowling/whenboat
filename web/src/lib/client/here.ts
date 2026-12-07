@@ -1,54 +1,76 @@
 // The in-memory location state (docs/domain/travel-time.md, "What stays on
-// the device" and "Engine rules"): the latest fix, its bands, the last usable
-// band per terminal and mode (for `confident`) and the hold. Pure and
-// immutable: every transition returns a new state (the same rules as
-// Android's HereState). It lives only in HereSession's memory: never in
-// localStorage, sessionStorage, IndexedDB, a cache, a cookie, the URL, the
-// history, a log or a request, and its string and JSON forms are redacted.
+// the device"; docs/domain/commute-model.md sections 2 and 3): the latest
+// fix, its bands to the trip's terminals, the last usable band per terminal
+// and mode (for `agrees`), the travel hold (`paceHold`), the located
+// terminal (`nearHold`) and whether the rider is at a gate. Pure and
+// immutable: every transition returns a new state. It lives only in
+// HereSession's memory: never in localStorage, sessionStorage, IndexedDB, a
+// cache, a cookie, the URL, the history, a log or a request, and its string
+// and JSON forms are redacted. What a look writes to the trip memory (a
+// terminal id and the estimate's minutes) is taken from `HereView.look`,
+// never from here directly.
 
+import { atTerminal, type Located, located, type NearHold, nearHold, nearestTerminal } from "../engine/near";
+import { chooseMode, type PaceBand, type PaceHeld, paceHold } from "../engine/pace";
 import {
   type Band,
+  type BandDetail,
   bandUsable,
   type Fix,
-  type Held,
   type Here,
-  holdBasis,
-  type HoldKey,
   type Lookup,
   type OffReason,
   type TravelBand,
+  travelBandDetail,
   type TravelMode,
   type TravelTable,
-  travelBand,
 } from "../engine/travel";
 import type { Access } from "./location";
 
 /**
- * The route a location state is for: its terminals, the way the rider gets
- * there, today's typed minutes `T` (the hold's key), whether they are the
- * rider's own for a known origin, the parking for a drive (null: the
- * table's park-and-walk) and the typed answer's `near`. Terminal ids and
- * minutes only.
+ * The trip a location state is for: its terminals, the rider's way of
+ * getting there (`Getting there`; `other` for a terminal they reach their
+ * own way), whether `Not walking?` was answered, the usual time `T` and the
+ * pace (the hold's key), and the usual-time answer's `near`. Terminal ids,
+ * minutes and settings only.
  */
 export interface HereRoute {
   from: string;
   to: string;
-  /** Walk and drive have a table; bike and transit keep typed minutes (no estimate, no request). */
-  mode: string;
+  setting: string;
+  asked: boolean;
   T: number;
-  ownMinutes: boolean;
-  parking: number | null;
+  pace: string;
   near: boolean;
 }
 
-/** The modes the travel table estimates. */
-export const estimated = (mode: string): mode is TravelMode => mode === "walk" || mode === "drive";
+interface Found {
+  lookup: Lookup;
+  detail: BandDetail | null;
+}
 
-/** One lookup's inputs besides the fix: parking only changes a drive's band. */
-const layer = (terminal: string, mode: TravelMode, parking: number | null) =>
-  `${terminal}|${mode}|${mode === "drive" ? (parking ?? "") : ""}`;
+/** What the board reads of the state for one trip. */
+export interface HereView {
+  /** The engine's `here` (reach classes, demo markers): null with no estimate mode or no grant. */
+  here: Here | null;
+  mode: TravelMode | "none";
+  /** Offer `Not walking?` (pace.ts `chooseMode`). */
+  askMode: boolean;
+  held: PaceHeld | null;
+  /** The current usable band to the from-terminal in `mode`. */
+  hereBand: PaceBand | null;
+  /** The walk setting with no usable walk band and a usable drive band: that band. */
+  beyondWalkDrive: PaceBand | null;
+  /** near.ts `atTerminal` for the current fix while it is fresh. */
+  atTerminal: string | null;
+  /** With `atTerminal`: the first instant the fix it comes from is no longer fresh (the board redraws then). */
+  atTerminalUntil: number | null;
+}
 
-const holdKey = (r: HereRoute, mode: TravelMode): HoldKey => ({ terminal: r.from, mode, T: r.T });
+const MODES: readonly TravelMode[] = ["walk", "drive"];
+const layer = (terminal: string, mode: TravelMode) => `${terminal}|${mode}`;
+/** A fix says where the rider is for as long as a walk band is usable (120 s). */
+const FIX_FRESH_MS = 120_000;
 
 type Demo = Here["demo"];
 const NO_DEMO: Demo = Object.freeze({ table: false, location: false });
@@ -57,40 +79,55 @@ export const REDACTED = "Here(redacted)";
 
 export class HereState {
   /** Nothing known: the switch was just turned on, the page just loaded, or the state was dropped. */
-  static readonly EMPTY = new HereState(null, false, null, new Map(), new Map(), null);
+  static readonly EMPTY = new HereState(null, false, null, new Map(), new Map(), null, null, null, null);
 
   /** The fix the bands come from, and how the demo marks them (a synthetic table, an injected fix). */
   readonly #latest: { fix: Fix; demo: Demo } | null;
   /** Why the last attempt gave nothing to look up (`noFix`, `noTable`), until the next fix. */
   readonly #failure: OffReason | null;
-  /** Bands from the current fix, computed once per terminal, mode and parking. */
-  readonly #lookups: ReadonlyMap<string, Lookup>;
-  /** The last fix's bands per terminal and mode: the `previous` a lookup's `confident` reads. */
+  /** Bands from the current fix, computed once per terminal and mode. */
+  readonly #lookups: ReadonlyMap<string, Found>;
+  /** The last fix's bands per terminal and mode: the `previous` a lookup's `agrees` reads. */
   readonly #previous: ReadonlyMap<string, Band>;
+  /** The located terminal as `nearHold` left it. */
+  readonly #near: NearHold | null;
+  /** `atTerminal` for the current fix. */
+  readonly #at: string | null;
+  /** The visit's way of getting to a terminal: `auto` keeps its first, and an expired band keeps the hold's key. */
+  readonly #modeOf: { terminal: string; setting: string; mode: TravelMode } | null;
 
   private constructor(
     latest: { fix: Fix; demo: Demo } | null,
     /** A fix is on its way (at most 15 s once the browser has the permission). */
     readonly attempting: boolean,
     failure: OffReason | null,
-    lookups: ReadonlyMap<string, Lookup>,
+    lookups: ReadonlyMap<string, Found>,
     previous: ReadonlyMap<string, Band>,
-    /** The hold as holdBasis left it. */
-    readonly held: Held | null,
+    /** The travel hold as paceHold left it. */
+    readonly held: PaceHeld | null,
+    near: NearHold | null,
+    at: string | null,
+    modeOf: { terminal: string; setting: string; mode: TravelMode } | null,
   ) {
     this.#latest = latest;
     this.#failure = failure;
     this.#lookups = lookups;
     this.#previous = previous;
+    this.#near = near;
+    this.#at = at;
+    this.#modeOf = modeOf;
   }
 
   private copy(c: {
     latest?: { fix: Fix; demo: Demo } | null;
     attempting?: boolean;
     failure?: OffReason | null;
-    lookups?: ReadonlyMap<string, Lookup>;
+    lookups?: ReadonlyMap<string, Found>;
     previous?: ReadonlyMap<string, Band>;
-    held?: Held | null;
+    held?: PaceHeld | null;
+    near?: NearHold | null;
+    at?: string | null;
+    modeOf?: { terminal: string; setting: string; mode: TravelMode } | null;
   }): HereState {
     return new HereState(
       c.latest === undefined ? this.#latest : c.latest,
@@ -99,6 +136,9 @@ export class HereState {
       c.lookups ?? this.#lookups,
       c.previous ?? this.#previous,
       c.held === undefined ? this.held : c.held,
+      c.near === undefined ? this.#near : c.near,
+      c.at === undefined ? this.#at : c.at,
+      c.modeOf === undefined ? this.#modeOf : c.modeOf,
     );
   }
 
@@ -122,17 +162,28 @@ export class HereState {
     return this.#latest !== null;
   }
 
+  /** The current fix still says where the rider is. */
+  fresh(now: number): boolean {
+    return this.#latest !== null && now - this.#latest.fix.observedAt <= FIX_FRESH_MS;
+  }
+
   /**
    * A new fix arrived: its bands replace the last fix's, which become the
-   * `previous` bands for `confident`, then the lookup event for `route`
-   * (none when no route is on screen).
+   * `previous` bands, then the closest terminal (`nearestTerminal` →
+   * `nearHold`), the gate test (`atTerminal`) and the lookup for `route`
+   * (none when no trip is on screen).
    */
   locatedAt(fix: Fix, table: TravelTable | null, route: HereRoute | null, now: number): HereState {
     const previous = new Map(this.#previous);
-    for (const [k, v] of this.#lookups) {
-      if (!v.band) continue;
-      const [terminal, mode] = k.split("|");
-      previous.set(`${terminal}|${mode}`, v.band);
+    for (const [k, v] of this.#lookups) if (v.lookup.band) previous.set(k, v.lookup.band);
+    let near = this.#near;
+    let at: string | null = null;
+    try {
+      // A browser's grant is all or nothing: there is no approximate grant to read, so accuracy alone gates it.
+      near = nearHold(near, { event: "fix", result: nearestTerminal({ table, fix, grant: "precise", now }) });
+      at = atTerminal({ table, fix, grant: "precise", now });
+    } catch {
+      // A table the engine can't read is no table: nothing located, never a board that stops drawing.
     }
     const next = this.copy({
       latest: { fix, demo: { table: table?.synthetic === true, location: fix.injected } },
@@ -140,116 +191,222 @@ export class HereState {
       failure: null,
       lookups: new Map(),
       previous,
+      near,
+      at,
     });
     return route ? next.lookedUp(table, route, now) : next;
   }
 
+  #band(terminal: string, mode: TravelMode, now: number): PaceBand | null {
+    const found = this.#lookups.get(layer(terminal, mode));
+    const band = found?.lookup.band;
+    if (!band || !found.detail || !bandUsable(band, mode, now)) return null;
+    return {
+      loMinutes: band.loMinutes,
+      hiMinutes: band.hiMinutes,
+      reachMinutes: band.reachMinutes,
+      observedAt: band.observedAt,
+      ...found.detail,
+    };
+  }
+
+  /** The way of getting to `route.from` this visit, whether to offer `Not walking?`, and what to remember. */
+  #choose(route: HereRoute, now: number) {
+    const walkBand = this.#band(route.from, "walk", now);
+    const driveBand = this.#band(route.from, "drive", now);
+    const fresh = chooseMode({ setting: route.setting, walkBand, driveBand, gettingThereAsked: route.asked });
+    const kept =
+      this.#modeOf && this.#modeOf.terminal === route.from && this.#modeOf.setting === route.setting
+        ? this.#modeOf.mode
+        : null;
+    // `auto` keeps the visit's first mode for a terminal; any setting keeps its mode while the band has expired.
+    const mode: TravelMode | "none" =
+      route.setting === "auto" && kept ? kept : fresh.mode !== "none" ? fresh.mode : (kept ?? "none");
+    return { mode, askMode: fresh.askMode, walkBand, driveBand };
+  }
+
   /**
-   * A lookup finished: the bands for `route`'s two terminals from the
-   * current fix (computed once per terminal, mode and parking), then
-   * holdBasis with the band to the from-terminal. Also run whenever the
-   * route, `T`, mode or `near` may have changed without a new fix: holdBasis
-   * is idempotent. A route with no table (bike, transit) drops the hold, as
-   * any other key does.
+   * A lookup finished: the bands for `route`'s terminals from the current
+   * fix (computed once per terminal and mode; the from-terminal in both
+   * modes, since `chooseMode` reads both), then `paceHold` with the band in
+   * the chosen mode. Also run whenever the trip, `T`, the pace or `near` may
+   * have changed without a new fix: paceHold is idempotent.
    */
   lookedUp(table: TravelTable | null, route: HereRoute, now: number): HereState {
-    const mode = route.mode;
-    if (!estimated(mode)) return this.held ? this.copy({ held: null }) : this;
     const fix = this.#latest?.fix;
     let lookups = this.#lookups;
     if (fix) {
       for (const terminal of new Set([route.from, route.to])) {
-        const k = layer(terminal, mode, route.parking);
-        if (lookups.has(k)) continue;
-        const earlier = this.#previous.get(`${terminal}|${mode}`);
-        let result: Lookup;
-        try {
-          result = travelBand({
-            table,
-            terminal,
-            mode,
-            fix,
-            now,
-            parking: mode === "drive" ? route.parking : null,
-            previous: earlier && bandUsable(earlier, mode, now) ? earlier : null,
-          });
-        } catch {
-          // A table the engine can't read (a layer of the wrong size, say) is no
-          // table: the typed answer, never a board that stops drawing. The error
-          // carries no position, and nothing is logged.
-          result = { off: "noTable", band: null };
+        for (const mode of MODES) {
+          const k = layer(terminal, mode);
+          if (lookups.has(k)) continue;
+          const earlier = this.#previous.get(k);
+          let result: Found;
+          try {
+            result = travelBandDetail({
+              table,
+              terminal,
+              mode,
+              fix,
+              now,
+              // The table's own park-and-walk minutes: the rider's parking stepper is gone.
+              parking: null,
+              previous: earlier && bandUsable(earlier, mode, now) ? earlier : null,
+            });
+          } catch {
+            // A table the engine can't read (a layer of the wrong size, say) is no
+            // table: the usual time, never a board that stops drawing. The error
+            // carries no position, and nothing is logged.
+            result = { lookup: { off: "noTable", band: null }, detail: null };
+          }
+          lookups = new Map(lookups).set(k, result);
         }
-        lookups = new Map(lookups).set(k, result);
       }
     }
-    const band = lookups.get(layer(route.from, mode, route.parking))?.band ?? null;
-    const held = holdBasis(this.held, {
-      event: "lookup",
-      now,
-      key: holdKey(route, mode),
-      ownMinutes: route.ownMinutes,
+    const withLookups = lookups === this.#lookups ? this : this.copy({ lookups });
+    const { mode } = withLookups.#choose(route, now);
+    if (mode === "none") return withLookups.held ? withLookups.copy({ held: null }) : withLookups;
+    const modeOf =
+      this.#modeOf?.terminal === route.from && this.#modeOf.setting === route.setting && this.#modeOf.mode === mode
+        ? this.#modeOf
+        : { terminal: route.from, setting: route.setting, mode };
+    const held = paceHold(withLookups.held, {
+      event: "fix",
+      key: { terminal: route.from, mode, T: route.T, pace: route.pace },
       near: route.near,
-      band,
+      band: withLookups.#band(route.from, mode, now),
     });
-    return lookups === this.#lookups && held === this.held ? this : this.copy({ lookups, held });
+    return held === withLookups.held && modeOf === this.#modeOf ? withLookups : withLookups.copy({ held, modeOf });
   }
 
-  /** The main screen became visible: a hold more than 15 min after its band is released. */
-  shown(route: HereRoute, now: number): HereState {
-    const mode = route.mode;
-    if (!estimated(mode)) return this.held ? this.copy({ held: null }) : this;
-    const held = holdBasis(this.held, { event: "show", now, key: holdKey(route, mode) });
-    return held === this.held ? this : this.copy({ held });
+  /** The main screen became visible: a hold more than 15 min after its band is released, and the located terminal is carried, unconfirmed. */
+  shown(now: number): HereState {
+    const held = this.held ? paceHold(this.held, { event: "show", key: this.held.key, now }) : null;
+    const near = nearHold(this.#near, { event: "show", now });
+    return this.copy({ held, near, modeOf: held ? this.#modeOf : null });
   }
 
   /** The current fix's band to `route`'s from-terminal while usable (the re-fix timer reads it). */
-  usableBand(route: HereRoute, now: number): Band | null {
-    const mode = route.mode;
-    if (!estimated(mode)) return null;
-    const band = this.#lookups.get(layer(route.from, mode, route.parking))?.band ?? null;
-    return bandUsable(band, mode, now) ? band : null;
+  usableBand(route: HereRoute, now: number): { band: PaceBand; mode: TravelMode } | null {
+    const { mode } = this.#choose(route, now);
+    if (mode === "none") return null;
+    const band = this.#band(route.from, mode, now);
+    return band ? { band, mode } : null;
   }
 
   /**
-   * The engine's `here` for `route` (docs/domain/travel-time.md, "Off and
-   * fallbacks"): null for a mode with no table (every rule as without
-   * location); off for a denied grant, with no hold (basis `T`, no
-   * segment); a usable band; `noFix`/`noTable` after an attempt with nothing
-   * usable; the lookup's own reason; `pending` while the first fix comes.
-   * The hold stays in memory under its own rules and applies again once the
-   * grant is back.
+   * One more fix 20 s on would settle something: a terminal waiting in
+   * `nearHold` for its second fix, or a precise band that doesn't agree yet
+   * (commute-model.md, "A confirming fix").
    */
-  here(route: HereRoute, access: Access, now: number): Here | null {
-    const mode = route.mode;
-    if (!estimated(mode)) return null;
+  wantsConfirm(route: HereRoute | null, now: number): boolean {
+    if (!this.fresh(now)) return false;
+    if (this.#near?.challenger) return true;
+    const u = route ? this.usableBand(route, now) : null;
+    return u !== null && u.band.precise && !u.band.agrees;
+  }
+
+  /**
+   * The closest terminal waits for its confirming fix (`nearHold` holds a
+   * challenger and no terminal yet), while the fix is fresh.
+   */
+  waitingForTerminal(now: number): boolean {
+    return this.fresh(now) && this.#near !== null && this.#near.challenger !== null && this.#near.terminal === null;
+  }
+
+  /** When the current fix was taken (epoch ms), for the confirming fix's 20 s. */
+  get observedAt(): number | null {
+    return this.#latest?.fix.observedAt ?? null;
+  }
+
+  /** What `chooseTrip` is given (near.ts `located`): null without the grant. */
+  where(access: Access): Located | null {
+    return access === "denied" ? null : located(this.#near);
+  }
+
+  /** The located terminal's id for the picker's `Closest to me` row, or null. */
+  closest(access: Access): string | null {
+    return access === "denied" ? null : (this.#near?.terminal ?? null);
+  }
+
+  /**
+   * Everything the board reads for `route`: the engine's `here` (off for a
+   * denied grant; a usable band; `noFix`/`noTable` after an attempt with
+   * nothing usable; the lookup's own reason; `pending` while the first fix
+   * comes), the way of getting there, the hold, the current band and the
+   * gate test. The hold stays in memory under its own rules.
+   */
+  view(route: HereRoute, access: Access, now: number): HereView {
+    const none: HereView = {
+      here: null,
+      mode: "none",
+      askMode: false,
+      held: null,
+      hereBand: null,
+      beyondWalkDrive: null,
+      atTerminal: null,
+      atTerminalUntil: null,
+    };
+    if (access === "denied") return none;
+    const { mode, askMode, walkBand, driveBand } = this.#choose(route, now);
+    const at = this.fresh(now) ? this.#at : null;
+    const atTerminalUntil = at !== null && this.#latest ? this.#latest.fix.observedAt + FIX_FRESH_MS + 1 : null;
+    if (mode === "none")
+      return {
+        ...none,
+        askMode,
+        beyondWalkDrive: route.setting !== "other" && askableWalk(route.setting) && !walkBand ? driveBand : null,
+        atTerminal: at,
+        atTerminalUntil,
+      };
     const demo = this.#latest?.demo ?? NO_DEMO;
-    const off = (offReason: OffReason, held: Held | null): Here => ({
+    const held = this.held;
+    // The engine's reach classes and the reminder sheet read the hold in travel.ts' shape.
+    const legacyHeld =
+      held?.source === "band" && held.key.terminal === route.from && held.key.mode === mode && held.key.T === route.T
+        ? {
+            key: { terminal: route.from, mode, T: route.T },
+            basisMinutes: held.minutes,
+            band: { ...held.band, confident: held.band.precise || held.band.agrees },
+          }
+        : null;
+    const off = (offReason: OffReason): Here => ({
       mode,
       status: "off",
       offReason,
       band: null,
       other: null,
-      held,
+      held: legacyHeld,
       demo,
     });
-    if (access === "denied") return off("denied", null);
-    const found = this.#lookups.get(layer(route.from, mode, route.parking));
-    const other = this.#lookups.get(layer(route.to, mode, route.parking))?.band ?? null;
+    const found = this.#lookups.get(layer(route.from, mode))?.lookup;
+    const other = this.#lookups.get(layer(route.to, mode))?.lookup.band ?? null;
     const banded = (band: TravelBand): Here => ({
       mode,
       status: "band",
       offReason: null,
       band,
       other,
-      held: this.held,
+      held: legacyHeld,
       demo: band.demo,
     });
-    if (found?.band && bandUsable(found.band, mode, now)) return banded(found.band);
-    if (this.#failure) return off(this.#failure, this.held);
-    if (found?.off) return off(found.off, this.held);
+    let here: Here;
+    if (found?.band && bandUsable(found.band, mode, now)) here = banded(found.band);
+    else if (this.#failure) here = off(this.#failure);
+    else if (found?.off) here = off(found.off);
     // Expired, and a new fix may be on its way: the engine ignores the band and keeps the hold.
-    if (found?.band) return banded(found.band);
-    return { mode, status: "pending", offReason: null, band: null, other: null, held: this.held, demo };
+    else if (found?.band) here = banded(found.band);
+    else here = { mode, status: "pending", offReason: null, band: null, other: null, held: legacyHeld, demo };
+    return {
+      here,
+      mode,
+      askMode,
+      held,
+      hereBand: this.#band(route.from, mode, now),
+      beyondWalkDrive: null,
+      atTerminal: at,
+      atTerminalUntil,
+    };
   }
 
   toString(): string {
@@ -269,3 +426,6 @@ export class HereState {
     return REDACTED;
   }
 }
+
+/** The walk setting, or one this build doesn't know (it counts as walk, as in `chooseMode`). */
+const askableWalk = (setting: string) => setting !== "auto" && setting !== "drive" && setting !== "other";

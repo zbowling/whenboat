@@ -150,7 +150,7 @@ for (const width of [720, 744, 768, 820, 834, 1024]) {
     for (const td of await page.locator("#rows td.l").all()) expect(await lines(td)).toBe(1);
     expect(await arrivalJoins(page.locator("#rows"))).toEqual(["inline", "inline", "inline"]);
     expect(await lines(page.locator("#headline .figure"))).toBe(1);
-    // The answer's detail keeps one line: never "Leave work by 5:00 · 5:20 / ferry".
+    // The answer's detail keeps one line: never "Leave by 5:00 · 5:20 / ferry".
     expect(await lines(page.locator("#detail"))).toBe(1);
     expect(await brokenWords(page.locator(".route"))).toEqual([]);
     expect(await noHorizontalScroll(page)).toBe(true);
@@ -292,25 +292,25 @@ test("22 px text at 390 px: the TO chevron stays with the name and the filled do
 });
 
 for (const font of [16, 28])
-  test(`settings at ${font} px text: terminal pickers show the full name, never cut off`, async ({ page }) => {
+  test(`settings at ${font} px text: the terminal's time names it in full, never cut off`, async ({ page }) => {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Page.setFontSizes", { fontSizes: { standard: font, fixed: 13 } });
     await openBoard(page, { prefs: COMMUTE_PREFS });
     await page.locator("#open-settings").click();
-    const face = page.locator('[data-face-for="s-home"]');
-    await expect(face).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
-    // The face wraps instead of clipping, and the real select still covers it.
-    expect(await face.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-    expect(await brokenWords(face)).toEqual([]);
-    const select = (await page.locator("#s-home").boundingBox())!;
-    const shown = (await page.locator(".pick-box", { has: page.locator("#s-home") }).boundingBox())!;
-    expect(Math.abs(select.height - shown.height)).toBeLessThan(1);
-    await expect(page.locator('[data-face-for="s-work"]')).toHaveText("San Francisco Ferry Building");
-    await expect(page.locator('[data-face-for="s-commute"]')).toHaveText("Alameda Seaplane ⇄ San Francisco");
-    // Picking from the real select updates what's shown.
-    await page.locator("#s-work").selectOption("oakland");
-    await expect(page.locator('[data-face-for="s-work"]')).toHaveText("Oakland Ferry Terminal");
-    await expect(page.locator('[data-face-for="s-commute"]')).toHaveText("Alameda Seaplane ⇄ Oakland");
+    // The one typed-time row is for the terminal on screen, by its full name.
+    const label = page.locator("#s-time-label");
+    await expect(label).toHaveText("Time to San Francisco Ferry Building");
+    expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    expect(await brokenWords(label)).toEqual([]);
+    const dialog = (await page.locator("#settings").boundingBox())!;
+    for (const sel of ["#s-time-select", "#s-buffer", "#s-moved", "#s-trips"]) {
+      const box = (await page.locator(sel).boundingBox())!;
+      expect(box.x, sel).toBeGreaterThanOrEqual(dialog.x);
+      expect(box.x + box.width, sel).toBeLessThanOrEqual(dialog.x + dialog.width + 0.5);
+    }
+    // The remembered trips wrap whole too.
+    await page.locator("#s-trips summary").click();
+    for (const row of await page.locator("#s-trips-list .trip-title").all()) expect(await brokenWords(row)).toEqual([]);
     expect(await noHorizontalScroll(page)).toBe(true);
   });
 
@@ -359,7 +359,8 @@ for (const width of [390, 195]) {
     await openBoard(page, { prefs: locationPrefs() });
     await answerFix(page, FAR_SHORE);
     const foot = page.locator("#foot-shown");
-    await expect(foot).toContainText("29–59 min walk from here + 5 min margin");
+    // One number, the one the leave time used (commute-model.md, "Footnote").
+    await expect(foot).toContainText("59 min walk from here + 5 min early");
     await expect(foot).toContainText("© OpenStreetMap contributors");
     expect(await brokenWords(foot)).toEqual([]);
     expect(await linesStartingWithDot(foot)).toEqual([]);

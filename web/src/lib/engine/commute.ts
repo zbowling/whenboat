@@ -1,0 +1,350 @@
+// The commute model joined to the answer (docs/domain/commute-model.md
+// sections 3 and 8): the plan a trip's answer takes, built from the pace
+// functions, the board summary chooseTrip reads, and the migration from
+// saved commutes. Pure: no I/O, no clock.
+//
+// NOT PINNED BY FIXTURES YET. Fixture plans E (answers with a pace) and H
+// (`tripFromCommutes`) are still to be written in service/fixtures, so
+// nothing here has a golden file. web/test/commute-answer.test.ts and
+// web/test/commute-migration.test.ts check it against the worked examples
+// and tables written by hand in commute-model.md; where that page leaves a
+// choice open, the conservative reading is built and named in a comment.
+
+import {
+  atFrom,
+  beyondWalkBasis,
+  type PaceBand,
+  paceBasis,
+  type PaceBandMinutes,
+  type PaceHeld,
+  type Usual,
+} from "./pace";
+import { addDays } from "./time";
+import type { TravelMode } from "./travel";
+import { type Entry, lastDeparture, type TripBoard, type TripPair } from "./trip";
+import type { DepartureBoard, Plan, PlanCommute, PlanFootnote, PlanLine } from "./types";
+
+// ─── The plan ───
+
+export interface CommuteNow {
+  /** The trip's from-terminal. */
+  from: string;
+  /** pace.ts `usualMinutes` for it. */
+  usual: Usual;
+  pace: string;
+  /** `Arrive early`; null or negative counts as 0. */
+  bufferMinutes: number | null;
+  accessTo: "terminal" | "dock";
+  /** The from-terminal's boarding-line windows, or null. */
+  line: PlanLine | null;
+  /** pace.ts `chooseMode`'s mode for this visit. */
+  mode: TravelMode | "none";
+  /** The usual-time answer's boat departs today within the 90-minute horizon. */
+  near: boolean;
+  /** The hold as pace.ts `paceHold` left it (a hold with another key counts as none). */
+  held: PaceHeld | null;
+  /** The current usable band to the from-terminal in `mode`, or null. */
+  hereBand: PaceBand | null;
+  /** Beyond the walk table (the walk setting, no usable walk band): the usable drive band, else null. */
+  beyondWalkDrive: PaceBandMinutes | null;
+  /** near.ts `atTerminal` for the current fix, or null. */
+  atTerminal: string | null;
+  /**
+   * The rider has said they drive (`Getting there` is `Drive` or `Walk or
+   * drive`): a typed or default usual time then takes the terminal's
+   * boarding-line allowance, as a drive's own minutes always did. Absent or
+   * false: only a learned drive time and a drive band take it.
+   */
+  drives?: boolean;
+}
+
+const sameKey = (held: PaceHeld, from: string, mode: TravelMode, T: number, pace: string) =>
+  held.key.terminal === from && held.key.mode === mode && held.key.T === T && held.key.pace === pace;
+
+/**
+ * The plan a trip's answer takes: the usual time as `accessMinutes`, the
+ * buffer as `marginMinutes`, and `commute` with the basis for today's boats
+ * (`paceBasis`: more time than the usual time only from a firm, current
+ * fix), whether it is from the band, the footnote's travel segment and the
+ * at-the-terminal test.
+ */
+export function commutePlan(now: CommuteNow): Plan {
+  const { from, usual, pace, mode } = now;
+  const T = usual.minutes;
+  const usualFootnote: PlanFootnote = { kind: "usual", minutes: T, source: usual.source, mode: usual.mode };
+  // NOT PINNED: the line with a typed time. Without it a migrated driver's leave-by would move later in the line's hours.
+  const usualDrives = usual.source === "learned" ? usual.mode === "drive" : now.drives === true;
+  const at = atFrom({ mode, band: now.hereBand, atTerminal: now.atTerminal, from });
+  let commute: PlanCommute = {
+    basisMinutes: T,
+    fromBand: false,
+    basisDrives: usualDrives,
+    usualDrives,
+    footnote: usualFootnote,
+    usualFootnote,
+    heldFootnote: null,
+    atFrom: at.atFrom,
+    suppressReach: at.suppressReach,
+  };
+  if (mode !== "none") {
+    const held = now.held && sameKey(now.held, from, mode, T, pace) ? now.held : null;
+    const { basis, fromBand } = paceBasis({ near: now.near, held, T, hereBand: now.hereBand });
+    const estimate: PlanFootnote | null =
+      held?.source === "band"
+        ? {
+            kind: "band",
+            mode,
+            band: { hiMinutes: held.band.hiMinutes, floorMinutes: held.band.floorMinutes },
+            pace,
+            // `from here` while the held band is the current one, else `from where you were at 4:40`.
+            from: now.hereBand?.observedAt === held.band.observedAt ? null : held.band.observedAt,
+          }
+        : null;
+    commute = {
+      ...commute,
+      basisMinutes: basis,
+      fromBand,
+      basisDrives: fromBand ? mode === "drive" : usualDrives,
+      footnote: fromBand && estimate ? estimate : usualFootnote,
+      heldFootnote: estimate,
+    };
+  } else if (now.beyondWalkDrive) {
+    // No walk estimate: the usual time, raised to the drive figure when that is longer. It can only add time.
+    const b = beyondWalkBasis({ usual: T, driveBand: now.beyondWalkDrive, pace });
+    if (b.source === "driveFloor")
+      commute = {
+        ...commute,
+        basisMinutes: b.minutes,
+        basisDrives: true,
+        footnote: { kind: "driveFloor", minutes: b.minutes },
+      };
+  }
+  return {
+    accessMinutes: T,
+    marginMinutes: Math.max(0, now.bufferMinutes ?? 0),
+    placeLabel: null,
+    mode: null,
+    parkingMinutes: null,
+    ownMinutes: usual.source !== "default",
+    accessTo: now.accessTo,
+    ...(now.line ? { line: now.line } : {}),
+    commute,
+  };
+}
+
+// ─── The board summary chooseTrip reads ───
+
+/** What chooseTrip needs of a pair's board: per service date, its status, how many boats a rider can take and the last departure. */
+export function tripBoard(board: DepartureBoard): TripBoard {
+  return {
+    from: board.from.id,
+    to: board.to.id,
+    days: board.dates.map((d) => ({
+      date: d.date,
+      status: d.status,
+      sailings: board.sailings.filter(
+        (s) => s.serviceDate === d.date && s.boarding !== "none" && s.alighting !== "none",
+      ).length,
+      lastDeparture: lastDeparture(board, d.date).at,
+    })),
+  };
+}
+
+// ─── Migration from saved commutes ───
+
+export interface LegacyLeg {
+  /** The minutes the engine used: typed minutes, a drive's parking included. */
+  accessMinutes: number;
+  marginMinutes: number;
+  /** `walk`, `drive`, or a way with no estimate (`bike`, `transit`, `other`). */
+  mode: string;
+  /** The window, terminal-local `HH:MM`. */
+  start: string;
+  end: string;
+}
+
+export interface LegacyCommute {
+  id: string;
+  home: string;
+  work: string;
+  morning: LegacyLeg;
+  evening: LegacyLeg;
+}
+
+/** Every platform's saved commutes and settings, in one neutral shape. */
+export interface LegacyCommuteSettings {
+  commutes: LegacyCommute[];
+  defaultCommuteId: string | null;
+  /** With no default id: the first commute seeds (the apps), or none does (the web board, which keeps showing the last trip). */
+  firstIsDefault: boolean;
+  /** The pair last browsed (null: none) and the minutes for any pair that isn't a commute. */
+  browse: { pair: TripPair | null; accessMinutes: number; marginMinutes: number } | null;
+  /** `Estimate from my location`. */
+  useLocation: boolean;
+  headsUp: boolean;
+  /** The feed's retired ids: old → new. */
+  replacedBy: Record<string, string>;
+  /** The terminal-local date of the migration (`YYYY-MM-DD`). */
+  today: string;
+}
+
+export interface MigratedTrip {
+  settings: {
+    useLocation: boolean;
+    pace: string;
+    bufferMinutes: number;
+    gettingThere: "walk" | "auto" | "drive";
+    gettingThereAsked: boolean;
+    /**
+     * Each terminal's typed time: the longest any leg from it had. `drove`:
+     * a drive leg left from it, so its typed time keeps the terminal's
+     * boarding-line allowance, as that leg's leave-by had it.
+     */
+    terminals: Record<string, { typedMinutes: number; ownTime: boolean; drove?: true }>;
+    /** A browse time the rider changed from the default 10: every terminal with no time of its own takes it. Null: none. */
+    carriedMinutes: number | null;
+  };
+  /** Trip-memory entries written by migration (`seeded: true`). */
+  seedEntries: Entry[];
+  seed: TripPair | null;
+  /** Setup counts as shown on this device: location was already on. */
+  setupShown: boolean;
+  /** What isn't carried over, by name, so nothing goes silently. */
+  dropped: string[];
+  notes: string[];
+}
+
+const DEFAULT_MINUTES = 10;
+const minutesOf = (hhmm: string): number | null => {
+  const m = /^(\d\d):(\d\d)$/.exec(hhmm);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+};
+/** The middle of a window, rounded down to 15 minutes (06:30–10:00 → 08:15). */
+function windowMiddle(leg: LegacyLeg, fallback: number): number {
+  const a = minutesOf(leg.start);
+  const b = minutesOf(leg.end);
+  if (a === null || b === null || b <= a) return fallback;
+  return Math.floor((a + b) / 2 / 15) * 15;
+}
+
+/**
+ * Saved commutes and settings → the commute model (commute-model.md section
+ * 8). Existing riders keep their answer: each leg's minutes become that
+ * terminal's typed time, the margin becomes the buffer, and the default
+ * commute seeds the trip and two memory entries.
+ *
+ * Readings this build pins where the page is open (each is in the report's
+ * spec gaps). The rule they all keep: no route's leave-by moves later on the
+ * day of the update. They match the Android build's `TripMigration.kt`.
+ * - Seeded entries are dated the day BEFORE the migration. Dated today, the
+ *   evening entry would be "the trip last looked at" all day and the screen
+ *   would show the way home in the morning.
+ * - A browse-only rider gets the seed and NO seeded entry: an entry with a
+ *   made-up time would start turning the trip at noon, which that rider has
+ *   never seen. With a commute seed, the browsed pair is one seeded picked
+ *   entry at noon (it scores for a habit, and never becomes the first trip).
+ * - A terminal two legs leave from (a second commute) keeps the LONGER
+ *   time, and `drove` when either leg drove: the page's "fill terminals not
+ *   set yet" would move the other commute's leave-by later.
+ * - `gettingThere` reads every commute's legs, as on Android.
+ * - The buffer is the largest margin the rider had anywhere: every commute
+ *   leg and the browse margin (every route that wasn't a commute used it).
+ * - A browse time the rider changed from the default 10 applied to every
+ *   route: it fills the browsed pair's two terminals and is carried
+ *   (`carriedMinutes`) to every terminal with no time of its own.
+ */
+export function tripFromCommutes(legacy: LegacyCommuteSettings): MigratedTrip {
+  const id = (x: string) => {
+    let out = x;
+    for (let i = 0; i < 8; i++) {
+      const next = legacy.replacedBy[out];
+      if (next === undefined || next === out) break;
+      out = next;
+    }
+    return out;
+  };
+  const commutes = legacy.commutes.map((c) => ({ ...c, home: id(c.home), work: id(c.work) }));
+  const chosen =
+    commutes.find((c) => c.id === legacy.defaultCommuteId) ?? (legacy.firstIsDefault ? commutes[0] : undefined) ?? null;
+  const ordered = chosen ? [chosen, ...commutes.filter((c) => c !== chosen)] : commutes;
+
+  const terminals: MigratedTrip["settings"]["terminals"] = {};
+  const estimated = (mode: string) => mode === "walk" || mode === "drive";
+  // The longer time wins, with its own way of getting there; a drive among the legs keeps the line.
+  const fill = (terminal: string, leg: LegacyLeg) => {
+    const had = terminals[terminal];
+    const time = { typedMinutes: leg.accessMinutes, ownTime: !estimated(leg.mode) };
+    const longer = !had || time.typedMinutes > had.typedMinutes ? time : { ...had };
+    const drove = leg.mode === "drive" || had?.drove === true;
+    terminals[terminal] = drove
+      ? { ...longer, drove: true }
+      : { typedMinutes: longer.typedMinutes, ownTime: longer.ownTime };
+  };
+  for (const c of ordered) {
+    fill(c.home, c.morning);
+    fill(c.work, c.evening);
+  }
+
+  const legs = commutes.flatMap((c) => [c.morning, c.evening]).filter((l) => estimated(l.mode));
+  const gettingThere =
+    legs.length === 0 || legs.every((l) => l.mode === "walk")
+      ? "walk"
+      : legs.every((l) => l.mode === "drive")
+        ? "drive"
+        : "auto";
+
+  const browse = legacy.browse;
+  const browsed = browse?.pair ? { from: id(browse.pair.from), to: id(browse.pair.to) } : null;
+  const carriedMinutes = browse && browse.accessMinutes !== DEFAULT_MINUTES ? browse.accessMinutes : null;
+  if (browsed && carriedMinutes !== null)
+    for (const terminal of [browsed.from, browsed.to])
+      terminals[terminal] ??= { typedMinutes: carriedMinutes, ownTime: false };
+  const margins = [
+    ...commutes.flatMap((c) => [c.morning.marginMinutes, c.evening.marginMinutes]),
+    ...(browse ? [browse.marginMinutes] : []),
+  ];
+
+  const seed: TripPair | null = chosen ? { from: chosen.home, to: chosen.work } : browsed;
+  const date = addDays(legacy.today, -1);
+  const entry = (pair: TripPair, at: number, picked: boolean): Entry => ({
+    date,
+    near: null,
+    from: pair.from,
+    to: pair.to,
+    firstAt: at,
+    lastAt: at,
+    boatAt: null,
+    picked,
+    guessed: false,
+    est: null,
+    seeded: true,
+  });
+  const seedEntries: Entry[] = [];
+  if (chosen) {
+    seedEntries.push(entry({ from: chosen.home, to: chosen.work }, windowMiddle(chosen.morning, 8 * 60), false));
+    seedEntries.push(entry({ from: chosen.work, to: chosen.home }, windowMiddle(chosen.evening, 17 * 60), false));
+    const known = (p: TripPair) => seedEntries.some((e) => e.from === p.from && e.to === p.to);
+    if (browsed && browsed.from !== browsed.to && !known(browsed)) seedEntries.push(entry(browsed, 12 * 60, true));
+  }
+
+  const dropped: string[] = [];
+  if (commutes.length > 0) dropped.push("commute windows", "commute days", "place names", "parking minutes");
+  for (const c of commutes) if (c !== chosen) dropped.push(`commute ${c.home} ⇄ ${c.work}`);
+
+  return {
+    settings: {
+      useLocation: legacy.useLocation,
+      pace: "usual",
+      bufferMinutes: margins.length ? Math.max(0, ...margins) : 0,
+      gettingThere,
+      gettingThereAsked: legs.length > 0,
+      terminals,
+      carriedMinutes,
+    },
+    seedEntries,
+    seed,
+    setupShown: legacy.useLocation,
+    dropped,
+    notes: legacy.headsUp ? ["headsUpRetired"] : [],
+  };
+}

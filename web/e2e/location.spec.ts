@@ -1,10 +1,12 @@
-// `Estimate from my location` on the board (docs/domain/travel-time.md; owner
-// decision 2026-12-06, "the web version should ask for location permissions
-// and do the same things"). The browser's Geolocation and Permissions APIs are
-// stubbed (support/geo.ts: the fake clock can't date a real fix), and the
-// travel table is the fixtures' synthetic one, so every band below is a
-// fixture's hand-checked value and every expectation follows from the spec:
-// the mock's 16:48 Monday, San Francisco → Alameda Seaplane (5:20, 6:05, 7:00).
+// `Use my location` on the board (docs/domain/commute-model.md, "Location";
+// docs/domain/travel-time.md for the bands). The browser's Geolocation and
+// Permissions APIs are stubbed (support/geo.ts: the fake clock can't date a
+// real fix), and the travel table is the fixtures' synthetic one, so every
+// band below is a fixture's hand-checked value: the mock's 16:48 Monday,
+// San Francisco → Alameda Seaplane (5:20, 6:05, 7:00). A rider of the commute
+// model: 10 min to the terminal until an estimate, no buffer, walking. One
+// fix gives the band's top as the one number (NEAR_GATE 12–30: 30 min).
+// The ask card, the trip location picks and the pace are in commute.spec.ts.
 import { expect, type Page, test } from "@playwright/test";
 import { mockApi } from "./support/api";
 import { detail, headline, next, openBoard, rowTexts } from "./support/board";
@@ -14,18 +16,21 @@ import {
   DRIVING,
   FAR_SHORE,
   geoCalls,
-  locationPrefs,
   NEAR_GATE,
+  seedStorage,
   serveTravelTable,
   setVisible,
   stubGeolocation,
+  tripStorage,
 } from "./support/geo";
-import { COMMUTE_PREFS } from "./support/mock-data";
 
 const LINK = "/?from=sf-ferry-building&to=alameda-seaplane";
-const SWITCH = "Estimate from my location";
+const ROUTE = { from: "sf-ferry-building", to: "alameda-seaplane" };
+const SWITCH = "Use my location";
 const OP = "Demo timetable";
 const OSM = "© OpenStreetMap contributors · Demo travel times";
+/** A rider with `Use my location` on, the ask answered, last on San Francisco → Alameda Seaplane. */
+const ON = tripStorage({ route: ROUTE });
 /** The footnote line as shown (screen readers hear #foot-heard instead, and the link by its spoken name). */
 const foot = (page: Page) => page.locator("#foot-shown");
 const OSM_LINK = "Copyright OpenStreetMap contributors";
@@ -38,39 +43,38 @@ async function openSettings(page: Page) {
   await expect(page.locator("#settings")).toBeVisible();
 }
 
-async function save(page: Page) {
-  await page.locator("#s-save").click();
+async function done(page: Page) {
+  await page.locator("#s-done").click();
   await expect(page.locator("#settings")).toBeHidden();
 }
 
-test("off by default: the section is there, and nothing is asked or downloaded", async ({ page }) => {
-  await stubGeolocation(page, { state: "prompt" });
-  const table = await serveTravelTable(page);
-  await openBoard(page, { prefs: COMMUTE_PREFS });
-  await expect(headline(page)).toHaveText("Leave in 12 min");
-  await openSettings(page);
-  const section = page.locator("#s-here");
-  await expect(section.locator("legend").first()).toHaveText("From where you are");
-  await expect(page.getByRole("switch", { name: SWITCH })).not.toBeChecked();
-  await expect(page.locator("#s-here-more")).toBeHidden();
-  await expect(section).toContainText(
-    "WhenBoat uses your location on this device, only while it’s open, to estimate how long it takes you to get to the terminal. WhenBoat never sends or saves your location. Commutes use each window’s own way of getting there. Travel times come from OpenStreetMap data.",
-  );
-  await expect(section.getByRole("link", { name: "About this data" })).toHaveAttribute("href", /\/licenses#travel$/);
-  // The section sits after the timing sections, before Display.
-  const legends = await page.locator("#settings-form > fieldset > legend").allTextContents();
-  expect(legends.indexOf("From where you are")).toBe(legends.indexOf("Other routes") + 1);
-  expect(legends.indexOf("Display")).toBe(legends.indexOf("From where you are") + 1);
-  expect(await geoCalls(page)).toEqual([]);
-  expect(table).toEqual([]);
-  expect((await prefsStored(page))?.estimateFromLocation ?? false).toBe(false);
-});
+/** The board of a rider with location on (`ON`, with other preferences merged in). */
+async function openOn(page: Page, o: { prefs?: object; at?: string; route?: object } = {}) {
+  await seedStorage(page, tripStorage({ route: o.route ?? ROUTE, prefs: o.prefs }));
+  return openBoard(page, o.at ? { at: o.at } : {});
+}
 
-test("only the switch's tap asks, with the spec's options; allowed, the board leaves from here", async ({ page }) => {
+test("off until the rider says so: the switch is there, and nothing is asked or downloaded", async ({ page }) => {
   await stubGeolocation(page, { state: "prompt" });
   const table = await serveTravelTable(page);
   await openBoard(page, { path: LINK });
-  await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
+  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  await openSettings(page);
+  const section = page.locator("#s-here");
+  await expect(page.getByRole("switch", { name: SWITCH })).not.toBeChecked();
+  // Off, one line under the switch (Settings with location off is short); the whole of it once it's on.
+  await expect(section.locator("#s-here-short")).toHaveText("Your location stays in this browser.");
+  await expect(section.locator("#s-here-about")).toBeHidden();
+  expect(await geoCalls(page)).toEqual([]);
+  expect(table).toEqual([]);
+  expect((await prefsStored(page))?.useLocation ?? false).toBe(false);
+});
+
+test("the switch's tap asks, with the spec's options; allowed, the board leaves from here", async ({ page }) => {
+  await stubGeolocation(page, { state: "prompt" });
+  const table = await serveTravelTable(page);
+  await openBoard(page, { path: LINK });
+  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
   await openSettings(page);
   expect(await geoCalls(page)).toEqual([]);
   await page.getByRole("switch", { name: SWITCH }).check();
@@ -79,81 +83,96 @@ test("only the switch's tap asks, with the spec's options; allowed, the board le
     { options: { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }, activation: true },
   ]);
   await answerFix(page, NEAR_GATE); // "Allow": walk 12–30 min, reach 7
-  await expect(page.locator("#s-here-more")).toBeVisible();
   await expect(page.locator("#s-here-status-text")).toHaveText("");
-  await expect(page.getByRole("radio", { name: "Walk" })).toBeChecked();
-  await save(page);
-  expect(await prefsStored(page)).toMatchObject({ estimateFromLocation: true, browse: { mode: "walk" } });
+  // On: what location does, and where the travel times come from.
+  const section = page.locator("#s-here");
+  await expect(section.locator("#s-here-short")).toBeHidden();
+  await expect(section).toContainText(
+    "WhenBoat uses your location on this device while it’s open, to find your closest terminal and work out when you need to leave.",
+  );
+  await expect(section).toContainText("It keeps no coordinates and sends your location nowhere.");
+  await expect(section).toContainText("Travel times come from OpenStreetMap data.");
+  await expect(section.getByRole("link", { name: "About this data" })).toHaveAttribute("href", /\/licenses#travel$/);
+  await expect(page.getByRole("radio", { name: "Walk", exact: true })).toBeChecked();
+  await done(page);
+  expect(await prefsStored(page)).toMatchObject({ useLocation: true, gettingThere: "walk", bufferMinutes: 0 });
 
-  // Browsing (10 min, not the rider's own): basis max(10, 30) = 30, + 5 margin.
-  await expect(headline(page)).toHaveText("Leave in 42 min");
-  await expect(detail(page)).toHaveText("Leave here by 5:30 · 6:05 ferry");
-  await expect(next(page)).toHaveText("Next option: leave 6:25");
-  // 4:48 + 7 min reach ≤ 5:20: might make it.
-  await expect(notes(page)).toHaveText(["Might make the 5:20 ferry if you leave now"]);
+  // One number, the band's top: 30 min, no buffer. 5:20 − 30 = 4:50.
+  await expect(headline(page)).toHaveText("Leave in 2 min");
+  await expect(detail(page)).toHaveText("Leave here by 4:50 · 5:20 ferry");
+  await expect(next(page)).toHaveText("Next option: leave 5:35");
   expect(await rowTexts(page)).toEqual([
-    "5:20 leave now · might make it · arrives 5:45",
-    "6:05 leave 5:30 · arrives 6:30",
-    "7:00 leave 6:25 · arrives 7:25",
+    "5:20 leave 4:50 · arrives 5:45",
+    "6:05 leave 5:35 · arrives 6:30",
+    "7:00 leave 6:30 · arrives 7:25",
   ]);
-  await expect(foot(page)).toHaveText(`12–30 min walk from here + 5 min margin · ${OP} · ${OSM}`);
+  await expect(foot(page)).toHaveText(`30 min walk from here · ${OP} · ${OSM}`);
   const osm = page.locator("#foot").getByRole("link", { name: OSM_LINK, exact: true });
   await expect(osm).toHaveText("© OpenStreetMap contributors");
   await expect(osm).toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
   // A new tab: leaving the board would drop what it holds in memory.
   await expect(osm).toHaveAttribute("target", "_blank");
-  // Heard: the engine's spoken plan, the operator and the demo marker, then the link and the table's marker.
-  await expect(page.locator("#foot-heard")).toHaveText(
-    "12 to 30 minutes' walk from here, plus 5 minutes' margin. Demo timetable",
-  );
+  await expect(page.locator("#foot-heard")).toHaveText("30 minutes' walk from here. Demo timetable");
   // One download of the region's table, for the switch; one fix; never a watch.
   expect(table).toHaveLength(1);
   expect(await geoCalls(page)).toHaveLength(1);
   expect(await page.evaluate(() => window.__geo.watched)).toBe(false);
 });
 
-test("a commute whose own minutes fit the band shows exactly today's answer and footnote", async ({ page }) => {
+test("from farther away the board leaves here earlier, never later", async ({ page }) => {
   await stubGeolocation(page, { state: "granted" });
   await serveTravelTable(page);
-  await openBoard(page, { prefs: locationPrefs() });
-  await answerFix(page, NEAR_GATE); // 12–30: the window's 15 min fit
-  await expect(headline(page)).toHaveText("Leave in 12 min");
-  await expect(detail(page)).toHaveText("Leave work by 5:00 · 5:20 ferry");
+  await openOn(page);
+  // Before the fix: the usual 10 minutes.
+  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  await answerFix(page, FAR_SHORE); // across the water: 29–59 min to San Francisco, on Oakland's dock
+  // 59 min: the 5:20 (leave 4:21) is gone, the 6:05 leaves at 5:06.
+  await expect(headline(page)).toHaveText("Leave in 18 min");
+  await expect(detail(page)).toHaveText("Leave here by 5:06 · 6:05 ferry");
+  await expect(next(page)).toHaveText("Next option: leave 6:01");
+  // Standing at another terminal: no reach words, the past leave time instead.
+  await expect(notes(page)).toHaveText(["Past your leave time for the 5:20 ferry"]);
   expect(await rowTexts(page)).toEqual([
-    "5:20 leave 5:00 · arrives 5:45",
-    "6:05 leave 5:45 · arrives 6:30",
-    "7:00 leave 6:40 · arrives 7:25",
+    "5:20 past leave time · arrives 5:45",
+    "6:05 leave 5:06 · arrives 6:30",
+    "7:00 leave 6:01 · arrives 7:25",
   ]);
-  await expect(foot(page)).toHaveText(`Walk 15 min + 5 min margin · ${OP}`);
-  await expect(page.locator("#here-foot")).toBeHidden();
+  await expect(foot(page)).toHaveText(`59 min walk from here · ${OP} · ${OSM}`);
 });
 
-test("a commute from farther away leaves here earlier, never later", async ({ page }) => {
+test("past the leave time but within reach: `leave now · might make it`, and the row opens the sheet", async ({
+  page,
+}) => {
   await stubGeolocation(page, { state: "granted" });
   await serveTravelTable(page);
-  await openBoard(page, { prefs: locationPrefs() });
-  await answerFix(page, FAR_SHORE); // across the water: 29–59 min, reach 17, not confident
-  // 15 < 29, so the basis is 59 + 5: the 5:20 (leave 4:16) is gone, the 6:05 leaves at 5:01.
-  await expect(headline(page)).toHaveText("Leave in 13 min");
-  await expect(detail(page)).toHaveText("Leave here by 5:01 · 6:05 ferry");
-  await expect(next(page)).toHaveText("Next option: leave 5:56");
-  // Not confident, so never "can't": 4:48 + 17 ≤ 5:20.
-  await expect(notes(page)).toHaveText(["Might make the 5:20 ferry if you leave now"]);
+  await openOn(page, { at: "2026-12-07T16:55:00-08:00" });
+  await answerFix(page, NEAR_GATE); // 30 min: the 5:20 needed 4:50; 4:55 + 7 min reach ≤ 5:20
+  await expect(headline(page)).toHaveText("Leave in 40 min");
+  await expect(detail(page)).toHaveText("Leave here by 5:35 · 6:05 ferry");
+  await expect(notes(page).first()).toHaveText("Might make the 5:20 ferry if you leave now");
   expect(await rowTexts(page)).toEqual([
     "5:20 leave now · might make it · arrives 5:45",
-    "6:05 leave 5:01 · arrives 6:30",
-    "7:00 leave 5:56 · arrives 7:25",
+    "6:05 leave 5:35 · arrives 6:30",
+    "7:00 leave 6:30 · arrives 7:25",
   ]);
-  await expect(foot(page)).toHaveText(`29–59 min walk from here + 5 min margin · ${OP} · ${OSM}`);
+  const row = page.locator("#rows [data-sailing-row]").first();
+  await expect(row.getByRole("button")).toHaveAccessibleName(
+    "5:20 PM ferry, leave now, might make it, arrives at 5:45 PM. Remind me to leave",
+  );
+  await expect(page.locator("#rows [data-sailing-row]").nth(1).getByRole("button")).toHaveAccessibleName(
+    "6:05 PM ferry, leave by 5:35 PM, arrives at 6:30 PM. Remind me to leave",
+  );
+  await row.getByRole("button").click();
+  await expect(page.locator("#reminder #r-message")).toContainText("Time to leave now");
 });
 
 test("a confident fix that can't reach the 5:20 before it leaves says so, naming the walk", async ({ page }) => {
   await stubGeolocation(page, { state: "granted" });
   await serveTravelTable(page);
-  await openBoard(page, { path: LINK, prefs: locationPrefs({ commute: false }), at: "2026-12-07T17:15:00-08:00" });
+  await openOn(page, { at: "2026-12-07T17:15:00-08:00" });
   await answerFix(page, NEAR_GATE); // @5:15: 5:15 + 7 min reach > 5:20, and a later boat runs: no slack
-  await expect(headline(page)).toHaveText("Leave in 15 min");
-  await expect(detail(page)).toHaveText("Leave here by 5:30 · 6:05 ferry");
+  await expect(headline(page)).toHaveText("Leave in 20 min");
+  await expect(detail(page)).toHaveText("Leave here by 5:35 · 6:05 ferry");
   // The second is the track's boarding sentence, for screen readers only (the 5:20 boards from 5:10).
   await expect(notes(page)).toHaveText([
     "Can't walk to the 5:20 ferry in time",
@@ -168,328 +187,19 @@ test("a confident fix that can't reach the 5:20 before it leaves says so, naming
   // No arrival on a boat you can't walk to in time.
   expect(await rowTexts(page)).toEqual([
     "5:20 can't walk there in time",
-    "6:05 leave 5:30 · arrives 6:30",
-    "7:00 leave 6:25 · arrives 7:25",
+    "6:05 leave 5:35 · arrives 6:30",
+    "7:00 leave 6:30 · arrives 7:25",
   ]);
-  await expect(foot(page)).toHaveText(`12–30 min walk from here + 5 min margin · ${OP} · ${OSM}`);
-});
+  await expect(foot(page)).toHaveText(`30 min walk from here · ${OP} · ${OSM}`);
 
-test("standing at the route's other terminal: no reach words, the past leave time instead", async ({ page }) => {
-  await stubGeolocation(page, { state: "granted" });
-  // The far shore is Alameda Seaplane's dock here: 0–6 min to it, less than the 17 min reach to San Francisco.
-  await serveTravelTable(page, { shore: "alameda-seaplane" });
-  await openBoard(page, { prefs: locationPrefs() });
-  await answerFix(page, FAR_SHORE);
-  await expect(detail(page)).toHaveText("Leave here by 5:01 · 6:05 ferry");
-  await expect(notes(page)).toHaveText(["Past your leave time for the 5:20 ferry"]);
-  expect(await rowTexts(page)).toEqual([
-    "5:20 past leave time · arrives 5:45",
-    "6:05 leave 5:01 · arrives 6:30",
-    "7:00 leave 5:56 · arrives 7:25",
-  ]);
-});
-
-test("driving: the drive band with the terminal's usual parking, which Settings shows until set", async ({ page }) => {
-  await stubGeolocation(page, { state: "granted" });
-  await serveTravelTable(page);
-  await openBoard(page, { path: LINK, prefs: locationPrefs({ commute: false, browseMode: "drive" }) });
-  await answerFix(page, DRIVING); // 6–23 min with the usual 10 min parking
-  await expect(headline(page)).toHaveText("Leave in 4 min");
-  await expect(detail(page)).toHaveText("Leave here by 4:52 · 5:20 ferry");
-  await expect(foot(page)).toHaveText(`6–23 min drive from here + 5 min margin · ${OP} · ${OSM}`);
-  await openSettings(page);
-  await expect(page.getByRole("radio", { name: "Drive" })).toBeChecked();
-  const parking = page.locator("#s-here-parking");
-  await expect(page.locator("#s-here-parking-field label")).toHaveText("Parking and walk to the gate");
-  await expect(parking).toHaveValue("10");
-  await parking.fill("5");
-  await save(page);
-  expect(await prefsStored(page)).toMatchObject({ browse: { mode: "drive", parkingMinutes: 5 } });
-  // Walking hides the parking minutes.
-  await openSettings(page);
-  await page.getByRole("radio", { name: "Walk" }).check();
-  await expect(page.locator("#s-here-parking")).toBeHidden();
-});
-
-// Driver defaults (owner decision 2026-12-07, provisional): a leave-by that
-// comes from a drive band takes the terminal's boarding line on its
-// commute-hour boats. The synthetic dock stands in for Alameda Seaplane; the
-// mock's 7:00 to San Francisco: 23 + 8 + 5 = 36 min, so leave by 6:24.
-test("driving to a weekday-morning boat from Alameda Seaplane: the band takes the boarding line", async ({ page }) => {
-  await stubGeolocation(page, { state: "granted" });
-  await serveTravelTable(page, { dock: "alameda-seaplane" });
-  await openBoard(page, {
-    path: "/?from=alameda-seaplane&to=sf-ferry-building",
-    prefs: locationPrefs({ commute: false, browseMode: "drive" }),
-    at: "2026-12-07T06:20:00-08:00",
-  });
-  // Before the fix: the generic 10 + 5, which no line touches.
-  await expect(detail(page)).toHaveText("Leave by 6:45 · 7:00 ferry");
-  await answerFix(page, DRIVING); // 6–23 min with the usual 10 min parking
-  await expect(headline(page)).toHaveText("Leave in 4 min");
-  await expect(detail(page)).toHaveText("Leave here by 6:24 · 7:00 ferry");
-  await expect(foot(page)).toHaveText(`6–23 min drive from here + 8 min line + 5 min margin · ${OP} · ${OSM}`);
-  await expect(page.locator("#foot-heard")).toContainText(
-    "6 to 23 minutes' drive from here, plus 8 minutes for the line, plus 5 minutes' margin",
-  );
-  // The sheet's default is the band's 23 and the line, with the engine's caption.
-  await page.locator('#rows tr[data-sailing-row*="2026-12-07:A6:"]').getByRole("button").click();
-  await expect(page.locator("#r-access")).toHaveValue("31");
-  await expect(page.locator("#r-fire")).toHaveText("Alert at 6:24 AM");
-  await page.locator("#reminder .sheet-head [data-close]").click();
-  // The allowance has no control and no caption in Settings: the footnote names it.
-  await openSettings(page);
-  await expect(page.locator("#s-here-parking")).toHaveValue("10");
-});
-
-test("a coarse fix (desktop or approximate location) gives no estimate: today's answer, and the footnote says so", async ({
-  page,
-}) => {
-  await stubGeolocation(page, { state: "granted" });
-  await serveTravelTable(page);
-  await openBoard(page, { path: LINK, prefs: locationPrefs({ commute: false }) });
-  await answerFix(page, COARSE); // 3 km: rough
-  await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
-  await expect(foot(page)).toHaveText(`10 min to the terminal + 5 min margin · no estimate from here · ${OP}`);
-  await expect(page.locator("#here-foot")).toBeHidden();
-});
-
-test("a fix that times out gives no estimate near departure", async ({ page }) => {
-  await stubGeolocation(page, { state: "granted" });
-  await serveTravelTable(page);
-  await openBoard(page, { path: LINK, prefs: locationPrefs({ commute: false }) });
-  await answerFix(page, { kind: "error", code: 3 });
-  await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
-  await expect(foot(page)).toHaveText(`10 min to the terminal + 5 min margin · no estimate from here · ${OP}`);
-});
-
-test("without the table (offline): no estimate, and the browser is never asked", async ({ page }) => {
-  await stubGeolocation(page, { state: "granted" });
-  const hits = await serveTravelTable(page, { unavailable: true });
-  await openBoard(page, { path: LINK, prefs: locationPrefs({ commute: false }) });
-  await expect(foot(page)).toHaveText(`10 min to the terminal + 5 min margin · no estimate from here · ${OP}`);
-  await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
-  expect(hits.length).toBeGreaterThan(0);
-  expect(await geoCalls(page)).toEqual([]);
-});
-
-test("denied: the switch stays on with its status row, and the board keeps your own minutes", async ({ page }) => {
-  await stubGeolocation(page, { state: "prompt" });
-  await serveTravelTable(page);
-  await openBoard(page, { path: LINK });
-  await openSettings(page);
-  await page.getByRole("switch", { name: SWITCH }).check();
-  await answerFix(page, { kind: "error", code: 1 }); // "Block"
-  await expect(page.locator("#s-here-status-text")).toHaveText("Location is off for WhenBoat");
-  await expect(page.locator("#s-here-status-help")).toHaveText(
-    "Allow location for this site in your browser’s site settings, and check that your device lets your browser use location.",
-  );
-  await expect(page.locator("#s-here-use")).toBeHidden();
-  await save(page);
-  // The main screen never nags: today's answer and footnote.
-  await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
-  await expect(foot(page)).toHaveText(`10 min to the terminal + 5 min margin · ${OP}`);
-  await openSettings(page);
-  await expect(page.getByRole("switch", { name: SWITCH })).toBeChecked();
-  await expect(page.locator("#s-here-status-text")).toHaveText("Location is off for WhenBoat");
-});
-
-test("after a reload the grant reads `prompt`: no fix until a tap, then Use my location", async ({ page }) => {
-  await stubGeolocation(page, { state: "prompt" });
-  await serveTravelTable(page);
-  await openBoard(page, { path: LINK, prefs: locationPrefs({ commute: false }) });
-  // Never a prompt the rider didn't tap for, and no nag on the board.
-  await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
-  await expect(foot(page)).toHaveText(`10 min to the terminal + 5 min margin · ${OP}`);
-  expect(await geoCalls(page)).toEqual([]);
-  await openSettings(page);
-  await expect(page.locator("#s-here-status-text")).toHaveText("Not using your location yet");
-  await page.getByRole("button", { name: "Use my location" }).click();
-  expect(await geoCalls(page)).toEqual([
-    { options: { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }, activation: true },
-  ]);
-  await answerFix(page, NEAR_GATE);
-  await expect(page.locator("#s-here-status-text")).toHaveText("");
-  await expect(page.locator("#s-here-use")).toBeHidden();
-  await page.locator("#settings [data-close]").first().click();
-  await expect(detail(page)).toHaveText("Leave here by 5:30 · 6:05 ferry");
-});
-
-test("a hidden page drops a pending fix and never starts one; showing it again asks", async ({ page }) => {
-  await stubGeolocation(page, { state: "granted" });
-  await serveTravelTable(page);
-  await openBoard(page, { path: LINK, prefs: locationPrefs({ commute: false }) });
-  await expect.poll(async () => (await geoCalls(page)).length).toBe(1);
-  await setVisible(page, false);
-  await answerFix(page, NEAR_GATE); // arrives after the hide: dropped
-  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
-  expect(await geoCalls(page)).toHaveLength(1);
-  await setVisible(page, true);
-  await expect.poll(async () => (await geoCalls(page)).length).toBe(2);
-  await answerFix(page, NEAR_GATE);
-  await expect(detail(page)).toHaveText("Leave here by 5:30 · 6:05 ferry");
-});
-
-test("re-fixes 75 s after a walk fix; the hold outlives its band, then a show 15 min on releases it", async ({
-  page,
-}) => {
-  await stubGeolocation(page, { state: "granted" });
-  await serveTravelTable(page);
-  await openBoard(page, { path: LINK, prefs: locationPrefs({ commute: false }) });
-  await answerFix(page, NEAR_GATE); // @4:48:00
-  await expect(detail(page)).toHaveText("Leave here by 5:30 · 6:05 ferry");
-  await page.clock.runFor(74_999);
-  expect(await geoCalls(page)).toHaveLength(1);
-  await page.clock.runFor(1); // 4:49:15: 120 s − 45 s after the fix
-  await expect.poll(async () => (await geoCalls(page)).length).toBe(2);
-  await answerFix(page, { kind: "error", code: 3 }); // nothing new: no more re-fixes
-  // The band expires at 4:50:00.001; the hold keeps its leave-by, from where you were.
-  await page.clock.runFor(45_001);
-  await expect(foot(page)).toHaveText(`12–30 min walk from where you were at 4:48 + 5 min margin · ${OP} · ${OSM}`);
-  await expect(detail(page)).toHaveText("Leave here by 5:30 · 6:05 ferry");
-  await page.clock.runFor(60_000);
-  expect(await geoCalls(page)).toHaveLength(2);
-  // Back more than 15 min after the band (5:03:00.001): the hold is released, and the show asks again.
-  await setVisible(page, false);
-  await page.clock.runFor(12 * 60_000);
-  await setVisible(page, true);
-  await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
-  await expect.poll(async () => (await geoCalls(page)).length).toBe(3);
-});
-
-test("the reminder sheet starts at the from-here minutes for a boat within 90 min, with the band under them", async ({
-  page,
-}) => {
-  await stubGeolocation(page, { state: "granted" });
-  await serveTravelTable(page);
-  await openBoard(page, { path: LINK, prefs: locationPrefs({ commute: false }) });
-  await answerFix(page, NEAR_GATE);
-  await expect(detail(page)).toHaveText("Leave here by 5:30 · 6:05 ferry");
-  await page.locator("#remind-answer").click();
-  const sheet = page.locator("#reminder");
-  await expect(sheet.locator("#r-access")).toHaveValue("30");
-  const caption = sheet.locator("#r-here-caption");
-  await expect(caption.locator("#r-here-caption-shown")).toHaveText(
-    "12–30 min walk from here · © OpenStreetMap contributors · Demo travel times",
-  );
-  await expect(caption.locator("#r-here-caption-heard")).toHaveText("12 to 30 minutes' walk from here");
-  await expect(caption.getByRole("link", { name: OSM_LINK, exact: true })).toHaveAttribute(
-    "href",
-    "https://www.openstreetmap.org/copyright",
-  );
-  await expect(sheet.locator("#r-fire-time")).toHaveText("5:30 PM");
-  // The rider's own number is theirs: no band under it.
-  await sheet.locator("#r-access").fill("25");
-  await expect(caption).toBeHidden();
-  await sheet.locator("#r-access").fill("30");
-  await expect(caption).toBeVisible();
-  await sheet.locator("#r-arm").click();
-  await expect(page.locator("#remind-answer")).toHaveText("Reminder set · 5:30 PM");
-  // Only minutes are kept with the alert.
-  const stored = await page.evaluate(() => localStorage.getItem("wb:alert") ?? "");
-  expect(JSON.parse(stored)).toMatchObject({ accessMinutes: 30, marginMinutes: 5 });
-  expect(stored).not.toMatch(/37\.?80|122\.?39|"here"|observedAt|band/);
-  await sheet.locator("[data-close]").first().click();
-  // The 7:00 leaves after 4:48 + 90 min: today's default, no caption.
-  await page.locator("#rows [data-sailing-row]").nth(2).locator("button").click();
-  await expect(sheet.locator("#r-sailing")).toContainText("7:00 PM");
-  await expect(sheet.locator("#r-access")).toHaveValue("10");
-  await expect(sheet.locator("#r-here-caption")).toBeHidden();
-});
-
-test("switching off forgets at once; on again asks again; Reset leaves it off", async ({ page }) => {
-  await stubGeolocation(page, { state: "granted" });
-  await serveTravelTable(page);
-  // No seeded preferences (a seed would come back with the reload Reset does).
-  await openBoard(page, { path: LINK });
-  const on = async (n: number) => {
-    await openSettings(page);
-    await page.getByRole("switch", { name: SWITCH }).check();
-    // With the grant already given, the fix follows the table's download (no
-    // prompt is needed, so it isn't asked for inside the tap): wait for it.
-    await expect.poll(() => geoCalls(page)).toHaveLength(n);
-    await answerFix(page, NEAR_GATE);
-    await save(page);
-    await expect(detail(page)).toHaveText("Leave here by 5:30 · 6:05 ferry");
-  };
-  await on(1);
-  await openSettings(page);
-  await page.getByRole("switch", { name: SWITCH }).uncheck();
-  // Off in the dialog is off at once: nothing asked behind it.
-  await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
-  await save(page);
-  await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
-  await expect(foot(page)).toHaveText(`10 min to the terminal + 5 min margin · ${OP}`);
-  expect(await geoCalls(page)).toHaveLength(1);
-  // On again: the hold didn't survive; a new fix comes from the tap.
-  await on(2);
-  // Reset: everything goes, and the switch comes back off.
-  await openSettings(page);
-  await page.locator("#s-reset").click();
-  await page.locator("#s-reset-yes").click();
-  await expect(page.locator("#board")).toHaveAttribute("data-state", /ready|empty/);
-  expect(await prefsStored(page)).toBeNull();
-  await openSettings(page);
-  await expect(page.getByRole("switch", { name: SWITCH })).not.toBeChecked();
-  expect(await geoCalls(page)).toEqual([]);
-});
-
-test("the switch is saved as it's switched, as in the apps: Cancel or Escape doesn't undo it", async ({ page }) => {
-  await stubGeolocation(page, { state: "prompt" });
-  await serveTravelTable(page);
-  await openBoard(page, { path: LINK });
-  // On, "Allow", then Escape: the switch stays on, and the board leaves from here at once.
-  await openSettings(page);
-  await page.getByRole("switch", { name: SWITCH }).check();
-  await answerFix(page, NEAR_GATE);
-  await expect(detail(page)).toHaveText("Leave here by 5:30 · 6:05 ferry");
-  expect(await prefsStored(page)).toMatchObject({ estimateFromLocation: true });
-  await page.keyboard.press("Escape");
-  await expect(page.locator("#settings")).toBeHidden();
-  await expect(detail(page)).toHaveText("Leave here by 5:30 · 6:05 ferry");
-  await openSettings(page);
-  await expect(page.getByRole("switch", { name: SWITCH })).toBeChecked();
-  // Off, then Cancel: off it stays, and nothing is asked.
-  await page.getByRole("switch", { name: SWITCH }).uncheck();
-  await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
-  await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
-  expect(await prefsStored(page)).toMatchObject({ estimateFromLocation: false });
-  expect(await geoCalls(page)).toHaveLength(1);
-  // The rest of the dialog still waits for Save: a mode chosen and cancelled isn't kept.
-  await openSettings(page);
-  await page.getByRole("switch", { name: SWITCH }).check();
-  await answerFix(page, NEAR_GATE);
-  await page.getByRole("radio", { name: "Drive" }).check();
-  await page.getByRole("button", { name: "Cancel" }).click();
-  expect(await prefsStored(page)).toMatchObject({ estimateFromLocation: true, browse: { mode: "walk" } });
-});
-
-test("a row you can't walk to in time still opens the sheet: the cannot line and the next boats, and your own minutes arm it", async ({
-  page,
-}) => {
-  await stubGeolocation(page, { state: "granted" });
-  await serveTravelTable(page);
-  await openBoard(page, { path: LINK, prefs: locationPrefs({ commute: false }), at: "2026-12-07T17:15:00-08:00" });
-  await answerFix(page, NEAR_GATE); // @5:15: 5:15 + 7 min reach > 5:20, confident
-  // No arrival on a boat you can't walk to in time.
-  expect(await rowTexts(page)).toEqual([
-    "5:20 can't walk there in time",
-    "6:05 leave 5:30 · arrives 6:30",
-    "7:00 leave 6:25 · arrives 7:25",
-  ]);
+  // The row still opens the sheet: the cannot line and the next boats, and the rider's own minutes arm it.
   const row = page.locator("#rows [data-sailing-row]").first();
-  // Heard as the engine says it.
   await expect(row.getByRole("button")).toHaveAccessibleName(
     "5:20 PM ferry, can't walk there in time. Remind me to leave",
   );
   await row.getByRole("button").click();
   const sheet = page.locator("#reminder");
   await expect(sheet.locator("#r-sailing")).toContainText("5:20 PM");
-  // The from-here minutes (30) are past. The sheet keeps the row's explanation
-  // (docs/domain/travel-time.md, "Interactions": the cannot line), never
-  // `Time to leave now` for a boat it says can't be reached, then the boats after it.
   await expect(sheet.locator("#r-access")).toHaveValue("30");
   await expect(sheet.locator("#r-message p")).toHaveText(["Can't walk to the 5:20 PM ferry in time"]);
   await expect(sheet.locator("#r-message")).not.toContainText("Time to leave now");
@@ -512,20 +222,251 @@ test("a row you can't walk to in time still opens the sheet: the cannot line and
   });
 });
 
-test("might make it: the row opens the sheet too, heard as `leave now, might make it`", async ({ page }) => {
+test("driving: the drive estimate with the terminal's usual parking", async ({ page }) => {
   await stubGeolocation(page, { state: "granted" });
   await serveTravelTable(page);
-  await openBoard(page, { path: LINK, prefs: locationPrefs({ commute: false }) });
+  await openOn(page, { prefs: { gettingThere: "drive", gettingThereAsked: true } });
+  await answerFix(page, DRIVING); // 6–23 min with the usual 10 min parking
+  // 23 min, no line on San Francisco's boats: 5:20 − 23 = 4:57.
+  await expect(headline(page)).toHaveText("Leave in 9 min");
+  await expect(detail(page)).toHaveText("Leave here by 4:57 · 5:20 ferry");
+  await expect(foot(page)).toHaveText(`23 min drive from here · ${OP} · ${OSM}`);
+  await openSettings(page);
+  await expect(page.getByRole("radio", { name: "Drive", exact: true })).toBeChecked();
+});
+
+// Driver defaults (owner decision 2026-12-07, provisional): a driver's
+// leave-by takes the terminal's boarding line on its commute-hour boats. The
+// synthetic dock stands in for Alameda Seaplane; the mock's 7:00 to San
+// Francisco: 23 + 8 = 31 min, so leave by 6:29.
+test("driving to a weekday-morning boat from Alameda Seaplane: the estimate takes the boarding line", async ({
+  page,
+}) => {
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page, { dock: "alameda-seaplane" });
+  await openOn(page, {
+    route: { from: "alameda-seaplane", to: "sf-ferry-building" },
+    prefs: { gettingThere: "drive", gettingThereAsked: true },
+    at: "2026-12-07T06:20:00-08:00",
+  });
+  await answerFix(page, DRIVING); // 6–23 min with the usual parking
+  await expect(headline(page)).toHaveText("Leave in 9 min");
+  await expect(detail(page)).toHaveText("Leave here by 6:29 · 7:00 ferry");
+  await expect(foot(page)).toHaveText(`23 min drive from here + 8 min line · ${OP} · ${OSM}`);
+  await expect(page.locator("#foot-heard")).toContainText("23 minutes' drive from here, plus 8 minutes for the line");
+  // The sheet's default is the estimate and the line, with the engine's caption.
+  await page.locator('#rows tr[data-sailing-row*="2026-12-07:A6:"]').getByRole("button").click();
+  await expect(page.locator("#r-access")).toHaveValue("31");
+  await expect(page.locator("#r-fire")).toHaveText("Alert at 6:29 AM");
+});
+
+test("a coarse fix (desktop or approximate location) gives no estimate: the usual time, and no comment", async ({
+  page,
+}) => {
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page);
+  await openOn(page);
+  await answerFix(page, COARSE); // 3 km: rough
+  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  await expect(foot(page)).toHaveText(`10 min to the terminal · ${OP}`);
+  await expect(page.locator("#here-foot")).toBeHidden();
+  // Showing the board again asks for a new fix, which can be precise.
+  expect(await geoCalls(page)).toHaveLength(1);
+  await setVisible(page, false);
+  await setVisible(page, true);
+  await expect.poll(async () => (await geoCalls(page)).length).toBe(2);
   await answerFix(page, NEAR_GATE);
-  const row = page.locator("#rows [data-sailing-row]").first();
-  await expect(row.getByRole("button")).toHaveAccessibleName(
-    "5:20 PM ferry, leave now, might make it, arrives at 5:45 PM. Remind me to leave",
+  await expect(detail(page)).toHaveText("Leave here by 4:50 · 5:20 ferry");
+});
+
+test("a fix that times out gives no estimate", async ({ page }) => {
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page);
+  await openOn(page);
+  await answerFix(page, { kind: "error", code: 3 });
+  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  await expect(foot(page)).toHaveText(`10 min to the terminal · ${OP}`);
+});
+
+test("without the table (offline): no estimate, and the browser is never asked", async ({ page }) => {
+  await stubGeolocation(page, { state: "granted" });
+  const hits = await serveTravelTable(page, { unavailable: true });
+  await openOn(page);
+  await expect(foot(page)).toHaveText(`10 min to the terminal · ${OP}`);
+  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  expect(hits.length).toBeGreaterThan(0);
+  expect(await geoCalls(page)).toEqual([]);
+});
+
+test("denied from the switch: its status row says so, and the board keeps the usual time", async ({ page }) => {
+  await stubGeolocation(page, { state: "prompt" });
+  await serveTravelTable(page);
+  await openBoard(page, { path: LINK });
+  await openSettings(page);
+  await page.getByRole("switch", { name: SWITCH }).check();
+  await answerFix(page, { kind: "error", code: 1 }); // "Block"
+  await expect(page.locator("#s-here-status-text")).toHaveText("Location is off for WhenBoat");
+  await expect(page.locator("#s-here-status-help")).toHaveText(
+    "Allow location for this site in your browser’s site settings, and check that your device lets your browser use location.",
   );
-  await expect(page.locator("#rows [data-sailing-row]").nth(1).getByRole("button")).toHaveAccessibleName(
-    "6:05 PM ferry, leave by 5:30 PM, arrives at 6:30 PM. Remind me to leave",
+  await expect(page.locator("#s-here-use")).toBeHidden();
+  await done(page);
+  // The main screen never nags: the usual answer and footnote.
+  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  await expect(foot(page)).toHaveText(`10 min to the terminal · ${OP}`);
+  await expect(page.locator("#loc-note")).toHaveText("");
+  await openSettings(page);
+  await expect(page.locator("#s-here-status-text")).toHaveText("Location is off for WhenBoat");
+  // While the browser says no the switch reads off, and nothing asks again until the rider does.
+  await expect(page.getByRole("switch", { name: SWITCH })).not.toBeChecked();
+});
+
+test("after a reload the grant reads `prompt`: no fix until a tap, then Use my location", async ({ page }) => {
+  await stubGeolocation(page, { state: "prompt" });
+  await serveTravelTable(page);
+  await openOn(page);
+  // Never a prompt the rider didn't tap for, and no nag on the board.
+  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  await expect(foot(page)).toHaveText(`10 min to the terminal · ${OP}`);
+  expect(await geoCalls(page)).toEqual([]);
+  await openSettings(page);
+  await expect(page.locator("#s-here-status-text")).toHaveText("Not using your location yet");
+  await page.locator("#s-here-use").click();
+  expect(await geoCalls(page)).toEqual([
+    { options: { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }, activation: true },
+  ]);
+  await answerFix(page, NEAR_GATE);
+  await expect(page.locator("#s-here-status-text")).toHaveText("");
+  await expect(page.locator("#s-here-use")).toBeHidden();
+  await done(page);
+  await expect(detail(page)).toHaveText("Leave here by 4:50 · 5:20 ferry");
+});
+
+test("a hidden page drops a pending fix and never starts one; showing it again asks", async ({ page }) => {
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page);
+  await openOn(page);
+  await expect.poll(async () => (await geoCalls(page)).length).toBe(1);
+  await setVisible(page, false);
+  await answerFix(page, NEAR_GATE); // arrives after the hide: dropped
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  expect(await geoCalls(page)).toHaveLength(1);
+  await setVisible(page, true);
+  await expect.poll(async () => (await geoCalls(page)).length).toBe(2);
+  await answerFix(page, NEAR_GATE);
+  await expect(detail(page)).toHaveText("Leave here by 4:50 · 5:20 ferry");
+});
+
+test("a second fix follows the first after 20.5 s; the hold outlives its band, then a show 15 min on releases it", async ({
+  page,
+}) => {
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page);
+  await openOn(page);
+  await answerFix(page, NEAR_GATE); // @4:48:00
+  await expect(detail(page)).toHaveText("Leave here by 4:50 · 5:20 ferry");
+  await page.clock.runFor(20_499);
+  expect(await geoCalls(page)).toHaveLength(1);
+  await page.clock.runFor(1); // the confirming fix
+  await expect.poll(async () => (await geoCalls(page)).length).toBe(2);
+  await answerFix(page, { kind: "error", code: 3 }); // nothing new
+  // The band expires at 4:50:00.001; the hold keeps its number, from where you were.
+  await page.clock.runFor(100_000);
+  await expect(foot(page)).toHaveText(`30 min walk from where you were at 4:48 · ${OP} · ${OSM}`);
+  // Back more than 15 min after the band (5:03:00.001): the hold is released, and the show asks again.
+  const before = (await geoCalls(page)).length;
+  await setVisible(page, false);
+  await page.clock.runFor(14 * 60_000);
+  await setVisible(page, true);
+  await expect(foot(page)).toHaveText(`10 min to the terminal · ${OP}`);
+  await expect.poll(async () => (await geoCalls(page)).length).toBe(before + 1);
+});
+
+test("the reminder sheet starts at the from-here minutes for a boat within 90 min, with the estimate under them", async ({
+  page,
+}) => {
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page);
+  await openOn(page);
+  await answerFix(page, FAR_SHORE);
+  await expect(detail(page)).toHaveText("Leave here by 5:06 · 6:05 ferry");
+  await page.locator("#remind-answer").click();
+  const sheet = page.locator("#reminder");
+  await expect(sheet.locator("#r-access")).toHaveValue("59");
+  const caption = sheet.locator("#r-here-caption");
+  await expect(caption.locator("#r-here-caption-shown")).toHaveText(
+    "59 min walk from here · © OpenStreetMap contributors · Demo travel times",
   );
-  await row.getByRole("button").click();
-  await expect(page.locator("#reminder #r-message")).toContainText("Time to leave now");
+  await expect(caption.locator("#r-here-caption-heard")).toHaveText("59 minutes' walk from here");
+  await expect(caption.getByRole("link", { name: OSM_LINK, exact: true })).toHaveAttribute(
+    "href",
+    "https://www.openstreetmap.org/copyright",
+  );
+  await expect(sheet.locator("#r-fire-time")).toHaveText("5:06 PM");
+  // The rider's own number is theirs: no estimate under it.
+  await sheet.locator("#r-access").fill("25");
+  await expect(caption).toBeHidden();
+  await sheet.locator("#r-access").fill("59");
+  await expect(caption).toBeVisible();
+  await sheet.locator("#r-arm").click();
+  await expect(page.locator("#remind-answer")).toHaveText("Reminder set · 5:06 PM");
+  // Only minutes are kept with the alert.
+  const stored = await page.evaluate(() => localStorage.getItem("wb:alert") ?? "");
+  expect(JSON.parse(stored)).toMatchObject({ accessMinutes: 59, marginMinutes: 0 });
+  expect(stored).not.toMatch(/37\.?79|122\.?39|"here"|observedAt|band/);
+  await sheet.locator("[data-close]").first().click();
+  // An estimate above the usual time holds for every boat today (never a later leave-by): the 7:00 too.
+  await page.locator("#rows [data-sailing-row]").nth(2).locator("button").click();
+  await expect(sheet.locator("#r-sailing")).toContainText("7:00 PM");
+  await expect(sheet.locator("#r-access")).toHaveValue("59");
+  await expect(sheet.locator("#r-fire-time")).toHaveText("6:01 PM");
+});
+
+test("switching off forgets the fix at once and keeps the trips; on again asks again; Reset leaves it off", async ({
+  page,
+}) => {
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page);
+  // No seeded preferences (a seed would come back with the reload Reset does).
+  await openBoard(page, { path: LINK });
+  const on = async (n: number) => {
+    await openSettings(page);
+    await page.getByRole("switch", { name: SWITCH }).check();
+    // With the grant already given, the fix follows the table's download (no
+    // prompt is needed, so it isn't asked for inside the tap): wait for it.
+    await expect.poll(() => geoCalls(page)).toHaveLength(n);
+    await answerFix(page, NEAR_GATE);
+    // Acts at once, behind the open dialog; Escape only closes.
+    await expect(detail(page)).toHaveText("Leave here by 4:50 · 5:20 ferry");
+    expect(await prefsStored(page)).toMatchObject({ useLocation: true });
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#settings")).toBeHidden();
+    await expect(detail(page)).toHaveText("Leave here by 4:50 · 5:20 ferry");
+  };
+  await on(1);
+  await openSettings(page);
+  await page.getByRole("switch", { name: SWITCH }).uncheck();
+  // Off in the dialog is off at once: nothing asked behind it.
+  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  expect(await prefsStored(page)).toMatchObject({ useLocation: false });
+  await done(page);
+  await expect(foot(page)).toHaveText(`10 min to the terminal · ${OP}`);
+  expect(await geoCalls(page)).toHaveLength(1);
+  // The trips it remembers stay (Forget my trips is the way to drop them).
+  expect(await page.evaluate(() => localStorage.getItem("wb:trips"))).not.toBeNull();
+  // On again: the hold didn't survive; a new fix is asked for.
+  await on(2);
+  // Reset: everything goes, and the switch comes back off.
+  await openSettings(page);
+  await page.locator("#s-reset").click();
+  await page.locator("#s-reset-yes").click();
+  await expect(page.locator("#board")).toHaveAttribute("data-state", /ready|empty/);
+  expect(await prefsStored(page)).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("wb:trips"))).toBeNull();
+  await openSettings(page);
+  await expect(page.getByRole("switch", { name: SWITCH })).not.toBeChecked();
+  expect(await geoCalls(page)).toEqual([]);
 });
 
 test("a grant the browser still reports as `prompt` after the fix: no automatic fix, and Use my location when it's gone", async ({
@@ -533,22 +474,22 @@ test("a grant the browser still reports as `prompt` after the fix: no automatic 
 }) => {
   await stubGeolocation(page, { state: "prompt", keepPrompt: true });
   await serveTravelTable(page);
-  await openBoard(page, { path: LINK, prefs: locationPrefs({ commute: false, on: false }) });
+  await openBoard(page, { path: LINK });
   await openSettings(page);
   await page.getByRole("switch", { name: SWITCH }).check();
   await answerFix(page, NEAR_GATE);
-  await expect(detail(page)).toHaveText("Leave here by 5:30 · 6:05 ferry");
+  await expect(detail(page)).toHaveText("Leave here by 4:50 · 5:20 ferry");
   // While the band is usable, nothing to offer.
   await expect(page.locator("#s-here-status-text")).toHaveText("");
   await expect(page.locator("#s-here-use")).toBeHidden();
-  await save(page);
+  await done(page);
   // Past the band's 2 minutes: no re-fix on `prompt` (it could raise the prompt without a tap).
   await page.clock.runFor(130_000);
   expect(await geoCalls(page)).toHaveLength(1);
   await expect(foot(page)).toContainText("from where you were at 4:48");
   await openSettings(page);
   await expect(page.locator("#s-here-status-text")).toHaveText("Not using your location yet");
-  await page.getByRole("button", { name: "Use my location" }).click();
+  await page.locator("#s-here-use").click();
   expect(await geoCalls(page)).toHaveLength(2);
   await answerFix(page, NEAR_GATE);
   await expect(page.locator("#s-here-use")).toBeHidden();
@@ -560,16 +501,16 @@ test("no Permissions API for geolocation: the tap works, and afterwards Use my l
 }) => {
   await stubGeolocation(page, { state: "prompt", noPermissionsApi: true });
   await serveTravelTable(page);
-  await openBoard(page, { path: LINK, prefs: locationPrefs({ commute: false }) });
+  await openOn(page);
   // Unknown is never `granted`: no fix on load.
   expect(await geoCalls(page)).toEqual([]);
   await openSettings(page);
   await expect(page.locator("#s-here-status-text")).toHaveText("Not using your location yet");
-  await page.getByRole("button", { name: "Use my location" }).click();
+  await page.locator("#s-here-use").click();
   await answerFix(page, NEAR_GATE);
   await expect(page.locator("#s-here-status-text")).toHaveText("");
   await page.keyboard.press("Escape");
-  await expect(detail(page)).toHaveText("Leave here by 5:30 · 6:05 ferry");
+  await expect(detail(page)).toHaveText("Leave here by 4:50 · 5:20 ferry");
   await page.clock.runFor(130_000);
   await setVisible(page, false);
   await setVisible(page, true);
@@ -585,63 +526,13 @@ test("a no from the browser while it reports the grant (the device blocks it): L
   // `dismiss`: the stub answers error 1 without changing the grant it reports.
   await stubGeolocation(page, { state: "granted", dismiss: true });
   await serveTravelTable(page);
-  await openBoard(page, { path: LINK, prefs: locationPrefs({ commute: false }) });
+  await openOn(page);
   await answerFix(page, { kind: "error", code: 1 });
   await openSettings(page);
   await expect(page.locator("#s-here-status-text")).toHaveText("Location is off for WhenBoat");
   await expect(page.locator("#s-here-status-help")).toBeVisible();
   await expect(page.locator("#s-here-use")).toBeHidden();
-  await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
-});
-
-test("Settings shows a commuter's parking for Drive too: the last route browsed, else the first terminal offered", async ({
-  page,
-}) => {
-  await stubGeolocation(page, { state: "granted" });
-  await serveTravelTable(page);
-  await page.addInitScript(() => {
-    if (!localStorage.getItem("wb:route"))
-      localStorage.setItem("wb:route", JSON.stringify({ from: "sf-ferry-building", to: "alameda-seaplane" }));
-  });
-  // The default commute is on screen, not a browsing route.
-  await openBoard(page, { prefs: locationPrefs({ browseMode: "drive" }) });
-  await expect(detail(page)).toHaveText(/^Leave (work|here) by/);
-  await openSettings(page);
-  await expect(page.getByRole("radio", { name: "Drive" })).toBeChecked();
-  // San Francisco's usual park-and-walk in the table (10 min), until the rider sets one.
-  await expect(page.locator("#s-here-parking")).toBeVisible();
-  await expect(page.locator("#s-here-parking")).toHaveValue("10");
-});
-
-/** locationPrefs() with the evening window's leg changed. */
-function eveningLeg(change: Record<string, unknown>) {
-  const p = locationPrefs();
-  return { ...p, commutes: p.commutes.map((c) => ({ ...c, evening: { ...c.evening, ...change } })) };
-}
-
-test("a drive commute with its own parking: the band adds the rider's parking, never the terminal's usual", async ({
-  page,
-}) => {
-  await stubGeolocation(page, { state: "granted" });
-  await serveTravelTable(page);
-  // 10 min drive, not including parking: + 20 min parking and walk to the gate (T 30) + 5 min margin.
-  const prefs = eveningLeg({
-    mode: "drive",
-    minutes: 10,
-    accessMinutes: 30,
-    includesParkingAndWalk: false,
-    parkingAndWalkMinutes: 20,
-  });
-  await openBoard(page, { prefs });
-  await expect(detail(page)).toHaveText("Leave work by 5:30 · 6:05 ferry");
-  await answerFix(page, DRIVING);
-  // The band's top is the cell's 9 + the rider's 20 + 3 + 1 = 33 (with the
-  // terminal's usual 10 it would be 23). It brackets T, so the window's own
-  // minutes stand (ownMinutes), and the 5:20's reach class shows the band.
-  await expect(foot(page)).toHaveText(
-    `Drive 10 min + 20 min parking + 5 min margin · 6–33 min drive from here · ${OP} · ${OSM}`,
-  );
-  await expect(detail(page)).toHaveText("Leave work by 5:30 · 6:05 ferry");
+  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
 });
 
 // Review 2026-12-06 (S1): the sheet read the fix once, when it opened.
@@ -650,57 +541,21 @@ test("a fix that arrives while the reminder sheet is open: the sheet says the bo
 }) => {
   await stubGeolocation(page, { state: "granted" });
   await serveTravelTable(page);
-  // Browsing with 0 + 0 min (a rider at the gate): at 5:15 the 5:20 is still `leave 5:20`.
-  const prefs = locationPrefs({ commute: false });
-  await openBoard(page, {
-    path: LINK,
-    prefs: { ...prefs, browse: { ...prefs.browse, accessMinutes: 0, marginMinutes: 0 } },
+  // 5 min to the terminal: at 5:15 the 5:20 is still `leave now`.
+  await openOn(page, {
+    prefs: { terminals: { "sf-ferry-building": { typedMinutes: 5, ownTime: false } } },
     at: "2026-12-07T17:15:00-08:00",
   });
   const row = page.locator("#rows [data-sailing-row]").first();
   await row.getByRole("button").click();
   const sheet = page.locator("#reminder");
   await expect(sheet.locator("#r-sailing")).toContainText("5:20 PM");
-  await expect(sheet.locator("#r-fire-time")).toHaveText("5:20 PM");
-  await expect(sheet.locator("#r-message")).toBeEmpty();
+  await expect(sheet.locator("#r-message")).not.toContainText("Can't walk");
   // The fix lands under the open sheet: 5:15 + 7 min reach > 5:20, confident.
   await answerFix(page, NEAR_GATE);
   expect((await rowTexts(page))[0]).toBe("5:20 can't walk there in time");
-  // The stepper is the rider's (still 0, so still armable); the explanation is the live one.
-  await expect(sheet.locator("#r-message p")).toHaveText(["Can't walk to the 5:20 PM ferry in time"]);
-  await expect(sheet.locator("#r-fire-time")).toHaveText("5:20 PM");
-});
-
-test("a bike window has no estimate: the board never asks for a fix, on load or on a show", async ({ page }) => {
-  await stubGeolocation(page, { state: "granted" });
-  const table = await serveTravelTable(page);
-  await openBoard(page, { prefs: eveningLeg({ mode: "bike" }) });
-  await expect(detail(page)).toHaveText("Leave work by 5:00 · 5:20 ferry");
-  await expect(foot(page)).toHaveText(`Bike 15 min + 5 min margin · ${OP}`);
-  await expect.poll(() => table.length).toBe(1);
-  await setVisible(page, false);
-  await setVisible(page, true);
-  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  // Long enough for a fix the board might start (the table is in, so one would be immediate).
-  await page.waitForTimeout(300);
-  expect(await geoCalls(page)).toEqual([]);
-  await expect(foot(page)).toHaveText(`Bike 15 min + 5 min margin · ${OP}`);
-});
-
-test("an imprecise fix gives no estimate, so showing the board again asks for a new one, which can be precise", async ({
-  page,
-}) => {
-  await stubGeolocation(page, { state: "granted" });
-  await serveTravelTable(page);
-  await openBoard(page, { path: LINK, prefs: locationPrefs({ commute: false }) });
-  await answerFix(page, COARSE); // fresh, but 3 km: rough
-  await expect(foot(page)).toHaveText(`10 min to the terminal + 5 min margin · no estimate from here · ${OP}`);
-  expect(await geoCalls(page)).toHaveLength(1);
-  await setVisible(page, false);
-  await setVisible(page, true);
-  await expect.poll(async () => (await geoCalls(page)).length).toBe(2);
-  await answerFix(page, NEAR_GATE);
-  await expect(detail(page)).toHaveText("Leave here by 5:30 · 6:05 ferry");
+  // The stepper is the rider's; the explanation is the live one.
+  await expect(sheet.locator("#r-message p").first()).toHaveText("Can't walk to the 5:20 PM ferry in time");
 });
 
 test.describe("the real Geolocation API (no stub, the real clock)", () => {
@@ -740,10 +595,10 @@ test.describe("the real Geolocation API (no stub, the real clock)", () => {
     const page = await context.newPage();
     await mockApi(page);
     await spy(page);
-    await page.addInitScript(
-      (p) => localStorage.setItem("wb:prefs", p),
-      JSON.stringify(locationPrefs({ commute: false })),
-    );
+    await page.addInitScript((p) => {
+      localStorage.setItem("wb:prefs", p);
+      localStorage.setItem("wb:asked", JSON.stringify({ askedAt: 1 }));
+    }, JSON.stringify(ON["wb:prefs"]));
     await page.goto(LINK);
     await expect(page.locator("#board")).toHaveAttribute("data-state", /ready|nodata/);
     // The board's own automatic fix, answered by the browser (a policy block would be error 1).
@@ -778,9 +633,11 @@ test.describe("the real Geolocation API (no stub, the real clock)", () => {
     await page.goto(LINK);
     await expect(page.locator("#board")).toHaveAttribute("data-state", /ready|nodata/);
     await page.locator("#open-settings").click();
-    await page.getByRole("switch", { name: SWITCH }).check();
+    // The browser answers no at once, so the switch is back off by the time the tap returns.
+    await page.getByRole("switch", { name: SWITCH }).click();
     await expect(page.locator("#s-here-status-text")).toHaveText("Location is off for WhenBoat");
     await expect(page.locator("#s-here-status-help")).toBeVisible();
+    await expect(page.getByRole("switch", { name: SWITCH })).not.toBeChecked();
     expect(await seen(page)).toMatchObject({ fixes: 0 });
     await context.close();
   });
