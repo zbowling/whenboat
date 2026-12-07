@@ -42,6 +42,12 @@ class TrackMotion(
      * rest doesn't spend it. Null: never (tests, previews).
      */
     val entered: MutableState<Boolean>? = null,
+    /**
+     * A tap on a boat or the buoy asks for the splash (spec §17.1). What may
+     * sound is the player's decision (`SplashPlayer`: the sound setting, the
+     * ringer, once a second); nothing by default (tests, previews).
+     */
+    val splash: () -> Unit = {},
 ) {
     companion object {
         /** No ambient and no entrance: the still foot (screenshot tests freeze the ambient at phase 0). */

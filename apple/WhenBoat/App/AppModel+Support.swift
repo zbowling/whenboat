@@ -152,7 +152,10 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, @unc
     ) async -> UNNotificationPresentationOptions {
         let identifier = notification.request.identifier
         let carried = ArmedReminder(userInfoValue: notification.request.content.userInfo[ArmedReminder.userInfoKey])
-        guard let model else { return [.banner, .sound, .list] }
-        return await model.presentation(identifier: identifier, carried: carried)
+        let options: UNNotificationPresentationOptions =
+            if let model { await model.presentation(identifier: identifier, carried: carried) } else { [.banner, .sound, .list] }
+        // The track's tap splash keeps quiet around an alert that sounds (motion spec §17.1).
+        if options.contains(.sound), notification.request.content.sound != nil { await MainActor.run { TapFeedback.alertSounded() } }
+        return options
     }
 }

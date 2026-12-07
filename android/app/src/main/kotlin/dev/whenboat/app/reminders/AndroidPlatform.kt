@@ -144,6 +144,8 @@ class AndroidNotificationGate(
 
 class AndroidReminderPoster(
     private val context: Context,
+    /** A leave alert was just posted (the tap splash keeps quiet around it). */
+    private val onLeavePosted: () -> Unit = {},
 ) : ReminderPoster {
     private fun allowed(): Boolean = AndroidNotificationGate(context).notificationsAllowed()
 
@@ -180,6 +182,7 @@ class AndroidReminderPoster(
                 .setContentIntent(openSailing(reminder))
                 .build()
         notify(reminder, n)
+        onLeavePosted()
     }
 
     override fun postNotice(

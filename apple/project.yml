@@ -214,6 +214,7 @@ targets:
       - path: WhenBoat/Views/TimetableView.swift
       - path: WhenBoat/Services/Diagnostics.swift
       - path: WhenBoat/Services/HornPreview.swift
+      - path: WhenBoat/Services/TapFeedback.swift
       - path: WhenBoat/Services/CoreLocationProvider.swift
       - path: WhenBoat/Views/HereSettingsSection.swift
       - path: WhenBoat/Views/WaveMotionToggle.swift
@@ -222,6 +223,7 @@ targets:
       # The horn, the bundled timetable (it already holds the shuttle) and the
       # travel table (both docks; written by `npm run travel -- ship`), not copied.
       - path: WhenBoat/Resources/horn.caf
+      - path: WhenBoat/Resources/splash.caf
       - path: WhenBoat/Resources/Timetable
       - path: WhenBoat/Resources/Travel
         optional: true

@@ -836,6 +836,7 @@ const NEXT_CHANGE = {
   "here-demo-table": "2026-12-07T16:40:00.001-08:00",
   "here-demo-both": "2026-12-07T16:40:00.001-08:00",
   // Arrivals (docs/domain/commute-model.md section 4): the countdown's next minute.
+  "departed-lingers-on-the-track": "2026-12-07T17:21:00.001-08:00",
   "departed-shows-until-arrival": "2026-12-07T17:22:00.001-08:00",
   "arrival-order-differs": "2026-12-07T16:48:00.001-08:00",
 };
@@ -3167,8 +3168,32 @@ const overtakingBoard = () =>
     ],
   });
 DEPARTED["departed-shows-until-arrival"] = departedRow(T1720);
+DEPARTED["departed-lingers-on-the-track"] = departedRow(T1720);
 DEPARTED["arrival-order-differs"] = NO_DEPARTED;
 scenarios.push(
+  {
+    id: "departed-lingers-on-the-track",
+    title: "At 5:21 the 5:20 left a minute ago: it is the departed row, `departed · arrives 5:45`, and the answer is already the 6:05 (the track's lingering boat never delays it)",
+    now: at(MON, "17:21"),
+    board: baseBoard(),
+    plan: EVENING,
+    expect: {
+      state: "leave",
+      primary: { ...next1805, secondsRemaining: 1440 },
+      next: next1900,
+      missed: null,
+      estimate: "none",
+      text: textBoth(
+        { headline: "Leave in 24 min", detail: "Leave work by 5:45 · 6:05 ferry", next: "Next option: leave 6:40" },
+        { headline: "Leave in 24 min", detail: "Leave work by 17:45 · 18:05 ferry", next: "Next option: leave 18:40" },
+      ),
+      spoken: sp(
+        "Leave in 24 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM.",
+        "Leave in 24 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40.",
+      ),
+      rows: rowList(...MON_ROWS_20_FROM_1805, ...TUE_ROWS_20),
+    },
+  },
   {
     id: "departed-shows-until-arrival",
     title: "At 5:22 the 5:20 has left: it stays as a departed row, `departed · arrives 5:45`, until 5:45; the answer is the 6:05",
@@ -6396,6 +6421,7 @@ const connections = {
 //   departsAt     = retainUntil
 //   gridNow       = primary.leaveBy − 60 s × floor((primary.leaveBy − now) / 60 s) in leave and leaveNow, else now
 //   minutesToDock = min(W, max(0, floor((dockAt − gridNow) / 60 s)))
+//   lingerUntil   = departsAt + TRACK_LINGER_MINUTES (2) min: a departed boat is on `departing`, never on `boats`
 // Scenarios with a fresh estimate wait for owner question 10 (§4.1, §10.4),
 // and Woodstock's for question 3 and the rule-2 wording (§10.3): `pending`.
 // ---------------------------------------------------------------------------
@@ -6416,12 +6442,13 @@ const tkBoat = (sailingId, role, phase, minutesToDock, times, { W = TK_W, noted 
   boardingEnd: times.boardingEnd,
   departsAt: times.departsAt,
 });
-const tkTrack = ({ mode = "countdown", W = TK_W, mark = null, boats = [], boarding = null, panelSpoken = null, nextChange = null }) => ({
+const tkTrack = ({ mode = "countdown", W = TK_W, mark = null, boats = [], departing = [], boarding = null, panelSpoken = null, nextChange = null }) => ({
   mode,
   windowMinutes: W,
   leaveMarkMinutes: mark,
   leaveMark: mark === null ? null : tkFrac(mark, W),
   boats,
+  departing,
   boarding,
   ...(panelSpoken ? { panelSpoken } : {}),
   nextChange,
@@ -6432,6 +6459,9 @@ const tkBoarding = (sailingId, shown12, shown24, heard12) => ({
   label: { h12: `${shown12} likely boarding`, h24: `${shown24} likely boarding` },
   spoken: { h12: `The ${heard12} ferry is likely boarding`, h24: `The ${shown24} ferry is likely boarding` },
 });
+/** A boat that has left, lingering on its way out: both instants written by hand (lingerUntil = departedAt + 2 min). */
+const tkGone = (sailingId, departedAt, lingerUntil) => ({ sailingId, departedAt, lingerUntil });
+const TKG_1720 = tkGone(T1720, at(MON, "17:20"), at(MON, "17:22"));
 const T1735 = id(MON, "T1735");
 const T1825 = id(MON, "T1825");
 const TK_1635 = tkTimes(MON, "16:25", "16:35");
@@ -6616,7 +6646,15 @@ const TRACK_SCENARIOS = {
   "here-demo-location": TK_FARTHER,
   "here-demo-table": TK_FARTHER,
   "here-demo-both": TK_FARTHER,
-  // 5:22: the 5:20 has departed (departsAt 5:20 ≤ now), so it is the rows' `departed` boat and never on the track;
+  // 5:21: the 5:20 left a minute ago. It is the rows' `departed` boat and lingers on the track (until 5:22), never among
+  // the boats; the 6:05 (leave by 5:45, 24 min, grid 5:21) is the primary at once, 34 from the pier.
+  "departed-lingers-on-the-track": tkTrack({
+    mark: 10,
+    boats: [tkBoat(T1805, "primary", "approaching", 34, TK_1805)],
+    departing: [TKG_1720],
+    nextChange: at(MON, "17:21:00.001"),
+  }),
+  // 5:22:00 exactly: the linger has ended (lingerUntil 5:22 ≤ now), so the 5:20 is only the rows' `departed` boat;
   // the 6:05 (leave by 5:45, 23 min, grid 5:22) is 33 from the pier (dockAt 5:55). The 7:00 is outside the window (88).
   "departed-shows-until-arrival": tkTrack({
     mark: 10,
@@ -6648,9 +6686,19 @@ for (const s of scenarios) {
   if (n !== 1) throw new Error(`track: scenario ${s.id} must be in exactly one of TRACK_SCENARIOS and TRACK_PENDING`);
 }
 // The rows' departed boat (retainUntil ≤ now) and the track's boats (now < departsAt = retainUntil) never overlap.
+// A lingering boat (departsAt ≤ now < lingerUntil) is never one of the boats or a row still in port, and where the
+// rows name the boat you're on, it is the latest of the lingering ones: the rows and the track tell one story.
 for (const [k, t] of Object.entries(TRACK_SCENARIOS)) {
   const gone = DEPARTED[k]?.h12?.sailingId;
   if (gone && t.boats.some((b) => b.sailingId === gone)) throw new Error(`track: ${k} draws ${gone}, which the rows say has departed`);
+  const inPort = (scenarios.find((s) => s.id === k)?.expect.rows ?? ROWS[k])?.h12 ?? [];
+  for (const d of t.departing) {
+    if (t.boats.some((b) => b.sailingId === d.sailingId)) throw new Error(`track: ${k} lists ${d.sailingId} as a boat and as departing`);
+    if (inPort.some((r) => r.sailingId === d.sailingId)) throw new Error(`track: ${k} lingers ${d.sailingId}, which the rows say is still in port`);
+    if (Date.parse(d.lingerUntil) - Date.parse(d.departedAt) !== 2 * 60_000) throw new Error(`track: ${k} ${d.sailingId} doesn't linger 2 min`);
+  }
+  if (t.departing.length && DEPARTED[k] !== undefined && gone !== t.departing.at(-1).sailingId)
+    throw new Error(`track: ${k} lingers ${t.departing.at(-1).sailingId}, but the rows' departed boat is ${gone}`);
 }
 for (const k of [...Object.keys(TRACK_SCENARIOS), ...Object.keys(TRACK_PENDING)])
   if (!scenarios.some((s) => s.id === k)) throw new Error(`track names unknown scenario ${k}`);
@@ -6702,6 +6750,18 @@ const SPOKEN_HEADWAY_29 = sp(
 const SPOKEN_HEADWAY_27 = sp(
   "Leave in 27 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:35 PM ferry.",
   "Leave in 27 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:35 ferry.",
+);
+const SPOKEN_PAST_1720_25 = sp(
+  "Leave in 25 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:20 PM ferry.",
+  "Leave in 25 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:20 ferry.",
+);
+const SPOKEN_1805_24 = sp(
+  "Leave in 24 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM.",
+  "Leave in 24 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40.",
+);
+const SPOKEN_1805_23 = sp(
+  "Leave in 23 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM.",
+  "Leave in 23 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40.",
 );
 const PANEL_HEADWAY_29 = sp(
   `${SPOKEN_HEADWAY_29.h12} The 5:20 PM ferry is likely boarding.`,
@@ -6760,7 +6820,7 @@ const trackCases = [
       nextChange: at(MON, "17:10:00.000"),
     }),
   }),
-  tkCase("boarding-ends-at-departure", "5:20:00 exactly: the 5:20 has departed (it sails off), so it isn't listed and no note names it; the 6:05 is 35 steps out", at(MON, "17:20"), baseBoard(), EVENING, {
+  tkCase("boarding-ends-at-departure", "5:20:00 exactly: the 5:20 has departed, so it isn't one of the boats and no note names it; it lingers (departing, until 5:22) and the 6:05 is the primary at once, 35 steps out", at(MON, "17:20"), baseBoard(), EVENING, {
     state: "leave",
     headline: both("Leave in 25 min"),
     spoken: sp(
@@ -6768,7 +6828,7 @@ const trackCases = [
       "Leave in 25 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40.",
     ),
     nextTextChange: at(MON, "17:20:00.001"),
-    track: tkTrack({ mark: 10, boats: [tkBoat(T1805, "primary", "approaching", 35, TK_1805)], nextChange: at(MON, "17:20:00.001") }),
+    track: tkTrack({ mark: 10, boats: [tkBoat(T1805, "primary", "approaching", 35, TK_1805)], departing: [TKG_1720], nextChange: at(MON, "17:20:00.001") }),
   }),
   tkCase("boarding-short-walk-primary", "A 3 + 2 walk at 5:12: the boat you're catching is likely boarding; the buoy is at the pier (0, hidden), and the 6:05 is 43 steps out", at(MON, "17:12"), baseBoard(), SHORT_WALK, {
     state: "leave",
@@ -6976,7 +7036,7 @@ const trackCases = [
   ),
   tkCase(
     "track-here-buoy-beyond-window",
-    "Commuting by car (typed 15 + 5, W 60), held at 70 from a 50–70 min band: the buoy would be at 75 − 10 = 65, beyond the window, so there is no buoy and the 6:05 is parked",
+    "Commuting by car (typed 15 + 5, W 60), held at 70 from a 50–70 min band: the buoy would be at 75 − 10 = 65, beyond the window, so there is no buoy and the 6:05 is parked. The 4:35 left a minute ago and lingers until 4:37",
     at(MON, "16:36"),
     baseBoard(),
     EVENING_DRIVE,
@@ -6990,6 +7050,7 @@ const trackCases = [
       nextTextChange: at(MON, "16:36:00.001"),
       track: tkTrack({
         boats: [tkBoat(T1720, "pastLeave", "approaching", 34, TK_1720, { noted: true, reach: "cannot" }), tkBoat(T1805, "primary", "approaching", 60, TK_1805)],
+        departing: [tkGone(T1635, at(MON, "16:35"), at(MON, "16:37"))],
         nextChange: at(MON, "16:36:00.001"),
       }),
     },
@@ -7065,6 +7126,150 @@ const trackCases = [
       }),
     },
   ),
+
+  // The lingering departed boat (spec §17.2): a timetable fact, TRACK_LINGER_MINUTES = 2 after departsAt.
+  tkCase("linger-one-second-before-departure", "5:19:59: the 5:20 is still boarding at the pier and nothing lingers; it leaves the boats at 5:20:00.000", at(MON, "17:19:59"), baseBoard(), EVENING, {
+    state: "leave",
+    headline: both("Leave in 25 min"),
+    spoken: SPOKEN_PAST_1720_25,
+    // The answer's own refresh is the headline's minute (5:45 − 25 min + 1 ms); the track changes a millisecond sooner.
+    nextTextChange: at(MON, "17:20:00.001"),
+    track: tkTrack({
+      mark: 10,
+      boats: [tkBoat(T1720, "pastLeave", "boarding", 0, TK_1720, { noted: true }), tkBoat(T1805, "primary", "approaching", 35, TK_1805)],
+      boarding: TKB_1720,
+      panelSpoken: sp(`${SPOKEN_PAST_1720_25.h12} The 5:20 PM ferry is likely boarding.`, `${SPOKEN_PAST_1720_25.h24} The 17:20 ferry is likely boarding.`),
+      nextChange: at(MON, "17:20:00.000"),
+    }),
+  }),
+  tkCase("linger-one-minute-after", "5:21:00: the 5:20 left a minute ago and lingers until 5:22; the 6:05 is the primary, 34 steps out; nothing is said about the 5:20", at(MON, "17:21"), baseBoard(), EVENING, {
+    state: "leave",
+    headline: both("Leave in 24 min"),
+    spoken: SPOKEN_1805_24,
+    nextTextChange: at(MON, "17:21:00.001"),
+    track: tkTrack({ mark: 10, boats: [tkBoat(T1805, "primary", "approaching", 34, TK_1805)], departing: [TKG_1720], nextChange: at(MON, "17:21:00.001") }),
+  }),
+  tkCase(
+    "linger-last-millisecond",
+    "5:21:59.999: the last instant of the linger. The headline's grid is at 5:22 (Leave in 23 min, the 6:05 at 33) and its next step is 5:22:00.001, so the track's next change is the linger's end, 5:22:00.000",
+    at(MON, "17:21:59.999"),
+    baseBoard(),
+    EVENING,
+    {
+      state: "leave",
+      headline: both("Leave in 23 min"),
+      spoken: SPOKEN_1805_23,
+      nextTextChange: at(MON, "17:22:00.001"),
+      track: tkTrack({ mark: 10, boats: [tkBoat(T1805, "primary", "approaching", 33, TK_1805)], departing: [TKG_1720], nextChange: at(MON, "17:22:00.000") }),
+    },
+  ),
+  tkCase("linger-ends", "5:22:00 exactly: lingerUntil is exclusive, so nothing lingers; the track is the 6:05 alone", at(MON, "17:22"), baseBoard(), EVENING, {
+    state: "leave",
+    headline: both("Leave in 23 min"),
+    spoken: SPOKEN_1805_23,
+    nextTextChange: at(MON, "17:22:00.001"),
+    track: tkTrack({ mark: 10, boats: [tkBoat(T1805, "primary", "approaching", 33, TK_1805)], nextChange: at(MON, "17:22:00.001") }),
+  }),
+  tkCase("linger-after", "5:23:00: a minute after the linger ended; nothing of the 5:20 is left on the track", at(MON, "17:23"), baseBoard(), EVENING, {
+    state: "leave",
+    headline: both("Leave in 22 min"),
+    spoken: sp(
+      "Leave in 22 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM.",
+      "Leave in 22 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40.",
+    ),
+    nextTextChange: at(MON, "17:23:00.001"),
+    track: tkTrack({ mark: 10, boats: [tkBoat(T1805, "primary", "approaching", 32, TK_1805)], nextChange: at(MON, "17:23:00.001") }),
+  }),
+  tkCase(
+    "linger-beside-the-next-boat-in",
+    "The 5:35 board at 5:21: the 5:20 lingers while the noted 5:35 (past your leave time) is 4 steps from the pier and the 6:05 is the primary at 34. A lingering boat is never one of the boats and takes no label",
+    at(MON, "17:21"),
+    headwayBoard(),
+    EVENING,
+    {
+      state: "leave",
+      headline: both("Leave in 24 min"),
+      spoken: sp(
+        "Leave in 24 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:35 PM ferry.",
+        "Leave in 24 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:35 ferry.",
+      ),
+      nextTextChange: at(MON, "17:21:00.001"),
+      track: tkTrack({
+        mark: 10,
+        boats: [tkBoat(T1735, "pastLeave", "approaching", 4, TK_1735, { noted: true }), tkBoat(T1805, "primary", "approaching", 34, TK_1805)],
+        departing: [TKG_1720],
+        nextChange: at(MON, "17:21:00.001"),
+      }),
+    },
+  ),
+  tkCase(
+    "linger-last-boat",
+    "8:11, No more boats today: the 8:10 left a minute ago and lingers until 8:12, the track's only change ahead; no boats, no buoy",
+    at(MON, "20:11"),
+    baseBoard(),
+    EVENING,
+    {
+      state: "noMoreToday",
+      headline: both("No more boats today"),
+      spoken: NO_MORE_2010,
+      // The 8:10 is the rows' departed boat until its timetable arrival, 8:35.
+      nextTextChange: at(MON, "20:35:00.000"),
+      track: tkTrack({ departing: [tkGone(T2010, at(MON, "20:10"), at(MON, "20:12"))], nextChange: at(MON, "20:12:00.000") }),
+    },
+  ),
+  tkCase(
+    "linger-never-for-a-cancelled-sailing",
+    "5:21 with the 5:20 cancelled: a cancelled sailing never sailed, so nothing lingers (and its note went at 5:20)",
+    at(MON, "17:21"),
+    baseBoard({ T1720: { status: "cancelled" } }),
+    EVENING,
+    {
+      state: "leave",
+      headline: both("Leave in 24 min"),
+      spoken: SPOKEN_1805_24,
+      nextTextChange: at(MON, "17:21:00.001"),
+      track: tkTrack({ mark: 10, boats: [tkBoat(T1805, "primary", "approaching", 34, TK_1805)], nextChange: at(MON, "17:21:00.001") }),
+    },
+  ),
+  tkCase(
+    "linger-rests-with-the-track",
+    "5:21 with Timetable coverage unknown: the track rests, and a resting track lingers nothing",
+    at(MON, "17:21"),
+    board({ coverage: null, dates: [{ date: MON, status: "unknown" }], sailings: baseSailings() }),
+    EVENING,
+    {
+      state: "leave",
+      headline: both("Leave in 24 min"),
+      spoken: sp(`${SPOKEN_1805_24.h12} Timetable coverage unknown.`, `${SPOKEN_1805_24.h24} Timetable coverage unknown.`),
+      nextTextChange: at(MON, "17:21:00.001"),
+      track: TK_REST,
+    },
+  ),
+  tkCase(
+    "linger-woodstock",
+    "Woodstock at 5:27 PM (route 77075, no boarding phase): the 5:26 left a minute ago and lingers until 5:28; the 5:48 is the primary at 21 and the 6:10 the next sailing at 43",
+    at(TUE, "17:27"),
+    shuttleTrackBoard(),
+    WOODSTOCK_DOCK,
+    {
+      state: "leave",
+      headline: both("Leave in 11 min"),
+      spoken: sp(
+        "Leave in 11 minutes. Leave by 5:38 PM for the 5:48 PM ferry. Next option: leave at 6:00 PM.",
+        "Leave in 11 minutes. Leave by 17:38 for the 17:48 ferry. Next option: leave at 18:00.",
+      ),
+      nextTextChange: at(TUE, "17:27:00.001"),
+      track: tkTrack({
+        mark: 10,
+        boats: [
+          tkBoat(BOHOL_JLWS("O1748"), "primary", "approaching", 21, { dockAt: at(TUE, "17:48"), boardingEnd: null, departsAt: at(TUE, "17:48") }),
+          tkBoat(BOHOL_JLWS("O1810"), "next", "approaching", 43, { dockAt: at(TUE, "18:10"), boardingEnd: null, departsAt: at(TUE, "18:10") }),
+        ],
+        departing: [tkGone(BOHOL_JLWS("O1726"), at(TUE, "17:26"), at(TUE, "17:28"))],
+        nextChange: at(TUE, "17:27:00.001"),
+      }),
+    },
+  ),
 ];
 
 const phaseSailing = (mut = {}) => baseSailings({ T1720: mut }).find((s) => s.tripId === "T1720");
@@ -7072,13 +7277,14 @@ const shuttle0742 = { ...sailing(BOHOL, JLWS, TUE, "WT742", at(TUE, "07:42")), r
 const phaseCase = (id, title, s, now, expect) => ({ id, title, sailing: s, plan: { accessMinutes: 15, marginMinutes: 5 }, now, expect });
 const track = {
   description:
-    "Boat progress: the answer panel's track (docs/design/studies/motion/spec-draft.md, revision 2, DRAFT). Each boat is a sailing in the timetable, never a vessel's position. track(answer, board, plan, here, now, clock) → { mode, windowMinutes, leaveMarkMinutes, leaveMark, boats, boarding, panelSpoken, nextChange }. mode is `rest` for expired, unverified, and a leave or leaveNow answer whose board coverage is null; there boats is [], leaveMarkMinutes, leaveMark, boarding and nextChange are null and panelSpoken is the answer's spoken. Otherwise `countdown`. T = plan.accessMinutes + plan.marginMinutes (typed); windowMinutes W = max(60, ceil10(T + 20)). Per sailing (evaluated as the answer evaluates it, location basis included): B = boardingLeadMinutes(routeId); dockAt = effectiveDeparture − (B ?? 0) min; boardingEnd = effectiveDeparture, null when B is null; departsAt = retainUntil. gridNow = primary.leaveBy − 60 s × floor((primary.leaveBy − now) / 60 s) in leave and leaveNow, else now. minutesToDock = min(W, max(0, floor((dockAt − gridNow) / 60 s))); progress = 1 − minutesToDock / W. boats, in order: `pastLeave`, every usable sailing with leaveBy < now < departsAt in departure order, noted when it is the answer's missed sailing, reach its row's reach class; `primary`, the answer's primary in leave and leaveNow; `next`, the answer's next in leave and leaveNow when it has the primary's service date and its minutesToDock < W. phase: approaching (now < dockAt), boarding (dockAt ≤ now < boardingEnd, B not null, no fresh later estimate), atDock (dockAt ≤ now < departsAt otherwise), departed (now ≥ departsAt; never listed). leaveMarkMinutes, in leave and leaveNow: max(0, (primary.dockAt − primary.leaveBy) / 60 s), null when it is W or more; leaveMark = 1 − leaveMarkMinutes / W. boarding: the first boat whose phase is boarding among the primary, the noted boat, the other pastLeave boats (latest departure first) and the next; under No more boats today and No boats today only a boat with a reach class; label `{departure, as the notes write it} likely boarding`, spoken `The {departure with day period} ferry is likely boarding`. panelSpoken is the answer's spoken with the boarding sentence added after the notes and before the zone note (equal to spoken when boarding is null; pinned only where boarding is not null). nextChange: the earliest instant after now among: the next minute step of any listed boat (gridNow + 1 ms while 1 ≤ floor((dockAt − gridNow) / 60 s) ≤ W; with no headline grid, its own minute, dockAt − floor((dockAt − now) / 60 s) × 60 s + 1 ms), the instant a parked boat or the not-yet-listed next enters the window (the last grid instant at or before dockAt − W, plus 1 ms; with no headline grid, dockAt − W + 1 ms), and each listed boat's dockAt, boardingEnd and departsAt; null when there is none. Fractions are pinned to 4 decimals; compare within 0.00005. Instants compare as instants.",
+    "Boat progress: the answer panel's track (docs/design/studies/motion/spec-draft.md, revision 2, DRAFT). Each boat is a sailing in the timetable, never a vessel's position. track(answer, board, plan, here, now, clock) → { mode, windowMinutes, leaveMarkMinutes, leaveMark, boats, departing, boarding, panelSpoken, nextChange }. mode is `rest` for expired, unverified, and a leave or leaveNow answer whose board coverage is null; there boats and departing are [], leaveMarkMinutes, leaveMark, boarding and nextChange are null and panelSpoken is the answer's spoken. Otherwise `countdown`. T = plan.accessMinutes + plan.marginMinutes (typed); windowMinutes W = max(60, ceil10(T + 20)). Per sailing (evaluated as the answer evaluates it, location basis included): B = boardingLeadMinutes(routeId); dockAt = effectiveDeparture − (B ?? 0) min; boardingEnd = effectiveDeparture, null when B is null; departsAt = retainUntil. gridNow = primary.leaveBy − 60 s × floor((primary.leaveBy − now) / 60 s) in leave and leaveNow, else now. minutesToDock = min(W, max(0, floor((dockAt − gridNow) / 60 s))); progress = 1 − minutesToDock / W. boats, in order: `pastLeave`, every usable sailing with leaveBy < now < departsAt in departure order, noted when it is the answer's missed sailing, reach its row's reach class; `primary`, the answer's primary in leave and leaveNow; `next`, the answer's next in leave and leaveNow when it has the primary's service date and its minutesToDock < W. phase: approaching (now < dockAt), boarding (dockAt ≤ now < boardingEnd, B not null, no fresh later estimate), atDock (dockAt ≤ now < departsAt otherwise), departed (now ≥ departsAt; never listed in boats). departing (spec §17.2, the lingering departed boat): every usable sailing with departsAt ≤ now < lingerUntil, in departure order, each { sailingId, departedAt = departsAt, lingerUntil = departsAt + TRACK_LINGER_MINUTES min }; a cancelled or otherwise unusable sailing never lingers. A lingering boat is never one of the boats, never takes the boarding label, is never spoken, and never changes the answer, the primary or any other field: the next boat is the primary from the instant of departure. Where the rows name the boat you're on (`departed`), it is the last of departing while it lingers. leaveMarkMinutes, in leave and leaveNow: max(0, (primary.dockAt − primary.leaveBy) / 60 s), null when it is W or more; leaveMark = 1 − leaveMarkMinutes / W. boarding: the first boat whose phase is boarding among the primary, the noted boat, the other pastLeave boats (latest departure first) and the next; under No more boats today and No boats today only a boat with a reach class; label `{departure, as the notes write it} likely boarding`, spoken `The {departure with day period} ferry is likely boarding`. panelSpoken is the answer's spoken with the boarding sentence added after the notes and before the zone note (equal to spoken when boarding is null; pinned only where boarding is not null). nextChange: the earliest instant after now among: the next minute step of any listed boat (gridNow + 1 ms while 1 ≤ floor((dockAt − gridNow) / 60 s) ≤ W; with no headline grid, its own minute, dockAt − floor((dockAt − now) / 60 s) × 60 s + 1 ms), the instant a parked boat or the not-yet-listed next enters the window (the last grid instant at or before dockAt − W, plus 1 ms; with no headline grid, dockAt − W + 1 ms), each listed boat's dockAt, boardingEnd and departsAt, and each departing boat's lingerUntil; null when there is none. Fractions are pinned to 4 decimals; compare within 0.00005. Instants compare as instants.",
   constants: {
     BOARDING_LEAD_MINUTES: 10,
     BOARDING_LEAD_MINUTES_BY_ROUTE: { [SHUTTLE]: null },
     TRACK_MIN_WINDOW_MINUTES: 60,
     TRACK_LEAD_ROOM_MINUTES: 20,
-    basis: "BOARDING_LEAD_MINUTES is OWNER-STATED 2026-12-06 and UNVERIFIED (`Boats usually start boarding ten minutes before departure (not always)`). 77075 has no boarding phase until the owner answers question 3.",
+    TRACK_LINGER_MINUTES: 2,
+    basis: "BOARDING_LEAD_MINUTES is OWNER-STATED 2026-12-06 and UNVERIFIED (`Boats usually start boarding ten minutes before departure (not always)`). 77075 has no boarding phase until the owner answers question 3. TRACK_LINGER_MINUTES is PROPOSED 2026-12-06 from the owner's `there for a minute or 3 after departure time`, not yet confirmed by the owner.",
   },
   leads: [
     { routeId: "FX", expect: 10 },
@@ -7130,6 +7336,37 @@ const track = {
     OUTLINE_SPEED_DASH: false,
     drawOrder: ["wave", "buoy", "boats", "pier", "waveOverPilings"],
     boatOrder: ["next", "pastLeave", "primary"],
+    // Playful touches (spec §17): view numbers, built on Apple (TrackPlayTests reads them) and Android (TrackPlayfulTest); the web board draws no track.
+    playful: {
+      description:
+        "Spec §17. Tap a drawn boat or the buoy: its bob runs TAP_BOB_RATE times faster and it rocks ±TAP_ROCK_DEGREES (a sine, TAP_ROCK_PERIOD_SECONDS); the wobble rises to full strength over TAP_ATTACK_SECONDS (linear, from whatever strength it has, so a repeat tap never jumps), holds until TAP_HOLD_SECONDS after the tap, then eases back over TAP_EASE_SECONDS; another tap restarts it. The hit target is TAP_TARGET_POINTS square, inside the foot, under every button. The splash plays at most once every SPLASH_MIN_INTERVAL_SECONDS at SPLASH_GAIN, never within SPLASH_ALERT_QUIET_SECONDS of a leave alert. The lingering departed boat (track.departing) is on its way out for its whole window and never looks catchable: a mirrored outline that cross-fades in over LINGER_TURN_SECONDS and is never drawn above LINGER_OPACITY; s seconds after departedAt its center is min(LINGER_DRIFT_POINTS, room) × (1 − (1 − min(1, s / LINGER_DRIFT_SECONDS))³) away from the berth, toward open water (room keeps it TRACK_PASS_GAP from the buoy), so open water shows between it and the pier within a few seconds; its opacity is LINGER_OPACITY × min(1, (lingerUntil − now) / LINGER_FADE_SECONDS). A departed boat with no lingering outline drawn for it (another boat is within TRACK_OVERLAP of its way) fades in place over LINGER_HIDDEN_FADE_SECONDS; it never sails off toward the pier. With motion reduced it stands at its full drift at LINGER_OPACITY and is gone at lingerUntil.",
+      TAP_BOB_RATE: 2.5,
+      TAP_ROCK_DEGREES: 3,
+      TAP_ROCK_PERIOD_SECONDS: 0.8,
+      TAP_ATTACK_SECONDS: 0.15,
+      TAP_HOLD_SECONDS: 1.4,
+      TAP_EASE_SECONDS: 0.6,
+      TAP_TARGET_POINTS: 44,
+      SPLASH_MIN_INTERVAL_SECONDS: 1,
+      SPLASH_GAIN: 0.3,
+      SPLASH_ALERT_QUIET_SECONDS: 3,
+      LINGER_TURN_SECONDS: 0.6,
+      LINGER_DRIFT_POINTS: 18,
+      LINGER_DRIFT_SECONDS: 4,
+      LINGER_OPACITY: 0.55,
+      LINGER_FADE_SECONDS: 60,
+      LINGER_HIDDEN_FADE_SECONDS: 0.2,
+      // Hand-worked poses at a berth with LINGER_DRIFT_POINTS of room: seconds after departedAt (the window is TRACK_LINGER_MINUTES = 120 s), points out from the berth (2 decimals; compare within 0.005), opacity once the turn is over.
+      lingerPoses: [
+        { seconds: 0, out: 0, opacity: 0.55 },
+        { seconds: 1, out: 10.41, opacity: 0.55 },
+        { seconds: 2, out: 15.75, opacity: 0.55 },
+        { seconds: 4, out: 18, opacity: 0.55 },
+        { seconds: 60, out: 18, opacity: 0.55 },
+        { seconds: 90, out: 18, opacity: 0.275 },
+        { seconds: 105, out: 18, opacity: 0.1375 },
+      ],
+    },
   },
   layout: {
     description:
