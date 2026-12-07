@@ -242,6 +242,29 @@ and the scheduled departure are the same instant.
   (`T_eff − B ≥ W`, for example typed 20 with a 75-minute drive band),
   `leaveMarkMinutes` is null and no buoy is drawn, so a parked boat never
   sits on a buoy under `Leave in 15 min`.
+- **The buoy with a boarding line** (2026-12-07; the driver defaults,
+  [travel-time.md](../../../domain/travel-time.md#driver-defaults-owner-decision-2026-12-07-provisional)).
+  The buoy is the primary's leave-by instant, and a leave-by carries its
+  own sailing's line allowance, so nothing here needs a second rule:
+  - **The buoy moves earlier by the primary's line minutes**:
+    `leaveMarkMinutes = T_eff + line − B`, still whole, still null at W or
+    more. A 29-minute plan (16 + 8 line + 5) puts it at 19 where the same
+    plan without the line puts it at 11. The buoy property holds: at
+    `Leave now` the boat's bow is at the buoy.
+  - **The line is never in `T`, so W doesn't change.** `T` is the typed
+    `accessMinutes + marginMinutes`. The line differs boat by boat (the
+    7:25 has it, the 10:00 doesn't), and a track that rescaled when the
+    primary changed would move every boat with no time passing.
+  - **Boats and the boarding label don't move.** `dockAt`, `boardingEnd`,
+    `departsAt` and `minutesToDock` come from the departure alone. The
+    line is time in the queue before boarding, not a change to when the
+    boat is at the pier, so `likely boarding` still starts B minutes
+    before departure.
+  - **The buoy is the primary's own.** When the primary changes to a boat
+    outside the line's hours, the buoy steps back to that boat's mark (19
+    to 11 in `line-midday-boat-none`); a boat is `pastLeave` from its own
+    leave-by, line included.
+  - Pinned by the eleven `line-*` scenarios in `track/cases.json`.
 - **Hours away.** While `minutesToDock` is capped at W the boat is
   **parked** at `xStart`, still bobbing, and starts moving W minutes before
   it reaches the pier. `Leave in 1 hr 15 min` and `Leave at 6:50` look
@@ -815,7 +838,9 @@ function boardingLeadMinutes(routeId: string): number | null;                 //
 
 - `leaveMarkMinutes` comes from the primary: `(dockAt − leaveBy) / 60 s`,
   which is `T_eff − B` and always whole. A location basis moves the buoy
-  without a separate rule, and hides it when it would be W or more.
+  without a separate rule, and hides it when it would be W or more. So does
+  a boarding line: the primary's line minutes are in its `leaveBy`, never
+  in `T` or W ([§2.2](#22-from-time-to-position)).
 - **`track.nextChange`** is the earliest instant after `now` among:
   - the headline's next minute boundary, while any boat on the track still
     has steps to take (`gridNow`'s next value, the same `.001` shape as
@@ -1270,7 +1295,6 @@ the reviews:
     pick gets pinned in `track/cases.json` `layout` so all three platforms
     agree. Frames: `android/app/src/testWoodstock/screenshots/track_past_leave.png`,
     `track_past_leave_light.png` and `android/app/src/test/screenshots/track_switch.png`.
-
 ## 15. Frames the studies should show
 
 Each study page gets a **width switch** (390, 340 and 320 pt screens: panels

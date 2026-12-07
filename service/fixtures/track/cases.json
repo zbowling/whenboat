@@ -1,5 +1,5 @@
 {
-  "description": "Boat progress: the answer panel's track (docs/design/studies/motion/spec-draft.md, revision 2, DRAFT). Each boat is a sailing in the timetable, never a vessel's position. track(answer, board, plan, here, now, clock) → { mode, windowMinutes, leaveMarkMinutes, leaveMark, boats, departing, boarding, panelSpoken, nextChange }. mode is `rest` for expired, unverified, and a leave or leaveNow answer whose board coverage is null; there boats and departing are [], leaveMarkMinutes, leaveMark, boarding and nextChange are null and panelSpoken is the answer's spoken. Otherwise `countdown`. T = plan.accessMinutes + plan.marginMinutes (typed); windowMinutes W = max(60, ceil10(T + 20)). Per sailing (evaluated as the answer evaluates it, location basis included): B = boardingLeadMinutes(routeId); dockAt = effectiveDeparture − (B ?? 0) min; boardingEnd = effectiveDeparture, null when B is null; departsAt = retainUntil. gridNow = primary.leaveBy − 60 s × floor((primary.leaveBy − now) / 60 s) in leave and leaveNow, else now. minutesToDock = min(W, max(0, floor((dockAt − gridNow) / 60 s))); progress = 1 − minutesToDock / W. boats, in order: `pastLeave`, every usable sailing with leaveBy < now < departsAt in departure order, noted when it is the answer's missed sailing, reach its row's reach class; `primary`, the answer's primary in leave and leaveNow; `next`, the answer's next in leave and leaveNow when it has the primary's service date and its minutesToDock < W. phase: approaching (now < dockAt), boarding (dockAt ≤ now < boardingEnd, B not null, no fresh later estimate), atDock (dockAt ≤ now < departsAt otherwise), departed (now ≥ departsAt; never listed in boats). departing (spec §17.2, the lingering departed boat): every usable sailing with departsAt ≤ now < lingerUntil, in departure order, each { sailingId, departedAt = departsAt, lingerUntil = departsAt + TRACK_LINGER_MINUTES min }; a cancelled or otherwise unusable sailing never lingers. A lingering boat is never one of the boats, never takes the boarding label, is never spoken, and never changes the answer, the primary or any other field: the next boat is the primary from the instant of departure. Where the rows name the boat you're on (`departed`), it is the last of departing while it lingers. leaveMarkMinutes, in leave and leaveNow: max(0, (primary.dockAt − primary.leaveBy) / 60 s), null when it is W or more; leaveMark = 1 − leaveMarkMinutes / W. boarding: the first boat whose phase is boarding among the primary, the noted boat, the other pastLeave boats (latest departure first) and the next; under No more boats today and No boats today only a boat with a reach class; label `{departure, as the notes write it} likely boarding`, spoken `The {departure with day period} ferry is likely boarding`. panelSpoken is the answer's spoken with the boarding sentence added after the notes and before the zone note (equal to spoken when boarding is null; pinned only where boarding is not null). nextChange: the earliest instant after now among: the next minute step of any listed boat (gridNow + 1 ms while 1 ≤ floor((dockAt − gridNow) / 60 s) ≤ W; with no headline grid, its own minute, dockAt − floor((dockAt − now) / 60 s) × 60 s + 1 ms), the instant a parked boat or the not-yet-listed next enters the window (the last grid instant at or before dockAt − W, plus 1 ms; with no headline grid, dockAt − W + 1 ms), each listed boat's dockAt, boardingEnd and departsAt, and each departing boat's lingerUntil; null when there is none. Fractions are pinned to 4 decimals; compare within 0.00005. Instants compare as instants.",
+  "description": "Boat progress: the answer panel's track (docs/design/studies/motion/spec-draft.md, revision 2, DRAFT). Each boat is a sailing in the timetable, never a vessel's position. track(answer, board, plan, here, now, clock) → { mode, windowMinutes, leaveMarkMinutes, leaveMark, boats, departing, boarding, panelSpoken, nextChange }. mode is `rest` for expired, unverified, and a leave or leaveNow answer whose board coverage is null; there boats and departing are [], leaveMarkMinutes, leaveMark, boarding and nextChange are null and panelSpoken is the answer's spoken. Otherwise `countdown`. T = plan.accessMinutes + plan.marginMinutes (typed); windowMinutes W = max(60, ceil10(T + 20)). Per sailing (evaluated as the answer evaluates it, location basis included): B = boardingLeadMinutes(routeId); dockAt = effectiveDeparture − (B ?? 0) min; boardingEnd = effectiveDeparture, null when B is null; departsAt = retainUntil. gridNow = primary.leaveBy − 60 s × floor((primary.leaveBy − now) / 60 s) in leave and leaveNow, else now. minutesToDock = min(W, max(0, floor((dockAt − gridNow) / 60 s))); progress = 1 − minutesToDock / W. boats, in order: `pastLeave`, every usable sailing with leaveBy < now < departsAt in departure order, noted when it is the answer's missed sailing, reach its row's reach class; `primary`, the answer's primary in leave and leaveNow; `next`, the answer's next in leave and leaveNow when it has the primary's service date and its minutesToDock < W. phase: approaching (now < dockAt), boarding (dockAt ≤ now < boardingEnd, B not null, no fresh later estimate), atDock (dockAt ≤ now < departsAt otherwise), departed (now ≥ departsAt; never listed in boats). departing (spec §17.2, the lingering departed boat): every usable sailing with departsAt ≤ now < lingerUntil, in departure order, each { sailingId, departedAt = departsAt, lingerUntil = departsAt + TRACK_LINGER_MINUTES min }; a cancelled or otherwise unusable sailing never lingers. A lingering boat is never one of the boats, never takes the boarding label, is never spoken, and never changes the answer, the primary or any other field: the next boat is the primary from the instant of departure. Where the rows name the boat you're on (`departed`), it is the last of departing while it lingers. leaveMarkMinutes, in leave and leaveNow: max(0, (primary.dockAt − primary.leaveBy) / 60 s), null when it is W or more; leaveMark = 1 − leaveMarkMinutes / W. A boarding-line allowance (plan.line, docs/domain/travel-time.md \"Driver defaults\") is never part of T or W; it is in each sailing's own leaveBy, so it moves the leave mark earlier by the primary's line minutes (leaveMarkMinutes = basis + line + margin − B) and decides when a boat is pastLeave, and it never moves dockAt, boardingEnd, departsAt, minutesToDock or the boarding label. boarding: the first boat whose phase is boarding among the primary, the noted boat, the other pastLeave boats (latest departure first) and the next; under No more boats today and No boats today only a boat with a reach class; label `{departure, as the notes write it} likely boarding`, spoken `The {departure with day period} ferry is likely boarding`. panelSpoken is the answer's spoken with the boarding sentence added after the notes and before the zone note (equal to spoken when boarding is null; pinned only where boarding is not null). nextChange: the earliest instant after now among: the next minute step of any listed boat (gridNow + 1 ms while 1 ≤ floor((dockAt − gridNow) / 60 s) ≤ W; with no headline grid, its own minute, dockAt − floor((dockAt − now) / 60 s) × 60 s + 1 ms), the instant a parked boat or the not-yet-listed next enters the window (the last grid instant at or before dockAt − W, plus 1 ms; with no headline grid, dockAt − W + 1 ms), each listed boat's dockAt, boardingEnd and departsAt, and each departing boat's lingerUntil; null when there is none. Fractions are pinned to 4 decimals; compare within 0.00005. Instants compare as instants.",
   "constants": {
     "BOARDING_LEAD_MINUTES": 10,
     "BOARDING_LEAD_MINUTES_BY_ROUTE": {
@@ -2133,6 +2133,327 @@
         "boarding": null,
         "nextChange": null
       }
+    },
+    {
+      "scenario": "line-real-trip-beta2",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": 7,
+        "leaveMark": 0.8833,
+        "boats": [
+          {
+            "sailingId": "fx:2026-12-07:M0725:alameda-seaplane:sf-ferry-building",
+            "role": "primary",
+            "noted": false,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 19,
+            "progress": 0.6833,
+            "dockAt": "2026-12-07T07:15:00-08:00",
+            "boardingEnd": "2026-12-07T07:25:00-08:00",
+            "departsAt": "2026-12-07T07:25:00-08:00"
+          }
+        ],
+        "departing": [],
+        "boarding": null,
+        "nextChange": "2026-12-07T06:56:00.001-08:00"
+      }
+    },
+    {
+      "scenario": "line-real-trip",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": 19,
+        "leaveMark": 0.6833,
+        "boats": [
+          {
+            "sailingId": "fx:2026-12-07:M0725:alameda-seaplane:sf-ferry-building",
+            "role": "primary",
+            "noted": false,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 19,
+            "progress": 0.6833,
+            "dockAt": "2026-12-07T07:15:00-08:00",
+            "boardingEnd": "2026-12-07T07:25:00-08:00",
+            "departsAt": "2026-12-07T07:25:00-08:00"
+          }
+        ],
+        "departing": [],
+        "boarding": null,
+        "nextChange": "2026-12-07T06:56:00.001-08:00"
+      }
+    },
+    {
+      "scenario": "line-rider-parking-kept",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": 15,
+        "leaveMark": 0.75,
+        "boats": [
+          {
+            "sailingId": "fx:2026-12-07:M0725:alameda-seaplane:sf-ferry-building",
+            "role": "primary",
+            "noted": false,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 19,
+            "progress": 0.6833,
+            "dockAt": "2026-12-07T07:15:00-08:00",
+            "boardingEnd": "2026-12-07T07:25:00-08:00",
+            "departsAt": "2026-12-07T07:25:00-08:00"
+          }
+        ],
+        "departing": [],
+        "boarding": null,
+        "nextChange": "2026-12-07T06:56:00.001-08:00"
+      }
+    },
+    {
+      "scenario": "line-midday-boat-none",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": 11,
+        "leaveMark": 0.8167,
+        "boats": [
+          {
+            "sailingId": "fx:2026-12-07:M0815:alameda-seaplane:sf-ferry-building",
+            "role": "pastLeave",
+            "noted": true,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 14,
+            "progress": 0.7667,
+            "dockAt": "2026-12-07T08:05:00-08:00",
+            "boardingEnd": "2026-12-07T08:15:00-08:00",
+            "departsAt": "2026-12-07T08:15:00-08:00"
+          },
+          {
+            "sailingId": "fx:2026-12-07:M1000:alameda-seaplane:sf-ferry-building",
+            "role": "primary",
+            "noted": false,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 60,
+            "progress": 0,
+            "dockAt": "2026-12-07T09:50:00-08:00",
+            "boardingEnd": "2026-12-07T10:00:00-08:00",
+            "departsAt": "2026-12-07T10:00:00-08:00"
+          }
+        ],
+        "departing": [],
+        "boarding": null,
+        "nextChange": "2026-12-07T07:51:00.001-08:00"
+      }
+    },
+    {
+      "scenario": "line-own-total-none",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": 15,
+        "leaveMark": 0.75,
+        "boats": [
+          {
+            "sailingId": "fx:2026-12-07:M0725:alameda-seaplane:sf-ferry-building",
+            "role": "primary",
+            "noted": false,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 19,
+            "progress": 0.6833,
+            "dockAt": "2026-12-07T07:15:00-08:00",
+            "boardingEnd": "2026-12-07T07:25:00-08:00",
+            "departsAt": "2026-12-07T07:25:00-08:00"
+          }
+        ],
+        "departing": [],
+        "boarding": null,
+        "nextChange": "2026-12-07T06:56:00.001-08:00"
+      }
+    },
+    {
+      "scenario": "line-walker-none",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": 10,
+        "leaveMark": 0.8333,
+        "boats": [
+          {
+            "sailingId": "fx:2026-12-07:M0725:alameda-seaplane:sf-ferry-building",
+            "role": "primary",
+            "noted": false,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 19,
+            "progress": 0.6833,
+            "dockAt": "2026-12-07T07:15:00-08:00",
+            "boardingEnd": "2026-12-07T07:25:00-08:00",
+            "departsAt": "2026-12-07T07:25:00-08:00"
+          }
+        ],
+        "departing": [],
+        "boarding": null,
+        "nextChange": "2026-12-07T06:56:00.001-08:00"
+      }
+    },
+    {
+      "scenario": "line-here-drive",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": 24,
+        "leaveMark": 0.6,
+        "boats": [
+          {
+            "sailingId": "fx:2026-12-07:M0725:alameda-seaplane:sf-ferry-building",
+            "role": "primary",
+            "noted": false,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 35,
+            "progress": 0.4167,
+            "dockAt": "2026-12-07T07:15:00-08:00",
+            "boardingEnd": "2026-12-07T07:25:00-08:00",
+            "departsAt": "2026-12-07T07:25:00-08:00"
+          }
+        ],
+        "departing": [],
+        "boarding": null,
+        "nextChange": "2026-12-07T06:40:00.001-08:00"
+      }
+    },
+    {
+      "scenario": "line-tomorrow",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": null,
+        "leaveMark": null,
+        "boats": [],
+        "departing": [],
+        "boarding": null,
+        "nextChange": null
+      }
+    },
+    {
+      "scenario": "line-near-hold-without-line",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": 35,
+        "leaveMark": 0.4167,
+        "boats": [
+          {
+            "sailingId": "fx:2026-12-07:M0725:alameda-seaplane:sf-ferry-building",
+            "role": "pastLeave",
+            "noted": true,
+            "reach": "tight",
+            "phase": "approaching",
+            "minutesToDock": 18,
+            "progress": 0.7,
+            "dockAt": "2026-12-07T07:15:00-08:00",
+            "boardingEnd": "2026-12-07T07:25:00-08:00",
+            "departsAt": "2026-12-07T07:25:00-08:00"
+          },
+          {
+            "sailingId": "fx:2026-12-07:M0900:alameda-seaplane:sf-ferry-building",
+            "role": "primary",
+            "noted": false,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 60,
+            "progress": 0,
+            "dockAt": "2026-12-07T08:50:00-08:00",
+            "boardingEnd": "2026-12-07T09:00:00-08:00",
+            "departsAt": "2026-12-07T09:00:00-08:00"
+          }
+        ],
+        "departing": [],
+        "boarding": null,
+        "nextChange": "2026-12-07T06:57:00.001-08:00"
+      }
+    },
+    {
+      "scenario": "line-near-hold-never-later",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": 43,
+        "leaveMark": 0.2833,
+        "boats": [
+          {
+            "sailingId": "fx:2026-12-07:M0725:alameda-seaplane:sf-ferry-building",
+            "role": "pastLeave",
+            "noted": true,
+            "reach": "tight",
+            "phase": "approaching",
+            "minutesToDock": 18,
+            "progress": 0.7,
+            "dockAt": "2026-12-07T07:15:00-08:00",
+            "boardingEnd": "2026-12-07T07:25:00-08:00",
+            "departsAt": "2026-12-07T07:25:00-08:00"
+          },
+          {
+            "sailingId": "fx:2026-12-07:M0900:alameda-seaplane:sf-ferry-building",
+            "role": "primary",
+            "noted": false,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 60,
+            "progress": 0,
+            "dockAt": "2026-12-07T08:50:00-08:00",
+            "boardingEnd": "2026-12-07T09:00:00-08:00",
+            "departsAt": "2026-12-07T09:00:00-08:00"
+          }
+        ],
+        "departing": [],
+        "boarding": null,
+        "nextChange": "2026-12-07T06:57:00.001-08:00"
+      }
+    },
+    {
+      "scenario": "line-near-no-hold",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": 19,
+        "leaveMark": 0.6833,
+        "boats": [
+          {
+            "sailingId": "fx:2026-12-07:M0725:alameda-seaplane:sf-ferry-building",
+            "role": "pastLeave",
+            "noted": true,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 18,
+            "progress": 0.7,
+            "dockAt": "2026-12-07T07:15:00-08:00",
+            "boardingEnd": "2026-12-07T07:25:00-08:00",
+            "departsAt": "2026-12-07T07:25:00-08:00"
+          },
+          {
+            "sailingId": "fx:2026-12-07:M0900:alameda-seaplane:sf-ferry-building",
+            "role": "primary",
+            "noted": false,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 60,
+            "progress": 0,
+            "dockAt": "2026-12-07T08:50:00-08:00",
+            "boardingEnd": "2026-12-07T09:00:00-08:00",
+            "departsAt": "2026-12-07T09:00:00-08:00"
+          }
+        ],
+        "departing": [],
+        "boarding": null,
+        "nextChange": "2026-12-07T06:57:00.001-08:00"
+      }
     }
   ],
   "pending": [
@@ -2171,50 +2492,6 @@
     {
       "scenario": "here-woodstock-other-end",
       "reason": "Woodstock: waits for owner question 3 (77075's boarding lead) and the rule-2 wording (spec §10.3, question 8)."
-    },
-    {
-      "scenario": "line-real-trip-beta2",
-      "reason": "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet."
-    },
-    {
-      "scenario": "line-real-trip",
-      "reason": "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet."
-    },
-    {
-      "scenario": "line-rider-parking-kept",
-      "reason": "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet."
-    },
-    {
-      "scenario": "line-midday-boat-none",
-      "reason": "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet."
-    },
-    {
-      "scenario": "line-own-total-none",
-      "reason": "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet."
-    },
-    {
-      "scenario": "line-walker-none",
-      "reason": "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet."
-    },
-    {
-      "scenario": "line-here-drive",
-      "reason": "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet."
-    },
-    {
-      "scenario": "line-tomorrow",
-      "reason": "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet."
-    },
-    {
-      "scenario": "line-near-hold-without-line",
-      "reason": "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet."
-    },
-    {
-      "scenario": "line-near-hold-never-later",
-      "reason": "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet."
-    },
-    {
-      "scenario": "line-near-no-hold",
-      "reason": "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet."
     }
   ],
   "cases": [
