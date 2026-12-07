@@ -15,6 +15,12 @@ import java.time.DayOfWeek
 
 const val SETTINGS_SCHEMA_VERSION = 5
 
+/**
+ * `Parking and walk to the gate` for a drive whose minutes leave it out, until
+ * the rider moves the stepper: what the commute editor shows, so what counts.
+ */
+const val DEFAULT_PARKING_AND_WALK_MINUTES = 5
+
 /** ISO Monday..Friday, the default commute days. */
 val WEEKDAYS: List<Int> = (DayOfWeek.MONDAY.value..DayOfWeek.FRIDAY.value).toList()
 
@@ -69,7 +75,19 @@ data class WindowSettings(
     /** "Time my walk" samples the rider chose to keep, in seconds. */
     val walkSamplesSeconds: List<Long> = emptyList(),
 ) {
-    val totalAccessMinutes: Int get() = accessTotal(mode.wire, minutes, includesParkingAndWalk, parkingAndWalkMinutes).totalMinutes
+    /**
+     * A drive's parking when its minutes leave it out: the rider's number, else
+     * the [DEFAULT_PARKING_AND_WALK_MINUTES] the editor shows (an earlier build
+     * saved no number until the stepper moved, and those minutes counted as 0).
+     * Null for anything else.
+     */
+    val parkingMinutes: Int?
+        get() =
+            (parkingAndWalkMinutes ?: DEFAULT_PARKING_AND_WALK_MINUTES).takeIf {
+                mode == AccessMode.Drive && includesParkingAndWalk == false
+            }
+
+    val totalAccessMinutes: Int get() = accessTotal(mode.wire, minutes, includesParkingAndWalk, parkingMinutes).totalMinutes
 
     fun toWindow(placeLabel: String) = CommuteWindow(start, end, totalAccessMinutes, marginMinutes, mode.wire, placeLabel)
 }

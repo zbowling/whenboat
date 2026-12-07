@@ -9,7 +9,11 @@
 // Invalidation is by schedule version: day files are immutable per version.
 // When the manifest names a new version, new day files are fetched; the old
 // version's files stay usable until the new version has today's file, then
-// they are pruned. Days before yesterday are always pruned.
+// they are pruned. Days before yesterday are always pruned. A terminal
+// catalog goes with its version's day files the same way: the one a new
+// catalog replaces is kept while its version's files are cached, and the
+// board reads the catalog of the version that answers (activeCatalog), so a
+// terminal id always means what those day files mean by it.
 
 import { buildBoard, type DayFile, type RealtimeDoc } from "../engine/board";
 import { addDays, localDate, localParts } from "../engine/time";
@@ -24,6 +28,8 @@ const K = {
   schema: `${P}schema`,
   manifest: `${P}manifest`,
   catalog: `${P}terminals`,
+  /** A replaced catalog, kept while its version's day files are (see activeCatalog). */
+  keptCatalog: (version: string) => `${P}terminals:${version}`,
   realtime: `${P}realtime`,
   alerts: `${P}alerts`,
   day: (version: string, date: string) => `${P}day:${version}:${date}`,
@@ -45,6 +51,9 @@ function stored<T>(x: unknown, bodyOk: (b: Record<string, unknown>) => boolean):
 
 export const DEFAULT_TIME_ZONE = "America/Los_Angeles";
 
+const isKeptCatalog = (b: Record<string, unknown>) =>
+  Array.isArray(b.terminals) && typeof b.scheduleVersion === "string";
+
 export class DataCache {
   private days = new Map<string, DayFile | null>();
   constructor(private kv: KV) {
@@ -65,11 +74,48 @@ export class DataCache {
     if (m) writeJSON(this.kv, K.manifest, { ...m, savedAt: now });
   }
 
+  /** The latest catalog fetched (the manifest's version, unless that fetch failed): its ETag answers the next sync. */
   get catalog(): Stored<TerminalCatalog> | null {
     return stored<TerminalCatalog>(readJSON(this.kv, K.catalog), (b) => Array.isArray(b.terminals));
   }
+  /**
+   * Saves the latest catalog. The one it replaces stays while its version's
+   * day files are cached: until the new version has today's file, those
+   * files answer, and their terminal ids are that catalog's.
+   */
   setCatalog(body: TerminalCatalog, etag: string | null, now: number) {
+    const prev = this.catalog;
+    const old = prev?.body.scheduleVersion;
+    if (prev && old !== undefined && old !== body.scheduleVersion && this.versions().has(old))
+      writeJSON(this.kv, K.keptCatalog(old), prev);
     writeJSON(this.kv, K.catalog, { body, etag, savedAt: now } satisfies Stored<TerminalCatalog>);
+  }
+
+  /** The cached catalog published with `version`: the latest, or one kept with that version's day files. */
+  catalogOf(version: string): Stored<TerminalCatalog> | null {
+    const latest = this.catalog;
+    if (latest?.body.scheduleVersion === version) return latest;
+    const kept = stored<TerminalCatalog>(readJSON(this.kv, K.keptCatalog(version)), isKeptCatalog);
+    return kept?.body.scheduleVersion === version ? kept : null;
+  }
+
+  /**
+   * The catalog the board reads: the one published with the schedule version
+   * that answers today, the version boardFromCache reads from `view` (the
+   * cache, with the bundled timetable underneath). So a new version's
+   * catalog waits, like its day files, until that version has today's file,
+   * and a renamed or retired terminal never points the board at day files
+   * that don't know it. `bundled` is the bundled timetable's catalog. With
+   * no catalog for that version: the latest cached, else the bundled one.
+   */
+  activeCatalog(
+    view: Pick<CacheView, "manifest" | "versions">,
+    today: string,
+    bundled: TerminalCatalog | null,
+  ): TerminalCatalog | null {
+    const v = chooseVersion(view.manifest?.schedule.version ?? null, view.versions, today);
+    const own = v === null ? null : (this.catalogOf(v)?.body ?? (bundled?.scheduleVersion === v ? bundled : null));
+    return own ?? this.catalog?.body ?? bundled;
   }
 
   get realtime(): Stored<RealtimeDoc> | null {
@@ -141,7 +187,10 @@ export class DataCache {
     return false;
   }
 
-  /** Drop days before yesterday, and other versions once `keep` has today. */
+  /**
+   * Drop days before yesterday, and other versions once `keep` has today; a
+   * kept catalog goes with the last of its version's day files.
+   */
   prune(today: string, keep: string | null) {
     const yesterday = addDays(today, -1);
     const keepHasToday = keep !== null && this.hasDay(keep, today);
@@ -152,6 +201,13 @@ export class DataCache {
           this.days.delete(K.day(version, date));
         }
       }
+    }
+    const left = this.versions();
+    const latest = this.catalog?.body.scheduleVersion;
+    const kept = K.keptCatalog("");
+    for (const key of keysWithPrefix(this.kv, kept)) {
+      const version = key.slice(kept.length);
+      if (!left.has(version) || version === latest) this.kv.removeItem(key);
     }
   }
 }

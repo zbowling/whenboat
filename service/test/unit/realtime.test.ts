@@ -435,6 +435,89 @@ describe("overlapping polls", () => {
     expect(await budget(store)).toMatchObject({ consecutiveFailures: 1, lastError: "HTTP 503" });
   });
 
+  // Review 2026-12-06, finding 5: a newer poll recorded a 15-minute backoff after HTTP 429; an
+  // older successful poll then finished and cleared it, and a minute later two more upstream
+  // requests went out. A throttle recorded after a poll reserved its calls outlives that poll.
+  const throttled = () =>
+    fake511({ tu: () => new Response("slow down", { status: 429, headers: { "Retry-After": "900" } }) });
+
+  it("an older poll that succeeds after a newer poll was throttled keeps the throttle", async () => {
+    const { store } = await seededStore();
+    const older = heldUpstream(() => "delay");
+    const a = poll(store, t("16:50:30"), older);
+    await older.arrived; // A has reserved its calls and waits on 511
+    expect((await poll(store, t("16:53:30"), throttled())).status).toBe("failed");
+    expect((await budget(store)).backoffUntil).toBe(t("17:08:30"));
+
+    older.release();
+    expect((await a).status).toBe("updated"); // its feed is still published
+    expect(await doc(store)).toMatchObject({ status: "fresh", observedAt: "2026-12-07T16:50:00-08:00" });
+
+    // A minute later, and on every tick until the throttle ends: no upstream request.
+    for (const at of ["16:54:30", "16:56:30", "17:08:00"]) {
+      const up = fake511({ tu: () => "delay" });
+      expect(await poll(store, t(at), up)).toMatchObject({ status: "backoff", calls: 0 });
+      expect(up.calls).toEqual([]);
+    }
+    expect(await budget(store)).toMatchObject({
+      backoffUntil: t("17:08:30"),
+      consecutiveFailures: 1,
+      lastError: "HTTP 429",
+    });
+    expect((await poll(store, t("17:08:30"), fake511({ tu: () => "delay" }))).calls).toBe(2);
+  });
+
+  it("an older poll that fails after a newer poll was throttled never shortens the throttle", async () => {
+    const { store } = await seededStore();
+    const older = heldUpstream(() => new Response("down", { status: 500 })); // no Retry-After
+    const a = poll(store, t("16:50:30"), older);
+    await older.arrived;
+    expect((await poll(store, t("16:53:30"), throttled())).status).toBe("failed");
+
+    older.release();
+    expect((await a).status).toBe("failed");
+    // Its own backoff (two failures: 270 s from 16:50:30) ends first; the 429's floor stands.
+    expect(await budget(store)).toMatchObject({ backoffUntil: t("17:08:30"), consecutiveFailures: 2 });
+    const up = fake511({ tu: () => "delay" });
+    expect(await poll(store, t("16:56:30"), up)).toMatchObject({ status: "backoff", calls: 0 });
+    expect(up.calls).toEqual([]);
+  });
+
+  it("anchors Retry-After to when the 429 arrived, not to when the poll started", async () => {
+    // A poll makes up to four calls with 10 s timeouts: the throttle must last as long as
+    // upstream asked from the moment it answered.
+    const { store } = await seededStore();
+    let clock = t("16:50:30");
+    const slow429 = fake511({
+      tu: () => "delay",
+      alerts: () => {
+        clock += 40_000; // the first call and this one took 40 s between them
+        return new Response("slow down", { status: 429, headers: { "Retry-After": "900" } });
+      },
+    });
+    const r = await pollRealtime(store, sfbay, {
+      apiKey: KEY,
+      now: () => clock,
+      fetch: slow429.fetch,
+      random: () => 0.5,
+    });
+    expect(r.status).toBe("failed");
+    expect((await budget(store)).backoffUntil).toBe(t("16:51:10") + 900_000);
+  });
+
+  it("a poll that succeeds after an older poll's failure, which it never saw, is not held back by it", async () => {
+    // The mirror case keeps today's behavior: a failure recorded before a poll reserved its
+    // calls is the one it already got past (its backoff had ended), so its success clears it.
+    const { store } = await seededStore();
+    expect((await poll(store, t("16:50:30"), fake511({ tu: () => new Response("x", { status: 500 }) }))).status).toBe(
+      "failed",
+    );
+    const until = (await budget(store)).backoffUntil;
+    expect(until).toBe(t("16:50:30") + 135_000);
+    expect((await poll(store, t("16:53:30"), fake511({ tu: () => "delay" }))).status).toBe("updated");
+    expect(await budget(store)).toMatchObject({ backoffUntil: 0, consecutiveFailures: 0, lastError: null });
+  });
+
   it("an older poll whose write lands after a newer poll's re-reads and gives way", async () => {
     const { store } = await seededStore();
     const olderStore = steppedStore(store);

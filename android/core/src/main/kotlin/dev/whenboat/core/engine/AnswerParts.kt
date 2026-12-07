@@ -27,6 +27,26 @@ private fun AnswerContext.rowWords(e: Evaluated): Pair<RowKind, String> {
     }
 }
 
+/** Rule 2's words for [m] (the missed sailing's note): also the reminder sheet's cannot line ([sheetCannotLine]). */
+internal fun AnswerContext.missedNote(m: Evaluated): String {
+    val est =
+        if (m.estimate == EstimateKind.Fresh && m.predicted != null &&
+            m.predicted != m.scheduled
+        ) {
+            " · est. ${t(m.predicted)}"
+        } else {
+            ""
+        }
+    val ferry = "${t(m.scheduled)} ferry"
+    val note =
+        when (loc.reach(m)) {
+            Reach.Tight -> "Might make the $ferry if you leave now"
+            Reach.Cannot -> "Can't ${loc.modeWord} to the $ferry in time"
+            null -> if (loc.usesHere(m)) "Past your leave time for the $ferry" else "Past your usual leave time for the $ferry"
+        }
+    return note + est
+}
+
 /** Each sailing still in port, in board order, with its status as shown and as heard (`leave by 5:00 PM`). */
 internal fun AnswerContext.rows(): List<RowStatus> =
     all.filter { it.retainUntil > now }.map { e ->

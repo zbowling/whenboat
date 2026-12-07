@@ -54,9 +54,12 @@ public struct ReconcileMerge: Hashable, Sendable {
     /// Reminders the rider changed while reconcile ran whose requests
     /// reconcile replaced or withdrew: submit them again, as the rider set them.
     public var resubmit: [ArmedReminder]
+    /// The store's edit version this merge saw (`SavedReminders.finishReconcile`):
+    /// a key changed after it is another writer's to place.
+    public var mergedAt: Int
 
-    public init(armed: [ArmedReminder], withdraw: [String], resubmit: [ArmedReminder]) {
-        self.armed = armed; self.withdraw = withdraw; self.resubmit = resubmit
+    public init(armed: [ArmedReminder], withdraw: [String], resubmit: [ArmedReminder], mergedAt: Int = 0) {
+        self.armed = armed; self.withdraw = withdraw; self.resubmit = resubmit; self.mergedAt = mergedAt
     }
 }
 

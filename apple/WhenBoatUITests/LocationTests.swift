@@ -92,9 +92,9 @@ final class LocationTests: XCTestCase {
     /// CoreLocation for real (not demo mode), on the bundled timetable at
     /// Mon 4:30 PM, browsing Oakland → San Francisco: the switch raises When
     /// In Use, Allow While Using App, then a one-shot fix from the
-    /// simulator's location. With a travel table (`WB_TRAVEL_TABLE`, a folder
-    /// with `sfbay-travel.deflate` and its sidecar) the answer leaves from
-    /// here; without one, near departure it says `no estimate from here`.
+    /// simulator's location. The answer leaves from here on the travel table
+    /// the app ships (since 2026-12-06), or on the one in `WB_TRAVEL_TABLE` (a
+    /// folder with `sfbay-travel.deflate` and its sidecar, `-WBTravelTable`).
     func testRealLocation() throws {
         let env = ProcessInfo.processInfo.environment
         guard env["WB_REAL_LOCATION"] == "1" else { throw XCTSkip("location-acceptance.sh sets WB_REAL_LOCATION=1") }
@@ -120,11 +120,7 @@ final class LocationTests: XCTestCase {
         XCTAssertFalse(element(app, "Location is off").exists)
         attach(app, "location-real-settings")
         app.buttons["Done"].tap()
-        if env["WB_TRAVEL_TABLE"]?.isEmpty == false {
-            expect(app, "Leave here by", timeout: 20)
-        } else {
-            expect(app, "No estimate from here", timeout: 20)
-        }
+        expect(app, "Leave here by", timeout: 20)
         attach(app, "location-real-main")
         app.swipeUp()
         attach(app, "location-real-footnote")

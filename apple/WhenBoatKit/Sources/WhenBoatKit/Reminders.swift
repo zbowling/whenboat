@@ -439,6 +439,23 @@ extension ReminderPlanner {
         return SheetDefault(minutes: held.basisMinutes, caption: caption)
     }
 
+    /// `sheetCannotLine(board, sailingId, plan, here, now, clock)`: for a
+    /// sailing whose main-screen row is `cannot` (`can't walk there in
+    /// time`), rule 2's words for it with full times (`Can't walk to the
+    /// 5:20 PM ferry in time`, ` · est. 5:22 PM` for a fresh estimate that
+    /// moved it); nil for any other row and without `here`. The sheet shows it
+    /// in place of `Time to leave now`, and keeps it when the rider's own
+    /// minutes arm the alert. Pinned by service/fixtures/reminders `sheetCannot`.
+    public static func sheetCannotLine(
+        board: DepartureBoard, sailingId: String, plan: Plan, here: Here?, now: Date, style: ClockStyle
+    ) -> String? {
+        guard let here else { return nil }
+        let items = Engine.rowItems(board: board, now: now, plan: plan, here: here, style: style)
+        guard let (e, row) = items.first(where: { $0.1.sailingId == sailingId }), row.kind == .cannot else { return nil }
+        let ctx = Engine.Context(board: board, now: now, plan: plan, here: here, style: style)
+        return Engine.missedNote(ctx, { WBTime.full($0, board.timeZone, style) }, e)
+    }
+
     /// `remindTarget(board, plan, here, armed, now)`: the sailing a sheet
     /// opened over the main screen is for, the first usable one in departure
     /// order that is catchable under the sheet's own default, and that

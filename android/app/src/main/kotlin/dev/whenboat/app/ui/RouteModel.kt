@@ -151,7 +151,7 @@ private fun browsedRoute(
  * own for a known origin.
  */
 fun WindowSettings.plan(place: String): Plan {
-    val parking = (parkingAndWalkMinutes ?: 0).takeIf { mode == AccessMode.Drive && includesParkingAndWalk == false && it > 0 }
+    val parking = parkingMinutes?.takeIf { it > 0 }
     return Plan(
         accessMinutes = totalAccessMinutes,
         marginMinutes = marginMinutes,
