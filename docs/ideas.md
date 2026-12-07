@@ -301,4 +301,4 @@ Control and keyboard access, and the new motion track. Added 2026-12-06.
 
 See [README.md](README.md): the commute model, the Live Activity "On my
 way", share links and the App Clip, and connections beyond the timetable.
-Golden Gate Ferry is planned for the release after beta 2.
+Golden Gate Ferry was turned on in the config on 2026-12-07 ([data-pipeline.md](data-pipeline.md), "Several operators in one region"); it reaches riders with the owner's next deploy.

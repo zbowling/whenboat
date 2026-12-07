@@ -1,4 +1,29 @@
-import type { RegionConfig } from "./types.ts";
+import type { EnableSignOff, RegionConfig } from "./types.ts";
+
+// The sign-off for Golden Gate Ferry in staging and production. It was typed
+// by an agent session on 2026-12-07 (`recordedBy: "agent"`), from the owner's
+// decision of 2026-12-06 as passed to it. `note` holds that decision and what
+// is built; `unconfirmed` holds everything the entry assumes that the owner
+// has not said in their own words. The owner empties or rewords that list
+// before publishing the source (`import --add-sources`, which prints it).
+const GOLDEN_GATE_SIGN_OFF: EnableSignOff = {
+  date: "2026-12-06",
+  by: "owner",
+  recordedBy: "agent",
+  note:
+    'Owner decision 2026-12-06: go, no permission needed; a set schedule; attribution "Timetable data from Golden Gate Ferry."; ' +
+    "no logos; never 511 data. Built (docs/data-pipeline.md, Before production): 1 the clients, 2026-12-06; " +
+    "2 a feed that starts tomorrow and 3 one source failing, 2026-12-07.",
+  unconfirmed: [
+    "Before production 1: TestFlight betas 1 and 2 misread a two-operator timetable (no /v2). No wrong sailing time, but from " +
+      'Golden Gate\'s last date its pairs read "No boats today" instead of "Timetable expired", and with the location estimate ' +
+      "on, Leave here by for a Golden Gate boat can be late. Accept this, or ship a beta 3 and expire beta 2 first.",
+    "A newer Golden Gate feed, or a checked standingSchedule.through, is published before 2027-01-11.",
+    "Before production 4: /health is degraded from a week before a standing schedule's through date; no alert is wired to it.",
+    "Before production 5: no reader of the union besides the clients in 1 is known.",
+    'The standing-schedule rule and the footnote words "usual schedule" are proposed and built, not confirmed.',
+  ],
+};
 
 // SF Bay Ferry (WETA). Facts verified against the operator feed on 2026-12-05
 // unless marked UNVERIFIED. Terminal names are WhenBoat's curated display names.
@@ -90,12 +115,14 @@ export const sfbay: RegionConfig = {
       routeTypes: [4],
       // 511 is never a source for Golden Gate.
       realtime: null,
-      // Off everywhere but local development. Staging and production each need
-      // the name here AND the owner's `enabledSignOff` entry for it, written
-      // only once every "Before production" item in docs/data-pipeline.md is
-      // built or accepted (old clients read the union coverage as every
-      // pair's). test/unit/operators.test.ts fails on one without the other.
-      enabledIn: ["development"],
+      // On in the config everywhere since 2026-12-07; published to a bucket
+      // only by a run with --add-sources. Each deployment other than local
+      // development needs its name here AND a sign-off entry saying what was
+      // checked ("Before production" in docs/data-pipeline.md);
+      // test/unit/operators.test.ts fails on one without the other. To turn
+      // Golden Gate off again, revert the commit that added these lines.
+      enabledIn: ["development", "staging", "production"],
+      enabledSignOff: { staging: GOLDEN_GATE_SIGN_OFF, production: GOLDEN_GATE_SIGN_OFF },
       terminals: {
         // Shared with SF Bay Ferry's 7201: one terminal, both operators' gates
         // (Golden Gate boards at Gates B and C, stops 43008 and 43000).

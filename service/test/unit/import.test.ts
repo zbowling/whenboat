@@ -69,8 +69,8 @@ describe("a single source that uses none of the multi-operator options keeps its
       now: parseInstant("2026-11-05T12:00:00-08:00"),
     });
 
-  it("production's view of sfbay is SF Bay Ferry alone, with none of those options", () => {
-    expect(production.sources.map((s) => s.id)).toEqual(["sfbayferry"]);
+  it("sfbay's first source is SF Bay Ferry, with none of those options", () => {
+    expect(only.id).toBe("sfbayferry");
     expect(usesOperatorOptions(only)).toBe(false);
     expect([LEGACY_IMPORTER_VERSION, IMPORTER_VERSION]).toEqual(["3", "4"]);
   });

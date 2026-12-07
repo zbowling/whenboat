@@ -957,6 +957,7 @@ describe("kept copies: housekeeping", () => {
     const store = new MemoryStore(() => MON_0217);
     const up = upstream();
     up.serve(SB, demo, "sb-1");
+    up.serve(GG, ggOld, "gg-1");
     const production = regionById("sfbay", "production")!;
     const r = await runStaticImport(store, production, { now: () => MON_0217, fetch: up.fetch, refuseSynthetic: true });
     expect(r).toMatchObject({ status: "skipped", publish: { reason: "synthetic" } });
