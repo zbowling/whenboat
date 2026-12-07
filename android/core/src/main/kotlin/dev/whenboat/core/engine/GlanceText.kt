@@ -76,16 +76,17 @@ data class LiveUpdateText(
     val leaveBy: Instant,
 )
 
-/** [stops] are the FROM and TO short names, when both are known. */
+/** [stops] are the FROM and TO short names, when both are known. [noun] is `ferry`, or Woodstock's `shuttle` if chosen. */
 fun liveUpdateText(
     leaveBy: Instant,
     departure: Instant,
     stops: Pair<String, String>?,
     timeZone: String,
     clock: ClockFormat,
+    noun: String = "ferry",
 ): LiveUpdateText =
     LiveUpdateText(
-        title = "Leave by ${clockTime(leaveBy, timeZone, clock)} · ${clockTime(departure, timeZone, clock)} ferry",
+        title = "Leave by ${clockTime(leaveBy, timeZone, clock)} · ${clockTime(departure, timeZone, clock)} $noun",
         route = stops?.let { (from, to) -> "$from → $to" },
         leaveBy = leaveBy,
     )

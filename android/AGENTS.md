@@ -18,7 +18,10 @@ snapshot, API and shared code paths.
   reconcile with re-key, deliver), Labels (dateLine, alternativeLabel,
   rowDay), Advisory (banner selection), Estimate, Format, Time, GlanceText
   (title/ferry, live-countdown text: `liveCountdownText`, the one the app
-  shows, is the one the `live` fixtures pin), Speech (spokenAnswer,
+  shows, is the one the `live` fixtures pin), Live (`liveContent`: the
+  Live Activity and live update's content object for the countdown and On
+  my way, pinned by `live/cases.json` in `LiveFixtureTest`; engine only, no
+  app code uses it yet), Speech (spokenAnswer,
   spokenGlance: every time with its day period), AnswerParts (the main
   screen's row status, the footnote's segments: `Answer.rows`,
   `Answer.footnote`, `Answer.spoken`, which the UI renders unchanged),
