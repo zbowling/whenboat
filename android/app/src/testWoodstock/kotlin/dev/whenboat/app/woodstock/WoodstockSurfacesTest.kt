@@ -15,6 +15,7 @@ import dev.whenboat.app.BuildConfig
 import dev.whenboat.app.MainActivity
 import dev.whenboat.app.R
 import dev.whenboat.app.graph
+import dev.whenboat.app.live.LiveFeatures
 import dev.whenboat.app.reminders.Channels
 import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.BrowseRoute
@@ -92,8 +93,9 @@ class WoodstockSurfacesTest {
                 .requestedPermissions
                 .orEmpty()
                 .toList()
-        // Show on Lock Screen (decision 13a) is a Live Update; On my way with location is Later (13b).
-        assertTrue("android.permission.POST_PROMOTED_NOTIFICATIONS" in requested, "the Live Update permission")
+        // The next shuttle's Live Update (decision 13a) is off until the owner approves it; On my way with location is Later (13b).
+        assertTrue(!LiveFeatures.WOODSTOCK_COUNTDOWN)
+        assertTrue("android.permission.POST_PROMOTED_NOTIFICATIONS" !in requested, "the Live Update permission")
         assertTrue("android.permission.FOREGROUND_SERVICE_LOCATION" !in requested, "a location foreground service")
         assertTrue("android.permission.FOREGROUND_SERVICE" !in requested, "a foreground service")
         val services = pm.getPackageInfo(app.packageName, PackageManager.GET_SERVICES).services.orEmpty()

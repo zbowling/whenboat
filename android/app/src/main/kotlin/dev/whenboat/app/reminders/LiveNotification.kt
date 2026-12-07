@@ -95,6 +95,20 @@ object LiveNotification {
         }
     }
 
+    /**
+     * What the notification must show once the posted face's `staleAt` comes:
+     * its fallback (iOS switches at its staleDate by itself). Null when the
+     * post is already the fallback, or the face lasts until its end.
+     */
+    fun staleSwitch(
+        content: LiveContent,
+        post: LivePost,
+    ): Pair<Instant, LiveFace>? {
+        val at = post.face.staleAt?.takeIf { !post.fallback && it < post.face.endAt }
+        val fallback = content.fallback
+        return if (at != null && fallback != null) at to fallback else null
+    }
+
     fun parts(
         face: LiveFace,
         now: Instant,
@@ -106,8 +120,19 @@ object LiveNotification {
                 .getOrNull(0)
                 ?.let(::plain)
                 .orEmpty()
-        // One remaining line, as the table says, so the bar always has its row: lines[0] under a headline, else lines[1].
-        val rest = listOfNotNull(face.lines.getOrNull(if (headline != null) 0 else 1)).map(::plain)
+        val target = face.big.target ?: face.compact?.timer?.target
+        // The words before the chronometer: the big row's lead, else the timed line that counts to the same instant
+        // (`8:10 ferry departs in` under `No more boats today`), so the digits never stand alone like a clock time.
+        // With no such words there's no chronometer at all.
+        val leadLine = if (face.big.lead != null) null else face.lines.firstOrNull { it?.timer != null && it.timer == target }
+        val lead = face.big.lead?.text ?: leadLine?.text
+        // Every line the title doesn't already give: under a headline both lines (`Last boat of the day`,
+        // `8:10 ferry cancelled` stay), else lines[1]; never the timed line the header already counts.
+        val rest =
+            (if (headline != null) face.lines else face.lines.drop(1))
+                .filterNotNull()
+                .filter { it !== leadLine }
+                .map(::plain)
         val second = face.lines.getOrNull(1)?.let(::plain)
         val arrival =
             face.arrival
@@ -115,16 +140,13 @@ object LiveNotification {
                 ?.text
                 ?.takeUnless { a -> second?.contains(a.lowercase()) == true }
         val text = (listOfNotNull(arrival) + rest).joinToString(" · ").ifEmpty { null }
-        val target = face.big.target ?: face.compact?.timer?.target
-        // The words before the chronometer: the big row's lead, else the timed line that counts to the same instant
-        // (`8:10 ferry departs in` under `No more boats today`), so the digits never stand alone like a clock time.
-        val lead = face.big.lead?.text ?: face.lines.firstOrNull { it?.timer != null && it.timer == target }?.text
-        val subText = (face.tags.map { it.text } + listOfNotNull(lead?.takeIf { target != null })).joinToString(" · ").ifEmpty { null }
+        val counted = target?.takeIf { lead != null }
+        val subText = (face.tags.map { it.text } + listOfNotNull(lead?.takeIf { counted != null })).joinToString(" · ").ifEmpty { null }
         return LiveParts(
             title = title,
             text = text,
             subText = subText,
-            chronometerTo = target,
+            chronometerTo = counted,
             shortCritical = face.compact?.text?.text,
             bar = bar(face, now),
             removeAt = if (final) face.dismissAt ?: face.endAt else face.endAt,
@@ -249,8 +271,15 @@ object LiveNotification {
                 .setProgressSegments(bar.segments.map { NotificationCompat.ProgressStyle.Segment(it).setColor(accent) })
                 .setProgressPoints(bar.points.map { NotificationCompat.ProgressStyle.Point(it).setColor(accent) })
                 .setProgress(bar.progress)
+        if (bar.tracker) {
+            // The countdown: the boat rides the fill toward the dock (a dock glyph from `make assets` is still to come).
+            style
+                .setProgressTrackerIcon(IconCompat.createWithResource(context, R.drawable.widget_mark))
                 .setProgressEndIcon(IconCompat.createWithResource(context, R.drawable.widget_dot_to))
-        if (bar.tracker) style.setProgressTrackerIcon(IconCompat.createWithResource(context, R.drawable.widget_mark))
+        } else {
+            // A trip: the boat waits at the dock, the destination, never a moving thing (as on iOS).
+            style.setProgressEndIcon(IconCompat.createWithResource(context, R.drawable.widget_mark))
+        }
         return style
     }
 }

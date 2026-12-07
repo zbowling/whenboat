@@ -80,10 +80,66 @@ class LiveNotificationTest {
         val (c, _) = content(at("17:00:00"))
         val p = LiveNotification.parts(c.face, at("17:00:00"), final = false)
         assertEquals("Leave now", p.title)
-        assertEquals("Arrives 5:45 · Leave by 5:00 · 5:20 ferry", p.text)
+        // Under a headline both lines stay (the second here is the next boat).
+        assertEquals("Arrives 5:45 · Leave by 5:00 · 5:20 ferry · Then 6:05 ferry · leave by 5:45", p.text)
         assertEquals("Now", p.shortCritical)
         assertNull(p.chronometerTo)
         assertEquals("Demo timetable", p.subText)
+    }
+
+    /** Under a headline nothing the engine says is dropped: the last boat stays named as the last boat. */
+    @Test
+    fun underAHeadlineBothLinesStay() {
+        val board = LiveUpdate.board(snap, Demo.reminder.fromId, Demo.reminder.toId, s520, at("19:00:00"))!!
+        val last = board.sailings.last { it.scheduledDeparture.startsWith("2026-12-07") }
+        // Between leave-by (20 min before) and last call (16 min before): `Leave now` over `Last boat of the day`.
+        val now = parseInstant(last.scheduledDeparture).minus(Duration.ofMinutes(17))
+        val (c, _) = content(now, LiveFollow(last.id))
+        assertEquals(
+            "Leave now",
+            c.face.big.headline
+                ?.text,
+        )
+        assertEquals(
+            2,
+            c.face.lines
+                .filterNotNull()
+                .size,
+        )
+        val p = LiveNotification.parts(c.face, now, final = false)
+        assertTrue(
+            c.face.lines
+                .filterNotNull()
+                .all { l -> p.text!!.contains((l.plain ?: l).text) },
+            p.text,
+        )
+    }
+
+    /** Digits never stand alone: a face with no words to lead its timer posts no chronometer. */
+    @Test
+    fun noChronometerWithoutItsLead() {
+        val (c, _) = content(at("16:48:00"))
+        val bare =
+            c.face.copy(
+                big = c.face.big.copy(headline = c.face.ferry, lead = null, target = null),
+                lines = c.face.lines.map { it?.copy(timer = null, plain = null) },
+            )
+        assertNotNull(bare.compact?.timer)
+        val p = LiveNotification.parts(bare, at("16:48:00"), final = false)
+        assertNull(p.chronometerTo)
+        assertFalse(p.subText.orEmpty().contains("Leave in"))
+    }
+
+    /** Android has no OS stale switch: a posted face that goes stale before its end carries its fallback and that instant. */
+    @Test
+    fun aPostCarriesItsStaleSwitch() {
+        val (c, _) = content(at("16:48:00"))
+        val exact = LiveNotification.decide(c, exactAllowed = true, final = false)
+        val switch = assertNotNull(LiveNotification.staleSwitch(c, exact))
+        assertEquals(c.face.staleAt, switch.first)
+        assertEquals(c.fallback, switch.second)
+        // Already the fallback (no exact alarms): nothing to switch to.
+        assertNull(LiveNotification.staleSwitch(c, LiveNotification.decide(c, exactAllowed = false, final = false)))
     }
 
     /** After last call the old boat keeps its line, in its plain form: Android draws one chronometer. */

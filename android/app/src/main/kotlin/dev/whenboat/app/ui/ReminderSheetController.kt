@@ -3,13 +3,16 @@ package dev.whenboat.app.ui
 import dev.whenboat.app.AppGraph
 import dev.whenboat.app.Profile
 import dev.whenboat.app.Variant
+import dev.whenboat.app.live.LiveFeatures
+import dev.whenboat.app.live.chosenMode
+import dev.whenboat.app.live.liveTripMode
 import dev.whenboat.app.reminders.ArmOutcome
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.reminders.LiveStart
 import dev.whenboat.app.reminders.LiveUpdate
 import dev.whenboat.app.reminders.ReminderState
 import dev.whenboat.app.settings.AppSettings
-import dev.whenboat.core.engine.GettingThere
+import dev.whenboat.app.settings.typedTime
 import dev.whenboat.core.engine.Here
 import dev.whenboat.core.engine.LiveFollow
 import dev.whenboat.core.engine.Plan
@@ -31,29 +34,29 @@ import java.time.Duration
 private const val LOCK_SCREEN_HOURS = 8L
 private val LOCK_SCREEN_AHEAD: Duration = Duration.ofHours(LOCK_SCREEN_HOURS)
 
-/** What the sheet offers besides the alert: the countdown on its own, and On my way. */
+/** What the sheet offers besides the alert: the countdown on its own, and On my way (or Stop during a trip). */
 data class LiveOffer(
     /** The countdown follows this sailing now: `Remove from Lock Screen`. */
     val showing: Boolean,
     /** The engine's `offers.onMyWay` (WhenBoat): the boat departs today within 90 minutes, before `P`. */
     val onMyWay: Boolean,
+    /** A trip for this boat runs: the sheet offers only `Stop` (as on iOS). */
+    val onTrip: Boolean = false,
 )
 
 /**
- * What a trip from the sheet reads location for: the commute model's `Getting
- * there` (walk or drive; `auto` and `other` are a trip without location, never
- * a guess), or the commute-era window's mode.
+ * What a trip from the sheet reads location for: the same rule as every other
+ * entry point and iOS ([liveTripMode]: walk or drive as set, `auto` the main
+ * screen's choice for this pair, else a trip without location), or a legacy
+ * commute window's own mode.
  */
 fun liveMode(
     st: SheetState,
     s: AppSettings,
+    chosen: TravelMode? = null,
 ): TravelMode =
-    st.mode?.let { TravelMode.of(it.wire) }
-        ?: when (GettingThere.of(s.gettingThere)) {
-            GettingThere.Walk -> TravelMode.Walk
-            GettingThere.Drive -> TravelMode.Drive
-            else -> TravelMode.Other
-        }
+    st.mode?.takeIf { !s.tripModel }?.let { TravelMode.of(it.wire) }
+        ?: liveTripMode(s.gettingThere, s.typedTime(st.fromId)?.ownTime == true, chosen)
 
 /** State and actions of the "Remind me to leave" sheet. */
 @Suppress("TooManyFunctions") // The sheet's actions: arm, remove, and the live countdown's three.
@@ -231,9 +234,13 @@ class ReminderSheetController(
 
     fun remove(key: String) {
         scope.launch {
+            val sailingId =
+                reminders.value.armed
+                    .firstOrNull { it.key == key }
+                    ?.sailingId
             profile.value.reminders.remove(key)
-            // Its countdown goes with it.
-            graph.reminderRemoved(key)
+            // That boat's countdown goes with it (never a trip).
+            graph.reminderRemoved(key, sailingId)
             sheet.value = sheet.value?.copy(outcome = null)
         }
     }
@@ -241,6 +248,10 @@ class ReminderSheetController(
     // ── The live countdown and On my way (docs/domain/live-activity.md) ──
 
     private val lockScreen = MutableStateFlow<String?>(null)
+    private val tripFor = MutableStateFlow<String?>(null)
+
+    /** The sailing a running trip follows, read with [onLockScreen]: the sheet then offers only `Stop`. */
+    val onTrip: StateFlow<String?> = tripFor.asStateFlow()
 
     /** The sailing whose countdown `Show on Lock Screen` (or an alert) put in notifications, read when a sheet opens. */
     val onLockScreen: StateFlow<String?> = lockScreen.asStateFlow()
@@ -248,17 +259,21 @@ class ReminderSheetController(
     /** Reads which sailing the countdown follows (after a sheet opens, or a change elsewhere). */
     fun readLockScreen() {
         scope.launch {
-            lockScreen.value =
+            val session =
                 profile.value.live
                     .current()
-                    ?.takeIf { it.dismissAt == null && !it.onTrip }
-                    ?.picked
+                    ?.takeIf { it.dismissAt == null }
+            lockScreen.value = session?.takeIf { !it.onTrip }?.picked
+            tripFor.value = session?.takeIf { it.onTrip && graph.onTheWay.active }?.follow?.sailingId
         }
     }
 
     /** What the sheet offers for [st] now: `Show on Lock Screen` (or Remove) and, in WhenBoat, `On my way`. */
     @Suppress("ReturnCount") // No board, no sailing, too far ahead: nothing to offer.
     fun liveOffer(st: SheetState): LiveOffer? {
+        // Woodstock's countdown (decision 13a) waits for the owner, as on iOS.
+        if (Variant.current == Variant.Woodstock && !LiveFeatures.WOODSTOCK_COUNTDOWN) return null
+        if (tripFor.value == st.sailingId) return LiveOffer(showing = false, onMyWay = false, onTrip = true)
         val p = profile.value
         val now = p.now()
         val s = settings.value
@@ -273,7 +288,7 @@ class ReminderSheetController(
                 board,
                 LiveFollow(st.sailingId),
                 now,
-                LiveUpdate.settings(st.accessMinutes, st.marginMinutes, liveMode(st, s), s, graph.clockFormat(s)),
+                LiveUpdate.settings(st.accessMinutes, st.marginMinutes, liveMode(st, s, chosen(st)), s, graph.clockFormat(s)),
             ).content?.face
         return LiveOffer(
             showing = onLockScreen.value == st.sailingId,
@@ -282,8 +297,10 @@ class ReminderSheetController(
         )
     }
 
+    private fun chosen(st: SheetState): TravelMode? = chosenMode(planOf(st.fromId, st.toId))
+
     private fun start(st: SheetState): LiveStart =
-        LiveStart(st.fromId, st.toId, st.sailingId, st.accessMinutes, st.marginMinutes, liveMode(st, settings.value))
+        LiveStart(st.fromId, st.toId, st.sailingId, st.accessMinutes, st.marginMinutes, liveMode(st, settings.value, chosen(st)))
 
     fun showOnLockScreen() {
         val st = sheet.value ?: return
@@ -304,10 +321,19 @@ class ReminderSheetController(
     fun onMyWay() {
         val st = sheet.value ?: return
         scope.launch {
-            if (graph.onTheWay.start(profile.value, start(st))) {
+            if (graph.onTheWay.start(profile.value, start(st), chosen = { f, t -> chosenMode(planOf(f, t)) })) {
                 lockScreen.value = null
                 close()
             }
+        }
+    }
+
+    /** `Stop` in the sheet during a trip: it ends, location with it. */
+    fun stopTrip() {
+        scope.launch {
+            graph.onTheWay.stop()
+            tripFor.value = null
+            lockScreen.value = null
         }
     }
 

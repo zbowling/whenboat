@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.whenboat.app.R
+import dev.whenboat.app.live.LiveFeatures
 import dev.whenboat.app.ui.ACCESSIBILITY_FONT_SCALE
 import dev.whenboat.app.ui.AdvisoryActions
 import dev.whenboat.app.ui.AdvisoryBanner
@@ -239,7 +240,8 @@ fun WoodstockMainScreen(
 /**
  * `Show on Lock Screen` under the answer (docs/domain/live-activity.md,
  * "Woodstock: the next shuttle", decision 13a): the countdown for the next
- * shuttle and the one after, in notifications. Not on a day with no service.
+ * shuttle and the one after, in notifications. Built but off until the owner
+ * approves 13a (docs/design/woodstock.md "Not in v1"), as on iOS.
  */
 @Composable
 private fun LockScreenLink(
@@ -247,7 +249,7 @@ private fun LockScreenLink(
     gutter: Dp,
     onShow: () -> Unit,
 ) {
-    if (state.noServiceToday || state.answer?.primary == null) return
+    if (!LiveFeatures.WOODSTOCK_COUNTDOWN || state.noServiceToday || state.answer?.primary == null) return
     TextLink(stringResource(R.string.show_on_lock_screen), onShow, Modifier.padding(horizontal = gutter).padding(top = 4.dp))
 }
 
