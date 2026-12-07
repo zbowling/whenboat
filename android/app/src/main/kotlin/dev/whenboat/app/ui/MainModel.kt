@@ -484,8 +484,8 @@ fun mainUiState(
         track = trackUi,
         rows = rows(board, answer, inputs),
         departed = departedRow(board, answer, inputs),
-        footnote = footnoteLine(answer.footnote, operatorFootnote(snapshot)),
-        footnoteSpoken = footnoteSpoken(answer.footnote, operatorFootnote(snapshot)),
+        footnote = footnoteLine(answer.footnote, operatorFootnote(snapshot, board, answer, now)),
+        footnoteSpoken = footnoteSpoken(answer.footnote, operatorFootnote(snapshot, board, answer, now)),
         footnoteLinks = footnoteLinks(answer.footnote),
         notices =
             noticeUi(

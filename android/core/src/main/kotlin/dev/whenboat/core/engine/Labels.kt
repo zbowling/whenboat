@@ -5,6 +5,7 @@
 package dev.whenboat.core.engine
 
 import dev.whenboat.core.model.DateStatus
+import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.Sailing
 import dev.whenboat.core.model.SailingStatus
 import dev.whenboat.core.model.StopAccess
@@ -108,3 +109,40 @@ fun arrivalLabel(
     val word = if (style == ArrivalStyle.Row) "arrives" else "Arrives"
     return ArrivalLabel("$word ${clockTime(t, timeZone, clock)}$day", "$word at ${fullTime(t, timeZone, clock)}$day")
 }
+
+/**
+ * The footnote's operator words, heard as written (docs/domain/leave-time.md
+ * "Several operators"): `Demo timetable` for synthetic data; else the names
+ * sorted by code unit, `{A} timetable`, `{A} and {B} timetables`; `usual
+ * schedule(s)` for a carried-forward date. Pinned by
+ * service/fixtures/operators/cases.json `operatorWords`.
+ */
+fun operatorWords(
+    names: List<String>,
+    synthetic: Boolean,
+    carriedForward: Boolean,
+): String {
+    if (synthetic) return "Demo timetable"
+    val sorted = names.sorted()
+    val what = if (carriedForward) "usual schedule" else "timetable"
+    return when (sorted.size) {
+        0 -> what.replaceFirstChar { it.uppercase() }
+        1 -> "${sorted[0]} $what"
+        else -> "${sorted.dropLast(1).joinToString(", ")} and ${sorted.last()} ${what}s"
+    }
+}
+
+/**
+ * The footnote's operator segment for a board: its operators' names (the
+ * source's when it lists none), and `usual schedule` when [date] (the
+ * answer's primary sailing's service date, or today) is carried forward.
+ */
+fun operatorLine(
+    board: DepartureBoard,
+    date: String,
+): String =
+    operatorWords(
+        names = board.schedule.operators?.map { it.name } ?: listOf(board.schedule.source.name),
+        synthetic = board.schedule.synthetic,
+        carriedForward = board.dates.any { it.date == date && it.carriedForward == true },
+    )

@@ -7,6 +7,7 @@ import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.model.Coverage
 import dev.whenboat.core.model.DayFile
 import dev.whenboat.core.model.DepartureBoard
+import dev.whenboat.core.model.PairTerminal
 import dev.whenboat.core.model.RealtimeDoc
 import dev.whenboat.core.model.TerminalRef
 import kotlinx.serialization.json.boolean
@@ -44,8 +45,8 @@ class BoardFixtureTest(
                 BuildInput(
                     region = "sfbay",
                     timeZone = "America/Los_Angeles",
-                    from = terminals.first { it.id == c["from"].str },
-                    to = terminals.first { it.id == c["to"].str },
+                    from = PairTerminal(terminals.first { it.id == c["from"].str }),
+                    to = PairTerminal(terminals.first { it.id == c["to"].str }),
                     feedCoverage = days.getValue("2026-12-07").schedule.coverage,
                     cached = json.decodeFromJsonElement(Coverage.serializer(), c["cached"]!!),
                     days = days,
