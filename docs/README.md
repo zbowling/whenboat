@@ -9,6 +9,8 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
    decisions, coverage (SF Bay Ferry today, Golden Gate Ferry next) and
    what's deliberately not built, with the owner's own words. Read it
    before any user-visible change.
+   - [Future feature ideas](ideas.md): a parking lot, nothing specified or
+     promised (rider-life gotchas, live vessel awareness via AIS).
 2. **[Architecture](architecture.md)**: the one-page picture. Offline-first
    clients, a data-only service, and shared fixtures.
 3. **Domain**
