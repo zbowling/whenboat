@@ -203,7 +203,11 @@ export async function sidecarFor(
       sha256: s.sha256,
       fetchedAt: formatInstant(parseInstant(s.fetchedAt), region.timeZone),
     })),
-    attribution: region.sources.map((s) => s.attribution),
+    // What the snapshot holds, never what the config could hold: a source that
+    // is configured but not in this snapshot is not credited.
+    attribution: region.sources
+      .filter((s) => snapshot.meta.sources.some((m) => m.id === s.id))
+      .map((s) => s.attribution),
     license: LICENSE_NOTE,
   };
 }

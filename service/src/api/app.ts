@@ -115,7 +115,7 @@ const json = async (value: unknown, cacheControl: string): Promise<Payload> => {
 const objectEtag = (etag: string) => `"${etag.replace(/"/g, "")}"`;
 
 function region(id: string, deps: ApiDeps): RegionConfig {
-  const r = regionById(id.toLowerCase());
+  const r = regionById(id.toLowerCase(), deps.env.ENVIRONMENT);
   const enabled = enabledRegions(deps.env.REGIONS).map((x) => x.id);
   if (!r || !enabled.includes(r.id)) throw notFound(`unknown region "${id}"`);
   return r;
@@ -132,23 +132,37 @@ async function health(d: Data): Promise<Payload> {
   const now = d.deps.now();
   const entries: Health["regions"] = [];
   const states: ("ok" | "degraded" | "unavailable")[] = [];
-  for (const r of enabledRegions(d.deps.env.REGIONS)) {
+  for (const r of enabledRegions(d.deps.env.REGIONS, d.deps.env.ENVIRONMENT)) {
     const p = await d.pointer(r.id);
     const ingest = await d.json<IngestStatus>(keys.ingestStatus(r.id));
     const rt = await d.json<RealtimeDoc>(keys.realtime(r.id));
     const today = localDate(now, r.timeZone);
     const end = p?.current.coverage?.end ?? null;
     const realtime = rt ? statusAt(rt, now) : "none";
+    // With several operators `end` is the union's: the region is unavailable only
+    // when every operator has run out, and degraded as soon as one is about to.
+    const operators = p?.current.operators?.map((o) => ({
+      id: o.id,
+      coverageEnd: o.coverage.end,
+      carriedForwardFrom: o.carriedForwardFrom,
+    }));
     let state: (typeof states)[number] = "ok";
     if (!p || !end || end <= today) state = "unavailable";
     else if (
       (ingest?.consecutiveFailures ?? 0) > 0 ||
       daysBetween(today, end) <= COVERAGE_WARNING_DAYS ||
+      (operators ?? []).some((o) => daysBetween(today, o.coverageEnd) <= COVERAGE_WARNING_DAYS) ||
       realtime === "unavailable"
     )
       state = "degraded";
     states.push(state);
-    entries.push({ id: r.id, scheduleVersion: p?.current.version ?? null, coverageEnd: end, realtime });
+    entries.push({
+      id: r.id,
+      scheduleVersion: p?.current.version ?? null,
+      coverageEnd: end,
+      realtime,
+      ...(operators ? { operators } : {}),
+    });
   }
   const status = states.every((s) => s === "unavailable")
     ? "unavailable"
@@ -185,13 +199,21 @@ async function manifest(d: Data, r: RegionConfig): Promise<Payload> {
       observedAt: view.observedAt,
       ...(rt ? { pollSeconds: r.realtime.pollSeconds } : {}),
     },
-    operators: r.sources.map((s) => ({
-      id: s.id,
-      name: s.name,
-      url: s.url,
-      attribution: s.attribution,
-      license: s.license?.verified ? { name: s.license.name, url: s.license.url } : null,
-    })),
+    // The operators the published version holds, never the ones the config
+    // could hold: a source that is configured but not yet published is not credited.
+    operators: r.sources
+      .filter((s) => meta.sources.some((m) => m.id === s.id))
+      .map((s) => {
+        const o = meta.schedule.operators?.find((x) => x.id === s.id);
+        return {
+          id: s.id,
+          name: s.name,
+          url: s.url,
+          attribution: s.attribution,
+          license: s.license?.verified ? { name: s.license.name, url: s.license.url } : null,
+          ...(o ? { coverage: o.coverage, carriedForwardFrom: o.carriedForwardFrom, realtime: o.realtime } : {}),
+        };
+      }),
     links: {
       terminals: `/v1/regions/${r.id}/terminals`,
       day: `/v1/regions/${r.id}/versions/${p.current.version}/days/{date}`,
@@ -298,6 +320,26 @@ async function departures(d: Data, r: RegionConfig, q: BoardQuery): Promise<Payl
   if (!from) throw notFound(`unknown terminal "${fromId}"`);
   if (!to) throw notFound(`unknown terminal "${toId}"`);
   const coverage = p.current.coverage;
+  // With several operators the pointer's coverage is the union. A pair is
+  // covered only on dates every operator serving both ends covers, so an
+  // operator whose timetable has run out reads "not covered" on its own pairs,
+  // never "no boats", while the other operators' pairs keep their answers.
+  const pairOperators = (from.operators ?? [from.operator]).filter((o) => (to.operators ?? [to.operator]).includes(o));
+  let pairCoverage = coverage;
+  if (coverage && p.current.operators && pairOperators.length > 0) {
+    let s = coverage.start;
+    let e = coverage.end;
+    for (const id of pairOperators) {
+      const c = p.current.operators.find((o) => o.id === id)?.coverage ?? { start: s, end: s };
+      if (c.start > s) s = c.start;
+      if (c.end < e) e = c.end;
+    }
+    pairCoverage = { start: s, end: e > s ? e : s };
+  }
+  // Rides an operator doesn't sell though its GTFS allows them (region config).
+  const unsold = new Set(
+    r.sources.filter((s) => s.restrictedPairs?.some((x) => x.from === from.id && x.to === to.id)).map((s) => s.id),
+  );
   const start = q.date;
   const n = q.days;
   if (coverage && (start < addDays(coverage.start, -P.MAX_DAYS) || start >= addDays(coverage.end, P.MAX_DAYS))) {
@@ -309,25 +351,45 @@ async function departures(d: Data, r: RegionConfig, q: BoardQuery): Promise<Payl
   }
   const days: Record<string, DayFile | undefined> = {};
   const wanted = Array.from({ length: n }, (_, i) => addDays(start, i)).filter(
-    (x) => coverage && x >= coverage.start && x < coverage.end,
+    (x) => pairCoverage && x >= pairCoverage.start && x < pairCoverage.end,
   );
   await Promise.all(
-    wanted.map(async (x) => (days[x] = (await d.json<DayFile>(keys.day(r.id, p.current.version, x))) ?? undefined)),
+    wanted.map(async (x) => {
+      const day = (await d.json<DayFile>(keys.day(r.id, p.current.version, x))) ?? undefined;
+      days[x] =
+        day && unsold.size > 0
+          ? { ...day, trips: day.trips.filter((t) => !unsold.has(t.operator ?? day.schedule.source.id)) }
+          : day;
+    }),
   );
-  const rt = await d.json<RealtimeDoc>(keys.realtime(r.id));
+  // Realtime belongs to an operator. A pair served only by operators without
+  // any gets none: no "fresh" borrowed from another operator's feed, and none
+  // of that operator's alerts. Only a version that lists operators can tell.
+  const ops = p.current.operators;
+  const noRealtime =
+    ops !== undefined &&
+    pairOperators.length > 0 &&
+    pairOperators.every((id) => ops.find((o) => o.id === id)?.realtime === false);
+  const rt = noRealtime ? null : await d.json<RealtimeDoc>(keys.realtime(r.id));
   const ref = (t: typeof from) => ({ id: t.id, name: t.name, shortName: t.shortName });
   const board = buildBoard({
     region: r.id,
     timeZone: r.timeZone,
     from: ref(from),
     to: ref(to),
-    feedCoverage: coverage,
-    cached: coverage,
+    feedCoverage: pairCoverage,
+    cached: pairCoverage,
     days,
     window: { start, days: n },
     realtime: rt,
     now: d.deps.now(),
   });
+  // Mark the dates whose sailings for this pair repeat a standing weekly
+  // pattern instead of coming from the operator's feed calendar.
+  for (const entry of board.dates) {
+    if (entry.status !== "service" && entry.status !== "noService") continue;
+    if (days[entry.date]?.carriedForward?.some((id) => pairOperators.includes(id))) entry.carriedForward = true;
+  }
   // generatedAt is excluded from the validator so unchanged boards revalidate with 304.
   const body = JSON.stringify(board);
   return { body, etag: await etagFor(JSON.stringify({ ...board, generatedAt: null })), cacheControl: CACHE.departures };

@@ -132,7 +132,10 @@ if (needsId && ids.length !== 1) fail(`${command} takes exactly one advisory id`
 if (!needsId && ids.length) fail(`${command} takes no positional arguments`);
 const targetId = ids[0] ?? "";
 
-const region = regionById(values.region) ?? fail(`unknown region "${values.region}"`);
+// The region as the target deployment sees it (a source that is off there has no slugs to scope by).
+const region =
+  regionById(values.region, values.env === "local" ? "development" : values.env) ??
+  fail(`unknown region "${values.region}"`);
 const tz = region.timeZone;
 if (!["local", "staging", "production"].includes(values.env)) fail("--env must be local, staging or production");
 const env = values.env as WranglerEnv;
