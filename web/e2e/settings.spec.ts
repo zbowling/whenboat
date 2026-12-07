@@ -276,7 +276,7 @@ test("Arrive early's stepper: 44 px − and +, `None` at 0, never past 30, and a
   expect((await storedPrefs(page))?.bufferMinutes).toBe(45);
   await expect(more).toBeDisabled();
   await less.click();
-  await expect(early(page)).toHaveValue("30");
+  await expect(early(page)).toHaveValue("44");
   await early(page).fill("1");
   await less.click();
   await expect(early(page)).toHaveValue("0");

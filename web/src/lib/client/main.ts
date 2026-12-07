@@ -1737,7 +1737,9 @@ export function boot() {
     if (!actNow && now < look.since + LOOK_AFTER_MS) return look.since + LOOK_AFTER_MS;
     const loc = here.where();
     const near = loc ? (loc.terminal ?? loc.candidates[0] ?? null) : null;
-    const picked = choice?.source === "pick" || actNow?.picked === true;
+    // Only the rider's own act is a pick: an automatic look at a pick shown on a later visit isn't another one,
+    // so a one-off pick can't become a habit across midnight (as on the apps).
+    const picked = actNow?.picked === true;
     const boat = answer.primary?.sailing;
     const seen: Look = {
       near,
