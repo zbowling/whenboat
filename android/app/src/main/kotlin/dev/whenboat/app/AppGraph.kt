@@ -13,6 +13,7 @@ import dev.whenboat.app.data.AdvisoryRepository
 import dev.whenboat.app.data.AdvisorySource
 import dev.whenboat.app.data.BundledTimetable
 import dev.whenboat.app.data.DemoConfig
+import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.data.DemoSupport
 import dev.whenboat.app.data.HttpWhenBoatApi
 import dev.whenboat.app.data.NoAdvisories
@@ -22,6 +23,13 @@ import dev.whenboat.app.data.TimetableCache
 import dev.whenboat.app.data.TimetableRepository
 import dev.whenboat.app.data.TimetableSource
 import dev.whenboat.app.data.WhenBoatApi
+import dev.whenboat.app.here.AndroidLocationAccess
+import dev.whenboat.app.here.AndroidLocationSource
+import dev.whenboat.app.here.BundledTravelTable
+import dev.whenboat.app.here.HereSession
+import dev.whenboat.app.here.LocationAccessCheck
+import dev.whenboat.app.here.LocationSource
+import dev.whenboat.app.here.TravelTableSource
 import dev.whenboat.app.reminders.AndroidAlarmScheduler
 import dev.whenboat.app.reminders.AndroidNotificationGate
 import dev.whenboat.app.reminders.AndroidReminderPoster
@@ -109,6 +117,12 @@ class AppGraph(
      * opt-in pass true.
      */
     val telemetryAvailable: Boolean = BuildConfig.TELEMETRY_AVAILABLE,
+    /** The grant check (tests pass a fake); the device's own by default. */
+    private val locationAccess: LocationAccessCheck? = null,
+    /** The live profile's one-shot fixes (tests pass a fake); the platform LocationManager by default. */
+    private val liveLocationSource: LocationSource? = null,
+    /** The live profile's travel table (tests pass one); the bundled asset by default. */
+    private val liveTravelTable: TravelTableSource? = null,
 ) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + StorageErrors)
 
@@ -199,6 +213,43 @@ class AppGraph(
         profile(ProfileKind.Live, liveTimetable, liveSettings, liveReminderStore, systemClock, liveAdvisories)
     }
 
+    /**
+     * Location (docs/domain/travel-time.md): the process's one in-memory
+     * session, so a hold survives hide and show but never process death.
+     * Only the visible app asks it for a fix.
+     */
+    val here: HereSession by lazy { HereSession(locationAccess ?: AndroidLocationAccess(app)) }
+
+    private val liveLocation: LocationSource by lazy { liveLocationSource ?: AndroidLocationSource(app, ::elapsedMillis) }
+
+    private val liveTravel: TravelTableSource by lazy { liveTravelTable ?: BundledTravelTable.fromAssets(app, BuildConfig.REGION) }
+
+    /** Debug demo only: where the injected fix is (`--es whenboat.demo.location`), in memory only; null is the demo's default spot. */
+    @Volatile private var demoLocation: DemoLocation? = null
+
+    private val demoTravel: TravelTableSource by lazy {
+        val table by lazy { DemoSupport.factory?.travelTable() }
+        TravelTableSource { table }
+    }
+
+    /** Where [p]'s fixes come from: the platform for live data; the demo's injected fix, never the OS, for the demo. */
+    fun locationSource(p: Profile): LocationSource =
+        if (p.kind == ProfileKind.Demo) {
+            DemoSupport.factory?.locationSource(demoLocation) ?: LocationSource { _, _, _ -> null }
+        } else {
+            liveLocation
+        }
+
+    /** [p]'s travel table: the bundled one for live data, the synthetic one (`Demo travel times`) for the demo. */
+    fun travelTable(p: Profile): TravelTableSource = if (p.kind == ProfileKind.Demo) demoTravel else liveTravel
+
+    /** Debug demo only: moves the injected fix; a visible screen takes its next fix there straight away. */
+    fun setDemoLocation(location: DemoLocation?) {
+        if (!BuildConfig.DEMO_ALLOWED || location == demoLocation) return
+        demoLocation = location
+        if (current.kind == ProfileKind.Demo) here.moved()
+    }
+
     private val demoPrefs by lazy { app.getSharedPreferences("demo-mode", Context.MODE_PRIVATE) }
 
     // Lazy, and cheap: the live profile's timetable is empty until ready() reads it
@@ -273,6 +324,9 @@ class AppGraph(
         DemoSupport.factory?.takeIf { next.kind == ProfileKind.Demo }?.let { factory ->
             next.settings.update { s -> if (s.commutes.isEmpty()) factory.seedSettings(s) else s }
         }
+        // Location belongs to the data it was looked up for: a demo band never answers live data.
+        here.clear()
+        here.forgetTable()
         state.value = next
         afterDataChange(next)
     }
@@ -395,6 +449,7 @@ class AppGraph(
      */
     suspend fun resetAll() {
         setDemo(null)
+        here.clear()
         live.reminders.clearAll()
         liveSettings.reset()
         liveTimetable.clear()

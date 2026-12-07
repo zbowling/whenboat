@@ -6,7 +6,10 @@
 // for today, the timetable bundled with the site (snapshot.ts) answers
 // instead. Advisories (GET /alerts) are
 // fetched on their own schedule, with or without realtime, and shown as one
-// banner above the answer panel; they never change the answer.
+// banner above the answer panel; they never change the answer. With
+// `Estimate from my location` on, the in-memory location session
+// (here-session.ts) adds the engine's `here` to the answer, the rows and the
+// footnote; it never changes a request, a stored value or a URL.
 
 import {
   ADVISORY_LABELS,
@@ -21,6 +24,7 @@ import { chooseDirection, type DirectionChoice } from "../engine/direction";
 import { alternativeLabel, dateLine } from "../engine/labels";
 import { alternativesAfter, deliver, planReminder, reconcile } from "../engine/reminder";
 import { clockTime, fullTime, localDate } from "../engine/time";
+import type { Here } from "../engine/travel";
 import type { Answer, DepartureBoard, TerminalRef } from "../engine/types";
 import { API_BASE, APP_VERSION, OPERATOR_ATTRIBUTION, OPERATOR_FALLBACK, REGION } from "../config";
 import {
@@ -53,11 +57,14 @@ import {
 import { apiUrl, getJSON } from "./api";
 import { ALERTS_CACHE_KEY, boardFromCache, type CacheView, DataCache, DEFAULT_TIME_ZONE } from "./cache";
 import type { Manifest, TerminalCatalog } from "./contract";
-import { $, bellIcon, closeIcon, h, infoIcon, noServiceIcon, setText, show } from "./dom";
+import { $, bellIcon, closeIcon, h, infoIcon, noServiceIcon, pieces, setText, show } from "./dom";
+import { HereSession } from "./here-session";
+import { browserLocation } from "./location";
 import {
-  assumptions,
   caption,
   dateOptions,
+  type FootPart,
+  footnoteParts,
   headlineLayout,
   headlineParts,
   nextChange,
@@ -92,6 +99,7 @@ import {
   shareUrl,
 } from "./route";
 import { createSettings } from "./settings-ui";
+import { loadTravelTable, travelPath } from "./travel-table";
 import { cacheCoversToday, loadSnapshot, type Snapshot, snapshotPath, snapshotVersion, withSnapshot } from "./snapshot";
 import { openStorage } from "./storage";
 import { type Net, TimetableSync } from "./sync";
@@ -132,6 +140,21 @@ export function boot() {
   const toSel = $("to", HTMLSelectElement);
   const flipBtn = $("flip", HTMLButtonElement);
   const horn = $("horn", HTMLAudioElement);
+
+  // ---------- location (page memory only; docs/domain/travel-time.md) ----------
+  const here = new HereSession({
+    provider: browserLocation(() => Date.now()),
+    loadTable: () => loadTravelTable(travelPath(REGION), REGION),
+    now: () => Date.now(),
+    enabled: () => prefs.estimateFromLocation,
+    visible: () => document.visibilityState === "visible",
+    changed: () => {
+      render();
+      settings.locationChanged();
+    },
+  });
+  /** The main screen's `here` and its route, as last drawn: only then can it set the reminder sheet's default. */
+  let shownHere: { from: string; to: string; here: Here } | null = null;
 
   // ---------- terminals ----------
   const buildTerms: Term[] = [...fromSel.options]
@@ -437,6 +460,8 @@ export function boot() {
     const shown = current(now).route;
     if (shown?.from !== a.from.id || shown.to !== a.to.id) setRoute({ from: a.from.id, to: a.to.id }, false);
     selectedDate = a.serviceDate;
+    // Not a location trigger (a hidden page brought forward is a show anyway).
+    here.quiet();
     render();
   }
 
@@ -700,10 +725,11 @@ export function boot() {
     const tdB = h("td", { class: "b" });
     if (r.canRemind || armed) {
       // The whole row is the button (→ reminder sheet); the bell shows only once set.
+      // Heard with the engine's spoken row words (`leave by 5:00 PM`, `leave now, might make it`).
       const label =
         armed && alert
-          ? `${r.dep} ferry, ${r.label}, reminder set for ${fullTime(alert.fireAt, tz(), clock())}. Edit or remove`
-          : `${r.dep} ferry, ${r.label}. Remind me to leave`;
+          ? `${r.spoken.dep} ferry, ${r.spoken.label}, reminder set for ${fullTime(alert.fireAt, tz(), clock())}. Edit or remove`
+          : `${r.spoken.dep} ferry, ${r.spoken.label}. Remind me to leave`;
       const btn = h(
         "button",
         {
@@ -730,21 +756,26 @@ export function boot() {
       tbody.querySelector<HTMLElement>(`[data-sailing="${CSS.escape(focused)}"]`)?.focus();
   }
 
-  function drawFoot(board: DepartureBoard, plan: ReturnType<typeof planFor>, now: number) {
+  function drawFoot(board: DepartureBoard, answer: Answer, now: number) {
     const m = cacheView().manifest;
     const operators = m?.operators.length ? m.operators : null;
-    // The one footnote line (docs/design/README.md): assumptions, the
-    // operator's timetable, and "Demo timetable" for synthetic data.
-    setText(
-      $("assume"),
-      assumptions({
-        mode: plan.mode,
-        plan: plan.plan,
-        operator: operators?.[0]?.name ?? null,
-        parkingMinutes: plan.parkingMinutes,
-      }),
-    );
+    // The one footnote line (docs/design/README.md): the engine's segments
+    // (the plan, or with location the band label or `no estimate from
+    // here`), the operator's timetable, "Demo timetable" for synthetic
+    // data, then with a band label the OpenStreetMap attribution and the
+    // location's demo markers.
+    // Screen readers hear the engine's spoken segments (#foot-heard); the
+    // shown words are aria-hidden, except the attribution link, which is
+    // named by its spoken words.
+    const foot = footnoteParts(answer.footnote, operators?.[0]?.name ?? null);
+    // A no-break space keeps each "·" off the start of a wrapped line (layout only).
+    setText($("assume"), keepDots(foot.lead));
     show($("synthetic"), board.schedule.synthetic);
+    const after = drawFootAfter(foot.after);
+    setText(
+      $("foot-heard"),
+      [foot.leadSpoken, board.schedule.synthetic ? "Demo timetable" : "", after].filter(Boolean).join(". "),
+    );
     drawSource(operators);
     // Where the timetable came from, only when something is degraded
     // (offline, unreachable, the built-in timetable, delayed live updates).
@@ -771,6 +802,24 @@ export function boot() {
     setText($("net"), status ?? "");
     show($("status"), noData);
     setText($("status-text"), noData ? noDataLine() : "");
+  }
+
+  /**
+   * The footnote after the operator: `© OpenStreetMap contributors` (a link
+   * named `Copyright OpenStreetMap contributors`, opening in a new tab) and
+   * demo markers, each after `·`. Returns what a screen reader hears for any
+   * pieces before the link (none, in the engine's order).
+   */
+  function drawFootAfter(parts: FootPart[]): string {
+    const el = $("here-foot");
+    const drawn = pieces(parts, true);
+    const key = JSON.stringify(parts);
+    show(el, parts.length > 0);
+    if (el.dataset.key !== key) {
+      el.replaceChildren(...drawn.shown);
+      el.dataset.key = key;
+    }
+    return drawn.heard;
   }
 
   /**
@@ -1080,7 +1129,9 @@ export function boot() {
     $("tt-days").replaceChildren();
     setText($("tt-sub"), "");
     setText($("assume"), "");
+    setText($("foot-heard"), "");
     show($("synthetic"), false);
+    drawFootAfter([]);
     $("share", HTMLButtonElement).disabled = true;
   }
 
@@ -1113,6 +1164,9 @@ export function boot() {
 
     if (!route) {
       drawNoRoute();
+      shownHere = null;
+      here.forRoute(null);
+      here.settle();
       schedule(now, targets);
       return;
     }
@@ -1124,6 +1178,9 @@ export function boot() {
       for (const id of ["detail", "next"]) setText($(id), "");
       $("detail").dataset.text = "";
       show($("status"), false);
+      shownHere = null;
+      here.forRoute(null);
+      here.settle();
       schedule(now, targets);
       return;
     }
@@ -1135,8 +1192,11 @@ export function boot() {
     const to = ref(route.to);
     const board = boardFor(from, to, now);
     const pc = planFor(prefs, route.from, route.to);
-    const answer = computeAnswer({ board, now, plan: pc.plan, deviceTimeZone: deviceTz, clock: ck });
-    const rows = rowsFor(board, now, pc.plan, ck, answer);
+    // With the switch on: the engine's `here` from page memory (no request, no fix here).
+    const located = here.forRoute({ board, now, plan: pc.plan, travel: pc.travel });
+    shownHere = located ? { from: route.from, to: route.to, here: located } : null;
+    const answer = computeAnswer({ board, now, plan: pc.plan, deviceTimeZone: deviceTz, clock: ck, here: located });
+    const rows = rowsFor(board, now, pc.plan, ck, answer, located);
 
     const extra: string[] = [];
     const fromT = terms.get(route.from);
@@ -1148,10 +1208,12 @@ export function boot() {
       upcoming(rows, answer).map((r) => rowEl(r, { timetable: false })),
     );
     drawTimetable(board, rows, now);
-    drawFoot(board, pc, now);
+    drawFoot(board, answer, now);
     maybeTelemetry(route, board.timeZone, now);
     targets.push(nextChange(answer, rows, now, board.timeZone));
     schedule(now, targets);
+    // Only now, after drawing: a fix for a new trigger, and the one re-fix timer.
+    here.settle();
   }
 
   function schedule(now: number, targets: (number | null | undefined)[]) {
@@ -1177,6 +1239,8 @@ export function boot() {
   const sheet = createReminderSheet({
     board: boardFor,
     plan: (f, t) => planFor(prefs, f, t).plan,
+    // Only the route the main screen shows may move the sheet's default earlier.
+    here: (f, t) => (shownHere?.from === f && shownHere.to === t ? shownHere.here : null),
     clock,
     alert: () => alert,
     arm: (a) => {
@@ -1206,6 +1270,7 @@ export function boot() {
       render();
     },
     reset: () => {
+      here.clear();
       resetPrefs(kv);
       location.replace(location.pathname);
     },
@@ -1221,6 +1286,31 @@ export function boot() {
     gpc,
     // The manifest the board reads (the bundled timetable's, when that's all there is).
     timetable: () => timetableAbout(cacheView().manifest?.schedule ?? null),
+    location: {
+      supported: here.supported,
+      // The switch acts and is saved at once, as in the apps (the rest of the
+      // dialog waits for Save): on asks inside this tap; off forgets at once.
+      toggle: (on) => {
+        here.toggle(on);
+        prefs = { ...prefs, estimateFromLocation: on };
+        savePrefs(kv, prefs);
+        render();
+      },
+      useMyLocation: () => {
+        here.useMyLocation();
+      },
+      status: () => here.status(),
+      // The usual parking for the terminal the rider browses from: the route
+      // on screen when browsing, else the last route browsed, else the first
+      // terminal the pickers offer (so a commuter can see and set it too).
+      usualParking: () => {
+        const shown = view.kind === "browse" ? current(Date.now()).route : null;
+        const last = loadLastRoute(kv);
+        const from =
+          shown?.from ?? (last ? resolveId(last.from) : null) ?? [...fromSel.options].find((o) => o.value)?.value;
+        return here.usualParking(from ?? null);
+      },
+    },
   });
 
   // ---------- events ----------
@@ -1351,6 +1441,7 @@ export function boot() {
 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
+      here.shown(); // a show: the hold's 15-minute rule, then a fix if one is due
       render(); // also catches an alert deadline that passed while hidden
       if (timetable.fullDue()) void sync();
       else schedulePoll();
@@ -1358,12 +1449,19 @@ export function boot() {
     } else {
       clearTimeout(pollTimer);
       clearTimeout(advTimer);
+      here.hidden(); // a pending fix's answer is dropped; no re-fix timer while hidden
     }
   });
   addEventListener("focus", () => {
     render();
   });
-  addEventListener("pageshow", (e) => e.persisted && (render(), void sync(), void syncAdvisories()));
+  addEventListener("pageshow", (e) => {
+    if (!e.persisted) return;
+    here.shown();
+    render();
+    void sync();
+    void syncAdvisories();
+  });
   addEventListener("online", () => {
     void sync();
     void syncAdvisories();
@@ -1373,12 +1471,19 @@ export function boot() {
     render();
   });
   addEventListener("storage", (e) => {
-    if (e.key === "wb:prefs") prefs = loadPrefs(kv);
-    else if (e.key === "wb:alert") alert = loadAlert(kv);
+    if (e.key === "wb:prefs") {
+      prefs = loadPrefs(kv);
+      // Switched off (or Reset) in another tab: drop everything here too.
+      if (!prefs.estimateFromLocation) here.clear();
+    } else if (e.key === "wb:alert") alert = loadAlert(kv);
     else if (e.key !== DISMISSED_KEY && e.key !== ALERTS_CACHE_KEY) return;
+    // Another tab's change is never a location trigger: this tab takes no fix
+    // for it (the next show, tap or route change made here does).
+    here.quiet();
     render();
   });
 
+  here.start();
   render();
   void sync();
   void syncAdvisories(true);

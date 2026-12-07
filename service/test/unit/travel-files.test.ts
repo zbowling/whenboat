@@ -1,0 +1,573 @@
+// The travel table's files and the CI checks that need no router
+// (docs/domain/travel-time.md "CI (no routing)"): a synthetic build written to
+// a temporary folder passes and each kind of damage fails; the committed copies
+// in the app and web folders pass once they ship; the owner's landmarks and
+// ground truth are well-formed and evaluate as pure lookups.
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+import { NO_ESTIMATE, NO_NETWORK, SIZE_BUDGET_BYTES, VALIDATION } from "../../src/lib/travel/constants.ts";
+import { decodeLayer, type TravelTable } from "../../src/lib/travel/format.ts";
+import { toE6, type E6 } from "../../src/lib/travel/grid.ts";
+import { sfbay } from "../../src/regions/sfbay.ts";
+import {
+  checkTravelCopies,
+  checkTravelDir,
+  decodeTravel,
+  encodeTravel,
+  ownerPendingRecord,
+  sidecarFor,
+  sidecarText,
+  TRAVEL_DESTINATIONS,
+  TRAVEL_OFFER_BASE,
+  travelFileName,
+  travelShippedPaths,
+  travelSidecarName,
+  travelTableName,
+  type GateWalk,
+  type SnapRecord,
+  type TravelSidecar,
+} from "../../tools/lib/travel-files.ts";
+import {
+  checkGroundTruth,
+  checkLandmarks,
+  nearMask,
+  prng,
+  samplePoints,
+  type GraphCheck,
+  type GroundTruthFile,
+  type LandmarksFile,
+  type ValidationReport,
+} from "../../tools/lib/travel-validate.ts";
+import { SERVICE_ROOT } from "./feeds.ts";
+import { fakeTable, fakeTerminal, noise } from "./travel-helpers.ts";
+
+const REPO = join(SERVICE_ROOT, "..");
+const tmp = mkdtempSync(join(tmpdir(), "whenboat-travel-"));
+afterAll(() => {
+  rmSync(tmp, { recursive: true, force: true });
+});
+
+const GATE: E6 = [37_794_170, -122_277_730];
+const graphCheck = (mode: "walk" | "drive"): GraphCheck => ({
+  terminal: "jack-london-water-shuttle",
+  mode,
+  points: 1000,
+  dropped: 0,
+  off: {},
+  compared: 900,
+  hiRate: 1,
+  loRate: 1,
+  reachRate: 1,
+  passed: true,
+  failures: [],
+  hiWithSnapRate: 1,
+  hiWithSnapMisses: [],
+});
+const PASSED: ValidationReport = {
+  passed: true,
+  graph: [graphCheck("walk"), graphCheck("drive")],
+  groundTruth: {
+    walks: 30,
+    drives: 10,
+    drivesAtPeak: 5,
+    uncoveredTerminals: [],
+    complete: true,
+    failures: [],
+    passed: true,
+  },
+  landmarks: { checked: 0, pending: [], unset: [], skipped: [], failures: [], passed: true },
+};
+/** The owner's checks still open: no ground truth yet, one landmark unplaced and one placeholder range. */
+const OWNER_OPEN: ValidationReport = {
+  passed: false,
+  graph: [graphCheck("walk"), graphCheck("drive")],
+  groundTruth: {
+    walks: 0,
+    drives: 0,
+    drivesAtPeak: 0,
+    uncoveredTerminals: ["jack-london-water-shuttle"],
+    complete: false,
+    failures: [],
+    passed: false,
+  },
+  landmarks: {
+    checked: 1,
+    pending: ["unplaced"],
+    unset: [{ id: "placeholder", problem: "reach 2 min outside 3–10" }],
+    skipped: [],
+    failures: [],
+    passed: false,
+  },
+};
+const GATE_WALK: GateWalk = {
+  terminal: "jack-london-water-shuttle",
+  point: "walk #1",
+  fromE6: GATE,
+  boardE6: GATE,
+  boardSource: "gtfs",
+  boardRef: "stop",
+  straightM: 0,
+  routeM: null,
+  metres: 0,
+};
+const SNAP: SnapRecord = {
+  terminal: "t",
+  point: "walk #1",
+  source: "gtfs",
+  ref: "stop",
+  e6: GATE,
+  profile: "foot",
+  routeSnapE6: GATE,
+  routeSnapM: 1.5,
+  sptRootE6: GATE,
+  sptRootM: 1.5,
+  nearestE6: GATE,
+  nearestM: 1,
+  ok: true,
+};
+
+/** Walk: water south of row 20, a fence east of col 50, paths of 20–30 units elsewhere. */
+const walkFill = (r: number, c: number): [number, number] =>
+  r < 20 ? [NO_NETWORK, NO_NETWORK] : c > 50 ? [NO_ESTIMATE, NO_ESTIMATE] : [20, 30];
+
+function writeBuild(dir: string, table: TravelTable, edit: (s: TravelSidecar) => void = () => undefined): void {
+  mkdirSync(dir, { recursive: true });
+  const enc = encodeTravel(table);
+  const sidecar = sidecarFor(table, enc, {
+    partial: false,
+    gtfsPoints: true,
+    provenance: {},
+    snaps: [SNAP],
+    gateWalks: [GATE_WALK],
+    ferryRows: 0,
+    // A copy: the damage cases below edit the sidecar's validation in place.
+    validation: structuredClone(PASSED),
+  });
+  edit(sidecar);
+  writeFileSync(join(dir, travelFileName("sfbay")), enc.deflated);
+  writeFileSync(join(dir, travelSidecarName("sfbay")), sidecarText(sidecar));
+  writeFileSync(join(dir, travelTableName("sfbay")), enc.raw);
+}
+
+const table = fakeTable({ "jack-london-water-shuttle": fakeTerminal(GATE, walkFill, () => [5, 20]) });
+let n = 0;
+const fresh = (t: TravelTable = table, edit?: (s: TravelSidecar) => void): string => {
+  const dir = join(tmp, `build-${n++}`);
+  writeBuild(dir, t, edit);
+  return dir;
+};
+
+describe("the three files", () => {
+  it("deflate to exactly the canonical JSON, with the sidecar naming license, offer and decoding", () => {
+    const enc = encodeTravel(table);
+    expect(decodeTravel(enc.deflated)).toEqual(JSON.parse(enc.json));
+    expect(Buffer.from(enc.raw).toString("utf8")).toBe(enc.json);
+    const s = sidecarFor(table, enc, {
+      partial: false,
+      gtfsPoints: true,
+      provenance: {},
+      snaps: [SNAP],
+      gateWalks: [GATE_WALK],
+      ferryRows: 0,
+      validation: null,
+    });
+    expect(s.license).toEqual({ name: "ODbL-1.0", url: "https://opendatacommons.org/licenses/odbl/1-0/" });
+    expect(s.attribution).toEqual(["© OpenStreetMap contributors", "Terminal locations: San Francisco Bay Ferry"]);
+    expect(s.offer).toEqual([
+      "https://whenboat.com/data/sfbay-travel-table.json",
+      "https://whenboat.com/data/sfbay-travel.deflate",
+      "https://whenboat.com/data/sfbay-travel.json",
+    ]);
+    expect(s.format).toMatch(/raw DEFLATE.*no zlib or gzip header/);
+    // Same table, same bytes.
+    expect(encodeTravel(structuredClone(table)).deflated).toEqual(enc.deflated);
+  });
+
+  it("offers the plain copies on the production site host", () => {
+    const domains = JSON.parse(readFileSync(join(REPO, "web/src/data/domains.json"), "utf8")) as { site: string };
+    expect(TRAVEL_OFFER_BASE).toBe(`${domains.site}/data/`);
+  });
+});
+
+describe("CI checks on one folder", () => {
+  it("pass a sound, validated, complete build", () => {
+    expect(checkTravelDir(fresh(), "sfbay", { plainTable: true })).toEqual([]);
+  });
+
+  it("name each kind of damage", () => {
+    const problems = (dir: string, plainTable = true) => checkTravelDir(dir, "sfbay", { plainTable }).join("; ");
+    const corrupt = fresh();
+    const bytes = readFileSync(join(corrupt, travelFileName("sfbay")));
+    bytes[10] = (bytes[10] ?? 0) ^ 0xff;
+    writeFileSync(join(corrupt, travelFileName("sfbay")), bytes);
+    expect(problems(corrupt)).toMatch(/inflate|sha256/);
+
+    const plain = fresh();
+    writeFileSync(join(plain, travelTableName("sfbay")), "{}");
+    expect(problems(plain)).toMatch(/differs from the inflated/);
+    rmSync(join(plain, travelTableName("sfbay")));
+    expect(problems(plain)).toMatch(/missing sfbay-travel-table.json/);
+    expect(problems(plain, false)).not.toMatch(/table.json/);
+
+    expect(problems(fresh({ ...table, synthetic: true }))).toMatch(/synthetic is true/);
+    expect(problems(fresh({ ...table, apiVersion: 2 }))).toMatch(/apiVersion 2/);
+    expect(problems(fresh(table, (s) => (s.files.deflate.bytes += 1)))).toMatch(/deflate sha256\/bytes/);
+    expect(problems(fresh(table, (s) => (s.version = "tt-261205-ffffffff")))).toMatch(/sidecar is for/);
+    expect(problems(fresh(table, (s) => (s.partial = true)))).toMatch(/partial/);
+    expect(problems(fresh(table, (s) => (s.checks.ferryRows = 3)))).toMatch(/3 ferry rows/);
+    expect(problems(fresh(table, (s) => (s.checks.snaps[0]!.ok = false)))).toMatch(/snap moved more than 25 m/);
+    expect(problems(fresh(table, (s) => (s.checks.maxSnapM = 25.1)))).toMatch(/snap moved/);
+    expect(problems(fresh(table, (s) => (s.validation = null)))).toMatch(/validation did not pass/);
+    // The table's own attribution carries the sidecar's credits (OpenStreetMap, then the operator's GTFS).
+    expect(problems(fresh({ ...table, attribution: "© OpenStreetMap contributors" }))).toMatch(/table attribution/);
+    expect(problems(fresh(table, (s) => (s.attribution = ["Terminal locations: San Francisco Bay Ferry"])))).toMatch(
+      /sidecar attribution/,
+    );
+    const osmOnly = { ...table, attribution: "© OpenStreetMap contributors" };
+    expect(
+      problems(
+        fresh(osmOnly, (s) => {
+          s.attribution = ["© OpenStreetMap contributors"];
+          s.provenance = { access: { t: { walk: [{ source: "gtfs" }] } } };
+        }),
+      ),
+    ).toMatch(/lacks "Terminal locations: San Francisco Bay Ferry"/);
+    expect(
+      problems(fresh(osmOnly, (s) => (s.attribution = ["© OpenStreetMap contributors"]))),
+      "an OSM-only build needs no operator credit",
+    ).toBe("");
+    // Gate walks: every walk gate has one, and none is shorter than its straight line or route.
+    expect(problems(fresh(table, (s) => (s.checks.gateWalks = [])))).toMatch(/0 gate walks for 1 walk gates/);
+    expect(problems(fresh(table, (s) => (s.checks.gateWalks![0]!.routeM = 12)))).toMatch(/gate walk .*: 0 m/);
+    // Graph consistency must have run and passed for every terminal and mode.
+    expect(problems(fresh(table, (s) => s.validation!.graph.pop()))).toMatch(/no graph-consistency check for .* drive/);
+    expect(problems(fresh(table, (s) => (s.validation!.graph[0]!.passed = false)))).toMatch(/graph consistency failed/);
+  });
+
+  it("fail a table over the 200 KB budget", () => {
+    const terminals: Record<string, ReturnType<typeof fakeTerminal>> = {};
+    for (let k = 0; k < 11; k++) {
+      const next = noise(k + 1);
+      const fill = (): [number, number] => {
+        const lo = next() % 200;
+        return [lo, lo + (next() % 50)];
+      };
+      terminals[`t${k}`] = fakeTerminal([GATE[0] + k * 10_000, GATE[1]], fill, fill);
+    }
+    const big = fakeTable(terminals);
+    expect(encodeTravel(big).deflated.length).toBeGreaterThan(SIZE_BUDGET_BYTES);
+    expect(checkTravelDir(fresh(big), "sfbay", { plainTable: true }).join("; ")).toMatch(/over the 200000 B budget/);
+  });
+});
+
+describe("owner-pending (beta) builds", () => {
+  const pending = (edit: (s: TravelSidecar) => void = () => undefined) =>
+    fresh(table, (s) => {
+      s.validation = structuredClone(OWNER_OPEN);
+      s.ownerPending = ownerPendingRecord(s.validation);
+      edit(s);
+    });
+  const problems = (dir: string) => checkTravelDir(dir, "sfbay", { plainTable: true }).join("; ");
+
+  it("pass when only the owner's ground truth and landmarks are open, exactly as recorded", () => {
+    expect(problems(pending())).toBe("");
+    const rec = ownerPendingRecord(OWNER_OPEN);
+    expect(rec.groundTruth).toEqual({
+      walks: 0,
+      drives: 0,
+      drivesAtPeak: 0,
+      needWalks: 30,
+      needDrives: 10,
+      uncoveredTerminals: ["jack-london-water-shuttle"],
+    });
+    expect(rec.landmarks).toEqual({
+      unplaced: ["unplaced"],
+      unset: [{ id: "placeholder", problem: "reach 2 min outside 3–10" }],
+    });
+    expect(rec.note).toMatch(/Beta.*--owner-pending.*pending the owner/);
+  });
+
+  it("still fail on any other damage", () => {
+    // Without the record it's an ordinary failed validation.
+    expect(problems(pending((s) => delete s.ownerPending))).toMatch(/validation did not pass$/);
+    // An automated check failing.
+    expect(problems(pending((s) => (s.validation!.graph[1]!.passed = false)))).toMatch(/graph consistency failed/);
+    expect(problems(pending((s) => (s.checks.ferryRows = 1)))).toMatch(/1 ferry rows/);
+    expect(problems(pending((s) => (s.checks.snaps[0]!.ok = false)))).toMatch(/snap moved/);
+    expect(problems(pending((s) => (s.partial = true)))).toMatch(/partial/);
+    // A placed landmark with a set expectation failing, or a timed trip failing without an exception.
+    expect(
+      problems(pending((s) => s.validation!.landmarks.failures.push({ id: "treasure", problem: "expected off" }))),
+    ).toMatch(/landmark treasure: expected off/);
+    expect(
+      problems(
+        pending((s) => s.validation!.groundTruth.failures.push({ id: "w1", problem: "hi 20 < 25", excepted: null })),
+      ),
+    ).toMatch(/ground truth w1: hi 20 < 25 \(no owner exception\)/);
+    // A record that no longer says what is open.
+    expect(problems(pending((s) => (s.ownerPending!.landmarks.unplaced = [])))).toMatch(/record does not match/);
+    expect(problems(pending((s) => (s.ownerPending!.groundTruth.walks = 3)))).toMatch(/record does not match/);
+    // Nothing open for the owner, yet validation failed.
+    expect(
+      problems(
+        pending((s) => {
+          s.validation!.groundTruth = { ...PASSED.groundTruth };
+          s.validation!.landmarks = { ...PASSED.landmarks };
+          s.ownerPending = ownerPendingRecord(s.validation!);
+        }),
+      ),
+    ).toMatch(/nothing is open for the owner/);
+    // A fully validated build carries no owner-pending record.
+    expect(problems(fresh(table, (s) => (s.ownerPending = ownerPendingRecord(OWNER_OPEN))))).toMatch(
+      /records owner checks as pending, but validation passed/,
+    );
+  });
+});
+
+describe("CI checks across copies", () => {
+  it("want every destination, byte-identical, with the plain table only on the web", () => {
+    const root = join(tmp, "repo");
+    for (const d of TRAVEL_DESTINATIONS) {
+      writeBuild(join(root, d.dir), table);
+      if (!d.plainTable) rmSync(join(root, d.dir, travelTableName("sfbay")));
+    }
+    expect(checkTravelCopies(root, "sfbay")).toEqual([]);
+    const other = fakeTable({ "jack-london-water-shuttle": fakeTerminal(GATE, walkFill, () => [6, 21]) });
+    writeBuild(join(root, TRAVEL_DESTINATIONS[1].dir), other);
+    expect(checkTravelCopies(root, "sfbay").join("; ")).toMatch(/differs from the other copies/);
+  });
+
+  it("names every shipped path (the CI path filters and the notices test read these)", () => {
+    expect(travelShippedPaths("sfbay")).toEqual([
+      "apple/WhenBoat/Resources/Travel/sfbay-travel.deflate",
+      "apple/WhenBoat/Resources/Travel/sfbay-travel.json",
+      "android/app/src/main/assets/travel/sfbay-travel.deflate",
+      "android/app/src/main/assets/travel/sfbay-travel.json",
+      "web/public/data/sfbay-travel.deflate",
+      "web/public/data/sfbay-travel.json",
+      "web/public/data/sfbay-travel-table.json",
+    ]);
+  });
+});
+
+const landmarks = JSON.parse(readFileSync(join(SERVICE_ROOT, "travel", "landmarks.json"), "utf8")) as LandmarksFile;
+const groundTruth = JSON.parse(
+  readFileSync(join(SERVICE_ROOT, "travel", "ground-truth.json"), "utf8"),
+) as GroundTruthFile;
+
+describe("owner landmarks and ground truth", () => {
+  it("are well-formed: unique ids, known terminals and modes, points from allowed sources", () => {
+    const ids = landmarks.landmarks.map((l) => l.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const l of landmarks.landmarks) {
+      expect(Object.keys(sfbay.access ?? {}), l.id).toContain(l.terminal);
+      expect(["walk", "drive"], l.id).toContain(l.mode);
+      expect(["osm", "survey", "gtfs"], l.id).toContain(l.source);
+      if (l.point !== null)
+        expect(
+          l.point.every((v) => Number.isSafeInteger(v)),
+          l.id,
+        ).toBe(true);
+      expect(Object.keys(l.expect).length, l.id).toBe(1);
+    }
+    for (const e of groundTruth.entries) {
+      expect(Object.keys(sfbay.access ?? {}), e.id).toContain(e.terminal);
+      expect(
+        e.start.every((v) => Math.round(v * 1e4) === v * 1e4),
+        `${e.id}: 4 decimals`,
+      ).toBe(true);
+    }
+  });
+
+  const shore = fakeTable({
+    "jack-london-water-shuttle": fakeTerminal(GATE, walkFill, (r) => (r < 10 ? [NO_ESTIMATE, NO_ESTIMATE] : [5, 12])),
+  });
+  const walk = decodeLayer(shore.terminals["jack-london-water-shuttle"]!.walk);
+  const inCell = (row: number, col: number): E6 => [
+    walk.originE6[0] + Math.floor((row + 0.5) * walk.stepE6[0]),
+    walk.originE6[1] + Math.floor((col + 0.5) * walk.stepE6[1]),
+  ];
+
+  it("landmarks evaluate as pure lookups at accuracy 10 m: band bounds, off reasons, pending and skipped", () => {
+    const file: LandmarksFile = {
+      landmarks: [
+        {
+          id: "band",
+          terminal: "jack-london-water-shuttle",
+          mode: "walk",
+          point: inCell(40, 20),
+          source: "osm",
+          ref: "",
+          expect: { pathMetres: [1000, 1500] },
+          why: "",
+        },
+        {
+          id: "too-far",
+          terminal: "jack-london-water-shuttle",
+          mode: "walk",
+          point: inCell(40, 20),
+          source: "osm",
+          ref: "",
+          expect: { hiMetresAtMost: 1000 },
+          why: "",
+        },
+        {
+          id: "fence",
+          terminal: "jack-london-water-shuttle",
+          mode: "walk",
+          point: inCell(40, 60),
+          source: "osm",
+          ref: "",
+          expect: { off: "noRoute" },
+          why: "",
+        },
+        {
+          id: "water",
+          terminal: "jack-london-water-shuttle",
+          mode: "walk",
+          point: inCell(5, 20),
+          source: "osm",
+          ref: "",
+          expect: { off: "noNetwork" },
+          why: "",
+        },
+        {
+          id: "reach",
+          terminal: "jack-london-water-shuttle",
+          mode: "drive",
+          point: GATE,
+          source: "gtfs",
+          ref: "",
+          expect: { reachMinutes: [3, 10] },
+          why: "",
+        },
+        {
+          id: "pending",
+          terminal: "jack-london-water-shuttle",
+          mode: "walk",
+          point: null,
+          source: "survey",
+          ref: "",
+          expect: { band: true },
+          why: "",
+        },
+        {
+          id: "elsewhere",
+          terminal: "oakland",
+          mode: "walk",
+          point: GATE,
+          source: "gtfs",
+          ref: "",
+          expect: { band: true },
+          why: "",
+        },
+      ],
+    };
+    const r = checkLandmarks(shore, file);
+    expect(r.checked).toBe(5);
+    expect(r.pending).toEqual(["pending"]);
+    expect(r.skipped).toEqual(["elsewhere"]);
+    expect(r.failures).toEqual([{ id: "too-far", problem: "hi 1500 m > 1000 m" }]);
+    expect(r.passed).toBe(false);
+  });
+
+  it("ground truth needs 30 walks and 10 drives (half at peak) over every terminal, and fails a bound unless excepted", () => {
+    const start = (p: E6): [number, number] => [Number((p[0] / 1e6).toFixed(4)), Number((p[1] / 1e6).toFixed(4))];
+    const at = start(inCell(33, 33));
+    expect(toE6(at[0])).toBeGreaterThan(0);
+    const walks = Array.from({ length: 30 }, (_, i) => ({
+      id: `w${i}`,
+      terminal: "jack-london-water-shuttle",
+      mode: "walk" as const,
+      start: at,
+      // loC 20 → lo 10 min, reach 6; hiC 30 → 23 + crossing delay 2 = 25.
+      minutes: 15,
+      date: "2026-12-10",
+    }));
+    const drives = Array.from({ length: 10 }, (_, i) => ({
+      id: `d${i}`,
+      terminal: "jack-london-water-shuttle",
+      mode: "drive" as const,
+      start: at,
+      minutes: 9,
+      date: "2026-12-10",
+      peak: i < 5,
+    }));
+    const ok = checkGroundTruth(shore, sfbay, { entries: [...walks, ...drives], exceptions: [] });
+    expect(ok).toMatchObject({ walks: 30, drives: 10, drivesAtPeak: 5, complete: true, failures: [], passed: true });
+    expect(checkGroundTruth(shore, sfbay, { entries: walks, exceptions: [] }).complete).toBe(false);
+    const slow = { ...walks[0]!, id: "slow", minutes: 40 };
+    const fast = { ...walks[0]!, id: "fast", minutes: 5 };
+    const r = checkGroundTruth(shore, sfbay, {
+      entries: [...walks, ...drives, slow, fast],
+      exceptions: [{ id: "slow", reason: "carried a bike" }],
+    });
+    expect(r.failures).toEqual([
+      { id: "slow", problem: "hi 25 < 40", excepted: "carried a bike" },
+      { id: "fast", problem: "reach 6 > 5", excepted: null },
+      { id: "fast", problem: "lo 10 > 5", excepted: null },
+    ]);
+    expect(r.passed).toBe(false);
+  });
+
+  it("graph-consistency sampling is deterministic and splits near and far points", () => {
+    const term = shore.terminals["jack-london-water-shuttle"]!;
+    const mask = nearMask(walk, term.e6PerKm, 125);
+    const a = samplePoints(walk, mask, prng("v|t|walk"), VALIDATION.nearPoints, VALIDATION.farPoints);
+    const b = samplePoints(walk, mask, prng("v|t|walk"), VALIDATION.nearPoints, VALIDATION.farPoints);
+    expect(a).toEqual(b);
+    expect(a).toHaveLength(1000);
+    // The 254/255 boundaries (row 20, col 50) and the gate's surroundings are near.
+    expect(mask[20 * 64 + 10]).toBe(1);
+    expect(mask[40 * 64 + 50]).toBe(1);
+    expect(mask[63 * 64 + 5]).toBe(0);
+  });
+});
+
+// The committed copies don't exist until the owner ships a full, validated build
+// (`npm run travel -- ship`); from then on every check applies.
+const shipped = TRAVEL_DESTINATIONS.some((d) => existsSync(join(REPO, d.dir, travelFileName("sfbay"))));
+
+describe.skipIf(!shipped)("the committed travel table", () => {
+  const web = join(REPO, TRAVEL_DESTINATIONS[2].dir);
+  const committed = () => decodeTravel(new Uint8Array(readFileSync(join(web, travelFileName("sfbay")))));
+  const sidecar = () => JSON.parse(readFileSync(join(web, travelSidecarName("sfbay")), "utf8")) as TravelSidecar;
+
+  it("passes every CI check in every app and web folder", () => {
+    expect(checkTravelCopies(REPO, "sfbay")).toEqual([]);
+  });
+
+  // `build` refreshes the committed provenance before anything ships, so it
+  // may describe a newer build; for the shipped version it is the shipped sidecar.
+  it("matches the committed provenance record when that describes the same build", () => {
+    const provenance = readFileSync(join(SERVICE_ROOT, "travel", travelSidecarName("sfbay")), "utf8");
+    const shippedText = readFileSync(join(web, travelSidecarName("sfbay")), "utf8");
+    if ((JSON.parse(provenance) as TravelSidecar).version === sidecar().version) expect(provenance).toBe(shippedText);
+  });
+
+  // The owner's landmarks and timed trips, re-run on the committed files. A
+  // beta shipped with --owner-pending may leave open only what its sidecar
+  // records (the owner may close items without re-shipping); any failure fails.
+  it("passes every owner landmark; any unplaced or unset one is recorded as pending the owner", () => {
+    const r = checkLandmarks(committed(), landmarks);
+    expect(r.failures).toEqual([]);
+    const rec = sidecar().ownerPending;
+    const open = [...r.pending, ...r.unset.map((u) => u.id)];
+    const recorded = rec ? [...rec.landmarks.unplaced, ...rec.landmarks.unset.map((u) => u.id)] : [];
+    expect(open.filter((id) => !recorded.includes(id))).toEqual([]);
+  });
+
+  it("holds every timed trip, and is complete unless recorded as pending the owner", () => {
+    const r = checkGroundTruth(committed(), sfbay, groundTruth);
+    expect(r.failures.filter((f) => f.excepted === null)).toEqual([]);
+    if (!r.complete) expect(sidecar().ownerPending?.mode).toBe("owner-pending");
+  });
+});
+
+describe.skipIf(shipped)("before the travel table ships", () => {
+  it("no app or web folder holds part of it", () => {
+    expect(travelShippedPaths("sfbay").filter((p) => existsSync(join(REPO, p)))).toEqual([]);
+  });
+});

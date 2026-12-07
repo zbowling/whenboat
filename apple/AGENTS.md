@@ -23,6 +23,7 @@ make build-apple                     # iOS sim + macOS + watchOS builds, unsigne
 make run-ios                         # demo mode at the screenshot instant in the simulator
 apple/scripts/reminder-acceptance.sh # reminder grant + deny flows on fresh simulators, then the OS queue
 apple/scripts/woodstock-acceptance.sh # Woodstock's flows (switch, AX5, other-way alert, no shuttle, permission row, horn alert) on a fresh simulator
+apple/scripts/location-acceptance.sh # from where you are, both apps: demo screens, the real When In Use prompt and fix, the in-memory search
 ```
 
 Commit `WhenBoat.xcodeproj` exactly as XcodeGen writes it. Xcode, while it
@@ -119,8 +120,22 @@ its flows).
   come from the engine, pinned by every scenario. `Travel` (WhenBoatKit) is
   the from-here travel table, lookup, band labels and hold
   ([docs/domain/travel-time.md](../docs/domain/travel-time.md)); its
-  location types print redacted. No location UI or CoreLocation yet:
-  every `ClockState` has `here == nil`.
+  location types print redacted.
+- From where you are (iPhone and iPad, WhenBoat and Woodstock; never the
+  Mac): opt-in `Estimate from my location` (`HereSettingsSection`, the only
+  thing that asks, When In Use only, never background). CoreLocation only
+  in `WhenBoat/Services/CoreLocationProvider.swift` (`#if os(iOS)`), behind
+  WhenBoatKit's `LocationProvider`; one-shot fixes only while the main
+  screen shows. `HereController` (WhenBoatKit) keeps the fix, bands and
+  hold in memory only and gives the main screen's state its `here`
+  (`ClockState.located`, called only from `AppModel+Location.swift`).
+  Every other surface (widgets, watch, menu bar, intents, Live Activity)
+  plans with `ClockState.make`, which takes no `here`; `HereChecksTests`
+  fails if their sources reference location state, if CoreLocation is
+  imported anywhere else, or if the location code logs or persists. Never
+  log, store, restore or put in the App Group anything location-derived.
+  Demo mode injects a `Demo location` and a synthetic table (`DemoTravel`);
+  Debug `-WBFixedLocation`, `-WBTravelTable` ([docs/platforms/apple.md](../docs/platforms/apple.md#from-where-you-are-location-iphone-and-ipad)).
 - No telemetry in v1 (owner decision 2026-12-06): `Telemetry.available`
   (WhenBoatKit) is the one build-time flag and is `false`, so no
   `POST /v1/telemetry`, no once-a-day markers, no route counts switch or
@@ -138,7 +153,10 @@ its flows).
   the cache is empty or the bundle is newer and covers today (and adds days
   a same-version cache lacks), so a fresh install never shows an empty
   screen. The widget extension installs 10 days itself, from the containing
-  app's bundle, when the store is empty. After adding resources or sources,
+  app's bundle, when the store is empty. The travel table ships in
+  `WhenBoat/Resources/Travel/` (`npm run travel -- ship`; read lazily with
+  its sidecar's checks by `TravelTable.bundled`, never by the watch or
+  widgets; none means no estimate). After adding resources or sources,
   run `make apple-project`.
 - Woodstock is a variant, never a fork ([docs/platforms/apple.md](../docs/platforms/apple.md#woodstock-by-whenboat-iphone-and-ipad-variant)).
   Info.plist `WBVariant: woodstock` picks the Harbor-night palette

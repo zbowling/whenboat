@@ -220,7 +220,7 @@ class WoodstockScreenshotTest {
     @Test
     fun mainLargeFont() = main("main_font_200", fontScale = 2f)
 
-    /** The footer is laid out in lines by DotSeparatedText, but TalkBack (and tests) read the one string. */
+    /** The footer is laid out in lines by DotSeparatedText, but TalkBack (and tests) read one string: the engine's spoken form. */
     @Test
     fun theFooterReadsAsOneStringHoweverItBreaks() {
         val ui = ShuttleFixture.ui()
@@ -230,7 +230,7 @@ class WoodstockScreenshotTest {
                 WhenBoatTheme(dark = false) { WoodstockMainScreen(ui, syncing = false, reduceMotion = true, actions = MainActions()) }
             }
         }
-        compose.onNodeWithText("8 min to the dock + 2 min margin · Demo timetable").assertExists()
+        compose.onNodeWithText("8 minutes to the dock, plus 2 minutes' margin. Demo timetable").assertExists()
     }
 
     @Test fun mainHighContrast() = main("main_high_contrast", highContrast = true)

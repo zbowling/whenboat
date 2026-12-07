@@ -6,8 +6,9 @@
 // screenshots of the built apps in the chosen design (calm v3, and
 // Woodstock's study D), imported from docs/screenshots/ (a few cut at build
 // time by site/scripts/crops.mjs) and drawn inside generic devices
-// (components/Device.astro); the widgets and the Live Activity sit on the
-// page as themselves. docs/marketing/site.md lists them and why each one.
+// (components/Device.astro), the Mac's window hanging from a drawn menu bar;
+// the widgets and the Live Activity sit on the page as themselves.
+// docs/marketing/site.md lists them and why each one.
 import LeaveClock from "../components/clock/LeaveClock.astro";
 import Device from "../components/Device.astro";
 import Shot from "../components/Shot.astro";
@@ -22,6 +23,7 @@ import widgetDark from "../../../docs/screenshots/ios/widget-small-dark-render.p
 import android from "../../../docs/screenshots/android/main-dark.png";
 import reminder from "../../../docs/screenshots/ios/reminder-3-armed.png";
 import woodstock from "../../../docs/screenshots/woodstock/ios/main-dark.png";
+import mac from "../../../docs/screenshots/mac/menu-bar-popover.png";
 // Cut from docs/screenshots/ at build time (site/scripts/crops.mjs).
 import liveActivity from "../assets/crops/live-activity.png";
 import ipadLight from "../assets/crops/ipad-light.png";
@@ -35,6 +37,8 @@ const SIZES = {
   phone: "(min-width: 1024px) 237px, (min-width: 640px) 25vw, calc(54vw - 28px)",
   tablet: "(min-width: 1024px) 414px, (min-width: 640px) 43vw, calc(74vw - 22px)",
   watch: "(min-width: 1024px) 140px, (min-width: 640px) 14vw, calc(31vw - 16px)",
+  /** The Mac's window: 64 % of its menu bar, which is at most 440 px (site.css, .g-mac and .menubar). */
+  mac: "(min-width: 640px) 282px, calc(64vw - 21px)",
 };
 ---
 
@@ -236,25 +240,40 @@ const SIZES = {
       </figure>
     </div>
 
-    <dl class="m-0 mt-12 grid max-w-[52rem] gap-x-10 gap-y-6 sm:grid-cols-2 lg:mt-16">
-      <div>
-        <dt class="text-[17px] font-bold">Mac</dt>
-        <dd class="m-0 mt-1 text-[16px] leading-[1.55] text-ink2">
-          A tiny clock in the menu bar: <span class="str">12 min</span>, or <span class="str">Leave 5:00</span>. Click
-          it for the whole answer.
-        </dd>
-      </div>
-      <div>
-        <dt class="text-[17px] font-bold">Web</dt>
-        <dd class="m-0 mt-1 text-[16px] leading-[1.55] text-ink2">
-          The full board in any browser at{" "}
-          <a href={BOARD_URL} class="link">
-            whenboat.app
-          </a>
-          . Nothing to install.
-        </dd>
-      </div>
-    </dl>
+    <!-- The owner's capture of the Mac's menu bar window (real bundled timetable), hanging from a drawn menu bar;
+         from 1024 px the words for the Mac and the web sit on the left, as the section's opening does. -->
+    <div class="mt-16 grid gap-x-8 gap-y-12 lg:mt-24 lg:grid-cols-12 lg:items-center">
+      <figure class="g-mac lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:justify-self-end" data-testid="mac">
+        <Device
+          kind="menubar"
+          clock="Sun 12:35 PM"
+          src={mac}
+          width={282}
+          sizes={SIZES.mac}
+          alt="WhenBoat's window open under its boat in the Mac menu bar, in dark mode, at 12:35 PM on a Sunday. From San Francisco Ferry Building to Alameda Seaplane Lagoon Ferry Terminal: No more boats today. Next: tomorrow 6:55 AM ferry · leave by 6:40 AM. Then the 6:55, 7:50 and 8:45 sailings, leave 6:40, 7:35 and 8:30."
+        />
+        <figcaption>On the Mac, in the menu bar.</figcaption>
+      </figure>
+      <dl class="m-0 grid max-w-[52rem] gap-x-10 gap-y-6 sm:grid-cols-2 lg:col-span-5 lg:row-start-1 lg:grid-cols-1">
+        <div>
+          <dt class="text-[17px] font-bold">Mac</dt>
+          <dd class="m-0 mt-1 text-[16px] leading-[1.55] text-ink2">
+            A tiny clock in the menu bar: <span class="str">12 min</span>, or <span class="str">Leave 5:00</span>. Click
+            it for the whole answer.
+          </dd>
+        </div>
+        <div>
+          <dt class="text-[17px] font-bold">Web</dt>
+          <dd class="m-0 mt-1 text-[16px] leading-[1.55] text-ink2">
+            The full board in any browser at{" "}
+            <a href={BOARD_URL} class="link">
+              whenboat.app
+            </a>
+            . Nothing to install.
+          </dd>
+        </div>
+      </dl>
+    </div>
   </section>
 
   <!-- ───────── Leave alerts ───────── -->
@@ -324,8 +343,12 @@ const SIZES = {
           <span class="block font-bold text-ink">No account.</span>Nothing to sign up for.
         </li>
         <li>
-          <span class="block font-bold text-ink">No location.</span>WhenBoat never asks where you are. You tell it your
-          minutes.
+          {/* Draft from docs/marketing/pitch.md B1 (owner copy to confirm; not deployed: awaiting the owner's OK, see
+               docs/marketing/site.md), made true for the web board too (owner decision 2026-12-06): location is
+               optional on whenboat.app, never on this site. Follows travel-time.md's Settings footer. */}
+          <span class="block font-bold text-ink">Location stays on your device.</span>Location is optional. Turn it on
+          and WhenBoat estimates your trip to the terminal, only while it's open. WhenBoat never sends or saves where
+          you are.
         </li>
         <li>
           <span class="block font-bold text-ink">Your commute stays on your device.</span>Your terminals, times and
@@ -490,9 +513,10 @@ const SIZES = {
         </summary>
         <div class="a">
           <p>
-            Almost nothing. There's no account and no location, and your commute and alerts stay on your device. Like
-            any app or website, our host (Cloudflare) sees your IP address when the timetable downloads. WhenBoat sends
-            no usage data, not even an anonymous count of the routes you use.{" "}
+            Almost nothing. There's no account. Location is optional: WhenBoat uses it on your device, only while it's
+            open, and never sends or saves it. Your commute and alerts stay on your device too. Like any app or website,
+            our host (Cloudflare) sees your IP address when the timetable downloads. WhenBoat sends no usage data, not
+            even an anonymous count of the routes you use.{" "}
             <a href="/privacy" class="link">
               Privacy policy
             </a>

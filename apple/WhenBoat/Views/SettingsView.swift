@@ -44,6 +44,10 @@ struct SettingsView: View {
                 } footer: {
                     Text("Used for routes you pick yourself. Your commute keeps its own minutes for each direction.").font(.wbZone)
                 }
+                #if os(iOS)
+                // From where you are: iPhone and iPad only (never the Mac).
+                HereSettingsSection(terminal: model.settings.browseRoute.from)
+                #endif
                 Section {
                     Picker("Default sound", selection: $model.settings.reminderSound) {
                         Text("Boat horn").tag(ReminderSound.horn)
@@ -172,7 +176,9 @@ struct PrivacySummaryView: View {
                         : "Requests for the public timetable (no personal data in them).")
             }
             Section("Never") {
-                Text("No account, no advertising, no third-party analytics, no precise location, no tracking across apps.")
+                Text(
+                    "No account, no advertising, no third-party analytics, no tracking across apps. WhenBoat never sends or saves your location."
+                )
             }
             Section { Link("Read the full privacy policy", destination: model.config.site("privacy")) }
         }

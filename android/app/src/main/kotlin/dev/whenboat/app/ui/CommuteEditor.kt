@@ -1,8 +1,8 @@
 // "Set up my commute": operator, boarding terminal, reachable destination,
 // days, morning/evening windows, per-direction access mode and minutes (with
 // the drive parking question), optional walking estimate, "Time my walk",
-// and boarding margin. No location permission and no maps: the rider types
-// or times everything.
+// and boarding margin. This editor uses no location and no maps: the rider
+// types or times everything.
 package dev.whenboat.app.ui
 
 import androidx.compose.foundation.background

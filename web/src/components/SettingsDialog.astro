@@ -1,6 +1,7 @@
 ---
 // Settings: a plain grouped form (docs/design/components.md, "Settings"),
-// in the design's section order: Commutes, Display, Privacy, About, Reset.
+// in the design's section order: Commutes, Other routes, From where you are
+// (location, only where the browser has it), Display, Privacy, About, Reset.
 // The web has no separate "Leave alerts" section: its one alert is set from
 // the board and works only while the page is open. Privacy (the route-count
 // switch) is built only when TELEMETRY_AVAILABLE, which is off in v1: no
@@ -251,6 +252,63 @@ const legs = [
           <span class="unit">min</span>
         </span>
       </div>
+    </fieldset>
+
+    <!-- From where you are (docs/domain/travel-time.md, "Opt-in and
+         permissions"): the apps' section and words, after the timing
+         sections. Built hidden; settings-ui.ts shows it only where the
+         browser has the Geolocation API in a secure context. The switch is
+         the only thing that asks the browser for location (and `Use my
+         location`, a web-only draft line, owner to confirm, with `Not using
+         your location yet` and the denied help line); the board never nags.
+         The switch is a native checkbox announced as a switch: Settings are
+         platform-native forms with no custom chrome (components.md). It acts
+         and is saved at once, as in the apps; the rest waits for Save. -->
+    <fieldset id="s-here" hidden>
+      <legend>From where you are</legend>
+      <label class="choice">
+        <input type="checkbox" role="switch" id="s-here-on" /> Estimate from my location
+      </label>
+      <!-- Only the sentence is a live region: the help line and the button
+           sit outside it, so a change announces just the sentence. -->
+      <div class="here-status" id="s-here-status">
+        <p class="status-row" id="s-here-status-text" role="status"></p>
+        <p class="help" id="s-here-status-help" hidden>
+          Allow location for this site in your browser’s site settings, and check that your device lets your browser use
+          location.
+        </p>
+        <button type="button" class="textbtn" id="s-here-use" hidden>
+          Use my location
+        </button>
+      </div>
+      <div id="s-here-more" hidden>
+        <fieldset class="inline">
+          <legend class="question">Getting there when browsing</legend>
+          <div class="choices">
+            <label class="choice">
+              <input type="radio" name="s-here-mode" value="walk" /> Walk
+            </label>
+            <label class="choice">
+              <input type="radio" name="s-here-mode" value="drive" /> Drive
+            </label>
+          </div>
+        </fieldset>
+        <div class="field" id="s-here-parking-field" hidden>
+          <label for="s-here-parking">Parking and walk to the gate</label>
+          <span>
+            <input id="s-here-parking" type="number" inputmode="numeric" min="0" max="60" step="1" />{" "}
+            <span class="unit">min</span>
+          </span>
+        </div>
+      </div>
+      <p class="help">
+        WhenBoat uses your location on this device, only while it’s open, to estimate how long it takes you to get to
+        the terminal. WhenBoat never sends or saves your location. Commutes use each window’s own way of getting there.
+        Travel times come from OpenStreetMap data.{" "}
+        <a href={`${legalUrl("/licenses")}#travel`} target="_blank" rel="noopener">
+          About this data
+        </a>
+      </p>
     </fieldset>
 
     <fieldset>

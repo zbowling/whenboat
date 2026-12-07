@@ -2,10 +2,17 @@
 // WhenBoat redistributes must be listed there, with every place it ships, and
 // in the words the redistributed files use themselves.
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { BUNDLE_DESTINATIONS, bundleFileName } from "../../tools/lib/bundle.ts";
+import {
+  TRAVEL_DESTINATIONS,
+  travelFileName,
+  travelOfferUrls,
+  travelSidecarName,
+  travelTableName,
+} from "../../tools/lib/travel-files.ts";
 import { SERVICE_ROOT } from "./feeds.ts";
 
 const REPO = join(SERVICE_ROOT, "..");
@@ -63,5 +70,46 @@ describe("THIRD_PARTY_NOTICES.md", () => {
       return copyright !== undefined && r.includes(copyright) ? [] : [{ font: f, copyright, row: r || "(no row)" }];
     });
     expect(missing).toEqual([]);
+  });
+});
+
+// The OpenStreetMap travel-time table is an ODbL Derivative Database
+// (docs/domain/travel-time.md "License and attribution"). Its offer has to
+// reach the riders who see the estimates, so both the notices file and the
+// /licenses page name it once it ships (`npm run travel -- ship`).
+const travelShipped = TRAVEL_DESTINATIONS.some((d) => existsSync(join(REPO, d.dir, travelFileName("sfbay"))));
+
+describe.skipIf(!travelShipped)("the OpenStreetMap travel-time table", () => {
+  const domains = JSON.parse(read("web/src/data/domains.json")) as { board: string; site: string };
+  const everywhere = [
+    "sfbay-travel",
+    ...travelOfferUrls("sfbay"),
+    "© OpenStreetMap contributors",
+    // WhenBoat on iPhone, iPad and Mac (carried, never read), Woodstock, both Android flavors, both sites.
+    "iPhone",
+    "iPad",
+    "Mac",
+    "Woodstock",
+    "Android",
+    new URL(domains.board).host,
+    `${new URL(domains.site).host}/data/`,
+  ];
+
+  it("THIRD_PARTY_NOTICES.md names it, ODbL 1.0, the offer and every folder and site that ships it", () => {
+    const shipped = TRAVEL_DESTINATIONS.map((d) => `\`${d.dir}/\``);
+    expect(notices).toMatch(/ODbL[ -]1\.0/);
+    expect([...everywhere, ...shipped].filter((s) => !notices.includes(s))).toEqual([]);
+  });
+
+  it("/licenses#travel states the same offer to riders", () => {
+    const licenses = read("web/src/pages/licenses.md");
+    expect(licenses).toMatch(/ODbL[ -]1\.0/);
+    expect(everywhere.filter((s) => !licenses.includes(s))).toEqual([]);
+  });
+
+  it("whenboat.com copies all three files through SHARED", () => {
+    const config = read("web/astro.site.config.mjs");
+    const files = [travelFileName, travelSidecarName, travelTableName].map((f) => `"data/${f("sfbay")}"`);
+    expect(files.filter((f) => !config.includes(f))).toEqual([]);
   });
 });

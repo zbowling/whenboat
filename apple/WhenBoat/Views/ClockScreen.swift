@@ -35,7 +35,7 @@ struct ClockScreen: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .background(WB.bg)
-        .refreshable { await model.refresh() }
+        .refreshable { await model.pullToRefresh() }
     }
 
     private var settingsButton: some View {
@@ -347,23 +347,42 @@ extension SailingRowData {
 /// platform's own segments where the engine leaves its `operator`
 /// placeholder: `San Francisco Bay Ferry timetable`, or `Demo timetable`
 /// (the visible synthetic marker) for demo data, and the realtime word.
-/// Broken only at a dot; heard as the engine's spoken segments.
+/// Broken only at a dot; heard as the engine's spoken segments. A segment
+/// with a link (`© OpenStreetMap contributors` with any band label) opens
+/// it, and VoiceOver offers it as an action.
 struct Footnote: View {
     struct Content: Hashable {
         var text: String
         var spoken: String
+        /// Each linked segment's text and where it goes.
+        var links: [String: URL] = [:]
     }
 
     let content: Content
+    @Environment(\.openURL) private var openURL
 
     init(_ content: Content) { self.content = content }
 
     var body: some View {
-        DotSeparatedText(content.text)
+        DotSeparatedText(content.text, links: content.links)
             .font(.wbFootnote).foregroundStyle(WB.ink2)
             .lineSpacing(2.4)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(content.spoken)
+            .accessibilityActions {
+                ForEach(content.links.keys.sorted(), id: \.self) { text in
+                    Button(text) { if let url = content.links[text] { openURL(url) } }
+                }
+            }
+    }
+
+    /// The links of `segments` (the footnote's, or the reminder sheet's caption).
+    nonisolated static func links(_ segments: [FootnoteSegment]) -> [String: URL] {
+        var links: [String: URL] = [:]
+        for s in segments {
+            if let text = s.text, let url = s.url.flatMap(URL.init(string:)) { links[text] = url }
+        }
+        return links
     }
 
     /// WhenBoat's: the operator's timetable (or `Demo timetable`) and the realtime word.
@@ -378,7 +397,8 @@ struct Footnote: View {
         let words = operatorWords.compactMap { $0 }
         return Content(
             text: state.footnote(operatorWords: words).joined(separator: " · "),
-            spoken: state.footnoteSpoken(operatorWords: words).joined(separator: ". "))
+            spoken: state.footnoteSpoken(operatorWords: words).joined(separator: ". "),
+            links: links(state.answer.footnote))
     }
 
     /// `live estimates` or `estimates delayed` while the overlay is on.

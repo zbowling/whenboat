@@ -12,13 +12,40 @@
 *.p12
 *.p8
 *.mobileprovision
+*.provisionprofile
 *.jks
 *.keystore
 keystore.properties
+*.pem
+*.key
+*.cer
+*.certSigningRequest
+ExportOptions*.plist
+*.xcarchive/
+*.ipa
+*.aab
+*.apk
 service-account*.json
 .env
 .env.*
 !.env.example
+
+# Local tool configs (can hold tokens or machine paths)
+.npmrc
+.netrc
+**/.claude/settings.local.json
+.codex/
+
+# Downloads and scratch: operator feeds, OSM extracts, stock audio,
+# test result bundles, top-level logs
+gtfs*.zip
+*.pbf
+*.mp3
+*.xcresult/
+/*.log
+
+# Owner-private notes: account, tax and personal items (see .private/README.md)
+/.private/
 
 # Node
 node_modules/

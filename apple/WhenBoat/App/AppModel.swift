@@ -72,6 +72,7 @@ final class AppModel {
     private(set) var armedReminders: [ArmedReminder] = []
     /// The owner's advisories for the pair on screen (docs/domain/advisories.md).
     let advisoryModel: AdvisoryModel
+    @ObservationIgnored private(set) lazy var location = makeLocation()  // From where you are (AppModel+Location)
 
     /// A route or direction shown for a moment (a tapped alert, a reminder
     /// alternative) without persisting browsing or a flip: widgets and the watch
@@ -149,7 +150,7 @@ final class AppModel {
     /// A companion app's other direction shown for a moment (a tapped alert, a
     /// reminder alternative) uses the time to its own FROM dock, never the
     /// remembered direction's (`FixedPair.showing`).
-    private var shownSettings: UserSettings {
+    var shownSettings: UserSettings {
         var s = settings
         if let o = transientOverride { s.directionOverride = o }
         if let pair = config.fixedPair, let r = transientRoute { s = pair.showing(r, in: s) }
@@ -161,8 +162,7 @@ final class AppModel {
         let armed = scheduler.armed
         if armed != armedReminders { armedReminders = armed }
         store.invalidate()
-        // Woodstock shows only its pair: none rather than another route (`only`).
-        state = ClockState.make(settings: shownSettings, store: store, now: now, routeOverride: transientRoute, only: config.fixedPair)
+        state = mainState()
         advisoryModel.update(state: state, now: now)
         confirmationsEnd = endStaleConfirmations()
         scheduleNextTick()
@@ -237,8 +237,8 @@ final class AppModel {
     /// not at all otherwise.
     func setVisible(_ surface: String, _ visible: Bool) {
         if visible { visibleSurfaces.insert(surface) } else { visibleSurfaces.remove(surface) }
-        // Advisories show in the main view only (not in the menu-bar popover).
-        if surface == Self.sceneSurface { advisoryModel.setPolling(visible) }
+        // Advisories show in the main view only (not in the menu-bar popover), and fixes are taken only then.
+        if surface == Self.sceneSurface { mainViewVisible(visible) }
         if visibleSurfaces.isEmpty {
             realtimePoll?.cancel()
             realtimePoll = nil

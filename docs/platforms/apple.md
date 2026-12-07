@@ -16,9 +16,11 @@ strict concurrency complete).
 - `WhenBoatKit` is a local Swift package with two products:
   - `WhenBoatKit` is pure domain and data: models, engine, direction,
     reminders, estimates, board builder, snapshot store, sync, settings with
-    migrations, demo data, the advisory banner's model (`AdvisoryModel`)
-    and the route-count sender (`Telemetry`), which is off in v1 (see
-    Privacy and backups). It has no UI.
+    migrations, demo data, the advisory banner's model (`AdvisoryModel`),
+    the route-count sender (`Telemetry`), which is off in v1 (see
+    Privacy and backups), and "from where you are" (`Travel`,
+    `HereController`, `HereLocation`, `TravelBundle`; see below). It has no
+    UI and never imports CoreLocation.
   - `WhenBoatUI` holds the calm v3 "Sky panel" design
     ([../design/](../design/README.md)): the tokens in `Theme.swift`
     (`WB.bg`, `panel`, `ink`, `ink2`, `blue`, `rule`, with dark and both
@@ -712,6 +714,120 @@ routes (default 10 + 5).
 - Commute setup puts `From` and `Until` on their own rows (side by side, the
   first time's pill ran into `Until`).
 
+## From where you are (location, iPhone and iPad)
+
+Built 2026-12-06 (docs/domain/travel-time.md, build order step 7), in
+WhenBoat on iPhone and iPad and in Woodstock. Never on the Mac, the watch,
+widgets, the Lock Screen, the Live Activity, complications, the menu bar,
+App Intents, Siri, Shortcuts or controls.
+
+- **Opt-in, off by default.** Settings has one section, `From where you
+  are`, after `Browsing other routes` (Woodstock: after `Your timing`),
+  shared as `HereSettingsSection` (iOS only, so the Mac's Settings window
+  never shows it): the switch `Estimate from my location`; with it on,
+  `Getting there when browsing` (Woodstock: `Getting there`), Walk or
+  Drive; with Drive, `Parking and walk to the gate`, starting at the
+  terminal's usual value from the table and stored only once the rider
+  changes it (`UserSettings.parkAndWalkMinutes`, nil until then); and a
+  status row with `Open Settings` when iOS has location off (`Location is
+  off for WhenBoat`, also after a restore, which brings back the switch
+  but not the permission) or Precise Location off (`Precise Location is
+  off`). The footer is the owner's copy (Woodstock says Woodstock and the
+  dock, and has no commutes) and ends with `About this data`
+  (whenboat.com/licenses#travel). The main screen never nags.
+- **Permission.** When In Use only, never Always, never background
+  location (`UIBackgroundModes` stays `fetch`). The switch is the only
+  thing that asks: `requestWhenInUseAuthorization()` on the tap, when iOS
+  hasn't been asked. The purpose strings (`NSLocationWhenInUseUsageDescription`,
+  project.yml) are the spec's draft: "WhenBoat uses your location on this
+  device to estimate how long it takes you to get to the terminal. WhenBoat
+  never sends or saves your location." (Woodstock: Woodstock, the dock).
+  The Mac app's Info.plist carries the key too (one multiplatform target);
+  the Mac never asks. No `NSLocationDefaultAccuracyReduced` and no
+  temporary full accuracy: under Approximate Location the estimate is off
+  (`approximate`) and no fix is taken. Allow Once works for the visit;
+  when iOS later says "not determined" again in the same process, the
+  switch turns itself off and never asks again by itself.
+- **Fixes.** `CoreLocationProvider` (`WhenBoat/Services`, `#if os(iOS)`,
+  the only file that imports CoreLocation) behind WhenBoatKit's
+  `LocationProvider`: one `requestLocation()` per fix, never continuous
+  updates; walk asks `kCLLocationAccuracyNearestTenMeters`, drive
+  `kCLLocationAccuracyHundredMeters`, and a `rough` fix gets one retry at
+  `kCLLocationAccuracyBest`; 15 s timeout. `CLLocation` never leaves the
+  file: `HereFix.reading` makes integer microdegrees (`⌊deg × 1e6 + 0.5⌋`)
+  and measures the age on the real clock (`WBClock.system`, never
+  `Date()`), stamped on the app's injected clock (under `-WBFixedNow` the
+  pinned instant with the real age). A fix is taken only while the main
+  screen shows: when it appears with the switch on, a precise grant and no
+  usable band; on pull to refresh; and before the band expires
+  (`observedAt + maxAge − 45 s`: 75 s walk, 45 s drive). Hiding the screen
+  cancels a pending fix. Never from background refresh, reminders,
+  reconcile, intents or widgets. Without a table no fix is taken.
+- **The engine's input.** `HereController` (WhenBoatKit, owned by
+  `AppModel` through `AppModel+Location.swift`) keeps the fix, each
+  terminal's lookup and the hold in memory only, and builds the engine's
+  `here` for the main screen's state alone (`ClockState.located`, called
+  only by `AppModel.mainState`): the band to the from-terminal and to the
+  other one (the other-end rule), the hold's `lookup` event at each
+  recompute and its `show` event when the screen appears, the off reasons
+  (`noFix`, `noTable`, `denied`, `approximate`, and the lookup's). A commute
+  window uses its own mode (bike, transit and other keep typed minutes,
+  `here` nil) and the table's park-and-walk; browsing and Woodstock use
+  `Getting there` and the rider's parking. The answer, rows, footnote
+  (with `© OpenStreetMap contributors` linked to
+  openstreetmap.org/copyright, and a VoiceOver action) and the reminder
+  sheet's default (`ReminderPlanner.sheetAccessMinutes`, with its caption
+  under `Your timing` while the stepper still shows it) all come from the
+  engine.
+- **The table.** `TravelTable.bundled` reads `sfbay-travel.deflate` and its
+  sidecar from the app bundle, lazily and only when the switch is on,
+  checking the sidecar's SHA-256, size, region, version and `apiVersion`,
+  and refusing a synthetic table. The files go in
+  `WhenBoat/Resources/Travel/` (the WhenBoat target takes the folder with
+  the rest of `WhenBoat/`; Woodstock lists it, `optional: true`), copied
+  there by `npm run travel -- ship`. The table shipped on 2026-12-06
+  (`tt-261205-b30d9b2a`), and the regenerated project (`make
+  apple-project`) has both files in WhenBoat's and Woodstock's Copy Bundle
+  Resources. A build without them has no table: near departure the footnote
+  says `no estimate from here` (`noTable`), never an error. The Mac app
+  carries the file unread; the watch and the widget extensions never do.
+- **Typed-only surfaces.** Widgets, complications, the watch, the Mac menu
+  bar, App Intents, Siri, Shortcuts, the control and the Live Activity
+  plan with `ClockState.make`, which takes no `here`, so they can say
+  `Leave by 5:00` while the app says `Leave here by 4:39` (the spec's known
+  disagreement). The Live Activity and an armed alert keep the minutes the
+  rider armed (possibly the sheet's band default), never the position.
+- **In memory only.** The fix, band, hold and controller print as
+  `Fix(redacted)`, `Band(redacted)`, `Hold(redacted)`,
+  `HereController(redacted)`; nothing location-derived is logged, stored,
+  restored or put in the App Group. Settings store only the switch, the
+  mode and the parking minutes (backed up like settings; Reset turns the
+  switch off).
+- **Demo mode** never calls an OS location API: its provider is an
+  injected `Demo location` (WhenBoat: about 1.7 km from the demo San
+  Francisco terminal; Woodstock: about 1 km from the demo Alameda dock) on
+  a synthetic table built in code (`DemoTravel`, `Demo travel times`). The
+  switch is off until turned on, or `-WBFixedLocation` (Debug) turns it on.
+- **Tests.** WhenBoatKit: `HereLocationTests` (the adapter's conversion on
+  fixed clocks with normal, zero and negative ages and a pinned now; the
+  switch, prompts, denied, approximate, a lapsed Allow Once, the rough
+  retry, no fix, no table, pending and cancel on hide, the re-fix, the hold
+  across hide and show and its release, redaction), `HereDemoTests` (demo
+  screens, every typed surface planning the typed answer with a hold in
+  memory, the bundled table's sidecar checks and the real table when the
+  pipeline has built it), `HereChecksTests` (the two alignments below, and
+  source checks: CoreLocation in one file, no persistence or log APIs in
+  the location code, no location state in any typed surface's sources,
+  the purpose strings and no background location in the plists).
+  Simulator: `apple/scripts/location-acceptance.sh` (`LocationTests`,
+  `WoodstockLocationTests`, the real When In Use prompt and fix, and the
+  in-memory search).
+- **Engine alignment (2026-12-06).** Swift's `departsToday` (near, the
+  from-here basis, the reach class) now takes the effective departure's
+  local date, as Kotlin and TypeScript; `no estimate from here` now shows
+  only for the off reasons TypeScript's `NO_ESTIMATE_REASONS` and Kotlin's
+  `saysNoEstimate` list (never `denied`, `approximate` or `notEstimated`).
+
 ## Launch arguments (demo, previews, screenshots)
 
 `-WBDemo YES` installs the synthetic demo timetable into a separate cache
@@ -741,7 +857,13 @@ data): `-WBDockMinutes <n>` (both docks) or `<a>,<b>` (Alameda Landing,
 then Jack London Square), `-WBMarginMinutes <n>` and
 `-WBWay outbound|inbound` set the rider's timing and direction and save them
 where the widgets read them, for screenshots and UI tests on a fresh
-simulator.
+simulator. From where you are (Debug, iPhone and iPad):
+`-WBFixedLocation <latE6>,<lonE6>,<accuracy>` injects a `Demo location`
+in place of CoreLocation (`denied` and `approximate` stand for those
+answers from iOS) and, in demo mode, turns the switch on;
+`-WBTravelTable <folder>` reads `sfbay-travel.deflate` and its sidecar
+from a folder instead of the bundle (an acceptance run on a freshly built
+table before it ships; the sidecar's checks still apply).
 
 ## Privacy and backups
 
@@ -809,8 +931,14 @@ simulator.
   declare the UserDefaults required-reason APIs (CA92.1, 1C8F.1). A version
   that turns route counts on declares them again: Product Interaction and
   Coarse Location, not linked, not tracking, for analytics.
-- There's no location permission, no background location and no
-  third-party SDKs.
+- Location (above) is optional, When In Use only, iPhone and iPad only,
+  and in memory only: no background location, no position, band or hold
+  stored, backed up, logged or sent, and no request made or chosen because
+  of where the rider is. The one location-derived number that can be
+  stored is an alert's minutes, armed while the sheet's default came from
+  an estimate (in the App Group with the settings, and in the Live
+  Activity). The privacy manifests are unchanged (on-device processing
+  isn't collection). No third-party SDKs, no maps.
 
 ## Platform differences
 
@@ -1057,6 +1185,46 @@ TEST_RUNNER_WB_SCREENSHOTS=1 xcodebuild test -project WhenBoat.xcodeproj -scheme
 ```
 
 No Mac widget capture yet (Screen Recording permission, as for the menu bar).
+
+### From where you are (`location-*`)
+
+2026-12-06, `apple/scripts/location-acceptance.sh` on a new iPhone 17
+simulator (iOS 27.2), status bar pinned to each shot's time. Demo mode
+with an injected `Demo location` on the synthetic table (so every
+band-derived footnote ends `Demo location · Demo travel times`), unless
+noted. `docs/screenshots/ios/`: `location-on` and `location-on-footnote`
+(4:48 PM, the demo commute's 15 min walk from work, 1.7 km away: `Leave in
+33 min`, `Leave here by 5:21 · 6:05 ferry`, `Might make the 5:20 ferry if
+you leave now`, the 5:20 row `leave now · might make it`, the footnote
+`17–39 min walk from here + 5 min margin · Demo timetable · © OpenStreetMap
+contributors · Demo location · Demo travel times`), `location-reminder-sheet`
+(the 6:05's sheet: `Travel to the terminal: 39 min` with the band's caption
+and its link), `location-cant-make-it` (5:12 PM, same spot: `Can't walk to
+the 5:20 ferry in time`, row `can't walk there in time`), `location-off`
+(the switch off: today's `Leave work by 5:00`), `location-settings-off` and
+`location-settings-on` (the section and the owner's footer; on: `Getting
+there when browsing` Walk), `location-denied` (iOS denied: the switch on,
+`Location is off for WhenBoat` and `Open Settings`; the main screen
+unchanged). Not demo, CoreLocation for real at `xcrun simctl location …
+set 37.812345,-122.276543` (about 1.9 km north of the Oakland terminal) on
+the bundled timetable at Mon 4:30 PM, browsing Oakland → San Francisco,
+with the pipeline's table read through `-WBTravelTable` (the same table
+that later shipped to the bundle; it wasn't there yet when these were
+taken): `location-real-prompt` (the switch's When In Use
+prompt: Allow Once, Allow While Using App, Don't Allow; no Always),
+`location-real-settings`, `location-real-main` and `location-real-footnote`
+(`Leave here by 5:06 · 6:00 ferry`, `Might make the 4:55 ferry if you leave
+now`, `21–49 min walk from here + 5 min margin · San Francisco Bay Ferry
+timetable · © OpenStreetMap contributors`).
+`docs/screenshots/woodstock/ios/`: `location-on` (Tue 5:04 PM, Towards
+Oakland, 8 + 2 min, 1 km from the dock: `Leave here by 5:19 · 5:48 ferry`,
+`Might make the 5:26 ferry if you leave now`), `location-cant-make-it`
+(7:12 PM, 2 km away: `No more boats today` with `Can't walk to the 7:16
+ferry in time`, the last boat's 5 minutes of slack spent), `location-off`,
+`location-settings-off`, `location-settings-on` (`Getting there`) and
+`location-denied` (`Location is off for Woodstock`). Seen by eye against
+the calm checklist: no new panel line or color, the band label replaces
+the plan words in the footnote, the only new link is the attribution.
 
 ### Woodstock (`docs/screenshots/woodstock/ios/`)
 

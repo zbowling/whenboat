@@ -1,0 +1,169 @@
+package dev.whenboat.app.here
+
+import dev.whenboat.app.data.DemoTravel
+import dev.whenboat.core.engine.Fix
+import dev.whenboat.core.engine.HereStatus
+import dev.whenboat.core.engine.OffReason
+import dev.whenboat.core.engine.TravelMode
+import dev.whenboat.core.engine.parseInstant
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
+import org.junit.Test
+import java.time.Duration
+import java.time.Instant
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** The session with a fake source and grant: one-shot fixes, no request without a table, and nothing kept after off. */
+class HereSessionTest {
+    private val now: Instant = parseInstant("2026-12-07T16:36:00-08:00")
+    private val route =
+        HereRoute("sf-ferry-building", "alameda-seaplane", TravelMode.Walk, 15, ownMinutes = true, parking = null, near = true)
+    private val spot = DemoTravel.defaultLocation()
+    private val fix = Fix(spot.latE6, spot.lonE6, spot.accuracyMeters, null, now, injected = true)
+    private val table = TravelTableSource { DemoTravel.table }
+    private val noTable = TravelTableSource { null }
+
+    /** Counts requests; answers with [answer] (or suspends on [gate] first). */
+    private class FakeSource(
+        var answer: Fix?,
+        var gate: CompletableDeferred<Unit>? = null,
+    ) : LocationSource {
+        var requests = 0
+        var timeouts = mutableListOf<Duration>()
+
+        override suspend fun currentFix(
+            mode: TravelMode,
+            now: () -> Instant,
+            timeout: Duration,
+        ): Fix? {
+            requests++
+            timeouts += timeout
+            gate?.await()
+            return answer
+        }
+    }
+
+    private fun session(access: LocationAccess = LocationAccess.Precise) = HereSession { access }.also { it.refreshAccess() }
+
+    @Test
+    fun oneFixGivesABandAndAHold() =
+        runTest {
+            val s = session()
+            val source = FakeSource(fix)
+            s.locate(source, table, { route }, { now })
+            assertEquals(1, source.requests)
+            assertEquals(listOf(Duration.ofSeconds(15)), source.timeouts)
+            val here = s.state.value.here(route, s.access.value, now)
+            assertEquals(HereStatus.Band, here.status)
+            assertEquals(
+                33,
+                s.state.value.held
+                    ?.basisMinutes,
+            )
+            assertNotNull(s.table.value)
+        }
+
+    @Test
+    fun noFixWithinTheTimeoutIsNoFix() =
+        runTest {
+            val s = session()
+            s.locate(FakeSource(null), table, { route }, { now })
+            val here = s.state.value.here(route, s.access.value, now)
+            assertEquals(HereStatus.Off to OffReason.NoFix, here.status to here.offReason)
+        }
+
+    /** Without a table there's nothing to look a fix up in, so no location request is made at all. */
+    @Test
+    fun noTableMeansNoRequestAndNoEstimate() =
+        runTest {
+            val s = session()
+            val source = FakeSource(fix)
+            s.locate(source, noTable, { route }, { now })
+            assertEquals(0, source.requests)
+            assertEquals(
+                OffReason.NoTable,
+                s.state.value
+                    .here(route, s.access.value, now)
+                    .offReason,
+            )
+        }
+
+    @Test
+    fun aSecondTriggerWhileOneIsOnItsWayJoinsIt() =
+        runTest {
+            val s = session()
+            val gate = CompletableDeferred<Unit>()
+            val source = FakeSource(fix, gate)
+            val first = launch(start = CoroutineStart.UNDISPATCHED) { s.locate(source, table, { route }, { now }) }
+            assertTrue(s.state.value.attempting)
+            s.locate(source, table, { route }, { now })
+            gate.complete(Unit)
+            first.join()
+            assertEquals(1, source.requests)
+        }
+
+    /** Hiding cancels a pending fix; turning the switch off drops everything, even a fix that lands afterwards. */
+    @Test
+    fun cancellingOrClearingKeepsNothing() =
+        runTest {
+            val s = session()
+            val gate = CompletableDeferred<Unit>()
+            val pending = launch(start = CoroutineStart.UNDISPATCHED) { s.locate(FakeSource(fix, gate), table, { route }, { now }) }
+            pending.cancel()
+            pending.join()
+            assertEquals(false, s.state.value.attempting)
+            assertNull(s.state.value.held)
+
+            val late = CompletableDeferred<Unit>()
+            val racing = launch(start = CoroutineStart.UNDISPATCHED) { s.locate(FakeSource(fix, late), table, { route }, { now }) }
+            s.clear()
+            late.complete(Unit)
+            racing.join()
+            yield()
+            assertNull(s.state.value.held)
+            assertEquals(
+                HereStatus.Pending,
+                s.state.value
+                    .here(route, s.access.value, now)
+                    .status,
+            )
+        }
+
+    /** A new route looks the fix already in memory up for it, with no new request. */
+    @Test
+    fun aRouteChangeLooksUpTheFixInMemory() =
+        runTest {
+            val s = session()
+            val source = FakeSource(fix)
+            s.locate(source, table, { route }, { now })
+            val back =
+                HereRoute("alameda-seaplane", "sf-ferry-building", TravelMode.Walk, 15, ownMinutes = true, parking = null, near = true)
+            s.onRoute(table, back, now)
+            assertEquals(1, source.requests)
+            // The fix is 1.4 km from San Francisco and far outside Alameda Seaplane's ±4 km walk grid.
+            assertEquals(
+                OffReason.OutOfArea,
+                s.state.value
+                    .here(back, s.access.value, now)
+                    .offReason,
+            )
+            // A hold is for its own route: the other way has none.
+            assertNull(s.state.value.held)
+        }
+
+    @Test
+    fun theGrantIsReadEachTime() {
+        var access = LocationAccess.Denied
+        val s = HereSession { access }
+        assertEquals(LocationAccess.Denied, s.refreshAccess())
+        access = LocationAccess.Precise
+        assertEquals(LocationAccess.Precise, s.refreshAccess())
+        assertEquals(LocationAccess.Precise, s.access.value)
+    }
+}

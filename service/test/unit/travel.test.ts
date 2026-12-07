@@ -1,0 +1,975 @@
+// The travel-time precompute without a router (docs/domain/travel-time.md
+// "Precompute pipeline"): integer helpers, the /spt CSV reader, edge
+// sampling and the walk and drive cell rules on a synthetic tree, the table
+// format, the pipeline's lookup helpers, the version, and sfbay's access points.
+import { describe, expect, it } from "vitest";
+import {
+  BridgeTracer,
+  CellStats,
+  driveCell,
+  driveLayer,
+  sampledCells,
+  walkGateCell,
+  walkLayer,
+} from "../../src/lib/travel/aggregate.ts";
+import {
+  DRIVE,
+  DRIVE_GRID,
+  LOOKUP,
+  NO_ESTIMATE,
+  NO_NETWORK,
+  PIPELINE_CONSTANTS,
+  SAMPLE_STEP_M,
+  WALK,
+  WALK_GRID,
+} from "../../src/lib/travel/constants.ts";
+import {
+  canonicalTable,
+  checkTable,
+  decodeBytes,
+  decodeLayer,
+  encodeBytes,
+  tableJson,
+} from "../../src/lib/travel/format.ts";
+import {
+  ceilDiv,
+  cellIndex,
+  crowMm,
+  e6PerKm,
+  floorDiv,
+  gridAround,
+  haversineM,
+  isqrt,
+  rowCol,
+  segmentHitsBox,
+  stepE6For,
+  toE6,
+  type E6,
+  type Grid,
+} from "../../src/lib/travel/grid.ts";
+import { loMinutes, lookupCells, reachMinutes, travelHiMinutes } from "../../src/lib/travel/lookup.ts";
+import { parseSptCsv, SPT_COLUMNS, SptCsvReader, type SptRow } from "../../src/lib/travel/spt.ts";
+import { sfbay } from "../../src/regions/sfbay.ts";
+import type { TerminalAccess } from "../../src/regions/types.ts";
+import {
+  assembleTable,
+  gateWalk,
+  travelVersion,
+  usableIn,
+  usesGtfs,
+  type Inputs,
+} from "../../tools/lib/travel-build.ts";
+import type { GraphHopper, RouteOptions } from "../../tools/lib/travel-gh.ts";
+import { fakeTable, fakeTerminal, water } from "./travel-helpers.ts";
+
+const GATE: E6 = [37_800_000, -122_270_000];
+const PER_KM = e6PerKm(GATE[0] - 200_000, GATE[0] + 200_000);
+const walkGrid = (): Grid => gridAround(GATE, WALK_GRID, PER_KM);
+const driveGrid = (): Grid => gridAround(GATE, DRIVE_GRID, PER_KM);
+const deg = (e6: number) => e6 / 1e6;
+
+/** One CSV line in SPT_COLUMNS order. */
+function line(r: Partial<SptRow> & Pick<SptRow, "lat" | "lon">): string {
+  const root = r.prevLat === undefined || r.prevLat === null;
+  return [
+    r.lon,
+    r.lat,
+    r.timeMs ?? 0,
+    r.distanceM ?? 0,
+    root ? "null" : r.prevLon,
+    root ? "null" : r.prevLat,
+    r.prevTimeMs ?? 0,
+    r.prevDistanceM ?? 0,
+    r.node ?? 1,
+    r.prevNode ?? -1,
+    r.edge ?? -1,
+    r.prevEdge ?? 0,
+    r.roadEnvironment ?? (root ? "" : "road"),
+  ].join(",");
+}
+const csv = (...lines: string[]) => [SPT_COLUMNS.join(","), ...lines].join("\n") + "\n";
+
+/** A point `northM` metres north and `eastM` east of the gate, in degrees. */
+const at = (northM: number, eastM: number): [number, number] => [
+  deg(GATE[0] + Math.round((northM * PER_KM[0]) / 1000)),
+  deg(GATE[1] + Math.round((eastM * PER_KM[1]) / 1000)),
+];
+
+describe("integer helpers", () => {
+  it("floorDiv and ceilDiv are mathematical, also for negatives", () => {
+    expect([floorDiv(7, 2), floorDiv(-7, 2), floorDiv(-8, 2), floorDiv(0, 5)]).toEqual([3, -4, -4, 0]);
+    expect([ceilDiv(7, 2), ceilDiv(-7, 2), ceilDiv(8, 2), ceilDiv(1, 1000)]).toEqual([4, -3, 4, 1]);
+  });
+
+  it("isqrt is the exact floor square root up to the lookup's largest sums", () => {
+    for (const s of [0, 1, 2, 3, 999, 1000, 28_284_271, 28_284_272])
+      for (const x of [s * s - 1, s * s, s * s + 1].filter((v) => v >= 0)) {
+        const r = isqrt(x);
+        expect(r * r <= x && (r + 1) * (r + 1) > x).toBe(true);
+      }
+    expect(isqrt(8e14)).toBe(28_284_271);
+    expect(() => isqrt(-1)).toThrow();
+  });
+
+  it("toE6 rounds half up, like the platform adapters", () => {
+    expect([toE6(37.795106), toE6(-122.391612), toE6(0.0000005), toE6(-0.0000005)]).toEqual([
+      37_795_106, -122_391_612, 1, 0,
+    ]);
+  });
+
+  it("e6PerKm rounds up and covers both GraphHopper's sphere and WGS84 over the whole span", () => {
+    const [lat, lon] = e6PerKm(37_600_000, 38_000_000);
+    // Sphere: 1e9 / 111194.93 = 8993.2; WGS84 at 37.6° is ~9010 µ°/km.
+    expect(lat).toBeGreaterThanOrEqual(8994);
+    expect(lat).toBe(Math.ceil(lat));
+    // Longitude per km grows toward the pole: the north edge decides.
+    const [, lonSouth] = e6PerKm(37_600_000, 37_600_000);
+    expect(lon).toBeGreaterThan(lonSouth);
+    // A 125 m walk cell is never smaller than nominal on either model.
+    const step = stepE6For(125, [lat, lon]);
+    expect(haversineM(37.8, -122.27, 37.8 + deg(step[0]), -122.27)).toBeGreaterThanOrEqual(125);
+    expect(haversineM(38.0, -122.27, 38.0, -122.27 + deg(step[1]))).toBeGreaterThanOrEqual(125);
+  });
+
+  it("cells are half-open, row 0 south and col 0 west, and floor division keeps points south or west of the origin out", () => {
+    const g = walkGrid();
+    const [oLat, oLon] = g.originE6;
+    expect(cellIndex(g, oLat, oLon)).toBe(0);
+    // A point on an edge belongs to the cell north or east of it.
+    expect(rowCol(g, oLat + g.stepE6[0], oLon + g.stepE6[1])).toEqual([1, 1]);
+    expect(rowCol(g, oLat + g.stepE6[0] - 1, oLon)).toEqual([0, 0]);
+    // Half a cell south or west: truncation would give cell 0.
+    expect(cellIndex(g, oLat - Math.floor(g.stepE6[0] / 2), oLon)).toBe(-1);
+    expect(cellIndex(g, oLat, oLon - Math.floor(g.stepE6[1] / 2))).toBe(-1);
+    expect(cellIndex(g, oLat + 64 * g.stepE6[0], oLon)).toBe(-1);
+    // The grid is centred on the gate (a cell corner).
+    expect(rowCol(g, GATE[0], GATE[1])).toEqual([32, 32]);
+  });
+
+  it("crowMm is the spec's integer straight line (fixtures/travel case 16)", () => {
+    const gate: E6 = [37_800_000, -122_270_000];
+    const perKm: E6 = [8994, 11381];
+    const crowM = (dLat: number) => Math.max(0, floorDiv(crowMm([gate], gate[0] + dLat, gate[1], perKm), 1000) - 1);
+    expect(crowM(9002)).toBe(999);
+    expect(crowM(9003)).toBe(1000);
+    // Nearest of two gates.
+    expect(crowMm([gate, [gate[0] + 9003, gate[1]]], gate[0] + 9003, gate[1], perKm)).toBe(0);
+  });
+
+  it("segmentHitsBox catches a segment crossing a box with both ends outside", () => {
+    const box: [E6, E6] = [
+      [100, 100],
+      [200, 200],
+    ];
+    expect(segmentHitsBox(box, [0, 150], [300, 150])).toBe(true);
+    expect(segmentHitsBox(box, [0, 0], [300, 300])).toBe(true);
+    expect(segmentHitsBox(box, [150, 150], [500, 500])).toBe(true);
+    expect(segmentHitsBox(box, [0, 0], [0, 300])).toBe(false);
+    expect(segmentHitsBox(box, [0, 250], [300, 400])).toBe(false);
+  });
+});
+
+describe("/spt CSV", () => {
+  it("reads the header, the root row's nulls and chunks split anywhere", () => {
+    const text = csv(
+      line({ lat: 37.8, lon: -122.27, node: 10, edge: -1, prevEdge: 0 }),
+      line({
+        lat: 37.801,
+        lon: -122.27,
+        timeMs: 80_000,
+        distanceM: 111,
+        prevLat: 37.8,
+        prevLon: -122.27,
+        node: 11,
+        prevNode: 10,
+        edge: 5,
+        prevEdge: -1,
+        roadEnvironment: "Bridge",
+      }),
+    ).replace(/\n/g, "\r\n");
+    const rows: SptRow[] = [];
+    const reader = new SptCsvReader((r) => rows.push(r));
+    for (let i = 0; i < text.length; i += 7) reader.push(text.slice(i, i + 7));
+    reader.end();
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ prevLat: null, prevLon: null, node: 10, edge: -1, roadEnvironment: "" });
+    expect(rows[1]).toMatchObject({
+      prevLat: 37.8,
+      distanceM: 111,
+      timeMs: 80_000,
+      prevNode: 10,
+      roadEnvironment: "bridge",
+    });
+  });
+
+  it("refuses another column layout, an empty body and malformed numbers", () => {
+    expect(() => parseSptCsv("longitude,latitude,time,distance\n")).toThrow(/header/);
+    expect(() => parseSptCsv(`${SPT_COLUMNS.join(",")}\n`)).toThrow(/no rows/);
+    expect(() => parseSptCsv(csv(line({ lat: 37.8, lon: Number.NaN })))).toThrow(/bad number/);
+  });
+});
+
+describe("edge samples", () => {
+  it("places a sample every ≤ 25 m along the straight segment, interpolating distance and time", () => {
+    const g = walkGrid();
+    const s = new CellStats(g, "walk");
+    const [lat1, lon1] = at(100, 0);
+    const [lat0, lon0] = at(0, 0);
+    s.addRow(parseSptCsv(csv(line({ lat: lat0, lon: lon0 })))[0]!);
+    const edge = parseSptCsv(
+      csv(
+        line({
+          lat: lat1,
+          lon: lon1,
+          distanceM: 400,
+          timeMs: 200_000,
+          prevLat: lat0,
+          prevLon: lon0,
+          prevDistanceM: 100,
+          prevTimeMs: 0,
+        }),
+      ),
+    )[0]!;
+    s.addRow(edge);
+    const n = Math.ceil(haversineM(lat0, lon0, lat1, lon1) / SAMPLE_STEP_M);
+    expect(n).toBeGreaterThanOrEqual(4);
+    // The root, n samples along the edge, and two (one per side) for each cell boundary it crosses.
+    expect(s.samples).toBeGreaterThanOrEqual(1 + n);
+    // The root cell holds d = 0; the far end d = 400. 100 m north is still in row 32 (125 m cells).
+    const i = cellIndex(g, GATE[0], GATE[1]);
+    expect(s.minD[i]).toBe(0);
+    expect(s.maxD[i]).toBe(400);
+  });
+
+  it("reaches a cell whose corner the segment clips between two 25 m samples, with the crossing's exact values", () => {
+    const g = walkGrid();
+    const s = new CellStats(g, "walk");
+    const [oLat, oLon] = g.originE6;
+    const [sLat, sLon] = g.stepE6;
+    // A ~300 m segment that crosses row line 11 at 90% of its length and col line 10 at 91.5%:
+    // it is inside cell (11, 9) for under 5 m, so the 25 m samples skip that cell.
+    const a: E6 = [oLat + 11 * sLat - 576, oLon + 10 * sLon - 3111];
+    const b: E6 = [oLat + 11 * sLat + 64, oLon + 10 * sLon + 289];
+    const fLat = (11 * sLat + oLat - a[0]) / (b[0] - a[0]);
+    const fLon = (10 * sLon + oLon - a[1]) / (b[1] - a[1]);
+    expect(fLat).toBeLessThan(fLon);
+    const [row] = parseSptCsv(
+      csv(
+        line({
+          lat: deg(b[0]),
+          lon: deg(b[1]),
+          distanceM: 1460,
+          prevLat: deg(a[0]),
+          prevLon: deg(a[1]),
+          prevDistanceM: 1000,
+        }),
+      ),
+    );
+    const corner = idx(11, 9);
+    s.addRow(row!);
+    expect(s.sampled(corner)).toBe(true);
+    // Entry through its south edge, exit through its east edge (to within float rounding).
+    expect(Math.abs(s.minD[corner]! - (1000 + fLat * 460))).toBeLessThanOrEqual(1);
+    expect(Math.abs(s.maxD[corner]! - (1000 + fLon * 460))).toBeLessThanOrEqual(1);
+    expect(s.maxD[corner]! - s.minD[corner]!).toBeLessThanOrEqual(10);
+    // The same segment without the crossings would have missed it.
+    const n = Math.ceil(haversineM(deg(a[0]), deg(a[1]), deg(b[0]), deg(b[1])) / SAMPLE_STEP_M);
+    const hits = Array.from({ length: n }, (_, k) =>
+      cellIndex(g, Math.round(a[0] + ((b[0] - a[0]) * (k + 1)) / n), Math.round(a[1] + ((b[1] - a[1]) * (k + 1)) / n)),
+    );
+    expect(hits).not.toContain(corner);
+  });
+
+  it("rounds interpolated values outward: lower bounds down, upper bounds up", () => {
+    const s = new CellStats(walkGrid(), "walk");
+    s.addSample(GATE[0], GATE[1], 1001, 3001, 3, false);
+    const i = cellIndex(s.grid, GATE[0], GATE[1]);
+    expect([s.minD[i], s.maxD[i], s.minT[i]]).toEqual([333, 334, 1000]);
+  });
+
+  it("with a margin, a sample near a cell's edge widens the neighbour's values but is not its own sample", () => {
+    const g = walkGrid();
+    const margin = stepE6For(40, PER_KM);
+    const s = new CellStats(g, "walk", margin);
+    const [oLat, oLon] = g.originE6;
+    const [sLat, sLon] = g.stepE6;
+    // 30 m north of row line 11 and 30 m east of col line 10: cell (11, 10), near its south-west corner.
+    const p: E6 = [oLat + 11 * sLat + stepE6For(30, PER_KM)[0], oLon + 10 * sLon + stepE6For(30, PER_KM)[1]];
+    s.addSample(p[0], p[1], 1234, 5000, 1, false);
+    expect(s.sampled(idx(11, 10))).toBe(true);
+    for (const [r, c] of [
+      [10, 10],
+      [11, 9],
+      [10, 9],
+    ]) {
+      expect(s.sampled(idx(r!, c!))).toBe(false);
+      expect([s.minD[idx(r!, c!)], s.maxD[idx(r!, c!)]]).toEqual([1234, 1234]);
+    }
+    // 50 m from the line is beyond the margin; the far sides never get it.
+    for (const i of [idx(12, 10), idx(11, 11), idx(12, 11)]) expect(s.maxD[i]).toBe(Number.NEGATIVE_INFINITY);
+    const q = new CellStats(g, "walk", margin);
+    q.addSample(oLat + 11 * sLat + stepE6For(50, PER_KM)[0], oLon + 10 * sLon + sLon / 2, 99, 1, 1, false);
+    expect(q.maxD[idx(10, 10)]).toBe(Number.NEGATIVE_INFINITY);
+    expect(q.samples).toBe(1);
+    // Without a margin (the default), nothing spreads.
+    const z = new CellStats(g, "walk");
+    z.addSample(p[0], p[1], 1234, 5000, 1, false);
+    expect(z.maxD[idx(10, 10)]).toBe(Number.NEGATIVE_INFINITY);
+  });
+
+  it("with a margin, a sample just outside the grid still widens the border cell", () => {
+    const g = walkGrid();
+    const s = new CellStats(g, "walk", stepE6For(40, PER_KM));
+    s.addSample(g.originE6[0] - stepE6For(20, PER_KM)[0], g.originE6[1] + 5 * g.stepE6[1] + 9, 777, 1, 1, false);
+    expect(s.samples).toBe(0);
+    expect(s.sampled(idx(0, 5))).toBe(false);
+    expect(s.maxD[idx(0, 5)]).toBe(777);
+  });
+
+  it("drops samples outside the grid and counts ferry rows", () => {
+    const s = new CellStats(walkGrid(), "walk");
+    s.addSample(GATE[0] + 10_000_000, GATE[1], 1, 1, 1, false);
+    expect(s.samples).toBe(0);
+    const [lat0, lon0] = at(0, 0);
+    s.addRow(
+      parseSptCsv(csv(line({ lat: lat0, lon: lon0, prevLat: lat0, prevLon: lon0, roadEnvironment: "ferry" })))[0]!,
+    );
+    expect(s.ferryRows).toBe(1);
+  });
+});
+
+/** Stats with one sample per listed cell offset (in cells from the gate). */
+function walkStats(samples: { row: number; col: number; d: number }[]): CellStats {
+  const s = new CellStats(walkGrid(), "walk");
+  for (const { row, col, d } of samples)
+    s.addSample(
+      s.grid.originE6[0] + row * s.grid.stepE6[0] + 1,
+      s.grid.originE6[1] + col * s.grid.stepE6[1] + 1,
+      d,
+      d * 900,
+      1,
+      false,
+    );
+  return s;
+}
+const idx = (row: number, col: number, cols = 64) => row * cols + col;
+
+describe("walk cell rule (step 9)", () => {
+  it("lo = floor(max(0, min d − 90) / 50) over foot_lo and foot; hi = ceil((max d_foot + 180) / 50)", () => {
+    const foot = walkStats([
+      { row: 10, col: 10, d: 1000 },
+      { row: 10, col: 10, d: 1300 },
+    ]);
+    const footLo = walkStats([{ row: 10, col: 10, d: 950 }]);
+    // lo from foot_lo's 950: floor(860 / 50) = 17; hi from foot's 1300: ceil(1480 / 50) = 30.
+    expect(walkGateCell(true, { foot, footLo, boardM: 0 }, idx(10, 10))).toEqual([17, 30]);
+    // A path under 90 m gives lo 0.
+    const near = walkStats([{ row: 5, col: 5, d: 40 }]);
+    expect(walkGateCell(true, { foot: near, footLo: walkStats([]), boardM: 0 }, idx(5, 5))).toEqual([0, 5]);
+  });
+
+  it("adds the gate's walk to where riders board to hi only, never to lo", () => {
+    const foot = walkStats([
+      { row: 10, col: 10, d: 1000 },
+      { row: 10, col: 10, d: 1300 },
+    ]);
+    const footLo = walkStats([{ row: 10, col: 10, d: 950 }]);
+    // San Francisco's 69 m from the gate entrance to the platform: hi = ceil((1300 + 69 + 180) / 50) = 31.
+    expect(walkGateCell(true, { foot, footLo, boardM: 69 }, idx(10, 10))).toEqual([17, 31]);
+    expect(walkGateCell(true, { foot, footLo, boardM: 70 }, idx(10, 10))).toEqual([17, 31]);
+    expect(walkGateCell(true, { foot, footLo, boardM: 71 }, idx(10, 10))).toEqual([17, 32]);
+    // A gate whose walk was never measured can't make a cell.
+    expect(() => walkGateCell(true, { foot, footLo, boardM: Number.NaN }, idx(10, 10))).toThrow(/boardM/);
+  });
+
+  it("255 without presence; 254 with presence but no foot sample, or near the 12 km limit", () => {
+    const foot = walkStats([
+      { row: 1, col: 1, d: 500 },
+      { row: 2, col: 2, d: WALK.distanceLimitM - WALK.nearLimitM },
+    ]);
+    const footLo = walkStats([{ row: 3, col: 3, d: 700 }]);
+    const g = { foot, footLo, boardM: 0 };
+    expect(walkGateCell(false, g, idx(1, 1))).toEqual([NO_NETWORK, NO_NETWORK]);
+    expect(walkGateCell(true, g, idx(3, 3))).toEqual([NO_ESTIMATE, NO_ESTIMATE]);
+    expect(walkGateCell(true, g, idx(2, 2))).toEqual([NO_ESTIMATE, NO_ESTIMATE]);
+    // A foot_lo sample near the limit poisons the cell too.
+    const loNear = walkStats([{ row: 1, col: 1, d: WALK.distanceLimitM - 1 }]);
+    expect(walkGateCell(true, { foot, footLo: loNear, boardM: 0 }, idx(1, 1))).toEqual([NO_ESTIMATE, NO_ESTIMATE]);
+  });
+
+  it("254 where a foot or foot_lo point snapped onto network it can't route from, also within the margin", () => {
+    const g = walkGrid();
+    const margin = stepE6For(40, PER_KM);
+    const foot = new CellStats(g, "walk", margin);
+    const footLo = new CellStats(g, "walk", margin);
+    for (const [r, c] of [
+      [20, 20],
+      [20, 21],
+      [20, 23],
+    ])
+      foot.addSample(g.originE6[0] + r! * g.stepE6[0] + 9, g.originE6[1] + c! * g.stepE6[1] + 9, 800, 1, 1, false);
+    // Cut off: the middle of (20, 20), and 20 m west of the line between (20, 20) and (20, 21).
+    foot.markUnreachable(g.originE6[0] + 20 * g.stepE6[0] + 500, g.originE6[1] + 20 * g.stepE6[1] + 500);
+    footLo.markUnreachable(
+      g.originE6[0] + 20 * g.stepE6[0] + 500,
+      g.originE6[1] + 21 * g.stepE6[1] - stepE6For(20, PER_KM)[1],
+    );
+    const gate = { foot, footLo, boardM: 0 };
+    expect(walkGateCell(true, gate, idx(20, 20))).toEqual([NO_ESTIMATE, NO_ESTIMATE]);
+    expect(walkGateCell(true, gate, idx(20, 21))).toEqual([NO_ESTIMATE, NO_ESTIMATE]);
+    expect(walkGateCell(true, gate, idx(20, 23))).toEqual([14, 20]);
+    expect(foot.sampled(idx(20, 20))).toBe(true);
+  });
+
+  it("combines gates: lo = min, hi = max, and 254 at any gate is 254", () => {
+    const a = {
+      foot: walkStats([
+        { row: 0, col: 0, d: 1000 },
+        { row: 0, col: 1, d: 800 },
+      ]),
+      footLo: walkStats([]),
+      boardM: 0,
+    };
+    const b = { foot: walkStats([{ row: 0, col: 0, d: 2000 }]), footLo: walkStats([]), boardM: 0 };
+    const presence = new Uint8Array(64 * 64);
+    presence[idx(0, 0)] = 1;
+    presence[idx(0, 1)] = 1;
+    const layer = walkLayer(presence, [a, b]);
+    expect([layer.lo[idx(0, 0)], layer.hi[idx(0, 0)]]).toEqual([18, 44]);
+    expect([layer.lo[idx(0, 1)], layer.hi[idx(0, 1)]]).toEqual([NO_ESTIMATE, NO_ESTIMATE]);
+    expect([layer.lo[idx(0, 2)], layer.hi[idx(0, 2)]]).toEqual([NO_NETWORK, NO_NETWORK]);
+    expect(sampledCells([a.foot, b.foot], 64 * 64)[idx(0, 1)]).toBe(1);
+  });
+});
+
+/** Drive stats with one sample per listed cell. */
+function driveStats(samples: { row: number; col: number; dM: number; tMs: number; bridge?: boolean }[]): CellStats {
+  const s = new CellStats(driveGrid(), "drive");
+  for (const x of samples)
+    s.addSample(
+      s.grid.originE6[0] + x.row * s.grid.stepE6[0] + 1,
+      s.grid.originE6[1] + x.col * s.grid.stepE6[1] + 1,
+      x.dM,
+      x.tMs,
+      1,
+      x.bridge === true,
+    );
+  return s;
+}
+
+describe("presence from /nearest (step 7)", () => {
+  /** A stand-in router: each profile snaps any point to a fixed spot, or can't snap at all. */
+  function router(snaps: Partial<Record<string, E6>>, seen: { profile: string; opts: RouteOptions }[]) {
+    const gh = {
+      route: (from: E6, _to: E6, profile: string, opts: RouteOptions = {}) => {
+        seen.push({ profile, opts });
+        const at = snaps[profile];
+        return Promise.resolve(at ? { distanceM: 0, timeMs: 0, from: at, to: at, points: [], details: {} } : null);
+      },
+    };
+    return { gh: gh as unknown as GraphHopper };
+  }
+  const g = walkGrid();
+  const inside: E6 = [g.originE6[0] + 10 * g.stepE6[0] + 5, g.originE6[1] + 10 * g.stepE6[1] + 5];
+  const outside: E6 = [inside[0] + g.stepE6[0], inside[1]];
+
+  it("counts a /nearest hit only where some profile can snap inside the cell, with only ferries prevented", async () => {
+    const seen: { profile: string; opts: RouteOptions }[] = [];
+    expect(await usableIn(router({ car: inside }, seen), g, idx(10, 10), inside)).toBe(true);
+    expect(seen.map((s) => s.profile)).toEqual(["foot_lo", "car_lo", "foot", "car"]);
+    expect(seen.every((s) => JSON.stringify(s.opts.snapPrevention) === '["ferry"]')).toBe(true);
+  });
+
+  it("a ferry line in open water (no profile snaps into the cell) is not presence", async () => {
+    expect(await usableIn(router({}, []), g, idx(10, 10), inside)).toBe(false);
+    expect(await usableIn(router({ foot_lo: outside, car_lo: outside }, []), g, idx(10, 10), inside)).toBe(false);
+  });
+});
+
+describe("gate walks (to where riders board)", () => {
+  // San Francisco's Gate E: the entrance the walk routes to, and the platform past it.
+  const entrance: E6 = [37_794_760, -122_392_200];
+  const platform: E6 = [37_795_106, -122_391_612];
+  const gate = { e6: entrance, name: "Gate E", source: "gtfs" as const, ref: "entrance gatee" };
+  const withBoard = { ...gate, board: { e6: platform, source: "gtfs" as const, ref: "platform stop 72011" } };
+  /** A stand-in foot_lo router answering one route. */
+  function router(answer: { distanceM: number; from: E6; to: E6; env?: string[] } | null, seen: string[] = []) {
+    const gh = {
+      route: (_from: E6, _to: E6, profile: string, opts: RouteOptions = {}) => {
+        seen.push(`${profile} ${JSON.stringify(opts.details)}`);
+        if (!answer) return Promise.resolve(null);
+        const env = answer.env ?? ["road", "bridge"];
+        return Promise.resolve({
+          distanceM: answer.distanceM,
+          timeMs: 0,
+          from: answer.from,
+          to: answer.to,
+          points: [],
+          details: { road_environment: env.map((v, k) => [k, k + 1, v]) },
+        });
+      },
+    };
+    return { gh: gh as unknown as GraphHopper };
+  }
+
+  it("is the larger of the straight line and the foot_lo route plus both snap offsets, rounded up", async () => {
+    const seen: string[] = [];
+    // The gangway route: 64.4 m from the snapped entrance to 0.3 m short of the platform.
+    const w = await gateWalk(
+      router({ distanceM: 64.4, from: entrance, to: platform }, seen),
+      "sf",
+      withBoard,
+      0,
+      entrance,
+    );
+    expect(seen).toEqual(['foot_lo ["road_environment"]']);
+    expect(w.straightM).toBeCloseTo(64.4, 1);
+    expect(w.routeM).toBe(64.4);
+    expect(w.metres).toBe(65);
+    expect(w.boardRef).toBe("platform stop 72011");
+    // A route shorter than the straight line still adds the straight line.
+    const short = await gateWalk(router({ distanceM: 10, from: entrance, to: platform }), "sf", withBoard, 0, entrance);
+    expect(short.metres).toBe(Math.ceil(short.straightM));
+  });
+
+  it("without a board point, is the walk from the tree's root to the stop itself; nothing when the root is the stop", async () => {
+    const root: E6 = [entrance[0] + 150, entrance[1]];
+    const w = await gateWalk(router({ distanceM: 20, from: root, to: entrance }), "t", gate, 0, root);
+    expect(w.boardE6).toEqual(entrance);
+    expect(w.metres).toBe(20);
+    const none = await gateWalk(router(null), "t", gate, 0, entrance);
+    expect(none).toMatchObject({ routeM: null, straightM: 0, metres: 0 });
+  });
+
+  it("fails the build on a ferry edge, no route, or a board point foot_lo can't snap within 25 m", async () => {
+    await expect(
+      gateWalk(
+        router({ distanceM: 64, from: entrance, to: platform, env: ["road", "ferry"] }),
+        "sf",
+        withBoard,
+        0,
+        entrance,
+      ),
+    ).rejects.toThrow(/FERRY/);
+    await expect(gateWalk(router(null), "sf", withBoard, 0, entrance)).rejects.toThrow(/no foot_lo route/);
+    const far: E6 = [platform[0] - 300, platform[1]];
+    await expect(
+      gateWalk(router({ distanceM: 30, from: entrance, to: far }), "sf", withBoard, 0, entrance),
+    ).rejects.toThrow(/snaps platform stop 72011 33\.\d m away/);
+  });
+});
+
+describe("table attribution", () => {
+  it("carries the operator's GTFS credit after OpenStreetMap's when any point (or board point) is from its feed", () => {
+    const t = assembleTable("sfbay", "tt-261205-0123abcd", {}, [
+      "© OpenStreetMap contributors",
+      "Terminal locations: San Francisco Bay Ferry",
+    ]);
+    expect(t.attribution).toBe("© OpenStreetMap contributors; Terminal locations: San Francisco Bay Ferry");
+    expect(assembleTable("sfbay", "tt-261205-0123abcd", {}, ["© OpenStreetMap contributors"]).attribution).toBe(
+      "© OpenStreetMap contributors",
+    );
+    expect(() => assembleTable("sfbay", "tt-261205-0123abcd", {}, [])).toThrow(/OpenStreetMap/);
+    const access = Object.values(sfbay.access ?? {});
+    expect(usesGtfs(access)).toBe(true);
+    const osmOnly: TerminalAccess[] = access.map((a) => ({
+      ...a,
+      walk: a.walk.map((g) => ({ ...g, source: "osm" as const, board: undefined })),
+      drive: { ...a.drive, source: "osm" as const },
+    }));
+    expect(usesGtfs(osmOnly)).toBe(false);
+    const boardOnly = structuredClone(osmOnly);
+    boardOnly[0]!.walk[0]!.board = { e6: [1, 1], source: "gtfs", ref: "platform" };
+    expect(usesGtfs(boardOnly)).toBe(true);
+  });
+});
+
+describe("drive cell rule (step 10)", () => {
+  it("hi = ceil(max(t × m) / 60 s) + 1 with m 2.0 at ≥ 55 km/h and 1.6 below; lo = max(0, floor(0.7 × min t_lo / 60 s) − 1)", () => {
+    const car = driveStats([
+      { row: 1, col: 1, dM: 10_000, tMs: 600_000 }, // 60 km/h: 10 min × 2.0 = 20 → 21
+      { row: 2, col: 2, dM: 5_000, tMs: 600_000 }, // 30 km/h: 10 min × 1.6 = 16 → 17
+      { row: 3, col: 3, dM: 55_000, tMs: 3_600_000 }, // exactly 55 km/h is freeway: 120 → 121
+    ]);
+    const carLo = driveStats([
+      { row: 1, col: 1, dM: 9_000, tMs: 540_000 }, // floor(0.7 × 9) − 1 = 5
+      { row: 2, col: 2, dM: 4_000, tMs: 60_000 }, // floor(0.7) − 1 → 0
+    ]);
+    expect(driveCell(true, car, carLo, idx(1, 1, 80))).toEqual([5, 21]);
+    expect(driveCell(true, car, carLo, idx(2, 2, 80))).toEqual([0, 17]);
+    // Near the 45 min limit (t ≥ 40 min) the 3,600 s sample makes it 254.
+    expect(driveCell(true, car, carLo, idx(3, 3, 80))).toEqual([NO_ESTIMATE, NO_ESTIMATE]);
+  });
+
+  it("254 for no car sample, a sample within 5 min of the limit, or a path over a toll bridge; 255 without presence", () => {
+    const car = driveStats([
+      { row: 1, col: 1, dM: 1_000, tMs: 120_000, bridge: true },
+      { row: 2, col: 2, dM: 1_000, tMs: (DRIVE.timeLimitS - DRIVE.nearLimitS) * 1000 },
+      { row: 4, col: 4, dM: 1_000, tMs: 120_000 },
+    ]);
+    const carLo = driveStats([{ row: 3, col: 3, dM: 1_000, tMs: 100_000 }]);
+    expect(driveCell(true, car, carLo, idx(1, 1, 80))).toEqual([NO_ESTIMATE, NO_ESTIMATE]);
+    expect(driveCell(true, car, carLo, idx(2, 2, 80))).toEqual([NO_ESTIMATE, NO_ESTIMATE]);
+    expect(driveCell(true, car, carLo, idx(3, 3, 80))).toEqual([NO_ESTIMATE, NO_ESTIMATE]);
+    expect(driveCell(false, car, carLo, idx(4, 4, 80))).toEqual([NO_NETWORK, NO_NETWORK]);
+    // A car point snapped onto a cut-off piece of the graph in a cell that has samples too.
+    const cut = driveStats([{ row: 5, col: 5, dM: 1_000, tMs: 120_000 }]);
+    expect(driveCell(true, cut, carLo, idx(5, 5, 80))).toEqual([0, 5]);
+    cut.markUnreachable(
+      cut.grid.originE6[0] + 5 * cut.grid.stepE6[0] + 7,
+      cut.grid.originE6[1] + 5 * cut.grid.stepE6[1] + 7,
+    );
+    expect(driveCell(true, cut, carLo, idx(5, 5, 80))).toEqual([NO_ESTIMATE, NO_ESTIMATE]);
+    const presence = new Uint8Array(80 * 80).fill(1);
+    const layer = driveLayer(presence, car, carLo);
+    // 2 min free flow: lo from car's own sample (no car_lo there): floor(1.4) − 1 = 0; hi ceil(3.2) + 1 = 5.
+    expect([layer.lo[idx(4, 4, 80)], layer.hi[idx(4, 4, 80)]]).toEqual([0, 5]);
+  });
+});
+
+describe("toll bridge tracing", () => {
+  const box: [E6, E6] = [
+    [37_810_000, -122_300_000],
+    [37_812_000, -122_290_000],
+  ];
+  it("flags a label whose own edge crosses a box and every label below it, but not its siblings", () => {
+    const t = new BridgeTracer([box]);
+    const rows = parseSptCsv(
+      csv(
+        line({ lat: 37.8, lon: -122.295, node: 1, edge: -1, prevEdge: 0 }),
+        // Edge 1→2 crosses the box with both ends outside it.
+        line({
+          lat: 37.815,
+          lon: -122.295,
+          prevLat: 37.8,
+          prevLon: -122.295,
+          node: 2,
+          prevNode: 1,
+          edge: 7,
+          prevEdge: -1,
+        }),
+        line({
+          lat: 37.82,
+          lon: -122.295,
+          prevLat: 37.815,
+          prevLon: -122.295,
+          node: 3,
+          prevNode: 2,
+          edge: 8,
+          prevEdge: 7,
+        }),
+        line({
+          lat: 37.79,
+          lon: -122.295,
+          prevLat: 37.8,
+          prevLon: -122.295,
+          node: 4,
+          prevNode: 1,
+          edge: 9,
+          prevEdge: -1,
+        }),
+      ),
+    );
+    expect(rows.map((r) => t.flag(r))).toEqual([false, true, true, false]);
+    expect(t.crossing).toBe(2);
+  });
+
+  it("refuses a label that arrives before its parent instead of guessing", () => {
+    const t = new BridgeTracer([box]);
+    const [orphan] = parseSptCsv(
+      csv(
+        line({
+          lat: 37.82,
+          lon: -122.29,
+          prevLat: 37.815,
+          prevLon: -122.29,
+          node: 3,
+          prevNode: 2,
+          edge: 8,
+          prevEdge: 7,
+        }),
+      ),
+    );
+    expect(() => t.flag(orphan!)).toThrow(/before its parent/);
+  });
+});
+
+describe("table format", () => {
+  it("base64 matches Node's encoder and round-trips every length", () => {
+    for (let n = 0; n < 12; n++) {
+      const bytes = Uint8Array.from({ length: n }, (_, i) => (i * 73 + n) & 255);
+      const text = encodeBytes(bytes);
+      expect(text).toBe(Buffer.from(bytes).toString("base64"));
+      expect(decodeBytes(text)).toEqual(bytes);
+    }
+    expect(() => decodeBytes("abc")).toThrow();
+    expect(() => decodeBytes("ab!=")).toThrow();
+  });
+
+  it("canonical JSON has a fixed key order and sorted terminals, whatever the input order", () => {
+    const a = fakeTerminal(GATE, water, water);
+    const b = fakeTerminal([GATE[0] + 50_000, GATE[1]], water, water);
+    const t1 = fakeTable({ zeta: a, alpha: b });
+    const reordered = { ...t1, terminals: { alpha: b, zeta: a } };
+    const shuffled = Object.fromEntries(Object.entries(reordered).reverse()) as unknown as typeof t1;
+    expect(tableJson(shuffled)).toBe(tableJson(t1));
+    expect(Object.keys(canonicalTable(t1))).toEqual([
+      "apiVersion",
+      "region",
+      "version",
+      "synthetic",
+      "license",
+      "attribution",
+      "attributionUrl",
+      "notice",
+      "terminals",
+    ]);
+    expect(Object.keys(canonicalTable(t1).terminals)).toEqual(["alpha", "zeta"]);
+    const parsed = JSON.parse(tableJson(t1)) as { terminals: Record<string, { walk: object }> };
+    expect(Object.keys(parsed.terminals.alpha!.walk)).toEqual([
+      "pointsE6",
+      "originE6",
+      "stepE6",
+      "rows",
+      "cols",
+      "unit",
+      "lo",
+      "hi",
+    ]);
+  });
+
+  it("checkTable passes a sound table and names each kind of damage", () => {
+    const good = fakeTable({
+      t: fakeTerminal(
+        GATE,
+        () => [3, 9],
+        () => [NO_ESTIMATE, NO_ESTIMATE],
+      ),
+    });
+    expect(checkTable(good)).toEqual([]);
+    const bad = (mutate: (t: ReturnType<typeof fakeTable>) => void) => {
+      const t = structuredClone(good);
+      mutate(t);
+      return checkTable(t).join("; ");
+    };
+    expect(bad((t) => (t.apiVersion = 2))).toMatch(/apiVersion/);
+    expect(bad((t) => (t.terminals.t!.walk.lo = fakeTerminal(GATE, () => [10, 9], water).walk.lo))).toMatch(/lo > hi/);
+    expect(bad((t) => (t.terminals.t!.walk.lo = fakeTerminal(GATE, () => [NO_ESTIMATE, 3], water).walk.lo))).toMatch(
+      /mismatched/,
+    );
+    expect(bad((t) => (t.terminals.t!.drive.lo = "AAAA"))).toMatch(/bytes/);
+    expect(bad((t) => (t.terminals.t!.walk.rows = 63))).toMatch(/63×64/);
+    expect(bad((t) => (t.terminals.t!.drive.pointsE6 = []))).toMatch(/pointsE6/);
+    expect(bad((t) => (t.version = "v1"))).toMatch(/version/);
+  });
+});
+
+describe("pipeline lookup helpers", () => {
+  // Walk: data 20–30 everywhere except water (255) in rows < 10, a fence (254) in cols ≥ 50.
+  const term = fakeTerminal(
+    GATE,
+    (r, c) =>
+      r < 10
+        ? [NO_NETWORK, NO_NETWORK]
+        : c >= 50
+          ? [NO_ESTIMATE, NO_ESTIMATE]
+          : r === 40 && c === 40
+            ? [5, 60]
+            : [20, 30],
+    () => [12, 30],
+  );
+  const walk = decodeLayer(term.walk);
+  const drive = decodeLayer(term.drive);
+  const cellAt = (row: number, col: number, dRow = 0.5, dCol = 0.5): [number, number] => [
+    walk.originE6[0] + Math.floor((row + dRow) * walk.stepE6[0]),
+    walk.originE6[1] + Math.floor((col + dCol) * walk.stepE6[1]),
+  ];
+
+  it("follows the spec's rule from the radius onward", () => {
+    const [lat, lon] = cellAt(32, 20);
+    const band = lookupCells(walk, "walk", term.e6PerKm, lat, lon, 0);
+    expect(band).toMatchObject({ loC: 20, hiC: 30, r: 0, cells: 1 });
+    expect(lookupCells(walk, "walk", term.e6PerKm, lat, lon, 150.5)).toEqual({ off: "rough" });
+    expect(lookupCells(walk, "walk", term.e6PerKm, ...cellAt(32, 55), 0)).toEqual({ off: "noRoute" });
+    expect(lookupCells(walk, "walk", term.e6PerKm, ...cellAt(5, 20), 0)).toEqual({ off: "noNetwork" });
+    expect(lookupCells(walk, "walk", term.e6PerKm, ...cellAt(40, 40), 0)).toEqual({ off: "barrier" });
+    expect(lookupCells(walk, "walk", term.e6PerKm, ...cellAt(0, 20, -0.5, 0.5), 0)).toEqual({ off: "outOfArea" });
+    expect(lookupCells(walk, "walk", term.e6PerKm, ...cellAt(20, 0, 0.5, -0.5), 0)).toEqual({ off: "outOfArea" });
+  });
+
+  it("a disk reaching water ignores it; a centre in water adds noNetPad to hi", () => {
+    // Centre in row 9 (water) right at the shore: the disk reaches row 10's data.
+    const [lat, lon] = cellAt(9, 20, 0.97, 0.5);
+    const band = lookupCells(walk, "walk", term.e6PerKm, lat, lon, 10);
+    expect(band).toMatchObject({ loC: 20, hiC: 30 + LOOKUP.walk.noNetPad });
+  });
+
+  it("reach, the label's lower number and the travel upper number per mode", () => {
+    const b = { loC: 25, hiC: 21, crowM: 0, r: 0, cells: 1 };
+    // fixtures/travel case 17: loC 25 → lo 12 and reach 7; hiC 21 → 16 (+ crossing delay 2).
+    expect([reachMinutes("walk", b), loMinutes("walk", b, 0), travelHiMinutes("walk", b, 2)]).toEqual([7, 12, 18]);
+    // The straight-line floor at 10 km/h and 6 km/h.
+    const far = { ...b, loC: 0, crowM: 1000 };
+    expect([reachMinutes("walk", far), loMinutes("walk", far, 0)]).toEqual([6, 10]);
+    // Drive: reach = loC (100 km/h floor), lo adds the drop-off, hi adds the approach delay.
+    const d = lookupCells(drive, "drive", term.e6PerKm, GATE[0] + 1, GATE[1] + 1, 0);
+    expect("off" in d).toBe(false);
+    if (!("off" in d))
+      expect([reachMinutes("drive", d), loMinutes("drive", d, 2), travelHiMinutes("drive", d, 1)]).toEqual([
+        12, 14, 31,
+      ]);
+  });
+});
+
+describe("version", () => {
+  const inputs: Inputs = {
+    extract: {
+      file: "norcal-latest.osm.pbf",
+      url: "u",
+      bytes: 1,
+      md5: "58117c9c4177fa42c51a2bb075293945",
+      md5File: null,
+      dataDate: "2026-12-05T21:22:02Z",
+    },
+    graphhopper: {
+      artifact: "graphhopper-web-11.1",
+      version: "11.1",
+      sha1: "x",
+      graph: "g",
+      importDate: null,
+      profiles: null,
+    },
+    config: { "travel/graphhopper.yml": "a" },
+    builtInModels: ["car.json", "foot.json"],
+  };
+
+  it("is tt-<PBF data date>-<8 hex>, the same for the same inputs and different for any change", async () => {
+    const v = await travelVersion(inputs, sfbay, ["oakland"]);
+    expect(v).toMatch(/^tt-261205-[0-9a-f]{8}$/);
+    expect(await travelVersion(inputs, sfbay, ["oakland"])).toBe(v);
+    expect(await travelVersion({ ...inputs, extract: { ...inputs.extract, md5: "0" } }, sfbay, ["oakland"])).not.toBe(
+      v,
+    );
+    expect(await travelVersion({ ...inputs, config: { "travel/graphhopper.yml": "b" } }, sfbay, ["oakland"])).not.toBe(
+      v,
+    );
+    expect(await travelVersion(inputs, sfbay, ["oakland", "vallejo"])).not.toBe(v);
+    const moved = structuredClone(sfbay);
+    moved.access!.oakland!.parkAndWalkMinutes += 1;
+    expect(await travelVersion(inputs, moved, ["oakland"])).not.toBe(v);
+  });
+
+  it("hashes every pipeline constant", () => {
+    expect(Object.keys(PIPELINE_CONSTANTS)).toEqual(
+      expect.arrayContaining([
+        "TRAVEL_VERSION",
+        "WALK_GRID",
+        "DRIVE_GRID",
+        "WALK",
+        "DRIVE",
+        "SAMPLE_STEP_M",
+        "FILL_LATTICE_M",
+        "FILL_SNAP_MAX_M",
+        "CELL_MARGIN_M",
+        "FILL_SAMPLED_LATTICE_M",
+        "SNAP_MAX_M",
+        "LOOKUP",
+      ]),
+    );
+  });
+});
+
+describe("sfbay access points (region config)", () => {
+  const access = sfbay.access ?? {};
+  const slugs = new Set(sfbay.sources.flatMap((s) => Object.values(s.terminals).map((t) => t.slug)));
+
+  it("covers every served terminal except the unserved piers, each a real terminal slug", () => {
+    expect(Object.keys(access).sort()).toEqual([...slugs].filter((s) => s !== "pier-41" && s !== "pier-48").sort());
+  });
+
+  it("names an allowed source and a record for every point, and a checked date", () => {
+    for (const [slug, a] of Object.entries(access)) {
+      expect(a.walk.length, slug).toBeGreaterThan(0);
+      for (const p of [...a.walk, a.drive, ...a.walk.flatMap((g) => (g.board ? [g.board] : []))]) {
+        expect(["osm", "survey", "gtfs"], `${slug} ${p.ref}`).toContain(p.source);
+        expect(p.ref.length, slug).toBeGreaterThan(3);
+        expect(
+          p.e6.every((v) => Number.isSafeInteger(v)),
+          slug,
+        ).toBe(true);
+      }
+      expect(a.checked, slug).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+  });
+
+  it("keeps each drive point within 200 m of the terminal's gates", () => {
+    for (const [slug, a] of Object.entries(access))
+      for (const g of a.walk)
+        expect(haversineM(deg(g.e6[0]), deg(g.e6[1]), deg(a.drive.e6[0]), deg(a.drive.e6[1])), slug).toBeLessThan(200);
+  });
+
+  it("pins the spec's placeholder minutes (all UNVERIFIED until the owner sets them)", () => {
+    const minutes = Object.fromEntries(
+      Object.entries(access).map(([s, a]) => [
+        s,
+        [a.dropOffMinutes, a.parkAndWalkMinutes, a.approachDelayMinutes, a.crossingDelayMinutes],
+      ]),
+    );
+    expect(minutes).toEqual({
+      "sf-ferry-building": [2, 15, 0, 0],
+      oakland: [2, 10, 0, 2],
+      "jack-london-water-shuttle": [2, 10, 0, 2],
+      vallejo: [2, 10, 0, 0],
+      "harbor-bay": [1, 8, 0, 0],
+      "main-street-alameda": [1, 6, 0, 0],
+      "alameda-seaplane": [1, 6, 0, 0],
+      "alameda-bohol-circle": [1, 6, 0, 0],
+      richmond: [1, 6, 0, 0],
+      "south-san-francisco": [1, 5, 0, 0],
+      "mare-island": [1, 4, 0, 0],
+    });
+  });
+
+  it("gives San Francisco its three gates, boarding at the GTFS platform stops past the entrances", () => {
+    const sf = access["sf-ferry-building"]?.walk ?? [];
+    expect(sf.map((g) => g.name)).toEqual(["Gate E", "Gate F", "Gate G"]);
+    expect(sf.map((g) => g.board?.ref)).toEqual([
+      "platform stop 72011 (Gate E)",
+      "platform stop 72013 (Gate F)",
+      "platform stop 72012 (Gate G)",
+    ]);
+    // stops.txt: 72011 37.795106,-122.391612; 72013 37.79476,-122.39125; 72012 37.79439,-122.39093.
+    expect(sf.map((g) => g.board?.e6)).toEqual([
+      [37795106, -122391612],
+      [37794760, -122391250],
+      [37794390, -122390930],
+    ]);
+    for (const g of sf) {
+      expect(g.board?.source, g.name).toBe("gtfs");
+      const b = g.board?.e6 ?? g.e6;
+      // The 64–69 m entrance-to-platform walk the gate's hi adds.
+      expect(haversineM(deg(g.e6[0]), deg(g.e6[1]), deg(b[0]), deg(b[1])), g.name).toBeGreaterThan(60);
+    }
+    // Everywhere else riders board at the stop the walk routes to.
+    for (const [slug, a] of Object.entries(access))
+      if (slug !== "sf-ferry-building")
+        expect(
+          a.walk.every((g) => g.board === undefined),
+          slug,
+        ).toBe(true);
+  });
+
+  it("lists the toll bridges as small, well-formed boxes away from every access point", () => {
+    const bridges = sfbay.bridges ?? [];
+    expect(bridges.map((b) => b.name).join("; ")).toMatch(
+      /Bay Bridge.*Richmond–San Rafael.*Carquinez.*Benicia–Martinez.*San Mateo.*Dumbarton.*Golden Gate/,
+    );
+    for (const b of bridges) {
+      const [[s, w], [n, e]] = b.box;
+      expect(s < n && w < e, b.name).toBe(true);
+      expect(haversineM(deg(s), deg(w), deg(n), deg(e)), b.name).toBeLessThan(10_000);
+      for (const a of Object.values(access))
+        for (const p of [...a.walk, a.drive]) expect(segmentHitsBox(b.box, p.e6, p.e6), b.name).toBe(false);
+    }
+  });
+});

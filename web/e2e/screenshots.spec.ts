@@ -7,6 +7,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { blockSnapshot, mockApi } from "./support/api";
 import { headline, openBoard } from "./support/board";
+import { answerFix, locationPrefs, NEAR_GATE, serveTravelTable, stubGeolocation } from "./support/geo";
 import { COMMUTE_PREFS, HOLIDAY_WEEK, WOODSTOCK_OUT } from "./support/mock-data";
 
 const OUT = fileURLToPath(new URL("../../docs/screenshots/web/", import.meta.url));
@@ -305,4 +306,76 @@ test("legal pages", async ({ page }) => {
   await page.goto("/licenses");
   await page.getByRole("heading", { name: "Sound" }).scrollIntoViewIfNeeded();
   await shot(page, "mobile-licenses");
+});
+
+// ---------- From where you are (location; the fixtures' synthetic travel table) ----------
+
+const LINK = "/?from=sf-ferry-building&to=alameda-seaplane";
+
+async function located(page: Page, o: { at?: string; scheme?: "light" | "dark" } = {}) {
+  await page.setViewportSize(MOBILE);
+  await page.emulateMedia({ colorScheme: o.scheme ?? "light", reducedMotion: "reduce" });
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page);
+  await openBoard(page, { path: LINK, prefs: locationPrefs({ commute: false }), at: o.at });
+  await answerFix(page, NEAR_GATE);
+  await expect(page.locator("#detail")).toHaveText("Leave here by 5:30 · 6:05 ferry");
+}
+
+test("location: settings, off", async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await stubGeolocation(page, { state: "prompt" });
+  await openBoard(page, { path: LINK });
+  await page.locator("#open-settings").click();
+  await page.locator("#s-here").scrollIntoViewIfNeeded();
+  await shot(page, "mobile-location-settings-off");
+});
+
+test("location: settings, on (driving, with the terminal's usual parking)", async ({ page }) => {
+  await located(page);
+  await page.locator("#open-settings").click();
+  await page.getByRole("radio", { name: "Drive" }).check();
+  await expect(page.locator("#s-here-parking")).toHaveValue("10");
+  await page.locator("#s-here").scrollIntoViewIfNeeded();
+  await shot(page, "mobile-location-settings-on");
+});
+
+test("location: settings, blocked by the browser", async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await stubGeolocation(page, { state: "denied" });
+  await openBoard(page, { path: LINK, prefs: locationPrefs({ commute: false }) });
+  await page.locator("#open-settings").click();
+  await expect(page.locator("#s-here-status-text")).toHaveText("Location is off for WhenBoat");
+  await page.locator("#s-here").scrollIntoViewIfNeeded();
+  await shot(page, "mobile-location-settings-denied");
+});
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`location: the board leaving from here (${scheme})`, async ({ page }) => {
+    await located(page, { scheme });
+    await shot(page, `mobile-location-main${scheme === "dark" ? "-dark" : ""}`);
+    await page.locator("#foot").scrollIntoViewIfNeeded();
+    await shot(page, `mobile-location-foot${scheme === "dark" ? "-dark" : ""}`);
+  });
+}
+
+test("location: can't walk to the 5:20 in time", async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page);
+  await openBoard(page, { path: LINK, prefs: locationPrefs({ commute: false }), at: "2026-12-07T17:15:00-08:00" });
+  await answerFix(page, NEAR_GATE);
+  await expect(page.locator("#notes")).toHaveText("Can't walk to the 5:20 ferry in time");
+  await shot(page, "mobile-location-cant-make-it");
+});
+
+test("location: the reminder sheet's from-here default and caption", async ({ page }) => {
+  await located(page);
+  await page.setViewportSize({ width: 390, height: 1000 });
+  await page.locator("#remind-answer").click();
+  await expect(page.locator("#r-here-caption")).toBeVisible();
+  await shot(page, "mobile-location-reminder-sheet");
 });

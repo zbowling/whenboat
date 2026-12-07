@@ -1,0 +1,1513 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WhenBoat motion study B: Harbor line</title>
+<style>
+  /* Motion study B, "Harbor line", revision 2 (DRAFT, 2026-12-06; nothing
+     here is built or approved). It illustrates
+     docs/design/studies/motion/spec-draft.md, revised after the taste,
+     honesty and accessibility reviews (the change list is in the page).
+     The foot is the v3 wave and boat plus one ink2 leave-by tick and a
+     small ink2 pier. The boat's place is the timetable counting down, one
+     step a minute; it is never a live position.
+     Every rider-facing word comes from the REAL engine (web/src/lib/engine,
+     bundled unchanged by build-b-harbor-line.mjs), except the PROPOSED
+     strings, which carry a dotted underline.
+     Calm v3: Helvetica only, one accent (blue; sea in Woodstock), one
+     surface, the boat ink with its blue dash (yellow only in Woodstock). */
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; padding: 28px; background: #9aa4b2; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #0B2545; overflow-x: hidden; }
+  .num { font-variant-numeric: tabular-nums; }
+  .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ---- Tokens (docs/design/tokens.md; Woodstock from woodstock.md) ------- */
+  .wb-light { --bg: #FFFFFF; --panel: #F3F8FE; --ink: #0B2545; --ink2: #5B6B82; --blue: #1B6CD8; --rule: #E4ECF6; }
+  .wb-dark  { --bg: #08172A; --panel: #0D2038; --ink: #EAF2FF; --ink2: #93A6C0; --blue: #6EAEFF; --rule: #17304D; }
+  .wb-light.hc { --bg: #FFFFFF; --panel: #EEF5FE; --ink: #04152B; --ink2: #33445C; --blue: #0B4FA8; --rule: #9DB3CC; }
+  .wb-dark.hc  { --bg: #000000; --panel: #0A1A30; --ink: #FFFFFF; --ink2: #C9D6E8; --blue: #9CC8FF; --rule: #4C6A90; }
+  .ws-light { --bg: #FFFFFF; --panel: #EEF3F9; --ink: #0B1626; --ink2: #525C6C; --num: #0B1626; --boat: #FFC93C; --edge: #0B1626; --sea: #4A78B8; --rule: #E2E8F0; }
+  .ws-dark  { --bg: #0B1626; --panel: #13243B; --ink: #F3EEE3; --ink2: #9DAABD; --num: #FFC93C; --boat: #FFC93C; --edge: none;    --sea: #5E8DCC; --rule: #22365A; }
+  .ws-light.hc { --bg: #FFFFFF; --panel: #E8EEF6; --ink: #050B14; --ink2: #3A4352; --num: #050B14; --boat: #FFC93C; --edge: #050B14; --sea: #2C5A99; --rule: #9FB0C6; }
+  .ws-dark.hc  { --bg: #000000; --panel: #0B1626; --ink: #FFFFFF; --ink2: #C3CDDB; --num: #FFD34F; --boat: #FFD34F; --edge: none;    --sea: #8DB4E8; --rule: #4C6A90; }
+  .wb { --accent: var(--blue); --lead: var(--blue); --num: var(--ink); --act: var(--blue); --glyph: var(--blue); --dotc: var(--blue);
+        --wave: var(--blue); --wave-op: .7; --line: var(--blue); --line-op: .55; --boat: var(--ink); --edge: none; }
+  .ws { --accent: var(--sea); --lead: var(--ink2); --act: var(--ink); --glyph: var(--ink); --dotc: var(--ink2);
+        --wave: var(--sea); --wave-op: 1; --line: var(--sea); --line-op: 1; }
+  /* Increase Contrast: the wave and route line at full strength (blue 4.7:1 / 7.1:1 HC on the light panel). */
+  .wb.hc, .ws.hc { --wave-op: 1; --line-op: 1; }
+
+  /* Type: the tokens.md roles, and an AX2 set (Dynamic Type accessibility size 2, HIG values) */
+  .phone, .mini { --f-big: 96px; --f-unit: 44px; --f-head: 40px; --f-lead: 22px; --f-detail: 20px; --f-next: 16px; --f-note: 15px; --f-remind: 15px;
+                  --f-stop: 17px; --f-cap2: 11px; --f-row: 17px; --f-link: 16px; --f-foot: 12px; --f-label: 12px; --lh-label: 15px; }
+  .ax2 { --f-big: 132px; --f-unit: 62px; --f-head: 56px; --f-lead: 41px; --f-detail: 37px; --f-next: 31px; --f-note: 30px; --f-remind: 30px;
+         --f-stop: 33px; --f-cap2: 24px; --f-row: 33px; --f-link: 31px; --f-foot: 26px; --f-label: 26px; --lh-label: 32px; }
+
+  /* ---- Study chrome -------------------------------------------------------- */
+  .intro, .controls, .legend, .sheet-head { max-width: 1226px; background: #fff; border-radius: 22px; padding: 22px 26px; }
+  .intro { padding-bottom: 18px; }
+  .eyebrow { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #5B6B82; }
+  h1 { margin: 6px 0 6px; font-size: 30px; letter-spacing: -0.6px; }
+  .lede { margin: 0; font-size: 16px; line-height: 1.45; color: #0B2545; max-width: 980px; }
+  .lede b { font-weight: 600; }
+  .controls { margin-top: 16px; display: grid; gap: 14px; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+  .clock { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; min-width: 168px; }
+  .clock small { display: block; font-size: 12px; font-weight: 500; letter-spacing: 0; color: #5B6B82; }
+  .controls button, .controls select { font: inherit; font-size: 14px; font-weight: 600; color: #1B6CD8; background: #F3F8FE; border: 0; border-radius: 999px; padding: 8px 14px; min-height: 36px; cursor: pointer; }
+  .controls button[aria-pressed="true"] { background: #1B6CD8; color: #fff; }
+  .controls button:focus-visible, .controls input:focus-visible, .controls select:focus-visible { outline: 2px solid #1B6CD8; outline-offset: 2px; }
+  .controls label { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 500; color: #0B2545; cursor: pointer; min-height: 36px; }
+  .controls input[type="checkbox"] { width: 18px; height: 18px; accent-color: #1B6CD8; margin: 0; }
+  .group-label { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #5B6B82; margin-right: 2px; }
+  .scrub { position: relative; padding-bottom: 34px; }
+  .scrub input { width: 100%; accent-color: #1B6CD8; margin: 0; height: 28px; }
+  .ticks { position: absolute; left: 9px; right: 9px; top: 30px; height: 30px; font-size: 11px; color: #5B6B82; }
+  .ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; text-align: center; line-height: 1.25; }
+  .ticks span::before { content: ""; position: absolute; left: 50%; top: -6px; height: 5px; border-left: 1px solid #9DB3CC; }
+  .ticks span.first { transform: none; } .ticks span.first::before { left: 0; }
+  .ticks span.last { transform: translateX(-100%); } .ticks span.last::before { left: auto; right: 0; }
+  .hint { margin: 0; font-size: 13px; line-height: 1.4; color: #5B6B82; }
+  .switchrow { display: grid; gap: 2px; }
+  .switchrow small { font-size: 12px; color: #5B6B82; padding-left: 25px; }
+
+  .stage { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; margin-top: 24px; padding: 0 0 4px; }
+  figure { margin: 0; }
+  figcaption { color: #fff; font-weight: 600; margin-top: 10px; font-size: 14px; }
+  .heard { margin: 6px 0 0; font-size: 12.5px; line-height: 1.4; color: #0B2545; background: rgba(255,255,255,.86); border-radius: 12px; padding: 8px 11px; }
+  .heard b { font-weight: 600; }
+  .proposed { text-decoration: underline dotted 1.5px; text-underline-offset: 3px; }
+  .meter { margin: 6px 0 0; font-size: 12px; color: #fff; }
+  body.still .meter { display: none; }
+
+  /* ---- Screen (calm v3 "Sky panel"; Woodstock "Harbor night") ------------ */
+  .phone { width: var(--sw, 390px); min-height: 844px; border-radius: 48px; overflow: hidden; position: relative; background: var(--bg); color: var(--ink); padding-bottom: 30px; }
+  .phone.popover { min-height: 0; border-radius: 16px; padding-top: 6px; }
+  .popover .status { display: none; }
+  .status { height: 54px; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 30px 6px; font-weight: 600; font-size: 16px; }
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 8px 24px 0; height: 44px; box-sizing: content-box; }
+  .brand { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .brand svg { width: 34px; height: 17px; flex: none; color: var(--ink); }
+  .brand .name { font-weight: 700; font-size: 17px; letter-spacing: -0.2px; }
+  .brand .by { font-size: 13px; color: var(--ink2); margin-left: -2px; position: relative; top: 1px; }
+  .gear { width: 44px; height: 44px; margin-right: -11px; display: grid; place-items: center; color: var(--ink2); }
+
+  .route { display: grid; grid-template-columns: 18px 1fr 44px; column-gap: 12px; margin: 26px 24px 0; align-items: stretch; }
+  .line { position: relative; }
+  .line::before { content: ""; position: absolute; left: 8px; top: 9px; bottom: 9px; border-left: 2px dashed var(--line); opacity: var(--line-op); }
+  .dot { position: absolute; left: 3px; width: 12px; height: 12px; border-radius: 50%; }
+  .dot.from { top: 4px; border: 2.5px solid var(--line); background: var(--bg); }
+  .dot.to { bottom: 4px; background: var(--line); }
+  .stop { font-size: var(--f-stop); line-height: 1.25; font-weight: 500; }
+  .stop + .stop { margin-top: 14px; }
+  .stop small { display: block; font-size: var(--f-cap2); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); margin-bottom: 1px; }
+  .flip { align-self: center; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--panel); color: var(--blue); border: 0; padding: 0; }
+  .flip svg { transition: transform 300ms ease-in-out; }
+  .flip.turned svg { transform: rotate(180deg); }
+  .ws .route { grid-template-columns: 18px 1fr; margin-top: 24px; }
+  .ws .dot.from { top: 5px; } .ws .dot.to { bottom: 5px; }
+  .ws .stop + .stop { margin-top: 18px; }
+  .switch { margin: 16px 16px 0; min-height: 44px; display: grid; grid-template-columns: 1fr 1fr; }
+  .seg { border-radius: 22px; display: grid; place-items: center; font-size: var(--f-stop); font-weight: 500; color: var(--ink2); text-align: center; }
+  .seg.on { background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--ink); color: var(--ink); font-weight: 700; }
+
+  .answer { margin: 30px 16px 0; padding: 24px 22px 0; background: var(--panel); border-radius: 26px; overflow: hidden; position: relative; }
+  .ws .answer { margin-top: 24px; padding-top: 22px; }
+  .lead { font-size: var(--f-lead); font-weight: 500; color: var(--lead); letter-spacing: -0.2px; }
+  .big { font-size: var(--f-big); line-height: .95; font-weight: 700; letter-spacing: -3.5px; margin-top: 2px; color: var(--num); white-space: nowrap; }
+  .big .u { font-size: var(--f-unit); letter-spacing: -0.5px; font-weight: 600; margin-left: 14px; }
+  .big .u + .n { margin-left: 14px; }
+  .head { font-size: var(--f-head); line-height: 1.05; font-weight: 700; letter-spacing: -0.8px; margin-top: 2px; text-wrap: pretty; }
+  .head.now { color: var(--num); }
+  .detail { margin-top: 14px; font-size: var(--f-detail); line-height: 1.25; font-weight: 500; text-wrap: pretty; }
+  .detail i { font-style: normal; color: var(--dotc); }
+  .detail.wrap .part { display: block; }
+  .detail.wrap i { display: none; }
+  .next { margin-top: 6px; font-size: var(--f-next); line-height: 1.3; color: var(--ink2); }
+  .notes:empty { display: none; }
+  .notes { margin-top: 10px; }
+  .note { margin: 0; display: grid; grid-template-columns: 1.4em 1fr; font-size: var(--f-note); line-height: 1.3; color: var(--ink); }
+  .note + .note { margin-top: 4px; }
+  .note .ig { color: var(--glyph); margin-top: .15em; width: 1em; height: 1em; }
+  .remind { margin-top: 6px; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; font-size: var(--f-remind); font-weight: 600; color: var(--act); }
+
+  /* ---- The foot: the v3 34 pt wave box at the panel's bottom ------------- */
+  .foot { position: relative; margin: 12px -22px 0; height: 34px; }
+  .footsvg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+  .wavepath { fill: none; stroke: var(--wave); stroke-opacity: var(--wave-op); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .ltick { stroke: var(--ink2); stroke-width: 2; stroke-linecap: round; }
+  .pier .ln { stroke: var(--ink2); stroke-linecap: round; }
+  .pier .halo { stroke: var(--panel); stroke-linecap: round; stroke-width: 4.5; opacity: 0; }
+  .pier.passing .halo { opacity: 1; }
+  .pier .deck { stroke-width: 2; } .pier .pile { stroke-width: 1.5; }
+  .boat .solid .hull { fill: var(--boat); stroke: var(--edge); stroke-width: 2.4; stroke-linejoin: round; }
+  .boat .solid .dash { fill: var(--accent); }
+  .boat .outline path { fill: var(--panel); stroke: var(--ink2); stroke-width: 3; stroke-linejoin: round; }
+  .boat .outline .dash { fill: var(--ink2); stroke: none; }
+  .boat .later path { fill: var(--panel); stroke: var(--ink2); stroke-width: 4; stroke-linejoin: round; }
+  /* The boarding label: above the docked boat, trailing-aligned to its bow, in a lane that is always reserved. */
+  .blabel { position: absolute; bottom: calc(100% + 15px); font-size: var(--f-label); line-height: var(--lh-label); font-weight: 500; color: var(--ink2);
+            text-align: right; text-wrap: balance; opacity: 0; transform: translateY(3px); transition: opacity 200ms ease-in, transform 200ms ease-in; }
+  .blabel.on { opacity: 1; transform: none; transition: opacity 300ms ease-out, transform 300ms ease-out; }
+
+  .rows { margin: 14px 24px 0; }
+  .r { display: grid; grid-template-columns: minmax(64px, auto) 1fr 28px; column-gap: 8px; align-items: center; min-height: 48px; border-bottom: 1px solid var(--rule); font-size: var(--f-row); overflow: hidden; }
+  .r b { font-weight: 700; }
+  .r .day { display: block; font-size: var(--f-foot); line-height: 1.2; font-weight: 400; color: var(--ink2); }
+  .r .st { color: var(--ink2); }
+  .r.sel .st { color: var(--ink); font-weight: 500; }
+  .r.past b { color: var(--ink2); }
+  .more { margin: 6px 24px 0; min-height: 44px; display: flex; align-items: center; gap: 6px; font-size: var(--f-link); font-weight: 600; color: var(--act); }
+  .more svg { color: var(--ink2); }
+  .footnote { margin: 14px 24px 0; font-size: var(--f-foot); color: var(--ink2); line-height: 1.4; }
+
+  /* Reduce Motion: no transitions (the numbers carry the meaning). Stills: the same. */
+  .rm .blabel, .rm .flip svg, .still .blabel, .still .flip svg { transition: none !important; }
+
+  /* ---- Legend and sheets --------------------------------------------------- */
+  .legend { margin-top: 24px; font-size: 14px; line-height: 1.45; }
+  .legend h2, .sheet-head h2 { margin: 0 0 10px; font-size: 20px; letter-spacing: -0.3px; }
+  .legend h3 { margin: 18px 0 6px; font-size: 15px; }
+  .legend p { margin: 0 0 8px; max-width: 1000px; }
+  .marks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 28px; margin: 6px 0 4px; }
+  .mk-item { display: grid; grid-template-columns: 54px 1fr; gap: 10px; align-items: start; }
+  .mk-item svg { display: block; }
+  .tablewrap { overflow-x: auto; max-width: 100%; }
+  table { border-collapse: collapse; width: 100%; max-width: 1170px; font-size: 13px; }
+  th, td { text-align: left; vertical-align: top; padding: 6px 10px 6px 0; border-bottom: 1px solid #E4ECF6; }
+  th { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #5B6B82; }
+  .legend ul, .legend ol { margin: 0; padding-left: 20px; max-width: 1050px; }
+  .legend li { margin: 3px 0; }
+  code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: #F3F8FE; padding: 1px 4px; border-radius: 4px; }
+
+  .sheet-head { margin-top: 24px; }
+  .sheet-head p { margin: 0; font-size: 14px; color: #5B6B82; max-width: 1100px; }
+  .scrollx { overflow-x: auto; max-width: 100%; margin-top: 18px; }
+  .sheet { display: grid; grid-template-columns: repeat(2, max-content); gap: 22px 28px; padding: 18px 20px 22px; background: #8b95a4; border-radius: 22px; width: max-content; }
+  .sheet.three { grid-template-columns: repeat(3, max-content); }
+  .sheet.four { grid-template-columns: repeat(4, max-content); align-items: end; }
+  .kf h3 { margin: 0; font-size: 15px; color: #fff; }
+  .kf .kfnote { margin: 3px 0 8px; font-size: 12.5px; line-height: 1.35; color: #fff; max-width: 726px; }
+  .kfrow { display: flex; width: max-content; zoom: .62; border-radius: 30px; overflow: hidden; align-items: stretch; }
+  .kfrow.pair { gap: 26px; border-radius: 0; overflow: visible; background: transparent; }
+  .kfrow.pair .mini { border-radius: 30px; }
+  .pairlab { display: flex; gap: 16px; font-size: 12px; font-weight: 600; color: #fff; margin: 0 0 4px; }
+  .pairlab span { flex: 1; }
+  .mini { width: var(--sw, 390px); padding: 18px 0 20px; background: var(--bg); color: var(--ink); position: relative; }
+  .mini .answer { margin: 0 16px; }
+  .kf .heard { max-width: 726px; font-size: 11.5px; padding: 6px 9px; margin-top: 8px; }
+  .single .kf .heard, .single .kf .kfnote { max-width: 300px; }
+  .crest { position: absolute; top: 0; bottom: 0; border-left: 2px dashed #C2410C; opacity: .75; pointer-events: none; }
+  .crestcap { color: #fff; font-size: 12.5px; margin-top: 6px; }
+
+  /* Narrow review screens: the page itself never scrolls sideways */
+  @media (max-width: 1300px) { .sheet { grid-template-columns: max-content; } .sheet.three, .sheet.four { grid-template-columns: repeat(2, max-content); } }
+  @media (max-width: 760px) {
+    body { padding: 12px; }
+    .intro, .controls, .legend, .sheet-head { padding: 16px; border-radius: 16px; }
+    h1 { font-size: 24px; }
+    .ticks span:not(.first):not(.last) { font-size: 0; }
+    .marks { grid-template-columns: 1fr; }
+    .sheet, .sheet.three, .sheet.four { grid-template-columns: max-content; }
+  }
+</style>
+</head>
+<body>
+
+<header class="intro">
+  <p class="eyebrow">WhenBoat · motion study B · revision 2 · draft, not built</p>
+  <h1>Harbor line</h1>
+  <p class="lede">The wave becomes a track. The boat's place is the <b>timetable counting down</b>, one step a minute, toward a small <b>pier</b>; it is never a live position. One <b>ink2 tick</b> on the water marks your leave-by. While a boat is likely boarding, a small label above it <b>names the sailing</b> (<span class="proposed">5:20 likely boarding</span>). While the answer is current, the wave rolls very slowly <b>toward the dock</b> and the boat rocks about a point, so the screen looks awake. When it isn't current, everything rests.</p>
+</header>
+
+<section class="controls" aria-label="Study controls">
+  <div class="bar">
+    <div class="clock num" id="clock">4:48:00 PM<small>Tue Dec 8 · schedule time</small></div>
+    <button type="button" id="play" aria-pressed="false">Play</button>
+    <label>Speed <select id="speed" aria-label="Playback speed"><option value="60" selected>60×</option><option value="10">10×</option><option value="1">1× (real time)</option></select></label>
+  </div>
+  <div class="bar" role="group" aria-label="Timetable">
+    <span class="group-label">Timetable</span>
+    <button type="button" data-scene="evening" aria-pressed="true">Evening</button>
+    <button type="button" data-scene="close" aria-pressed="false">Close together (adds 5:35)</button>
+    <button type="button" data-scene="lastboat" aria-pressed="false">5:20 is the last boat</button>
+    <button type="button" data-scene="longtrip" aria-pressed="false">Long trip (drive 60 + 10)</button>
+    <button type="button" data-scene="here" aria-pressed="false">From here (walk 11–21)</button>
+    <button type="button" data-scene="shortwalk" aria-pressed="false">Short walk (3 + 2)</button>
+    <button type="button" data-scene="expired" aria-pressed="false">Expired</button>
+  </div>
+  <div class="scrub">
+    <input type="range" id="scrub" min="0" max="4500" step="1" value="2280" aria-label="Schedule time, 4:10 PM to 5:25 PM">
+    <div class="ticks" id="ticks" aria-hidden="true"></div>
+  </div>
+  <div class="bar" role="group" aria-label="Jump to a moment">
+    <span class="group-label">Jump to</span>
+    <button type="button" data-jump="far">Far away · 4:10</button>
+    <button type="button" data-jump="soon">Leave in 12 min · 4:48</button>
+    <button type="button" data-jump="now">Leave now · 4:59:35</button>
+    <button type="button" data-jump="past">Past your leave time · 5:00:01</button>
+    <button type="button" data-jump="boarding">Likely boarding · 5:17</button>
+    <button type="button" data-jump="departing">Departing · 5:20</button>
+    <button type="button" data-jump="nomore">No more boats · 5:22</button>
+    <button type="button" data-jump="expired">Expired (still)</button>
+  </div>
+  <div class="bar" role="group" aria-label="Jump to a review case">
+    <span class="group-label">Review cases</span>
+    <button type="button" data-jump="close1">Close together · 5:15:00.001</button>
+    <button type="button" data-jump="close2">· 5:16</button>
+    <button type="button" data-jump="last1">Last boat · 5:00:01</button>
+    <button type="button" data-jump="last2">· 5:12</button>
+    <button type="button" data-jump="long1">Long trip · 4:10:00.001</button>
+    <button type="button" data-jump="tight">Might make it · 4:58</button>
+    <button type="button" data-jump="cannot">Can't walk · 5:14:30</button>
+    <button type="button" data-jump="short">Short walk · 5:12</button>
+  </div>
+  <div class="bar" role="group" aria-label="Look">
+    <span class="group-label">Look</span>
+    <label>Width <select id="width" aria-label="Screen width"><option value="390" selected>390 pt phone</option><option value="340">340 Mac popover</option><option value="320">320 pt phone</option></select></label>
+    <label>Text <select id="ts" aria-label="Text size"><option value="default" selected>Default (Large)</option><option value="ax2">AX2</option></select></label>
+    <label><input type="checkbox" id="hc"> Increase Contrast</label>
+    <label><input type="checkbox" id="wslight"> Woodstock light</label>
+    <button type="button" id="flip">Flip direction</button>
+    <button type="button" id="replay">Replay load-in</button>
+  </div>
+  <div class="bar" role="group" aria-label="Motion">
+    <span class="group-label">Motion</span>
+    <span class="switchrow"><label><input type="checkbox" id="wave" role="switch" checked> Wave motion</label><small>The wave drifts and the boat bobs while the times are current.</small></span>
+    <label><input type="checkbox" id="rm"> Reduce Motion</label>
+    <label><input type="checkbox" id="lowpower"> Low Power Mode (simulated)</label>
+    <label>Wave drift <select id="drift" aria-label="Wave drift, seconds per wave"><option value="45">45 s per wave</option><option value="60" selected>60 s per wave</option><option value="90">90 s per wave</option></select></label>
+  </div>
+  <p class="hint">The scrubber moves the schedule; play runs it at 60×. The wave drift and the bob always run in real time, so their pace is what a rider would see. <b>Wave motion</b> models the web board's settings switch (WCAG 2.2.2): off gives the Reduce Motion pose for the ambient only, and it's remembered in this browser. The page also follows <code>prefers-reduced-motion</code> while open. The meter under each phone counts redraws: about 15 a second for the ambient, 60 only while a boat steps, sails off or loads in, and none when still.</p>
+</section>
+
+<main class="stage" id="stage"></main>
+
+<section class="legend" aria-label="What study B shows">
+  <h2>Reading the harbor line</h2>
+  <div class="marks wb wb-light" id="marks" style="background:transparent"></div>
+
+  <h3>Revised after the reviews</h3>
+  <ul>
+    <li><b>In port means on the track.</b> The boats come from the same set as the rows: every usable sailing past its leave-by and still in port (<code>leaveBy &lt; now &lt; retainUntil</code>), plus the one you can catch. A boat leaves the track only by <b>departing</b> (the sail-off) or by <b>leaving the board</b> (cancelled, a skipped stop, a route switch: a 200 ms fade). A change in which sailing rule 2's note names never moves or removes a boat.</li>
+    <li><b>No "missed".</b> The role is <code>pastLeave</code>. Without location the engine only knows it's past your usual leave time, and you may already be walking, so the boat is an <b>outline</b> at full <code>ink2</code>, not faded. Only a confident <code>Can't walk … in time</code> (<code>reach: "cannot"</code>) fades it, to 45 % (60 % with Increase Contrast).</li>
+    <li><b>The harbor line, its filled dot and the wake are gone.</b> No glyph from the route line appears on the track. The leave-by is a plain <code>ink2</code> tick riding the wave.</li>
+    <li><b>The wave rolls toward the dock</b> (a swell coming into the harbor), still one wavelength per 60 s, so a docked boat reads as rocking at rest, never as under way.</li>
+    <li><b>The label names the sailing</b>, <span class="proposed">5:20 likely boarding</span>, to match the spoken sentence, and sits above the docked boat, clear of the leave-by tick. Its lane is always reserved and sized from the label's own scaled line height, so nothing shifts when boarding starts or ends, and the wave still meets the panel's bottom.</li>
+    <li><b>Woodstock shows one yellow boat</b>, the one the number is about. A past-leave boat is the <code>ink2</code> outline; the sailing after is a small hull outline, a "later sailing" mark, never the vessel glyph: each glyph is a sailing, not a vessel.</li>
+    <li><b>The water shuttle has no boarding phase</b> (<code>B = null</code>) until owner question 4 is answered, so Woodstock never shows or speaks <i>likely boarding</i> here.</li>
+    <li><b><i>No more boats today</i> and <i>No boats today</i> show only the dock and the wave</b>, plus a boat that is still in port past its leave time. Tomorrow's boat isn't on today's water.</li>
+    <li><b>Nothing glides across the track.</b> A boat that becomes the one you're catching fades in where it is (250 ms). x moves only in whole-minute steps or at departure. The load-in draws the wave on and lets each boat settle onto the water in place.</li>
+    <li><b>The pier is in front.</b> A boat sailing off passes behind it, so the silhouette never tangles.</li>
+  </ul>
+
+  <h3>Motion, and its Reduce Motion equivalent</h3>
+  <div class="tablewrap"><table>
+    <tr><th>Motion</th><th>Study B</th><th>Reduce Motion</th></tr>
+    <tr><td>Wave drift (ambient)</td><td>One wavelength per 60 s, <b>toward the dock</b> (rightward; leftward in a right-to-left layout), linear, in real time: about 3.1 pt/s on a 358 pt panel. Only while the answer is current, the foot is on screen and Wave motion is on.</td><td>Off: the still v3 wave</td></tr>
+    <tr><td>The boat rides the water (ambient)</td><td>Its height follows the wave line under it, so it rises and falls up to 8 pt over about 30 s. No tilt.</td><td>Phase 0: exactly the v3 pose</td></tr>
+    <tr><td>Bob (ambient)</td><td>±1 pt, a 7 s sine. Other boats run a quarter or half period behind.</td><td>Off</td></tr>
+    <tr><td>Settle to still, resume</td><td>1.2 s ease-out (the drift and bob decay), 1.2 s ease-in</td><td>Never runs</td></tr>
+    <tr><td>Minute step</td><td>1.2 s, <code>cubic-bezier(.45,0,.55,1)</code>, in step with the number</td><td>Jump</td></tr>
+    <tr><td>Past your leave time (same boat)</td><td>Solid to outline, 600 ms cross-fade; to the 45 % outline when <i>Can't walk</i></td><td>Immediate</td></tr>
+    <tr><td>A boat becomes the one you're catching</td><td>Fades in where it is, 250 ms (Woodstock: the later-sailing mark cross-fades to the boat, 400 ms)</td><td>Appears</td></tr>
+    <tr><td>Departure</td><td>Sails off behind the pier, 2.4 s accelerating, fading over the last 0.8 s. No wake.</td><td>Simply gone</td></tr>
+    <tr><td>Boat leaves the board (cancelled, route switch)</td><td>Fades where it is, 200 ms</td><td>Immediate</td></tr>
+    <tr><td>Boarding label</td><td>Fades in with a 3 pt rise (300 ms ease-out); fades out as the boat starts to sail (200 ms). The lane never opens or closes: it is always reserved.</td><td>Immediate</td></tr>
+    <tr><td>Load-in</td><td>The wave draws on (700 ms). Each boat settles onto the water in place, a 4 pt drop and fade (400 ms) as the wave reaches it. The tick and pier fade in (250 ms, from 350 ms). The text is there at once.</td><td>All in place</td></tr>
+    <tr><td>Flip direction</td><td>Text, boats and tick cross-fade (200 ms); ↕ turns 180° (300 ms). The wave keeps drifting and the pier stays.</td><td>Immediate</td></tr>
+  </table></div>
+
+  <h3>Battery</h3>
+  <ul>
+    <li>Ambient frames at most 15 a second, and only the foot redraws. 60 a second only while a boat steps, sails off or loads in. None when nothing moves.</li>
+    <li>Paused when the tab is hidden, when <b>the foot itself</b> is off screen (an IntersectionObserver on <code>.foot</code>, which also covers accessibility text sizes, where the foot scrolls away while the panel's top stays), in Low Power Mode (simulated here), with Wave motion off, and under Reduce Motion.</li>
+    <li>Stills and screenshot tests freeze the ambient at phase 0, which is exactly the v3 wave and boat.</li>
+  </ul>
+
+  <h3>Honesty</h3>
+  <ul>
+    <li>There is no live boat position (no AVL; 511 realtime is off). The boat's place is the timetable counting down in whole-minute steps. No word here says live, arriving, approaching or tracking.</li>
+    <li>The ambient runs at one constant speed whatever the boats do, and rolls toward the dock, so a boat at rest looks at rest. It reads as "the clock is running", never as telemetry. <i>Timetable expired</i> rests completely: stillness says something is off.</li>
+    <li>Each glyph is a sailing, not a vessel. Woodstock's one vessel can appear as a solid boat, an outline and a later-sailing mark at once; question 9 is still open.</li>
+    <li>Every other word is the real engine's (<code>computeAnswer</code>, bundled unchanged). Proposed strings and rules have a <span class="proposed">dotted underline</span>.</li>
+  </ul>
+
+  <h3>Accessibility</h3>
+  <ul>
+    <li><b>Wave motion</b> is a requirement on the web board, not a question: a switch in the board's settings dialog, keyboard reachable, on by default, stored in this browser's prefs, footer <i>The wave drifts and the boat bobs while the times are current</i>. Off gives the Reduce Motion pose for the ambient only. The page listens for <code>prefers-reduced-motion</code> changes. <code>check-b-harbor-line.mjs</code> checks that switching it off gives 0 ambient redraws.</li>
+    <li><b>Spoken text.</b> Study B reads one visually hidden sentence per panel, the engine's <code>answer.spoken</code> plus the proposed boarding sentence after the notes and before the zone note; the visible text is hidden from assistive tech. On today's web board (which reads the visible words and announces only <code>{headline}. {detail}</code>) the sentence must be real text outside the <code>aria-hidden</code> <code>.sea</code>, for example a visually hidden item at the end of <code>#notes</code>, never in <code>#live</code>.</li>
+    <li><b>The label names the sailing</b>, so "likely boarding" can't be read as being about the boat the number counts down to.</li>
+    <li><b>Nothing shifts.</b> The lane is reserved whenever a label could show in this state, at <code>15 pt + lines × the label's scaled line height + 5 pt</code> above the wave box, where lines is 1 or 2 from the widest label at the current text size and width. Woodstock (no boarding phase) reserves none. Contrast for every marker is stated under the accessibility frames.</li>
+    <li>The wave line is decorative at its default 70 % (2.8:1 on the light panel); with Increase Contrast it draws at 100 % (7.1:1).</li>
+  </ul>
+
+  <h3>Spec amendments this revision proposes</h3>
+  <ol>
+    <li>§7 and §9 "Wave drift": toward the bow and the dock, not the stern.</li>
+    <li>§2.3: build the boats from the rows' set (usable, <code>leaveBy &lt; now &lt; retainUntil</code>, in departure order) plus <code>primary</code> and <code>next</code>; add <code>reach: "tight" | "cannot" | null</code> and <code>noted</code> to <code>TrackBoat</code>; rename the role <code>missed</code> to <code>pastLeave</code>; pin the two exit reasons (departed, left the board). Scenarios to add: close together at 17:15:00.001 and 17:16, last boat at 20:00:00.001 and 20:05, long trip at 16:10:00.001. In <code>noMoreToday</code> without a reach class, no label and no sentence.</li>
+    <li>§3: no glyph from the route line on the track; drop "echoes the route's hollow FROM dot". <code>leaveMarkMinutes</code> is null when it would be W or more.</li>
+    <li>§4.3: the visible label names the sailing: <code>5:20 likely boarding</code> / <code>17:20 likely boarding</code>.</li>
+    <li>§4.1 and §10.5: route 77075 has no boarding lead (<code>null</code>) until question 4 is answered; if 4 is adopted, mark it DERIVED + UNVERIFIED and record the evidence in the fixtures README. Settle Woodstock's rule-2 wording (no "usual") in the engine and fixtures before any new Woodstock expectation.</li>
+    <li>§4.4 and question 7: the lane is always reserved, above the boats, sized from the label's scaled line height.</li>
+    <li>§5 and question 10: <code>noMoreToday</code> and <code>noServiceToday</code> show the dock and the wave only, plus any in-port past-leave boat.</li>
+    <li>§6: no glide-in at the switch; fade in place. Woodstock's <code>next</code> is a later-sailing mark.</li>
+    <li>§7 and question 13: Wave motion is required on the web board.</li>
+    <li>§11 Web board: correct "the spoken summary is the panel's label as today"; add a check that the boarding fixtures' accessible text contains the sentence.</li>
+  </ol>
+
+  <h3>Where B still differs from the spec draft</h3>
+  <ul>
+    <li>The past-leave boat is an <code>ink2</code> outline instead of a 40 % fade (the fade is kept for <i>Can't walk</i>).</li>
+    <li>The leave-by is a 2 pt tick, not a hollow buoy; hidden within 24 pt of the dock.</li>
+    <li>The label sits above the docked boat in a reserved lane, not under the wave in a lane that opens.</li>
+    <li>Bob ±1 pt over 7 s instead of ±1.5 over 6, and no tilt. Boats closer than 24 pt (not 44) to a higher-priority boat are dropped; closer ones overlap, drawn behind it. A dropped boarding boat keeps its label, which names it.</li>
+  </ul>
+
+  <h3>Data</h3>
+  <p>A synthetic study board for Tue Dec 8, 2026, so every footnote says <i>Demo timetable</i>. WhenBoat: San Francisco → Alameda Seaplane at 5:20, 6:05, 7:00 and 8:10 (the fixtures' canonical evening without its 4:35), walk 15 + 5 from work; flipped, Alameda Seaplane → San Francisco, walk 10 + 5 from home. Review boards: <i>Close together</i> adds a 5:35; <i>Long trip</i> adds the 4:35 and drives 60 + 10 (W = 90); <i>From here</i> browses with 10 + 5 typed and a demo walk band of 11–21 min (reach 6); <i>Short walk</i> is 3 + 2. Woodstock: the water shuttle every 22 minutes, 8 + 2 to the dock (6 + 2 the other way). Woodstock's rule-2 note is shown in its <span class="proposed">proposed</span> form, <i>Past your leave time for …</i> (the engine's existing from-here wording; the engine change isn't built).</p>
+</section>
+
+<section class="sheet-head" aria-label="Key frames">
+  <h2>Key frames</h2>
+  <p>Stills at the ambient's phase 0, which is also exactly what Reduce Motion shows. Each row is WhenBoat light, WhenBoat dark and Woodstock at the same clock time.</p>
+</section>
+<div class="scrollx"><section class="sheet" id="sheet"></section></div>
+
+<section class="sheet-head" aria-label="Accessibility frames">
+  <h2>Accessibility frames</h2>
+  <p>Each pair is the moving frame (the ambient 20 s in) next to its Reduce Motion still. Captions give the measured WCAG contrast of every marker on its panel.</p>
+</section>
+<div class="scrollx"><section class="sheet three" id="a11ysheet"></section></div>
+
+<section class="sheet-head" aria-label="In port">
+  <h2>In port: a boat leaves the track only by departing</h2>
+  <p>The review cases. The boats are the rows' set, so a rule-2 change never removes a boat that is still in port, and a past-leave boat is drawn by its reach class.</p>
+</section>
+<div class="scrollx"><section class="sheet three single" id="portsheet"></section></div>
+
+<section class="sheet-head" aria-label="Ambient direction">
+  <h2>The ambient rolls toward the dock</h2>
+  <p>The same moment at 0, 5, 10 and 15 s of real time. The dashed guide (study annotation only) follows one crest as it rolls right, into the harbor; the docked boat rocks in place.</p>
+</section>
+<div class="scrollx"><section class="sheet four" id="ambsheet"></section></div>
+
+<script id="engine">
+// ENGINE:BEGIN (generated by build-b-harbor-line.mjs from web/src/lib/engine; do not edit by hand)
+var WBEngine=(()=>{var __defProp=Object.defineProperty;var __getOwnPropDesc=Object.getOwnPropertyDescriptor;var __getOwnPropNames=Object.getOwnPropertyNames;var __hasOwnProp=Object.prototype.hasOwnProperty;var __export=(target,all)=>{for(var name in all)__defProp(target,name,{get:all[name],enumerable:!0})},__copyProps=(to,from,except,desc)=>{if(from&&typeof from=="object"||typeof from=="function")for(let key of __getOwnPropNames(from))!__hasOwnProp.call(to,key)&&key!==except&&__defProp(to,key,{get:()=>from[key],enumerable:!(desc=__getOwnPropDesc(from,key))||desc.enumerable});return to};var __toCommonJS=mod=>__copyProps(__defProp({},"__esModule",{value:!0}),mod);var study_b_engine_entry_exports={};__export(study_b_engine_entry_exports,{clockTime:()=>clockTime,computeAnswer:()=>computeAnswer,directionCaption:()=>directionCaption,fullTime:()=>fullTime,rowDay:()=>rowDay});var WEEKDAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],parseInstant=iso=>{let ms=Date.parse(iso);if(Number.isNaN(ms))throw new Error(`bad instant: ${iso}`);return ms},fmtCache=new Map;function formatter(timeZone){let f=fmtCache.get(timeZone);return f||(f=new Intl.DateTimeFormat("en-US",{timeZone,hourCycle:"h23",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",second:"numeric"}),fmtCache.set(timeZone,f)),f}function localParts(ms,timeZone){let out={};for(let p of formatter(timeZone).formatToParts(new Date(ms)))p.type!=="literal"&&(out[p.type]=Number(p.value));return{year:out.year,month:out.month,day:out.day,hour:out.hour%24,minute:out.minute,second:out.second}}var pad2=n=>String(n).padStart(2,"0");function localDate(ms,timeZone){let p=localParts(ms,timeZone);return`${p.year}-${pad2(p.month)}-${pad2(p.day)}`}function addDays(date,days){let t=Date.UTC(Number(date.slice(0,4)),Number(date.slice(5,7))-1,Number(date.slice(8,10)))+days*864e5;return new Date(t).toISOString().slice(0,10)}function daysBetween(a,b){let ta=Date.UTC(Number(a.slice(0,4)),Number(a.slice(5,7))-1,Number(a.slice(8,10))),tb=Date.UTC(Number(b.slice(0,4)),Number(b.slice(5,7))-1,Number(b.slice(8,10)));return Math.round((tb-ta)/864e5)}function isoWeekday(date){let d=new Date(`${date}T00:00:00Z`).getUTCDay();return d===0?7:d}function clockTime(ms,timeZone,clock){let p=localParts(ms,timeZone);return clock==="h24"?`${pad2(p.hour)}:${pad2(p.minute)}`:`${p.hour%12===0?12:p.hour%12}:${pad2(p.minute)}`}function fullTime(ms,timeZone,clock){let p=localParts(ms,timeZone);return clock==="h24"?`${pad2(p.hour)}:${pad2(p.minute)}`:`${p.hour%12===0?12:p.hour%12}:${pad2(p.minute)} ${p.hour<12?"AM":"PM"}`}function dayLabel(date,today){let diff=daysBetween(today,date);return diff===0?"today":diff===1?"tomorrow":diff>=2&&diff<=6?WEEKDAYS[isoWeekday(date)-1]:absoluteDate(date)}function absoluteDate(date){return`${WEEKDAYS[isoWeekday(date)-1]} ${MONTHS[Number(date.slice(5,7))-1]} ${Number(date.slice(8,10))}`}function zoneName(timeZone,at){return new Intl.DateTimeFormat("en-US",{timeZone,timeZoneName:"longGeneric"}).formatToParts(new Date(at)).find(p=>p.type==="timeZoneName")?.value??timeZone}var TRAVEL_LIMITS={walk:{maxAgeSeconds:120,agePadMinutes:3,futureToleranceSeconds:5,movingAboveMps:3,maxRadiusMeters:300,maxSpread:40,noNetPad:4},drive:{maxAgeSeconds:90,agePadMinutes:3,futureToleranceSeconds:5,movingAboveMps:null,maxRadiusMeters:1500,maxSpread:45,noNetPad:2}};var HERE_HORIZON_MINUTES=90;var LAST_BOAT_SLACK_MINUTES=5,OSM_ATTRIBUTION={text:"\xA9 OpenStreetMap contributors",url:"https://www.openstreetmap.org/copyright",spoken:"Copyright OpenStreetMap contributors"};var bandUsable=(band,mode,now)=>!!band&&now-band.observedAt<=TRAVEL_LIMITS[mode].maxAgeSeconds*1e3,minutesWord=n=>n===1?"minute's":"minutes'";function bandLabel(band,mode,from,timeZone,clock){let{loMinutes:lo,hiMinutes:hi}=band,where=t=>from===null?`${mode} from here`:`${mode} from where you were at ${t}`,text=lo===hi?`${hi} min`:lo===0?`up to ${hi} min`:`${lo}\u2013${hi} min`,spoken=lo===hi?`${hi} ${minutesWord(hi)}`:lo===0?`up to ${hi} ${minutesWord(hi)}`:`${lo} to ${hi} ${minutesWord(hi)}`;return{text:`${text} ${where(from===null?"":clockTime(from,timeZone,clock))}`,spoken:`${spoken} ${where(from===null?"":fullTime(from,timeZone,clock))}`}}var sameHoldKey=(a,b)=>a.terminal===b.terminal&&a.mode===b.mode&&a.T===b.T;var NO_ESTIMATE_REASONS=new Set(["noFix","stale","future","moving","rough","outOfArea","noNetwork","noRoute","barrier","noTable"]);var FRESH_ESTIMATE_SECONDS=600;function evaluate(s,now,plan){let scheduled=parseInstant(s.scheduledDeparture),predicted=s.predictedDeparture?parseInstant(s.predictedDeparture):null,estimate="none";if(predicted!==null){let observed=s.predictionObservedAt?parseInstant(s.predictionObservedAt):Number.NEGATIVE_INFINITY;estimate=Math.max(0,Math.floor((now-observed)/1e3))<=FRESH_ESTIMATE_SECONDS?"fresh":"stale"}let effectiveDeparture=estimate==="fresh"&&predicted<scheduled?predicted:scheduled,leaveBy=effectiveDeparture-(plan.accessMinutes+plan.marginMinutes)*6e4,retainUntil=estimate==="fresh"?Math.max(scheduled,predicted):scheduled,usable=s.status==="scheduled"&&s.boarding!=="none"&&s.alighting!=="none";return{sailing:s,scheduled,predicted,estimate,effectiveDeparture,leaveBy,retainUntil,usable}}var secondsUntil=(leaveBy,now)=>Math.floor((leaveBy-now)/1e3),estimateExpiry=e=>e.estimate==="fresh"?parseInstant(e.sailing.predictionObservedAt)+(FRESH_ESTIMATE_SECONDS+1)*1e3:null,byDeparture=(a,b)=>a.effectiveDeparture-b.effectiveDeparture||a.scheduled-b.scheduled||(a.sailing.id<b.sailing.id?-1:1),catchableOf=(all,now)=>all.filter(e=>e.usable&&e.leaveBy>=now).sort(byDeparture);function catchable(board,now,plan){return catchableOf(board.sailings.map(s=>evaluate(s,now,plan)),now)}function headlineFor(seconds,leaveBy,tz,clock){if(seconds<60)return"Leave now";let minutes=Math.floor(seconds/60);if(minutes<60)return`Leave in ${minutes} min`;if(minutes<180){let h=Math.floor(minutes/60),m=minutes%60;return m===0?`Leave in ${h} hr`:`Leave in ${h} hr ${m} min`}return`Leave at ${clockTime(leaveBy,tz,clock)}`}var plural=(n,unit)=>n===1?`${n} ${unit}`:`${n} ${unit}s`,minutesOf=n=>n===1?"1 minute's":`${n} minutes'`;function spokenHeadline(seconds,leaveBy,tz,clock){if(seconds<60)return"Leave now";let minutes=Math.floor(seconds/60);if(minutes<60)return`Leave in ${plural(minutes,"minute")}`;if(minutes<180){let h=Math.floor(minutes/60),m=minutes%60;return m===0?`Leave in ${plural(h,"hour")}`:`Leave in ${plural(h,"hour")} ${plural(m,"minute")}`}return`Leave at ${fullTime(leaveBy,tz,clock)}`}var MODE_WORD={walk:"Walk",bike:"Bike",drive:"Drive",transit:"Transit",other:"Other"};function footnotePlan(plan){let margin=plan.marginMinutes;if(plan.mode){let parking=plan.parkingMinutes&&plan.parkingMinutes>0?plan.parkingMinutes:0,word=MODE_WORD[plan.mode],n=plan.accessMinutes-parking;return{text:`${word} ${n} min${parking?` + ${parking} min parking`:""} + ${margin} min margin`,spoken:`${word} ${plural(n,"minute")}${parking?`, plus ${minutesOf(parking)} parking`:""}, plus ${minutesOf(margin)} margin`}}let to=plan.accessTo==="dock"?"dock":"terminal";return{text:`${plan.accessMinutes} min to the ${to} + ${margin} min margin`,spoken:`${plural(plan.accessMinutes,"minute")} to the ${to}, plus ${minutesOf(margin)} margin`}}function rowStatus(e,now,board,clock,reach=null){let same=status=>({status,spoken:status}),s=e.sailing;return s.status==="cancelled"?same("cancelled"):s.status==="skipped"?same("skips this stop"):s.boarding==="none"?same("no boarding here"):s.alighting==="none"?same(`no drop-off at ${board.to.shortName}`):e.leaveBy>=now?{status:`leave ${clockTime(e.leaveBy,board.timeZone,clock)}`,spoken:`leave by ${fullTime(e.leaveBy,board.timeZone,clock)}`}:reach?.kind==="tight"?{status:"leave now \xB7 might make it",spoken:"leave now, might make it"}:reach?.kind==="cannot"?same(`can't ${reach.mode} there in time`):same("past leave time")}var departsOn=(e,today,tz)=>localDate(e.effectiveDeparture,tz)===today;function hereBasis(board,now,plan,here){let tz=board.timeZone,today=localDate(now,tz),T=plan.accessMinutes,typedPrimary=catchable(board,now,plan)[0]??null;if(!here)return{T,typedPrimary,near:!1,held:null,basis:T,band:null,otherEnd:!1};let near=typedPrimary!==null&&departsOn(typedPrimary,today,tz)&&typedPrimary.effectiveDeparture<=now+HERE_HORIZON_MINUTES*6e4,key={terminal:board.from.id,mode:here.mode,T},held=here.held&&sameHoldKey(here.held.key,key)?here.held:null,basis=near&&held?Math.max(T,held.basisMinutes):T,band=bandUsable(here.band,here.mode,now)?here.band:null,other=bandUsable(here.other,here.mode,now)?here.other:null,otherEnd=band!==null&&other!==null&&other.hiMinutes<band.reachMinutes;return{T,typedPrimary,near,held,basis,band,otherEnd}}function evaluateAll(board,now,plan,hb){let tz=board.timeZone,today=localDate(now,tz),located={accessMinutes:hb.basis,marginMinutes:plan.marginMinutes};return board.sailings.map(s=>{let typed=evaluate(s,now,plan);return hb.basis>hb.T&&departsOn(typed,today,tz)?evaluate(s,now,located):typed})}var sameBand=(a,b)=>a.observedAt===b.observedAt&&a.loMinutes===b.loMinutes&&a.hiMinutes===b.hiMinutes&&a.reachMinutes===b.reachMinutes&&a.confident===b.confident;function heldLabel(hb,here,tz,clock){let held=hb.held,current=hb.band!==null&&sameBand(held.band,hb.band);return{current,label:bandLabel(held.band,here.mode,current?null:held.band.observedAt,tz,clock)}}var segment=(kind,text,spoken,url=null)=>({kind,text,url,spoken});function demoSegments(here,locationShown,bandShown){let out=[];return here?.demo.location&&locationShown&&out.push(segment("demo","Demo location","Demo location")),here?.demo.table&&bandShown&&out.push(segment("demo","Demo travel times","Demo travel times")),out}var attributionSegment=()=>segment("attribution",OSM_ATTRIBUTION.text,OSM_ATTRIBUTION.spoken,OSM_ATTRIBUTION.url);function computeAnswer(args){let{board,now,plan,deviceTimeZone,clock}=args,here=args.here??null,tz=board.timeZone,today=localDate(now,tz),departsToday=e=>departsOn(e,today,tz),hb=hereBasis(board,now,plan,here),all=evaluateAll(board,now,plan,hb),options=catchableOf(all,now),primary=options[0]??null,second=options[1]??null,coverage=board.schedule.coverage,todayStatus=board.dates.find(d=>d.date===today)?.status??"unknown",state,primaryIsToday=primary!==null&&(localDate(primary.effectiveDeparture,tz)===today||primary.sailing.serviceDate===today);primary&&primaryIsToday?state=secondsUntil(primary.leaveBy,now)<60?"leaveNow":"leave":coverage===null?state="unverified":todayStatus==="noService"?state="noServiceToday":todayStatus==="service"?state="noMoreToday":coverage.end<=today?state="expired":state="unverified";let leaving=state==="leave"||state==="leaveNow",fromHere=hb.basis>hb.T&&primary!==null&&departsToday(primary),reachOf=e=>{let band=hb.band;if(!band||hb.otherEnd||!e.usable||e.retainUntil<=now||e.leaveBy>=now||!departsToday(e))return null;let slack=all.some(x=>x.usable&&x.sailing.serviceDate===e.sailing.serviceDate&&x.scheduled>e.scheduled)?0:LAST_BOAT_SLACK_MINUTES*6e4;return band.confident&&band.observedAt+band.reachMinutes*6e4>e.retainUntil+slack?"cannot":"tight"},lastMissed=all.filter(e=>e.usable&&e.leaveBy<now&&e.retainUntil>now).sort((a,b)=>b.leaveBy-a.leaveBy)[0]??null,missedReach=lastMissed?reachOf(lastMissed):null,missed=leaving||state==="noMoreToday"&&missedReach!==null?lastMissed:null,who=fromHere?"Leave here by":plan.placeLabel?`Leave ${plan.placeLabel} by`:"Leave by",notesWith=t=>{let notes2=[],p=primary;if(leaving)for(let e of all)e.sailing.status!=="scheduled"&&e.scheduled>now&&e.scheduled<p.scheduled&&notes2.push(e.sailing.status==="cancelled"?`${t(e.scheduled)} ferry cancelled`:`${t(e.scheduled)} ferry skips this stop`);if(missed){let est=missed.estimate==="fresh"&&missed.predicted!==missed.scheduled?` \xB7 est. ${t(missed.predicted)}`:"",ferry=`the ${t(missed.scheduled)} ferry`;missedReach==="tight"?notes2.push(`Might make ${ferry} if you leave now${est}`):missedReach==="cannot"?notes2.push(`Can't ${here.mode} to ${ferry} in time${est}`):hb.basis>hb.T&&departsToday(missed)?notes2.push(`Past your leave time for ${ferry}${est}`):notes2.push(`Past your usual leave time for ${ferry}${est}`)}if(leaving){if(p.estimate==="fresh"&&p.predicted!==p.scheduled)notes2.push(p.predicted>p.scheduled?`Estimated ${t(p.predicted)} departure \xB7 still leave by ${t(p.leaveBy)}`:`Estimated ${t(p.predicted)} departure \xB7 leave by ${t(p.leaveBy)}`);else if(p.estimate==="stale"){let observed=parseInstant(p.sailing.predictionObservedAt);notes2.push(`Estimate of ${t(p.predicted)} is ${Math.floor((now-observed)/6e4)} min old \xB7 using timetable`)}coverage===null&&notes2.push("Timetable coverage unknown")}return notes2},linesWith=t=>{if(leaving){let p=primary;return{detail:`${who} ${t(p.leaveBy)} \xB7 ${t(p.scheduled)} ferry`,next:second?.sailing.serviceDate===p.sailing.serviceDate?`Next option: leave ${t(second.leaveBy)}`:"Last boat of the day"}}if(state==="noMoreToday"||state==="noServiceToday"){let next=null;if(state==="noMoreToday"){let last=all.filter(e=>e.sailing.serviceDate===today&&e.sailing.status==="scheduled").sort((a,b)=>b.scheduled-a.scheduled)[0];next=last?`Last boat today was ${t(last.scheduled)}`:null}return{detail:primary?nextDetail(primary,today,tz,clock):noBoatsAhead(board,today),next}}return state==="expired"?{detail:`Verified timetable ended ${absoluteDate(addDays(coverage.end,-1))}`,next:"Check the operator for current times"}:{detail:primary?nextDetail(primary,today,tz,clock):"Coverage unknown \xB7 check the operator",next:null}},shown=ms=>clockTime(ms,tz,clock),heard=ms=>fullTime(ms,tz,clock),headline=leaving?headlineFor(secondsUntil(primary.leaveBy,now),primary.leaveBy,tz,clock):state==="noMoreToday"?"No more boats today":state==="noServiceToday"?"No boats today":state==="expired"?"Timetable expired":"Timetable unverified",{detail,next:nextLine}=linesWith(shown),notes=notesWith(shown),zoneNote=deviceTimeZone!==tz?`Times in ${zoneName(tz,now)}`:null,said=s=>s.replaceAll(" \xB7 ",", "),spokenNotes=notesWith(heard).map(said),parts;if(leaving){let p=primary;parts=[spokenHeadline(secondsUntil(p.leaveBy,now),p.leaveBy,tz,clock),`${who} ${heard(p.leaveBy)} for the ${heard(p.scheduled)} ferry`,second?.sailing.serviceDate===p.sailing.serviceDate?`Next option: leave at ${heard(second.leaveBy)}`:"Last boat of the day",...spokenNotes]}else{let h=linesWith(heard);parts=[headline,said(h.detail),...h.next?[h.next]:[],...spokenNotes]}zoneNote&&parts.push(zoneNote);let spoken=`${parts.join(". ")}.`,rows=all.filter(e=>e.retainUntil>now).map(e=>{let reach=reachOf(e),words=rowStatus(e,now,board,clock,reach&&here?{kind:reach,mode:here.mode}:null);return{sailingId:e.sailing.id,...words,reach}}),reachShown=rows.some(r=>r.reach!==null),footnote=[],bandShown=!1,locationShown=!1,fromHereLabel=!1;if(fromHere&&here&&hb.held){let{current,label}=heldLabel(hb,here,tz,clock);footnote.push(segment("plan",`${label.text} + ${plan.marginMinutes} min margin`,`${label.spoken}, plus ${minutesOf(plan.marginMinutes)} margin`)),bandShown=locationShown=!0,fromHereLabel=current}else{let typed=footnotePlan(plan);if(footnote.push(segment("plan",typed.text,typed.spoken)),here&&hb.band&&reachShown){let label=bandLabel(hb.band,here.mode,null,tz,clock);footnote.push(segment("here",label.text,label.spoken)),bandShown=locationShown=!0}else here?.status==="off"&&hb.near&&hb.held===null&&here.offReason!==null&&NO_ESTIMATE_REASONS.has(here.offReason)&&(footnote.push(segment("here","no estimate from here","No estimate from here")),locationShown=!0)}footnote.push(segment("operator",null,null)),bandShown&&footnote.push(attributionSegment()),footnote.push(...demoSegments(here,locationShown,bandShown));let refreshAt=[];for(let e of all){let expiry=estimateExpiry(e);expiry!==null&&refreshAt.push(expiry)}return here&&hb.band&&(reachShown||fromHereLabel)&&refreshAt.push(hb.band.observedAt+TRAVEL_LIMITS[here.mode].maxAgeSeconds*1e3+1),here&&!hb.near&&hb.typedPrimary&&departsToday(hb.typedPrimary)&&refreshAt.push(hb.typedPrimary.effectiveDeparture-HERE_HORIZON_MINUTES*6e4),{state,timeZone:tz,primary:primary?{sailingId:primary.sailing.id,leaveBy:primary.leaveBy,secondsRemaining:secondsUntil(primary.leaveBy,now),sailing:primary.sailing}:null,next:second?{sailingId:second.sailing.id,leaveBy:second.leaveBy,sailing:second.sailing}:null,missed:missed?{sailingId:missed.sailing.id,sailing:missed.sailing}:null,estimate:primary?primary.estimate:"none",text:{headline,detail,next:nextLine,notes,zoneNote},spoken,footnote,rows,refreshAt}}function nextDetail(p,today,tz,clock){let depDay=localDate(p.scheduled,tz),leaveDay=localDate(p.leaveBy,tz),leavePrefix=leaveDay===depDay?"":`${dayLabel(leaveDay,today)} `;return`Next: ${dayLabel(depDay,today)} ${fullTime(p.scheduled,tz,clock)} ferry \xB7 leave by ${leavePrefix}${fullTime(p.leaveBy,tz,clock)}`}function noBoatsAhead(board,today){let after=board.dates.filter(d=>d.date>today).sort((a,b)=>a.date<b.date?-1:1),verified=s=>s==="service"||s==="noService";if(after.length===0||!verified(after[0].status))return"No verified timetable for tomorrow yet";let k=0;for(;k<after.length&&verified(after[k].status);)k++;return k===after.length?k===1?"No boats tomorrow":`No boats in the next ${k} days`:`No verified timetable after ${absoluteDate(after[k-1].date)}`}function rowDay(departure,now,timeZone){let day=dayLabel(localDate(departure,timeZone),localDate(now,timeZone));return day==="today"?null:day}var NAMES={morning:"MORNING",evening:"EVENING"};function directionCaption(choice,timeZone,clock){let name=NAMES[choice.direction];return choice.overrideExpiresAt!==null?`${name} \xB7 UNTIL ${clockTime(choice.overrideExpiresAt,timeZone,clock)}`:choice.inWindow?`${name} \xB7 AUTOMATIC`:`${name} \xB7 OUTSIDE COMMUTE HOURS`}return __toCommonJS(study_b_engine_entry_exports);})();
+// ENGINE:END
+</script>
+<script>
+"use strict";
+const E = window.WBEngine;
+const TZ = "America/Los_Angeles";
+const CLOCK = "h12";
+const MON = "2026-12-07";
+const DAY0 = "2026-12-08";
+const DAY1 = "2026-12-09";
+const pad = (n) => String(n).padStart(2, "0");
+const iso = (date, h, m, s = 0) => `${date}T${pad(h)}:${pad(m)}:${pad(s)}-08:00`;
+const atOn = (date, h, m, s = 0) => Date.parse(iso(date, h, m, s));
+const at = (h, m, s = 0) => atOn(DAY0, h, m, s);
+const isoFromMs = (ms) => `${new Date(ms - 8 * 3600e3).toISOString().slice(0, 19)}-08:00`;
+const T0 = at(16, 10);
+const T1 = at(17, 25);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+// ---- PROPOSED (spec-draft §2.2, §4, §10.6, as amended here). Not in the engine yet.
+const BOARDING_LEAD_MINUTES = 10; // UNVERIFIED, owner-stated 2026-12-06: "Boats usually start boarding ten minutes before departure (not always)"
+const BOARDING_LEAD_MINUTES_BY_ROUTE = { 77075: null }; // PENDING owner question 4: no boarding phase for the water shuttle until answered
+const TRACK_MIN_WINDOW_MINUTES = 60;
+const TRACK_LEAD_ROOM_MINUTES = 20; // W = max(60, ceil10(T + 20))
+const boardingLabel = (dep) => `${E.clockTime(dep, TZ, CLOCK)} likely boarding`; // PROPOSED engine string track.boarding.label
+const boardingSentence = (dep) => `The ${E.fullTime(dep, TZ, CLOCK)} ferry is likely boarding`; // PROPOSED, inside the spoken summary
+const WS_RULE2_FROM = /Past your usual leave time for /g; // PROPOSED for Woodstock: no "usual" (woodstock.md); the engine's existing from-here wording
+const WS_RULE2_TO = "Past your leave time for ";
+
+// ---- Layout (points). The panel is the screen width minus 2 × 16. --------
+function geom(sw) {
+  const FW = sw - 32;
+  const X_DOCK = FW - 72; // the v3 resting boat's centre (52 pt from the trailing edge)
+  return { sw, FW, X_START: 42, X_DOCK, BOW: X_DOCK + 19, OFF_RIGHT: FW + 24 };
+}
+const BOAT_TOP = -9; // v3: the docked boat's top, 9 pt above the wave box
+const LABEL_LIFT = 15; // the label's bottom, above the wave box (boat top 9 + bob 1 + 5 pt air)
+const TICK_HIDE = 24; // within 24 pt of the dock, the dock is the mark
+const OVERLAP_DROP = 24; // closer than this to a higher-priority boat: not drawn
+const BOB_AMP = 1; // ±1 pt
+const BOB_PERIOD = 7; // seconds
+const LAG = { primary: 0, rest: 0, pastLeave: Math.PI / 2, next: Math.PI };
+const WIDEST_LABEL = "12:55 likely boarding";
+
+// ---- Easing --------------------------------------------------------------
+function bezier(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+  const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const sx = (t) => ((ax * t + bx) * t + cx) * t;
+  const sy = (t) => ((ay * t + by) * t + cy) * t;
+  return (x) => {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; if (sx(mid) < x) lo = mid; else hi = mid; }
+    return sy((lo + hi) / 2);
+  };
+}
+const EASE = { step: bezier(0.45, 0, 0.55, 1), decel: bezier(0, 0, 0.2, 1), accel: bezier(0.4, 0, 1, 1), inout: bezier(0.42, 0, 0.58, 1), out: bezier(0, 0, 0.58, 1) };
+const C = (v) => ({ end: 0, val: () => v });
+const A = (from, to, t0, dur, ease) => ({ end: t0 + dur, val(t) { if (t <= t0) return from; if (t >= t0 + dur) return to; return from + (to - from) * ease((t - t0) / dur); } });
+const J = (from, to, t0) => ({ end: t0, val: (t) => (t < t0 ? from : to) });
+const FADE_SWAP = (from, t0) => ({ end: t0 + 400, val(t) { const e = t - t0; return e < 200 ? from * (1 - EASE.inout(clamp(e / 200, 0, 1))) : EASE.inout(clamp((e - 200) / 200, 0, 1)); } });
+
+// ---- The wave: tokens.md's path, periodic every 200 of its 390 units ------
+// Each half is a cubic with x controls at 0, 40, 60, 100 and flat ends, so y
+// is a smoothstep of the curve parameter. Phase 0 is the v3 wave. The phase
+// grows, and the path moves RIGHT by it: the swell rolls toward the dock.
+function halfT(q) {
+  let t = q / 100;
+  for (let i = 0; i < 6; i++) t -= (120 * t - 60 * t * t + 40 * t * t * t - q) / (120 - 120 * t + 120 * t * t);
+  return clamp(t, 0, 1);
+}
+function periodicY(p) {
+  const q = ((p % 200) + 200) % 200;
+  const t = halfT(q < 100 ? q : q - 100);
+  const s = 3 * t * t - 2 * t * t * t;
+  return q < 100 ? 22 - 8 * s : 14 + 8 * s;
+}
+const waveAt = (g, x, ph) => periodicY((x * 390) / g.FW - ph);
+let WAVE_D = "M-400 22";
+for (let x = -400; x < 800; x += 200) WAVE_D += ` C${x + 40} 22 ${x + 60} 14 ${x + 100} 14 C${x + 140} 14 ${x + 160} 22 ${x + 200} 22`;
+
+// ---- Glyphs --------------------------------------------------------------
+const HULL = "M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z";
+const FUNNEL = "M42 32h11l5 8H47z";
+const DASH = "M7 74h17l-2 3H5z";
+const LATER = "M25 64H65L75 60L67 75Q66 77 63 77H31Z"; // a later sailing: a small hull outline on the waterline, never the vessel glyph
+const MARK = `<svg viewBox="0 30 100 50" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${HULL}"/><path fill="currentColor" d="${FUNNEL}"/><path fill="var(--accent)" d="${DASH}"/></svg>`;
+const GEAR = `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M10.32 5L10.61 2.7A9.4 9.4 0 0 1 13.39 2.7L13.68 5A7.2 7.2 0 0 1 15.76 5.86L17.59 4.44A9.4 9.4 0 0 1 19.56 6.41L18.14 8.24A7.2 7.2 0 0 1 19 10.32L21.3 10.61A9.4 9.4 0 0 1 21.3 13.39L19 13.68A7.2 7.2 0 0 1 18.14 15.76L19.56 17.59A9.4 9.4 0 0 1 17.59 19.56L15.76 18.14A7.2 7.2 0 0 1 13.68 19L13.39 21.3A9.4 9.4 0 0 1 10.61 21.3L10.32 19A7.2 7.2 0 0 1 8.24 18.14L6.41 19.56A9.4 9.4 0 0 1 4.44 17.59L5.86 15.76A7.2 7.2 0 0 1 5 13.68L2.7 13.39A9.4 9.4 0 0 1 2.7 10.61L5 10.32A7.2 7.2 0 0 1 5.86 8.24L4.44 6.41A9.4 9.4 0 0 1 6.41 4.44L8.24 5.86A7.2 7.2 0 0 1 10.32 5Z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const BELL = `<svg width="1.2em" height="1.2em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>`;
+const FLIP = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v15M3.5 15.5 7 19l3.5-3.5M17 20V5M13.5 8.5 17 5l3.5 3.5"/></svg>`;
+const CHEVRON = `<svg width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5 6.5 6.5 1.5 11.5"/></svg>`;
+const INFO = `<svg class="ig" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 10.5v6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.3" r="1.35" fill="currentColor"/></svg>`;
+const BOAT_INNER = `<svg width="40" height="20" viewBox="0 30 100 50" overflow="visible">
+<g class="solid"><path class="hull" fill-rule="evenodd" d="${HULL}"/><path class="hull" d="${FUNNEL}"/><path class="dash" d="${DASH}"/></g>
+<g class="outline"><path fill-rule="evenodd" d="${HULL}"/><path d="${FUNNEL}"/><path class="dash" d="${DASH}"/></g>
+<g class="later"><path d="${LATER}"/></g></svg>`;
+
+// ---- Study data (synthetic: every footnote says "Demo timetable") --------
+const TERM = {
+  sf: { id: "sf-ferry-building", name: "San Francisco Ferry Building", shortName: "San Francisco" },
+  sea: { id: "alameda-seaplane", name: "Alameda Seaplane Lagoon Ferry Terminal", shortName: "Alameda Seaplane" },
+  bohol: { id: "alameda-bohol-circle", name: "Alameda Bohol Circle Dock", shortName: "Alameda Bohol Circle" },
+  jls: { id: "jack-london-water-shuttle", name: "Jack London Square Water Shuttle Dock", shortName: "Jack London Water Shuttle" },
+};
+const every = (h0, m0, h1, m1, step) => {
+  const out = [];
+  for (let t = h0 * 60 + m0; t <= h1 * 60 + m1; t += step) out.push([Math.floor(t / 60), t % 60]);
+  return out;
+};
+const walk = (a, m, place) => ({ accessMinutes: a, marginMinutes: m, placeLabel: place, mode: "walk", parkingMinutes: null, ownMinutes: true, accessTo: "terminal" });
+const drive = (a, m, place) => ({ accessMinutes: a, marginMinutes: m, placeLabel: place, mode: "drive", parkingMinutes: null, ownMinutes: true, accessTo: "terminal" });
+const browse = (a, m) => ({ accessMinutes: a, marginMinutes: m, placeLabel: null, mode: null, parkingMinutes: null, ownMinutes: false, accessTo: "terminal" });
+const dock = (a, m) => ({ accessMinutes: a, marginMinutes: m, placeLabel: null, mode: null, parkingMinutes: null, ownMinutes: true, accessTo: "dock" });
+const EVENING_WB = [[17, 20], [18, 5], [19, 0], [20, 10]];
+const ROUTES = {
+  wb: [
+    { from: TERM.sf, to: TERM.sea, routeId: "FX", ride: 25, plan: walk(15, 5, "work"), tomorrow: [[7, 10], [8, 40]],
+      choice: { direction: "evening", from: "sf-ferry-building", to: "alameda-seaplane", inWindow: true, overridden: false, overrideExpiresAt: null, nextAutoChange: at(19, 30) } },
+    { from: TERM.sea, to: TERM.sf, routeId: "FX", ride: 25, plan: walk(10, 5, "home"), tomorrow: [[6, 30], [7, 45]],
+      choice: { direction: "morning", from: "alameda-seaplane", to: "sf-ferry-building", inWindow: false, overridden: true, overrideExpiresAt: at(19, 30), nextAutoChange: at(19, 30) } },
+  ],
+  ws: [
+    { from: TERM.bohol, to: TERM.jls, labels: ["Alameda Landing", "Jack London Square"], routeId: "77075", ride: 7, plan: dock(8, 2), tomorrow: [[7, 20], [7, 42]] },
+    { from: TERM.jls, to: TERM.bohol, labels: ["Jack London Square", "Alameda Landing"], routeId: "77075", ride: 7, plan: dock(6, 2), tomorrow: [[7, 31], [7, 53]] },
+  ],
+};
+// Per scene, per brand, per direction: the sailings today (and an optional plan or location). Missing entries fall back to the evening.
+const SCENES = {
+  evening: { wb: [{ times: EVENING_WB }, { times: [[16, 50], [17, 35], [18, 30], [19, 40]] }], ws: [{ times: every(15, 30, 21, 30, 22) }, { times: every(15, 41, 21, 41, 22) }] },
+  close: { wb: [{ times: [[17, 20], [17, 35], [18, 5], [19, 0], [20, 10]] }] },
+  lastboat: { wb: [{ times: [[17, 20]] }, { times: [[16, 50], [17, 35]] }], ws: [{ times: every(15, 30, 17, 20, 22) }, { times: every(15, 41, 17, 31, 22) }] },
+  longtrip: { wb: [{ times: [[16, 35], ...EVENING_WB], plan: drive(60, 10, "work") }] },
+  here: { wb: [{ times: EVENING_WB, plan: browse(10, 5), here: true }] },
+  shortwalk: { wb: [{ times: EVENING_WB, plan: walk(3, 2, "work") }] },
+  monday: { ws: [{ monday: true }, { monday: true }] }, // Woodstock's quiet Monday (Mon Dec 7): no service today
+  expired: {},
+};
+const boards = new Map();
+function dataFor(brand, dir, scene) {
+  const r = ROUTES[brand][dir];
+  const sc = SCENES[scene] ?? SCENES.evening;
+  const spec = (sc[brand] && sc[brand][dir]) ?? SCENES.evening[brand][dir];
+  const key = `${brand}:${dir}:${scene}`;
+  let b = boards.get(key);
+  if (!b) {
+    const expired = scene === "expired";
+    const monday = !!spec.monday;
+    const today = monday ? MON : DAY0;
+    const tomorrow = monday ? DAY0 : DAY1;
+    const sail = (date, [h, m]) => ({
+      id: `study:${date}:${r.routeId}:${pad(h)}${pad(m)}:${r.from.id}:${r.to.id}`,
+      serviceDate: date, tripId: `${r.routeId}-${pad(h)}${pad(m)}`, routeId: r.routeId,
+      scheduledDeparture: iso(date, h, m), scheduledArrival: isoFromMs(Date.parse(iso(date, h, m)) + r.ride * 60000),
+      predictedDeparture: null, predictionObservedAt: null, status: "scheduled", boarding: "normal", alighting: "normal", alertIds: [],
+    });
+    const todayTimes = monday ? [] : spec.times;
+    const tomorrowTimes = monday ? SCENES.evening[brand][dir].times : r.tomorrow;
+    b = {
+      apiVersion: 1, region: "sfbay", timeZone: TZ, from: r.from, to: r.to, generatedAt: "2026-12-01T00:00:00Z",
+      schedule: {
+        version: "study-b", synthetic: true,
+        source: { id: "study", name: "WhenBoat motion study B (synthetic, not a real timetable)", feedVersion: "study-b", url: null },
+        coverage: expired ? { start: "2026-09-07", end: "2026-12-08" } : { start: "2026-11-02", end: "2027-03-01" },
+      },
+      realtime: { status: "none", observedAt: null, fetchedAt: null },
+      dates: [today, tomorrow].map((date, i) => ({ date, status: expired ? "notCovered" : monday && i === 0 ? "noService" : "service" })),
+      sailings: expired ? [] : [...todayTimes.map((t) => sail(today, t)), ...tomorrowTimes.map((t) => sail(tomorrow, t))],
+      alerts: [],
+    };
+    boards.set(key, b);
+  }
+  const plan = spec.plan ?? r.plan;
+  // A demo walk band (as the fixtures' here-tight / here-cannot): 11–21 min, reach 6, a fresh fix every second.
+  const hereAt = spec.here ? (now) => {
+    const band = { loMinutes: 11, hiMinutes: 21, reachMinutes: 6, observedAt: now, confident: true };
+    return { mode: "walk", status: "band", offReason: null, band, other: null,
+             held: { key: { terminal: r.from.id, mode: "walk", T: plan.accessMinutes }, basisMinutes: 21, band }, demo: { table: false, location: true } };
+  } : () => null;
+  return { route: r, board: b, plan, hereAt };
+}
+
+// ---- PROPOSED: the track (spec-draft §2.2–§4 as amended; engine-shaped) ---
+const windowMinutes = (T) => Math.max(TRACK_MIN_WINDOW_MINUTES, Math.ceil((T + TRACK_LEAD_ROOM_MINUTES) / 10) * 10);
+const boardingLead = (routeId) => (routeId in BOARDING_LEAD_MINUTES_BY_ROUTE ? BOARDING_LEAD_MINUTES_BY_ROUTE[routeId] : BOARDING_LEAD_MINUTES);
+const usable = (s) => s.status === "scheduled" && s.boarding !== "none" && s.alighting !== "none";
+function proposedTrack(ans, board, plan, now) {
+  const W0 = windowMinutes(plan.accessMinutes + plan.marginMinutes);
+  if (ans.state === "expired" || ans.state === "unverified") return { mode: "rest", W: W0, leaveMarkMinutes: null, boats: [], boarding: null, labelPossible: false };
+  const W = W0;
+  const leaving = ans.state === "leave" || ans.state === "leaveNow";
+  const byId = new Map(board.sailings.map((s) => [s.id, s]));
+  const boatOf = (s, role, reach = null, noted = false) => {
+    const dep = Date.parse(s.scheduledDeparture); // effectiveDeparture: no estimates in this study
+    const B = boardingLead(s.routeId);
+    const boardingStart = dep - (B ?? 0) * 60000;
+    const departsAt = dep; // retainUntil
+    if (now >= departsAt) return null;
+    const minutesToDock = Math.min(W, Math.max(0, Math.floor((boardingStart - now) / 60000)));
+    const phase = B !== null && now >= boardingStart ? "boarding" : "approaching";
+    return { sailingId: s.id, role, phase, minutesToDock, progress: 1 - minutesToDock / W, boardingStart, departsAt, dep, reach, noted };
+  };
+  const boats = [];
+  // In port, past its leave-by: exactly the rows' set (usable, leaveBy < now < retainUntil).
+  for (const r of ans.rows) {
+    const s = byId.get(r.sailingId);
+    if (!s || !usable(s)) continue;
+    if (r.reach === null && r.status !== "past leave time") continue; // still catchable
+    boats.push(boatOf(s, "pastLeave", r.reach, ans.missed?.sailingId === r.sailingId));
+  }
+  if (leaving && ans.primary) boats.push(boatOf(ans.primary.sailing, "primary"));
+  if (leaving && ans.next) { const n = boatOf(ans.next.sailing, "next"); if (n && n.minutesToDock < W) boats.push(n); }
+  const list = boats.filter(Boolean).sort((a, b) => a.dep - b.dep);
+  const p = list.find((b) => b.role === "primary");
+  let leaveMarkMinutes = null;
+  if (leaving && p) {
+    const m = Math.round((p.boardingStart - ans.primary.leaveBy) / 60000); // T_eff − B, whole
+    leaveMarkMinutes = m >= W ? null : Math.max(0, m);
+  }
+  // The label: the first boarding boat in departure order. In noMoreToday / noServiceToday only with a reach class.
+  const may = (b) => leaving || b.reach !== null;
+  const bb = list.find((b) => b.phase === "boarding" && may(b));
+  const hasLead = board.sailings.length > 0 && boardingLead(board.sailings[0].routeId) !== null;
+  return {
+    mode: "countdown", W, leaveMarkMinutes, boats: list,
+    boarding: bb ? { sailingId: bb.sailingId, label: boardingLabel(bb.dep), spoken: boardingSentence(bb.dep) } : null,
+    labelPossible: hasLead && (leaving || list.some((b) => b.role === "pastLeave" && b.reach !== null)),
+  };
+}
+/** The engine's spoken summary (Woodstock: the proposed rule-2 wording) plus the PROPOSED sentence, after the notes and before the zone note. */
+function heardOf(ans, tr, brand) {
+  let engine = ans.spoken;
+  let wsProposed = false;
+  if (brand === "ws") { const f = engine.replace(WS_RULE2_FROM, WS_RULE2_TO); wsProposed = f !== engine; engine = f; }
+  const proposed = tr.boarding ? tr.boarding.spoken : null;
+  let tail = "";
+  const z = ans.text.zoneNote;
+  if (proposed && z && engine.endsWith(`. ${z}.`)) { engine = engine.slice(0, -(z.length + 3)) + "."; tail = ` ${z}.`; }
+  const text = proposed ? `${engine.slice(0, -1)}. ${proposed}.${tail}` : engine;
+  let html = esc(text);
+  if (wsProposed) html = html.replaceAll(esc(WS_RULE2_TO.trim()), `<span class="proposed">${esc(WS_RULE2_TO.trim())}</span>`);
+  if (proposed) html = html.replace(esc(`${proposed}.`), `<span class="proposed">${esc(`${proposed}.`)}</span>`);
+  return { text, html };
+}
+
+// ---- Contrast (WCAG 2.x), for the accessibility captions ---------------------
+const TOK = {
+  "wb-light": { panel: "#F3F8FE", ink2: "#5B6B82", wave: "#1B6CD8", waveOp: 0.7, boat: "#0B2545" },
+  "wb-dark": { panel: "#0D2038", ink2: "#93A6C0", wave: "#6EAEFF", waveOp: 0.7, boat: "#EAF2FF" },
+  "wb-light-hc": { panel: "#EEF5FE", ink2: "#33445C", wave: "#0B4FA8", waveOp: 1, boat: "#04152B" },
+  "wb-dark-hc": { panel: "#0A1A30", ink2: "#C9D6E8", wave: "#9CC8FF", waveOp: 1, boat: "#FFFFFF" },
+  "ws-light": { panel: "#EEF3F9", ink2: "#525C6C", wave: "#4A78B8", waveOp: 1, boat: "#FFC93C", edge: "#0B1626" },
+  "ws-dark": { panel: "#13243B", ink2: "#9DAABD", wave: "#5E8DCC", waveOp: 1, boat: "#FFC93C" },
+  "ws-light-hc": { panel: "#E8EEF6", ink2: "#3A4352", wave: "#2C5A99", waveOp: 1, boat: "#FFC93C", edge: "#050B14" },
+  "ws-dark-hc": { panel: "#0B1626", ink2: "#C3CDDB", wave: "#8DB4E8", waveOp: 1, boat: "#FFD34F" },
+};
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+const lum = (h) => { const [r, g, b] = rgb(h).map(lin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const mixHex = (fg, bg, a) => `#${rgb(fg).map((c, i) => Math.round(c * a + rgb(bg)[i] * (1 - a)).toString(16).padStart(2, "0")).join("")}`;
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+function contrastCaption(key) {
+  const t = TOK[key];
+  const r = (c) => `${ratio(c, t.panel).toFixed(1)}:1`;
+  const fade = key.endsWith("-hc") ? 0.6 : 0.45;
+  const boat = t.edge ? `boat edge ${r(t.edge)} (yellow fill ${r(t.boat)})` : `boat ${r(t.boat)}`;
+  const faded = mixHex(t.ink2, t.panel, fade);
+  const fadedNote = ratio(faded, t.panel) < 3 ? " (supplementary: the note says it in words)" : "";
+  return `On the panel: tick, pier, outline boat, later-sailing mark and label (ink2) ${r(t.ink2)} · faded outline (Can't walk) ${r(faded)}${fadedNote} · ${boat} · wave ${r(mixHex(t.wave, t.panel, t.waveOp))}${t.waveOp < 1 ? " (decorative)" : ""}.`;
+}
+
+// ---- Global study state ------------------------------------------------
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
+const RM_QUERY = matchMedia("(prefers-reduced-motion: reduce)");
+const S = {
+  sched: at(16, 48), playing: false, speed: 60, scene: "evening", dir: 0,
+  rm: RM_QUERY.matches, lowPower: false, wave: store.get("wb-study-b-wave") !== "off", drift: 60,
+  sw: 390, ts: "default", hc: false, wsLight: false,
+  shoot: location.hash === "#shoot",
+};
+const live = [];
+let UID = 0;
+const svgEl = (tag, attrs = {}) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+const fade = (el) => el && el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease-in-out" });
+let measureCtx = null;
+function textWidth(text, px) {
+  measureCtx = measureCtx ?? document.createElement("canvas").getContext("2d");
+  measureCtx.font = `500 ${px}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+  return measureCtx.measureText(text).width;
+}
+
+// ---- One answer panel (a live phone, or a still in a sheet) ---------------
+class Panel {
+  constructor(root, o) {
+    this.root = root;
+    this.brand = o.brand;
+    this.live = o.live;
+    this.hc = !!o.hc;
+    this.ts = o.ts ?? "default";
+    this.g = geom(o.sw ?? 390);
+    this.wave0 = waveAt(this.g, this.g.X_DOCK, 0);
+    this.uid = ++UID;
+    const q = (s) => root.querySelector(s);
+    this.el = {
+      status: q(".st-time"), caption: q(".cap"), from: q(".from-name"), to: q(".to-name"), stops: q(".stops-x"), flip: q(".flip"), seg: root.querySelectorAll(".seg"),
+      atext: q(".atext"), sr: q(".sr"), lead: q(".lead"), big: q(".big"), head: q(".head"), detail: q(".detail"), next: q(".next"), notes: q(".notes"),
+      remind: q(".remind"), answer: q(".answer"), rows: q(".rows"), footnote: q(".footnote"), foot: q(".foot"),
+    };
+    this.buildFoot();
+    this.boats = new Map();
+    this.amb = { k: 0, phase: 0, bobT: 0 };
+    this.visible = true;
+    this.until = 0;
+    this.ent = null;
+    this.dirty = true;
+    this.lastDraw = -1e9;
+    this.drawLog = [];
+    this.textKey = null;
+    this.routeKey = null;
+    this.tk = { x: C(0), op: C(0), target: null };
+    this.pierOp = C(0);
+    this.tr = null;
+  }
+
+  buildFoot() {
+    const f = this.el.foot;
+    const { FW, BOW } = this.g;
+    f.innerHTML = `<svg class="footsvg" aria-hidden="true" focusable="false">
+      <defs><clipPath id="draw-${this.uid}"><rect class="cliprect" x="-12" y="-40" width="${FW + 24}" height="140"/></clipPath></defs>
+      <g clip-path="url(#draw-${this.uid})"><svg x="0" y="0" width="${FW}" height="34" viewBox="0 0 390 34" preserveAspectRatio="none" overflow="visible"><path class="wavepath" d="${WAVE_D}"/></svg></g>
+      <line class="ltick" x1="0" y1="0" x2="0" y2="0" opacity="0"/>
+      <g class="boats"></g>
+      <g class="pier" opacity="0">
+        <line class="halo" x1="${BOW + 6}" y1="2" x2="${BOW + 6}" y2="24"/><line class="halo" x1="${BOW + 18}" y1="2" x2="${BOW + 18}" y2="24"/><line class="halo" x1="${BOW + 3}" y1="2" x2="${BOW + 21}" y2="2"/>
+        <line class="ln deck" x1="${BOW + 3}" y1="2" x2="${BOW + 21}" y2="2"/><line class="ln pile" x1="${BOW + 6}" y1="2" x2="${BOW + 6}" y2="24"/><line class="ln pile" x1="${BOW + 18}" y1="2" x2="${BOW + 18}" y2="24"/>
+      </g>
+    </svg><div class="blabel" style="right:${FW - BOW}px;max-width:${BOW - 22}px"></div>`;
+    Object.assign(this.el, { wave: f.querySelector(".wavepath"), clip: f.querySelector(".cliprect"), tick: f.querySelector(".ltick"), boatsG: f.querySelector(".boats"), pier: f.querySelector(".pier"), label: f.querySelector(".blabel") });
+  }
+
+  xFor(m, W) { const g = this.g; return g.X_DOCK - (m / W) * (g.X_DOCK - g.X_START); }
+
+  update(inp, ctx, t) {
+    const d = dataFor(this.brand, inp.dir, inp.scene);
+    const now = inp.sched;
+    const ans = E.computeAnswer({ board: d.board, now, plan: d.plan, here: d.hereAt(now), deviceTimeZone: TZ, clock: CLOCK });
+    const tr = proposedTrack(ans, d.board, d.plan, now);
+    this.ans = ans;
+    this.tr = tr;
+    this.renderRoute(d.route, inp.dir, ctx);
+    this.renderText(ans, tr, now, ctx);
+    this.renderRows(ans, d.board, now, ctx);
+    this.reconcile(tr, now, inp.prev, ctx, t);
+    this.renderMarks(tr, ctx, t);
+    this.renderLabel(tr);
+    this.layoutLane(ans, tr);
+    this.dirty = true;
+  }
+
+  renderRoute(route, dir, ctx) {
+    const key = `${this.brand}:${dir}`;
+    if (this.routeKey === key) return;
+    const first = this.routeKey === null;
+    this.routeKey = key;
+    if (this.brand === "wb") {
+      if (this.el.caption) this.el.caption.textContent = `${E.directionCaption(route.choice, TZ, CLOCK)} · From`;
+      if (this.el.from) { this.el.from.textContent = route.from.name; this.el.to.textContent = route.to.name; }
+      if (this.el.flip) this.el.flip.classList.toggle("turned", dir === 1);
+    } else {
+      this.el.seg.forEach((s, i) => { s.classList.toggle("on", i === dir); s.setAttribute("aria-checked", String(i === dir)); });
+      if (this.el.from) { this.el.from.textContent = route.labels[0]; this.el.to.textContent = route.labels[1]; }
+    }
+    if (!first && ctx.kind === "flip" && !S.rm) fade(this.el.stops);
+  }
+
+  renderText(ans, tr, now, ctx) {
+    const tx = ans.text;
+    const leaving = ans.state === "leave" || ans.state === "leaveNow";
+    const m = /^Leave in (.+)$/.exec(tx.headline);
+    this.el.lead.hidden = !m;
+    this.el.big.hidden = !m;
+    this.el.head.hidden = !!m;
+    if (m) this.el.big.innerHTML = esc(m[1]).replace(/(\d+) (hr|min)/g, '<span class="n">$1</span><span class="u">$2</span>');
+    else { this.el.head.textContent = tx.headline; this.el.head.classList.toggle("now", ans.state === "leaveNow"); }
+    // The detail breaks at its dot and drops it there when it can't fit (DotSeparatedText).
+    const parts = tx.detail.split(" · ");
+    const d = this.el.detail;
+    d.innerHTML = parts.length === 2 ? `<span class="part">${esc(parts[0])}</span><i aria-hidden="true"> · </i><span class="part">${esc(parts[1])}</span>` : esc(tx.detail);
+    d.classList.remove("wrap");
+    d.style.whiteSpace = "nowrap";
+    if (parts.length === 2 && d.scrollWidth > d.clientWidth + 1) d.classList.add("wrap");
+    d.style.whiteSpace = "";
+    this.el.next.hidden = !tx.next;
+    this.el.next.textContent = tx.next ?? "";
+    const note = (n) => {
+      if (this.brand !== "ws") return esc(n);
+      const f = n.replace(WS_RULE2_FROM, WS_RULE2_TO);
+      return f === n ? esc(n) : `<span class="proposed">${esc(f)}</span>`;
+    };
+    this.el.notes.innerHTML = tx.notes.map((n) => `<p class="note">${INFO}<span>${note(n)}</span></p>`).join("");
+    this.el.remind.hidden = !leaving;
+    this.el.answer.classList.toggle("quiet", !leaving);
+    const heard = heardOf(ans, tr, this.brand);
+    this.heard = heard;
+    this.el.sr.textContent = heard.text;
+    if (this.el.status) this.el.status.textContent = E.clockTime(now, TZ, CLOCK);
+    if (this.el.footnote) this.el.footnote.textContent = [...ans.footnote.filter((s) => s.text).map((s) => s.text), "Demo timetable"].join(" · ");
+    if (this.heardEl) this.heardEl.innerHTML = `<b>VoiceOver:</b> ${heard.html}`;
+    const key = `${ans.state}|${ans.primary ? ans.primary.sailingId : ""}`;
+    const changed = this.textKey !== null && key !== this.textKey;
+    this.textKey = key;
+    if ((changed || ctx.kind === "flip") && ctx.kind !== "static" && !S.rm) fade(this.el.atext);
+  }
+
+  renderRows(ans, board, now, ctx) {
+    const box = this.el.rows;
+    if (!box) return;
+    const list = ans.rows.slice(0, 3).map((r) => {
+      const s = board.sailings.find((x) => x.id === r.sailingId);
+      const dep = Date.parse(s.scheduledDeparture);
+      return { id: r.sailingId, time: E.clockTime(dep, TZ, CLOCK), day: E.rowDay(dep, now, TZ), status: r.status, sel: ans.primary && ans.primary.sailingId === r.sailingId, past: r.status === "past leave time" || r.reach !== null };
+    });
+    const inner = (r) => `<b>${esc(r.time)}${r.day ? `<span class="day">${esc(r.day)}</span>` : ""}</b><span class="st">${esc(r.status)}</span><span></span>`;
+    const cls = (r) => `r${r.sel ? " sel" : ""}${r.past ? " past" : ""}`;
+    const make = (r) => { const el = document.createElement("div"); el.className = cls(r); el.dataset.id = r.id; el.innerHTML = inner(r); return el; };
+    const animate = ctx.kind === "natural" && !S.rm;
+    if (!animate) {
+      box.replaceChildren(...list.map(make));
+      if (ctx.kind === "flip" && !S.rm) fade(box);
+      return;
+    }
+    // A boat leaves: its row fades (200 ms), then the rows below close up (250 ms); a new row fades in at the end.
+    const want = new Set(list.map((r) => r.id));
+    for (const el of [...box.children]) {
+      if (el.dataset.leaving || want.has(el.dataset.id)) continue;
+      el.dataset.leaving = "1";
+      const h = el.offsetHeight;
+      el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: "ease-in-out", fill: "forwards" });
+      el.animate([{ height: `${h}px`, minHeight: "0px" }, { height: "0px", minHeight: "0px", borderBottomWidth: "0px" }], { duration: 250, delay: 200, easing: "ease-in-out", fill: "forwards" });
+      setTimeout(() => el.remove(), 460);
+    }
+    for (const r of list) {
+      const el = [...box.children].find((c) => c.dataset.id === r.id && !c.dataset.leaving);
+      if (el) { el.className = cls(r); const html = inner(r); if (el.innerHTML !== html) el.innerHTML = html; }
+      else { const n = make(r); box.appendChild(n); n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 450, easing: "ease-in-out", fill: "backwards" }); }
+    }
+  }
+
+  makeBoat(id) {
+    const g = svgEl("g", { class: "boat" });
+    g.innerHTML = BOAT_INNER;
+    this.el.boatsG.appendChild(g);
+    return { id, g, solid: g.querySelector(".solid"), outline: g.querySelector(".outline"), later: g.querySelector(".later"),
+             x: C(0), op: C(1), dy: C(0), f: { solid: C(0), outline: C(0), later: C(0) }, form: null,
+             role: null, prio: 0, targetX: null, departsAt: Infinity, leaving: false, removing: false, removeAt: 0, lag: 0 };
+  }
+  drop(bv) { bv.g.remove(); this.boats.delete(bv.id); }
+  clearBoats() { for (const bv of [...this.boats.values()]) this.drop(bv); }
+
+  /** Which glyph, at what strength: one solid boat (the number's), outlines for past-leave boats, the later-sailing mark for next. */
+  formFor(b) {
+    if (b.role === "primary" || b.role === "rest") return { solid: 1, outline: 0, later: 0 };
+    if (b.role === "next") return { solid: 0, outline: 0, later: 1 };
+    return { solid: 0, outline: b.reach === "cannot" ? (this.hc ? 0.6 : 0.45) : 1, later: 0 };
+  }
+
+  reconcile(tr, sched, prev, ctx, t) {
+    const g = this.g;
+    const anim = !(ctx.kind === "static" || S.rm);
+    const rest = tr.mode === "rest";
+    const list = rest ? [{ sailingId: "rest", role: "rest", minutesToDock: 0, departsAt: Infinity, reach: null, noted: false }] : tr.boats.filter((b) => this.brand === "ws" || b.role !== "next");
+    // Priority: primary, the noted past-leave boat, other past-leave boats, next. Closer than 24 pt to a higher one: not drawn.
+    const prio = (b) => (b.role === "primary" || b.role === "rest" ? 0 : b.role === "pastLeave" ? (b.noted ? 1 : 2) : 3);
+    const kept = [];
+    for (const b of [...list].sort((a, c) => prio(a) - prio(c))) {
+      const x = rest ? g.X_DOCK : this.xFor(b.minutesToDock, tr.W);
+      if (kept.every((k) => Math.abs(k.x - x) >= OVERLAP_DROP)) kept.push({ ...b, x, prio: prio(b) });
+    }
+    const want = new Map(kept.map((b) => [b.sailingId, b]));
+    for (const bv of [...this.boats.values()]) {
+      const wanted = want.has(bv.id);
+      if (bv.leaving || bv.removing) { if (wanted) this.drop(bv); continue; }
+      if (wanted) continue;
+      const departed = ctx.kind === "natural" && prev < bv.departsAt && sched >= bv.departsAt;
+      if (!anim) this.drop(bv);
+      else if (departed) { // the only way a boat leaves along the water: it sails off behind the pier
+        bv.leaving = true;
+        bv.x = A(bv.x.val(t), g.OFF_RIGHT, t, 2400, EASE.accel);
+        bv.op = A(1, 0, t + 1600, 800, EASE.inout);
+        bv.removeAt = t + 2400;
+      } else { // left the board (cancelled, a route switch, a scene change, a jump): fade where it is
+        bv.removing = true;
+        bv.op = A(bv.op.val(t), 0, t, 200, EASE.inout);
+        bv.removeAt = t + 200;
+      }
+    }
+    for (const b of kept) {
+      let bv = this.boats.get(b.sailingId);
+      const form = this.formFor(b);
+      const formKey = `${form.solid}|${form.outline}|${form.later}`;
+      if (!bv) {
+        bv = this.makeBoat(b.sailingId);
+        this.boats.set(b.sailingId, bv);
+        for (const k in form) bv.f[k] = C(form[k]);
+        bv.x = C(b.x);
+        bv.op = anim && ctx.kind !== "entrance" ? A(0, 1, t, 250, EASE.inout) : C(1); // appears where it is: never glides across the track
+      } else {
+        if (bv.targetX !== b.x) {
+          const cur = bv.x.val(t);
+          bv.x = !anim ? C(b.x) : ctx.kind === "natural" ? A(cur, b.x, t, 1200, EASE.step) : A(cur, b.x, t, 600, EASE.inout);
+        }
+        if (bv.form !== formKey) {
+          const dur = b.role === "pastLeave" ? 600 : 400;
+          for (const k in form) bv.f[k] = anim ? A(bv.f[k].val(t), form[k], t, dur, EASE.inout) : C(form[k]);
+        }
+      }
+      bv.form = formKey;
+      bv.role = b.role;
+      bv.prio = b.prio;
+      bv.targetX = b.x;
+      bv.departsAt = b.departsAt;
+      bv.lag = LAG[b.role];
+    }
+    // Paint order: lower priority behind. The pier is drawn over all boats.
+    [...this.boats.values()].sort((a, c) => c.prio - a.prio).forEach((bv) => this.el.boatsG.appendChild(bv.g));
+    for (const bv of this.boats.values()) this.until = Math.max(this.until, bv.x.end, bv.op.end, bv.removeAt, ...Object.values(bv.f).map((v) => v.end));
+  }
+
+  renderMarks(tr, ctx, t) {
+    const g = this.g;
+    const anim = !(ctx.kind === "static" || S.rm);
+    const rest = tr.mode === "rest";
+    const pierTo = rest ? 0 : 1;
+    if (this.pierTo !== pierTo) { this.pierOp = anim && this.pierTo != null ? A(this.pierOp.val(t), pierTo, t, 200, EASE.inout) : C(pierTo); this.pierTo = pierTo; }
+    let x = null;
+    if (!rest && tr.leaveMarkMinutes != null) { x = this.xFor(tr.leaveMarkMinutes, tr.W); if (g.X_DOCK - x < TICK_HIDE) x = null; }
+    const tk = this.tk;
+    if (x !== tk.target) {
+      const shown = tk.target != null;
+      if (!anim) { tk.x = C(x ?? tk.x.val(t)); tk.op = C(x == null ? 0 : 1); }
+      else if (x == null) tk.op = A(tk.op.val(t), 0, t, 200, EASE.inout);
+      else if (!shown) { tk.x = C(x); tk.op = A(tk.op.val(t), 1, t, 200, EASE.inout); }
+      else if (ctx.kind === "flip" || ctx.kind === "scene" || ctx.kind === "jump") { tk.op = FADE_SWAP(tk.op.val(t), t); tk.x = J(tk.x.val(t), x, t + 200); }
+      else tk.x = A(tk.x.val(t), x, t, 600, EASE.inout);
+      tk.target = x;
+    }
+    this.until = Math.max(this.until, tk.x.end, tk.op.end, this.pierOp.end);
+  }
+
+  renderLabel(tr) {
+    const b = tr.boarding;
+    const bv = b ? this.boats.get(b.sailingId) : null;
+    const on = !!b && !(bv && (bv.leaving || bv.removing)); // a dropped boarding boat keeps its label: the label names it
+    if (on) this.el.label.textContent = b.label;
+    this.el.label.classList.toggle("on", on);
+  }
+
+  /** The lane above the boats is reserved whenever a label could show in this state, so nothing shifts when boarding starts or ends. */
+  layoutLane(ans, tr) {
+    const leaving = ans.state === "leave" || ans.state === "leaveNow";
+    const base = leaving ? 12 : 26;
+    let gap = base;
+    if (tr.mode === "countdown" && tr.labelPossible) {
+      const fs = this.ts === "ax2" ? 26 : 12;
+      const lh = this.ts === "ax2" ? 32 : 15;
+      const lines = textWidth(WIDEST_LABEL, fs) <= this.g.BOW - 22 ? 1 : 2;
+      gap = Math.max(base, LABEL_LIFT + lines * lh + 5);
+      this.laneLines = lines;
+    } else this.laneLines = 0;
+    this.el.foot.style.marginTop = `${gap}px`;
+  }
+
+  entrance(t) {
+    if (S.rm || !this.tr || this.tr.mode === "rest") return;
+    this.ent = { t0: t };
+    for (const bv of this.boats.values()) {
+      if (bv.leaving || bv.removing) continue;
+      const start = t + 150 + 550 * clamp(bv.targetX / this.g.FW, 0, 1); // as the drawing wave reaches it
+      bv.op = A(0, 1, start, 400, EASE.out);
+      bv.dy = A(-4, 0, start, 400, EASE.decel); // settles onto the water, in place
+    }
+    this.until = Math.max(this.until, t + 1300);
+    this.dirty = true;
+  }
+
+  snap() { // Reduce Motion turned on: everything to its place, now.
+    for (const bv of [...this.boats.values()]) {
+      if (bv.leaving || bv.removing) { this.drop(bv); continue; }
+      bv.x = C(bv.targetX); bv.op = C(1); bv.dy = C(0);
+      for (const k in bv.f) bv.f[k] = C(bv.f[k].val(Infinity));
+    }
+    this.tk.x = C(this.tk.target ?? 0); this.tk.op = C(this.tk.target == null ? 0 : 1);
+    this.pierOp = C(this.pierTo ?? 0);
+    this.ent = null;
+    this.el.clip.setAttribute("width", String(this.g.FW + 24));
+    this.amb = { k: 0, phase: 0, bobT: 0 };
+    this.until = 0;
+    this.dirty = true;
+  }
+
+  /** A still: the frame's time, the ambient at phase 0 (or `amb` seconds in), plus a boat part-way through its sail-off. */
+  showStatic(fr, dir = 0) {
+    this.clearBoats();
+    this.tk = { x: C(0), op: C(0), target: null };
+    this.pierTo = null;
+    this.update({ scene: fr.scene, dir, sched: fr.at, prev: fr.at }, { kind: "static" }, 0);
+    if (fr.sailOff != null) {
+      const d = dataFor(this.brand, dir, fr.scene);
+      const before = fr.at - 1000;
+      const ansB = E.computeAnswer({ board: d.board, now: before, plan: d.plan, here: d.hereAt(before), deviceTimeZone: TZ, clock: CLOCK });
+      for (const b of proposedTrack(ansB, d.board, d.plan, before).boats) {
+        if (b.departsAt !== fr.at || (this.brand === "wb" && b.role === "next")) continue;
+        const bv = this.makeBoat(`ghost:${b.sailingId}`);
+        const p = fr.sailOff;
+        bv.leaving = true; bv.static = true;
+        bv.x = C(this.g.X_DOCK + (this.g.OFF_RIGHT - this.g.X_DOCK) * EASE.accel(p));
+        bv.op = C(p * 2400 < 1600 ? 1 : 1 - (p * 2400 - 1600) / 800);
+        const form = this.formFor(b);
+        for (const k in form) bv.f[k] = C(form[k]);
+        bv.lag = LAG[b.role];
+        bv.prio = 9;
+        this.el.boatsG.insertBefore(bv.g, this.el.boatsG.firstChild);
+        this.boats.set(bv.id, bv);
+      }
+    }
+    const s = fr.amb ?? 0;
+    this.amb = s ? { k: 1, phase: ((s * 200) / 60) % 200, bobT: s % BOB_PERIOD } : { k: 0, phase: 0, bobT: 0 };
+    this.draw(0);
+  }
+
+  ambientTarget() {
+    return this.live && !S.rm && !S.shoot && !S.lowPower && S.wave && this.visible && !document.hidden && !!this.tr && this.tr.mode === "countdown";
+  }
+
+  /** One animation tick. Returns whether this panel wants full-rate frames, and whether its ambient runs. */
+  frame(t, dt) {
+    const a = this.amb;
+    const target = this.ambientTarget();
+    if (S.rm || S.shoot || !this.live || !S.wave) { a.k = 0; a.phase = 0; a.bobT = 0; } // the Reduce Motion pose
+    else {
+      a.k = target ? Math.min(1, a.k + dt / 1.2) : Math.max(0, a.k - dt / 1.2); // settle / resume over 1.2 s
+      a.phase = (a.phase + dt * (200 / S.drift) * a.k) % 200;
+      a.bobT = (a.bobT + dt * a.k) % BOB_PERIOD;
+    }
+    const settling = target ? a.k < 1 : a.k > 0;
+    const fast = t < this.until || settling || (this.ent !== null && t < this.ent.t0 + 1300);
+    const ambient = a.k > 0;
+    if (fast || this.dirty || (ambient && t - this.lastDraw >= 58)) {
+      this.draw(t);
+      this.lastDraw = t;
+      this.dirty = false;
+      this.drawLog.push(t);
+      this.drawCount = (this.drawCount ?? 0) + 1;
+    }
+    return { fast, ambient };
+  }
+
+  draw(t) {
+    const a = this.amb;
+    const g = this.g;
+    this.el.wave.setAttribute("transform", `translate(${a.phase.toFixed(3)} 0)`);
+    let ent = 1;
+    if (this.ent) {
+      const e = t - this.ent.t0;
+      this.el.clip.setAttribute("width", String((g.FW + 24) * EASE.out(clamp(e / 700, 0, 1))));
+      ent = EASE.out(clamp((e - 350) / 250, 0, 1));
+      if (e >= 1300) { this.ent = null; this.el.clip.setAttribute("width", String(g.FW + 24)); ent = 1; }
+    }
+    // The leave-by tick rides the wave.
+    const tx = this.tk.x.val(t);
+    const ty = waveAt(g, tx, a.phase);
+    const tick = this.el.tick;
+    tick.setAttribute("x1", tx.toFixed(2)); tick.setAttribute("x2", tx.toFixed(2));
+    tick.setAttribute("y1", (ty - 6).toFixed(2)); tick.setAttribute("y2", (ty + 6).toFixed(2));
+    tick.setAttribute("opacity", String(+(this.tk.op.val(t) * ent).toFixed(3)));
+    this.el.pier.setAttribute("opacity", String(+(this.pierOp.val(t) * ent).toFixed(3)));
+    const amp = BOB_AMP * a.k;
+    let passing = false;
+    for (const bv of [...this.boats.values()]) {
+      if (bv.removeAt && t >= bv.removeAt && !bv.static) { this.drop(bv); continue; }
+      const x = bv.x.val(t);
+      if (bv.leaving && x > g.BOW - 30) passing = true;
+      const bob = amp * Math.sin((2 * Math.PI * a.bobT) / BOB_PERIOD - bv.lag);
+      const top = BOAT_TOP + (waveAt(g, x, a.phase) - this.wave0) + bob + bv.dy.val(t); // x is progress; y is the water
+      bv.g.setAttribute("transform", `translate(${(x - 20).toFixed(2)} ${top.toFixed(2)})`);
+      bv.g.style.opacity = String(+bv.op.val(t).toFixed(3));
+      bv.solid.style.opacity = String(+bv.f.solid.val(t).toFixed(3));
+      bv.outline.style.opacity = String(+bv.f.outline.val(t).toFixed(3));
+      bv.later.style.opacity = String(+bv.f.later.val(t).toFixed(3));
+    }
+    this.el.pier.classList.toggle("passing", passing);
+  }
+
+  meterText(now) {
+    this.drawLog = this.drawLog.filter((x) => x > now - 1000);
+    const n = this.drawLog.length;
+    let why;
+    if (S.rm) why = "Reduce Motion: no ambient; boats jump to their places";
+    else if (!S.wave) why = "Wave motion off: no ambient; steps still run";
+    else if (this.tr && this.tr.mode === "rest") why = "still: the answer isn't current, so the water rests";
+    else if (S.lowPower) why = "Low Power Mode: ambient paused, steps still run";
+    else if (!this.visible || document.hidden) why = "foot off screen: paused";
+    else if (now < this.until || (this.ent && now < this.ent.t0 + 1300)) why = "a boat is moving: up to 60 fps";
+    else if (this.amb.k > 0 && this.amb.k < 1) why = "easing";
+    else why = "ambient: at most 15 fps, the foot only";
+    return `${n} redraws/s · ${why}`;
+  }
+}
+
+// ---- Markup ----------------------------------------------------------------
+const answerHTML = () => `<div class="answer">
+  <p class="sr"></p>
+  <div class="atext" aria-hidden="true">
+    <div class="lead">Leave in</div>
+    <div class="big num"></div>
+    <div class="head"></div>
+    <div class="detail num"></div>
+    <div class="next num"></div>
+    <div class="notes"></div>
+  </div>
+  <div class="remind" aria-hidden="true">${BELL} Remind me to leave</div>
+  <div class="foot" aria-hidden="true"></div>
+</div>`;
+const variantClasses = (v) => `${v.brand} ${v.brand}-${v.theme}${v.hc ? " hc" : ""}${v.ts === "ax2" ? " ax2" : ""}`;
+const phoneHTML = (v) => {
+  const ws = v.brand === "ws";
+  const top = ws
+    ? `<div class="brand">${MARK}<span class="name">Woodstock</span><span class="by">by WhenBoat</span></div>`
+    : `<div class="brand">${MARK}<span class="name">WhenBoat</span></div>`;
+  const route = ws
+    ? `<div class="switch" role="radiogroup" aria-label="Direction"><div class="seg on" role="radio" aria-checked="true">Towards Oakland</div><div class="seg" role="radio" aria-checked="false">Towards Alameda</div></div>
+       <div class="route"><div class="line"><span class="dot from"></span><span class="dot to"></span></div><div class="stops-x"><div class="stop from-name"></div><div class="stop to-name"></div></div></div>`
+    : `<div class="route"><div class="line"><span class="dot from"></span><span class="dot to"></span></div>
+       <div class="stops-x"><div class="stop"><small class="cap"></small><span class="from-name"></span></div><div class="stop"><small>To</small><span class="to-name"></span></div></div>
+       <button class="flip" type="button" aria-label="Switch direction" tabindex="-1">${FLIP}</button></div>`;
+  return `<div class="phone ${variantClasses(v)}${v.sw === 340 ? " popover" : ""}" style="--sw:${v.sw}px">
+    <div class="status num"><span class="st-time"></span><span aria-hidden="true">●●● ▮</span></div>
+    <div class="top">${top}<div class="gear" aria-label="Settings">${GEAR}</div></div>
+    ${route}
+    ${answerHTML()}
+    <div class="rows num"></div>
+    <div class="more">Full timetable${ws ? ` ${CHEVRON}` : ""}</div>
+    <div class="footnote num"></div>
+  </div>`;
+};
+const miniHTML = (v) => `<div class="mini ${variantClasses(v)}" style="--sw:${v.sw}px">${answerHTML()}</div>`;
+const V = (brand, theme, extra = {}) => ({ brand, theme, sw: 390, hc: false, ts: "default", ...extra });
+const SHEET_VARIANTS = [V("wb", "light"), V("wb", "dark"), V("ws", "dark")];
+function liveVariants() {
+  const o = { sw: S.sw, hc: S.hc, ts: S.ts };
+  return [
+    { ...V("wb", "light", o), caption: "WhenBoat · light" },
+    { ...V("wb", "dark", o), caption: "WhenBoat · dark" },
+    { ...V("ws", S.wsLight ? "light" : "dark", o), caption: S.wsLight ? "Woodstock · light" : "Woodstock · Harbor night" },
+  ].map((v) => ({ ...v, caption: `${v.caption}${S.hc ? " · Increase Contrast" : ""}${S.ts === "ax2" ? " · AX2" : ""}${S.sw !== 390 ? ` · ${S.sw === 340 ? "340 popover" : "320 pt"}` : ""}` }));
+}
+
+// ---- Key frames (stills) -------------------------------------------------
+const FRAMES = [
+  { id: "far", name: "far-away", title: "Far away · 4:10 PM", at: at(16, 10), scene: "evening",
+    note: "Leave in 50 min. Boarding is 60 minutes off, so the 5:20 is parked at the start. Woodstock: the 4:14 is still in port (outline), the 4:36 is yours, and the 4:58 is a later-sailing mark." },
+  { id: "soon", name: "leave-soon", title: "Leave soon · 4:48 PM", at: at(16, 48), scene: "evening",
+    note: "Leave in 12 min: the boat is 12 one-minute steps before the tick, in step with the number." },
+  { id: "now", name: "leave-now", title: "Leave now · 4:59:35 PM", at: at(16, 59, 35), scene: "evening",
+    note: "The boat sits over the tick for the whole Leave now minute." },
+  { id: "past", name: "missed-next", title: "Past your leave time · 5:00:01 PM", at: at(17, 0, 1), scene: "evening",
+    note: "The 5:20 turns to an outline (the same boat) and carries on past the tick: you may already be walking. The 6:05 fades in where it is. The note says it in words." },
+  { id: "boarding", name: "boarding", title: "Likely boarding · 5:17 PM", at: at(17, 17), scene: "evening",
+    note: "The 5:20 waits at the pier under 5:20 likely boarding (proposed), and the summary says so. Woodstock has no boarding phase until question 4 is answered." },
+  { id: "departing", name: "departing", title: "Departing · 5:20 PM", at: at(17, 20), scene: "evening", sailOff: 0.6,
+    note: "At 5:20 the boat sails off behind the pier (shown 1.4 s into its 2.4 s). No wake. The label has gone; the lane stays." },
+  { id: "nomore", name: "no-more-boats", title: "No more boats today · 5:22 PM", at: at(17, 22), scene: "lastboat",
+    note: "The 5:20 was the last boat and has sailed. The dock and the drifting wave only: tomorrow's boat isn't on today's water. The water still moves; the answer is current." },
+  { id: "expired", name: "expired-still", title: "Timetable expired · still", at: at(16, 48), scene: "expired",
+    note: "Rest: exactly the v3 wave and boat, no tick or pier, and no ambient motion. Stillness says the answer isn't current." },
+];
+const A11Y = [
+  { title: "Increase Contrast · light · 5:17", v: V("wb", "light", { hc: true }), key: "wb-light-hc", at: at(17, 17), scene: "evening" },
+  { title: "Increase Contrast · dark · 5:17", v: V("wb", "dark", { hc: true }), key: "wb-dark-hc", at: at(17, 17), scene: "evening" },
+  { title: "AX2 text · the label and its reserved lane · 5:17", v: V("wb", "light", { ts: "ax2" }), key: "wb-light", at: at(17, 17), scene: "evening",
+    extra: "At AX2 the widest label needs two lines, so the lane reserves 15 + 2 × 32 + 5 pt above the wave, all the time." },
+  { title: "320 pt · close together · 5:16", v: V("wb", "light", { sw: 320 }), key: "wb-light", at: at(17, 16), scene: "close",
+    extra: "The 5:20 (boarding) and the 5:35 (noted) are 26 pt apart at 320 pt (37 at 390), above the 24 pt drop, so both are drawn, the noted 5:35 in front; the 6:05 is yours." },
+  { title: "Woodstock light · 4:52", v: V("ws", "light"), key: "ws-light", at: at(16, 52), scene: "evening",
+    extra: "One yellow boat (the 5:20, yours); the 4:58 in port past its leave time, as an outline; the 5:42 as a later-sailing mark." },
+  { title: "Mac popover (340) · 5:17", v: V("wb", "light", { sw: 340 }), key: "wb-light", at: at(17, 17), scene: "evening" },
+];
+const PORT = [
+  { title: "Close together · 5:15:00.001", at: at(17, 15) + 1, scene: "close",
+    note: "Rule 2 now names the 5:35. The 5:20 stays at the pier with its label until it departs." },
+  { title: "Close together · 5:16", at: at(17, 16), scene: "close",
+    note: "Two boats in port (5:20 boarding, 5:35), yours (6:05) parked further back." },
+  { title: "5:20 is the last boat · 5:00:01", at: at(17, 0, 1), scene: "lastboat",
+    note: "No more boats today. The 5:20 is still in port, so it stays (outline) and sails at 5:20. No tomorrow boat." },
+  { title: "5:20 is the last boat · 5:12", at: at(17, 12), scene: "lastboat",
+    note: "At the pier with no label and nothing spoken: the engine says 'Last boat today was 5:20' and names no reach." },
+  { title: "Long trip (drive 60 + 10) · 4:10:00.001", at: at(16, 10) + 1, scene: "longtrip",
+    note: "W = 90. Rule 2 moves from the 4:35 to the 5:20, but the 4:35 is still in port, so it keeps going. Yours, the 6:05, is parked." },
+  { title: "From here · Might make it · 4:58", at: at(16, 58), scene: "here",
+    note: "reach tight: the outline at full strength. You might make it; the boat isn't drawn as lost." },
+  { title: "From here · Can't walk · 5:14:30", at: at(17, 14, 30), scene: "here",
+    note: "reach cannot (confident): the only faded boat, 45 %. Still labelled, because it's likely boarding." },
+  { title: "Short walk (3 + 2) · 5:12", at: at(17, 12), scene: "shortwalk",
+    note: "T < B: the boat you can catch is boarding. The tick would sit at the pier, so the pier is the mark." },
+  { title: "Woodstock · No boats today · Mon Dec 7", at: atOn(MON, 16, 48), scene: "monday", v: V("ws", "dark"),
+    note: "A quiet Monday: the dock and the drifting wave only. No boat afloat under 'No boats today'." },
+];
+
+// ---- Controller ------------------------------------------------------------
+let applied = S.sched;
+function apply(kind, extra = {}) {
+  const t = performance.now();
+  const inp = { scene: S.scene, dir: S.dir, sched: S.sched, prev: applied };
+  const ctx = { kind, back: S.sched < applied, ...extra };
+  for (const p of live) p.update(inp, ctx, t);
+  applied = S.sched;
+  sync();
+  kick();
+}
+function goTo(ms, kind) {
+  const d = ms - applied;
+  S.sched = clamp(ms, T0, T1);
+  apply(kind ?? (d > 0 && d <= 180000 ? "natural" : "jump"));
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function via(a, b) { goTo(a, "jump"); await sleep(450); goTo(b); }
+function setScene(scene) { if (S.scene !== scene) { S.scene = scene; apply("scene"); } }
+
+function clockLabel(ms) {
+  const sec = pad(Math.floor(ms / 1000) % 60);
+  const milli = ms % 1000 ? `.${String(ms % 1000).padStart(3, "0")}` : "";
+  return E.fullTime(ms, TZ, CLOCK).replace(" ", `:${sec}${milli} `);
+}
+const $ = (id) => document.getElementById(id);
+function sync() {
+  $("clock").innerHTML = `${clockLabel(S.sched)}<small>Tue Dec 8 · schedule time</small>`;
+  $("scrub").value = String(Math.round((S.sched - T0) / 1000));
+  $("play").textContent = S.playing ? "Pause" : `Play ${S.speed}×`;
+  $("play").setAttribute("aria-pressed", String(S.playing));
+  document.querySelectorAll("[data-scene]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scene === S.scene)));
+}
+function setPlaying(on) {
+  if (on && S.sched >= T1) goTo(T0, "jump");
+  S.playing = on;
+  sync();
+  kick();
+}
+
+let rafId = 0;
+let timer = 0;
+let lastReal = 0;
+function kick() {
+  if (rafId || document.hidden) return;
+  if (timer) { clearTimeout(timer); timer = 0; } // an ambient frame was pending: keep its clock
+  else lastReal = performance.now(); // waking from still
+  rafId = requestAnimationFrame(loop);
+}
+function loop(t) {
+  rafId = 0;
+  const dt = clamp((t - lastReal) / 1000, 0, 0.25);
+  lastReal = t;
+  if (S.playing) {
+    const before = S.sched;
+    S.sched = Math.min(T1, S.sched + dt * 1000 * S.speed);
+    if (Math.floor(S.sched / 1000) !== Math.floor(before / 1000)) apply("natural");
+    if (S.sched >= T1) { S.playing = false; sync(); }
+  }
+  let fast = S.playing;
+  let ambient = false;
+  for (const p of live) { const r = p.frame(t, dt); fast = fast || r.fast; ambient = ambient || r.ambient; }
+  if (document.hidden || rafId) return; // rafId: apply() above already asked for the next frame
+  if (fast) rafId = requestAnimationFrame(loop);
+  else if (ambient) timer = setTimeout(() => { timer = 0; rafId = requestAnimationFrame(loop); }, 45); // at most about 15 fps
+  // else: nothing moves, so no frames at all
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) kick(); });
+
+let io = null;
+function buildStage() {
+  const stage = $("stage");
+  stage.replaceChildren();
+  live.length = 0;
+  io?.disconnect();
+  io = new IntersectionObserver((entries) => {
+    for (const e of entries) { const p = live.find((x) => x.el.foot === e.target); if (p) p.visible = e.isIntersecting; }
+    kick();
+  });
+  for (const v of liveVariants()) {
+    const fig = document.createElement("figure");
+    fig.style.width = `${v.sw}px`;
+    fig.innerHTML = `${phoneHTML(v)}<figcaption>${esc(v.caption)}</figcaption><p class="heard"></p><p class="meter"></p>`;
+    stage.appendChild(fig);
+    const p = new Panel(fig.querySelector(".phone"), { ...v, live: true });
+    p.heardEl = fig.querySelector(".heard");
+    p.meterEl = fig.querySelector(".meter");
+    live.push(p);
+    io.observe(p.el.foot); // the foot itself, so the ambient stops when only the foot scrolls away
+  }
+  fitStage();
+}
+function rebuildStage() {
+  buildStage();
+  apply("static");
+  if (!S.shoot && !S.rm) { const t = performance.now(); for (const p of live) p.entrance(t); kick(); }
+}
+function fitStage() { // narrow review screens: scale the phones to fit, so the page never scrolls sideways
+  const avail = document.documentElement.clientWidth - 2 * parseFloat(getComputedStyle(document.body).paddingLeft);
+  for (const fig of $("stage").children) { const w = parseFloat(fig.style.width); fig.style.zoom = String(Math.min(1, avail / w)); }
+}
+addEventListener("resize", fitStage);
+
+function heardBlock(p, who) { return `<b>${who}:</b> ${p.heard.html}`; }
+function buildSheet() {
+  const sheet = $("sheet");
+  sheet.classList.add("still");
+  for (const fr of FRAMES) {
+    const art = document.createElement("article");
+    art.className = "kf";
+    art.innerHTML = `<h3>${esc(fr.title)}</h3><p class="kfnote">${esc(fr.note)}</p><div class="kfrow">${SHEET_VARIANTS.map(miniHTML).join("")}</div><p class="heard"></p>`;
+    sheet.appendChild(art);
+    const panels = [...art.querySelectorAll(".mini")].map((el, i) => new Panel(el, { ...SHEET_VARIANTS[i], live: false }));
+    panels.forEach((p) => p.showStatic(fr));
+    art.querySelector(".heard").innerHTML = `${heardBlock(panels[0], "WhenBoat, heard")}<br>${heardBlock(panels[2], "Woodstock, heard")}`;
+  }
+}
+function buildA11ySheet() {
+  const sheet = $("a11ysheet");
+  sheet.classList.add("still");
+  for (const fr of A11Y) {
+    const art = document.createElement("article");
+    art.className = "kf";
+    const note = `${fr.extra ? `${fr.extra} ` : ""}${contrastCaption(fr.key)}`;
+    art.innerHTML = `<h3>${esc(fr.title)}</h3><p class="kfnote">${esc(note)}</p><div class="pairlab" style="max-width:${(fr.v.sw * 2 + 26) * 0.62}px"><span>Moving (ambient 20 s in)</span><span>Reduce Motion</span></div><div class="kfrow pair">${miniHTML(fr.v)}${miniHTML(fr.v)}</div><p class="heard"></p>`;
+    sheet.appendChild(art);
+    const [moving, still] = [...art.querySelectorAll(".mini")].map((el) => new Panel(el, { ...fr.v, live: false }));
+    moving.showStatic({ ...fr, amb: 20 });
+    still.showStatic(fr);
+    art.querySelector(".heard").innerHTML = heardBlock(still, "Heard");
+    art.querySelector(".heard").style.maxWidth = `${(fr.v.sw * 2 + 26) * 0.62}px`;
+    art.querySelector(".kfnote").style.maxWidth = `${(fr.v.sw * 2 + 26) * 0.62}px`;
+  }
+}
+function buildPortSheet() {
+  const sheet = $("portsheet");
+  sheet.classList.add("still");
+  for (const fr of PORT) {
+    const v = fr.v ?? V("wb", "light");
+    const art = document.createElement("article");
+    art.className = "kf";
+    art.innerHTML = `<h3>${esc(fr.title)}</h3><p class="kfnote">${esc(fr.note)}</p><div class="kfrow">${miniHTML(v)}</div><p class="heard"></p>`;
+    sheet.appendChild(art);
+    const p = new Panel(art.querySelector(".mini"), { ...v, live: false });
+    p.showStatic(fr);
+    art.querySelector(".kfnote").style.maxWidth = art.querySelector(".heard").style.maxWidth = `${v.sw * 0.62}px`;
+    art.querySelector(".heard").innerHTML = heardBlock(p, "Heard");
+  }
+}
+function buildAmbSheet() {
+  const sheet = $("ambsheet");
+  sheet.classList.add("still");
+  const v = V("wb", "light");
+  [0, 5, 10, 15].forEach((s, i) => {
+    const art = document.createElement("article");
+    art.className = "kf";
+    art.innerHTML = `<h3>${s} s${i ? " →" : ""}</h3><div class="kfrow">${miniHTML(v)}</div>`;
+    sheet.appendChild(art);
+    const mini = art.querySelector(".mini");
+    const p = new Panel(mini, { ...v, live: false });
+    p.showStatic({ at: at(17, 17), scene: "evening", amb: s || 0.0001 });
+    // Study annotation: follow the crest that starts at x = 100 wave units; it rolls right by the phase.
+    const ph = ((s * 200) / 60) % 200;
+    const x = ((100 + ph) * p.g.FW) / 390;
+    const foot = p.el.foot;
+    const guide = document.createElement("div");
+    guide.className = "crest";
+    guide.style.left = `${x}px`;
+    guide.style.top = "-60px";
+    foot.appendChild(guide);
+    const cap = document.createElement("p");
+    cap.className = "crestcap";
+    cap.textContent = `crest at ${x.toFixed(0)} pt`;
+    art.appendChild(cap);
+  });
+}
+
+function buildTicks() {
+  const ticks = [
+    [at(16, 10), "4:10", "first"], [at(16, 48), "4:48"], [at(17, 0), "5:00 · leave by"],
+    [at(17, 10), "5:10 · usually boarding"], [at(17, 20), "5:20 · departs"], [at(17, 25), "5:25", "last"],
+  ];
+  $("ticks").innerHTML = ticks.map(([ms, label, cls]) => `<span class="${cls ?? ""}" style="left:${((ms - T0) / (T1 - T0)) * 100}%">${label}</span>`).join("");
+}
+
+function buildMarks() {
+  const boat = (cls, extra = "") => `<svg width="50" height="26" viewBox="0 26 100 52" aria-hidden="true" class="boat"><g class="${cls}" ${extra}>${cls === "later" ? `<path d="${LATER}"/>` : `<path class="hull" fill-rule="evenodd" d="${HULL}"/><path class="hull" d="${FUNNEL}"/><path class="dash" d="${DASH}"/>`}</g></svg>`;
+  const items = [
+    [`<svg width="50" height="26" viewBox="0 0 50 26" aria-hidden="true"><path class="wavepath" d="M0 17 C10 17 15 11 25 11 S40 17 50 17"/><line class="ltick" x1="25" y1="5" x2="25" y2="17"/></svg>`,
+      "<b>Your leave-by.</b> A 2 pt <code>ink2</code> tick riding the wave. When the boat is over it, the number says <i>Leave now</i>. Every boat you can catch is left of it; every past-leave boat is right of it. Shown in <i>Leave in</i> and <i>Leave now</i>; hidden within 24 pt of the pier, and when your leave-by is W minutes or more before boarding."],
+    [`<svg width="50" height="34" viewBox="0 0 50 34" aria-hidden="true" class="pier"><path class="wavepath" d="M0 30 C10 30 15 24 25 24 S40 30 50 30"/><line class="ln deck" x1="13" y1="4" x2="31" y2="4"/><line class="ln pile" x1="16" y1="4" x2="16" y2="30"/><line class="ln pile" x1="28" y1="4" x2="28" y2="30"/></svg>`,
+      "<b>The pier.</b> Where the boat waits from <code>BOARDING_LEAD_MINUTES</code> before departure (10, owner-stated, UNVERIFIED; none for the water shuttle until question 4). Drawn over the boats, so a departing boat passes behind it."],
+    [boat("solid"), "<b>Solid boat.</b> Exactly one: the sailing the number counts down to (yellow in Woodstock)."],
+    [boat("outline"), "<b>Outline boat.</b> Past your leave time and still in port; it carries on to the pier and sails at its time. The note says it in words. You may be walking to it, so it isn't faded."],
+    [boat("outline", 'style="opacity:.45"'), "<b>Faded outline.</b> Only for a confident <i>Can't walk … in time</i> (<code>reach: \"cannot\"</code>), from location."],
+    [boat("later"), "<b>Later sailing</b> (Woodstock). A small hull outline for the sailing after yours: boats keep coming. Never the vessel glyph."],
+  ];
+  $("marks").innerHTML = items.map(([g, t]) => `<div class="mk-item">${g}<div>${t}</div></div>`).join("") +
+    `<div class="mk-item"><div style="font-size:12px;font-weight:500;color:#5B6B82;padding-top:3px;text-align:right">5:20 likely boarding</div><div><b>The boarding label</b> (PROPOSED engine string). It names the sailing, sits above the docked boat, and is spoken: <span class="proposed">The 5:20 PM ferry is likely boarding.</span> Hedged, because boarding time is usual, not promised.</div></div>`;
+}
+
+function setRM(on) {
+  S.rm = on;
+  $("rm").checked = on;
+  document.body.classList.toggle("rm", on);
+  if (on) for (const p of live) p.snap();
+  apply("static");
+}
+function wire() {
+  $("scrub").addEventListener("input", (e) => { S.playing = false; goTo(T0 + Number(e.target.value) * 1000); });
+  $("play").addEventListener("click", () => setPlaying(!S.playing));
+  $("speed").addEventListener("change", (e) => { S.speed = Number(e.target.value); sync(); });
+  document.querySelectorAll("[data-scene]").forEach((b) => b.addEventListener("click", () => setScene(b.dataset.scene)));
+  const JUMPS = {
+    far: ["evening", null, at(16, 10)], soon: ["evening", null, at(16, 48)], now: ["evening", null, at(16, 59, 35)],
+    past: ["evening", at(16, 59, 57), at(17, 0, 1)], boarding: ["evening", at(17, 15, 57), at(17, 17)],
+    departing: ["evening", at(17, 19, 57), at(17, 20, 2)], nomore: ["lastboat", null, at(17, 22)], expired: ["expired", null, null],
+    close1: ["close", at(17, 14, 57), at(17, 15) + 1], close2: ["close", at(17, 15, 57), at(17, 16)],
+    last1: ["lastboat", at(16, 59, 57), at(17, 0, 1)], last2: ["lastboat", at(17, 11, 57), at(17, 12)],
+    long1: ["longtrip", at(16, 9, 57), at(16, 10) + 1], tight: ["here", null, at(16, 58)],
+    cannot: ["here", at(17, 14, 27), at(17, 14, 30)], short: ["shortwalk", at(17, 11, 57), at(17, 12)],
+  };
+  document.querySelectorAll("[data-jump]").forEach((b) => b.addEventListener("click", () => {
+    S.playing = false;
+    const [scene, a, z] = JUMPS[b.dataset.jump];
+    setScene(scene);
+    if (z == null) return;
+    if (a == null) goTo(z); else via(a, z);
+  }));
+  $("flip").addEventListener("click", () => { S.dir ^= 1; apply("flip"); });
+  $("replay").addEventListener("click", () => { const t = performance.now(); for (const p of live) p.entrance(t); kick(); });
+  $("rm").checked = S.rm;
+  $("rm").addEventListener("change", (e) => setRM(e.target.checked));
+  RM_QUERY.addEventListener("change", (e) => setRM(e.matches)); // follow the system setting while the page is open
+  $("lowpower").addEventListener("change", (e) => { S.lowPower = e.target.checked; kick(); });
+  $("wave").checked = S.wave;
+  $("wave").addEventListener("change", (e) => { S.wave = e.target.checked; store.set("wb-study-b-wave", S.wave ? "on" : "off"); for (const p of live) p.dirty = true; kick(); });
+  $("drift").addEventListener("change", (e) => { S.drift = Number(e.target.value); });
+  $("width").addEventListener("change", (e) => { S.sw = Number(e.target.value); rebuildStage(); });
+  $("ts").addEventListener("change", (e) => { S.ts = e.target.value; rebuildStage(); });
+  $("hc").addEventListener("change", (e) => { S.hc = e.target.checked; rebuildStage(); });
+  $("wslight").addEventListener("change", (e) => { S.wsLight = e.target.checked; rebuildStage(); });
+}
+
+// The hooks: shoot-b-harbor-line.mjs and check-b-harbor-line.mjs drive the page through these.
+window.study = {
+  ready: false,
+  frames: FRAMES.map((f) => ({ id: f.id, name: f.name })),
+  frame(id) {
+    const fr = FRAMES.find((f) => f.id === id);
+    S.playing = false; S.scene = fr.scene; S.dir = 0; S.sched = fr.at;
+    for (const p of live) p.showStatic(fr);
+    applied = S.sched;
+    sync();
+  },
+  async set(o) {
+    S.playing = false;
+    if (o.scene) setScene(o.scene);
+    if (o.rm != null) setRM(o.rm);
+    if (o.wave != null) { $("wave").checked = o.wave; $("wave").dispatchEvent(new Event("change")); }
+    if (o.lowPower != null) { S.lowPower = o.lowPower; kick(); }
+    if (o.at != null) goTo(o.at, o.kind);
+  },
+  at, atOn,
+  inspect(i = 0) {
+    const p = live[i];
+    const now = performance.now();
+    return {
+      phase: p.amb.phase, k: p.amb.k, visible: p.visible,
+      redraws: p.drawLog.filter((x) => x > now - 1000).length,
+      drawsTotal: p.drawCount ?? 0,
+      boats: [...p.boats.values()].filter((b) => !b.removing && !b.leaving).map((b) => ({ id: b.id, role: b.role, x: +b.targetX.toFixed(1) })),
+      footMargin: p.el.foot.style.marginTop, footHeight: p.el.foot.getBoundingClientRect().height,
+      sr: p.el.sr.textContent, srHidden: !!p.el.atext.closest("[aria-hidden='true']"),
+      label: p.el.label.classList.contains("on") ? p.el.label.textContent : null,
+      waveTransform: p.el.wave.getAttribute("transform"), FW: p.g.FW,
+    };
+  },
+};
+
+function init() {
+  if (!E) throw new Error("engine missing: run node brand/studies/motion/build-b-harbor-line.mjs from web/");
+  document.body.classList.toggle("rm", S.rm);
+  if (S.shoot) document.body.classList.add("still");
+  buildTicks();
+  buildMarks();
+  buildStage();
+  buildSheet();
+  buildA11ySheet();
+  buildPortSheet();
+  buildAmbSheet();
+  wire();
+  apply("static");
+  if (!S.shoot && !S.rm) { const t = performance.now(); for (const p of live) p.entrance(t); }
+  kick();
+  setInterval(() => { const now = performance.now(); for (const p of live) p.meterEl.textContent = p.meterText(now); }, 500);
+  window.study.ready = true;
+}
+init();
+</script>
+</body>
+</html>

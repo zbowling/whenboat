@@ -9,6 +9,7 @@ import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.ui.AdvisoryActions
 import dev.whenboat.app.ui.BrowseRoute
+import dev.whenboat.app.ui.LocationUi
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainScreen
 import dev.whenboat.app.ui.MainUiState
@@ -58,6 +59,7 @@ fun VariantSettingsScreen(
     actions: SettingsActions,
     returnedFrom: Screen?,
     onFocusReturned: () -> Unit,
+    location: LocationUi,
 ) {
     SettingsScreen(
         settings = settings,
@@ -69,6 +71,7 @@ fun VariantSettingsScreen(
         actions = actions,
         returnedFrom = returnedFrom,
         onFocusReturned = onFocusReturned,
+        location = location,
     )
 }
 

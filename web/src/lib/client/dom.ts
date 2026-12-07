@@ -34,6 +34,57 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
+/** A footnote-style piece: what the line shows, what a screen reader hears, and a link (the attribution). */
+export interface Piece {
+  text: string;
+  spoken: string;
+  url: string | null;
+}
+
+/**
+ * Footnote-style pieces (docs/domain/travel-time.md, "The footnote"),
+ * shown and heard. Returns `heard`, the screen reader's words for the pieces
+ * before the first link (the engine's spoken forms, joined with `. `), which
+ * the caller puts in a visually hidden element just before `shown`; and
+ * `shown`, the display nodes: those pieces aria-hidden, then the link named
+ * by its spoken words (it opens in a new tab, so the board and what it holds
+ * in memory stay open), and later pieces as they read (heard in their spoken
+ * form when it differs). Pieces join with an aria-hidden ` · ` whose no-break
+ * space keeps the dot off the start of a wrapped line; `leadingDot` puts one
+ * before the first piece too.
+ */
+export function pieces(parts: readonly Piece[], leadingDot = false): { heard: string; shown: Node[] } {
+  const link = parts.findIndex((p) => p.url !== null);
+  const before = link < 0 ? parts.length : link;
+  const shown = parts.flatMap((p, i): Node[] => {
+    const dot = i > 0 || leadingDot ? [h("span", { "aria-hidden": "true" }, "\u00a0· ")] : [];
+    if (p.url)
+      return [
+        ...dot,
+        h(
+          "a",
+          {
+            href: p.url,
+            target: "_blank",
+            rel: "noopener noreferrer",
+            "aria-label": p.spoken === p.text ? null : p.spoken,
+          },
+          p.text,
+        ),
+      ];
+    if (i < before) return [...dot, h("span", { "aria-hidden": "true" }, p.text)];
+    if (p.spoken === p.text) return [...dot, document.createTextNode(p.text)];
+    return [...dot, h("span", { "aria-hidden": "true" }, p.text), h("span", { class: "vh" }, p.spoken)];
+  });
+  return {
+    heard: parts
+      .slice(0, before)
+      .map((p) => p.spoken)
+      .join(". "),
+    shown,
+  };
+}
+
 /** Sets text only when it changed, so screen readers and layout stay calm. */
 export function setText(el: HTMLElement, text: string) {
   if (el.textContent !== text) el.textContent = text;

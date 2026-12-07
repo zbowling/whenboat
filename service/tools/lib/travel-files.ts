@@ -1,0 +1,418 @@
+// The travel table's three files (docs/domain/travel-time.md "Format", "Where
+// it ships" and "CI (no routing)"):
+//   {region}-travel.deflate     raw DEFLATE (RFC 1951) of the UTF-8 table JSON; apps and both websites
+//   {region}-travel.json        sidecar: version, checksums, provenance, license, decoding note, validation
+//   {region}-travel-table.json  the same JSON, inflated; websites only (the plain ODbL copy)
+// Everything here is local file work; nothing routes.
+
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { constants, deflateRawSync, inflateRawSync } from "node:zlib";
+import {
+  GTFS_CREDIT,
+  SIZE_BUDGET_BYTES,
+  SNAP_MAX_M,
+  TRAVEL_API_VERSION,
+  TRAVEL_ATTRIBUTION,
+  TRAVEL_ATTRIBUTION_URL,
+  TRAVEL_CREDITS,
+  TRAVEL_LICENSE,
+  TRAVEL_NOTICE,
+  travelAttribution,
+  travelCredits,
+  VALIDATION,
+} from "../../src/lib/travel/constants.ts";
+import { checkTable, tableJson, type TravelTable } from "../../src/lib/travel/format.ts";
+import type { ValidationReport } from "./travel-validate.ts";
+
+/** Repo-relative folders that receive the table; only the websites get the plain inflated copy. */
+export const TRAVEL_DESTINATIONS = [
+  // WhenBoat on iPhone, iPad and Mac (the Mac app carries it unread) and Woodstock (iOS).
+  { dir: "apple/WhenBoat/Resources/Travel", plainTable: false },
+  // Both Android flavors (WhenBoat and Woodstock).
+  { dir: "android/app/src/main/assets/travel", plainTable: false },
+  // whenboat.app serves web/public/ as-is; whenboat.com copies these through SHARED.
+  { dir: "web/public/data", plainTable: true },
+] as const;
+
+/** Where `npm run travel -- build` writes by default (git-ignored). */
+export const DEFAULT_OUT_DIR = ".data/travel";
+
+export const travelFileName = (region: string): string => `${region}-travel.deflate`;
+export const travelSidecarName = (region: string): string => `${region}-travel.json`;
+export const travelTableName = (region: string): string => `${region}-travel-table.json`;
+
+/** The public, unrestricted copies (ODbL §4.6, §4.7b) on whenboat.com. */
+export const TRAVEL_OFFER_BASE = "https://whenboat.com/data/";
+export const travelOfferUrls = (region: string): string[] =>
+  [travelTableName(region), travelFileName(region), travelSidecarName(region)].map((f) => TRAVEL_OFFER_BASE + f);
+
+export const TRAVEL_FORMAT_NOTE =
+  "raw DEFLATE (RFC 1951, no zlib or gzip header) of UTF-8 JSON {apiVersion, region, version, synthetic, license, attribution, attributionUrl, notice, terminals}; inflate, then parse the JSON. Layer lo/hi are base64 byte arrays, one byte per cell, index = row × cols + col, row 0 southernmost; 0–253 data, 254 no estimate, 255 no network. The plain copy is the same JSON, inflated.";
+
+export interface EncodedTravel {
+  json: string;
+  raw: Uint8Array;
+  deflated: Uint8Array;
+}
+
+export function encodeTravel(table: TravelTable): EncodedTravel {
+  const json = tableJson(table);
+  const raw = new Uint8Array(Buffer.from(json, "utf8"));
+  const d = deflateRawSync(raw, { level: constants.Z_BEST_COMPRESSION, memLevel: 9 });
+  return { json, raw, deflated: new Uint8Array(d.buffer, d.byteOffset, d.byteLength) };
+}
+
+export function decodeTravel(bytes: Uint8Array): TravelTable {
+  return JSON.parse(inflateRawSync(bytes).toString("utf8")) as TravelTable;
+}
+
+export const sha256 = (data: Uint8Array | string): string => createHash("sha256").update(data).digest("hex");
+
+export interface SnapRecord {
+  terminal: string;
+  /** "walk Gate E" or "drive". */
+  point: string;
+  source: string;
+  ref: string;
+  e6: [number, number];
+  profile: string;
+  /** `/route`'s snap of the point (the check), and the tree root `/spt` actually used. */
+  routeSnapE6: [number, number] | null;
+  routeSnapM: number | null;
+  sptRootE6: [number, number] | null;
+  sptRootM: number | null;
+  /** `/nearest`, logged beside it (no profile, no snap preventions). */
+  nearestE6: [number, number] | null;
+  nearestM: number | null;
+  ok: boolean;
+}
+
+/**
+ * One walk gate's walk from where its `foot` tree starts to where riders board
+ * (tools/lib/travel-build.ts `gateWalk`). `metres` is added to the gate's `hi`.
+ */
+export interface GateWalk {
+  terminal: string;
+  /** "walk Gate E" or "walk #1". */
+  point: string;
+  /** The `foot` tree's root (where routing starts). */
+  fromE6: [number, number];
+  /** Where riders board: the gate's platform stop, or the access point itself. */
+  boardE6: [number, number];
+  boardSource: string;
+  boardRef: string;
+  straightM: number;
+  /** `foot_lo` route plus both snap offsets; null when the root is the boarding point. */
+  routeM: number | null;
+  /** max(straight, route), rounded up: what the gate's `hi` adds. */
+  metres: number;
+}
+
+/**
+ * Recorded by `ship --owner-pending` (docs/data-pipeline.md "Travel-time
+ * table"): the table shipped as a beta with every automated check passed
+ * (format, size, checksums, ferry, snaps, gate walks, graph consistency at
+ * every terminal and mode) while the owner's own checks are still open. It
+ * names exactly what is open; CI accepts the build only while what is open
+ * matches this record and nothing else failed.
+ */
+export interface OwnerPending {
+  mode: "owner-pending";
+  note: string;
+  groundTruth: {
+    walks: number;
+    drives: number;
+    drivesAtPeak: number;
+    needWalks: number;
+    needDrives: number;
+    uncoveredTerminals: string[];
+  };
+  landmarks: {
+    /** Landmarks the owner hasn't placed. */
+    unplaced: string[];
+    /** Placed landmarks whose expectation the owner hasn't set, with what the table gives today. */
+    unset: { id: string; problem: string | null }[];
+  };
+}
+
+export const OWNER_PENDING_NOTE =
+  "Beta: shipped before the owner's ground truth and landmarks are complete (npm run travel -- ship --owner-pending). Every automated check passed. Ground truth and the landmarks listed here are pending the owner; the validation result above stays as it is (passed: false) until they are done.";
+
+export interface TravelSidecar {
+  apiVersion: number;
+  region: string;
+  version: string;
+  file: string;
+  plainFile: string;
+  format: string;
+  synthetic: boolean;
+  /** Built for some terminals only (`--terminal`): a smoke build, never shipped. */
+  partial: boolean;
+  terminals: string[];
+  license: { name: string; url: string };
+  attribution: string[];
+  attributionUrl: string;
+  notice: string;
+  offer: string[];
+  files: { deflate: { sha256: string; bytes: number }; table: { sha256: string; bytes: number } };
+  provenance: Record<string, unknown>;
+  checks: {
+    ferryRows: number;
+    maxSnapM: number;
+    snapLimitM: number;
+    ok: boolean;
+    snaps: SnapRecord[];
+    /**
+     * Per walk gate, the walk past the routed point to where riders board
+     * (added to hi). Absent in builds from before gate walks (TRAVEL_VERSION
+     * 2), which CI refuses.
+     */
+    gateWalks?: GateWalk[];
+  };
+  validation: ValidationReport | null;
+  /** Present only when shipped with `--owner-pending`; see OwnerPending. */
+  ownerPending?: OwnerPending;
+}
+
+export function sidecarFor(
+  table: TravelTable,
+  encoded: EncodedTravel,
+  opts: {
+    partial: boolean;
+    gtfsPoints: boolean;
+    provenance: Record<string, unknown>;
+    snaps: SnapRecord[];
+    gateWalks: GateWalk[];
+    ferryRows: number;
+    validation: ValidationReport | null;
+  },
+): TravelSidecar {
+  const maxSnapM = Math.max(0, ...opts.snaps.flatMap((s) => [s.routeSnapM ?? 0, s.sptRootM ?? 0]));
+  return {
+    apiVersion: TRAVEL_API_VERSION,
+    region: table.region,
+    version: table.version,
+    file: travelFileName(table.region),
+    plainFile: travelTableName(table.region),
+    format: TRAVEL_FORMAT_NOTE,
+    synthetic: table.synthetic,
+    partial: opts.partial,
+    terminals: Object.keys(table.terminals).sort(),
+    license: { ...TRAVEL_LICENSE },
+    // UNVERIFIED: the operator's GTFS licence (ODC-By per the Mobility Database).
+    // The table's own attribution carries the same credits, joined.
+    attribution: travelCredits(opts.gtfsPoints),
+    attributionUrl: TRAVEL_ATTRIBUTION_URL,
+    notice: TRAVEL_NOTICE,
+    offer: travelOfferUrls(table.region),
+    files: {
+      deflate: { sha256: sha256(encoded.deflated), bytes: encoded.deflated.length },
+      table: { sha256: sha256(encoded.raw), bytes: encoded.raw.length },
+    },
+    provenance: opts.provenance,
+    checks: {
+      ferryRows: opts.ferryRows,
+      maxSnapM: Math.round(maxSnapM * 10) / 10,
+      snapLimitM: SNAP_MAX_M,
+      ok: opts.ferryRows === 0 && opts.snaps.every((s) => s.ok) && gateWalkProblems(opts.gateWalks).length === 0,
+      snaps: opts.snaps.map((s) => ({ ...s })),
+      gateWalks: opts.gateWalks.map((w) => ({ ...w })),
+    },
+    validation: opts.validation,
+  };
+}
+
+export const sidecarText = (s: TravelSidecar): string => `${JSON.stringify(s, null, 2)}\n`;
+
+/**
+ * The checks CI runs on one folder (no routing): the deflate inflates to a
+ * sound table that matches the sidecar's checksums and sizes, synthetic is
+ * false, the format is known, the size is within budget, the sidecar shows no
+ * ferry edge and every snap within 25 m, and the build validated. With
+ * `plainTable`, `{region}-travel-table.json` must equal the inflated JSON.
+ */
+export function checkTravelDir(dir: string, region: string, opts: { plainTable: boolean }): string[] {
+  const problems: string[] = [];
+  const at = (f: string) => join(dir, f);
+  const deflatePath = at(travelFileName(region));
+  const sidecarPath = at(travelSidecarName(region));
+  if (!existsSync(deflatePath) || !existsSync(sidecarPath)) return [`${dir}: missing .deflate or .json`];
+  const deflated = new Uint8Array(readFileSync(deflatePath));
+  const sidecar = JSON.parse(readFileSync(sidecarPath, "utf8")) as TravelSidecar;
+  let raw: Uint8Array;
+  let table: TravelTable;
+  try {
+    raw = new Uint8Array(inflateRawSync(deflated));
+    table = JSON.parse(Buffer.from(raw).toString("utf8")) as TravelTable;
+  } catch (e) {
+    return [`${dir}: does not inflate to JSON (${(e as Error).message})`];
+  }
+  problems.push(...checkTable(table).map((p) => `${dir}: ${p}`));
+  if (table.synthetic) problems.push(`${dir}: synthetic is true`);
+  if (table.region !== region) problems.push(`${dir}: region ${table.region}`);
+  if (deflated.length > SIZE_BUDGET_BYTES)
+    problems.push(`${dir}: ${deflated.length} B over the ${SIZE_BUDGET_BYTES} B budget`);
+  if (Buffer.from(raw).toString("utf8") !== tableJson(table)) problems.push(`${dir}: JSON is not in canonical form`);
+  if (table.license.name !== TRAVEL_LICENSE.name) problems.push(`${dir}: license ${table.license.name}`);
+  problems.push(...attributionProblems(table, sidecar).map((p) => `${dir}: ${p}`));
+  if (sidecar.version !== table.version || sidecar.apiVersion !== table.apiVersion)
+    problems.push(`${dir}: sidecar is for ${sidecar.version}`);
+  if (sidecar.files.deflate.sha256 !== sha256(deflated) || sidecar.files.deflate.bytes !== deflated.length)
+    problems.push(`${dir}: sidecar deflate sha256/bytes do not match`);
+  if (sidecar.files.table.sha256 !== sha256(raw) || sidecar.files.table.bytes !== raw.length)
+    problems.push(`${dir}: sidecar table sha256/bytes do not match`);
+  if (sidecar.partial) problems.push(`${dir}: partial (smoke) build`);
+  if (sidecar.checks.ferryRows !== 0) problems.push(`${dir}: ${sidecar.checks.ferryRows} ferry rows`);
+  if (!sidecar.checks.ok || sidecar.checks.snaps.some((s) => !s.ok) || sidecar.checks.maxSnapM > SNAP_MAX_M)
+    problems.push(`${dir}: a snap moved more than ${SNAP_MAX_M} m`);
+  problems.push(...gateWalkProblems(sidecar.checks.gateWalks ?? [], table).map((p) => `${dir}: ${p}`));
+  problems.push(...validationProblems(sidecar, table).map((p) => `${dir}: ${p}`));
+  if (opts.plainTable) {
+    const plainPath = at(travelTableName(region));
+    if (!existsSync(plainPath)) problems.push(`${dir}: missing ${travelTableName(region)}`);
+    else if (!Buffer.from(readFileSync(plainPath)).equals(Buffer.from(raw)))
+      problems.push(`${dir}: ${travelTableName(region)} differs from the inflated .deflate`);
+  }
+  return problems;
+}
+
+/** Every copy under `root`: the checks above per folder, plus byte-identical copies. */
+export function checkTravelCopies(root: string, region: string): string[] {
+  const problems: string[] = [];
+  const bytes = new Map<string, string>();
+  for (const d of TRAVEL_DESTINATIONS) {
+    const dir = join(root, d.dir);
+    problems.push(...checkTravelDir(dir, region, { plainTable: d.plainTable }));
+    for (const f of [travelFileName(region), travelSidecarName(region)]) {
+      const p = join(dir, f);
+      if (!existsSync(p)) continue;
+      const h = sha256(new Uint8Array(readFileSync(p)));
+      const seen = bytes.get(f);
+      if (seen === undefined) bytes.set(f, h);
+      else if (seen !== h) problems.push(`${d.dir}/${f} differs from the other copies`);
+    }
+  }
+  return problems;
+}
+
+/** Repo-relative paths of every shipped copy (for CI path filters and the notices test). */
+export function travelShippedPaths(region: string): string[] {
+  return TRAVEL_DESTINATIONS.flatMap((d) => [
+    `${d.dir}/${travelFileName(region)}`,
+    `${d.dir}/${travelSidecarName(region)}`,
+    ...(d.plainTable ? [`${d.dir}/${travelTableName(region)}`] : []),
+  ]);
+}
+
+/**
+ * The table's attribution is the sidecar's credits joined, OpenStreetMap's
+ * first, only known credits, and the operator's whenever an access point (or
+ * boarding point) in the recorded provenance came from its GTFS.
+ */
+function attributionProblems(table: TravelTable, sidecar: TravelSidecar): string[] {
+  const credits = sidecar.attribution;
+  const out: string[] = [];
+  const known: readonly string[] = TRAVEL_CREDITS;
+  if (!Array.isArray(credits) || credits[0] !== TRAVEL_ATTRIBUTION || credits.some((c) => !known.includes(c)))
+    out.push(`sidecar attribution ${JSON.stringify(credits)}`);
+  else if (table.attribution !== travelAttribution(credits))
+    out.push(`table attribution ${JSON.stringify(table.attribution)} is not the sidecar's credits`);
+  const access = (sidecar.provenance as { access?: Record<string, unknown> }).access;
+  const gtfs = JSON.stringify(access ?? {}).includes('"source":"gtfs"');
+  if (gtfs && !credits.includes(GTFS_CREDIT)) out.push(`attribution lacks "${GTFS_CREDIT}"`);
+  return out;
+}
+
+/**
+ * Gate walks are sound (finite, at least the straight line and the route),
+ * and, with `table`, every walk gate of every terminal has one.
+ */
+export function gateWalkProblems(walks: readonly GateWalk[], table?: TravelTable): string[] {
+  const out: string[] = [];
+  for (const w of walks)
+    if (
+      !Number.isSafeInteger(w.metres) ||
+      w.metres < 0 ||
+      w.metres < w.straightM ||
+      (w.routeM !== null && w.metres < w.routeM)
+    )
+      out.push(`gate walk ${w.terminal} ${w.point}: ${w.metres} m`);
+  if (table)
+    for (const [slug, term] of Object.entries(table.terminals)) {
+      const n = walks.filter((w) => w.terminal === slug).length;
+      if (n !== term.walk.pointsE6.length)
+        out.push(`${slug}: ${n} gate walks for ${term.walk.pointsE6.length} walk gates (built before gate walks?)`);
+    }
+  return out;
+}
+
+/** Graph consistency ran and passed for every terminal and mode in the table. */
+function graphProblems(v: ValidationReport, table: TravelTable): string[] {
+  const out: string[] = [];
+  for (const slug of Object.keys(table.terminals).sort())
+    for (const mode of ["walk", "drive"] as const) {
+      const g = v.graph.find((x) => x.terminal === slug && x.mode === mode);
+      if (!g) out.push(`no graph-consistency check for ${slug} ${mode}`);
+      else if (!g.passed || g.compared === 0)
+        out.push(
+          `graph consistency failed for ${slug} ${mode} (hi ${g.hiRate}, lo ${g.loRate}, reach ${g.reachRate}, ${g.failures.length} failures)`,
+        );
+    }
+  return out;
+}
+
+/** The owner-pending record a validation implies (what is open for the owner). */
+export function ownerPendingRecord(v: ValidationReport): OwnerPending {
+  return {
+    mode: "owner-pending",
+    note: OWNER_PENDING_NOTE,
+    groundTruth: {
+      walks: v.groundTruth.walks,
+      drives: v.groundTruth.drives,
+      drivesAtPeak: v.groundTruth.drivesAtPeak,
+      needWalks: VALIDATION.groundTruthWalks,
+      needDrives: VALIDATION.groundTruthDrives,
+      uncoveredTerminals: [...v.groundTruth.uncoveredTerminals].sort(),
+    },
+    landmarks: {
+      unplaced: [...v.landmarks.pending].sort(),
+      unset: [...v.landmarks.unset].sort((a, b) => a.id.localeCompare(b.id)),
+    },
+  };
+}
+
+/** Whether the validation leaves anything open for the owner (incomplete ground truth, unplaced or unset landmarks). */
+export const ownerItemsOpen = (v: ValidationReport): boolean =>
+  !v.groundTruth.complete || v.landmarks.pending.length > 0 || v.landmarks.unset.length > 0;
+
+/**
+ * The validation part of the CI checks. A validated build passes. A build
+ * shipped with `--owner-pending` passes only when every automated check
+ * passed (graph consistency at every terminal and mode), no ground-truth
+ * entry fails without the owner's exception, no placed landmark with a set
+ * expectation fails, something really is open for the owner, and the record
+ * says exactly what that is. Anything else is damage.
+ */
+export function validationProblems(sidecar: TravelSidecar, table: TravelTable): string[] {
+  const v = sidecar.validation;
+  if (!v) return ["validation did not pass (not validated)"];
+  const out = graphProblems(v, table);
+  const rec = sidecar.ownerPending;
+  if (v.passed) {
+    if (rec) out.push("records owner checks as pending, but validation passed");
+    return out;
+  }
+  if (!rec) return [...out, "validation did not pass"];
+  if ((rec.mode as string) !== "owner-pending") out.push(`unknown ship mode ${rec.mode}`);
+  for (const f of v.groundTruth.failures)
+    if (f.excepted === null) out.push(`ground truth ${f.id}: ${f.problem} (no owner exception)`);
+  for (const f of v.landmarks.failures) out.push(`landmark ${f.id}: ${f.problem}`);
+  if (!ownerItemsOpen(v)) out.push("validation did not pass, and nothing is open for the owner");
+  const want = ownerPendingRecord(v);
+  const open = (r: OwnerPending) => JSON.stringify({ groundTruth: r.groundTruth, landmarks: r.landmarks });
+  if (open(rec) !== open(want))
+    out.push("the owner-pending record does not match the validation (re-run ship --owner-pending)");
+  return out;
+}

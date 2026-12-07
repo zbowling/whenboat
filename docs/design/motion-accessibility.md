@@ -11,6 +11,14 @@
 - System timers, in the Live Activity and Dynamic Island, are the OS's own
   and are allowed.
 
+**Boat progress: studies in progress, see
+[studies/motion/spec-draft.md](studies/motion/spec-draft.md).** That draft
+proposes turning the panel's wave into a timetable countdown track (the
+boat stepping once a minute toward a pier, a hedged `5:20 likely boarding`
+label, and a very slow drifting wave as a "the clock is running" cue, with
+a Wave motion switch and full Reduce Motion equivalents). Nothing in it is
+approved or built. Until it is, the rules on this page stand.
+
 ## Text size
 - Everything scales with Dynamic Type, Android font scale or browser zoom.
   Caps are in [tokens.md](tokens.md).

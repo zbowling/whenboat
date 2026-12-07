@@ -9,3 +9,5 @@ fixtures/build.mjs
 fixtures/**/*.json
 # The public contract is edited deliberately and minimally.
 contracts/openapi.yaml
+# Written by `npm run travel -- build` (committed provenance of the travel table).
+travel/*-travel.json

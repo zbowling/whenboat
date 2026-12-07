@@ -26,9 +26,11 @@ static HTML (pickers, "Getting the timetable…", noscript)
         ├─ bundled snapshot* ──┴─► engine buildBoard ──► computeAnswer ──► DOM
         ├─ background sync: manifest (ETag) → terminals → day files → realtime
         ├─ alerts (ETag, every 5 min while visible) ──► advisory banner
+        ├─ location** (page memory) ──► computeAnswer's `here`
         └─ one setTimeout at the next instant the screen can change
    * only when nothing cached covers today and the API failed or hasn't
      answered within 2 s
+   ** only with `Estimate from my location` on (see "From where you are")
 ```
 
 1. **First paint.** The HTML already holds the route pickers (fetched from
@@ -51,8 +53,10 @@ static HTML (pickers, "Getting the timetable…", noscript)
    (`footnotePlan`, `Walk 15 min + 5 min margin`); UI code only lays them
    out and adds captions and the operator's `… timetable` segment. The
    answer also carries the engine's spoken sentence (`spoken`), footnote
-   segments and row statuses, pinned by every scenario; the board doesn't
-   read those yet (see Platform differences).
+   segments and row statuses, pinned by every scenario. The board draws
+   its rows' words and its footnote from them (`rowsFor`, `footnoteParts`
+   in `model.ts`), with or without location; it doesn't use the spoken
+   sentence yet (see Platform differences).
 
 ### Offline cache and invalidation
 
@@ -187,8 +191,11 @@ file's SHA-256.
   `/support` says so (it quotes only what the board shows; `e2e/board.spec.ts`
   checks every quote on it against the board and Settings).
 - Every call the board makes is listed in `docs/privacy/inventory.md`,
-  including the same-origin `GET /data/sfbay-snapshot.deflate`;
+  including the same-origin `GET /data/sfbay-snapshot.deflate` and, only
+  with `Estimate from my location` on, `GET /data/sfbay-travel.deflate`;
   `e2e/privacy.spec.ts` fails on any request the inventory doesn't name.
+  No request is made or chosen because of the rider's position: every
+  request covers the whole region (see "From where you are").
 - A full sync runs at most every 5 minutes while visible (manifest polling
   every 15 minutes otherwise), on `online`, and on becoming visible, and
   sooner only to retry a failed one (above).
@@ -268,7 +275,7 @@ trip id doesn't fade or re-announce the answer.
 
 ## Preferences and URLs
 
-`wb:prefs` (schema 3, migrated and sanitized on every load,
+`wb:prefs` (schema 4, migrated and sanitized on every load,
 `src/lib/client/prefs.ts`): saved commutes (home/work terminals, days,
 morning and evening windows, and per direction the typed minutes, margin,
 mode, place label, and for Drive the answer to "Does that include parking
@@ -282,7 +289,11 @@ can't drift; the footnote names the parking part (`Drive 15 min + 8 min
 parking + 5 min margin`). Schema 1 legs migrate with their minutes as the
 typed minutes and the parking question unanswered. Schema 3 (2026-12-06)
 turns every earlier `telemetry` value off: route counts became opt-in, so
-no earlier "on" (the old default) counts as opting in.
+no earlier "on" (the old default) counts as opting in. Schema 4
+(2026-12-06) adds location: `estimateFromLocation` (off), and on `browse`
+the `Getting there when browsing` mode (`walk`, or `drive`) and the drive's
+`parkingMinutes` (null until the rider sets one: the terminal's usual
+value from the travel table applies). Never a position.
 
 Direction is chosen by the engine's `chooseDirection`; a manual flip lasts
 until the next window end. The caption above the route is the engine's
@@ -302,7 +313,8 @@ full text and wraps, so a terminal name is never cut off
 select keeps the label, the keyboard and the native picker.
 
 Settings sections follow the design's order: Commutes (and Other routes),
-Display (clock), Privacy, About, Reset. There is no separate Leave alerts
+From where you are (location; only where the browser has the Geolocation
+API in a secure context), Display (clock), Privacy, About, Reset. There is no separate Leave alerts
 section on the web: its one alert is set from the board. About names the
 timetable this browser has, as the apps' About does:
 `Timetable: San Francisco Bay Ferry · version sb-2026-12-04-dbd47722 ·
@@ -432,6 +444,124 @@ asserts no request, navigation, copied link or telemetry body contains them.
   alert's route and day without persisting it: `wb:route` and the default
   commute are untouched, and "Show my commute" goes back.
 
+## From where you are (location)
+
+Owner decision 2026-12-06: "the web version should ask for location
+permissions and do the same things". The board does what the apps do under
+[domain/travel-time.md](../domain/travel-time.md), with the same engine
+(`src/lib/engine/travel.ts`, `computeAnswer`'s `here`,
+`sheetAccessMinutes`), the same strings and the same Settings words.
+whenboat.com never asks (`Permissions-Policy: geolocation=()` there).
+Auto-direction and "on the way" progress (`commute-model.md`,
+`live-activity.md`) come later in lockstep with the apps; nothing here
+picks a route or a direction.
+
+- **Modules.** `location.ts` is the only door to the browser: a
+  `LocationProvider` interface (the grant from the Permissions API, a
+  one-shot `getCurrentPosition` with `{ enableHighAccuracy: true, timeout:
+  15000, maximumAge: 0 }`, never `watchPosition`) and the adapter `toFix`
+  (`floor(deg × 1e6 + 0.5)`; `observedAt = now − (now − timestamp)` through
+  the injected clock, unclamped; no accuracy is `noFix`; unknown speed is
+  null). `here.ts` is the immutable in-memory state (a port of Android's
+  `HereState`: the latest fix, its lookups per terminal, mode and parking
+  for both route ends, the previous bands for `confident`, the hold).
+  `here-session.ts` owns it with the provider, the table and the one
+  re-fix timer. `travel-table.ts` fetches and shape-checks the table.
+  Tests inject `test/fake-location.ts`.
+- **Settings.** `From where you are`, after Other routes and before Display:
+  `Estimate from my location` (a native checkbox with `role="switch"`:
+  Settings are platform-native forms with no custom chrome), then with it
+  on `Getting there when browsing` (Walk, Drive) and for Drive `Parking
+  and walk to the gate` (the table's `parkAndWalkMinutes` until the rider
+  sets one, for the terminal the rider browses from: the browsing route on
+  screen, else the last route browsed, else the first terminal the
+  pickers offer, so a commuter sees it too), and the apps' footer with
+  `About this data` → `/licenses#travel` (a new tab, so the board and its
+  memory stay open). Status rows (only the sentence is a `role="status"`
+  live region; the help line and the button sit outside it):
+  `Location is off for WhenBoat` when the browser blocks the site, or
+  answers no while it reports the grant `granted` (the device or the
+  browser blocking location), with a help line instead of `Open
+  Settings`, `Allow location for this site in your browser's site
+  settings, and check that your device lets your browser use location.`;
+  and `Not using your location yet` with `Use my location` whenever the
+  grant isn't `granted` (`prompt`, unknown, a dismissed prompt, a
+  temporary grant still reported as `prompt`) and there's no usable band
+  for the route on screen, so a rider is never left on an old fix or a
+  hold with no way back but the switch (both web lines are draft copy,
+  owner to confirm). No `Precise Location is off` row: browsers have no
+  such grant (below). The switch acts and is saved at once, as in the
+  apps: on asks inside the tap; off drops everything in memory; Cancel or
+  Escape doesn't undo it. The rest of the dialog waits for Save.
+- **When a fix is taken.** The switch's tap and `Use my location`: the only
+  calls that may raise the browser's prompt, made synchronously in the
+  tap. Otherwise only while the board is visible, the switch is on and the
+  Permissions API says `granted`: on a show (the first render,
+  `visibilitychange` to visible, a `pageshow` from the back/forward cache)
+  or a new from-terminal, mode or parking when there's no usable band; and
+  at `band.observedAt + maxAge − 45 s` (75 s walk, 45 s drive) until a
+  re-fix brings no new band, and never sooner than 15 s (the timeout)
+  after the last fix arrived (`REFIX_MIN_DELAY_MS`, as Apple floors it).
+  One at a time. Every automatic fix reads the grant again just before it
+  asks, so a grant that lapsed while the page was hidden or frozen (no
+  `change` event) never raises the prompt. A hidden page never starts
+  one; a result after a hide, the switch off or Reset is dropped (a
+  generation counter: browsers can't cancel `getCurrentPosition`). Never
+  from another tab's `storage` event or a notification click: main.ts
+  calls `here.quiet()` before those renders, which adopt the route
+  without asking. A sync, a poll or the alert timer never asks on its
+  own; a render they cause asks only if it puts a new from-terminal, mode
+  or parking on screen (a commute window turning), like the apps' route
+  trigger. render() itself never asks (it reads the state; the session
+  settles after drawing). A grant that turns `granted` while the board is
+  visible (the browser's site settings, or a prompt answered in another
+  tab) counts as a new trigger. Bike and transit commute windows have no
+  table: no `here`, no fix after the tap.
+- **The table.** `/data/sfbay-travel.deflate` from the board's own origin,
+  fetched when the board loads with the switch on or at the tap, never per
+  terminal or by position; kept in page memory (and the browser's HTTP
+  cache, a day). `parseTravelTable` checks every terminal's numbers and
+  decodes and size-checks every layer, so a malformed table is no table;
+  a lookup that still throws is `noTable` too (`HereState.lookedUp`),
+  never a board that stops drawing. An automatic attempt without it asks
+  the browser nothing
+  and says `noTable` (`no estimate from here` near departure); a failed
+  load is retried on the next trigger, never by a render. `pier-41` and
+  `pier-48` have no entry: no estimate from there.
+- **The board.** `computeAnswer` gets `here`; `rowsFor` takes the answer's
+  row words and, for today's sailings, the from-here basis (so a row never
+  says `leave 5:00` beside `Leave here by 4:54`); the footnote is the
+  engine's segments (`footnoteParts`): the plan or band label, `no
+  estimate from here`, the web's `San Francisco Bay Ferry timetable` and
+  `Demo timetable`, then `© OpenStreetMap contributors` linked to
+  openstreetmap.org/copyright and `Demo travel times` for a synthetic
+  table (`#here-foot`). Each `·` keeps a no-break space before it, so a
+  wrapped line never starts with one. Screen readers hear `#foot-heard`
+  instead (above); `#foot-shown` is the line as shown. A row the rider
+  might still make (`leave now · might make it`) or can't walk or drive to
+  in time also opens the reminder sheet, as on Apple and Android: the
+  rider may know better (a taxi), so the sheet shows the engine's `Time to
+  leave now` with the boats after it, and their own minutes can still arm
+  it.
+- **Reminder sheet.** The travel minutes start at `sheetAccessMinutes`,
+  with the main screen's `here` only when it shows the sheet's route; the
+  caption under them (`12–30 min walk from here · © OpenStreetMap
+  contributors · Demo travel times`, heard in the engine's spoken forms)
+  shows while they are still the default, and comes back if the rider sets
+  them back to it (as on Apple; Android drops it after the first change).
+  Arming saves minutes only.
+- **In memory only.** The fix, bands and hold live in the session's
+  private fields; `HereState` and `HereSession` print `Here(redacted)` and
+  `HereSession(redacted)` (`String`, templates, `JSON.stringify`). Never in
+  localStorage, sessionStorage, IndexedDB, the Cache API, a cookie, the
+  URL, the history, the console or a request; `test/location.test.ts` has
+  a source check for those APIs. A reload or a closed tab is process death.
+  There is no service worker (below); if one is ever added it must never
+  cache anything location-derived.
+- **Typed-only surfaces on the web:** the alert's notification and banner,
+  the tab title, share links and the whenboat.com clock. `reconcile` and
+  `deliver` never see location.
+
 ## Telemetry
 
 **None in v1** (owner decision 2026-12-06: "No telemetry in v1; opt-in
@@ -483,21 +613,50 @@ answers change before that build ships; see
   meanwhile ends its alert silently).
 - **Backups.** The timetable cache is excluded from OS backups in the apps;
   on the web everything is browser storage that WhenBoat never backs up.
-- **Screen readers hear the screen's words.** The answer's live region
-  announces `{headline}. {detail}` with the times as shown, and a row's
-  button is `5:20 ferry, leave 5:00. Remind me to leave` (no `by`, no day
-  period). Apple and Android speak the engine's `spokenAnswer` (`Leave in
-  12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. …`) and `leave
-  by 5:00 PM` for a row. The engine computes the same sentence
-  (`answer.spoken`) and each row's heard form here too; the board's live
-  region and row labels don't use them yet.
-- **No location in v1.** The engine takes the optional `here` input and
-  passes every travel and `here-*` fixture (`src/lib/engine/travel.ts`:
-  lookup, band labels, the hold; `sheetAccessMinutes`, `remindTarget`),
-  but the board never asks for a position and never passes `here`, so its
-  answer is always the typed one. Its footnote has no location segment and
-  its settings have no `Other` mode (the engine's footnote says `Other 10
-  min + …` for it). The browser's `Permissions-Policy` denies geolocation.
+- **The answer's live region still says the screen's words.** It
+  announces `{headline}. {detail}` with the times as shown. Apple and
+  Android speak the engine's `spokenAnswer` (`Leave in 12 minutes. Leave
+  work by 5:00 PM for the 5:20 PM ferry. …`); the engine computes the same
+  sentence here (`answer.spoken`), and the live region doesn't use it yet.
+  Everything else is heard as the apps say it (2026-12-06): a row's button
+  is `5:20 PM ferry, leave by 5:00 PM. Remind me to leave` (the engine's
+  row `spoken`, with day periods); the footnote's `#foot-heard` and the
+  reminder sheet's caption read the engine's spoken segments (`12 to 30
+  minutes' walk from here, plus 5 minutes' margin. San Francisco Bay Ferry
+  timetable. Demo timetable`), with the shown words aria-hidden and the
+  attribution link named `Copyright OpenStreetMap contributors`. The
+  rows' table cells keep the shown words (`leave now · might make it`).
+- **Location (owner decision 2026-12-06), how the web differs from the
+  apps:**
+  - **No precise/approximate grant.** iOS Safari with Precise Location
+    off, Chrome on Android with approximate only, and desktops on IP or
+    Wi-Fi location all report a large accuracy: `rough`, so `no estimate
+    from here` near departure, and no `Precise Location is off` row.
+  - **`prompt` doesn't turn the switch off.** The apps turn the switch off
+    when an Allow Once grant lapses. On the web `prompt` doesn't prove a
+    lapse (Safari reports `prompt` until a page has used the API, so after
+    every reload; Chrome's "Allow this time" and Firefox's temporary grant
+    lapse to it, and Firefox may not report its temporary grant at all), so
+    the switch stays on, no fix is taken without a tap, the board stays
+    typed, and Settings offers `Use my location`.
+  - **No `Open Settings`.** A page can't open the browser's site settings;
+    the denied row says where instead.
+  - **No pull to refresh**, no Quick Settings tile or `Remind me`
+    shortcut (so no `remindTarget`), no debug injected fix (so never
+    `Demo location`).
+  - **No `rough` retry.** Apple asks walk fixes at ten-metre accuracy and
+    retries a `rough` one once at best accuracy; the web asks
+    `enableHighAccuracy` every time and doesn't retry (a browser has no
+    finer level to ask for).
+  - **Links open a new tab.** The OpenStreetMap attribution and `About
+    this data` open in a new tab: leaving the board would be process death
+    for its fix and hold (unless the back/forward cache restores the page)
+    and would lose an unsaved Settings draft. The apps open the browser and
+    keep their memory.
+  - **Timing.** Re-fix timers stop while hidden; browsers also hold a
+    hidden page's requests, so a pending fix's answer is dropped on hide.
+  - Its settings still have no `Other` mode (the engine's footnote says
+    `Other 10 min + …` for it).
 - **One advisory banner per view, and the board is one page.** From
   720 px the timetable is beside the answer, so the banner above the answer
   serves both views and isn't repeated above the list. Under 720 px, where
@@ -521,8 +680,10 @@ answers change before that build ships; see
 `public/_headers` (copied to `dist/`): CSP `default-src 'none'`, `script-src
 'self'`, `style-src 'self'`, `connect-src 'self' <API origin>` (substituted
 from `PUBLIC_API_BASE` at build), `frame-ancestors 'none'`;
-`Referrer-Policy: no-referrer`; `Permissions-Policy` denying geolocation,
-camera, microphone and more; `nosniff`, `X-Frame-Options: DENY`, COOP/CORP.
+`Referrer-Policy: no-referrer`; `Permissions-Policy` allowing geolocation
+for the board's own origin only (`geolocation=(self)`, owner decision
+2026-12-06: the Settings switch asks) and denying camera, microphone and
+more; whenboat.com keeps `geolocation=()`; `nosniff`, `X-Frame-Options: DENY`, COOP/CORP.
 Astro is configured to emit no inline scripts or styles
 (`assetsInlineLimit: 0`, `inlineStylesheets: "never"`); the e2e suite runs
 against `wrangler dev` so these headers are exercised.
@@ -531,8 +692,8 @@ against `wrangler dev` so these headers are exercised.
 
 | Asset | Raw | gzip | brotli |
 |---|---|---|---|
-| Board JS (one module, our code + engine, no third-party code) | 66.5 KB | **22.8 KB** | 20.5 KB |
-| CSS (board page loads two files) | 18.3 KB | 5.3 KB | 4.5 KB |
+| Board JS (one module, our code + engine, no third-party code; remeasured 2026-12-06 with location and its spoken footnote, `scripts/size.mjs`) | 96.2 KB | **32.9 KB** | 29.2 KB |
+| CSS (board page loads two files; remeasured 2026-12-06) | 18.7 KB | 5.4 KB | 4.6 KB |
 | `index.html` | 26.3 KB | 6.0 KB | — |
 | Bundled timetable (fallback only, never on a normal load) | 7.1 MB inflated | 309 KB as shipped | — |
 
@@ -654,6 +815,77 @@ holds all of them:
   realtime included, before the retry), a network failure and an offline
   device; between retries a realtime refresh stays `error`; a due retry
   beats the realtime poll.
+- Location (`test/location.test.ts`, with `test/fake-location.ts`):
+  `wb:prefs` schema 4 (defaults off, the 3 → 4 migration, garbage, only the
+  switch, mode and parking stored, Reset off), `planFor`'s `ownMinutes` and
+  travel mode and parking (a drive window's own parking only when its
+  minutes leave it out), the adapter (microdegree rounding with
+  negatives, normal, zero and negative ages, no accuracy, unknown speed,
+  the request options), and the session against the fixtures' synthetic
+  table and board B0: the tap asks once, synchronously; never without a
+  tap on `prompt`, unknown or `denied`; a show with a grant asks once;
+  re-fixes at 75 s (walk) and 45 s (drive) and none after a re-fix brings
+  nothing; a new from-terminal, mode or parking; hidden never asks and
+  drops a pending answer; off and Reset drop a late answer; denied is
+  typed with no hold; a timeout and a coarse fix give `no estimate from
+  here`; no table asks nothing and isn't reloaded by renders; bike and
+  transit give no `here`; the hold across hide and show and its 15-minute
+  release; a show reads the grant again before it asks (a grant that
+  lapsed with no `change` event never prompts); another tab's switch or
+  mode (`quiet()`) takes no fix until a show, tap or route change here;
+  the re-fix comes at least 15 s after a fix dated in the past; a grant
+  still reported as `prompt` after a tapped fix never re-fixes, and the
+  status says there's no usable band; a table the engine can't read is
+  `noTable`; redaction; a source check that the location modules (and the
+  lines of `main.ts` that hold location) never touch storage, caches,
+  cookies, the URL, the history, the console or messaging; and the
+  committed `public/data/sfbay-travel.deflate` (sidecar SHA-256 and size,
+  equal to the plain copy, apiVersion 1, every board terminal but
+  `pier-41` and `pier-48`, loaded without credentials or referrer; a
+  layer whose bytes don't fill its grid, or a non-integer number, is no
+  table). `test/model.test.ts` checks the rows' words, spoken words,
+  which rows open the sheet (catchable, or with a reach class), leave-bys
+  and the footnote's shown and spoken parts against every scenario, the
+  `here-*` ones included.
+- `e2e/location.spec.ts` (the Geolocation and Permissions APIs stubbed in
+  the page, because the fake clock can't date a real fix; the fixtures'
+  synthetic table served at the table URL): off by default; only the tap
+  asks, with the exact options and inside a user activation; a commute
+  whose minutes fit is unchanged; farther away `Leave here by 5:01`;
+  `Can't walk to the 5:20 ferry in time`; the other-end rule; driving
+  with the usual parking; coarse, timeout and no-table `no estimate from
+  here`; denied and its row; `prompt` after a reload and `Use my
+  location`; hide and show; the 75 s re-fix, the band expiring to `from
+  where you were at 4:48` and the hold released 15 min on; the reminder
+  sheet's 30 min and caption (and today's default for the 7:00); off and
+  Reset; the switch saved as it's switched (Cancel and Escape keep it,
+  the rest of the dialog waits for Save); a `can't walk there in time` row
+  and a `might make it` row open the sheet (`Time to leave now`, the next
+  boats, and the rider's own minutes still arm it), with their spoken
+  names; a grant still reported as `prompt` after the fix, and a browser
+  with no Permissions API, offer `Use my location` once the band is gone
+  and never re-fix on their own; a no while the grant reads `granted`
+  shows `Location is off for WhenBoat`; a commuter's Drive parking; the
+  footnote's heard text and the attribution link's spoken name and new
+  tab. Two real-API checks without the stub or fake clock:
+  the board's header lets it take its own fix with a granted permission,
+  and a site blocked through CDP shows `Location is off for WhenBoat`.
+  `e2e/privacy.spec.ts`: the table's request is in the inventory; no
+  request URL or body carries the position (degrees or microdegrees), the
+  requests are the same at two positions, the API's are the same as with
+  the switch off (only the table is added); storage, IndexedDB, the Cache
+  API, cookies, the URL, the history and the console hold no trace; the
+  alert keeps minutes only; a reload brings nothing back. One more run
+  uses the browser's real Geolocation API on the real clock, with service
+  workers allowed and a context-level request listener (workers and
+  service workers included), at two positions with distinctive digits:
+  the same requests at both, no trace in any request, log, storage,
+  IndexedDB or the Cache API, and no service worker. Also
+  `e2e/board.spec.ts` (`geolocation=(self)`, never `*`),
+  `site/e2e/csp.spec.ts` (whenboat.com `geolocation=()`), `e2e/a11y.spec.ts`
+  (the section off, on and denied, the board and the sheet's caption,
+  light and dark), `e2e/layout.spec.ts` (the long footnote at 390 and
+  195 px) and screenshots `mobile-location-*.png`.
 - `test/snapshot.test.ts`: the committed `public/data/sfbay-snapshot.deflate`
   inflates through `DecompressionStream("deflate-raw")`, matches its sidecar
   (SHA-256, sizes), is real and contiguous, answers an ordinary weekday on
@@ -868,3 +1100,20 @@ follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
   `api.whenboat.com` isn't yet, so the board runs from its bundled
   timetable.
 - Screen readers beyond axe and keyboard checks.
+- Location on real browsers and devices (UNVERIFIED): iOS Safari (the
+  Permissions API's `prompt` until use, Precise Location off, the
+  website and system prompts), Chrome on Android (approximate only,
+  "Allow this time"), Firefox's temporary grant and whether its `query`
+  reports it, macOS Safari, desktop Chrome and Edge on IP location; and on
+  each, that `GeolocationPosition.timestamp` is epoch milliseconds on the
+  same clock as `Date.now()` (another epoch would make every fix `stale`
+  or `future`: conservative, but the feature would silently never
+  estimate). Which location services each browser contacts is UNVERIFIED.
+  The battery cost of a high-accuracy fix every 75 s while visible is
+  UNVERIFIED.
+- **Owner decision pending on that check:** if Safari does report
+  `prompt` on every new visit, an iPhone or Mac Safari rider gets no
+  estimate on a visit until they open Settings and tap `Use my location`
+  (the main screen never nags). Options: a quiet one-tap affordance near
+  departure (`no estimate from here` as a button that asks inside the
+  tap), or a Settings line saying the browser asks again on each visit.

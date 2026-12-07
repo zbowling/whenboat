@@ -20,16 +20,19 @@ data class HoldKey(
     val accessMinutes: Int,
 )
 
-/** The basis a band set, never below `T`; [band] is the band that set (or last renewed) it. */
+/** The basis a band set, never below `T`; [band] is the band that set (or last renewed) it. In memory only, redacted. */
 data class Held(
     val key: HoldKey,
     val basisMinutes: Int,
     val band: Band,
-)
+) {
+    override fun toString(): String = "Hold(redacted)"
+}
 
 /**
  * Location for one answer. [band] is to the route's from-terminal, [other] to
- * its other terminal (the other-end rule), [held] as [holdBasis] left it.
+ * its other terminal (the other-end rule), [held] as [holdBasis] left it. In
+ * memory only, redacted like its bands.
  */
 data class Here(
     val mode: TravelMode,
@@ -39,9 +42,29 @@ data class Here(
     val other: Band? = null,
     val held: Held? = null,
     val demo: TravelDemo = TravelDemo(),
-)
+) {
+    /**
+     * Off for [OffReason.Denied], [OffReason.Approximate] or
+     * [OffReason.NotEstimated]: the switch-off case ("Off and fallbacks"), so
+     * the answer is the typed one and a hold counts as none.
+     */
+    val notInUse: Boolean get() = status == HereStatus.Off && offReason?.saysNoEstimate == false
+
+    override fun toString(): String = "Here(redacted)"
+}
 
 enum class HoldEvent { Lookup, Show }
+
+/**
+ * `near` for [holdBasis]: the typed answer's primary (with `T`, as without
+ * location) departs today, terminal-local, within the 90-minute horizon. The
+ * same test the answer makes; platforms pass it with each lookup and show.
+ */
+fun nearDeparture(
+    board: DepartureBoard,
+    now: Instant,
+    plan: Plan,
+): Boolean = HereContext(board, now, plan, Here(TravelMode.Walk, HereStatus.Pending)).near
 
 /** A band is usable while `now − observedAt ≤ maxAge(mode)`; the engine checks this itself. */
 fun bandUsable(

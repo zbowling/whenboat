@@ -9,6 +9,7 @@ import dev.whenboat.app.reminders.ArmOutcome
 import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.settings.CommuteSettings
 import dev.whenboat.core.engine.Direction
+import dev.whenboat.core.engine.FootnoteSegment
 import dev.whenboat.core.engine.ReminderSound
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -53,6 +54,21 @@ data class SheetState(
     val sound: ReminderSound,
     val outcome: ArmOutcome? = null,
     val busy: Boolean = false,
+    /**
+     * Why the travel stepper starts where it does, when location set its
+     * default (the engine's sheetAccessMinutes caption: the band label, the
+     * attribution, any demo marker); empty otherwise, and once the rider
+     * changes the stepper.
+     */
+    val caption: List<FootnoteSegment> = emptyList(),
+    /** The default without location (the armed minutes, else `T`): what a saved sheet keeps instead of a location-set default. */
+    val typedAccessMinutes: Int = accessMinutes,
+    /**
+     * The tile or `Remind me` opened this sailing because of a hold in memory
+     * (remindTarget), not the typed one: a location-derived choice, so the
+     * sheet is never saved.
+     */
+    val chosenByLocation: Boolean = false,
 )
 
 /** A tiny back stack; the app has four screens and no nested graphs. */
@@ -112,7 +128,29 @@ data class SavedSheet(
     fun toState() = SheetState(fromId, toId, date, sailingId, accessMinutes, marginMinutes, mode, sound)
 
     companion object {
-        fun of(s: SheetState) = SavedSheet(s.fromId, s.toId, s.date, s.sailingId, s.accessMinutes, s.marginMinutes, s.mode, s.sound)
+        /**
+         * What the activity's saved state keeps of [s]: nothing for a sheet
+         * whose sailing location chose ([SheetState.chosenByLocation]), so
+         * process death closes it and the main screen shows; otherwise [of].
+         */
+        fun kept(s: SheetState?): SavedSheet? = s?.takeUnless { it.chosenByLocation }?.let(::of)
+
+        /**
+         * A default location set (a caption shows) is never saved: the saved
+         * state keeps the typed default instead, so no location-derived number
+         * reaches the activity's saved state. Minutes the rider chose are theirs.
+         */
+        fun of(s: SheetState) =
+            SavedSheet(
+                s.fromId,
+                s.toId,
+                s.date,
+                s.sailingId,
+                if (s.caption.isEmpty()) s.accessMinutes else s.typedAccessMinutes,
+                s.marginMinutes,
+                s.mode,
+                s.sound,
+            )
     }
 }
 

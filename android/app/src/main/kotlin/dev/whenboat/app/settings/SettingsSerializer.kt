@@ -7,7 +7,9 @@
 // file. v4 (current) makes route counts opt-in: `telemetryEnabled` defaults
 // off, and every earlier file's value (on unless the rider turned it off,
 // when sharing was opt-out) becomes off, so nobody is opted in by an old
-// default or a restored backup.
+// default or a restored backup. v5 adds location: the `Estimate from my
+// location` switch (off for every earlier file), the browsing mode (walk) and
+// the browsing parking minutes (unset); never a position.
 // Each step upgrades one version; add a new step for every schema change and
 // a case to SettingsMigrationTest.
 package dev.whenboat.app.settings
@@ -30,7 +32,7 @@ import java.io.InputStream
 import java.io.OutputStream
 
 object SettingsMigrations {
-    private val steps: Map<Int, (JsonObject) -> JsonObject> = mapOf(1 to ::v1ToV2, 2 to ::v2ToV3, V3 to ::v3ToV4)
+    private val steps: Map<Int, (JsonObject) -> JsonObject> = mapOf(1 to ::v1ToV2, 2 to ::v2ToV3, V3 to ::v3ToV4, V4 to ::v4ToV5)
 
     fun migrate(raw: JsonObject): JsonObject {
         var obj = raw
@@ -72,8 +74,26 @@ object SettingsMigrations {
     private fun v3ToV4(v3: JsonObject): JsonObject =
         JsonObject(v3 + mapOf("schemaVersion" to JsonPrimitive(V4), "telemetryEnabled" to JsonPrimitive(false)))
 
+    /**
+     * v5: the location switch, off, and the browsing mode and parking minutes,
+     * at their defaults (walk, unset). Nobody is opted in by an upgrade or a
+     * restored backup from before.
+     */
+    private fun v4ToV5(v4: JsonObject): JsonObject {
+        val browse = v4["browse"]?.takeUnless { it is JsonNull }?.jsonObject ?: JsonObject(emptyMap())
+        return JsonObject(
+            v4 +
+                mapOf(
+                    "schemaVersion" to JsonPrimitive(V5),
+                    "estimateFromLocation" to JsonPrimitive(false),
+                    "browse" to JsonObject(browse + mapOf("mode" to JsonPrimitive("walk"), "parkingMinutes" to JsonNull)),
+                ),
+        )
+    }
+
     private const val V3 = 3
     private const val V4 = 4
+    private const val V5 = 5
 }
 
 object SettingsSerializer : Serializer<AppSettings> {

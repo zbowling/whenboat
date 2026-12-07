@@ -289,7 +289,8 @@ public enum Engine {
         let typedPrimary: Evaluated?
         /// The typed primary departs today and leaves within the horizon.
         let near: Bool
-        /// `here.held` when its key is the current terminal, mode and `T`.
+        /// `here.held` when its key is the current terminal, mode and `T`, and
+        /// location is in use (not off for denied, approximate or notEstimated).
         let held: HereHold?
         /// The minutes today's sailings use: the hold while near, else `T`.
         let basisMinutes: Int
@@ -312,7 +313,8 @@ public enum Engine {
             let typed = board.sailings.map { Engine.evaluate($0, now: now, plan: plan) }
             let typedPrimary = Engine.order(typed, now: now).first
             self.typedPrimary = typedPrimary
-            func departsToday(_ e: Evaluated) -> Bool { WBTime.localDate(e.scheduled, tz) == today }
+            // By the effective departure's local date, as Kotlin and TypeScript.
+            func departsToday(_ e: Evaluated) -> Bool { WBTime.localDate(e.effectiveDeparture, tz) == today }
             let horizon = Int64(TravelConstants.hereHorizonMinutes) * 60_000
             let near =
                 here != nil
@@ -322,7 +324,7 @@ public enum Engine {
             self.near = near
             let t = plan.accessMinutes
             let held = here.flatMap { h in
-                h.held?.key == HereHoldKey(terminal: board.from.id, mode: h.mode, typedMinutes: t) ? h.held : nil
+                !h.notInUse && h.held?.key == HereHoldKey(terminal: board.from.id, mode: h.mode, typedMinutes: t) ? h.held : nil
             }
             self.held = held
             // Never below T: location only ever moves a leave-by earlier.
@@ -343,7 +345,9 @@ public enum Engine {
 
         func t(_ d: Date) -> String { WBTime.clock(d, board.timeZone, style) }
 
-        func departsToday(_ e: Evaluated) -> Bool { WBTime.localDate(e.scheduled, board.timeZone) == today }
+        /// The sailing's effective departure is on today's terminal-local date
+        /// (a fresh earlier estimate can bring a just-after-midnight boat into today).
+        func departsToday(_ e: Evaluated) -> Bool { WBTime.localDate(e.effectiveDeparture, board.timeZone) == today }
 
         /// The sailing's leave-by comes from a from-here basis.
         func usesHere(_ e: Evaluated) -> Bool { e.accessMinutes > plan.accessMinutes }

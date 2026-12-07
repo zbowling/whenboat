@@ -4,7 +4,7 @@ import WhenBoatUI
 
 /// "Set up my commute": operator, boarding terminal, destination, days,
 /// morning/evening windows, access per direction and a boarding margin.
-/// No location, no maps: minutes the rider confirms.
+/// This editor uses no location and no maps: minutes the rider confirms.
 struct CommuteSetupView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -266,7 +266,7 @@ struct StopwatchView: View {
                     }.font(.wbButton)
                 }
             } footer: {
-                Text("Keep this screen open while you walk. WhenBoat doesn't use your location.").font(.wbZone)
+                Text("Keep this screen open while you walk. The stopwatch doesn't use your location.").font(.wbZone)
             }
             if let lastRun {
                 Section("This run: \(format(lastRun))") {

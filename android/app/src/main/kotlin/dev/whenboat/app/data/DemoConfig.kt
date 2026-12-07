@@ -17,5 +17,34 @@ data class DemoConfig(
         const val EXTRA_DEMO = "whenboat.demo"
         const val EXTRA_FIXED_NOW = "whenboat.fixedNow"
         const val EXTRA_CANCEL = "whenboat.demo.cancel"
+
+        /** `<latE6>,<lonE6>,<accuracy m>`: the demo's injected fix (`Demo location`). */
+        const val EXTRA_LOCATION = "whenboat.demo.location"
+    }
+}
+
+/**
+ * Debug only: where the demo's injected fix is (`Demo location`), in integer
+ * microdegrees, from `--es whenboat.demo.location 37795500,-122410000,10`. Kept
+ * in memory only, like any location; demo mode never asks the OS for one.
+ */
+data class DemoLocation(
+    val latE6: Long,
+    val lonE6: Long,
+    val accuracyMeters: Double,
+) {
+    override fun toString(): String = "DemoLocation(redacted)"
+
+    companion object {
+        private const val PARTS = 3
+
+        /** Null unless all three numbers are there and the accuracy is positive. */
+        fun parse(text: String?): DemoLocation? {
+            val parts = text?.split(',')?.map { it.trim() }?.takeIf { it.size == PARTS } ?: return null
+            val lat = parts[0].toLongOrNull()
+            val lon = parts[1].toLongOrNull()
+            val accuracy = parts[2].toDoubleOrNull()?.takeIf { it > 0 }
+            return if (lat != null && lon != null && accuracy != null) DemoLocation(lat, lon, accuracy) else null
+        }
     }
 }

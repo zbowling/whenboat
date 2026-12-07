@@ -15,7 +15,7 @@ Screenshots are in [`docs/screenshots/site/`](../screenshots/site/).
 
 | Path | Source | Notes |
 |---|---|---|
-| `/` | `web/site/pages/index.astro` | Static HTML apart from the hero clock (one React island, drawn as the app inside a phone) and the horn button (a few lines of bundled JS). Eight pictures from real screenshots of the built apps: the apps' screens in drawn devices, the widgets and the Live Activity as themselves (see "Screenshots on the home page"). There is no design page and no design history on the site. |
+| `/` | `web/site/pages/index.astro` | Static HTML apart from the hero clock (one React island, drawn as the app inside a phone) and the horn button (a few lines of bundled JS). Nine pictures from real screenshots of the built apps: the apps' screens in drawn devices (the Mac's window under a drawn menu bar), the widgets and the Live Activity as themselves (see "Screenshots on the home page"). There is no design page and no design history on the site. |
 | `/privacy`, `/terms`, `/licenses`, `/support` | `web/src/pages/*.md` via the `legal` content collection (`web/site/content.config.ts`) and `web/site/pages/[legal].astro` | The same Markdown files the board serves, rendered by the same Markdown pipeline. Typography comes from the board's `prose.css`. The content collection doesn't import the board's `Legal` layout or its CSS. |
 | `/apps` | `web/site/public/_redirects` | 302 to `https://whenboat.app/apps`. The shared support page links there. |
 | `/third-party-notices.txt` | Written by the build (`web/site/scripts/third-party.mjs`) | The copyright notice and license text of every library the page ships. See "Third-party notices" below. |
@@ -171,11 +171,13 @@ pictures: no design iterations and no design page. Each picture comes from
 a real screenshot or render of a built app in `docs/screenshots/`, with a
 short caption that says first what the picture shows, and alt text saying
 what the screen shows. The apps' screens sit inside generic devices drawn
-in CSS. The widgets and the Live Activity sit on the page as themselves,
-since they live outside the app. Every picture is on the demo timetable
-except Woodstock's, and says so: in the picture (`Demo timetable`), and in
-its alt text; the alert sheet shows no marker of its own, so its caption
-says "on the demo timetable" too. None of them is listed as stale in
+in CSS; the Mac's window hangs from a drawn strip of menu bar. The
+widgets and the Live Activity sit on the page as themselves, since they
+live outside the app. Every picture is on the demo timetable except
+Woodstock's and the Mac's (both on the real bundled timetable, with no
+demo marker and no "demo" in their alt text), and says so: in the picture
+(`Demo timetable`), and in its alt text; the alert sheet shows no marker
+of its own, so its caption says "on the demo timetable" too. None of them is listed as stale in
 [docs/testing.md](../testing.md#screenshots), and none comes from
 `docs/design/studies/`.
 
@@ -185,6 +187,7 @@ says "on the demo timetable" too. None of them is listed as stale in
 | Wherever you glance | phone | `android/main-dark.png` | Android, in dark mode, with a reminder set |
 | Wherever you glance | tablet | `ipad/main-light.png`, and `ipad/main-dark.png` for dark mode (both cropped) | The clock next to the full timetable. Dark-mode visitors get the dark capture, so the brightest thing on the dark page is never a white screenshot. |
 | Wherever you glance | watch | `watch/app.png` (cropped) | The answer on the wrist |
+| Wherever you glance, under the row of devices | the Mac's menu bar window, hanging from a drawn menu bar | `mac/menu-bar-popover.png` | Supplied by the owner on 2026-12-06 (a capture of the Mac, not taken by an agent), cropped to the window with its corners transparent: no other apps' menu bar icons and no wallpaper are in the file. Dark mode, on the real bundled timetable, Sun 12:35 PM: San Francisco Ferry Building → Alameda Seaplane Lagoon Ferry Terminal, `No more boats today`, `Next: tomorrow 6:55 AM ferry · leave by 6:40 AM`, rows 6:55 / 7:50 / 8:45, then `Open WhenBoat` and `Quit`. The drawn bar holds only what the app's label holds in that state (the mark alone: there's no time to leave for; `apple/WhenBoat/Mac/MenuBar.swift`) and the capture's time. Caption: "On the Mac, in the menu bar." There is no light capture, so it is dark on both of the page's modes (see "Drawn devices"). |
 | Toot-toot | phone | `ios/reminder-3-armed.png` | The alert sheet: sound `Boat horn`, `Boat horn set for 5:00 PM`, on the demo timetable. Light only: there is no dark capture of the sheet yet, so on the dark page it is the one light screen (a dark capture is wanted). |
 | Woodstock aside | phone | `woodstock/ios/main-dark.png` | Woodstock by WhenBoat as built (study D, "Harbor night"), on the real bundled timetable. It replaces the earlier crop of the study render. |
 
@@ -214,16 +217,20 @@ with a WebP fallback (quality 75), at the drawn width and twice it, with
 dark capture. Every picture is below the fold. The images are served from
 this origin (`img-src 'self'`).
 
-**Changing a picture.** The nine source files are pinned by SHA-256 in
+**Changing a picture.** The ten source files are pinned by SHA-256 in
 `web/site/e2e/screens.spec.ts`, because the alt text and captions state
 exact values (`Leave in 11:46`, `Boat horn set for 5:00 PM`, `Leave by
-5:16 · 5:26 ferry`) and the crops are fixed rectangles. A recapture makes
+5:16 · 5:26 ferry`, the Mac's `No more boats today` and its rows) and
+the crops are fixed rectangles. A recapture makes
 that test fail until someone has looked at the new picture, re-checked
 its alt text and caption in `index.astro` and its rectangle in
 `crops.mjs`, and updated the hash. CI's web workflow and `verify.sh` run
-the site's checks when any of the nine changes.
-`docs/screenshots/woodstock/` must be committed with the site, since the
-build imports `woodstock/ios/main-dark.png`.
+the site's checks when any of the ten changes.
+`docs/screenshots/woodstock/` and `docs/screenshots/mac/` must be committed
+with the site, since the build imports `woodstock/ios/main-dark.png` and
+`mac/menu-bar-popover.png`. A new Mac capture keeps the bar's clock
+honest only if the `clock` on its `Device` in `index.astro` is changed to
+the new capture's time, alongside its alt text.
 
 **Drawn devices** (`web/site/styles/site.css`, `components/Device.astro`):
 a rounded body in the derived `--device` color (ink in light mode, ink2
@@ -236,6 +243,26 @@ app is always dark), as a real watch's display has. Every measure is in
 product's outline, buttons, island or marks, and no product imagery or
 trademark is drawn.
 
+The Mac (`kind="menubar"`) is a strip from the right-hand end of a menu
+bar, fading out to the left, in the same `--device` color. It holds only
+WhenBoat's mark, inlined from the site's own `mark.svg` (the header's
+`Mark` component) in one color, the speed dash too, as a menu bar draws a
+template image, on a rounded highlight (an extra whose window is open),
+and a plain Helvetica clock with the capture's time, `Sun 12:35 PM`. It
+is `aria-hidden`: the window's alt text says where the window is and when.
+The window hangs just under the bar, centred under the mark, at 64 % of
+the strip's width. Its own corners are transparent in the capture, so it
+gets no body: a hairline and a soft shadow follow its edge (`drop-shadow`
+follows the alpha). The capture is a Mac in dark mode, so the strip is
+dark on both of the page's modes (`--device` is ink in light mode and the
+other devices' slate in dark; the mark and the clock are `--bar-ink`, the
+page color in light mode and ink in dark). In dark mode the window's
+color is the page's own (`#08172a`), so the hairline (`--window-edge`, the
+slate) is what sets it apart; in light mode it is ink at 40 %, with a
+shadow of ink at 30 %. The strip is 6.6 % of the device's width tall, at
+least 26 px, so the clock stays readable at 320 px. No Apple menu, app
+menus, status icons or wallpaper are drawn.
+
 **Layout.** From 1024 px, "Wherever you glance" opens with its heading and
 words on the left and the widgets on the right, then the phone, tablet and
 watch in one row across the page (the watch ending under the widgets'
@@ -243,6 +270,13 @@ right edge), sized 100 : 173 : 72 so the phone and the tablet stand about
 as tall, bottoms and captions aligned. From 640 px the row is the same,
 narrower. Below 640 px the widgets take the full width, the phone and the
 watch pair up, and the tablet follows at three quarters of the width.
+Under that row comes the Mac: from 1024 px the words for the Mac and the
+web sit on the left, as the section's opening does, and the menu bar
+(at most 440 px wide) with its window on the right, ending under the
+widgets' right edge. Below 1024 px the Mac comes first, then those words
+(side by side from 640 px). The words keep the Mac's menu bar label
+(`12 min`, or `Leave 5:00`), which the picture can't show: at the
+capture's time there was no boat to leave for.
 
 ## CSP, with no inline code
 
@@ -315,24 +349,24 @@ Apache-2.0 (class-variance-authority) asks for its license text.
   and the merge step (about 8 KB gzipped) isn't shipped.
 - Helvetica only. There are no web fonts.
 
-## Size (measured 2026-12-06, `npm run build:site`, after the critique fixes)
+## Size (measured 2026-12-06, `npm run build:site`, after the critique fixes; CSS, HTML and pictures again after the Mac picture)
 
 | Asset | Raw | gzip | brotli |
 |---|---|---|---|
 | React + react-dom client chunk (with its license banners) | 219.9 KB | 67.7 KB | 58.4 KB |
 | Clock island (engine, model, cache, snapshot loader, component, phone) | 33.7 KB | 12.2 KB | 11.1 KB |
 | Horn button script | 0.2 KB | 0.2 KB | 0.1 KB |
-| Page CSS (tokens, preflight, utilities, clock, devices) | 29.2 KB | 7.4 KB | 6.5 KB |
-| `index.html` | 41.1 KB | 9.8 KB | 8.2 KB |
+| Page CSS (tokens, preflight, utilities, clock, devices) | 30.2 KB | 7.6 KB | 6.7 KB |
+| `index.html` | 41.9 KB | 9.8 KB | 8.4 KB |
 | `third-party-notices.txt` (not loaded by the page) | 21.8 KB | 5.0 KB | 3.8 KB |
-| Pictures, all 8 (AVIF, one color scheme; at 1x / at 2x; lazy, below the fold) | 46.1 / 105.9 KB | | |
+| Pictures, all 9 (AVIF, one color scheme; at 1x / at 2x; lazy, below the fold) | 56.4 / 126.2 KB | | |
 
 JavaScript totals 80.0 KB gzip (69.6 KB brotli). The build notes estimated
 about 75 KB gzip or less, and React DOM 19.3 alone is 67.7 KB of it.
 Keeping the license banners adds about 0.2 KB gzip. LCP is the h1 text.
-HTML, CSS and JavaScript come to 84.3 KB brotli (97.2 KB gzip); with
-every picture scrolled into view on a 2x screen, about 190 KB, plus the
-timetable.
+HTML, CSS and JavaScript come to 84.7 KB brotli (97.5 KB gzip); with
+every picture scrolled into view on a 2x screen, about 210 KB, plus the
+timetable. The Mac's window is 10.3 KB at 1x and 20.3 KB at 2x.
 
 The bundled timetable is 310 KB. It is fetched right after hydration, never
 inlined, and served with `Cache-Control: public, max-age=86400`, so a
@@ -420,19 +454,26 @@ owner wording change, listed below).
     (stays on the labelled weekday), and the fade with reduced motion. The route `<select>`s must have
     opacity 0 without JS, while the timetable loads, after a failed load
     and once ready, with the buttons and switch undimmed.
-  - **Screenshots** (`screens.spec.ts`): the nine source files match their
+  - **Screenshots** (`screens.spec.ts`): the ten source files match their
     pinned hashes; every picture loads from this origin as AVIF or WebP,
     with width, height and `loading="lazy"`, inside a drawn device (or, for
     the widgets and the Live Activity, the widgets figure) and a captioned
     figure; every alt text is a distinct sentence about the screen, every
-    demo picture's says `Demo timetable` (all but Woodstock's), and the
+    demo picture's says `Demo timetable` (all but Woodstock's and the
+    Mac's, which mention no demo), and the
     alert's caption says it is the demo timetable; dark mode gets the dark
     iPad capture and light mode the light one; the crops keep only the
     app's pixels (the Live Activity 1118 × 408 with transparent corners,
     the iPad shots above the resize handle, the watch above its cut-off
     wave); captions put a space after their platform; no study renders, no
     "early design", no link to or page at `/design`; the devices are CSS
-    only.
+    only. The Mac's menu bar, in light and dark: `aria-hidden`, no
+    picture in it, only the header's own mark (its speed dash in the
+    strip's one color) and the clock `Sun 12:35 PM` at the strip's
+    right-hand end, the strip in `--device`, and the window just under
+    it (less than 12 px), centred under the mark (within 2 px), with the
+    caption "On the Mac, in the menu bar." (Moving the window off centre,
+    or dropping the one-color mark, fails it.)
   - **CSP,** and the timetable's cache header.
   - **Third-party notices:** banners kept, every shipped package's notice
     and full license text served, `/licenses` naming exactly what ships,
@@ -462,10 +503,43 @@ These carry over from [pitch.md](pitch.md#owner-decisions-this-page-depends-on):
   figure. Options: keep it (honest, and the switch shows a weekday), or
   default to a route with daily service so the hero usually shows a
   figure. Not changed without your call.
+- The Mac capture's headline. It reads `No more boats today` at 12:35 PM
+  on a Sunday for San Francisco Ferry Building → Alameda Seaplane, a pair
+  with no weekend service. The web engine on the same bundled timetable
+  reads `No boats today` then (per-pair date status; checked with the
+  site's `clockView`), as the iPhone's recaptured widget shots do
+  (docs/testing.md). The picture is shown as captured; the cause on the
+  Mac isn't investigated. If the Mac build is behind or has a bug, a
+  recapture after the fix replaces it (its hash, alt text and the bar's
+  clock change together). Its `leave by 6:40 AM` is 15 minutes before the
+  boat, so the Mac had other minutes than the site's 15 + 5.
 - A dark capture of the iPhone alert sheet (`ios/reminder-*`), so the
   horn section's picture follows dark mode like the iPad's. Today it is
   light in both.
 - The open-source license (`SHOW_OSS`).
+- **Location copy, awaiting your OK to deploy.** Once the apps ask for
+  location, revision 1's `No location.` / `WhenBoat never asks where you
+  are. You tell it your minutes.` and the FAQ's `There's no account and no
+  location` stop being true. `index.astro` now says, in "Private by
+  design", `Location stays on your device.` / `Location is optional. Turn
+  it on and WhenBoat estimates your trip to the terminal, only while it's
+  open. WhenBoat never sends or saves where you are.`, and in the FAQ
+  "What does WhenBoat know about me?", `Almost nothing. There's no
+  account. Location is optional: WhenBoat uses it on your device, only
+  while it's open, and never sends or saves it. Your commute and alerts
+  stay on your device too.` Both follow the Settings footer in
+  [travel-time.md](../domain/travel-time.md) ([pitch.md](pitch.md#b-when-the-location-estimate-ships)
+  B1 and B2). They are not deployed: deploy them in the same deploy as the
+  privacy-policy change (B6), and before any store release with location.
+  whenboat.com itself still never asks for location (`geolocation=()`).
+  The privacy-policy change is written and also waits for your OK, as
+  owner legal copy: `web/src/pages/privacy.md` (served on both sites) now
+  has a "Your location (optional)" section for the iPhone, iPad and Android
+  apps and the board (whenboat.app), plus matching lines in the short
+  version, Backups and "What WhenBoat does not do", following
+  [travel-time.md](../domain/travel-time.md#privacy-doc-changes-same-change-as-the-platform-code).
+  Its "Last updated" is December 6, 2026, the day of the change; if it
+  deploys on a later day, set `lastUpdated` to that day.
 - Deploying both Workers.
 - The privacy page (`web/src/pages/privacy.md`, shared with the board) says
   the board may download `/data/sfbay-snapshot.deflate`. It could add that

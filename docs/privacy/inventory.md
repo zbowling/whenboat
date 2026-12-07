@@ -23,17 +23,25 @@ a permission, a surface outside the app or a dependency.
 | `POST /v1/telemetry` | **Never in v1**: no app or site sends it (each platform's build flag is off; [telemetry.md](telemetry.md#status-not-in-v1)). A later version may offer it opt-in only: ≤ 1 per terminal pair per day, and only after the rider turns it on. | v1: nothing is sent. If it ships: an anonymous route count, with an IP-derived coarse area added at the edge, IP not stored. See [telemetry.md](telemetry.md). |
 | `OPTIONS /v1/telemetry` (web only) | Never in v1. If route counts ship: the browser's CORS preflight before the POST, because the JSON body isn't a CORS "simple" request; browsers may cache the answer | No body. Request metadata only (IP, user agent, `Origin`). |
 | `GET /data/sfbay-snapshot.deflate` (websites only, from the site's own origin, not the API) | The timetable built into the sites. Web board (whenboat.app): only when nothing saved in the browser covers today and the API failed or hasn't answered within 2 s; it is read in memory, never stored. The whenboat.com home page's clock: on every visit, from whenboat.com itself (the page's only fetch beyond its own scripts, styles, images and sound; its CSP allows `connect-src 'self'` alone); the browser may answer from its own HTTP cache, which the site allows for a day (`Cache-Control: max-age=86400`). It is read in memory; the site stores nothing in the browser. The apps carry the same timetable inside the app and never download it. | No. A static file, the same for everyone. Request metadata only (IP, user agent), seen by Cloudflare as the host. |
+| `GET /data/sfbay-travel.deflate` (web board only, from whenboat.app itself, not the API) | The OpenStreetMap travel-time table for `Estimate from my location` (owner decision 2026-12-06). Only while that switch is on: when the board loads with it on, or at the switch's tap. One region-wide file, the same for everyone, never per terminal and never chosen by position; it is read in page memory, never stored by WhenBoat; the browser may answer from its own HTTP cache, which the site allows for a day (`Cache-Control: max-age=86400`). whenboat.com never fetches it (it serves the plain copies under `/data/` for anyone to download). The apps carry the table inside the app and never download it. | No position, ever. It tells Cloudflare, as the host, that the switch is on in this browser (request metadata only: IP, user agent). |
 | Links to privacy, terms, licenses, support and operator pages | User taps | The browser handles them. |
 
 No request ever contains commute times, access minutes, place labels,
-addresses, coordinates, or any account or device identifier. Shared web
-links carry only `from` and `to` terminal slugs.
+addresses, coordinates, or any account or device identifier, and no
+request is made or chosen because of your position. Shared web links carry
+only `from` and `to` terminal slugs. `Estimate from my location` adds no
+call to the apps: they carry the travel table, and the position never
+leaves memory. On the web board the position never leaves page memory, and
+the board asks for the same files wherever you are
+(`web/e2e/privacy.spec.ts` checks the requests at two positions and with
+the switch off).
 
 ## Embedded in the apps and sites
 
 | What | Where it ships | Personal data? |
 |---|---|---|
 | San Francisco Bay Ferry timetable snapshot (`sfbay-snapshot.deflate`, the operator's published timetable for the coming weeks, plus the `sfbay-snapshot.json` sidecar with its version, dates and checksum) | iPhone, iPad and Mac app bundle (`apple/WhenBoat/Resources/Timetable/`), watch app (`apple/WhenBoatWatch/Timetable/`), Android APK assets (`android/app/src/main/assets/timetable/`), and `web/public/data/`, served by whenboat.app and copied to whenboat.com | No. Public operator data. On first launch (and after Reset) the apps copy it into the timetable cache below with no network request; demo mode never installs it. Attribution and the unverified license: [../../THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md). |
+| OpenStreetMap travel-time table (`sfbay-travel.deflate`, plus the `sfbay-travel.json` sidecar with its provenance, constants, checks and checksums; ODbL 1.0, © OpenStreetMap contributors) | WhenBoat on iPhone, iPad **and Mac** (`apple/WhenBoat/Resources/Travel/`; the Mac app carries it but never reads it), Woodstock on iPhone and iPad (the same folder), the Android APK assets of both flavors (`android/app/src/main/assets/travel/`), and `web/public/data/` with the plain `sfbay-travel-table.json`, served by whenboat.app and copied to whenboat.com `/data/`. Not in the watch app or any extension. | No. Public map-derived data, the same for everyone; it holds no position and is never chosen by one. The apps read it on the device and never download it. Attribution and the ODbL offer: [../../THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) and `/licenses#travel`. |
 | Boat-horn sound (our edit of a Pixabay recording) | Every app and both websites | No |
 | Arimo font (SIL OFL 1.1) and its license text | Android APK only | No |
 
@@ -41,9 +49,9 @@ links carry only `from` and `to` terminal slugs.
 
 | Data | Apple | Android | Web | Backed up? |
 |---|---|---|---|---|
-| Commutes, windows, access minutes, margins (and, for Drive, whether parking is included plus its minutes), clock format, the route-count choice (opt-in, so off; v1 has no switch, and a stored "on" from an earlier build is turned off or never read), reminder preferences (sound, heads-up switch) | App Group UserDefaults (`whenboat.settings`) | DataStore `datastore/settings.json` | localStorage `wb:prefs` | Apple: yes (iCloud and device backups). Android: yes, only this file (Auto Backup and device transfer). Web: no. |
+| Commutes, windows, access minutes, margins (and, for Drive, whether parking is included plus its minutes), clock format, the route-count choice (opt-in, so off; v1 has no switch, and a stored "on" from an earlier build is turned off or never read), reminder preferences (sound, heads-up switch), and `Estimate from my location` (off by default) with `Getting there when browsing` (walk or drive) and the drive's parking minutes: never a position. Reset turns the switch off, and only the rider turns it back on. | App Group UserDefaults (`whenboat.settings`) | DataStore `datastore/settings.json` | localStorage `wb:prefs` | Apple: yes (iCloud and device backups). Android: yes, only this file (Auto Backup and device transfer). Web: no. |
 | Stopwatch samples (seconds only) | same as settings | same as settings | — | same as settings |
-| Armed reminders | App Group UserDefaults (`whenboat.reminders`) + the system notification queue | DataStore `datastore/reminders.json` + AlarmManager | page memory and localStorage `wb:alert` (the web alert works only while the page is open) | Apple: yes, with the settings; the OS queue isn't, and the first reconcile after a restore re-arms it. Android: **no**, excluded from backup and device transfer (alarms belong to this device and expire within hours). Web: no. |
+| Armed reminders. One armed while an estimate from where you are is shown keeps the minutes shown, never the position, band or hold; its leave-by, from those minutes, also shows in the Live Activity (iPhone) and the Android live countdown. | App Group UserDefaults (`whenboat.reminders`) + the system notification queue | DataStore `datastore/reminders.json` + AlarmManager | page memory and localStorage `wb:alert` (the web alert works only while the page is open) | Apple: yes, with the settings; the OS queue isn't, and the first reconcile after a restore re-arms it. Android: **no**, excluded from backup and device transfer (alarms belong to this device and expire within hours). Web: no. |
 | Routine heads-up schedule (optional, off by default) | system notification queue | AlarmManager | — (apps only) | No; re-planned from the settings |
 | Timetable cache (manifest, terminals, day files, realtime) | App Group container (`group.<prefix>.shared` on iPhone, iPad and Mac, read by the widgets; `group.<prefix>.watch` on the watch) | app files dir `timetable/` | localStorage `wb:cache:*` | **Excluded** on Apple (iOS, iPadOS, macOS, watchOS) and Android: it's re-downloadable. Web: browser storage, not backed up by WhenBoat. |
 | Route-count de-dupe ("sent today for pair X"). **Not written in v1**; one an earlier build left is removed (web on load, Apple at launch, Android at start) | App Group UserDefaults (`whenboat.telemetry.sent.*`) | DataStore `datastore/telemetry.json` | localStorage `wb:telemetry` | Apple: in device backups with the settings (UserDefaults can't be excluded key by key). Android: excluded. Web: no. |
@@ -51,6 +59,15 @@ links carry only `from` and `to` terminal slugs.
 | Dismissed advisories (public advisory ids plus a content hash, at most 50) | App Group UserDefaults, key `whenboat.advisories.dismissed` (oldest dropped past 50; pruned to the current list after a new one arrives) | DataStore, the same `datastore/advisories.json` (oldest dropped past 50; pruned to the current list after a new one arrives) | localStorage `wb:advisories:dismissed` | Web: browser storage, not backed up by WhenBoat. Android: excluded from backup and device transfer (they belong to this device). Apple: in the device's own backups (iCloud, a computer, Time Machine) with the settings, because UserDefaults can't be excluded key by key. Never sent anywhere by WhenBoat. |
 
 whenboat.com stores nothing in the browser.
+
+The position, its bands and the hold live in memory only. In the apps they
+are never in UserDefaults, DataStore, a file, the App Group, saved or
+restored state, a widget timeline, a notification payload, a log or a
+request, and process death drops them ([travel-time.md, "In memory
+only"](../domain/travel-time.md#in-memory-only-how-it-is-enforced)). On the
+web board they are never in localStorage, sessionStorage, IndexedDB, the
+Cache API, a cookie, the URL, the history, a log or a request, and closing
+the tab or reloading the page forgets them.
 
 Reset in Settings deletes all of it. Route counts are opt-in, so the
 defaults it leaves have them off (and v1 has none to turn on). The apps
@@ -93,7 +110,13 @@ Advisory banners never appear on any of these surfaces
 | `POST_PROMOTED_NOTIFICATIONS` | Android 16+ | Lets the live countdown show as a Live Update (status-bar chip) | — (normal permission, granted at install; riders can switch Live Updates off per app) |
 | `ACCESS_NETWORK_STATE` | Android | WorkManager waits for a network before a background refresh | — (install time) |
 | Network (`INTERNET`) | all | Download timetable data (v1 sends no route counts) | — |
-| **Location** | **none** | not requested on any platform | — |
+| Location, When In Use (`NSLocationWhenInUseUsageDescription`) | iOS and iPadOS: WhenBoat and Woodstock. The WhenBoat target's one Info.plist also carries the string on the Mac, which never asks. | `Estimate from my location`: how long it takes you to walk or drive to the terminal, worked out on the device from the bundled travel table. One-shot fixes (`requestLocation()`) only while the main screen is visible; never in the background, never continuous updates. | Only by the Settings switch's tap; off by default. Other fixes only while the grant holds. No Always, no location background mode, nothing in the extensions' plists. A lapsed Allow Once turns the switch off without asking again. |
+| `ACCESS_COARSE_LOCATION` + `ACCESS_FINE_LOCATION` | Android, both flavors | The same. One-shot fixes from the platform `LocationManager` (no Play services) only while the app is visible. An approximate-only grant gives no estimate (`Precise Location is off`). | Only by the Settings switch's tap, both requested together; off by default. Never `ACCESS_BACKGROUND_LOCATION`, and no location foreground service. |
+| Location (the browser's geolocation permission) | Web board (whenboat.app), owner decision 2026-12-06. Never whenboat.com (`Permissions-Policy: geolocation=()` there; the board's is `geolocation=(self)`). | `Estimate from my location`, worked out in the page from the travel table it downloads from whenboat.app. One-shot fixes only while the board is open and visible; never in the background, never a watch. | Only by the Settings switch's tap (or `Use my location` beside it); other fixes only while the browser reports the permission `granted`, read again just before each one. Off by default. |
+
+Location is never used on the Mac, the watch, widgets, the Lock Screen,
+Live Activities, complications, the Quick Settings tile, the menu bar, App
+Intents or whenboat.com, and never in the background on any platform.
 
 ## Third-party SDKs and services
 
@@ -114,6 +137,15 @@ Advisory banners never appear on any of these surfaces
   Workers Logs is **off by default** in the production configuration; the
   owner may enable it and then states it, with its retention, in the
   privacy policy.
+- **Location:** no maps SDK, map tiles, geocoding or routing service, and
+  no Play services. The travel table is OpenStreetMap data (ODbL), bundled
+  in the apps and served by the board itself. When WhenBoat asks for a
+  position, the operating system's location service (Core Location,
+  Android's `LocationManager`) or the browser's may use Wi-Fi and cell
+  observations and contact its own servers (for example Apple, Google or
+  Microsoft) under their terms (which ones, per device and browser:
+  UNVERIFIED). WhenBoat sends nothing itself and can't see or control
+  that.
 - **Upstream data:** San Francisco Bay Ferry GTFS (operator-direct). 511.org
   GTFS-Realtime is disabled until MTC authorizes redistribution. There is no
   Swiftly integration or key. Advisories are written by the owner.
@@ -129,11 +161,11 @@ telemetry code, so every row above applies to it, with these differences
 |---|---|
 | Network calls | The same calls with the same rules as WhenBoat's iPhone and iPad app (Apple) and Android app. Apple's background refresh is its own task, `com.whenboat.woodstock.refresh`. There is no watch, Mac or menu bar, so none of their calls. Apple requests carry the system's default user agent; Android sends WhenBoat's, `WhenBoat-Android/<version>`. |
 | Anonymous route counts | **None in v1**: the same build flag as WhenBoat, off, so no request and no switch. If a later version offers them (opt-in), they would be the same `POST /v1/telemetry` as WhenBoat's, only ever for the shuttle's two directions (`alameda-bohol-circle` ↔ `jack-london-water-shuttle`), with `platform` `ios` or `android` and `source` `browse` (on Android also `reminder`, when an alert is set): the server couldn't tell them from WhenBoat's. |
-| Embedded | The same timetable snapshot and horn, not copies: the Apple target bundles `apple/WhenBoat/Resources/Timetable/` and `horn.caf`; the Android flavor ships `src/main` assets (and Arimo) like WhenBoat. |
-| Stored on the device (Apple) | Its own App Group, `group.com.whenboat.woodstock` (app and widgets), never WhenBoat's `group.com.whenboat.shared`: the same keys (`whenboat.settings`, `whenboat.reminders`, `whenboat.advisories.dismissed`; `whenboat.telemetry.sent.*` only from an earlier build, removed at launch) and cache folders, the same backup rules. The settings also hold the direction last chosen (`browseRoute`) and the minutes to each dock (`accessMinutesByTerminal`, never encoded in WhenBoat). No commutes, no stopwatch, no heads-up schedule. |
-| Stored on the device (Android) | Its own app sandbox, with WhenBoat's files and backup rules. `datastore/settings.json` (schema v3 in both apps) holds the direction (`browse`) and the minutes to each dock (`minutesToTerminal`, an empty map in WhenBoat), and is in Auto Backup like WhenBoat's. No commutes, no heads-up. |
+| Embedded | The same timetable snapshot, travel table and horn, not copies: the Apple target bundles `apple/WhenBoat/Resources/Timetable/`, `apple/WhenBoat/Resources/Travel/` and `horn.caf`; the Android flavor ships the `src/main` assets (the timetable and the travel table) and Arimo like WhenBoat. |
+| Stored on the device (Apple) | Its own App Group, `group.com.whenboat.woodstock` (app and widgets), never WhenBoat's `group.com.whenboat.shared`: the same keys (`whenboat.settings`, `whenboat.reminders`, `whenboat.advisories.dismissed`; `whenboat.telemetry.sent.*` only from an earlier build, removed at launch) and cache folders, the same backup rules. The settings also hold the direction last chosen (`browseRoute`), the minutes to each dock (`accessMinutesByTerminal`, never encoded in WhenBoat) and, as in WhenBoat, `Estimate from my location`, `Getting there` and the parking minutes, never a position. An alert armed while an estimate is shown keeps the minutes shown, never the position, and is backed up like any alert. No commutes, no stopwatch, no heads-up schedule. |
+| Stored on the device (Android) | Its own app sandbox, with WhenBoat's files and backup rules. `datastore/settings.json` (schema v5 in both apps) holds the direction (`browse`), the minutes to each dock (`minutesToTerminal`, an empty map in WhenBoat) and, as in WhenBoat, `Estimate from my location`, `Getting there` and the parking minutes (never a position), and is in Auto Backup like WhenBoat's. An alert armed while an estimate is shown keeps the minutes shown, never the position; like any alert it is excluded from backup. No commutes, no heads-up. |
 | Shown outside the app | Leave alerts and cancellation notices (the engine's text, which names the terminals as the data does); Home Screen widgets (small, medium, and large on iPad; always the dark set); iPhone Lock Screen accessories (rectangular, inline, circular); the Android home-screen widget. **No** Live Activity or Dynamic Island, live countdown, Quick Settings tile, watch complication, menu bar, controls or app shortcuts. |
-| Permissions | Apple: notifications and the Time Sensitive entitlement; no Live Activities key, no URL scheme, no associated domains. Android: WhenBoat's list without `POST_PROMOTED_NOTIFICATIONS` (the flavor manifest removes it), and no link filters, shortcuts or tile. No location on either. |
+| Permissions | Apple: notifications and the Time Sensitive entitlement; no Live Activities key, no URL scheme, no associated domains. Android: WhenBoat's list without `POST_PROMOTED_NOTIFICATIONS` (the flavor manifest removes it), and no link filters, shortcuts or tile. Location as in WhenBoat, from the same Settings switch only: When In Use on iPhone and iPad (its own purpose string, which says "Woodstock" and "dock"), `ACCESS_COARSE_LOCATION` + `ACCESS_FINE_LOCATION` on Android; never in its widgets or Lock Screen accessories, never in the background. |
 | Privacy manifests | `apple/Woodstock/Resources/PrivacyInfo.xcprivacy` and `apple/WoodstockWidgets/PrivacyInfo.xcprivacy`, identical to WhenBoat's apart from their comment line. |
 | Reset | Reset in Woodstock's settings runs WhenBoat's reset: it deletes the same data, including the direction and dock times. |
 

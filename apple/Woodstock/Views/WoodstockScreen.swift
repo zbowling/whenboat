@@ -39,7 +39,7 @@ struct WoodstockScreen: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .background(WB.bg)
-        .refreshable { await model.refresh() }
+        .refreshable { await model.pullToRefresh() }
     }
 }
 

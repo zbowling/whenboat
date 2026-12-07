@@ -6,6 +6,8 @@ package dev.whenboat.app.ui
 import dev.whenboat.app.Variant
 import dev.whenboat.app.data.AdvisoryState
 import dev.whenboat.app.data.TimetableSnapshot
+import dev.whenboat.app.here.HereState
+import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.reminders.ReminderNotice
 import dev.whenboat.app.settings.AccessMode
@@ -44,6 +46,18 @@ data class UiInputs(
     val backgroundRestricted: Boolean = false,
     /** The cached advisory list and this device's dismissals (banners only; never the answer). */
     val advisories: AdvisoryState = AdvisoryState(),
+    /**
+     * The in-memory location state, for the main screen and the reminder
+     * sheet only. Widgets, the tile, the live countdown, shortcuts and
+     * notifications never read it: they plan with typed minutes.
+     */
+    val here: HereInputs? = null,
+)
+
+/** The in-memory location state and the grant, for the main screen only (widgets, the tile and shortcuts never get it). */
+data class HereInputs(
+    val state: HereState,
+    val access: LocationAccess,
 )
 
 /** A route the rider chose to look at instead of their commute's automatic one. */
@@ -147,8 +161,10 @@ fun WindowSettings.plan(place: String): Plan {
 /**
  * A pair that isn't a commute direction: the rider's minutes to its FROM
  * terminal if they set them, else the browse defaults. WhenBoat's are one
- * generic value for every route; Woodstock's are the time to each dock
- * ([Variant.accessTo]), the rider's own once they set it.
+ * generic value for every route (not the rider's own); Woodstock's are the
+ * time to each dock ([Variant.accessTo]), which counts as the rider's own
+ * (`ownMinutes`, docs/domain/travel-time.md "Inputs") even before they set
+ * it, as on Apple: a band that brackets the default keeps it.
  */
 private fun browsePlan(
     settings: AppSettings,
@@ -160,7 +176,7 @@ private fun browsePlan(
         accessMinutes = own ?: settings.browse.accessMinutes,
         marginMinutes = settings.browse.marginMinutes,
         placeLabel = null,
-        ownMinutes = accessTo == AccessTo.Dock && own != null,
+        ownMinutes = accessTo == AccessTo.Dock,
         accessTo = accessTo,
     )
 }

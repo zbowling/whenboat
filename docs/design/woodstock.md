@@ -57,6 +57,41 @@ wave.
   `min to the dock` and the settings labels below. None of them is an
   answer string.
 
+## How riders use it (owner, 2026-12-06)
+
+The owner, verbatim: "woodstock is not typically used for commuting. the
+regular ferries are. so in the woodstock app, people don't usually have
+regular boats. it also comes frequent enough it's more about just catching
+whatever one comes".
+
+What this means for design (guidance; nothing here is built yet unless it
+says so):
+
+- **The answer is "whichever boat comes next".** There is no "your boat"
+  and no "usual" boat. Woodstock already has no commutes or windows; keep
+  it that way, and keep "usual" wording (for example `Past your usual
+  leave time`) off Woodstock screens. The engine's browsing answer is the
+  right one.
+- **Missing a boat is low-stakes.** The next one is about 20 minutes away.
+  Motion and copy should feel relaxed: when you'd miss one, the next is
+  simply there. No warning tone, no drama. In the boat-progress studies
+  ([studies/motion/](studies/motion/)), Woodstock's track should make
+  "boats keep coming" visible (for example the next boat already on the
+  track behind) rather than counting down to one boat.
+- **The next two or three departures matter more than one leave-by.**
+  Rows and the widget's "next option" carry more weight than in WhenBoat.
+  A medium widget showing the next few boats is a natural follow-up.
+- **"From here" fits best.** Riders decide on the spot, so the location
+  estimate ([../domain/travel-time.md](../domain/travel-time.md)) is
+  especially useful in Woodstock. Built 2026-12-06 in Woodstock on iOS and
+  Android: Settings, `From where you are`, opt-in and off by default.
+- **Reminders are secondary.** Keep them (someone may still plan a
+  specific boat), but don't push them.
+- **Possible engine addition (owner decision):** a frequency hint such as
+  "every ~22 min" would need a new engine string pinned in the fixtures.
+- **Store and listing copy** already avoid commute language for Woodstock;
+  keep it that way.
+
 ## What's identical and what differs
 
 **Identical, through the shared code (never a copy):** the engine and

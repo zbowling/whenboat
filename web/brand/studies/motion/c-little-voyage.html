@@ -1,0 +1,1619 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little voyage — motion study C</title>
+<style>
+  /* Motion study C · "Little voyage". DRAFT, 2026-12-06, revised after the
+     taste, honesty and accessibility review. It illustrates
+     docs/design/studies/motion/spec-draft.md plus the spec changes listed in
+     the page's notes. Nothing here is built or approved.
+
+     The panel's wave becomes a small voyage. The boat the number is about
+     crosses the wave toward a small pier, one whole minute at a time, in step
+     with the number: the timetable counting down, never a position. A ring on
+     the water is your leave-by. A boat past your leave time that is still in
+     port is an outline; it carries on to the pier, waits there under
+     `5:20 likely boarding` (PROPOSED engine string; boarding ~10 min before
+     departure is owner-stated and UNVERIFIED) and sails off behind the pier at
+     its time. While the answer is current, the wave drifts very slowly toward
+     the pier and the boat bobs, in real time: "the clock is running". When
+     it isn't current, everything goes still.
+
+     Rider-facing words come from the small engine mock in <script id="engine">,
+     which check-c-little-voyage.mjs compares, every second of the scrubber,
+     against web/src/lib/engine (unchanged) and the fixtures. The track, the two
+     boarding strings and Woodstock's rule-2 wording are PROPOSED engine changes. */
+
+  /* ---- Tokens (docs/design/tokens.md; Woodstock: woodstock.md) ----------- */
+  .wb.light { --bg:#FFFFFF; --panel:#F3F8FE; --ink:#0B2545; --ink2:#5B6B82; --blue:#1B6CD8; --rule:#E4ECF6; }
+  .wb.dark  { --bg:#08172A; --panel:#0D2038; --ink:#EAF2FF; --ink2:#93A6C0; --blue:#6EAEFF; --rule:#17304D; }
+  .wb.light.hc { --bg:#FFFFFF; --panel:#EEF5FE; --ink:#04152B; --ink2:#33445C; --blue:#0B4FA8; --rule:#9DB3CC; }
+  .wb.dark.hc  { --bg:#000000; --panel:#0A1A30; --ink:#FFFFFF; --ink2:#C9D6E8; --blue:#9CC8FF; --rule:#4C6A90; }
+  .wb { --num:var(--ink); --lead:var(--blue); --dot:var(--blue); --act:var(--blue); --glyph:var(--blue);
+        --route:var(--blue); --route-op:.55; --wave:var(--blue); --wave-op:.7;
+        --boat:var(--ink); --edge:none; --dash:var(--blue); }
+  /* Woodstock, study D "Harbor night". Dark is its primary design. */
+  .ws.dark  { --bg:#0B1626; --panel:#13243B; --ink:#F3EEE3; --ink2:#9DAABD; --rule:#22365A; --sea:#5E8DCC;
+              --num:#FFC93C; --boat:#FFC93C; --edge:none; }
+  .ws.light { --bg:#FFFFFF; --panel:#EEF3F9; --ink:#0B1626; --ink2:#525C6C; --rule:#E2E8F0; --sea:#4A78B8;
+              --num:#0B1626; --boat:#FFC93C; --edge:#0B1626; }
+  .ws.dark.hc  { --bg:#000000; --panel:#0B1626; --ink:#FFFFFF; --ink2:#C3CDDB; --rule:#4C6A90; --sea:#8DB4E8;
+                 --num:#FFD34F; --boat:#FFD34F; --edge:none; }
+  .ws.light.hc { --bg:#FFFFFF; --panel:#E8EEF6; --ink:#050B14; --ink2:#3A4352; --rule:#9FB0C6; --sea:#2C5A99;
+                 --num:#050B14; --boat:#FFC93C; --edge:#050B14; }
+  .ws { --lead:var(--ink2); --dot:var(--ink2); --act:var(--ink); --glyph:var(--ink);
+        --route:var(--sea); --route-op:1; --wave:var(--sea); --wave-op:1; --dash:var(--sea); }
+  /* Increase Contrast: the wave is the track now, so it's drawn at 100 %. */
+  .wb.hc, .ws.hc { --wave-op:1; --route-op:1; }
+  /* Track markers are neutral graphics, never the accent: the leave-by ring is
+     ink (the salient one), the pier and the outline boats are ink2. No glyph
+     from the route line (dotted line, hollow FROM dot, filled TO dot) appears
+     on the track. */
+
+  /* ---- Study page --------------------------------------------------------- */
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; padding: 28px; background: #9aa4b2; color: #fff; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  .num { font-variant-numeric: tabular-nums; }
+  button { font: inherit; }
+  body.rm *, body.rm *::before, body.snap *, body.snap *::before { transition: none !important; }
+  .vh { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+  .intro { max-width: 1240px; }
+  .intro h1 { margin: 0; font-size: 28px; letter-spacing: -.4px; }
+  .intro p { margin: 6px 0 0; font-size: 15px; line-height: 1.45; color: #f4f7fb; }
+  .intro a { color: #fff; }
+
+  .controls { margin: 18px 0 22px; max-width: 1240px; background: #F3F8FE; color: #0B2545; border-radius: 18px; padding: 16px 18px 14px; }
+  .ctl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+  .ctl-row + .ctl-row { margin-top: 12px; }
+  .btn { min-height: 36px; padding: 0 14px; border-radius: 18px; border: 1.5px solid #c9d7ea; background: #fff; color: #0B2545; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .btn:hover { border-color: #1B6CD8; }
+  .btn:focus-visible, .scrub input:focus-visible, .phone button:focus-visible, dialog :focus-visible { outline: 2px solid #1B6CD8; outline-offset: 2px; }
+  .btn small { font-weight: 400; color: #5B6B82; margin-left: 4px; }
+  .btn.primary { background: #1B6CD8; border-color: #1B6CD8; color: #fff; min-width: 116px; }
+  .btn[aria-pressed="true"] { background: #0B2545; border-color: #0B2545; color: #fff; }
+  .btn[aria-pressed="true"] small { color: #c9d6e8; }
+  .scrub { flex: 1 1 520px; min-width: 220px; position: relative; padding-bottom: 18px; }
+  .scrub input { width: 100%; margin: 0; accent-color: #1B6CD8; height: 22px; }
+  .ticks { position: absolute; left: 0; right: 0; bottom: 0; height: 16px; font-size: 11px; color: #5B6B82; }
+  .ticks span { position: absolute; left: calc(8px + var(--p) * (100% - 16px)); transform: translateX(-50%); white-space: nowrap; }
+  .ticks span:first-child { transform: none; left: 0; }
+  .ticks span:last-child { transform: translateX(-100%); left: 100%; }
+  .clock { min-width: 190px; font-size: 15px; font-weight: 600; }
+  .clock small { display: block; font-size: 12px; font-weight: 400; color: #5B6B82; }
+  .clock.out { color: #5B6B82; }
+  .lbl { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #5B6B82; margin-right: 2px; }
+  .seg2 { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+  .grp { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .status { margin-top: 12px; font-size: 13px; color: #33445C; line-height: 1.4; }
+
+  .main { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+  #stage { padding: 16px 18px 18px; background: #9aa4b2; max-width: 100%; }
+  .stage-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0 0 12px; font-size: 15px; }
+  .stage-head b { font-size: 18px; }
+  .stage-head .still { font-size: 12px; background: rgba(11,37,69,.28); padding: 3px 8px; border-radius: 8px; }
+  .phones { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  figure { margin: 0; width: var(--pw, 390px); zoom: var(--fit, 1); }
+  figcaption { margin-top: 10px; font-weight: 600; font-size: 14px; }
+  figcaption small { display: block; font-weight: 400; font-size: 12px; color: #f4f7fb; margin-top: 2px; }
+  .heard { margin-top: 8px; background: rgba(255,255,255,.94); color: #0B2545; border-radius: 12px; padding: 9px 12px 10px; font-size: 13px; line-height: 1.4; }
+  .heard b { display: block; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #5B6B82; margin-bottom: 2px; }
+  .heard .prop { text-decoration: underline; text-decoration-color: #1B6CD8; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .heard .sub { display: block; margin-top: 4px; color: #5B6B82; font-size: 12px; }
+  .heard .trk { display: block; margin-top: 7px; padding-top: 7px; border-top: 1px solid #E4ECF6; color: #33445C; font-size: 12px; font-variant-numeric: tabular-nums; }
+
+  .notes { flex: 1 1 360px; max-width: 480px; background: #F3F8FE; color: #0B2545; border-radius: 18px; padding: 18px 20px 10px; font-size: 14px; line-height: 1.45; margin-top: 46px; }
+  .notes h2 { font-size: 16px; margin: 0 0 6px; }
+  .notes h3 { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #5B6B82; margin: 16px 0 4px; }
+  .notes ul, .notes ol { margin: 0; padding-left: 18px; }
+  .notes li { margin: 3px 0; }
+  .notes p { margin: 4px 0; }
+  .notes code { font-family: inherit; font-weight: 600; background: #E4ECF6; padding: 0 4px; border-radius: 4px; }
+
+  .sheet { margin-top: 36px; padding: 22px 24px 26px; background: #9aa4b2; max-width: 100%; }
+  .sheet h2 { margin: 0; font-size: 22px; }
+  .sheet > p { margin: 4px 0 16px; font-size: 13px; color: #f4f7fb; max-width: 1560px; line-height: 1.45; }
+  .sheet-grid { display: grid; grid-template-columns: repeat(auto-fill, calc(390px * var(--fit, 1))); gap: 22px 20px; }
+  .frame h3 { margin: 0 0 2px; font-size: 15px; }
+  .frame .when { font-size: 12px; color: #f4f7fb; margin-bottom: 8px; line-height: 1.35; }
+  .frame .cell { zoom: var(--fit, 1); }
+  .frame .cell + .cell, .frame .cap + .cell { margin-top: 8px; }
+  .frame .cap { font-size: 11px; color: #f4f7fb; margin: 3px 0 0 4px; line-height: 1.35; }
+  .frame .cr { font-size: 11px; color: #0B2545; background: rgba(255,255,255,.92); border-radius: 8px; padding: 5px 8px; margin-top: 6px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+
+  /* ---- The screen (v3 "Sky panel" B; Woodstock study D) --------------------- */
+  .phone { width: var(--pw); height: 900px; border-radius: 48px; overflow: hidden; position: relative; background: var(--bg); color: var(--ink); }
+  .cell { width: var(--pw); padding: 14px 16px; border-radius: 22px; background: var(--bg); color: var(--ink); }
+  .cell .answer { margin: 0; }
+  .status-bar { height: 54px; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 30px 6px; font-weight: 600; font-size: 16px; }
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 14px 24px 0; }
+  .ws .top { padding: 8px 24px 0; height: 44px; }
+  .brand { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-weight: 700; font-size: 17px; letter-spacing: -.2px; }
+  .brand svg { width: 34px; height: 17px; flex: none; color: var(--ink); }
+  .brand .by { font-size: 13px; font-weight: 400; color: var(--ink2); margin-left: -2px; position: relative; top: 1px; letter-spacing: 0; }
+  .gear { width: 44px; height: 44px; margin-right: -11px; display: grid; place-items: center; color: var(--ink2); background: none; border: 0; padding: 0; border-radius: 22px; cursor: pointer; }
+
+  /* Route: two stops on a dashed ferry line (hollow FROM, filled TO). */
+  .route { display: grid; grid-template-columns: 18px 1fr 44px; column-gap: 12px; margin: 30px 24px 0; align-items: center; }
+  .ws .route { grid-template-columns: 18px 1fr; margin-top: 24px; }
+  .line { position: relative; align-self: stretch; }
+  .line::before { content: ""; position: absolute; left: 8px; top: 9px; bottom: 9px; border-left: 2px dashed var(--route); opacity: var(--route-op); }
+  .ws .line::before { top: 11px; bottom: 11px; }
+  .dot { position: absolute; left: 3px; width: 12px; height: 12px; border-radius: 50%; }
+  .dot.from { top: 4px; border: 2.5px solid var(--route); background: var(--bg); }
+  .dot.to { bottom: 4px; background: var(--route); }
+  .ws .dot.from { top: 5px; } .ws .dot.to { bottom: 5px; }
+  .stop { font-size: 17px; line-height: 1.25; font-weight: 500; }
+  .stop + .stop { margin-top: 14px; }
+  .stop small { display: block; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); margin-bottom: 1px; }
+  .flip { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--panel); color: var(--blue); border: 0; padding: 0; cursor: pointer; }
+  .flip svg { transition: transform 300ms ease-in-out; }
+  .switch { margin: 16px 16px 0; height: 44px; display: grid; grid-template-columns: 1fr 1fr; }
+  .seg { border: 0; background: none; border-radius: 22px; font-size: 16px; font-weight: 500; color: var(--ink2); cursor: pointer; padding: 0; }
+  .seg.on { background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--ink); color: var(--ink); font-weight: 700; cursor: default; }
+
+  /* The answer panel: the one surface. */
+  .answer { position: relative; margin: 34px 16px 0; padding: 24px 22px 0; background: var(--panel); border-radius: 26px; overflow: hidden; }
+  .ws .answer { margin-top: 24px; padding-top: 22px; }
+  .lead { font-size: 22px; font-weight: 500; color: var(--lead); letter-spacing: -.2px; }
+  .big { font-size: calc(var(--pw) * .246); line-height: .95; font-weight: 700; letter-spacing: -3.5px; margin-top: 2px; color: var(--num); white-space: nowrap; }
+  .big .u { font-size: calc(var(--pw) * .113); letter-spacing: -.5px; font-weight: 600; margin: 0 12px 0 14px; }
+  .big .u:last-child { margin-right: 0; }
+  .head { font-size: 40px; line-height: 1.05; font-weight: 700; letter-spacing: -.8px; margin-top: 4px; }
+  .head.now { color: var(--num); }
+  .detail { margin-top: 16px; font-size: 20px; line-height: 1.25; font-weight: 500; }
+  .ws .detail { margin-top: 14px; }
+  .detail i { font-style: normal; color: var(--dot); padding: 0 .15em; }
+  /* DotSeparatedText: when the detail can't fit one line it breaks at the dot and drops it. */
+  .detail.wrap .part { display: block; }
+  .detail.wrap i { display: none; }
+  .next { margin-top: 6px; font-size: 16px; line-height: 1.3; color: var(--ink2); }
+  .notes-in { margin: 0; padding: 0; list-style: none; }
+  .notes-in .note:first-child { margin-top: 10px; }
+  .note { display: flex; gap: 8px; align-items: flex-start; font-size: 15px; line-height: 1.3; }
+  .note svg { flex: none; color: var(--glyph); margin-top: 1px; }
+  .remind { margin-top: 18px; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--act); }
+  .ws .remind { margin-top: 6px; min-height: 44px; }
+  .loadline { font-size: 20px; line-height: 1.25; font-weight: 500; color: var(--ink2); padding-bottom: 24px; }
+  .answer.loading .foot { display: none; }
+  .phone.loading .rows, .phone.loading .more { visibility: hidden; }
+
+  /* The foot: one wave, the leave-by ring, the boats, a small pier. The label
+     lane under the wave is always reserved (never opens and closes), sized in
+     label lines (1, or 2 when the longest label can't fit at this width and
+     text size), so nothing below the panel ever moves. */
+  .phone, .cell { --lfs: 12px; --lh: 15px; --lines: 1; }
+  .ax2 { --lfs: 24px; --lh: 29px; }   /* Caption 1 at AX2 (the label's cap) */
+  .foot { position: relative; height: calc(26px + var(--lines) * var(--lh) + 5px); margin: 26px -22px 0; }
+  .ws .foot { margin-top: 14px; }
+  .foot svg.track { position: absolute; left: 0; top: 0; width: 100%; height: 34px; overflow: visible; }
+  .wave { fill: none; stroke: var(--wave); stroke-opacity: var(--wave-op); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .pier path { fill: none; stroke-linecap: round; }
+  .pier .halo { stroke: var(--panel); stroke-width: 3.5; }
+  .pier .deck { stroke: var(--ink2); stroke-width: 1.5; }
+  .pier .pile { stroke: var(--ink2); stroke-width: 1.25; }
+  .buoy { fill: var(--panel); stroke: var(--ink); stroke-width: 2; }
+  .hull { fill: var(--boat); stroke: var(--edge); stroke-width: 2.4; stroke-linejoin: round; }
+  .dash { fill: var(--dash); }
+  .outline path { fill: var(--panel); stroke: var(--ink2); stroke-width: 1.5; stroke-linejoin: round; }
+  .outline path.odash { fill: var(--ink2); stroke: none; }
+  /* `5:20 likely boarding` (PROPOSED engine string): 12/15 medium ink2, under
+     the wave, trailing-aligned to the berth (the docked boat's bow). It wraps
+     rather than truncate. */
+  .blabel { position: absolute; top: 26px; font-size: var(--lfs); line-height: var(--lh); font-weight: 500; color: var(--ink2); text-align: right;
+            font-variant-numeric: tabular-nums; opacity: 0; transform: translateY(3px); transition: opacity 200ms ease-in, transform 200ms ease-in; pointer-events: none; }
+  .blabel.on { opacity: 1; transform: none; transition: opacity 300ms ease-out 120ms, transform 300ms ease-out 120ms; }
+
+  @media (forced-colors: active) {
+    .wave { stroke: CanvasText; stroke-opacity: 1; }
+    .hull { fill: CanvasText; stroke: CanvasText; } .dash { fill: CanvasText; }
+    .outline path { fill: Canvas; stroke: CanvasText; } .outline path.odash { fill: CanvasText; }
+    .buoy { fill: Canvas; stroke: CanvasText; }
+    .pier .deck, .pier .pile { stroke: CanvasText; } .pier .halo { stroke: Canvas; }
+    .blabel { color: CanvasText; }
+  }
+
+  /* Rows, link, footer. */
+  .rows { position: relative; margin: 14px 24px 0; }
+  .ws .rows { margin-top: 12px; }
+  .r { display: grid; grid-template-columns: 64px 1fr 28px; align-items: center; height: 48px; border-bottom: 1px solid var(--rule); font-size: 17px; overflow: hidden; }
+  .ws .r { grid-template-columns: 64px 1fr; }
+  .r .tm { font-weight: 700; line-height: 1.1; }
+  .r .tm small { display: block; font-size: 12px; font-weight: 400; color: var(--ink2); }
+  .r .mid { color: var(--ink2); }
+  .r.sel .mid { color: var(--ink); font-weight: 500; }
+  .r.past .tm { color: var(--ink2); }
+  .more { margin: 16px 24px 0; display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 600; color: var(--act); }
+  .ws .more { margin-top: 6px; min-height: 44px; }
+  .more svg { color: var(--ink2); }
+  .foot-note { position: absolute; left: 24px; right: 24px; bottom: 24px; font-size: 12px; line-height: 1.4; color: var(--ink2); }
+
+  /* The settings dialog (the web board's Display fieldset, modelled). */
+  dialog { border: 0; border-radius: 22px; padding: 22px 24px 18px; max-width: min(420px, calc(100vw - 32px)); background: #FFFFFF; color: #0B2545; font-size: 15px; line-height: 1.4; }
+  dialog::backdrop { background: rgba(8,23,42,.45); }
+  dialog h2 { margin: 0 0 12px; font-size: 20px; }
+  dialog fieldset { border: 0; padding: 0; margin: 0; }
+  dialog legend { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #5B6B82; padding: 0; margin-bottom: 8px; }
+  dialog .choice { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; }
+  dialog .choice input { width: 20px; height: 20px; accent-color: #1B6CD8; margin: 0; }
+  dialog .help { margin: 2px 0 0; font-size: 13px; color: #5B6B82; }
+  dialog .row { display: flex; justify-content: flex-end; margin-top: 16px; }
+
+  @media (max-width: 760px) {
+    body { padding: 16px; }
+    .ticks span.mid { display: none; }
+    #stage, .sheet { padding-left: 0; padding-right: 0; }
+    .notes { margin-top: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="intro">
+  <h1>C · Little voyage</h1>
+  <p>Motion study C for the boat-progress track, revised after review. Draft only; the rules are in
+    <a href="../../../../docs/design/studies/motion/spec-draft.md">spec-draft.md</a>, with the changes listed in the notes below.
+    The boat's place is the timetable counting down, one whole minute at a time. It is never a position report.</p>
+</header>
+
+<section class="controls" aria-label="Study controls">
+  <div class="ctl-row">
+    <button type="button" class="btn primary" id="play" aria-pressed="false">Play 60×</button>
+    <div class="scrub">
+      <input type="range" id="scrub" min="58200" max="62700" step="1" value="60480" aria-label="Clock, 4:10 PM to 5:25 PM">
+      <div class="ticks" aria-hidden="true">
+        <span style="--p:0">4:10</span>
+        <span class="mid" style="--p:.5067">4:48</span>
+        <span class="mid" style="--p:.6667">5:00 leave-by</span>
+        <span class="mid" style="--p:.8">5:10 likely boarding</span>
+        <span class="mid" style="--p:.9333">5:20 departs</span>
+        <span style="--p:1">5:25</span>
+      </div>
+    </div>
+    <div class="clock num" id="clock" aria-live="off">4:48:00 PM<small>schedule time</small></div>
+  </div>
+  <div class="ctl-row" id="jumps"><span class="lbl">Jump to</span></div>
+  <div class="ctl-row">
+    <span class="lbl">Motion</span>
+    <button type="button" class="btn" id="rm" aria-pressed="false">Reduce Motion</button>
+    <button type="button" class="btn" id="wm" aria-pressed="true">Wave motion <small>setting</small></button>
+    <button type="button" class="btn" id="lp" aria-pressed="false">Low Power Mode <small>simulated</small></button>
+    <button type="button" class="btn" id="stall" aria-pressed="false">Engine update stalls <small>simulated</small></button>
+    <button type="button" class="btn" id="launch">Replay load-in</button>
+    <button type="button" class="btn" id="flipAll">Flip direction</button>
+  </div>
+  <div class="ctl-row">
+    <span class="lbl">Screen</span>
+    <span class="seg2" role="group" aria-label="Phone width"><button type="button" class="btn" data-pw="390" aria-pressed="true">390</button><button type="button" class="btn" data-pw="340" aria-pressed="false">340 <small>popover</small></button><button type="button" class="btn" data-pw="320" aria-pressed="false">320</button></span>
+    <span class="seg2" role="group" aria-label="Label text size"><button type="button" class="btn" id="axDefault" aria-pressed="true">Text: default</button><button type="button" class="btn" id="axAX2" aria-pressed="false">AX2 <small>label</small></button></span>
+    <button type="button" class="btn" id="hc" aria-pressed="false">Increase Contrast</button>
+    <span class="grp"><span class="lbl">Woodstock</span>
+      <span class="seg2" role="group" aria-label="Woodstock appearance"><button type="button" class="btn" id="wsDark" aria-pressed="true">dark</button><button type="button" class="btn" id="wsLight" aria-pressed="false">light</button></span>
+      <span class="seg2" role="group" aria-label="Woodstock boarding lead"><button type="button" class="btn" id="leadNone" aria-pressed="true">B pending <small>no label</small></button><button type="button" class="btn" id="leadFour" aria-pressed="false">B = 4 <small>if adopted</small></button></span>
+    </span>
+  </div>
+  <div class="status" id="status" role="status"></div>
+</section>
+
+<div class="main">
+  <section id="stage" aria-label="Three answer panels on one clock">
+    <div class="stage-head"><b class="num" id="sh-time">4:48 PM</b><span id="sh-what"></span><span class="still" id="sh-still" hidden></span></div>
+    <div class="phones" id="phones"></div>
+  </section>
+
+  <aside class="notes" aria-label="Study notes">
+    <h2>What C does</h2>
+    <p>The panel's wave is a little voyage. The boat the number is about crosses toward a small pier one whole minute at a time,
+      in the same frame as the number changes. A ring on the water is your leave-by: when the boat reaches it, the number says
+      <code>Leave now</code>. A boat past your leave time that is still in port is an outline. It carries on to the pier, waits
+      there under <code>5:20 likely boarding</code>, and sails off behind the pier at its time.</p>
+    <h3>Ambient: the clock is running</h3>
+    <ul>
+      <li>The wave drifts toward the pier, one wavelength a minute (about 3 pt/s), like a swell rolling into the harbor. The boat bobs ±1.5 pt every 6 s and tilts a little with the slope. A boat at the pier reads as rocking at rest, not under way.</li>
+      <li>Real time, 15 fps, the same speed everywhere; it never speeds up near departure.</li>
+      <li>It eases still (1.2 s) when the answer isn't current (<code>Timetable expired</code>, <code>unverified</code>), when the screen hasn't been re-rendered 2 s after the answer's next change (try <i>Engine update stalls</i> with Play), in Low Power Mode, off screen, and while a dialog is open. It never runs under Reduce Motion or with <b>Wave motion</b> off (Settings → Display, on by default). Stillness is never the only signal: the headline says it, and the pier and ring are gone in rest.</li>
+    </ul>
+    <h3>Changed after review</h3>
+    <ul>
+      <li><b>Drift direction:</b> toward the bow and the pier, not the stern.</li>
+      <li><b>No flourishes:</b> no wave-off nod, no arrival settle, no water lift after a sail-off. The ring stays the same at <code>Leave now</code>.</li>
+      <li><b>Pier:</b> a deck on two pilings, thin <code>ink2</code>, drawn over the boats with a panel halo, so a departing boat passes behind it.</li>
+      <li><b>One solid boat:</b> only the boat the number is about. A boat past its leave time is an <code>ink2</code> outline (5.1:1), dashed only for a confident <code>Can't walk…</code>. Woodstock's next sailing is a small outline mark, never a second vessel; each glyph is a sailing.</li>
+      <li><b>Which boats:</b> the rows' in-port set (past leave time, not yet departed), in departure order, so a boat leaves the track only by sailing off. No boat for another day: <code>No more boats today</code> shows the pier and the wave only.</li>
+      <li><b>Entrances:</b> load-in and a new boat fade in where they are (16 pt, 400 ms at most). x moves only in minute steps, catch-ups and departures.</li>
+      <li><b>Label:</b> it names the sailing, <code>5:20 likely boarding</code>, and sits at the berth. The lane is always reserved, sized in lines of the label's text, so nothing moves.</li>
+      <li><b>Woodstock:</b> no boarding phase until owner question 4 is answered (toggle <i>B = 4</i> to preview). Its rule-2 note drops "usual" (PROPOSED: <code>Past your leave time for the 5:04 ferry</code>, an existing engine sentence).</li>
+      <li><b>Spoken:</b> <code>answer.spoken</code> is unchanged, so Siri and the Mac menu bar never say "likely boarding". The sentence is its own engine field, read only by the panel that draws the track (the app's panel label; on the web a visually hidden note after the notes, never in the live region).</li>
+    </ul>
+    <h3>Honest by construction</h3>
+    <ul>
+      <li>No live position: no AVL, and 511 realtime is off. No word on screen or spoken suggests tracking, and the Wave motion footer says <i>The boat moves with the timetable. Its place isn't tracked.</i></li>
+      <li><code>BOARDING_LEAD_MINUTES = 10</code> is UNVERIFIED and owner-stated, never a promise. Route 77075's lead is <code>null</code> (pending question 4); 4 would be DERIVED from scheduled arrivals and UNVERIFIED.</li>
+      <li>Engine strings (PROPOSED, to pin in <code>service/fixtures</code>): <code>5:20 likely boarding</code> (24-hour <code>17:20 likely boarding</code>) and <code>The 5:20 PM ferry is likely boarding</code>. The page's other words are checked against today's engine every second of the scrubber.</li>
+    </ul>
+    <h3>Reduce Motion</h3>
+    <p>Positions are the engine's and change at once; nothing drifts or bobs; a departing boat is simply gone. The numbers and words carry everything.</p>
+    <h3>Spec changes C assumes (not yet in spec-draft.md)</h3>
+    <ul>
+      <li><b>§2.3 boats:</b> role <code>missed</code> becomes <code>pastLeave</code>, built from the rows' in-port set (leave-by passed, not departed) in departure order, with <code>noted</code> (the one the note names) and <code>reach</code> (<code>tight</code>, <code>cannot</code> or null). A boat leaves only by departing or by leaving the board. <code>No more boats today</code> and <code>No boats today</code> list no boat for another day (pin <code>boats</code> in no-more-boats-today, holiday-no-service, shuttle-monday-no-boats-today). Each glyph is a sailing.</li>
+      <li><b>§3 look:</b> one solid boat; <code>pastLeave</code> an <code>ink2</code> outline, dashed only for a confident <code>cannot</code>; Woodstock's <code>next</code> a 60 % outline mark; the ring <code>ink</code>, 8 pt, 2 pt stroke (the salient marker); the pier thin <code>ink2</code>, drawn over the boats. No route-line glyph on the track; drop "echoes the FROM dot".</li>
+      <li><b>§2.2:</b> <code>leaveMarkMinutes</code> is null when it would be W or more. Every step lands in the same frame as the number (scripted check: all boards, every second).</li>
+      <li><b>§4:</b> label <code>5:20 likely boarding</code> (h24 <code>17:20 likely boarding</code>), at the berth, so a boat dropped by the 44 pt rule never takes it; priority primary, noted, other past-leave, next. Lane always reserved: label line height × 1 or 2 lines (2 when the widest label can't fit at that width and size) + 5. No label in <code>No more boats today</code> without a reach class. Route 77075's lead is null until question 4. Keep the realtime estimate cases out of fixtures until question 6.</li>
+      <li><b>§4.6:</b> <code>answer.spoken</code> unchanged; a pinned <code>track.boarding.spoken</code>, read only by views that draw the track. On the web it's a visually hidden item after the notes (§11's claim that the board reads the spoken summary is wrong today).</li>
+      <li><b>§7:</b> the drift runs toward the pier. Extra run conditions: no dialog over the board, and the answer still valid (<code>now &lt; validUntil + 2 s</code> on the injected clock); re-evaluate before resuming. <b>Wave motion</b> is required on the web and in the apps (Settings → Display, on by default; off is the Reduce Motion pose for the ambient only). Listen for reduced-motion and contrast changes. The ambient ignores partial animator scales; Apple's Auto-Play Animated Images off stops it (API name UNVERIFIED). The ambient and the wave line are decorative: stillness is never the only signal. A leave answer with <code>Timetable coverage unknown</code>: ambient still (new scenario).</li>
+      <li><b>§8–§9:</b> load-in and new boats fade in place (16 pt, 400 ms at most); no glide-in from off-stage; the fastest motion is the sail-off (about 40 pt/s). No nod, settle or lift.</li>
+      <li><b>§13:</b> rename Apple's <code>live estimates</code> footnote (for example <code>operator estimates</code>), move it into the engine's footnote segments and pin it. Woodstock's rule-2 note drops "usual" (engine change and fixture first).</li>
+    </ul>
+    <h3>Owner questions C adds</h3>
+    <ol>
+      <li>With the usual 15 + 5 walk, the boat that's likely boarding is one you're past leaving for. Show its label then, or only when you might still make it?</li>
+      <li>Name the sailing in the label (<code>5:20 likely boarding</code>), as this study does?</li>
+      <li>Woodstock: the next sailing as a small outline mark, or nothing?</li>
+      <li>Woodstock's note: <code>Past your leave time for the 5:04 ferry</code>?</li>
+    </ol>
+    <h3>Boards</h3>
+    <p>WhenBoat: the fixtures' evening board (Mon Dec 7, synthetic, so <code>Demo timetable</code>) without its 4:35; walk 15 + 5 from work. Flipped: a synthetic Alameda Seaplane → SF board, walk 10 + 5 from home. Woodstock: the bundled snapshot for Tue Dec 8 (route 77075; no Monday service), 8 + 2 towards Oakland and 6 + 2 towards Alameda, on the same clock. In the stills each Woodstock panel is shown at its own moment.</p>
+  </aside>
+</div>
+
+<section class="sheet" id="sheet" aria-label="Key frames">
+  <h2>C · Little voyage, key frames</h2>
+  <p>Stills, with the ambient frozen at phase 0 as screenshot tests freeze it; that is also the Reduce Motion pose. Each column, top to bottom:
+    WhenBoat light, WhenBoat dark, Woodstock Harbor night at its own moment of the same kind (its own timetable; boarding lead pending, so no label).
+    Under Reduce Motion the panels jump straight to these positions, and a departing boat is simply gone.</p>
+  <div class="sheet-grid" id="sheetGrid"></div>
+</section>
+
+<section class="sheet" id="sheetA11y" aria-label="Accessibility and edge frames">
+  <h2>C · accessibility and edge frames</h2>
+  <p>Increase Contrast, the largest label size, the 340 pt Mac popover and 320 pt phone, Woodstock light, location reach classes, the
+    close-together boats, a short walk, the last boat still in port, a long trip, and Reduce Motion stills of the two moments that move.
+    Each caption gives the measured contrast of every track marker against its panel (WCAG; 3:1 for graphics, 4.5:1 for the label).</p>
+  <div class="sheet-grid" id="a11yGrid"></div>
+</section>
+
+<dialog id="settings" aria-labelledby="set-title">
+  <form method="dialog">
+    <h2 id="set-title">Settings</h2>
+    <fieldset>
+      <legend>Display</legend>
+      <label class="choice"><input type="checkbox" id="s-wave" aria-describedby="s-wave-help"> Wave motion</label>
+      <p class="help" id="s-wave-help">The wave drifts and the boat bobs while the times are current. The boat moves with the timetable. Its place isn't tracked.</p>
+    </fieldset>
+    <p class="help" style="margin-top:12px">Study page: saved only in this browser. PROPOSED copy, not yet in the apps or the board.</p>
+    <div class="row"><button class="btn primary" value="close" id="s-done">Done</button></div>
+  </form>
+</dialog>
+
+<!-- ======================================================================
+     The engine, mocked for the study. Plain functions, no DOM: the check
+     script (check-c-little-voyage.mjs) runs this block in Node, compares
+     every string with web/src/lib/engine and the fixtures, and checks the
+     track's rules. The track, the two boarding strings and Woodstock's
+     rule-2 wording are PROPOSED.
+     ====================================================================== -->
+<script id="engine">
+const ENGINE = (() => {
+  const DAY = 86400;
+  const H = (h, m, s = 0) => h * 3600 + m * 60 + s;
+  const hhmm = (list) => list.split(" ").map((x) => { const [h, m] = x.split(":").map(Number); return H(h, m); });
+
+  // UNVERIFIED, owner-stated 2026-12-06: "Boats usually start boarding ten minutes before departure (not always)".
+  const BOARDING_LEAD_MINUTES = 10;
+  // Route 77075 (Oakland Alameda Water Shuttle): PENDING owner question 4. Until it's answered the
+  // shuttle has no boarding phase (null): its dock is the departure, no label, no sentence. If the
+  // owner adopts the timetable's turnaround it becomes 4: DERIVED from scheduled arrivals, UNVERIFIED.
+  const config = { shuttleLead: null };
+  const boardingLeadMinutes = (routeId, shuttleLead = config.shuttleLead) => (routeId === "77075" ? shuttleLead : BOARDING_LEAD_MINUTES);
+  const TRACK_MIN_WINDOW_MINUTES = 60;
+  const TRACK_LEAD_ROOM_MINUTES = 20; // W = max(60, ceil10(T + 20)), T typed
+  const windowMinutes = (T) => Math.max(TRACK_MIN_WINDOW_MINUTES, Math.ceil((T + TRACK_LEAD_ROOM_MINUTES) / 10) * 10);
+
+  // Times are seconds after the route's local midnight (America/Los_Angeles).
+  const parts = (t) => { const s = ((Math.floor(t) % DAY) + DAY) % DAY; return { h: Math.floor(s / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 }; };
+  const h12 = (h) => ((h + 11) % 12) + 1;
+  const hm = (t) => { const p = parts(t); return `${h12(p.h)}:${String(p.m).padStart(2, "0")}`; };
+  const hmP = (t) => `${hm(t)} ${parts(t).h < 12 ? "AM" : "PM"}`;
+  const hmsP = (t) => { const p = parts(t); return `${h12(p.h)}:${String(p.m).padStart(2, "0")}:${String(p.s).padStart(2, "0")} ${p.h < 12 ? "AM" : "PM"}`; };
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+  // PROPOSED engine strings (spec §4.3, revised): the label names the sailing, like the sentence.
+  const boardingLabel = (dep) => `${hm(dep)} likely boarding`;          // h24: "17:20 likely boarding"
+  const boardingSpoken = (dep) => `The ${hmP(dep)} ferry is likely boarding`;
+
+  const EVENING = { routeId: "FX", app: "wb", date: "2026-12-07", day: "Mon Dec 7",
+                    from: "San Francisco Ferry Building", to: "Alameda Seaplane Lagoon Ferry Terminal", caption: "Evening · from",
+                    expiredDetail: "Verified timetable ended Sun Dec 6", tomorrow: [H(7, 10), H(8, 40)] };
+  const ROUTES = {
+    // The canonical fixture board (evening-12-min) without its 4:35.
+    wbE: { ...EVENING, key: "wbE", access: 15, margin: 5, place: "work", footnote: "Walk 15 min + 5 min margin · Demo timetable",
+           deps: [H(17, 20), H(18, 5), H(19, 0), H(20, 10)] },
+    // Flipped: a synthetic Alameda Seaplane → SF board for the studies.
+    wbM: { key: "wbM", app: "wb", date: "2026-12-07", day: "Mon Dec 7", routeId: "FX",
+           from: "Alameda Seaplane Lagoon Ferry Terminal", to: "San Francisco Ferry Building", caption: "Morning · until 7:30 · from",
+           access: 10, margin: 5, place: "home", footnote: "Walk 10 min + 5 min margin · Demo timetable",
+           expiredDetail: "Verified timetable ended Sun Dec 6",
+           deps: [H(16, 25), H(17, 25), H(18, 15), H(19, 10), H(20, 5)], tomorrow: [H(6, 30), H(7, 25)] },
+    // Woodstock, the bundled snapshot for Tue Dec 8 2026 (route 77075).
+    wsO: { key: "wsO", app: "ws", seg: 0, date: "2026-12-08", day: "Tue Dec 8", routeId: "77075",
+           from: "Alameda Landing", to: "Jack London Square",
+           access: 8, margin: 2, place: null, footnote: "8 min to the dock + 2 min margin",
+           expiredDetail: "Verified timetable ended Mon Dec 7",
+           deps: hhmm("07:20 07:42 08:04 08:26 08:48 10:26 11:34 11:56 12:32 12:54 13:16 13:52 14:14 14:50 15:12 15:34 16:42 17:04 17:26 17:48 18:10 18:32 19:08 19:30"),
+           tomorrow: hhmm("07:20 07:42 08:04") },
+    wsA: { key: "wsA", app: "ws", seg: 1, date: "2026-12-08", day: "Tue Dec 8", routeId: "77075",
+           from: "Jack London Square", to: "Alameda Landing",
+           access: 6, margin: 2, place: null, footnote: "6 min to the dock + 2 min margin",
+           expiredDetail: "Verified timetable ended Mon Dec 7",
+           deps: hhmm("07:31 07:53 08:15 08:37 10:15 11:23 11:45 12:21 12:43 13:05 13:41 14:03 14:39 15:01 15:23 16:31 16:53 17:15 17:37 17:59 18:21 18:57 19:19 19:41"),
+           tomorrow: hhmm("07:31 07:53 08:15") },
+    // Edge boards for the accessibility sheet (and the track checks).
+    // Close headway: the evening board plus a 5:35 (spec scenario track-close-headway).
+    wbH: { ...EVENING, key: "wbH", access: 15, margin: 5, place: "work", footnote: "Walk 15 min + 5 min margin · Demo timetable",
+           deps: [H(17, 20), H(17, 35), H(18, 5), H(19, 0), H(20, 10)] },
+    // A short walk while browsing, 3 + 2 (spec scenario boarding-short-walk-primary).
+    wbS: { ...EVENING, key: "wbS", access: 3, margin: 2, place: null, footnote: "3 min to the terminal + 2 min margin · Demo timetable",
+           deps: [H(17, 20), H(18, 5), H(19, 0), H(20, 10)] },
+    // A long trip, drive 60 + 10, on the full evening board with its 4:35 (spec scenario track-long-trip-window).
+    wbL: { ...EVENING, key: "wbL", access: 60, margin: 10, place: "work", footnote: "Drive 60 min + 10 min margin · Demo timetable",
+           deps: [H(16, 35), H(17, 20), H(18, 5), H(19, 0), H(20, 10)] },
+    // Location, from the fixtures here-tight (4:58 PM) and here-cannot (5:14:30 PM): browsing 10 + 5,
+    // a held walking basis of 21 min, and the engine's reach class for the 5:20 at that instant.
+    // Stills only: the basis and the reach class are given here, not computed.
+    wbT: { ...EVENING, key: "wbT", access: 10, margin: 5, place: null, footnote: "10 min to the terminal + 5 min margin · Demo timetable",
+           deps: [H(16, 35), H(17, 20), H(18, 5), H(19, 0), H(20, 10)],
+           here: { mode: "walk", basis: 21, reach: { [H(17, 20)]: "tight" } }, fixture: "here-tight", at: H(16, 58) },
+    wbC: { ...EVENING, key: "wbC", access: 10, margin: 5, place: null, footnote: "10 min to the terminal + 5 min margin · Demo timetable",
+           deps: [H(16, 35), H(17, 20), H(18, 5), H(19, 0), H(20, 10)],
+           here: { mode: "walk", basis: 21, reach: { [H(17, 20)]: "cannot" } }, fixture: "here-cannot", at: H(17, 14, 30) },
+  };
+
+  function evaluate(route, t, { expired = false, shuttleLead } = {}) {
+    const T = route.access + route.margin;                                   // typed: sets the window
+    const Teff = route.here ? route.here.basis + route.margin : T;           // today's sailings on the location basis
+    const B = boardingLeadMinutes(route.routeId, shuttleLead === undefined ? config.shuttleLead : shuttleLead);
+    const W = windowMinutes(T);
+    if (expired) {
+      const a = { state: "expired", headline: "Timetable expired", big: null, detail: [route.expiredDetail],
+                  next: "Check the operator for current times", notes: [], remind: false, primary: null, next_: null, missed: null, rows: [] };
+      a.spokenParts = [a.headline, a.detail[0], a.next];
+      a.spoken = a.spokenParts.join(". ") + ".";
+      a.panelParts = a.spokenParts; a.panelSpoken = a.spoken;
+      a.key = `${route.key}|expired`;
+      a.track = { mode: "rest", windowMinutes: W, B, T, leaveMarkMinutes: null, boats: [], boarding: null, nextChange: null };
+      a.validUntil = null;
+      return a;
+    }
+    const mk = (dep, Tm, today) => ({ id: `${route.key}:${dep}`, dep, today, leaveBy: dep - Tm * 60,
+                                      dock: B == null ? dep : dep - B * 60, departsAt: dep });
+    const S = [...route.deps.map((d) => mk(d, Teff, true)), ...route.tomorrow.map((d) => mk(d + DAY, T, false))];
+    const catchable = S.filter((s) => s.leaveBy >= t);                       // inclusive deadline
+    const primary = catchable[0] ?? null;
+    const next = catchable[1] ?? null;
+    const inPort = S.filter((s) => s.leaveBy < t && t < s.departsAt);       // the rows' `past leave time` set
+    const lastMissed = inPort.length ? inPort[inPort.length - 1] : null;     // rule 2: the latest leave-by
+    const reachOf = (s) => (route.here && s.today && inPort.includes(s) ? route.here.reach[s.dep] ?? null : null);
+    const fromHere = Teff > T && primary && primary.today;
+    const who = fromHere ? "Leave here by" : route.place ? `Leave ${route.place} by` : "Leave by";
+    const noteFor = (s, at) => {
+      const ferry = `the ${at(s.dep)} ferry`, r = reachOf(s);
+      if (r === "tight") return `Might make ${ferry} if you leave now`;
+      if (r === "cannot") return `Can't ${route.here.mode} to ${ferry} in time`;
+      if (Teff > T && s.today) return `Past your leave time for ${ferry}`;
+      if (route.app === "ws") return `Past your leave time for ${ferry}`;    // PROPOSED: Woodstock drops "usual" (woodstock.md)
+      return `Past your usual leave time for ${ferry}`;
+    };
+    let a;
+    if (primary && primary.today) {
+      const secs = Math.floor(primary.leaveBy - t);                          // rounds toward "Leave now"
+      const N = Math.floor(secs / 60);
+      let big = null, headline, said;
+      if (secs < 60) { headline = "Leave now"; said = "Leave now"; }
+      else if (N < 60) { big = [[N, "min"]]; headline = `Leave in ${N} min`; said = `Leave in ${plural(N, "minute")}`; }
+      else if (N < 180) {
+        const h = Math.floor(N / 60), m = N % 60;
+        big = m ? [[h, "hr"], [m, "min"]] : [[h, "hr"]];
+        headline = m ? `Leave in ${h} hr ${m} min` : `Leave in ${h} hr`;
+        said = `Leave in ${plural(h, "hour")}${m ? ` ${plural(m, "minute")}` : ""}`;
+      } else { headline = `Leave at ${hm(primary.leaveBy)}`; said = `Leave at ${hmP(primary.leaveBy)}`; }
+      const missed = lastMissed;
+      const sameDay = next && next.today;
+      a = {
+        state: secs < 60 ? "leaveNow" : "leave", headline, big,
+        detail: [`${who} ${hm(primary.leaveBy)}`, `${hm(primary.dep)} ferry`],
+        next: sameDay ? `Next option: leave ${hm(next.leaveBy)}` : "Last boat of the day",
+        notes: missed ? [noteFor(missed, hm)] : [],
+        remind: true, primary, next_: next, missed,
+        spokenParts: [said, `${who} ${hmP(primary.leaveBy)} for the ${hmP(primary.dep)} ferry`,
+                      sameDay ? `Next option: leave at ${hmP(next.leaveBy)}` : "Last boat of the day",
+                      ...(missed ? [noteFor(missed, hmP)] : [])],
+      };
+      // When the headline next changes: its minute boundary, or the switch just after the deadline.
+      a.textChange = secs < 60 ? primary.leaveBy + 0.001 : primary.leaveBy - 60 * Math.min(N, 180) + 0.001;
+    } else {
+      const last = S.filter((s) => s.today).pop() ?? null;                    // the engine: today's latest scheduled boat, even if still in port
+      const missed = lastMissed && reachOf(lastMissed) ? lastMissed : null;   // a reach class keeps rule 2's sailing
+      const detail = primary ? [`Next: tomorrow ${hmP(primary.dep)} ferry`, `leave by ${hmP(primary.leaveBy)}`] : ["No verified timetable for tomorrow yet"];
+      a = {
+        state: "noMoreToday", headline: "No more boats today", big: null, detail,
+        next: last ? `Last boat today was ${hm(last.dep)}` : null, notes: missed ? [noteFor(missed, hm)] : [], remind: false,
+        primary, next_: next, missed,
+        spokenParts: ["No more boats today", detail.join(", "), ...(last ? [`Last boat today was ${hmP(last.dep)}`] : []), ...(missed ? [noteFor(missed, hmP)] : [])],
+      };
+      a.textChange = DAY;
+    }
+    a.spoken = a.spokenParts.join(". ") + ".";      // answer.spoken: unchanged (Siri, the Mac menu bar)
+
+    // ---- The track (PROPOSED, spec §2 and §10, revised) ----
+    const leaving = a.state === "leave" || a.state === "leaveNow";
+    const mtd = (s) => Math.min(W, Math.max(0, Math.floor((s.dock - t) / 60)));
+    const phase = (s) => (B != null && t >= s.dock ? "boarding" : "approaching");
+    const boat = (s, role) => ({ sailingId: s.id, role, dep: s.dep, phase: phase(s), minutesToDock: mtd(s), progress: 1 - mtd(s) / W,
+                                 boardingStart: B == null ? null : s.dock, departsAt: s.departsAt, noted: false, reach: null });
+    const boats = inPort.map((s) => ({ ...boat(s, "pastLeave"), noted: a.missed?.id === s.id, reach: reachOf(s) }));
+    if (leaving) {                                    // another day's boat is never on today's water
+      boats.push(boat(primary, "primary"));
+      if (next && mtd(next) < W) boats.push(boat(next, "next"));
+    }
+    let lm = leaving ? Math.max(0, Teff - (B ?? 0)) : null;
+    if (lm != null && lm >= W) lm = null;            // outside the window: no ring
+    const order = [...boats.filter((b) => b.role === "primary"), ...boats.filter((b) => b.role === "pastLeave" && b.noted),
+                   ...boats.filter((b) => b.role === "pastLeave" && !b.noted), ...boats.filter((b) => b.role === "next")];
+    const bb = order.find((b) => b.phase === "boarding" && (leaving || b.reach != null)) ?? null;
+    const changes = [];
+    for (const b of boats) {
+      const s = S.find((x) => x.id === b.sailingId);
+      if (b.phase === "boarding") changes.push(s.departsAt);
+      else if (b.minutesToDock > 0) changes.push(s.dock - 60 * b.minutesToDock + 0.001);
+      else changes.push(B == null ? s.departsAt : s.dock);
+    }
+    if (leaving && next && mtd(next) >= W) changes.push(next.dock - 60 * W + 0.001);
+    const nextChange = changes.length ? Math.min(...changes.filter((c) => c > t)) : null;
+    a.track = {
+      mode: "countdown", windowMinutes: W, B, T, leaveMarkMinutes: lm, leaveMark: lm == null ? null : 1 - lm / W, boats,
+      boarding: bb ? { sailingId: bb.sailingId, dep: bb.dep, label: boardingLabel(bb.dep), spoken: boardingSpoken(bb.dep) } : null,
+      nextChange: Number.isFinite(nextChange) ? nextChange : null,
+    };
+    // The panel that draws the track reads the sentence after the notes, before the zone note (none here).
+    a.panelParts = bb ? [...a.spokenParts, a.track.boarding.spoken] : a.spokenParts;
+    a.panelSpoken = a.panelParts.join(". ") + ".";
+    a.validUntil = Math.min(a.textChange, ...inPort.map((s) => s.departsAt), a.track.nextChange ?? Infinity);
+    a.key = `${route.key}|${a.primary ? a.primary.id : a.state}`;
+    a.rows = S.filter((s) => s.departsAt > t).slice(0, 3).map((s) => {
+      const r = reachOf(s);
+      return { id: s.id, dep: s.dep, time: hm(s.dep), day: s.today ? null : "tomorrow", past: s.leaveBy < t,
+               mid: s.leaveBy >= t ? `leave ${hm(s.leaveBy)}` : r === "tight" ? "leave now · might make it" : r === "cannot" ? `can't ${route.here.mode} there in time` : "past leave time",
+               sel: leaving && s.id === primary.id };
+    });
+    return a;
+  }
+
+  return { DAY, H, ROUTES, config, evaluate, hm, hmP, hmsP, boardingLeadMinutes, windowMinutes, boardingLabel, boardingSpoken,
+           BOARDING_LEAD_MINUTES, TRACK_MIN_WINDOW_MINUTES, TRACK_LEAD_ROOM_MINUTES };
+})();
+if (typeof module !== "undefined") module.exports = ENGINE;
+</script>
+
+<script>
+"use strict";
+const { H, ROUTES, evaluate, hm, hmsP } = ENGINE;
+
+// ---- Easing (spec §9) ------------------------------------------------------
+function bezier(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+  const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const sx = (t) => ((ax * t + bx) * t + cx) * t;
+  const sy = (t) => ((ay * t + by) * t + cy) * t;
+  return (p) => {
+    if (p <= 0) return 0;
+    if (p >= 1) return 1;
+    let lo = 0, hi = 1, t = p;
+    for (let i = 0; i < 24; i++) { const x = sx(t); if (Math.abs(x - p) < 1e-5) break; if (x < p) lo = t; else hi = t; t = (lo + hi) / 2; }
+    return sy(t);
+  };
+}
+const E = {
+  step: bezier(.45, 0, .55, 1),   // a minute step
+  decel: bezier(0, 0, .2, 1),     // load-in slide
+  accel: bezier(.4, 0, 1, 1),     // sail off
+  inOut: bezier(.42, 0, .58, 1),
+  out: bezier(0, 0, .58, 1),
+  in: bezier(.42, 0, 1, 1),
+};
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const A = (v) => ({ from: v, to: v, t0: 0, dur: 0, ease: E.inOut });
+const av = (a, now) => (!a.dur || now >= a.t0 + a.dur ? a.to : now <= a.t0 ? a.from : a.from + (a.to - a.from) * a.ease((now - a.t0) / a.dur));
+const aActive = (a, now) => a.dur > 0 && now < a.t0 + a.dur;
+function aTo(a, to, now, dur, ease, delay = 0) { a.from = av(a, now); a.to = to; a.t0 = now + delay; a.dur = dur; a.ease = ease; }
+function aSet(a, v) { a.from = a.to = v; a.dur = 0; }
+
+// How each role looks: mix 0 = the solid boat, 1 = the outline; scale 0.6 = Woodstock's small
+// "later sailing" mark. Exactly one solid boat on the water: the one the number is about.
+const LOOK = { primary: { mix: 0, scale: 1 }, rest: { mix: 0, scale: 1 }, pastLeave: { mix: 1, scale: 1 }, next: { mix: 1, scale: 0.6 } };
+const BOB_LAG = { primary: 0, rest: 0, pastLeave: 1.5, next: 3 };   // seconds behind, so two boats never bob in lockstep
+const Z = { next: 0, pastLeave: 1, primary: 2, rest: 2 };
+
+// ---- The wave ----------------------------------------------------------------
+// The v3 path (tokens.md) is periodic every 200 of its 390 units: trough
+// (y 22) at 0, crest (y 14) at 100. Phase 0 is the v3 wave.
+const bx = (t) => { const m = 1 - t; return 3 * m * m * t * 40 + 3 * m * t * t * 60 + t * t * t * 100; };
+function waveUnits(u) {
+  const m = ((u % 200) + 200) % 200;
+  const rising = m < 100;
+  const local = rising ? m : m - 100;
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 16; i++) { const mid = (lo + hi) / 2; if (bx(mid) < local) lo = mid; else hi = mid; }
+  const t = (lo + hi) / 2, mt = 1 - t;
+  const y0 = rising ? 22 : 14, y1 = rising ? 14 : 22;
+  return y0 * mt * mt * mt + 3 * y0 * mt * mt * t + 3 * y1 * mt * t * t + y1 * t * t * t;
+}
+
+// ---- Contrast (WCAG 2) for the captions ----------------------------------------
+const hex = (c) => { c = c.trim().replace("#", ""); return [0, 2, 4].map((i) => parseInt(c.slice(i, i + 2), 16)); };
+const lum = (rgb) => { const [r, g, b] = rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+const blend = (fg, bg, o) => fg.map((v, i) => Math.round(v * o + bg[i] * (1 - o)));
+
+// ---- Shapes ------------------------------------------------------------------
+const HULL = "M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z";
+const FUNNEL = "M42 32h11l5 8H47z";
+const DASH = "M7 74h17l-2 3H5z";
+const MARK = `<svg viewBox="0 30 100 50" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${HULL}"/><path fill="currentColor" d="${FUNNEL}"/><path fill="var(--dash)" d="${DASH}"/></svg>`;
+const GEAR = `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M10.32 5L10.61 2.7A9.4 9.4 0 0 1 13.39 2.7L13.68 5A7.2 7.2 0 0 1 15.76 5.86L17.59 4.44A9.4 9.4 0 0 1 19.56 6.41L18.14 8.24A7.2 7.2 0 0 1 19 10.32L21.3 10.61A9.4 9.4 0 0 1 21.3 13.39L19 13.68A7.2 7.2 0 0 1 18.14 15.76L19.56 17.59A9.4 9.4 0 0 1 17.59 19.56L15.76 18.14A7.2 7.2 0 0 1 13.68 19L13.39 21.3A9.4 9.4 0 0 1 10.61 21.3L10.32 19A7.2 7.2 0 0 1 8.24 18.14L6.41 19.56A9.4 9.4 0 0 1 4.44 17.59L5.86 15.76A7.2 7.2 0 0 1 5 13.68L2.7 13.39A9.4 9.4 0 0 1 2.7 10.61L5 10.32A7.2 7.2 0 0 1 5.86 8.24L4.44 6.41A9.4 9.4 0 0 1 6.41 4.44L8.24 5.86A7.2 7.2 0 0 1 10.32 5Z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const BELL = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>`;
+const INFO = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.01"/></svg>`;
+const FLIP = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v15M3.5 15.5 7 19l3.5-3.5M17 20V5M13.5 8.5 17 5l3.5 3.5"/></svg>`;
+const CHEVRON = `<svg width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 1.5 6.5 6.5 1.5 11.5"/></svg>`;
+const SVGNS = "http://www.w3.org/2000/svg";
+function svgEl(tag, attrs = {}) { const el = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v); return el; }
+
+// Cross-fade an element's content (200 ms), as the panel text does today.
+function crossfade(el, html, animate) {
+  if (!animate || !el.isConnected || !el.offsetParent) { el.innerHTML = html; return; }
+  const ghost = el.cloneNode(true);
+  ghost.removeAttribute("id");
+  ghost.setAttribute("aria-hidden", "true");
+  Object.assign(ghost.style, { position: "absolute", left: `${el.offsetLeft}px`, top: `${el.offsetTop}px`, width: `${el.offsetWidth}px`, margin: "0", pointerEvents: "none" });
+  el.offsetParent.append(ghost);
+  el.innerHTML = html;
+  const out = ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: "ease-in-out", fill: "forwards" });
+  out.onfinish = () => ghost.remove();
+  setTimeout(() => ghost.remove(), 400);
+  el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease-in-out" });
+}
+
+function textHTML(a) {
+  if (a.state === "loading") return `<div class="loadline">Getting the timetable…</div>`;
+  let h = "";
+  if (a.state === "leave" && a.big) h += `<div class="lead">Leave in</div><div class="big num">${a.big.map(([n, u]) => `${n}<span class="u">${u}</span>`).join("")}</div>`;
+  else h += `<div class="head${a.state === "leaveNow" ? " now" : ""}">${a.headline}</div>`;
+  h += `<div class="detail num">${a.detail.map((p) => `<span class="part">${p}</span>`).join('<i aria-hidden="true">·</i>')}</div>`;
+  if (a.next) h += `<div class="next num">${a.next}</div>`;
+  const items = a.notes.map((n) => `<li class="note">${INFO}<span>${n}</span></li>`);
+  // The web board: the engine's boarding sentence as real (visually hidden) text, outside the
+  // aria-hidden sea, after the notes and before the zone note. Never in the live region.
+  if (a.track.boarding) items.push(`<li class="vh">${a.track.boarding.spoken}.</li>`);
+  if (items.length) h += `<ul class="notes-in">${items.join("")}</ul>`;
+  if (a.remind) h += `<div class="remind">${BELL}<span>Remind me to leave</span></div>`;
+  return h;
+}
+
+// ---- One screen (or one answer panel) ------------------------------------------
+class Phone {
+  constructor(opts) {
+    Object.assign(this, { app: "wb", theme: "light", clock: null, panelOnly: false, live: true, respectRM: true, forceRM: false,
+                          pw: 390, hc: false, ax: false, routeKey: null, shuttleLead: undefined, shift: 0 }, opts);
+    this.route = this.routeKey ? ROUTES[this.routeKey] : this.app === "wb" ? ROUTES.wbE : ROUTES.wsO;
+    this.boats = new Map(); this.buoys = [];
+    this.dockOp = A(0); this.reveal = A(1);
+    this.amb = { phase: 0, bobT: 0, kFrom: 0, kTo: 0, kT0: -1e9, last: null, frozen: false };
+    this.visible = true; this.mode = "countdown"; this.labelKey = null; this.t = null; this.textHTML = null; this.textKey = null;
+    this.flipRot = 0; this.dirty = true; this.loading = false; this.ans = null;
+    this.build();
+    this.setGeometry(this.pw);
+  }
+  get rm() { return this.forceRM || (this.respectRM && study.reduceMotion); }
+  get lead() { return this.shuttleLead === undefined ? study.shuttleLead : this.shuttleLead; }
+
+  // Geometry, spec §2.1: the panel is the phone less its 16 pt margins.
+  setGeometry(pw) {
+    this.pw = pw; this.w = pw - 32; this.xDock = this.w - 72; this.xStart = 42; this.len = this.xDock - this.xStart; this.bow = this.xDock + 19;
+    this.y0Dock = waveUnits((this.xDock * 390) / this.w);
+    this.el.style.setProperty("--pw", `${pw}px`);
+    const b = this.bow;
+    const deck = `M${b + 3} 2H${b + 21}`, piles = `M${b + 6} 2V24M${b + 18} 2V24`;
+    this.pierEl.innerHTML = `<path class="halo" d="${deck}${piles}"/><path class="deck" d="${deck}"/><path class="pile" d="${piles}"/>`;
+    this.labelEl.style.right = `${this.w - b}px`;
+    this.labelEl.style.maxWidth = `${b - 22}px`;
+    this.laneKey = null;
+  }
+
+  build() {
+    const root = document.createElement("div");
+    root.className = `${this.panelOnly ? "cell" : "phone"} ${this.app} ${this.theme}${this.hc ? " hc" : ""}${this.ax ? " ax2" : ""}`;
+    const answer = `
+      <div class="answer">
+        <div class="text"></div>
+        <div class="foot" aria-hidden="true">
+          <svg class="track" focusable="false">
+            <path class="wave" pathLength="1"/>
+            <g class="buoys"></g>
+            <g class="boats"></g>
+            <g class="pier"></g>
+          </svg>
+          <div class="blabel"></div>
+        </div>
+      </div>`;
+    if (this.panelOnly) root.innerHTML = answer;
+    else if (this.app === "wb") {
+      root.innerHTML = `
+        <div class="status-bar num"><span class="st-time">4:48</span><span aria-hidden="true">●●● ▮</span></div>
+        <div class="top"><div class="brand">${MARK}<span>WhenBoat</span></div><button type="button" class="gear" aria-label="Settings" aria-haspopup="dialog">${GEAR}</button></div>
+        <div class="route">
+          <div class="line"><span class="dot from"></span><span class="dot to"></span></div>
+          <div class="stops"></div>
+          <button type="button" class="flip" aria-label="Switch direction">${FLIP}</button>
+        </div>
+        ${answer}
+        <div class="rows num"></div>
+        <div class="more">Full timetable</div>
+        <div class="foot-note num"></div>`;
+    } else {
+      root.innerHTML = `
+        <div class="status-bar num"><span class="st-time">4:48</span><span aria-hidden="true">●●● ▮</span></div>
+        <div class="top"><div class="brand">${MARK}<span>Woodstock</span><span class="by">by WhenBoat</span></div><button type="button" class="gear" aria-label="Settings" aria-haspopup="dialog">${GEAR}</button></div>
+        <div class="switch" role="radiogroup" aria-label="Direction">
+          <button type="button" class="seg on" role="radio" aria-checked="true" data-seg="0">Towards Oakland</button>
+          <button type="button" class="seg" role="radio" aria-checked="false" data-seg="1">Towards Alameda</button>
+        </div>
+        <div class="route">
+          <div class="line"><span class="dot from"></span><span class="dot to"></span></div>
+          <div class="stops"></div>
+        </div>
+        ${answer}
+        <div class="rows num"></div>
+        <div class="more">Full timetable ${CHEVRON}</div>
+        <div class="foot-note num"></div>`;
+    }
+    this.el = root;
+    const q = (s) => root.querySelector(s);
+    this.answerEl = q(".answer"); this.textEl = q(".text"); this.footEl = q(".foot"); this.svg = q("svg.track");
+    this.waveEl = q("path.wave"); this.pierEl = q("g.pier"); this.buoysG = q("g.buoys"); this.boatsG = q("g.boats"); this.labelEl = q(".blabel");
+    this.rowsEl = q(".rows"); this.stopsEl = q(".stops"); this.footNoteEl = q(".foot-note"); this.timeEl = q(".st-time");
+    this.flipEl = q(".flip");
+    if (this.flipEl) this.flipEl.addEventListener("click", () => study.flipAll());
+    const gear = q(".gear");
+    if (gear) gear.addEventListener("click", () => study.openSettings(gear));
+    root.querySelectorAll(".seg").forEach((s) => s.addEventListener("click", () => this.switchTo(Number(s.dataset.seg))));
+    this.renderRoute(false);
+  }
+
+  setLook({ theme = this.theme, hc = this.hc, ax = this.ax } = {}) {
+    this.el.classList.remove("dark", "light");
+    this.el.classList.add(theme);
+    this.el.classList.toggle("hc", hc);
+    this.el.classList.toggle("ax2", ax);
+    Object.assign(this, { theme, hc, ax });
+    this.laneKey = null;
+    this.measureLane();
+  }
+
+  // The lane is reserved for 1 line of the label, or 2 when the longest label can't fit at this
+  // width and text size. It depends only on those two, never on the time, so it never changes
+  // while you look.
+  measureLane() {
+    const key = `${this.w}|${this.ax}`;
+    if (key === this.laneKey) return;
+    this.laneKey = key;
+    const ctx = (Phone.laneCtx ??= document.createElement("canvas").getContext("2d"));
+    ctx.font = `500 ${this.ax ? 24 : 12}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+    const need = ctx.measureText("12:00 likely boarding").width * 1.03;      // the widest label, h12
+    this.el.style.setProperty("--lines", need > this.bow - 22 ? "2" : "1");
+  }
+
+  renderRoute(animate) {
+    if (!this.stopsEl) return;
+    const r = this.route;
+    const html = this.app === "wb"
+      ? `<div class="stop"><small>${r.caption}</small>${r.from}</div><div class="stop"><small>to</small>${r.to}</div>`
+      : `<div class="stop">${r.from}</div><div class="stop">${r.to}</div>`;
+    crossfade(this.stopsEl, html, animate);
+    this.footNoteEl.textContent = r.footnote;
+    this.el.querySelectorAll(".seg").forEach((s) => {
+      const on = Number(s.dataset.seg) === r.seg;
+      s.classList.toggle("on", on);
+      s.setAttribute("aria-checked", String(on));
+    });
+  }
+
+  flip() {
+    if (this.app !== "wb") return;
+    this.route = this.route === ROUTES.wbE ? ROUTES.wbM : ROUTES.wbE;
+    this.flipRot += 180;
+    const g = this.flipEl.querySelector("svg");
+    g.style.transition = this.rm ? "none" : "";
+    g.style.transform = `rotate(${this.flipRot}deg)`;
+    this.renderRoute(!this.rm);
+    if (this.t != null && !this.loading) this.apply({ kind: "flip" });
+  }
+
+  switchTo(seg) {
+    const r = seg === 0 ? ROUTES.wsO : ROUTES.wsA;
+    if (r === this.route) return;
+    this.route = r;   // the selected half changes at once: no sliding pill
+    this.renderRoute(!this.rm);
+    if (this.t != null && !this.loading) this.apply({ kind: "flip" });
+  }
+
+  xFor(m, W) { return this.xDock - (m / W) * this.len; }
+
+  // Which boats this variant draws: WhenBoat draws pastLeave and primary, Woodstock also next.
+  // Priority primary, the noted pastLeave, other pastLeave, next; a lower one within 44 pt of a
+  // kept one isn't drawn. The label never goes with it: it sits at the berth and names the sailing.
+  wanted(tr) {
+    if (tr.mode === "rest") return [{ id: "rest", role: "rest", x: this.xDock, phase: null, departsAt: Infinity, reach: null }];
+    const list = tr.boats.filter((b) => this.app === "ws" || b.role !== "next").map((b) => ({ ...b, id: b.sailingId, x: this.xFor(b.minutesToDock, tr.windowMinutes) }));
+    const prio = (b) => (b.role === "primary" ? 0 : b.role === "pastLeave" ? (b.noted ? 1 : 2) : 3);
+    const kept = [];
+    for (const b of [...list].sort((p, q) => prio(p) - prio(q))) if (kept.every((k) => Math.abs(k.x - b.x) >= 44)) kept.push(b);
+    return kept;
+  }
+
+  setTime(t, opts = {}) {
+    // Simulated stall: the engine's update doesn't arrive, so the panel keeps its last answer.
+    if (study.stalled && this.live && this.ans && (opts.kind ?? "time") === "time") return;
+    this.t = t + this.shift;
+    this.expired = !!opts.expired;
+    this.apply(opts);
+  }
+
+  apply({ kind = "time", snap = false } = {}) {
+    const now = this.clock.now();
+    const rm = snap || this.rm;
+    const prevT = this.lastAppliedT;
+    const forward = prevT == null || this.t >= prevT;
+    this.lastAppliedT = this.t;
+    const ans = evaluate(this.route, this.t, { expired: this.expired, shuttleLead: this.lead });
+    this.ans = ans;
+    if (this.timeEl) this.timeEl.textContent = hm(this.t);
+    this.renderText(ans, !rm && kind !== "launch");
+    this.renderRows(ans.rows, { animate: !rm && kind !== "launch", swap: kind === "flip" || (this.prevState === "expired") !== (ans.state === "expired") });
+    this.prevState = ans.state;
+    this.measureLane();
+    this.applyTrack(ans, { kind, rm, forward, now });
+    this.syncAmbient();
+    this.dirty = true;
+    if (this.onApply) this.onApply(ans);
+    if (this.live) loop.kick();
+  }
+
+  renderText(a, animate) {
+    const html = textHTML(a);
+    if (html === this.textHTML) return;
+    const crossing = animate && this.textKey != null && a.key !== this.textKey;   // a different sailing: the one 200 ms cross-fade
+    this.textHTML = html; this.textKey = a.key;
+    crossfade(this.textEl, html, crossing);
+    const d = this.textEl.querySelector(".detail");
+    if (d) { d.classList.remove("wrap"); if (d.offsetHeight > parseFloat(getComputedStyle(d).lineHeight) * 1.5) d.classList.add("wrap"); }
+  }
+
+  renderRows(rows, { animate, swap }) {
+    if (!this.rowsEl) return;
+    const inner = (r) => `<span class="tm">${r.time}${r.day ? `<small>${r.day}</small>` : ""}</span><span class="mid">${r.mid}</span>${this.app === "wb" ? "<span></span>" : ""}`;
+    const cls = (r) => `r${r.sel ? " sel" : ""}${r.past ? " past" : ""}`;
+    const stamp = () => { [...this.rowsEl.children].forEach((el, i) => { el._h = inner(rows[i]); }); };
+    if (swap || !animate) {
+      const html = rows.map((r) => `<div class="${cls(r)}" data-id="${r.id}" data-dep="${r.dep}">${inner(r)}</div>`).join("");
+      crossfade(this.rowsEl, html, animate);
+      stamp();
+      return;
+    }
+    // Time moving on: a departed row fades (200), then the rows close up (250); a new one fades in.
+    const present = [...this.rowsEl.children].filter((el) => !el.dataset.leaving);
+    const byId = new Map(present.map((el) => [el.dataset.id, el]));
+    const want = new Set(rows.map((r) => r.id));
+    for (const el of present) {
+      if (want.has(el.dataset.id)) continue;
+      el.dataset.leaving = "1";
+      el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: "ease-in-out", fill: "forwards" }).onfinish = () => {
+        el.animate([{ height: "48px" }, { height: "0px", borderBottomWidth: "0px" }], { duration: 250, easing: "ease-in-out", fill: "forwards" }).onfinish = () => el.remove();
+      };
+    }
+    for (const r of rows) {
+      let el = byId.get(r.id);
+      const h = inner(r);
+      if (!el) {
+        el = document.createElement("div");
+        el.dataset.id = r.id; el.dataset.dep = r.dep; el.className = cls(r); el.innerHTML = h; el._h = h;
+        const before = [...this.rowsEl.children].find((c) => !c.dataset.leaving && Number(c.dataset.dep) > r.dep);
+        this.rowsEl.insertBefore(el, before ?? null);
+        el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease-in-out" });
+      } else {
+        if (el.className !== cls(r)) el.className = cls(r);
+        if (el._h !== h) { el.innerHTML = h; el._h = h; el.querySelector(".mid").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease-in-out" }); }
+      }
+    }
+  }
+
+  makeBoat(w) {
+    const g = svgEl("g", { class: "boat" });
+    g.innerHTML = `<g class="solid" transform="scale(.4) translate(0 -30)"><path class="hull" fill-rule="evenodd" d="${HULL}"/><path class="hull" d="${FUNNEL}"/><path class="dash" d="${DASH}"/></g>`
+      + `<g class="outline" transform="scale(.4) translate(0 -30)"><path fill-rule="evenodd" d="${HULL}" vector-effect="non-scaling-stroke"/><path d="${FUNNEL}" vector-effect="non-scaling-stroke"/><path class="odash" d="${DASH}"/></g>`;
+    this.boatsG.append(g);
+    const look = LOOK[w.role];
+    const b = { id: w.id, el: g, solid: g.querySelector(".solid"), outline: g.querySelector(".outline"), x: A(w.x), op: A(1),
+                mix: A(look.mix), scale: A(look.scale), role: w.role, phase: w.phase, departsAt: w.departsAt, target: w.x, leaveEnd: null, curX: w.x, dashed: null };
+    this.boats.set(w.id, b);
+    return b;
+  }
+
+  applyTrack(ans, { kind, rm, forward, now }) {
+    const tr = ans.track;
+    const prevMode = this.mode;
+    this.mode = tr.mode;
+    const launch = kind === "launch";
+    const swapAll = !rm && !launch && (kind === "flip" || prevMode !== tr.mode);   // cross-fade the boats; the sea and the pier stay
+
+    // The pier: only while the answer counts down.
+    const dockTo = tr.mode === "countdown" ? 1 : 0;
+    if (rm) aSet(this.dockOp, dockTo);
+    else if (launch) { aSet(this.dockOp, 0); aTo(this.dockOp, dockTo, now, 250, E.out, 350); }
+    else if (this.dockOp.to !== dockTo) aTo(this.dockOp, dockTo, now, 250, E.inOut);
+
+    // Load-in: the wave draws on, left to right (700 ms).
+    if (launch && !rm) { aSet(this.reveal, 0); aTo(this.reveal, 1, now, 700, E.out); }
+    else if (launch || rm) aSet(this.reveal, 1);
+
+    this.applyBuoy(tr, { rm, launch, swapAll, now });
+
+    if (launch) { for (const b of this.boats.values()) b.el.remove(); this.boats.clear(); }
+    const wanted = this.wanted(tr);
+    const seen = new Set();
+    for (const w of wanted) {
+      seen.add(w.id);
+      const look = LOOK[w.role];
+      let b = this.boats.get(w.id);
+      if (b && b.leaveEnd != null) {                       // it was going (scrubbed back): bring it back in place
+        b.leaveEnd = null;
+        aSet(b.x, w.x); aSet(b.mix, look.mix); aSet(b.scale, look.scale);
+        if (rm) aSet(b.op, 1); else aTo(b.op, 1, now, 200, E.inOut);
+      } else if (!b) {
+        b = this.makeBoat(w);
+        if (rm) aSet(b.op, 1);
+        else if (launch) { aSet(b.x, w.x - 16); aTo(b.x, w.x, now, 400, E.decel, 150); aSet(b.op, 0); aTo(b.op, 1, now, 400, E.out, 150); }   // fades in where it is
+        else { aSet(b.op, 0); aTo(b.op, 1, now, swapAll ? 200 : 300, E.inOut); }                                                      // a new boat fades in in place
+      } else {
+        if (w.x !== b.target) {
+          if (rm) aSet(b.x, w.x);
+          else {
+            const far = Math.abs(w.x - av(b.x, now)) > (3.5 * this.len) / tr.windowMinutes;   // a jump: the 600 ms catch-up
+            aTo(b.x, w.x, now, far ? 600 : 1200, far ? E.inOut : E.step);
+          }
+        }
+        if (w.role !== b.role) {                           // same boat, new look (solid ↔ outline, small mark → boat)
+          if (rm) { aSet(b.mix, look.mix); aSet(b.scale, look.scale); }
+          else { aTo(b.mix, look.mix, now, 600, E.inOut); aTo(b.scale, look.scale, now, 600, E.inOut); }
+        }
+      }
+      const dashed = w.role === "pastLeave" && w.reach === "cannot";
+      if (dashed !== b.dashed) { b.dashed = dashed; b.outline.querySelectorAll("path:not(.odash)").forEach((p) => (dashed ? p.setAttribute("stroke-dasharray", "2.5 2") : p.removeAttribute("stroke-dasharray"))); }
+      Object.assign(b, { role: w.role, phase: w.phase, departsAt: w.departsAt, target: w.x });
+    }
+    for (const [id, b] of this.boats) {
+      if (seen.has(id) || b.leaveEnd != null) continue;
+      if (rm) { b.el.remove(); this.boats.delete(id); continue; }
+      const departed = !swapAll && forward && kind !== "foreground" && this.t >= b.departsAt;
+      if (departed) {
+        // The sail-off: behind the pier and off the panel, accelerating, fading over the last 800 ms.
+        aTo(b.x, this.w + 24, now, 2400, E.accel);
+        b.op = { from: av(b.op, now), to: 0, t0: now + 1600, dur: 800, ease: E.in };
+        b.leaveEnd = now + 2400;
+      } else {
+        aTo(b.op, 0, now, 200, E.inOut);                   // it left the board (cancelled, route switch), or the clock went back
+        b.leaveEnd = now + 200;
+      }
+    }
+    // Draw order: Woodstock's small marks at the back, the boat the number is about in front.
+    [...this.boats.values()].sort((p, q) => (p.leaveEnd != null ? 1 : Z[p.role]) - (q.leaveEnd != null ? 1 : Z[q.role])).forEach((b) => this.boatsG.append(b.el));
+    for (const b of this.boats.values()) b.curX = av(b.x, now);
+
+    // The label: one at most, at the berth, naming the sailing.
+    const lab = tr.boarding;
+    const key = lab ? `${this.route.key}|${lab.sailingId}` : null;
+    if (key !== this.labelKey) {
+      const prev = this.labelKey;
+      this.labelKey = key;
+      clearTimeout(this.labelTimer);
+      if (lab && prev && !rm) {
+        this.labelEl.classList.remove("on");
+        this.labelTimer = setTimeout(() => { if (this.labelKey === key) { this.labelEl.textContent = lab.label; this.labelEl.classList.add("on"); } }, 220);
+      } else {
+        if (lab) this.labelEl.textContent = lab.label;
+        this.labelEl.classList.toggle("on", !!lab);
+      }
+    }
+  }
+
+  applyBuoy(tr, { rm, launch, swapAll, now }) {
+    let key = null, x = null;
+    if (tr.leaveMarkMinutes != null) {
+      x = this.xFor(tr.leaveMarkMinutes, tr.windowMinutes);
+      if (this.xDock - x >= 24) key = `${this.route.key}:${tr.leaveMarkMinutes}`;   // within 24 pt the pier is the mark
+    }
+    for (const bu of this.buoys) {
+      if (bu.leaveEnd != null) continue;
+      if (bu.key === key && !swapAll) continue;
+      if (rm) { aSet(bu.op, 0); bu.leaveEnd = now; }
+      else { aTo(bu.op, 0, now, swapAll ? 200 : 250, E.inOut); bu.leaveEnd = now + 250; }
+    }
+    if (key && !this.buoys.some((bu) => bu.key === key && bu.leaveEnd == null)) {
+      const el = svgEl("circle", { r: 4, class: "buoy" });
+      this.buoysG.append(el);
+      const bu = { key, x, el, op: A(rm ? 1 : 0), leaveEnd: null };
+      if (!rm) aTo(bu.op, 1, now, launch ? 250 : 200, E.out, launch ? 350 : 0);
+      this.buoys.push(bu);
+    }
+  }
+
+  // ---- Ambient: "the clock is running" (spec §7, revised) ----
+  answerValid() {
+    const v = this.ans?.validUntil;
+    return v == null || this.t == null || study.t + this.shift < v + 2;   // 2 s grace on the injected clock
+  }
+  ambientMode() {
+    if (this.amb.frozen) return "frozen";
+    if (this.rm || (this.live && !study.waveMotion)) return "off";          // the Reduce Motion pose: phase 0, no bob
+    const run = this.mode === "countdown" && !study.lowPower && this.visible && !this.loading && !(this.live && (study.dialogOpen || document.hidden)) && this.answerValid();
+    return run ? "run" : "still";
+  }
+  syncAmbient() {
+    const a = this.amb, now = this.clock.now();
+    const m = this.ambientMode();
+    if (m === "frozen") return;
+    if (m === "off") {
+      if (a.kTo !== 0 || a.kFrom !== 0 || a.phase !== 0) { a.kFrom = a.kTo = 0; a.kT0 = -1e9; a.phase = 0; a.bobT = 0; this.dirty = true; }
+      return;
+    }
+    const want = m === "run" ? 1 : 0;
+    if (want !== a.kTo) { a.kFrom = this.ambK(now); a.kTo = want; a.kT0 = now; }
+  }
+  ambK(now) {
+    const a = this.amb;
+    if (a.frozen) return 0;
+    const p = clamp((now - a.kT0) / 1200, 0, 1);         // settle: ease-out; resume: ease-in
+    return a.kFrom + (a.kTo - a.kFrom) * (a.kTo > a.kFrom ? E.in(p) : E.out(p));
+  }
+  freezeAmbient() { Object.assign(this.amb, { frozen: true, phase: 0, bobT: 0, kFrom: 0, kTo: 0, kT0: -1e9, last: null }); this.dirty = true; }
+  unfreezeAmbient() { this.amb.frozen = false; this.amb.last = null; this.syncAmbient(); this.dirty = true; }
+
+  needs(now) {
+    let trans = this.dirty || aActive(this.reveal, now) || aActive(this.dockOp, now);
+    if (!trans) for (const b of this.boats.values()) {
+      if (aActive(b.x, now) || aActive(b.op, now) || aActive(b.mix, now) || aActive(b.scale, now) || b.leaveEnd != null) { trans = true; break; }
+    }
+    if (!trans) for (const bu of this.buoys) if (aActive(bu.op, now) || bu.leaveEnd != null) { trans = true; break; }
+    return { trans, ambient: this.amb.kTo > 0 || this.ambK(now) > 0.0005 };   // running, resuming (eases in from 0) or settling
+  }
+
+  y(x) { return waveUnits((x * 390) / this.w - this.amb.phase); }   // phase grows: the swell rolls toward the pier
+
+  draw(now) {
+    this.dirty = false;
+    const a = this.amb;
+    const dt = a.last == null ? 0 : clamp((now - a.last) / 1000, 0, 0.25);
+    a.last = now;
+    const k = this.ambK(now);
+    if (!a.frozen) { a.phase = (a.phase + dt * k * (200 / 60)) % 200; a.bobT += dt; }   // one wavelength a minute
+
+    const pts = [];
+    for (let x = -2; x <= this.w + 2; x += 2) pts.push(`${x} ${this.y(x).toFixed(2)}`);
+    this.waveEl.setAttribute("d", `M${pts.join("L")}`);
+    const r = av(this.reveal, now);
+    if (r < 1) this.waveEl.setAttribute("stroke-dasharray", `${r.toFixed(4)} 2`); else this.waveEl.removeAttribute("stroke-dasharray");
+    this.pierEl.setAttribute("opacity", av(this.dockOp, now).toFixed(3));
+
+    this.buoys = this.buoys.filter((bu) => { if (bu.leaveEnd != null && now >= bu.leaveEnd) { bu.el.remove(); return false; } return true; });
+    for (const bu of this.buoys) {
+      bu.el.setAttribute("cx", bu.x.toFixed(2));
+      bu.el.setAttribute("cy", this.y(bu.x).toFixed(2));      // rides the wave, no bob of its own
+      bu.el.setAttribute("opacity", av(bu.op, now).toFixed(3));
+    }
+
+    for (const [id, b] of this.boats) {
+      if (b.leaveEnd != null && now >= b.leaveEnd) { b.el.remove(); this.boats.delete(id); continue; }
+      const x = av(b.x, now), s = av(b.scale, now), mix = av(b.mix, now), op = av(b.op, now);
+      const bob = 1.5 * s * k * Math.sin((2 * Math.PI * (a.bobT - (BOB_LAG[b.role] ?? 0))) / 6);   // ±1.5 pt, 6 s
+      const top = -9 + (this.y(x) - this.y0Dock) + bob;                                            // docked at phase 0 = the v3 pose
+      const slope = (this.y(x + 1) - this.y(x - 1)) / 2;
+      const rot = 0.25 * (Math.atan(slope) * 180) / Math.PI;
+      b.el.setAttribute("transform", `translate(${(x - 20).toFixed(2)} ${top.toFixed(2)}) rotate(${rot.toFixed(3)} 20 19)${s !== 1 ? ` translate(20 19) scale(${s.toFixed(4)}) translate(-20 -19)` : ""}`);
+      b.solid.setAttribute("opacity", (op * (1 - mix)).toFixed(3));
+      b.outline.setAttribute("opacity", (op * mix).toFixed(3));
+      b.curX = x;
+    }
+  }
+
+  // Cold launch, or first data after `Getting the timetable…` (spec §8).
+  launch() {
+    clearTimeout(this.launchTimer);
+    this.loading = true;
+    this.el.classList.add("loading"); this.answerEl.classList.add("loading");
+    this.textEl.innerHTML = textHTML({ state: "loading" }); this.textHTML = null;
+    for (const b of this.boats.values()) b.el.remove();
+    this.boats.clear();
+    for (const bu of this.buoys) bu.el.remove();
+    this.buoys = []; this.labelKey = null; this.labelEl.classList.remove("on");
+    this.textKey = null; this.lastAppliedT = null;
+    this.launchTimer = setTimeout(() => this.endLoading(true), 700);
+  }
+  endLoading(animate) {
+    clearTimeout(this.launchTimer);
+    if (!this.loading) return;
+    this.loading = false;
+    this.el.classList.remove("loading"); this.answerEl.classList.remove("loading");
+    this.t = study.t + this.shift; this.expired = study.expired;
+    this.apply({ kind: "launch", snap: !animate });
+  }
+
+  finishAll() {       // Reduce Motion turned on: jump everything to its end state
+    for (const [id, b] of this.boats) {
+      if (b.leaveEnd != null) { b.el.remove(); this.boats.delete(id); continue; }
+      for (const k of ["x", "op", "mix", "scale"]) aSet(b[k], b[k].to);
+      b.curX = b.x.to;
+    }
+    this.buoys = this.buoys.filter((bu) => { if (bu.leaveEnd != null) { bu.el.remove(); return false; } aSet(bu.op, bu.op.to); return true; });
+    aSet(this.reveal, 1); aSet(this.dockOp, this.dockOp.to);
+    this.syncAmbient(); this.dirty = true;
+  }
+
+  // Remove every boat and ring and redraw at the current time (width or look change).
+  relayout(pw) {
+    for (const b of this.boats.values()) b.el.remove();
+    this.boats.clear();
+    for (const bu of this.buoys) bu.el.remove();
+    this.buoys = [];
+    if (pw) this.setGeometry(pw);
+    this.measureLane();
+    if (this.t != null && !this.loading) this.apply({ kind: "time", snap: true });
+  }
+
+  // Contrast of each track marker on this panel (for the captions).
+  contrast() {
+    const cs = getComputedStyle(this.el);
+    const v = (n) => hex(cs.getPropertyValue(n));
+    const panel = v("--panel");
+    const waveOp = parseFloat(cs.getPropertyValue("--wave-op"));
+    const f = (x) => `${x.toFixed(1)}:1`;
+    const solid = this.app === "ws"
+      ? (cs.getPropertyValue("--edge").trim() === "none" ? `boat (yellow) ${f(ratio(v("--boat"), panel))}` : `boat edge ${f(ratio(v("--edge"), panel))}`)
+      : `boat ${f(ratio(v("--ink"), panel))}`;
+    return `${solid} · outline ${f(ratio(v("--ink2"), panel))} · ring ${f(ratio(v("--ink"), panel))} · pier ${f(ratio(v("--ink2"), panel))} · wave ${f(ratio(blend(v("--wave"), panel, waveOp), panel))} (${Math.round(waveOp * 100)} %) · label ${f(ratio(v("--ink2"), panel))}`;
+  }
+}
+
+// ---- The frame loop: one rAF, 15 fps for ambient-only frames, up to 60 while a glide runs ----
+const liveClock = { manual: false, t: 0, now() { return this.manual ? this.t : performance.now(); } };
+const loop = {
+  raf: null, lastAmb: -1e9, lastTs: null, frames: 0, fpsT0: 0, fps: 0,
+  kick() { if (this.raf == null && !document.hidden) this.raf = requestAnimationFrame((ts) => this.tick(ts)); },
+  tick(ts) {
+    this.raf = null;
+    if (study.playing && !liveClock.manual) {
+      const dt = this.lastTs == null ? 0 : Math.min(0.1, (ts - this.lastTs) / 1000);
+      study.advance(dt * 60);              // the schedule plays at 60×; the ambient stays in real time
+    }
+    this.lastTs = ts;
+    const now = liveClock.now();
+    const ambDue = now - this.lastAmb >= 1000 / 15 - 2;
+    let more = study.playing, drew = false;
+    for (const p of study.phones) {
+      if (!p.visible) continue;
+      p.syncAmbient();
+      const n = p.needs(now);
+      if (n.trans || n.ambient) more = true;
+      if (n.trans || (n.ambient && ambDue)) {
+        p.draw(now); drew = true;
+        if (n.trans) study.counters.trans++; else study.counters.ambient++;
+      }
+    }
+    if (ambDue) this.lastAmb = now;
+    if (drew) this.frames++;
+    const wall = performance.now();
+    if (wall - this.fpsT0 >= 1000) { this.fps = (this.frames * 1000) / (wall - this.fpsT0); this.frames = 0; this.fpsT0 = wall; study.status(); }
+    if (more) this.kick();
+    else { this.lastTs = null; this.fps = 0; this.frames = 0; study.status(); }
+  },
+};
+
+// ---- Key frames (shared by the jump buttons, the PNG captures and the sheet) ----
+// `ws` moves the Woodstock panel to its own moment of the same kind (captures and the sheet only).
+const FRAMES = [
+  { key: "far", name: "Far away", when: "4:10 PM · Leave in 50 min: the 5:20 is parked at the start, the ring waits on the water", t: H(16, 10) },
+  { key: "soon", name: "Leave soon", when: "4:48 PM · Leave in 12 min: 12 steps before the ring", pre: H(16, 47), t: H(16, 48), after: 2000 },
+  { key: "boarding", name: "Likely boarding", when: "5:12 PM · the 5:20, past your leave time, waits at the pier: 5:20 likely boarding; the 6:05 is yours", t: H(17, 12),
+    steps: [[H(17, 8, 58), 0], [H(17, 9, 1), 450], [H(17, 10, 0), 1700], [H(17, 12, 0), 1400]], ws: H(17, 3, 10) },
+  { key: "now", name: "Leave now", when: "4:59:30 PM · the boat sits on the ring", pre: H(16, 58, 59), t: H(16, 59, 30), after: 2000, ws: H(16, 53, 30) },
+  { key: "departing", name: "Departing", when: "5:20:00 PM · 1.5 s into the sail-off, passing behind the pier", pre: H(17, 19, 58), t: H(17, 20), after: 1500, ws: H(17, 4) },
+  { key: "missed", name: "Past leave time → next boat", when: "5:00:01 PM · the 5:20 turns to an outline and carries on; the 6:05 fades in where it is", pre: H(16, 59, 58), t: H(17, 0, 1), after: 2600, ws: H(16, 54, 1) },
+  { key: "nomore", name: "No more boats today", when: "8:30 PM · the pier and the drifting wave only; no boat for another day", t: H(20, 30) },
+  { key: "expired", name: "Timetable expired", when: "still: the wave settles, the v3 resting boat, no pier, no ring", t: H(16, 48), expired: true },
+  { key: "lastport", name: "Last boat still in port", when: "8:05 PM · No more boats today, and the 8:10 is still in port: an outline at the pier, no label", t: H(20, 5), jumpOnly: true },
+];
+const JUMP_ORDER = ["far", "soon", "now", "missed", "boarding", "departing", "lastport", "nomore", "expired"];
+const JUMP_AT = { far: "4:10", soon: "4:48", now: "4:59:30", missed: "5:00:01", boarding: "5:12", departing: "5:20", lastport: "8:05 PM", nomore: "8:30 PM", expired: "still" };
+
+// ---- The study ---------------------------------------------------------------------
+const study = {
+  t: H(16, 48), min: H(16, 10), max: H(17, 25), expired: false,
+  playing: false, reduceMotion: false, lowPower: false, waveMotion: true, stalled: false, dialogOpen: false, contrast: false,
+  pw: 390, ax: false, wsTheme: "dark", shuttleLead: null,
+  seq: 0, phones: [], capturing: null, counters: { ambient: 0, trans: 0 },
+
+  setTime(t, opts = {}) {
+    this.t = t;
+    for (const p of this.phones) if (!p.loading) p.setTime(t, { ...opts, expired: this.expired });
+    this.chrome();
+  },
+  snapTo(t) {
+    document.body.classList.add("snap");
+    this.setTime(t, { snap: true, kind: "snap" });
+    void document.body.offsetWidth;
+    document.body.classList.remove("snap");
+  },
+  advance(ds) {
+    let t = this.t + ds;
+    if (t >= this.max && this.t < this.max) { t = this.max; this.setPlaying(false); }
+    this.setTime(t);
+  },
+  setPlaying(on) {
+    this.playing = on;
+    const b = document.getElementById("play");
+    b.textContent = on ? "Pause" : "Play 60×";
+    b.setAttribute("aria-pressed", String(on));
+    if (on) { this.seq++; if (this.expired || this.t >= this.max || this.t < this.min) { this.expired = false; this.snapTo(this.min); } loop.kick(); }
+  },
+  jump(key) {
+    const f = FRAMES.find((x) => x.key === key);
+    const token = ++this.seq;
+    this.setPlaying(false);
+    this.endLaunches(false);
+    this.expired = !!f.expired;
+    const steps = f.steps ?? (f.pre != null ? [[f.pre, 0], [f.t, 500]] : [[f.t, 0]]);
+    let delay = 0;
+    steps.forEach(([t, wait], i) => {
+      if (i === 0 && wait === 0) { this.snapTo(t); return; }
+      delay += wait;
+      setTimeout(() => { if (token === this.seq) this.setTime(t); }, delay);
+    });
+  },
+  flipAll() {
+    for (const p of this.phones) if (p.app === "wb") p.flip(); else p.switchTo(p.route === ROUTES.wsO ? 1 : 0);
+    this.chrome();
+  },
+  launchAll() { this.seq++; this.setPlaying(false); for (const p of this.phones) p.launch(); this.chrome(); },
+  endLaunches(animate) { for (const p of this.phones) p.endLoading(animate); },
+  setReduceMotion(on) {
+    this.reduceMotion = on;
+    document.body.classList.toggle("rm", on);
+    document.getElementById("rm").setAttribute("aria-pressed", String(on));
+    for (const p of this.phones) p.finishAll();
+    loop.kick(); this.status();
+  },
+  setWaveMotion(on, { save = true } = {}) {
+    this.waveMotion = on;
+    document.getElementById("wm").setAttribute("aria-pressed", String(on));
+    document.getElementById("s-wave").checked = on;
+    if (save) { try { localStorage.setItem("whenboat.study-c.waveMotion", on ? "1" : "0"); } catch { /* storage unavailable: this session only */ } }
+    for (const p of this.phones) { p.syncAmbient(); p.dirty = true; }
+    loop.kick(); this.status();
+  },
+  setLowPower(on) {
+    this.lowPower = on;
+    document.getElementById("lp").setAttribute("aria-pressed", String(on));
+    for (const p of this.phones) p.syncAmbient();
+    loop.kick(); this.status();
+  },
+  setStalled(on) {
+    this.stalled = on;
+    document.getElementById("stall").setAttribute("aria-pressed", String(on));
+    if (!on) this.setTime(this.t);                 // the update arrives: re-evaluate, then the ambient resumes
+    loop.kick(); this.status();
+  },
+  setContrast(on) {
+    this.contrast = on;
+    document.getElementById("hc").setAttribute("aria-pressed", String(on));
+    for (const p of this.phones) p.setLook({ hc: on });
+    loop.kick();
+  },
+  setWidth(pw) {
+    this.pw = pw;
+    document.querySelectorAll("[data-pw]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.pw) === pw)));
+    for (const p of this.phones) { p.relayout(pw); p.el.parentElement.style.setProperty("--pw", `${pw}px`); }
+    fitPage(); loop.kick();
+  },
+  setAx(on) {
+    this.ax = on;
+    document.getElementById("axDefault").setAttribute("aria-pressed", String(!on));
+    document.getElementById("axAX2").setAttribute("aria-pressed", String(on));
+    for (const p of this.phones) p.setLook({ ax: on });
+  },
+  setWsTheme(theme) {
+    this.wsTheme = theme;
+    document.getElementById("wsDark").setAttribute("aria-pressed", String(theme === "dark"));
+    document.getElementById("wsLight").setAttribute("aria-pressed", String(theme === "light"));
+    for (const p of this.phones) if (p.app === "ws") p.setLook({ theme });
+    document.getElementById("cap-ws").firstChild.textContent = `Woodstock · Harbor night · ${theme}`;
+    loop.kick();
+  },
+  setShuttleLead(v) {
+    this.shuttleLead = v;
+    document.getElementById("leadNone").setAttribute("aria-pressed", String(v == null));
+    document.getElementById("leadFour").setAttribute("aria-pressed", String(v === 4));
+    for (const p of this.phones) if (p.app === "ws" && p.t != null && !p.loading) p.relayout();
+    loop.kick();
+  },
+  openSettings(opener) {
+    const d = document.getElementById("settings");
+    this.settingsOpener = opener;
+    d.showModal();
+    this.dialogOpen = true;           // a dialog covers the board: the ambient settles
+    for (const p of this.phones) p.syncAmbient();
+    loop.kick(); this.status();
+  },
+
+  // ---- capture hooks for shoot-c-little-voyage.mjs ----
+  capture(key) {
+    const f = FRAMES.find((x) => x.key === key);
+    this.seq++; this.setPlaying(false); this.endLaunches(false);
+    liveClock.manual = true; liveClock.t += 100000;
+    for (const p of this.phones) { p.freezeAmbient(); p.shift = p.app === "ws" && f.ws != null ? f.ws - f.t : 0; }
+    this.expired = !!f.expired;
+    if (f.steps) { this.snapTo(f.steps[0][0]); for (const [t] of f.steps.slice(1)) { liveClock.t += 4000; this.setTime(t); } liveClock.t += 4000; }
+    else if (f.pre != null) { this.snapTo(f.pre); liveClock.t += 16; this.setTime(f.t); liveClock.t += f.after; }
+    else this.snapTo(f.t);
+    for (const p of this.phones) p.draw(liveClock.now());
+    this.capturing = f;
+    this.chrome();
+  },
+  release() {
+    liveClock.manual = false; this.capturing = null;
+    for (const p of this.phones) { p.shift = 0; p.unfreezeAmbient(); }
+    this.snapTo(this.t);
+    loop.kick(); this.chrome();
+  },
+
+  chrome() {
+    const t = this.t;
+    const inRange = t >= this.min && t <= this.max && !this.expired;
+    const scrub = document.getElementById("scrub");
+    if (inRange) scrub.value = String(Math.round(t));
+    const clock = document.getElementById("clock");
+    clock.classList.toggle("out", !inRange);
+    clock.innerHTML = `${hmsP(t)}<small>${this.expired ? "timetable expired (outside the scrubber)" : inRange ? "schedule time" : "outside the scrubber"}</small>`;
+    scrub.setAttribute("aria-valuetext", hmsP(t));
+    const wb = this.phones[0]?.ans;
+    document.getElementById("sh-time").textContent = hmsP(t);
+    document.getElementById("sh-what").textContent = this.capturing ? `${this.capturing.name}` : wb ? `WhenBoat says ${wb.headline}` : "";
+    const still = document.getElementById("sh-still");
+    still.hidden = !this.capturing;
+    const ws = this.phones.find((p) => p.app === "ws");
+    still.textContent = `Still frame · ambient at phase 0${ws && ws.shift ? ` · Woodstock at its own moment, ${hmsP(ws.t)}` : ""}`;
+    this.status();
+  },
+  status() {
+    const p = this.phones[0];
+    let s;
+    if (!p) return;
+    if (this.reduceMotion) s = "Ambient off (Reduce Motion): positions are the engine's; nothing drifts or bobs, and changes happen at once.";
+    else if (!this.waveMotion) s = "Ambient off (Wave motion is off in Settings): still at phase 0. Minute steps and departures still glide.";
+    else if (this.capturing) s = "Ambient frozen at phase 0 for a still.";
+    else if (p.mode === "rest") s = "Ambient still: the answer isn't current (Timetable expired). The wave settled and the boat rests.";
+    else if (this.dialogOpen) s = "Ambient settled: a dialog covers the board.";
+    else if (this.lowPower) s = "Ambient settled (Low Power Mode, simulated): minute steps still glide.";
+    else if (!p.answerValid()) s = "Ambient settled: the engine's update is overdue (the answer's next change passed more than 2 s ago), so the screen no longer claims to be current.";
+    else if (this.stalled) s = "Engine updates stalled (simulated). Press Play: once the answer's next change passes, the ambient settles within 2 s.";
+    else if (document.hidden) s = "Ambient paused: this tab is hidden.";
+    else s = "Ambient running in real time: the wave drifts toward the pier, one wavelength a minute, and the boat bobs ±1.5 pt every 6 s.";
+    s += ` Foot redraws: ${Math.round(loop.fps)} fps${loop.fps > 20 ? " (a glide is running)" : ""}.`;
+    document.getElementById("status").textContent = s;
+  },
+};
+
+// ---- Build the stage --------------------------------------------------------------------
+const VARIANTS = [
+  { app: "wb", theme: "light", cap: "WhenBoat · Sky panel · light" },
+  { app: "wb", theme: "dark", cap: "WhenBoat · Sky panel · dark" },
+  { app: "ws", theme: "dark", cap: "Woodstock · Harbor night · dark", id: "cap-ws" },
+];
+const ROUTE_SUB = {
+  wbE: "Mon Dec 7 · demo board · walk 15 + 5 from work · B = 10 (UNVERIFIED)",
+  wbM: "flipped · demo board · walk 10 + 5 from home · B = 10 (UNVERIFIED)",
+  wsO: "Tue Dec 8 (no Monday service) · bundled timetable · 8 + 2",
+  wsA: "Tue Dec 8 · bundled timetable · towards Alameda · 6 + 2",
+};
+const leadText = (B) => (B == null ? "B pending (question 4): no boarding phase" : `B = ${B}${B === 4 ? " (if adopted; DERIVED, UNVERIFIED)" : ""}`);
+function heardHTML(a, p) {
+  const sentence = a.track.boarding?.spoken;
+  const parts = a.panelParts.map((s) => (s === sentence ? `<span class="prop">${s}.</span>` : `${s}.`));
+  const tr = a.track;
+  let trk;
+  if (tr.mode === "rest") trk = "track: rest · no pier, no ring · ambient still";
+  else {
+    const drawn = new Set(p.wanted(tr).map((w) => w.id));
+    const boats = tr.boats.map((b) => `${hm(b.dep)} ${b.role}${b.noted ? " (noted)" : ""}${b.reach ? ` · reach ${b.reach}` : ""} · ${b.phase} · minutesToDock ${b.minutesToDock}${drawn.has(b.sailingId) ? "" : " · not drawn here"}`).join("<br>");
+    trk = `track: countdown · window ${tr.windowMinutes} min · leave mark ${tr.leaveMarkMinutes ?? "none"} · ${p.app === "ws" ? leadText(tr.B) : `B ${tr.B}`}<br>${boats || "no boats"}${tr.boarding ? `<br>label “${tr.boarding.label}” at the berth` : ""}`;
+  }
+  const others = p.app === "wb" ? "Siri and the Mac menu bar keep" : "Siri keeps";
+  return `<b>VoiceOver hears (the panel's label)</b>${parts.join(" ")}<span class="sub">${others} <i>answer.spoken</i>: no boarding sentence.</span><span class="trk">${trk}</span>`;
+}
+const phonesEl = document.getElementById("phones");
+for (const v of VARIANTS) {
+  const fig = document.createElement("figure");
+  const p = new Phone({ app: v.app, theme: v.theme, clock: liveClock });
+  fig.append(p.el);
+  const cap = document.createElement("figcaption");
+  if (v.id) cap.id = v.id;
+  cap.innerHTML = `${v.cap}<small>${ROUTE_SUB[p.route.key]}</small>`;
+  const heard = document.createElement("div");
+  heard.className = "heard";
+  fig.append(cap, heard);
+  p.onApply = (a) => { heard.innerHTML = heardHTML(a, p); cap.querySelector("small").textContent = ROUTE_SUB[p.route.key]; };
+  phonesEl.append(fig);
+  study.phones.push(p);
+}
+
+// Pause the ambient when a panel is off screen or the tab is hidden; re-evaluate before resuming.
+const io = new IntersectionObserver((entries) => {
+  for (const e of entries) { const p = study.phones.find((x) => x.footEl === e.target); if (p) { p.visible = e.isIntersecting; p.amb.last = null; p.syncAmbient(); } }
+  loop.kick();
+});
+for (const p of study.phones) io.observe(p.footEl);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { study.setPlaying(false); if (loop.raf != null) { cancelAnimationFrame(loop.raf); loop.raf = null; } }
+  else {
+    for (const p of study.phones) p.amb.last = null;
+    if (!study.capturing) for (const p of study.phones) if (!p.loading && p.t != null) p.apply({ kind: "foreground" });   // the answer first, then the motion
+    loop.kick();
+  }
+  study.status();
+});
+
+// ---- Controls ------------------------------------------------------------------------------
+document.getElementById("play").addEventListener("click", () => study.setPlaying(!study.playing));
+document.getElementById("scrub").addEventListener("input", (e) => {
+  study.seq++; study.endLaunches(false);
+  study.expired = false;
+  study.setTime(Number(e.target.value));
+});
+const jumps = document.getElementById("jumps");
+for (const key of JUMP_ORDER) {
+  const f = FRAMES.find((x) => x.key === key);
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "btn";
+  b.innerHTML = `${f.name}<small>${JUMP_AT[key]}</small>`;
+  b.addEventListener("click", () => study.jump(f.key));
+  jumps.append(b);
+}
+document.getElementById("rm").addEventListener("click", () => study.setReduceMotion(!study.reduceMotion));
+document.getElementById("wm").addEventListener("click", () => study.setWaveMotion(!study.waveMotion));
+document.getElementById("lp").addEventListener("click", () => study.setLowPower(!study.lowPower));
+document.getElementById("stall").addEventListener("click", () => study.setStalled(!study.stalled));
+document.getElementById("launch").addEventListener("click", () => study.launchAll());
+document.getElementById("flipAll").addEventListener("click", () => study.flipAll());
+document.querySelectorAll("[data-pw]").forEach((b) => b.addEventListener("click", () => study.setWidth(Number(b.dataset.pw))));
+document.getElementById("axDefault").addEventListener("click", () => study.setAx(false));
+document.getElementById("axAX2").addEventListener("click", () => study.setAx(true));
+document.getElementById("hc").addEventListener("click", () => study.setContrast(!study.contrast));
+document.getElementById("wsDark").addEventListener("click", () => study.setWsTheme("dark"));
+document.getElementById("wsLight").addEventListener("click", () => study.setWsTheme("light"));
+document.getElementById("leadNone").addEventListener("click", () => study.setShuttleLead(null));
+document.getElementById("leadFour").addEventListener("click", () => study.setShuttleLead(4));
+const dlg = document.getElementById("settings");
+document.getElementById("s-wave").addEventListener("change", (e) => study.setWaveMotion(e.target.checked));
+dlg.addEventListener("close", () => {
+  study.dialogOpen = false;
+  for (const p of study.phones) p.syncAmbient();
+  study.settingsOpener?.focus();
+  loop.kick(); study.status();
+});
+
+// Fit the phones and the sheets to narrow windows (no sideways scroll on a phone).
+function fitPage() {
+  const avail = document.documentElement.clientWidth - (innerWidth <= 760 ? 32 : 92);
+  // Zoom scales the whole phone, so the track's geometry (in points) never changes with it.
+  document.documentElement.style.setProperty("--fit", String(Math.min(1, avail / study.pw).toFixed(4)));
+}
+let fitTimer;
+addEventListener("resize", () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitPage, 150); });
+
+// ---- The contact sheets: static panels, ambient frozen at phase 0 --------------------------------
+function stillPanel(parent, { app, theme, t, steps, pre, after, expired, hc = false, ax = false, pw = 390, routeKey = null, shuttleLead, rm = false }) {
+  const clock = { t: 0, now() { return this.t; } };
+  const p = new Phone({ app, theme, clock, panelOnly: true, live: false, respectRM: false, forceRM: rm, hc, ax, pw, routeKey, shuttleLead });
+  p.freezeAmbient();
+  parent.append(p.el);
+  p.measureLane();
+  const ex = { expired: !!expired };
+  if (steps) { p.setTime(steps[0][0], { snap: true, ...ex }); for (const [s] of steps.slice(1)) { clock.t += 4000; p.setTime(s, ex); } clock.t += 4000; }
+  else if (pre != null) { p.setTime(pre, { snap: true, ...ex }); clock.t += 16; p.setTime(t, ex); clock.t += after; }
+  else p.setTime(t, { snap: true, ...ex });
+  p.draw(clock.now());
+  return p;
+}
+const shifted = (f, d) => ({ ...f, t: f.t + d, pre: f.pre != null ? f.pre + d : undefined, steps: f.steps?.map(([s, w]) => [s + d, w]) });
+
+document.body.classList.add("snap");
+const sheetGrid = document.getElementById("sheetGrid");
+for (const f of FRAMES.filter((x) => !x.jumpOnly)) {
+  const col = document.createElement("div");
+  col.className = "frame";
+  col.innerHTML = `<h3>${f.name}</h3><div class="when">${f.when}</div>`;
+  sheetGrid.append(col);
+  for (const v of VARIANTS) {
+    const g = v.app === "ws" && f.ws != null ? shifted(f, f.ws - f.t) : f;
+    const p = stillPanel(col, { app: v.app, theme: v.theme, ...g });
+    if (v.app === "ws") {
+      const cap = document.createElement("div");
+      cap.className = "cap";
+      cap.textContent = `Woodstock at ${hmsP(p.t)}: ${p.ans.headline}${p.ans.notes.length ? ` · ${p.ans.notes[0]}` : ""}`;
+      col.append(cap);
+    }
+  }
+}
+
+// Accessibility and edge frames.
+const F = Object.fromEntries(FRAMES.map((f) => [f.key, f]));
+const A11Y = [
+  { ...F.boarding, name: "Increase Contrast · light", when: "5:12 PM · the wave at 100 %; the outline is ink2", app: "wb", theme: "light", hc: true },
+  { ...F.boarding, name: "Increase Contrast · dark", when: "5:12 PM", app: "wb", theme: "dark", hc: true },
+  { ...shifted(F.missed, H(16, 54, 1) - F.missed.t), name: "Woodstock · light", when: "4:54:01 PM · one solid yellow boat (the 5:26); the 5:04 is an outline; the 5:48 is the small later-sailing mark", app: "ws", theme: "light" },
+  { name: "Woodstock · dark · if question 4 adopts B = 4", when: "5:01 PM · the 5:04 at the pier: 5:04 likely boarding (DERIVED, UNVERIFIED)", app: "ws", theme: "dark", t: H(17, 1), shuttleLead: 4 },
+  { ...F.boarding, name: "340 pt · Mac popover width", when: "5:12 PM · panel 308 pt, track 194 pt, 3.2 pt a minute", app: "wb", theme: "light", pw: 340 },
+  { ...F.boarding, name: "320 pt · largest label size (AX2)", when: "5:12 PM · Caption 1 at AX2 (24/29): the label wraps, and the lane is reserved for 2 lines at this size", app: "wb", theme: "light", pw: 320, ax: true },
+  { name: "390 pt · close-together boats", when: "5:12 PM · 5:20 and 5:35, 53 pt apart: both drawn", app: "wb", theme: "light", routeKey: "wbH", t: H(17, 12) },
+  { name: "320 pt · close-together boats", when: "5:12 PM · 38 pt apart: the 5:20 outline isn't drawn; its label stays at the berth and names it", app: "wb", theme: "light", pw: 320, routeKey: "wbH", t: H(17, 12) },
+  { name: "Short walk · your boat is boarding", when: "5:12 PM · 3 + 2 while browsing: Leave in 3 min, the solid 5:20 at the pier with its label; no ring (the pier is the mark)", app: "wb", theme: "light", routeKey: "wbS", t: H(17, 12) },
+  { name: "From here · might make it", when: "4:58 PM · fixture here-tight: the 5:20 outline (solid stroke), right of the ring", app: "wb", theme: "light", routeKey: "wbT", t: H(16, 58) },
+  { name: "From here · can't make it", when: "5:14:30 PM · fixture here-cannot: a dashed outline, only for a confident reach class", app: "wb", theme: "light", routeKey: "wbC", t: H(17, 14, 30) },
+  { name: "Last boat still in port", when: "8:05 PM · No more boats today: the 8:10 outline at the pier, no label (no reach class)", app: "wb", theme: "dark", t: H(20, 5) },
+  { name: "Long trip · drive 60 + 10", when: "4:10:01 PM · window 90 min: the 4:35 and 5:20 carry on right of the ring; the 6:05 is parked", app: "wb", theme: "light", routeKey: "wbL", t: H(16, 10, 1) },
+  { name: "Reduce Motion · 5:20:00", when: "the departing 5:20 is simply gone; nothing drifts or bobs", app: "wb", theme: "light", rm: true, t: H(17, 20), pre: H(17, 19, 58), after: 1500 },
+  { name: "Reduce Motion · 5:00:01", when: "the outline and the new boat are in place at once", app: "wb", theme: "light", rm: true, t: H(17, 0, 1), pre: H(16, 59, 58), after: 16 },
+];
+const a11yGrid = document.getElementById("a11yGrid");
+for (const c of A11Y) {
+  const col = document.createElement("div");
+  col.className = "frame";
+  col.innerHTML = `<h3>${c.name}</h3><div class="when">${c.when}</div>`;
+  a11yGrid.append(col);
+  const { name, when, key, expired, jumpOnly, ...opts } = c;
+  const p = stillPanel(col, { ...opts, expired });
+  const cr = document.createElement("div");
+  cr.className = "cr";
+  cr.textContent = `Contrast on the panel: ${p.contrast()}`;
+  col.append(cr);
+}
+void document.body.offsetWidth;
+document.body.classList.remove("snap");
+
+// ---- Start: honour the OS settings (and their changes), the stored setting, then the load-in at 4:48 ----
+const mqRM = matchMedia("(prefers-reduced-motion: reduce)");
+const mqHC = matchMedia("(prefers-contrast: more)");
+if (mqRM.matches) study.setReduceMotion(true);
+if (mqHC.matches) study.setContrast(true);
+mqRM.addEventListener("change", (e) => study.setReduceMotion(e.matches));
+mqHC.addEventListener("change", (e) => study.setContrast(e.matches));
+let storedWave = null;
+try { storedWave = localStorage.getItem("whenboat.study-c.waveMotion"); } catch { /* storage unavailable */ }
+study.setWaveMotion(storedWave !== "0", { save: false });
+fitPage();
+study.t = H(16, 48);
+study.launchAll();
+window.study = study;
+window.studyReady = true;
+</script>
+</body>
+</html>

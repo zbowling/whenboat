@@ -5,6 +5,7 @@ package dev.whenboat.app.data
 
 import android.content.Context
 import dev.whenboat.app.Variant
+import dev.whenboat.app.here.LocationSource
 import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.CommuteSettings
@@ -37,6 +38,7 @@ import dev.whenboat.core.model.StopAccess
 import dev.whenboat.core.model.Terminal
 import dev.whenboat.core.model.TerminalCatalog
 import dev.whenboat.core.model.TerminalRef
+import dev.whenboat.core.model.TravelTable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.jsonArray
@@ -76,6 +78,10 @@ private object DebugDemoFactory : DemoTimetableFactory {
                 .use { it.readText() }
         return StaticTimetableSource(DemoTimetable.build(scenario, boards, config))
     }
+
+    override fun travelTable(): TravelTable = DemoTravel.table
+
+    override fun locationSource(location: DemoLocation?): LocationSource = DemoTravel.source(location)
 
     override fun seedSettings(settings: AppSettings): AppSettings =
         if (!Variant.current.commuteSurfaces) {

@@ -8,6 +8,7 @@ import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.ui.AdvisoryActions
 import dev.whenboat.app.ui.BrowseRoute
+import dev.whenboat.app.ui.LocationUi
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainUiState
 import dev.whenboat.app.ui.Screen
@@ -60,8 +61,9 @@ fun VariantSettingsScreen(
     actions: SettingsActions,
     returnedFrom: Screen?,
     onFocusReturned: () -> Unit,
+    location: LocationUi,
 ) {
-    WoodstockSettingsScreen(settings = settings, snapshot = snapshot, demoOn = demoOn, actions = actions)
+    WoodstockSettingsScreen(settings = settings, snapshot = snapshot, demoOn = demoOn, actions = actions, location = location)
 }
 
 /** The full timetable's subtitle in dock labels, in the selected direction: `Alameda Landing → Jack London Square`. */

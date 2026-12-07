@@ -239,6 +239,12 @@ public struct TravelDemo: Hashable, Sendable {
 public enum TravelOffReason: String, Codable, Hashable, Sendable {
     case notEstimated, noTable, future, stale, moving, rough, outOfArea, noRoute, noNetwork, barrier
     case noFix, denied, approximate
+
+    /// An attempt that ran and gave nothing usable: near departure the footnote
+    /// then says `no estimate from here`. `denied`, `approximate` and
+    /// `notEstimated` (bike, transit, other) say nothing, as with location
+    /// off (travel-time.md "The footnote", item 2; "Off and fallbacks").
+    public var saysNoEstimate: Bool { self != .denied && self != .approximate && self != .notEstimated }
 }
 
 /// What a lookup gave.
@@ -306,6 +312,11 @@ public struct Here: Hashable, Sendable {
 
     /// The current band while it is usable at `now`.
     public func usableBand(now: Date) -> TravelBand? { band.flatMap { $0.usable(mode, now: now) ? $0 : nil } }
+
+    /// Off for `denied`, `approximate` or `notEstimated`: the switch-off case
+    /// ("Off and fallbacks"), so the answer is the typed one and a hold counts
+    /// as none.
+    public var notInUse: Bool { status == .off && offReason.map { !$0.saysNoEstimate } == true }
 }
 
 // MARK: Redaction

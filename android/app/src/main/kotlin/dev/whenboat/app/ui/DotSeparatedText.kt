@@ -2,8 +2,10 @@
 // docs/design/woodstock.md, "Footer"): on one line when it fits, otherwise
 // broken only at a dot, which is then not drawn, with as much on each line as
 // fits. Only a part wider than the line wraps inside it. `5:00 PM` and
-// `8 min` never split. TalkBack reads the given string exactly, however the
-// lines fall.
+// `8 min` never split. TalkBack reads one string however the lines fall:
+// `spoken` (the engine's spoken footnote), else the text exactly. A part in
+// `links` (the OpenStreetMap attribution) is a link, and TalkBack offers it
+// by its spoken words.
 package dev.whenboat.app.ui
 
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,10 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.text
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 
 private const val DOT = " · "
@@ -28,19 +29,33 @@ fun DotSeparatedText(
     style: TextStyle,
     color: Color,
     modifier: Modifier = Modifier,
+    spoken: String = text,
+    links: List<FootnoteLink> = emptyList(),
 ) {
     val measurer = rememberTextMeasurer()
-    val parts = remember(text) { text.split(DOT).map { it.replace(NUMBER_AND_UNIT, "$1$NBSP$2") } }
-    BoxWithConstraints(modifier.clearAndSetSemantics { this.text = AnnotatedString(text) }) {
+    val uri = LocalUriHandler.current
+    val parts = remember(text) { text.split(DOT).map(::glued) }
+    val shownLinks = remember(links) { links.map { it.copy(text = glued(it.text)) } }
+    BoxWithConstraints(modifier.footnoteSemantics(spoken, links, uri)) {
         val lines =
             if (constraints.hasBoundedWidth) {
                 dotLines(parts, constraints.maxWidth) { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width }
             } else {
                 listOf(parts.joinToString(DOT))
             }
-        Text(lines.joinToString("\n"), style = style, color = color)
+        val shown =
+            buildAnnotatedString {
+                lines.forEachIndexed { i, line ->
+                    if (i > 0) append("\n")
+                    append(footnoteText(line, shownLinks, separator = DOT))
+                }
+            }
+        Text(shown, style = style, color = color)
     }
 }
+
+/** `8 min` and `5:00 PM` with a no-break space, so they never split. */
+private fun glued(part: String) = part.replace(NUMBER_AND_UNIT, "$1$NBSP$2")
 
 /**
  * [parts] on lines in order: each line takes the next part, with its dot,

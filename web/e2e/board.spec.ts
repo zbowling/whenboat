@@ -23,8 +23,12 @@ test("commute: the three levels of attention with the saved place label", async 
   // One footnote line, as in the design (the status line only when degraded).
   await expect(page.locator("#assume")).toHaveText("Walk 15 min + 5 min margin · San Francisco Bay Ferry timetable");
   await expect(page.locator("#synthetic")).toBeVisible();
-  await expect(page.locator("#foot p:visible").first()).toHaveText(
+  await expect(page.locator("#foot-shown")).toHaveText(
     "Walk 15 min + 5 min margin · San Francisco Bay Ferry timetable · Demo timetable",
+  );
+  // Screen readers hear the engine's spoken plan, then the operator and the demo marker, as sentences.
+  await expect(page.locator("#foot-heard")).toHaveText(
+    "Walk 15 minutes, plus 5 minutes' margin. San Francisco Bay Ferry timetable. Demo timetable",
   );
   await expect(page.locator("#net")).toHaveText("");
   await expect(page.locator("#foot")).not.toContainText("Timetable data");
@@ -224,7 +228,11 @@ test("security headers and the 404 page are served", async ({ request }) => {
   expect(csp).toContain("connect-src 'self' https://api.whenboat.test");
   expect(csp).not.toContain("unsafe-inline");
   expect(res.headers()["referrer-policy"]).toBe("no-referrer");
-  expect(res.headers()["permissions-policy"]).toContain("geolocation=()");
+  // Location for this origin only (the Settings switch asks); never `*`, never a frame.
+  // whenboat.com keeps geolocation=() (site/e2e/csp.spec.ts).
+  expect(res.headers()["permissions-policy"]).toMatch(/(^|, )geolocation=\(self\)(,|$)/);
+  expect(res.headers()["permissions-policy"]).not.toContain("geolocation=*");
+  expect(res.headers()["permissions-policy"]).toContain("camera=()");
   const missing = await request.get("/no-such-page", {
     headers: { "sec-fetch-mode": "navigate", accept: "text/html" },
   });

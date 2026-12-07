@@ -62,4 +62,72 @@ export interface RegionConfig {
   sources: SourceConfig[];
   /** Retired terminal slug → slug that replaces it (surfaced as `retired[].replacedBy`). */
   replacements: Record<string, string>;
+  /**
+   * Travel-time table destinations, keyed by terminal slug
+   * (docs/domain/travel-time.md "Access points"). A terminal without an entry
+   * has no table and no estimate. Read only by the precompute
+   * (`npm run travel`); part of the table version hash.
+   */
+  access?: Record<string, TerminalAccess>;
+  /** Toll bridges: a drive path through one of these boxes makes the cell "no estimate" in v1. */
+  bridges?: TollBridge[];
+}
+
+/**
+ * Where an access point came from. Never digitised from Google, Apple, Bing or
+ * any other commercial imagery: their terms forbid it, and the table could not
+ * be relicensed under ODbL.
+ */
+export type AccessSource = "osm" | "survey" | "gtfs";
+
+export interface AccessPoint {
+  /** [latitude, longitude] in integer microdegrees. */
+  e6: [number, number];
+  name?: string;
+  source: AccessSource;
+  /** The record behind the point: a GTFS stop_id, how it was read from OSM, or the survey date. */
+  ref: string;
+  /**
+   * Walk gates only: where riders board, when the walk can't be routed there
+   * (San Francisco's platforms sit on gangways OSM tags private, which the
+   * realistic `foot` profile never uses). The precompute measures the walk
+   * from where the gate's `foot` tree starts to this point and adds it to the
+   * gate's `hi`, never to `lo` or the reach. Without it, riders board at the
+   * point itself, and the walk from the tree's start to the point is added.
+   */
+  board?: BoardPoint;
+}
+
+/** Where riders board a boat at one gate (a GTFS platform stop). */
+export interface BoardPoint {
+  /** [latitude, longitude] in integer microdegrees. */
+  e6: [number, number];
+  source: AccessSource;
+  ref: string;
+}
+
+/** All minutes are UNVERIFIED placeholders until the owner sets them (owner decision 5). */
+export interface TerminalAccess {
+  /** Every boarding gate. Walking routes to each; the table takes lo = min and hi = max over gates. */
+  walk: AccessPoint[];
+  /** The one point driving routes to. The buffers cover a drop-off or parking. */
+  drive: AccessPoint;
+  /** Added to the drive label's lower bound. */
+  dropOffMinutes: number;
+  /** Added to the drive upper bound unless the rider gives a number. */
+  parkAndWalkMinutes: number;
+  /** Drive upper bound: a signal-dense approach (owner-timed). */
+  approachDelayMinutes: number;
+  /** Walk upper bound: crossings blocked for minutes at a time. */
+  crossingDelayMinutes: number;
+  /** Date the points were last checked against their sources (YYYY-MM-DD). */
+  checked: string;
+}
+
+export interface TollBridge {
+  name: string;
+  /** [[south, west], [north, east]] in integer microdegrees, over water so no other road passes through it. */
+  box: [[number, number], [number, number]];
+  source: AccessSource;
+  ref: string;
 }

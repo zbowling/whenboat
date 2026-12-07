@@ -194,11 +194,14 @@ private fun MainContent(
             TextLink(stringResource(R.string.full_timetable), actions.onTimetable, Modifier.focusRequester(openers.timetable))
             if (!state.hasCommute) TextLink(stringResource(R.string.setup_commute), actions.onSetup, Modifier.focusRequester(openers.setup))
             if (state.browsingAwayFromCommute) TextLink(stringResource(R.string.back_to_commute), actions.onBackToCommute)
-            Text(
-                state.footnote.replace(" · ", "\u00A0· "),
-                Modifier.padding(top = 12.dp, bottom = 24.dp),
+            // The engine's footnote; with a band label its OpenStreetMap attribution is a link.
+            FootnoteText(
+                state.footnote,
+                state.footnoteSpoken,
+                state.footnoteLinks,
                 style = WB.type.footnote,
                 color = WB.colors.ink2,
+                modifier = Modifier.padding(top = 12.dp, bottom = 24.dp),
             )
         }
     }

@@ -7,7 +7,10 @@ package dev.whenboat.app.woodstock
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.ui.BrowseRoute
+import dev.whenboat.app.ui.FootnoteLink
 import dev.whenboat.app.ui.MainUiState
+import dev.whenboat.app.ui.footnoteLinks
+import dev.whenboat.app.ui.footnoteSpoken
 import dev.whenboat.app.ui.planFor
 import dev.whenboat.core.engine.AccessTo
 import dev.whenboat.core.engine.FootnoteSegment
@@ -91,6 +94,17 @@ fun dockFooter(
         operator = "Demo timetable".takeIf { synthetic },
     )
 
+/** The footer as TalkBack reads it: [dockFooter]'s segments in the engine's spoken forms. */
+fun dockFooterSpoken(
+    plan: Plan,
+    synthetic: Boolean,
+    segments: List<FootnoteSegment>? = null,
+): String =
+    footnoteSpoken(
+        segments ?: typedFootnote(plan.copy(accessTo = AccessTo.Dock)),
+        operator = "Demo timetable".takeIf { synthetic },
+    )
+
 /** What Woodstock's main screen shows on top of WhenBoat's shared [MainUiState]. */
 data class WoodstockUiState(
     /** The shared answer, rows, notices and advisory banner, for the selected direction. */
@@ -103,6 +117,10 @@ data class WoodstockUiState(
     val spokenRoute: String,
     /** `8 min to the dock + 2 min margin`: the rider's time to the FROM dock and margin. */
     val footer: String,
+    /** The footer as TalkBack reads it: the engine's spoken forms (`8 minutes to the dock, plus 2 minutes' margin`). */
+    val footerSpoken: String = footer,
+    /** The footer's links: `© OpenStreetMap contributors` → its copyright page (with a band label only). */
+    val footerLinks: List<FootnoteLink> = emptyList(),
 )
 
 /**
@@ -130,5 +148,7 @@ fun woodstockUiState(
         toLabel = Docks.label(direction.to, toName),
         spokenRoute = "From ${Docks.spoken(direction.from, fromName)}, to ${Docks.spoken(direction.to, toName)}.",
         footer = dockFooter(plan, snapshot.synthetic, shown?.answer?.footnote),
+        footerSpoken = dockFooterSpoken(plan, snapshot.synthetic, shown?.answer?.footnote),
+        footerLinks = footnoteLinks(shown?.answer?.footnote.orEmpty()),
     )
 }

@@ -6,8 +6,10 @@ import dev.whenboat.app.reminders.ArmOutcome
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.reminders.ReminderState
 import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.core.engine.Here
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.ReminderRequest
+import dev.whenboat.core.engine.sheetAccessMinutes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +25,8 @@ class ReminderSheetController(
     private val scope: CoroutineScope,
     /** Called after a reminder was armed for (from, to). */
     private val onArmed: suspend (String, String) -> Unit,
+    /** The main screen's in-memory `here` for (from, to), or null: only then can location set the default. */
+    private val hereFor: (String, String) -> Here? = { _, _ -> null },
 ) {
     private val sheet = MutableStateFlow<SheetState?>(null)
     val state: StateFlow<SheetState?> = sheet.asStateFlow()
@@ -32,6 +36,7 @@ class ReminderSheetController(
      * without a commute. A cold start from a shortcut or the tile passes the
      * stores' loaded values, since the screen's flows may still hold defaults.
      */
+    @Suppress("LongParameterList") // The sheet's sailing, and the stores and location a cold start passes in.
     fun open(
         fromId: String,
         toId: String,
@@ -39,20 +44,56 @@ class ReminderSheetController(
         sailingId: String,
         loadedSettings: AppSettings = settings.value,
         loadedReminders: List<ArmedReminder> = reminders.value.armed,
+        here: Here? = hereFor(fromId, toId),
+        /** remindTarget picked [sailingId] over the typed one (the tile, `Remind me`): the sheet is never saved. */
+        chosenByLocation: Boolean = false,
     ) {
         val existing = loadedReminders.firstOrNull { it.sailingId == sailingId }
         val (plan, mode) = planFor(loadedSettings, fromId, toId)
+        val typed = existing?.accessMinutes ?: plan.accessMinutes
+        val located = here?.let { fromHere(fromId, toId, date, sailingId, plan, it, existing?.accessMinutes, loadedSettings) }
         sheet.value =
             SheetState(
                 fromId = fromId,
                 toId = toId,
                 date = date,
                 sailingId = sailingId,
-                accessMinutes = existing?.accessMinutes ?: plan.accessMinutes,
+                accessMinutes = located?.minutes ?: typed,
                 marginMinutes = existing?.marginMinutes ?: plan.marginMinutes,
                 mode = mode,
                 sound = existing?.sound ?: loadedSettings.reminderSound,
+                caption = located?.caption.orEmpty(),
+                typedAccessMinutes = typed,
+                chosenByLocation = chosenByLocation,
             )
+    }
+
+    /**
+     * The engine's sheet default with location (travel-time.md, "The reminder
+     * sheet"): never later than without it; raised to the hold only for a
+     * sailing today within the horizon while the typed answer is near.
+     */
+    @Suppress("LongParameterList") // sheetAccessMinutes' inputs.
+    private fun fromHere(
+        fromId: String,
+        toId: String,
+        date: String,
+        sailingId: String,
+        plan: Plan,
+        here: Here,
+        armed: Int?,
+        loadedSettings: AppSettings,
+    ): dev.whenboat.core.engine.SheetAccess? {
+        val p = profile.value
+        val now = p.now()
+        val snap = p.timetable.snapshot.value
+        val board = snap.mainBoard(fromId, toId, now)
+        val sailing = snap.dayBoard(fromId, toId, date, now)?.sailings?.firstOrNull { it.id == sailingId }
+        return if (board != null && sailing != null) {
+            sheetAccessMinutes(board, sailing, plan, here, armed, now, graph.clockFormat(loadedSettings))
+        } else {
+            null
+        }
     }
 
     fun close() {
@@ -64,8 +105,14 @@ class ReminderSheetController(
         sheet.value = saved
     }
 
+    /** A change from the rider. Once they move the travel stepper, the minutes are theirs and the location caption goes. */
     fun edit(transform: (SheetState) -> SheetState) {
-        sheet.value = sheet.value?.let { transform(it).copy(outcome = null) }
+        sheet.value =
+            sheet.value?.let { old ->
+                val next = transform(old)
+                val chosen = if (next.accessMinutes != old.accessMinutes) next.copy(caption = emptyList()) else next
+                chosen.copy(outcome = null)
+            }
     }
 
     fun arm() {

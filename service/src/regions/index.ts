@@ -1,7 +1,16 @@
 import { sfbay } from "./sfbay.ts";
 import type { RegionConfig } from "./types.ts";
 
-export type { RegionConfig, SourceConfig, TerminalMapping } from "./types.ts";
+export type {
+  AccessPoint,
+  AccessSource,
+  BoardPoint,
+  RegionConfig,
+  SourceConfig,
+  TerminalAccess,
+  TerminalMapping,
+  TollBridge,
+} from "./types.ts";
 
 const ALL: Record<string, RegionConfig> = { [sfbay.id]: sfbay };
 

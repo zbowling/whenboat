@@ -16,6 +16,9 @@ struct DotSeparatedLayoutTests {
         #expect(DotSeparatedText.layouts(3) == [[0..<3], [0..<2, 2..<3], [0..<1, 1..<3], [0..<1, 1..<2, 2..<3]])
         #expect(DotSeparatedText.layouts(4).count == 8)
         #expect(DotSeparatedText.layouts(4).last == [0..<1, 1..<2, 2..<3, 3..<4])
+        // The footnote with a band label, the attribution and both demo markers.
+        #expect(DotSeparatedText.layouts(6).count == 32)
+        #expect(DotSeparatedText.layouts(6).first == [0..<6])
     }
 
     @Test func keepsTimesAndDurationsTogether() {

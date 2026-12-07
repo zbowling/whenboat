@@ -44,7 +44,7 @@ products_for() {
     docs/screenshots/ios/live-activity-lock-screen.png|docs/screenshots/ios/reminder-3-armed.png|\
     docs/screenshots/android/main-dark.png|docs/screenshots/ipad/main-light.png|\
     docs/screenshots/ipad/main-dark.png|docs/screenshots/watch/app.png|\
-    docs/screenshots/woodstock/ios/main-dark.png) echo web ;;
+    docs/screenshots/woodstock/ios/main-dark.png|docs/screenshots/mac/menu-bar-popover.png) echo web ;;
     apple/*|.github/workflows/apple.yml) echo apple ;;
     android/*|.github/workflows/android.yml) echo android ;;
   esac
@@ -54,6 +54,7 @@ products_for() {
     android/app/src/main/AndroidManifest.xml|web/src/data/domains.json|web/wrangler.jsonc|\
     web/wrangler.site.jsonc|web/astro.site.config.mjs|apple/WhenBoat/Resources/Timetable/*|\
     apple/WhenBoatWatch/Timetable/*|android/app/src/main/assets/timetable/*|web/public/data/*|\
+    apple/WhenBoat/Resources/Travel/*|android/app/src/main/assets/travel/*|web/src/pages/licenses.md|\
     *.ttf|*.otf|*.woff|*.woff2) echo service ;;
   esac
 }

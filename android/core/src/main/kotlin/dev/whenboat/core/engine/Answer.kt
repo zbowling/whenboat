@@ -246,8 +246,11 @@ internal class HereContext(
     /** The typed primary departs today within the 90-minute horizon. */
     val near = here != null && typedPrimary != null && departsToday(typedPrimary) && typedPrimary.effectiveDeparture <= horizon
 
-    /** The hold whose key is this route's from-terminal, mode and `T`; any other counts as none. */
-    val held = here?.held?.takeIf { it.key == HoldKey(board.from.id, here.mode, plan.accessMinutes) }
+    /**
+     * The hold whose key is this route's from-terminal, mode and `T`; any other
+     * counts as none, and so does any hold while location isn't in use ([Here.notInUse]).
+     */
+    val held = here?.held?.takeIf { !here.notInUse && it.key == HoldKey(board.from.id, here.mode, plan.accessMinutes) }
 
     /** Minutes today's sailings use: the hold while near, never below `T`. */
     val basis = held?.takeIf { near }?.let { maxOf(plan.accessMinutes, it.basisMinutes) } ?: plan.accessMinutes

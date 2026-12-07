@@ -24,8 +24,9 @@ snapshot, API and shared code paths.
   `Answer.footnote`, `Answer.spoken`, which the UI renders unchanged),
   Footnote (`footnotePlan`, `footnoteLine`), Travel (`travelBand`,
   `bandLabel`: fix → band from the travel table), Here (`holdBasis`,
-  `sheetAccessMinutes`, `remindTarget`; the answer's optional `here`)). No
-  Android imports.
+  `nearDeparture`, `sheetAccessMinutes`, `remindTarget`; the answer's
+  optional `here`; Fix, Band, Held and Here print redacted)). No Android
+  imports.
 - `app/` Compose app. `data/` (HTTP, file cache, bundled snapshot, sync,
   WorkManager, `Advisories.kt`: the `/alerts` cache and dismissals), `settings/` (DataStore + schema migrations), `reminders/`
   (alarms, channels, receivers, heads-up, `LiveUpdate` countdown), `widget/`
@@ -77,7 +78,9 @@ adb shell cmd statusbar add-tile com.whenboat.app/dev.whenboat.app.tile.LeaveTil
 adb shell cmd shortcut get-shortcuts --flags 15 com.whenboat.app
 ```
 Demo extras (debug only): `whenboat.demo` true/false, `whenboat.fixedNow`
-(RFC 3339), `whenboat.demo.cancel=T1720` (synthetic realtime cancellation).
+(RFC 3339), `whenboat.demo.cancel=T1720` (synthetic realtime cancellation),
+`whenboat.demo.location=37795500,-122418700,10` (the injected fix, `Demo
+location`; the switch and the grant still apply).
 Live Updates (promoted countdown, status-bar chip) need an API 36.1 image;
 36.0 shows the notification unpromoted. The demo has no advisories; to see the
 banner on a device, serve `/alerts` to the debug build (see
@@ -208,7 +211,22 @@ advisory banner").
   notifications are one static map, so a leftover startup could cancel a
   later test's countdown (Linux CI flake). Keep `WhenBoatApplication` open;
   `TestHarnessTest` fails if `robolectric.properties` goes missing.
-- No location permission, no third-party SDKs, no analytics. No telemetry in
+- Location (`../docs/domain/travel-time.md`; `here/`, `ui/HereController.kt`,
+  `ui/HereModel.kt`, `ui/LocationSettings.kt`): opt-in (`estimateFromLocation`,
+  off; settings v5), coarse + fine asked only from that switch, never
+  background, no Play services. One-shot fixes only while the activity is
+  visible (`LocationSource`; `AndroidLocationSource` is the only file that
+  sees `android.location.Location`). Fix, bands and hold live in
+  `AppGraph.here` memory only: never in SavedStateHandle, rememberSaveable,
+  DataStore, files, logs or a saved sheet (`HerePrivacyTest`). Only the main
+  screen and the reminder sheet (and the tile's and `Remind me`'s choice of
+  sailing) get `here`; widgets, tile text, countdown, heads-up, shortcuts,
+  notifications and workers stay typed (`HereTypedSurfacesTest`). The demo
+  uses `DemoTravel` (synthetic table, injected fix, `--es
+  whenboat.demo.location <latE6>,<lonE6>,<accuracy>`), never the OS. The
+  table is `assets/travel/sfbay-travel.deflate` (the pipeline's ship step
+  writes it; never hand-edited); without it the estimate is `noTable`.
+- No third-party SDKs, no analytics. No telemetry in
   v1 (owner decision 2026-12-06): `whenboat.telemetryAvailable=false` in
   `gradle.properties` → `BuildConfig.TELEMETRY_AVAILABLE`. Off means
   `AppGraph.telemetry` is null (no `POST /v1/telemetry`, no
@@ -221,8 +239,8 @@ advisory banner").
 - The footnote, the main rows' words and the spoken answer come from
   `:core` (`Answer.footnote`/`rows`/`spoken`); the app only fills the
   footnote's operator segment (`operatorFootnote`: `Demo timetable` or
-  `{source} timetable`; Woodstock `Demo timetable` or nothing). No surface
-  passes `here` yet (location UI and permission are the next step).
+  `{source} timetable`; Woodstock `Demo timetable` or nothing). Its
+  attribution segment (with a band label) is a link (`FootnoteText`).
 - Timetable cache: day files and catalogs are per schedule version
   (`days/{v}/`, `catalogs/{v}.json`); `load()` reads only the manifest's
   version, so a failed update never pairs a new catalog with old days.

@@ -37,12 +37,18 @@ if (SHOW_OSS && !/^https:\/\//.test(SOURCE_URL))
 
 /**
  * Files the site serves from the board's generated public/ (never copied
- * into git): the bundled real timetable the hero clock reads, the horn, and
- * the icons. Served by the dev server and copied into dist-site/ at build.
+ * into git): the bundled real timetable the hero clock reads, the
+ * OpenStreetMap travel-time table, the horn, and the icons. Served by the dev
+ * server and copied into dist-site/ at build.
  */
 const SHARED = {
   "data/sfbay-snapshot.deflate": "application/octet-stream",
   "data/sfbay-snapshot.json": "application/json",
+  // The travel-time table's plain, unrestricted public copies: the ODbL offer
+  // on /licenses#travel names these three URLs (docs/domain/travel-time.md).
+  "data/sfbay-travel-table.json": "application/json",
+  "data/sfbay-travel.deflate": "application/octet-stream",
+  "data/sfbay-travel.json": "application/json",
   "sounds/horn.m4a": "audio/mp4",
   "sounds/horn.wav": "audio/wav",
   "captions/horn.vtt": "text/vtt",

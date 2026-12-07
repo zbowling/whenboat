@@ -135,6 +135,17 @@
     <string name="licenses">Open-source licenses</string>
     <string name="support">Support</string>
 
+    <!-- From where you are (docs/domain/travel-time.md, "Opt-in and permissions"):
+         the owner's words. The switch is the only thing that asks for location. -->
+    <string name="here_section">From where you are</string>
+    <string name="here_toggle">Estimate from my location</string>
+    <string name="here_mode">Getting there when browsing</string>
+    <string name="here_location_off">Location is off for WhenBoat</string>
+    <string name="here_precise_off">Precise Location is off</string>
+    <string name="open_settings">Open Settings</string>
+    <string name="here_footer">WhenBoat uses your location on this device, only while it\'s open, to estimate how long it takes you to get to the terminal. WhenBoat never sends or saves your location. Commutes use each window\'s own way of getting there. Travel times come from OpenStreetMap data.</string>
+    <string name="here_about_data">About this data</string>
+
     <!-- Commute editor -->
     <string name="edit_commute">Edit commute</string>
     <string name="operator">Operator</string>

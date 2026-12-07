@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { BUNDLE_DESTINATIONS, bundleFileName, sidecarFileName } from "../../tools/lib/bundle.ts";
+import { travelShippedPaths } from "../../tools/lib/travel-files.ts";
 import { SERVICE_ROOT } from "./feeds.ts";
 
 const REPO = join(SERVICE_ROOT, "..");
@@ -26,6 +27,8 @@ function crossProductInputs(): string[] {
   // bundle.test.ts reads the committed snapshot through BUNDLE_DESTINATIONS.
   for (const d of BUNDLE_DESTINATIONS)
     for (const name of [bundleFileName("sfbay"), sidecarFileName("sfbay")]) found.add(`${d}/${name}`);
+  // travel-files.test.ts and notices.test.ts read the shipped travel table.
+  for (const p of travelShippedPaths("sfbay")) found.add(p);
   // notices.test.ts reads every font file git knows.
   for (const f of execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], {
     cwd: REPO,

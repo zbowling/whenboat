@@ -16,6 +16,25 @@
          chip). Normal permission, granted at install; riders can turn Live Updates
          off per app. Ignored by older versions. -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- `Estimate from my location` (docs/domain/travel-time.md, "Opt-in and permissions"):
+         optional and off by default, asked only from that Settings switch, never at launch.
+         One-shot fixes while the app is visible, from the platform LocationManager (no Play
+         services); the position stays in memory and is never stored, logged or sent.
+         Coarse and fine are requested together. Precise location is needed because the
+         estimate is a walk or a drive to one terminal: approximate location (about 3 km²)
+         always fails the 300 m walking radius and gives no estimate, which Settings says
+         ("Precise Location is off"). Play's precise-location declaration:
+         docs/release/store-worksheet.md. Never ACCESS_BACKGROUND_LOCATION, and no location
+         foreground service. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Location is optional: the app is offered to devices without GPS or network location. -->
+    <uses-feature
+        android:name="android.hardware.location.gps"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.location.network"
+        android:required="false" />
 
     <application
         android:name=".WhenBoatApplication"

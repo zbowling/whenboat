@@ -1,6 +1,7 @@
 package dev.whenboat.app.ui
 
 import dev.whenboat.app.data.TimetableSnapshot
+import dev.whenboat.app.here.HereRoute
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.reminders.NoticeKind
 import dev.whenboat.app.reminders.ReminderNotice
@@ -9,6 +10,7 @@ import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.BROWSING_CAPTION
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.DateWindow
+import dev.whenboat.core.engine.Here
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.RowKind
 import dev.whenboat.core.engine.alternativeLabel
@@ -78,12 +80,19 @@ data class RowUi(
     val state: RowState = RowState.Catchable,
     /** How that reminder can actually arrive (only meaningful with [reminderAt]). */
     val reminderDelivery: ReminderDelivery = ReminderDelivery.OnTime,
+    /**
+     * Location says `leave now · might make it` or `can't walk there in time`:
+     * the boat can still be armed (the rider may know better, a taxi), so the
+     * row opens the sheet, which says the leave time has passed and offers the
+     * next boats (travel-time.md, "Interactions", Reminders).
+     */
+    val reach: Boolean = false,
 ) {
     /** `reminder set for 5:00 PM`, `… for about 5:00 PM`, or that it can't sound; null without a reminder. */
     val spokenReminder: String? get() = reminderAt?.let { spokenReminder(it, reminderDelivery) }
 
-    /** Opens the reminder sheet: catchable sailings, and ones with a reminder to inspect. */
-    val enabled: Boolean get() = state == RowState.Catchable || reminderAt != null
+    /** Opens the reminder sheet: catchable sailings, ones with a reminder to inspect, and ones location only says might be missed. */
+    val enabled: Boolean get() = state == RowState.Catchable || reminderAt != null || reach
 }
 
 /** How an armed reminder can actually be delivered. */
@@ -132,6 +141,10 @@ data class MainUiState(
     val spoken: String = "",
     val rows: List<RowUi> = emptyList(),
     val footnote: String = "",
+    /** The footnote as TalkBack reads it: the engine's spoken forms (`Walk 15 minutes, plus 5 minutes' margin. …`). */
+    val footnoteSpoken: String = "",
+    /** Footnote segments that are links: `© OpenStreetMap contributors` → its copyright page. */
+    val footnoteLinks: List<FootnoteLink> = emptyList(),
     val notices: List<NoticeUi> = emptyList(),
     /** The advisory banner above the answer panel (never part of the answer). */
     val advisory: AdvisoryUi? = null,
@@ -141,6 +154,10 @@ data class MainUiState(
     val board: DepartureBoard? = null,
     /** The single instant the visible text can next change (local midnight at the latest). */
     val nextChange: Instant? = null,
+    /** With `Estimate from my location` on: the route's location side (what a fix is looked up for). */
+    val hereRoute: HereRoute? = null,
+    /** The `here` the answer was computed with (in memory only), for the reminder sheet's default. */
+    val here: Here? = null,
 )
 
 /**
@@ -193,6 +210,7 @@ private fun rows(
                 reminderAt = reminder?.let { fullTime(Instant.ofEpochMilli(it.fireAt), tz, clock) },
                 spokenDeparture = "${fullTime(scheduled, tz, clock)} ferry${spokenDay(day)}, ${row.spoken}",
                 state = row.kind.state(),
+                reach = row.kind == RowKind.MightMakeIt || row.kind == RowKind.CantMakeIt,
                 reminderDelivery =
                     reminder?.let { reminderDelivery(it, inputs.silencedSounds, inputs.backgroundRestricted) } ?: ReminderDelivery.OnTime,
             )
@@ -289,32 +307,42 @@ fun noticeUi(
         }
     }
 
+/**
+ * The earliest instant the screen can change without new data. nextTextChange
+ * already includes the next terminal-local midnight and every instant a fresh
+ * estimate on the board expires (an expiring earlier estimate can bring a boat
+ * back); the commute's direction and the banner change at their own instants.
+ */
+private fun nextChange(
+    answer: Answer,
+    route: RouteContext,
+    advisory: AdvisoryPick,
+    now: Instant,
+): Instant? =
+    listOfNotNull(
+        nextTextChange(answer, now),
+        route.choice?.nextAutoChange,
+        route.choice?.overrideExpiresAt,
+        advisory.nextChange,
+    ).filter { it > now }
+        .minOrNull()
+
 fun mainUiState(
     inputs: UiInputs,
     browse: BrowseRoute?,
 ): MainUiState {
     val snapshot = inputs.snapshot
-    val settings = inputs.settings
     val now = inputs.now
-    val route = resolveRoute(snapshot, settings, browse, now)
+    val route = resolveRoute(snapshot, inputs.settings, browse, now)
     val board = route?.let { snapshot.mainBoard(it.from.id, it.to.id, now) }
     if (route == null || board == null) {
-        return MainUiState(hasData = false, demo = snapshot.synthetic, hasCommute = settings.commutes.isNotEmpty())
+        return MainUiState(hasData = false, demo = snapshot.synthetic, hasCommute = inputs.settings.commutes.isNotEmpty())
     }
-    // No location yet: the answer is the typed one (here = null), and so are its rows and footnote.
-    val answer = computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock)
+    // Location only with the switch on (and only on this screen): otherwise here = null, the typed answer.
+    val located = hereOf(inputs, route, board)
+    val answer = computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock, here = located.second)
     val armedForAnswer = answer.primary?.let { p -> inputs.reminders.firstOrNull { it.sailingId == p.sailingId } }
     val advisory = advisoryPick(snapshot, inputs.advisories, BrowseRoute(route.from.id, route.to.id), now, inputs.clock)
-    // nextTextChange already includes the next terminal-local midnight and every instant a fresh estimate
-    // on the board expires (an expiring earlier estimate can bring a boat back); the banner changes at its own instants.
-    val nextChange =
-        listOfNotNull(
-            nextTextChange(answer, now),
-            route.choice?.nextAutoChange,
-            route.choice?.overrideExpiresAt,
-            advisory.nextChange,
-        ).filter { it > now }
-            .minOrNull()
     return MainUiState(
         hasData = true,
         demo = snapshot.synthetic,
@@ -333,6 +361,8 @@ fun mainUiState(
         spoken = answer.spoken,
         rows = rows(board, answer, inputs),
         footnote = footnoteLine(answer.footnote, operatorFootnote(snapshot)),
+        footnoteSpoken = footnoteSpoken(answer.footnote, operatorFootnote(snapshot)),
+        footnoteLinks = footnoteLinks(answer.footnote),
         notices =
             noticeUi(
                 inputs.notices,
@@ -344,10 +374,12 @@ fun mainUiState(
                 inputs.backgroundRestricted,
             ),
         advisory = advisory.ui,
-        hasCommute = settings.commutes.isNotEmpty(),
-        browsingAwayFromCommute = browse != null && settings.commutes.isNotEmpty(),
+        hasCommute = inputs.settings.commutes.isNotEmpty(),
+        browsingAwayFromCommute = browse != null && inputs.settings.commutes.isNotEmpty(),
         route = route,
         board = board,
-        nextChange = nextChange,
+        nextChange = nextChange(answer, route, advisory, now),
+        hereRoute = located.first,
+        here = located.second,
     )
 }

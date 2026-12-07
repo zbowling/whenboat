@@ -51,10 +51,11 @@ class RouteCountsOffTest {
         }
         compose.onAllNodes(routeCounts, useUnmergedTree = true).assertCountEquals(0)
         compose.onAllNodes(anonymous, useUnmergedTree = true).assertCountEquals(0)
-        // The switches left: the commute heads-up and (debug only) the demo timetable.
+        // The switches left: `Estimate from my location`, the commute heads-up and (debug only) the demo timetable.
         compose
             .onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
-            .assertCountEquals(2)
+            .assertCountEquals(3)
+        compose.onNodeWithText("Estimate from my location").assertExists()
         compose.onNodeWithText("Reset all data").performClick()
         compose.onNodeWithText("Cancel").assertExists()
         compose.onAllNodes(routeCounts, useUnmergedTree = true).assertCountEquals(0)

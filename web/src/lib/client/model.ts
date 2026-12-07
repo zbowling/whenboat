@@ -1,13 +1,14 @@
 // Pure view model: board + answer → what the page shows. All rider-facing
 // answer strings come from the engine, row status words and the footnote's
-// plan included; this file only lays them out with captions and the
+// segments included; this file only lays them out with captions and the
 // operator's name around them.
 
-import { estimateExpiry, evaluate, footnotePlan, nextTextChange, rowStatus } from "../engine/answer";
+import { estimateExpiry, evaluate, footnotePlan, hereBasis, nextTextChange, rowStatus } from "../engine/answer";
 import { BROWSING_CAPTION, directionCaption, type DirectionChoice } from "../engine/direction";
 import { rowDay } from "../engine/labels";
 import { absoluteDate, addDays, clockTime, dayLabel, fullTime, localDate, zonedInstant } from "../engine/time";
-import type { Answer, Clock, DateStatus, DepartureBoard, Plan } from "../engine/types";
+import type { Here } from "../engine/travel";
+import type { Answer, Clock, DateStatus, DepartureBoard, FootnoteSegment, Plan } from "../engine/types";
 import type { Mode } from "./prefs";
 
 export type RowKind = "catchable" | "missed" | "departed" | "cancelled" | "skipped" | "noBoarding" | "noAlighting";
@@ -22,9 +23,21 @@ export interface RowVM {
   /** Terminal-local departure date (differs from serviceDate after midnight). */
   depDate: string;
   label: string;
+  /**
+   * How a screen reader hears the row: the departure with its day period
+   * and the engine's spoken row words (`5:20 PM`, `leave by 5:00 PM`, `leave
+   * now, might make it`).
+   */
+  spoken: { dep: string; label: string };
   estimate: string | null;
   kind: RowKind;
   isAnswer: boolean;
+  /**
+   * The row opens the reminder sheet: a catchable sailing, and with location
+   * one the rider might still make or can't walk or drive to in time (they
+   * may know better, a taxi say; the sheet says it's time to leave and
+   * offers the boats after it).
+   */
   canRemind: boolean;
 }
 
@@ -45,15 +58,32 @@ type Row = RowVM & {
 
 /**
  * Row words (docs/design/components.md, "Rows"): the word always shows. A
- * sailing still in port takes the engine's `rowStatus` (`leave 5:00`, `past
- * leave time`, `cancelled`, …); one that has left is the timetable's own
- * `departed`.
+ * sailing still in port takes the answer's own row words (`leave 5:00`,
+ * `past leave time`, `cancelled`, with location `leave now · might make it`
+ * and `can't walk there in time`), the engine's `rowStatus` without an
+ * answer; one that has left is the timetable's own `departed`. With `here`
+ * (the in-memory location state), today's leave-bys use the engine's
+ * from-here basis, as the answer does, so a row never says `leave 5:00`
+ * while the answer says `Leave here by 4:54`; other days keep the typed
+ * plan. Without it, every row is exactly the typed one.
  */
-export function rowsFor(board: DepartureBoard, now: number, plan: Plan, clock: Clock, answer: Answer | null) {
+export function rowsFor(
+  board: DepartureBoard,
+  now: number,
+  plan: Plan,
+  clock: Clock,
+  answer: Answer | null,
+  here: Here | null = null,
+) {
   const tz = board.timeZone;
   const t = (ms: number) => clockTime(ms, tz, clock);
+  const today = localDate(now, tz);
+  const hb = here ? hereBasis(board, now, plan, here) : null;
+  const located = hb && hb.basis > hb.T ? { accessMinutes: hb.basis, marginMinutes: plan.marginMinutes } : null;
+  const words = new Map(answer?.rows.map((r) => [r.sailingId, r]));
   return board.sailings.map((s): Row => {
-    const e = evaluate(s, now, plan);
+    const typed = evaluate(s, now, plan);
+    const e = located && localDate(typed.effectiveDeparture, tz) === today ? evaluate(s, now, located) : typed;
     let kind: RowKind;
     if (e.retainUntil <= now) kind = "departed";
     else if (s.status === "cancelled") kind = "cancelled";
@@ -61,6 +91,7 @@ export function rowsFor(board: DepartureBoard, now: number, plan: Plan, clock: C
     else if (s.boarding === "none") kind = "noBoarding";
     else if (s.alighting === "none") kind = "noAlighting";
     else kind = e.leaveBy >= now ? "catchable" : "missed";
+    const said = kind === "departed" ? null : (words.get(s.id) ?? { ...rowStatus(e, now, board, clock), reach: null });
     return {
       sailingId: s.id,
       serviceDate: s.serviceDate,
@@ -68,12 +99,14 @@ export function rowsFor(board: DepartureBoard, now: number, plan: Plan, clock: C
       arr: s.scheduledArrival ? t(Date.parse(s.scheduledArrival)) : null,
       day: rowDay(e.scheduled, now, tz),
       depDate: localDate(e.scheduled, tz),
-      label: kind === "departed" ? "departed" : rowStatus(e, now, board, clock).status,
+      label: said?.status ?? "departed",
+      spoken: { dep: fullTime(e.scheduled, tz, clock), label: said?.spoken ?? "departed" },
       estimate:
         e.estimate === "fresh" && e.predicted !== null && e.predicted !== e.scheduled ? `est. ${t(e.predicted)}` : null,
       kind,
       isAnswer: answer?.primary?.sailingId === s.id && (answer.state === "leave" || answer.state === "leaveNow"),
-      canRemind: kind === "catchable",
+      // The engine gives a reach class only to today's sailings still in port.
+      canRemind: kind === "catchable" || (kind === "missed" && (said?.reach ?? null) !== null),
       leaveBy: e.leaveBy,
       retainUntil: e.retainUntil,
       scheduled: e.scheduled,
@@ -164,6 +197,47 @@ export function assumptions(args: {
     accessTo: "terminal",
   });
   return [planned.text, operator ? `${operator} timetable` : null].filter(Boolean).join(" · ");
+}
+
+/** A footnote piece as the board draws it: text, how a screen reader hears it, and a link for the attribution. */
+export interface FootPart {
+  text: string;
+  /** The engine's spoken form (`Copyright OpenStreetMap contributors`). */
+  spoken: string;
+  url: string | null;
+}
+
+/**
+ * The answer's footnote segments laid out on the board's one footnote line
+ * (docs/domain/travel-time.md, "The footnote"): `lead` is the plan, the
+ * `here` segment and the web's own operator segment (`San Francisco Bay
+ * Ferry timetable`), joined with ` · ` (the board's static `Demo timetable`
+ * marker follows it); `after` is what the engine puts after the operator:
+ * the OpenStreetMap attribution (a link) and the location demo markers.
+ * `leadSpoken` is the same lead as a screen reader hears it: the engine's
+ * spoken segments (`12 to 30 minutes' walk from here, plus 5 minutes'
+ * margin`) and the operator's words in the placeholder's place, joined with
+ * `. `. Without location, `lead` is exactly `assumptions()` and `after` is
+ * empty.
+ */
+export function footnoteParts(
+  footnote: readonly FootnoteSegment[],
+  operator: string | null,
+): { lead: string; leadSpoken: string; after: FootPart[] } {
+  const at = footnote.findIndex((f) => f.kind === "operator");
+  const before = (at < 0 ? footnote : footnote.slice(0, at)).filter((f) => f.text);
+  const after =
+    at < 0
+      ? []
+      : footnote
+          .slice(at + 1)
+          .flatMap((f) => (f.text ? [{ text: f.text, spoken: f.spoken ?? f.text, url: f.url }] : []));
+  const op = operator ? [`${operator} timetable`] : [];
+  return {
+    lead: [...before.map((f) => f.text), ...op].join(" · "),
+    leadSpoken: [...before.map((f) => f.spoken ?? f.text), ...op].join(". "),
+    after,
+  };
 }
 
 /**

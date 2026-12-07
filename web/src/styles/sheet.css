@@ -458,3 +458,36 @@ dialog.sheet::backdrop {
 .adv-item .adv-attr {
   margin-top: 4px;
 }
+
+/* ---------- From where you are (location) ---------- */
+/* The status row: what is wrong in words, then the fix (the apps'
+   notifications pattern). Empty, it takes no space. */
+.here-status .status-row {
+  margin-top: 4px;
+  color: var(--ink);
+}
+
+.here-status .status-row:empty {
+  display: none;
+}
+
+.here-status .help {
+  margin-top: 2px;
+}
+
+.here-status .textbtn {
+  min-height: 44px;
+}
+
+#s-here-more .field:last-child {
+  border-bottom: 0;
+}
+
+/* The reminder sheet's caption under the travel minutes, while a band set them. */
+.here-caption {
+  margin-top: 6px;
+}
+
+.here-caption a {
+  color: var(--ink2);
+}

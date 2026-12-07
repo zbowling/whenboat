@@ -75,6 +75,9 @@ targets:
         UIBackgroundModes: [fetch]
         # The catch Live Activity (iOS): local updates only, no push.
         NSSupportsLiveActivities: true
+        # From where you are (docs/domain/travel-time.md): When In Use only, asked
+        # only from the Settings switch, iPhone and iPad (the Mac never asks).
+        NSLocationWhenInUseUsageDescription: WhenBoat uses your location on this device to estimate how long it takes you to get to the terminal. WhenBoat never sends or saves your location.
     settings:
       base:
         PRODUCT_NAME: WhenBoat
@@ -206,6 +209,7 @@ targets:
       - path: Woodstock
       - path: WhenBoat/App/AppModel.swift
       - path: WhenBoat/App/AppModel+Background.swift
+      - path: WhenBoat/App/AppModel+Location.swift
       - path: WhenBoat/App/AppModel+Notices.swift
       - path: WhenBoat/App/AppModel+Support.swift
       - path: WhenBoat/App/SceneSupport.swift
@@ -215,11 +219,16 @@ targets:
       - path: WhenBoat/Views/TimetableView.swift
       - path: WhenBoat/Services/Diagnostics.swift
       - path: WhenBoat/Services/HornPreview.swift
+      - path: WhenBoat/Services/CoreLocationProvider.swift
+      - path: WhenBoat/Views/HereSettingsSection.swift
       - path: Shared/App/AppConfig.swift
       - path: Shared/App/ReminderScheduler.swift
-      # The horn and the bundled timetable (it already holds the shuttle), not copied.
+      # The horn, the bundled timetable (it already holds the shuttle) and the
+      # travel table (both docks; written by `npm run travel -- ship`), not copied.
       - path: WhenBoat/Resources/horn.caf
       - path: WhenBoat/Resources/Timetable
+      - path: WhenBoat/Resources/Travel
+        optional: true
     dependencies:
       - package: WhenBoatKit
         product: WhenBoatKit
@@ -250,6 +259,8 @@ targets:
         # Background app refresh (AppModel.backgroundRefresh): data, reminder reconcile, widgets.
         BGTaskSchedulerPermittedIdentifiers: [$(PRODUCT_BUNDLE_IDENTIFIER).refresh]
         UIBackgroundModes: [fetch]
+        # From where you are (docs/domain/travel-time.md): When In Use only, asked only from the Settings switch.
+        NSLocationWhenInUseUsageDescription: Woodstock uses your location on this device to estimate how long it takes you to get to the dock. Woodstock never sends or saves your location.
     settings:
       base:
         PRODUCT_NAME: Woodstock

@@ -2,6 +2,7 @@
 // the screens can be rendered in tests and previews with fakes.
 package dev.whenboat.app.ui
 
+import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.core.engine.ClockFormat
@@ -39,6 +40,10 @@ data class SettingsActions(
     val onSyncNow: () -> Unit,
     val onReset: () -> Unit,
     val onDemo: (Boolean) -> Unit,
+    /** `Estimate from my location`: on asks for location if it isn't granted; off drops everything in memory. */
+    val onLocation: (Boolean) -> Unit = {},
+    /** Reads the location grant again (back from system settings). */
+    val onRefreshLocation: () -> Unit = {},
 )
 
 data class SheetView(
@@ -53,4 +58,11 @@ data class SheetView(
     /** The From and To rows: the terminals' names (Woodstock: its dock labels). */
     val fromLabel: String = board.from.name,
     val toLabel: String = board.to.name,
+)
+
+/** `From where you are` besides the settings: the grant now, and the usual parking for the terminal the rider browses from. */
+data class LocationUi(
+    val access: LocationAccess = LocationAccess.Denied,
+    /** The table's park-and-walk minutes for that terminal; null until the table is loaded (or it has none). */
+    val usualParking: Int? = null,
 )

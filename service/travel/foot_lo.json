@@ -1,0 +1,5 @@
+{
+  "distance_influence": 0,
+  "priority": [{ "if": "!foot_access", "multiply_by": "0" }],
+  "speed": [{ "if": "true", "limit_to": "5" }]
+}

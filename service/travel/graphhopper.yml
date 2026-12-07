@@ -1,0 +1,57 @@
+# GraphHopper 11.1 config for the travel-time precompute (docs/domain/travel-time.md,
+# "Precompute pipeline"). Run from service/.data/routing/ (git-ignored), never in CI:
+#   java -Xmx8g -jar graphhopper/graphhopper-web-11.1.jar server ../../travel/graphhopper.yml
+# Relative paths resolve against that working directory. Both connectors bind to
+# localhost only. Changing anything here changes the table version (its sha256
+# is hashed), and changing a profile needs a fresh graph folder.
+graphhopper:
+  # The extract actually used is pinned by md5 + PBF data date in the sidecar (owner decision 2).
+  datareader.file: osm/norcal-latest.osm.pbf
+  graph.location: graph-travel
+  # service/travel/. foot.json and car.json are GraphHopper's built-in models (in the
+  # jar, pinned by its sha1); 11.1 refuses a file here with a built-in's name.
+  custom_models.directory: ../../travel
+  # Keep footway, path, steps and cycleway (the default drops none for foot, but be explicit).
+  import.osm.ignored_highways: ""
+  # block_private=false keeps private ways in the graph so the lower-bound
+  # profiles may use them; no_private_foot.json and no_private_car.json block
+  # them for the realistic profiles.
+  graph.encoded_values: car_access|block_private=false, foot_access|block_private=false, car_average_speed, road_access, foot_road_access, road_class, road_environment, max_speed, foot_average_speed, foot_priority, hike_rating, mtb_rating, country
+  profiles:
+    - name: foot
+      custom_model_files: [foot.json, no_private_foot.json, no_ferry.json]
+    - name: foot_lo
+      custom_model_files: [foot_lo.json, no_ferry.json]
+    - name: car
+      turn_costs:
+        vehicle_types: [motorcar, motor_vehicle]
+      custom_model_files: [car.json, no_private_car.json, no_ferry.json]
+    - name: car_lo
+      custom_model_files: [car_lo.json, no_ferry.json]
+  # /spt disables CH and LM; CH only speeds up /route (snap check, fill, validation).
+  profiles_ch:
+    - profile: foot
+    - profile: foot_lo
+    - profile: car
+    - profile: car_lo
+  profiles_lm: []
+  prepare.min_network_size: 200
+  prepare.subnetworks.threads: 4
+  prepare.ch.threads: 4
+  routing.snap_preventions_default: tunnel, bridge, ferry
+server:
+  application_connectors:
+    - type: http
+      port: 8989
+      bind_host: localhost
+  request_log:
+    appenders: []
+  admin_connectors:
+    - type: http
+      port: 8990
+      bind_host: localhost
+logging:
+  level: INFO
+  loggers:
+    # One line per /route or /spt call is noise during a precompute.
+    com.graphhopper.resources: WARN

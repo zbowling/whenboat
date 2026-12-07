@@ -3,7 +3,8 @@ import WhenBoatKit
 import WhenBoatUI
 
 /// Woodstock's settings (docs/design/woodstock.md, "Settings"): your timing
-/// per dock, leave alerts, privacy, about, reset. A plain grouped form with
+/// per dock, from where you are (docs/domain/travel-time.md), leave alerts,
+/// privacy, about, reset. A plain grouped form with
 /// `ink` as the tint. No commutes, display or Mac sections; the 24-hour clock
 /// follows the system.
 struct WoodstockSettingsView: View {
@@ -31,6 +32,7 @@ struct WoodstockSettingsView: View {
                     }
                     Stepper("Margin: \(model.settings.browseMarginMinutes) min", value: $model.settings.browseMarginMinutes, in: 0...60)
                 }
+                HereSettingsSection(companion: true, terminal: model.state?.from.id ?? model.settings.browseRoute.from)
                 Section("Leave alerts") {
                     Picker("Sound", selection: $model.settings.reminderSound) {
                         Text("Boat horn").tag(ReminderSound.horn)

@@ -1,0 +1,117 @@
+package dev.whenboat.app
+
+import org.junit.Test
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * In memory only (docs/domain/travel-time.md, "In memory only: how it is
+ * enforced"), as source and manifest checks: no persistence API and no log
+ * in the location code, android.location.Location only in the adapter, the
+ * backup rules unchanged (settings.json, which holds only the switch, the
+ * browsing mode and the parking minutes), and the permissions exactly
+ * coarse + fine, never background.
+ */
+class HerePrivacyTest {
+    private val src = File(System.getProperty("user.dir"), "src")
+    private val main = File(src, "main")
+
+    private fun kotlin(dir: File) = dir.walk().filter { it.extension == "kt" }.toList()
+
+    /** The location code: the session, its state, the adapter and the table, and the screen model that feeds the engine. */
+    private val hereFiles: List<File> by lazy {
+        kotlin(File(main, "kotlin/dev/whenboat/app/here")) +
+            listOf("HereModel.kt", "LocationSettings.kt", "FootnoteText.kt").map { File(main, "kotlin/dev/whenboat/app/ui/$it") } +
+            File(src, "debug/kotlin/dev/whenboat/app/data/DemoTravel.kt")
+    }
+
+    @Test
+    fun theLocationCodeHasNoPersistencePathAndNoLog() {
+        assertTrue(hereFiles.size >= 7, "found ${hereFiles.map { it.name }}")
+        val forbidden =
+            listOf(
+                "SavedStateHandle",
+                "rememberSaveable",
+                "onSaveInstanceState",
+                "Bundle",
+                "Parcelable",
+                "Parcelize",
+                "DataStore",
+                "SharedPreferences",
+                "getSharedPreferences",
+                "FileOutputStream",
+                "writeText",
+                "writeBytes",
+                "Log.",
+                "println",
+                "print(",
+                "printStackTrace",
+                "@Serializable",
+            )
+        hereFiles.forEach { f ->
+            val text = f.readText()
+            forbidden.forEach { word ->
+                val used = Regex("""(?<![A-Za-z])${Regex.escape(word)}(?![a-z])""").containsMatchIn(text)
+                assertTrue(!used, "${f.name} uses $word")
+            }
+        }
+    }
+
+    /** `Location.toString()` prints coordinates: the platform type never leaves the adapter. */
+    @Test
+    fun androidLocationNeverLeavesTheAdapter() {
+        val users =
+            (kotlin(File(main, "kotlin")) + kotlin(File(src, "debug/kotlin")) + kotlin(File(src, "woodstock/kotlin")))
+                .filter { f -> f.readLines().any { it.trim() == "import android.location.Location" } }
+        assertEquals(listOf("LocationSource.kt"), users.map { it.name }, "only the adapter")
+        val adapter = File(main, "kotlin/dev/whenboat/app/here/LocationSource.kt").readText()
+        // Only LocationManager (and LocationCompat's static readers) are imported; the Location the
+        // callback receives is turned into the engine's redacted Fix in the same expression.
+        assertTrue("fixOf(" in adapter)
+    }
+
+    /** The backup set is still only datastore/settings.json: no location state is in a file at all. */
+    @Test
+    fun backupsCarryOnlyTheSettingsFile() {
+        listOf("res/xml/data_extraction_rules.xml", "res/xml/backup_rules.xml").forEach { rel ->
+            val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File(main, rel))
+            val includes = doc.getElementsByTagName("include")
+            val paths =
+                (0 until includes.length)
+                    .map {
+                        includes
+                            .item(it)
+                            .attributes
+                            .getNamedItem("path")
+                            .nodeValue
+                    }.toSet()
+            assertEquals(setOf("datastore/settings.json"), paths, rel)
+        }
+    }
+
+    @Test
+    fun theManifestAsksForCoarseAndFineOnlyNeverBackground() {
+        val manifests = listOf(File(main, "AndroidManifest.xml"), File(src, "woodstock/AndroidManifest.xml"))
+        // What the manifests declare, without their comments.
+        val text = manifests.joinToString("\n") { it.readText().replace(Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL), "") }
+        val permissions =
+            Regex("""<uses-permission\s+android:name="android\.permission\.([A-Z_]+)"""").findAll(text).map { it.groupValues[1] }.toSet()
+        assertTrue("ACCESS_COARSE_LOCATION" in permissions)
+        assertTrue("ACCESS_FINE_LOCATION" in permissions)
+        assertTrue("ACCESS_BACKGROUND_LOCATION" !in text)
+        assertTrue("foregroundServiceType" !in text, "no location foreground service")
+        assertTrue("com.google.android.gms" !in text, "no Play services")
+        // Location is optional hardware.
+        assertTrue(Regex("""android\.hardware\.location\.gps"\s+android:required="false"""").containsMatchIn(text))
+        assertTrue(Regex("""android\.hardware\.location\.network"\s+android:required="false"""").containsMatchIn(text))
+    }
+
+    /** No Play services, no maps SDK: the app's dependencies stay as they were. */
+    @Test
+    fun noLocationLibraries() {
+        val build = File(System.getProperty("user.dir"), "build.gradle.kts").readText()
+        listOf("play-services", "gms", "maps", "mapbox", "osmdroid").forEach { word -> assertTrue(word !in build, word) }
+    }
+}

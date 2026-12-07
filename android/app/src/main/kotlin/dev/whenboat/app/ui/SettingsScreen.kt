@@ -98,6 +98,7 @@ fun SettingsScreen(
     actions: SettingsActions,
     returnedFrom: Screen? = null,
     onFocusReturned: () -> Unit = {},
+    location: LocationUi = LocationUi(),
 ) {
     // Back from the commute editor, focus returns to the row that opened it: the commute's own
     // (none once it's deleted), or "Add a commute" (id null).
@@ -164,13 +165,24 @@ fun SettingsScreen(
                 actions.update { it.copy(browse = it.browse.copy(marginMinutes = v)) }
             })
 
-            // 2. Leave alerts
+            // 2. From where you are: location, off by default, after the timing sections.
+            LocationSection(
+                settings,
+                location,
+                actions.update,
+                actions.onLocation,
+                actions.onRefreshLocation,
+                resumed,
+                stringResource(R.string.here_mode),
+            )
+
+            // 3. Leave alerts
             LeaveAlertsSection(settings, actions.update, resumed)
             Toggle(stringResource(R.string.heads_up), stringResource(R.string.heads_up_explain), settings.headsUp) { on ->
                 actions.update { it.copy(headsUp = on) }
             }
 
-            // 3. Display: clock and the home-screen widget
+            // 4. Display: clock and the home-screen widget
             Section(stringResource(R.string.display))
             Subheader(stringResource(R.string.clock))
             val systemLabel = stringResource(if (DateFormat.is24HourFormat(context)) R.string.clock_system_24 else R.string.clock_system_12)
@@ -194,13 +206,13 @@ fun SettingsScreen(
                 )
             }
 
-            // 4. Privacy: only the route-count switch, so only in a build with the counter (not v1).
+            // 5. Privacy: only the route-count switch, so only in a build with the counter (not v1).
             if (BuildConfig.TELEMETRY_AVAILABLE) {
                 Section(stringResource(R.string.privacy))
                 RouteCountsToggle(settings, actions.update)
             }
 
-            // 5. About: the timetable, attribution and links
+            // 6. About: the timetable, attribution and links
             Section(stringResource(R.string.about))
             Text(timetableSummary(snapshot), Modifier.padding(vertical = 4.dp), style = WB.type.note, color = WB.colors.ink)
             if (!snapshot.synthetic) {
@@ -228,7 +240,7 @@ fun SettingsScreen(
                 color = WB.colors.ink2,
             )
 
-            // 6. Reset
+            // 7. Reset
             Section(stringResource(R.string.reset))
             SettingsRow(stringResource(R.string.reset_all), {
                 confirmReset = true
@@ -306,7 +318,7 @@ internal fun Section(title: String) {
 
 /** A title inside a section (`Routes you browse`, `Clock`), with an optional explanation under it. */
 @Composable
-private fun Subheader(
+internal fun Subheader(
     title: String,
     explain: String? = null,
 ) {

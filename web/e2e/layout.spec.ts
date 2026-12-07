@@ -3,6 +3,7 @@
 // larger default text size. Text is measured line by line with DOM Ranges.
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { headline, openBoard } from "./support/board";
+import { FAR_SHORE, answerFix, locationPrefs, serveTravelTable, stubGeolocation } from "./support/geo";
 import { COMMUTE_PREFS } from "./support/mock-data";
 
 /**
@@ -227,3 +228,21 @@ test("desktop keeps the calm v3 column gap, clamp(48px, 8vw, 104px), from 960 px
     expect(table.x - (clock.x + clock.width), `${width} px`).toBeCloseTo(gap, 0);
   }
 });
+
+for (const width of [390, 195]) {
+  test(`${width} px: the long footnote with an estimate wraps whole, never starting a line with "·"`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await stubGeolocation(page, { state: "granted" });
+    await serveTravelTable(page);
+    await openBoard(page, { prefs: locationPrefs() });
+    await answerFix(page, FAR_SHORE);
+    const foot = page.locator("#foot-shown");
+    await expect(foot).toContainText("29–59 min walk from here + 5 min margin");
+    await expect(foot).toContainText("© OpenStreetMap contributors");
+    expect(await brokenWords(foot)).toEqual([]);
+    expect(await linesStartingWithDot(foot)).toEqual([]);
+    expect(await noHorizontalScroll(page)).toBe(true);
+  });
+}
