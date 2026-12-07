@@ -60,7 +60,7 @@ import {
   savePrefs,
   toEngineCommute,
 } from "../src/lib/client/prefs";
-import { parseShareParams, resolveRetired, resolveSaved, shareUrl } from "../src/lib/client/route";
+import { byName, parseShareParams, resolveRetired, resolveSaved, shareUrl } from "../src/lib/client/route";
 import { MemoryKV } from "../src/lib/client/storage";
 import { TELEMETRY_AVAILABLE } from "../src/lib/config";
 import { claimRouteEvent, forgetRouteLog, routeBatch, telemetryAllowed } from "../src/lib/client/telemetry";
@@ -1122,5 +1122,33 @@ describe("advisories on the web board", () => {
     cache.touchAlerts(5_000);
     expect(cache.alerts).toMatchObject({ etag: '"a1"', savedAt: 5_000 });
     expect(cache.alerts?.body.alerts).toEqual([WOODSTOCK_OUT]);
+  });
+});
+
+describe("picker order", () => {
+  it("lists terminals by display name in code-unit order, whatever order the catalog has", () => {
+    // The catalog is sorted by id: `sausalito` before `sf-ferry-building`.
+    const catalog = [
+      { id: "larkspur", name: "Larkspur Ferry Terminal" },
+      { id: "oakland", name: "Oakland Ferry Terminal" },
+      { id: "sausalito", name: "Sausalito Ferry Landing" },
+      { id: "sf-ferry-building", name: "San Francisco Ferry Building" },
+      { id: "alameda-seaplane", name: "Alameda Seaplane Lagoon Ferry Terminal" },
+    ];
+    const before = catalog.map((t) => t.id);
+    expect(byName(catalog).map((t) => t.id)).toEqual([
+      "alameda-seaplane",
+      "larkspur",
+      "oakland",
+      "sf-ferry-building",
+      "sausalito",
+    ]);
+    // A copy: the catalog itself keeps its order.
+    expect(catalog.map((t) => t.id)).toEqual(before);
+    // Code units, not a locale: capitals before lower case.
+    expect(byName([{ name: "angel boats" }, { name: "Zephyr Ferry" }]).map((t) => t.name)).toEqual([
+      "Zephyr Ferry",
+      "angel boats",
+    ]);
   });
 });

@@ -104,6 +104,24 @@ test("estimate from my location: the second operator's gates have no estimate, a
   );
 });
 
+test("every picker lists the terminals by name, Settings in the same order as the route pickers", async ({ page }) => {
+  await open(page, OAKLAND, `${MON}T16:51:00-08:00`);
+  const names = (sel: string) => page.locator(`${sel} option:not([disabled])`).allTextContents();
+  const from = await names("#from");
+  const sorted = [...from].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  expect(from).toEqual(sorted);
+  // By name, not by id: `sausalito` sorts before `sf-ferry-building`.
+  expect(from.indexOf("San Francisco Ferry Building")).toBeLessThan(from.indexOf("Sausalito Ferry Landing"));
+  expect(from).toContain("Larkspur Ferry Terminal");
+  const to = await names("#to");
+  expect(to).toEqual([...to].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
+  // Settings, with no commute saved: the catalog's terminals, not the static page's list.
+  await page.locator("#open-settings").click();
+  await expect(page.locator("#settings")).toBeVisible();
+  expect(await page.locator("#s-home option").allTextContents()).toEqual(from);
+  expect(await page.locator("#s-work option").allTextContents()).toEqual(from);
+});
+
 test("the shared terminal's picker offers both operators' destinations, and each pair names its own", async ({
   page,
 }) => {

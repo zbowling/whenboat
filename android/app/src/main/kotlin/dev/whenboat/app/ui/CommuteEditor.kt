@@ -103,7 +103,7 @@ fun CommuteEditor(
     var makeDefault by rememberSaveable { mutableStateOf(isDefault || isNew) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val home = snapshot.terminal(draft.home)
-    val reachable = home?.destinations.orEmpty().mapNotNull { snapshot.terminal(it) }
+    val reachable = snapshot.destinationsFrom(draft.home)
     val pane = stringResource(if (isNew) R.string.setup_commute else R.string.edit_commute)
     Column(
         Modifier
@@ -138,7 +138,7 @@ fun CommuteEditor(
             Group(stringResource(R.string.boarding_terminal))
             Text(stringResource(R.string.boarding_terminal_explain), style = WB.type.footnote, color = WB.colors.ink2)
             Column(Modifier.selectableGroup()) {
-                snapshot.terminals.filter { it.destinations.isNotEmpty() }.forEach { t ->
+                snapshot.boardingTerminals.forEach { t ->
                     Radio(t.name, t.id == draft.home) {
                         val work = if (draft.work in t.destinations) draft.work else t.destinations.first()
                         onChange(draft.copy(home = t.id, work = work))
