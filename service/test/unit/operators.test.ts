@@ -7,25 +7,27 @@
 // padded coordinates, "No Service to" stop names) but every time, id and name
 // in it is synthetic.
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { handle, type ApiDeps } from "../../src/api/app.ts";
-import { runScheduled, STATIC_CRONS } from "../../src/ingest/run.ts";
+import { runScheduled, STATIC_CRON } from "../../src/ingest/run.ts";
 import { importFeeds, type Snapshot } from "../../src/lib/gtfs/import.ts";
 import { ImportError } from "../../src/lib/gtfs/issues.ts";
+import { STANDING_MIN_RUN_DAYS } from "../../src/lib/gtfs/services.ts";
+import { usHolidaysBetween } from "../../src/lib/holidays.ts";
 import { runStaticImport } from "../../src/lib/pipeline/static-import.ts";
 import { keys } from "../../src/lib/publish/layout.ts";
 import { readPointer } from "../../src/lib/publish/publish.ts";
 import { pollRealtime } from "../../src/lib/realtime/poll.ts";
 import { MemoryStore } from "../../src/lib/store/memory.ts";
-import { getJSON } from "../../src/lib/store/types.ts";
-import { parseInstant } from "../../src/lib/time.ts";
+import { getJSON, putJSON } from "../../src/lib/store/types.ts";
+import { addDays, daysBetween, isoWeekday, parseInstant } from "../../src/lib/time.ts";
 import type { DayFile, DepartureBoard, Health, Manifest, RealtimeDoc, TerminalCatalog } from "../../src/lib/types.ts";
-import { enabledRegions, regionById, regionFor } from "../../src/regions/index.ts";
+import { enabledRegions, regionById, regionFor, sourceEnabled } from "../../src/regions/index.ts";
 import { sfbay } from "../../src/regions/sfbay.ts";
-import type { RegionConfig, SourceConfig } from "../../src/regions/types.ts";
+import type { EnableSignOff, RegionConfig, SourceConfig } from "../../src/regions/types.ts";
 import { bundleSnapshot, encodeBundle, sidecarFor } from "../../tools/lib/bundle.ts";
 import { urlOf } from "../shared/matchers.ts";
 import { editTable, zipFeed } from "../shared/zip.ts";
@@ -225,7 +227,7 @@ describe("which sources a deployment sees (enabledIn)", () => {
       }) as typeof fetch;
       const store = new MemoryStore(() => NOW);
       const out = await runScheduled(
-        STATIC_CRONS[1]!,
+        STATIC_CRON,
         store,
         { ENVIRONMENT: environment, REGIONS: "sfbay", STATIC_IMPORT_IN_WORKER: "true" },
         { now: () => NOW, fetch: upstream, log: () => undefined },
@@ -234,7 +236,124 @@ describe("which sources a deployment sees (enabledIn)", () => {
       expect(out.sfbay).toMatchObject({ status: environment === "production" ? "skipped" : "published" });
       expect(asked).toEqual(hosts);
     }
-    expect(STATIC_CRONS).toEqual(["17 10 * * *", "17 22 * * *"]);
+  });
+
+  it("the first production run after this ships republishes nothing: same version, same objects, one state write", async () => {
+    // What main's importer left behind: a published version and a fetch state
+    // without the config fingerprint. The new code imports once more (it can't
+    // know the config is unchanged), and that import must be a no-op.
+    const production = regionById("sfbay", "production")!;
+    let gets = 0;
+    const upstream = ((_input: string | URL | Request, init?: RequestInit) => {
+      gets++;
+      if (new Headers(init?.headers).get("If-None-Match") === '"demo"')
+        return Promise.resolve(new Response(null, { status: 304 }));
+      return Promise.resolve(
+        new Response(zipFeed(loadFeed("demo")) as Uint8Array<ArrayBuffer>, { headers: { ETag: '"demo"' } }),
+      );
+    }) as typeof fetch;
+    const store = new MemoryStore(() => NOW);
+    const opts = { now: () => NOW, fetch: upstream };
+    const first = await runStaticImport(store, production, opts);
+    expect(first).toMatchObject({ status: "published", version: "sb-demo-1-1f3f92ce" });
+    const stateKey = keys.staticFetchState("sfbay");
+    const state = (await getJSON<{ config?: string }>(store, stateKey))!.value;
+    expect(state.config).toMatch(/^[0-9a-f]{64}$/);
+    delete state.config;
+    await putJSON(store, stateKey, state);
+    const before = new Map<string, string>();
+    for (const o of await store.list("regions/sfbay/")) before.set(o.key, (await store.get(o.key))!.etag);
+    const pointer = (await readPointer(store, "sfbay"))!.value;
+
+    gets = 0;
+    const second = await runStaticImport(store, production, opts);
+    expect(second).toMatchObject({ status: "unchanged", version: "sb-demo-1-1f3f92ce", writes: 1 });
+    expect(gets).toBe(2); // a 304, then the bytes once
+    const after = (await readPointer(store, "sfbay"))!.value;
+    expect(after).toEqual(pointer);
+    for (const o of await store.list("regions/sfbay/")) {
+      if (o.key === stateKey) continue;
+      expect((await store.get(o.key))!.etag, o.key).toBe(before.get(o.key));
+    }
+    expect((await store.list("regions/sfbay/")).length).toBe(before.size);
+    // From then on an unchanged feed ends the run at the 304.
+    gets = 0;
+    expect(await runStaticImport(store, production, opts)).toEqual({ status: "notModified", writes: 0 });
+    expect(gets).toBe(1);
+  });
+
+  it("the static import runs once a day, after the last boat: no afternoon run that could cut today's sailings", async () => {
+    // A feed whose coverage starts tomorrow, imported in the afternoon, would
+    // leave the rest of today "not covered" (docs/data-pipeline.md "Before
+    // production", item 2). Until a per-date merge exists there is one run.
+    expect(STATIC_CRON).toBe("17 10 * * *");
+    const asked: string[] = [];
+    const out = await runScheduled(
+      "17 22 * * *",
+      new MemoryStore(() => NOW),
+      { ENVIRONMENT: "development", REGIONS: "sfbay", STATIC_IMPORT_IN_WORKER: "true" },
+      {
+        now: () => NOW,
+        fetch: (input: string | URL | Request) => {
+          asked.push(urlOf(input).host);
+          return Promise.resolve(new Response(null, { status: 500 }));
+        },
+        log: () => undefined,
+      },
+    );
+    expect(out).toEqual({});
+    expect(asked).toEqual([]);
+    const workflow = readFileSync(join(SERVICE_ROOT, "..", ".github", "workflows", "ingest.yml"), "utf8");
+    expect([...workflow.matchAll(/^\s*- cron: "([^"]+)"/gm)].map((m) => m[1])).toEqual([STATIC_CRON]);
+    const wrangler = readFileSync(join(SERVICE_ROOT, "wrangler.ingest.jsonc"), "utf8");
+    expect(wrangler).not.toContain("17 22 * * *");
+  });
+
+  it("staging and production need the owner's sign-off as well as the name in enabledIn", () => {
+    // The real config: every deployment Golden Gate is listed for, other than
+    // local development, has a dated owner sign-off. Adding "production" alone
+    // fails here, and the source stays off there anyway.
+    const signed = Object.keys(gg.enabledSignOff ?? {});
+    for (const env of gg.enabledIn ?? []) if (env !== "development") expect(signed, env).toContain(env);
+    for (const [env, s] of Object.entries(gg.enabledSignOff ?? {})) {
+      expect(s.by, env).toBe("owner");
+      expect(s.date, env).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(s.note.trim().length, env).toBeGreaterThan(20);
+    }
+    // Today: development only, no sign-off written.
+    expect(gg.enabledIn).toEqual(["development"]);
+    expect(gg.enabledSignOff).toBeUndefined();
+
+    const listed: SourceConfig = { ...gg, enabledIn: ["development", "staging", "production"] };
+    expect(sourceEnabled(listed, "development")).toBe(true);
+    expect(sourceEnabled(listed, "staging")).toBe(false);
+    expect(sourceEnabled(listed, "production")).toBe(false);
+    const region = (g: SourceConfig) =>
+      regionFor({ ...sfbay, sources: [sb, g] }, "production").sources.map((x) => x.id);
+    expect(region(listed)).toEqual(["sfbayferry"]);
+    const signOff: EnableSignOff = {
+      date: "2027-02-01",
+      by: "owner",
+      note: "clients read schedule.operators[]; items 1-4 done",
+    };
+    const stagingOnly: SourceConfig = { ...listed, enabledSignOff: { staging: signOff } };
+    expect(sourceEnabled(stagingOnly, "staging")).toBe(true);
+    expect(sourceEnabled(stagingOnly, "production")).toBe(false);
+    expect(region({ ...listed, enabledSignOff: { staging: signOff, production: signOff } })).toEqual([
+      "sfbayferry",
+      "goldengateferry",
+    ]);
+    // A sign-off never enables a deployment enabledIn doesn't list, and an empty one doesn't count.
+    expect(sourceEnabled({ ...gg, enabledSignOff: { production: signOff } }, "production")).toBe(false);
+    expect(sourceEnabled({ ...listed, enabledSignOff: { production: { ...signOff, note: " " } } }, "production")).toBe(
+      false,
+    );
+    expect(
+      sourceEnabled({ ...listed, enabledSignOff: { production: { ...signOff, date: "soon" } } }, "production"),
+    ).toBe(false);
+    // A source with no switch (SF Bay Ferry) needs none.
+    expect(sourceEnabled(sb, "production")).toBe(true);
+    expect(sourceEnabled(sb, undefined)).toBe(true);
   });
 });
 
@@ -515,8 +634,13 @@ describe("standing schedule: a lapsed feed calendar blocks nothing, and says wha
     expect(ggIds(s, "2027-01-11")).toEqual([]);
     expect(day(s, "2027-01-11").carriedForward).toBeUndefined();
     expect(s.meta.warnings).toContain(
-      "goldengateferry: the feed's calendar ends 2026-12-12; 2026-12-13..2027-01-10 repeat its standing weekly pattern (carried forward, holidays from the region config)",
+      "goldengateferry: the feed's own dates end 2026-12-12; 2026-12-13..2027-01-10 repeat its standing weekly pattern (carried forward, holidays from the region config)",
     );
+    // The import says which calendar rows it repeats.
+    expect(s.meta.warnings).toContain(
+      "[goldengateferry] carried forward 2026-12-13..2027-01-10: calendar.txt service(s) FX-FWKND (2026-11-22..2026-12-12), FX-FWKDY (2026-11-23..2026-12-11)",
+    );
+    expect(s.meta.warnings.filter((w) => w.includes("not carried forward"))).toEqual([]);
     // Only the operator carried forward is listed, never SF Bay Ferry.
     expect(new Set(s.days.flatMap((d) => d.carriedForward ?? []))).toEqual(new Set(["goldengateferry"]));
   });
@@ -595,6 +719,174 @@ describe("standing schedule: a lapsed feed calendar blocks nothing, and says wha
     const none = await run({ gg: { ...gg, standingSchedule: undefined } });
     expect(ggOp(none).carriedForwardFrom).toBeNull();
     expect(ggIds(none, "2026-12-13")).toEqual([]);
+  });
+
+  it("a short row in the feed's last week is an event, never the standing pattern", async () => {
+    // The reviewer's probe: the regular rows plus a one-week row (an event or a
+    // special week) that is still running when the calendar ends. Its trip must
+    // not be invented on every carried weekday.
+    const special = (start: string) => {
+      const withRow: Record<string, string> = {
+        ...ggFeed(),
+        "calendar.txt": ggFeed()["calendar.txt"]!.trimEnd() + `\r\nFX-SPECIAL,1,1,1,1,1,0,0,${start},20261211\r\n`,
+      };
+      return {
+        ...withRow,
+        "trips.txt": withRow["trips.txt"]!.replace("FXTB-271,FX-FWKDY,tib-0653,", "FXTB-271,FX-SPECIAL,tib-0653,"),
+      };
+    };
+    expect(ggFeed()["trips.txt"]).toContain("FXTB-271,FX-FWKDY,tib-0653,");
+    const rest = WEEKDAY.filter((id) => id !== "gg:tib-0653");
+    const s = await run({ files: special("20261207") });
+    // In its own week the special runs, on the feed's word.
+    expect(ggIds(s, "2026-12-08")).toEqual(WEEKDAY);
+    expect(ggIds(s, "2026-12-04")).toEqual(rest);
+    // Carried dates repeat the regular rows only.
+    for (const date of ["2026-12-14", "2026-12-15", "2026-12-24", "2027-01-05", "2027-01-08"])
+      expect(ggIds(s, date), date).toEqual(rest);
+    expect(s.days.filter((d) => d.date >= "2026-12-13").flatMap((d) => d.trips.map((t) => t.tripId))).not.toContain(
+      "gg:tib-0653",
+    );
+    expect(s.meta.warnings).toContain(
+      "[goldengateferry] carried forward 2026-12-13..2027-01-10: calendar.txt service(s) FX-FWKND (2026-11-22..2026-12-12), FX-FWKDY (2026-11-23..2026-12-11)",
+    );
+    expect(s.meta.warnings).toContain(
+      `[goldengateferry] not carried forward: calendar.txt service(s) FX-SPECIAL (2026-12-07..2026-12-11) run in the feed's last week (to 2026-12-12) but not through its last ${STANDING_MIN_RUN_DAYS} days, so they read as an event or a special week`,
+    );
+    // Two weeks is still a special; a row that ran on each of its weekdays for
+    // the last three weeks is part of the schedule.
+    expect(ggIds(await run({ files: special("20261130") }), "2026-12-15")).toEqual(rest);
+    expect(ggIds(await run({ files: special("20261123") }), "2026-12-15")).toEqual(WEEKDAY);
+    expect(STANDING_MIN_RUN_DAYS).toBe(21);
+  });
+
+  it("a feed_info that ends before calendar.txt: the feed's calendar and exceptions decide up to its last date", async () => {
+    // The reviewer's probe, on the fixture's dates: calendar.txt runs to
+    // 2026-12-31, calendar_dates removes 2026-12-24, feed_info ends 2026-12-20.
+    // Carrying must not start on 12-21 and publish the 24th as a service day.
+    const base = editTable(ggFeed(), "calendar.txt", (l) =>
+      l.replace("20261212", "20261231").replace("20261211", "20261231"),
+    );
+    const files = {
+      ...base,
+      "calendar_dates.txt": base["calendar_dates.txt"]!.trimEnd() + "\r\nFX-FWKDY,20261224,2\r\n",
+      "feed_info.txt":
+        "feed_publisher_name,feed_publisher_url,feed_lang,feed_start_date,feed_end_date,feed_version\r\n" +
+        "WhenBoat test feed — synthetic,https://whenboat.example,en,20261122,20261220,fx-1\r\n",
+    };
+    const s = await run({ files });
+    expect(ggOp(s)).toMatchObject({
+      coverage: { start: "2026-11-22", end: "2027-01-11" },
+      carriedForwardFrom: "2027-01-01",
+    });
+    expect(ggIds(s, "2026-12-23")).toEqual(WEEKDAY);
+    expect(ggIds(s, "2026-12-24")).toEqual([]);
+    expect(day(s, "2026-12-24").carriedForward).toBeUndefined();
+    expect(day(s, "2026-12-31").carriedForward).toBeUndefined();
+    expect(day(s, "2027-01-04").carriedForward).toEqual(["goldengateferry"]);
+    expect(ggIds(s, "2027-01-04")).toEqual(WEEKDAY);
+    expect(s.meta.warnings).toContain(
+      "goldengateferry: the feed's own dates end 2026-12-31; 2027-01-01..2027-01-10 repeat its standing weekly pattern (carried forward, holidays from the region config)",
+    );
+    // With `through` inside the calendar there is nothing to carry, and the feed still decides.
+    const short = await run({
+      files,
+      gg: { ...gg, standingSchedule: { ...gg.standingSchedule!, through: "2026-12-27" } },
+    });
+    expect(ggOp(short)).toMatchObject({ coverage: { end: "2026-12-28" }, carriedForwardFrom: null });
+    expect(ggIds(short, "2026-12-24")).toEqual([]);
+    // A feed_info that ends after the calendar: carrying starts after feed_info's end.
+    const late = await run({
+      files: { ...ggFeed(), "feed_info.txt": files["feed_info.txt"] },
+    });
+    expect(ggOp(late).carriedForwardFrom).toBe("2026-12-21");
+    expect(ggIds(late, "2026-12-14")).toEqual([]);
+    expect(ggIds(late, "2026-12-21")).toEqual(WEEKDAY);
+  });
+
+  it("the standing-schedule config is checked: `through` stays close to the check, and no holiday in range is unlisted", () => {
+    for (const src of sfbay.sources) {
+      const st = src.standingSchedule;
+      if (!st) continue;
+      // Nothing is carried further than six weeks past the day someone read the card.
+      expect(daysBetween(st.checked, st.through), `${src.id}: through vs checked`).toBeLessThanOrEqual(45);
+      expect(st.through >= st.checked, src.id).toBe(true);
+      // Every weekday holiday (and observed day) up to `through` is in the
+      // list, as none, weekend or weekday, so each one was looked at.
+      const listed = new Set(st.holidays.map((h) => h.date));
+      const missing = usHolidaysBetween(st.checked, st.through).filter(
+        (h) => isoWeekday(h.date) <= 5 && !listed.has(h.date),
+      );
+      expect(missing, `${src.id}: holidays the standing schedule doesn't mention`).toEqual([]);
+      for (const h of st.holidays) expect(h.date <= st.through, `${src.id} ${h.date}`).toBe(true);
+    }
+    // The check has teeth: moving `through` to March without touching the holidays is caught.
+    const st = gg.standingSchedule!;
+    const listed = new Set(st.holidays.map((h) => h.date));
+    expect(
+      usHolidaysBetween(st.checked, "2027-03-01")
+        .filter((h) => isoWeekday(h.date) <= 5 && !listed.has(h.date))
+        .map((h) => `${h.date} ${h.name}`),
+    ).toEqual(["2027-01-18 Martin Luther King Jr. Day", "2027-02-15 Presidents' Day"]);
+    expect(daysBetween(st.checked, "2027-03-01")).toBeGreaterThan(45);
+  });
+
+  it("the import warns about a carried weekday holiday the config doesn't list", async () => {
+    // The reviewer's probe: `through` moved to 2027-03-01, holidays untouched.
+    const moved: SourceConfig = { ...gg, standingSchedule: { ...gg.standingSchedule!, through: "2027-03-01" } };
+    const s = await run({ gg: moved });
+    expect(s.meta.warnings.filter((w) => w.includes("holiday list doesn't mention"))).toEqual([
+      "[goldengateferry] carried forward 2027-01-18 is Martin Luther King Jr. Day, which the region config's holiday list doesn't mention; it repeats the ordinary weekday pattern",
+      "[goldengateferry] carried forward 2027-02-15 is Presidents' Day, which the region config's holiday list doesn't mention; it repeats the ordinary weekday pattern",
+    ]);
+    // Only a warning: the owner's list decides what runs.
+    expect(ggIds(s, "2027-02-15")).toEqual(WEEKDAY);
+    const listed: SourceConfig = {
+      ...moved,
+      standingSchedule: {
+        ...moved.standingSchedule!,
+        holidays: [
+          ...moved.standingSchedule!.holidays,
+          { date: "2027-01-18", name: "Martin Luther King Jr. Day", runs: "weekday" },
+          { date: "2027-02-15", name: "Presidents' Day", runs: "weekend" },
+        ],
+      },
+    };
+    const t = await run({ gg: listed });
+    expect(t.meta.warnings.filter((w) => w.includes("holiday list doesn't mention"))).toEqual([]);
+    expect(ggIds(t, "2027-02-15")).toEqual(WEEKEND);
+    // The real config, today's range: nothing to warn about.
+    expect((await run()).meta.warnings.filter((w) => w.includes("holiday list doesn't mention"))).toEqual([]);
+  });
+
+  it("US holidays: fixed dates with their observed weekday, and the Monday and Thursday rules", () => {
+    const names = (a: string, b: string) => usHolidaysBetween(a, b).map((h) => `${h.date} ${h.name}`);
+    expect(names("2026-11-01", "2027-02-28")).toEqual([
+      "2026-11-11 Veterans Day",
+      "2026-11-26 Thanksgiving Day",
+      "2026-11-27 Day after Thanksgiving",
+      "2026-12-25 Christmas Day",
+      "2027-01-01 New Year's Day",
+      "2027-01-18 Martin Luther King Jr. Day",
+      "2027-02-15 Presidents' Day",
+    ]);
+    expect(names("2027-05-01", "2027-10-31")).toEqual([
+      "2027-05-31 Memorial Day",
+      "2027-06-18 Juneteenth (observed)",
+      "2027-06-19 Juneteenth",
+      "2027-07-04 Independence Day",
+      "2027-07-05 Independence Day (observed)",
+      "2027-09-06 Labor Day",
+      "2027-10-11 Columbus Day / Indigenous Peoples' Day",
+    ]);
+    // New Year's Day 2028 is a Saturday, observed on Friday 2027-12-31.
+    expect(names("2027-12-24", "2028-01-01")).toEqual([
+      "2027-12-24 Christmas Day (observed)",
+      "2027-12-25 Christmas Day",
+      "2027-12-31 New Year's Day (observed)",
+      "2028-01-01 New Year's Day",
+    ]);
+    expect(addDays("2026-09-07", 0)).toBe(usHolidaysBetween("2026-09-01", "2026-09-30")[0]!.date); // Labor Day 2026
   });
 
   it("extending `through` in the config is published at the next run, though no feed changed", async () => {
@@ -698,6 +990,57 @@ describe("terminals: the shared Ferry Building, restricted pairs, multi-stop tri
     expect(day(s, "2026-12-07").trips.filter((t) => t.tripId.includes("+"))).toEqual(
       day(s, "2026-12-07").trips.filter((t) => t.operator === "sfbayferry" && t.tripId.includes("+")),
     );
+  });
+});
+
+describe("a shared terminal keeps the link its first operator gave it", () => {
+  const SB_URL = "https://sfbay.example/downtown-san-francisco-ferry-terminal/";
+  const sbWithUrl: SourceConfig = {
+    ...sb,
+    terminals: { ...sb.terminals, "7201": { ...sb.terminals["7201"]!, url: SB_URL } },
+  };
+  const at = new Date(NOW).toISOString();
+  const two = (first: SourceConfig, second: SourceConfig) =>
+    importFeeds({
+      region: { ...sfbay, sources: [first, second] },
+      sources: [
+        { config: first, bytes: zipFeed(loadFeed("demo")), url: null, fetchedAt: at },
+        { config: second, bytes: zipFeed(ggFeed()), url: null, fetchedAt: at },
+      ],
+      now: NOW,
+    });
+
+  it("turning Golden Gate on doesn't take the Ferry Building's link away from existing clients", async () => {
+    const alone = await importFeeds({
+      region: { ...sfbay, sources: [sbWithUrl] },
+      sources: [{ config: sbWithUrl, bytes: zipFeed(loadFeed("demo")), url: null, fetchedAt: at }],
+      now: NOW,
+    });
+    expect(terminal(alone, "sf-ferry-building").url).toBe(SB_URL);
+    const s = await two(sbWithUrl, gg);
+    expect(terminal(s, "sf-ferry-building")).toMatchObject({
+      operator: "sfbayferry",
+      operators: ["sfbayferry", "goldengateferry"],
+      url: SB_URL,
+    });
+    // Every SF Bay Ferry terminal's url is what it was alone.
+    for (const t of alone.catalog.terminals) expect(terminal(s, t.id).url, t.id).toBe(t.url);
+  });
+
+  it("the link is the first operator's own: the second operator's page never replaces it or fills it in", async () => {
+    const ggWithUrl: SourceConfig = {
+      ...gg,
+      terminals: {
+        ...gg.terminals,
+        SFFT: { ...gg.terminals.SFFT!, url: "https://gg.example/sf" },
+        LFT: { ...gg.terminals.LFT!, url: "https://gg.example/larkspur" },
+      },
+    };
+    const s = await two(sbWithUrl, ggWithUrl);
+    expect(terminal(s, "sf-ferry-building").url).toBe(SB_URL);
+    expect(terminal(s, "larkspur").url).toBe("https://gg.example/larkspur");
+    // SF Bay Ferry gives no link: the shared terminal has none, as it had alone.
+    expect(terminal(await two(sb, ggWithUrl), "sf-ferry-building").url).toBeNull();
   });
 });
 
@@ -922,6 +1265,43 @@ describe("serving two operators", () => {
       "notCovered",
       "service",
     ]);
+  });
+
+  it("/departures: a Golden Gate pair never borrows SF Bay Ferry's realtime status or alerts", async () => {
+    const store = await published();
+    const now = MON_1650 + 4 * 60_000;
+    const up = fake511({ tu: () => "cancellation", alerts: () => "alerts" });
+    expect((await pollRealtime(store, both, { apiKey: "k", now: () => now, fetch: up.fetch })).status).toBe("updated");
+    const doc = (await getJSON<RealtimeDoc>(store, keys.realtime("sfbay")))!.value;
+    // The stored document has alerts that would reach any board: one with no
+    // route or terminal, or one naming the shared terminal.
+    expect(
+      doc.alerts.some(
+        (a) => (a.routes.length === 0 && a.terminals.length === 0) || a.terminals.includes("sf-ferry-building"),
+      ),
+    ).toBe(true);
+    for (const [from, to] of [
+      ["sf-ferry-building", "larkspur"],
+      ["larkspur", "sf-ferry-building"],
+      ["sausalito", "sf-ferry-building"],
+    ] as const) {
+      const b = await board(store, from, to, "2026-12-07", 1, now);
+      expect(b.realtime, `${from}>${to}`).toEqual({ status: "none", observedAt: null, fetchedAt: null });
+      expect(b.alerts, `${from}>${to}`).toEqual([]);
+      expect(b.sailings.length).toBeGreaterThan(0);
+      for (const x of b.sailings) {
+        expect(x.status).toBe("scheduled");
+        expect(x.predictedDeparture).toBeNull();
+        expect(x.alertIds).toEqual([]);
+      }
+    }
+    // SF Bay Ferry's own pairs read exactly as before: fresh, with its alerts and its cancellation.
+    const sf = await board(store, "sf-ferry-building", "harbor-bay", "2026-12-07", 1, now);
+    expect(sf.realtime.status).toBe("fresh");
+    expect(sf.alerts.length).toBeGreaterThan(0);
+    const hb = await board(store, "harbor-bay", "sf-ferry-building", "2026-12-07", 1, now);
+    expect(hb.realtime.status).toBe("fresh");
+    expect([...sf.sailings, ...hb.sailings].some((x) => x.status === "cancelled")).toBe(true);
   });
 
   it("realtime: SF Bay Ferry's updates still join on bare ids, and none lands on a Golden Gate trip", async () => {

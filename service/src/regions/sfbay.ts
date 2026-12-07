@@ -90,8 +90,11 @@ export const sfbay: RegionConfig = {
       routeTypes: [4],
       // 511 is never a source for Golden Gate.
       realtime: null,
-      // Off everywhere but local development until the owner adds "staging"
-      // and then "production" (docs/data-pipeline.md "Sources a deployment sees").
+      // Off everywhere but local development. Staging and production each need
+      // the name here AND the owner's `enabledSignOff` entry for it, written
+      // only once every "Before production" item in docs/data-pipeline.md is
+      // built or accepted (old clients read the union coverage as every
+      // pair's). test/unit/operators.test.ts fails on one without the other.
       enabledIn: ["development"],
       terminals: {
         // Shared with SF Bay Ferry's 7201: one terminal, both operators' gates

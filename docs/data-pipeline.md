@@ -5,14 +5,14 @@ API. Code: [`service/src/lib/`](../service/src/lib/) (runtime-neutral, runs in
 Workers and Node). Operating it: [operations.md](operations.md).
 
 ```
-operator GTFS ZIP ──(twice daily)──► importer ──► R2 regions/{r}/versions/{v}/…  ──► current.json (CAS)
+operator GTFS ZIP ──(daily)──► importer ──► R2 regions/{r}/versions/{v}/…  ──► current.json (CAS)
 511 GTFS-RT ──(every 3 min, service hours, production token only)──► normalizer ──► regions/{r}/realtime.json
                                                          whenboat-api reads R2 only ──► clients
 ```
 
 ## Static import (`lib/gtfs`, `lib/pipeline/static-import.ts`)
 
-1. **Fetch** each source's `feed.url` (the sources this deployment sees, "Several operators" below) with `If-None-Match`/`If-Modified-Since` from `state/static-fetch.json` and `User-Agent: WhenBoat-ingest/1 (+https://whenboat.com)` (the site host is checked against the clients' in `test/unit/config.test.ts`); body capped at `feed.maxBytes` (5 MB for SF Bay Ferry, ZIP is ~31 KB). 304, or identical SHA-256, ends the run with zero snapshot writes, unless the importer version or the region's source config changed since the last finished run (a fingerprint in `state/static-fetch.json`): then every source is fetched and imported again.
+1. **Fetch** each source's `feed.url` (the sources this deployment sees, "Several operators" below) with `If-None-Match`/`If-Modified-Since` from `state/static-fetch.json` and `User-Agent: WhenBoat-ingest/1 (+https://whenboat.com)` (the site host is checked against the clients' in `test/unit/config.test.ts`); body capped at `feed.maxBytes` (5 MB for SF Bay Ferry, ZIP is ~31 KB). 304, or identical SHA-256, ends the run with zero snapshot writes, unless the importer version or the region's source config changed since the last finished run (a fingerprint in `state/static-fetch.json`): then every source is fetched and imported again. State written before the fingerprint existed counts as changed, so the first run after it shipped imports once more; for SF Bay Ferry that import gives the version already published and writes only the state file ("Versions are content-derived").
 2. **Unzip** (fflate) only `agency, stops, routes, trips, stop_times, calendar, calendar_dates, feed_info`, plus `frequencies` so step 3 can refuse it; sizes are checked from the central directory before inflating (64 MB per table, 96 MB total). fflate inflates into a buffer of exactly the declared size and never checks CRCs, so an understated size would silently drop rows (e.g. a holiday removal). Every extracted table is therefore checked against the CRC-32 stored in the central directory; a mismatch rejects the import (`zip` issue).
 3. **Filter** a source that lists `routeTypes` down to those routes ("Route filter" below), then **parse + validate**, collecting every problem, then reject the whole import if any exist: required files/columns, primary-key duplicates, foreign keys (trip→route/service, stop_time→trip/stop, stop→parent), `H:MM:SS` times (hours may exceed 23), unique stop_sequence, times never going backwards, first/last stop timed, ≥ 2 stops per trip, agency zone = region zone, and at least one service date on or after today. **Frequency-based trips are refused**: a `frequencies.txt` with any row rejects the import (`unsupported`, one issue per row naming the trip), because its trip's `stop_times` are a template repeated every `headway_secs`, and reading them as plain stop times would publish one invented departure in place of the whole period. A `frequencies.txt` with only a header is accepted and changes nothing (it isn't part of the version hash); one missing a required column is rejected, since we couldn't tell which trips are templates.
 4. **Expand services** per date from `calendar.txt` (optional) plus `calendar_dates.txt` adds/removes. A source with a standing schedule is carried past its calendar's end ("Standing schedules" below).
@@ -21,7 +21,7 @@ operator GTFS ZIP ──(twice daily)──► importer ──► R2 regions/{r}
 7. **Join stay-aboard runs** (importer 3, below): add a two-stop through trip for each ride across a configured junction.
 8. **Emit** one `DayFile` per covered date (`service`/`noService`), the terminal catalog (`destinations` = terminals you can board at and later alight at on the same trip, through trips included) and `version.json` (provenance). Each day-file stop keeps its GTFS `stop_sequence` as `stopSequence` (importer 2+), so realtime updates can name a stop by sequence. Through-trip stops have none.
 
-Coverage is per source: `feed_info` start..end, else the span of `calendar.txt`, else the span of all service dates. The region's coverage is the union of its sources', capped at 400 days (longer feeds are windowed from a month before "now"). See "Coverage" below.
+Coverage is per source: `feed_info` start..end; else, for a source with a route filter or a standing schedule, the span of `calendar.txt`; else the span of all service dates. The region's coverage is the union of its sources', capped at 400 days (longer feeds are windowed from a month before "now"). See "Coverage" below.
 Upstream `tripId`/`stopId`/`routeId` are kept verbatim, under the source's `idPrefix` (none for SF Bay Ferry, `gg:` for Golden Gate Ferry), so a bad sailing traces to version → service date → trip, and `version.json` maps the version to feed URL, `feed_version`, ZIP SHA-256, publisher and `fetchedAt`.
 
 ### Stay-aboard through trips
@@ -51,7 +51,9 @@ On the real feed (2026-12-06) the rule adds 13 weekend trips, all SF → Oakland
 
 ### Versions are content-derived
 
-`version = <prefix>-<feed_version>-<first 8 hex of SHA-256>` (e.g. `sb-2026-12-04-31757574`) where the hash covers the source tables (after the route filter, for a source that has one), the region's terminal mapping, each source's id prefix, route types, restricted pairs, standing schedule and coverage caps, each source's coverage, and `IMPORTER_VERSION`. A version built from several sources is `<region>-<first 8 hex>`. Identical inputs give the identical version, and publishing an existing version is a no-op with **zero writes**. Bump `IMPORTER_VERSION` (`lib/gtfs/import.ts`) whenever the same input would produce different output.
+`version = <prefix>-<feed_version>-<first 8 hex of SHA-256>` (e.g. `sb-2026-12-04-31757574`) where the hash covers the source tables (after the route filter, for a source that has one), the region's terminal mapping and stay-aboard junctions, the region coverage and the importer version. A snapshot that uses anything importer 4 added (several sources, or a source with an id prefix, route types, restricted pairs, a standing schedule or coverage caps) also hashes those settings and each source's own coverage and carried-forward date, and is stamped importer `4`. A version built from several sources is `<region>-<first 8 hex>`.
+
+**A single source with none of those options is still importer `3`**: the same hash input byte for byte, the same output, the same version id as before a second operator could be configured (`usesOperatorOptions` in `lib/gtfs/import.ts`). That is SF Bay Ferry in production, so shipping the multi-operator code republishes nothing: the real 2026-12-04 feed is `sb-2026-12-04-e226a46c` under both main's importer and this one (checked 2026-12-06 on a saved copy of the ZIP). `test/unit/import.test.ts` pins the ids main gave for seven fixture feeds (`sb-demo-1-1f3f92ce`, `sb-sa-1-60f682a8`, …); never update those to make a change pass. Identical inputs give the identical version, and publishing an existing version is a no-op with **zero writes**. Bump `IMPORTER_VERSION` (`lib/gtfs/import.ts`) whenever the same input would produce different output.
 
 ### Publishing (`lib/publish/publish.ts`)
 
@@ -84,7 +86,7 @@ state/realtime-511.json                      shared 511 call budget/backoff
 
 ## Several operators in one region
 
-Built in the service on 2026-12-06 (`IMPORTER_VERSION` 4) for Golden Gate Ferry, the second source in `sfbay`. **It is off in production and staging**: nothing a deployed Worker or the scheduled import does changes until the owner turns it on (below). Not built yet: the engines' per-operator rules in the apps and on the web board, the travel table for the new terminals, and the items under "Deferred". Tests: `service/test/unit/operators.test.ts` (hand-written inputs; the feed fixture is `fixtures/feeds/golden-gate`) and `golden-gate-feed.test.ts` (the District's real ZIP from a local copy, skipped without one).
+Built in the service on 2026-12-06 (`IMPORTER_VERSION` 4) for Golden Gate Ferry, the second source in `sfbay`. **It is off in production and staging**: nothing a deployed Worker or the scheduled import does changes until the owner turns it on (below). That includes SF Bay Ferry's published version id, which stays what main's importer gives ("Versions are content-derived"). Not built yet: the engines' per-operator rules in the apps and on the web board, the travel table for the new terminals, and the items under "Deferred". Tests: `service/test/unit/operators.test.ts` (hand-written inputs; the feed fixture is `fixtures/feeds/golden-gate`) and `golden-gate-feed.test.ts` (the District's real ZIP from a local copy, skipped without one).
 
 Owner decision, 2026-12-06: Golden Gate Ferry is a go. The District is a public agency with public timetables, and its name is used only to say whose times these are. Data comes from the District's own feed (`https://realtime.goldengate.org/gtfsstatic/GTFSTransitData.zip`), never 511. The attribution is "Timetable data from Golden Gate Ferry." No logos. The feed publishes no license (`license: null`).
 
@@ -94,10 +96,11 @@ Owner decision, 2026-12-06: Golden Gate Ferry is a go. The District is a public 
 
 - It is applied in one place, `regionFor` in `service/src/regions/index.ts`, which `regionById(id, environment)` and `enabledRegions(list, environment)` call. Nothing downstream ever sees a source that is off: the static import doesn't fetch it, the poller doesn't count it, the manifest and `/health` don't name it, the advisory CLI doesn't accept its slugs.
 - Without an environment, only sources enabled everywhere are kept (fail closed).
+- **Staging and production also need the owner's sign-off**: `SourceConfig.enabledSignOff[<environment>]` (`{ date, by: "owner", note }`). A deployment named in `enabledIn` without one still doesn't see the source (`sourceEnabled`), and `operators.test.ts` fails. So turning an operator on for riders is never a one-word edit, and an agent never writes a sign-off. Local development needs none.
 - The API and the ingest Worker pass their `ENVIRONMENT`. `tools/import.ts` passes `--env` (GitHub Actions runs it with `--env production`) and treats a run without `--env` as local development. `tools/bundle-snapshot.ts` always uses the production view, so the apps bundle only what production serves. `tools/advisory.ts` uses its `--env` (`local` is development).
 - A disabled source changes nothing: `sfbay` in production is the same object tree as `sfbay` without the Golden Gate entry, and a publish with it gives byte-identical `realtime.json`, catalog, day files and manifest (`operators.test.ts` "end to end").
 
-**To turn Golden Gate on** (owner): add `"staging"`, then `"production"`, to `enabledIn` in `service/src/regions/sfbay.ts` and deploy both Workers. The next scheduled import sees a changed source config and imports again even though no feed changed (`state/static-fetch.json` keeps a fingerprint of the importer version and the source configs). Read "Before production" below first.
+**To turn Golden Gate on** (owner, and only after "Before production" below): add `"staging"`, then `"production"`, to `enabledIn` in `service/src/regions/sfbay.ts`, each with its `enabledSignOff` entry saying what was checked, and deploy both Workers. The next scheduled import sees a changed source config and imports again even though no feed changed (`state/static-fetch.json` keeps a fingerprint of the importer version and the source configs). Read "Before production" below first.
 
 ### Route filter
 
@@ -123,8 +126,8 @@ A source without `routeTypes` is imported whole, as before.
 Each operator has its own `[start, end)`:
 
 1. `feed_info`'s dates when it gives both (SF Bay Ferry).
-2. Otherwise the span of the kept `calendar.txt` rows (Golden Gate has no `feed_info`). A `calendar_dates.txt` addition outside that span is dropped with a warning. Otherwise one event special dated a month after the regular calendars would stretch coverage over weeks the feed says nothing about, and every regular pair would read "no boats" there.
-3. A feed with no `calendar.txt` rows keeps the old rule, the span of its dates.
+2. Otherwise, for a source with `routeTypes` or a `standingSchedule` (Golden Gate, which has no `feed_info`), the span of the kept `calendar.txt` rows. A `calendar_dates.txt` addition outside that span is dropped with a warning. Otherwise one event special dated a month after the regular calendars would stretch coverage over weeks the feed says nothing about, and every regular pair would read "no boats" there.
+3. Every other source, and a feed with no `calendar.txt` rows, keeps the old rule: the span of all its service dates, additions included. SF Bay Ferry is unchanged if it ever drops `feed_info`.
 4. A standing schedule may carry it further (next section). A coverage cap may end it early.
 
 `schedule.coverage` is the **union**: earliest start to latest end. Before this it was the intersection, and today's Golden Gate feed (ending 2026-12-12) would have cut every SF Bay Ferry pair on 2026-12-13 instead of 2027-03-01 (the research's probe of both real feeds). Day files are written for every date of the union; a date gets an operator's trips only inside that operator's own range, and `DayFile.status` stays region-wide.
@@ -143,10 +146,10 @@ Golden Gate runs a set schedule, printed on a card and changed a few times a yea
 
 **Rule.** A source with `standingSchedule` keeps publishing after its feed's calendar ends, until a newer feed takes over:
 
-1. **What is carried.** The `calendar.txt` rows still running in the feed's last seven days, each on the weekdays it lists. A row that ended earlier is a season that is over and is not carried. A service that exists only in `calendar_dates.txt` (an event) is never carried, and neither is any `calendar_dates` exception. Trips, times, stops and ids are the feed's, unchanged.
-2. **From when.** `carriedForwardFrom` is the day after the feed's coverage ends. Every earlier date is the feed's own calendar, exceptions included, and nothing in the config changes it.
+1. **What is carried.** The `calendar.txt` rows still running in the feed's last seven days that also ran on every one of their weekdays through its last 21 days (`STANDING_MIN_RUN_DAYS`), each on the weekdays it lists. A row that ended earlier is a season that is over and is not carried. A row that started inside those three weeks is an event or a special week (the District sells event ferries) and is not carried either: before this rule, a one-week row ending with the calendar was repeated on every carried weekday. The import warns with each carried `service_id` and each last-week row it did not carry. A service that exists only in `calendar_dates.txt` (an event) is never carried, and neither is any `calendar_dates` exception. Trips, times, stops and ids are the feed's, unchanged.
+2. **From when.** `carriedForwardFrom` is the day after the feed has nothing left to say: after `feed_info`'s end and after the last `calendar.txt` date, whichever is later. Every earlier date is the feed's own calendar, exceptions included, and nothing in the config changes it. So a `feed_info` that ends before `calendar.txt` does (the plan asks the District to add one) never hides a `calendar_dates` removal the feed still holds.
 3. **Until when.** `standingSchedule.through`, a date in the region config, inclusive. It is the last date for which the owner has checked the operator's printed schedule and holiday list. Nothing is carried past it, so carrying forward never runs on by itself: someone has to look at the card and move the date. A coverage cap still ends it earlier.
-4. **Holidays.** `standingSchedule.holidays` lists the operator's holidays up to `through`, each `none` (no boats), `weekend` (the Sunday pattern) or `weekday` (the date's own pattern, listed so the check is on record). They apply to carried-forward dates only. On a date the feed covers, the feed decides, and a `none` holiday on which the feed runs trips is an import warning.
+4. **Holidays.** `standingSchedule.holidays` lists the operator's holidays up to `through`, each `none` (no boats), `weekend` (the Sunday pattern) or `weekday` (the date's own pattern, listed so the check is on record). They apply to carried-forward dates only. On a date the feed covers, the feed decides, and a `none` holiday on which the feed runs trips is an import warning. The list is checked two ways (`lib/holidays.ts`: the US federal holidays, their observed weekdays and the Friday after Thanksgiving). `operators.test.ts` fails when `through` is more than 45 days after `checked`, or when a weekday holiday between `checked` and `through` is not in the list (list it as `weekday` if the operator runs its normal schedule). And the import warns for each carried weekday holiday the list doesn't mention. Neither changes what is published: the owner's list decides.
 5. **A newer feed wins.** Its dates are verified again, and only what lies past its end is carried.
 
 **How the data tells the two apart.** Carried-forward dates are never passed off as verified:
@@ -169,7 +172,7 @@ What riders are shown for a carried-forward date is not decided: the fields are 
 ### Terminals
 
 - Golden Gate's parents map to `larkspur`, `sausalito`, `tiburon` and `angel-island`, with curated names; the feed's stop names ("Tiburon-No Service to Angel Island") never reach the catalog.
-- **The Ferry Building is one terminal.** Golden Gate's parent `SFFT` maps to the existing `sf-ferry-building`, with SF Bay Ferry's `7201`. Its `operators` is `["sfbayferry", "goldengateferry"]`, `operator` stays the first, `url` is `null` (one operator's page says nothing of the other's boats), and `upstream.stopIds` holds both operators' gates (`72011`–`72013`, and `gg:43008` Gate B, `gg:43000` Gate C). Each day-file stop keeps its own `stopId`, so a gate label later needs no new data.
+- **The Ferry Building is one terminal.** Golden Gate's parent `SFFT` maps to the existing `sf-ferry-building`, with SF Bay Ferry's `7201`. Its `operators` is `["sfbayferry", "goldengateferry"]`, `operator` stays the first, `url` stays the first operator's page (SF Bay Ferry's, the link existing clients already show; a per-operator link would be a new additive field, not built), and `upstream.stopIds` holds both operators' gates (`72011`–`72013`, and `gg:43008` Gate B, `gg:43000` Gate C). Each day-file stop keeps its own `stopId`, so a gate label later needs no new data.
 - **Restricted pairs.** `SourceConfig.restrictedPairs` lists rides the GTFS allows but the operator doesn't sell. The feed's pickup and drop-off flags are all 0, and the restriction is only in two stop names. A restricted pair is left out of the catalog's `destinations`, and `/departures` drops that operator's trips for it (the same trips still serve the pairs that are sold). Day files are not changed, so a client must offer only listed destinations. Golden Gate's: Tiburon ↔ Angel Island (the operator's stop names), and Angel Island → Sausalito, Sausalito → Tiburon and Tiburon → Larkspur (the card prints no table for any ride between two Marin terminals; UNVERIFIED whether they are sold, restricted until the owner confirms).
 - **Multi-stop trips.** The "TRIA" trips are single GTFS trips and are imported as they are: loops that call at San Francisco twice (10:55 → Angel Island 11:25/11:35 → Tiburon 11:45/11:50 → 12:20), the 17:35 boat to Larkspur by way of Tiburon (arriving 18:50, after the 18:00 boat's 18:35), and the 19:15 to Tiburon by way of Sausalito. Dwell is kept as different arrival and departure times, including at three first stops. Golden Gate has no stay-aboard junction and none is inferred from its blocks.
 
@@ -184,21 +187,37 @@ Mismatches and oddities found:
 - The card gives no gate per sailing. The feed puts the 17:35 Larkspur boat at Gate B and the District's web table under "Gate C" (from the research; UNVERIFIED which is right). No gate is shown to riders today.
 - The card is dated April 13, 2026 and the feed's period starts September 13, 2026; the times are the same.
 
-### Twice a day
+### Once a day
 
-`.github/workflows/ingest.yml` now runs at 10:17 and 22:17 UTC. The second run picks up a feed an operator posts during the day. Unchanged bytes end a run with no snapshot writes. `STATIC_CRONS` in `src/ingest/run.ts` accepts both times for a Worker that imports by itself; `wrangler.ingest.jsonc` still lists only the first (see the comment there).
+The static import runs once a day, at 10:17 UTC (02:17 PST), after the last boat: `.github/workflows/ingest.yml`, `STATIC_CRON` in `src/ingest/run.ts` and `wrangler.ingest.jsonc` are what they were before Golden Gate. A second run at 22:17 UTC (14:17 PST) was tried on this branch and removed. A feed whose coverage starts tomorrow, imported in the afternoon, moves that operator's coverage start to tomorrow, so the rest of today's sailings read "Timetable expired". That applies to SF Bay Ferry too (its coverage comes from `feed_info`'s start), and with carry-forward built a lapsed Golden Gate calendar no longer needs a same-day pickup. Add the afternoon run only once the per-date merge below exists. `operators.test.ts` pins the single cron in all three places.
 
 ### Before production (owner)
 
-1. **Clients first.** Old clients read `schedule.coverage` as every pair's coverage. With Golden Gate on, that is the union: after Golden Gate's last date they would show "No boats" on its pairs instead of "Timetable expired", credit only SF Bay Ferry in the footnote, and show SF Bay Ferry's realtime status on Golden Gate boats. Builds already on TestFlight can't be changed. The plan's answer was a separate `/v2` path that old builds never read; it is **not built**. Either build it, or accept this for the builds in the field.
-2. **A new feed that starts tomorrow.** The District overwrites its ZIP in place, and has posted a feed the day before its period starts. Importing such a feed moves Golden Gate's coverage start to tomorrow, and the rest of today's Golden Gate boats read "Timetable expired" until midnight. The fix is to keep the previous good copy and take each date from the newest copy that covers it. **Not built.** Until it is, the 22:17 UTC run (14:17 PST) is the one that can do this before an evening commute.
+These gate `enabledSignOff` for staging and production. Each must be built, or accepted by the owner in the sign-off's note.
+
+1. **Clients first.** Old clients read `schedule.coverage` as every pair's coverage. With Golden Gate on, that is the union (2026-09-13 to 2027-03-01 with the feeds of 2026-12-06). So:
+   - from Golden Gate's last date (2027-01-11 today) the apps and the web board, which compute on the device from day files, would show "No boats" on its pairs instead of "Timetable expired" (invariant 4);
+   - they can't show the carried-forward mark, so 2026-12-13 to 2027-01-10 would read as verified;
+   - they credit only SF Bay Ferry in the footnote, and they take realtime status and alerts from `/realtime` and `/alerts` for the whole region (the service's own `/departures` is scoped, "Realtime per pair" below).
+
+   Builds already on TestFlight can't be changed. Either clients read `schedule.operators[]` first (and the old builds are gone or accepted), or the separate `/v2` path that old builds never read is built. It is **not built**.
+
+2. **A new feed that starts tomorrow.** The District overwrites its ZIP in place, and has posted a feed the day before its period starts. Importing such a feed moves Golden Gate's coverage start to tomorrow, and the rest of today's Golden Gate boats read "Timetable expired" until midnight. The 02:17 PST run does this only after the last boat; a manual daytime import or a second cron would do it before the evening commute. The fix is to keep the previous good copy and take each date from the newest copy that covers it (or, at the least, to keep the current version while it still covers today and the new feed doesn't). **Not built.**
 3. **One source failing fails the run.** A Golden Gate outage or a bad ZIP rejects the whole import, so SF Bay Ferry's updates wait too (the published version stays as it is). Keeping each source's last good copy in R2 fixes this. **Not built.**
+4. **`/health` with a standing schedule.** It turns `degraded` whenever any operator's range ends within 7 days or has ended, so with Golden Gate on it stays `degraded` from a week before `through` until someone moves it, whatever SF Bay Ferry's state. Decide whether the alerting should tell the two apart before an alert is wired to it. **Not built.**
+5. **The union for every other reader.** `GET /days/{date}` and the bundled snapshot answer for any date inside the union. A reader that doesn't apply the pair rule ("Coverage" above) has the problem in item 1.
+
+Client-visible changes for SF Bay Ferry once Golden Gate is on, all additive: `operators` on terminals, `operator` on trips, `schedule.operators[]`, extra `destinations` and `gg:` stop ids at the Ferry Building, and the multi-operator version id (`sfbay-<sha8>`). Its trips, ids, times and every terminal `url` are unchanged (compared on all 119 dates of the real feed, 2026-12-06).
+
+### Realtime per pair
+
+`/departures` gives a pair served only by operators without realtime (`schedule.operators[].realtime: false`, Golden Gate) realtime status `none`, no estimates and no operator alerts: the region's realtime document is not read for it at all. A Golden Gate board never says `fresh` because SF Bay Ferry's feed is, and never shows an SF Bay Ferry alert that names the Ferry Building or names nothing. Only a version that lists operators can tell, so a single-operator board is byte for byte what it was. `/realtime` and `/alerts` are still region-wide (item 1 above).
 
 ### Deferred
 
 - The `/v2` path, the two-copy per-date merge and last-good copies (above).
-- `operator` on realtime alerts, and scoping operator-wide alerts to that operator's pairs (an SF Bay Ferry alert with no route or stop still shows on every board).
-- `/departures` still takes `realtime.status` from the region's document, so a Golden Gate pair reads `fresh` when SF Bay Ferry's realtime is. No Golden Gate trip ever gets an estimate.
+- `operator` on realtime alerts and on `/alerts`, for the day two operators in a region both have realtime: until then every operator alert is SF Bay Ferry's, and "Realtime per pair" keeps them off Golden Gate boards. A pair both operators serve (there is none today) would still show every alert.
+- A per-operator terminal link (the Ferry Building's `url` is SF Bay Ferry's page).
 - Unmapped stops as errors for a source enabled in staging or production (they are warnings; the real-feed test fails on one).
 - A per-source license note in the bundle sidecar (`LICENSE_NOTE` still describes SF Bay Ferry only; bundles use the production view, so it is right today).
 - The feed-swap checks in `npm run test:feed` (it still downloads SF Bay Ferry only).
@@ -223,7 +242,7 @@ Cloudflare limits (developers.cloudflare.com/workers/platform/limits, checked 20
 
 **Decision.** The import needs ~20–90 ms of CPU and ~125 R2 operations, so it does **not** fit the Free plan (10 ms, 50 subrequests) and fits a Paid plan with roughly 1000× CPU headroom.
 
-- **Free plan (default, shipped):** the static import runs in GitHub Actions (`.github/workflows/ingest.yml`, 10:17 and 22:17 UTC) using `tools/import.ts --s3`, the same library, publishing over R2's S3 API with a bucket-scoped token. The ingest Worker keeps `STATIC_IMPORT_IN_WORKER = "false"` and only polls realtime (~4 ms CPU worst case — fits, but verify CPU time in Workers Logs on staging once a 511 token exists; cold isolates are slower).
+- **Free plan (default, shipped):** the static import runs in GitHub Actions (`.github/workflows/ingest.yml`, 10:17 UTC) using `tools/import.ts --s3`, the same library, publishing over R2's S3 API with a bucket-scoped token. The ingest Worker keeps `STATIC_IMPORT_IN_WORKER = "false"` and only polls realtime (~4 ms CPU worst case — fits, but verify CPU time in Workers Logs on staging once a 511 token exists; cold isolates are slower).
 - **Paid plan:** set `STATIC_IMPORT_IN_WORKER = "true"` for the env in `wrangler.ingest.jsonc` and disable `ingest.yml`. Nothing else changes.
 
 ## Realtime (`lib/realtime`)

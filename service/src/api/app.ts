@@ -362,7 +362,15 @@ async function departures(d: Data, r: RegionConfig, q: BoardQuery): Promise<Payl
           : day;
     }),
   );
-  const rt = await d.json<RealtimeDoc>(keys.realtime(r.id));
+  // Realtime belongs to an operator. A pair served only by operators without
+  // any gets none: no "fresh" borrowed from another operator's feed, and none
+  // of that operator's alerts. Only a version that lists operators can tell.
+  const ops = p.current.operators;
+  const noRealtime =
+    ops !== undefined &&
+    pairOperators.length > 0 &&
+    pairOperators.every((id) => ops.find((o) => o.id === id)?.realtime === false);
+  const rt = noRealtime ? null : await d.json<RealtimeDoc>(keys.realtime(r.id));
   const ref = (t: typeof from) => ({ id: t.id, name: t.name, shortName: t.shortName });
   const board = buildBoard({
     region: r.id,

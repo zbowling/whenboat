@@ -17,7 +17,26 @@ export interface ServiceCalendar {
   span: { first: string; last: string } | null;
   /** Earliest start and latest end over calendar.txt rows alone, or null if it has none. */
   rules: { first: string; last: string } | null;
+  /**
+   * The calendar.txt rows a standing schedule would carry past the calendar's
+   * end, and the rows still running in its last week that it would not.
+   */
+  standing: { carried: StandingRow[]; skipped: StandingRow[] };
 }
+
+export interface StandingRow {
+  serviceId: string;
+  start: string;
+  end: string;
+}
+
+/**
+ * A calendar.txt row is part of the standing weekly pattern only when it ran
+ * on every one of its weekdays through the calendar's last this-many days
+ * (three full weeks). A row that started later is an event or a special week
+ * (the operator sells event ferries), never the regular schedule.
+ */
+export const STANDING_MIN_RUN_DAYS = 21;
 
 export function serviceCalendar(feed: Feed, standing?: StandingRule): ServiceCalendar {
   const rules = feed.calendar ?? [];
@@ -41,10 +60,20 @@ export function serviceCalendar(feed: Feed, standing?: StandingRule): ServiceCal
       ? { first: firsts.reduce((a, b) => (b < a ? b : a)), last: lasts.reduce((a, b) => (b > a ? b : a)) }
       : null;
   // The standing weekly pattern: the calendar.txt rows still running in the
-  // feed's last seven days. A row that ended earlier (a season that is over)
-  // is never carried; neither is a service that exists only in calendar_dates.
+  // feed's last seven days that also ran on each of their weekdays through its
+  // last STANDING_MIN_RUN_DAYS. A row that ended earlier (a season that is over) is never carried;
+  // neither is a short row in the last week (an event, a special week), nor a
+  // service that exists only in calendar_dates.
   const lastWeek = ruleSpan ? addDays(ruleSpan.last, -6) : null;
-  const standingRules = lastWeek === null ? [] : rules.filter((r) => r.start <= r.end && r.end >= lastWeek);
+  const established = ruleSpan ? addDays(ruleSpan.last, 1 - STANDING_MIN_RUN_DAYS) : null;
+  const inLastWeek = lastWeek === null ? [] : rules.filter((r) => r.start <= r.end && r.end >= lastWeek);
+  const ranThroughout = (r: (typeof rules)[number]): boolean => {
+    if (established === null) return false;
+    for (let d = established; d < r.start; d = addDays(d, 1)) if (r.weekdays[isoWeekday(d) - 1]) return false;
+    return true;
+  };
+  const standingRules = inLastWeek.filter(ranThroughout);
+  const row = (r: (typeof rules)[number]): StandingRow => ({ serviceId: r.serviceId, start: r.start, end: r.end });
   for (const [date, d] of byDate) {
     if (d.added.length === 0) continue;
     firsts.push(date);
@@ -75,6 +104,10 @@ export function serviceCalendar(feed: Feed, standing?: StandingRule): ServiceCal
     },
     span: first !== null && last !== null ? { first, last } : null,
     rules: ruleSpan,
+    standing: {
+      carried: standingRules.map(row),
+      skipped: inLastWeek.filter((r) => !standingRules.includes(r)).map(row),
+    },
   };
 }
 
