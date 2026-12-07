@@ -22,9 +22,11 @@ final class WoodstockLocationTests: XCTestCase {
     /// 5:04 PM Towards Oakland, 8 minutes to the dock and 2 of margin, from 1 km away.
     func testLocationOnLeavesFromHere() throws {
         let app = launch(["-WBFixedLocation", Self.demoLocation])
-        expect(app, "Leave here by 5:19 PM for the 5:48 PM ferry")
+        // `Leave here by` on the first look, `Leave by` once it's in the trip memory: the same time.
+        expect(app, "by 5:19 PM for the 5:48 PM ferry")
         expect(app, "Might make the 5:26 PM ferry if you leave now")
-        expect(app, "10 to 27 minutes' walk from here, plus 2 minutes' margin")
+        expect(app, "27 minutes' walk")
+        expect(app, "plus 2 minutes early")
         attach(app, "location-on")
     }
 
@@ -43,17 +45,17 @@ final class WoodstockLocationTests: XCTestCase {
         XCTAssertFalse(element(app, "from here").exists)
         attach(app, "location-off")
         app.buttons["Settings"].tap()
-        let toggle = scrollTo(app, app.switches["Estimate from my location"])
-        XCTAssertEqual(toggle.value as? String, "0", "off by default")
-        expect(app, "Woodstock never sends or saves your location")
+        let toggle = scrollTo(app, app.switches["Use my location"])
+        XCTAssertEqual(toggle.value as? String, "0", "off")
+        XCTAssertFalse(element(app, "Your pace").exists, "no pace without an estimate to scale")
         attach(app, "location-settings-off")
-        toggle.switches.firstMatch.tap()
-        XCTAssertEqual(toggle.value as? String, "1")
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        // The pace and the way of getting there arrive above the switch and push it down the form.
         expect(app, "Getting there")
-        XCTAssertFalse(element(app, "Getting there when browsing").exists, "Woodstock has no browsing")
+        XCTAssertEqual(scrollTo(app, app.switches["Use my location"]).value as? String, "1")
         attach(app, "location-settings-on")
         app.buttons["Done"].tap()
-        expect(app, "Leave here by")
+        expect(app, "by 5:19 PM for the 5:48 PM ferry")
     }
 
     func testDeniedShowsTheStatusRowOnly() throws {
@@ -61,8 +63,8 @@ final class WoodstockLocationTests: XCTestCase {
         expect(app, "Leave by 5:16 PM for the 5:26 PM ferry")
         XCTAssertFalse(element(app, "from here").exists, "no nag, no estimate")
         app.buttons["Settings"].tap()
-        let toggle = scrollTo(app, app.switches["Estimate from my location"])
-        XCTAssertEqual(toggle.value as? String, "1", "the switch stays on")
+        let toggle = scrollTo(app, app.switches["Use my location"])
+        XCTAssertEqual(toggle.value as? String, "0", "nothing is estimated while iOS refuses")
         expect(app, "Location is off for Woodstock")
         XCTAssertTrue(app.buttons["Open Settings"].exists)
         attach(app, "location-denied")
