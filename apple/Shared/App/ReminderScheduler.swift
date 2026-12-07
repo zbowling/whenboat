@@ -107,7 +107,7 @@ final class ReminderScheduler {
         // Saved, then handed to the OS (`SavedReminders.arm`): a reconcile that
         // places a request for this key meanwhile places this one. A refused
         // request leaves the alert that was armed, armed (finding 6).
-        if let failure = await reminders.arm(reminder, in: queue, now: now) { return .failed(failure) }
+        if let failure = await reminders.arm(reminder, in: queue, clock: AppConfig.current.clock) { return .failed(failure) }
 
         let settings = await center.notificationSettings()
         if sound == .horn, settings.soundSetting != .enabled {
@@ -225,8 +225,11 @@ final class ReminderScheduler {
         for saved in snapshot {
             // Changed by the rider while this awaited the OS: theirs stands.
             guard !reminders.changed(since: start).contains(saved.key) else { continue }
-            let board = store.board(from: saved.from.id, to: saved.to.id, windowStart: saved.serviceDate, days: 2, now: now)
-            let out = ReminderPlanner.reconcile(saved, board: board, now: now, style: style)
+            // Its terminals as the timetable names them now: one armed before a
+            // rename is found on the new pair's board and re-keyed there.
+            let out = ReminderPlanner.reconcile(saved, following: store.terminals, now: now, style: style) {
+                store.board(from: $0, to: $1, windowStart: saved.serviceDate, days: 2, now: now)
+            }
             await carryOut(out, for: saved, pass: &pass, now: now, lost: !pending.contains(saved.key), allowed: allowed)
         }
         // The rider's changes since the snapshot win, and a reminder armed
@@ -241,7 +244,7 @@ final class ReminderScheduler {
         // while its request awaited the OS is placed again as saved (`SavedReminders.settle`).
         if allowed {
             await reminders.resubmit(
-                merged, now: now, withdraw: { self.queue.remove($0) },
+                merged, clock: AppConfig.current.clock, withdraw: { self.queue.remove($0) },
                 place: { r in _ = await self.schedule(r, trigger: .at(r.fireAt, zone: r.timeZone)) })
         }
         if !allowed, !pass.outcome.isEmpty {
@@ -388,8 +391,9 @@ final class ReminderScheduler {
     func deliver(key: String, carried: ArmedReminder?, store: SnapshotStore, now: Date, style: ClockStyle) -> Delivery {
         if key.hasPrefix(HeadsUpPlanner.identifierPrefix) { return .present(nil) }
         guard let saved = ReminderPlanner.delivered(key, armed: armed, carried: carried) else { return .present(nil) }
-        let board = store.board(from: saved.from.id, to: saved.to.id, windowStart: saved.serviceDate, days: 2, now: now)
-        let out = ReminderPlanner.deliver(saved, board: board, now: now, style: style)
+        let out = ReminderPlanner.deliver(saved, following: store.terminals, now: now, style: style) {
+            store.board(from: $0, to: $1, windowStart: saved.serviceDate, days: 2, now: now)
+        }
         let r = out.rekey.map(saved.rekeyed) ?? saved
         switch out.action {
         case .show:

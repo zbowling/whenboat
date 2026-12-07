@@ -66,8 +66,12 @@ struct TimetableView: View {
 
     private func list(_ s: ClockState) -> some View {
         let rows = s.rows(limit: nil, armed: model.armedKeys, alerts: model.armedAlerts, now: model.now)
-        // The boat you're on, first in its date's section until its timetable arrival.
-        let departed = SailingRowData.departed(s, now: model.now)
+        // The boat you're on, first in its date's section until its timetable
+        // arrival. In Woodstock too (which shows no arrival: the row reads
+        // `departed`, then its line): a rider who has just boarded the shuttle
+        // opens this list to see which Oakland ferry it meets (third review
+        // 2026-12-06; docs/domain/connections.md, "Departed rows").
+        let departed = s.departedRow(now: model.now)
         // The rows' connection lines by sailing id (only the shuttle towards Oakland has any).
         let connections = model.connections
         // Every row the list shows, the boat you're on included: its connection

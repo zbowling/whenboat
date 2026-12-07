@@ -41,11 +41,6 @@
 	<string>public.app-category.travel</string>
 	<key>LSUIElement</key>
 	<true/>
-	<key>NSAppTransportSecurity</key>
-	<dict>
-		<key>NSAllowsLocalNetworking</key>
-		<string>$(WB_ALLOW_LOCAL_NETWORKING)</string>
-	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>WhenBoat uses your location on this device to estimate how long it takes you to get to the terminal. WhenBoat never sends or saves your location.</string>
 	<key>NSSupportsLiveActivities</key>

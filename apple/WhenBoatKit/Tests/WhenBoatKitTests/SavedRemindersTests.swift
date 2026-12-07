@@ -10,6 +10,17 @@ import Testing
 // the app's process or the widget extension's) changes a reminder while this
 // one awaits the OS.
 
+/// A clock a test moves forward.
+final class TestTime: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: Date
+    init(_ value: Date) { self.value = value }
+    var now: Date {
+        get { lock.withLock { value } }
+        set { lock.withLock { value = newValue } }
+    }
+}
+
 @Suite("Saved reminders: writers that overlap")
 struct SavedRemindersTests {
     static let now = WBTime.parse("2026-12-07T16:00:00-08:00")!
@@ -142,6 +153,58 @@ struct SavedRemindersTests {
         #expect(done.wait(timeout: .now() + 5) == .success, "and goes on once the writer is done")
     }
 
+    /// Every change waits for a writer too, the re-key included (third review
+    /// 2026-12-06: the stress test above caught an unlocked `rekey` only some
+    /// of the time). A second thread holds the store's lock; each write
+    /// stays out until it lets go, and then lands.
+    @Test(arguments: ["rekey", "put", "remove", "restore", "noteChanged", "finishReconcile"])
+    func writesWaitForAWriter(_ write: String) throws {
+        let suite = "wb-saved-reminders-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let lock = WriterLock(file: nil, inProcess: true)
+        let store = SavedReminders(defaults: defaults, lock: lock)
+        let a = Self.reminder("T1720")
+        let b = Self.reminder("T1720b")
+        store.put(a)
+        let before = store.snapshot()
+        let writing = DispatchSemaphore(value: 0)
+        let finish = DispatchSemaphore(value: 0)
+        let done = DispatchSemaphore(value: 0)
+        let holder = Thread {
+            lock.run {
+                writing.signal()
+                finish.wait()
+            }
+        }
+        holder.start()
+        writing.wait()
+        let writer = Thread {
+            switch write {
+            case "rekey": store.rekey(a.key, to: b, record: true)
+            case "put": store.put(b)
+            case "remove": store.remove([a.key])
+            case "restore": store.restore(nil, ifStill: a)
+            case "noteChanged": store.noteChanged([a.key])
+            default: _ = store.finishReconcile(snapshot: before.armed, outcome: [:], touched: [], since: before.version)
+            }
+            done.signal()
+        }
+        writer.start()
+        #expect(done.wait(timeout: .now() + 0.3) == .timedOut, "\(write) wrote through another writer's lock")
+        // Nothing of it is there yet: the two values are as the holder found them.
+        #expect(ArmedReminder.load(from: defaults) == before.armed)
+        finish.signal()
+        #expect(done.wait(timeout: .now() + 5) == .success, "and goes on once the writer is done")
+        let after = store.snapshot()
+        switch write {
+        case "rekey": #expect(after.armed == [b])
+        case "put": #expect(after.armed == [a, b])
+        case "noteChanged": #expect(after.armed == [a] && after.version == before.version + 1)
+        default: #expect(after.armed.isEmpty)
+        }
+    }
+
     /// One read gives the list and the version of the same moment: with a
     /// writer arming a new sailing each time, the two always agree.
     @Test func aSnapshotIsNeverTorn() throws {
@@ -188,10 +251,10 @@ struct SavedRemindersTests {
                 // The reconcile, to its end, while the rider's request awaits the OS.
                 try? queue.place(a)
                 let m = app.finishReconcile(snapshot: snapshot, outcome: [a.key: a], touched: [a.key], since: start) { queue.remove($0) }
-                await app.resubmit(m, now: Self.now, withdraw: { queue.remove($0) }, place: { try? queue.place($0) })
+                await app.resubmit(m, clock: .fixed(Self.now), withdraw: { queue.remove($0) }, place: { try? queue.place($0) })
             }
             let siri = SavedReminders(defaults: defaults)
-            #expect(await siri.arm(a450, in: queue, now: Self.now) == nil)
+            #expect(await siri.arm(a450, in: queue, clock: .fixed(Self.now)) == nil)
             #expect(app.armed == [a450])
             #expect(queue.request(a.key)?.fireAt == a450.fireAt, "the OS holds the alert the rider set, not the earlier one again")
         }
@@ -204,15 +267,15 @@ struct SavedRemindersTests {
         try await Self.withStore { store, _ in
             let queue = FakeAlertQueue()
             let a = Self.reminder("T1720")
-            #expect(await store.arm(a, in: queue, now: Self.now) == nil)
+            #expect(await store.arm(a, in: queue, clock: .fixed(Self.now)) == nil)
             #expect(store.armed == [a])
             queue.refuse = true
             let a450 = Self.reminder("T1720", fires: "16:50")
-            #expect(await store.arm(a450, in: queue, now: Self.now)?.hasPrefix("Couldn't set the alert") == true)
+            #expect(await store.arm(a450, in: queue, clock: .fixed(Self.now))?.hasPrefix("Couldn't set the alert") == true)
             #expect(store.armed == [a])
             #expect(queue.request(a.key) == a)
             let b = Self.reminder("T1805")
-            #expect(await store.arm(b, in: queue, now: Self.now) != nil)
+            #expect(await store.arm(b, in: queue, clock: .fixed(Self.now)) != nil)
             #expect(store.armed == [a])
             #expect(await queue.pending() == [a.key])
         }
@@ -235,9 +298,61 @@ struct SavedRemindersTests {
                 try? queue.place(a445)
                 try? queue.place(a450)  // the app's request, late
             }
-            #expect(await app.arm(a450, in: queue, now: Self.now) == nil)
+            #expect(await app.arm(a450, in: queue, clock: .fixed(Self.now)) == nil)
             #expect(app.armed == [a445])
             #expect(queue.request(a450.key) == a445)
+        }
+    }
+
+    /// Third review 2026-12-06: `arm` captured `now` before it asked for
+    /// permission and awaited the OS, and `settle` judged "already due"
+    /// against that instant. A reconcile that started after arm's save found
+    /// the new deadline already past and sounded the alert at once: it
+    /// placed `.after(1)` and saved the alert time as its own, later, now.
+    /// Two seconds after arm's `now`, that looked "still ahead", so `settle`
+    /// replaced the request with a calendar trigger at an instant already
+    /// past, which never sounds. The clock is read when it is judged.
+    @Test func aFireNowWhileArmAwaitedTheOSKeepsItsRequest() async throws {
+        try await Self.withStore { app, defaults in
+            let queue = FakeAlertQueue()
+            let a = Self.reminder("T1720")
+            let time = TestTime(Self.now)
+            let clock = WBClock { time.now }
+            let fired = {
+                var f = a
+                f.fireAt = Self.now.addingTimeInterval(2)
+                return f
+            }()
+            queue.afterAdd = { r in
+                guard r == a else { return }
+                queue.afterAdd = nil
+                // Two seconds on, a reconcile that began after arm's save sounds it now.
+                time.now = fired.fireAt
+                let (start, snapshot) = app.snapshot()
+                try? queue.place(fired, .after(1))
+                _ = app.finishReconcile(snapshot: snapshot, outcome: [a.key: fired], touched: [a.key], since: start)
+            }
+            let sheet = SavedReminders(defaults: defaults)
+            #expect(await sheet.arm(a, in: queue, clock: clock) == nil)
+            #expect(app.armed == [fired])
+            #expect(queue.trigger(a.key) == .after(1), "the request that sounds it now, not a calendar trigger in the past")
+        }
+    }
+
+    /// The same margin for a copy due within the second: a calendar trigger
+    /// is cut to whole seconds (and so is a saved alert time). One further
+    /// ahead is still placed again.
+    @Test func settleNeverPlacesACopyThatIsDue() async throws {
+        try await Self.withStore { app, _ in
+            let a = Self.reminder("T1720")
+            for (ahead, places) in [(-5.0, false), (0.0, false), (1.0, false), (2.0, true), (600.0, true)] {
+                var saved = a
+                saved.fireAt = Self.now.addingTimeInterval(ahead)
+                app.put(saved)
+                var placed: [ArmedReminder] = []
+                await app.settle(a, clock: .fixed(Self.now), withdraw: { _ in }, place: { placed.append($0) })
+                #expect(placed == (places ? [saved] : []), "\(ahead) s ahead")
+            }
         }
     }
 
@@ -299,7 +414,7 @@ struct SavedRemindersTests {
             let m = ReconcileMerge(armed: [a], withdraw: [], resubmit: [a], mergedAt: app.version)
             var placed: [ArmedReminder] = []
             await app.resubmit(
-                m, now: Self.now, withdraw: { queue.remove($0) },
+                m, clock: .fixed(Self.now), withdraw: { queue.remove($0) },
                 place: { r in
                     placed.append(r)
                     if placed.count == 1 {
@@ -323,7 +438,7 @@ struct SavedRemindersTests {
             app.put(a)
             let m = ReconcileMerge(armed: [a], withdraw: [], resubmit: [a], mergedAt: app.version)
             await app.resubmit(
-                m, now: Self.now, withdraw: { queue.remove($0) },
+                m, clock: .fixed(Self.now), withdraw: { queue.remove($0) },
                 place: { r in
                     queue.remove([r.key])
                     SavedReminders(defaults: defaults).remove([r.key])
@@ -345,6 +460,9 @@ struct SavedRemindersTests {
         for word in ["reminders.arm(", "reminders.rekey(", "reminders.snapshot()", "reminders.finishReconcile(", "withdraw:"] {
             #expect(scheduler.contains(word), "\(word)")
         }
+        // The store's "is it due" checks run on the injected clock, never an instant captured before an await.
+        #expect(scheduler.contains("reminders.arm(reminder, in: queue, clock: AppConfig.current.clock)"))
+        #expect(scheduler.contains("merged, clock: AppConfig.current.clock"))
         let store = HereSourceChecks.code(try HereSourceChecks.read("WhenBoatKit/Sources/WhenBoatKit/SavedReminders.swift"))
         #expect(!store.contains("nonmutating set"), "no unlocked read-modify-write through a setter")
     }

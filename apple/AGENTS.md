@@ -55,8 +55,17 @@ its flows).
   commute's terminals with a state's only after following
   (`AppModel.followedSettings`), and never write the followed ids back
   except when the rider saves the commute.
-- Plain-http local networking (`NSAllowsLocalNetworking`) is Debug only,
-  through `WB_ALLOW_LOCAL_NETWORKING` in `Config/Base.xcconfig`.
+  An armed reminder's terminals are followed too, in reconcile and at
+  delivery (`ReminderPlanner.reconcile(_:following:…)`), which re-keys it
+  under the ids the timetable uses now; `AppModel.show(from:to:)` follows
+  a tapped alert's pair.
+- No App Transport Security exception in any Info.plist or in
+  `project.yml` (a build-setting value arrives as a string, which ATS
+  doesn't read as false; `ProjectConfigTests`).
+- `SavedReminders` judges "already due" on the injected clock
+  (`AppConfig.current.clock`), never on a `now` captured before an await.
+- Woodstock's `Full timetable` lists the boat you're on (no arrival, with
+  its connection line); its main screen doesn't.
 - The timetable cache is excluded from backups; settings and reminders are
   backed up.
 - `SnapshotStore` keeps each timetable version in `versions/<generation>/`

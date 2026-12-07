@@ -124,6 +124,19 @@ struct HereRouteTests {
         #expect(drive.settingParking(10) == drive)
         #expect(added.changingMode(to: .walk).settingParking(nil) == added.changingMode(to: .walk))
         #expect(added.changingMode(to: .walk).travelMinutes == 32)
+        // A mis-tap to Walk and back keeps the parking with its minutes.
+        #expect(added.changingMode(to: .walk).changingMode(to: .drive) == added)
+        // Third review 2026-12-06: Walk, the minutes stepped down to 10, Drive again. The
+        // kept parking no longer applies to minutes the rider set as a walk; it used to
+        // come back clamped, as `Drive 0 min + 10 min parking`.
+        let walked = added.changingMode(to: .walk).settingTravelMinutes(10)
+        #expect(walked.accessMinutes == 10 && walked.parkingMinutes == nil)
+        let back = walked.changingMode(to: .drive)
+        #expect(back.travelMinutes == 10 && back.driveParkingMinutes == nil)
+        commute.evening = back
+        #expect(Engine.planSegment(commute.plan(.evening)).text == "Drive 10 min + 5 min margin")
+        // The same minutes set again as a walk change nothing.
+        #expect(added.changingMode(to: .walk).settingTravelMinutes(32) == added.changingMode(to: .walk))
     }
 
     /// The editor offers both: the stepper on the parking kept apart and the

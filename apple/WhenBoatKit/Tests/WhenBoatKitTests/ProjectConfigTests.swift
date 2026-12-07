@@ -5,34 +5,39 @@ import Testing
 
 // Review 2026-12-06 b (release blockers, item 7): App Transport Security's
 // `NSAllowsLocalNetworking` was `true` in every configuration of WhenBoat,
-// the watch app and Woodstock. It is there for Debug builds, which talk to
-// the local Worker on http://localhost:8787; a Release build has no use for
-// plain http to the local network.
+// the watch app and Woodstock. The first fix made it a build setting
+// (`YES` for Debug, `NO` otherwise), which reaches the built Info.plist as a
+// string, and ATS doesn't read the string `NO` as false: measured on macOS
+// 27.2, `<false/>` blocks plain http to `localhost` and a `.local` host while
+// `<string>NO</string>`, `<string>YES</string>`, `<true/>` and no key at all
+// let it through (third review 2026-12-06). So the key did nothing in either
+// configuration. It is gone: no Info.plist carries an ATS exception.
 
 @Suite("Project configuration")
 struct ProjectConfigTests {
     static let plists = ["WhenBoat/Resources/Info.plist", "WhenBoatWatch/Info.plist", "Woodstock/Resources/Info.plist"]
 
-    /// Local networking is a build setting: off, and on for Debug only.
-    @Test func localNetworkingIsDebugOnly() throws {
+    /// No App Transport Security exception anywhere: not as a build setting,
+    /// not in the project spec, not in an Info.plist (where a value of the
+    /// wrong type would pass a check of the key alone).
+    @Test func noTransportSecurityException() throws {
         let config = try HereSourceChecks.read("Config/Base.xcconfig").split(separator: "\n").map(String.init)
             .filter { !$0.hasPrefix("//") }
-        let settings = config.filter { $0.hasPrefix("WB_ALLOW_LOCAL_NETWORKING") }
-        #expect(settings == ["WB_ALLOW_LOCAL_NETWORKING = NO", "WB_ALLOW_LOCAL_NETWORKING[config=Debug] = YES"])
+        #expect(config.filter { $0.contains("LOCAL_NETWORKING") }.isEmpty)
         // Release talks https to the public API; only Debug names a plain-http host.
         #expect(config.contains("WB_API_BASE = https:/$()/api.whenboat.com"))
         #expect(config.filter { $0.contains("http:/") } == ["WB_API_BASE[config=Debug] = http:/$()/localhost:8787"])
 
         let spec = try HereSourceChecks.read("project.yml")
-        let lines = spec.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { $0.hasPrefix("NSAllows") }
-        #expect(lines == Array(repeating: "NSAllowsLocalNetworking: $(WB_ALLOW_LOCAL_NETWORKING)", count: Self.plists.count))
+        for word in ["NSAppTransportSecurity", "NSAllows", "NSExceptionDomains"] { #expect(!spec.contains(word), "\(word)") }
 
         for path in Self.plists {
             let data = try Data(contentsOf: HereSourceChecks.apple.appendingPathComponent(path))
             let plist = try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
-            let ats = try #require(plist["NSAppTransportSecurity"] as? [String: Any], "\(path)")
-            #expect(ats.count == 1, "\(path): no other exception, in any configuration")
-            #expect(ats["NSAllowsLocalNetworking"] as? String == "$(WB_ALLOW_LOCAL_NETWORKING)", "\(path)")
+            #expect(plist["NSAppTransportSecurity"] == nil, "\(path)")
+            // And nothing ATS reads anywhere else in it, of any type.
+            let text = try #require(String(data: data, encoding: .utf8))
+            #expect(!text.contains("NSAllows") && !text.contains("NSException"), "\(path)")
         }
     }
 }

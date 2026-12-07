@@ -129,6 +129,18 @@ public struct UserSettings: Codable, Hashable, Sendable {
         return s
     }
 
+    /// The rider's minutes for a pair: the default commute's for one of its
+    /// directions, with the commute's terminals as `catalog` names them now
+    /// (a pair asked for by its current ids still matches a commute saved
+    /// before a rename), the browsing minutes for any other pair. What an App
+    /// Intent plans with (`IntentContext.plan`).
+    public func plan(from: String, to: String, catalog: TerminalCatalog?) -> Plan {
+        if let c = following(catalog).defaultCommute, let d = Direction.allCases.first(where: { c.from($0) == from && c.to($0) == to }) {
+            return c.plan(d)
+        }
+        return Plan(accessMinutes: browseAccessMinutes, marginMinutes: browseMarginMinutes, placeLabel: nil)
+    }
+
     public var clockStyle: ClockStyle {
         switch clock {
         case .system: .device

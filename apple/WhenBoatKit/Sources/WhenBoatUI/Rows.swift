@@ -170,3 +170,23 @@ public struct SailingRow: View {
         }
     }
 }
+
+extension SailingRowData {
+    /// The row as a surface draws it, with `day` (nil: no day) under its time
+    /// and its connection line, if any (the full timetable only;
+    /// docs/domain/connections.md, Where it shows). `arrivals: false` leaves
+    /// the arrival out, shown and heard: glanceable surfaces, and every row
+    /// in Woodstock, whose `departed` row then reads `departed` alone, with
+    /// its connection line.
+    public func rowModel(day: String?, connection: ConnectionRow? = nil, arrivals: Bool) -> SailingRowModel {
+        var row = self
+        row.day = day
+        return SailingRowModel(
+            id: id, departure: departure, day: day, leaveBy: leaveBy, status: status, statusText: statusText, spokenStatus: spokenStatus,
+            struck: sailing.status == .cancelled || sailing.status == .skipped,
+            selected: selected, armed: armed, spokenDeparture: spokenDeparture, spokenDay: row.spokenDay,
+            spokenLeaveBy: spokenLeaveBy, armedAt: armed ? armedAt ?? spokenLeaveBy : nil, connection: connection?.label,
+            spokenConnection: connection?.spoken, arrival: arrivals ? arrival : nil,
+            spokenArrival: arrivals ? spokenArrival : nil)
+    }
+}

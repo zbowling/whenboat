@@ -20,11 +20,6 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
-	<key>NSAppTransportSecurity</key>
-	<dict>
-		<key>NSAllowsLocalNetworking</key>
-		<string>$(WB_ALLOW_LOCAL_NETWORKING)</string>
-	</dict>
 	<key>WBAPIBase</key>
 	<string>$(WB_API_BASE)</string>
 	<key>WBAppGroup</key>
