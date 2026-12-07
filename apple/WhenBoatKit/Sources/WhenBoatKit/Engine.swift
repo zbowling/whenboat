@@ -349,7 +349,10 @@ public enum Engine {
         let here: Here?
         let style: ClockStyle
         let today: String
-        /// The answer with the typed minutes `T`.
+        /// The typed plan's primary with `T`, read without the line allowance:
+        /// it decides `near`, and a line must never move that instant, or a
+        /// hold would drop sooner and a leave-by could get later (pinned by
+        /// `line-near-hold-never-later`).
         let typedPrimary: Evaluated?
         /// The typed primary departs today and leaves within the horizon.
         let near: Bool
@@ -378,7 +381,8 @@ public enum Engine {
             let today = WBTime.localDate(now, tz)
             self.today = today
             let typed = board.sailings.map { Engine.evaluate($0, now: now, plan: plan) }
-            let typedPrimary = Engine.order(typed, now: now).first
+            let lineless = plan.line == nil ? typed : board.sailings.map { Engine.evaluate($0, now: now, plan: plan.with(line: nil)) }
+            let typedPrimary = Engine.order(lineless, now: now).first
             self.typedPrimary = typedPrimary
             // By the effective departure's local date, as Kotlin and TypeScript.
             func departsToday(_ e: Evaluated) -> Bool { WBTime.localDate(e.effectiveDeparture, tz) == today }

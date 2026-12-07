@@ -2203,6 +2203,18 @@
     {
       "scenario": "line-tomorrow",
       "reason": "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet."
+    },
+    {
+      "scenario": "line-near-hold-without-line",
+      "reason": "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet."
+    },
+    {
+      "scenario": "line-near-hold-never-later",
+      "reason": "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet."
+    },
+    {
+      "scenario": "line-near-no-hold",
+      "reason": "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet."
     }
   ],
   "cases": [

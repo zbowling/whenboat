@@ -7594,6 +7594,108 @@ scenarios.push(
     },
   },
 );
+// Never later (rule 6). `near` is decided by the typed plan WITHOUT the line:
+// at 6:57 that plan still answers with the 7:25 (leave by 7:04), so the board
+// is near and the hold (40 min, from a drive band) applies to today's boats,
+// exactly as it does for the same plan with no line. With the line the 7:25's
+// own typed leave-by (6:56) has passed, and the next boat is 9:00, more than
+// 90 minutes out: deciding `near` from that would drop the hold and answer
+// 8:31 for the 9:00, later than the 8:15 the line-less plan gives. Board L:
+// Seaplane to San Francisco, Monday 7:25 and 9:00, each arriving 25 min later.
+const lateBoard = () =>
+  board({
+    from: SEA,
+    to: SF,
+    dates: baseDates,
+    sailings: [
+      [MON, "M0725", "07:25"],
+      [MON, "M0900", "09:00"],
+    ].map(([d, t, hhmm]) => sailing(SEA, SF, d, t, at(d, hhmm))),
+  });
+const M0900 = mid(MON, "M0900");
+const ARR_0900 = arrives("9:25", "09:25", "9:25 AM");
+const B0656_DRIVE = hband(30, 40, 25, at(MON, "06:56"));
+const HERE_DRIVE_40 = hereState({ mode: "drive", band: B0656_DRIVE, held: holdOf(SEA.id, "drive", 16, 40, B0656_DRIVE) });
+// 6:57, held at 40: the 7:25 (leave by 6:40, or 6:32 with the line) is past; leaving now (reach 25, by 7:21) might make it.
+const heldAt40 = (leave, leave24, seconds, inWords, heardIn, planSeg) => ({
+  state: "leave",
+  primary: { sailingId: M0900, leaveBy: at(MON, leave24), secondsRemaining: seconds },
+  next: null,
+  missed: { sailingId: M0725 },
+  estimate: "none",
+  text: textBoth(
+    { headline: inWords, detail: `Leave here by ${leave} · 9:00 ferry`, next: "Last boat of the day", notes: ["Might make the 7:25 ferry if you leave now"] },
+    { headline: inWords, detail: `Leave here by ${leave24} · 09:00 ferry`, next: "Last boat of the day", notes: ["Might make the 07:25 ferry if you leave now"] },
+  ),
+  spoken: sp(
+    `${heardIn}. Leave here by ${leave} AM for the 9:00 AM ferry. Last boat of the day. Might make the 7:25 AM ferry if you leave now.`,
+    `${heardIn}. Leave here by ${leave24} for the 09:00 ferry. Last boat of the day. Might make the 07:25 ferry if you leave now.`,
+  ),
+  ...footnote(planSeg, OPERATOR_SEG, OSM_SEG),
+  rows: rowList(wordRow(M0725, "leave now · might make it", "leave now, might make it", ARR_0725), leaveRow(M0900, leave, leave24, `${leave} AM`, ARR_0900)),
+});
+scenarios.push(
+  {
+    id: "line-near-hold-without-line",
+    title: "The same plan with no line, for comparison: at 6:57 the typed answer is the 7:25 (leave by 7:04), so the board is near and the 40-minute hold gives Leave here by 8:15 for the 9:00",
+    now: at(MON, "06:57"),
+    board: lateBoard(),
+    plan: commutePlan(16, 5, "home", "drive", 12),
+    here: HERE_DRIVE_40,
+    expect: heldAt40("8:15", "08:15", 4680, "Leave in 1 hr 18 min", "Leave in 1 hour 18 minutes", seg("plan", "30–40 min drive from here + 5 min margin", "30 to 40 minutes' drive from here, plus 5 minutes' margin")),
+  },
+  {
+    id: "line-near-hold-never-later",
+    title: "With the line the 7:25's typed leave-by (6:56) has passed and the 9:00 is more than 90 min out, but near is decided without the line, so the hold still applies: Leave here by 8:07 (40 + 8 + 5), never the typed 8:31",
+    now: at(MON, "06:57"),
+    board: lateBoard(),
+    plan: DRIVE_29,
+    here: HERE_DRIVE_40,
+    expect: heldAt40(
+      "8:07",
+      "08:07",
+      4200,
+      "Leave in 1 hr 10 min",
+      "Leave in 1 hour 10 minutes",
+      seg("plan", "30–40 min drive from here + 8 min line + 5 min margin", "30 to 40 minutes' drive from here, plus 8 minutes for the line, plus 5 minutes' margin"),
+    ),
+  },
+  {
+    id: "line-near-no-hold",
+    title: "The same minute with location on and nothing held: the basis is the typed 16, the 7:25 (leave by 6:56) is past its usual leave time, and the 9:00 is 16 + 8 + 5 = 29 minutes, leave by 8:31",
+    now: at(MON, "06:57"),
+    board: lateBoard(),
+    plan: DRIVE_29,
+    here: hereState({ mode: "drive", status: "pending" }),
+    expect: {
+      state: "leave",
+      primary: { sailingId: M0900, leaveBy: at(MON, "08:31"), secondsRemaining: 5640 },
+      next: null,
+      missed: { sailingId: M0725 },
+      estimate: "none",
+      text: textBoth(
+        { headline: "Leave in 1 hr 34 min", detail: "Leave home by 8:31 · 9:00 ferry", next: "Last boat of the day", notes: ["Past your usual leave time for the 7:25 ferry"] },
+        { headline: "Leave in 1 hr 34 min", detail: "Leave home by 08:31 · 09:00 ferry", next: "Last boat of the day", notes: ["Past your usual leave time for the 07:25 ferry"] },
+      ),
+      spoken: sp(
+        "Leave in 1 hour 34 minutes. Leave home by 8:31 AM for the 9:00 AM ferry. Last boat of the day. Past your usual leave time for the 7:25 AM ferry.",
+        "Leave in 1 hour 34 minutes. Leave home by 08:31 for the 09:00 ferry. Last boat of the day. Past your usual leave time for the 07:25 ferry.",
+      ),
+      ...footnote(PLAN_DRIVE_4_12_LINE, OPERATOR_SEG),
+      rows: rowList(wordRow(M0725, "past leave time", "past leave time", ARR_0725), leaveRow(M0900, "8:31", "08:31", "8:31 AM", ARR_0900)),
+    },
+  },
+);
+Object.assign(NEXT_CHANGE, {
+  "line-near-hold-without-line": at(MON, "06:57:00.001"),
+  "line-near-hold-never-later": at(MON, "06:57:00.001"),
+  "line-near-no-hold": at(MON, "06:57:00.001"),
+});
+Object.assign(DEPARTED, {
+  "line-near-hold-without-line": NO_DEPARTED,
+  "line-near-hold-never-later": NO_DEPARTED,
+  "line-near-no-hold": NO_DEPARTED,
+});
 Object.assign(NEXT_CHANGE, {
   "line-real-trip-beta2": at(MON, "06:56:00.001"),
   "line-real-trip": at(MON, "06:56:00.001"),
@@ -7610,7 +7712,7 @@ Object.assign(DEPARTED, {
   "line-here-drive": departedRow(M0630, ARR_0630), // 6:40: the 6:30 arrives 6:55
 });
 const LINE_PENDING = "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet.";
-for (const k of ["line-real-trip-beta2", "line-real-trip", "line-rider-parking-kept", "line-midday-boat-none", "line-own-total-none", "line-walker-none", "line-here-drive", "line-tomorrow"])
+for (const k of ["line-real-trip-beta2", "line-real-trip", "line-rider-parking-kept", "line-midday-boat-none", "line-own-total-none", "line-walker-none", "line-here-drive", "line-tomorrow", "line-near-hold-without-line", "line-near-hold-never-later", "line-near-no-hold"])
   TRACK_PENDING[k] = LINE_PENDING;
 
 // lineMinutes(plan, scheduledDeparture, fromDriveBand): one sailing's allowance.
@@ -8542,7 +8644,7 @@ emit("scenarios/index.json", {
     departed:
       "The boat you're on: the latest usable sailing (scheduled, boarding and alighting not none, non-null arrivalLabel) no longer in port (retainUntil ≤ now) whose scheduledArrival is after now, by (effective departure, scheduled departure, id); null when there is none. { sailingId, status `departed`, spoken `departed`, arrival, arrivalSpoken }. A boat still in port (a fresh later estimate) keeps its own row instead. The same with or without location; it never changes the answer.",
     line:
-      "Driver defaults (travel-time.md): a plan may carry line = { timeZone, windows: [{ minutes, days, from, to }] } (absent or null: none). Each sailing's leave-by is effectiveDeparture − (basis + lineMinutes + margin), with lineMinutes(plan, scheduledDeparture, fromDriveBand) as pinned in labels `lineMinutes`; fromDriveBand is true for a sailing evaluated on a from-here basis (basis > T, departs today) while here.mode is `drive`. The typed answer that decides `near` takes its own (typed) line. The footnote's plan segment names the answer's sailing's allowance, ` + {n} min line` just before the margin (heard `, plus {n} minutes for the line`), after the parking or the band label; nothing when it is 0 or there is no answer's sailing.",
+      "Driver defaults (travel-time.md): a plan may carry line = { timeZone, windows: [{ minutes, days, from, to }] } (absent or null: none). Each sailing's leave-by is effectiveDeparture − (basis + lineMinutes + margin), with lineMinutes(plan, scheduledDeparture, fromDriveBand) as pinned in labels `lineMinutes`; fromDriveBand is true for a sailing evaluated on a from-here basis (basis > T, departs today) while here.mode is `drive`. `near` is decided by the typed plan without the line (the first catchable sailing of the plan with line = null departs today within 90 min), so a line never drops a hold and no sailing's leave-by is later than the same plan's without one. The footnote's plan segment names the answer's sailing's allowance, ` + {n} min line` just before the margin (heard `, plus {n} minutes for the line`), after the parking or the band label; nothing when it is 0 or there is no answer's sailing.",
   },
   scenarios: index,
 });

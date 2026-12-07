@@ -315,6 +315,16 @@ Record each result in [../testing.md](../testing.md).
 These are yours; the builds record what exists today and nothing here was
 decided by an agent.
 
+- [ ] **Driver defaults (beta 3, provisional)**:
+  [../domain/travel-time.md](../domain/travel-time.md#owner-questions-driver-defaults).
+  Before release: the travel table re-shipped from the new config and all
+  three platforms released together (the merge checklist there); your
+  answers to D2 (the reporting rider's saved commute moves 8 minutes, not
+  12), D3 (raise saved parking or only show the `usual` line; other
+  terminals' editor start), D5 (where the line lives) and D7 (a driver who
+  only browses); and the two help lines' wording (`WhenBoat’s usual for
+  Alameda Seaplane is 12 min.`, `Busy boats from Alameda Seaplane get
+  8 min more for the boarding line.`).
 - [ ] Route caption wording: `EVENING · AUTOMATIC` vs `EVENING · FROM`.
 - [ ] Plan-ahead ([../design/studies/plan-ahead/spec-draft.md](../design/studies/plan-ahead/spec-draft.md) is a draft).
 - [ ] Masthead: wordmark or icon only.

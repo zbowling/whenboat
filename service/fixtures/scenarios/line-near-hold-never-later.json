@@ -1,0 +1,264 @@
+{
+  "id": "line-near-hold-never-later",
+  "title": "With the line the 7:25's typed leave-by (6:56) has passed and the 9:00 is more than 90 min out, but near is decided without the line, so the hold still applies: Leave here by 8:07 (40 + 8 + 5), never the typed 8:31",
+  "now": "2026-12-07T06:57:00-08:00",
+  "deviceTimeZone": "America/Los_Angeles",
+  "plan": {
+    "accessMinutes": 16,
+    "marginMinutes": 5,
+    "placeLabel": "home",
+    "mode": "drive",
+    "parkingMinutes": 12,
+    "ownMinutes": true,
+    "accessTo": "terminal",
+    "line": {
+      "timeZone": "America/Los_Angeles",
+      "windows": [
+        {
+          "minutes": 8,
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "from": "06:00",
+          "to": "09:30"
+        }
+      ]
+    }
+  },
+  "here": {
+    "mode": "drive",
+    "status": "band",
+    "offReason": null,
+    "band": {
+      "loMinutes": 30,
+      "hiMinutes": 40,
+      "reachMinutes": 25,
+      "observedAt": "2026-12-07T06:56:00-08:00",
+      "confident": true
+    },
+    "other": null,
+    "held": {
+      "key": {
+        "terminal": "alameda-seaplane",
+        "mode": "drive",
+        "T": 16
+      },
+      "basisMinutes": 40,
+      "band": {
+        "loMinutes": 30,
+        "hiMinutes": 40,
+        "reachMinutes": 25,
+        "observedAt": "2026-12-07T06:56:00-08:00",
+        "confident": true
+      }
+    },
+    "demo": {
+      "table": false,
+      "location": false
+    }
+  },
+  "board": {
+    "apiVersion": 1,
+    "region": "sfbay",
+    "timeZone": "America/Los_Angeles",
+    "from": {
+      "id": "alameda-seaplane",
+      "name": "Alameda Seaplane Lagoon Ferry Terminal",
+      "shortName": "Alameda Seaplane"
+    },
+    "to": {
+      "id": "sf-ferry-building",
+      "name": "San Francisco Ferry Building",
+      "shortName": "San Francisco"
+    },
+    "generatedAt": "2026-12-01T00:00:00Z",
+    "schedule": {
+      "version": "fixture-1",
+      "synthetic": true,
+      "source": {
+        "id": "fixture",
+        "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+        "feedVersion": "fixture-1",
+        "url": null
+      },
+      "coverage": {
+        "start": "2026-11-02",
+        "end": "2027-03-01"
+      }
+    },
+    "realtime": {
+      "status": "none",
+      "observedAt": null,
+      "fetchedAt": null
+    },
+    "dates": [
+      {
+        "date": "2026-12-07",
+        "status": "service"
+      },
+      {
+        "date": "2026-12-08",
+        "status": "service"
+      }
+    ],
+    "sailings": [
+      {
+        "id": "fx:2026-12-07:M0725:alameda-seaplane:sf-ferry-building",
+        "serviceDate": "2026-12-07",
+        "tripId": "M0725",
+        "routeId": "FX",
+        "scheduledDeparture": "2026-12-07T07:25:00-08:00",
+        "scheduledArrival": "2026-12-07T07:50:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      },
+      {
+        "id": "fx:2026-12-07:M0900:alameda-seaplane:sf-ferry-building",
+        "serviceDate": "2026-12-07",
+        "tripId": "M0900",
+        "routeId": "FX",
+        "scheduledDeparture": "2026-12-07T09:00:00-08:00",
+        "scheduledArrival": "2026-12-07T09:25:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      }
+    ],
+    "alerts": []
+  },
+  "expect": {
+    "state": "leave",
+    "primary": {
+      "sailingId": "fx:2026-12-07:M0900:alameda-seaplane:sf-ferry-building",
+      "leaveBy": "2026-12-07T08:07:00-08:00",
+      "secondsRemaining": 4200
+    },
+    "next": null,
+    "missed": {
+      "sailingId": "fx:2026-12-07:M0725:alameda-seaplane:sf-ferry-building"
+    },
+    "estimate": "none",
+    "text": {
+      "h12": {
+        "notes": [
+          "Might make the 7:25 ferry if you leave now"
+        ],
+        "zoneNote": null,
+        "next": "Last boat of the day",
+        "headline": "Leave in 1 hr 10 min",
+        "detail": "Leave here by 8:07 · 9:00 ferry"
+      },
+      "h24": {
+        "notes": [
+          "Might make the 07:25 ferry if you leave now"
+        ],
+        "zoneNote": null,
+        "next": "Last boat of the day",
+        "headline": "Leave in 1 hr 10 min",
+        "detail": "Leave here by 08:07 · 09:00 ferry"
+      }
+    },
+    "nextChange": "2026-12-07T06:57:00.001-08:00",
+    "spoken": {
+      "h12": "Leave in 1 hour 10 minutes. Leave here by 8:07 AM for the 9:00 AM ferry. Last boat of the day. Might make the 7:25 AM ferry if you leave now.",
+      "h24": "Leave in 1 hour 10 minutes. Leave here by 08:07 for the 09:00 ferry. Last boat of the day. Might make the 07:25 ferry if you leave now."
+    },
+    "footnoteSegments": {
+      "h12": [
+        {
+          "kind": "plan",
+          "text": "30–40 min drive from here + 8 min line + 5 min margin",
+          "url": null
+        },
+        {
+          "kind": "operator",
+          "text": null,
+          "url": null
+        },
+        {
+          "kind": "attribution",
+          "text": "© OpenStreetMap contributors",
+          "url": "https://www.openstreetmap.org/copyright"
+        }
+      ],
+      "h24": [
+        {
+          "kind": "plan",
+          "text": "30–40 min drive from here + 8 min line + 5 min margin",
+          "url": null
+        },
+        {
+          "kind": "operator",
+          "text": null,
+          "url": null
+        },
+        {
+          "kind": "attribution",
+          "text": "© OpenStreetMap contributors",
+          "url": "https://www.openstreetmap.org/copyright"
+        }
+      ]
+    },
+    "footnoteSpoken": {
+      "h12": [
+        "30 to 40 minutes' drive from here, plus 8 minutes for the line, plus 5 minutes' margin",
+        null,
+        "Copyright OpenStreetMap contributors"
+      ],
+      "h24": [
+        "30 to 40 minutes' drive from here, plus 8 minutes for the line, plus 5 minutes' margin",
+        null,
+        "Copyright OpenStreetMap contributors"
+      ]
+    },
+    "rows": {
+      "h12": [
+        {
+          "sailingId": "fx:2026-12-07:M0725:alameda-seaplane:sf-ferry-building",
+          "status": "leave now · might make it",
+          "spoken": "leave now, might make it",
+          "arrival": "arrives 7:50",
+          "arrivalSpoken": "arrives at 7:50 AM"
+        },
+        {
+          "sailingId": "fx:2026-12-07:M0900:alameda-seaplane:sf-ferry-building",
+          "status": "leave 8:07",
+          "spoken": "leave by 8:07 AM",
+          "arrival": "arrives 9:25",
+          "arrivalSpoken": "arrives at 9:25 AM"
+        }
+      ],
+      "h24": [
+        {
+          "sailingId": "fx:2026-12-07:M0725:alameda-seaplane:sf-ferry-building",
+          "status": "leave now · might make it",
+          "spoken": "leave now, might make it",
+          "arrival": "arrives 07:50",
+          "arrivalSpoken": "arrives at 07:50"
+        },
+        {
+          "sailingId": "fx:2026-12-07:M0900:alameda-seaplane:sf-ferry-building",
+          "status": "leave 08:07",
+          "spoken": "leave by 08:07",
+          "arrival": "arrives 09:25",
+          "arrivalSpoken": "arrives at 09:25"
+        }
+      ]
+    },
+    "departed": {
+      "h12": null,
+      "h24": null
+    }
+  }
+}
