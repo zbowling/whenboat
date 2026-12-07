@@ -37,7 +37,7 @@
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { parseArgs } from "node:util";
-import { checkTable, type TravelTable, type TravelTerminal } from "../src/lib/travel/format.ts";
+import { checkTable, isNoEstimateLayer, type TravelTable, type TravelTerminal } from "../src/lib/travel/format.ts";
 import { DRIVE, PIPELINE_CONSTANTS, travelCredits, VALIDATION, WALK } from "../src/lib/travel/constants.ts";
 import { e6PerKm } from "../src/lib/travel/grid.ts";
 import { SPT_COLUMNS } from "../src/lib/travel/spt.ts";
@@ -48,6 +48,7 @@ import {
   assembleTable,
   bridgeBoxes,
   buildTerminal,
+  gtfsFeeds,
   PROFILES,
   readInputs,
   snapCheck,
@@ -192,6 +193,12 @@ async function validate(gh: GraphHopper, table: TravelTable, walks: readonly Gat
   const board = boardMetres(walks);
   for (const slug of Object.keys(table.terminals).sort())
     for (const mode of ["walk", "drive"] as const) {
+      // A walk-only terminal has no drive estimate to compare: its drive layer is 254 everywhere.
+      const term = table.terminals[slug];
+      if (mode === "drive" && term && isNoEstimateLayer(term.drive)) {
+        log(`validate ${slug} drive: walk-only (no road reaches it), nothing to compare`);
+        continue;
+      }
       const r = await graphConsistency(gh, table, slug, mode, bridgeBoxes(region), concurrency, board.get(slug) ?? []);
       log(
         `validate ${slug} ${mode}: ${r.compared} compared (${r.dropped} dropped, off ${JSON.stringify(r.off)}), hi ${(r.hiRate * 100).toFixed(2)}%, lo ${(r.loRate * 100).toFixed(2)}%, reach ${(r.reachRate * 100).toFixed(2)}%${r.passed ? "" : " FAIL"} (hi with the snap offset ${(r.hiWithSnapRate * 100).toFixed(2)}%)`,
@@ -279,8 +286,10 @@ async function build(): Promise<void> {
       `${slug}: walk ${JSON.stringify(t.report.cells.walk)}, drive ${JSON.stringify(t.report.cells.drive)} in ${((Date.now() - started) / 1000).toFixed(0)} s`,
     );
   }
-  const gtfsPoints = usesGtfs(picked.flatMap((s) => (region.access?.[s] ? [region.access[s]] : [])));
-  const table = assembleTable(region.id, version, terminals, travelCredits(gtfsPoints));
+  const pickedAccess = picked.flatMap((s) => (region.access?.[s] ? [region.access[s]] : []));
+  const gtfsPoints = usesGtfs(pickedAccess);
+  const feeds = gtfsFeeds(pickedAccess);
+  const table = assembleTable(region.id, version, terminals, travelCredits(gtfsPoints, feeds));
   const problems = checkTable(table);
   if (problems.length > 0) fail(`table: ${problems.join("; ")}`);
   const validation = values["skip-validate"] ? null : await validate(gh, table, gateWalks);
@@ -289,6 +298,7 @@ async function build(): Promise<void> {
   const sidecar = sidecarFor(table, encoded, {
     partial,
     gtfsPoints,
+    gtfsFeeds: feeds,
     snaps,
     gateWalks,
     ferryRows,
@@ -357,10 +367,12 @@ async function snapsOnly(): Promise<void> {
   for (const slug of slugs()) {
     const a = region.access?.[slug];
     if (!a) continue;
-    const perKm = e6PerKm(a.drive.e6[0] - 200_000, a.drive.e6[0] + 200_000);
+    const at = a.drive?.e6[0] ?? a.walk[0]?.e6[0] ?? 0;
+    const perKm = e6PerKm(at - 200_000, at + 200_000);
     for (const [i, p] of a.walk.entries())
       for (const profile of PROFILES.walk) out.push(await snapCheck(ctx, slug, "walk", p, i, profile, perKm));
-    for (const profile of PROFILES.drive) out.push(await snapCheck(ctx, slug, "drive", a.drive, 0, profile, perKm));
+    if (a.drive)
+      for (const profile of PROFILES.drive) out.push(await snapCheck(ctx, slug, "drive", a.drive, 0, profile, perKm));
   }
   console.log(JSON.stringify(out, null, 2));
   if (out.some((s) => !s.ok)) fail("a snap moved more than the limit");

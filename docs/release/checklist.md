@@ -113,12 +113,17 @@ or production also need the owner's Cloudflare login.
   agreement and key exist). Until then the only advisories are the ones you
   write with `npm run advisory` ([../domain/advisories.md](../domain/advisories.md)).
 - [ ] **Travel-time table: take it out of beta.** It shipped on 2026-12-06
-  with `npm run travel -- ship --owner-pending`: every automated check
+  with `npm run travel -- ship --owner-pending`, and again on 2026-12-07
+  with Golden Gate Ferry's terminals added: every automated check
   passed, and your own checks are still open (the sidecar's `ownerPending`
   lists them). To finish it:
   - time at least 30 walks and 10 drives (half of the drives at peak),
-    covering every terminal, into `service/travel/ground-truth.json`;
-  - place the four unplaced landmarks, and set the two placeholder ranges
+    covering every terminal, into `service/travel/ground-truth.json`. That
+    now includes Larkspur, Sausalito, Tiburon, Angel Island (walks only:
+    time one down from the summit, since the table knows no hills) and
+    Golden Gate Ferry's Gates B and C at the Ferry Building;
+  - place the five unplaced landmarks (the fifth is Larkspur Landing, over
+    the footbridge), and set the two placeholder ranges
     marked `ownerToSet`, in `service/travel/landmarks.json`;
   - set the access minutes (drop-off, park and walk, approach and crossing
     delays; all placeholders), and confirm the choices beyond the spec
