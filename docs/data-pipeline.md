@@ -157,7 +157,7 @@ Owner decision, 2026-12-06: Golden Gate Ferry is a go. The District is a public 
 **In the same change that turns it on** (queued 2026-12-06; nothing here is done while Golden Gate is off, because bundles use the production view):
 
 - `make bundle-timetable`, so the timetable built into the apps and the site holds Golden Gate, and report its size; update the pins in `service/test/unit/bundle.test.ts` and `web/site/e2e/data.spec.ts`.
-- Add Larkspur, Sausalito, Tiburon and Angel Island to `web/src/data/sfbay-terminals.json` (the board's build-time terminal list). Until then a shared link to one of them opens as "Choose your route" (`web/e2e/operators.spec.ts` picks it from the live catalog instead).
+- **Done 2026-12-07:** Larkspur, Sausalito, Tiburon and Angel Island are in `web/src/data/sfbay-terminals.json` (the board's build-time terminal list), so a shared link to one of them opens as that route instead of "Choose your route" (`web/e2e/operators.spec.ts` opens San Francisco → Larkspur by its link). While Golden Gate is off, the live catalog doesn't list them and the pickers offer no boats for them.
 - whenboat.com's copy still says "San Francisco Bay Ferry" only (`web/site/pages/index.astro`: the description, the lead, "Any San Francisco Bay Ferry route", three answers). Its footer credit, the board's footer, About and noscript line already list every operator in the bundled manifest (`web/src/lib/build/operators.ts`), so they change with the bundle.
 - The App Store and Play listings' wording.
 
