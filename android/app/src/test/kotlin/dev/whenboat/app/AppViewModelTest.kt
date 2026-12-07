@@ -98,6 +98,8 @@ class AppViewModelTest {
             app.graph.start()
             app.graph.live.settings.update {
                 it.copy(
+                    // The commute-era sheet default (kept beside the commute model until its cleanup).
+                    tripModel = false,
                     commutes =
                         listOf(
                             CommuteSettings(

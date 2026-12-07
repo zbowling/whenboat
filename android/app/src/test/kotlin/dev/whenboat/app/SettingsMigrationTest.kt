@@ -189,7 +189,6 @@ class SettingsMigrationTest {
     @Test
     fun v5MigratesToV6WithWaveMotionOn() =
         runTest {
-            assertEquals(6, SETTINGS_SCHEMA_VERSION)
             val s =
                 read(
                     """{"schemaVersion":5,"commutes":[],"defaultCommuteId":null,"clock":"h12","telemetryEnabled":false,""" +
@@ -249,13 +248,13 @@ class SettingsMigrationTest {
             assertEquals(SETTINGS_SCHEMA_VERSION, onDisk["schemaVersion"]!!.jsonPrimitive.int)
             // Reset keeps the v1 file's route-count opt-out (a reset never opts anyone back in).
             store.reset()
-            assertEquals(AppSettings(telemetryEnabled = false), store.current())
+            assertEquals(AppSettings.fresh().copy(telemetryEnabled = false), store.current())
         }
 
     @Test
     fun aCorruptFileOnDiskFallsBackToDefaults() =
         runTest {
             val file = tmp.newFile("settings.json").apply { writeText("garbage") }
-            assertEquals(AppSettings(), SettingsStore.create(file, backgroundScope).current())
+            assertEquals(AppSettings.fresh(), SettingsStore.create(file, backgroundScope).current())
         }
 }

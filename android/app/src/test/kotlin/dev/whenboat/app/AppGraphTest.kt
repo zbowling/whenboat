@@ -150,7 +150,7 @@ class AppGraphTest {
             val g = open(root, api)
             g.installBundledTimetable()
             g.resetAll()
-            assertEquals(AppSettings(), g.live.settings.current())
+            assertEquals(AppSettings.fresh(), g.live.settings.current())
             assertTrue(g.liveTimetable.snapshot.value.hasData, "the bundled timetable is back")
             assertFalse(File(root, "datastore/telemetry.json").exists())
             api.offline = false
@@ -202,7 +202,7 @@ class AppGraphTest {
             val g = openWithRouteCounts(root, api)
             g.installBundledTimetable()
             g.live.settings.update { it.copy(telemetryEnabled = false) }
-            assertEquals(AppSettings(telemetryEnabled = false), g.live.settings.current(), "Reset will change nothing")
+            assertEquals(AppSettings.fresh().copy(telemetryEnabled = false), g.live.settings.current(), "Reset will change nothing")
             g.resetAll()
             g.resetAll()
             close(g)

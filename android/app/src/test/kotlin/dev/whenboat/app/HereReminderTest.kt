@@ -77,7 +77,8 @@ class HereReminderTest {
         runBlocking {
             g.start()
             g.setDemo(DemoConfig(fixedNow = parseInstant(now)))
-            g.current.settings.update { it.copy(estimateFromLocation = true) }
+            // The commute-era location path (kept beside the commute model until its cleanup): TripAppTest covers the new one.
+            g.current.settings.update { it.copy(tripModel = false, estimateFromLocation = true) }
         }
         val vm = AppViewModel(app, saved)
         runMainUntil { vm.main.value?.hereRoute != null }
@@ -101,6 +102,7 @@ class HereReminderTest {
         runBlocking {
             g.start()
             g.setDemo(DemoConfig(fixedNow = parseInstant("2026-12-07T16:36:00-08:00")))
+            g.current.settings.update { it.copy(tripModel = false) }
             g.current.settings.update { s ->
                 s.copy(estimateFromLocation = true, commutes = s.commutes.map { it.copy(evening = it.evening.copy(mode = mode)) })
             }
@@ -262,7 +264,10 @@ class HereReminderTest {
         )
         vm.sheets.open(sf, seaplane, "2026-12-07", t1720)
         val g = app.graph
-        runBlocking { g.setDemo(DemoConfig(fixedNow = parseInstant("2026-12-07T17:12:00-08:00"))) }
+        runBlocking {
+            g.setDemo(DemoConfig(fixedNow = parseInstant("2026-12-07T17:12:00-08:00")))
+            g.current.settings.update { it.copy(tripModel = false) }
+        }
         runMainUntil { vm.main.value?.hereRoute != null && g.current.now() == parseInstant("2026-12-07T17:12:00-08:00") }
         val p = g.current
         runBlocking { g.here.locate(g.locationSource(p), g.travelTable(p), { vm.main.value?.hereRoute }, p::now) }
