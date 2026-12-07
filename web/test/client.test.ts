@@ -1,7 +1,6 @@
 // Unit tests for the web board's own modules (the engine has its own golden tests).
 import { describe, expect, it } from "vitest";
 import { computeAnswer } from "../src/lib/engine/answer";
-import { chooseDirection } from "../src/lib/engine/direction";
 import { parseInstant } from "../src/lib/engine/time";
 import {
   addDismissed,
@@ -24,6 +23,7 @@ import {
   type ArmedAlert,
 } from "../src/lib/client/alert";
 import { deliver, reconcile } from "../src/lib/engine/reminder";
+import { usualPlan } from "./commute-plan";
 import { loadJSON } from "./fixtures";
 import {
   boardFromCache,
@@ -35,7 +35,6 @@ import {
 } from "../src/lib/client/cache";
 import {
   assumptions,
-  caption,
   dateOptions,
   headlineLayout,
   headlineParts,
@@ -52,13 +51,11 @@ import {
 import {
   defaultPrefs,
   migratePrefs,
-  planFor,
   loadPrefs,
   PREFS_SCHEMA,
   resetPrefs,
   resolveClock,
   savePrefs,
-  toEngineCommute,
 } from "../src/lib/client/prefs";
 import { byName, parseShareParams, resolveRetired, resolveSaved, shareUrl } from "../src/lib/client/route";
 import { MemoryKV } from "../src/lib/client/storage";
@@ -80,19 +77,22 @@ const SEA = { id: "alameda-seaplane", name: "Alameda Seaplane Lagoon Ferry Termi
 
 describe("preferences", () => {
   it("defaults on garbage", () => {
-    for (const x of [null, 1, "x", [], { schema: "nope", clock: 5 }]) expect(migratePrefs(x)).toEqual(defaultPrefs());
+    for (const x of [null, 1, "x", []]) expect(migratePrefs(x)).toEqual(defaultPrefs());
+    // An object with no schema number is read as the oldest build's: its 5-minute margin is kept as the buffer.
+    expect(migratePrefs({ schema: "nope", clock: 5 })).toEqual({ ...defaultPrefs(), bufferMinutes: 5 });
   });
   it("migrates an unversioned object, keeping recognizable fields", () => {
     const p = migratePrefs({ accessMinutes: 22, marginMinutes: 3, clock: "h24", telemetry: false });
     expect(p).toMatchObject({
       schema: PREFS_SCHEMA,
       browse: { accessMinutes: 22, marginMinutes: 3 },
+      bufferMinutes: 3,
       clock: "h24",
       telemetry: false,
       commutes: [],
     });
   });
-  it("sanitizes commutes, clamps minutes and trims labels", () => {
+  it("sanitizes the legacy commutes it keeps for a rollback: clamps minutes and trims labels", () => {
     const p = migratePrefs({
       schema: 1,
       commutes: [
@@ -137,7 +137,7 @@ describe("preferences", () => {
       parkingAndWalkMinutes: null,
     });
   });
-  it("drive: stores accessTotal() of the typed minutes and the parking answer", () => {
+  it("drive: a leg's total (typed minutes + parking) becomes that terminal's typed time", () => {
     const leg = (extra: object) => ({
       ...COMMUTE_PREFS,
       schema: 2,
@@ -150,14 +150,13 @@ describe("preferences", () => {
     });
     const no = migratePrefs(leg({ includesParkingAndWalk: false, parkingAndWalkMinutes: 7 }));
     expect(no.commutes[0]!.evening).toMatchObject({ accessMinutes: 27, minutes: 20, parkingAndWalkMinutes: 7 });
+    // A drive leg keeps its boarding line (`drove`).
+    expect(no.terminals["sf-ferry-building"]).toEqual({ typedMinutes: 27, ownTime: false, drove: true });
     const yes = migratePrefs(leg({ includesParkingAndWalk: true, parkingAndWalkMinutes: 7 }));
     expect(yes.commutes[0]!.evening).toMatchObject({ accessMinutes: 20, parkingAndWalkMinutes: null });
+    expect(yes.terminals["sf-ferry-building"]).toEqual({ typedMinutes: 20, ownTime: false, drove: true });
     const unanswered = migratePrefs(leg({}));
     expect(unanswered.commutes[0]!.evening).toMatchObject({ accessMinutes: 20, includesParkingAndWalk: null });
-    // The board and its footnote use the total, naming the parking part.
-    const pc = planFor(no, "sf-ferry-building", "alameda-seaplane");
-    expect(pc).toMatchObject({ plan: { accessMinutes: 27 }, mode: "drive", parkingMinutes: 7 });
-    expect(assumptions({ ...pc, operator: null })).toBe("Drive 20 min + 7 min parking + 5 min margin");
     // A walk leg never carries a parking answer.
     const walk = migratePrefs({
       ...COMMUTE_PREFS,
@@ -169,85 +168,22 @@ describe("preferences", () => {
       ],
     });
     expect(walk.commutes[0]!.evening).toMatchObject({ accessMinutes: 15, includesParkingAndWalk: null });
+    expect(walk.terminals["sf-ferry-building"]).toEqual({ typedMinutes: 15, ownTime: false });
   });
   it("a newer schema is read best-effort", () => {
     expect(migratePrefs({ schema: 99, clock: "h24" }).clock).toBe("h24");
   });
-  it("planFor uses the saved commute's leg, else browsing", () => {
-    const p = migratePrefs(COMMUTE_PREFS);
-    expect(planFor(p, "sf-ferry-building", "alameda-seaplane")).toMatchObject({
-      direction: "evening",
-      plan: { accessMinutes: 15, marginMinutes: 5, placeLabel: "work" },
-    });
-    expect(planFor(p, "alameda-seaplane", "sf-ferry-building")).toMatchObject({
-      direction: "morning",
-      plan: { accessMinutes: 12, placeLabel: "home" },
-    });
-    expect(planFor(p, "oakland", "sf-ferry-building")).toMatchObject({
-      direction: null,
-      plan: { accessMinutes: 10, marginMinutes: 5, placeLabel: null },
-    });
-  });
-  it("planFor matches a saved commute by its terminals as the catalog resolves them (a renamed terminal)", () => {
-    // Review finding 1 (2026-12-06): the board follows `replacedBy` to the
-    // new id, so the commute saved under the old one must still be found:
-    // walk 15 + 5 (leave by 5:00 for the 5:20), never browsing's 10 + 5 (5:05).
-    const retired = [{ id: "alameda-seaplane", replacedBy: "alameda-seaplane-lagoon" }];
-    const resolve = (id: string) => resolveRetired(id, retired);
-    const drive = migratePrefs({
-      ...COMMUTE_PREFS,
-      schema: 2, // legs with the typed minutes and the parking answer
-      commutes: [
-        {
-          ...COMMUTE_PREFS.commutes[0],
-          evening: {
-            ...COMMUTE_PREFS.commutes[0]!.evening,
-            mode: "drive",
-            minutes: 10,
-            includesParkingAndWalk: false,
-            parkingAndWalkMinutes: 20,
-          },
-        },
-      ],
-    });
-    expect(planFor(drive, "sf-ferry-building", "alameda-seaplane-lagoon", resolve)).toMatchObject({
-      direction: "evening",
-      plan: { accessMinutes: 30, marginMinutes: 5, placeLabel: "work", mode: "drive", ownMinutes: true },
-      travel: { mode: "drive", parking: 20 },
-    });
-    const p = migratePrefs(COMMUTE_PREFS);
-    expect(planFor(p, "sf-ferry-building", "alameda-seaplane-lagoon", resolve)).toMatchObject({
-      direction: "evening",
-      plan: { accessMinutes: 15, marginMinutes: 5, placeLabel: "work" },
-      travel: { mode: "walk", parking: null },
-    });
-    expect(planFor(p, "alameda-seaplane-lagoon", "sf-ferry-building", resolve)).toMatchObject({
-      direction: "morning",
-      plan: { accessMinutes: 12, placeLabel: "home" },
-      travel: { mode: "bike", parking: null },
-    });
-    // A terminal gone for good matches nothing: browsing.
-    const gone = (id: string) => resolveRetired(id, [{ id: "alameda-seaplane", replacedBy: null }]);
-    expect(planFor(p, "sf-ferry-building", "alameda-seaplane", gone)).toMatchObject({ direction: null });
-  });
-  it("a commute saved under a terminal's new id still finds it while an older timetable answers", () => {
-    // Review of the finding 1 fix: Settings saves the new id after a rename; when the board falls
-    // back to the bundled timetable (older than the rename), that id isn't in it, and the commute
-    // showed "Choose your route" though the bundled timetable serves the same dock.
+  it("a terminal's saved id still finds it while an older timetable answers", () => {
+    // Settings saves the new id after a rename; when the board falls back to
+    // the bundled timetable (older than the rename), that id isn't in it, and
+    // the bundled timetable serves the same dock.
     const newest = [{ id: "alameda-seaplane", replacedBy: "alameda-seaplane-lagoon" }];
     const bundledIds = ["sf-ferry-building", "alameda-seaplane", "oakland", "harbor-bay"];
     const known = (id: string) => bundledIds.includes(id);
     const resolve = (id: string) => resolveSaved(id, known, [], newest, bundledIds);
     expect(resolve("alameda-seaplane-lagoon")).toBe("alameda-seaplane");
     expect(resolve("sf-ferry-building")).toBe("sf-ferry-building");
-    const p = migratePrefs({
-      ...COMMUTE_PREFS,
-      commutes: [{ ...COMMUTE_PREFS.commutes[0]!, home: "alameda-seaplane-lagoon" }],
-    });
-    expect(planFor(p, "sf-ferry-building", "alameda-seaplane", resolve)).toMatchObject({
-      direction: "evening",
-      plan: { accessMinutes: 15, marginMinutes: 5, placeLabel: "work" },
-    });
+    expect(resolveRetired("alameda-seaplane", newest)).toBe("alameda-seaplane-lagoon");
     // An id the newest catalog doesn't name either, or one two old docks merged into: none.
     expect(resolve("no-such-dock")).toBeNull();
     const merged = [
@@ -443,14 +379,22 @@ describe("board view model at 16:48 (the design studies)", () => {
   const now = parseInstant(T0);
   const board = boardFromCache(view, SF, SEA, now, "sfbay");
   const prefs = migratePrefs(COMMUTE_PREFS);
-  const pc = planFor(prefs, SF.id, SEA.id);
+  // The migrated commute's evening leg: 15 minutes typed for San Francisco, and its 5-minute margin as the buffer.
+  const pc = {
+    mode: null,
+    plan: usualPlan({
+      from: SF.id,
+      minutes: prefs.terminals[SF.id]!.typedMinutes!,
+      bufferMinutes: prefs.bufferMinutes,
+    }),
+  };
   const answer = computeAnswer({ board, now, plan: pc.plan, deviceTimeZone: "America/Los_Angeles", clock: "h12" });
   const rows = rowsFor(board, now, pc.plan, "h12", answer);
 
   it("answers with the canonical strings", () => {
     expect(answer.text).toMatchObject({
       headline: "Leave in 12 min",
-      detail: "Leave work by 5:00 · 5:20 ferry",
+      detail: "Leave by 5:00 · 5:20 ferry",
       next: "Next option: leave 5:45",
     });
   });
@@ -461,28 +405,8 @@ describe("board view model at 16:48 (the design studies)", () => {
       ["7:00", "leave 6:40", false],
     ]);
   });
-  it("footnote and caption", () => {
-    expect(assumptions({ mode: pc.mode, plan: pc.plan, operator: "San Francisco Bay Ferry timetable" })).toBe(
-      "Walk 15 min + 5 min margin · San Francisco Bay Ferry timetable",
-    );
-    expect(
-      assumptions({ mode: null, plan: { accessMinutes: 10, marginMinutes: 5, placeLabel: null }, operator: null }),
-    ).toBe("10 min to the terminal + 5 min margin");
-    expect(caption(null, "America/Los_Angeles", "h12")).toBe("BROWSING");
-  });
-  it("commute captions come from the engine", () => {
-    const c = toEngineCommute(prefs.commutes[0]!, "America/Los_Angeles");
-    const cap = (at: string, ov: { direction: "morning" | "evening"; setAt: string } | null, clock: "h12" | "h24") =>
-      caption(
-        chooseDirection(c, parseInstant(at), ov && { direction: ov.direction, setAt: parseInstant(ov.setAt) }),
-        c.timeZone,
-        clock,
-      );
-    expect(cap(T0, null, "h12")).toBe("EVENING · AUTOMATIC");
-    expect(cap(T0, { direction: "morning", setAt: T0 }, "h12")).toBe("MORNING · UNTIL 7:30");
-    expect(cap(T0, { direction: "morning", setAt: T0 }, "h24")).toBe("MORNING · UNTIL 19:30");
-    expect(cap("2026-12-07T21:00:00-08:00", null, "h12")).toBe("MORNING · OUTSIDE COMMUTE HOURS");
-    expect(cap("2026-12-12T17:00:00-08:00", null, "h12")).toBe("EVENING · OUTSIDE COMMUTE HOURS"); // Saturday
+  it("the footnote is the engine's: the typed time and the buffer", () => {
+    expect(answer.footnote.map((f) => f.text).filter(Boolean)[0]).toBe("15 min to the terminal + 5 min early");
   });
   it("next recompute is the next minute boundary (the count floors, so 12:00 left turns 11 at +1 ms)", () => {
     expect(nextChange(answer, rows, now, board.timeZone)).toBe(now + 1);
@@ -666,7 +590,7 @@ describe("board view model at 16:48 (the design studies)", () => {
     // A cancellation still removes its sailing; a stale estimate never moves a leave time.
     expect(b.sailings.find((s) => s.tripId === "A4")?.status).toBe("cancelled");
     const a = computeAnswer({ board: b, now, plan: pc.plan, deviceTimeZone: "America/Los_Angeles", clock: "h12" });
-    expect(a.text.detail).toBe("Leave work by 5:00 · 5:20 ferry");
+    expect(a.text.detail).toBe("Leave by 5:00 · 5:20 ferry");
     expect(realtimeLine(b, "h12")).toBe("Live updates are delayed (last 9:00). Using the timetable.");
     const nextDay = parseInstant("2026-12-09T08:00:00-08:00");
     const b2 = boardFromCache({ ...view, realtime: saved }, SF, SEA, nextDay, "sfbay");
