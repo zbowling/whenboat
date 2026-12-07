@@ -40,8 +40,13 @@ struct LiveActivityRunTests {
             alert: alert, here: LiveFixture.here(i["here"]), memory: LiveMemory(cannotSeen: seen))
     }
 
+    /// The instant a result was evaluated at: its compact timer's start is the post instant (Pinned 8), else its stale date.
+    static func now(_ r: LiveResult) -> Date {
+        r.content?.face.compact?.timer?.start ?? r.content?.fallback?.compact?.timer?.start ?? r.content?.face.staleAt ?? .distantPast
+    }
+
     static func state(_ r: LiveResult, offset: TimeInterval = 0) -> LiveActivityState? {
-        switch LiveActivityRun.action(r, offset: offset, previous: nil) {
+        switch LiveActivityRun.action(r, now: Self.now(r), offset: offset, previous: nil) {
         case .update(let s, _, _), .end(let s, _): s
         default: nil
         }
@@ -78,7 +83,7 @@ struct LiveActivityRunTests {
 
     @Test func showPostsWithTheStaleDateOnTheDeviceClock() throws {
         let r = Self.result("countdown", "countdown")
-        guard case .update(let s, let stale, let alert) = LiveActivityRun.action(r, offset: 60, previous: nil) else {
+        guard case .update(let s, let stale, let alert) = LiveActivityRun.action(r, now: Self.now(r), offset: 60, previous: nil) else {
             Issue.record("expected an update")
             return
         }
@@ -90,11 +95,14 @@ struct LiveActivityRunTests {
     }
 
     @Test func keepEndAndEndNow() throws {
-        #expect(LiveActivityRun.action(Self.result("follow", "follow-no-board"), offset: 0, previous: nil) == .keep)
-        #expect(LiveActivityRun.action(Self.result("follow", "follow-unverified-board"), offset: 0, previous: nil) == .keep)
-        #expect(LiveActivityRun.action(Self.result("follow", "follow-gone-after-departure"), offset: 0, previous: nil) == .endNow)
+        #expect(LiveActivityRun.action(Self.result("follow", "follow-no-board"), now: .distantPast, offset: 0, previous: nil) == .keep)
+        #expect(
+            LiveActivityRun.action(Self.result("follow", "follow-unverified-board"), now: .distantPast, offset: 0, previous: nil) == .keep)
+        #expect(
+            LiveActivityRun.action(Self.result("follow", "follow-gone-after-departure"), now: .distantPast, offset: 0, previous: nil)
+                == .endNow)
         let gone = Self.result("follow", "follow-gone")
-        guard case .end(let s, let dismiss) = LiveActivityRun.action(gone, offset: 5, previous: nil) else {
+        guard case .end(let s, let dismiss) = LiveActivityRun.action(gone, now: Self.now(gone), offset: 5, previous: nil) else {
             Issue.record("expected final content")
             return
         }
@@ -104,13 +112,13 @@ struct LiveActivityRunTests {
 
     @Test func theTripsOneAlertIsPassedOnOnce() throws {
         let first = Self.result("trip", "trip-cannot-next-boat")
-        guard case .update(_, _, let alert) = LiveActivityRun.action(first, offset: 0, previous: nil) else {
+        guard case .update(_, _, let alert) = LiveActivityRun.action(first, now: Self.now(first), offset: 0, previous: nil) else {
             Issue.record("expected an update")
             return
         }
         #expect(alert != nil)
         let again = Self.result("trip", "trip-cannot-again")
-        guard case .update(_, _, let none) = LiveActivityRun.action(again, offset: 0, previous: nil) else {
+        guard case .update(_, _, let none) = LiveActivityRun.action(again, now: Self.now(again), offset: 0, previous: nil) else {
             Issue.record("expected an update")
             return
         }
@@ -121,7 +129,7 @@ struct LiveActivityRunTests {
     @Test func theRingKeepsItsStart() throws {
         let earlier = try #require(Self.state(Self.result("countdown", "countdown")))
         let later = Self.result("countdown", "countdown-one-second-before-leave-by")
-        guard case .update(let s, _, _) = LiveActivityRun.action(later, offset: 0, previous: earlier) else {
+        guard case .update(let s, _, _) = LiveActivityRun.action(later, now: Self.now(later), offset: 0, previous: earlier) else {
             Issue.record("expected an update")
             return
         }
@@ -152,10 +160,122 @@ struct LiveActivityRunTests {
         #expect(LiveActivityRun.nextLook([]) == nil)
     }
 
-    @Test func theFloorComesOnlyFromThisActivitysAlert() {
+    /// The floor is the armed alert for the boat followed now: after a
+    /// next-boat switch, the new boat's own alert (as on Android), never the
+    /// first boat's.
+    @Test func theFloorComesFromTheFollowedBoatsAlert() {
         let r = ArmedReminder.sample
-        #expect(LiveActivityRun.alert([r], key: r.key)?.fireAt == r.fireAt)
-        #expect(LiveActivityRun.alert([r], key: "other") == nil)
+        #expect(LiveActivityRun.alert([r], sailingId: r.sailingId)?.fireAt == r.fireAt)
+        #expect(LiveActivityRun.alert([r], sailingId: "other") == nil)
+    }
+
+    // MARK: Review fixes (2026-12-07)
+
+    /// The input of one fixture case evaluated again at a later instant, with
+    /// the follow and memory the first evaluation returned.
+    static func again(_ id: String, after r: LiveResult, at now: Date, here: LiveHere?) -> LiveResult {
+        let c = LiveFixture.cases("trip").first { $0["id"] as? String == id }!
+        let i = c["input"] as! [String: Any]
+        let board = Fixtures.decode(DepartureBoard.self, (LiveFixture.doc["boards"] as! [String: Any])[i["board"] as! String]!)
+        let plan = (i["settings"] as! [String: Any])["plan"] as! [String: Any]
+        let settings = LiveSettings(
+            accessMinutes: plan["accessMinutes"] as! Int, marginMinutes: plan["marginMinutes"] as! Int, mode: .walk, pace: "usual",
+            variant: .whenboat, noun: "ferry", deviceZone: board.timeZone, style: .h12)
+        return LiveContent.make(board: board, follow: r.follow, now: now, settings: settings, here: here, memory: r.memory)
+    }
+
+    /// After the last boat's "can't" the engine stops location, but the band
+    /// behind the claim stays with the trip: ten seconds later (a data
+    /// refresh, the rider opening the app) it still says can't, never `Be
+    /// there by 8:05` for that boat, until the band expires (`trip-last-boat-cannot`,
+    /// then `-expired`).
+    @Test func aLastBoatCantStandsUntilItsBandExpires() throws {
+        let c = LiveFixture.cases("trip").first { $0["id"] as? String == "trip-last-boat-cannot" }!
+        let here = try #require(LiveFixture.here((c["input"] as! [String: Any])["here"]))
+        let first = Self.result("trip", "trip-last-boat-cannot")
+        let content = try #require(first.content)
+        #expect(content.stopLocation && content.face.claim == .cannot && first.follow.trip?.stopped == .lastBoat)
+
+        var session = LiveTripSession(key: "k", bands: LiveTripBands(from: "a", to: "b", mode: .walk))
+        session.inject(here, memory: first.memory)
+        session.engineStopped()
+        #expect(!session.locating, "the source stops")
+        #expect(session.input == here, "the band stays")
+        let fix = HereFix(latE6: 37_795_000, lonE6: -122_393_000, accuracyMeters: 5, speedMps: 1, observedAt: .now, injected: true)
+        #expect(session.fix(table: nil, fix: fix, now: .now) == nil, "no fix is used once location stopped")
+
+        let now = Fixtures.date((c["input"] as! [String: Any])["now"])!.addingTimeInterval(10)
+        let kept = try #require(Self.again("trip-last-boat-cannot", after: first, at: now, here: session.input).content)
+        #expect(kept.face.claim == .cannot)
+        #expect(kept.face.lines.first??.text == content.face.lines.first??.text)
+        // Without its band the same instant would read like the boat can still be made: what the session prevents.
+        let bare = try #require(Self.again("trip-last-boat-cannot", after: first, at: now, here: nil).content)
+        #expect(bare.face.claim == .none)
+        // At the band's expiry the claim goes by the engine's own rule.
+        let expired = try #require(
+            Self.again("trip-last-boat-cannot", after: first, at: content.face.staleAt!, here: session.input).content)
+        #expect(expired.face.claim == .none)
+    }
+
+    /// A gate stop (the switch, the grant, Live Activities, departure, the cap)
+    /// posts the trip un-located, so a later launch never resumes location
+    /// without a tap; the engine's own stop keeps the claim; a gone activity is forgotten.
+    @Test func aGateStopUnlocatesTheTripSoNothingResumesIt() {
+        for stop in LiveTripGate.Stop.allCases {
+            let want: LiveTripSession.GateOutcome =
+                switch stop {
+                case .activityGone: .forget
+                case .stopped: .keepClaim
+                default: .withoutLocation
+                }
+            #expect(LiveTripSession.outcome(stop) == want, "\(stop)")
+        }
+        let follow = Self.open().follow!
+        #expect(LiveTripSession.resumable(follow))
+        let stopped = LiveTripSession.offLocation(follow)
+        #expect(!LiveTripSession.resumable(stopped))
+        var i = Self.open()
+        i.follow = stopped
+        #expect(LiveTripGate.check(i) == .notLocated, "the switch back on, a relaunch: still no location")
+        var done = follow
+        done.trip?.stopped = .arrived
+        #expect(!LiveTripSession.resumable(done))
+        #expect(!LiveTripSession.resumable(LiveFollow(picked: "s")))
+    }
+
+    /// Reduce Motion draws the bar still at the instant of the last update:
+    /// at leave-by (`Leave now`) it's past the buoy, never empty.
+    @Test func theStillBarIsAtTheLastUpdatesInstant() throws {
+        let r = Self.result("countdown", "countdown-at-leave-by")
+        let at = try #require(WBTime.parse("2026-12-07T17:00:00-08:00"))
+        guard case .update(let s, _, _) = LiveActivityRun.action(r, now: at, offset: 0, previous: nil) else {
+            Issue.record("expected an update")
+            return
+        }
+        #expect(s.face.phase == .leaveNow)
+        let p = try #require(s.face.progress)
+        let want = at.timeIntervalSince(p.start) / p.end.timeIntervalSince(p.start)
+        #expect(abs(s.stillFraction(p) - want) < 1e-9)
+        #expect(s.stillFraction(p) > 0)
+        let buoy = try #require(p.marks.first { $0.kind == .leaveBy })
+        #expect(s.stillFraction(p) >= buoy.at.timeIntervalSince(p.start) / p.end.timeIntervalSince(p.start))
+        // A later evaluation that changes nothing else isn't posted for its instant alone.
+        var later = s
+        later.postedAt = at.addingTimeInterval(30)
+        #expect(LiveActivityRun.same(s, later))
+        #expect(!LiveActivityRun.changes(later, from: s))
+    }
+
+    /// A drive trip plans with the rider's parking, as the main screen does; a walk has none.
+    @Test func aDriveTripUsesTheRidersParking() {
+        #expect(LiveTripBands(from: "a", to: "b", mode: .drive, parking: 15).parking == 15)
+        #expect(LiveTripBands(from: "a", to: "b", mode: .drive).parking == nil, "nil: the table's")
+        #expect(LiveTripBands(from: "a", to: "b", mode: .walk, parking: 15).parking == nil)
+    }
+
+    /// Woodstock's countdown (decision 13a) waits for the owner (docs/design/woodstock.md "Not in v1").
+    @Test func woodstocksCountdownIsOffUntilApproved() {
+        #expect(!LiveFeatures.woodstockCountdown)
     }
 
     // MARK: The gate

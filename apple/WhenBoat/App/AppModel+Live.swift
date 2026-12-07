@@ -3,8 +3,9 @@ import UserNotifications
 import WhenBoatKit
 
 // The Live Activity (docs/domain/live-activity.md), iOS only: the app model's
-// side of `LiveActivities` (Shared/App). WhenBoat and Woodstock (decision 13a:
-// the next shuttle, countdown only). Every update is made here on the phone:
+// side of `LiveActivities` (Shared/App). WhenBoat, and Woodstock's next shuttle
+// (decision 13a, countdown only), which stays off until the owner approves it
+// (`LiveFeatures.woodstockCountdown`). Every update is made here on the phone:
 // no push. On my way and a trip's location are WhenBoat's `LiveTripController`.
 
 extension AppModel {
@@ -104,10 +105,15 @@ extension AppModel {
     }
 
     func showDueLiveActivities() async {
+        #if WOODSTOCK
+        // Woodstock's alerts never start the countdown (decision 13a), as on Android.
+        return
+        #else
         await LiveActivities.showDue(
             armed: scheduler.armed, store: store, pace: settings.pace, mode: liveMode,
             routeLabel: { [self] r in liveRouteLabel(from: r.from.id, to: r.to.id) }, at: liveMoment, defaults: defaults)
         liveActivitiesChanged()
+        #endif
     }
 
     /// Every running activity against local data. A trip with location is

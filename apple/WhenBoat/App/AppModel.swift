@@ -482,7 +482,10 @@ final class AppModel {
         case .armed, .armedSilently:
             // An alert the rider sets is a look that counts as a pick (memory only), then the Lock Screen.
             alertSetForTrip(s)
+            #if !WOODSTOCK
+            // Woodstock's countdown starts only from `Show on Lock Screen` (decision 13a: reminders stay secondary), as on Android.
             await showLiveActivity(key: plan.key, board: s.board, sailingId: sailingId, access: access, margin: margin)
+            #endif
         default: break
         }
         recompute()
@@ -498,7 +501,8 @@ final class AppModel {
         recompute()
         Task {
             await rescheduleHeadsUps()
-            await endLiveActivity(key: key)
+            // That boat's countdown goes with its alert, whichever started it; a trip the rider started goes on (as on Android).
+            if !lockScreenTrips.contains(key) { await endLiveActivity(key: key) }
             #if DEBUG
             await Diagnostics.dumpPendingNotifications()
             #endif

@@ -92,10 +92,15 @@ public struct LiveTripBands: Sendable, LocationRedacted {
     public let from: String
     public let to: String
     public let mode: TravelMode
+    /// The rider's `Parking and walk to the gate` for a drive (nil: the
+    /// table's), as the main screen plans with it.
+    public let parking: Int?
     private var previous: [String: TravelBand] = [:]
     private var lastAt: Date?
 
-    public init(from: String, to: String, mode: TravelMode) { self.from = from; self.to = to; self.mode = mode }
+    public init(from: String, to: String, mode: TravelMode, parking: Int? = nil) {
+        self.from = from; self.to = to; self.mode = mode; self.parking = mode == .drive ? parking : nil
+    }
 
     /// Whether a fix observed then should be evaluated (20 s after the last one evaluated).
     public func due(_ observedAt: Date) -> Bool {
@@ -121,13 +126,14 @@ public struct LiveTripBands: Sendable, LocationRedacted {
     private mutating func band(_ table: TravelTable?, terminal: String, fix: HereFix, now: Date) -> (band: LiveBand?, off: TravelOffReason?)
     {
         let last = previous[terminal].flatMap { $0.usable(mode, now: now) ? $0 : nil }
-        let result = Travel.band(table: table, terminal: terminal, mode: mode.accessMode, fix: fix, now: now, parking: nil, previous: last)
+        let result = Travel.band(
+            table: table, terminal: terminal, mode: mode.accessMode, fix: fix, now: now, parking: parking, previous: last)
         guard let b = result.band, let t = table?.terminals[terminal] else { return (nil, result.offReason) }
         previous[terminal] = b
         let floor = Pace.bandFloor(
             mode: mode, loMinutes: b.loMinutes, hiMinutes: b.hiMinutes, reachMinutes: b.reachMinutes,
             crossingDelayMinutes: t.crossingDelayMinutes, approachDelayMinutes: t.approachDelayMinutes,
-            parkingMinutes: mode == .drive ? t.parkAndWalkMinutes : nil)
+            parkingMinutes: mode == .drive ? (parking ?? t.parkAndWalkMinutes) : nil)
         let agrees =
             last.map {
                 WBTime.millis($0.observedAt) <= WBTime.millis(b.observedAt) - Int64(TravelConstants.agreeOlderSeconds) * 1000
@@ -140,6 +146,89 @@ public struct LiveTripBands: Sendable, LocationRedacted {
             nil
         )
     }
+}
+
+/// The trip with location the app evaluates (`LiveTripController`): which
+/// activity, its bands, the pending "can't" and the newest input, in memory
+/// only. Location running and the trip's last input are separate: when the
+/// engine stops location (arrived, a last-boat "can't") the source stops but
+/// the last band and the memory stay, so the claim lasts until that band
+/// expires (the engine reads its age) and a data refresh never evaluates the
+/// trip without it. A gate stop instead drops them and marks the trip
+/// un-located, so nothing resumes it without a tap.
+public struct LiveTripSession: Sendable, LocationRedacted {
+    public static let redactedName = "LiveTripSession"
+    public let key: String
+    public private(set) var bands: LiveTripBands
+    public var memory = LiveMemory()
+    /// The engine's location input: pending until the first fix, then the newest band.
+    public private(set) var input: LiveHere
+    /// The OS source runs. False once the engine stopped location.
+    public private(set) var locating = true
+
+    public init(key: String, bands: LiveTripBands) {
+        self.key = key; self.bands = bands; input = bands.pending
+    }
+
+    public var mode: TravelMode { bands.mode }
+
+    /// A fix from the source: the engine's new input, or nil when it isn't due
+    /// (20 s spacing) or location has stopped.
+    public mutating func fix(table: TravelTable?, fix: HereFix, now: Date) -> LiveHere? {
+        guard locating, bands.due(fix.observedAt) else { return nil }
+        input = bands.here(table: table, fix: fix, now: now)
+        return input
+    }
+
+    /// A scripted demo input (never OS location).
+    public mutating func inject(_ here: LiveHere, memory: LiveMemory) {
+        input = here
+        self.memory = memory
+    }
+
+    /// The engine said `stopLocation`: the source stops, the last band stays.
+    public mutating func engineStopped() { locating = false }
+
+    /// What a gate stop does to the trip.
+    public enum GateOutcome: Hashable, Sendable {
+        /// The activity is gone: forget the trip.
+        case forget
+        /// The trip goes on without location: drop the bands and post it un-located.
+        case withoutLocation
+        /// Location already stopped by the engine: keep the last band for its claim.
+        case keepClaim
+    }
+
+    public static func outcome(_ stop: LiveTripGate.Stop) -> GateOutcome {
+        switch stop {
+        case .activityGone: .forget
+        case .stopped: .keepClaim
+        case .notLocated, .departed, .cap, .switchOff, .notPrecise, .activitiesOff: .withoutLocation
+        }
+    }
+
+    /// The trip's follow after a gate stop: un-located, so a relaunch never
+    /// resumes location without a tap (as Android's trip does).
+    public static func offLocation(_ follow: LiveFollow) -> LiveFollow {
+        var f = follow
+        f.trip?.located = false
+        return f
+    }
+
+    /// Whether a running activity's trip may resume location at launch (the gate still decides).
+    public static func resumable(_ follow: LiveFollow) -> Bool {
+        guard let t = follow.trip else { return false }
+        return t.located && t.stopped == nil
+    }
+}
+
+/// Features built but held back until the owner decides (docs/domain/live-activity.md
+/// "Open owner decisions").
+public enum LiveFeatures {
+    /// Woodstock's next-shuttle countdown (decision 13a): off while
+    /// docs/design/woodstock.md lists the Live Activity under "Not in v1".
+    /// Android reads the same switch (`LiveFeatures.WOODSTOCK_COUNTDOWN`).
+    public static let woodstockCountdown = false
 }
 
 /// Debug-only scripted trips for demo mode, screenshots and UI tests (never
