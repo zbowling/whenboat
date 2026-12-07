@@ -264,7 +264,7 @@ data class CarryOver(
     val locationWasOn: Boolean = false,
     /** Seeded trips: the migrated commute's two directions and a browsed pair. */
     val trips: List<SeededTrip> = emptyList(),
-    /** Names of commutes that are no longer kept as commutes. */
+    /** Commutes that are no longer kept as commutes, as `home ⇄ work` terminal ids (named when shown). */
     val dropped: List<String> = emptyList(),
     /** `headsUpRetired`, `parking`, `walkTiming`, `labels`. */
     val notes: List<String> = emptyList(),

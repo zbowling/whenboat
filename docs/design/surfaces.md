@@ -112,8 +112,9 @@ is cancelled. It runs on local updates only; there's no push server.
   or a cancellation notice takes its place. The start and end differ from
   the iOS Live Activity (8 hours, and Show on Lock Screen without an alert
   exists only on iOS); whether to align them is an open owner decision.
-- **App shortcuts:** "Evening commute", "Morning commute", "Remind me for the
-  next boat".
+- **App shortcuts:** "Your trip", "Your way back" (picks of the rider's
+  first trip and its reverse; ids `morning` and `evening`), "Remind me for
+  the next boat".
 
 ## Web
 

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { mockApi, tuesdayInSnapshot } from "./support/api";
-import { headline, openBoard } from "./support/board";
+import { expectDefaultPair, headline, openBoard } from "./support/board";
 import { answerFix, NEAR_GATE, serveTravelTable, stubGeolocation } from "./support/geo";
 import { COMMUTE_PREFS } from "./support/mock-data";
 
@@ -134,9 +134,9 @@ test("axe: a first visit with the ask card, light and dark", async ({ page }) =>
   }
 });
 
-test("axe: board with no route chosen", async ({ page }) => {
+test("axe: board with no trip yet (the region's default pair)", async ({ page }) => {
   await openBoard(page);
-  await expect(headline(page)).toHaveText("Choose your route");
+  await expectDefaultPair(page);
   expect(await seriousViolations(page)).toEqual([]);
 });
 

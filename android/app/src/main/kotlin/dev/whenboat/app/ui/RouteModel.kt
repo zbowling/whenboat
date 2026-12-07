@@ -129,14 +129,17 @@ private fun directionOf(
     }
 
 /**
- * The route shown before the rider picked one: WhenBoat's from San Francisco;
- * a product with fixed routes (Woodstock) its first one the timetable serves,
- * and none rather than another route.
+ * The route shown before the rider picked one: the region's default pair,
+ * San Francisco Ferry Building to Alameda Seaplane Lagoon (as on Apple and the
+ * web board), else San Francisco's first destination, else the first
+ * terminal with one; a product with fixed routes (Woodstock) its first one the
+ * timetable serves, and none rather than another route.
  */
 fun defaultPair(snapshot: TimetableSnapshot): BrowseRoute? {
     variantRoutes?.let { fixed -> return fixed.firstOrNull { snapshot.serves(it) } }
     val from = snapshot.terminal("sf-ferry-building") ?: snapshot.terminals.firstOrNull { it.destinations.isNotEmpty() }
-    val to = from?.destinations?.firstOrNull { snapshot.terminal(it) != null }
+    val served = from?.destinations.orEmpty().filter { snapshot.terminal(it) != null }
+    val to = "alameda-seaplane".takeIf { it in served } ?: served.firstOrNull()
     return if (from != null && to != null) BrowseRoute(from.id, to) else null
 }
 

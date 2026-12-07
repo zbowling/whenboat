@@ -823,8 +823,10 @@ recordLook(memory, look, now) → memory
 
 - **When a look is recorded:** when the main screen has shown one trip for
   10 seconds, or at once when the rider acts on it (a pick, a flip, an
-  alert, `On my way`, opening the timetable). A trip that flashed by and
-  was corrected teaches nothing.
+  alert set, `On my way`, opening the full timetable; opening the alert
+  sheet alone is not acting on it). A trip that flashed by and was
+  corrected teaches nothing, and the region's default pair, shown before
+  any trip is known, is never a look: nobody chose it.
 - **What's in it, in full:** the two terminals of the trip; the terminal
   the rider was nearest (`near`); a date; two times rounded to 15 minutes;
   the departure time of the boat they were shown, rounded to 15 minutes;
@@ -945,10 +947,11 @@ never in the background), with these changes:
   floor it uses), and 75 s after a gate fix when the gate cell has no band,
   so `You're at the terminal` holds while the rider stands there. With
   `Bike, bus or another way` only the gate is refreshed.
-- **The first frame.** When the switch is on and nothing is held, the
-  route and the answer are drawn after the first fix or 1 s, whichever
-  comes first (UNVERIFIED tuning); until then the screen shows rule 4's
-  trip without a caption, so a quick glance never reads a blank screen.
+- **The first frame.** When the switch is on and nothing is held, rule 4's
+  trip and its answer are drawn at once, without a caption, so a quick
+  glance never reads a blank screen; the caption shows at the first fix or
+  after 1 s, whichever comes first (UNVERIFIED tuning). A first fix that
+  changes the trip is announced once ([Accessibility](#accessibility)).
 - Never from a widget, the watch, an intent, background refresh or a
   reminder.
 
@@ -1727,8 +1730,12 @@ a surface shows the last leg whose `at` ≤ now; the last leg stays until the ap
   phone". The memory behind the decision is never sent to the watch.
 - **The buffer, the pace and the clock style** travel with settings, as
   today.
-- **No decision yet** (a widget added before the app was ever opened): the
-  existing "Open WhenBoat" empty state.
+- **No decision yet** (a widget added before the app was ever opened, or
+  after `Forget my trips`): the seed if there is one (the fallback list's
+  pick, the migrated commute), else `Pick your terminal` / `Tap to choose
+  where you catch the boat` with no answer. Glance surfaces never name the
+  app, so not `Open WhenBoat` ([Cross-platform
+  parity](#cross-platform-parity-2026-12-07)).
 - **The Mac app** has no location in v1. Its setup is the
   [fallback](#the-fallback-pick-a-terminal) with no ask; it keeps its own
   memory from picks and looks, and its menu bar and widgets follow its own
@@ -1793,7 +1800,9 @@ for location permissions and do the same things"**.
   They read the decision. The deprecated `CommuteEntity` resolves any id to
   the decision's current leg for one release. Android's `morning` /
   `evening` shortcut ids and links are kept and redefined as picks of the
-  first trip and its reverse; only the labels change.
+  first trip (the seed) and its reverse; only the labels change, to `Your
+  trip` and `Your way back`. With no seed they open the trip the app
+  chooses.
 - **Connections** ([connections.md](connections.md)). Display only and
   unchanged.
 - **Advisories.** Banners only, unchanged; location never changes them.
@@ -2834,30 +2843,80 @@ was picked, built on all three and listed under the owner questions below.
 - The legacy `estimateFromLocation` mirrors `useLocation` on every change,
   so a downgrade shows the rider's last choice.
 
-**Still deliberately different, or not built yet:**
+**Made the same in a second pass (2026-12-07)** (what the first pass left
+different; platform tests, no shared fixture: none of it is engine
+behavior or engine text):
 
-- The web board has no fallback list and no blocking `Finding…`: it shows
-  `Choose your route` with no trip and a line under the route while a fix
-  runs. The apps show the region's default pair after the first run.
-- Apple and the web draw rule 4's trip at once. Android waits up to 1 s for
-  the first fix. Apple and Android post the trip announcement at once, even
-  with a sheet open. The web holds it while a dialog is open and combines it
-  with the headline.
-- `Not your trip? Tap to change.` is built on Android and the web, not on
-  Apple (owner question 3).
-- Widgets with no decision yet: Apple builds from the pending migration,
-  else the seed or default pair. Android shows the seed, else `Pick your
-  terminal`. The spec says `Open WhenBoat`.
-- Android's `Morning commute` / `Evening commute` shortcuts still just open
-  the app.
-- Opening the timetable and setting an alert don't record a look at once on
-  Android, and opening the timetable doesn't on the web.
-- `Remind me to leave` still shows at the gate on Android and the web; Apple
-  hides it.
-- The migration note's words, and Woodstock's name in its memory footer,
-  differ by platform.
-- The `Finding…` cap is 55 s on Apple. Android's two confirming tries bound
-  it at about 85 s.
+- **No trip yet.** Every surface that can show an answer shows the region's
+  default pair, San Francisco Ferry Building to Alameda Seaplane Lagoon
+  (else San Francisco's first destination, else the catalog's first
+  terminal with one), with no caption, never `Choose your route`. It is
+  never a look and never takes an alert's pick: nobody chose it. The web
+  board shows it on a first visit beside the ask card and while a fix
+  runs (the spec's "else the region's default pair"); the apps show it
+  after the first run (owner question F).
+- **The first frame.** With location on and nothing located, all three draw
+  the trip memory and the clock's trip at once (never a blank screen) and
+  hold back its caption until the first fix or 1 s, whichever comes first
+  ([When fixes are taken](#when-fixes-are-taken)). A first fix that then
+  changes the trip is announced once, as the
+  [accessibility table](#accessibility) says. Android no longer waits for
+  the fix before drawing.
+- **The announcement waits while anything covers the main screen** (a
+  sheet, the picker, a dialog, another screen, setup) and is dropped if the
+  trip it names is no longer the one on screen, on all three, as
+  [Accessibility](#accessibility) says.
+- **`Not your trip? Tap to change.`** is built on Apple too (WhenBoat only:
+  Woodstock's switch has no stops to tap): only under a trip the app
+  picked, by location or from what it learned; never under a pick or the
+  seed; until the rider's first use of the picker or the third visit that
+  shows it, and a counted visit keeps it to its end (owner question 3).
+- **Widgets with no decision.** The decision's leg, else the seed (the
+  fallback list's pick or the migrated commute; on Apple a migration the
+  app hasn't run yet counts, as Android runs it in the widget's own
+  process), else Woodstock's one route, else `Pick your terminal` / `Tap to
+  choose where you catch the boat` with no answer. Never a pair nobody
+  chose, and no app name on a glance surface (both platforms' rule), so
+  not the older `Open WhenBoat` (owner question G).
+- **Android's static shortcuts** keep their ids and links (`morning`,
+  `evening`) and are picks of the first trip (the seed) and its reverse,
+  labelled `Your trip` and `Your way back` (`Way back` when short). With no
+  seed they open the trip the app chooses (owner question I).
+- **When a look counts at once:** opening the full timetable (an unpicked
+  look) and setting an alert (a picked look, memory only), on all three.
+  Opening the alert sheet alone is no longer a look on Apple.
+- **`Remind me to leave` never shows at the gate** (`atTerminal`): the rider
+  is already there (owner question I).
+- **The note after the move from commutes** has one set of words, shown
+  once to every migrated rider with something to say (the apps' dialog
+  after setup; the web board's quiet line under the route, which opens
+  Settings, since nothing covers the board's answer): title `Commutes are
+  now trips`; `WhenBoat now picks your trip for you, so saved commutes are
+  gone. Your minutes to each terminal were kept (the longer one where you
+  had two), and your largest boarding margin is now Arrive early.`
+  (Woodstock: `Woodstock now picks your side for you, and your times are
+  kept as your usual time to each dock.`); `The routine heads-up is
+  retired. Leave alerts you set for a boat work as before.` when it was on;
+  and `Not carried over: …` from `commute windows`, `commute days`, `place
+  names`, `parking minutes`, `timed walks` and `your commute between A and
+  B`, as far as the rider's old settings had them (owner question I).
+- **Woodstock's memory footer** says `Never sent to WhenBoat or anyone
+  else` on both platforms (WhenBoat makes Woodstock); the rest names
+  Woodstock.
+- **`Finding your terminal…`** waits at most 15 s with no fix and at most
+  55 s in all (a fix in hand may wait for its confirming fix), then the
+  list with `Couldn't find you just now`, on both apps (owner question F).
+
+**Deliberate platform idioms** (not differences in behavior):
+
+- The web board has no blocking `Finding…` and no fallback list: nothing
+  ever covers its answer, so it shows the default pair with the ask card or
+  a quiet line under the route while a fix runs, and the migration note is
+  a line that opens Settings rather than a dialog. Its one polite live
+  region carries the announcement together with the answer's words.
+- Copy names the device: `this iPhone`, `this device`, `this browser`; and
+  Apple's copy adds `your Apple Watch` where Android and the web end at
+  `your widgets`.
 
 **Owner questions from this pass** (the built reading first):
 
@@ -2874,14 +2933,19 @@ was picked, built on all three and listed under the owner questions below.
   later. Should the browse time also be a floor there?
 - E. The re-fix at a gate with no band, and its cap. Also `Bike, bus or
   another way` at the gate.
-- F. Whether `Finding…` blocks a rider who already has a trip, and one cap
-  for all three. Also which pair a no-trip later visit shows (and whether
-  the web gets a region default pair).
-- G. The widget with no decision (`Open WhenBoat`, or the migrated or seeded
-  decision).
+- F. Whether `Finding…` blocks a rider who already has a trip, and its cap
+  (built: 15 s with no fix, 55 s in all, on both apps). Also which pair a
+  no-trip visit shows (built: San Francisco Ferry Building to Alameda
+  Seaplane Lagoon on all three, the web board included).
+- G. The widget with no decision (built: the seed or the migrated commute,
+  else `Pick your terminal`; the spec's older `Open WhenBoat` breaks the
+  rule that glance surfaces never name the app).
 - H. Re-showing a still-live pick no longer counts as picking it again.
-- I. `Remind me to leave` at the gate, the shortcuts, the hint, the privacy
-  footer with location off, and the migration note's copy.
+- I. `Remind me to leave` at the gate (built: hidden), Android's shortcuts
+  (built: `Your trip` and `Your way back`, picks of the seed and its
+  reverse), the hint (built on all three), the privacy footer with location
+  off, and the migration note's copy (built: the words above, on all
+  three).
 
 ## Owner questions
 

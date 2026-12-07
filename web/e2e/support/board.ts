@@ -45,6 +45,19 @@ export async function openBoard(page: Page, o: OpenOptions = {}): Promise<Opened
 }
 
 export const headline = (page: Page) => page.locator("#headline");
+
+/**
+ * No trip known yet: the region's default pair, as on the apps
+ * (commute-model.md "The web board"), with no caption (nobody chose it) and an
+ * answer, never a bare `Choose your route`. `to` is null where the timetable
+ * doesn't serve Alameda Seaplane from San Francisco.
+ */
+export async function expectDefaultPair(page: Page, to: string | null = "alameda-seaplane") {
+  await expect(page.locator("#from")).toHaveValue("sf-ferry-building");
+  if (to) await expect(page.locator("#to")).toHaveValue(to);
+  await expect(page.locator("#caption-text")).toHaveText("");
+  await expect(headline(page)).not.toHaveText("Choose your route");
+}
 export const detail = (page: Page) => page.locator("#detail");
 export const next = (page: Page) => page.locator("#next");
 /** The main rows as shown (a row's visually hidden heard words left out). */

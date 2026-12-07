@@ -46,6 +46,26 @@ export const loadLastRoute = (kv: KV): Route | null => {
 };
 export const saveLastRoute = (kv: KV, r: Route) => writeJSON(kv, LAST_KEY, r);
 
+/** The region's default pair, as on the apps: San Francisco Ferry Building to Alameda Seaplane Lagoon. */
+export const DEFAULT_PAIR: Route = { from: "sf-ferry-building", to: "alameda-seaplane" };
+
+/**
+ * The pair the board shows when no trip is known (commute-model.md "The web
+ * board": the shared or last trip, else the region's default pair): the
+ * default pair while the catalog serves it, else the catalog's first
+ * terminal with a destination. Never a trip anyone chose: no caption, and
+ * never a look. A terminal with no `destinations` list goes everywhere else.
+ */
+export function defaultPair(terms: readonly { id: string; destinations: readonly string[] }[]): Route | null {
+  const ids = new Set(terms.map((t) => t.id));
+  const dests = (t: { id: string; destinations: readonly string[] }) =>
+    (t.destinations.length ? t.destinations : [...ids]).filter((d) => d !== t.id && ids.has(d));
+  const from = terms.find((t) => t.id === DEFAULT_PAIR.from && dests(t).length) ?? terms.find((t) => dests(t).length);
+  if (!from) return null;
+  const to = dests(from).includes(DEFAULT_PAIR.to) ? DEFAULT_PAIR.to : dests(from)[0];
+  return to ? { from: from.id, to } : null;
+}
+
 export interface StoredOverride {
   commuteId: string;
   direction: Direction;

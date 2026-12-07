@@ -84,10 +84,15 @@ struct LeaveWidgetView: View {
                 #endif
             }
         } else {
-            Text(entry.message ?? LeaveProvider.emptyMessage)
-                .font(.helvetica(13, relativeTo: .footnote))
-                .foregroundStyle(isHomeScreen ? WB.ink2 : .secondary)
-                .padding(isHomeScreen ? 16 : 0)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(entry.message ?? LeaveProvider.emptyMessage)
+                    .font(.helvetica(13, relativeTo: .footnote))
+                    .foregroundStyle(isHomeScreen && entry.detail == nil ? WB.ink2 : isHomeScreen ? WB.ink : .secondary)
+                if isHomeScreen, let detail = entry.detail {
+                    Text(detail).font(.helvetica(13, relativeTo: .footnote)).foregroundStyle(WB.ink2)
+                }
+            }
+            .padding(isHomeScreen ? 16 : 0)
         }
     }
 }

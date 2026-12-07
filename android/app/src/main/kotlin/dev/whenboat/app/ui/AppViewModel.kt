@@ -114,7 +114,11 @@ class AppViewModel(
             settings,
             reminders,
             scope,
-            onArmed = { from, to -> recordRoute(from, to, TelemetrySource.Reminder) },
+            onArmed = { from, to ->
+                // An alert the rider set for the trip on screen is a look that counts as a pick (memory only).
+                trips.alertSet(from, to)
+                recordRoute(from, to, TelemetrySource.Reminder)
+            },
             hereFor = { from, to -> here.hereFor(from, to) },
             planOf = { from, to ->
                 main.value
@@ -279,6 +283,8 @@ class AppViewModel(
 
     fun openTimetable() {
         val m = main.value?.route ?: return
+        // Opening the timetable is acting on the trip on screen: the look counts at once.
+        trips.actedOn()
         nav.push(Screen.Timetable(m.from.id, m.to.id, null))
     }
 
@@ -385,14 +391,27 @@ class AppViewModel(
         setBrowse(route.takeUnless { automatic }, s)
     }
 
-    /** "Evening commute" / "Morning commute": the default commute in that direction, like the flip button. */
+    /**
+     * The `morning` / `evening` shortcuts. In the commute model (`Your trip` /
+     * `Your way back`, commute-model.md "Other features") they are picks of
+     * the first trip (the seed: the rider's own pick in setup, or the migrated
+     * commute) and its reverse. With no seed they open the trip the app
+     * chooses, never a pair nobody chose. Before it: the default commute in
+     * that direction, like the flip button.
+     */
+    @Suppress("ReturnCount") // The commute model's pick, a commute model with no seed, then no commute yet.
     private suspend fun showCommute(direction: Direction) {
         nav.reset()
         browse.value = null
         sheets.close()
         val p = profile.value
-        // The commute model has no commute to flip: the shortcut shows the trip the app chose.
-        if (p.settingsNow().tripModel) return
+        val s = p.settingsNow()
+        if (s.tripModel) {
+            val seed = s.seed ?: return
+            trips.pick(if (direction == Direction.Morning) TripPair(seed.from, seed.to) else TripPair(seed.to, seed.from))
+            Shortcuts.reportUsed(getApplication(), Shortcuts.idFor(direction))
+            return
+        }
         if (p.settingsNow().defaultCommute == null) {
             openEditor(null)
             return

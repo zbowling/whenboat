@@ -1561,7 +1561,8 @@ for Thu yet`),
   sheet's 15 min; a new catalog whose day files 404, renaming or retiring
   it, leaves `Leave in 12 min` from the cached timetable, never `No boats
 today` or `Choose your route`, and the previous timetable back changes
-  nothing; a complete timetable without it says `Choose your route`, and
+  nothing; a complete timetable without it shows the region's default
+  pair, and
   the next one that has it again brings the commute back without a
   reload; Settings shows the renamed terminal and Save stores its new id,
   and Save with a terminal retired for good keeps the commute as saved
@@ -1713,8 +1714,11 @@ minmax(17.5rem, 1fr)`: the timetable never gets less than 280 px, so the
   time, and a changed browse time is carried to every other terminal;
   seeded entries carry no `near`; the fallback lines show only after the
   rider's own tap; a footnote tap that opens `Getting there` isn't built; the web has no approximate-location grant
-  to tell apart; "the region's default pair" isn't defined, so a new
-  visitor with nothing stored still sees `Choose your route`.
+  to tell apart. A visitor with no trip sees the region's default pair
+  (`route.ts` `defaultPair`: San Francisco Ferry Building to Alameda
+  Seaplane Lagoon, as on the apps), with no caption, never a look; the
+  caption waits on a show's first frame (`FIRST_FRAME_MS`), and `Remind me
+  to leave` never shows at the gate.
 - `docs/privacy/inventory.md` doesn't list `wb:trips`, `wb:pick`,
   `wb:asked` and `wb:hint` yet, and the privacy page's new text
   (`web/src/pages/privacy.md`, "Trips WhenBoat remembers") is a draft from

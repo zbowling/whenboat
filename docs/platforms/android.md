@@ -793,8 +793,8 @@ app has ever run:
 
 | Id | Label (long / short) | Opens |
 |---|---|---|
-| `evening` | Evening commute / Evening | the default commute in the evening direction |
-| `morning` | Morning commute / Morning | the default commute in the morning direction |
+| `evening` | Your way back / Way back | a pick of the seed reversed (commute model); before it, the default commute in the evening direction |
+| `morning` | Your trip / Your trip | a pick of the seed, the rider's first trip (commute model); before it, the default commute in the morning direction |
 | `remind_next` | Remind me for the next boat / Remind me | the reminder sheet for the boat the main screen answers with |
 
 - **Commute shortcuts** do exactly what the flip button does
@@ -1160,8 +1160,9 @@ the label is `FROM` alone). It is chosen again on a show, a newly held
 terminal, a pick, a remembered trip, new settings or a new timetable
 version, never on a clock tick or a realtime poll. A pick is renewed once
 per visit, on the visit's first choice that shows it while visible; a lapsed
-one is erased and never renewed. The first frame of a visit waits up to 1 s
-for the first fix. The flip button, the picker, Woodstock's switch, a board
+one is erased and never renewed. The first frame of a visit draws the trip
+at once and holds back its caption until the first fix or 1 s
+(`FIRST_FRAME_MS`). The flip button, the picker, Woodstock's switch, a board
 link and a tapped alert (`openSailing`) are all picks (`pickTrip`); a pick
 replaces this visit's automatic look. `Closest to me` in the picker clears
 one; its value is the located terminal's name, `Not found yet` or `Location
@@ -1172,12 +1173,18 @@ not a pick: its link carries `auto=1` (`DeepLink.boardLink(auto = true)`),
 and the app then shows its own choice. The tile and `Remind me` read the
 decision unless the main screen is on screen. Only the located terminal
 alone turning the trip within a visit is announced, once
-(`View.announceForAccessibility`). Automatic looks are never `picked`;
+(`View.announceForAccessibility`), after any sheet, picker, dialog or other
+screen over the main screen closes, and only if that trip is still shown.
+Opening the full timetable records the look at once; setting an alert
+records a picked look (memory only). `Remind me to leave` never shows at
+the gate (`answer.atTerminal`). Automatic looks are never `picked`;
 their `near` is the held terminal, else the first candidate. Woodstock
 locates only between its two docks (`nearerEnd`), and finding a terminal
 always asks for the walk's accuracy. The hint `Not your trip? Tap to change.`
 shows only under a trip the app picked (`tripHint`): never under a pick, the
-terminal chosen at setup or a migrated commute.
+terminal chosen at setup or a migrated commute; a visit that counted it
+keeps it to its end. `Finding your terminal…` gives up 55 s after the ask
+was answered (`FINDING_MAX_MS`, as on Apple).
 
 **The confirming fix.** `HereController.confirm` takes one more one-shot fix
 20 s after a fix that left a terminal waiting in `nearHold` (two terminals
@@ -1227,10 +1234,15 @@ exact strings and edge cases as unverified until they do.
 timetable never read the in-memory state. They follow the decision
 (`tripDecision`: at most four legs, each with its usual minutes) written by
 the app after every look, pick, settings change and data change, else the
-seed. With neither, the widget says `Pick your terminal` rather than answer
-for another route (copy not in the spec). The routine heads-up is not
-scheduled or fired with the commute model. The static `Evening commute` and
-`Morning commute` shortcuts still exist and now only open the main screen.
+seed, else Woodstock's one route. With none, the widget says `Pick your
+terminal` / `Tap to choose where you catch the boat` rather than answer for
+a pair nobody chose (as on Apple). The routine heads-up is not scheduled or
+fired with the commute model. The static `morning` and `evening` shortcuts
+(`Your trip`, `Your way back`) are picks of the seed and its reverse; with
+no seed they open the trip the app chooses. The one-time note after the
+migration (`Commutes are now trips`) uses the same words as Apple and the
+web board, and shows for any migrated commute, a retired heads-up, parking
+minutes or timed walks.
 
 **Stored.** Settings (backed up): `useLocation` (mirrored into the legacy
 `estimateFromLocation`), `pace`, `bufferMinutes`, `gettingThere`,

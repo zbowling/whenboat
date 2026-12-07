@@ -46,8 +46,10 @@ extension AppModel {
                 seeded = true
             }
             if pending.setupShown, tripDevice.setup.askedAt == nil { tripDevice.setup.askedAt = config.clock.now() }
-            if pending.notes.contains(TripSetup.headsUpRetired) {
-                migrationNote = "The quiet heads-up before routine commutes has gone. Leave alerts you set yourself work as before."
+            // Once: what was kept and what wasn't, in the words Android and the web board use.
+            let catalog = store.terminals
+            migrationNote = TripSetup.Note.make(pending, woodstock: config.fixedPair != nil) { id in
+                catalog?.terminals.first { $0.id == (catalog?.resolved(id) ?? id) }?.name ?? id
             }
             saveDevice()
             settings.pendingTripMigration =
@@ -166,7 +168,10 @@ extension AppModel {
         let shownTransient = transientRoute.map { TripPair(from: $0.from, to: $0.to) }
         let pair = shownTransient ?? choice.pair ?? fallbackPair
         let usual = settings.usualTime(terminal: pair.from, memory: tripDevice.trips, locationOn: on, catalog: store.terminals)
-        let caption = shownTransient == nil ? choice.shownCaption : .none
+        // The first fix ends the first frame; until then (at most a second) the trip shows without its caption.
+        if location.located != nil { tripScreen.firstFrame = false }
+        let caption = shownTransient == nil && !(tripScreen.firstFrame && on) ? choice.shownCaption : .none
+        updateHint(choice, shown: shownTransient == nil)
         // No `nextChange`: the trip on screen never turns with the clock while it shows.
         guard
             var state = ClockState.make(
@@ -189,23 +194,67 @@ extension AppModel {
                 near: Engine.near(board: state.board, now: now, plan: state.plan), now: now)
         }
         tripHere = found
-        announce(outcome.announcement)
+        if let words = outcome.announcement, let shown = choice.pair { tripScreen.heldAnnouncement = (words, shown) }
+        announceHeld(showing: choice.pair)
+        // A pair nobody chose (the default before any trip is known) is never a look (`recordLook`).
         watchLook(state)
         return state.tripLocated(found, now: now)
     }
 
     /// One polite announcement when location changed the trip within a
     /// visit (`TripVisit`); never for a rider's own pick, a new visit or a
-    /// clock rule, and never over a transient pair or setup.
-    private func announce(_ words: String?) {
-        guard let words, transientRoute == nil, setupStage == .none else { return }
+    /// clock rule. It waits while a sheet or setup covers the main screen,
+    /// then is dropped if the trip it names is no longer the one on screen
+    /// (as on Android and the web board).
+    private func announceHeld(showing pair: TripPair?) {
+        guard let held = tripScreen.heldAnnouncement, presentedSheet == nil, setupStage == .none else { return }
+        tripScreen.heldAnnouncement = nil
+        guard transientRoute == nil, pair == held.pair else { return }
         #if canImport(UIKit)
         // Polite: it waits for speech in progress, and focus stays where it was.
-        var text = AttributedString(words)
+        var text = AttributedString(held.words)
         text.accessibilitySpeechAnnouncementPriority = .default
         AccessibilityNotification.Announcement(text).post()
         #endif
-        lastAnnouncement = words
+        lastAnnouncement = held.words
+    }
+
+    /// A surface came into view: a new visit (`TripVisit`), and its first frame.
+    func showVisit() {
+        tripVisit.show()
+        startFirstFrame()
+    }
+
+    /// The visit's first frame (commute-model.md "When fixes are taken"):
+    /// with location on and nothing located, the trip is drawn at once
+    /// without its caption, which shows at the first fix or after
+    /// `TripFirstFrame.milliseconds`, whichever comes first.
+    private func startFirstFrame() {
+        tripScreen.firstFrameTimer?.cancel()
+        tripScreen.firstFrame = locationOn && location.located == nil
+        guard tripScreen.firstFrame else { return }
+        tripScreen.firstFrameTimer = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(TripFirstFrame.milliseconds))
+            guard !Task.isCancelled, let self, self.tripScreen.firstFrame else { return }
+            self.tripScreen.firstFrame = false
+            self.recompute()
+        }
+    }
+
+    /// `Not your trip? Tap to change.` (WhenBoat only: Woodstock's switch has
+    /// no stops to tap): counted once per visit that shows it, while the main
+    /// screen is on screen, and kept to that visit's end.
+    private func updateHint(_ choice: TripChoice, shown: Bool) {
+        let counted = tripScreen.hintVisit == tripVisit.number
+        let shows =
+            shown && config.fixedPair == nil && setupStage == .none
+            && tripDevice.hint.shows(choice, memory: tripDevice.trips, counted: counted)
+        if shows, !counted, mainVisible {
+            tripScreen.hintVisit = tripVisit.number
+            tripDevice.hint.visits += 1
+            saveDevice()
+        }
+        if shows != tripHintShows { tripHintShows = shows }
     }
 
     // MARK: Looks and memory
@@ -243,7 +292,9 @@ extension AppModel {
     /// Records the trip on screen as looked at (never a transient pair, and
     /// never while setup covers the screen), then rebuilds the decision.
     func recordLook(picked: TripLook? = nil) {
-        guard let state, let zone = store.manifest?.timeZone, transientRoute == nil, setupStage == .none else { return }
+        // Never the default pair shown before any trip is known: nobody chose it (as on Android and the web board).
+        guard let state, state.choice?.pair != nil, let zone = store.manifest?.timeZone, transientRoute == nil, setupStage == .none
+        else { return }
         let located = locationOn ? location.located : nil
         var look =
             picked
@@ -301,6 +352,8 @@ extension AppModel {
         let located = locationOn ? location.located : nil
         let picked = TripChooser.pick(chooserInput(scene, located: located), choice: pair)
         tripDevice.pick = picked.pick
+        // The rider has used the picker: the hint has done its job and never returns.
+        tripDevice.hint.done = true
         saveDevice()
         watchedPair = pair
         lookTimer?.cancel()
@@ -481,4 +534,20 @@ extension AppModel {
 enum TripLookDelay {
     /// A trip that flashed by and was corrected teaches nothing.
     static let seconds = 10
+}
+
+/// What the main screen keeps across one visit besides `TripVisit`.
+struct TripScreen {
+    /// The visit the hint was counted on: it stays to that visit's end.
+    var hintVisit: Int?
+    /// The visit's first frame: the caption waits for the first fix, at most `TripFirstFrame.milliseconds`.
+    var firstFrame = false
+    var firstFrameTimer: Task<Void, Never>?
+    /// `Now showing … to …`, held while a sheet or setup covers the main screen, and the trip it names.
+    var heldAnnouncement: (words: String, pair: TripPair)?
+}
+
+enum TripFirstFrame {
+    /// The first frame's wait for the first fix before the caption shows (UNVERIFIED tuning).
+    static let milliseconds = 1_000
 }

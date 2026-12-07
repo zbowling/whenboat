@@ -74,7 +74,7 @@ fun tripFromCommutes(legacy: AppSettings): AppSettings {
                 pending = true,
                 locationWasOn = m.setupShown,
                 trips = m.seedEntries.map { SeededTrip(it.from, it.to, it.at, it.picked) },
-                dropped = others.map { it.name.ifBlank { "${it.home} ⇄ ${it.work}" } },
+                dropped = others.map { "${it.home} ⇄ ${it.work}" },
                 notes = notesOf(legacy, legs, m.headsUpNote),
             ),
     )

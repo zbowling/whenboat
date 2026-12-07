@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { blockSnapshot, mockApi, SNAPSHOT_PATH, SNAPSHOT_SIDECAR as sidecar, tuesdayInSnapshot } from "./support/api";
-import { detail, headline, next, openBoard, rowTexts } from "./support/board";
+import { detail, expectDefaultPair, headline, next, openBoard, rowTexts } from "./support/board";
 import { COMMUTE_PREFS } from "./support/mock-data";
 
 test("offline after load: the board keeps answering from the cache", async ({ page }) => {
@@ -271,7 +271,7 @@ test("settings: reset clears everything stored on this device", async ({ page })
   await page.locator("#s-reset").click();
   await expect(page.locator("#s-reset-q")).toBeVisible();
   await page.locator("#s-reset-yes").click();
-  await expect(headline(page)).toHaveText("Choose your route");
+  await expectDefaultPair(page);
   expect(new URL(page.url()).search).toBe("");
   const after = await page.evaluate(() => Object.keys(localStorage));
   for (const k of ["wb:prefs", "wb:route", "wb:telemetry", "wb:pick", "wb:trips", "wb:asked"])
@@ -292,7 +292,7 @@ test("reset with settings from an earlier build (route counts on): everything go
   await page.locator("#open-settings").click();
   await page.locator("#s-reset").click();
   await page.locator("#s-reset-yes").click();
-  await expect(headline(page)).toHaveText("Choose your route");
+  await expectDefaultPair(page);
   // Nothing of the rider's is written back (the reloaded page re-downloads
   // its timetable cache).
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => !k.startsWith("wb:cache:")))).toEqual([]);

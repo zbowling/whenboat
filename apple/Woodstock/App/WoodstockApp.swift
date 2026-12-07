@@ -59,11 +59,13 @@ struct WoodstockRootView: View {
         // First run: the one ask (`Which dock are you nearer?`), over the screen.
         .overlay { if model.setupStage != .none { TripSetupView() } }
         .alert(
-            "Heads-up retired", isPresented: Binding(get: { model.migrationNote != nil }, set: { if !$0 { model.migrationNote = nil } })
+            TripSetup.Note.title,
+            isPresented: Binding(
+                get: { model.migrationNote != nil && model.setupStage == .none }, set: { if !$0 { model.migrationNote = nil } })
         ) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text(model.migrationNote ?? "")
+            Text(model.migrationNote?.message ?? "")
         }
         .sheet(item: $model.presentedSheet) { sheet in
             Group {

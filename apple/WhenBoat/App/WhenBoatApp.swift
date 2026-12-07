@@ -98,11 +98,13 @@ struct RootView: View {
         // The first run covers the main screen until it's answered (commute-model.md "Setting up").
         .overlay { if model.setupStage != .none { TripSetupView() } }
         .alert(
-            "Heads-up retired", isPresented: Binding(get: { model.migrationNote != nil }, set: { if !$0 { model.migrationNote = nil } })
+            TripSetup.Note.title,
+            isPresented: Binding(
+                get: { model.migrationNote != nil && model.setupStage == .none }, set: { if !$0 { model.migrationNote = nil } })
         ) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text(model.migrationNote ?? "")
+            Text(model.migrationNote?.message ?? "")
         }
         .sheet(item: $model.presentedSheet) { sheet in
             Group {

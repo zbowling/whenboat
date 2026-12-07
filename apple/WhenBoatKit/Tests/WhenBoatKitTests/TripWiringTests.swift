@@ -204,7 +204,7 @@ struct TripStorageTests {
         #expect(s.terminals[TripWiring.work] == TerminalTime(typedMinutes: 40, drove: true), "the longer, and the line from either")
         #expect(s.terminals[TripWiring.home]?.drove == false)
         #expect(s.gettingThere == GettingThere.auto.rawValue)
-        #expect(s.pendingTripMigration?.dropped.contains("commute:second") == true)
+        #expect(s.pendingTripMigration?.dropped.contains("commute oakland ⇄ \(TripWiring.work)") == true, "by its terminals")
         // `drove` is written only when true, and reads back.
         let back = SettingsCodec.decode(SettingsCodec.encode(s))
         #expect(back.terminals == s.terminals)
