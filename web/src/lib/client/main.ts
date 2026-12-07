@@ -170,10 +170,10 @@ export function boot() {
    * The terminals of the timetable that answers today (DataCache.activeCatalog):
    * a new catalog waits, like its day files, until its version has today's
    * file. Read again before every render, since a sync, the bundled
-   * timetable or the date can change which version answers.
+   * timetable or the date can change which version answers. A render passes
+   * its own `now`, so the whole render works from one reading of the clock.
    */
-  function loadTerms() {
-    const now = Date.now();
+  function loadTerms(now: number = Date.now()) {
     const cat = cache.activeCatalog(cacheView(), localDate(now, tz()), snapshot?.terminals ?? null);
     const list: Term[] = cat?.terminals.length
       ? cat.terminals.map((t) => ({
@@ -321,7 +321,9 @@ export function boot() {
     get: (link, etag) => getJSON(apiUrl(API_BASE, link), etag ?? null),
     now: () => Date.now(),
     online: () => navigator.onLine,
-    onCatalog: loadTerms,
+    onCatalog: () => {
+      loadTerms();
+    },
   });
 
   let graceTimer = 0;
@@ -1268,7 +1270,7 @@ export function boot() {
     const now = Date.now();
     clearTimeout(renderTimer);
     boardEl.dataset.net = net;
-    loadTerms();
+    loadTerms(now);
     const { route, choice } = current(now);
     syncPickers(route);
     const ck = clock();
@@ -1362,7 +1364,11 @@ export function boot() {
   function schedule(now: number, targets: (number | null | undefined)[]) {
     clearTimeout(renderTimer);
     const next = Math.min(...targets.filter((t): t is number => typeof t === "number" && t > now));
-    if (Number.isFinite(next)) renderTimer = window.setTimeout(render, Math.min(next - now, 2_000_000_000));
+    // The wait is measured from this moment, not from the render's `now`: a
+    // timer counts from when it is set, so the time the render took would
+    // otherwise make every refresh that much late.
+    if (Number.isFinite(next))
+      renderTimer = window.setTimeout(render, Math.min(Math.max(0, next - Date.now()), 2_000_000_000));
   }
 
   function maybeTelemetry(route: Route, timeZone: string, now: number) {
