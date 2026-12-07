@@ -86,7 +86,7 @@ state/realtime-511.json                      shared 511 call budget/backoff
 
 ## Several operators in one region
 
-Built in the service on 2026-12-06 (`IMPORTER_VERSION` 4) for Golden Gate Ferry, the second source in `sfbay`. **It is off in production and staging**: nothing a deployed Worker or the scheduled import does changes until the owner turns it on (below). That includes SF Bay Ferry's published version id, which stays what main's importer gives ("Versions are content-derived"). Not built yet: the engines' per-operator rules in the apps and on the web board, the travel table for the new terminals, and the items under "Deferred". Tests: `service/test/unit/operators.test.ts` (hand-written inputs; the feed fixture is `fixtures/feeds/golden-gate`) and `golden-gate-feed.test.ts` (the District's real ZIP from a local copy, skipped without one).
+Built in the service on 2026-12-06 (`IMPORTER_VERSION` 4) for Golden Gate Ferry, the second source in `sfbay`. **It is off in production and staging**: nothing a deployed Worker or the scheduled import does changes until the owner turns it on (below). That includes SF Bay Ferry's published version id, which stays what main's importer gives ("Versions are content-derived"). The engines' per-operator rules are built in the apps, the web board and `/departures` ([leave-time.md](domain/leave-time.md#several-operators), pinned by `service/fixtures/operators/cases.json`). Not built yet: the travel table for the new terminals, and the items under "Deferred". Tests: `service/test/unit/operators.test.ts` (hand-written inputs; the feed fixture is `fixtures/feeds/golden-gate`) and `golden-gate-feed.test.ts` (the District's real ZIP from a local copy, skipped without one).
 
 Owner decision, 2026-12-06: Golden Gate Ferry is a go. The District is a public agency with public timetables, and its name is used only to say whose times these are. Data comes from the District's own feed (`https://realtime.goldengate.org/gtfsstatic/GTFSTransitData.zip`), never 511. The attribution is "Timetable data from Golden Gate Ferry." No logos. The feed publishes no license (`license: null`).
 
@@ -134,7 +134,7 @@ Each operator has its own `[start, end)`:
 
 `schedule.operators[]` (`id`, `name`, `coverage`, `carriedForwardFrom`, `realtime`) carries the ranges. It is published only with several operators or carried-forward dates; a single-operator snapshot has exactly the shape it had (`operators.test.ts` pins the keys). In a multi-operator version each trip also has `operator`, and each terminal `operators`.
 
-**Readers must not take a date inside the union as covered for every pair.** The service's `/departures` already does it right: a pair's coverage is the intersection of the ranges of the operators serving both terminals, so a lapsed operator's pairs read `notCovered`, never `noService`, while the other operator's pairs keep their answers. The apps and the web board compute boards on the device from day files and `schedule.coverage`, and don't know this rule yet. That is the main reason Golden Gate stays off in production.
+**Readers must not take a date inside the union as covered for every pair.** A pair's coverage is the intersection of the ranges of the operators serving both terminals, so a lapsed operator's pairs read `notCovered`, never `noService`, while the other operator's pairs keep their answers. `/departures`, the apps and the web board all build boards with the one rule in [leave-time.md](domain/leave-time.md#several-operators) (`lib/board.ts` here; fixtures `operators/cases.json`). Builds from before 2026-12-07 (TestFlight betas 1 and 2) don't know it: see "Before production".
 
 An operator whose range has ended doesn't fail the import (only "no service at all on or after today" does), and keeps its terminals in the catalog from its feed's regular trips, with a warning: expired is not retired, and riders keep their saved terminals.
 
@@ -159,7 +159,7 @@ Golden Gate runs a set schedule, printed on a card and changed a few times a yea
 - `/departures` marks each such date for the pair, `dates[].carriedForward: true`.
 - `version.json` `warnings` names the range, and `/health` turns `degraded` when any operator's range ends within 7 days, which for a standing schedule means `through` needs moving.
 
-What riders are shown for a carried-forward date is not decided: the fields are there, no client reads them yet, and any wording is the engines' (owner question below).
+What riders are shown for a carried-forward date (built 2026-12-07, the owner to confirm the wording): the boats as usual, never a warning, and the footnote's operator words read `Golden Gate Ferry usual schedule` instead of `Golden Gate Ferry timetable` ([leave-time.md](domain/leave-time.md#several-operators), `operatorLine`).
 
 **What it does not protect against.** A change the operator makes without a new feed and before `through`: a schedule change, or a reduced holiday schedule "posted closer to the holiday" (the card's own footnote reads "Holiday schedule subject to change"). Mitigations, all by hand: keep `through` short, add a coverage cap when a notice appears, post an owner advisory.
 
@@ -200,7 +200,7 @@ These gate `enabledSignOff` for staging and production. Each must be built, or a
    - they can't show the carried-forward mark, so 2026-12-13 to 2027-01-10 would read as verified;
    - they credit only SF Bay Ferry in the footnote, and they take realtime status and alerts from `/realtime` and `/alerts` for the whole region (the service's own `/departures` is scoped, "Realtime per pair" below).
 
-   Builds already on TestFlight can't be changed. Either clients read `schedule.operators[]` first (and the old builds are gone or accepted), or the separate `/v2` path that old builds never read is built. It is **not built**.
+   **Built 2026-12-07 in every client** (the apps, the web board, whenboat.com's clock): they read `schedule.operators[]`, the day files' `carriedForward` and the catalog's `operators`. Builds already on TestFlight (betas 1 and 2) can't be changed and still have the three problems above. Either those builds are gone or accepted in the sign-off, or the separate `/v2` path that old builds never read is built. It is **not built**.
 
 2. **A new feed that starts tomorrow.** The District overwrites its ZIP in place, and has posted a feed the day before its period starts. Importing such a feed moves Golden Gate's coverage start to tomorrow, and the rest of today's Golden Gate boats read "Timetable expired" until midnight. The 02:17 PST run does this only after the last boat; a manual daytime import or a second cron would do it before the evening commute. The fix is to keep the previous good copy and take each date from the newest copy that covers it (or, at the least, to keep the current version while it still covers today and the new feed doesn't). **Not built.**
 3. **One source failing fails the run.** A Golden Gate outage or a bad ZIP rejects the whole import, so SF Bay Ferry's updates wait too (the published version stays as it is). Keeping each source's last good copy in R2 fixes this. **Not built.**
@@ -219,9 +219,9 @@ Client-visible changes for SF Bay Ferry once Golden Gate is on, all additive: `o
 - `operator` on realtime alerts and on `/alerts`, for the day two operators in a region both have realtime: until then every operator alert is SF Bay Ferry's, and "Realtime per pair" keeps them off Golden Gate boards. A pair both operators serve (there is none today) would still show every alert.
 - A per-operator terminal link (the Ferry Building's `url` is SF Bay Ferry's page).
 - Unmapped stops as errors for a source enabled in staging or production (they are warnings; the real-feed test fails on one).
-- A per-source license note in the bundle sidecar (`LICENSE_NOTE` still describes SF Bay Ferry only; bundles use the production view, so it is right today).
 - The feed-swap checks in `npm run test:feed` (it still downloads SF Bay Ferry only).
-- Client fixtures for any of this in `fixtures/build.mjs`, and everything outside `service/`.
+- The travel table for Larkspur, Sausalito and Tiburon, and a gate set per operator at the Ferry Building. Until then a pair another operator runs from a shared terminal gets no location estimate (`locationApplies`, leave-time.md), and the new terminals have no table.
+- `operator` on a board's sailings, and the reminder rekey rule's "same operator" test (no pair is run by two operators today).
 
 ## Where the static import runs — measured, then decided
 

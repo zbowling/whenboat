@@ -61,7 +61,7 @@ Local data comes from `npm run demo:seed` (synthetic demo feed, `schedule.synthe
 | Covered date, no sailings (holiday) | 200, `status: noService` |
 | Covered date, the region runs boats but none for this pair (the water shuttle on a Monday) | day files: `status: service` (region-wide); `/departures`: `dates[].status: noService` (per pair) |
 | Date outside coverage | day files: `404 not_covered`; boards: `dates[].status: notCovered` |
-| Several operators, a date only some of them cover | day files: 200 with the covering operators' trips (`schedule.coverage` is the union; each operator's own range is in `schedule.operators[]`); boards: `notCovered` for a pair whose operators don't all cover it |
+| Several operators, a date only some of them cover | day files: 200 with the covering operators' trips (`schedule.coverage` is the union; each operator's own range is in `schedule.operators[]`); boards: `notCovered` for a pair whose operators don't all cover it, and the board's `schedule.coverage` and `schedule.operators` are the pair's ([leave-time.md](domain/leave-time.md#several-operators)) |
 | A date past the end of an operator's feed calendar, carried forward from its standing weekly pattern | 200 like any covered date, and marked: `schedule.operators[].carriedForwardFrom`, `DayFile.carriedForward`, boards `dates[].carriedForward: true` (data-pipeline.md "Standing schedules") |
 | No valid snapshot ever published (or production asked to serve synthetic data) | `503 unavailable` + `Retry-After: 300` |
 | Temporary internal error (e.g. storage unreachable) | `503 unavailable` + `Retry-After: 300` |
