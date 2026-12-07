@@ -1,0 +1,275 @@
+// The trip memory, the pick and when setup was shown: one small file on this
+// device (docs/domain/commute-model.md "Stored shape", "Trip memory"), and the
+// decision the widget and the tile follow, in its own file. Both live under
+// noBackupFilesDir: outside Auto Backup and device transfer (the backup rules
+// include settings.json only), never synced, never sent. They are the only
+// two places anything derived from location is written, and neither ever
+// holds a coordinate, an accuracy, a distance, a speed or a fix's time.
+package dev.whenboat.app.trips
+
+import dev.whenboat.app.data.StoreJson
+import dev.whenboat.core.engine.Decision
+import dev.whenboat.core.engine.DecisionLeg
+import dev.whenboat.core.engine.Pick
+import dev.whenboat.core.engine.TravelMode
+import dev.whenboat.core.engine.TripEntry
+import dev.whenboat.core.engine.TripEstimate
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import java.io.File
+import java.io.IOException
+import java.time.Instant
+
+@Serializable
+data class StoredEstimate(
+    val mode: String,
+    val hi: Int,
+    val floor: Int,
+)
+
+/** One remembered trip as stored: exactly the engine's eleven fields. */
+@Serializable
+data class StoredEntry(
+    val date: String,
+    val near: String? = null,
+    val from: String,
+    val to: String,
+    val firstAt: Int,
+    val lastAt: Int,
+    val boatAt: Int? = null,
+    val picked: Boolean = false,
+    val guessed: Boolean = false,
+    val est: StoredEstimate? = null,
+    val seeded: Boolean = false,
+)
+
+@Serializable
+data class StoredPick(
+    val from: String,
+    val to: String,
+    val setAt: Long,
+    val lastShownAt: Long,
+    val at: List<String> = emptyList(),
+)
+
+@Serializable
+data class StoredSetup(
+    val askedAt: Long? = null,
+)
+
+/** `Not your trip? Tap to change.`: until the rider's first pick or the third visit, then never again. */
+@Serializable
+data class StoredHint(
+    val visits: Int = 0,
+    val done: Boolean = false,
+)
+
+@Serializable
+data class TripFile(
+    val setup: StoredSetup = StoredSetup(),
+    val trips: List<StoredEntry> = emptyList(),
+    val pick: StoredPick? = null,
+    val hint: StoredHint = StoredHint(),
+)
+
+@Serializable
+data class StoredLeg(
+    val at: Long,
+    val from: String,
+    val to: String,
+    val minutes: Int,
+    val mode: String? = null,
+)
+
+@Serializable
+data class StoredDecision(
+    val madeAt: Long,
+    val timeline: List<StoredLeg> = emptyList(),
+)
+
+/** The device file as the app uses it. Printed redacted: a log never carries a trip. */
+data class TripDevice(
+    val askedAt: Instant? = null,
+    val memory: List<TripEntry> = emptyList(),
+    val pick: Pick? = null,
+    val hint: StoredHint = StoredHint(),
+) {
+    override fun toString(): String = "TripDevice(redacted)"
+}
+
+internal fun TripEntry.stored() =
+    StoredEntry(
+        date,
+        near,
+        from,
+        to,
+        firstAt,
+        lastAt,
+        boatAt,
+        picked,
+        guessed,
+        est?.let {
+            StoredEstimate(it.mode.wire, it.hi, it.floor)
+        },
+        seeded,
+    )
+
+internal fun StoredEntry.entry() =
+    TripEntry(
+        date,
+        near,
+        from,
+        to,
+        firstAt,
+        lastAt,
+        boatAt,
+        picked,
+        guessed,
+        est?.let { e -> TravelMode.of(e.mode)?.let { TripEstimate(it, e.hi, e.floor) } },
+        seeded,
+    )
+
+internal fun TripDevice.file() =
+    TripFile(
+        StoredSetup(askedAt?.toEpochMilli()),
+        memory.map { it.stored() },
+        pick?.let { StoredPick(it.from, it.to, it.setAt.toEpochMilli(), it.lastShownAt.toEpochMilli(), it.at) },
+        hint,
+    )
+
+internal fun TripFile.device() =
+    TripDevice(
+        setup.askedAt?.let(Instant::ofEpochMilli),
+        trips.map { it.entry() },
+        pick?.let { Pick(it.from, it.to, Instant.ofEpochMilli(it.setAt), Instant.ofEpochMilli(it.lastShownAt), it.at) },
+        hint,
+    )
+
+internal fun Decision.stored() =
+    StoredDecision(madeAt.toEpochMilli(), timeline.map { StoredLeg(it.at.toEpochMilli(), it.from, it.to, it.minutes, it.mode?.wire) })
+
+internal fun StoredDecision.decision() =
+    Decision(
+        Instant.ofEpochMilli(madeAt),
+        timeline.map { DecisionLeg(Instant.ofEpochMilli(it.at), it.from, it.to, it.minutes, TravelMode.of(it.mode)) },
+    )
+
+/**
+ * Reads and writes the two files. Everything is tolerant: a missing or
+ * unreadable file is an empty memory (a new phone starts with one), never a
+ * crash. Writes are whole-file and atomic (a temporary file, then a rename).
+ */
+class TripStore(
+    private val file: File,
+    private val decisionFile: File,
+) {
+    private val lock = Mutex()
+    private var loaded = false
+    private val deviceState = MutableStateFlow(TripDevice())
+    private val decisionState = MutableStateFlow<Decision?>(null)
+
+    /** The device file; empty until [load]. */
+    val device: StateFlow<TripDevice> = deviceState.asStateFlow()
+
+    /** The decision the widget and the tile follow; null until the app has decided. */
+    val decision: StateFlow<Decision?> = decisionState.asStateFlow()
+
+    suspend fun load(): TripDevice =
+        lock.withLock {
+            if (!loaded) {
+                withContext(Dispatchers.IO) {
+                    deviceState.value = read(file) { StoreJson.decodeFromString(TripFile.serializer(), it).device() } ?: TripDevice()
+                    decisionState.value = read(decisionFile) { StoreJson.decodeFromString(StoredDecision.serializer(), it).decision() }
+                }
+                loaded = true
+            }
+            deviceState.value
+        }
+
+    /** Changes the device file. A write that fails (a full disk) keeps the change in memory. */
+    suspend fun update(transform: (TripDevice) -> TripDevice): TripDevice {
+        load()
+        return lock.withLock {
+            val next = transform(deviceState.value)
+            if (next != deviceState.value) {
+                deviceState.value = next
+                withContext(Dispatchers.IO) { write(file, StoreJson.encodeToString(TripFile.serializer(), next.file())) }
+            }
+            next
+        }
+    }
+
+    suspend fun setDecision(decision: Decision?) {
+        load()
+        lock.withLock {
+            if (decision == decisionState.value) return
+            decisionState.value = decision
+            withContext(Dispatchers.IO) {
+                if (decision ==
+                    null
+                ) {
+                    decisionFile.delete()
+                } else {
+                    write(decisionFile, StoreJson.encodeToString(StoredDecision.serializer(), decision.stored()))
+                }
+            }
+        }
+    }
+
+    /** `Forget my trips`: the memory, the pick and the decision. When setup was shown stays. */
+    suspend fun forget() {
+        update { it.copy(memory = emptyList(), pick = null) }
+        setDecision(null)
+    }
+
+    /** Reset: everything, so setup is shown again. */
+    suspend fun clear() {
+        load()
+        lock.withLock {
+            deviceState.value = TripDevice()
+            decisionState.value = null
+            withContext(Dispatchers.IO) {
+                file.delete()
+                decisionFile.delete()
+            }
+        }
+    }
+
+    private fun <T> read(
+        f: File,
+        decode: (String) -> T,
+    ): T? =
+        try {
+            if (f.exists()) decode(f.readText()) else null
+        } catch (_: IOException) {
+            null
+        } catch (_: SerializationException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+
+    private fun write(
+        f: File,
+        text: String,
+    ) {
+        try {
+            f.parentFile?.mkdirs()
+            val tmp = File(f.parentFile, f.name + ".tmp")
+            tmp.writeText(text)
+            if (!tmp.renameTo(f)) {
+                f.writeText(text)
+                tmp.delete()
+            }
+        } catch (_: IOException) {
+            // A full disk: the app keeps answering from memory.
+        }
+    }
+}

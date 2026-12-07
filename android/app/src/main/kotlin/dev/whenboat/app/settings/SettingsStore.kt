@@ -19,7 +19,7 @@ class SettingsStore(
 
     /** Back to defaults, except the rider's choice about anonymous route counts (opt-in; a reset never opts anyone in). */
     suspend fun reset() {
-        store.updateData { AppSettings(telemetryEnabled = it.telemetryEnabled) }
+        store.updateData { AppSettings.fresh().copy(telemetryEnabled = it.telemetryEnabled) }
     }
 
     companion object {
@@ -30,7 +30,7 @@ class SettingsStore(
             SettingsStore(
                 DataStoreFactory.create(
                     serializer = SettingsSerializer,
-                    corruptionHandler = ReplaceFileCorruptionHandler { AppSettings() },
+                    corruptionHandler = ReplaceFileCorruptionHandler { AppSettings.fresh() },
                     scope = scope,
                     produceFile = { file },
                 ),
