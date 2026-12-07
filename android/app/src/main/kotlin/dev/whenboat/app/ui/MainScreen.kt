@@ -387,8 +387,9 @@ internal fun AnswerPanel(
 ) {
     fun MainUiState.quiet() = quietWithoutService && noServiceToday
 
-    // With a boat to catch, the panel is a button and has the remind action; never when it is quiet.
-    fun MainUiState.remindable() = answer?.primary != null && !quiet()
+    // With a boat to catch, the panel is a button and has the remind action; never when it is quiet, and never at
+    // the gate (`atTerminal`): the rider is already there, so there is no leaving to be reminded of (as on Apple).
+    fun MainUiState.remindable() = answer?.primary != null && !quiet() && answer.atTerminal != true
     Column(
         Modifier
             .padding(horizontal = gutter - Space.panelOutset)

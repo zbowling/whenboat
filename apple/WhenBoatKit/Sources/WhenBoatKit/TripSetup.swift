@@ -173,6 +173,42 @@ public enum TripSetup {
 
     public static let headsUpRetired = "headsUpRetired"
 
+    /// The one-time note after the move from commutes (UI label, owner copy):
+    /// the same words as Android's dialog and the web board's Settings
+    /// (commute-model.md "Cross-platform parity").
+    public struct Note: Hashable, Sendable, Identifiable {
+        public var title: String
+        public var message: String
+        public var id: String { message }
+
+        public static let title = "Commutes are now trips"
+        public static let kept =
+            "WhenBoat now picks your trip for you, so saved commutes are gone. Your minutes to each terminal were kept (the longer one where you had two), and your largest boarding margin is now Arrive early."
+        public static let keptWoodstock =
+            "Woodstock now picks your side for you, and your times are kept as your usual time to each dock."
+        public static let headsUp = "The routine heads-up is retired. Leave alerts you set for a boat work as before."
+
+        /// The note for `pending`'s notes and dropped list, or nil when there
+        /// is nothing to say. `name` gives a terminal's name for an id.
+        public static func make(_ pending: Pending, woodstock: Bool, name: (String) -> String) -> Self? {
+            var gone: [String] = []
+            if pending.dropped.contains(where: { ["name", "days", "windows", "labels"].contains($0) }) {
+                gone += ["commute windows", "commute days", "place names"]
+            }
+            if pending.dropped.contains("walkSamples") { gone.append("timed walks") }
+            for d in pending.dropped where d.hasPrefix("commute ") {
+                let ends = d.dropFirst("commute ".count).components(separatedBy: " ⇄ ")
+                if ends.count == 2 { gone.append("your commute between \(name(ends[0])) and \(name(ends[1]))") }
+            }
+            let headsUp = pending.notes.contains(TripSetup.headsUpRetired)
+            guard headsUp || !gone.isEmpty else { return nil }
+            var lines = [woodstock ? keptWoodstock : kept]
+            if headsUp { lines.append(Self.headsUp) }
+            if !gone.isEmpty { lines.append("Not carried over: \(gone.joined(separator: ", ")).") }
+            return Self(title: title, message: lines.joined(separator: " "))
+        }
+    }
+
     static func minutes(_ hhmm: String) -> Int? {
         let p = hhmm.split(separator: ":").compactMap { Int($0) }
         return p.count == 2 ? p[0] * 60 + p[1] : nil
@@ -244,7 +280,7 @@ public enum TripSetup {
         } else if let b = legacy.browse, b.from != b.to {
             seed = b
         }
-        for c in ordered where c.id != primary?.id { dropped.append("commute:\(c.id)") }
+        for c in ordered where c.id != primary?.id { dropped.append("commute \(c.home) ⇄ \(c.work)") }
 
         // The way of getting there: every commute's walk and drive legs, else a rider who browsed by Drive
         // with location on has said they drive.

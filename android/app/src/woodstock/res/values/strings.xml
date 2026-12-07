@@ -55,7 +55,7 @@
     <string name="trip_time_to_terminal">Time to the dock</string>
     <string name="trip_privacy_footer">Woodstock uses your location on this device while it\'s open, to tell which dock you\'re closer to and work out when you need to leave. To guess your next trip it remembers which docks you travel between, roughly when, which dock you were nearest and about how many minutes away you were. It keeps no coordinates and sends your location nowhere. The trip it picks is shown on your widgets.</string>
     <string name="trip_memory">Trips Woodstock remembers</string>
-    <string name="trip_memory_footer">Kept on this device for 8 weeks. Not in your backups. Never sent to Woodstock or anyone else. The next trip Woodstock picks from these is shown on your widgets.</string>
+    <string name="trip_memory_footer">Kept on this device for 8 weeks. Not in your backups. Never sent to WhenBoat or anyone else. The next trip Woodstock picks from these is shown on your widgets.</string>
     <string name="trip_guess">Woodstock\'s guess</string>
     <string name="trip_note_body">Woodstock now picks your side for you, and your times are kept as your usual time to each dock.</string>
 </resources>

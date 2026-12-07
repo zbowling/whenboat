@@ -1,5 +1,6 @@
 package dev.whenboat.app.ui
 
+import dev.whenboat.app.variant.variantRoutes
 import dev.whenboat.core.engine.Answer
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.computeAnswer
@@ -57,9 +58,16 @@ fun leaveParts(headline: String): LeaveParts? {
     return if (time.isNotEmpty() && time.first().isDigit() && ' ' !in time) LeaveParts("Leave", time) else null
 }
 
-/** The commute model has a trip for a widget: the decision's leg for now, else the seed (commute-model.md "Widgets"). */
+/**
+ * The commute model has a trip for a widget: the decision's leg for now, else
+ * the seed (the rider's own pick in setup, or the migrated commute), else
+ * Woodstock's one route. Nothing else: no decision and no seed is `Pick your
+ * terminal`, never a pair nobody chose (as on Apple; commute-model.md
+ * "Cross-platform parity").
+ */
 private fun tripKnown(inputs: UiInputs): Boolean =
-    inputs.settings.tripModel && (inputs.trips.decision?.legAt(inputs.now) != null || inputs.settings.seed != null)
+    inputs.settings.tripModel &&
+        (inputs.trips.decision?.legAt(inputs.now) != null || inputs.settings.seed != null || variantRoutes != null)
 
 /** The widget's route: the decision's (never the main screen's located choice), or the default commute's. */
 private fun widgetRoute(

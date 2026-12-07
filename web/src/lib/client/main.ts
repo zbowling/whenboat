@@ -120,7 +120,16 @@ import {
   terminalSide,
 } from "./prefs";
 import { createReminderSheet } from "./reminder-ui";
-import { byName, loadLastRoute, parseShareParams, resolveSaved, type Route, saveLastRoute, shareUrl } from "./route";
+import {
+  byName,
+  defaultPair,
+  loadLastRoute,
+  parseShareParams,
+  resolveSaved,
+  type Route,
+  saveLastRoute,
+  shareUrl,
+} from "./route";
 import { createTrackFoot } from "./track-foot";
 import { createSettings } from "./settings-ui";
 import { loadTravelTable, travelPath } from "./travel-table";
@@ -160,6 +169,8 @@ interface Term extends TerminalRef {
 const CLOSEST = "__closest";
 /** A look is recorded once the screen has shown one trip this long (commute-model.md, "Trip memory"). */
 export const LOOK_AFTER_MS = 10_000;
+/** The first frame's wait for the first fix before the caption shows (commute-model.md, UNVERIFIED tuning). */
+export const FIRST_FRAME_MS = 1_000;
 
 /**
  * How long a sync may take before the timetable built into the site answers
@@ -302,6 +313,24 @@ export function boot() {
   let showSeq = 0;
   let tapSeq = 0;
   let chosen: { key: string; choice: TripChoice; show: number; tap: number; data: string } | null = null;
+  /**
+   * The first frame of a show (commute-model.md "When fixes are taken"): with
+   * location on and nothing located yet, the trip memory and the clock's
+   * trip is drawn at once without its caption, until the first fix or
+   * FIRST_FRAME_MS, so a glance never reads a blank screen or a caption the
+   * fix is about to change.
+   */
+  let firstFrame = false;
+  let firstFrameTimer: number | undefined;
+  function startFirstFrame() {
+    clearTimeout(firstFrameTimer);
+    firstFrame = prefs.useLocation && here.supported && here.where() === null;
+    if (!firstFrame) return;
+    firstFrameTimer = window.setTimeout(() => {
+      firstFrame = false;
+      render();
+    }, FIRST_FRAME_MS);
+  }
   /** At most one spoken `Now showing …` per visit, and it waits while a dialog is open. */
   let announced = false;
   let pendingSay: { from: string; to: string; text: string } | null = null;
@@ -390,10 +419,9 @@ export function boot() {
       chosen = { key, choice, show: showSeq, tap: tapSeq, data };
     }
     const c = chosen.choice;
-    return {
-      route: c.from && c.to && terms.has(c.from) && terms.has(c.to) ? { from: c.from, to: c.to } : null,
-      choice: c,
-    };
+    const trip = c.from && c.to && terms.has(c.from) && terms.has(c.to) ? { from: c.from, to: c.to } : null;
+    // No trip yet: the region's default pair, as on the apps (never a pick, a caption or a look).
+    return { route: trip ?? defaultPair([...terms.values()]), choice: trip ? c : null };
   }
 
   /** A look the rider's own action asks to be recorded at once, as a pick when the action chose the trip. */
@@ -793,7 +821,7 @@ export function boot() {
       setText($(`${nameId}-last`), cut > 0 ? name.slice(cut + 1) : name);
     }
     // The caption is part of the stop: a screen reader hears it lead the picker's name (`Near you. From`).
-    const spoken = route ? (choice?.spokenCaption ?? null) : null;
+    const spoken = route && !firstFrame ? (choice?.spokenCaption ?? null) : null;
     if (spoken) fromSel.setAttribute("aria-label", `${spoken}. From`);
     else fromSel.removeAttribute("aria-label");
     flipBtn.disabled = !route;
@@ -909,8 +937,11 @@ export function boot() {
 
     // Reminder entry point and the armed line.
     const remind = $("remind-answer", HTMLButtonElement);
+    // Never at the gate (`atTerminal`): the rider is already there, so there is no leaving to be reminded of.
     const primaryId =
-      answer.state === "leave" || answer.state === "leaveNow" ? (answer.primary?.sailingId ?? null) : null;
+      (answer.state === "leave" || answer.state === "leaveNow") && answer.atTerminal !== true
+        ? (answer.primary?.sailingId ?? null)
+        : null;
     const canRemind = primaryId !== null;
     show(remind, canRemind);
     const t = (ms: number) => fullTime(ms, board.timeZone, clock());
@@ -1548,10 +1579,12 @@ export function boot() {
     boardEl.dataset.net = net;
     loadTerms(now);
     const { route, choice } = current(now);
+    // The first fix ends the first frame (or FIRST_FRAME_MS does: startFirstFrame).
+    if (here.where()) firstFrame = false;
     syncPickers(route, choice);
     const ck = clock();
-    // The engine's caption verbatim (`NEAR YOU`, `YOUR CHOICE`, `YOUR WAY BACK`), or none.
-    setText($("caption-text"), route ? (choice?.caption ?? "") : "");
+    // The engine's caption verbatim (`NEAR YOU`, `YOUR CHOICE`, `YOUR WAY BACK`), or none; none on the first frame.
+    setText($("caption-text"), route && !firstFrame ? (choice?.caption ?? "") : "");
     drawHint(route, choice);
     liveTrip = say(route);
 
@@ -1658,7 +1691,8 @@ export function boot() {
     // An at-the-terminal answer from a fix at the gate lasts as long as that fix is fresh.
     targets.push(trip.atTerminalUntil);
     // And the moment this trip has been on screen long enough to be remembered.
-    targets.push(noteLook(now, route, choice, answer, trip));
+    if (choice) targets.push(noteLook(now, route, choice, answer, trip));
+    else actNow = null; // an action on the default pair never carries over to a later trip
     schedule(now, targets);
     // Only now, after drawing: a fix for a new trigger, and the one re-fix timer.
     here.settle();
@@ -1891,8 +1925,9 @@ export function boot() {
     arm: (a) => {
       setAlert(a);
       // An alert the rider sets on the trip on screen is a look that counts as a pick.
-      const r = current(Date.now()).route;
-      if (r?.from === a.from.id && r.to === a.to.id) actNow = { picked: true };
+      // Never the default pair shown before any trip is known (`current`'s null choice): nobody chose it.
+      const { route: r, choice } = current(Date.now());
+      if (choice && r?.from === a.from.id && r.to === a.to.id) actNow = { picked: true };
       render();
     },
     cancel: () => {
@@ -2190,6 +2225,7 @@ export function boot() {
       announced = false;
       if (look) look = { ...look, since: Date.now(), recorded: false };
       here.shown(); // a show: the hold's 15-minute rule, then a fix if one is due
+      startFirstFrame();
       render(); // also catches an alert deadline that passed while hidden
       if (timetable.fullDue()) void sync();
       else schedulePoll();
@@ -2210,6 +2246,7 @@ export function boot() {
     showSeq++;
     announced = false;
     here.shown();
+    startFirstFrame();
     render();
     void sync();
     void syncAdvisories();
@@ -2250,6 +2287,7 @@ export function boot() {
   }
 
   here.start();
+  startFirstFrame();
   render();
   void sync();
   void syncAdvisories(true);

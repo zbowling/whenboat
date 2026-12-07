@@ -65,10 +65,12 @@ const PACE_LEAD = "How fast you get to the terminal.";
 const PACE_SCALES = "WhenBoat scales its estimate from where you are.";
 
 /**
- * What the move from saved commutes kept and didn't (UI label, owner copy),
- * from the engine's `dropped` list: `commute windows`, `commute days`,
- * `place names`, `parking minutes`, and `commute a ⇄ b` for each commute
- * that isn't the trip WhenBoat starts from.
+ * What the move from saved commutes kept and didn't (UI label, owner copy;
+ * the apps' one-time note has the same words: commute-model.md
+ * "Cross-platform parity"), from the engine's `dropped` list and notes:
+ * `commute windows`, `commute days`, `place names`, `parking minutes`,
+ * `commute a ⇄ b` for each commute that isn't the trip WhenBoat starts from,
+ * and `headsUpRetired`.
  */
 export function movedText(moved: readonly string[], name: (id: string) => string): string {
   const others = moved.flatMap((m) => {
@@ -76,11 +78,18 @@ export function movedText(moved: readonly string[], name: (id: string) => string
     return pair?.[1] && pair[2] ? [`your commute between ${name(pair[1])} and ${name(pair[2])}`] : [];
   });
   const plain = moved.filter((m) => !m.startsWith("commute ") || /^commute (windows|days)$/.test(m));
-  const gone = [...plain.filter((m) => m !== "headsUpRetired"), ...others];
-  const kept =
-    "WhenBoat now picks your trip for you, so saved commutes are gone. Your minutes to each terminal were kept (the longer one where you had two), and your largest boarding margin is now Arrive early.";
-  return gone.length ? `${kept} Not carried over: ${gone.join(", ")}.` : kept;
+  const gone = [...plain.filter((m) => m !== HEADS_UP_RETIRED), ...others];
+  const lines = [MOVED_KEPT];
+  if (moved.includes(HEADS_UP_RETIRED)) lines.push(MOVED_HEADS_UP);
+  if (gone.length) lines.push(`Not carried over: ${gone.join(", ")}.`);
+  return lines.join(" ");
 }
+
+const HEADS_UP_RETIRED = "headsUpRetired";
+/** The one-time note's words, as on the apps (owner copy). */
+export const MOVED_KEPT =
+  "WhenBoat now picks your trip for you, so saved commutes are gone. Your minutes to each terminal were kept (the longer one where you had two), and your largest boarding margin is now Arrive early.";
+export const MOVED_HEADS_UP = "The routine heads-up is retired. Leave alerts you set for a boat work as before.";
 
 export function createSettings(deps: SettingsDeps) {
   const dlg = $("settings", HTMLDialogElement);

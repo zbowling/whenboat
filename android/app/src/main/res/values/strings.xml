@@ -217,19 +217,23 @@
          assistant matches for OPEN_APP_FEATURE, the label first. -->
     <!-- Launchers show the long label when it fits and the short one (10
          characters or fewer) otherwise, so neither is ever cut off. -->
-    <string name="shortcut_evening">Evening commute</string>
-    <string name="shortcut_evening_short">Evening</string>
-    <string name="shortcut_morning">Morning commute</string>
-    <string name="shortcut_morning_short">Morning</string>
+    <!-- The ids and links stay `evening` / `morning`: picks of the rider's
+         first trip (`morning`) and its reverse (commute-model.md "Other features"). -->
+    <string name="shortcut_evening">Your way back</string>
+    <string name="shortcut_evening_short">Way back</string>
+    <string name="shortcut_morning">Your trip</string>
+    <string name="shortcut_morning_short">Your trip</string>
     <string name="shortcut_remind_short">Remind me</string>
     <string name="shortcut_remind">Remind me for the next boat</string>
-    <string name="shortcut_disabled">Open WhenBoat to set up your commute.</string>
+    <string name="shortcut_disabled">Open WhenBoat to pick your trip.</string>
     <string-array name="shortcut_evening_names">
+        <item>Your way back</item>
         <item>Evening commute</item>
         <item>Evening ferry</item>
         <item>Ferry home</item>
     </string-array>
     <string-array name="shortcut_morning_names">
+        <item>Your trip</item>
         <item>Morning commute</item>
         <item>Morning ferry</item>
         <item>Ferry to work</item>
@@ -319,8 +323,15 @@
     <string name="trip_row_seeded">from your old commute</string>
     <string name="trip_row_pair_spoken">%1$s to %2$s</string>
     <string name="trip_note_title">Commutes are now trips</string>
-    <string name="trip_note_body">WhenBoat now picks your trip for you, and your times are kept as your usual time to each terminal.</string>
+    <!-- The one-time note after the move from commutes: the same words on Apple and the web board's Settings. -->
+    <string name="trip_note_body">WhenBoat now picks your trip for you, so saved commutes are gone. Your minutes to each terminal were kept (the longer one where you had two), and your largest boarding margin is now Arrive early.</string>
     <string name="trip_note_heads_up">The routine heads-up is retired. Leave alerts you set for a boat work as before.</string>
-    <string name="trip_note_dropped">Your other commutes aren\'t kept as commutes. Pick that trip once and WhenBoat remembers it: %1$s</string>
+    <string name="trip_note_dropped">Not carried over: %1$s.</string>
+    <string name="trip_note_windows">commute windows</string>
+    <string name="trip_note_days">commute days</string>
+    <string name="trip_note_labels">place names</string>
+    <string name="trip_note_parking">parking minutes</string>
+    <string name="trip_note_walks">timed walks</string>
+    <string name="trip_note_other">your commute between %1$s and %2$s</string>
     <string name="trip_note_ok">OK</string>
 </resources>

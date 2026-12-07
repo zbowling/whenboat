@@ -4,7 +4,7 @@
 // a screenshot there, at this run's viewport and colour scheme
 // (CM_DEMO_VIEW = mobile | desktop, CM_DEMO_SCHEME = light | dark).
 import { expect, type Page, test } from "@playwright/test";
-import { detail, headline, openBoard } from "./support/board";
+import { detail, expectDefaultPair, headline, openBoard } from "./support/board";
 import {
   answerFix,
   AT_GATE,
@@ -68,8 +68,8 @@ test("first visit: the ask card sits under the route, takes no focus and asks no
     "WhenBoat can find your closest terminal and work out when you need to leave, from wherever you are.",
   );
   await expect(ask(page)).toContainText("Your location stays in this browser.");
-  // The board works at once, and no prompt was raised by loading it.
-  await expect(headline(page)).toHaveText("Choose your route");
+  // The board works at once, on the region's default pair, and no prompt was raised by loading it.
+  await expectDefaultPair(page);
   expect(await geoCalls(page)).toEqual([]);
   expect(await page.evaluate(() => document.activeElement?.tagName)).toBe("BODY");
   await expect(page.locator("#live")).toHaveText("");
@@ -445,9 +445,9 @@ test("between close terminals the first fix settles nothing: `Finding your termi
   await ask(page).getByRole("button", { name: "Use my location" }).click();
   await expect(page.locator("#loc-note")).toHaveText("Finding your terminal…");
   await answerFix(page, AT_GATE);
-  // The engine's hold waits 20 s for a second fix: the board still says it's looking, never a bare `Choose your route`.
+  // The engine's hold waits 20 s for a second fix: the board still says it's looking, over the default pair.
   await page.clock.runFor(5_000);
-  await expect(headline(page)).toHaveText("Choose your route");
+  await expectDefaultPair(page);
   await expect(page.locator("#loc-note")).toHaveText("Finding your terminal…");
   await demo(page, "10-finding-terminal");
   await page.clock.runFor(16_000);
@@ -559,12 +559,15 @@ test("the hint goes for good after the rider's first pick", async ({ page }) => 
   await expect(page.locator("#trip-hint")).toBeHidden();
 });
 
-test("no route yet: no greyed share action on the calm first screen", async ({ page }) => {
+test("no trip yet: the region's default pair is a working board, never remembered as a trip", async ({ page }) => {
   await stubGeolocation(page, { state: "prompt" });
   await openBoard(page);
-  await expect(headline(page)).toHaveText("Choose your route");
-  await expect(page.locator("#share")).toBeHidden();
-  await ask(page).getByRole("button", { name: "Not now" }).click();
-  await page.locator("#from").selectOption("sf-ferry-building");
+  await expectDefaultPair(page);
   await expect(page.locator("#share")).toBeVisible();
+  await expect(page.locator("#trip-hint")).toBeHidden();
+  await ask(page).getByRole("button", { name: "Not now" }).click();
+  // Nobody chose it: a look at it teaches nothing, and the address bar stays bare.
+  await page.clock.runFor(15_000);
+  expect(await stored(page, "wb:trips")).toBeNull();
+  expect(new URL(page.url()).search).toBe("");
 });

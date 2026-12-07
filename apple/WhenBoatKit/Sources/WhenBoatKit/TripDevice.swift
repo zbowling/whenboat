@@ -23,15 +23,38 @@ public struct TripDevice: Codable, Hashable, Sendable, LocationRedacted {
         public init(askedAt: Date? = nil) { self.askedAt = askedAt }
     }
 
+    /// `Not your trip? Tap to change.`: the visits it has shown on, and whether the rider has used the picker.
+    public struct Hint: Codable, Hashable, Sendable {
+        public var visits: Int
+        public var done: Bool
+        public init(visits: Int = 0, done: Bool = false) { self.visits = visits; self.done = done }
+
+        /// The hint shows on at most this many visits (commute-model.md "The one-tap override").
+        public static let maxVisits = 3
+
+        /// Whether the hint shows under `choice` (as on Android and the web
+        /// board): only under a trip the app picked, by location or from what
+        /// it learned, never under the rider's own (a pick, or the seed from
+        /// setup or migration), until the rider has used the picker or it has
+        /// shown on `maxVisits` visits. `counted`: this visit was counted
+        /// already, and keeps the hint to its end.
+        public func shows(_ choice: TripChoice?, memory: [TripEntry], counted: Bool = false) -> Bool {
+            guard let choice, choice.pair != nil, choice.source != .pick else { return false }
+            let appPicked = choice.source == .near || memory.contains { !$0.seeded }
+            return appPicked && !done && visits - (counted ? 1 : 0) < Self.maxVisits
+        }
+    }
+
     public var setup: Setup
     public var trips: [TripEntry]
     public var pick: TripPick?
+    public var hint: Hint
 
-    public init(setup: Setup = Setup(), trips: [TripEntry] = [], pick: TripPick? = nil) {
-        self.setup = setup; self.trips = trips; self.pick = pick
+    public init(setup: Setup = Setup(), trips: [TripEntry] = [], pick: TripPick? = nil, hint: Hint = Hint()) {
+        self.setup = setup; self.trips = trips; self.pick = pick; self.hint = hint
     }
 
-    enum CodingKeys: String, CodingKey { case setup, trips, pick }
+    enum CodingKeys: String, CodingKey { case setup, trips, pick, hint }
 
     /// Tolerant: a damaged part reads as empty, never as a crash.
     public init(from decoder: any Decoder) throws {
@@ -39,6 +62,7 @@ public struct TripDevice: Codable, Hashable, Sendable, LocationRedacted {
         setup = (try? c.decodeIfPresent(Setup.self, forKey: .setup)) ?? Setup()
         trips = (try? c.decodeIfPresent([TripEntry].self, forKey: .trips)) ?? []
         pick = try? c.decodeIfPresent(TripPick.self, forKey: .pick)
+        hint = (try? c.decodeIfPresent(Hint.self, forKey: .hint)) ?? Hint()
     }
 }
 

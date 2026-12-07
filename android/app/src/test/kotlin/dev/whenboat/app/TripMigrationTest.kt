@@ -152,7 +152,18 @@ class TripMigrationTest {
             // The largest margin of any leg.
             assertEquals(7, s.bufferMinutes)
             val carry = s.carryOver!!
-            assertEquals(listOf("Oakland run"), carry.dropped)
+            // Listed by its terminals, named when the note shows (as on Apple and the web board).
+            assertEquals(listOf("oakland ⇄ sf-ferry-building"), carry.dropped)
+            assertEquals(
+                listOf(
+                    CarriedItem.Word(R.string.trip_note_windows),
+                    CarriedItem.Word(R.string.trip_note_days),
+                    CarriedItem.Word(R.string.trip_note_labels),
+                    CarriedItem.Word(R.string.trip_note_parking),
+                    CarriedItem.Other("Oakland", "San Francisco"),
+                ),
+                carriedOverItems(carry.notes - "walkTiming", carry.dropped) { if (it == "oakland") "Oakland" else "San Francisco" },
+            )
             assertTrue("headsUpRetired" in carry.notes)
             assertTrue("parking" in carry.notes)
             // A walk leg and a drive leg: walk or drive, and the question counts as answered.

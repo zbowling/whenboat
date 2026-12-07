@@ -12,6 +12,8 @@ struct LeaveEntry: TimelineEntry {
     let date: Date
     let state: ClockState?
     let message: String?
+    /// The home-screen widget's second line under `message`, if any.
+    var detail: String?
     /// Reminder keys with a leave alert set (the large widget's bell).
     var armed: Set<String> = []
     var relevance: TimelineEntryRelevance? {
@@ -77,6 +79,13 @@ struct LeaveProvider: TimelineProvider {
         // in the app (found from the extension), as the app does on launch.
         if store.isEmpty { BundledTimetable.installIfNeeded(into: store, from: .main, now: now, maxDays: Self.bundledDays) }
         let armed = Set(ArmedReminder.load(from: defaults).map(\.key))
+        // No trip known yet (no decision, no migrated commute, no seed: a widget added before setup was answered, or
+        // after Forget my trips): never a pair nobody chose, as on Android (commute-model.md "Cross-platform parity").
+        if Self.fixedPair == nil, !store.isEmpty, decision?.leg(at: now) == nil, settings.seed == nil,
+            TripSurface.pendingDecision(settings: settings, store: store, now: now) == nil
+        {
+            return Plan(entries: [LeaveEntry(date: now, state: nil, message: Self.pickMessage, detail: Self.pickDetail)], resume: nil)
+        }
         var out: [LeaveEntry] = []
         var t = now
         var lastKey: String?
@@ -126,6 +135,9 @@ struct LeaveProvider: TimelineProvider {
     static let screenshotDemoKey = "WBWidgetDemo"
     /// The app's empty state, word for word (no app name in the widget).
     static let emptyMessage = "Getting the timetable…"
+    /// No trip known yet: the same words as Android's widget.
+    static let pickMessage = "Pick your terminal"
+    static let pickDetail = "Tap to choose where you catch the boat"
 
     static func demoEntry() -> LeaveEntry {
         let store = SnapshotStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("WhenBoatWidgetPreview"))

@@ -44,19 +44,24 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
 
 /** A look is remembered after this long on one trip (commute-model.md "Trip memory"), or at once on an action. */
 const val LOOK_AFTER_MS = 10_000L
 
-/** The first frame waits this long for the first fix, then shows the trip without it. */
-const val FIRST_FIX_WAIT_MS = 1_000L
+/**
+ * The first frame (commute-model.md "When fixes are taken"): with location on
+ * and nothing held, the trip is drawn at once without its caption, which
+ * shows at the first fix or after this long, whichever comes first.
+ */
+const val FIRST_FRAME_MS = 1_000L
+
+/** `Finding your terminal…` gives up after this long, a fix in hand or not (as on Apple). */
+const val FINDING_MAX_MS = 55_000L
 
 /** `Not your trip? Tap to change.` shows until the rider's first pick or the third visit. */
 const val HINT_VISITS = 3
@@ -71,10 +76,12 @@ const val HINT_VISITS = 3
 internal fun tripHint(
     choice: TripChoice?,
     device: TripDevice,
+    /** This visit was counted already: it keeps the hint to its end, even when that count reached the limit. */
+    counted: Boolean = false,
 ): Boolean {
     val appPicked =
         choice != null && choice.source != TripSource.Pick && (choice.source == TripSource.Near || device.memory.any { !it.seeded })
-    return appPicked && !device.hint.done && device.hint.visits < HINT_VISITS
+    return appPicked && !device.hint.done && device.hint.visits - (if (counted) 1 else 0) < HINT_VISITS
 }
 
 /** Why the terminal list shows instead of an answer. */
@@ -110,15 +117,24 @@ internal fun noTripSetup(
     useLocation: Boolean,
     access: LocationAccess,
     here: HereState,
+    /** [FINDING_MAX_MS] has passed since the ask was answered: never `Finding…` again. */
+    gaveUp: Boolean = false,
 ): SetupUi =
     when {
         !useLocation -> SetupUi.Pick(PickReason.Chosen)
         access == LocationAccess.Approximate -> SetupUi.Pick(PickReason.Approximate)
         access != LocationAccess.Precise -> SetupUi.Pick(PickReason.Refused)
-        here.attempting || !here.answered || here.waiting -> SetupUi.Finding
+        (here.attempting || !here.answered || here.waiting) && !gaveUp -> SetupUi.Finding
         here.far -> SetupUi.Pick(PickReason.Far)
         else -> SetupUi.Pick(PickReason.NoFix)
     }
+
+/** `Now showing … to …, near you.` and the trip it is about: said only while that trip is still the one on screen. */
+data class SaidTrip(
+    val text: String,
+    val from: String,
+    val to: String,
+)
 
 /** What the main screen gives a look: the answer's boat and the estimate from here (minutes and a mode). */
 data class LookNow(
@@ -147,9 +163,21 @@ class TripController(
     private val visit = MutableStateFlow(0)
     private val visible = MutableStateFlow(false)
     private val chosen = MutableStateFlow<TripChoice?>(null)
-    private val said = MutableStateFlow<String?>(null)
+    private val said = MutableStateFlow<SaidTrip?>(null)
     private var announcedVisit = -1
     private var shownVisit = -1
+
+    /** The visit's first frame: the caption waits for the first fix, at most [FIRST_FRAME_MS]. */
+    private val firstFrame = MutableStateFlow(false)
+
+    /** `Finding your terminal…` has waited [FINDING_MAX_MS]. */
+    private val gaveUp = MutableStateFlow(false)
+
+    /** This visit counted the hint: it stays to the visit's end. */
+    private val hintCounted = MutableStateFlow(false)
+
+    /** The look this visit already recorded at once (an action), so the ten seconds don't record it again. */
+    private var actedLook: Pair<Int, TripPair>? = null
 
     /** What the last choice read besides the located terminal: a change in it is the rider's or the clock's, never announced. */
     private var chosenFrom: Any? = null
@@ -169,8 +197,13 @@ class TripController(
     /** The trip the engine chose for the main screen; null before the first choice. */
     val choice: StateFlow<TripChoice?> = chosen.asStateFlow()
 
-    /** `Now showing … to …, near you.`: read once by the screen, then [announced]. */
-    val announcement: StateFlow<String?> = said.asStateFlow()
+    /**
+     * `Now showing … to …, near you.`: read by the screen once nothing covers
+     * the main screen (a sheet, the picker, another screen), then
+     * [announced]. The screen drops it when the trip on screen is no longer
+     * the one it names.
+     */
+    val announcement: StateFlow<SaidTrip?> = said.asStateFlow()
 
     fun announced() {
         said.value = null
@@ -187,17 +220,25 @@ class TripController(
 
     /** What the models read: the memory, the decision, whether location is on, the choice and the hint. */
     val inputs: StateFlow<TripsInputs> =
-        combine(memory, profile.flatMapLatest { it.trips.decision }, settings, g.here.access, chosen) { d, decision, s, access, c ->
-            TripsInputs(snapshot.value.currentTrips(d.memory), decision, on(s, access), c, hint = tripHint(c, d))
+        combine(
+            combine(memory, profile.flatMapLatest { it.trips.decision }) { d, decision -> d to decision },
+            settings,
+            g.here.access,
+            combine(chosen, firstFrame) { c, first -> c to first },
+            hintCounted,
+        ) { (d, decision), s, access, (c, first), counted ->
+            // The first frame draws the trip at once, without the caption the first fix may be about to change.
+            val shown = if (first) c?.copy(caption = null, spokenCaption = null) else c
+            TripsInputs(snapshot.value.currentTrips(d.memory), decision, on(s, access), shown, hint = tripHint(c, d, counted))
         }.stateIn(scope, SharingStarted.Eagerly, TripsInputs())
 
     val setup: StateFlow<SetupUi> =
         combine(
             combine(profile, settings, device) { p, s, d -> Triple(p, s, d) },
-            combine(chosen, firstRun) { c, f -> c to f },
+            combine(chosen, firstRun, gaveUp) { c, f, late -> Triple(c, f, late) },
             g.here.state,
             g.here.access,
-        ) { (p, s, d), (c, first), here, access ->
+        ) { (p, s, d), (c, first, late), here, access ->
             val located = s.useLocation && access == LocationAccess.Precise
             when {
                 !s.tripModel || p.kind == ProfileKind.Demo -> SetupUi.None
@@ -213,7 +254,7 @@ class TripController(
                 // After the first run the main screen never shows a location prompt: the default pair, with no caption.
                 !first -> SetupUi.None
 
-                else -> noTripSetup(s.useLocation, access, here)
+                else -> noTripSetup(s.useLocation, access, here, late)
             }
         }.stateIn(scope, SharingStarted.Eagerly, SetupUi.Loading)
 
@@ -289,15 +330,8 @@ class TripController(
             chosen.value = null
             return
         }
-        // The first frame of a visit waits (at most a second) for the first fix, so the trip doesn't jump.
-        if (shownVisit != v && on(s, g.here.access.value) && located(s) == null) {
-            withTimeoutOrNull(FIRST_FIX_WAIT_MS) {
-                g.here.state.first {
-                    it.located() != null ||
-                        (it.answered && !it.attempting && !it.waiting)
-                }
-            }
-        }
+        // The first fix ends the first frame (the trip was drawn at once: a glance never reads a blank screen).
+        if (located(s) != null) firstFrame.value = false
         val now = p.now()
         val d = p.trips.load()
         val pick = settlePick(d.pick, located(s), now)
@@ -311,7 +345,7 @@ class TripController(
         if (shownVisit == v && announcedVisit != v && from == chosenFrom) {
             tripAnnouncement(previous, next, input.catalog)?.let {
                 announcedVisit = v
-                said.value = it
+                said.value = SaidTrip(it, next.from.orEmpty(), next.to.orEmpty())
             }
         }
         val firstChoice = shownVisit != v
@@ -333,6 +367,7 @@ class TripController(
     ) {
         val renew = next.source == TripSource.Pick && d.pick != null
         val counted = tripHint(next, d)
+        if (counted) hintCounted.value = true
         if (!renew && !counted) return
         val now = p.now()
         p.trips.update { cur ->
@@ -350,19 +385,35 @@ class TripController(
      */
     suspend fun onShow(p: Profile) {
         p.trips.load()
+        val s = p.settingsNow()
+        firstFrame.value = s.tripModel && located(s) == null && on(s, g.here.access.value)
+        hintCounted.value = false
         visible.value = true
         visit.value++
+        if (firstFrame.value) {
+            scope.launch {
+                delay(FIRST_FRAME_MS)
+                firstFrame.value = false
+            }
+        }
     }
 
     fun onHide() {
         visible.value = false
+        firstFrame.value = false
+        // Said within a visit or not at all: a held announcement never outlives the visit.
+        said.value = null
     }
 
-    private suspend fun look(pair: TripPair) {
+    private suspend fun look(
+        pair: TripPair,
+        acted: Boolean = false,
+    ) {
         val p = profile.value
         val s = p.settingsNow()
-        val c = chosen.value?.takeIf { it.from == pair.from && it.to == pair.to } ?: return
-        if (!s.tripModel) return
+        val key = visit.value to pair
+        val c = chosen.value?.takeIf { it.from == pair.from && it.to == pair.to && s.tripModel && actedLook != key } ?: return
+        if (acted) actedLook = key
         val now = lookNow()
         // Where the rider was: the held terminal, else the first candidate (as pickTrip's look).
         val near = located(s)?.let { it.terminal ?: it.candidates.firstOrNull() }
@@ -380,6 +431,42 @@ class TripController(
             )
         p.trips.update { d -> d.copy(memory = recordLook(d.memory, look, p.now(), p.timetable.snapshot.value.timeZone)) }
         g.afterDataChange(p)
+    }
+
+    /**
+     * The rider acted on the trip on screen (opened its timetable): the look
+     * counts at once, not after ten seconds (commute-model.md "When a look is
+     * recorded"), and once a visit.
+     */
+    fun actedOn() {
+        val c = chosen.value
+        val pair = c?.from?.let { f -> c.to?.let { TripPair(f, it) } }
+        if (pair != null && visible.value) scope.launch { look(pair, acted = true) }
+    }
+
+    /**
+     * An alert the rider set for the trip on screen is a look that counts as a
+     * pick, in the memory only (it never becomes the stored pick), as on Apple
+     * and the web. It replaces this visit's automatic entry.
+     */
+    fun alertSet(
+        from: String,
+        to: String,
+    ) {
+        val c = chosen.value
+        if (c?.from != from || c.to != to) return
+        scope.launch {
+            val p = profile.value
+            val s = p.settingsNow()
+            if (!s.tripModel) return@launch
+            actedLook = visit.value to TripPair(from, to)
+            val near = located(s)?.let { it.terminal ?: it.candidates.firstOrNull() }
+            val now = lookNow()
+            val replaces = visitLook?.takeIf { it.first == visit.value }?.second
+            val look = TripLook(near, from, to, picked = true, guessed = false, boatAt = now.boatAt, est = now.est, replaces = replaces)
+            p.trips.update { d -> d.copy(memory = recordLook(d.memory, look, p.now(), p.timetable.snapshot.value.timeZone)) }
+            g.afterDataChange(p)
+        }
     }
 
     /**
@@ -446,6 +533,13 @@ class TripController(
         scope.launch {
             val p = profile.value
             firstRun.value = true
+            gaveUp.value = false
+            if (useLocation) {
+                scope.launch {
+                    delay(FINDING_MAX_MS)
+                    gaveUp.value = true
+                }
+            }
             p.settings.update { it.copy(useLocation = useLocation, estimateFromLocation = useLocation) }
             p.trips.update { it.copy(askedAt = it.askedAt ?: p.now()) }
             if (!useLocation) g.here.clear()

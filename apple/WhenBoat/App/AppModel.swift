@@ -61,8 +61,11 @@ final class AppModel {
     var tripDevice = TripDevice()
     /// What setup shows over the main screen.
     var setupStage: SetupStage = .none
-    /// The one-time note for a rider whose routine heads-up was on.
-    var migrationNote: String?
+    /// The one-time note after the move from commutes (`TripSetup.note`).
+    var migrationNote: TripSetup.Note?
+    /// `Not your trip? Tap to change.` shows (`updateHint`); the rest of the visit's screen state (`TripScreen`).
+    var tripHintShows = false
+    @ObservationIgnored var tripScreen = TripScreen()
     @ObservationIgnored var tripsStarted = false
     @ObservationIgnored var sceneCache: (key: String, scene: TripScene)?
     /// The estimate for the trip on screen, in memory only. `Not walking?` reads it.
@@ -100,12 +103,9 @@ final class AppModel {
     var focusedSailingId: String?
     var presentedSheet: Sheet? {
         didSet {
-            // Opening the timetable or an alert for the trip on screen is acting on it: the look counts at once.
-            guard mainVisible, presentedSheet != oldValue else { return }
-            switch presentedSheet {
-            case .timetable?, .reminder?: actedOnTrip()
-            default: break
-            }
+            // A held announcement may go once a sheet closes; opening the timetable acts on the trip (a look at once).
+            if presentedSheet == nil, oldValue != nil, tripScreen.heldAnnouncement != nil { recompute() }
+            if mainVisible, presentedSheet == .timetable, oldValue != .timetable { actedOnTrip() }
         }
     }
     /// Reminder keys with a Live Activity on the Lock Screen (iOS).
@@ -290,7 +290,7 @@ final class AppModel {
     /// not at all otherwise.
     func setVisible(_ surface: String, _ visible: Bool) {
         // A surface that comes into view is a new visit: clock rules apply again, and a pick it shows is renewed.
-        if visible, !visibleSurfaces.contains(surface) { tripVisit.show() }
+        if visible, !visibleSurfaces.contains(surface) { showVisit() }
         if visible { visibleSurfaces.insert(surface) } else { visibleSurfaces.remove(surface) }
         // Advisories show in the main view only (not in the menu-bar popover), and fixes are taken only then.
         if surface == Self.sceneSurface { mainViewVisible(visible) }

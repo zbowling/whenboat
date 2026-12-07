@@ -237,12 +237,15 @@ private fun Root(vm: AppViewModel) {
     val tripMemory by vm.trips.memory.collectAsStateWithLifecycle()
     val announcement by vm.trips.announcement.collectAsStateWithLifecycle()
     val rootView = androidx.compose.ui.platform.LocalView.current
-    LaunchedEffect(announcement) {
-        // `Now showing … to …, near you.`: once per visit, for TalkBack.
-        announcement?.let {
-            rootView.announceForAccessibility(it)
-            vm.trips.announced()
-        }
+    // `Now showing … to …, near you.`: once per visit, for TalkBack. It waits while anything covers the main
+    // screen (a sheet, the picker, the notices, another screen, setup), then is dropped if it's no longer true.
+    val covered = sheet != null || routePicker || advisoryList || stack.lastOrNull() != Screen.Main || setup != SetupUi.None
+    LaunchedEffect(announcement, covered) {
+        val said = announcement ?: return@LaunchedEffect
+        if (covered) return@LaunchedEffect
+        val shown = vm.trips.choice.value
+        if (shown?.from == said.from && shown.to == said.to) rootView.announceForAccessibility(said.text)
+        vm.trips.announced()
     }
     // The first-run ask's `Use my location`: the system prompt, then the rider's wish is on whatever the answer.
     val askPermission =
@@ -562,9 +565,10 @@ private fun Root(vm: AppViewModel) {
                 },
         )
     }
-    // Once, after the move from commutes, for a rider who had the heads-up on or more than one commute.
-    val carried = settings.carryOver?.takeIf { settings.tripModel && !it.seen && ("headsUpRetired" in it.notes || it.dropped.isNotEmpty()) }
+    // Once, after the move from commutes: what was kept and what wasn't, in the words Apple and the web board use.
+    val carried = settings.carryOver?.takeIf { settings.tripModel && !it.seen && (it.notes.isNotEmpty() || it.dropped.isNotEmpty()) }
     if (carried != null && setup == SetupUi.None) {
+        val gone = carriedOverItems(carried.notes, carried.dropped) { id -> snapshot.terminal(id)?.name ?: id }
         AlertDialog(
             onDismissRequest = vm.trips::noteSeen,
             containerColor = WB.colors.bg,
@@ -581,9 +585,16 @@ private fun Root(vm: AppViewModel) {
                             color = WB.colors.ink,
                         )
                     }
-                    if (carried.dropped.isNotEmpty()) {
+                    if (gone.isNotEmpty()) {
+                        val words =
+                            gone.map { item ->
+                                when (item) {
+                                    is CarriedItem.Word -> stringResource(item.res)
+                                    is CarriedItem.Other -> stringResource(R.string.trip_note_other, item.from, item.to)
+                                }
+                            }
                         Text(
-                            stringResource(R.string.trip_note_dropped, carried.dropped.joinToString(", ")),
+                            stringResource(R.string.trip_note_dropped, words.joinToString(", ")),
                             Modifier.padding(top = 8.dp),
                             style = WB.type.body,
                             color = WB.colors.ink,
@@ -595,6 +606,43 @@ private fun Root(vm: AppViewModel) {
         )
     }
 }
+
+/** One item of the note's `Not carried over:` list. */
+internal sealed interface CarriedItem {
+    data class Word(
+        @param:androidx.annotation.StringRes val res: Int,
+    ) : CarriedItem
+
+    /** Another commute, by its terminals' names. */
+    data class Other(
+        val from: String,
+        val to: String,
+    ) : CarriedItem
+}
+
+/**
+ * What the move from commutes didn't carry over, in the order Apple and the
+ * web board list it: commute windows and days and place names (any commute),
+ * parking minutes, timed walks, then each other commute by name.
+ */
+internal fun carriedOverItems(
+    notes: List<String>,
+    dropped: List<String>,
+    name: (String) -> String,
+): List<CarriedItem> =
+    buildList {
+        if ("labels" in notes) {
+            add(CarriedItem.Word(R.string.trip_note_windows))
+            add(CarriedItem.Word(R.string.trip_note_days))
+            add(CarriedItem.Word(R.string.trip_note_labels))
+        }
+        if ("parking" in notes) add(CarriedItem.Word(R.string.trip_note_parking))
+        if ("walkTiming" in notes) add(CarriedItem.Word(R.string.trip_note_walks))
+        for (d in dropped) {
+            val ends = d.split(" ⇄ ")
+            if (ends.size == 2) add(CarriedItem.Other(name(ends[0]), name(ends[1])))
+        }
+    }
 
 /** Choose FROM (any terminal) then TO (only destinations reachable from it). The current one has its radio filled. */
 @Composable

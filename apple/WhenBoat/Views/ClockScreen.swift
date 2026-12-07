@@ -145,6 +145,17 @@ struct ClockBody: View {
                 caption: s.caption, spokenCaption: s.spokenCaption, from: s.from.name, to: s.to.name,
                 onFlip: { model.flipDirection() }, onChooseFrom: { show(.pickFrom) }, onChooseTo: { show(.pickTo) }
             )
+            // One quiet line under a trip the app picked, until the rider's first pick or the third visit
+            // (commute-model.md "The one-tap override"). Never a focus stop: the stops' hints already say it.
+            if model.tripHintShows {
+                Text("Not your trip? Tap to change.")
+                    .font(.wbZone)
+                    .foregroundStyle(WB.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, 30)
+                    .accessibilityHidden(true)
+                    .accessibilityIdentifier("trip-hint")
+            }
             if model.isAwayFromCommute {
                 Button("Back to my commute") { model.returnToCommute() }
                     .buttonStyle(WBLinkButtonStyle(font: .wbAction))

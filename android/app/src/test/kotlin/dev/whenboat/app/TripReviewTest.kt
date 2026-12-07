@@ -142,6 +142,9 @@ class TripReviewTest {
 
         // No second fix came (the tries ran out): the list, with `Couldn't find you`, not `a long way`.
         assertEquals(SetupUi.Pick(PickReason.NoFix), noTripSetup(true, LocationAccess.Precise, first.settled()))
+        // 55 s after the ask was answered `Finding…` gives up, a confirming fix still due or not (as on Apple).
+        assertEquals(SetupUi.Pick(PickReason.NoFix), noTripSetup(true, LocationAccess.Precise, first, gaveUp = true))
+        assertEquals(SetupUi.Pick(PickReason.NoFix), noTripSetup(true, LocationAccess.Precise, HereState.Empty, gaveUp = true))
     }
 
     @Test
@@ -310,6 +313,8 @@ class TripReviewTest {
         assertFalse(tripHint(null, TripDevice(memory = listOf(learned))))
         // Seen three times, or the picker used once: gone for good.
         assertFalse(tripHint(choice(TripSource.Near), TripDevice(hint = StoredHint(visits = HINT_VISITS))))
+        // The visit that counted the third showing keeps the hint to its end (as on Apple and the web board).
+        assertTrue(tripHint(choice(TripSource.Near), TripDevice(hint = StoredHint(visits = HINT_VISITS)), counted = true))
         assertFalse(tripHint(choice(TripSource.Near), TripDevice(hint = StoredHint(done = true))))
     }
 

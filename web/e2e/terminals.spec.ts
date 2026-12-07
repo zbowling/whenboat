@@ -5,7 +5,7 @@
 // catalog with the timetable that answers, and never drops any of it for
 // good because one timetable couldn't place it.
 import { expect, type Page, test } from "@playwright/test";
-import { detail, headline, openBoard, rowTexts } from "./support/board";
+import { detail, expectDefaultPair, headline, openBoard, rowTexts } from "./support/board";
 import { COMMUTE_PREFS } from "./support/mock-data";
 
 /** The commute's home, Alameda Seaplane, under a new id. */
@@ -88,11 +88,11 @@ test("a commute whose terminal one timetable retires comes back, without a reloa
 }) => {
   const { api } = await openBoard(page, { prefs: COMMUTE_PREFS });
   await expect(headline(page)).toHaveText("Leave in 12 min");
-  // A complete timetable without Alameda Seaplane and no replacement: the rider has to choose.
+  // A complete timetable without Alameda Seaplane and no replacement: no trip, so the region's default pair.
   api.set({ version: "sb-fx-0002", renameTerminal: { ...LAGOON, replaced: false } });
   await syncNow(page);
   await expect(page.locator("#board")).toHaveAttribute("data-net", "online");
-  await expect(headline(page)).toHaveText("Choose your route");
+  await expectDefaultPair(page, null);
   // The next timetable has it again: the saved commute is back in this tab, as after a reload.
   api.set({ version: "sb-fx-0003" });
   await syncNow(page);
@@ -135,7 +135,7 @@ test("a terminal retired for good: a change in Settings drops nothing, so a late
     prefs: COMMUTE_PREFS,
     mock: { version: "sb-fx-0002", renameTerminal: { ...LAGOON, replaced: false } },
   });
-  await expect(headline(page)).toHaveText("Choose your route");
+  await expectDefaultPair(page, null);
   await page.locator("#open-settings").click();
   // The remembered trips still name the gone terminal, readably.
   await page.locator("#s-trips summary").click();
@@ -190,7 +190,7 @@ test("a stored terminal no catalog knows: the trips list shows the stored id, ne
     commutes: COMMUTE_PREFS.commutes.map((c) => ({ ...c, home: "old-pier-9" })),
   };
   await openBoard(page, { prefs });
-  await expect(headline(page)).toHaveText("Choose your route");
+  await expectDefaultPair(page);
   await page.locator("#open-settings").click();
   await page.locator("#s-trips summary").click();
   await expect(page.locator("#s-trips-list .trip-title")).toHaveText([

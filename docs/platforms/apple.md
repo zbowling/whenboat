@@ -1051,14 +1051,23 @@ a simulator.
   (the usual time, the buffer, the line when it applies, and the estimate
   from here by travel-time.md's rule), and an armed alert keeps its own
   origin and minutes.
+- **Built in the second parity pass** (commute-model.md "Cross-platform
+  parity"): the hint `Not your trip? Tap to change.` under the route
+  (`TripDevice.Hint`, WhenBoat only); the first frame (the trip at once,
+  its caption held until the first fix or 1 s: `TripFirstFrame`); the
+  announcement held while a sheet or setup covers the main screen and
+  dropped if the trip changed; opening the alert sheet is no longer a
+  look (opening the timetable is, and a set alert is a picked look); the
+  default pair is never a look; widgets with no decision, no pending
+  migration and no seed show `Pick your terminal` / `Tap to choose where
+  you catch the boat` (`LeaveProvider.pickMessage`); and the migration
+  note `Commutes are now trips` in the words Android and the web use
+  (`TripSetup.Note`), after setup, for any migrated commute or the
+  retired heads-up.
 - **Not built:** the `ON YOUR WAY` trip (Live Activity tracking), the break
-  line (no engine function or fixture yet), the hint `Not your trip? Tap
-  to change.` (owner question 3), the spec's one-second first-frame wait
-  (the main screen draws rule 4's trip at once and the first fix replaces
-  it, with the one announcement), and `NEAR YOU` on Woodstock's switch.
-  The `Your pace` footer reads the estimate when Settings opens and
-  doesn't follow a fix that lands while it is open. An announcement isn't
-  held while a sheet is open. `You're a long way from the ferry` shows only
+  line (no engine function or fixture yet), and `NEAR YOU` on Woodstock's
+  switch. The `Your pace` footer reads the estimate when Settings opens and
+  doesn't follow a fix that lands while it is open. `You're a long way from the ferry` shows only
   when a fix said `far` or `outOfArea`, and a fix that settled nothing
   (still waiting for its second, on the water) gives `Couldn't find you
   just now` (`aWaitingFixIsNeverALongWay`).
