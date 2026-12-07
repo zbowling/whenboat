@@ -21,6 +21,7 @@ import dev.whenboat.core.engine.NearCall
 import dev.whenboat.core.engine.NearHold
 import dev.whenboat.core.engine.NearOff
 import dev.whenboat.core.engine.NearTuning
+import dev.whenboat.core.engine.Nearest
 import dev.whenboat.core.engine.OffReason
 import dev.whenboat.core.engine.PaceBand
 import dev.whenboat.core.engine.PaceEstimate
@@ -28,6 +29,7 @@ import dev.whenboat.core.engine.PaceHeld
 import dev.whenboat.core.engine.PaceHoldCall
 import dev.whenboat.core.engine.PaceHoldKey
 import dev.whenboat.core.engine.PacedPlan
+import dev.whenboat.core.engine.RefixBand
 import dev.whenboat.core.engine.TravelBasis
 import dev.whenboat.core.engine.TravelDemo
 import dev.whenboat.core.engine.TravelLookup
@@ -43,11 +45,14 @@ import dev.whenboat.core.engine.chooseMode
 import dev.whenboat.core.engine.holdBasis
 import dev.whenboat.core.engine.lookEstimate
 import dev.whenboat.core.engine.nearHold
+import dev.whenboat.core.engine.nearerEnd
 import dev.whenboat.core.engine.nearestTerminal
 import dev.whenboat.core.engine.paceBand
 import dev.whenboat.core.engine.paceBasis
 import dev.whenboat.core.engine.paceHold
+import dev.whenboat.core.engine.refixAt
 import dev.whenboat.core.engine.travelBand
+import dev.whenboat.core.engine.usualTakesLine
 import dev.whenboat.core.model.TravelTable
 import java.time.Instant
 
@@ -86,6 +91,8 @@ data class TripSide(
     val pace: String,
     /** The typed time to this terminal was a drive (a migrated drive leg): it keeps the boarding-line allowance. */
     val typedDrive: Boolean = false,
+    /** The rider reaches this terminal their own way (a bike or bus leg): its typed time never takes the line from the setting. */
+    val ownTime: Boolean = false,
 )
 
 /**
@@ -111,9 +118,8 @@ fun usualPlan(trip: TripSide): PacedPlan =
         fromBand = false,
         travel = TravelBasis.Usual(trip.usual),
         usual = trip.usual,
-        drive =
-            trip.usual.mode == TravelMode.Drive ||
-                (trip.usual.source == UsualSource.Typed && (trip.setting == GettingThere.Drive || trip.typedDrive)),
+        // pace/cases.json `usualLine`.
+        drive = usualTakesLine(trip.usual.source, trip.usual.mode, trip.setting, ownTime = trip.ownTime, drove = trip.typedDrive),
     )
 
 fun LocationAccess.grant(): LocationGrant =
@@ -182,6 +188,9 @@ class HereState private constructor(
     )
 
     private val fix: Fix? get() = latest?.fix
+
+    /** When the fix in memory was taken (never stored, never shown). */
+    val fixObservedAt: Instant? get() = latest?.fix?.observedAt
     private val demo: TravelDemo get() = latest?.demo ?: TravelDemo()
 
     override fun toString(): String = "HereState(redacted)"
@@ -215,6 +224,8 @@ class HereState private constructor(
         route: HereRoute?,
         now: Instant,
         grant: LocationGrant? = null,
+        /** A product with one fixed pair (Woodstock): only these two ends can be chosen ([nearerEnd]). */
+        onlyBetween: Pair<String, String>? = null,
     ): HereState {
         val earlier =
             lookups.entries
@@ -230,7 +241,20 @@ class HereState private constructor(
                 if (grant == null) {
                     trip
                 } else {
-                    val nearest = nearestTerminal(table, fix, grant, now)
+                    val nearest =
+                        onlyBetween?.let { (a, b) ->
+                            val end = nearerEnd(table, a, b, fix, grant, now)
+                            Nearest(
+                                end.end,
+                                listOfNotNull(end.end),
+                                end.via,
+                                end.off,
+                                end.close,
+                                end.precise,
+                                minOf(fix.observedAt, now),
+                                end.demo,
+                            )
+                        } ?: nearestTerminal(table, fix, grant, now)
                     trip.copy(
                         near = nearHold(trip.near, NearCall.Fix(nearest)),
                         at = atTerminal(table, fix, grant, now),
@@ -433,6 +457,27 @@ class HereState private constructor(
             c.band?.estimate,
         )
     }
+
+    /**
+     * When the next fix is due for [route] (pace/cases.json `refixAt`): before
+     * the band the answer uses expires (beyond the walk table, the drive band
+     * whose floor it uses), and before a gate fix with no band goes stale.
+     * `Bike, bus or another way` refreshes only the gate. Null: none is due.
+     */
+    fun tripRefixAt(
+        route: HereRoute,
+        now: Instant,
+    ): Instant? =
+        route.trip?.let { side ->
+            val c = chosen(route, side, now)
+            val gate = gateAt(now)?.takeIf { it == route.from }?.let { trip.atAt }
+            refixAt(
+                side.setting,
+                c.walk?.let { RefixBand(it.observedAt, it.hiMinutes) },
+                c.drive?.let { RefixBand(it.observedAt, it.hiMinutes) },
+                gate,
+            )
+        }
 
     /** The usable band to [route]'s from-terminal in the chosen mode: when the next fix is due. */
     fun tripBandTime(

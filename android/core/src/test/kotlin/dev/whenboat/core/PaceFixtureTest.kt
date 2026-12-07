@@ -6,6 +6,7 @@ import dev.whenboat.core.CommuteFixtures.number
 import dev.whenboat.core.CommuteFixtures.numberOrNull
 import dev.whenboat.core.CommuteFixtures.obj
 import dev.whenboat.core.engine.AccessTo
+import dev.whenboat.core.engine.BasisSource
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.FloorParts
 import dev.whenboat.core.engine.GateNext
@@ -17,6 +18,8 @@ import dev.whenboat.core.engine.PaceHoldCall
 import dev.whenboat.core.engine.PaceHoldKey
 import dev.whenboat.core.engine.PaceSteps
 import dev.whenboat.core.engine.PaceTuning
+import dev.whenboat.core.engine.RefixBand
+import dev.whenboat.core.engine.RowTravel
 import dev.whenboat.core.engine.Spoken
 import dev.whenboat.core.engine.TerminalTiming
 import dev.whenboat.core.engine.TimingSettings
@@ -37,10 +40,13 @@ import dev.whenboat.core.engine.paceBasis
 import dev.whenboat.core.engine.paceEffect
 import dev.whenboat.core.engine.paceHold
 import dev.whenboat.core.engine.pacedMinutes
+import dev.whenboat.core.engine.refixAt
 import dev.whenboat.core.engine.rowBasis
+import dev.whenboat.core.engine.rowTravel
 import dev.whenboat.core.engine.scaleMinutes
 import dev.whenboat.core.engine.travelFootnote
 import dev.whenboat.core.engine.usualMinutes
+import dev.whenboat.core.engine.usualTakesLine
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.int
@@ -78,6 +84,9 @@ class PaceFixtureTest(
                 "hold",
                 "basis",
                 "rowBasis",
+                "usualLine",
+                "rowTravel",
+                "refixAt",
                 "leaveBy",
                 "footnote",
                 "atFrom",
@@ -112,6 +121,9 @@ class PaceFixtureTest(
             "hold" to ::hold,
             "basis" to ::basis,
             "rowBasis" to ::row,
+            "usualLine" to ::usualLine,
+            "rowTravel" to ::rowTravelCase,
+            "refixAt" to ::refix,
             "leaveBy" to ::leave,
             "footnote" to ::footnote,
             "atFrom" to ::gate,
@@ -123,6 +135,44 @@ class PaceFixtureTest(
     fun matchesGolden() = checks.getValue(family)()
 
     private fun row() = assertEquals(c["expect"].number, rowBasis(c["basis"].number, c["T"].number, at("effectiveDeparture"), at("now")))
+
+    private fun usualLine() {
+        val u = c["usual"]!!.jsonObject
+        val t = c["terminal"].obj
+        val got =
+            usualTakesLine(
+                UsualSource.entries.first { it.wire == u["source"].str },
+                CommuteFixtures.mode(u["mode"]),
+                GettingThere.of(c["gettingThere"].str),
+                ownTime = t?.get("ownTime")?.flag ?: false,
+                drove = t?.get("drove")?.flag ?: false,
+            )
+        assertEquals(c["expect"].flag, got)
+    }
+
+    private fun rowTravelCase() {
+        val source = BasisSource.entries.first { it.name.replaceFirstChar(Char::lowercase) == c["source"].str }
+        val got =
+            rowTravel(
+                c["today"].flag,
+                c["basis"].number,
+                c["T"].number,
+                source,
+                CommuteFixtures.mode(c["bandMode"]),
+                c["usualDrives"].flag,
+                at("effectiveDeparture"),
+                at("now"),
+            )
+        val e = c["expect"]!!.jsonObject
+        assertEquals(RowTravel(e["minutes"].number, e["drives"].flag), got)
+    }
+
+    private fun refixBand(e: JsonElement?) = e.obj?.let { RefixBand(it["observedAt"].instant!!, it["hiMinutes"].number) }
+
+    private fun refix() {
+        val got = refixAt(GettingThere.of(c["setting"].str), refixBand(c["walkBand"]), refixBand(c["driveBand"]), c["gateFixAt"].instant)
+        assertEquals(c["expect"].instant, got)
+    }
 
     private fun leave() {
         val got = leaveBy(at("effectiveDeparture"), c["travelMinutes"].number, c["bufferMinutes"].numberOrNull)

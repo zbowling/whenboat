@@ -13,6 +13,7 @@ import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.here.HereState
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.settings.currentTrips
 import dev.whenboat.app.trips.StoredHint
 import dev.whenboat.app.trips.TripDevice
@@ -22,6 +23,7 @@ import dev.whenboat.core.engine.Located
 import dev.whenboat.core.engine.TripChoice
 import dev.whenboat.core.engine.TripEstimate
 import dev.whenboat.core.engine.TripInput
+import dev.whenboat.core.engine.TripKey
 import dev.whenboat.core.engine.TripLook
 import dev.whenboat.core.engine.TripPair
 import dev.whenboat.core.engine.TripSource
@@ -149,6 +151,21 @@ class TripController(
     private var announcedVisit = -1
     private var shownVisit = -1
 
+    /** What the last choice read besides the located terminal: a change in it is the rider's or the clock's, never announced. */
+    private var chosenFrom: Any? = null
+
+    /** The unpicked entry this visit's automatic look wrote: a pick in the same visit replaces it. */
+    private var visitLook: Pair<Int, TripKey>? = null
+
+    /** The first run's setup is under way (the ask answered in this process): only then may Finding or the list stand in. */
+    private val firstRun = MutableStateFlow(false)
+
+    /** The terminal location holds now, for the picker's `Closest to me` value; null with none. */
+    fun closestTerminal(): String? = located(settings.value)?.terminal
+
+    /** The main screen is on screen now. */
+    val isVisible: Boolean get() = visible.value
+
     /** The trip the engine chose for the main screen; null before the first choice. */
     val choice: StateFlow<TripChoice?> = chosen.asStateFlow()
 
@@ -177,17 +194,25 @@ class TripController(
     val setup: StateFlow<SetupUi> =
         combine(
             combine(profile, settings, device) { p, s, d -> Triple(p, s, d) },
-            chosen,
+            combine(chosen, firstRun) { c, f -> c to f },
             g.here.state,
             g.here.access,
-        ) { (p, s, d), c, here, access ->
+        ) { (p, s, d), (c, first), here, access ->
             val located = s.useLocation && access == LocationAccess.Precise
             when {
                 !s.tripModel || p.kind == ProfileKind.Demo -> SetupUi.None
+
                 d == null -> SetupUi.Loading
+
                 setupState(s.useLocation, d.askedAt, located).ask -> SetupUi.Ask
+
                 c == null -> SetupUi.Loading
+
                 c.from != null && c.to != null -> SetupUi.None
+
+                // After the first run the main screen never shows a location prompt: the default pair, with no caption.
+                !first -> SetupUi.None
+
                 else -> noTripSetup(s.useLocation, access, here)
             }
         }.stateIn(scope, SharingStarted.Eagerly, SetupUi.Loading)
@@ -199,11 +224,17 @@ class TripController(
                 loaded.value = p
             }
         }
-        // The trip is chosen again on a show, a newly held terminal, a pick, a remembered trip or new settings:
-        // never on a clock tick, so nothing changes under the rider's thumb.
+        // The trip is chosen again on a show, a newly held terminal, a pick, a remembered trip, new settings or a new
+        // timetable: never on a clock tick or a realtime poll, so nothing changes under the rider's thumb.
         scope.launch {
             combine(
-                combine(loaded, snapshot, visit) { p, snap, v -> Triple(p, snap, v) },
+                combine(
+                    loaded,
+                    snapshot.map { Triple(it.manifest, it.catalog, it.days.keys) }.distinctUntilChanged(),
+                    visit,
+                ) { p, snap, v ->
+                    Triple(p, snap, v)
+                },
                 settings.map { Triple(it.tripModel, it.seed, it.useLocation) }.distinctUntilChanged(),
                 g.here.state
                     .map { it.located() }
@@ -247,6 +278,7 @@ class TripController(
         p.timetable.snapshot.value
             .let { snap -> snap.tripInput(p.now(), d.memory, d.pick, located(s), tripSeed(snap, s), also) }
 
+    @Suppress("CyclomaticComplexMethod") // The first frame's wait, the settle, the announcement and the visit's first choice.
     private suspend fun choose(
         p: Profile,
         v: Int,
@@ -273,14 +305,42 @@ class TripController(
         val input = input(p, s, settled)
         val next = chooseTrip(input)
         val previous = chosen.value
-        if (announcedVisit != v) {
+        // Said once a visit, and only when the located terminal alone turned the trip within this visit:
+        // never for the rider's own pick or flip, a new visit, a clock rule or a new timetable.
+        val from = listOf(settled.pick, settled.memory, s.seed, s.useLocation, snap.manifest, snap.catalog)
+        if (shownVisit == v && announcedVisit != v && from == chosenFrom) {
             tripAnnouncement(previous, next, input.catalog)?.let {
                 announcedVisit = v
                 said.value = it
             }
         }
+        val firstChoice = shownVisit != v
+        chosenFrom = from
         shownVisit = v
         chosen.value = next
+        if (next.from != null && next.to != null) firstRun.value = false
+        if (firstChoice && visible.value) shown(p, next, settled)
+    }
+
+    /**
+     * The first choice of a visit, while visible: a pick it shows is renewed
+     * (`lastShownAt`), once, and the hint counts the visit only when it shows.
+     */
+    private suspend fun shown(
+        p: Profile,
+        next: TripChoice,
+        d: TripDevice,
+    ) {
+        val renew = next.source == TripSource.Pick && d.pick != null
+        val counted = tripHint(next, d)
+        if (!renew && !counted) return
+        val now = p.now()
+        p.trips.update { cur ->
+            cur.copy(
+                pick = if (renew) cur.pick?.copy(lastShownAt = now) else cur.pick,
+                hint = if (counted) cur.hint.copy(visits = cur.hint.visits + 1) else cur.hint,
+            )
+        }
     }
 
     /**
@@ -289,17 +349,9 @@ class TripController(
      * with the clock as it is now.
      */
     suspend fun onShow(p: Profile) {
-        val now = p.now()
         p.trips.load()
-        p.trips.update { d ->
-            val shown = d.pick?.takeIf { chosen.value?.source == TripSource.Pick }?.copy(lastShownAt = now)
-            d.copy(
-                pick = shown ?: d.pick,
-                hint = if (d.hint.done || d.hint.visits >= HINT_VISITS) d.hint else d.hint.copy(visits = d.hint.visits + 1),
-            )
-        }
-        visit.value++
         visible.value = true
+        visit.value++
     }
 
     fun onHide() {
@@ -312,13 +364,17 @@ class TripController(
         val c = chosen.value?.takeIf { it.from == pair.from && it.to == pair.to } ?: return
         if (!s.tripModel) return
         val now = lookNow()
+        // Where the rider was: the held terminal, else the first candidate (as pickTrip's look).
+        val near = located(s)?.let { it.terminal ?: it.candidates.firstOrNull() }
+        if (c.source != TripSource.Pick) visitLook = visit.value to TripKey(near, pair.from, pair.to)
         val look =
             TripLook(
-                near = located(s)?.terminal,
+                near = near,
                 from = pair.from,
                 to = pair.to,
-                picked = c.source == TripSource.Pick,
-                guessed = c.guessed,
+                // An automatic look is never a pick: the rider's own pick was recorded when they made it (as on Apple and the web).
+                picked = false,
+                guessed = c.guessed && c.source != TripSource.Pick,
                 boatAt = now.boatAt,
                 est = now.est,
             )
@@ -344,10 +400,13 @@ class TripController(
             }
             val d = p.trips.load()
             val result = pickTrip(input(p, s, d), pair)
+            // A pick replaces the unpicked entry this visit's own look wrote.
+            val replaces = visitLook?.takeIf { it.first == visit.value }?.second
+            val look = result.look?.copy(replaces = replaces)
             p.trips.update { now ->
                 now.copy(
                     pick = result.pick,
-                    memory = result.look?.let { recordLook(now.memory, it, p.now(), snap.timeZone) } ?: now.memory,
+                    memory = look?.let { recordLook(now.memory, it, p.now(), snap.timeZone) } ?: now.memory,
                     hint = StoredHint(now.hint.visits, done = true),
                     askedAt = now.askedAt ?: p.now(),
                 )
@@ -364,14 +423,21 @@ class TripController(
         if (from != null && to != null) pick(TripPair(to, from))
     }
 
-    /** The terminal list: leaving from [from], to the engine's likely destination. */
+    /**
+     * The terminal list: leaving from [from], to the engine's likely
+     * destination. It is the seed (`chooseTrip`'s fallback, with no caption
+     * and no lapse), not a pick, so the list never comes back; the look is
+     * recorded after ten seconds like any other.
+     */
     fun pickTerminal(from: String) {
         scope.launch {
             val p = profile.value
             val s = p.settingsNow()
             val input = input(p, s, p.trips.load(), setOf(from))
             val to = defaultDestination(input.catalog, input.boards, from, p.now(), input.timeZone) ?: return@launch
-            pick(TripPair(from, to))
+            p.settings.update { it.copy(seed = TripSeed(from, to)) }
+            p.trips.update { it.copy(askedAt = it.askedAt ?: p.now()) }
+            g.afterDataChange(p)
         }
     }
 
@@ -379,7 +445,8 @@ class TripController(
     fun answerAsk(useLocation: Boolean) {
         scope.launch {
             val p = profile.value
-            p.settings.update { it.copy(useLocation = useLocation) }
+            firstRun.value = true
+            p.settings.update { it.copy(useLocation = useLocation, estimateFromLocation = useLocation) }
             p.trips.update { it.copy(askedAt = it.askedAt ?: p.now()) }
             if (!useLocation) g.here.clear()
             g.afterDataChange(p)

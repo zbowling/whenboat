@@ -425,7 +425,18 @@ class AppViewModel(
                 ZoneId.systemDefault().id,
                 g.clockFormat(s),
                 driver = g.loadDriverDefaults(p),
-                trips = if (s.tripModel) g.tripsInputs(p, s).copy(choice = trips.choice.value) else TripsInputs(),
+                // The tile and the shortcut read the decision, as the tile itself shows it; the main screen's own
+                // choice only while it is on screen.
+                trips =
+                    if (s.tripModel) {
+                        g
+                            .tripsInputs(
+                                p,
+                                s,
+                            ).copy(choice = trips.choice.value?.takeIf { trips.isVisible })
+                    } else {
+                        TripsInputs()
+                    },
             )
         // With a hold in memory for this route: the first sailing catchable under the sheet's own default.
         val choice = here.remindChoice(inputs, sailingId)
@@ -465,6 +476,8 @@ class AppViewModel(
         val parts = DeepLink.sailingParts(sailingId)?.takeIf { servesSailing(sailingId) } ?: return
         val s = p.settingsNow()
         val r = p.reminderStore.current().armed
+        // A notification for a sailing is an explicit open of its pair: a pick, even of the trip already shown.
+        if (s.tripModel) trips.pick(TripPair(parts.from, parts.to))
         nav.reset(Screen.Timetable(parts.from, parts.to, parts.date))
         sheets.open(parts.from, parts.to, parts.date, sailingId, s, r)
     }

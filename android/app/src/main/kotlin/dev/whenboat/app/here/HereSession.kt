@@ -6,6 +6,7 @@
 // receiver, the widget, the tile, a shortcut or reminders.
 package dev.whenboat.app.here
 
+import dev.whenboat.app.variant.variantRoutes
 import dev.whenboat.core.engine.OffReason
 import dev.whenboat.core.model.TravelTable
 import kotlinx.coroutines.CancellationException
@@ -15,6 +16,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import java.time.Instant
+
+/** A product with one fixed pair (Woodstock): location chooses only between its two docks (`nearerEnd`), as on Apple. */
+private val onlyBetween: Pair<String, String>? = variantRoutes?.firstOrNull()?.let { it.from to it.to }
 
 class HereSession(
     private val check: LocationAccessCheck,
@@ -117,8 +121,17 @@ class HereSession(
             return
         }
         apply { it.attempting() }
-        val fix = source.currentFix(route()?.mode ?: dev.whenboat.core.engine.TravelMode.Walk, now, FIX_TIMEOUT)
-        apply { if (fix == null) it.failed(OffReason.NoFix) else it.located(fix, table, route(), now(), accessState.value.grant()) }
+        // Finding the terminal wants the walk's accuracy whatever the trip's mode (as on Apple): a balanced fix can come back rough.
+        val fix = source.currentFix(dev.whenboat.core.engine.TravelMode.Walk, now, FIX_TIMEOUT)
+        apply {
+            if (fix ==
+                null
+            ) {
+                it.failed(OffReason.NoFix)
+            } else {
+                it.located(fix, table, route(), now(), accessState.value.grant(), onlyBetween)
+            }
+        }
     }
 
     /** The main screen became visible with no route yet. */

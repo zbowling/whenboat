@@ -14,7 +14,7 @@
     <string name="status_restricted">Battery use for Woodstock is restricted, so alerts can\'t sound until you open the app.</string>
     <!-- No leave countdown in Woodstock v1. -->
     <string name="notification_settings_explain">Sound and vibration for leave alerts</string>
-    <string name="reset_explain">Removes your reminders and settings from this device, including your direction and your times to each dock, and puts back the timetable that comes with Woodstock.</string>
+    <string name="reset_explain">Removes your reminders, settings and the trips Woodstock remembers from this device, including your times to each dock, and puts back the timetable that comes with Woodstock.</string>
 
     <!-- Widget: the gallery copy is WhenBoat's (Apple's) until the owner decides the noun. -->
     <string name="widget_label">Leave for the ferry</string>

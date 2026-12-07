@@ -56,6 +56,7 @@ import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.PaceEstimate
 import dev.whenboat.core.engine.PaceSteps
 import dev.whenboat.core.engine.PaceTuning
+import dev.whenboat.core.engine.Pick
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.fullTime
@@ -97,7 +98,8 @@ private fun timeOfDay(
         LocalDate
             .parse(date)
             .atStartOfDay(ZoneId.of(timeZone))
-            .plusMinutes(minute.coerceIn(0, MINUTES_PER_DAY - 1).toLong())
+            // boatAt is rounded up to the quarter hour, so 1440 is the next midnight: 12:00 AM, never 11:59 PM.
+            .plusMinutes(minute.coerceIn(0, MINUTES_PER_DAY).toLong())
             .toInstant(),
         timeZone,
         clock,
@@ -116,7 +118,8 @@ private fun TripEntry.whenLooked(
     return res.getString(R.string.trip_row_span, if (period != null) first.removeSuffix(" $period") else first, last)
 }
 
-/** `Today`, else `Friday, December 4`. */
+/** `Today`, `Yesterday`, else `Friday, December 4` (as on Apple and the web). */
+@Suppress("ReturnCount") // Today, yesterday, then the date.
 private fun dayHeading(
     date: String,
     today: LocalDate,
@@ -124,6 +127,7 @@ private fun dayHeading(
 ): String {
     val day = LocalDate.parse(date)
     if (day == today) return res.getString(R.string.trip_row_today)
+    if (day == today.minusDays(1)) return res.getString(R.string.trip_row_yesterday)
     val weekday = day.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.US)
     return "$weekday, ${day.month.getDisplayName(TextStyle.FULL, Locale.US)} ${day.dayOfMonth}"
 }
@@ -144,19 +148,23 @@ fun tripRows(
     res: Resources,
     today: LocalDate,
 ): List<TripRowUi> {
-    fun name(id: String) = snapshot.terminal(id)?.shortName ?: id
+    // Full names, as the spec's example and the other platforms print them.
+    fun name(id: String) = snapshot.terminal(id)?.name ?: id
     return memory.sortedWith(compareByDescending<TripEntry> { it.date }.thenByDescending { it.lastAt }).map { e ->
         val drive = e.est?.mode == TravelMode.Drive
+        // Exactly one, in the spec's order: you picked this, WhenBoat's guess, from your old commute.
         val source =
             when {
-                e.seeded -> res.getString(R.string.trip_row_seeded)
                 e.picked -> res.getString(R.string.trip_row_picked)
                 e.guessed -> res.getString(R.string.trip_guess)
+                e.seeded -> res.getString(R.string.trip_row_seeded)
                 else -> null
             }
+        val looked = e.whenLooked(snapshot.timeZone, clock, res)
         val common =
             listOfNotNull(
-                res.getString(R.string.trip_row_around, e.whenLooked(snapshot.timeZone, clock, res)),
+                // `around 6:45 AM`, or `6:45 to 7:30 AM` for a span.
+                if (e.firstAt == e.lastAt) res.getString(R.string.trip_row_around, looked) else looked,
                 e.boatAt?.let { res.getString(R.string.trip_row_boat, timeOfDay(e.date, it, snapshot.timeZone, clock)) },
                 e.near?.let { res.getString(R.string.trip_row_nearest, name(it)) },
             )
@@ -174,6 +182,42 @@ fun tripRows(
                 ).joinToString(", ", postfix = "."),
         )
     }
+}
+
+/**
+ * The stored pick, while there is one: device data like the memory, so the
+ * list names it (commute-model.md, Pinned), in the web's words: `your choice
+ * at 8:02 AM · picked near … · kept for 2 hours after you last look`, under
+ * `Your choice now`.
+ */
+fun pickRow(
+    pick: Pick?,
+    snapshot: TimetableSnapshot,
+    clock: ClockFormat,
+    res: Resources,
+): TripRowUi? {
+    pick ?: return null
+
+    fun name(id: String) = snapshot.terminal(id)?.name ?: id
+    val at = fullTime(pick.setAt, snapshot.timeZone, clock)
+    val near = pick.at.takeIf { it.isNotEmpty() }?.joinToString(res.getString(R.string.trip_pick_or)) { name(it) }
+    val parts =
+        listOfNotNull(
+            res.getString(R.string.trip_pick_at, at),
+            near?.let { res.getString(R.string.trip_pick_near, it) },
+            res.getString(R.string.trip_pick_kept),
+        )
+    return TripRowUi(
+        title = "${name(pick.from)} → ${name(pick.to)}",
+        detail = parts.joinToString(" · "),
+        day = res.getString(R.string.trip_pick_heading),
+        spoken =
+            (
+                listOf(
+                    res.getString(R.string.trip_row_pair_spoken, name(pick.from), name(pick.to)),
+                ) + parts
+            ).joinToString(", ", postfix = "."),
+    )
 }
 
 @Composable
@@ -243,7 +287,7 @@ private fun BufferStepper(
         CircleButton(
             WhenBoatIcons.Plus,
             stringResource(R.string.trip_buffer_more),
-            { onChange((value + 1).coerceAtMost(PaceTuning.BUFFER_MAX_MINUTES)) },
+            { onChange(maxOf(value, (value + 1).coerceAtMost(PaceTuning.BUFFER_MAX_MINUTES))) },
             enabled = value < PaceTuning.BUFFER_MAX_MINUTES,
             filled = false,
             state = spoken,
@@ -272,6 +316,7 @@ private fun TimeToRow(
     terminal: TerminalChoice,
     settings: AppSettings,
     update: ((AppSettings) -> AppSettings) -> Unit,
+    estimateAction: Boolean = false,
 ) {
     var open by rememberSaveable(terminal.id) { mutableStateOf(false) }
     val current = settings.typedTime(terminal.id)
@@ -302,6 +347,17 @@ private fun TimeToRow(
             }
         }
     }
+    // A terminal reached the rider's own way has no estimate until they clear it.
+    if (estimateAction && current?.ownTime == true) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) {
+                update { it.copy(terminals = it.terminals + (terminal.id to current.copy(ownTime = false))) }
+            },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.trip_use_estimate), style = WB.type.body, color = WB.colors.blue)
+        }
+    }
 }
 
 /**
@@ -329,6 +385,13 @@ internal fun TimingSection(
     val located = settings.useLocation && location.access == LocationAccess.Precise
 
     Section(stringResource(R.string.your_timing))
+    // The rider's own time, only where there is no estimate: location off, their own way there, or a terminal
+    // they reach their own way (a migrated bike or bus leg, with `Use WhenBoat's estimate`). First, so with
+    // location off the rows read Time to the terminal, Arrive early, Use my location (commute-model.md, Settings).
+    trips.terminals
+        .filter { t -> !located || getting == GettingThere.Other || settings.typedTime(t.id)?.ownTime == true }
+        .forEach { t -> TimeToRow(t, settings, update, estimateAction = located && getting != GettingThere.Other) }
+
     // The pace scales an estimate: with location off there is nothing to scale, so it isn't shown.
     if (located) {
         Subheader(stringResource(R.string.trip_pace))
@@ -347,7 +410,8 @@ internal fun TimingSection(
         Footer(stringResource(R.string.trip_pace_footer, effect))
     }
 
-    BufferStepper(settings.bufferMinutes.coerceIn(PaceTuning.BUFFER_MIN_MINUTES, PaceTuning.BUFFER_MAX_MINUTES)) { v ->
+    // A stored buffer above the stepper's 30 (a migrated margin) shows as it is: it is what every leave-by uses.
+    BufferStepper(settings.bufferMinutes.coerceAtLeast(PaceTuning.BUFFER_MIN_MINUTES)) { v ->
         update { it.copy(bufferMinutes = v) }
     }
     Footer(stringResource(R.string.trip_buffer_footer))
@@ -362,12 +426,6 @@ internal fun TimingSection(
         }
     }
 
-    // The rider's own time, only where there is no estimate: location off, or their own way there.
-    if (!located || getting == GettingThere.Other) {
-        trips.terminals.forEach { t -> TimeToRow(t, settings, update) }
-    }
-
-    Section(stringResource(R.string.here_section))
     // The switch shows what's true: on only with the rider's wish AND the grant. A tap on it asks again.
     Toggle(stringResource(R.string.trip_ask_use), null, located, onToggle)
     if (settings.useLocation) {
