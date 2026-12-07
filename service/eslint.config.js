@@ -30,5 +30,8 @@ export default defineConfig(
   },
   { files: ["eslint.config.js"], extends: [eslint.configs.recommended], languageOptions: { globals: globals.node } },
   // Hand-reviewed fixture generator: parsed for syntax only, no style rules (see .prettierignore).
-  { files: ["fixtures/build.mjs", "fixtures/commute-*.mjs"], languageOptions: { globals: globals.node } },
+  {
+    files: ["fixtures/build.mjs", "fixtures/commute-*.mjs", "fixtures/live-*.mjs"],
+    languageOptions: { globals: globals.node },
+  },
 );

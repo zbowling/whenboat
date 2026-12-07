@@ -23,6 +23,7 @@ relative path.
 | `pace/cases.json`                            | The time to the terminal (commute-model.md section 3): the pace steps in one table (`paces`: label set A, 80 / 100 / 125) and the arithmetic per percent (`percent`, `pace`, `paceEffect`); the floor (`floor`); the way of getting there and `Not walking?` (`mode`, `beyondWalk`); the usual time, typed, default or learned from five dates (`usual`), and what a look contributes to it (`lookEstimate`); the candidate, the hold and the basis (`candidate`, `hold`, `basis`, `rowBasis`); the boarding line on the usual time and per row (`usualLine`, `rowTravel`) and when the next fix is due (`refixAt`); the buffer (`leaveBy`); the footnote's travel segment (`footnote`) and the at-the-terminal state (`atFrom`, `atTerminalText`), each string in 12 h, 24 h and spoken                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Apple, Android, web (engine functions only)              |
 | `trip/cases.json`                            | Which trip is on screen (commute-model.md sections 1 and 2): `chooseTrip` precedence (a trip, a manual pick, a located terminal with return, habit and default, then recent, the way back and time of day), with the 2-hour, waits-for-the-boat, 15-minute, noon, last-boat, 8 PM, after-midnight and DST boundaries; the pick (`pickTrip`, `settlePick`); the trip memory (`recordLook`: what is stored, rounding, guesses, the 56-day and 120-entry prune, seeded entries); `defaultDestination`; `lastDeparture`; the captions and the one spoken announcement (`captions`, `tripAnnouncement`); the ask and the restore case (`setup`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Apple, Android, web (engine functions only)              |
 | `migration/cases.json`                       | Saved commutes to the commute model (commute-model.md section 8, fixture plan H): `tripFromCommutes` from one platform-neutral legacy shape: the seed and its seeded entries (dated the day before, windows read across midnight), each terminal's typed time (the longest, `drove` when any leg drove), Woodstock's dock times, a changed browse time carried to every terminal, `gettingThere`, the buffer (the largest margin anywhere) and the heads-up note                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Apple, Android, web (engine functions only)              |
+| `live/cases.json`                            | The Live Activity, the Dynamic Island and the Android live update (live-activity.md, a DRAFT built on its recommended options): `liveContent` for the countdown with no location (`countdown`: the instants, leave-by, Leave now, the next-boat switch at last call, latched rolls, cancellations, the last boat, never later, midnight, DST, buffer 0), resolving the sailing (`follow`: re-key, keep, gone, late relaunch, GTFS 24:30), On my way (`trip`: You have then Departs in, On track for / Might make / Can't walk to … in time, two precise fixes before a move, the move back, expiry, arrival at the terminal, the last boat, the pace, the cap, a delay) and Woodstock's next shuttle (`woodstock`); every field, the whole fallback, h12, h24 and spoken                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Apple, Android, web (engine functions only)              |
 | `feeds/`, `realtime/`                        | GTFS and GTFS-RT inputs for the importer and poller                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | service                                                  |
 
 Must-know cases:
@@ -186,10 +187,64 @@ Must-know cases:
   location off until it is answered.
 
 Not in these files yet: the full answer scenarios with a pace (plan E), the
-reminder sheet (F), on the way (G), the migration from commutes (H) and the
-widgets' decision. `travel/cases.json` and every scenario are unchanged, so
+reminder sheet (F), the in-app minute forms of on the way (G; the Live
+Activity's content is in `live/cases.json`, below) and the widgets'
+decision. `travel/cases.json` and every scenario are unchanged, so
 `floorMinutes`, `precise` and `agrees` are inputs here, not yet outputs of
 `travelBand`.
+
+### The Live Activity: `live`
+
+`live/cases.json` pins [live-activity.md](../../docs/domain/live-activity.md)'s
+one engine function, `liveContent(board, follow, now, settings, alert,
+here, memory) → { status, content, follow, memory }`, for the iPhone Live
+Activity, the Dynamic Island and the Android live update. The spec is a
+**draft**: the cases are built on its "(recommended)" options, the owner's
+wording (`You have`, then `Departs in`; `On track for` / `Might make` /
+`Can't walk to … in time`) and the readings its "Pinned (fixtures,
+2026-12-07)" list gives. Nothing existing changed; `glance` still passes as
+it is.
+
+How to run them:
+
+- Four groups, `countdown`, `follow`, `trip` and `woodstock`, each `{
+description, cases }`. A case has an `id`, a one-line `note`, `input` and
+  `expect`; `input.board` is a key into the file's `boards` (null: no
+  board).
+- Run every case twice, in 12 h and in 24 h: every string field is a Line,
+  `{ text: { h12, h24 }, spoken: { h12, h24 } }`, with `timer: { target }`
+  and `plain` on an old-boat line. `content.spoken` and an alert's title and
+  body are `{ h12, h24 }` strings.
+- Every expected content pins every field, its whole `fallback` included.
+  Pass back the `follow` and `memory` a call returned; the cases that do
+  (`*-latched`, `trip-cannot-again`, `trip-third-boat-second-fix`) show
+  that rolls and the one alert are idempotent.
+- Bands are inputs with `floorMinutes`, `precise` and `agrees`, as in
+  `pace/cases.json`; `travelBand` doesn't emit them yet.
+
+Must-know cases:
+
+- `countdown-at-last-call`: the switch to the next boat comes at last call,
+  a minute before the rider's own minutes would only just reach the boat,
+  and last call is exclusive (`countdown-just-before-last-call` is still
+  `Leave now`). The old boat keeps its own timer; the word "missed" never
+  appears. `countdown-buffer-0-before-leave-by`: with no margin, leave-by is
+  last call, so the leave post's fallback is already the switch.
+- `countdown-earlier-estimate-expires`: never later. Once a leave-by of 4:57
+  has shown, it stays 4:57 after the estimate goes stale, and so do `P` and
+  last call. `countdown-estimate-expiry-no-unroll-latched`: a roll is never
+  undone by data.
+- `trip-cannot-single-fix`: one precise fix never says can't; it is
+  recorded and shown as `Might make`, with the arrival withheld.
+  `trip-cannot-next-boat` needs a second precise, agreeing fix at least 20 s
+  later, moves the trip and sends the trip's only alert.
+- `trip-stale`: a claim expires with its fix (`observedAt + maxAge + 1 ms`)
+  and the timetable content shows; `trip-unconfident`: an unconfident band
+  says nothing at all.
+- `trip-last-boat-cannot-expired`: after a last-boat can't, no arrival is
+  ever offered again, even once the fix behind it has expired.
+- `woodstock-next-shuttle`: Woodstock moves on calmly, with no note and no
+  old-boat line.
 
 All fixture boards have `schedule.synthetic: true`. Fixture data is never
 served as a production fallback.
@@ -197,8 +252,9 @@ served as a production fallback.
 ## Editing
 
 The JSON is generated from the literal definitions in `build.mjs` and, for
-the commute model, the modules it imports (`commute-near.mjs`,
-`commute-pace.mjs`, `commute-trip.mjs`). The expectations there are
+the commute model and the Live Activity, the modules it imports
+(`commute-near.mjs`, `commute-pace.mjs`, `commute-trip.mjs`,
+`commute-migration.mjs`, `live-content.mjs`). The expectations there are
 hand-written, not computed by any implementation.
 
 ```bash

@@ -7,6 +7,14 @@
 > / `Can't walk to … in time`. This settles open decisions 2 and 3. The
 > track marks match commute-model.md: buoy = be there by, pier = departure.
 >
+> **Fixtures exist (2026-12-07):** [`live/cases.json`](../../service/fixtures/README.md#the-live-activity-live),
+> 104 hand-written cases from `service/fixtures/live-content.mjs`, built on
+> every **(recommended)** option below and the settled wording. Where this
+> page contradicted itself or the built commute model, the fixtures take the
+> conservative reading, listed under
+> [Pinned (fixtures, 2026-12-07)](#pinned-fixtures-2026-12-07); the fixtures
+> win over the prose. No engine, app or UI code is built from this page yet.
+>
 > **DRAFT, 2026-12-06, revision 4. Nothing on this page is built or
 > approved.** It answers the owner's request with the narrowest change,
 > folds in the owner's later direction from the same day, and lists every
@@ -517,7 +525,9 @@ doesn't meet it clears it.
   so however negative `A` is, `hiA` keeps `lo + agePad`. `reach` is never
   adjusted, so the adjustment can't make "can't" easier to say. Owner
   decision 20. (commute-model.md floors its basis at `band.lo`; the two
-  pages must agree before fixtures are written.)
+  pages must agree before fixtures are written.) **Pinned 2:** the built
+  pace replaces `A`: `hiA = pacedMinutes(band, pace)`, never below the
+  band's `floorMinutes`, and `reach` is never paced.
 - **No time-driven changes.** Every class depends on the band and the
   sailing, never on `now` (except usability). It changes only when a band
   arrives or expires.
@@ -1449,8 +1459,8 @@ decision 2026-12-06".
 
 `service/fixtures/build.mjs` first, every expectation written by hand
 (invariant 1), into a new **`service/fixtures/live/cases.json`** for
-Swift, Kotlin and TypeScript (commute-model.md calls its on-the-way file
-`trip/cases.json`; one name must be picked before either is written). Each
+Swift, Kotlin and TypeScript (Pinned 1: `trip/cases.json` is
+commute-model.md's `chooseTrip`). Each
 case pins every field of `LiveContent` for both clocks: the strings with
 their spoken forms, `status`, the instants, `follow`, `memory`, `staleAt`,
 `nextChangeAt`, `endAt`, `dismissAt`, `progress`, `compact`, `tags`,
@@ -1598,6 +1608,119 @@ must-know lines for `countdown-at-last-call` (the switch, exclusive, a
 minute before), `countdown-earlier-estimate-expires` (never later),
 `trip-cannot-single-fix` (two precise fixes) and `trip-stale` (claims
 expire with their fix).
+
+### Pinned (fixtures, 2026-12-07)
+
+The fixtures are built in `service/fixtures/live-content.mjs` (`countdown`
+33 cases, `follow` 9, `trip` 54, `woodstock` 8). Every **(recommended)**
+option under [Open owner decisions](#open-owner-decisions) is built, with
+decisions 2 and 3 as settled (`You have`, then `Departs in`; `On track for`
+/ `Might make` / `Can't walk to … in time`). Where this page contradicted
+itself, or the built commute model (commute-model.md, `pace/` and
+`trip/cases.json`), the fixtures take the reading that never claims more
+than the evidence supports. Each is below; the tables above are kept as
+written, and where a case differs from them the case wins.
+
+1. **File name.** `live/cases.json`. `trip/cases.json` is already
+   commute-model.md's `chooseTrip`; the on-the-way content lives here.
+2. **The pace, not the adjustment.** The built commute model replaced the
+   per-terminal adjustment (`A`, −15…+30) with the pace. `settings.adjustMinutes`
+   becomes `settings.pace` (a step id of `pace/cases.json` `paces`), and
+   `hiA = pacedMinutes(band, pace) = max(band.floorMinutes, ⌈hi × percent /
+   100⌉)`. The band carries `floorMinutes` (at least `lo + agePad`, so owner
+   decision 20's floor holds) and `reach` is never paced. The `trip-adjust-*`
+   rows are `trip-pace-usual`, `-quick`, `-floor`, `-unhurried` and
+   `-never-reach`; `trip-adjust-clamped` has no counterpart (the pace has no
+   range to clamp).
+3. **No spare figure on this surface, and `Next:` after a move.** The claim
+   line is `On track for the 5:20 ferry` over `Be there by 5:15`, not
+   commute-model.md's `On track · 5 min to spare`: a Lock Screen claim stays
+   up for a fix's whole `maxAge` while the OS timer runs, so a printed spare
+   would overstate as time passes. After a `cannot` move the second line
+   stays `Next: 6:05 ferry · arrives 6:30` (the alert body's words), not
+   commute-model.md's `6:05 ferry instead · arrives 6:30` (its open
+   question 10). Each is one string to change if the owner picks otherwise.
+4. **Buffer 0** (commute-model.md's default) makes be-there-by the
+   departure. The trip caption is then commute-model.md's `For the 5:20
+   ferry`; under a claim `lines[1]` is null (`Be there by 5:20` would only
+   repeat the departure); the buoy sits at the pier, so it is dropped from
+   the bar. `lastCall` is `leaveBy`, so there's no `Leave now` phase
+   (`countdown-buffer-0-*`, `trip-buffer-0*`).
+5. **Woodstock's boarding lead is null**, as `track/cases.json` pins for
+   `77075` until the motion draft's question is answered (this page proposed
+   4). So `boardingFrom` is null, Woodstock never says `Likely boarding`,
+   and its countdown bar ends at `P` instead of `boardingFrom`.
+6. **`Likely boarding`** shows while `boardingFrom ≤ now < P` (not `endAt`),
+   and never while a fresh later estimate is reported for the followed boat
+   (the track's own `boarding` phase). `trip-delayed` shows `Departing now`
+   with no boarding label.
+7. **The spoken sentence** puts the arrival right after the first part that
+   names the followed boat (the headline when it does, else `lines[0]`, else
+   `lines[1]`), and leaves it out when `lines[1]` already gives it. That is
+   every example on this page, and it decides ended content: `The 5:20 PM
+   ferry. Arrives at 5:45 PM. Then the 6:05 PM ferry arrives at 6:30 PM.`
+8. **Fallback fields.** A fallback's `staleAt`, `nextChangeAt` and
+   `dismissAt` are null; its `layer` and `phase` are the post's; its
+   `offers` are the post's; `compact.timer.start` is the post instant; its
+   `progress` is the bar of the boat it names. Its compact counts to that
+   boat's `P` with the dock even when its big row says `You have`, and has
+   no timer once that `P` has passed.
+9. **Ended content** (`status` end with content) has no `progress`,
+   `compact` or `fallback`; `staleAt` is `dismissAt`; `nextChangeAt` is
+   null. `status` end with **null** content means end at once (gone after
+   departure, a late relaunch).
+10. **The compact counts to the big row's target** when the big row has
+    one: after a last-boat `cannot` it is the dock to `P`, not the buoy to
+    be-there-by.
+11. **A cancelled followed boat with no next** takes `pastLastCall`'s words
+    at once: `No more boats today`, the next-day line and the note, with a
+    bare `mark` compact, no bar, no boarding and no On my way. Its fallback
+    names no day and never counts to it: `8:10 ferry cancelled` over `Last
+    boat of the day`.
+12. **The switch fallback whenever `staleAt` is last call.** A post whose
+    `staleAt` is its boat's `lastCall` has the switch as its fallback: in
+    `leaveNow`, and in `leave` when the margin is under a minute (leave-by is
+    last call). Otherwise iOS would keep counting to a boat the rider's own
+    minutes no longer reach.
+13. **Re-keying** replaces the old id everywhere in `follow`, `picked`
+    included.
+14. **`follow.boats`** holds the followed boat, both boats of every roll,
+    and every boat whose leave-by the post (content or fallback) shows; its
+    `floor` is the earliest leave-by shown for it, else null. A trip shows no
+    leave-by, so it records none.
+15. **On a trip** every `lastCall` roll whose from-boat's `P` is after
+    `trip.startedAt` is undone, and no `lastCall` roll happens. The `cannot`
+    sentence shows while the current usable band still says can't for the
+    latest `cannot` roll's from-boat, so the function needs no memory of
+    which band made the move.
+16. **A fresh later estimate** that holds `endAt` past `P` also bounds
+    `staleAt` at its freshness expiry (`trip-delayed`: 17:25:01, when
+    `Departing now` would stop being true).
+17. **After a last-boat `cannot`** (`trip.stopped = lastBoat`) the big row
+    stays `Departs in` when the band expires, and the be-there-by rule for
+    `staleAt` applies only while the big row is `You have`.
+18. **`nextChangeAt`** lists only instants at which a field changes: an
+    unconfident band's expiry isn't one; every fresh estimate's expiry on the
+    board is, as in `nextTextChange`.
+19. **`memory`** is cleared by a confirmed `cannot`, and set again for the
+    new boat when the same band is a first can't there (`trip-third-boat`).
+20. **Gone** content has phase `ended`, instants from the saved departure
+    and `arrivalAt` null.
+21. **A boat on a later date** has `ferry` in the caption's day form
+    (`Tomorrow 7:10 AM ferry`) until midnight, like the caption.
+22. **`offers.onMyWay`** is false when the followed boat isn't usable.
+23. **The clock** isn't a fixture input: every case pins `h12` and `h24`.
+    Marks are listed by time.
+
+**Left out of the fixtures:** commute-model.md's fixture G minute forms
+(`You have 14 min`, `You have under a minute`, the spare figures): they are
+the in-app panel's text, not fields of `LiveContent`. Also left out: the
+Apple 4 KB content-state test (a platform test), Woodstock trips and
+`woodstock-other-end` (decision 13b, Later), and everything with no engine
+output (the gate, renewal, the 20-second evaluation, exact alarms,
+`ProgressStyle` mapping). `travelBand` doesn't emit `precise`, `agrees` or
+`floorMinutes` yet, so they are inputs here. `glance/cases.json` is
+unchanged.
 
 ## Build order
 
