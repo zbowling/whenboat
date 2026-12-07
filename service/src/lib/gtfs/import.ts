@@ -584,7 +584,11 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
     : {
         id: region.id,
         name: [...new Set(parsed.map(nameOf))].join(" + "),
-        feedVersion: parsed.map((p) => p.feed.feedInfo?.version ?? "?").join("+"),
+        // One string for several feeds only when every feed has a version. Otherwise null, never a
+        // placeholder: each source's own is in `version.json` `sources[].feedVersion`.
+        feedVersion: parsed.every((p) => p.feed.feedInfo?.version)
+          ? parsed.map((p) => p.feed.feedInfo?.version).join("+")
+          : null,
         url: null,
       };
   // Per-operator ranges are published only when they say more than

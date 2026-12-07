@@ -78,6 +78,9 @@ export async function runScheduled(
         now: opts.now,
         ...(opts.fetch ? { fetch: opts.fetch } : {}),
         refuseSynthetic: env.ENVIRONMENT === "production",
+        // Only local development adds an operator from a cron; anywhere else that is the
+        // owner's `import --add-sources` (docs/data-pipeline.md).
+        newSources: env.ENVIRONMENT === "development" ? "add" : "hold",
         log,
       });
       out[region.id] =
