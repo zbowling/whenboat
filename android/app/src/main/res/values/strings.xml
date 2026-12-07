@@ -175,6 +175,11 @@
     <string name="no_add_minutes">No, add minutes for it</string>
     <string name="parking_minutes">Parking and walk to the gate</string>
     <string name="total_before_departure">You\'ll leave %1$d min before departure.</string>
+    <!-- A drive with its parking apart, from a terminal with approved driver defaults (docs/domain/travel-time.md,
+         "Driver defaults"). The two help lines are the same words on every platform; draft copy, owner to confirm. -->
+    <string name="total_before_departure_busy">You\'ll leave %1$d min before departure, %2$d min before a busy boat.</string>
+    <string name="usual_parking_help">WhenBoat’s usual for %1$s is %2$d min.</string>
+    <string name="line_help">Busy boats from %1$s get %2$d min more for the boarding line.</string>
     <string name="estimate_walk">Estimate from walking distance</string>
     <string name="path_distance">Walking path (meters)</string>
     <string name="path_distance_help">The route you actually walk, not a straight line.</string>

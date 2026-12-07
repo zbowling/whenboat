@@ -22,10 +22,12 @@ import androidx.core.net.toUri
 import dev.whenboat.app.MainActivity
 import dev.whenboat.app.Profile
 import dev.whenboat.app.R
+import dev.whenboat.app.data.DriverDefaults
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.graph
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.ui.DeepLink
+import dev.whenboat.app.ui.plan
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Commute
@@ -52,28 +54,40 @@ object HeadsUp {
     private const val LOOKAHEAD_DAYS = 2L
     private const val NOTIFICATION_ID = 7001
 
-    /** Next heads-up instant for [commute], or null. Pure. */
+    /** A window's typed plan: what a caller without the commute's own settings plans with. */
+    private fun typedPlans(commute: Commute): (Direction) -> Plan =
+        { dir -> commute.window(dir).let { Plan(it.accessMinutes, it.marginMinutes, it.placeLabel) } }
+
+    /**
+     * Next heads-up instant for [commute], or null. Pure. [plans] gives each
+     * direction's plan as the main screen has it (a drive's parking and the
+     * terminal's line allowance), so the heads-up never comes later than the
+     * app's own leave-by.
+     */
     fun nextFire(
         commute: Commute,
         snapshot: TimetableSnapshot,
         now: Instant,
+        plans: (Direction) -> Plan = typedPlans(commute),
     ): Instant? {
         val today = localDate(now, commute.timeZone)
         return (0L..LOOKAHEAD_DAYS)
             .map { addDays(today, it) }
             .filter { isoWeekday(it) in commute.days }
-            .flatMap { day -> Direction.entries.mapNotNull { dir -> fireFor(commute, snapshot, day, dir, now) } }
+            .flatMap { day -> Direction.entries.mapNotNull { dir -> fireFor(commute, snapshot, day, dir, now, plans(dir)) } }
             .filter { it > now }
             .minOrNull()
     }
 
     /** Ten minutes before the first boat catchable once [dir]'s window opens on [day]. */
+    @Suppress("LongParameterList") // The commute, its day and direction, and that direction's plan.
     private fun fireFor(
         commute: Commute,
         snapshot: TimetableSnapshot,
         day: String,
         dir: Direction,
         now: Instant,
+        plan: Plan,
     ): Instant? {
         val w = commute.window(dir)
         val start = LocalTime.parse(w.start).let { zonedInstant(day, it.hour, it.minute, commute.timeZone) }
@@ -82,7 +96,7 @@ object HeadsUp {
         val first =
             snapshot
                 .board(from, to, DateWindow(day, 1), now)
-                ?.let { board -> catchable(board, start, Plan(w.accessMinutes, w.marginMinutes)).firstOrNull { it.leaveBy < end } }
+                ?.let { board -> catchable(board, start, plan).firstOrNull { it.leaveBy < end } }
         return first?.let { maxOf(start, it.leaveBy.minus(LEAD)) }
     }
 
@@ -109,6 +123,7 @@ object HeadsUp {
         context: Context,
         profile: Profile,
         settings: AppSettings,
+        driver: DriverDefaults,
     ) {
         val am = context.getSystemService(AlarmManager::class.java)
         val pi = pending(context, profile.kind.key)
@@ -118,7 +133,8 @@ object HeadsUp {
             am.cancel(pi)
             return
         }
-        val at = nextFire(commute.toCommute(snapshot.timeZone), snapshot, profile.now())
+        val at =
+            nextFire(commute.toCommute(snapshot.timeZone), snapshot, profile.now()) { commute.plan(it, driver, snapshot.timeZone) }
         if (at == null) am.cancel(pi) else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilli(), pi)
     }
 
@@ -131,21 +147,23 @@ object HeadsUp {
         val departs: Instant,
     )
 
+    @Suppress("LongParameterList") // The commute and its plans, the timetable, the instant and what is armed.
     fun message(
         commute: Commute,
         snapshot: TimetableSnapshot,
         now: Instant,
         armedSailingIds: Set<String>,
         clock: ClockFormat,
+        plans: (Direction) -> Plan = typedPlans(commute),
     ): Message? {
         val choice = chooseDirection(commute, now, null)
-        val w = commute.window(choice.direction)
+        val plan = plans(choice.direction)
         // Only on commute days, only inside the window.
         val board = snapshot.mainBoard(choice.from, choice.to, now)?.takeIf { inWindow(commute, choice.direction, now) }
         // The zone note isn't part of a heads-up, so the terminal's zone stands in for the device's.
         val a =
             board
-                ?.let { computeAnswer(it, now, Plan(w.accessMinutes, w.marginMinutes, w.placeLabel), commute.timeZone, clock) }
+                ?.let { computeAnswer(it, now, plan, commute.timeZone, clock) }
                 ?.takeIf { it.state == AnswerState.Leave || it.state == AnswerState.LeaveNow }
                 // A one-off reminder for this sailing already covers it.
                 ?.takeIf { it.primary?.sailingId !in armedSailingIds }
@@ -156,7 +174,7 @@ object HeadsUp {
             g.title,
             // The engine's `5:20 ferry`, joined with the destination as the widget shows it.
             board?.let { b -> g.ferry?.let { "$it to ${b.to.shortName}" } } ?: a.text.detail,
-            evaluate(p.sailing, now, Plan(w.accessMinutes, w.marginMinutes)).retainUntil,
+            evaluate(p.sailing, now, plan).retainUntil,
         )
     }
 
@@ -166,6 +184,7 @@ object HeadsUp {
     ) {
         val g = context.graph
         val s = profile.settingsNow()
+        val driver = g.loadDriverDefaults(profile)
         val commuteSettings = s.defaultCommute
         val snapshot = profile.timetable.snapshot.value
         if (s.headsUp && commuteSettings != null) {
@@ -176,10 +195,11 @@ object HeadsUp {
                     .map { it.sailingId }
                     .toSet()
             val now = profile.now()
-            message(commuteSettings.toCommute(snapshot.timeZone), snapshot, now, armed, g.clockFormat(s))
-                ?.let { post(context, it, now) }
+            message(commuteSettings.toCommute(snapshot.timeZone), snapshot, now, armed, g.clockFormat(s)) {
+                commuteSettings.plan(it, driver, snapshot.timeZone)
+            }?.let { post(context, it, now) }
         }
-        reschedule(context, profile, s)
+        reschedule(context, profile, s, driver)
     }
 
     /** Removes a posted heads-up for [sailingId]: a one-off reminder for that sailing replaces it. */

@@ -5,6 +5,7 @@ package dev.whenboat.app.ui
 
 import dev.whenboat.app.Variant
 import dev.whenboat.app.data.AdvisoryState
+import dev.whenboat.app.data.DriverDefaults
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.here.HereState
 import dev.whenboat.app.here.LocationAccess
@@ -23,6 +24,7 @@ import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.DirectionChoice
 import dev.whenboat.core.engine.Override
 import dev.whenboat.core.engine.Plan
+import dev.whenboat.core.engine.PlanLine
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.captionName
@@ -62,7 +64,18 @@ data class UiInputs(
      * ([Variant.arrivals]: WhenBoat yes, Woodstock no).
      */
     val arrivals: Boolean = Variant.current.arrivals,
-)
+    /**
+     * Each terminal's driver defaults (docs/domain/travel-time.md, "Driver
+     * defaults"): the boarding-line windows every plan carries, on every
+     * surface, and the usual parking the steppers start at. Not location:
+     * the same numbers for every rider. Empty until read (or without a
+     * table), and then every plan is the typed one.
+     */
+    val driver: DriverDefaults = DriverDefaults.None,
+) {
+    /** A plan's `line` for a board from [fromId]: that terminal's windows on the timetable's clock, or null. */
+    fun lineFrom(fromId: String): PlanLine? = driver.line(fromId, snapshot.timeZone)
+}
 
 /** The in-memory location state and the grant, for the main screen only (widgets, the tile and shortcuts never get it). */
 data class HereInputs(
@@ -125,19 +138,22 @@ private fun commuteRoute(
     settings: AppSettings,
     commute: CommuteSettings,
     now: Instant,
+    driver: DriverDefaults,
 ): RouteContext? {
     val choice = chooseDirection(commute.toCommute(snapshot.timeZone), now, settings.overrides[commute.id])
     val w = commute.window(choice.direction)
     val from = snapshot.terminal(choice.from)
     val to = snapshot.terminal(choice.to)
     if (from == null || to == null) return null
-    return RouteContext(from, to, w.plan(choice.direction.place()), commute, choice, w, TelemetrySource.Commute)
+    val plan = w.plan(choice.direction.place(), driver.line(from.id, snapshot.timeZone))
+    return RouteContext(from, to, plan, commute, choice, w, TelemetrySource.Commute)
 }
 
 private fun browsedRoute(
     snapshot: TimetableSnapshot,
     settings: AppSettings,
     pair: BrowseRoute,
+    driver: DriverDefaults,
 ): RouteContext? {
     val from = snapshot.terminal(pair.from)
     val to = snapshot.terminal(pair.to)
@@ -146,16 +162,22 @@ private fun browsedRoute(
     val commute = settings.defaultCommute
     val dir = commute?.let { directionOf(it, pair.from, pair.to) }
     val w = dir?.let { commute.window(it) }
-    val plan = if (w != null) w.plan(dir.place()) else browsePlan(settings, pair.from)
+    val line = driver.line(pair.from, snapshot.timeZone)
+    val plan = if (w != null) w.plan(dir.place(), line) else browsePlan(settings, pair.from, line)
     return RouteContext(from, to, plan, commute.takeIf { w != null }, null, w, TelemetrySource.Browse)
 }
 
 /**
  * A commute window's plan: its total minutes (a drive's with any parking it
  * leaves out, named for the footnote), margin and mode, minutes of the rider's
- * own for a known origin.
+ * own for a known origin. [line] is its from-terminal's boarding-line allowance
+ * (docs/domain/travel-time.md, "Driver defaults"): the engine adds it only
+ * where the drive's parking is added, so every window carries it.
  */
-fun WindowSettings.plan(place: String): Plan {
+fun WindowSettings.plan(
+    place: String,
+    line: PlanLine? = null,
+): Plan {
     val parking = parkingMinutes?.takeIf { it > 0 }
     return Plan(
         accessMinutes = totalAccessMinutes,
@@ -165,6 +187,7 @@ fun WindowSettings.plan(place: String): Plan {
         parkingMinutes = parking,
         ownMinutes = true,
         accessTo = AccessTo.Terminal,
+        line = line,
     )
 }
 
@@ -174,11 +197,14 @@ fun WindowSettings.plan(place: String): Plan {
  * generic value for every route (not the rider's own); Woodstock's are the
  * time to each dock ([Variant.accessTo]), which counts as the rider's own
  * (`ownMinutes`, docs/domain/travel-time.md "Inputs") even before they set
- * it, as on Apple: a band that brackets the default keeps it.
+ * it, as on Apple: a band that brackets the default keeps it. WhenBoat's
+ * carries the terminal's [line] for a leave-by that comes from a drive band;
+ * Woodstock's never does (its dock minutes are the rider's own total).
  */
 private fun browsePlan(
     settings: AppSettings,
     fromId: String,
+    line: PlanLine?,
 ): Plan {
     val accessTo = Variant.current.accessTo
     val own = settings.minutesToTerminal[fromId]
@@ -188,6 +214,7 @@ private fun browsePlan(
         placeLabel = null,
         ownMinutes = accessTo == AccessTo.Dock,
         accessTo = accessTo,
+        line = line.takeIf { accessTo == AccessTo.Terminal },
     )
 }
 
@@ -203,32 +230,38 @@ fun resolveRoute(
     settings: AppSettings,
     browse: BrowseRoute?,
     now: Instant,
+    driver: DriverDefaults = DriverDefaults.None,
 ): RouteContext? {
     val commute = settings.defaultCommute
     if (browse == null && commute != null) {
-        commuteRoute(snapshot, settings, commute, now)?.takeIf { BrowseRoute(it.from.id, it.to.id).inProduct() }?.let { return it }
+        commuteRoute(snapshot, settings, commute, now, driver)?.takeIf { BrowseRoute(it.from.id, it.to.id).inProduct() }?.let { return it }
     }
     val saved = settings.browse.from?.let { f -> settings.browse.to?.let { t -> BrowseRoute(f, t) } }
     return listOfNotNull(browse, saved, defaultPair(snapshot))
         .filter { it.inProduct() }
-        .firstNotNullOfOrNull { browsedRoute(snapshot, settings, it) }
+        .firstNotNullOfOrNull { browsedRoute(snapshot, settings, it, driver) }
 }
 
 /** True when [route] is a pair this timetable can answer for: both terminals known and a direct boat between them. */
 fun TimetableSnapshot.serves(route: BrowseRoute): Boolean =
     terminal(route.to) != null && terminal(route.from)?.destinations?.contains(route.to) == true
 
-/** Access + margin for an arbitrary pair: the matching commute direction, else browse defaults. */
+/**
+ * Access + margin for an arbitrary pair: the matching commute direction, else
+ * browse defaults. [line] is the from-terminal's line allowance
+ * ([UiInputs.lineFrom]).
+ */
 fun planFor(
     settings: AppSettings,
     fromId: String,
     toId: String,
+    line: PlanLine? = null,
 ): Pair<Plan, AccessMode?> {
     val match =
         (listOfNotNull(settings.defaultCommute) + settings.commutes)
             .firstNotNullOfOrNull { c -> directionOf(c, fromId, toId)?.let { c.window(it) to it } }
-    return match?.let { (w, dir) -> w.plan(dir.place()) to w.mode }
-        ?: (browsePlan(settings, fromId) to null)
+    return match?.let { (w, dir) -> w.plan(dir.place(), line) to w.mode }
+        ?: (browsePlan(settings, fromId, line) to null)
 }
 
 /** The engine's caption above the route; a route the rider picked shows `BROWSING`. */

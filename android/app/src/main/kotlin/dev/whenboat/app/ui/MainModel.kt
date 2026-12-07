@@ -452,7 +452,7 @@ fun mainUiState(
 ): MainUiState {
     val snapshot = inputs.snapshot
     val now = inputs.now
-    val route = resolveRoute(snapshot, inputs.settings, browse, now)
+    val route = resolveRoute(snapshot, inputs.settings, browse, now, inputs.driver)
     val board = route?.let { snapshot.mainBoard(it.from.id, it.to.id, now) }
     if (route == null || board == null) {
         return MainUiState(hasData = false, demo = snapshot.synthetic, hasCommute = inputs.settings.commutes.isNotEmpty())
