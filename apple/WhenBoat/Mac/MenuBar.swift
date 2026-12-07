@@ -9,6 +9,8 @@ import WhenBoatUI
 /// Updates only at text-change instants.
 struct MenuBarLabel: View {
     let model: AppModel
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         HStack(spacing: 4) {
@@ -18,6 +20,12 @@ struct MenuBarLabel: View {
         .accessibilityLabel(model.state.map(\.answer.spoken) ?? "WhenBoat")
         // "Times in Pacific Time" when the Mac is in another zone.
         .help(model.state?.answer.text.zoneNote ?? "WhenBoat")
+        // The right-click menu reaches the main window and Settings through these.
+        .onAppear {
+            let (openWindow, openSettings) = (openWindow, openSettings)
+            MenuBarContextMenu.shared.openMain = { MenuBarPopover.showMainWindow(openWindow) }
+            MenuBarContextMenu.shared.openSettings = { openSettings() }
+        }
     }
 
     private var shortTitle: String? {
