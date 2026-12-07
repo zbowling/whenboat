@@ -11,7 +11,11 @@ import { answerFix, locationPrefs, NEAR_GATE, serveTravelTable, stubGeolocation 
 import { COMMUTE_PREFS, HOLIDAY_WEEK, WOODSTOCK_OUT } from "./support/mock-data";
 import { JAN11, MON14, twoOperatorCatalog, twoOperatorDay, twoOperatorManifest } from "./support/two-operators";
 
-const OUT = fileURLToPath(new URL("../../docs/screenshots/web/", import.meta.url));
+// SCREENSHOT_DIR sends the PNGs elsewhere: verify.sh runs this project for its assertions (CI runs it
+// too) without rewriting the checked-in images.
+const OUT = process.env.SCREENSHOT_DIR
+  ? `${process.env.SCREENSHOT_DIR.replace(/\/+$/, "")}/`
+  : fileURLToPath(new URL("../../docs/screenshots/web/", import.meta.url));
 const MOBILE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 800 };
 
@@ -436,7 +440,9 @@ test("location: can't walk to the 5:20 in time", async ({ page }) => {
   await serveTravelTable(page);
   await openBoard(page, { path: LINK, prefs: locationPrefs({ commute: false }), at: "2026-12-07T17:15:00-08:00" });
   await answerFix(page, NEAR_GATE);
-  await expect(page.locator("#notes")).toHaveText("Can't walk to the 5:20 ferry in time");
+  // The one note to see; the track's boarding sentence follows it, visually hidden (li.vh), for screen readers.
+  await expect(page.locator("#notes li:not(.vh)")).toHaveText(["Can't walk to the 5:20 ferry in time"]);
+  await expect(page.locator("#notes li.vh")).toHaveText(["The 5:20 PM ferry is likely boarding"]);
   await shot(page, "mobile-location-cant-make-it");
 });
 

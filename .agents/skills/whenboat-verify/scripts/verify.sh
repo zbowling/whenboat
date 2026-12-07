@@ -97,6 +97,12 @@ for product in "$@"; do
       if [ "$FAST" != 1 ]; then
         step web "build" bash -c "cd web && npm run build --silent"
         step web "playwright e2e" bash -c "cd web && npm run test:e2e --silent"
+        # The screenshots project, as CI runs it after the e2e: its specs assert
+        # what they shoot, so a board change can fail here and nowhere else. The
+        # PNGs go to a temp folder; `npm run screenshots` alone rewrites
+        # docs/screenshots/web/.
+        step web "playwright screenshots project" bash -c \
+          'cd web && d="$(mktemp -d)" && SCREENSHOT_DIR="$d" npm run screenshots --silent; s=$?; rm -rf "$d"; exit $s'
         # whenboat.com (web/site), as CI runs it after the board e2e: builds the
         # site with its pinned clock and serves it with wrangler dev on 8792
         # (SITE_PORT=… moves it; a server already on that port is reused).

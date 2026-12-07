@@ -41,7 +41,7 @@ Pick the surfaces your change affects and follow the recipe in
 | iPhone / iPad / Watch | simulator in demo mode at the fixed instant; XCUITest for flows |
 | Mac window + menu bar | build and run the `WhenBoat` scheme on macOS |
 | Android phone + widget | emulator with `whenboat.demo` / `whenboat.fixedNow` extras; `adb` + `dumpsys` |
-| Web board | `cd web && npm run test:e2e` / `npm run screenshots` |
+| Web board | `cd web && npm run test:e2e` / `npm run screenshots` (a Playwright project with its own assertions, which CI runs; `verify.sh web` runs it too, writing its PNGs to a temp folder) |
 | whenboat.com site | `cd web && npm run test:site` / `npm run screenshots:site` |
 | Service | `cd service && npm run demo:seed && npm run dev`, then curl |
 
