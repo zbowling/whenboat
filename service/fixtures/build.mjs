@@ -7711,9 +7711,54 @@ Object.assign(DEPARTED, {
   "line-midday-boat-none": NO_DEPARTED, // 7:51: the 7:25 arrived at 7:50
   "line-here-drive": departedRow(M0630, ARR_0630), // 6:40: the 6:30 arrives 6:55
 });
-const LINE_PENDING = "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet.";
-for (const k of ["line-real-trip-beta2", "line-real-trip", "line-rider-parking-kept", "line-midday-boat-none", "line-own-total-none", "line-walker-none", "line-here-drive", "line-tomorrow", "line-near-hold-without-line", "line-near-hold-never-later", "line-near-no-hold"])
-  TRACK_PENDING[k] = LINE_PENDING;
+// The track with a line (spec §2.2 "The buoy with a boarding line"). Written by hand from that rule:
+//   T (and so W) is the typed plan's accessMinutes + marginMinutes: the line is never in it, so every board here is W 60;
+//   the buoy is the primary's own leave-by, which carries the primary's line: leaveMarkMinutes = T_eff + line − B;
+//   dockAt, boardingEnd, departsAt and minutesToDock come from the departure alone, so a line never moves a boat
+//   or the boarding label; a boat is `pastLeave` from its own leave-by, line included.
+// Board M's and board L's boats (B = 10): each reaches the pier 10 minutes before it leaves.
+const TK_M0725 = tkTimes(MON, "07:15", "07:25");
+const TK_M0815 = tkTimes(MON, "08:05", "08:15");
+const TK_M1000 = tkTimes(MON, "09:50", "10:00");
+const TK_M0900 = tkTimes(MON, "08:50", "09:00");
+// 6:56 on board M: the 7:25 is 19 steps from the pier whatever the plan; only the buoy differs. The 8:15 (dockAt 8:05) is 69 out: not listed.
+const tkMorning0656 = (mark) => tkTrack({ mark, boats: [tkBoat(M0725, "primary", "approaching", 19, TK_M0725)], nextChange: at(MON, "06:56:00.001") });
+// 6:57 on board L: the 7:25 is past its leave time, 18 steps out; the 9:00 (dockAt 8:50) is parked; only the buoy and the reach differ.
+const tkLate0657 = (mark, reach) =>
+  tkTrack({
+    mark,
+    boats: [tkBoat(M0725, "pastLeave", "approaching", 18, TK_M0725, { noted: true, reach }), tkBoat(M0900, "primary", "approaching", 60, TK_M0900)],
+    nextChange: at(MON, "06:57:00.001"),
+  });
+Object.assign(TRACK_SCENARIOS, {
+  // No line on the plan: 17 minutes, leave by 7:08, the buoy at 17 − 10 = 7.
+  "line-real-trip-beta2": tkMorning0656(7),
+  // 16 + 8 line + 5 = 29 minutes, leave by 6:56: the buoy at 29 − 10 = 19, and at Leave now the 7:25 is on it (19 steps out).
+  "line-real-trip": tkMorning0656(19),
+  // 12 + 8 line + 5 = 25 minutes, leave by 7:00: the buoy at 15.
+  "line-rider-parking-kept": tkMorning0656(15),
+  // 7:51: the 8:15 passed its leave-by (7:46, with its line) and is 14 steps out; the 10:00 is the primary, parked (119 raw), and has
+  // no line: the buoy is its own 21 − 10 = 11, never the 8:15's 19.
+  "line-midday-boat-none": tkTrack({
+    mark: 11,
+    boats: [tkBoat(M0815, "pastLeave", "approaching", 14, TK_M0815, { noted: true }), tkBoat(M1000, "primary", "approaching", 60, TK_M1000)],
+    nextChange: at(MON, "07:51:00.001"),
+  }),
+  // The rider's own total, 20 + 5 = 25 with no line: leave by 7:00, the buoy at 15.
+  "line-own-total-none": tkMorning0656(15),
+  // A walker, 15 + 5 = 20 with no line: leave by 7:05, the buoy at 10.
+  "line-walker-none": tkMorning0656(10),
+  // 6:40, held at 21 from a drive band: 21 + 8 line + 5 = 34, leave by 6:51, the buoy at 24; the 7:25 is 35 steps out. W stays 60 (typed 15).
+  "line-here-drive": tkTrack({ mark: 24, boats: [tkBoat(M0725, "primary", "approaching", 35, TK_M0725)], nextChange: at(MON, "06:40:00.001") }),
+  // Monday 8 PM: nothing on today's water, and tomorrow's boat is never listed, so its line draws nothing.
+  "line-tomorrow": TK_NO_BOATS,
+  // Held at 40, no line: 45 minutes, leave by 8:15 for the 9:00, the buoy at 35.
+  "line-near-hold-without-line": tkLate0657(35, "tight"),
+  // The same with the line: 53 minutes, leave by 8:07, the buoy 8 earlier at 43. Nothing else moves.
+  "line-near-hold-never-later": tkLate0657(43, "tight"),
+  // Nothing held: the typed 16 + 8 line + 5 = 29, leave by 8:31, the buoy at 19; the 7:25's row has no reach class.
+  "line-near-no-hold": tkLate0657(19, null),
+});
 
 // lineMinutes(plan, scheduledDeparture, fromDriveBand): one sailing's allowance.
 const lineCase = (id, note, plan, scheduledDeparture, expect, fromDriveBand = false) => ({ id, note, plan, scheduledDeparture, fromDriveBand, expect });
@@ -8418,7 +8463,7 @@ const shuttle0742 = { ...sailing(BOHOL, JLWS, TUE, "WT742", at(TUE, "07:42")), r
 const phaseCase = (id, title, s, now, expect) => ({ id, title, sailing: s, plan: { accessMinutes: 15, marginMinutes: 5 }, now, expect });
 const track = {
   description:
-    "Boat progress: the answer panel's track (docs/design/studies/motion/spec-draft.md, revision 2, DRAFT). Each boat is a sailing in the timetable, never a vessel's position. track(answer, board, plan, here, now, clock) → { mode, windowMinutes, leaveMarkMinutes, leaveMark, boats, departing, boarding, panelSpoken, nextChange }. mode is `rest` for expired, unverified, and a leave or leaveNow answer whose board coverage is null; there boats and departing are [], leaveMarkMinutes, leaveMark, boarding and nextChange are null and panelSpoken is the answer's spoken. Otherwise `countdown`. T = plan.accessMinutes + plan.marginMinutes (typed); windowMinutes W = max(60, ceil10(T + 20)). Per sailing (evaluated as the answer evaluates it, location basis included): B = boardingLeadMinutes(routeId); dockAt = effectiveDeparture − (B ?? 0) min; boardingEnd = effectiveDeparture, null when B is null; departsAt = retainUntil. gridNow = primary.leaveBy − 60 s × floor((primary.leaveBy − now) / 60 s) in leave and leaveNow, else now. minutesToDock = min(W, max(0, floor((dockAt − gridNow) / 60 s))); progress = 1 − minutesToDock / W. boats, in order: `pastLeave`, every usable sailing with leaveBy < now < departsAt in departure order, noted when it is the answer's missed sailing, reach its row's reach class; `primary`, the answer's primary in leave and leaveNow; `next`, the answer's next in leave and leaveNow when it has the primary's service date and its minutesToDock < W. phase: approaching (now < dockAt), boarding (dockAt ≤ now < boardingEnd, B not null, no fresh later estimate), atDock (dockAt ≤ now < departsAt otherwise), departed (now ≥ departsAt; never listed in boats). departing (spec §17.2, the lingering departed boat): every usable sailing with departsAt ≤ now < lingerUntil, in departure order, each { sailingId, departedAt = departsAt, lingerUntil = departsAt + TRACK_LINGER_MINUTES min }; a cancelled or otherwise unusable sailing never lingers. A lingering boat is never one of the boats, never takes the boarding label, is never spoken, and never changes the answer, the primary or any other field: the next boat is the primary from the instant of departure. Where the rows name the boat you're on (`departed`), it is the last of departing while it lingers. leaveMarkMinutes, in leave and leaveNow: max(0, (primary.dockAt − primary.leaveBy) / 60 s), null when it is W or more; leaveMark = 1 − leaveMarkMinutes / W. boarding: the first boat whose phase is boarding among the primary, the noted boat, the other pastLeave boats (latest departure first) and the next; under No more boats today and No boats today only a boat with a reach class; label `{departure, as the notes write it} likely boarding`, spoken `The {departure with day period} ferry is likely boarding`. panelSpoken is the answer's spoken with the boarding sentence added after the notes and before the zone note (equal to spoken when boarding is null; pinned only where boarding is not null). nextChange: the earliest instant after now among: the next minute step of any listed boat (gridNow + 1 ms while 1 ≤ floor((dockAt − gridNow) / 60 s) ≤ W; with no headline grid, its own minute, dockAt − floor((dockAt − now) / 60 s) × 60 s + 1 ms), the instant a parked boat or the not-yet-listed next enters the window (the last grid instant at or before dockAt − W, plus 1 ms; with no headline grid, dockAt − W + 1 ms), each listed boat's dockAt, boardingEnd and departsAt, and each departing boat's lingerUntil; null when there is none. Fractions are pinned to 4 decimals; compare within 0.00005. Instants compare as instants.",
+    "Boat progress: the answer panel's track (docs/design/studies/motion/spec-draft.md, revision 2, DRAFT). Each boat is a sailing in the timetable, never a vessel's position. track(answer, board, plan, here, now, clock) → { mode, windowMinutes, leaveMarkMinutes, leaveMark, boats, departing, boarding, panelSpoken, nextChange }. mode is `rest` for expired, unverified, and a leave or leaveNow answer whose board coverage is null; there boats and departing are [], leaveMarkMinutes, leaveMark, boarding and nextChange are null and panelSpoken is the answer's spoken. Otherwise `countdown`. T = plan.accessMinutes + plan.marginMinutes (typed); windowMinutes W = max(60, ceil10(T + 20)). Per sailing (evaluated as the answer evaluates it, location basis included): B = boardingLeadMinutes(routeId); dockAt = effectiveDeparture − (B ?? 0) min; boardingEnd = effectiveDeparture, null when B is null; departsAt = retainUntil. gridNow = primary.leaveBy − 60 s × floor((primary.leaveBy − now) / 60 s) in leave and leaveNow, else now. minutesToDock = min(W, max(0, floor((dockAt − gridNow) / 60 s))); progress = 1 − minutesToDock / W. boats, in order: `pastLeave`, every usable sailing with leaveBy < now < departsAt in departure order, noted when it is the answer's missed sailing, reach its row's reach class; `primary`, the answer's primary in leave and leaveNow; `next`, the answer's next in leave and leaveNow when it has the primary's service date and its minutesToDock < W. phase: approaching (now < dockAt), boarding (dockAt ≤ now < boardingEnd, B not null, no fresh later estimate), atDock (dockAt ≤ now < departsAt otherwise), departed (now ≥ departsAt; never listed in boats). departing (spec §17.2, the lingering departed boat): every usable sailing with departsAt ≤ now < lingerUntil, in departure order, each { sailingId, departedAt = departsAt, lingerUntil = departsAt + TRACK_LINGER_MINUTES min }; a cancelled or otherwise unusable sailing never lingers. A lingering boat is never one of the boats, never takes the boarding label, is never spoken, and never changes the answer, the primary or any other field: the next boat is the primary from the instant of departure. Where the rows name the boat you're on (`departed`), it is the last of departing while it lingers. leaveMarkMinutes, in leave and leaveNow: max(0, (primary.dockAt − primary.leaveBy) / 60 s), null when it is W or more; leaveMark = 1 − leaveMarkMinutes / W. A boarding-line allowance (plan.line, docs/domain/travel-time.md \"Driver defaults\") is never part of T or W; it is in each sailing's own leaveBy, so it moves the leave mark earlier by the primary's line minutes (leaveMarkMinutes = basis + line + margin − B) and decides when a boat is pastLeave, and it never moves dockAt, boardingEnd, departsAt, minutesToDock or the boarding label. boarding: the first boat whose phase is boarding among the primary, the noted boat, the other pastLeave boats (latest departure first) and the next; under No more boats today and No boats today only a boat with a reach class; label `{departure, as the notes write it} likely boarding`, spoken `The {departure with day period} ferry is likely boarding`. panelSpoken is the answer's spoken with the boarding sentence added after the notes and before the zone note (equal to spoken when boarding is null; pinned only where boarding is not null). nextChange: the earliest instant after now among: the next minute step of any listed boat (gridNow + 1 ms while 1 ≤ floor((dockAt − gridNow) / 60 s) ≤ W; with no headline grid, its own minute, dockAt − floor((dockAt − now) / 60 s) × 60 s + 1 ms), the instant a parked boat or the not-yet-listed next enters the window (the last grid instant at or before dockAt − W, plus 1 ms; with no headline grid, dockAt − W + 1 ms), each listed boat's dockAt, boardingEnd and departsAt, and each departing boat's lingerUntil; null when there is none. Fractions are pinned to 4 decimals; compare within 0.00005. Instants compare as instants.",
   constants: {
     BOARDING_LEAD_MINUTES: 10,
     BOARDING_LEAD_MINUTES_BY_ROUTE: { [SHUTTLE]: null },
