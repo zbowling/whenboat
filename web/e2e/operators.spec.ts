@@ -12,14 +12,14 @@ import { JAN11, MON, MON14, twoOperatorCatalog, twoOperatorDay, twoOperatorManif
 const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
 const OAKLAND = "/?from=sf-ferry-building&to=oakland";
 const open = (page: Page, path: string, at: string) => openBoard(page, { path, at, mock: { world } });
+const LARKSPUR = "/?from=sf-ferry-building&to=larkspur";
 /**
- * San Francisco → Larkspur, chosen in the picker once the live catalog is in:
- * the static page's own terminal list (src/data/sfbay-terminals.json) gains
- * the second operator's terminals in the change that turns it on.
+ * San Francisco → Larkspur by its link. The static page's own terminal list
+ * (src/data/sfbay-terminals.json) holds the second operator's terminals, so
+ * the route is on the page before the live catalog arrives.
  */
 async function openLarkspur(page: Page, at: string) {
-  const opened = await open(page, OAKLAND, at);
-  await page.locator("#to").selectOption("larkspur");
+  const opened = await open(page, LARKSPUR, at);
   await expect(page.locator("#to-name")).toHaveText("Larkspur Ferry Terminal");
   return opened;
 }
