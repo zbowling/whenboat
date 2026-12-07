@@ -27,6 +27,12 @@ data class Plan(
     /** True for a commute window and a Woodstock dock time: minutes the rider set for a known origin. */
     val ownMinutes: Boolean = false,
     val accessTo: AccessTo = AccessTo.Terminal,
+    /**
+     * The from-terminal's boarding-line allowance, or null. The engine adds it
+     * only where a drive's parking is added ([lineMinutes]), so a plan may
+     * carry it whatever its mode.
+     */
+    val line: PlanLine? = null,
 )
 
 enum class EstimateKind { None, Fresh, Stale }
@@ -44,6 +50,8 @@ data class Evaluated(
     /** A rider already walking may still make it until this instant. */
     val retainUntil: Instant,
     val usable: Boolean,
+    /** The boarding-line allowance inside [leaveBy], minutes (0: none). */
+    val lineMinutes: Int = 0,
 )
 
 data class AnswerText(
@@ -145,23 +153,26 @@ private fun estimateOf(
 
 /**
  * One sailing's deadline with [accessMinutes] (today's typed `T` unless a
- * from-here basis applies) plus the plan's margin.
+ * from-here basis applies), its line allowance ([lineMinutes]; [fromDriveBand]
+ * when the basis is a drive band's) and the plan's margin.
  */
 fun evaluate(
     s: Sailing,
     now: Instant,
     plan: Plan,
     accessMinutes: Int = plan.accessMinutes,
+    fromDriveBand: Boolean = false,
 ): Evaluated {
     val scheduled = parseInstant(s.scheduledDeparture)
     val predicted = s.predictedDeparture?.let(::parseInstant)
     val estimate = estimateOf(s, predicted, now)
     val freshPrediction = predicted?.takeIf { estimate == EstimateKind.Fresh }
     val effective = if (freshPrediction != null && freshPrediction < scheduled) freshPrediction else scheduled
-    val leaveBy = effective.minus(Duration.ofMinutes((accessMinutes + plan.marginMinutes).toLong()))
+    val line = lineMinutes(plan, scheduled, fromDriveBand)
+    val leaveBy = effective.minus(Duration.ofMinutes((accessMinutes + line + plan.marginMinutes).toLong()))
     val retainUntil = if (freshPrediction != null) maxOf(scheduled, freshPrediction) else scheduled
     val usable = s.status == SailingStatus.Scheduled && s.boarding != StopAccess.None && s.alighting != StopAccess.None
-    return Evaluated(s, scheduled, predicted, estimate, effective, leaveBy, retainUntil, usable)
+    return Evaluated(s, scheduled, predicted, estimate, effective, leaveBy, retainUntil, usable, line)
 }
 
 /** Whole seconds until leave-by, rounded down (toward "leave now"). */
@@ -243,8 +254,16 @@ internal class HereContext(
     val today = localDate(now, tz)
     private val typedAll = board.sailings.map { evaluate(it, now, plan) }
 
-    /** The answer's primary with `T`, as without location. */
-    val typedPrimary = typedAll.filter { it.usable && it.leaveBy >= now }.minWithOrNull(catchableOrder)
+    /**
+     * The typed plan's primary with `T`, read without the line allowance: it
+     * decides [near], and a line must never move that instant, or a hold
+     * would drop sooner and a leave-by could get later (pinned by
+     * `line-near-hold-never-later`).
+     */
+    val typedPrimary =
+        (if (plan.line == null) typedAll else board.sailings.map { evaluate(it, now, plan.copy(line = null)) })
+            .filter { it.usable && it.leaveBy >= now }
+            .minWithOrNull(catchableOrder)
 
     /** Departs on the terminal-local date of now: the sailings a from-here basis may apply to. */
     fun departsToday(e: Evaluated) = localDate(e.effectiveDeparture, tz) == today
@@ -271,11 +290,14 @@ internal class HereContext(
         band != null &&
             here?.other?.takeIf { bandUsable(it, here.mode, now) }?.let { it.hiMinutes < band.reachMinutes } == true
 
+    /** A from-here leave-by comes from a drive band, whose minutes include parking: it takes the line allowance. */
+    val fromDriveBand = here?.mode == TravelMode.Drive
+
     /** A sailing that uses the from-here basis (the detail then says `Leave here by`). */
     fun usesHere(e: Evaluated) = basis > plan.accessMinutes && departsToday(e)
 
     /** Every sailing on the board, in board order: today's on the basis, other days on `T`. */
-    val all = typedAll.map { if (usesHere(it)) evaluate(it.sailing, now, plan, basis) else it }
+    val all = typedAll.map { if (usesHere(it)) evaluate(it.sailing, now, plan, basis, fromDriveBand) else it }
 
     /** The held label: `from here` while its band is the current usable band, else `from where you were at 4:40`. */
     fun heldLabel(

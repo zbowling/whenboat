@@ -10,6 +10,7 @@ import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.bandLabel
 import dev.whenboat.core.engine.holdBasis
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.engine.planLine
 import dev.whenboat.core.engine.travelBand
 import dev.whenboat.core.model.TravelTable
 import kotlinx.serialization.json.JsonNull
@@ -50,7 +51,7 @@ class TravelFixtureTest(
         @JvmStatic
         @Parameterized.Parameters(name = "{0}/{1} [{2}]")
         fun cases(): List<Array<Any>> =
-            listOf("decode", "lookup", "labels", "hold").flatMap { f ->
+            listOf("decode", "lookup", "labels", "line", "hold").flatMap { f ->
                 cases(f).flatMap { c ->
                     // Only labels carry a time; the rest are identical in 12 h and 24 h.
                     val clocks = if (f == "labels") ClockFormat.entries else listOf(ClockFormat.H12)
@@ -67,8 +68,14 @@ class TravelFixtureTest(
             "decode" -> decode()
             "lookup" -> lookup()
             "labels" -> labels()
+            "line" -> line()
             else -> hold()
         }
+    }
+
+    private fun line() {
+        val expected = Fixtures.planLine(c["expect"])
+        assertEquals(expected, planLine(table(c["table"].str), c["terminal"].str!!, c["timeZone"].str!!))
     }
 
     private fun decode() {

@@ -20,7 +20,10 @@ import {
   clockTime,
   dayLabel,
   fullTime,
+  isoWeekday,
   localDate,
+  localParts,
+  pad2,
   parseInstant,
   zonedInstant,
   zoneName,
@@ -52,12 +55,45 @@ export interface Evaluated {
   /** Departure used for the deadline: a fresh earlier estimate, else the timetable. */
   effectiveDeparture: number;
   leaveBy: number;
+  /** The boarding-line allowance inside `leaveBy`, minutes (0: none). */
+  lineMinutes: number;
   /** A rider already walking may still make it until this instant. */
   retainUntil: number;
   usable: boolean;
 }
 
-export function evaluate(s: Sailing, now: number, plan: Pick<Plan, "accessMinutes" | "marginMinutes">): Evaluated {
+/** What a leave-by needs of a plan: the minutes, and what decides the line allowance. */
+export type LeavePlan = Pick<Plan, "accessMinutes" | "marginMinutes"> & Pick<Plan, "mode" | "parkingMinutes" | "line">;
+
+/**
+ * The boarding-line allowance one sailing's leave-by takes
+ * (docs/domain/travel-time.md, "Driver defaults"; pinned by labels
+ * `lineMinutes`). It goes wherever a drive's parking is added: a plan that
+ * drives with its parking kept apart, or a leave-by that comes from a drive
+ * band (`fromDriveBand`). Then the largest `minutes` of the windows the
+ * sailing's scheduled departure is in, by the terminal's own clock. 0
+ * otherwise: never for a walker, or for minutes that are the rider's own
+ * door-to-gate total.
+ */
+export function lineMinutes(
+  plan: Pick<Plan, "mode" | "parkingMinutes" | "line">,
+  scheduledDeparture: number,
+  fromDriveBand = false,
+): number {
+  const line = plan.line;
+  if (!line || line.windows.length === 0) return 0;
+  const parts = plan.mode === "drive" && (plan.parkingMinutes ?? 0) > 0;
+  if (!parts && !fromDriveBand) return 0;
+  const local = localParts(scheduledDeparture, line.timeZone);
+  const day = isoWeekday(`${local.year}-${pad2(local.month)}-${pad2(local.day)}`);
+  const hhmm = `${pad2(local.hour)}:${pad2(local.minute)}`;
+  let minutes = 0;
+  for (const w of line.windows)
+    if (w.days.includes(day) && w.from <= hhmm && hhmm <= w.to) minutes = Math.max(minutes, w.minutes);
+  return minutes;
+}
+
+export function evaluate(s: Sailing, now: number, plan: LeavePlan, fromDriveBand = false): Evaluated {
   const scheduled = parseInstant(s.scheduledDeparture);
   const predicted = s.predictedDeparture ? parseInstant(s.predictedDeparture) : null;
   let estimate: Evaluated["estimate"] = "none";
@@ -67,10 +103,21 @@ export function evaluate(s: Sailing, now: number, plan: Pick<Plan, "accessMinute
     estimate = age <= FRESH_ESTIMATE_SECONDS ? "fresh" : "stale";
   }
   const effectiveDeparture = estimate === "fresh" && predicted! < scheduled ? predicted! : scheduled;
-  const leaveBy = effectiveDeparture - (plan.accessMinutes + plan.marginMinutes) * 60_000;
+  const line = lineMinutes(plan, scheduled, fromDriveBand);
+  const leaveBy = effectiveDeparture - (plan.accessMinutes + line + plan.marginMinutes) * 60_000;
   const retainUntil = estimate === "fresh" ? Math.max(scheduled, predicted!) : scheduled;
   const usable = s.status === "scheduled" && s.boarding !== "none" && s.alighting !== "none";
-  return { sailing: s, scheduled, predicted, estimate, effectiveDeparture, leaveBy, retainUntil, usable };
+  return {
+    sailing: s,
+    scheduled,
+    predicted,
+    estimate,
+    effectiveDeparture,
+    leaveBy,
+    lineMinutes: line,
+    retainUntil,
+    usable,
+  };
 }
 
 /** Whole seconds until leave-by, rounded down (conservative). */
@@ -88,11 +135,7 @@ const catchableOf = (all: Evaluated[], now: number) =>
   all.filter((e) => e.usable && e.leaveBy >= now).sort(byDeparture);
 
 /** Catchable sailings in departure order: usable and leave-by at or after now. */
-export function catchable(
-  board: DepartureBoard,
-  now: number,
-  plan: Pick<Plan, "accessMinutes" | "marginMinutes">,
-): Evaluated[] {
+export function catchable(board: DepartureBoard, now: number, plan: LeavePlan): Evaluated[] {
   return catchableOf(
     board.sailings.map((s) => evaluate(s, now, plan)),
     now,
@@ -128,6 +171,12 @@ function spokenHeadline(seconds: number, leaveBy: number, tz: string, clock: Clo
   return `Leave at ${fullTime(leaveBy, tz, clock)}`;
 }
 
+/** The footnote's line allowance, between the travel and the margin: ` + 8 min line`, heard `, plus 8 minutes for the line`; empty for 0. */
+export const lineWords = (line: number) =>
+  line > 0
+    ? { text: ` + ${line} min line`, spoken: `, plus ${plural(line, "minute")} for the line` }
+    : { text: "", spoken: "" };
+
 const MODE_WORD: Record<AccessMode, string> = {
   walk: "Walk",
   bike: "Bike",
@@ -141,25 +190,29 @@ const MODE_WORD: Record<AccessMode, string> = {
  * commute window `Walk 15 min + 5 min margin` (`Drive 10 min + 6 min parking
  * + 5 min margin` when a drive's minutes leave parking out); otherwise `10
  * min to the terminal + 5 min margin` (Woodstock: `to the dock`). Heard:
- * `Walk 15 minutes, plus 5 minutes' margin`. The same in 12 h and 24 h.
+ * `Walk 15 minutes, plus 5 minutes' margin`. With the answer's sailing's
+ * line allowance (`line` minutes), ` + 8 min line` comes just before the
+ * margin, heard `, plus 8 minutes for the line`. The same in 12 h and 24 h.
  */
 export function footnotePlan(
   plan: Pick<Plan, "accessMinutes" | "marginMinutes" | "mode" | "parkingMinutes" | "accessTo">,
+  line = 0,
 ): { text: string; spoken: string } {
-  const margin = plan.marginMinutes;
+  const margin = `${lineWords(line).text} + ${plan.marginMinutes} min margin`;
+  const heardMargin = `${lineWords(line).spoken}, plus ${minutesOf(plan.marginMinutes)} margin`;
   if (plan.mode) {
     const parking = plan.parkingMinutes && plan.parkingMinutes > 0 ? plan.parkingMinutes : 0;
     const word = MODE_WORD[plan.mode];
     const n = plan.accessMinutes - parking;
     return {
-      text: `${word} ${n} min${parking ? ` + ${parking} min parking` : ""} + ${margin} min margin`,
-      spoken: `${word} ${plural(n, "minute")}${parking ? `, plus ${minutesOf(parking)} parking` : ""}, plus ${minutesOf(margin)} margin`,
+      text: `${word} ${n} min${parking ? ` + ${parking} min parking` : ""}${margin}`,
+      spoken: `${word} ${plural(n, "minute")}${parking ? `, plus ${minutesOf(parking)} parking` : ""}${heardMargin}`,
     };
   }
   const to = plan.accessTo === "dock" ? "dock" : "terminal";
   return {
-    text: `${plan.accessMinutes} min to the ${to} + ${margin} min margin`,
-    spoken: `${plural(plan.accessMinutes, "minute")} to the ${to}, plus ${minutesOf(margin)} margin`,
+    text: `${plan.accessMinutes} min to the ${to}${margin}`,
+    spoken: `${plural(plan.accessMinutes, "minute")} to the ${to}${heardMargin}`,
   };
 }
 
@@ -222,9 +275,14 @@ export function missedNote(
 export interface HereBasis {
   /** Today's typed access minutes. */
   T: number;
-  /** The typed answer's first catchable sailing (basis T). */
+  /**
+   * The typed plan's first catchable sailing (basis T), read WITHOUT the line
+   * allowance: it decides `near`, and a line must never move that instant, or
+   * a hold would drop sooner and a leave-by could get later (pinned by
+   * `line-near-hold-never-later`).
+   */
   typedPrimary: Evaluated | null;
-  /** The typed primary departs today and within the 90-minute horizon. Only ever false without `here`. */
+  /** The typed primary departs today and within the 90-minute horizon. Always false without `here`. */
   near: boolean;
   /**
    * The hold whose key matches this route, mode and T, else null. Also null
@@ -238,6 +296,10 @@ export interface HereBasis {
   band: Band | null;
   /** The rider is plainly at the route's other terminal: no reach classes. */
   otherEnd: boolean;
+  /** The plan today's sailings take while `basis > T`: the basis for the minutes, the rest as typed. */
+  located: LeavePlan;
+  /** A from-here leave-by comes from a drive band, whose minutes include parking: it takes the line allowance. */
+  fromDriveBand: boolean;
 }
 
 const departsOn = (e: Evaluated, today: string, tz: string) => localDate(e.effectiveDeparture, tz) === today;
@@ -246,8 +308,19 @@ export function hereBasis(board: DepartureBoard, now: number, plan: Plan, here: 
   const tz = board.timeZone;
   const today = localDate(now, tz);
   const T = plan.accessMinutes;
-  const typedPrimary = catchable(board, now, plan)[0] ?? null;
-  if (!here) return { T, typedPrimary, near: false, held: null, basis: T, band: null, otherEnd: false };
+  const typedPrimary = catchable(board, now, { ...plan, line: null })[0] ?? null;
+  if (!here)
+    return {
+      T,
+      typedPrimary,
+      near: false,
+      held: null,
+      basis: T,
+      band: null,
+      otherEnd: false,
+      located: plan,
+      fromDriveBand: false,
+    };
   const near =
     typedPrimary !== null &&
     departsOn(typedPrimary, today, tz) &&
@@ -260,17 +333,26 @@ export function hereBasis(board: DepartureBoard, now: number, plan: Plan, here: 
   const band = bandUsable(here.band, here.mode, now) ? here.band : null;
   const other = bandUsable(here.other, here.mode, now) ? here.other : null;
   const otherEnd = band !== null && other !== null && other.hiMinutes < band.reachMinutes;
-  return { T, typedPrimary, near, held, basis, band, otherEnd };
+  return {
+    T,
+    typedPrimary,
+    near,
+    held,
+    basis,
+    band,
+    otherEnd,
+    located: { ...plan, accessMinutes: basis },
+    fromDriveBand: here.mode === "drive",
+  };
 }
 
 /** Every sailing, in board order: today's on the basis, other days on T. */
 function evaluateAll(board: DepartureBoard, now: number, plan: Plan, hb: HereBasis): Evaluated[] {
   const tz = board.timeZone;
   const today = localDate(now, tz);
-  const located = { accessMinutes: hb.basis, marginMinutes: plan.marginMinutes };
   return board.sailings.map((s) => {
     const typed = evaluate(s, now, plan);
-    return hb.basis > hb.T && departsOn(typed, today, tz) ? evaluate(s, now, located) : typed;
+    return hb.basis > hb.T && departsOn(typed, today, tz) ? evaluate(s, now, hb.located, hb.fromDriveBand) : typed;
   });
 }
 
@@ -514,19 +596,21 @@ export function computeAnswer(args: {
   let bandShown = false;
   let locationShown = false;
   let fromHereLabel = false;
+  /** The answer's sailing's line allowance, as the plan segment names it. */
+  const answerLine = lineWords(primary?.lineMinutes ?? 0);
   if (fromHere && here && hb.held) {
     const { current, label } = heldLabel(hb, here, tz, clock);
     footnote.push(
       segment(
         "plan",
-        `${label.text} + ${plan.marginMinutes} min margin`,
-        `${label.spoken}, plus ${minutesOf(plan.marginMinutes)} margin`,
+        `${label.text}${answerLine.text} + ${plan.marginMinutes} min margin`,
+        `${label.spoken}${answerLine.spoken}, plus ${minutesOf(plan.marginMinutes)} margin`,
       ),
     );
     bandShown = locationShown = true;
     fromHereLabel = current;
   } else {
-    const typed = footnotePlan(plan);
+    const typed = footnotePlan(plan, primary?.lineMinutes ?? 0);
     footnote.push(segment("plan", typed.text, typed.spoken));
     if (here && hb.band && reachShown) {
       const label = bandLabel(hb.band, here.mode, null, tz, clock);

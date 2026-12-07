@@ -1,10 +1,15 @@
 package dev.whenboat.app
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.whenboat.app.data.DemoTravel
+import dev.whenboat.app.data.DriverDefaults
 import dev.whenboat.app.here.BundledTravelTable
 import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.settings.CommuteSettings
@@ -84,5 +89,51 @@ class CommuteEditorTest {
         assertTrue(hi(draft.evening.bandParking()) >= hi(null), "the band never smaller than the table's")
         // Once the rider moves the stepper, the band takes their number.
         assertEquals(20, draft.evening.copy(parkingAndWalkMinutes = 20).bandParking())
+    }
+
+    /**
+     * Driver defaults (travel-time.md, "Driver defaults"): with the terminal's
+     * usual parking known, answering "No, add minutes for it" starts the
+     * stepper there (Alameda Seaplane in the demo table: 12) and saves it, so
+     * the plan and a location band take the number on screen; the total names
+     * both plans and one help line says why. A number under the usual gets one
+     * calm line naming it, and is never rewritten.
+     */
+    @Test
+    fun answeringNoStartsAtTheTerminalsUsualParkingAndSaysTheLine() {
+        val start = Demo.settings.commutes.single()
+        var draft by mutableStateOf(start.copy(morning = start.morning.copy(mode = AccessMode.Drive, minutes = 4)))
+        compose.setContent {
+            WhenBoatTheme(dark = false, highContrast = false) {
+                CommuteEditor(
+                    draft = draft,
+                    snapshot = Demo.snapshot(),
+                    clock = ClockFormat.H12,
+                    isNew = false,
+                    isDefault = true,
+                    onChange = { draft = it },
+                    onSave = {},
+                    onDelete = {},
+                    onBack = {},
+                    driver = DriverDefaults.of(DemoTravel.table),
+                )
+            }
+        }
+        val line = "Busy boats from Alameda Seaplane get 8 min more for the boarding line."
+        val usual = "WhenBoat’s usual for Alameda Seaplane is 12 min."
+        compose.onNodeWithText(line).assertDoesNotExist()
+        compose.onNodeWithText("No, add minutes for it").performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals(false, draft.morning.includesParkingAndWalk)
+            assertEquals(12, draft.morning.parkingAndWalkMinutes)
+            assertEquals(16, draft.morning.totalAccessMinutes)
+            assertEquals(12, draft.morning.bandParking())
+        }
+        compose.onNodeWithText("You'll leave 21 min before departure, 29 min before a busy boat.").assertExists()
+        compose.onNodeWithText(line).assertExists()
+        compose.onNodeWithText(usual).assertDoesNotExist()
+        compose.runOnIdle { draft = draft.copy(morning = draft.morning.copy(parkingAndWalkMinutes = 6)) }
+        compose.onNodeWithText(usual).assertExists()
+        compose.onNodeWithText("You'll leave 15 min before departure, 23 min before a busy boat.").assertExists()
     }
 }

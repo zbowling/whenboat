@@ -89,11 +89,14 @@ export function rowsFor(
   const t = (ms: number) => clockTime(ms, tz, clock);
   const today = localDate(now, tz);
   const hb = here ? hereBasis(board, now, plan, here) : null;
-  const located = hb && hb.basis > hb.T ? { accessMinutes: hb.basis, marginMinutes: plan.marginMinutes } : null;
+  const located = hb && hb.basis > hb.T ? hb : null;
   const words = new Map(answer?.rows.map((r) => [r.sailingId, r]));
   return board.sailings.map((s): Row => {
     const typed = evaluate(s, now, plan);
-    const e = located && localDate(typed.effectiveDeparture, tz) === today ? evaluate(s, now, located) : typed;
+    const e =
+      located && localDate(typed.effectiveDeparture, tz) === today
+        ? evaluate(s, now, located.located, located.fromDriveBand)
+        : typed;
     let kind: RowKind;
     if (e.retainUntil <= now) kind = "departed";
     else if (s.status === "cancelled") kind = "cancelled";
@@ -284,15 +287,20 @@ export function assumptions(args: {
   operator: string | null;
   /** Drive: parking and walk to the gate, already included in plan.accessMinutes. */
   parkingMinutes?: number | null;
+  /** The answer's sailing's boarding-line allowance (the engine's `lineMinutes`); 0 or absent: none. */
+  lineMinutes?: number;
 }): string {
   const { mode, plan, operator } = args;
-  const planned = footnotePlan({
-    accessMinutes: plan.accessMinutes,
-    marginMinutes: plan.marginMinutes,
-    mode,
-    parkingMinutes: mode === "drive" ? (args.parkingMinutes ?? null) : null,
-    accessTo: "terminal",
-  });
+  const planned = footnotePlan(
+    {
+      accessMinutes: plan.accessMinutes,
+      marginMinutes: plan.marginMinutes,
+      mode,
+      parkingMinutes: mode === "drive" ? (args.parkingMinutes ?? null) : null,
+      accessTo: "terminal",
+    },
+    args.lineMinutes ?? 0,
+  );
   return [planned.text, operator].filter(Boolean).join(" · ");
 }
 

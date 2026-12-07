@@ -7,7 +7,9 @@ package dev.whenboat.app.data
 
 import dev.whenboat.app.Variant
 import dev.whenboat.app.here.LocationSource
+import dev.whenboat.app.settings.WEEKDAYS
 import dev.whenboat.core.engine.Fix
+import dev.whenboat.core.model.LineWindow
 import dev.whenboat.core.model.TRAVEL_TABLE_API_VERSION
 import dev.whenboat.core.model.TravelLayer
 import dev.whenboat.core.model.TravelLicense
@@ -96,19 +98,33 @@ object DemoTravel {
             attribution = "© OpenStreetMap contributors",
             attributionUrl = "https://www.openstreetmap.org/copyright",
             notice = "Synthetic demo travel times. Not from OpenStreetMap or any real route.",
-            terminals = TERMINALS.mapValues { (_, at) -> terminal(at[0], at[1]) },
+            terminals = TERMINALS.mapValues { (id, at) -> terminal(at[0], at[1], id == LINE_TERMINAL) },
         )
     }
+
+    /**
+     * The demo's one terminal with driver defaults like the region's
+     * (docs/domain/travel-time.md, "Driver defaults"): 12 min to park and
+     * walk, and an 8 min boarding-line allowance on weekday departures from
+     * 6:00 to 9:30. Made up like the rest of this table.
+     */
+    private const val LINE_TERMINAL = "alameda-seaplane"
+    private const val LINE_PARKING_MINUTES = 12
+    private const val PARKING_MINUTES = 10
+    private const val LINE_MINUTES = 8
+    private val LINE = listOf(LineWindow(minutes = LINE_MINUTES, days = WEEKDAYS, from = "06:00", to = "09:30"))
 
     private fun terminal(
         lat: Long,
         lon: Long,
+        line: Boolean,
     ) = TravelTerminal(
         e6PerKm = E6_PER_KM,
         dropOffMinutes = 2,
-        parkAndWalkMinutes = 10,
+        parkAndWalkMinutes = if (line) LINE_PARKING_MINUTES else PARKING_MINUTES,
         approachDelayMinutes = 0,
         crossingDelayMinutes = 0,
+        line = if (line) LINE else emptyList(),
         walk = layer(lat, lon, WALK_CELLS, WALK_STEP) { m -> walkUnits(m, WALK_LO_FACTOR) to walkUnits(m, WALK_HI_FACTOR) + 1 },
         drive =
             layer(lat, lon, DRIVE_CELLS, DRIVE_STEP) { m ->

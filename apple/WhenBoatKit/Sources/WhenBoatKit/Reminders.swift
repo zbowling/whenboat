@@ -499,15 +499,20 @@ extension ReminderPlanner {
     public static func sheetAccessMinutes(
         board: DepartureBoard, sailingId: String, plan: Plan, here: Here?, armedMinutes: Int?, now: Date, style: ClockStyle
     ) -> SheetDefault {
-        let base = armedMinutes ?? plan.accessMinutes
-        guard let here, let s = board.sailings.first(where: { $0.id == sailingId }) else { return SheetDefault(minutes: base, caption: []) }
-        let ctx = Engine.Context(board: board, now: now, plan: plan, here: here, style: style)
+        guard let s = board.sailings.first(where: { $0.id == sailingId }) else {
+            return SheetDefault(minutes: armedMinutes ?? plan.accessMinutes, caption: [])
+        }
         let e = Engine.evaluate(s, now: now, plan: plan)
+        // The line allowance is part of the default, once: armed minutes already carry whatever the rider kept.
+        let base = armedMinutes ?? (plan.accessMinutes + e.lineMinutes)
+        guard let here else { return SheetDefault(minutes: base, caption: []) }
+        let ctx = Engine.Context(board: board, now: now, plan: plan, here: here, style: style)
         let horizon = Int64(TravelConstants.hereHorizonMinutes) * 60_000
         guard ctx.near, let held = ctx.held, held.basisMinutes > plan.accessMinutes, ctx.departsToday(e),
             WBTime.millis(e.effectiveDeparture) <= WBTime.millis(now) + horizon
         else { return SheetDefault(minutes: base, caption: []) }
-        guard held.basisMinutes > base else { return SheetDefault(minutes: base, caption: []) }
+        let fromBand = held.basisMinutes + Engine.lineMinutes(plan, scheduledDeparture: e.scheduled, fromDriveBand: ctx.fromDriveBand)
+        guard fromBand > base else { return SheetDefault(minutes: base, caption: []) }
         let l = Travel.heldLabel(held, here: here, now: now, timeZone: board.timeZone, style: style)
         var caption = [
             FootnoteSegment(kind: .here, text: l.text, spoken: l.spoken),
@@ -517,7 +522,7 @@ extension ReminderPlanner {
         ]
         if here.demo.location { caption.append(FootnoteSegment(kind: .demo, text: "Demo location", spoken: "Demo location")) }
         if here.demo.table { caption.append(FootnoteSegment(kind: .demo, text: "Demo travel times", spoken: "Demo travel times")) }
-        return SheetDefault(minutes: held.basisMinutes, caption: caption)
+        return SheetDefault(minutes: fromBand, caption: caption)
     }
 
     /// `sheetCannotLine(board, sailingId, plan, here, now, clock)`: for a

@@ -568,7 +568,10 @@ no earlier "on" (the old default) counts as opting in. Schema 4
 (2026-12-06) adds location: `estimateFromLocation` (off), and on `browse`
 the `Getting there when browsing` mode (`walk`, or `drive`) and the drive's
 `parkingMinutes` (null until the rider sets one: the terminal's usual
-value from the travel table applies). Never a position. Schema 5
+value from the travel table applies). Never a position. A commute leg's
+own parking starts at its terminal's usual minutes
+([Driver defaults](#driver-defaults-parking-and-the-boarding-line)); the
+boarding line is never stored. Schema 5
 (2026-12-06) adds `waveMotion` (on): the track's Wave motion switch.
 
 A saved commute's terminals are read through the catalog's
@@ -898,6 +901,70 @@ picks a route or a direction.
   the tab title, share links and the whenboat.com clock. `reconcile` and
   `deliver` never see location.
 
+## Driver defaults (parking and the boarding line)
+
+Owner decision 2026-12-07, **provisional** (one real trip):
+[travel-time.md](../domain/travel-time.md#driver-defaults-owner-decision-2026-12-07-provisional).
+The engine decides which sailing takes the line and writes every word about
+it; the board only hands it the terminal's windows and starts the parking
+fields at the terminal's number.
+
+- **Where the numbers come from.** `src/data/sfbay-driver-defaults.json`:
+  each terminal's `parkAndWalkMinutes` and its `line` windows, bundled at
+  build time and pinned to `service/src/regions/sfbay.ts` by the service's
+  `test/unit/driver-defaults.test.ts` (which also checks the shipped travel
+  table against the same config); read by `client/driver-defaults.ts`.
+  The travel table carries the same numbers, but it is fetched only while
+  `Estimate from my location` is on, and the real trip was a typed commute
+  with the switch off. So the bundle is the web's answer to owner question
+  D5 until the owner settles it: no request, the same bytes for everyone,
+  nothing about the rider. Today it is Alameda Seaplane 12 min parking and
+  8 min for the line on weekday departures 6:00–9:30; no other terminal has
+  a line. **The bundle goes live with a web deploy and the apps read the
+  table, so this must not deploy before the table is re-shipped** (the
+  spec's merge checklist); until then web and apps would disagree.
+- **The plan.** `planFor(…, resolveId, planLine)` puts
+  `lineFor(from, zone, table's)` on every plan from a terminal with windows
+  (the bundled ones, with the loaded table's `planLine` beside them: the
+  engine takes the largest, so a differing pair resolves to the earlier
+  leave-by). A plan from any other terminal has no `line` key. The answer,
+  the rows, the track, the sheet and the timer all get that one plan.
+- **The footnote** is the engine's plan segment, verbatim:
+  `Drive 3 min + 12 min parking + 8 min line + 5 min margin`, heard from
+  `#foot-heard` as `…, plus 8 minutes for the line, plus 5 minutes'
+  margin`; from a drive band `6–23 min drive from here + 8 min line + 5 min
+  margin`. Rows show their own leave-by, so the 7:00 and a midday boat can
+  differ in one list, on other days too.
+- **The reminder sheet** takes the engine's `sheetAccessMinutes` with that
+  plan: the default is the typed minutes and the line once (15 + 8 = 23), or
+  the band's and the line; armed minutes are never topped up. No new
+  caption and no control.
+- **A commute's `Parking and walk to the gate`** (Drive, `No, add
+  minutes`) starts at the usual minutes of the terminal that leg's boats
+  leave from (home in the morning, work in the evening) **only where the
+  driver defaults are approved** (`commuteUsual`: a terminal that lists a
+  line, so Alameda Seaplane alone), never under the 5 it started at
+  everywhere before (`parkingDefault`). Every other terminal keeps 5
+  (owner question D3). It follows the terminal pickers until the rider
+  types a number; a typed or saved number is never rewritten. Two quiet
+  help lines, the same words in both apps (**draft copy**, owner to
+  confirm), only at such a terminal:
+  - `WhenBoat’s usual for Alameda Seaplane is 12 min.` only while the
+    rider's own number is under it;
+  - `Busy boats from Alameda Seaplane get 8 min more for the boarding line.`
+    only while that leg adds parking above 0 (the largest window's
+    minutes). `Yes` (the rider's own door-to-gate total) hides it, as the
+    engine then adds none.
+- **Settings, `From where you are`.** The Drive stepper still starts at
+  the loaded table's `parkAndWalkMinutes` (the number the band really
+  uses), so Seaplane shows 12 only once the table is re-shipped. No
+  sentence about the line there, on any platform: the footnote names it.
+- **Not on the web:** a control for the line (none anywhere), and the
+  whenboat.com clock, which only browses on the generic minutes.
+- **Until the table is re-shipped** the board's drive *band* at Seaplane
+  still adds the shipped table's 6 min of parking; the line and the commute
+  editor's 12 don't wait for it.
+
 ## Telemetry
 
 **None in v1** (owner decision 2026-12-06: "No telemetry in v1; opt-in
@@ -1221,6 +1288,20 @@ holds all of them:
   17:45; none on rows the rider can't take), which rows open the sheet (catchable, or with a reach class), leave-bys
   and the footnote's shown and spoken parts against every scenario, the
   `here-*` ones included.
+- Driver defaults: `test/driver-defaults.test.ts` (`parkingDefault` is
+  Seaplane's 12 and 5 at every other terminal;
+  `lineFor` with and without the table's windows; `planFor` builds the
+  fixtures' own plans for `line-real-trip`, `line-rider-parking-kept` and
+  `line-own-total-none`, so the pinned trip reads `Leave now` and the
+  sheet's default is 24 with no location); `e2e/settings.spec.ts` (a
+  morning drive from Alameda Seaplane at 6:31: parking starts at 12, both
+  help lines, `Leave in 1 min`, the footnote shown and heard, the sheet's
+  23 and `Alert at 6:32 AM`, and no request for the travel table; the
+  default follows the terminal picked, floors at 5 and never replaces typed
+  minutes; the evening leg from San Francisco starts at 15);
+  `e2e/location.spec.ts` (a drive band to the 7:00 from Seaplane:
+  `6–23 min drive from here + 8 min line + 5 min margin`, the sheet's 31,
+  Settings' line under the stepper, hidden for Walk and at San Francisco).
 - `e2e/location.spec.ts` (the Geolocation and Permissions APIs stubbed in
   the page, because the fake clock can't date a real fix; the fixtures'
   synthetic table served at the table URL): off by default; only the tap
@@ -1531,6 +1612,11 @@ follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
   "just the icon" applies to the Mac menu bar, which the web doesn't have.)
 
 ## Not verified yet
+
+- Driver defaults: the commute editor's two help lines are draft copy; the
+  numbers are provisional; where the line lives (owner question D5) and the
+  editor default (D3: Seaplane only until the owner says more) are built
+  pending an owner answer.
 
 - Against the live service dev server (`npm run demo:seed && npm run dev`);
   tests use a contract-shaped mock aligned with `service/src/api/app.ts`.

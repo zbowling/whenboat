@@ -1,0 +1,280 @@
+{
+  "id": "line-midday-boat-none",
+  "title": "7:51: the 8:15 (a commute-hour boat, leave by 7:46) is past its leave time; the 10:00 is outside the line's hours, so it is 21 minutes and the footnote names no line",
+  "now": "2026-12-07T07:51:00-08:00",
+  "deviceTimeZone": "America/Los_Angeles",
+  "plan": {
+    "accessMinutes": 16,
+    "marginMinutes": 5,
+    "placeLabel": "home",
+    "mode": "drive",
+    "parkingMinutes": 12,
+    "ownMinutes": true,
+    "accessTo": "terminal",
+    "line": {
+      "timeZone": "America/Los_Angeles",
+      "windows": [
+        {
+          "minutes": 8,
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "from": "06:00",
+          "to": "09:30"
+        }
+      ]
+    }
+  },
+  "here": null,
+  "board": {
+    "apiVersion": 1,
+    "region": "sfbay",
+    "timeZone": "America/Los_Angeles",
+    "from": {
+      "id": "alameda-seaplane",
+      "name": "Alameda Seaplane Lagoon Ferry Terminal",
+      "shortName": "Alameda Seaplane"
+    },
+    "to": {
+      "id": "sf-ferry-building",
+      "name": "San Francisco Ferry Building",
+      "shortName": "San Francisco"
+    },
+    "generatedAt": "2026-12-01T00:00:00Z",
+    "schedule": {
+      "version": "fixture-1",
+      "synthetic": true,
+      "source": {
+        "id": "fixture",
+        "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+        "feedVersion": "fixture-1",
+        "url": null
+      },
+      "coverage": {
+        "start": "2026-11-02",
+        "end": "2027-03-01"
+      }
+    },
+    "realtime": {
+      "status": "none",
+      "observedAt": null,
+      "fetchedAt": null
+    },
+    "dates": [
+      {
+        "date": "2026-12-07",
+        "status": "service"
+      },
+      {
+        "date": "2026-12-08",
+        "status": "service"
+      }
+    ],
+    "sailings": [
+      {
+        "id": "fx:2026-12-07:M0630:alameda-seaplane:sf-ferry-building",
+        "serviceDate": "2026-12-07",
+        "tripId": "M0630",
+        "routeId": "FX",
+        "scheduledDeparture": "2026-12-07T06:30:00-08:00",
+        "scheduledArrival": "2026-12-07T06:55:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      },
+      {
+        "id": "fx:2026-12-07:M0725:alameda-seaplane:sf-ferry-building",
+        "serviceDate": "2026-12-07",
+        "tripId": "M0725",
+        "routeId": "FX",
+        "scheduledDeparture": "2026-12-07T07:25:00-08:00",
+        "scheduledArrival": "2026-12-07T07:50:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      },
+      {
+        "id": "fx:2026-12-07:M0815:alameda-seaplane:sf-ferry-building",
+        "serviceDate": "2026-12-07",
+        "tripId": "M0815",
+        "routeId": "FX",
+        "scheduledDeparture": "2026-12-07T08:15:00-08:00",
+        "scheduledArrival": "2026-12-07T08:40:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      },
+      {
+        "id": "fx:2026-12-07:M1000:alameda-seaplane:sf-ferry-building",
+        "serviceDate": "2026-12-07",
+        "tripId": "M1000",
+        "routeId": "FX",
+        "scheduledDeparture": "2026-12-07T10:00:00-08:00",
+        "scheduledArrival": "2026-12-07T10:25:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      },
+      {
+        "id": "fx:2026-12-08:M0725:alameda-seaplane:sf-ferry-building",
+        "serviceDate": "2026-12-08",
+        "tripId": "M0725",
+        "routeId": "FX",
+        "scheduledDeparture": "2026-12-08T07:25:00-08:00",
+        "scheduledArrival": "2026-12-08T07:50:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      }
+    ],
+    "alerts": []
+  },
+  "expect": {
+    "state": "leave",
+    "primary": {
+      "sailingId": "fx:2026-12-07:M1000:alameda-seaplane:sf-ferry-building",
+      "leaveBy": "2026-12-07T09:39:00-08:00",
+      "secondsRemaining": 6480
+    },
+    "next": {
+      "sailingId": "fx:2026-12-08:M0725:alameda-seaplane:sf-ferry-building",
+      "leaveBy": "2026-12-08T06:56:00-08:00"
+    },
+    "missed": {
+      "sailingId": "fx:2026-12-07:M0815:alameda-seaplane:sf-ferry-building"
+    },
+    "estimate": "none",
+    "text": {
+      "h12": {
+        "notes": [
+          "Past your usual leave time for the 8:15 ferry"
+        ],
+        "zoneNote": null,
+        "next": "Last boat of the day",
+        "headline": "Leave in 1 hr 48 min",
+        "detail": "Leave home by 9:39 · 10:00 ferry"
+      },
+      "h24": {
+        "notes": [
+          "Past your usual leave time for the 08:15 ferry"
+        ],
+        "zoneNote": null,
+        "next": "Last boat of the day",
+        "headline": "Leave in 1 hr 48 min",
+        "detail": "Leave home by 09:39 · 10:00 ferry"
+      }
+    },
+    "nextChange": "2026-12-07T07:51:00.001-08:00",
+    "spoken": {
+      "h12": "Leave in 1 hour 48 minutes. Leave home by 9:39 AM for the 10:00 AM ferry. Last boat of the day. Past your usual leave time for the 8:15 AM ferry.",
+      "h24": "Leave in 1 hour 48 minutes. Leave home by 09:39 for the 10:00 ferry. Last boat of the day. Past your usual leave time for the 08:15 ferry."
+    },
+    "footnoteSegments": {
+      "h12": [
+        {
+          "kind": "plan",
+          "text": "Drive 4 min + 12 min parking + 5 min margin",
+          "url": null
+        },
+        {
+          "kind": "operator",
+          "text": null,
+          "url": null
+        }
+      ],
+      "h24": [
+        {
+          "kind": "plan",
+          "text": "Drive 4 min + 12 min parking + 5 min margin",
+          "url": null
+        },
+        {
+          "kind": "operator",
+          "text": null,
+          "url": null
+        }
+      ]
+    },
+    "footnoteSpoken": {
+      "h12": [
+        "Drive 4 minutes, plus 12 minutes' parking, plus 5 minutes' margin",
+        null
+      ],
+      "h24": [
+        "Drive 4 minutes, plus 12 minutes' parking, plus 5 minutes' margin",
+        null
+      ]
+    },
+    "rows": {
+      "h12": [
+        {
+          "sailingId": "fx:2026-12-07:M0815:alameda-seaplane:sf-ferry-building",
+          "status": "past leave time",
+          "spoken": "past leave time",
+          "arrival": "arrives 8:40",
+          "arrivalSpoken": "arrives at 8:40 AM"
+        },
+        {
+          "sailingId": "fx:2026-12-07:M1000:alameda-seaplane:sf-ferry-building",
+          "status": "leave 9:39",
+          "spoken": "leave by 9:39 AM",
+          "arrival": "arrives 10:25",
+          "arrivalSpoken": "arrives at 10:25 AM"
+        },
+        {
+          "sailingId": "fx:2026-12-08:M0725:alameda-seaplane:sf-ferry-building",
+          "status": "leave 6:56",
+          "spoken": "leave by 6:56 AM",
+          "arrival": "arrives 7:50",
+          "arrivalSpoken": "arrives at 7:50 AM"
+        }
+      ],
+      "h24": [
+        {
+          "sailingId": "fx:2026-12-07:M0815:alameda-seaplane:sf-ferry-building",
+          "status": "past leave time",
+          "spoken": "past leave time",
+          "arrival": "arrives 08:40",
+          "arrivalSpoken": "arrives at 08:40"
+        },
+        {
+          "sailingId": "fx:2026-12-07:M1000:alameda-seaplane:sf-ferry-building",
+          "status": "leave 09:39",
+          "spoken": "leave by 09:39",
+          "arrival": "arrives 10:25",
+          "arrivalSpoken": "arrives at 10:25"
+        },
+        {
+          "sailingId": "fx:2026-12-08:M0725:alameda-seaplane:sf-ferry-building",
+          "status": "leave 06:56",
+          "spoken": "leave by 06:56",
+          "arrival": "arrives 07:50",
+          "arrivalSpoken": "arrives at 07:50"
+        }
+      ]
+    },
+    "departed": {
+      "h12": null,
+      "h24": null
+    }
+  }
+}

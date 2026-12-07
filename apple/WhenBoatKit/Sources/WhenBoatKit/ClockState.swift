@@ -185,7 +185,7 @@ public struct ClockState: Sendable {
             let ch = DirectionChooser.choose(c, now: now, override: settings.directionOverride)
             choice = ch
             route = .init(region: c.region, from: ch.from, to: ch.to)
-            plan = c.plan(ch.direction)
+            plan = c.plan(ch.direction, driverDefaults: settings.driverDefaults)
             caption = DirectionChooser.caption(ch, zone: c.timeZone, style: style)
         } else if let r = routeOverride {
             route = r
@@ -207,6 +207,11 @@ public struct ClockState: Sendable {
         guard let board = store.board(from: route.from, to: route.to, windowStart: WBTime.addDays(today, -1), days: 9, now: now) else {
             return nil
         }
+        // The line windows of the terminal on the board, in its zone (browsing too: a
+        // drive band from here takes them). Never Woodstock's dock.
+        plan.line =
+            accessTo == .terminal
+            ? DriverDefaults.planLine(settings.driverDefaults, terminal: board.from.id, timeZone: board.timeZone) : nil
         let answer = Engine.answer(board: board, now: now, plan: plan, deviceTimeZone: deviceTimeZone, style: style)
         return Self(
             route: route, direction: choice, caption: caption, from: board.from, to: board.to, plan: plan,

@@ -2171,6 +2171,50 @@
     {
       "scenario": "here-woodstock-other-end",
       "reason": "Woodstock: waits for owner question 3 (77075's boarding lead) and the rule-2 wording (spec §10.3, question 8)."
+    },
+    {
+      "scenario": "line-real-trip-beta2",
+      "reason": "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet."
+    },
+    {
+      "scenario": "line-real-trip",
+      "reason": "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet."
+    },
+    {
+      "scenario": "line-rider-parking-kept",
+      "reason": "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet."
+    },
+    {
+      "scenario": "line-midday-boat-none",
+      "reason": "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet."
+    },
+    {
+      "scenario": "line-own-total-none",
+      "reason": "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet."
+    },
+    {
+      "scenario": "line-walker-none",
+      "reason": "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet."
+    },
+    {
+      "scenario": "line-here-drive",
+      "reason": "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet."
+    },
+    {
+      "scenario": "line-tomorrow",
+      "reason": "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet."
+    },
+    {
+      "scenario": "line-near-hold-without-line",
+      "reason": "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet."
+    },
+    {
+      "scenario": "line-near-hold-never-later",
+      "reason": "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet."
+    },
+    {
+      "scenario": "line-near-no-hold",
+      "reason": "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet."
     }
   ],
   "cases": [

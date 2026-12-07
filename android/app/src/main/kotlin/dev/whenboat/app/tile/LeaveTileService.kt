@@ -103,6 +103,8 @@ class LeaveTileService : TileService() {
             withTimeoutOrNull(PREPARE_TIMEOUT_MS) { g.preparing.first { !it } }
             emitAll(
                 g.profile.flatMapLatest { p ->
+                    // The same plan as the app's, line allowance included.
+                    val driver = g.loadDriverDefaults(p)
                     combine(p.timetable.snapshot, p.settingsData, p.reminderStore.state) { snapshot, s, r ->
                         val gate = AndroidNotificationGate(this@LeaveTileService)
                         tileUiState(
@@ -115,6 +117,7 @@ class LeaveTileService : TileService() {
                                 g.clockFormat(s),
                                 silencedSounds = gate.silencedSounds(),
                                 backgroundRestricted = gate.backgroundRestricted(),
+                                driver = driver,
                             ),
                         )
                     }

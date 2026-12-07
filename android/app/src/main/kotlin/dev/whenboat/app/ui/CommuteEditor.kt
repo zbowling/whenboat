@@ -65,6 +65,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.whenboat.app.R
+import dev.whenboat.app.data.DriverDefaults
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.settings.CommuteSettings
@@ -99,6 +100,12 @@ fun CommuteEditor(
     onBack: () -> Unit,
     /** Monotonic milliseconds for "Time my walk" (the graph's clock provider). */
     elapsedMillis: () -> Long = { 0L },
+    /**
+     * Each terminal's driver defaults (travel-time.md, "Driver defaults"): where a
+     * drive's `Parking and walk to the gate` starts, and whether its busy boats
+     * take a boarding-line allowance. Empty without a table: the editor's own 5.
+     */
+    driver: DriverDefaults = DriverDefaults.None,
 ) {
     var makeDefault by rememberSaveable { mutableStateOf(isDefault || isNew) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -173,6 +180,8 @@ fun CommuteEditor(
                 w = draft.morning,
                 clock = clock,
                 elapsedMillis = elapsedMillis,
+                driving = DrivingDefaults.of(driver, draft.home),
+                from = snapshot.terminal(draft.home)?.shortName.orEmpty(),
                 onChange = { onChange(draft.copy(morning = it)) },
             )
             WindowEditor(
@@ -186,6 +195,8 @@ fun CommuteEditor(
                 w = draft.evening,
                 clock = clock,
                 elapsedMillis = elapsedMillis,
+                driving = DrivingDefaults.of(driver, draft.work),
+                from = snapshot.terminal(draft.work)?.shortName.orEmpty(),
                 onChange = { onChange(draft.copy(evening = it)) },
             )
 
@@ -354,6 +365,60 @@ private fun Radio(
     }
 }
 
+/**
+ * What a window's from-terminal gives a driver, where its driver defaults are
+ * approved (all null elsewhere): where the parking stepper starts, the usual
+ * parking the help line names, and its line allowance.
+ */
+internal data class DrivingDefaults(
+    val startParking: Int? = null,
+    val usualParking: Int? = null,
+    val lineMinutes: Int? = null,
+) {
+    companion object {
+        fun of(
+            driver: DriverDefaults,
+            terminal: String,
+        ) = DrivingDefaults(
+            driver.startParking(terminal, DEFAULT_PARKING_AND_WALK_MINUTES),
+            driver.commuteUsual(terminal),
+            driver.lineMinutes(terminal),
+        )
+    }
+}
+
+/**
+ * The usual parking to name under [w]'s stepper: only for a drive with its
+ * parking apart whose own number is under the terminal's usual one. A saved
+ * number is never rewritten; one calm line says what WhenBoat would use.
+ */
+internal fun WindowSettings.usualAbove(driving: DrivingDefaults): Int? =
+    driving.usualParking?.takeIf { usual -> parkingMinutes?.let { it < usual } == true }
+
+/**
+ * The line allowance the engine adds to [w]'s busy boats, for the editor's
+ * total and help line: only a drive with its parking apart (more than 0),
+ * from a terminal with an allowance.
+ */
+internal fun WindowSettings.lineAdded(driving: DrivingDefaults): Int? =
+    driving.lineMinutes?.takeIf { parkingMinutes?.let { p -> p > 0 } == true }
+
+/**
+ * [w] after the rider answered "No, add minutes for it". A window that
+ * already had its parking apart keeps what it has (a saved number, or the 5
+ * an unsaved one has always counted: never rewritten). A new answer starts at
+ * the terminal's usual parking ([DrivingDefaults.startParking], never below
+ * 5) and saves it, so the stepper, the plan and a location band all take the
+ * number on screen. Without a table nothing is saved, as before.
+ */
+internal fun WindowSettings.parkingApart(driving: DrivingDefaults): WindowSettings =
+    if (includesParkingAndWalk == false) {
+        this
+    } else {
+        copy(includesParkingAndWalk = false, parkingAndWalkMinutes = parkingAndWalkMinutes ?: driving.startParking)
+    }
+
+@Suppress("LongParameterList") // The window, its labels, the clocks and the terminal's driver defaults.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WindowEditor(
@@ -362,6 +427,9 @@ private fun WindowEditor(
     w: WindowSettings,
     clock: ClockFormat,
     elapsedMillis: () -> Long,
+    driving: DrivingDefaults,
+    /** The short name of the terminal this window's boats leave from, for the driver help lines. */
+    from: String,
     onChange: (WindowSettings) -> Unit,
 ) {
     Group(title)
@@ -387,9 +455,9 @@ private fun WindowEditor(
                 stringResource(R.string.no_add_minutes),
                 w.includesParkingAndWalk == false,
             ) {
-                // No number saved until the stepper moves (travel-time.md): the typed minutes count the
-                // 5 it shows (WindowSettings.parkingMinutes), and the band keeps the table's parking.
-                onChange(w.copy(includesParkingAndWalk = false))
+                // Starts at the terminal's usual parking and saves it. Without a table no number is saved
+                // until the stepper moves: the typed minutes count the 5 it shows, and a band the table's.
+                onChange(w.parkingApart(driving))
             }
         }
         if (w.includesParkingAndWalk == false) {
@@ -399,6 +467,7 @@ private fun WindowEditor(
                 "min",
                 { onChange(w.copy(parkingAndWalkMinutes = it)) },
             )
+            w.usualAbove(driving)?.let { DriverHelp(stringResource(R.string.usual_parking_help, from, it)) }
         }
     }
     if (w.mode == AccessMode.Walk) {
@@ -406,11 +475,25 @@ private fun WindowEditor(
         WalkTimer(w, elapsedMillis, onChange)
     }
     Stepper(stringResource(R.string.boarding_margin), w.marginMinutes, "min", { onChange(w.copy(marginMinutes = it)) })
+    val total = w.totalAccessMinutes + w.marginMinutes
+    // Only where the engine adds it. The total then names both plans, so it agrees with the main screen.
+    val line = w.lineAdded(driving)
     Text(
-        stringResource(R.string.total_before_departure, w.totalAccessMinutes + w.marginMinutes),
+        if (line == null) {
+            stringResource(R.string.total_before_departure, total)
+        } else {
+            stringResource(R.string.total_before_departure_busy, total, total + line)
+        },
         style = WB.type.footnote,
         color = WB.colors.ink2,
     )
+    line?.let { DriverHelp(stringResource(R.string.line_help, from, it)) }
+}
+
+/** One calm help line about a terminal's driver defaults (the same words on every platform; draft copy). */
+@Composable
+private fun DriverHelp(text: String) {
+    Text(text, Modifier.padding(top = 4.dp), style = WB.type.footnote, color = WB.colors.ink2)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

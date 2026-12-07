@@ -211,6 +211,37 @@ test("driving: the drive band with the terminal's usual parking, which Settings 
   await expect(page.locator("#s-here-parking")).toBeHidden();
 });
 
+// Driver defaults (owner decision 2026-12-07, provisional): a leave-by that
+// comes from a drive band takes the terminal's boarding line on its
+// commute-hour boats. The synthetic dock stands in for Alameda Seaplane; the
+// mock's 7:00 to San Francisco: 23 + 8 + 5 = 36 min, so leave by 6:24.
+test("driving to a weekday-morning boat from Alameda Seaplane: the band takes the boarding line", async ({ page }) => {
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page, { dock: "alameda-seaplane" });
+  await openBoard(page, {
+    path: "/?from=alameda-seaplane&to=sf-ferry-building",
+    prefs: locationPrefs({ commute: false, browseMode: "drive" }),
+    at: "2026-12-07T06:20:00-08:00",
+  });
+  // Before the fix: the generic 10 + 5, which no line touches.
+  await expect(detail(page)).toHaveText("Leave by 6:45 · 7:00 ferry");
+  await answerFix(page, DRIVING); // 6–23 min with the usual 10 min parking
+  await expect(headline(page)).toHaveText("Leave in 4 min");
+  await expect(detail(page)).toHaveText("Leave here by 6:24 · 7:00 ferry");
+  await expect(foot(page)).toHaveText(`6–23 min drive from here + 8 min line + 5 min margin · ${OP} · ${OSM}`);
+  await expect(page.locator("#foot-heard")).toContainText(
+    "6 to 23 minutes' drive from here, plus 8 minutes for the line, plus 5 minutes' margin",
+  );
+  // The sheet's default is the band's 23 and the line, with the engine's caption.
+  await page.locator('#rows tr[data-sailing-row*="2026-12-07:A6:"]').getByRole("button").click();
+  await expect(page.locator("#r-access")).toHaveValue("31");
+  await expect(page.locator("#r-fire")).toHaveText("Alert at 6:24 AM");
+  await page.locator("#reminder .sheet-head [data-close]").click();
+  // The allowance has no control and no caption in Settings: the footnote names it.
+  await openSettings(page);
+  await expect(page.locator("#s-here-parking")).toHaveValue("10");
+});
+
 test("a coarse fix (desktop or approximate location) gives no estimate: today's answer, and the footnote says so", async ({
   page,
 }) => {

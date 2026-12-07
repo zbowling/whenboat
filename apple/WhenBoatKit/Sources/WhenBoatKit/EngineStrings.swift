@@ -134,28 +134,40 @@ extension Engine {
     /// minutes when they leave it out), `10 min to the terminal + 5 min
     /// margin` while browsing, `8 min to the dock + 2 min margin` in
     /// Woodstock. Heard: `Walk 15 minutes, plus 5 minutes' margin`. Pinned by
-    /// labels `footnotePlans`.
-    public static func planSegment(_ plan: Plan) -> FootnoteSegment {
+    /// labels `footnotePlans`. With the answer's sailing's line allowance
+    /// (`line` minutes), ` + 8 min line` comes just before the margin, heard
+    /// `, plus 8 minutes for the line`.
+    public static func planSegment(_ plan: Plan, line: Int = 0) -> FootnoteSegment {
         let margin = plan.marginMinutes
+        let queue = lineWords(line)
         guard let mode = plan.mode else {
             let place = plan.accessTo.rawValue
             return FootnoteSegment(
-                kind: .plan, text: "\(plan.accessMinutes) min to the \(place) + \(margin) min margin",
-                spoken: "\(Words.minutes(plan.accessMinutes)) to the \(place), plus \(Words.possessive(margin)) margin")
+                kind: .plan, text: "\(plan.accessMinutes) min to the \(place)\(queue.text) + \(margin) min margin",
+                spoken: "\(Words.minutes(plan.accessMinutes)) to the \(place)\(queue.spoken), plus \(Words.possessive(margin)) margin")
         }
         let name = mode.rawValue.prefix(1).uppercased() + mode.rawValue.dropFirst()
         let parking = plan.parkingMinutes.flatMap { $0 > 0 ? $0 : nil }
         let minutes = plan.accessMinutes - (parking ?? 0)
-        let text = "\(name) \(minutes) min" + (parking.map { " + \($0) min parking" } ?? "") + " + \(margin) min margin"
+        let text =
+            "\(name) \(minutes) min" + (parking.map { " + \($0) min parking" } ?? "") + queue.text + " + \(margin) min margin"
         let spoken =
-            "\(name) \(Words.minutes(minutes))" + (parking.map { ", plus \(Words.possessive($0)) parking" } ?? "")
+            "\(name) \(Words.minutes(minutes))" + (parking.map { ", plus \(Words.possessive($0)) parking" } ?? "") + queue.spoken
             + ", plus \(Words.possessive(margin)) margin"
         return FootnoteSegment(kind: .plan, text: text, spoken: spoken)
     }
 
+    /// The line allowance, between the travel and the margin: ` + 8 min line`,
+    /// heard `, plus 8 minutes for the line`; empty for 0.
+    static func lineWords(_ line: Int) -> (text: String, spoken: String) {
+        line > 0 ? (" + \(line) min line", ", plus \(Words.minutes(line)) for the line") : ("", "")
+    }
+
     /// The footnote (travel-time.md "The footnote"), and whether the current
     /// band shows in the text (its expiry then changes the text).
-    static func footnoteSegments(_ ctx: Context, fromHere: Bool) -> ([FootnoteSegment], Bool) {
+    /// `line` is the answer's sailing's line allowance, which the plan segment names.
+    static func footnoteSegments(_ ctx: Context, fromHere: Bool, line: Int = 0) -> ([FootnoteSegment], Bool) {
+        let queue = lineWords(line)
         let tz = ctx.board.timeZone
         let margin = ctx.plan.marginMinutes
         var segments: [FootnoteSegment] = []
@@ -164,12 +176,13 @@ extension Engine {
             let l = Travel.heldLabel(held, here: here, now: ctx.now, timeZone: tz, style: ctx.style)
             segments.append(
                 FootnoteSegment(
-                    kind: .plan, text: "\(l.text) + \(margin) min margin", spoken: "\(l.spoken), plus \(Words.possessive(margin)) margin"))
+                    kind: .plan, text: "\(l.text)\(queue.text) + \(margin) min margin",
+                    spoken: "\(l.spoken)\(queue.spoken), plus \(Words.possessive(margin)) margin"))
             bandLabel = true
             location = true
             bandInText = ctx.band == held.band
         } else {
-            segments.append(planSegment(ctx.plan))
+            segments.append(planSegment(ctx.plan, line: line))
         }
         let reachShown = ctx.all.contains { ctx.reach($0) != nil }
         if reachShown { bandInText = true }

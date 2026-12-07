@@ -431,8 +431,8 @@ final class ReminderScheduler {
         let commute = settings.following(store.terminals).defaultCommute
         guard settings.routineHeadsUp, let commute, Self.allows(await authorizationStatus()) else { return }
         let plans = HeadsUpPlanner.plan(
-            commute: commute, now: now, deviceTimeZone: TimeZone.current.identifier, style: settings.clockStyle,
-            armedKeys: Set(armed.map(\.key))
+            commute: commute, driverDefaults: settings.driverDefaults, now: now, deviceTimeZone: TimeZone.current.identifier,
+            style: settings.clockStyle, armedKeys: Set(armed.map(\.key))
         ) { store.board(from: $0, to: $1, windowStart: $2, days: $3, now: $4) }
         for h in plans {
             let content = UNMutableNotificationContent()

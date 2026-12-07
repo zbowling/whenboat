@@ -133,7 +133,18 @@ object WidgetUpdater {
         val s = p.settingsNow()
         // WhenBoat's default commute, or Woodstock's remembered direction (the flavor's VariantUi.kt).
         val state =
-            variantWidgetUiState(UiInputs(p.timetable.snapshot.value, s, emptyList(), p.now(), ZoneId.systemDefault().id, g.clockFormat(s)))
+            variantWidgetUiState(
+                UiInputs(
+                    p.timetable.snapshot.value,
+                    s,
+                    emptyList(),
+                    p.now(),
+                    ZoneId.systemDefault().id,
+                    g.clockFormat(s),
+                    // The same plan as the app's, line allowance included: never a later answer on the widget.
+                    driver = g.loadDriverDefaults(p),
+                ),
+            )
         for (id in ids) mgr.updateAppWidget(id, views(context, state, mgr.getAppWidgetOptions(id)))
         val next = state.nextUpdate
         if (next == null || p.clockFrozen) {

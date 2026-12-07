@@ -690,6 +690,7 @@ export async function buildTerminal(ctx: BuildContext, slug: string, access: Ter
       parkAndWalkMinutes: access.parkAndWalkMinutes,
       approachDelayMinutes: access.approachDelayMinutes,
       crossingDelayMinutes: access.crossingDelayMinutes,
+      ...(access.line && access.line.length > 0 ? { line: access.line } : {}),
       walk: layer(
         grids.walk,
         access.walk.map((p) => p.e6),

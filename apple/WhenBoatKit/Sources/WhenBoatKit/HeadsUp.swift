@@ -37,8 +37,8 @@ public enum HeadsUpPlanner {
     /// first. Sailings in `armedKeys` already have a one-off reminder and are
     /// skipped, so the rider never gets both for the same sailing.
     public static func plan(
-        commute c: Commute, now: Date, deviceTimeZone: String, style: ClockStyle, armedKeys: Set<String>,
-        board: BoardLookup
+        commute c: Commute, driverDefaults: DriverDefaults? = nil, now: Date, deviceTimeZone: String, style: ClockStyle,
+        armedKeys: Set<String>, board: BoardLookup
     ) -> [HeadsUp] {
         let today = WBTime.localDate(now, c.timeZone)
         var out: [HeadsUp] = []
@@ -46,7 +46,9 @@ public enum HeadsUpPlanner {
             let day = WBTime.addDays(today, offset)
             guard c.days.contains(WBTime.isoWeekday(day)) else { continue }
             for dir in Direction.allCases {
-                if let h = headsUp(c, day: day, direction: dir, now: now, deviceTimeZone: deviceTimeZone, style: style, board: board),
+                if let h = headsUp(
+                    c, driverDefaults: driverDefaults, day: day, direction: dir, now: now, deviceTimeZone: deviceTimeZone, style: style,
+                    board: board),
                     h.fireAt > now, !armedKeys.contains(h.key)
                 {
                     out.append(h)
@@ -58,14 +60,14 @@ public enum HeadsUpPlanner {
 
     /// Ten minutes before the first boat catchable once `direction`'s window opens on `day`.
     static func headsUp(
-        _ c: Commute, day: String, direction dir: Direction, now: Date, deviceTimeZone: String, style: ClockStyle,
-        board: BoardLookup
+        _ c: Commute, driverDefaults: DriverDefaults? = nil, day: String, direction dir: Direction, now: Date, deviceTimeZone: String,
+        style: ClockStyle, board: BoardLookup
     ) -> HeadsUp? {
         let w = c.window(dir)
         guard w.startMinutes < w.endMinutes else { return nil }
         let start = WBTime.instant(date: day, hour: w.startMinutes / 60, minute: w.startMinutes % 60, zone: c.timeZone)
         let end = WBTime.instant(date: day, hour: w.endMinutes / 60, minute: w.endMinutes % 60, zone: c.timeZone)
-        let plan = c.plan(dir)
+        let plan = c.plan(dir, driverDefaults: driverDefaults)
         let from = c.from(dir)
         let to = c.to(dir)
         guard let b = board(from, to, day, 1, now),
