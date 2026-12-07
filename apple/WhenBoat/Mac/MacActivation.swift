@@ -18,6 +18,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         let config = AppConfig.current
         let defaults = config.settingsSuite.flatMap(UserDefaults.init(suiteName:)) ?? .standard
         MacActivation.apply(showInDock: SettingsStore(defaults: defaults).load().showInDock)
+        MenuBarContextMenu.shared.install()
     }
 
     /// Closing the last window keeps the menu-bar app running.
