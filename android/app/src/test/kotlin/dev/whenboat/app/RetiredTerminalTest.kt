@@ -11,12 +11,16 @@ import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.BrowseSettings
 import dev.whenboat.app.settings.currentId
 import dev.whenboat.app.settings.currentPair
+import dev.whenboat.app.settings.currentTrips
 import dev.whenboat.app.settings.following
 import dev.whenboat.app.settings.resolveRetired
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.ReminderSound
+import dev.whenboat.core.engine.TravelMode
+import dev.whenboat.core.engine.TripEntry
+import dev.whenboat.core.engine.TripEstimate
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.model.RetiredTerminal
 import kotlinx.coroutines.Job
@@ -64,6 +68,19 @@ class RetiredTerminalTest {
         settings: AppSettings,
         snapshot: TimetableSnapshot,
     ) = mainUiState(UiInputs(snapshot, settings, emptyList(), Demo.now, "America/Los_Angeles", ClockFormat.H12), null)
+
+    /** A remembered trip keeps counting after a rename: its ids are read as the catalog names them now. */
+    @Test
+    fun rememberedTripsFollowARename() {
+        val gone = "alameda-old-dock"
+        val entry = TripEntry("2026-12-06", gone, gone, sf, 420, 420, null, false, false, TripEstimate(TravelMode.Walk, 21, 12), false)
+        val other = entry.copy(near = null, from = sf, to = seaplane)
+        val now = snapshot(gone to seaplane).currentTrips(listOf(entry, other))
+        assertEquals(Triple(seaplane, seaplane, sf), now.first().let { Triple(it.near, it.from, it.to) })
+        assertSame(other, now.last(), "an entry with no retired id is the same entry")
+        // Nothing but the ids changes, and the stored list is never rewritten: this is a read-time view.
+        assertEquals(entry.copy(near = seaplane, from = seaplane), now.first())
+    }
 
     @Test
     fun anIdFollowsReplacedByForAtMostFourHops() {

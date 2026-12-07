@@ -13,6 +13,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
@@ -289,6 +290,21 @@ class TripScreenshotTest {
         )
         compose.onNode(isToggleable()).assertIsOff()
         compose.onNodeWithText("Location is off for WhenBoat").assertExists()
+    }
+
+    /** `Closest to me` is in the picker with location off too: it says so, and choosing it is how the rider turns location on. */
+    @Test
+    fun closestToMeIsInThePickerWithLocationOff() {
+        var chosen = 0
+        compose.setContent {
+            WhenBoatTheme(dark = false, highContrast = false) {
+                RoutePicker(Demo.snapshot(), null, {}, {}, onClosest = { chosen++ }, closestValue = "Location is off")
+            }
+        }
+        compose.onNodeWithText("Location is off", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Closest to me", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Closest to me").performClick()
+        assertEquals(1, chosen)
     }
 
     /** The ask at 200% text on a small phone: `Use my location` stays pinned at the bottom; the quiet button ends the column. */
