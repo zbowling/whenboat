@@ -71,6 +71,16 @@ npm run import -- import --s3 --env production --force          # lists the vers
 
 `--force` downloads without validators and republishes. When the content still makes the current version, the result is `published` with `publish.previous: null`, and `publish.writes` counts the objects it restored (`unchanged` means nothing was missing). `--force` also overrides the blocked and older-data checks, so check `status` first: if upstream has moved on, this publishes its feed instead, as a complete new version.
 
+**Correcting a retired terminal's replacement** (`retired[].replacedBy` in the live `terminals.json` names the wrong terminal, or none): riders' apps follow that entry from a terminal that's gone to the one that replaced it, so a wrong one sends saved commutes to the wrong place. The map is `replacements` in the region config (`service/src/regions/sfbay.ts`), not part of the feed, so the fix is a config change and a forced republish of the same feed:
+
+```sh
+# 1. correct `replacements` in service/src/regions/<region>.ts, deploy the ingest Worker with it
+npm run import -- status --s3                                   # upstream still serves the current version's feed?
+npm run import -- import --s3 --env production --force          # merges the corrected map into the current version's catalog
+```
+
+The result is `published` with `publish.previous: null` and one write (`terminals.json`); the pointer doesn't move. Only a forced run changes a replacement that is already stored: the scheduled ingest never does, with either config, so it can't undo the correction. Two forced runs with different configs are last writer wins, so deploy the corrected config before forcing. A map that no longer names a live terminal never removes a stored replacement. The API serves terminals with `max-age=3600`, so allow an hour at the edge. Unverified: whether each app fetches terminals again while the version is unchanged; one that only refetches on a new version follows the corrected entry from the next published version, which carries the retired list forward.
+
 ## Posting an advisory
 
 An advisory is a banner you write for an outage the timetable can't show. The usual case is the water shuttle's only boat (MV Woodstock, route `77075`, terminals `alameda-bohol-circle` and `jack-london-water-shuttle`) being out. Apps show it above the answer when a rider views an affected route. The text is shown word for word and labelled "WhenBoat advisory". It never changes the answer, the rows or reminders. Rules: [domain/advisories.md](domain/advisories.md).
@@ -149,7 +159,7 @@ Without stored logs:
 | Alert | How | Action |
 |---|---|---|
 | No valid future timetable | External uptime check on `/health`: page on HTTP 503; warn on `degraded` for > 24 h or `coverageEnd` < 14 days away. | Diagnose stale coverage. |
-| Repeated import failures | GitHub Actions failure e-mails for `ingest.yml` (it exits 1 on rejection); `/health` is `degraded` while `consecutiveFailures > 0`. A failure is cleared only by a run that started after it was recorded, so an overlapping run's success (an owner's `npm run import` during the scheduled one) never hides it. | Read the run log; fix config (e.g. unmapped stop) or wait for the operator. |
+| Repeated import failures | GitHub Actions failure e-mails for `ingest.yml` (it exits 1 on rejection); `/health` is `degraded` while `consecutiveFailures > 0`. A failure is cleared only by a run that started after it was recorded, so an overlapping run's success (an owner's `npm run import` during the scheduled one) never hides it. Times in `status/ingest.json` are the wall clock even under `import --now`; a `lastFailureAt` more than an hour in the future (a machine with a wrong clock) is replaced by the next failure and cleared by the next success. | Read the run log; fix config (e.g. unmapped stop) or wait for the operator. |
 | Sustained live-data degradation (once realtime is on) | Uptime check on `/v1/regions/sfbay/realtime`: `status` not `fresh` for > 15 min between 06:00 and 22:00 local. | Read `lastError`/`backoffUntil` in `state/realtime-511.json` or `wrangler tail` the ingest Worker (see Logs): `HTTP 429` means quota (is another environment polling with the production token?); `rejected: … in the future` means upstream sends bad timestamps. While it's `unavailable`, predictions are gone but explicit cancellations and skipped stops stay until the first poll after their sailing passes (data-pipeline.md, Realtime step 5), so nothing needs clearing by hand. |
 | Unexpected cost/usage | Cloudflare dashboard billing/usage notifications (exact notification names UNVERIFIED); weekly glance at Workers requests, R2 operations, Analytics Engine writes against the table below. | Look for a client polling bug or abuse; tighten cache TTLs. |
 

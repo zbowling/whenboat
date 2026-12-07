@@ -24,8 +24,9 @@ interface StaticFetchState {
 export interface StaticImportOptions {
   now: () => number;
   /**
-   * The wall clock for cleanup claims (lib/publish/publish.ts). Defaults to
-   * `now`; a caller that pins `now` (import --now) passes the real clock.
+   * The wall clock, for cleanup claims (lib/publish/publish.ts) and for the
+   * times in status/ingest.json (lib/publish/status.ts). Defaults to `now`;
+   * a caller that pins `now` (import --now) passes the real clock.
    */
   clock?: () => number;
   fetch?: typeof fetch;
@@ -48,8 +49,13 @@ export async function runStaticImport(
   opts: StaticImportOptions,
 ): Promise<StaticImportResult> {
   const log = opts.log ?? (() => undefined);
+  /**
+   * Failure bookkeeping runs on the wall clock, like cleanup claims: a failure stamped with a
+   * pinned `now` (import --now) in the future would outlast every later success.
+   */
+  const wall = opts.clock ?? opts.now;
   /** A success clears only the failures recorded up to here (lib/publish/status.ts). */
-  const startedAt = opts.now();
+  const startedAt = wall();
   try {
     const stateDoc = (await getJSON<StaticFetchState>(store, keys.staticFetchState(region.id)))?.value ?? {
       schema: 1,
@@ -90,7 +96,7 @@ export async function runStaticImport(
     if (!changed && pointer && !opts.force) {
       let writes = 0;
       if (stateChanged) writes += (await putJSON(store, keys.staticFetchState(region.id), nextState)) ? 1 : 0;
-      if (await recordSuccess(store, region.id, startedAt)) writes++;
+      if (await recordSuccess(store, region.id, startedAt, wall())) writes++;
       return { status: "notModified", writes };
     }
 
@@ -125,7 +131,7 @@ export async function runStaticImport(
     );
     let writes: number = result.writes;
     if (stateChanged) writes += (await putJSON(store, keys.staticFetchState(region.id), nextState)) ? 1 : 0;
-    if (await recordSuccess(store, region.id, startedAt)) writes++;
+    if (await recordSuccess(store, region.id, startedAt, wall())) writes++;
     return {
       status: result.status,
       version: result.version,
@@ -136,7 +142,7 @@ export async function runStaticImport(
   } catch (e) {
     const message = (e as Error).message;
     log(`${region.id}: import failed: ${message}`);
-    await recordFailure(store, region.id, message, opts.now());
+    await recordFailure(store, region.id, message, wall());
     return e instanceof ImportError
       ? { status: "failed", error: message, issues: e.issues }
       : { status: "failed", error: message };
