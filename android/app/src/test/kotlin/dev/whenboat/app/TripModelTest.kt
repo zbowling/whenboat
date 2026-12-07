@@ -1,0 +1,169 @@
+package dev.whenboat.app
+
+import dev.whenboat.app.here.LocationAccess
+import dev.whenboat.app.settings.TerminalTime
+import dev.whenboat.app.settings.TripSeed
+import dev.whenboat.app.trips.TripDevice
+import dev.whenboat.app.ui.mainUiState
+import dev.whenboat.app.ui.widgetUiState
+import dev.whenboat.core.engine.AnswerState
+import dev.whenboat.core.engine.Pick
+import dev.whenboat.core.engine.TripEntry
+import dev.whenboat.core.engine.TripSource
+import dev.whenboat.core.engine.parseInstant
+import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * The trip on screen for the spec's situations (docs/domain/commute-model.md
+ * section 2, "What shows when"), as the app composes the engine's functions:
+ * located at a terminal, located nearby, far away, refused, approximate, a
+ * pick, the way back, and nothing known. And the travel side: the usual time,
+ * the pace, the buffer and the line never make a leave-by later.
+ */
+class TripModelTest {
+    private val at1648 = Demo.now
+    private val at0700 = parseInstant("2026-12-07T07:00:00-08:00")
+    private val seeded = TripDemo.located.copy(seed = TripSeed(TripDemo.SEAPLANE, TripDemo.SF))
+
+    private fun main(inputs: dev.whenboat.app.ui.UiInputs) = mainUiState(inputs, null)
+
+    @Test
+    fun atATerminalTheTripLeavesFromIt() {
+        val m = main(TripDemo.inputs(at1648, spot = TripDemo.atSf))
+        assertEquals(TripDemo.SF, m.route?.from?.id)
+        assertEquals(TripSource.Near, m.route?.tripChoice?.source)
+        // The demo's injected fix is always marked, in place of `NEAR YOU`.
+        assertEquals("DEMO LOCATION", m.caption)
+        assertTrue(m.tripModel)
+    }
+
+    @Test
+    fun atTheGateTheAnswerIsTheDeparture() {
+        val m = main(TripDemo.inputs(at1648, spot = TripDemo.atSf))
+        val answer = assertNotNull(m.answer)
+        assertTrue(answer.atTerminal, "standing at FROM's gate")
+        assertTrue(answer.text.headline.startsWith("Depart"), answer.text.headline)
+        // No travel to remember from the gate.
+        assertNull(m.est)
+    }
+
+    @Test
+    fun aWalkAwayTheLeaveTimeComesFromHere() {
+        val m = main(TripDemo.inputs(at1648, spot = TripDemo.downtown))
+        assertEquals(TripDemo.SF, m.route?.from?.id)
+        val answer = assertNotNull(m.answer)
+        assertFalse(answer.atTerminal)
+        assertTrue("from here" in m.footnote, m.footnote)
+        assertNotNull(m.est, "a look remembers the estimate's minutes")
+        assertNotNull(m.paceEffect)
+    }
+
+    @Test
+    fun farAwayWithNothingKnownThereIsNoTrip() {
+        val inputs = TripDemo.inputs(at1648, spot = TripDemo.farAway)
+        assertNull(inputs.trips.choice?.from)
+        assertEquals(TripSource.None, inputs.trips.choice?.source)
+    }
+
+    @Test
+    fun farAwayTheSeedAnswersWithTheUsualTime() {
+        val m = main(TripDemo.inputs(at0700, settings = seeded, spot = TripDemo.farAway))
+        assertEquals(TripDemo.SEAPLANE, m.route?.from?.id)
+        assertEquals("", m.caption)
+        assertTrue("10 min to the terminal" in m.footnote, m.footnote)
+    }
+
+    @Test
+    fun refusedOrApproximateIsTheUsualTimeAndNeverAFix() {
+        listOf(LocationAccess.Denied, LocationAccess.Approximate, LocationAccess.DeviceOff).forEach { access ->
+            val inputs = TripDemo.inputs(at0700, settings = seeded, spot = TripDemo.atSf, access = access)
+            val m = main(inputs)
+            assertFalse(inputs.trips.locationOn)
+            assertEquals(TripDemo.SEAPLANE, m.route?.from?.id, "$access: the seed, not the fix")
+            assertFalse("from here" in m.footnote, m.footnote)
+            assertNull(m.est)
+        }
+    }
+
+    @Test
+    fun aPickAlwaysWins() {
+        val pick = Pick(TripDemo.SEAPLANE, TripDemo.SF, at1648.minusSeconds(60), at1648.minusSeconds(60), emptyList())
+        val m = main(TripDemo.inputs(at1648, spot = TripDemo.atSf, device = TripDevice(pick = pick)))
+        assertEquals(TripDemo.SEAPLANE, m.route?.from?.id)
+        assertEquals(TripSource.Pick, m.route?.tripChoice?.source)
+        assertEquals("YOUR CHOICE", m.caption)
+    }
+
+    @Test
+    fun theWayBackInTheEvening() {
+        // This morning's trip, looked at and not a guess: tonight the app offers the way back.
+        val morning = TripEntry("2026-12-07", null, TripDemo.SEAPLANE, TripDemo.SF, 7 * 60, 7 * 60, 7 * 60 + 15, false, false, null, false)
+        val m =
+            main(
+                TripDemo.inputs(
+                    at1648,
+                    settings = TripDemo.located.copy(useLocation = false),
+                    device = TripDevice(memory = listOf(morning)),
+                ),
+            )
+        assertEquals(TripDemo.SF, m.route?.from?.id)
+        assertEquals(TripDemo.SEAPLANE, m.route?.to?.id)
+        assertEquals(TripSource.Return, m.route?.tripChoice?.source)
+        assertEquals("YOUR WAY BACK", m.caption)
+    }
+
+    @Test
+    fun theBufferOnlyEverMakesItEarlier() {
+        val base = main(TripDemo.inputs(at0700, settings = seeded.copy(useLocation = false)))
+        val early = main(TripDemo.inputs(at0700, settings = seeded.copy(useLocation = false, bufferMinutes = 5)))
+        val a = assertNotNull(base.answer?.primary)
+        val b = assertNotNull(early.answer?.primary)
+        assertTrue(b.leaveBy <= a.leaveBy.minusSeconds(if (a.sailingId == b.sailingId) 300 else 0))
+        assertTrue("+ 5 min early" in early.footnote, early.footnote)
+        // A stored negative buffer counts as none.
+        val negative = main(TripDemo.inputs(at0700, settings = seeded.copy(useLocation = false, bufferMinutes = -9)))
+        assertEquals(a.leaveBy, negative.answer?.primary?.leaveBy)
+    }
+
+    @Test
+    fun aQuickPaceNeverMovesTheUsualTimeLater() {
+        val typed = seeded.copy(useLocation = false, terminals = mapOf(TripDemo.SEAPLANE to TerminalTime(20)))
+        val usual = main(TripDemo.inputs(at0700, settings = typed))
+        val quick = main(TripDemo.inputs(at0700, settings = typed.copy(pace = "quick")))
+        val slow = main(TripDemo.inputs(at0700, settings = typed.copy(pace = "unhurried")))
+        // The rider's own number is never scaled: the pace scales estimates only.
+        assertEquals(usual.answer?.primary?.leaveBy, quick.answer?.primary?.leaveBy)
+        assertEquals(usual.answer?.primary?.leaveBy, slow.answer?.primary?.leaveBy)
+        assertTrue("20 min to the terminal" in usual.footnote, usual.footnote)
+    }
+
+    @Test
+    fun aDrivenTypedTimeCarriesTheBoardingLine() {
+        // The demo's Seaplane has an 8 min weekday-morning line: a driver's leave-by is that much earlier, never later.
+        val typed = seeded.copy(useLocation = false, terminals = mapOf(TripDemo.SEAPLANE to TerminalTime(20)))
+        val walk = assertNotNull(main(TripDemo.inputs(at0700, settings = typed)).answer?.primary)
+        val drive = assertNotNull(main(TripDemo.inputs(at0700, settings = typed.copy(gettingThere = "drive"))).answer?.primary)
+        assertTrue(drive.leaveBy <= walk.leaveBy)
+    }
+
+    @Test
+    fun theWidgetFollowsTheSeedAndNeverALocation() {
+        val w = widgetUiState(TripDemo.inputs(at0700, settings = seeded, spot = TripDemo.atSf).copy(here = null))
+        assertEquals("Alameda Seaplane", w.fromName)
+        assertEquals("FROM", w.fromLabel)
+        // With nothing known the widget says so rather than answer for another route.
+        val none = widgetUiState(TripDemo.inputs(at0700, settings = TripDemo.located.copy(useLocation = false)))
+        assertEquals("Pick your terminal", none.headline)
+    }
+
+    @Test
+    fun anAnswerIsAlwaysAnEngineAnswer() {
+        val m = main(TripDemo.inputs(at0700, settings = seeded))
+        assertTrue(m.answer?.state == AnswerState.Leave || m.answer?.state == AnswerState.LeaveNow)
+    }
+}
