@@ -95,6 +95,20 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
   arrival (`departedRow` in `model.ts`). Never in the panel, the sheet or
   an alert (`../docs/platforms/web.md` "Arrivals on the rows and the
   timetable").
+- Driver defaults (`../docs/domain/travel-time.md` "Driver defaults",
+  provisional; `../docs/platforms/web.md` "Driver defaults"): every plan
+  comes from `planFor(…, resolveId, planLine)` in `main.ts`, which carries
+  the from-terminal's boarding-line windows; the engine alone decides which
+  sailing takes them and words the footnote (`+ 8 min line`). Never add or
+  word the line in UI code, and never give it a control.
+  `src/data/sfbay-driver-defaults.json` must match
+  `../service/src/regions/sfbay.ts` (the service's
+  `test/unit/driver-defaults.test.ts`); it is why a typed drive has the
+  line with the location switch off, and it must not deploy before the
+  travel table is re-shipped with the same numbers. A commute's parking
+  field starts at the terminal's usual minutes only at a terminal with
+  approved driver defaults (one that lists a line; never under 5; 5
+  everywhere else) and a typed or saved number is never rewritten.
 - Every network call the board makes has a row in
   `../docs/privacy/inventory.md`; `e2e/privacy.spec.ts` fails on any that
   doesn't. Rider pages (`/support`) quote only what the board shows.
@@ -160,6 +174,8 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
   alert), `settings-ui.ts`, `telemetry.ts` (route counts, behind
   `TELEMETRY_AVAILABLE`: off in v1), `model.ts` (view model),
   `advisories.ts` (the `/alerts` feed and device-only dismissals),
+  `driver-defaults.ts` (each terminal's usual parking and boarding-line
+  windows, bundled),
   `location.ts` (the `LocationProvider` interface, the browser's
   Geolocation API and the adapter to the engine's Fix), `here.ts` (the
   immutable in-memory location state), `here-session.ts` (when a fix is
