@@ -1,0 +1,642 @@
+// Which trip is on screen (docs/domain/commute-model.md sections 1 and 2, a
+// DRAFT built on its recommended defaults): chooseTrip, the manual pick, the
+// trip memory, the default destination, the last departure, the captions and
+// the one spoken announcement. Pure: no I/O, no clock (`now` is always passed
+// in); every date and time of day is the terminal's (`timeZone`), never the
+// device's. Pinned by service/fixtures/trip/cases.json; Swift and Kotlin
+// implement the same rules.
+//
+// Additive: nothing here is called by the board yet, and the old
+// `chooseDirection` (direction.ts) stays beside it until the cleanup step.
+//
+// THE OPEN OWNER CHOICES LIVE IN ONE PLACE EACH: `TRIP` (the tuning, and
+// `memoryShape`, owner question 4) and `TRIP_CAPTIONS` (question 8).
+
+import type { Located } from "./near";
+import { addDays, daysBetween, localDate, localParts, parseInstant, zonedInstant } from "./time";
+import type { TravelMode } from "./travel";
+import type { DateStatus, DepartureBoard, TerminalRef } from "./types";
+
+// ─── The owner's open choices ───
+
+/**
+ * What the trip memory keeps (owner question 4). `nearAndEst` (recommended)
+ * keeps the terminal the rider was nearest and the estimate's minutes;
+ * `pairsAndTimes` would drop both, and habit is then keyed by FROM.
+ */
+export type MemoryShape = "nearAndEst" | "pairsAndTimes";
+
+/** Pinned tuning, all UNVERIFIED (the fixtures' `constants`). */
+export const TRIP: {
+  memoryShape: MemoryShape;
+  keepHours: number;
+  pickGraceMinutes: number;
+  noonMinutes: number;
+  eveningFloorMinutes: number;
+  weights: { picked: number; guessed: number; looked: number };
+  scoreDays: number;
+  memoryMaxEntries: number;
+  newHabit: { picks: number; withinDates: number };
+  roundToMinutes: number;
+  seededGoAtRealEntries: number;
+} = {
+  memoryShape: "nearAndEst",
+  keepHours: 2,
+  pickGraceMinutes: 15,
+  noonMinutes: 720,
+  eveningFloorMinutes: 1200,
+  weights: { picked: 3, guessed: 0, looked: 1 },
+  scoreDays: 56,
+  memoryMaxEntries: 120,
+  newHabit: { picks: 2, withinDates: 14 },
+  roundToMinutes: 15,
+  seededGoAtRealEntries: 5,
+};
+
+export type TripSource = "trip" | "pick" | "near" | "return" | "usual" | "recent" | "timeOfDay" | "none";
+
+/** The caption above the route and its spoken form (engine strings; no times, so the same in 12 h and 24 h). */
+export const TRIP_CAPTIONS = {
+  near: { caption: "NEAR YOU", spokenCaption: "Near you" },
+  demo: { caption: "DEMO LOCATION", spokenCaption: "Demo location" },
+  pick: { caption: "YOUR CHOICE", spokenCaption: "Your choice" },
+  trip: { caption: "ON YOUR WAY", spokenCaption: "On your way" },
+  return: { caption: "YOUR WAY BACK", spokenCaption: "Your way back" },
+} as const;
+
+// ─── Shapes ───
+
+export interface TripPair {
+  from: string;
+  to: string;
+}
+
+/** Terminals in catalog order, the pairs with service, and the feed's retired ids. */
+export interface TripCatalog {
+  terminals: TerminalRef[];
+  pairs: TripPair[];
+  replacedBy: Record<string, string>;
+}
+
+/** What chooseTrip needs of a pair's board for one service date. */
+export interface TripBoardDay {
+  date: string;
+  status: DateStatus;
+  /** Timetable sailings a rider can board and leave (realtime ignored). */
+  sailings: number;
+  /** `lastDeparture`'s instant (epoch ms), or null. */
+  lastDeparture: number | null;
+}
+
+export interface TripBoard extends TripPair {
+  days: TripBoardDay[];
+}
+
+/** One remembered trip. Never coordinates, accuracy, a distance, a fix's time, a speed or a sailing id. */
+export interface Entry {
+  /** The terminal-local date, YYYY-MM-DD. */
+  date: string;
+  /** The terminal the rider was nearest when they looked, or null. */
+  near: string | null;
+  from: string;
+  to: string;
+  /** Minutes of the day, rounded down to 15. */
+  firstAt: number;
+  lastAt: number;
+  /** Minutes of the day, rounded up to 15: the departure of the boat shown at the last look, when it leaves that date. */
+  boatAt: number | null;
+  /** The rider chose this pair. */
+  picked: boolean;
+  /** Every look was at the app's default guess, and the rider didn't pick. */
+  guessed: boolean;
+  /** The largest estimate used for it that day. */
+  est: { mode: TravelMode; hi: number; floor: number } | null;
+  /** Written by migration, not by a visit. */
+  seeded: boolean;
+}
+
+export interface TripPick {
+  from: string;
+  to: string;
+  /** Epoch ms. */
+  setAt: number;
+  lastShownAt: number;
+  /** Where the rider was when they picked: one terminal, several candidates, or none known yet. */
+  at: string[];
+}
+
+export interface ChooseTripInput {
+  catalog: TripCatalog;
+  boards: TripBoard[];
+  timeZone: string;
+  now: number;
+  /** A trip in progress. */
+  trip: TripPair | null;
+  /** The stored pick, after settlePick. */
+  pick: TripPick | null;
+  /** near.ts `located(nearHold)`. */
+  located: Located | null;
+  /** The most recently recorded last. */
+  memory: readonly Entry[];
+  /** The fallback's pick or the migrated commute, until memory has entries. */
+  seed: TripPair | null;
+}
+
+export interface TripChoice {
+  from: string | null;
+  to: string | null;
+  source: TripSource;
+  /** True only for a located terminal's default destination. */
+  guessed: boolean;
+  caption: string | null;
+  spokenCaption: string | null;
+  /** Epoch ms: the next instant a rule that needs no location may change the answer. */
+  nextChange: number | null;
+}
+
+// ─── Captions ───
+
+export function tripCaption(args: { source: string; located: Pick<Located, "confirmed" | "demo"> | null }): {
+  caption: string | null;
+  spokenCaption: string | null;
+} {
+  const { source, located } = args;
+  if (source === "near") {
+    // Invariant 6: a demo location is always labelled, even on a carried terminal.
+    if (located && (located.demo.table || located.demo.location)) return TRIP_CAPTIONS.demo;
+    if (located?.confirmed) return TRIP_CAPTIONS.near;
+  }
+  if (source === "pick" || source === "trip" || source === "return") return TRIP_CAPTIONS[source];
+  return { caption: null, spokenCaption: null };
+}
+
+// ─── Helpers ───
+
+const MINUTE = 60_000;
+const samePair = (a: TripPair, b: TripPair) => a.from === b.from && a.to === b.to;
+const reversed = (p: TripPair): TripPair => ({ from: p.to, to: p.from });
+const pairKey = (p: TripPair) => `${p.from}>${p.to}`;
+
+/** A stored terminal id, followed to its replacement when the feed retired it. */
+function current(catalog: TripCatalog, id: string): string {
+  let out = id;
+  for (let i = 0; i < 8; i++) {
+    const next = catalog.replacedBy[out];
+    if (next === undefined || next === out) break;
+    out = next;
+  }
+  return out;
+}
+
+const currentEntry = (catalog: TripCatalog, e: Entry): Entry => ({
+  ...e,
+  near: e.near === null ? null : current(catalog, e.near),
+  from: current(catalog, e.from),
+  to: current(catalog, e.to),
+});
+
+/** The instant of a minute of the day on a terminal-local date (1440 is the next midnight). */
+const atMinutes = (date: string, minutes: number, timeZone: string) =>
+  zonedInstant(date, Math.floor(minutes / 60), minutes % 60, timeZone);
+
+/** A pair's last departure on a service date: not known, none, or the instant (epoch ms). */
+export type LastDeparture = { kind: "unknown" | "none"; at: null } | { kind: "at"; at: number };
+
+/** A pair's last departure on a service date, from chooseTrip's board summary. Missing data is never "no boat". */
+function lastOf(boards: readonly TripBoard[], pair: TripPair, date: string): LastDeparture {
+  const day = boards.find((b) => samePair(b, pair))?.days.find((d) => d.date === date);
+  if (!day || day.status === "notCovered" || day.status === "unknown") return { kind: "unknown", at: null };
+  if (day.status === "noService" || day.sailings <= 0 || day.lastDeparture === null) return { kind: "none", at: null };
+  return { kind: "at", at: day.lastDeparture };
+}
+
+const weight = (e: Entry) => (e.picked ? TRIP.weights.picked : e.guessed ? TRIP.weights.guessed : TRIP.weights.looked);
+
+/** An entry with its place in the list, so "most recently" has one order: the date, the last look, then the list. */
+interface Placed {
+  entry: Entry;
+  index: number;
+}
+const later = (a: Placed, b: Placed) =>
+  a.entry.date !== b.entry.date
+    ? a.entry.date > b.entry.date
+    : a.entry.lastAt !== b.entry.lastAt
+      ? a.entry.lastAt > b.entry.lastAt
+      : a.index > b.index;
+const latest = (list: readonly Placed[]): Placed | null =>
+  list.reduce<Placed | null>((best, p) => (best === null || later(p, best) ? p : best), null);
+
+/** The pair with the highest score (ties: the pair looked at most recently), or null when there is no entry. */
+function topPair(list: readonly Placed[]): { pair: TripPair; score: number } | null {
+  const pairs = new Map<string, { pair: TripPair; score: number; last: Placed }>();
+  for (const p of list) {
+    const k = pairKey(p.entry);
+    const seen = pairs.get(k);
+    if (!seen) pairs.set(k, { pair: { from: p.entry.from, to: p.entry.to }, score: weight(p.entry), last: p });
+    else {
+      seen.score += weight(p.entry);
+      if (later(p, seen.last)) seen.last = p;
+    }
+  }
+  let best: { pair: TripPair; score: number; last: Placed } | null = null;
+  for (const c of pairs.values()) {
+    if (best === null || c.score > best.score || (c.score === best.score && later(c.last, best.last))) best = c;
+  }
+  return best;
+}
+
+// ─── The default destination and the last departure ───
+
+/**
+ * The destination a first visit at a terminal shows: the one with the most
+ * sailings on today's date; when none has one today, on the next later date
+ * that has; ties, and no such date at all, go to the catalog's terminal
+ * order. Null when the catalog has no pair from the terminal.
+ */
+export function defaultDestination(
+  catalog: TripCatalog,
+  boards: readonly TripBoard[],
+  terminal: string,
+  now: number,
+  timeZone: string,
+): string | null {
+  const from = current(catalog, terminal);
+  const order = (id: string) => {
+    const i = catalog.terminals.findIndex((t) => t.id === id);
+    return i === -1 ? Number.MAX_SAFE_INTEGER : i;
+  };
+  const destinations = [...new Set(catalog.pairs.filter((p) => p.from === from).map((p) => p.to))].sort(
+    (a, b) => order(a) - order(b),
+  );
+  const first = destinations[0];
+  if (first === undefined) return null;
+  const daysOf = (to: string) => boards.find((b) => b.from === from && b.to === to)?.days ?? [];
+  const count = (to: string, date: string) => {
+    const day = daysOf(to).find((d) => d.date === date);
+    return day?.status === "service" ? day.sailings : 0;
+  };
+  const most = (date: string) => {
+    let best: string | null = null;
+    for (const to of destinations) if (count(to, date) > (best === null ? 0 : count(best, date))) best = to;
+    return best;
+  };
+  const today = localDate(now, timeZone);
+  const todays = most(today);
+  if (todays !== null) return todays;
+  const laterDates = destinations
+    .flatMap((to) => daysOf(to))
+    .filter((d) => d.date > today && d.status === "service" && d.sailings > 0)
+    .map((d) => d.date)
+    .sort();
+  const next = laterDates[0];
+  return (next === undefined ? null : most(next)) ?? first;
+}
+
+/**
+ * A pair's last timetable departure on a SERVICE date. `unknown` when the
+ * date isn't covered (missing data is never "no boat"); `none` for no
+ * service or no sailing a rider can board and leave. Status and predictions
+ * are ignored, so realtime never moves the direction.
+ */
+export function lastDeparture(board: DepartureBoard, serviceDate: string): LastDeparture {
+  const status = board.dates.find((d) => d.date === serviceDate)?.status;
+  if (status === undefined || status === "notCovered" || status === "unknown") return { kind: "unknown", at: null };
+  if (status === "noService") return { kind: "none", at: null };
+  let at: number | null = null;
+  for (const s of board.sailings) {
+    if (s.serviceDate !== serviceDate || s.boarding === "none" || s.alighting === "none") continue;
+    const departs = parseInstant(s.scheduledDeparture);
+    if (at === null || departs > at) at = departs;
+  }
+  return at === null ? { kind: "none", at: null } : { kind: "at", at };
+}
+
+// ─── chooseTrip ───
+
+/** A manual pick is live while the rider keeps coming back to it and hasn't been seen at a different terminal. */
+function pickLive(pick: TripPick, located: Located | null, now: number): boolean {
+  if (!(now < pick.lastShownAt + TRIP.keepHours * 60 * MINUTE)) return false;
+  if (now < pick.setAt + TRIP.pickGraceMinutes * MINUTE) return true;
+  const moved =
+    located !== null &&
+    located.terminal !== null &&
+    located.confirmed &&
+    located.terminal !== pick.from &&
+    !pick.at.includes(located.terminal);
+  return !moved;
+}
+
+/** `located` with its ids followed through the catalog's retirements. */
+const currentLocated = (catalog: TripCatalog, located: Located | null): Located | null =>
+  located && {
+    ...located,
+    terminal: located.terminal === null ? null : current(catalog, located.terminal),
+    candidates: located.candidates.map((c) => current(catalog, c)),
+  };
+
+/**
+ * The trip on screen: FROM and TO (commute-model.md, "Which trip"). The
+ * first rule that applies wins: a trip in progress, a live manual pick, a
+ * located terminal (the way back today, a habit from here, the default
+ * destination), then with no location the trip last looked at, the way back,
+ * and the time of day.
+ */
+export function chooseTrip(input: ChooseTripInput): TripChoice {
+  const { catalog, boards, timeZone, now } = input;
+  const located = currentLocated(catalog, input.located);
+  const id = (x: string) => current(catalog, x);
+  const result = (
+    pair: TripPair,
+    source: TripSource,
+    nextChange: number | null = null,
+    guessed = false,
+  ): TripChoice => ({ from: pair.from, to: pair.to, source, guessed, ...tripCaption({ source, located }), nextChange });
+
+  // 1. A trip in progress keeps its terminals until it ends.
+  if (input.trip) return result({ from: id(input.trip.from), to: id(input.trip.to) }, "trip");
+
+  // 2. A manual pick that is still live.
+  if (input.pick) {
+    const pick: TripPick = {
+      ...input.pick,
+      from: id(input.pick.from),
+      to: id(input.pick.to),
+      at: input.pick.at.map(id),
+    };
+    if (pickLive(pick, located, now)) return result(pick, "pick", pick.lastShownAt + TRIP.keepHours * 60 * MINUTE);
+  }
+  /** The engine never turns a trip round onto a pair the catalog has no service for. */
+  const served = (pair: TripPair) => catalog.pairs.some((p) => samePair(p, pair));
+
+  const today = localDate(now, timeZone);
+  const placed: Placed[] = input.memory.map((e, index) => ({ entry: currentEntry(catalog, e), index }));
+  const todays = placed.filter((p) => p.entry.date === today);
+  const scored = placed.filter((p) => {
+    const age = daysBetween(p.entry.date, today);
+    return age >= 0 && age <= TRIP.scoreDays;
+  });
+
+  // 3. A located terminal, or the candidates it is between.
+  if (located && (located.terminal !== null || located.candidates.length > 0)) {
+    const here = located.terminal !== null ? [located.terminal] : located.candidates;
+    const ambiguous = located.terminal === null;
+    // Return: today beats habit. Never onto a pair without service.
+    const cameHere = latest(todays.filter((p) => here.includes(p.entry.to) && served(reversed(p.entry))));
+    if (cameHere) return result(reversed(cameHere.entry), "near");
+    // Habit is keyed by where the rider was, not by FROM.
+    const byFrom = ambiguous || TRIP.memoryShape === "pairsAndTimes";
+    const nearHere = scored.filter(
+      (p) => (p.entry.near !== null && here.includes(p.entry.near)) || (byFrom && here.includes(p.entry.from)),
+    );
+    const dates = new Map<string, { dates: Set<string>; last: Placed }>();
+    for (const p of nearHere) {
+      if (!p.entry.picked || daysBetween(p.entry.date, today) >= TRIP.newHabit.withinDates) continue;
+      const seen = dates.get(pairKey(p.entry));
+      if (!seen) dates.set(pairKey(p.entry), { dates: new Set([p.entry.date]), last: p });
+      else {
+        seen.dates.add(p.entry.date);
+        if (later(p, seen.last)) seen.last = p;
+      }
+    }
+    const newHabit = latest([...dates.values()].filter((d) => d.dates.size >= TRIP.newHabit.picks).map((d) => d.last));
+    if (newHabit) return result(newHabit.entry, "near");
+    const habit = topPair(nearHere);
+    if (habit && habit.score > 0) return result(habit.pair, "near");
+    // Default: a guess, from the terminal (or the quickest candidate to reach).
+    for (const from of here) {
+      const to = defaultDestination(catalog, boards, from, now, timeZone);
+      if (to !== null) return result({ from, to }, "near", null, true);
+    }
+  }
+
+  // 4. No located terminal: memory and the time of day.
+  const midnight = zonedInstant(addDays(today, 1), 0, 0, timeZone);
+  const noon = atMinutes(today, TRIP.noonMinutes, timeZone);
+  /** Until when the way back applies today: the last boat back, and at least 8 PM. */
+  const lastBack = (back: TripPair, date: string): LastDeparture =>
+    served(back) ? lastOf(boards, back, date) : { kind: "none", at: null };
+  const backUntil = (back: TripPair): { last: LastDeparture; H: number } => {
+    const last = lastBack(back, today);
+    const H =
+      last.kind === "at"
+        ? Math.max(last.at, atMinutes(today, TRIP.eveningFloorMinutes, timeZone))
+        : last.kind === "unknown"
+          ? midnight
+          : noon;
+    return { last, H };
+  };
+
+  const L = latest(todays);
+  if (L) {
+    const looked = atMinutes(today, L.entry.lastAt, timeZone) + TRIP.keepHours * 60 * MINUTE;
+    const boat = L.entry.boatAt === null ? looked : atMinutes(today, L.entry.boatAt, timeZone);
+    // An entry is today's only until midnight.
+    const keepUntil = Math.min(Math.max(looked, boat), midnight);
+    if (now < keepUntil) return result(L.entry, "recent", keepUntil);
+    const back = reversed(L.entry);
+    const alreadyBack = todays.some((p) => p !== L && samePair(p.entry, back));
+    const { last, H } = backUntil(back);
+    if (!alreadyBack && last.kind !== "none" && now < H) return result(back, "return", H);
+  }
+
+  const morning = topPair(scored.filter((p) => p.entry.firstAt < TRIP.noonMinutes));
+  const rest = morning ? null : topPair(scored);
+  const first = morning ? morning.pair : rest ? reversed(rest.pair) : null;
+  if (first === null) {
+    // A seed alone is shown as it is, at any hour.
+    if (input.seed) return result({ from: id(input.seed.from), to: id(input.seed.to) }, "timeOfDay");
+    return {
+      from: null,
+      to: null,
+      source: "none",
+      guessed: false,
+      caption: null,
+      spokenCaption: null,
+      nextChange: null,
+    };
+  }
+  const back = reversed(first);
+  const { H } = backUntil(back);
+  const yesterday = lastBack(back, addDays(today, -1));
+  const carry = yesterday.kind === "at" && now < yesterday.at ? yesterday.at : null;
+  const turns = [carry, noon, H, atMinutes(addDays(today, 1), TRIP.noonMinutes, timeZone)].filter(
+    (t): t is number => t !== null && t > now,
+  );
+  const showBack = (noon <= now && now < H) || carry !== null;
+  return result(showBack ? back : first, "timeOfDay", Math.min(...turns));
+}
+
+// ─── A manual pick ───
+
+/**
+ * On every show and every fix, before chooseTrip; the platform stores what it
+ * returns, and erases the stored pick when that is null. A pick that has
+ * lapsed (two hours after it was last shown) is null, so where the rider was
+ * and the exact time of the tap don't stay on the device. Otherwise it fills
+ * in where the rider was when they picked, once location knows.
+ */
+export function settlePick(pick: TripPick | null, located: Located | null, now: number): TripPick | null {
+  if (!pick) return null;
+  if (now >= pick.lastShownAt + TRIP.keepHours * 60 * MINUTE) return null;
+  const terminal = located?.confirmed ? located.terminal : null;
+  if (terminal === null) return pick;
+  if (pick.at.length === 0) return { ...pick, at: [terminal] };
+  if (pick.at.length > 1 && pick.at.includes(terminal)) return { ...pick, at: [terminal] };
+  return pick;
+}
+
+/** What a pick gives recordLook; the platform adds `boatAt`, `est` and `replaces`. */
+export interface PickedLook extends TripPair {
+  near: string | null;
+  picked: true;
+  guessed: false;
+}
+
+/**
+ * A flip, a pick in the sheet, Woodstock's switch or an explicit open of a
+ * pair. A choice is always a pick, also when it is the trip already shown: a
+ * manual pick always wins. `choice` null is `Closest to me`: back to
+ * automatic, nothing to record. `at` is where the rider was: a confirmed
+ * terminal, else the candidates, else unknown (a terminal only carried from
+ * an earlier visit doesn't count; settlePick fills it in).
+ */
+export function pickTrip(
+  input: ChooseTripInput,
+  choice: TripPair | null,
+): { pick: TripPick | null; look: PickedLook | null } {
+  if (!choice) return { pick: null, look: null };
+  const located = input.located;
+  const at =
+    located === null
+      ? []
+      : located.terminal === null
+        ? [...located.candidates]
+        : located.confirmed
+          ? [located.terminal]
+          : [];
+  const near = located === null ? null : (located.terminal ?? located.candidates[0] ?? null);
+  return {
+    pick: { from: choice.from, to: choice.to, setAt: input.now, lastShownAt: input.now, at },
+    look: { near, from: choice.from, to: choice.to, picked: true, guessed: false },
+  };
+}
+
+// ─── Trip memory ───
+
+export interface Look extends TripPair {
+  near: string | null;
+  picked: boolean;
+  guessed: boolean;
+  /** Epoch ms: the departure of the boat shown, or null. */
+  boatAt: number | null;
+  est: Entry["est"];
+  /** Sent with a picked look: the unpicked entry this visit created for the trip the pick corrects. */
+  replaces?: { near: string | null; from: string; to: string } | null;
+}
+
+const sameSlot = (e: Entry, date: string, k: { near: string | null; from: string; to: string }) =>
+  e.date === date && e.near === k.near && e.from === k.from && e.to === k.to;
+
+/**
+ * The memory after a look at a trip: one entry per (date, near, from, to),
+ * moved to the end of the list, then pruned (56 days, entries dated after
+ * today, seeded entries once five real ones exist, at most 120).
+ */
+export function recordLook(memory: readonly Entry[], look: Look, now: number, timeZone: string): Entry[] {
+  const keeps = TRIP.memoryShape === "nearAndEst";
+  const slot = { near: keeps ? look.near : null, from: look.from, to: look.to };
+  const est = keeps ? look.est : null;
+  const date = localDate(now, timeZone);
+  const p = localParts(now, timeZone);
+  const round = TRIP.roundToMinutes;
+  const at = Math.floor((p.hour * 60 + p.minute) / round) * round;
+
+  let boatAt: number | null = null;
+  if (look.boatAt !== null && localDate(look.boatAt, timeZone) === date) {
+    const b = localParts(look.boatAt, timeZone);
+    const whole = b.second === 0 && look.boatAt % 1000 === 0;
+    boatAt = Math.ceil((b.hour * 60 + b.minute + (whole ? 0 : 1)) / round) * round;
+  }
+
+  const replaces = look.picked ? (look.replaces ?? null) : null;
+  let list = memory.filter(
+    (e) => !(replaces !== null && !e.picked && sameSlot(e, date, replaces) && !sameSlot(e, date, slot)),
+  );
+  const stored = list.find((e) => sameSlot(e, date, slot));
+  list = list.filter((e) => e !== stored);
+  list.push(
+    stored
+      ? {
+          ...stored,
+          firstAt: Math.min(stored.firstAt, at),
+          lastAt: Math.max(stored.lastAt, at),
+          boatAt,
+          picked: stored.picked || look.picked,
+          guessed: stored.guessed && look.guessed && !look.picked,
+          // A null estimate never clears one; an equal one keeps the stored one.
+          est: est !== null && (stored.est === null || est.hi > stored.est.hi) ? est : stored.est,
+          seeded: false,
+        }
+      : {
+          date,
+          ...slot,
+          firstAt: at,
+          lastAt: at,
+          boatAt,
+          picked: look.picked,
+          guessed: look.guessed && !look.picked,
+          est,
+          seeded: false,
+        },
+  );
+
+  // Entries older than 56 days go, and so do entries dated after today (a wrong device clock).
+  list = list.filter((e) => {
+    const age = daysBetween(e.date, date);
+    return age >= 0 && age <= TRIP.scoreDays;
+  });
+  if (list.filter((e) => !e.seeded).length >= TRIP.seededGoAtRealEntries) list = list.filter((e) => !e.seeded);
+  while (list.length > TRIP.memoryMaxEntries) {
+    // The oldest goes first: by date, then list order.
+    let oldest = 0;
+    list.forEach((e, i) => {
+      if (e.date < (list[oldest]?.date ?? e.date)) oldest = i;
+    });
+    list.splice(oldest, 1);
+  }
+  return list;
+}
+
+/** `Forget my trips`: an empty memory (the platform clears the pick and the decision with it). */
+export const forgetTrips = (): Entry[] => [];
+
+// ─── The spoken announcement ───
+
+/**
+ * What a screen reader hears, once, when the trip changes on its own: `Now
+ * showing … to …, near you.` Null on the first draw and when FROM and TO are
+ * unchanged. Spoken only, with no times.
+ */
+export function tripAnnouncement(previous: TripChoice | null, next: TripChoice, catalog: TripCatalog): string | null {
+  if (!previous) return null;
+  if (previous.from === null || previous.to === null) return null;
+  if (next.from === null || next.to === null) return null;
+  if (previous.from === next.from && previous.to === next.to) return null;
+  const name = (id: string) => catalog.terminals.find((t) => t.id === id)?.name ?? id;
+  const near = next.caption === TRIP_CAPTIONS.near.caption ? ", near you" : "";
+  return `Now showing ${name(next.from)} to ${name(next.to)}${near}.`;
+}
+
+// ─── Setup ───
+
+/**
+ * Whether to show the ask, and whether location is on. `askedAt` is on this
+ * device only, so a restore asks again, once; the switch shows what's true,
+ * so a restored wish with no grant behaves as location off.
+ */
+export function setupState(args: { useLocation: boolean; askedAt: number | null; granted: boolean }): {
+  ask: boolean;
+  locationOn: boolean;
+} {
+  return { ask: args.askedAt === null, locationOn: args.useLocation && args.granted };
+}
