@@ -1,7 +1,11 @@
 // Where the rider is, once (docs/domain/travel-time.md, "Opt-in and
 // permissions" and "Lookup: fix → band", Input). A one-shot fix from the
-// platform LocationManager, never continuous updates, never in the background,
-// never from Play services. android.location.Location never leaves this file:
+// platform LocationManager, never from Play services. The one exception to
+// "never continuous, never in the background" (owner decision 2026-12-06,
+// docs/domain/live-activity.md "Layer 2"): continuous updates during a
+// WhenBoat trip the rider started with On my way, while the trip's location
+// foreground service runs (live/TripService.kt), until the gate stops it.
+// android.location.Location never leaves this file:
 // the adapter turns it into the engine's Fix (integer microdegrees, stamped
 // through the injected clock) and drops it.
 package dev.whenboat.app.here
@@ -17,7 +21,9 @@ import android.os.Build
 import android.os.CancellationSignal
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationCompat
+import androidx.core.location.LocationListenerCompat
 import androidx.core.location.LocationManagerCompat
+import androidx.core.location.LocationRequestCompat
 import androidx.core.util.Consumer
 import dev.whenboat.core.engine.Fix
 import dev.whenboat.core.engine.TravelMode
@@ -243,4 +249,86 @@ class AndroidLocationSource(
                 if (cont.isActive) cont.resume(null)
             }
         }
+}
+
+/** A fix every 15 s on a trip (UNVERIFIED tuning, owner decision 18); the engine looks at most every 20 s. */
+private const val TRIP_INTERVAL_MILLIS = 15_000L
+
+/** Continuous fixes during a trip, behind an interface so tests and the demo never reach the OS. */
+fun interface LocationUpdates {
+    /**
+     * Starts updates for [mode]: each reading goes to [onFix] as the engine's
+     * Fix (or null for a reading with no accuracy). Returns what stops them,
+     * or null when none could start (no precise grant, no provider).
+     */
+    fun start(
+        mode: TravelMode,
+        now: () -> Instant,
+        onFix: (Fix?) -> Unit,
+    ): AutoCloseable?
+}
+
+/**
+ * The platform's updates for a trip: `LocationManagerCompat.requestLocationUpdates`,
+ * the walk's or the drive's provider and quality as for one fix, and no minimum
+ * distance, so fixes (which run the gate) keep coming while the rider stands still.
+ * Each reading is turned into the engine's Fix where it arrives and dropped.
+ */
+class AndroidLocationUpdates(
+    private val context: Context,
+    private val elapsedMillis: () -> Long,
+) : LocationUpdates {
+    private val direct = Executor { it.run() }
+
+    @SuppressLint("MissingPermission") // Precise access is checked just before; a revoke in between is caught.
+    @Suppress("ReturnCount") // No grant, no provider, or refused: no updates.
+    override fun start(
+        mode: TravelMode,
+        now: () -> Instant,
+        onFix: (Fix?) -> Unit,
+    ): AutoCloseable? {
+        val lm =
+            context.getSystemService(LocationManager::class.java)?.takeIf {
+                AndroidLocationAccess(context).access() == LocationAccess.Precise
+            } ?: return null
+        val provider =
+            chooseProvider(mode) { p ->
+                LocationManagerCompat.hasProvider(lm, p) && runCatching { lm.isProviderEnabled(p) }.getOrDefault(false)
+            }
+                ?: return null
+        val listener =
+            LocationListenerCompat { location: Location ->
+                onFix(
+                    fixOf(
+                        location.latitude,
+                        location.longitude,
+                        location.accuracy.takeIf { location.hasAccuracy() },
+                        location.speed.takeIf { location.hasSpeed() },
+                        elapsedMillis() - LocationCompat.getElapsedRealtimeMillis(location),
+                        now(),
+                    ),
+                )
+            }
+        val quality =
+            if (mode ==
+                TravelMode.Drive
+            ) {
+                LocationRequestCompat.QUALITY_BALANCED_POWER_ACCURACY
+            } else {
+                LocationRequestCompat.QUALITY_HIGH_ACCURACY
+            }
+        val request =
+            LocationRequestCompat
+                .Builder(TRIP_INTERVAL_MILLIS)
+                .setQuality(quality)
+                .setMinUpdateDistanceMeters(0f)
+                .build()
+        return try {
+            LocationManagerCompat.requestLocationUpdates(lm, provider, request, direct, listener)
+            AutoCloseable { LocationManagerCompat.removeUpdates(lm, listener) }
+        } catch (_: SecurityException) {
+            // Revoked between the check and the call: no updates. Nothing is logged.
+            null
+        }
+    }
 }

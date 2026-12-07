@@ -81,7 +81,7 @@ class WoodstockSurfacesTest {
     }
 
     @Test
-    fun itHasNoShortcutsNoTileAndNoLiveUpdatePermission() {
+    fun itHasNoShortcutsNoTileAndNoTripService() {
         val activity = pm.getActivityInfo(ComponentName(app, MainActivity::class.java), PackageManager.GET_META_DATA)
         assertNull(activity.metaData?.getInt("android.app.shortcuts")?.takeIf { it != 0 }, "app shortcuts")
         val tiles = pm.queryIntentServices(Intent(TileService.ACTION_QS_TILE).setPackage(app.packageName), 0)
@@ -92,20 +92,29 @@ class WoodstockSurfacesTest {
                 .requestedPermissions
                 .orEmpty()
                 .toList()
-        assertTrue("android.permission.POST_PROMOTED_NOTIFICATIONS" !in requested, "the Live Update permission")
+        // Show on Lock Screen (decision 13a) is a Live Update; On my way with location is Later (13b).
+        assertTrue("android.permission.POST_PROMOTED_NOTIFICATIONS" in requested, "the Live Update permission")
+        assertTrue("android.permission.FOREGROUND_SERVICE_LOCATION" !in requested, "a location foreground service")
+        assertTrue("android.permission.FOREGROUND_SERVICE" !in requested, "a foreground service")
+        val services = pm.getPackageInfo(app.packageName, PackageManager.GET_SERVICES).services.orEmpty()
+        assertTrue(services.none { it.name.endsWith("TripService") }, "the trip's location service")
+        val aliases = pm.getPackageInfo(app.packageName, PackageManager.GET_ACTIVITIES).activities.orEmpty()
+        assertTrue(aliases.none { it.name.endsWith("OnMyWay") }, "On my way")
         assertTrue("android.permission.POST_NOTIFICATIONS" in requested)
         assertTrue("android.permission.SCHEDULE_EXACT_ALARM" in requested)
     }
 
     @Test
-    fun itHasTheLeaveAlertChannelsWithTheHornAndNoCountdownOrHeadsUp() {
+    fun itHasTheLeaveAlertChannelsAndTheCountdownButNoHeadsUpOrTrip() {
         Channels.ensure(app)
         val nm = app.getSystemService(NotificationManager::class.java)
         val horn = assertNotNull(nm.getNotificationChannel(Channels.LEAVE_HORN))
         assertEquals(Channels.hornUri(app), horn.sound)
         assertNotNull(nm.getNotificationChannel(Channels.LEAVE_QUIET))
-        assertNull(nm.getNotificationChannel(Channels.COUNTDOWN))
+        // The next shuttle on the Lock Screen (decision 13a); no heads-up, no On my way.
+        assertNotNull(nm.getNotificationChannel(Channels.COUNTDOWN))
         assertNull(nm.getNotificationChannel(Channels.HEADS_UP))
+        assertNull(nm.getNotificationChannel(Channels.ON_MY_WAY))
     }
 
     /** Runs the main thread until [done], as Android would between frames. */

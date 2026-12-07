@@ -69,6 +69,7 @@ fun ReminderSheet(
     onArm: () -> Unit,
     onRemove: (String) -> Unit,
     onPickAlternative: (String) -> Unit,
+    live: LiveSheetActions = LiveSheetActions(),
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -90,7 +91,7 @@ fun ReminderSheet(
         ) {
             Box(Modifier.size(width = 32.dp, height = 4.dp).background(WB.colors.rule, WB.shapes.circle))
         }
-        ReminderSheetContent(view, onEdit, onArm, onRemove, onPickAlternative)
+        ReminderSheetContent(view, onEdit, onArm, onRemove, onPickAlternative, live)
     }
 }
 
@@ -101,6 +102,7 @@ fun ReminderSheetContent(
     onArm: () -> Unit,
     onRemove: (String) -> Unit,
     onPickAlternative: (String) -> Unit,
+    live: LiveSheetActions = LiveSheetActions(),
 ) {
     val context = LocalContext.current
     val st = view.state
@@ -194,6 +196,15 @@ fun ReminderSheetContent(
             )
         }
         view.existing?.let { r -> TextLink(stringResource(R.string.remove_reminder), { onRemove(r.key) }, Modifier.padding(top = 4.dp)) }
+        // The countdown on its own (no alert needed), and On my way: labels, not engine strings.
+        view.live?.takeIf { armed }?.let { offer ->
+            if (offer.showing) {
+                TextLink(stringResource(R.string.remove_from_lock_screen), live.onRemove)
+            } else {
+                TextLink(stringResource(R.string.show_on_lock_screen), live.onShow)
+            }
+        }
+        if (view.live?.onMyWay == true) TextLink(stringResource(R.string.on_my_way), live.onMyWay)
         if (view.alternatives.isNotEmpty() && !armed) {
             Text(stringResource(R.string.pick_another), Modifier.padding(top = 16.dp), style = WB.type.footnote, color = WB.colors.ink2)
             view.alternatives.forEach { (id, label) -> TextLink(label.forWrapping(), { onPickAlternative(id) }) }

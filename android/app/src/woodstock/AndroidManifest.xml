@@ -9,14 +9,19 @@
     intents (woodstock://… data, DeepLink.sailingLink / boardLink);
   - the app shortcuts (res/xml/shortcuts.xml targets com.whenboat.app);
   - the Quick Settings tile;
-  - the Live Update permission (the live countdown isn't in Woodstock v1).
+  - On my way: the trip's location foreground service, its permissions, its
+    receiver and the alias (Woodstock trips with location are Later, decision
+    13b). The countdown's Live Update stays (Show on Lock Screen, 13a).
   The label is @string/app_name, "Woodstock" in this flavor.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission
-        android:name="android.permission.POST_PROMOTED_NOTIFICATIONS"
+        android:name="android.permission.FOREGROUND_SERVICE"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE_LOCATION"
         tools:node="remove" />
 
     <application>
@@ -37,6 +42,18 @@
 
         <service
             android:name=".tile.LeaveTileService"
+            tools:node="remove" />
+
+        <activity-alias
+            android:name=".OnMyWay"
+            tools:node="remove" />
+
+        <receiver
+            android:name=".live.TripReceiver"
+            tools:node="remove" />
+
+        <service
+            android:name=".live.TripService"
             tools:node="remove" />
     </application>
 </manifest>

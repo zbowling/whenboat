@@ -12,9 +12,9 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <!-- Re-arms leave alerts and widget refreshes after a reboot. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Android 16+: lets the leave countdown be promoted to a Live Update (status-bar
-         chip). Normal permission, granted at install; riders can turn Live Updates
-         off per app. Ignored by older versions. -->
+    <!-- Android 16+: lets the leave countdown (and an On my way trip) be promoted to a Live
+         Update (status-bar chip). Normal permission, granted at install; riders can turn
+         Live Updates off per app. Ignored by older versions. -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <!-- `Estimate from my location` (docs/domain/travel-time.md, "Opt-in and permissions"):
          optional and off by default, asked only from that Settings switch, never at launch.
@@ -24,10 +24,17 @@
          estimate is a walk or a drive to one terminal: approximate location (about 3 km²)
          always fails the 300 m walking radius and gives no estimate, which Settings says
          ("Precise Location is off"). Play's precise-location declaration:
-         docs/release/store-worksheet.md. Never ACCESS_BACKGROUND_LOCATION, and no location
-         foreground service. -->
+         docs/release/store-worksheet.md. Never ACCESS_BACKGROUND_LOCATION. The one location
+         foreground service (below) runs only during a WhenBoat trip the rider started with
+         On my way (owner decision 2026-12-06, docs/domain/live-activity.md "Layer 2"). -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- On my way (WhenBoat; owner decision 2026-12-06): the trip's `location` foreground
+         service, started from the visible app after the rider's tap, ending at the gate
+         (departure, 90 minutes, arrival, the switch or grant going, exact alarms withdrawn,
+         the notification gone). Woodstock's manifest removes both. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <!-- Location is optional: the app is offered to devices without GPS or network location. -->
     <uses-feature
         android:name="android.hardware.location.gps"
@@ -80,9 +87,27 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
+        <!-- On my way from a notification action (the countdown's, the leave alert's): an explicit,
+             immutable intent to this alias, which no other app can name. A link (ACTION_VIEW)
+             never starts a trip. -->
+        <activity-alias
+            android:name=".OnMyWay"
+            android:exported="false"
+            android:targetActivity=".MainActivity" />
+
         <receiver
             android:name=".reminders.ReminderReceiver"
             android:exported="false" />
+
+        <!-- The trip's Stop, its swipe-away and its looks (its own PendingIntents only). -->
+        <receiver
+            android:name=".live.TripReceiver"
+            android:exported="false" />
+
+        <service
+            android:name=".live.TripService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
 
         <!-- Only protected system broadcasts, which other apps cannot send. -->
         <receiver

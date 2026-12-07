@@ -20,8 +20,8 @@ snapshot, API and shared code paths.
   (title/ferry, live-countdown text: `liveCountdownText`, the one the app
   shows, is the one the `live` fixtures pin), Live (`liveContent`: the
   Live Activity and live update's content object for the countdown and On
-  my way, pinned by `live/cases.json` in `LiveFixtureTest`; engine only, no
-  app code uses it yet), Speech (spokenAnswer,
+  my way, pinned by `live/cases.json` in `LiveFixtureTest`; the app's countdown
+  and On my way read it, `liveCountdownText` is no longer used), Speech (spokenAnswer,
   spokenGlance: every time with its day period), AnswerParts (the main
   screen's row status, the footnote's segments: `Answer.rows`,
   `Answer.footnote`, `Answer.spoken`, which the UI renders unchanged),
@@ -42,7 +42,11 @@ snapshot, API and shared code paths.
   windows from the bundled travel table, read whatever the location switch
   says and put on every plan through `UiInputs.driver`; provisional,
   `../docs/platforms/android.md` "Driver defaults"), `settings/` (DataStore + schema migrations), `reminders/`
-  (alarms, channels, receivers, heads-up, `LiveUpdate` countdown), `widget/`
+  (alarms, channels, receivers, heads-up; the live countdown: `LiveUpdate`,
+  `LiveNotification` (the engine's content → the notification, the
+  exact-alarm rule), `LiveSession` (its one session file)), `live/` (On my
+  way: `LiveTrips` the trip in memory, `TripGate`, `TripService` the
+  `location` foreground service, `TripReceiver`; WhenBoat only), `widget/`
   (RemoteViews), `tile/` (Quick Settings), `shortcuts/` (+ `res/xml/shortcuts.xml`),
   `telemetry/` (off in v1), `ui/` (pure models `*Model.kt`/`WidgetUiState.kt`, screens),
   `ui/theme/WhenBoatTheme.kt` (the ONLY place for colours, type and shapes;
@@ -68,7 +72,7 @@ snapshot, API and shared code paths.
   (`src/woodstock/res`) rename the app, give the widget its always-dark
   `widget_*` colours, and the generated icons (`make assets`, never edit).
   `src/woodstock/AndroidManifest.xml` removes the whenboat:// link
-  filter (no flavor claims an https link in v1), the shortcuts, the QS tile and the Live Update permission.
+  filter (no flavor claims an https link in v1), the shortcuts, the QS tile and On my way (the trip's service, its permissions, receiver and alias).
 - Fixtures: `../service/fixtures` (read by relative path; never edit them).
 - The answer panel's foot is the motion track (DRAFT spec, both flavors):
   `ui/TrackModel.kt` (pure: `TrackUi`, the wave, `footTarget`,
@@ -149,7 +153,9 @@ advisory banner").
   Dock labels (`Alameda Landing`, `Jack London Square`) are never in engine
   strings. It claims no link scheme or host (its own links are explicit
   `woodstock://` intents), and has no commutes, heads-up, shortcuts, tile or
-  live countdown (their channels aren't created).
+  On my way (their channels aren't created). Its countdown is `Show on Lock
+  Screen` under the answer (decision 13a): the next shuttle and the one
+  after; its alerts don't start one.
 - Woodstock shows only the shuttle. Every pair passes `BrowseRoute.inProduct`
   (`RouteModel.kt`, from `variantRoutes`): `resolveRoute`, `defaultPair` (none
   rather than another route), `AppViewModel.setBrowse`, board and sailing
@@ -175,10 +181,20 @@ advisory banner").
   every notification tap opens its sailing without entering browsing mode.
 - Widgets and the tile show absolute leave-by ("Leave 5:00"), never a
   countdown. Glance surfaces show the mark, not the app name.
-- The live countdown's text and chronometer target are `:core
-  liveCountdownText`: the `live`-fixture line for the alert's sailing on
-  `boardFor(r)` with its saved minutes, never later than the alert; the stored
-  alert only when the board doesn't list the sailing.
+- The live countdown and On my way (`../docs/domain/live-activity.md`,
+  "Android: Live Update"; `../docs/platforms/android.md` "Live countdown"):
+  every word is `:core liveContent`'s, mapped by `LiveNotification.parts`
+  (the page's table); the system draws only the chronometer and the bar.
+  Without exact alarms nothing is posted whose truth ends before `endAt` (the
+  engine's fallback instead; `LiveNotificationTest` walks every post). The
+  countdown's `follow` is one file under `noBackupFilesDir`, never with a
+  `cannot` roll or anything else from location. The horn takes the
+  countdown's place and gains `On my way`; dismissed, the countdown comes
+  back. A trip starts only from a tap in the visible app (the sheet, or the
+  non-exported `.OnMyWay` alias from a notification action), never a link
+  (`LiveTripSourceTest`); its location runs only in `TripService` while the
+  gate (`TripGate`) holds, and nothing restores a trip with location after
+  the process ends. Not yet run on a device or emulator.
 - A row time never describes another day's boat without its day: main rows
   show `:core rowDay` under the time (labels fixture `rowDays`), timetable
   rows after midnight `:core dayLabel`, as on the web.
@@ -245,7 +261,9 @@ advisory banner").
   and description are shown verbatim.
 - The live countdown, the leave alert and the cancellation notice share one
   notification id per reminder (`ArmedReminder.notificationId`, stable across
-  re-keys and re-arms); the countdown alone has the tag `countdown`.
+  re-keys and re-arms); the countdown alone has the tag `countdown` (a
+  countdown with no alert has its own id). A trip has its own id
+  (`LiveTrips.NOTIFICATION_ID`, null tag).
   The alert and notice cancel the countdown before posting, and refreshes only
   cancel (`countdown`, id), so a refresh working from a stale
   `activeNotifications` can never remove a queued alert.
@@ -256,8 +274,8 @@ advisory banner").
   a `FocusRequester` that `ReturnFocus` (driven by `Navigator.returnedFrom`)
   focuses on the way back; keyboard and D-pad only, as Compose keeps touch
   mode focus off buttons. Spoken counts use plurals ("1 minute").
-- Channels `leave_alerts`, `leave_alerts_quiet`, `heads_up`, `leave_countdown`
-  are created once, never deleted or recreated.
+- Channels `leave_alerts`, `leave_alerts_quiet`, `heads_up`, `leave_countdown`,
+  `on_my_way` are created once, never deleted or recreated.
 - `res/xml/shortcuts.xml` hard-codes `targetPackage="com.whenboat.app"`
   (resources can't use placeholders); `GlanceSurfacesTest` fails if it and
   `whenboat.applicationId` disagree.
@@ -287,9 +305,11 @@ advisory banner").
 - Location (`../docs/domain/travel-time.md`; `here/`, `ui/HereController.kt`,
   `ui/HereModel.kt`, `ui/LocationSettings.kt`): opt-in (`estimateFromLocation`,
   off; settings v5), coarse + fine asked only from that switch, never
-  background, no Play services. One-shot fixes only while the activity is
-  visible (`LocationSource`; `AndroidLocationSource` is the only file that
-  sees `android.location.Location`). Fix, bands and hold live in
+  `ACCESS_BACKGROUND_LOCATION`, no Play services. One-shot fixes only while
+  the activity is visible (`LocationSource`), except during an On my way
+  trip (owner decision 2026-12-06): `AndroidLocationUpdates` inside
+  `TripService` until the gate stops it. `here/LocationSource.kt` is the only
+  file that sees `android.location.Location`. Fix, bands and hold live in
   `AppGraph.here` memory only: never in SavedStateHandle, rememberSaveable,
   DataStore, files, logs or a saved sheet (`HerePrivacyTest`). Only the main
   screen and the reminder sheet (and the tile's and `Remind me`'s choice of

@@ -12,8 +12,8 @@ product flavor: see [Woodstock by WhenBoat](#woodstock-by-whenboat-the-woodstock
 
 | Module | Contents |
 |---|---|
-| `:core` (Kotlin/JVM) | Contract models (kotlinx.serialization, field-for-field with `service/contracts/openapi.yaml`); the leave-time engine: `computeAnswer`, `nextTextChange`, `chooseDirection`, `directionCaption`, `validateCommute`, `planReminder`, `walkEstimate`/`accessTotal`, `buildBoard`/`cachedRange` (per-pair date status), `reconcile` (an armed reminder against new data, re-keying a renamed trip), `deliver` (an alert the OS hands over, maybe late), `dateLine`/`alternativeLabel`/`rowDay` (empty timetable dates, offered sailings, another day's row), `selectAdvisories`/`pairRouteIds`/`advisoryDismissKey` (the advisory banner), plus `glanceText` (title and ferry) / `glanceNextChange` (widgets, tile, heads-up), `liveCountdownText`/`liveUpdateStartsAt` (the live countdown) and `spokenAnswer`/`spokenGlance` (TalkBack, every time with its day period). The answer also carries the main screen's row status (`Answer.rows`: words as shown and heard), the footnote's segments (`Answer.footnote`, with an operator placeholder each surface fills in through `footnoteLine`) and the spoken answer (`Answer.spoken`). Travel time from where you are: `travelBand` (fix → band from the travel table), `bandLabel`, `holdBasis`, `nearDeparture`, `sheetAccessMinutes`/`remindTarget`/`sheetCannotLine`, and `computeAnswer(…, here)`; `Fix`, `Band`, `Held` and `Here` print redacted ([From where you are](#from-where-you-are-location)). Instants via `java.time`; display strings are built by hand so they match the web and Apple ports byte for byte. |
-| `:app` | Compose UI, data sync, reminders and the live countdown, widget, Quick Settings tile, app shortcuts, location (`here/`: the one-shot provider, the bundled travel table, the in-memory session; [From where you are](#from-where-you-are-location)), the route counter (off in v1: [Telemetry](#telemetry)). |
+| `:core` (Kotlin/JVM) | Contract models (kotlinx.serialization, field-for-field with `service/contracts/openapi.yaml`); the leave-time engine: `computeAnswer`, `nextTextChange`, `chooseDirection`, `directionCaption`, `validateCommute`, `planReminder`, `walkEstimate`/`accessTotal`, `buildBoard`/`cachedRange` (per-pair date status), `reconcile` (an armed reminder against new data, re-keying a renamed trip), `deliver` (an alert the OS hands over, maybe late), `dateLine`/`alternativeLabel`/`rowDay` (empty timetable dates, offered sailings, another day's row), `selectAdvisories`/`pairRouteIds`/`advisoryDismissKey` (the advisory banner), plus `glanceText` (title and ferry) / `glanceNextChange` (widgets, tile, heads-up), `liveContent` (the live countdown and On my way: every word, `follow`, the fallback, `nextChangeAt`; `liveUpdateStartsAt` the alert's start horizon; `liveCountdownText` is no longer used by the app) and `spokenAnswer`/`spokenGlance` (TalkBack, every time with its day period). The answer also carries the main screen's row status (`Answer.rows`: words as shown and heard), the footnote's segments (`Answer.footnote`, with an operator placeholder each surface fills in through `footnoteLine`) and the spoken answer (`Answer.spoken`). Travel time from where you are: `travelBand` (fix → band from the travel table), `bandLabel`, `holdBasis`, `nearDeparture`, `sheetAccessMinutes`/`remindTarget`/`sheetCannotLine`, and `computeAnswer(…, here)`; `Fix`, `Band`, `Held` and `Here` print redacted ([From where you are](#from-where-you-are-location)). Instants via `java.time`; display strings are built by hand so they match the web and Apple ports byte for byte. |
+| `:app` | Compose UI, data sync, reminders and the live countdown (`reminders/LiveUpdate.kt`, `LiveNotification.kt`, `LiveSession.kt`), On my way (`live/`: the trip, its gate and its location service), widget, Quick Settings tile, app shortcuts, location (`here/`: the one-shot provider, the bundled travel table, the in-memory session; [From where you are](#from-where-you-are-location)), the route counter (off in v1: [Telemetry](#telemetry)). |
 
 `AppGraph` wires everything by hand (no DI framework). A **profile** bundles a
 timetable source, a settings store, a reminder store, a clock and an advisory
@@ -664,7 +664,8 @@ rider's changes stick.
 | `leave_alerts` | Leave alerts | HIGH | `android.resource://<pkg>/raw/whenboat_horn`, USAGE_NOTIFICATION |
 | `leave_alerts_quiet` | Leave alerts (quiet) | HIGH | none (vibration on); also carries cancellation notices |
 | `heads_up` | Heads-up | LOW | none |
-| `leave_countdown` | Leave countdown | DEFAULT | none, no vibration, no badge; the ongoing countdown (DEFAULT keeps its status-bar icon and its eligibility for promotion) |
+| `leave_countdown` | Leave countdown | DEFAULT | none, no vibration, no badge; the ongoing countdown (DEFAULT keeps its status-bar icon and its eligibility for promotion). Both products since 2026-12-07 (Woodstock's Show on Lock Screen) |
+| `on_my_way` | On my way | HIGH | default sound and vibration, no badge; WhenBoat only. Every trip post is silent and alert-once except the one `cannot` alert per trip |
 
 Settings has one "Notification settings" row (the app's page, listing every
 channel) and "Preview boat horn", which plays the bundled sound only on a
@@ -857,59 +858,158 @@ editor, with the mark (`ic_stat_whenboat`) as its icon.
 
 ### Live countdown (Live Update)
 
-`reminders/LiveUpdate.kt`. While a leave alert is set, one ongoing, silent
-notification on the `leave_countdown` channel:
+Built 2026-12-07 from [live-activity.md](../domain/live-activity.md)'s
+"Android: Live Update" section. Every word on these notifications is `:core
+liveContent`'s (pinned by `service/fixtures/live/cases.json`); the system
+draws only the chronometer's digits and the `ProgressStyle` bar. Not yet run
+on an emulator or a device: what's below is checked by JVM and Robolectric
+tests (the notification drawn with Android 16's own templates), not on
+hardware. The chip, promotion and the Lock Screen are UNVERIFIED.
 
-- **Title** `Leave by 5:00 · 5:20 ferry`, **text** `San Francisco → Alameda
-  Seaplane` (the Lock Screen layout of the iOS Live Activity), and a **system
-  chronometer counting down to leave-by** (`setUsesChronometer` +
-  `setChronometerCountDown`, `when` = leave-by). The app never redraws it per
-  minute. The text and the chronometer come from `:core liveCountdownText`:
-  the per-sailing line the `live` glance fixtures pin, for the alert's sailing
-  on a board built from the cached timetable and realtime (`boardFor`, the
-  board reconcile reads) with the alert's saved minutes, and a leave-by never
-  later than the alert itself. So a fresh 5:17 estimate shows `Leave by 4:57`
-  even before reconcile has moved the alert (or when AlarmManager refused the
-  move), and once the alert is at 4:57 the countdown stays at 4:57 after the
-  estimate clears, like the alert. With no board for the sailing (missing data
-  is not a cancellation) it shows the stored alert. `GlanceFixtureTest` runs
-  every `live` case through this function too.
-- **Android 16:** `ProgressStyle` draws the route line in the design's style:
-  hollow FROM dot, filled TO dot, a `blue` segment, and the boat
-  (`widget_mark`) waiting at the start. It's the route, not a timer, so it
-  never claims progress it can't update. The notification asks to be promoted
-  (`setRequestPromotedOngoing`, `POST_PROMOTED_NOTIFICATIONS`). Where Android
-  promotes it, the status bar shows a chip with the mark and the countdown,
-  never the app name, and it sits at the top of the shade and on the Lock
-  Screen.
-- **Android 10–15:** the same ongoing notification and chronometer without
-  the style.
-- **Starts** when the alert is set, or 3 hours before leave-by for a later
-  alert (`liveUpdateStartsAt`, the horizon after which the headline stops
-  counting down), via a non-waking, inexact `AlarmManager.RTC` alarm. Only the
-  soonest alert gets a countdown.
-- **Ends** at departure (`setTimeoutAfter`), when the rider removes the alert,
-  on Reset, and when the horn alert or a cancellation notice takes its place.
-  Those use the reminder's notification id (kept when a renamed trip re-keys
-  it) without the countdown's tag
-  (`countdown`) and remove the countdown just before they post, so the rider
-  sees one notification at a time: at leave-by `Time to leave for the ferry`
-  takes the countdown's place, and a cancelled sailing's `Reminder removed`
-  notice does the same. Refreshes only ever cancel the countdown's own (tag,
-  id). NotificationManager queues posts, so a refresh right after an alert can
-  still list the old countdown; before the tag, cancelling that id removed the
-  queued alert (an alert lost when two came due at once). Now that cancel can
-  only reach the countdown.
-- `VISIBILITY_PUBLIC`: a leave time isn't private, so a Lock Screen that
-  hides sensitive content still shows the countdown.
-- It's refreshed through `AppGraph.afterDataChange` (data, settings, boot,
-  clock and package updates), after an alert is set or removed, and after each
-  alert fires (so the next alert's countdown can start).
-- Tapping it opens that sailing (`whenboat://sailing/{id}`), like the alert.
-- The demo's clock is pinned, so the chronometer's target is shifted onto the
-  device clock (`AppGraph.refreshLiveUpdate`). Its subtext is `Demo timetable`.
-- Riders can turn it off per app (Android's Live Updates switch) or silence the
-  channel; Settings → Leave alerts links to "Leave countdown in notifications".
+**Layer 1, the countdown** (`reminders/LiveUpdate.kt`, typed only):
+
+- **Starts** when a leave alert is armed (WhenBoat; 3 hours before leave-by
+  for a later one, as before), or from **Show on Lock Screen** with no alert
+  (owner decision 16): a link in the reminder sheet (`Remove from Lock Screen`
+  once it shows), for a boat leaving within 8 hours, as on iOS. Woodstock:
+  **Show on Lock Screen** under the answer starts it for the next shuttle
+  (decision 13a); Woodstock's alerts don't start one.
+- **One session** (`reminders/LiveSession.kt`): the boat it follows, its
+  minutes and margin, and the engine's `follow` (the floors and the latched
+  rolls). iOS keeps `follow` in the activity's content; Android writes it to
+  one small file under `noBackupFilesDir` (`live-countdown.json`, the demo's
+  `demo-live-countdown.json`), deleted when the countdown ends. Nothing
+  derived from location is ever in it: a `cannot` roll (and every roll after
+  it) is dropped before it's written, and a trip with location writes nothing
+  but `onTrip`.
+- **What it shows**, per the page's table (`reminders/LiveNotification.kt`,
+  pure `LiveParts`): title = the headline, else `lines[0]`; text = the
+  arrival (unless `lines[1]` gives the same one) and the one remaining line
+  (`lines[0]` under a headline, else `lines[1]`), timed lines in their plain
+  form (Android draws one chronometer); subText = the tags, then the big
+  row's lead (`Leave in`, `You have`, `Departs in`), or, under a headline,
+  the timed line's own lead to the same instant (`9:05 ferry departs in`), so
+  the digits never stand alone like a clock time; `when` + a counting-down
+  chronometer to the big row's target, else the compact timer's;
+  `setShortCriticalText("Now")` in `leaveNow`; `setTimeoutAfter` at `endAt`
+  (final content: `dismissAt`); ongoing and `setRequestPromotedOngoing`
+  except final content; `setLocalOnly(true)` (owner decision 16: kept off
+  watches); `On my way` as its action when the engine offers it (WhenBoat).
+- **The bar** (Android 16): `ProgressStyle` segments `start → marks → end`
+  in whole minutes (each at least 1, sorted, more than 10 collapse into
+  one), the marks (`leaveBy`, `beThereBy`, Woodstock's `next`) as up to 4
+  points strictly inside, the fill at the post instant, the boat
+  (`widget_mark`) as the tracker on the countdown only, and the TO dot at the
+  end. Android 10–15: no style (unchanged `SDK_INT ≥ 36` guard).
+- **The next-boat switch, cancellations, the last boat, re-keying, missing
+  data** are the engine's: at last call it follows the next boat with
+  `Past your leave time for the 5:20 ferry` (Woodstock: no note); `keep`
+  leaves the last post as it is (missing data is not a cancellation);
+  `end` with content posts final content (non-ongoing, no chip, no bar) until
+  `dismissAt`; `end` with none cancels at once.
+- **The horn** at leave-by still takes the countdown's place (same id, no
+  tag; it removes every countdown before it posts), and gains `On my way`.
+  While it shows, a look never brings the countdown back over it; its delete
+  intent (dismissed) and the app opening bring the countdown back following
+  the boat the engine names. An alert removed (or cancelled) before it
+  sounded ends its countdown; after it sounded the countdown carries on.
+- **Exact alarms.** Each post schedules its next look at the earlier of its
+  `staleAt` and `nextChangeAt` with `setExact(RTC)` (non-waking) when exact
+  alarms are allowed. Without them it never posts content whose truth ends
+  before `endAt`: it posts the engine's `fallback` (`Departs in`, no
+  arrival, no `Leave in` or `Leave now`) and looks again inexactly at
+  `nextChangeAt`. `LiveNotificationTest` walks every post along the demo's
+  evening (four plans, countdown and trip, both alarm states) and checks
+  that each lasts until `endAt` or has an exact look at its `staleAt`. The
+  demo's pinned clock never moves, so it schedules nothing.
+- **Ends** with final content, when the rider removes the alert, swipes the
+  countdown away (its delete intent: it stays ended until its boat leaves,
+  so the alert that started it doesn't start it again), `Remove from Lock
+  Screen`, on Reset or leaving the demo, and by itself at `endAt`.
+- **Small icon:** `ic_stat_whenboat` for every glyph. The page's buoy and
+  dock status icons come from `make assets` (`web/brand/`), not made yet:
+  `LiveNotification.smallIcon` is the one place to switch them in.
+
+**Layer 2, On my way** (`live/`, WhenBoat only; owner decision 2026-12-06):
+
+- **Starts** only from a tap in the visible app: the reminder sheet's `On my
+  way` link (when the engine offers it), or the `On my way` action on the
+  countdown or the horn alert, an explicit, immutable intent to the
+  non-exported activity alias `.OnMyWay` (which no other app can name;
+  `MainActivity` handles it only for that component). A link never starts a
+  trip (`LiveTripSourceTest`).
+- **The trip** (`live/LiveTrips.kt`) lives in process memory: its follow,
+  the bands, the pending "can't" (`memory`). It cancels the countdown and
+  posts its own notification (null tag, id `LiveTrips.NOTIFICATION_ID`) on
+  the `on_my_way` channel (IMPORTANCE_HIGH, every post silent and
+  alert-once except the one `cannot` post per trip), `VISIBILITY_PRIVATE`
+  with the fallback as its `publicVersion` (a Lock Screen that hides
+  sensitive content never shows a claim), `Stop` as its action, and no
+  tracker on the bar (the boat is the destination).
+- **With location** only when every gate condition already holds (the
+  switch on, a precise grant, walk or drive, exact alarms allowed,
+  notifications on); `auto` and `other` getting-there modes start a trip
+  without location (never a guess). `ContextCompat.startForegroundService`
+  from the visible app starts `live/TripService.kt` (type `location`,
+  `START_NOT_STICKY`, `setForegroundServiceBehavior(IMMEDIATE)`), and only
+  once it's in the foreground do the platform's updates start
+  (`here/LocationSource.kt` `AndroidLocationUpdates`:
+  `LocationManagerCompat.requestLocationUpdates`, every 15 s, high accuracy
+  on a walk and balanced on a drive, no minimum distance, no Play services;
+  `android.location.Location` still never leaves that file). The demo never
+  reaches the OS: it polls its injected fix every 20 s.
+- **Each fix:** the gate (`live/TripGate.kt`, pure) first, then at most one
+  evaluation per 20 s: `travelBand` and `paceBand` for the from-terminal
+  (and the to-terminal, the other-end rule) → `LiveBand` (`floorMinutes`,
+  `precise`, `agrees`) → `liveContent` with that `here`. It reposts when
+  any field changes (which renews a claim's `staleAt` with a newer band), the
+  bar's minute moves, or the engine sets `alert`. When the engine says
+  `stopLocation` (arrived, a last-boat `cannot`, the cap), location stops
+  and the last band keeps backing its claim until it expires.
+- **The gate** runs before every fix and on every look: the trip
+  notification posted, its channel not blocked, notifications on, located
+  and not stopped, before `P`, under 90 minutes, the switch on, a precise
+  grant, exact alarms. A lost notification ends the trip; anything else
+  stops location (`STOP_FOREGROUND_DETACH`) and the trip goes on without it.
+  While the service runs, the screen coming on and a channel or app block
+  change make it look again. Looks are `setExactAndAllowWhileIdle
+  (ELAPSED_REALTIME_WAKEUP)` at the earlier of the post's next look and `P`.
+- **After the process ends** nothing restores a trip with location (the
+  plain countdown comes back). A trip started without location is noted in
+  the countdown's session (only the instant On my way was tapped), so a look
+  after a process death shows it again.
+- **Ends** with final content at departure, at once on a late look, on
+  `Stop` or a swipe (it stays ended: the countdown for that boat doesn't come
+  back), on Reset and when leaving the demo.
+
+**Woodstock** (13a): the countdown only, with `Show on Lock Screen` under
+the answer (not on a no-service day). The next shuttle and the one after;
+missing one moves on calmly with no note and no old-boat line; the fainter
+next boat is one of the bar's points; no `On my way`, no trip channel, no
+location service (its manifest removes the service, its permissions, its
+receiver and the alias, and puts `POST_PROMOTED_NOTIFICATIONS` back).
+
+**Tests:** `LiveNotificationTest` (the table, the switch, a trip, final
+content, the fallback rule and the post walk), `TripGateTest` (one case per
+condition), `LiveTripTest` (Robolectric, the demo: On my way takes the
+countdown's place, `Stop` ends it, the public version, a trip without
+location after a process death, a trip with location never restored, a
+claim from the demo's injected fix tagged `Demo location`),
+`LiveTripSourceTest` (who may start a trip, location or the service),
+`GlanceSurfacesTest` (the countdown's notification fields, the horn and its
+`On my way`, the countdown back after the horn is dismissed, `Show on Lock
+Screen` with no alert, never later than the alert, the `live` glance
+fixtures), `HerePrivacyTest` (exactly one `location` service, WhenBoat
+only), `WoodstockSurfacesTest` and `WoodstockLiveTest`. Screenshots,
+Robolectric's Android 16 templates (no chip, no promotion, no SystemUI):
+`src/test/screenshots/live_*.png` (countdown, leave now, the next boat, the
+fallback, the last boat, `You have`, on track, might make, can't, at the
+terminal, the public version, departed) and
+`src/testWoodstock/screenshots/woodstock_live_*.png`.
+
+Riders can turn the countdown off per app (Android's Live Updates switch) or
+silence either channel; Settings → Leave alerts links to the notification
+settings.
 
 ### AppFunctions: follow-up
 
@@ -1875,7 +1975,8 @@ fix, keeps the state in memory and passes `here` to `computeAnswer`.
 | `POST_NOTIFICATIONS` | Leave alerts. Requested in context when setting a reminder. |
 | `SCHEDULE_EXACT_ALARM` | On-time alerts. Optional: denied means inexact, and the app says so. `USE_EXACT_ALARM` is not used. |
 | `RECEIVE_BOOT_COMPLETED` | Re-arm alerts, the widget refresh and the countdown after a reboot. |
-| `POST_PROMOTED_NOTIFICATIONS` | Android 16+: lets the leave countdown show as a Live Update (status-bar chip). A normal permission granted at install; riders can switch Live Updates off per app. |
+| `POST_PROMOTED_NOTIFICATIONS` | Android 16+: lets the leave countdown (and a trip) show as a Live Update (status-bar chip). A normal permission granted at install; riders can switch Live Updates off per app. Both products. |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` | WhenBoat only (owner decision 2026-12-06): the On my way trip's one `location` foreground service, started from the visible app after the rider's tap, stopped by the gate. Woodstock's manifest removes both. Play's foreground-service declaration is still to write. |
 | `ACCESS_COARSE_LOCATION` + `ACCESS_FINE_LOCATION` | `Estimate from my location`, off by default: asked together, only from that Settings switch, never at launch. One-shot fixes while the app is visible. Precise location is needed for walking: approximate (about 3 km²) always fails the 300 m radius. Both flavors. |
 
 `uses-feature` `android.hardware.location.gps` and `.network` are
@@ -1925,23 +2026,29 @@ precise-location declaration: [store-worksheet.md](../release/store-worksheet.md
   display's rate. The ambient's ≤ 15 fps holds everywhere.
 - **Number at 200 %.** Android 14+ scales large text non-linearly, so the
   96 sp number stays near 100 dp instead of reaching the 132 dp cap.
-- **Live countdown vs the iOS Live Activity.** After leave-by iOS keeps the
-  activity as `Time to leave` until departure; on Android the horn alert
-  (`Time to leave for the ferry`) takes the countdown's place at leave-by. A
-  cancellation shows the existing `Reminder removed` notice in its place
-  instead of `5:20 ferry cancelled` for 10 minutes. Either way the rider sees
-  one notification, and nothing waits for a push server.
-- **Live Update route line.** `ProgressStyle` draws one solid segment, and
-  at progress 0 the system tints it as "remaining" (a pale `blue`), so the
-  design's dashed route line can't be reproduced; the boat stays at the start.
-  The notification's large icon is the launcher icon (an owner-generated brand
-  asset).
+- **Live countdown vs the iOS Live Activity** (built 2026-12-07; see
+  [Live countdown (Live Update)](#live-countdown-live-update)).
+  The horn alert takes the countdown's place at leave-by (owner decision
+  16) and the countdown comes back when the horn is dismissed or the app
+  opens; a cancelled alerted boat's `Reminder removed` notice takes its place
+  too. Android draws one chronometer, so the old boat's timed line shows its
+  plain form (`Past your leave time for the 5:20 ferry`), and `Likely
+  boarding` has no slot (the tracker reaching the dock is all it shows of
+  it). The `follow` iOS keeps in the activity's content is one file under
+  `noBackupFilesDir` here, never with anything from location. The buoy and
+  dock status-bar glyphs aren't made yet (`ic_stat_whenboat` for all).
+- **Live Update bar.** `ProgressStyle` draws the page's bar (segments to the
+  marks, points, the fill at each post); it never advances by itself, so the
+  fill moves only when the app reposts (at each look; during a located trip
+  at most once a minute with the fixes). The notification's large icon is
+  the launcher icon (an owner-generated brand asset).
 - **Live Update promotion** needs Android 16 QPR2 (API 36.1): there the
   countdown gets the `PROMOTED_ONGOING` flag and the status-bar chip. Android
   16.0 (API 36.0, build BE2A) draws the same `ProgressStyle` notification but
   doesn't promote it. With exact alarms denied, the horn comes up to 10
   minutes early (or, in Doze, from the backup at leave-by), and the
-  chronometer can run past zero until it arrives.
+  countdown posts only the engine's fallback (`Departs in`), never `Leave
+  in` or `Leave now`.
 - **Moved alerts.** When a fresh earlier estimate moves an alert, Android
   shows the engine's confirmation and summary as a notice under the panel
   (with the bell), and the countdown notification moves with it; no extra
@@ -2013,7 +2120,7 @@ shared code. The shuttle keeps working in WhenBoat unchanged.
 | `app/src/{whenboat,woodstock}/kotlin/.../variant/VariantUi.kt` | The bridge: the same five functions in each flavor, plus `variantRoutes` (WhenBoat `null`: every pair; Woodstock the two shuttle directions, `Towards Oakland` first). MainActivity and the widget call them; WhenBoat's call its existing screens with the same arguments. `BrowseRoute.inProduct` and `defaultPair` (`RouteModel.kt`) read `variantRoutes`. |
 | `app/src/woodstock/kotlin/.../woodstock/` | `Shuttle.kt` (directions by terminal id, dock labels, footer, `woodstockUiState`), `WoodstockMainScreen.kt` (masthead, direction switch, route block, then the shared `AnswerPanel`, `Rows`, `Notice`, `AdvisoryBanner`, `EmptyPanel`), `WoodstockSettingsScreen.kt`, `WoodstockWidget.kt`. |
 | `app/src/woodstock/res/` | `app_name` and the strings that name the app, widget gallery copy, `values/colors.xml` (window chrome tokens; the widget's always-dark `widget_*` set in `values/` only), `values-night/colors.xml`, `dimens.xml` (wave and route line at 100 %), and the generated launcher icons (`make assets`). |
-| `app/src/woodstock/AndroidManifest.xml` | Removes every intent filter of `MainActivity` but the launcher's (no `whenboat://`, no verified https host, no scheme of its own), the app shortcuts, the Quick Settings tile and `POST_PROMOTED_NOTIFICATIONS`. |
+| `app/src/woodstock/AndroidManifest.xml` | Removes every intent filter of `MainActivity` but the launcher's (no `whenboat://`, no verified https host, no scheme of its own), the app shortcuts, the Quick Settings tile, and On my way (the trip's location service, its two permissions, its receiver and the `.OnMyWay` alias). It keeps `POST_PROMOTED_NOTIFICATIONS` (Show on Lock Screen, decision 13a). |
 | `app/src/debug/.../ShuttleDemoTimetable.kt` | Woodstock's debug demo: a synthetic shuttle week from the fixtures' facts (dock names, 7-minute ride, no Monday boats), every 22 min from 7:10 AM to 8:00 PM, back 11 min later; the demo profile gets the study's example timing (8 min to each dock + 2 min margin). |
 
 **Shared code changes that keep WhenBoat identical.** The widget layouts and
@@ -2127,9 +2234,12 @@ connection lines and the note, from the shared timetable
 place names from the catalog (never the dock labels). Towards Alameda has
 none in v1. Never on the main screen or the widget.
 
-**Not in Woodstock v1 on Android:** live countdown / Live Update (and its
-channel), the commute heads-up (and its channel), app shortcuts, the Quick
-Settings tile, the ride line (no engine string yet), live boat position.
+**Not in Woodstock v1 on Android:** On my way (trips with location,
+decision 13b, Later), the commute heads-up (and its channel), app shortcuts,
+the Quick Settings tile, the ride line (no engine string yet), live boat
+position. The countdown is in (decision 13a, 2026-12-07): `Show on Lock
+Screen` under the answer, the next shuttle and the one after ([Live countdown
+(Live Update)](#live-countdown-live-update)).
 
 **Differences from the design doc:** one on the main screen, and WhenBoat
 has it too. woodstock.md lists `DotSeparatedText` under "Identical, through
@@ -2587,6 +2697,7 @@ not approved. The AVD was created for this run and deleted after it.
 
 | Suite | Count | Result |
 |---|---|---|
+| `:app` live countdown and On my way (2026-12-07): LiveNotificationTest (the part table, the switch, a trip, final content, the fallback rule, every post along the demo's evening), TripGateTest, LiveTripTest (Robolectric, the demo), LiveTripSourceTest, LiveNotificationScreenshotTest (12 goldens), Woodstock's WoodstockLiveTest (2 goldens) and WoodstockSurfacesTest, and GlanceSurfacesTest's countdown cases | 32 new + updated suites | pass |
 | `:core` ScenarioFixtureTest: 32 scenarios × h12/h24, incl. `expect.nextChange` | 64 | pass |
 | `:core` DirectionFixtureTest, incl. h12/h24 captions | 11 | pass |
 | `:core` CommuteValidationFixtureTest (`validation`) | 5 | pass |
@@ -2979,6 +3090,22 @@ Screenshots are in [`docs/screenshots/android/`](../screenshots/android/):
 `quick-settings-tile-icon-only`.
 
 ### Not verified
+
+- **The live countdown and On my way as built on 2026-12-07** (not run on an
+  emulator or a device; JVM and Robolectric only): the chip, promotion and
+  the Lock Screen; `setShortCriticalText("Now")`; the `ProgressStyle` bar
+  on a device (Robolectric's template draws it); the countdown's exact
+  `RTC` looks and the trip's `ELAPSED_REALTIME_WAKEUP` looks in Doze (probe
+  A6); the location service started from a notification action keeping
+  while-in-use access (probe A2: the action opens the visible app first);
+  its battery and fix cadence on a walk and a drive (probe A1); a silent,
+  alert-once ongoing post in Notification history (A4); TalkBack's reading
+  of the chronometer (A5); the delete intent on an ongoing countdown (Android
+  14+ lets riders swipe it) and on a `setTimeoutAfter` timeout; the
+  `cannot` alert's sound on the `on_my_way` channel; `ACTION_APP_BLOCK_STATE_CHANGED`
+  reaching a context-registered receiver. The tuning (15 s fixes, 20 s
+  evaluations, 90-minute cap, 8-hour Show on Lock Screen horizon) is
+  UNVERIFIED (owner decision 18).
 
 - A full disk on hardware (checked on the emulator with `fallocate`).
 - When an inexact alert's window or its idle backup actually arrives in Doze

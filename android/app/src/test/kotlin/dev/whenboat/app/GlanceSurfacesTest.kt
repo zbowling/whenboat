@@ -14,6 +14,7 @@ import dev.whenboat.app.data.WireJson
 import dev.whenboat.app.reminders.AndroidReminderPoster
 import dev.whenboat.app.reminders.Channels
 import dev.whenboat.app.reminders.InMemoryReminderStore
+import dev.whenboat.app.reminders.LiveStart
 import dev.whenboat.app.reminders.LiveUpdate
 import dev.whenboat.app.reminders.ReminderManager
 import dev.whenboat.app.reminders.ReminderState
@@ -27,6 +28,9 @@ import dev.whenboat.app.ui.tileUiState
 import dev.whenboat.app.ui.withDirection
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Direction
+import dev.whenboat.core.engine.LiveAlert
+import dev.whenboat.core.engine.TravelMode
+import dev.whenboat.core.engine.liveContent
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.RealtimeDoc
@@ -228,9 +232,12 @@ class GlanceSurfacesTest {
             val nm = app.getSystemService(NotificationManager::class.java)
             val n = nm.activeNotifications.single().notification
             assertEquals(Channels.COUNTDOWN, n.channelId)
+            // :core liveContent's words (live/cases.json `countdown`): the caption, the arrival and the next boat.
             assertEquals("Leave by 5:00 · 5:20 ferry", n.extras.getString(Notification.EXTRA_TITLE))
-            assertEquals("San Francisco → Alameda Seaplane", n.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
-            assertEquals("Demo timetable", n.extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString())
+            assertEquals("Arrives 5:45 · Then 6:05 ferry · leave by 5:45", n.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+            // The tags (`Times in Pacific Time` too when this machine's zone isn't the board's), then the lead.
+            val sub = n.extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString()
+            assertTrue(sub.startsWith("Demo timetable · ") && sub.endsWith(" · Leave in"), sub)
             assertTrue(n.flags and Notification.FLAG_ONGOING_EVENT != 0)
             // A leave time isn't private: shown in full on a Lock Screen that hides sensitive content.
             assertEquals(Notification.VISIBILITY_PUBLIC, n.visibility)
@@ -261,7 +268,10 @@ class GlanceSurfacesTest {
             assertEquals(delivered.toEpochMilli(), alert.notification.`when`)
         }
 
-    /** The countdown says exactly what glance/cases.json `live` pins, for an alert armed on that sailing with its minutes. */
+    /**
+     * The countdown's caption and route are exactly what glance/cases.json `live`
+     * pins, for an alert armed on that sailing with its minutes.
+     */
     @Test
     fun countdownTextIsTheLiveFixtureLine() {
         val cases = WireJson.parseToJsonElement(TestFixtures.text("glance/cases.json")).jsonObject["live"]!!.jsonArray
@@ -278,22 +288,105 @@ class GlanceSurfacesTest {
                     serviceDate = s.serviceDate,
                     tripId = s.tripId,
                     sailingId = s.id,
+                    fromId = board.from.id,
+                    toId = board.to.id,
                     scheduledDeparture = s.scheduledDeparture,
                     fireAt = departs.minus(Duration.ofMinutes(minutes.toLong())).toEpochMilli(),
                     accessMinutes = plan["accessMinutes"]!!.jsonPrimitive.int,
                     marginMinutes = plan["marginMinutes"]!!.jsonPrimitive.int,
                     timeZone = board.timeZone,
                 )
+            val session = LiveUpdate.alertSession(armed)
             val expect = c["expect"]!!.jsonObject
             for ((clock, h) in listOf(ClockFormat.H12 to "h12", ClockFormat.H24 to "h24")) {
-                val text = LiveUpdate.text(armed, board, at(c["now"]!!.jsonPrimitive.content), clock)
+                val now = at(c["now"]!!.jsonPrimitive.content)
+                val settings = LiveUpdate.settings(armed.accessMinutes, armed.marginMinutes, TravelMode.Walk, AppSettings(), clock)
+                val face =
+                    liveContent(
+                        board,
+                        session.liveFollow(),
+                        now,
+                        settings,
+                        LiveAlert(armed.sailingId, Instant.ofEpochMilli(armed.fireAt), armed.accessMinutes, armed.marginMinutes),
+                    ).content!!
+                        .face
                 val id = c["id"]!!.jsonPrimitive.content
-                assertEquals(expect[h]!!.jsonObject["line"]!!.jsonPrimitive.content, text.title, "$id $h line")
-                assertEquals(expect[h]!!.jsonObject["route"]!!.jsonPrimitive.content, text.route, "$id $h route")
-                assertEquals(at(expect["leaveBy"]!!.jsonPrimitive.content), text.leaveBy, "$id $h leave-by")
+                assertEquals(expect[h]!!.jsonObject["line"]!!.jsonPrimitive.content, face.lines[0]!!.text, "$id $h line")
+                assertEquals(expect[h]!!.jsonObject["route"]!!.jsonPrimitive.content, face.route.text, "$id $h route")
+                assertEquals(at(expect["leaveBy"]!!.jsonPrimitive.content), face.leaveBy, "$id $h leave-by")
             }
         }
     }
+
+    /**
+     * Owner decision 16: the horn at leave-by takes the countdown's place; while
+     * it shows, a look never brings the countdown back over it. Dismissed, the
+     * countdown comes back following the boat the engine names.
+     */
+    @Test
+    fun theCountdownComesBackWhenTheHornIsDismissed() =
+        runBlocking {
+            shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+            val nm = app.getSystemService(NotificationManager::class.java)
+            nm.cancelAll()
+            val store = InMemoryReminderStore(ReminderState(reminders = listOf(Demo.reminder)))
+            val profile = profile(store)
+            LiveUpdate.refresh(app, profile, ClockFormat.H12) { it }
+            assertEquals(
+                Channels.COUNTDOWN,
+                nm.activeNotifications
+                    .single()
+                    .notification.channelId,
+            )
+            // The horn sounded: the reminder is kept, sounded, until its boat leaves.
+            AndroidReminderPoster(app).postLeave(Demo.reminder, Demo.reminder.title, Demo.reminder.body, Demo.now)
+            store.update { ReminderState(reminders = listOf(Demo.reminder.copy(sounded = true))) }
+            LiveUpdate.refresh(app, profile, ClockFormat.H12) { it }
+            val horn = nm.activeNotifications.single()
+            assertEquals(Channels.LEAVE_HORN, horn.notification.channelId)
+            // The alert offers On my way (an explicit intent to the non-exported alias, never a link).
+            val action = horn.notification.actions.single()
+            assertEquals("On my way", action.title.toString())
+            val target = shadowOf(action.actionIntent).savedIntent
+            assertEquals(LiveUpdate.ON_MY_WAY, target.component!!.className)
+            assertNull(target.data)
+            assertEquals(Demo.reminder.key, target.getStringExtra(LiveUpdate.EXTRA_REMINDER))
+            // Dismissed: the countdown is back.
+            nm.cancel(horn.id)
+            LiveUpdate.refresh(app, profile, ClockFormat.H12) { it }
+            val back = nm.activeNotifications.single()
+            assertEquals(Channels.COUNTDOWN, back.notification.channelId)
+            assertEquals("Leave by 5:00 · 5:20 ferry", back.notification.extras.getString(Notification.EXTRA_TITLE))
+        }
+
+    /** Owner decision 16: `Show on Lock Screen` starts the countdown with no alert at all. */
+    @Test
+    fun showOnLockScreenNeedsNoAlert() =
+        runBlocking {
+            shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+            val nm = app.getSystemService(NotificationManager::class.java)
+            nm.cancelAll()
+            val profile = profile(InMemoryReminderStore(ReminderState()))
+            val start = LiveStart(Demo.reminder.fromId, Demo.reminder.toId, Demo.reminder.sailingId, 15, 5)
+            LiveUpdate.showOnLockScreen(app, profile, start, ClockFormat.H12) { it }
+            val n = nm.activeNotifications.single()
+            assertEquals(Channels.COUNTDOWN, n.notification.channelId)
+            assertEquals("Leave by 5:00 · 5:20 ferry", n.notification.extras.getString(Notification.EXTRA_TITLE))
+            assertEquals(
+                "On my way",
+                n.notification.actions
+                    .single()
+                    .title
+                    .toString(),
+            )
+            assertTrue(LiveUpdate.shows(profile, Demo.reminder.sailingId))
+            // A look keeps it (no alert needed); `Remove from Lock Screen` ends it, and a look doesn't bring it back.
+            LiveUpdate.refresh(app, profile, ClockFormat.H12) { it }
+            assertEquals(1, nm.activeNotifications.size)
+            LiveUpdate.end(app, profile)
+            LiveUpdate.refresh(app, profile, ClockFormat.H12) { it }
+            assertEquals(0, nm.activeNotifications.size)
+        }
 
     @Test
     fun aCountdownCleanupWorkingFromAStaleListNeverRemovesTheLeaveAlert() =
@@ -458,13 +551,12 @@ class GlanceSurfacesTest {
             val moved = Demo.reminder.copy(fireAt = at("2026-12-07T16:57:00-08:00").toEpochMilli())
             LiveUpdate.refresh(app, profile(InMemoryReminderStore(ReminderState(reminders = listOf(moved))), snap), ClockFormat.H24) { it }
             assertEquals("Leave by 16:57 · 17:20 ferry", shown().extras.getString(Notification.EXTRA_TITLE))
-            assertEquals("San Francisco → Alameda Seaplane", shown().extras.getCharSequence(Notification.EXTRA_TEXT).toString())
             assertEquals(at("2026-12-07T16:57:00-08:00").toEpochMilli(), shown().`when`)
 
-            // Data that no longer lists the sailing (missing data, not a cancellation): the stored alert.
+            // Data that no longer lists the sailing (missing data, not a cancellation): the last post stays.
             val none = snap.copy(days = emptyMap())
             LiveUpdate.refresh(app, profile(InMemoryReminderStore(ReminderState(reminders = listOf(moved))), none), ClockFormat.H12) { it }
-            assertEquals("Leave by 4:57 · 5:20 ferry", shown().extras.getString(Notification.EXTRA_TITLE))
+            assertEquals("Leave by 16:57 · 17:20 ferry", shown().extras.getString(Notification.EXTRA_TITLE))
         }
 
     @Test
@@ -484,7 +576,7 @@ class GlanceSurfacesTest {
         return Profile(
             kind = ProfileKind.Demo,
             timetable = StaticSource(snapshot),
-            settings = SettingsStore.create(tmp.newFile("settings.json").also { it.delete() }, scope),
+            settings = SettingsStore.create(tmp.newFile().also { it.delete() }, scope),
             reminderStore = store,
             reminders = ReminderManager(store, FakeAlarmScheduler(), FakeGate(), RecordingPoster(), clock),
             clock = clock,

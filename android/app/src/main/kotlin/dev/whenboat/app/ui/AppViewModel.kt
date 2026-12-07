@@ -13,6 +13,7 @@ import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.data.VisibleRefresh
 import dev.whenboat.app.graph
 import dev.whenboat.app.reminders.AndroidNotificationGate
+import dev.whenboat.app.reminders.LiveStart
 import dev.whenboat.app.reminders.ReminderState
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.CommuteSettings
@@ -55,6 +56,7 @@ private const val SAVED_UI = "ui"
 private const val PREPARE_TIMEOUT_MS = 3_000L
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@Suppress("TooManyFunctions") // One entry point per screen action, as the screens call them.
 class AppViewModel(
     app: Application,
     private val saved: SavedStateHandle,
@@ -481,6 +483,36 @@ class AppViewModel(
 
     private fun servesSailing(sailingId: String): Boolean =
         DeepLink.sailingParts(sailingId)?.let { shows(BrowseRoute(it.from, it.to)) } == true
+
+    /**
+     * On my way from a notification action (the non-exported alias only, never
+     * a link): the trip for the countdown's boat, or [reminderKey]'s alert's.
+     * The app is visible, so its location service may start.
+     */
+    fun onMyWay(
+        profileKey: String?,
+        reminderKey: String?,
+    ) {
+        scope.launch {
+            awaitPrepared()
+            val p = g.profileFor(profileKey)?.takeIf { it === g.current } ?: return@launch
+            g.onTheWay.start(p, reminderKey = reminderKey)
+        }
+    }
+
+    /** Woodstock's `Show on Lock Screen` under the answer: the next shuttle and the one after (decision 13a). */
+    @Suppress("ReturnCount") // No answer, no primary, no route: nothing to show.
+    fun showNextOnLockScreen() {
+        val m = main.value ?: return
+        val primary = m.answer?.primary ?: return
+        val route = m.route ?: return
+        scope.launch {
+            val s = profile.value.settingsNow()
+            val (plan, _) = planFor(s, route.from.id, route.to.id)
+            g.showOnLockScreen(LiveStart(route.from.id, route.to.id, primary.sailingId, plan.accessMinutes, plan.marginMinutes))
+            sheets.readLockScreen()
+        }
+    }
 
     /** A notice's alternative: the full timetable on that date with its reminder sheet. */
     fun openSailing(sailingId: String) {
