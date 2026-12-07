@@ -117,7 +117,14 @@ struct WoodstockSettingsView: View {
     /// attribution); the demo timetable says it is synthetic.
     private var attribution: String? {
         guard let m = model.store.manifest else { return nil }
-        let words = m.operators.map(\.attribution).joined(separator: " ")
+        // Only the operators that run the shuttle's docks: another operator's
+        // data in the same region is not Woodstock's to credit.
+        let docks = (model.store.terminals?.terminals ?? []).filter {
+            [FixedPair.waterShuttle.a, FixedPair.waterShuttle.b].contains($0.id)
+        }
+        let served = Set(docks.flatMap { $0.operators ?? [$0.operator] })
+        let credited = m.operators.filter { served.isEmpty || served.contains($0.id) }
+        let words = credited.map(\.attribution).joined(separator: " ")
         return m.schedule.synthetic ? "Demo timetable (synthetic, not a real timetable)." : words
     }
 

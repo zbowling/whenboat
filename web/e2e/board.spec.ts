@@ -25,15 +25,11 @@ test("commute: the three levels of attention with the saved place label", async 
   ]);
   await expect(page.locator("#rows tr.sel")).toHaveCount(1);
   // One footnote line, as in the design (the status line only when degraded).
-  await expect(page.locator("#assume")).toHaveText("Walk 15 min + 5 min margin · San Francisco Bay Ferry timetable");
-  await expect(page.locator("#synthetic")).toBeVisible();
-  await expect(page.locator("#foot-shown")).toHaveText(
-    "Walk 15 min + 5 min margin · San Francisco Bay Ferry timetable · Demo timetable",
-  );
-  // Screen readers hear the engine's spoken plan, then the operator and the demo marker, as sentences.
-  await expect(page.locator("#foot-heard")).toHaveText(
-    "Walk 15 minutes, plus 5 minutes' margin. San Francisco Bay Ferry timetable. Demo timetable",
-  );
+  // The operator's words are the engine's: demo data reads "Demo timetable" alone, as in the apps,
+  // and never credits an operator for times that aren't its own.
+  await expect(page.locator("#foot-shown")).toHaveText("Walk 15 min + 5 min margin · Demo timetable");
+  // Screen readers hear the engine's spoken plan, then the demo marker, as sentences.
+  await expect(page.locator("#foot-heard")).toHaveText("Walk 15 minutes, plus 5 minutes' margin. Demo timetable");
   await expect(page.locator("#net")).toHaveText("");
   await expect(page.locator("#foot")).not.toContainText("Timetable data");
   // The operator's attribution is in the site footer, worded once.
@@ -71,7 +67,7 @@ test("/support quotes only what the board shows: the footnote's source, the vers
 }) => {
   await openBoard(page, { prefs: COMMUTE_PREFS });
   // A route without live updates: the footnote names the timetable, and no status line.
-  await expect(page.locator("#assume")).toHaveText("Walk 15 min + 5 min margin · San Francisco Bay Ferry timetable");
+  await expect(page.locator("#assume")).toHaveText("Walk 15 min + 5 min margin · Demo timetable");
   await expect(page.locator("#net")).toHaveText("");
   await page.locator("#open-settings").click();
   const about = page.locator("#s-timetable");
@@ -85,7 +81,9 @@ test("/support quotes only what the board shows: the footnote's source, the vers
   const text = (await page.locator("main").innerText()).replace(/\s+/g, " ");
   const quoted = [...text.matchAll(/[“"]([^”"]+)[”"]/g)].map((m) => version(m[1]!));
   // "Timetable expired" is the engine's headline once the timetable runs out (data.spec.ts).
-  const elsewhere = ["Timetable expired"];
+  // The operators' footnote words are the engine's (fixtures/operators, operatorLine): this
+  // board's data is the demo's, so they show on real data (data.spec.ts, operators.spec.ts).
+  const elsewhere = ["Timetable expired", "San Francisco Bay Ferry timetable", "Golden Gate Ferry timetable"];
   expect(quoted.filter((q) => !shown.includes(q) && !elsewhere.includes(q))).toEqual([]);
   expect(quoted).toEqual(expect.arrayContaining(["version sb-…", "San Francisco Bay Ferry timetable"]));
   expect(text).toContain("in Settings, under About");
@@ -97,9 +95,7 @@ test("browsing a shared link says 'Leave by' with the browsing plan", async ({ p
   await expect(headline(page)).toHaveText("Leave in 17 min");
   await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
   await expect(page.locator("#caption-text")).toHaveText("BROWSING");
-  await expect(page.locator("#assume")).toHaveText(
-    "10 min to the terminal + 5 min margin · San Francisco Bay Ferry timetable",
-  );
+  await expect(page.locator("#assume")).toHaveText("10 min to the terminal + 5 min margin · Demo timetable");
 });
 
 test("recomputes only at minute boundaries and fades once when the sailing changes", async ({ page }) => {

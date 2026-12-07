@@ -28,7 +28,7 @@ test("a renamed terminal: the saved commute keeps its own minutes, never the bro
     "6:05 leave 5:45 · arrives 6:30",
     "7:00 leave 6:40 · arrives 7:25",
   ]);
-  await expect(page.locator("#assume")).toHaveText("Walk 15 min + 5 min margin · San Francisco Bay Ferry timetable");
+  await expect(page.locator("#assume")).toHaveText("Walk 15 min + 5 min margin · Demo timetable");
   // The reminder sheet starts at the commute's minutes too.
   await page.locator("#remind-answer").click();
   await expect(page.locator("#reminder #r-access")).toHaveValue("15");

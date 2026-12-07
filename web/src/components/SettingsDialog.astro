@@ -7,6 +7,7 @@
 // switch) is built only when TELEMETRY_AVAILABLE, which is off in v1: no
 // switch and no words about route counts.
 import type { PickerTerminal } from "../lib/build/terminals";
+import { bundledOperators } from "../lib/build/operators";
 import { APP_VERSION, legalUrl, TELEMETRY_AVAILABLE } from "../lib/config";
 import { WAVE_MOTION_FOOTER, WAVE_MOTION_LABEL } from "../lib/engine/track";
 
@@ -14,6 +15,9 @@ interface Props {
   terminals: PickerTerminal[];
 }
 const { terminals } = Astro.props;
+const credits = bundledOperators()
+  .map((op) => `${op.credit}.`)
+  .join(" ");
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const modes = [
   { v: "walk", l: "Walk" },
@@ -361,8 +365,12 @@ const legs = [
     <fieldset>
       <legend>About</legend>
       <p class="help">
-        WhenBoat for the web, version {APP_VERSION}. Timetable data from San Francisco Bay Ferry. If the WhenBoat
-        service can’t be reached, the board uses a timetable built into this site.
+        WhenBoat for the web, version {APP_VERSION}.{" "}
+        <!-- Every operator of the timetable in hand, in the manifest's own
+             words (main.ts drawSource); before one is known, the built-in
+             timetable's. -->
+        <span id="s-credit">{credits}</span> If the WhenBoat service can’t be reached, the board uses a timetable built
+        into this site.
       </p>
       <!-- Which timetable this browser has (filled on open), for "Report a
            wrong sailing" on /support; as in the apps' About. Never on the board. -->

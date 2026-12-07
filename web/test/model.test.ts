@@ -206,7 +206,8 @@ describe("arrivals on the board (commute-model.md section 4)", () => {
 });
 
 describe("the board's footnote is the engine's segments", () => {
-  const OP = "San Francisco Bay Ferry";
+  // The engine's operator words (labels.ts operatorLine), passed through as they are.
+  const OP = "San Francisco Bay Ferry timetable";
   for (const sc of all) {
     for (const clock of ["h12", "h24"] as const) {
       it(`${sc.id} [${clock}]`, () => {
@@ -214,12 +215,12 @@ describe("the board's footnote is the engine's segments", () => {
         const pinned: Json[] = sc.expect.footnoteSegments[clock];
         const at = pinned.findIndex((f) => f.kind === "operator");
         const { lead, leadSpoken, after } = footnoteParts(a.footnote, OP);
-        // Before the operator: the engine's plan and `here` texts, then the web's `… timetable`.
-        expect(lead).toBe([...pinned.slice(0, at).map((f) => f.text), `${OP} timetable`].join(" · "));
+        // Before the operator: the engine's plan and `here` texts, then the operator's words.
+        expect(lead).toBe([...pinned.slice(0, at).map((f) => f.text), OP].join(" · "));
         // Heard: the pinned spoken forms (`12 to 30 minutes' walk from here, plus …`), joined with ". ".
         const heard: Json[] = sc.expect.footnoteSpoken?.[clock] ?? pinned.map((f) => f.spoken);
         expect(heard.length).toBe(pinned.length);
-        expect(leadSpoken).toBe([...heard.slice(0, at), `${OP} timetable`].join(". "));
+        expect(leadSpoken).toBe([...heard.slice(0, at), OP].join(". "));
         // After it: the attribution (with its link) and demo markers, as pinned, with their spoken forms.
         expect(after).toEqual(
           pinned.slice(at + 1).map((f, i) => ({ text: f.text, spoken: heard[at + 1 + i], url: f.url })),
@@ -256,7 +257,12 @@ describe("the board's footnote plan is the engine's", () => {
         c.expect.text,
       );
       expect(
-        assumptions({ mode, plan: c.plan, operator: "San Francisco Bay Ferry", parkingMinutes: c.plan.parkingMinutes }),
+        assumptions({
+          mode,
+          plan: c.plan,
+          operator: "San Francisco Bay Ferry timetable",
+          parkingMinutes: c.plan.parkingMinutes,
+        }),
       ).toBe(`${footnotePlan(c.plan).text} · San Francisco Bay Ferry timetable`);
     });
   }

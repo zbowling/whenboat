@@ -28,7 +28,16 @@ extension AppModel {
         let shown = shownSettings
         location.setEnabled(shown.estimateFromLocation)
         return ClockState.make(settings: shown, store: store, now: now, routeOverride: transientRoute, only: config.fixedPair)
-            .map { $0.located(location.here(for: $0, settings: shown, now: now), now: now) }
+            .map { state in
+                // A pair whose boats leave from other gates than the travel table
+                // holds has no table (`Here.forPair`): the typed plan answers and,
+                // near departure, the footnote reads `no estimate from here`.
+                var applies = true
+                if let a = store.terminal(state.from.id), let b = store.terminal(state.to.id) {
+                    applies = BoardBuilder.locationApplies(.init(a), .init(b))
+                }
+                return state.located(Here.forPair(location.here(for: state, settings: shown, now: now), applies: applies), now: now)
+            }
     }
 
     /// The main view (the iPhone or iPad scene, the Mac window) appeared or

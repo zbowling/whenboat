@@ -69,6 +69,18 @@ public struct ClockState: Sendable {
             arrival: row.arrival, spokenArrival: row.arrivalSpoken)
     }
 
+    /// The footnote's operator words, from the engine (`Labels.operatorLine`):
+    /// `Golden Gate Ferry timetable`, `… usual schedule` when the answer's
+    /// date is carried forward, `Demo timetable` for synthetic data. The date
+    /// is the answer's sailing's service date, else the board's own day.
+    public var operatorLine: String {
+        let date =
+            answer.primary?.sailing.serviceDate
+            ?? WBTime.parse(board.generatedAt).map { WBTime.localDate($0, board.timeZone) } ?? ""
+        return synthetic
+            ? Labels.operatorWords(names: [], synthetic: true, carriedForward: false) : Labels.operatorLine(board: board, date: date)
+    }
+
     /// The footnote's text segments, with the platform's own words (the
     /// operator's timetable or `Demo timetable`, the realtime word) where
     /// the engine leaves its `operator` placeholder; nothing there when

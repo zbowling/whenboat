@@ -10,6 +10,7 @@ import dev.whenboat.core.engine.AdvisoryInput
 import dev.whenboat.core.engine.AdvisoryItem
 import dev.whenboat.core.engine.AdvisoryView
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.operatorAlerts
 import dev.whenboat.core.engine.pairRouteIds
 import dev.whenboat.core.engine.selectAdvisories
 import java.time.Instant
@@ -49,15 +50,25 @@ fun advisoryPick(
     val toId = pair.to
     val region = snapshot.region
     val cached = advisories.list(region)
+    // Operator alerts belong to the operator with realtime: off on a pair that
+    // has none, and labelled with that operator's name.
+    val theirs = snapshot.dayBoard(fromId, toId, snapshot.today(now), now)?.let(::operatorAlerts)
     val selection =
         selectAdvisories(
             AdvisoryInput(
                 now = now,
                 timeZone = snapshot.timeZone,
                 clock = clock,
-                operatorName = operatorName(snapshot),
+                operatorName = theirs?.name ?: operatorName(snapshot),
                 // Route ids from every cached day file: the water shuttle's Monday has no trips, Sunday's names its route.
-                view = AdvisoryView(region, fromId, toId, pairRouteIds(snapshot.days.values, fromId, toId)),
+                view =
+                    AdvisoryView(
+                        region,
+                        fromId,
+                        toId,
+                        pairRouteIds(snapshot.days.values, fromId, toId),
+                        operatorAlerts = theirs?.show ?: true,
+                    ),
                 fetchedAt = advisories.fetchedAt(region),
                 alerts = cached?.alerts.orEmpty(),
                 dismissed = advisories.dismissed,

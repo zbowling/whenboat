@@ -76,9 +76,14 @@ public struct AdvisoryView: Hashable, Sendable {
     public var to: String
     /// The pair's route ids from every cached day file (`Advisories.pairRouteIds`).
     public var routeIds: [String]
+    /// False on a pair none of whose operators has realtime
+    /// (`BoardBuilder.operatorAlerts`): `source: operator` items are another
+    /// operator's and are dropped before every other rule.
+    public var operatorAlerts: Bool
 
-    public init(region: String, from: String, to: String, routeIds: [String]) {
+    public init(region: String, from: String, to: String, routeIds: [String], operatorAlerts: Bool = true) {
         self.region = region; self.from = from; self.to = to; self.routeIds = routeIds
+        self.operatorAlerts = operatorAlerts
     }
 }
 
@@ -368,7 +373,9 @@ public enum Advisories {
         var seen: Set<String> = []
         var valid: [Valid] = []
         for x in input.alerts {
-            guard let v = validate(x), seen.insert("\(v.source.rawValue)|\(v.id)").inserted else { continue }
+            guard let v = validate(x), !seen.contains("\(v.source.rawValue)|\(v.id)") else { continue }
+            if v.source == .operator, !view.operatorAlerts { continue }
+            seen.insert("\(v.source.rawValue)|\(v.id)")
             valid.append(v)
         }
 

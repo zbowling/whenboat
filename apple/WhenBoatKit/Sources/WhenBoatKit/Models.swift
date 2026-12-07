@@ -38,6 +38,22 @@ public struct ScheduleInfo: Codable, Hashable, Sendable {
     public var synthetic: Bool
     public var source: Source
     public var coverage: Coverage?
+    /// In a day file: every operator. On a board: the pair's operators.
+    /// Absent: one operator, `source`.
+    public var operators: [ScheduleOperator]?
+}
+
+/// One operator's part of a schedule version (multi-operator versions, or
+/// carried-forward dates).
+public struct ScheduleOperator: Codable, Hashable, Sendable {
+    public var id: String
+    public var name: String
+    /// Service dates this operator's sailings are published for, `[start, end)`.
+    public var coverage: Coverage
+    /// First date repeating the operator's standing weekly pattern instead of
+    /// its feed's calendar, or nil.
+    public var carriedForwardFrom: String?
+    public var realtime: Bool
 }
 
 public struct Sailing: Codable, Hashable, Sendable, Identifiable {
@@ -71,6 +87,9 @@ public struct Alert: Codable, Hashable, Sendable, Identifiable {
 public struct DatedStatus: Codable, Hashable, Sendable {
     public var date: String
     public var status: DateStatus
+    /// `true` when the date's sailings for this pair repeat a standing weekly
+    /// pattern (never `false`: omitted otherwise).
+    public var carriedForward: Bool?
 }
 
 public struct BoardRealtime: Codable, Hashable, Sendable {
@@ -108,6 +127,8 @@ public struct DayStop: Codable, Hashable, Sendable {
 public struct DayTrip: Codable, Hashable, Sendable {
     public var tripId: String
     public var routeId: String
+    /// The operator running the trip (multi-operator versions).
+    public var `operator`: String?
     public var headsign: String?
     public var stops: [DayStop]
 }
@@ -120,6 +141,8 @@ public struct DayFile: Codable, Hashable, Sendable {
     public var status: Status
     public var timeZone: String
     public var schedule: ScheduleInfo
+    /// Operators whose sailings on this date repeat a standing weekly pattern.
+    public var carriedForward: [String]?
     public var trips: [DayTrip]
 }
 
@@ -166,6 +189,8 @@ public struct Manifest: Codable, Hashable, Sendable {
         public var coverage: Coverage?
         public var publishedAt: String?
         public var source: ScheduleInfo.Source
+        /// Each operator's own range, with several operators or carried-forward dates.
+        public var operators: [ScheduleOperator]?
     }
     public struct Realtime: Codable, Hashable, Sendable {
         public var supported: Bool
@@ -202,6 +227,9 @@ public struct Terminal: Codable, Hashable, Sendable, Identifiable {
     public var name: String
     public var shortName: String
     public var `operator`: String
+    /// Every operator serving the terminal (multi-operator versions); absent
+    /// means `[operator]`.
+    public var operators: [String]?
     public var url: String?
     public var wheelchairBoarding: Bool?
     public var destinations: [String]

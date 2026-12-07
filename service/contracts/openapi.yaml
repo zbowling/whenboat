@@ -24,6 +24,21 @@ info:
       the region runs boats but the pair has none is `noService` there.
       A date outside verified coverage is `notCovered` (in boards) or a
       `404 not_covered` error (for day files). No valid snapshot at all is `503`.
+    - Several operators (additive; a region with one operator publishes none of
+      this): `schedule.operators` lists each operator's own coverage, and
+      `schedule.coverage` is then the union. A date inside the union but
+      outside an operator's own range holds none of that operator's sailings:
+      read it as not covered for that operator's pairs, never as no service.
+      Trips carry `operator`, terminals `operators`. The first operator's
+      upstream ids are bare; every other operator's carry its own prefix
+      (Golden Gate Ferry: `gg:`).
+    - Carried-forward dates: an operator that runs a set schedule can be
+      published past the end of its feed's calendar by repeating the feed's
+      last weekly pattern, with the operator's printed holidays applied.
+      Those dates are never passed off as verified: the operator's
+      `carriedForwardFrom` is the first of them, each day file lists the
+      operators it applies to in `carriedForward`, and a board marks the date
+      `carriedForward: true`.
     - Every response carries an `ETag`; send `If-None-Match` to get `304`.
     - Query parameters are normalized (ids lowercased, defaults filled, order
       ignored) before caching. Unknown parameters are rejected with 400.
@@ -422,8 +437,21 @@ components:
             properties:
               id: { type: string }
               scheduleVersion: { type: [string, "null"] }
-              coverageEnd: { type: [string, "null"], format: date }
+              coverageEnd: { type: [string, "null"], format: date, description: "End of the region's coverage (with several operators, the latest operator's)." }
               realtime: { enum: [none, fresh, stale, unavailable] }
+              operators:
+                type: array
+                description: |
+                  Present when the published version lists operators. The
+                  region is `degraded` when any operator's coverage ends
+                  within 7 days, and `unavailable` only when all have ended.
+                items:
+                  type: object
+                  required: [id, coverageEnd, carriedForwardFrom]
+                  properties:
+                    id: { type: string }
+                    coverageEnd: { type: string, format: date }
+                    carriedForwardFrom: { type: [string, "null"], format: date }
 
     Coverage:
       type: [object, "null"]
@@ -433,10 +461,43 @@ components:
         start: { type: string, format: date }
         end: { type: string, format: date }
 
+    ScheduleOperator:
+      type: object
+      required: [id, name, coverage, carriedForwardFrom, realtime]
+      properties:
+        id: { type: string, description: "Matches `Manifest.operators[].id`, `Terminal.operators[]` and a trip's `operator`." }
+        name: { type: string }
+        coverage:
+          type: object
+          description: Service dates this operator's sailings are published for, `[start, end)`.
+          required: [start, end]
+          properties:
+            start: { type: string, format: date }
+            end: { type: string, format: date }
+        carriedForwardFrom:
+          type: [string, "null"]
+          format: date
+          description: |
+            First date whose sailings repeat the operator's standing weekly
+            pattern instead of coming from its feed's calendar; null when
+            every date is the feed's. `[coverage.start, carriedForwardFrom)`
+            is verified against the feed; `[carriedForwardFrom, coverage.end)`
+            is carried forward, with the operator's printed holidays applied.
+        realtime: { type: boolean, description: "Whether realtime is configured for this operator. Its sailings never get estimates when false, and a board for a pair served only by such operators has realtime status `none` and no operator alerts." }
+
     ScheduleInfo:
       type: object
       required: [version, synthetic, source, coverage]
       properties:
+        operators:
+          type: array
+          description: |
+            Present with several operators, or when an operator has
+            carried-forward dates. Absent: one operator, `source.id`, whose
+            coverage is `coverage`. When present, `coverage` is the union of
+            the operators' ranges, and a date's coverage for a pair comes from
+            the operators serving both of its terminals.
+          items: { $ref: "#/components/schemas/ScheduleOperator" }
         version: { type: string, description: "Content-derived; identical inputs yield the identical version." }
         synthetic: { type: boolean, description: "True only for demo/fixture data. Never served by production." }
         source:
@@ -478,6 +539,7 @@ components:
             pollSeconds: { type: integer, description: "How often the service polls upstream. Clients should not poll faster." }
         operators:
           type: array
+          description: The operators whose data the published version holds (never one that is only configured).
           items:
             type: object
             required: [id, name, url, attribution]
@@ -491,6 +553,15 @@ components:
                 properties:
                   name: { type: string }
                   url: { type: string, format: uri }
+              coverage:
+                type: object
+                description: This operator's own coverage in the published version. Present when `schedule.operators` is.
+                required: [start, end]
+                properties:
+                  start: { type: string, format: date }
+                  end: { type: string, format: date }
+              carriedForwardFrom: { type: [string, "null"], format: date, description: "As `ScheduleOperator.carriedForwardFrom`. Present when `schedule.operators` is." }
+              realtime: { type: boolean, description: "Present when `schedule.operators` is." }
         links:
           type: object
           required: [terminals, day, realtime]
@@ -513,12 +584,19 @@ components:
         id: { $ref: "#/components/schemas/Slug" }
         name: { type: string, examples: [San Francisco Ferry Building] }
         shortName: { type: string, examples: [San Francisco] }
-        operator: { type: string }
-        url: { type: [string, "null"], format: uri, description: "Operator's page for this terminal." }
+        operator: { type: string, description: "The first of `operators`." }
+        operators:
+          type: array
+          description: Every operator serving the terminal, in the region's operator order. Present in multi-operator versions; absent means `[operator]`.
+          items: { type: string }
+        url: { type: [string, "null"], format: uri, description: "Operator's page for this terminal. At a terminal several operators share it is the first operator's (`operator`), as it was before the others called there." }
         wheelchairBoarding: { type: [boolean, "null"] }
         destinations:
           type: array
-          description: Terminal ids reachable directly (some trip visits this terminal and later the destination).
+          description: |
+            Terminal ids reachable directly (some trip visits this terminal
+            and later the destination). A ride the operator doesn't sell is
+            left out even when a trip makes both calls; offer only these.
           items: { $ref: "#/components/schemas/Slug" }
         upstream:
           type: object
@@ -557,6 +635,13 @@ components:
         status: { enum: [service, noService] }
         timeZone: { type: string }
         schedule: { $ref: "#/components/schemas/ScheduleInfo" }
+        carriedForward:
+          type: array
+          description: |
+            Operator ids whose sailings on this date repeat a standing weekly
+            pattern instead of coming from the operator's feed calendar
+            (`ScheduleOperator.carriedForwardFrom`). Omitted when none.
+          items: { type: string }
         trips:
           type: array
           items:
@@ -565,6 +650,7 @@ components:
             properties:
               tripId: { type: string }
               routeId: { type: string }
+              operator: { type: string, description: "The operator running the trip. Present in multi-operator versions; absent means `schedule.source.id`." }
               headsign: { type: [string, "null"] }
               stops:
                 type: array
@@ -686,7 +772,9 @@ components:
         from: { $ref: "#/components/schemas/TerminalRef" }
         to: { $ref: "#/components/schemas/TerminalRef" }
         generatedAt: { type: string, format: date-time }
-        schedule: { $ref: "#/components/schemas/ScheduleInfo" }
+        schedule:
+          description: With several operators, `coverage` and `operators` here are the pair's (the operators serving both terminals, in the `from` terminal's order).
+          $ref: "#/components/schemas/ScheduleInfo"
         realtime:
           type: object
           required: [status, observedAt, fetchedAt]
@@ -709,7 +797,15 @@ components:
                   or a day other routes run but this pair doesn't).
                   `notCovered` (`unknown` without coverage) wins over that, so
                   expired data never reads as no service. Realtime never
-                  changes it.
+                  changes it. With several operators, a date is covered for
+                  the pair only when every operator serving both terminals
+                  covers it.
+              carriedForward:
+                const: true
+                description: |
+                  Present when the date's sailings for this pair repeat a
+                  standing weekly pattern instead of coming from the
+                  operator's feed calendar.
         sailings: { type: array, items: { $ref: "#/components/schemas/Sailing" } }
         alerts:
           type: array

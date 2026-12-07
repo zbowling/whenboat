@@ -332,12 +332,18 @@ export async function pollRealtime(store: ObjectStore, region: RegionConfig, opt
       const today = localDate(now, region.timeZone);
       const days = await readDays([addDays(today, -1), today, addDays(today, 1)]);
       const cat = await readCatalog();
-      const multi = region.sources.length > 1;
+      // Each source's ids live under its own prefix ("" for the first operator), never
+      // one derived from how many sources the region has: adding an operator must not
+      // rename another's ids.
+      const prefixes = region.sources.map((s) => s.idPrefix ?? "");
       const trips: RealtimeTrip[] = [];
       const alerts: RealtimeAlert[] = [];
       let observed: number | null = null;
       for (const { src, op } of sources) {
-        const ns = multi ? `${src.id}:` : "";
+        const ns = src.idPrefix ?? "";
+        /** An id of this source: under its prefix, and under no longer prefix of another source. */
+        const own = (id: string) =>
+          id.startsWith(ns) && !prefixes.some((p) => p.length > ns.length && p.startsWith(ns) && id.startsWith(p));
         const ctx = {
           region: region.id,
           timeZone: region.timeZone,
@@ -346,7 +352,7 @@ export async function pollRealtime(store: ObjectStore, region: RegionConfig, opt
           ns,
           now,
         };
-        const mine = (t: { tripId: string }) => t.tripId.startsWith(ns);
+        const mine = (t: { tripId: string }) => own(t.tripId);
         const tuKey = `${op}:tripupdates`;
         const tu = effective.get(tuKey);
         if (tu?.kind === "ok") {
@@ -369,7 +375,7 @@ export async function pollRealtime(store: ObjectStore, region: RegionConfig, opt
         if (al?.kind === "ok") {
           alerts.push(...normalizeAlerts(al.feed, ctx));
           feedHeaders[alKey] = al.feed.timestamp ?? 0;
-        } else alerts.push(...(prev?.alerts ?? []).filter((a) => !multi || a.routes.every((r) => r.startsWith(ns))));
+        } else alerts.push(...(prev?.alerts ?? []).filter((a) => a.routes.every(own)));
       }
       const observedAt = observed === null ? null : formatInstant(observed, region.timeZone);
       return {

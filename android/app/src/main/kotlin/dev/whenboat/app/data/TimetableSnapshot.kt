@@ -80,9 +80,10 @@ data class TimetableSnapshot(
             BuildInput(
                 region = region,
                 timeZone = timeZone,
-                from = from.ref(),
-                to = to.ref(),
+                from = from.pairTerminal(),
+                to = to.pairTerminal(),
                 feedCoverage = manifest?.schedule?.coverage,
+                operators = manifest?.schedule?.operators,
                 cached = cached(now),
                 days = days,
                 window = window,

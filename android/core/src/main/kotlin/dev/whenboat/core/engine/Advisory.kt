@@ -53,6 +53,12 @@ data class AdvisoryView(
     val from: String,
     val to: String,
     val routeIds: List<String>,
+    /**
+     * False on a pair none of whose operators has realtime ([operatorAlerts]):
+     * `source: operator` items are another operator's and are dropped before
+     * every other rule.
+     */
+    val operatorAlerts: Boolean = true,
 )
 
 data class AdvisoryInput(
@@ -348,7 +354,11 @@ fun selectAdvisories(input: AdvisoryInput): AdvisorySelection {
     val fetchedAt = input.fetchedAt?.takeIf { Duration.between(it, now) < ADVISORY_MAX_AGE } ?: return AdvisorySelection()
 
     // 2. Validate; for a repeated (source, id) the first valid item wins.
-    val valid = input.alerts.mapNotNull(::validate).distinctBy { it.source to it.id }
+    val valid =
+        input.alerts
+            .mapNotNull(::validate)
+            .filter { view.operatorAlerts || it.source != AdvisorySource.Operator }
+            .distinctBy { it.source to it.id }
 
     // 3–5. Scope, dismissed, ended → candidates.
     val dismissed = input.dismissed.toSet()

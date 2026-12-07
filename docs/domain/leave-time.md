@@ -158,8 +158,9 @@ listed).
 
      Heard: `Walk 15 minutes, plus 5 minutes' margin`.
   2. At most one location segment (travel-time.md).
-  3. The platform's own segments, unchanged and not pinned: the operator's
-     timetable or `Demo timetable`, and Apple's realtime word.
+  3. The operator's timetable, from the engine (`operatorLine`, below), and
+     Apple's realtime word (the platform's own, not pinned). Scenarios keep
+     a placeholder here, because the words depend on the board alone.
   4. The OpenStreetMap attribution and the demo markers, only with location.
 
   Pinned by `labels/cases.json` `footnotePlans` and every scenario.
@@ -423,6 +424,126 @@ files, plus the latest realtime document, and build boards locally:
 - Pinned by [`service/fixtures/boards/cases.json`](../../service/fixtures/boards/cases.json).
 - Owner-written [advisories](advisories.md) never enter boards. They are
   banners only and don't change anything on this page.
+
+### Several operators
+
+One region can hold several operators' boats (San Francisco Bay Ferry and
+Golden Gate Ferry share the Ferry Building). The catalog then lists
+`operators` on each terminal, each day file's `schedule.operators` gives
+every operator's own coverage, and `schedule.coverage` is their union.
+Built in all three engines and the service's `/departures`; pinned by
+[`service/fixtures/operators/cases.json`](../../service/fixtures/operators/cases.json).
+
+1. **Pair operators** (`pairOperators`): the operators serving both
+   terminals, in the `from` terminal's order. A terminal without `operators`
+   has the one in `operator`. With neither (a catalog entry that names no
+   operator) the pair's operators are unknown and every rule below is off:
+   the board is built exactly as before.
+2. **A pair is two different terminals the operator sells a ride between.**
+   `from` = `to` has no sailings, though a loop trip calls there twice. When
+   the `from` terminal lists `destinations` and `to` isn't among them, the
+   pair has no sailings either: the operator's GTFS allows the ride on a
+   multi-stop trip but it isn't sold (Tiburon to Angel Island). Pickers
+   offer only listed destinations, so this is for saved and linked routes.
+3. **Coverage is the pair's.** Board coverage is feed coverage ∩ cached
+   range ∩ every pair operator's own range (from the manifest's
+   `schedule.operators`, when it has them; an operator missing from that
+   list covers nothing). So when one operator's timetable has run out, its
+   pairs read **Timetable expired** with that operator's last date, and the
+   other operator's pairs keep their answers. The reverse holds too. An
+   empty intersection is left as it falls (`end` before `start`), as it
+   always was for feed ∩ cache: no date is inside it, and `end` is still the
+   day after the last verified one.
+4. **The day file decides its own date.** A date inside board coverage is
+   still `notCovered` when its day file's `schedule.operators` doesn't cover
+   it for every pair operator. Day files on a device can be from an older
+   version than the manifest. A day file without `schedule.operators`,
+   while the manifest has them, covers only its `schedule.source.id`. Never
+   `noService` from a file that doesn't hold the operator's boats.
+5. **A holiday is not a lapse.** An operator that covers the date and runs
+   nothing gives `noService` (or `service` with the other operator's boats
+   on a shared pair). Only a date outside its range is `notCovered`.
+6. **Realtime belongs to an operator.** When the day files list operators
+   and no pair operator has `realtime: true`, the board ignores the realtime
+   document altogether: status `none`, no estimates, no cancellations, no
+   operator alerts. A Golden Gate board never says `fresh` because San
+   Francisco Bay Ferry's feed is. The banner follows the same rule
+   (`operatorAlerts`): operator alerts from `/alerts` show only on pairs
+   with an operator that has realtime, labelled with that operator's name.
+   WhenBoat advisories are unaffected ([advisories.md](advisories.md)).
+7. **Order** on a pair two operators serve: departure, then trip id by code
+   unit, as before.
+8. **The board's `schedule.operators` is the pair's**, in pair order, so a
+   board says whose times it shows.
+9. **Location estimates only to the right gates** (`locationApplies`). The
+   [travel table](travel-time.md) holds one set of gates per terminal, the
+   terminal's first operator's. A pair gets a location estimate only when
+   that operator is the pair's only one. So San Francisco → Larkspur has
+   none (Golden Gate Ferry boards at Gates B and C, up to a few minutes'
+   walk from San Francisco Bay Ferry's E, F and G, and an estimate to the
+   wrong gate could be too short). Such a pair is treated as a terminal
+   with no table (`pairHere`): the typed plan answers and, near departure
+   with the switch on, the footnote reads `no estimate from here`, the same
+   as Larkspur → San Francisco while Larkspur has no table (scenario
+   `here-off-no-table`), so both directions of one commute read alike. With
+   location denied, approximate or a mode with no table, nothing is said,
+   as everywhere. It lifts when the table holds a gate set per operator
+   (not built).
+
+**Carried-forward dates.** An operator that runs a set schedule can be
+published past the end of its feed's calendar by repeating its last weekly
+pattern, with its printed holidays applied
+([data pipeline](../data-pipeline.md#standing-schedules-when-the-feeds-calendar-has-lapsed)).
+Such a date's day file lists the operator in `carriedForward`, and the board
+marks the date `carriedForward: true` when a pair operator is listed. The
+answer, the rows and reminders are **unchanged**: the boats are shown as
+usual, never as "expired" and never with a warning. The only difference is
+the footnote's words (next), which stop claiming the feed's timetable.
+
+**When a carried-forward timetable runs out** the detail reads `Timetable
+ended Sun Jan 10`, without "Verified": the last date was repeated from the
+weekly pattern and was never in the operator's feed. The rule: the board's
+last date (`coverage.end` − 1) is on or after some pair operator's
+`carriedForwardFrom`. Otherwise it reads `Verified timetable ended …`, as it
+always has. Scenarios `one-operator-lapsed-timetable-expired` and
+`one-operator-lapsed-feed-date-stays-verified`.
+
+**Operator words** (`operatorWords`, `operatorLine`; labels in the same
+fixture file). `operatorLine(board, date)` is the footnote's operator
+segment, heard as written:
+
+- synthetic data: `Demo timetable`, whatever the operators, on every
+  platform (the web board shows no operator's name beside it);
+- one operator: `Golden Gate Ferry timetable`; two: `Golden Gate Ferry and
+  San Francisco Bay Ferry timetables` (names sorted by code unit, never by
+  locale); three or more: `A, B and C timetables`;
+- when `date` is carried forward on the board: `Golden Gate Ferry usual
+  schedule` (`… usual schedules` for several);
+- the names are the board's `schedule.operators`, or `schedule.source.name`
+  when it lists none. `date` is the answer's primary sailing's service
+  date, or today (terminal-local) without one.
+
+The name says whose times these are and nothing else: no logo, no "official".
+
+**Owner questions** (each with the default that is built):
+
+1. Carried-forward dates: `usual schedule` in the footnote and nothing
+   else. Should the full timetable's date header or the row say it too?
+2. A lapsed operator whose last date was carried forward reads `Timetable
+   ended Sun Jan 10` (built, the conservative default). Is that the final
+   wording, or should it give the last date from the operator's own feed
+   (`Verified timetable ended Sat Dec 12`)?
+3. A pair two operators run, when one has lapsed: `notCovered` for the
+   whole pair (built), or the other operator's boats alone?
+4. San Francisco → Larkspur, Sausalito, Tiburon and Angel Island get no
+   location estimate until the travel table holds Gates B and C, and
+   neither does the way back until those terminals have a table. Both
+   say `no estimate from here` near departure. Ship that way, or hold
+   those pairs until the table is built?
+5. Settings → About shows each operator's last date, the engine's
+   `operatorRanges` (`Golden Gate Ferry through Sun Jan 10`), the same on
+   every platform and only with more than one operator. Is "through" the
+   right word for a range that is partly carried forward?
 
 ## Widgets and other surfaces that can't tick
 

@@ -6,7 +6,7 @@
 import { estimateExpiry, evaluate, footnotePlan, hereBasis, nextTextChange, rowStatus } from "../engine/answer";
 import { type ConnectionRule, connections } from "../engine/connections";
 import { BROWSING_CAPTION, directionCaption, type DirectionChoice } from "../engine/direction";
-import { arrivalLabel, rowDay } from "../engine/labels";
+import { arrivalLabel, operatorRanges, rowDay } from "../engine/labels";
 import { absoluteDate, addDays, clockTime, dayLabel, fullTime, localDate, zonedInstant } from "../engine/time";
 import type { Here } from "../engine/travel";
 import type { Answer, Clock, DateStatus, DepartureBoard, FootnoteSegment, Plan } from "../engine/types";
@@ -273,13 +273,14 @@ export function caption(choice: DirectionChoice | null, timeZone: string, clock:
 /**
  * The footnote: "Walk 15 min + 5 min margin · San Francisco Bay Ferry timetable"
  * ("10 min to the terminal + …" without a commute). The plan part is the
- * engine's `footnotePlan`; the operator's timetable is the web's own
- * segment. The direction is already in the route's caption, so it isn't
+ * engine's `footnotePlan`; the operator's timetable is the engine's
+ * `operatorLine`. The direction is already in the route's caption, so it isn't
  * repeated here.
  */
 export function assumptions(args: {
   mode: Mode | null;
   plan: Plan;
+  /** The engine's operator words (`operatorLine`: `San Francisco Bay Ferry timetable`), or null for none. */
   operator: string | null;
   /** Drive: parking and walk to the gate, already included in plan.accessMinutes. */
   parkingMinutes?: number | null;
@@ -292,7 +293,7 @@ export function assumptions(args: {
     parkingMinutes: mode === "drive" ? (args.parkingMinutes ?? null) : null,
     accessTo: "terminal",
   });
-  return [planned.text, operator ? `${operator} timetable` : null].filter(Boolean).join(" · ");
+  return [planned.text, operator].filter(Boolean).join(" · ");
 }
 
 /** A footnote piece as the board draws it: text, how a screen reader hears it, and a link for the attribution. */
@@ -306,8 +307,8 @@ export interface FootPart {
 /**
  * The answer's footnote segments laid out on the board's one footnote line
  * (docs/domain/travel-time.md, "The footnote"): `lead` is the plan, the
- * `here` segment and the web's own operator segment (`San Francisco Bay
- * Ferry timetable`), joined with ` · ` (the board's static `Demo timetable`
+ * `here` segment and the engine's operator words (`San Francisco Bay
+ * Ferry timetable`, `operatorLine`), joined with ` · ` (the board's static `Demo timetable`
  * marker follows it); `after` is what the engine puts after the operator:
  * the OpenStreetMap attribution (a link) and the location demo markers.
  * `leadSpoken` is the same lead as a screen reader hears it: the engine's
@@ -328,7 +329,7 @@ export function footnoteParts(
       : footnote
           .slice(at + 1)
           .flatMap((f) => (f.text ? [{ text: f.text, spoken: f.spoken ?? f.text, url: f.url }] : []));
-  const op = operator ? [`${operator} timetable`] : [];
+  const op = operator ? [operator] : [];
   return {
     lead: [...before.map((f) => f.text), ...op].join(" · "),
     leadSpoken: [...before.map((f) => f.spoken ?? f.text), ...op].join(". "),
@@ -363,6 +364,8 @@ export interface ScheduleInfo {
   synthetic: boolean;
   source: { name: string };
   coverage: { start: string; end: string } | null;
+  /** Each operator's own range, when the version lists them. */
+  operators?: { name: string; coverage: { start: string; end: string } }[];
 }
 
 /**
@@ -372,6 +375,9 @@ export interface ScheduleInfo {
  */
 export function timetableAbout(schedule: ScheduleInfo | null): string {
   if (!schedule) return "Timetable: none saved in this browser yet.";
+  // Each operator's own last date (the engine's words): one can run out before another.
+  const each = operatorRanges(schedule);
+  if (each.length) return `Timetable: ${each.join(" · ")} · version ${schedule.version}`;
   const name = schedule.synthetic ? "Demo (synthetic)" : schedule.source.name;
   const through = schedule.coverage ? ` · verified through ${absoluteDate(addDays(schedule.coverage.end, -1))}` : "";
   return `Timetable: ${name} · version ${schedule.version}${through}`;

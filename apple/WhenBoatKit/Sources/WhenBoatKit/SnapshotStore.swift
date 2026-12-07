@@ -151,8 +151,9 @@ public final class SnapshotStore: @unchecked Sendable {
         }
         return BoardBuilder.build(
             .init(
-                region: manifest.region, timeZone: manifest.timeZone, from: a.ref, to: b.ref,
-                feedCoverage: manifest.schedule.coverage, cached: st.cached, days: files,
+                region: manifest.region, timeZone: manifest.timeZone, from: BoardBuilder.PairTerminal(a),
+                to: BoardBuilder.PairTerminal(b), feedCoverage: manifest.schedule.coverage,
+                operators: manifest.schedule.operators, cached: st.cached, days: files,
                 windowStart: windowStart, windowDays: days, realtime: realtime, now: now))
     }
 

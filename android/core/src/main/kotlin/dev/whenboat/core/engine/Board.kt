@@ -12,6 +12,7 @@ import dev.whenboat.core.model.DayFile
 import dev.whenboat.core.model.DayStatus
 import dev.whenboat.core.model.DayTrip
 import dev.whenboat.core.model.DepartureBoard
+import dev.whenboat.core.model.PairTerminal
 import dev.whenboat.core.model.RealtimeAlert
 import dev.whenboat.core.model.RealtimeDoc
 import dev.whenboat.core.model.RealtimeStatus
@@ -20,6 +21,7 @@ import dev.whenboat.core.model.RealtimeTripStatus
 import dev.whenboat.core.model.Sailing
 import dev.whenboat.core.model.SailingStatus
 import dev.whenboat.core.model.ScheduleInfo
+import dev.whenboat.core.model.ScheduleOperator
 import dev.whenboat.core.model.ScheduleSource
 import dev.whenboat.core.model.TerminalRef
 import java.time.Duration
@@ -38,10 +40,13 @@ data class DateWindow(
 data class BuildInput(
     val region: String,
     val timeZone: String,
-    val from: TerminalRef,
-    val to: TerminalRef,
+    /** The catalog's entries: `operator`, `operators` and `destinations` are read when present. */
+    val from: PairTerminal,
+    val to: PairTerminal,
     /** Feed coverage from the manifest (end exclusive), or null if unknown. */
     val feedCoverage: Coverage?,
+    /** The manifest's `schedule.operators` (each operator's own range), when it lists them. */
+    val operators: List<ScheduleOperator>? = null,
     /** Contiguous range of day files on hand (end exclusive). */
     val cached: Coverage?,
     val days: Map<String, DayFile>,
@@ -123,34 +128,150 @@ private fun boardAlerts(
         .map { it.toAlert() }
 }
 
-fun buildBoard(input: BuildInput): DepartureBoard {
-    val from = input.from
-    val to = input.to
-    val coverage = intersect(input.feedCoverage, input.cached)
-    val rtByKey =
-        input.realtime
-            ?.trips
-            .orEmpty()
-            .associateBy { "${it.serviceDate}|${it.tripId}" }
-    val alerts = input.realtime?.alerts.orEmpty()
+/**
+ * The operators serving both terminals, in the [from] terminal's order
+ * (docs/domain/leave-time.md "Several operators"). Null when the catalog
+ * names no operator for either terminal.
+ */
+fun pairOperators(
+    from: PairTerminal,
+    to: PairTerminal,
+): List<String>? {
+    val a = served(from)
+    val b = served(to)
+    return if (a == null || b == null) null else a.filter { it in b }
+}
 
-    fun covered(date: String) = coverage != null && date >= coverage.start && date < coverage.end
+/** The operators the catalog names for a terminal, or null when it names none. */
+private fun served(t: PairTerminal): List<String>? = t.operators ?: t.operator?.let(::listOf)
+
+/**
+ * Whether the travel table's estimate may be used for the pair. The table
+ * holds one set of gates per terminal, the terminal's first operator's, so it
+ * applies only when that operator is the pair's only one: another operator's
+ * boats leave from other gates, and an estimate to the wrong gate could be
+ * too short. True when the catalog names no operator.
+ */
+fun locationApplies(
+    from: PairTerminal,
+    to: PairTerminal,
+): Boolean {
+    val pair = pairOperators(from, to)
+    val first = from.operator ?: from.operators?.firstOrNull()
+    return pair == null || first == null || pair.all { it == first }
+}
+
+/** What [operatorAlerts] says: whether operator alerts belong on a pair, and whose they are. */
+data class OperatorAlerts(
+    val show: Boolean,
+    val name: String?,
+)
+
+/**
+ * Whether operator alerts from `/alerts` belong on this pair: off only when
+ * the board lists operators and none has realtime. `name` is the one listed
+ * operator with realtime, else null.
+ */
+fun operatorAlerts(board: DepartureBoard): OperatorAlerts {
+    val live = (board.schedule.operators ?: return OperatorAlerts(show = true, name = null)).filter { it.realtime }
+    return OperatorAlerts(show = live.isNotEmpty(), name = live.singleOrNull()?.name)
+}
+
+/** The pair's coverage: feed ∩ cache ∩ every pair operator's own range (one the list doesn't name covers nothing). */
+private fun pairCoverage(
+    base: Coverage?,
+    pair: List<String>?,
+    ranges: List<ScheduleOperator>?,
+): Coverage? {
+    if (base == null || pair == null || ranges == null) return base
+    return pair.fold(base) { c, id ->
+        val r = ranges.firstOrNull { it.id == id }?.coverage ?: Coverage(c.start, c.start)
+        Coverage(maxOf(c.start, r.start), minOf(c.end, r.end))
+    }
+}
+
+/** The day file's own word on the date: it must hold every pair operator's boats. */
+private fun fileCovers(
+    day: DayFile,
+    date: String,
+    pair: List<String>?,
+    manifestListsOperators: Boolean,
+): Boolean {
+    if (pair == null) return true
+    val listed = day.schedule.operators
+    return when {
+        listed != null -> pair.all { id -> listed.firstOrNull { it.id == id }?.coverage?.let { date >= it.start && date < it.end } == true }
+        manifestListsOperators -> pair.all { it == day.schedule.source.id }
+        else -> true
+    }
+}
+
+/** What the several-operator rules need to know about a pair: null [operators] turns them all off. */
+private class PairRules(
+    val operators: List<String>?,
+    /** False for `from` = `to`, and for a ride the catalog doesn't list among `from`'s destinations. */
+    val sold: Boolean,
+) {
+    fun carried(day: DayFile?): Boolean = day != null && operators != null && day.carriedForward.orEmpty().any { it in operators }
+
+    /** No pair operator has realtime in [listed]: the realtime document isn't this pair's. */
+    fun withoutRealtime(listed: List<ScheduleOperator>?): Boolean =
+        !operators.isNullOrEmpty() && listed != null && operators.none { id -> listed.any { it.id == id && it.realtime } }
+
+    /** A board says whose times it shows: the pair's operators, in pair order. */
+    fun listed(all: List<ScheduleOperator>?): List<ScheduleOperator>? =
+        if (operators != null && all != null) operators.flatMap { id -> all.filter { it.id == id } } else all
+}
+
+private fun pairOf(input: BuildInput): PairRules {
+    val operators = pairOperators(input.from, input.to)
+    val destinations = input.from.destinations.orEmpty()
+    val listed = destinations.isEmpty() || input.to.id in destinations
+    return PairRules(operators, sold = operators == null || (input.from.id != input.to.id && listed))
+}
+
+fun buildBoard(input: BuildInput): DepartureBoard {
+    val from = input.from.ref()
+    val to = input.to.ref()
+    // Several operators: everything that reads the pair's operators is off
+    // when the catalog names none.
+    val pair = pairOf(input)
+    val coverage = pairCoverage(intersect(input.feedCoverage, input.cached), pair.operators, input.operators)
+
+    fun covered(date: String): DayFile? =
+        input.days[date]?.takeIf {
+            coverage != null && date >= coverage.start && date < coverage.end &&
+                fileCovers(it, date, pair.operators, input.operators != null)
+        }
     val window = input.window.dates()
-    val days = window.mapNotNull { date -> input.days[date]?.takeIf { covered(date) }?.let { date to it } }
-    val dates = window.map { date -> DateEntry(date, dateStatus(days.firstOrNull { it.first == date }?.second, coverage, from.id, to.id)) }
+    val days = window.mapNotNull { date -> covered(date)?.let { date to it } }
+    // The schedule the board uses: the first covered date's, else any day
+    // file's (the earliest date, so every platform picks the same one).
+    val schedule =
+        days.firstOrNull()?.second?.schedule
+            ?: input.days.keys
+                .minOrNull()
+                ?.let { input.days[it]?.schedule } ?: NO_SCHEDULE
+    // Realtime belongs to an operator: a pair none of whose operators has any
+    // never reads the document (no borrowed "fresh", estimates or alerts).
+    val doc = input.realtime.takeUnless { pair.withoutRealtime(schedule.operators) }
+    val rtByKey = doc?.trips.orEmpty().associateBy { "${it.serviceDate}|${it.tripId}" }
+    val alerts = doc?.alerts.orEmpty()
+
+    val dates =
+        window.map { date ->
+            val day = days.firstOrNull { it.first == date }?.second
+            DateEntry(date, dateStatus(day, coverage, from.id, to.id, pair.sold), carriedForward = if (pair.carried(day)) true else null)
+        }
     val sailings =
         days
             .flatMap { (date, day) ->
-                day.trips.mapNotNull { trip ->
+                (if (pair.sold) day.trips else emptyList()).mapNotNull { trip ->
                     sailingFor(input.region, date, trip, from.id, to.id)
-                        ?.let { overlay(it, rtByKey["$date|${trip.tripId}"], from.id, to.id, input.realtime?.observedAt) }
+                        ?.let { overlay(it, rtByKey["$date|${trip.tripId}"], from.id, to.id, doc?.observedAt) }
                         ?.let { s -> s.copy(alertIds = alerts.filter { s.routeId in it.routes }.map { it.id }) }
                 }
             }.sortedWith(compareBy<Sailing>({ parseInstant(it.scheduledDeparture) }, { it.tripId }))
-    val schedule =
-        days.firstOrNull()?.second?.schedule ?: input.days.values
-            .firstOrNull()
-            ?.schedule ?: NO_SCHEDULE
 
     return DepartureBoard(
         apiVersion = 1,
@@ -159,8 +280,8 @@ fun buildBoard(input: BuildInput): DepartureBoard {
         from = from,
         to = to,
         generatedAt = formatInstant(input.now, input.timeZone),
-        schedule = schedule.copy(coverage = coverage),
-        realtime = boardRealtime(input.realtime, input.now),
+        schedule = schedule.copy(coverage = coverage, operators = pair.listed(schedule.operators)),
+        realtime = boardRealtime(doc, input.now),
         dates = dates,
         sailings = sailings,
         alerts = boardAlerts(alerts, sailings, from.id, to.id),
@@ -178,9 +299,10 @@ private fun dateStatus(
     coverage: Coverage?,
     fromId: String,
     toId: String,
+    sold: Boolean = true,
 ): DateStatus =
     when {
-        day != null && day.status == DayStatus.Service && day.trips.any { visitsInOrder(it, fromId, toId) } -> DateStatus.Service
+        day != null && day.status == DayStatus.Service && sold && day.trips.any { visitsInOrder(it, fromId, toId) } -> DateStatus.Service
         day != null -> DateStatus.NoService
         coverage == null -> DateStatus.Unknown
         else -> DateStatus.NotCovered

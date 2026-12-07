@@ -317,6 +317,19 @@ public struct Here: Hashable, Sendable {
     /// ("Off and fallbacks"), so the answer is the typed one and a hold counts
     /// as none.
     public var notInUse: Bool { status == .off && offReason.map { !$0.saysNoEstimate } == true }
+
+    /// The location state a pair's answer takes, where `applies` is
+    /// `BoardBuilder.locationApplies(from, to)`. Unchanged when it applies,
+    /// with the switch off (nil) or off for a reason that says nothing.
+    /// Otherwise the pair has no table to its gates: off for `noTable`, with
+    /// no band, other end or hold, so near departure it reads `no estimate
+    /// from here` like any terminal without a table, and a band to another
+    /// operator's gates is never used. Pinned by `operators/cases.json`
+    /// `pairHere`.
+    public static func forPair(_ here: Self?, applies: Bool) -> Self? {
+        guard !applies, let here, !here.notInUse else { return here }
+        return Self(mode: here.mode, status: .off, offReason: .noTable, demo: here.demo)
+    }
 }
 
 // MARK: Redaction

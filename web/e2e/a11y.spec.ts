@@ -72,7 +72,7 @@ for (const scheme of ["light", "dark"] as const) {
     // attribution link by its spoken name, and each row's spoken words in its button.
     await expect(page.locator("#foot p").first()).toMatchAriaSnapshot(`
       - paragraph:
-        - text: 12 to 30 minutes' walk from here, plus 5 minutes' margin. San Francisco Bay Ferry timetable. Demo timetable
+        - text: 12 to 30 minutes' walk from here, plus 5 minutes' margin. Demo timetable
         - link "Copyright OpenStreetMap contributors"
         - text: Demo travel times
     `);

@@ -13,6 +13,7 @@ import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.selectAdvisories
 import dev.whenboat.core.model.DayFile
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -93,7 +94,14 @@ class AdvisoryFixtureTest(
                     timeZone = doc["timeZone"].str!!,
                     clock = clock,
                     operatorName = doc["operatorName"].str!!,
-                    view = AdvisoryView(v["region"].str!!, v["from"].str!!, v["to"].str!!, v["routeIds"]!!.jsonArray.map { it.str!! }),
+                    view =
+                        AdvisoryView(
+                            v["region"].str!!,
+                            v["from"].str!!,
+                            v["to"].str!!,
+                            v["routeIds"]!!.jsonArray.map { it.str!! },
+                            operatorAlerts = v["operatorAlerts"]?.jsonPrimitive?.boolean ?: true,
+                        ),
                     fetchedAt = c["fetchedAt"].str?.let(::parseInstant),
                     alerts = c["alerts"]!!.jsonArray,
                     dismissed = c["dismissed"]!!.jsonArray.map { it.str!! },

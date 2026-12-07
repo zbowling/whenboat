@@ -4,8 +4,9 @@ import { defineConfig, devices } from "@playwright/test";
 // that never resolves) and served by `wrangler dev`, so tests exercise the
 // real _headers (CSP) and 404 handling. Every API call is answered by
 // Playwright routes from e2e/support (synthetic data from service/fixtures).
-// BOARD_PORT moves the server (and every test, through baseURL) off 8791, e.g. beside a running one.
-const PORT = Number(process.env.BOARD_PORT) || 8791;
+// BOARD_PORT (or E2E_PORT) moves the server (and every test, through baseURL) off 8791, e.g. beside a running one
+// or another checkout's run.
+const PORT = Number(process.env.BOARD_PORT ?? process.env.E2E_PORT) || 8791;
 
 export default defineConfig({
   testDir: "e2e",

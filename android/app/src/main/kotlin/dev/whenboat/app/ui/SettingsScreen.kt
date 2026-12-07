@@ -79,6 +79,7 @@ import dev.whenboat.core.engine.absoluteDate
 import dev.whenboat.core.engine.addDays
 import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.localDate
+import dev.whenboat.core.engine.operatorRanges
 import java.time.Instant
 
 /**
@@ -289,7 +290,7 @@ private fun syncStatus(
     }
 }
 
-private fun timetableSummary(s: TimetableSnapshot): String {
+internal fun timetableSummary(s: TimetableSnapshot): String {
     val m = s.manifest ?: return "No timetable downloaded yet."
     val cov = m.schedule.coverage
     val range = cov?.let { "${absoluteDate(it.start)} – ${absoluteDate(addDays(it.end, -1))}" } ?: "coverage unknown"
@@ -302,17 +303,29 @@ private fun timetableSummary(s: TimetableSnapshot): String {
                 days.first(),
             )} – ${absoluteDate(days.last())})"
         }
+    // Each operator's own last date, in the engine's words: one can run out before another.
+    val ranges = operatorRanges(m.schedule.operators, s.synthetic)
     val name = if (s.synthetic) "Demo timetable (synthetic)" else (s.sourceName() ?: m.schedule.source.name)
-    return "$name · version ${m.schedule.version} · verified $range · $cached"
+    return if (ranges.isNotEmpty()) {
+        "${ranges.joinToString(" · ")} · version ${m.schedule.version} · $cached"
+    } else {
+        "$name · version ${m.schedule.version} · verified $range · $cached"
+    }
 }
 
 /** The one attribution wording, as the service manifest gives it (service/src/regions/sfbay.ts) and the web shows it. */
 internal const val FALLBACK_ATTRIBUTION = "Timetable data from San Francisco Bay Ferry."
 
+/** Every operator's credit, as the manifest words it, then the one independence line. */
 internal fun attribution(s: TimetableSnapshot): String {
-    val op = s.manifest?.operators?.firstOrNull()
-    val credit = op?.attribution ?: FALLBACK_ATTRIBUTION
-    return "$credit WhenBoat is an independent app and is not affiliated with or endorsed by the operator."
+    val credits =
+        s.manifest
+            ?.operators
+            .orEmpty()
+            .map { it.attribution }
+            .ifEmpty { listOf(FALLBACK_ATTRIBUTION) }
+    val whom = if (credits.size > 1) "any ferry operator" else "the operator"
+    return "${credits.joinToString(" ")} WhenBoat is an independent app and is not affiliated with or endorsed by $whom."
 }
 
 @Composable

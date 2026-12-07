@@ -1,0 +1,2 @@
+route_id,direction_id,direction
+FX10-273,0,North

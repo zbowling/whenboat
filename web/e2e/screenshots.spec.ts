@@ -9,6 +9,7 @@ import { blockSnapshot, mockApi } from "./support/api";
 import { headline, openBoard } from "./support/board";
 import { answerFix, locationPrefs, NEAR_GATE, serveTravelTable, stubGeolocation } from "./support/geo";
 import { COMMUTE_PREFS, HOLIDAY_WEEK, WOODSTOCK_OUT } from "./support/mock-data";
+import { JAN11, MON14, twoOperatorCatalog, twoOperatorDay, twoOperatorManifest } from "./support/two-operators";
 
 const OUT = fileURLToPath(new URL("../../docs/screenshots/web/", import.meta.url));
 const MOBILE = { width: 390, height: 844 };
@@ -445,4 +446,28 @@ test("location: the reminder sheet's from-here default and caption", async ({ pa
   await page.locator("#remind-answer").click();
   await expect(page.locator("#r-here-caption")).toBeVisible();
   await shot(page, "mobile-location-reminder-sheet");
+});
+
+// ---------- Two operators (real data: the shared fixture's "standing" world) ----------
+// The narrowest width, full page, so the footnote's operator words and the
+// site footer's credits are in the picture.
+const twoOperators = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
+async function larkspur(page: Page, at: string) {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await openBoard(page, { path: "/?from=sf-ferry-building&to=oakland", at, mock: { world: twoOperators } });
+  await page.locator("#to").selectOption("larkspur");
+  await expect(page.locator("#to-name")).toHaveText("Larkspur Ferry Terminal");
+}
+
+test("two operators: a carried-forward date at 320 px", async ({ page }) => {
+  await larkspur(page, `${MON14}T16:51:00-08:00`);
+  await expect(page.locator("#foot-shown")).toContainText("Golden Gate Ferry usual schedule");
+  await shot(page, "operators-carried-320", true);
+});
+
+test("two operators: a lapsed operator's pair at 320 px", async ({ page }) => {
+  await larkspur(page, `${JAN11}T08:00:00-08:00`);
+  await expect(headline(page)).toHaveText("Timetable expired");
+  await shot(page, "operators-expired-320", true);
 });
