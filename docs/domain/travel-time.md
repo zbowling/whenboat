@@ -34,8 +34,11 @@
 > **2026-12-07, provisional:** the driver defaults were raised (Alameda
 > Seaplane's parking 12, an 8-minute boarding-line allowance on its weekday
 > commute-hour boats). The engines, the table format and all three
-> platforms' wiring are built; the table is not re-shipped yet, and nothing
-> may be released before it is. See
+> platforms' wiring are built, and the table was **rebuilt and re-shipped
+> the same day with both** (`ship --owner-pending`): version
+> `tt-261205-3fe2c72e`, the same 16 entries, 123,511 B deflated. Every
+> routing cell is byte-identical to `tt-261205-2e3f0133`; only Seaplane's
+> two numbers, the version and the sidecar moved. See
 > [Driver defaults](#driver-defaults-owner-decision-2026-12-07-provisional).
 >
 > It is a **beta**: every automated check passed (format, size, checksums,
@@ -464,9 +467,10 @@ meaning, so the first draft's ignore rule still holds for water.
   - the accuracy review's noisy per-cell simulation gave 108–132 KB.
 
   The bundled timetable is 310 KB.
-- **Built:** 96,754 B for the 11 terminals (2026-12-06) and 123,444 B for
-  the 16 entries with Golden Gate Ferry's (2026-12-07). The budget below
-  is unchanged.
+- **Built:** 96,754 B for the 11 terminals (2026-12-06), 123,444 B for
+  the 16 entries with Golden Gate Ferry's (2026-12-07) and 123,511 B with
+  Seaplane's driver defaults (the same day). The budget below is
+  unchanged.
 - Budget: **200 KB deflated**. A CI test fails above it.
 - Optional encodings, decided only after the first real build:
   - store `hi − lo` (the spread), which also makes the barrier test a byte
@@ -1290,10 +1294,11 @@ remindTarget(board, plan, here, armed, now) = the first sailing s (in order) wit
 >
 > **Built:** the fixtures, the three engines (TypeScript, Kotlin, Swift), the
 > region config, the table format (`line`, optional, written by the
-> precompute) and the wiring on Apple, Android and the web. **Not done:**
-> the shipped table still carries Seaplane's 6 and no line, so the apps
-> change nothing until it is re-shipped, and the web must not deploy before
-> then. Built pending an owner answer: D2, D3 and D5. See
+> precompute) and the wiring on Apple, Android and the web, and the table
+> was re-shipped with Seaplane's 12 and its `line` (`tt-261205-3fe2c72e`), so
+> the apps' bundled table and the web's bundle say the same. The three
+> platforms still have to be released together. Built pending an owner
+> answer: D2, D3 and D5. See
 > [What is built, and what ships later](#what-is-built-and-what-ships-later).
 
 ### The evidence
@@ -1485,15 +1490,21 @@ answer's boat only.
   `line-rider-parking-kept`, `line-midday-boat-none`,
   `line-own-total-none`, `line-walker-none`, `line-here-drive`,
   `line-tomorrow`, `line-near-hold-without-line`,
-  `line-near-hold-never-later`, `line-near-no-hold`; reminders `sheet-line-*` and `remind-target-line`. The
+  `line-near-hold-never-later`, `line-near-no-hold`,
+  `line-window-typed-plan`, `line-window-typed-plan-no-line`; reminders `sheet-line-*` and `remind-target-line`. The
   pinned real trip: at 6:56, a 29-minute plan (`Drive 4 min + 12 min
   parking + 8 min line + 5 min margin`) says **`Leave now`** for the 7:25,
   where beta 2's plan said `Leave in 12 min`. The pinned plan's 4-minute
   drive is the decision's arithmetic (29 minutes), not what the rider
-  typed: see D2. The track's expectations for these eleven boards are
-  listed as pending in `track/cases.json` (**open before beta 3**: the
-  track spec has to say first where the leave mark sits for a boat with a
-  line).
+  typed: see D2. The track's expectations for these thirteen boards are
+  pinned in `track/cases.json` too. The rule is in the motion spec
+  ([§2.2](../design/studies/motion/spec-draft.md#22-from-time-to-position),
+  "The buoy with a boarding line"): the buoy is the primary's leave-by, so
+  it sits earlier by that boat's line minutes; the line is never in `T` or
+  the window (`line-window-typed-plan` is the board where counting it
+  would change the window), and no boat or boarding label moves. One
+  layout rule came with it: a boat past its own leave time is never drawn
+  short of the buoy (pose 5 there, owner question D10 below).
 
 ### What is built, and what ships later
 
@@ -1502,24 +1513,27 @@ answer's boat only.
 
   | | Where the numbers come from | Reaches | Changes for riders |
   |---|---|---|---|
-  | Apple | The bundled travel table, copied into the shared settings (`DriverDefaults`) | main screen, widgets, the watch, App Intents, the heads-up, location on or off | when the table is re-shipped |
-  | Android | The bundled travel table, read once per process (`DriverDefaultsCache`) | main screen, widget, tile, timetable, the heads-up, location on or off | when the table is re-shipped |
+  | Apple | The bundled travel table, copied into the shared settings (`DriverDefaults`) | main screen, widgets, the watch, App Intents, the heads-up, location on or off | with the next app release (the table was re-shipped 2026-12-07) |
+  | Android | The bundled travel table, read once per process (`DriverDefaultsCache`) | main screen, widget, tile, timetable, the heads-up, location on or off | with the next app release (the table was re-shipped 2026-12-07) |
   | Web | `web/src/data/sfbay-driver-defaults.json`, bundled from the region config (the table loads only with the location switch on) | the board, its sheet and timer | at the next web deploy |
 
   These are three mechanisms for owner question D5, built pending the
   owner's answer. The service's `test/unit/driver-defaults.test.ts` holds
   them together: the web bundle must equal the region config, and the
   shipped table must equal it too, or be exactly the older numbers the
-  test records as waiting for the re-ship (today Seaplane's 6, no line).
+  test records as waiting for a re-ship (none since 2026-12-07; it also
+  pins that no terminal a Golden Gate Ferry pair leaves from has a line).
 - **The commute editor** on all three starts `Parking and walk` at the
   terminal's usual minutes **only at a terminal with approved driver
   defaults**, read as "it lists a line": Alameda Seaplane (12). Every
   other terminal keeps the 5 it always had; its `parkAndWalkMinutes` is
   still only the band's number (D3, D4). New answers only, earlier only,
   and a saved number is never rewritten.
-- **Merge checklist. Nothing here may be released, and the web must not
-  deploy, before every step is done** (another branch is re-shipping the
-  table; nothing here regenerates it):
+- **Merge checklist. The web must not deploy ahead of the apps: step
+  6.** Steps 1 to 5 were done on
+  2026-12-07 (merged onto the Golden Gate Ferry table, rebuilt as
+  `tt-261205-3fe2c72e`, shipped with `--owner-pending`); **step 6 is the
+  owner's and is open**:
   1. Merge after the travel-table branch.
   2. Rebuild the table from the new config (`npm run travel`, then
      `ship`): the access object changed, so the version changes.
@@ -1538,9 +1552,10 @@ answer's boat only.
      table).
   6. Release Apple, Android and the web together.
 
-  Until step 2 the shipped table says 6 and has no `line`, which every
-  app reads as "no allowance", while the web's bundle already says 12 and
-  8: the web's drive *band* would also still add the old table's 6.
+  A released app still carries the table it shipped with (6, no `line`,
+  which every reader takes as "no allowance"), so a web deploy ahead of
+  the apps would put the web 8 to 14 minutes earlier than them at
+  Seaplane: hence step 6.
 - **What an existing rider gets** (say so in the release note): a saved
   drive commute with its parking apart gains only the line, 8 minutes
   earlier on weekday boats from 6:00 to 9:30 (`line-rider-parking-kept`:
@@ -1548,8 +1563,7 @@ answer's boat only.
   include parking, or whose parking question was never answered, **does
   not change at all**. Only a commute set up after the release starts at
   12. The editor's `usual` line is the one thing that tells the others.
-- **Not built:** the track's expectations for the `line-*` boards (above);
-  a driver browsing with no location band still gets the generic 10 + 5 at
+- **Not built:** a driver browsing with no location band still gets the generic 10 + 5 at
   Seaplane at 7 AM, with no parking and no line (D7).
 
 ### Owner questions (driver defaults)
@@ -1617,6 +1631,33 @@ answer's boat only.
   line. It is the least cautious drive path and short of "cautious for
   drivers by default". Not changed here; should browsing by car take the
   terminal's parking and line without a band?
+- **D8. The editor's line hint and the leg's hours** (review 2026-12-07,
+  not changed). `Busy boats from Alameda Seaplane get 8 min more for the
+  boarding line.` shows under any drive leg that leaves Seaplane with its
+  parking apart, whatever that leg's hours. A reverse commuter (work at
+  Seaplane) sees it under an evening leg whose boats are never in
+  6:00–9:30, so the 8 minutes it names are never added. The answer and
+  the footnote are right; only the hint over-promises. Options: show it
+  only when a line window overlaps the leg's hours and days (all three
+  platforms), or put the hours in the sentence. The copy is draft either
+  way (D3).
+- **D9. Rows with and without the line** (review 2026-12-07, not
+  changed). The footnote names the line only for the answer's boat, while
+  the rows under it mix boats that carry it and boats that don't, with no
+  mark: the weekday 7:00 reads `leave 6:31` and Saturday's 7:00 reads
+  `leave 6:39`, and after the last commute-hour boat's leave-by the
+  footnote drops ` + 8 min line` while that boat's row was computed with
+  it. Every number is right and never later than the plan supports; a
+  rider just can't see why two like departures differ. Accept as is, or
+  should the engine mark the rows whose leave-by includes the line (new
+  engine strings and fixtures)?
+- **D10. The track when the buoy steps back** (review 2026-12-07; built
+  as the builder's reading). When the answer moves from a boat with the
+  line to one without, the buoy steps toward the pier and the boat just
+  missed is still more steps out than it. It is now drawn just past the
+  buoy until its steps catch up, never before it. The options are in the
+  motion spec,
+  [question 27](../design/studies/motion/spec-draft.md#14-owner-questions).
 
 ## Text (new engine strings)
 
