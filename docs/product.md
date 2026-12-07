@@ -304,15 +304,17 @@ just do everything" didn't cover them ([§4](#4-principles)).
   timetable ([data-pipeline.md](data-pipeline.md)), including the
   Oakland–Alameda Water Shuttle, which works in WhenBoat as well as in
   Woodstock by WhenBoat.
-- **Golden Gate Ferry, next.** "We need to go get all the Golden Gate Ferry
+- **Golden Gate Ferry, since 2026-12-07** (in the config and the bundled
+  timetable; it reaches riders with the owner's next deploy): the Ferry
+  Building to and from Larkspur, Sausalito, Tiburon and Angel Island, from
+  the District's own feed, credited "Timetable data from Golden Gate
+  Ferry." ([data-pipeline.md](data-pipeline.md), "Several operators in one
+  region"). What the owner asked for: "We need to go get all the Golden Gate Ferry
   times because we did the San Francisco Bay Ferry only in this whole thing.
   And there's a whole other world of Golden Gate District ferries that we're
-  just not even picking up on in this app, and we should." Draft spec: the
-  Golden Gate Ferry plan (kept out of the repo until the operator's terms
-  are confirmed). Its data terms need the same check as SF Bay Ferry's
-  ([release/checklist.md](release/checklist.md)).
-  Until it ships, copy mustn't suggest WhenBoat covers every Bay Area ferry
-  ([marketing/pitch.md](marketing/pitch.md)).
+  just not even picking up on in this app, and we should."
+  Copy names the two operators and still mustn't suggest WhenBoat covers
+  every Bay Area ferry ([marketing/pitch.md](marketing/pitch.md)).
 
 ## 8. Where the specs live
 

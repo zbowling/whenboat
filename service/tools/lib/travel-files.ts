@@ -10,6 +10,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { constants, deflateRawSync, inflateRawSync } from "node:zlib";
 import {
+  FEED_CREDITS,
   GTFS_CREDIT,
   SIZE_BUDGET_BYTES,
   SNAP_MAX_M,
@@ -23,7 +24,7 @@ import {
   travelCredits,
   VALIDATION,
 } from "../../src/lib/travel/constants.ts";
-import { checkTable, tableJson, type TravelTable } from "../../src/lib/travel/format.ts";
+import { checkTable, isNoEstimateLayer, tableJson, type TravelTable } from "../../src/lib/travel/format.ts";
 import type { ValidationReport } from "./travel-validate.ts";
 
 /** Repo-relative folders that receive the table; only the websites get the plain inflated copy. */
@@ -182,6 +183,8 @@ export function sidecarFor(
   opts: {
     partial: boolean;
     gtfsPoints: boolean;
+    /** Other sources whose GTFS gave an access point (AccessPoint.feed). */
+    gtfsFeeds?: readonly string[];
     provenance: Record<string, unknown>;
     snaps: SnapRecord[];
     gateWalks: GateWalk[];
@@ -201,9 +204,10 @@ export function sidecarFor(
     partial: opts.partial,
     terminals: Object.keys(table.terminals).sort(),
     license: { ...TRAVEL_LICENSE },
-    // UNVERIFIED: the operator's GTFS licence (ODC-By per the Mobility Database).
-    // The table's own attribution carries the same credits, joined.
-    attribution: travelCredits(opts.gtfsPoints),
+    // UNVERIFIED: San Francisco Bay Ferry's GTFS licence (ODC-By per the Mobility
+    // Database). Golden Gate Ferry's feed publishes none. The table's own
+    // attribution carries the same credits, joined.
+    attribution: travelCredits(opts.gtfsPoints, opts.gtfsFeeds ?? []),
     attributionUrl: TRAVEL_ATTRIBUTION_URL,
     notice: TRAVEL_NOTICE,
     offer: travelOfferUrls(table.region),
@@ -314,15 +318,37 @@ export function travelShippedPaths(region: string): string[] {
 function attributionProblems(table: TravelTable, sidecar: TravelSidecar): string[] {
   const credits = sidecar.attribution;
   const out: string[] = [];
-  const known: readonly string[] = TRAVEL_CREDITS;
+  const known = TRAVEL_CREDITS;
   if (!Array.isArray(credits) || credits[0] !== TRAVEL_ATTRIBUTION || credits.some((c) => !known.includes(c)))
     out.push(`sidecar attribution ${JSON.stringify(credits)}`);
   else if (table.attribution !== travelAttribution(credits))
     out.push(`table attribution ${JSON.stringify(table.attribution)} is not the sidecar's credits`);
-  const access = (sidecar.provenance as { access?: Record<string, unknown> }).access;
-  const gtfs = JSON.stringify(access ?? {}).includes('"source":"gtfs"');
-  if (gtfs && !credits.includes(GTFS_CREDIT)) out.push(`attribution lacks "${GTFS_CREDIT}"`);
+  for (const credit of gtfsCreditsOf(recordedAccess(sidecar)))
+    if (!credits.includes(credit)) out.push(`attribution lacks "${credit}"`);
   return out;
+}
+
+interface RecordedPoint {
+  source?: string;
+  feed?: string;
+  board?: RecordedPoint;
+}
+type RecordedAccess = Record<string, { walk?: RecordedPoint[]; drive?: RecordedPoint | null } | null>;
+
+/** The access points the build recorded in its provenance, by table key. */
+const recordedAccess = (sidecar: TravelSidecar): RecordedAccess =>
+  (sidecar.provenance as { access?: RecordedAccess }).access ?? {};
+
+/** The credit each recorded GTFS point (or boarding point) calls for; an unknown feed's is named as such. */
+function gtfsCreditsOf(access: RecordedAccess): string[] {
+  const out = new Set<string>();
+  for (const a of Object.values(access)) {
+    const points = [...(a?.walk ?? []), ...(a?.drive ? [a.drive] : [])];
+    for (const p of [...points, ...points.flatMap((x) => (x.board ? [x.board] : []))])
+      if (p.source === "gtfs")
+        out.add(p.feed === undefined ? GTFS_CREDIT : (FEED_CREDITS[p.feed] ?? `a credit for feed ${p.feed}`));
+  }
+  return [...out];
 }
 
 /**
@@ -348,12 +374,35 @@ export function gateWalkProblems(walks: readonly GateWalk[], table?: TravelTable
   return out;
 }
 
-/** Graph consistency ran and passed for every terminal and mode in the table. */
-function graphProblems(v: ValidationReport, table: TravelTable): string[] {
+/**
+ * Graph consistency ran and passed for every terminal and mode in the table.
+ * The one exception is the drive layer of a walk-only terminal: the build
+ * recorded `drive: null` for it (no road reaches it) and the layer is 254 in
+ * every cell, so there is no estimate to compare. A layer that is all 254
+ * without that record, or a recorded walk-only terminal with drive data, fails.
+ */
+function graphProblems(v: ValidationReport, table: TravelTable, access: RecordedAccess): string[] {
   const out: string[] = [];
   for (const slug of Object.keys(table.terminals).sort())
     for (const mode of ["walk", "drive"] as const) {
       const g = v.graph.find((x) => x.terminal === slug && x.mode === mode);
+      const term = table.terminals[slug];
+      if (mode === "drive" && term) {
+        const walkOnly = access[slug]?.drive === null;
+        const empty = isNoEstimateLayer(term.drive);
+        if (walkOnly !== empty) {
+          out.push(
+            walkOnly
+              ? `${slug}: recorded as walk-only, but its drive layer has estimates`
+              : `${slug}: its drive layer gives no estimate anywhere, and the build doesn't record it as walk-only`,
+          );
+          continue;
+        }
+        if (walkOnly) {
+          if (g) out.push(`${slug}: a drive graph-consistency check for a walk-only terminal`);
+          continue;
+        }
+      }
       if (!g) out.push(`no graph-consistency check for ${slug} ${mode}`);
       else if (!g.passed || g.compared === 0)
         out.push(
@@ -398,7 +447,7 @@ export const ownerItemsOpen = (v: ValidationReport): boolean =>
 export function validationProblems(sidecar: TravelSidecar, table: TravelTable): string[] {
   const v = sidecar.validation;
   if (!v) return ["validation did not pass (not validated)"];
-  const out = graphProblems(v, table);
+  const out = graphProblems(v, table, recordedAccess(sidecar));
   const rec = sidecar.ownerPending;
   if (v.passed) {
     if (rec) out.push("records owner checks as pending, but validation passed");

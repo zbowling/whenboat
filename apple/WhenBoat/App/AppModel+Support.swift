@@ -123,6 +123,7 @@ extension AppModel {
         case "timetable": return .timetable
         case "settings": return .settings
         case "setup": return .setup
+        case "route": return .route
         case "notices": return .notices
         case "reminder": return state?.answer.primary.map { .reminder(sailingId: $0.sailing.id) }
         default: return nil

@@ -24,10 +24,17 @@
 >   and `web/public/data/` (whenboat.com `/data/` through `SHARED`), with
 >   `/licenses#travel` and `THIRD_PARTY_NOTICES.md`.
 >
+> **Rebuilt 2026-12-07 with Golden Gate Ferry's terminals**, shipped the
+> same way: version `tt-261205-2e3f0133`, 16 entries, 123,444 B deflated.
+> It adds Larkspur, Sausalito, Tiburon, Angel Island (walk-only) and
+> Golden Gate Ferry's Gates B and C at the Ferry Building (a second entry
+> that no reader uses yet); the 11 earlier terminals are byte-identical.
+> See [Golden Gate Ferry's terminals](#golden-gate-ferrys-terminals).
+>
 > It is a **beta**: every automated check passed (format, size, checksums,
-> ferry, snaps, gate walks, graph consistency at all 11 terminals and both
-> modes), but the owner's ground truth (30 walks, 10 drives) and six
-> landmarks (four unplaced, two placeholder ranges) are still open. The
+> ferry, snaps, gate walks, graph consistency at every terminal and mode
+> that has estimates), but the owner's ground truth (30 walks, 10 drives)
+> and seven landmarks (five unplaced, two placeholder ranges) are still open. The
 > sidecar's `ownerPending` names them, and CI accepts exactly that.
 > Step 7 is built on that beta table: the Apple and Android providers and
 > the `From where you are` Settings section in WhenBoat and Woodstock on
@@ -238,8 +245,10 @@ All coordinates above are placeholders.
   ODC-By per the Mobility Database, UNVERIFIED). **Built:** the table's
   `attribution` stays one string, because every reader decodes it as one:
   the credits joined with "; " (`© OpenStreetMap contributors; Terminal
-  locations: San Francisco Bay Ferry`). The sidecar lists the same credits
-  as an array, and CI checks that the two agree.
+  locations: San Francisco Bay Ferry; Terminal locations: Golden Gate
+  Ferry` since 2026-12-07). The sidecar lists the same credits as an
+  array, and CI checks that the two agree and that every operator whose
+  feed gave a point is credited.
 - Walking routes to each **gate**, so no separate gate walk is added.
   **Built 2026-12-06 (owner to confirm):** where routing can't end at the
   boat, the gap is added to the upper bound only. San Francisco's platform
@@ -276,6 +285,77 @@ All coordinates above are placeholders.
 
 `pier-41` and `pier-48` get no entry until something serves them. A
 terminal without an entry has no table and no estimate.
+
+### Golden Gate Ferry's terminals
+
+**Built 2026-12-07** (owner decision 2026-12-06: Golden Gate Ferry is a go).
+Everything here is UNVERIFIED and owner-pending like the rest of the table.
+
+- **Sources.** Gates are the stop coordinates in the District's own feed
+  (`GTFSTransitData.zip`, sha256 `3bf02b79…`, `stops.txt` dated 2026-09-04,
+  fetched 2026-12-06), never 511's copy. Everything else is the same
+  OpenStreetMap graph. Each point read from that feed carries
+  `feed: "goldengateferry"` in the region config, and the table's
+  attribution gains "Terminal locations: Golden Gate Ferry" (a name, no
+  logo). The feed publishes no license.
+- **Larkspur and Sausalito** board out on a pier that OSM tags private or
+  customers-only past the fare gates. `foot` snaps the stop 32 m and 70 m
+  away, over the 25 m limit, so the walk routes to that snap (an `osm`
+  point on the public side) and `board` names the stop: the walk on to the
+  boat (43 m and 77 m) is added to `hi` only, as at San
+  Francisco's gates.
+- **Tiburon** routes to the stop itself.
+- **Angel Island is walk-only.** No road reaches the island, and `car`
+  snaps its stop 1.2 km away on the Tiburon shore, so there is no drive
+  point: `drive: null` in the region config. The walk layer is built as
+  usual and covers the whole island (under 3 km across, inside the ±4 km
+  grid). The drive layer keeps the format's shape (one point, the usual
+  80 × 80 grid around the gate) with **254 in every cell**, so Drive there
+  is `off(noRoute)` and reads `no estimate from here`, the same words as a
+  terminal with no table. No `car` request is made for it, validation has
+  no drive estimate to compare, and CI accepts the empty layer only
+  because the sidecar records `drive: null` for that terminal.
+  - Why not "no table": on the island the minutes a rider typed for
+    another terminal mean least, and the last boat matters most, so a walk
+    estimate is worth more there than anywhere.
+  - What it can't know: the graph has **no elevation**. The island's
+    trails climb to about 240 m and `hi` assumes 4 km/h on the flat.
+    Owner to time a walk down from the summit before this leaves beta.
+  - The Tiburon shore falls inside the island's walk grid and is 254
+    there (network, but no route across Raccoon Strait): a landmark pins it.
+- **The Ferry Building has a second entry**, keyed
+  `sf-ferry-building@goldengateferry` (`operatorAccessKey`: slug, "@",
+  source id). Golden Gate Ferry boards at Gates B and C (stops 43008 and
+  43000), north of the building and 116–345 m in a straight line from San
+  Francisco Bay Ferry's E, F and G platforms. One band over all five gates
+  would be honest for both operators but would push every San Francisco
+  Bay Ferry walker's `hi` out by up to 345 m (about 5 min) for boats they
+  aren't catching, so each operator gets its own entry and the plain slug
+  stays the terminal's first operator's gates, with the same layers as
+  before. The feed has no entrance nodes, so both gates route to the
+  platform stops; Gate C's `foot` snap is 17 m off, and its gate walk
+  (51 m, by the private gangway) is added to `hi`. Its drive
+  point is where `car` snaps the parent station `SFFT`, on The Embarcadero.
+  - **No reader looks the key up yet.** Readers find a terminal by its
+    slug, so the entry changes nothing for any shipped app. Until the
+    engines choose the entry by the pair's operator (fixtures first:
+    [leave-time.md](leave-time.md#several-operators) rule 9,
+    `locationApplies`), San Francisco → Larkspur, Sausalito, Tiburon and
+    Angel Island still read `no estimate from here` near departure.
+- **Toll bridges** need no new box: a drive to a Marin terminal over the
+  Golden Gate or the Richmond–San Rafael Bridge is 254, like every other
+  toll-bridge drive in v1.
+
+Placeholders (minutes, all UNVERIFIED, owner to set; by analogy with the
+table above):
+
+| Entry | Drop-off | Park and walk | Approach delay (drive) | Crossing delay (walk) |
+|---|---|---|---|---|
+| sf-ferry-building@goldengateferry | 2 | 15 | owner-timed (the same Embarcadero) | 0 |
+| larkspur | 2 | 10 (a large car park; owner to time its far end) | 0 | 0 |
+| sausalito | 1 | 8 | 0 | 0 |
+| tiburon | 1 | 6 | 0 | 0 |
+| angel-island | none (walk-only) | none | none | 0 |
 
 ### Format
 
@@ -346,6 +426,12 @@ Inside the deflate:
     unmapped land. Lookup ignores these cells.
 - Readers refuse an unknown `apiVersion` (no estimate). Changing the format
   bumps `apiVersion` and updates every reader.
+- Two things were added on 2026-12-07 without a format change, because
+  every reader already reads them correctly:
+  - a key in `terminals` may be `slug@source`: another operator's gates at
+    a shared terminal. Readers look terminals up by slug and never list the
+    keys, so an entry they don't know is never read;
+  - a walk-only terminal's `drive` layer is 254 in every cell.
 
 **Review:** the two reviews proposed opposite meanings for 254 and 255.
 This spec follows the accuracy review: 255 keeps its old "nothing here"
@@ -363,6 +449,9 @@ meaning, so the first draft's ignore rule still holds for water.
   - the accuracy review's noisy per-cell simulation gave 108–132 KB.
 
   The bundled timetable is 310 KB.
+- **Built:** 96,754 B for the 11 terminals (2026-12-06) and 123,444 B for
+  the 16 entries with Golden Gate Ferry's (2026-12-07). The budget below
+  is unchanged.
 - Budget: **200 KB deflated**. A CI test fails above it.
 - Optional encodings, decided only after the first real build:
   - store `hi − lo` (the spread), which also makes the barrier test a byte

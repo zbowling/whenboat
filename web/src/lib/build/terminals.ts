@@ -1,10 +1,12 @@
 // Build-time terminal catalog for the route pickers in the static HTML.
 // Tries the live API (PUBLIC_API_BASE) briefly; falls back to the committed
-// src/data/sfbay-terminals.json so builds work offline and in CI.
+// src/data/sfbay-terminals.json so builds work offline and in CI. Either way
+// the list is in the pickers' order, by display name (`byName`).
 
 import fallback from "../../data/sfbay-terminals.json";
 import { API_BASE, REGION } from "../config";
 import type { TerminalCatalog } from "../client/contract";
+import { byName } from "../client/route";
 
 export interface PickerTerminal {
   id: string;
@@ -23,7 +25,7 @@ export function loadTerminals() {
         if (Array.isArray(cat.terminals) && cat.terminals.length > 0) {
           console.log(`[whenboat] route pickers: ${cat.terminals.length} terminals from ${API_BASE}`);
           return {
-            terminals: cat.terminals.map(({ id, name, shortName }) => ({ id, name, shortName })),
+            terminals: byName(cat.terminals.map(({ id, name, shortName }) => ({ id, name, shortName }))),
             source: "api" as const,
           };
         }
@@ -32,7 +34,7 @@ export function loadTerminals() {
       /* unreachable at build time: use the committed list */
     }
     console.log(`[whenboat] route pickers: committed fallback (src/data/sfbay-terminals.json)`);
-    return { terminals: fallback.terminals, source: "fallback" as const };
+    return { terminals: byName(fallback.terminals), source: "fallback" as const };
   })();
   return memo;
 }

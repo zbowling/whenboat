@@ -9,9 +9,9 @@ import { enabledRegions } from "../regions/index.ts";
 export const REALTIME_CRON = "*/3 * * * *";
 /**
  * The static import runs once a day, at 02:17 Pacific Standard Time (03:17 in
- * summer), after the last boat. A daytime run is held back until a new feed
- * can't cut today's remaining sailings (docs/data-pipeline.md "Before
- * production", item 2).
+ * summer), after the last boat. A daytime run no longer cuts today's remaining
+ * sailings when it finds a feed that starts tomorrow (docs/data-pipeline.md
+ * "A feed that starts tomorrow"); adding one is the owner's call.
  */
 export const STATIC_CRON = "17 10 * * *";
 
@@ -78,6 +78,9 @@ export async function runScheduled(
         now: opts.now,
         ...(opts.fetch ? { fetch: opts.fetch } : {}),
         refuseSynthetic: env.ENVIRONMENT === "production",
+        // Only local development adds an operator from a cron; anywhere else that is the
+        // owner's `import --add-sources` (docs/data-pipeline.md).
+        newSources: env.ENVIRONMENT === "development" ? "add" : "hold",
         log,
       });
       out[region.id] =

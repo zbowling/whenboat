@@ -238,12 +238,83 @@ describe("CI checks on one folder", () => {
       problems(fresh(osmOnly, (s) => (s.attribution = ["© OpenStreetMap contributors"]))),
       "an OSM-only build needs no operator credit",
     ).toBe("");
+    // A point from another operator's feed calls for that operator's credit (a boarding point too),
+    // and a feed nobody wrote a credit for can't pass.
+    const ggPoint = { source: "gtfs", feed: "goldengateferry" };
+    expect(problems(fresh(table, (s) => (s.provenance = { access: { t: { walk: [ggPoint] } } })))).toMatch(
+      /lacks "Terminal locations: Golden Gate Ferry"/,
+    );
+    expect(
+      problems(
+        fresh(
+          table,
+          (s) => (s.provenance = { access: { t: { walk: [{ source: "osm", board: ggPoint }], drive: null } } }),
+        ),
+      ),
+    ).toMatch(/lacks "Terminal locations: Golden Gate Ferry"/);
+    expect(
+      problems(fresh(table, (s) => (s.provenance = { access: { t: { walk: [{ source: "gtfs", feed: "x" }] } } }))),
+    ).toMatch(/lacks "a credit for feed x"/);
+    const both = {
+      ...table,
+      attribution:
+        "© OpenStreetMap contributors; Terminal locations: San Francisco Bay Ferry; Terminal locations: Golden Gate Ferry",
+    };
+    const bothCredits = (s: TravelSidecar): void => {
+      s.attribution = [
+        "© OpenStreetMap contributors",
+        "Terminal locations: San Francisco Bay Ferry",
+        "Terminal locations: Golden Gate Ferry",
+      ];
+      s.provenance = { access: { t: { walk: [{ source: "gtfs" }, ggPoint] } } };
+    };
+    expect(problems(fresh(both, bothCredits)), "both operators' stops, both credits").toBe("");
     // Gate walks: every walk gate has one, and none is shorter than its straight line or route.
     expect(problems(fresh(table, (s) => (s.checks.gateWalks = [])))).toMatch(/0 gate walks for 1 walk gates/);
     expect(problems(fresh(table, (s) => (s.checks.gateWalks![0]!.routeM = 12)))).toMatch(/gate walk .*: 0 m/);
     // Graph consistency must have run and passed for every terminal and mode.
     expect(problems(fresh(table, (s) => s.validation!.graph.pop()))).toMatch(/no graph-consistency check for .* drive/);
     expect(problems(fresh(table, (s) => (s.validation!.graph[0]!.passed = false)))).toMatch(/graph consistency failed/);
+  });
+
+  it("accept a walk-only terminal's empty drive layer only as the build recorded it", () => {
+    const problems = (dir: string) => checkTravelDir(dir, "sfbay", { plainTable: true }).join("; ");
+    const SLUG = "jack-london-water-shuttle";
+    const island = fakeTable({ [SLUG]: fakeTerminal(GATE, walkFill, () => [NO_ESTIMATE, NO_ESTIMATE]) });
+    const walkOnly = (s: TravelSidecar): void => {
+      s.provenance = { access: { [SLUG]: { walk: [{ source: "osm" }], drive: null } } };
+      s.validation!.graph = [graphCheck("walk")];
+    };
+    // Recorded as walk-only, drive all 254, and no drive comparison: sound.
+    expect(problems(fresh(island, walkOnly))).toBe("");
+    // The walk layer is still checked like any other.
+    expect(
+      problems(
+        fresh(island, (s) => {
+          walkOnly(s);
+          s.validation!.graph = [];
+        }),
+      ),
+    ).toMatch(/no graph-consistency check for .* walk/);
+    // An empty drive layer the build doesn't explain is damage, not a walk-only terminal.
+    expect(problems(fresh(island, (s) => (s.validation!.graph = [graphCheck("walk")])))).toMatch(
+      /drive layer gives no estimate anywhere, and the build doesn't record it as walk-only/,
+    );
+    // Recorded as walk-only, yet the table has drive estimates.
+    expect(
+      problems(
+        fresh(table, (s) => (s.provenance = { access: { [SLUG]: { walk: [{ source: "osm" }], drive: null } } })),
+      ),
+    ).toMatch(/recorded as walk-only, but its drive layer has estimates/);
+    // A drive comparison for a terminal with nothing to compare.
+    expect(
+      problems(
+        fresh(island, (s) => {
+          walkOnly(s);
+          s.validation!.graph.push(graphCheck("drive"));
+        }),
+      ),
+    ).toMatch(/a drive graph-consistency check for a walk-only terminal/);
   });
 
   it("fail a table over the 200 KB budget", () => {

@@ -42,12 +42,17 @@ its flows).
 
 - Domain logic lives only in `WhenBoatKit`. Views render
   `ClockState`/`Answer`; they never compute.
+- Terminal pickers list and select through `TerminalChoice` (WhenBoatKit):
+  by display name, never the catalog's id order, and a destination follows
+  its origin (kept while still served, the only one chosen, otherwise
+  `Choose a terminal` with nothing to show or save). `RoutePickerTests`
+  (UI, demo mode) and `TerminalChoiceTests`.
 - `WBClock` is injected everywhere (app, watch, widget provider, App
   Intent); the stopwatch measures elapsed time with `ContinuousClock`.
   Surfaces wake at `ClockState.nextRefresh` / `Engine.nextTextChange`
   (which includes terminal-local midnight) and never poll. Launch
   arguments: `-WBDemo YES`, `-WBFixedNow 2026-12-07T16:48:00-08:00`,
-  `-WBClock h24`, `-WBOpen timetable|reminder|settings|setup`
+  `-WBClock h24`, `-WBOpen timetable|reminder|settings|setup|route`
   (Debug: `-WBDemoFresh YES` starts demo mode with nothing left armed).
 - Demo mode uses its own settings suite and cache directory (phone and
   watch), so it never touches real data, and never talks to the paired watch.

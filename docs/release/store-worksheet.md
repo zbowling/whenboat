@@ -37,12 +37,20 @@ a separate store app, is at the end:
   > - Location is optional and never leaves your device. No ads, no
   >   tracking.
   >
-  > San Francisco Bay Ferry first. WhenBoat is independent and isn't
+  > San Francisco Bay Ferry and Golden Gate Ferry (Larkspur, Sausalito,
+  > Tiburon and Angel Island). WhenBoat is independent and isn't
   > affiliated with or endorsed by any ferry operator. Check official
   > notices for service changes.
 
+  (Changed 2026-12-07 with Golden Gate Ferry; it was "San Francisco Bay
+  Ferry first." The owner pastes it into App Store Connect and Play
+  Console: no agent edits a listing. Names only, no operator logo in any
+  screenshot.)
+
 - **Keywords (Apple):** ferry, commute, Alameda, San Francisco, bay,
-  timetable, leave, boat, schedule, reminder
+  timetable, leave, boat, schedule, reminder. DRAFT additions with Golden
+  Gate Ferry, for the owner to weigh against the 100 characters: Larkspur,
+  Sausalito, Tiburon (place names; no operator name as a keyword).
 - **Category:** Travel (primary), Navigation (secondary). Owner to confirm.
 - **Screenshots:** `docs/screenshots/{ios,ipad,watch,android,web}`,
   mostly at the fixed instant Mon 2026-12-07 16:48 PT, using demo data
@@ -147,9 +155,9 @@ Analytics.
 > WhenBoat opens straight into a working departure board; no sign-in. To see
 > the main feature, tap the gear → "Set up my commute", or use the board as
 > is. To test a leave alert, tap any upcoming sailing → "Remind me to
-> leave". The app downloads the public San Francisco Bay Ferry timetable
-> from our API and works offline afterwards. There is no account and no
-> server-side user data.
+> leave". The app downloads the public San Francisco Bay Ferry and Golden
+> Gate Ferry timetables from our API and works offline afterwards. There is
+> no account and no server-side user data.
 
 ## Screenshot recipe
 

@@ -2,7 +2,8 @@
 // WhenBoat import CLI. Runs the same library as the ingest Worker.
 //
 //   node tools/import.ts import   [--region sfbay] [--file [SOURCE=]feed.zip | --dir [SOURCE=]feed-folder]…
-//                                 [--synthetic] [--force] [--env staging|production] [--allow-synthetic] TARGET
+//                                 [--synthetic] [--force] [--env staging|production] [--allow-synthetic]
+//                                 [--add-sources] TARGET
 //   node tools/import.ts rollback [--region sfbay] [--to <version>] TARGET
 //   node tools/import.ts status   [--region sfbay] TARGET
 //
@@ -15,6 +16,12 @@
 //   development one, which sees every source. --file/--dir give local bytes for one source each
 //   (SOURCE= names it; without a name it is the region's first) and may repeat. With any of them,
 //   only the sources named are imported, so `--dir fixtures/feeds/demo` still seeds one operator.
+//
+// A new operator: with --env staging or --env production, a source the target has never imported
+//   is left out while others are published there, and the run is the run without it (`held` in
+//   the summary). --add-sources imports it: that run is what puts a new operator in front of
+//   riders, so it is the owner's to make (docs/data-pipeline.md "A new operator waits for a
+//   deliberate run"). Local runs (no --env) and --file/--dir runs always import what they name.
 //
 // Synthetic data (the --synthetic flag, or a feed whose publisher says "synthetic"):
 //   `import --s3` must name the environment with --env. Production (--env production,
@@ -47,6 +54,7 @@ const { values, positionals } = parseArgs({
     "allow-synthetic": { type: "boolean", default: false },
     env: { type: "string" },
     force: { type: "boolean", default: false },
+    "add-sources": { type: "boolean", default: false },
     to: { type: "string" },
     out: { type: "string" },
     "local-r2": { type: "boolean", default: false },
@@ -147,6 +155,16 @@ function localFiles(): Record<string, Uint8Array> {
   return out;
 }
 const files = command === "import" ? localFiles() : {};
+// The run that publishes a source says what its sign-off still leaves to the owner.
+if (command === "import" && values["add-sources"] && values.env !== undefined)
+  for (const s of configured.sources) {
+    const signOff = s.enabledSignOff?.[values.env];
+    if (signOff && signOff.unconfirmed.length > 0)
+      console.error(
+        `note: ${s.id}'s sign-off for ${values.env} was recorded by ${signOff.recordedBy === "agent" ? "an agent" : "the owner"} ` +
+          `and leaves these to the owner: ${signOff.unconfirmed.join("; ")}`,
+      );
+  }
 /** With local files, only the sources they name. */
 const region =
   Object.keys(files).length > 0
@@ -164,8 +182,14 @@ try {
       synthetic: values.synthetic,
       refuseSynthetic: refuse,
       force: values.force,
+      newSources: values.env === undefined || values["add-sources"] || Object.keys(files).length > 0 ? "add" : "hold",
+      configured: configured.sources.map((s) => s.id),
       log,
     });
+    if (result.held && process.env.GITHUB_ACTIONS === "true")
+      console.error(
+        `::warning::${result.held.join(", ")} is configured but not published: run this workflow by hand with add_sources to publish it.`,
+      );
     console.log(JSON.stringify({ target: target.kind, region: region.id, ...result }, null, 2));
     if (result.status === "failed") exit = 1;
     if (result.status === "skipped" && result.publish.status === "skipped" && result.publish.reason === "synthetic") {

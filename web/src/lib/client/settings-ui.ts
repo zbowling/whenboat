@@ -19,6 +19,7 @@ import {
   type Prefs,
   type SavedCommute,
 } from "./prefs";
+import { byName } from "./route";
 
 export interface SettingsDeps {
   prefs(): Prefs;
@@ -100,13 +101,12 @@ export function createSettings(deps: SettingsDeps) {
     return el.value.trim() === "" || !Number.isFinite(n) ? dflt : Math.min(hi, Math.max(0, n));
   };
 
+  /** The catalog's terminals, in the route pickers' order (`byName`), never the static page's list. */
   function fillTerminalSelect(sel: HTMLSelectElement) {
-    const ids = deps
-      .terminals()
-      .map((t) => t.id)
-      .join("|");
+    const list = byName(deps.terminals());
+    const ids = list.map((t) => t.id).join("|");
     if (sel.dataset.ids === ids) return;
-    sel.replaceChildren(...deps.terminals().map((t) => h("option", { value: t.id }, t.name)));
+    sel.replaceChildren(...list.map((t) => h("option", { value: t.id }, t.name)));
     sel.dataset.ids = ids;
   }
 
@@ -419,6 +419,9 @@ export function createSettings(deps: SettingsDeps) {
     draft = structuredClone(deps.prefs());
     selected = draft.defaultCommuteId ?? draft.commutes[0]?.id ?? null;
     fillPicker();
+    // Filled on every open, commute or not: the catalog may have changed since the page was built.
+    fillTerminalSelect(home);
+    fillTerminalSelect(work);
     showEditor();
     $("s-browse-access", HTMLInputElement).value = String(draft.browse.accessMinutes);
     $("s-browse-margin", HTMLInputElement).value = String(draft.browse.marginMinutes);

@@ -12,14 +12,14 @@ import { JAN11, MON, MON14, twoOperatorCatalog, twoOperatorDay, twoOperatorManif
 const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
 const OAKLAND = "/?from=sf-ferry-building&to=oakland";
 const open = (page: Page, path: string, at: string) => openBoard(page, { path, at, mock: { world } });
+const LARKSPUR = "/?from=sf-ferry-building&to=larkspur";
 /**
- * San Francisco → Larkspur, chosen in the picker once the live catalog is in:
- * the static page's own terminal list (src/data/sfbay-terminals.json) gains
- * the second operator's terminals in the change that turns it on.
+ * San Francisco → Larkspur by its link. The static page's own terminal list
+ * (src/data/sfbay-terminals.json) holds the second operator's terminals, so
+ * the route is on the page before the live catalog arrives.
  */
 async function openLarkspur(page: Page, at: string) {
-  const opened = await open(page, OAKLAND, at);
-  await page.locator("#to").selectOption("larkspur");
+  const opened = await open(page, LARKSPUR, at);
   await expect(page.locator("#to-name")).toHaveText("Larkspur Ferry Terminal");
   return opened;
 }
@@ -102,6 +102,24 @@ test("estimate from my location: the second operator's gates have no estimate, a
   await expect(heard(page)).toHaveText(
     "10 minutes to the terminal, plus 5 minutes' margin. No estimate from here. Golden Gate Ferry timetable",
   );
+});
+
+test("every picker lists the terminals by name, Settings in the same order as the route pickers", async ({ page }) => {
+  await open(page, OAKLAND, `${MON}T16:51:00-08:00`);
+  const names = (sel: string) => page.locator(`${sel} option:not([disabled])`).allTextContents();
+  const from = await names("#from");
+  const sorted = [...from].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  expect(from).toEqual(sorted);
+  // By name, not by id: `sausalito` sorts before `sf-ferry-building`.
+  expect(from.indexOf("San Francisco Ferry Building")).toBeLessThan(from.indexOf("Sausalito Ferry Landing"));
+  expect(from).toContain("Larkspur Ferry Terminal");
+  const to = await names("#to");
+  expect(to).toEqual([...to].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
+  // Settings, with no commute saved: the catalog's terminals, not the static page's list.
+  await page.locator("#open-settings").click();
+  await expect(page.locator("#settings")).toBeVisible();
+  expect(await page.locator("#s-home option").allTextContents()).toEqual(from);
+  expect(await page.locator("#s-work option").allTextContents()).toEqual(from);
 });
 
 test("the shared terminal's picker offers both operators' destinations, and each pair names its own", async ({

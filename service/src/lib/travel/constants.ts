@@ -10,8 +10,10 @@
  *    a lattice point that snaps onto network it can't route from makes its cell 254.
  * 3: walk `hi` adds each gate's walk from where its `foot` tree starts to where riders board
  *    (San Francisco's platforms past the gate entrances; elsewhere the stop itself).
+ * 4: a terminal no road reaches (`drive: null`) is walk-only: its drive layer is 254 in every cell.
+ *    Output for terminals with a drive point is unchanged.
  */
-export const TRAVEL_VERSION = 3;
+export const TRAVEL_VERSION = 4;
 
 /** The table format. Readers refuse any other value (no estimate); a format change bumps it. */
 export const TRAVEL_API_VERSION = 1;
@@ -136,14 +138,32 @@ export const TRAVEL_ATTRIBUTION = "© OpenStreetMap contributors";
 export const TRAVEL_ATTRIBUTION_URL = "https://www.openstreetmap.org/copyright";
 export const TRAVEL_NOTICE =
   "Contains information from OpenStreetMap, which is made available here under the Open Database License (ODbL).";
-/** Added to the attribution and sidecar when any access point comes from the operator's GTFS. */
+/** Added to the attribution and sidecar when any access point comes from the region's first operator's GTFS. */
 export const GTFS_CREDIT = "Terminal locations: San Francisco Bay Ferry";
+/**
+ * The same credit for every other source whose GTFS gives an access point,
+ * keyed by the point's `feed` (the source id), in the order they are listed.
+ * Names only: no logo, and never 511 data.
+ */
+export const FEED_CREDITS: Readonly<Record<string, string>> = {
+  goldengateferry: "Terminal locations: Golden Gate Ferry",
+};
 /** Every credit a table may carry, in order: OpenStreetMap always first. */
-export const TRAVEL_CREDITS = [TRAVEL_ATTRIBUTION, GTFS_CREDIT] as const;
+export const TRAVEL_CREDITS: readonly string[] = [TRAVEL_ATTRIBUTION, GTFS_CREDIT, ...Object.values(FEED_CREDITS)];
 
-/** The credits a table carries: OpenStreetMap, plus the operator when any access point is from its GTFS. */
-export const travelCredits = (gtfsPoints: boolean): string[] =>
-  gtfsPoints ? [TRAVEL_ATTRIBUTION, GTFS_CREDIT] : [TRAVEL_ATTRIBUTION];
+/**
+ * The credits a table carries: OpenStreetMap, then each operator whose GTFS
+ * gave an access point (`gtfsPoints`: the region's first source; `feeds`: the
+ * others, by source id). An unknown feed throws: its credit must be written first.
+ */
+export function travelCredits(gtfsPoints: boolean, feeds: readonly string[] = []): string[] {
+  for (const f of feeds) if (!(f in FEED_CREDITS)) throw new Error(`no travel credit for feed ${f}`);
+  return [
+    TRAVEL_ATTRIBUTION,
+    ...(gtfsPoints ? [GTFS_CREDIT] : []),
+    ...Object.entries(FEED_CREDITS).flatMap(([id, credit]) => (feeds.includes(id) ? [credit] : [])),
+  ];
+}
 
 /**
  * The table's own `attribution` string: the credits joined with "; ". It
