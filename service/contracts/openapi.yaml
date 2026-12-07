@@ -773,7 +773,7 @@ components:
         to: { $ref: "#/components/schemas/TerminalRef" }
         generatedAt: { type: string, format: date-time }
         schedule:
-          description: With several operators, `coverage` here is the pair's.
+          description: With several operators, `coverage` and `operators` here are the pair's (the operators serving both terminals, in the `from` terminal's order).
           $ref: "#/components/schemas/ScheduleInfo"
         realtime:
           type: object

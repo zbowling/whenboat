@@ -1912,6 +1912,92 @@
         "boarding": null,
         "nextChange": "2026-12-07T16:48:00.001-08:00"
       }
+    },
+    {
+      "scenario": "second-operator-larkspur-17-min",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": 10,
+        "leaveMark": 0.8333,
+        "boats": [
+          {
+            "sailingId": "sfbay:2026-12-07:gg:toLark-1728:sf-ferry-building:larkspur",
+            "role": "primary",
+            "noted": false,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 27,
+            "progress": 0.55,
+            "dockAt": "2026-12-07T17:18:00-08:00",
+            "boardingEnd": "2026-12-07T17:28:00-08:00",
+            "departsAt": "2026-12-07T17:28:00-08:00"
+          },
+          {
+            "sailingId": "sfbay:2026-12-07:gg:retro-1738:sf-ferry-building:larkspur",
+            "role": "next",
+            "noted": false,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 37,
+            "progress": 0.3833,
+            "dockAt": "2026-12-07T17:28:00-08:00",
+            "boardingEnd": "2026-12-07T17:38:00-08:00",
+            "departsAt": "2026-12-07T17:38:00-08:00"
+          }
+        ],
+        "boarding": null,
+        "nextChange": "2026-12-07T16:51:00.001-08:00"
+      }
+    },
+    {
+      "scenario": "carried-forward-date-answers-as-usual",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": 10,
+        "leaveMark": 0.8333,
+        "boats": [
+          {
+            "sailingId": "sfbay:2026-12-14:gg:toLark-1728:sf-ferry-building:larkspur",
+            "role": "primary",
+            "noted": false,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 27,
+            "progress": 0.55,
+            "dockAt": "2026-12-14T17:18:00-08:00",
+            "boardingEnd": "2026-12-14T17:28:00-08:00",
+            "departsAt": "2026-12-14T17:28:00-08:00"
+          },
+          {
+            "sailingId": "sfbay:2026-12-14:gg:retro-1738:sf-ferry-building:larkspur",
+            "role": "next",
+            "noted": false,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 37,
+            "progress": 0.3833,
+            "dockAt": "2026-12-14T17:28:00-08:00",
+            "boardingEnd": "2026-12-14T17:38:00-08:00",
+            "departsAt": "2026-12-14T17:38:00-08:00"
+          }
+        ],
+        "boarding": null,
+        "nextChange": "2026-12-14T16:51:00.001-08:00"
+      }
+    },
+    {
+      "scenario": "one-operator-lapsed-timetable-expired",
+      "expect": {
+        "mode": "rest",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": null,
+        "leaveMark": null,
+        "boats": [],
+        "boarding": null,
+        "nextChange": null
+      }
     }
   ],
   "pending": [

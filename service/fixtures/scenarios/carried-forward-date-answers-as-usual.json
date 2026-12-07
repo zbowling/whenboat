@@ -1,0 +1,186 @@
+{
+  "id": "carried-forward-date-answers-as-usual",
+  "title": "Mon Dec 14 is past the end of the operator's feed calendar and inside its standing schedule: the answer is the same as any Monday's (only the footnote's operator words differ, labels operatorLine)",
+  "now": "2026-12-14T16:51:00-08:00",
+  "deviceTimeZone": "America/Los_Angeles",
+  "plan": {
+    "accessMinutes": 15,
+    "marginMinutes": 5,
+    "placeLabel": "work",
+    "mode": "walk",
+    "parkingMinutes": null,
+    "ownMinutes": true,
+    "accessTo": "terminal"
+  },
+  "here": null,
+  "board": {
+    "apiVersion": 1,
+    "region": "sfbay",
+    "timeZone": "America/Los_Angeles",
+    "from": {
+      "id": "sf-ferry-building",
+      "name": "San Francisco Ferry Building",
+      "shortName": "San Francisco"
+    },
+    "to": {
+      "id": "larkspur",
+      "name": "Larkspur Ferry Terminal",
+      "shortName": "Larkspur"
+    },
+    "generatedAt": "2026-12-14T16:51:00-08:00",
+    "schedule": {
+      "version": "sfbay-fx-0002",
+      "synthetic": true,
+      "source": {
+        "id": "sfbay",
+        "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+        "feedVersion": "fixture-1",
+        "url": null
+      },
+      "coverage": {
+        "start": "2026-12-14",
+        "end": "2026-12-15"
+      },
+      "operators": [
+        {
+          "id": "goldengateferry",
+          "name": "WhenBoat fixture ferries B (synthetic)",
+          "coverage": {
+            "start": "2026-12-06",
+            "end": "2027-01-11"
+          },
+          "carriedForwardFrom": "2026-12-13",
+          "realtime": false
+        }
+      ]
+    },
+    "realtime": {
+      "status": "none",
+      "observedAt": null,
+      "fetchedAt": null
+    },
+    "dates": [
+      {
+        "date": "2026-12-14",
+        "status": "service",
+        "carriedForward": true
+      }
+    ],
+    "sailings": [
+      {
+        "id": "sfbay:2026-12-14:gg:toLark-1728:sf-ferry-building:larkspur",
+        "serviceDate": "2026-12-14",
+        "tripId": "gg:toLark-1728",
+        "routeId": "gg:FXLS",
+        "scheduledDeparture": "2026-12-14T17:28:00-08:00",
+        "scheduledArrival": "2026-12-14T18:03:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      },
+      {
+        "id": "sfbay:2026-12-14:gg:retro-1738:sf-ferry-building:larkspur",
+        "serviceDate": "2026-12-14",
+        "tripId": "gg:retro-1738",
+        "routeId": "gg:FXTR",
+        "scheduledDeparture": "2026-12-14T17:38:00-08:00",
+        "scheduledArrival": "2026-12-14T18:53:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      },
+      {
+        "id": "sfbay:2026-12-14:gg:toLark-1803:sf-ferry-building:larkspur",
+        "serviceDate": "2026-12-14",
+        "tripId": "gg:toLark-1803",
+        "routeId": "gg:FXLS",
+        "scheduledDeparture": "2026-12-14T18:03:00-08:00",
+        "scheduledArrival": "2026-12-14T18:38:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      }
+    ],
+    "alerts": []
+  },
+  "expect": {
+    "state": "leave",
+    "primary": {
+      "sailingId": "sfbay:2026-12-14:gg:toLark-1728:sf-ferry-building:larkspur",
+      "leaveBy": "2026-12-14T17:08:00-08:00",
+      "secondsRemaining": 1020
+    },
+    "next": {
+      "sailingId": "sfbay:2026-12-14:gg:retro-1738:sf-ferry-building:larkspur",
+      "leaveBy": "2026-12-14T17:18:00-08:00"
+    },
+    "missed": null,
+    "estimate": "none",
+    "text": {
+      "h12": {
+        "notes": [],
+        "zoneNote": null,
+        "next": "Next option: leave 5:18",
+        "headline": "Leave in 17 min",
+        "detail": "Leave work by 5:08 · 5:28 ferry"
+      },
+      "h24": {
+        "notes": [],
+        "zoneNote": null,
+        "next": "Next option: leave 17:18",
+        "headline": "Leave in 17 min",
+        "detail": "Leave work by 17:08 · 17:28 ferry"
+      }
+    },
+    "nextChange": "2026-12-14T16:51:00.001-08:00",
+    "spoken": {
+      "h12": "Leave in 17 minutes. Leave work by 5:08 PM for the 5:28 PM ferry. Next option: leave at 5:18 PM.",
+      "h24": "Leave in 17 minutes. Leave work by 17:08 for the 17:28 ferry. Next option: leave at 17:18."
+    },
+    "footnoteSegments": {
+      "h12": [
+        {
+          "kind": "plan",
+          "text": "Walk 15 min + 5 min margin",
+          "url": null
+        },
+        {
+          "kind": "operator",
+          "text": null,
+          "url": null
+        }
+      ],
+      "h24": [
+        {
+          "kind": "plan",
+          "text": "Walk 15 min + 5 min margin",
+          "url": null
+        },
+        {
+          "kind": "operator",
+          "text": null,
+          "url": null
+        }
+      ]
+    },
+    "footnoteSpoken": {
+      "h12": [
+        "Walk 15 minutes, plus 5 minutes' margin",
+        null
+      ],
+      "h24": [
+        "Walk 15 minutes, plus 5 minutes' margin",
+        null
+      ]
+    }
+  }
+}
