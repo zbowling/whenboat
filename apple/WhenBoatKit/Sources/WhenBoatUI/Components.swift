@@ -36,7 +36,7 @@ public struct Masthead<Trailing: View>: View {
     @ViewBuilder private var wordmark: some View {
         if let byline {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(name).font(.wbWordmark).tracking(-0.2).foregroundStyle(WB.ink)
+                Text(name, innerTracking: -0.2).font(.wbWordmark).foregroundStyle(WB.ink)
                 Text(byline).font(.helvetica(fixed: 13)).foregroundStyle(WB.ink2)
             }
             .fixedSize()
@@ -44,7 +44,7 @@ public struct Masthead<Trailing: View>: View {
             .accessibilityLabel("\(name) \(byline)")
             .accessibilityAddTraits(.isHeader)
         } else {
-            Text(name).font(.wbWordmark).tracking(-0.17).foregroundStyle(WB.ink)
+            Text(name, innerTracking: -0.17).font(.wbWordmark).foregroundStyle(WB.ink)
                 .accessibilityAddTraits(.isHeader)
         }
     }
@@ -366,12 +366,10 @@ public struct AnswerText: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 0) {
             if answer.state == .leave, let parts = answer.text.headlineParts {
-                Text(parts.lead).font(leadFont).tracking(-0.22).foregroundStyle(WB.lead)
+                Text(parts.lead, innerTracking: -0.22).font(leadFont).foregroundStyle(WB.lead)
                 figures(parts).padding(.top, -0.06 * numberSize)
             } else {
-                Text(answer.text.headline)
-                    .font(.wbHeadline(headlineSize))
-                    .tracking(-0.02 * headlineSize)
+                Self.headline(answer.text.headline, size: headlineSize)
                     .lineSpacing(-0.1 * headlineSize)
                     // `Leave now` is the answer itself; other headlines are plain ink.
                     .foregroundStyle(answer.state == .leaveNow ? WB.number : WB.ink)
@@ -403,7 +401,8 @@ public struct AnswerText: View {
     /// `12 min` on one line, or one figure per line when it doesn't fit.
     private func figures(_ parts: HeadlineParts) -> some View {
         ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: unitSize * 0.4) {
+            // The unit's last glyph keeps its advance (`Text(_:innerTracking:)`): the gap gives it back.
+            HStack(alignment: .firstTextBaseline, spacing: unitSize * 0.4 + Self.unitTracking(unitSize)) {
                 ForEach(Array(parts.figures.enumerated()), id: \.offset) { _, f in figure(f) }
             }
             VStack(alignment: .leading, spacing: -0.1 * numberSize) {
@@ -413,13 +412,37 @@ public struct AnswerText: View {
     }
 
     private func figure(_ f: HeadlineParts.Figure) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: WBType.unitGap * numberSize / WBType.number) {
-            Text(f.number).font(.wbNumber(numberSize)).tracking(-0.035 * numberSize).foregroundStyle(WB.number)
+        // The number's last glyph keeps its advance (`Text(_:innerTracking:)`),
+        // so the gap gives it back: the unit sits where it always has.
+        HStack(alignment: .firstTextBaseline, spacing: WBType.unitGap * numberSize / WBType.number + Self.numberTracking(numberSize)) {
+            Self.number(f.number, size: numberSize).foregroundStyle(WB.number)
             if let unit = f.unit {
-                Text(unit).font(.wbUnit(unitSize)).tracking(-0.01 * unitSize).foregroundStyle(WB.number)
+                Self.unit(unit, size: unitSize).foregroundStyle(WB.number)
             }
         }
         .fixedSize()
+    }
+
+    // The tracked type, tracked between glyphs only, so the last glyph is
+    // never clipped (`Text(_:innerTracking:)`, `TrackedTextTests`).
+
+    /// The number (`18`, `6:50`): -0.035 em.
+    static func number(_ number: String, size: CGFloat) -> Text {
+        Text(number, innerTracking: numberTracking(size)).font(.wbNumber(size))
+    }
+
+    static func numberTracking(_ size: CGFloat) -> CGFloat { -0.035 * size }
+
+    /// The unit (`min`, `hr`): -0.01 em.
+    static func unit(_ unit: String, size: CGFloat) -> Text {
+        Text(unit, innerTracking: unitTracking(size)).font(.wbUnit(size))
+    }
+
+    static func unitTracking(_ size: CGFloat) -> CGFloat { -0.01 * size }
+
+    /// A one-line headline (`Leave now`, `No more boats today`): -0.02 em.
+    static func headline(_ headline: String, size: CGFloat) -> Text {
+        Text(headline, innerTracking: -0.02 * size).font(.wbHeadline(size))
     }
 
 }

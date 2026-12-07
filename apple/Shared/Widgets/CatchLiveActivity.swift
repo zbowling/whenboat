@@ -120,8 +120,12 @@ struct CatchTimer: View {
     let size: CGFloat
 
     var body: some View {
+        // A system timer can't be attributed (`Text(_:innerTracking:)`), and
+        // needn't be: it takes the whole width offered, and sized to fit it
+        // measures its text untracked, so its frame never cuts the last digit.
         Text(timerInterval: state.timerStart...max(state.timerStart, state.leaveBy), countsDown: true)
             .font(.helvetica(fixed: size, .bold).monospacedDigit())
+            // swiftlint:disable:next negative_tracking
             .tracking(-0.02 * size)
             .foregroundStyle(WB.ink)
             .multilineTextAlignment(.leading)
@@ -192,12 +196,12 @@ struct CatchLockScreen: View {
                     .padding(.top, 2)
                     detail
                 case .timeToLeave:
-                    Text(CatchGlance.timeToLeave)
-                        .font(.helvetica(fixed: 34, .bold)).tracking(-0.7).foregroundStyle(WB.ink).padding(.top, 4)
+                    Text(CatchGlance.timeToLeave, innerTracking: -0.7)
+                        .font(.helvetica(fixed: 34, .bold)).foregroundStyle(WB.ink).padding(.top, 4)
                     Text(state.ferry).font(.wbDetail).foregroundStyle(WB.ink).padding(.top, 2)
                 case .cancelled:
-                    Text(state.message ?? state.ferry)
-                        .font(.helvetica(fixed: 26, .bold)).tracking(-0.5).foregroundStyle(WB.ink)
+                    Text(state.message ?? state.ferry, innerTracking: -0.5)
+                        .font(.helvetica(fixed: 26, .bold)).foregroundStyle(WB.ink)
                         .lineLimit(2).minimumScaleFactor(0.8)
                         .padding(.top, 6)
                 }

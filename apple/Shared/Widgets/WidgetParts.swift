@@ -56,9 +56,8 @@ struct LeaveBlock: View {
         VStack(alignment: .leading, spacing: 0) {
             if let time = glance.leaveTime {
                 Text("Leave").font(.helvetica(15, .medium, relativeTo: .subheadline)).foregroundStyle(WB.ink2)
-                Text(time)
+                Text(time, innerTracking: -1.8)
                     .font(.helvetica(fixed: 52, .bold).monospacedDigit())
-                    .tracking(-1.8)
                     .foregroundStyle(WB.number)
                     .widgetAccentable(accentable)
                     .lineLimit(1)

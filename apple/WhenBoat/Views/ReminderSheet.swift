@@ -164,8 +164,8 @@ struct AlertBlock: View {
             switch plan.result {
             case .armed:
                 Text("Alert at").wbLabelStyle()
-                Text(WBTime.full(plan.fireAt!, state.board.timeZone, state.style))
-                    .font(.wbAlertTime).tracking(-0.8).foregroundStyle(WB.ink)
+                Text(WBTime.full(plan.fireAt!, state.board.timeZone, state.style), innerTracking: -0.8)
+                    .font(.wbAlertTime).foregroundStyle(WB.ink)
                     .padding(.top, 2)
                 // `15 min travel + 5 min margin · alert at 5:00 PM`: breaks at the dot, never inside `15 min`.
                 DotSeparatedText(plan.text.summary ?? "")
