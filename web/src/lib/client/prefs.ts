@@ -12,7 +12,7 @@
 import { type LegacyCommuteSettings, type MigratedTrip, tripFromCommutes } from "../engine/commute";
 import type { Direction } from "../engine/direction";
 import { accessTotal } from "../engine/estimate";
-import { GETTING_THERE, type GettingThere, PACE, PACES } from "../engine/pace";
+import { GETTING_THERE, type GettingThere, PACE, PACES, usualTakesLine } from "../engine/pace";
 import type { Clock } from "../engine/types";
 import { clearAll, type KV, keysWithPrefix, NS, readJSON, writeJSON } from "./storage";
 
@@ -331,7 +331,9 @@ export function legacySettings(
       pair: ctx.lastRoute,
       accessMinutes: legacy.browse.accessMinutes,
       marginMinutes: legacy.browse.marginMinutes,
+      mode: legacy.browse.mode,
     },
+    dockMinutes: null,
     useLocation,
     headsUp: false,
     replacedBy: ctx.replacedBy,
@@ -596,7 +598,13 @@ export const terminalTime = (
 export function terminalSide(p: Pick<Prefs, "terminals" | "carriedMinutes" | "gettingThere">, from: string) {
   const time = terminalTime(p, from);
   const setting: string = time?.ownTime ? "other" : p.gettingThere;
-  return { time, setting, drives: setting === "drive" || setting === "auto" || time?.drove === true };
+  // pace/cases.json `usualLine` for a typed or default time.
+  const drives = usualTakesLine({
+    usual: { source: "typed", mode: null },
+    gettingThere: p.gettingThere,
+    terminal: time ?? null,
+  });
+  return { time, setting, drives };
 }
 
 /** The rider's time for a terminal as Settings shows it: typed (or carried), else the default. */

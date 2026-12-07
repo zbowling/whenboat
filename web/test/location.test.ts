@@ -474,6 +474,18 @@ describe("the location session: when a fix is taken", () => {
     expect(h.answer().footnote.map((f) => f.text)).toEqual(["10 min to the terminal + 5 min early", null]);
   });
 
+  it("a prompt dismissed without an answer is not a no: the next tap may ask again", async () => {
+    const h = harness({ access: "prompt" });
+    h.session.start();
+    h.draw();
+    h.session.toggle(true);
+    h.provider.answer({ kind: "denied" }, true);
+    await flush();
+    expect(h.session.status()).toMatchObject({ refused: false, located: false });
+    h.session.useMyLocation();
+    expect(h.provider.pending).toBe(1);
+  });
+
   it("a timeout is no fix: the usual time, and Settings' status says why", async () => {
     const h = harness();
     h.session.start();
@@ -761,6 +773,24 @@ describe("the location session: when a fix is taken", () => {
     expect(h.trip?.plan.commute?.atFrom).toBe(false);
     expect(h.trip?.atTerminalUntil ?? null).toBeNull();
     expect(h.answer().atTerminal ?? false).toBe(false);
+  });
+
+  it("at a gate with no band, the next fix is due 75 s after the gate fix (pace.ts `refixAt`), so the answer holds", async () => {
+    const t = loadJSON<Json>("near/cases.json").tables.direction;
+    const near = { ...t, terminals: { [SF]: t.terminals["n-dock"], [SEA]: t.terminals["s-dock"] } } as TravelTable;
+    const h = harness({ table: near, mode: "other" });
+    h.session.start();
+    await flush();
+    h.draw();
+    await flush();
+    const observed = Date.now();
+    h.provider.answer(fixAt({ latitude: 37.7895, longitude: -122.293, accuracy: 15 }, observed));
+    await flush();
+    h.draw();
+    expect(h.answer().atTerminal).toBe(true);
+    const before = h.provider.calls;
+    await vi.advanceTimersByTimeAsync(75_000);
+    expect(h.provider.calls).toBe(before + 1);
   });
 
   it("the hold survives a hide and show within 15 min, and is released by a show after that", async () => {

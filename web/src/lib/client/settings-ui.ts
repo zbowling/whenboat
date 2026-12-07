@@ -127,8 +127,10 @@ export function createSettings(deps: SettingsDeps) {
     const on = deps.location.supported && deps.location.on();
     const st = deps.location.status();
     const denied = on && (st.access === "denied" || st.refused);
-    // The rows that need an estimate show while location is in use (or about to be: the wish, not yet refused).
-    const using = on && !denied;
+    // The switch reads on only with the wish AND the grant (trip/cases.json `setup`'s locationOn): while the
+    // browser hasn't granted yet (Safari's prompt, a lapsed "Allow this time") the board uses the usual time,
+    // so the rows that need an estimate stay hidden and the Time row stays changeable.
+    const using = on && !denied && deps.location.granted();
 
     show(movedBox, p.moved !== null);
     if (p.moved) setText($("s-moved-text"), movedText(p.moved, name));
@@ -166,7 +168,7 @@ export function createSettings(deps: SettingsDeps) {
     show(hereBox, deps.location.supported);
     hereOn.checked = using;
     // Nothing current to go on and no grant to take a fix with: only a tap may ask (a held number is not current).
-    const notYet = using && !st.attempting && !st.usable && !st.fresh && st.access !== "granted";
+    const notYet = on && !denied && !st.attempting && (!using || (!st.usable && !st.fresh && st.access !== "granted"));
     setText(hereStatus, denied ? "Location is off for WhenBoat" : notYet ? "Not using your location yet" : "");
     show(hereHelp, denied);
     show(hereUse, notYet);

@@ -102,7 +102,7 @@ test("every picker lists the terminals by name, after `Closest to me`", async ({
   const names = (sel: string) => page.locator(`${sel} option:not([disabled])`).allTextContents();
   const all = await names("#from");
   // The first row goes back to automatic (and is the one tap that asks for location).
-  expect(all[0]).toBe("Closest to me");
+  expect(all[0]).toMatch(/^Closest to me \(/);
   const from = all.slice(1);
   const sorted = [...from].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   expect(from).toEqual(sorted);

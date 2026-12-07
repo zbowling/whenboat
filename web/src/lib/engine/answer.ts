@@ -29,7 +29,7 @@ import {
   zoneName,
 } from "./time";
 import { arrivalLabel } from "./labels";
-import { atTerminalText, rowBasis, travelFootnote } from "./pace";
+import { atTerminalText, rowBasis, rowTravel, travelFootnote } from "./pace";
 import {
   type Band,
   bandLabel,
@@ -395,9 +395,19 @@ function evaluateAll(board: DepartureBoard, now: number, plan: Plan, hb: HereBas
       const usual = evaluate(s, now, plan, commute.usualDrives);
       if (!departsOn(usual, today, tz)) return usual;
       if (hb.atGate) return evaluate(s, now, { accessMinutes: 0, marginMinutes: 0 });
-      const minutes = rowBasis({ basis: hb.basis, T: hb.T, effectiveDeparture: usual.effectiveDeparture, now });
-      if (minutes === hb.T && hb.basis !== hb.T) return usual;
-      return evaluate(s, now, hb.located, hb.fromDriveBand);
+      // pace/cases.json `rowTravel`: rows on the usual time keep its own line, rows on the basis take the basis's.
+      const source = commute.fromBand ? "band" : commute.footnote.kind === "driveFloor" ? "driveFloor" : "usual";
+      const row = rowTravel({
+        today: true,
+        basis: hb.basis,
+        T: hb.T,
+        source,
+        bandMode: commute.fromBand ? (commute.basisDrives ? "drive" : "walk") : null,
+        usualDrives: commute.usualDrives,
+        effectiveDeparture: usual.effectiveDeparture,
+        now,
+      });
+      return evaluate(s, now, { ...plan, accessMinutes: row.minutes }, row.drives);
     }
     const typed = evaluate(s, now, plan);
     return hb.basis > hb.T && departsOn(typed, today, tz) ? evaluate(s, now, hb.located, hb.fromDriveBand) : typed;

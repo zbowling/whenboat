@@ -29,8 +29,8 @@
 import { hereBasis } from "../engine/answer";
 import { commutePlan } from "../engine/commute";
 import { type Located, type NearOff, nearestTerminal } from "../engine/near";
-import { lookEstimate, type Usual } from "../engine/pace";
-import { type Here, planLine, TRAVEL_LIMITS, type TravelMode, type TravelTable } from "../engine/travel";
+import { lookEstimate, type Usual, usualTakesLine } from "../engine/pace";
+import { type Here, planLine, type TravelMode, type TravelTable } from "../engine/travel";
 import type { DepartureBoard, Plan, PlanLine } from "../engine/types";
 import { HereState, type HereRoute } from "./here";
 import { type Access, FIX_OPTIONS, type FixResult, type LocationProvider } from "./location";
@@ -165,6 +165,8 @@ export class HereSession {
   #timer: ReturnType<typeof setTimeout> | undefined;
   #notifyQueued = false;
   #lastFix: "fix" | "noFix" | "denied" | null = null;
+  /** A fix came back since the page was last shown: the grant holds for this page whatever the browser reports. */
+  #fixedSinceShow = false;
   /** Why the last fix named no terminal (near.ts), for the line a rider's own tap may get; never stored. */
   #lastOff: NearOff | null = null;
 
@@ -223,22 +225,35 @@ export class HereSession {
   }
 
   /**
+   * Location may be used for an answer: in use, and the grant holds now
+   * (`granted`, or a browser that can't say or still says `prompt` and whose
+   * fix came back since the page was last shown). A grant that lapsed to
+   * `prompt` across a show (Chrome's "Allow this time", a bfcache restore) is
+   * no location: the held terminal and bands stay in memory, but nothing
+   * reads them until the grant is back (commute-model.md, Allow Once).
+   */
+  #live(): boolean {
+    const a = this.#effectiveAccess();
+    return this.#inUse() && (a === "granted" || this.#fixedSinceShow);
+  }
+
+  /**
    * What `chooseTrip` is given (near.ts `located`): the terminal the rider
    * is plainly closest to, or the candidates, as `nearHold` holds them. Null
    * with the switch off, without the grant, and before the first fix.
    */
   where(): Located | null {
-    return this.#inUse() ? this.#state.where(this.#effectiveAccess()) : null;
+    return this.#live() ? this.#state.where(this.#effectiveAccess()) : null;
   }
 
-  /** Location is in use: the switch, the API and the browser's grant. */
+  /** Location is in use: the switch, the API and the browser's grant (setupState's `locationOn`). */
   granted(): boolean {
-    return this.supported && this.#d.enabled() && this.#effectiveAccess() === "granted";
+    return this.#live();
   }
 
   /** The located terminal's id, for the picker's `Closest to me` row. */
   closest(): string | null {
-    return this.#inUse() ? this.#state.closest(this.#effectiveAccess()) : null;
+    return this.#live() ? this.#state.closest(this.#effectiveAccess()) : null;
   }
 
   /**
@@ -261,7 +276,12 @@ export class HereSession {
       bufferMinutes: view.bufferMinutes,
       accessTo: "terminal" as const,
       line: view.line,
-      drives: view.setting === "drive" || view.setting === "auto" || view.drove === true,
+      // pace/cases.json `usualLine` (view.setting is already `other` for a terminal reached the rider's own way).
+      drives: usualTakesLine({
+        usual: { source: "typed", mode: null },
+        gettingThere: view.setting,
+        terminal: { drove: view.drove === true },
+      }),
     };
     const offPlan = () =>
       commutePlan({
@@ -277,6 +297,8 @@ export class HereSession {
       this.#route = null;
       return { plan: offPlan(), here: null, mode: "none", askMode: false, est: null };
     }
+    // Asking, or a grant that lapsed: the usual time (the route is still kept, so a fix the rider's tap brings is looked up).
+    const lapsed = !this.#live();
     const typed = offPlan();
     const route: HereRoute = {
       from: board.from.id,
@@ -291,7 +313,7 @@ export class HereSession {
     this.#route = route;
     // Lookups wait for the table, so a fix is never looked up as `noTable` while it loads.
     if (this.#table !== undefined) this.#state = this.#state.lookedUp(this.#table, route, now);
-    const v = this.#state.view(route, this.#effectiveAccess(), now);
+    const v = this.#state.view(route, lapsed ? "denied" : this.#effectiveAccess(), now);
     const plan = commutePlan({
       ...base,
       mode: v.mode,
@@ -362,15 +384,9 @@ export class HereSession {
     const observed = this.#state.observedAt;
     if (observed !== null && this.#confirms < CONFIRM_FIX_MAX && this.#state.wantsConfirm(r, now))
       dues.push({ at: Math.max(observed, this.#arrivedAt) + CONFIRM_FIX_MS, confirm: true });
-    const u = r && !this.#loopStopped ? this.#state.usableBand(r, now) : null;
-    if (u)
-      dues.push({
-        at: Math.max(
-          u.band.observedAt + TRAVEL_LIMITS[u.mode].maxAgeSeconds * 1000 - REFIX_BEFORE_EXPIRY_MS,
-          this.#arrivedAt + REFIX_MIN_DELAY_MS,
-        ),
-        confirm: false,
-      });
+    // pace.ts `refixAt`: the band the answer uses (the drive floor's beyond the walk table), and a gate fix with no band.
+    const refix = r && !this.#loopStopped ? this.#state.refixDue(r, now) : null;
+    if (refix !== null) dues.push({ at: Math.max(refix, this.#arrivedAt + REFIX_MIN_DELAY_MS), confirm: false });
     const due = dues.sort((a, b) => a.at - b.at)[0];
     if (!due) return;
     this.#timer = setTimeout(
@@ -381,8 +397,7 @@ export class HereSession {
           void this.#locate(false);
           return;
         }
-        const before = this.#route ? this.#state.usableBand(this.#route, this.#d.now()) : null;
-        void this.#locate(false, before?.band.observedAt ?? null);
+        void this.#locate(false, this.#state.observedAt);
       },
       Math.max(0, due.at - now),
     );
@@ -435,6 +450,7 @@ export class HereSession {
   shown(): void {
     if (!this.supported) return;
     this.#state = this.#state.shown(this.#d.now());
+    this.#fixedSinceShow = false;
     this.#loopKey = null;
     this.#quiet = false;
     this.#tableFailed = false;
@@ -454,6 +470,7 @@ export class HereSession {
     this.#state = HereState.EMPTY;
     this.#refused = false;
     this.#lastFix = null;
+    this.#fixedSinceShow = false;
     this.#lastOff = null;
     this.#notify();
   }
@@ -562,7 +579,10 @@ export class HereSession {
       this.#arrivedAt = now;
       this.#lastFix = result.kind;
       if (result.kind === "denied") {
-        this.#refused = true;
+        // A prompt dismissed without an answer leaves the grant at `prompt`: `Closest to me` and the switch may ask again.
+        const after = await this.#d.provider.access();
+        if (gen !== this.#generation) return;
+        this.#refused = after !== "prompt";
         this.#state = this.#state.stopped();
       } else if (result.kind === "noFix") {
         this.#state = this.#state.failed("noFix");
@@ -571,6 +591,7 @@ export class HereSession {
         this.#state = this.#state.failed("noTable");
       } else {
         this.#refused = false;
+        this.#fixedSinceShow = true;
         this.#state = this.#state.locatedAt(result.fix, table, this.#route, now);
         try {
           this.#lastOff = nearestTerminal({ table, fix: result.fix, grant: "precise", now }).off;
@@ -578,11 +599,8 @@ export class HereSession {
           this.#lastOff = null;
         }
       }
-      if (before !== null) {
-        const r = this.#route;
-        const after = r ? this.#state.usableBand(r, now) : null;
-        if (!after || after.band.observedAt === before) this.#loopStopped = true;
-      }
+      // A re-fix that brought no new fix stops the timer until the next show, tap or route.
+      if (before !== null && (this.#state.observedAt ?? before) === before) this.#loopStopped = true;
       // A fix (or a no) is news about the grant: Safari reports it only once a page has asked.
       this.refreshAccess();
     };

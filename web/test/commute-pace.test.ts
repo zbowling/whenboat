@@ -22,10 +22,13 @@ import {
   paceHold,
   type PaceHoldCall,
   PACES,
+  refixAt,
   rowBasis,
+  rowTravel,
   scaleMinutes,
   travelFootnote,
   usualMinutes,
+  usualTakesLine,
 } from "../src/lib/engine/pace";
 import { parseInstant } from "../src/lib/engine/time";
 import type { Clock } from "../src/lib/engine/types";
@@ -204,4 +207,25 @@ describe("pace fixtures: every case ran", () => {
     ];
     expect(groups.map((g) => doc[g].cases.length)).toEqual([10, 9, 8, 7, 17, 4, 37, 7, 8, 27, 9, 6, 12, 34, 14, 15]);
   });
+});
+
+describe("pace fixtures: usualLine", () => {
+  it.each(each("usualLine"))("%s", (_id, c: Json) => expect(usualTakesLine(c)).toBe(c.expect));
+});
+
+describe("pace fixtures: rowTravel", () => {
+  it.each(each("rowTravel"))("%s", (_id, c: Json) =>
+    expect(
+      rowTravel({ ...c, effectiveDeparture: parseInstant(c.effectiveDeparture), now: parseInstant(c.now) }),
+    ).toEqual(c.expect),
+  );
+});
+
+describe("pace fixtures: refixAt", () => {
+  const b = (x: Json) => (x === null ? null : { ...x, observedAt: parseInstant(x.observedAt) });
+  it.each(each("refixAt"))("%s", (_id, c: Json) =>
+    expect(
+      refixAt({ setting: c.setting, walkBand: b(c.walkBand), driveBand: b(c.driveBand), gateFixAt: inst(c.gateFixAt) }),
+    ).toBe(inst(c.expect)),
+  );
 });

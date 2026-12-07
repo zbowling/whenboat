@@ -77,12 +77,14 @@ test("the switch's tap asks, with the spec's options; allowed, the board leaves 
   await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
   await openSettings(page);
   expect(await geoCalls(page)).toEqual([]);
-  await page.getByRole("switch", { name: SWITCH }).check();
+  // The tap asks; the switch reads on only once the browser has granted (the wish AND the grant).
+  await page.getByRole("switch", { name: SWITCH }).click();
   // One one-shot fix, from inside the tap.
   expect(await geoCalls(page)).toEqual([
     { options: { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }, activation: true },
   ]);
   await answerFix(page, NEAR_GATE); // "Allow": walk 12–30 min, reach 7
+  await expect(page.getByRole("switch", { name: SWITCH })).toBeChecked();
   await expect(page.locator("#s-here-status-text")).toHaveText("");
   // On: what location does, and where the travel times come from.
   const section = page.locator("#s-here");
@@ -303,7 +305,7 @@ test("denied from the switch: its status row says so, and the board keeps the us
   await serveTravelTable(page);
   await openBoard(page, { path: LINK });
   await openSettings(page);
-  await page.getByRole("switch", { name: SWITCH }).check();
+  await page.getByRole("switch", { name: SWITCH }).click();
   await answerFix(page, { kind: "error", code: 1 }); // "Block"
   await expect(page.locator("#s-here-status-text")).toHaveText("Location is off for WhenBoat");
   await expect(page.locator("#s-here-status-help")).toHaveText(
@@ -432,7 +434,7 @@ test("switching off forgets the fix at once and keeps the trips; on again asks a
   await openBoard(page, { path: LINK });
   const on = async (n: number) => {
     await openSettings(page);
-    await page.getByRole("switch", { name: SWITCH }).check();
+    await page.getByRole("switch", { name: SWITCH }).click();
     // With the grant already given, the fix follows the table's download (no
     // prompt is needed, so it isn't asked for inside the tap): wait for it.
     await expect.poll(() => geoCalls(page)).toHaveLength(n);
@@ -476,7 +478,7 @@ test("a grant the browser still reports as `prompt` after the fix: no automatic 
   await serveTravelTable(page);
   await openBoard(page, { path: LINK });
   await openSettings(page);
-  await page.getByRole("switch", { name: SWITCH }).check();
+  await page.getByRole("switch", { name: SWITCH }).click();
   await answerFix(page, NEAR_GATE);
   await expect(detail(page)).toHaveText("Leave here by 4:50 · 5:20 ferry");
   // While the band is usable, nothing to offer.
