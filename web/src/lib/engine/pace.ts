@@ -1,0 +1,522 @@
+// The time to the terminal (docs/domain/commute-model.md section 3, a DRAFT
+// built on its recommended defaults): the rider's pace on the estimate, the
+// floor it can never go below, the way of getting there, the usual time, the
+// hold and the basis, the buffer, and the footnote and at-the-terminal
+// strings. Pure: no I/O, no clock (`now` is always passed in). Pinned by
+// service/fixtures/pace/cases.json; Swift and Kotlin implement the same rules.
+//
+// Additive: these functions take today's band and plan values as inputs and
+// nothing in the answer engine calls them yet. travel.ts keeps its own
+// `holdCandidate` and `holdBasis` until the engines are joined.
+//
+// THE OPEN OWNER CHOICES LIVE IN ONE PLACE EACH: `PACES` (owner question 1),
+// `GETTING_THERE` (question 6) and `PACE` (the tuning). A later pick edits
+// those tables, not the rules.
+
+import { clockTime, fullTime } from "./time";
+import type { TravelMode } from "./travel";
+import type { Clock } from "./types";
+
+// ─── The owner's open choices ───
+
+export interface PaceStep {
+  /** Stored in settings. */
+  id: string;
+  /** Scales the estimate's upper bound. */
+  percent: number;
+  /** UI copy. */
+  label: string;
+  line: string | null;
+  default: boolean;
+}
+
+/** Owner question 1: label set A, plain (recommended), three steps. */
+export const PACES: readonly PaceStep[] = [
+  { id: "quick", percent: 80, label: "I'm quick", line: "I walk fast and don't hang about.", default: false },
+  { id: "usual", percent: 100, label: "About right", line: "WhenBoat's estimate suits me.", default: true },
+  {
+    id: "unhurried",
+    percent: 125,
+    label: "I need a few more minutes",
+    line: "Stairs, bags, kids or a slow elevator.",
+    default: false,
+  },
+];
+
+export type GettingThere = "walk" | "auto" | "drive" | "other";
+
+/** Owner question 6 (recommended: start at walk, never assume a car). */
+export const GETTING_THERE: readonly {
+  id: GettingThere;
+  label: string;
+  line: string | null;
+  default: boolean;
+}[] = [
+  { id: "walk", label: "Walk", line: null, default: true },
+  { id: "auto", label: "Walk or drive", line: "Walk when it's close, drive when it's far.", default: false },
+  { id: "drive", label: "Drive", line: null, default: false },
+  { id: "other", label: "Bike, bus or another way", line: "You choose the time.", default: false },
+];
+
+/** Pinned tuning, all UNVERIFIED (the fixtures' `constants`). */
+export const PACE = {
+  agePadMinutes: 3,
+  autoWalkMaxMinutes: 25,
+  defaultMinutes: 10,
+  typedChoices: [5, 10, 15, 20, 30, 45, 60],
+  usualDates: 5,
+  buffer: { default: 0, min: 0, max: 30 },
+  hereHorizonMinutes: 90,
+  holdKeepMinutes: 15,
+} as const;
+
+// ─── Helpers ───
+
+const ceilDiv = (a: number, b: number) => -Math.floor(-a / b);
+const minutesOf = (n: number) => (n === 1 ? "1 minute's" : `${n} minutes'`);
+const plural = (n: number, unit: string) => (n === 1 ? `${n} ${unit}` : `${n} ${unit}s`);
+
+/** A step id this build doesn't know is 100%. */
+export const pacePercent = (pace: string): number => PACES.find((p) => p.id === pace)?.percent ?? 100;
+
+// ─── The band, the floor and the pace ───
+
+/** What the pace reads of a band. */
+export interface PaceBandMinutes {
+  hiMinutes: number;
+  floorMinutes: number;
+}
+
+/** A band as section 3 takes it: travelBand's minutes plus `floorMinutes`, `precise` and `agrees`. */
+export interface PaceBand extends PaceBandMinutes {
+  loMinutes: number;
+  reachMinutes: number;
+  /** Accuracy ≤ 30 m. */
+  precise: boolean;
+  /** An agreeing previous band at least 20 s older. */
+  agrees: boolean;
+  /** Epoch ms. */
+  observedAt: number;
+}
+
+/** A ≤ 30 m fix that agrees with one at least 20 s older. */
+export const firm = (band: Pick<PaceBand, "precise" | "agrees">) => band.precise && band.agrees;
+
+/**
+ * Everything a fast rider can't beat: the fix's age, the crossing delay and,
+ * for a drive, parking. `parkingMinutes` is what the band's `hi` used (the
+ * rider's, or the table's park-and-walk minutes).
+ */
+export function bandFloor(args: {
+  mode: TravelMode;
+  loMinutes: number;
+  hiMinutes: number;
+  reachMinutes: number;
+  crossingDelayMinutes: number;
+  approachDelayMinutes: number;
+  parkingMinutes: number | null;
+}): number {
+  const beat =
+    args.mode === "walk"
+      ? args.loMinutes + PACE.agePadMinutes + args.crossingDelayMinutes
+      : args.reachMinutes + (args.parkingMinutes ?? 0) + PACE.agePadMinutes + args.approachDelayMinutes;
+  return Math.min(args.hiMinutes, beat);
+}
+
+/** `max(floor, ⌈hi × percent / 100⌉)`: always rounded up, never below the floor. */
+export const scaleMinutes = (band: PaceBandMinutes, percent: number): number =>
+  Math.max(band.floorMinutes, ceilDiv(band.hiMinutes * percent, 100));
+
+/** The estimate at the rider's pace. */
+export const pacedMinutes = (band: PaceBandMinutes, pace: string): number => scaleMinutes(band, pacePercent(pace));
+
+/** The floor won: the scaled estimate fell below it. */
+const floorWon = (band: PaceBandMinutes, percent: number) => band.floorMinutes > ceilDiv(band.hiMinutes * percent, 100);
+
+export interface Said {
+  text: string;
+  spoken: string;
+}
+
+/**
+ * What the choice does to the estimate in hand, for the footer under `Your
+ * pace`: `From here now: 21 min → 17 min.` Null with no band and at 100%.
+ * No times, so it is the same in 12 h and 24 h.
+ */
+export function paceEffect(band: PaceBandMinutes | null, pace: string): Said | null {
+  const percent = pacePercent(pace);
+  if (!band || percent === 100) return null;
+  const n = scaleMinutes(band, percent);
+  const least = floorWon(band, percent) ? "at least " : "";
+  return {
+    text: `From here now: ${band.hiMinutes} min → ${least}${n} min.`,
+    spoken: `From here now: ${plural(band.hiMinutes, "minute")}, now ${least}${plural(n, "minute")}.`,
+  };
+}
+
+// ─── Getting there ───
+
+/**
+ * Which estimate to use, and whether to offer `Not walking?`. Only
+ * `hiMinutes` is read, unscaled. A setting this build doesn't know is the
+ * walk: WhenBoat never assumes a car.
+ */
+export function chooseMode(args: {
+  setting: string;
+  walkBand: { hiMinutes: number } | null;
+  driveBand: { hiMinutes: number } | null;
+  gettingThereAsked: boolean;
+}): { mode: TravelMode | "none"; askMode: boolean } {
+  const { walkBand, driveBand } = args;
+  const setting: GettingThere =
+    args.setting === "auto" || args.setting === "drive" || args.setting === "other" ? args.setting : "walk";
+  const longWalk = walkBand !== null && walkBand.hiMinutes > PACE.autoWalkMaxMinutes;
+  let mode: TravelMode | "none";
+  if (setting === "other") mode = "none";
+  else if (setting === "drive") mode = driveBand ? "drive" : "none";
+  else if (setting === "auto") mode = walkBand && !longWalk ? "walk" : driveBand ? "drive" : walkBand ? "walk" : "none";
+  else mode = walkBand ? "walk" : "none";
+  const askMode =
+    setting === "walk" && !args.gettingThereAsked && driveBand !== null && (longWalk || walkBand === null);
+  return { mode, askMode };
+}
+
+/**
+ * Beyond the walk table (the walk setting, no usable walk band, a usable
+ * drive band): the usual time, raised to the drive figure when that is
+ * longer. The drive figure can only add time. A tie is the usual time.
+ */
+export function beyondWalkBasis(args: { usual: number; driveBand: PaceBandMinutes; pace: string }): {
+  minutes: number;
+  source: "usual" | "driveFloor";
+} {
+  const drive = pacedMinutes(args.driveBand, args.pace);
+  return drive > args.usual ? { minutes: drive, source: "driveFloor" } : { minutes: args.usual, source: "usual" };
+}
+
+// ─── The usual time ───
+
+/** What the usual time reads of a trip-memory entry (trip.ts `Entry`). */
+export interface UsualEntry {
+  date: string;
+  from: string;
+  est: { mode: TravelMode; hi: number; floor: number } | null;
+}
+
+export interface UsualSettings {
+  /** The rider's wish AND the OS grant (trip.ts `setupState`). */
+  locationOn: boolean;
+  gettingThere: string;
+  terminals: Record<string, { typedMinutes?: number | null; ownTime?: boolean } | undefined>;
+}
+
+export interface Usual {
+  minutes: number;
+  /** The footnote reads `Your usual …` only for `learned`. */
+  source: "typed" | "default" | "learned";
+  /** The learned entry's mode, else null. */
+  mode: TravelMode | null;
+}
+
+/**
+ * The time to a terminal when there is no estimate from here: typed, the
+ * default 10, or learned from the estimates of the last five dates, at the
+ * rider's pace. A learned time can only add time until five dates exist.
+ */
+export function usualMinutes(args: {
+  terminal: string;
+  settings: UsualSettings;
+  memory: readonly UsualEntry[];
+  pace: string;
+}): Usual {
+  const { terminal, settings, memory, pace } = args;
+  const own = settings.terminals[terminal];
+  const typed = own?.typedMinutes ?? null;
+  const base: Usual =
+    typed !== null
+      ? { minutes: typed, source: "typed", mode: null }
+      : { minutes: PACE.defaultMinutes, source: "default", mode: null };
+  if (own?.ownTime === true || settings.gettingThere === "other") return base;
+  if (!settings.locationOn && typed !== null) return base;
+
+  // A setting this build doesn't know counts as walk, as in chooseMode.
+  const gives = (mode: TravelMode) =>
+    settings.gettingThere === "auto" ? true : settings.gettingThere === "drive" ? mode === "drive" : mode === "walk";
+  const counted = memory.filter((e) => e.from === terminal && e.est !== null && gives(e.est.mode));
+  const dates = [...new Set(counted.map((e) => e.date))].sort().reverse().slice(0, PACE.usualDates);
+  if (dates.length === 0) return base;
+
+  let longest: NonNullable<UsualEntry["est"]> | null = null;
+  for (const e of counted) {
+    if (e.est === null || !dates.includes(e.date)) continue;
+    if (!longest || e.est.hi > longest.hi || (e.est.hi === longest.hi && e.est.floor > longest.floor)) longest = e.est;
+  }
+  if (!longest) return base;
+  const learned: Usual = {
+    minutes: pacedMinutes({ hiMinutes: longest.hi, floorMinutes: longest.floor }, pace),
+    source: "learned",
+    mode: longest.mode,
+  };
+  // Owner question 18 lives on this line: with five dates the learned time replaces a typed or default one, shorter or not.
+  if (dates.length >= PACE.usualDates) return learned;
+  return learned.minutes > base.minutes ? learned : base;
+}
+
+/**
+ * The `est` a look gives recordLook (trip.ts): the estimate as it is, never
+ * scaled by the pace. Null at the terminal (a look at the gate is never a
+ * date for the usual time), with no estimate mode, and with no band.
+ */
+export function lookEstimate(args: {
+  atFrom: boolean;
+  mode: TravelMode | "none";
+  band: PaceBandMinutes | null;
+}): { mode: TravelMode; hi: number; floor: number } | null {
+  const { atFrom: atGate, mode, band } = args;
+  if (atGate || mode === "none" || band === null) return null;
+  return { mode, hi: band.hiMinutes, floor: band.floorMinutes };
+}
+
+// ─── The candidate, the hold and the basis ───
+
+export interface PaceHoldKey {
+  /** The trip's from-terminal id. */
+  terminal: string;
+  mode: TravelMode;
+  /** The usual time to it. */
+  T: number;
+  pace: string;
+}
+
+export interface PaceHeld {
+  key: PaceHoldKey;
+  minutes: number;
+  source: "band" | "T";
+  band: PaceBand;
+}
+
+export type PaceHoldCall =
+  /** `band` is the usable band, or null (the caller applies maxAge). */
+  | { event: "fix"; key: PaceHoldKey; near: boolean; band: PaceBand | null }
+  | { event: "show"; key: PaceHoldKey; now: number };
+
+const sameKey = (a: PaceHoldKey, b: PaceHoldKey) =>
+  a.terminal === b.terminal && a.mode === b.mode && a.T === b.T && a.pace === b.pace;
+
+/** A firm band gives its own paced value; any other never gives more time than the usual time. An unfirm tie goes to `T`. */
+export function holdCandidate(band: PaceBand, T: number, pace: string): { minutes: number; source: "band" | "T" } {
+  const paced = pacedMinutes(band, pace);
+  const isFirm = firm(band);
+  return { minutes: isFirm ? paced : Math.max(T, paced), source: isFirm || paced > T ? "band" : "T" };
+}
+
+/**
+ * The hold after a fix or a `show` (commute-model.md, "The candidate, the
+ * hold and the basis"). Pure and idempotent. A held value whose key differs
+ * from the call's counts as none.
+ */
+export function paceHold(held: PaceHeld | null, call: PaceHoldCall): PaceHeld | null {
+  const current = held && sameKey(held.key, call.key) ? held : null;
+  if (call.event === "show") {
+    if (!current) return null;
+    return call.now > current.band.observedAt + PACE.holdKeepMinutes * 60_000 ? null : current;
+  }
+  const band = call.band;
+  if (!call.near || band === null) return current;
+  const candidate: PaceHeld = { key: call.key, ...holdCandidate(band, call.key.T, call.key.pace), band };
+  // 1. Nothing held.
+  if (!current) return candidate;
+  // 2. Plainly closer than the held band allows.
+  if (firm(band) && band.hiMinutes < current.band.loMinutes) return candidate;
+  // 3. The usual time gives way to the first band-based value.
+  if (current.source === "T") return candidate.source === "band" ? candidate : current;
+  // 4. A band-based hold only rises; an unfirm band is compared on its own value, never raised through T.
+  const v = pacedMinutes(band, call.key.pace);
+  if (v > current.minutes) return { key: call.key, minutes: v, source: "band", band };
+  if (v === current.minutes) return { ...current, band };
+  return current;
+}
+
+/**
+ * The basis for the leave time, and whether it is from the band (`fromBand`
+ * replaces every `basis > T` test). `held` is the hold whose key matches;
+ * `hereBand` the current usable band. More time than the usual time needs a
+ * firm fix that is current.
+ */
+export function paceBasis(args: { near: boolean; held: PaceHeld | null; T: number; hereBand: PaceBand | null }): {
+  basis: number;
+  fromBand: boolean;
+} {
+  const { near, held, T, hereBand } = args;
+  if (!near || !held) return { basis: T, fromBand: false };
+  const stands = held.minutes >= T || (hereBand !== null && firm(hereBand));
+  return { basis: stands ? held.minutes : T, fromBand: stands && held.source === "band" };
+}
+
+/** A below-`T` basis applies only inside the 90-minute horizon. For today's sailings; other days use `T`. */
+export function rowBasis(args: { basis: number; T: number; effectiveDeparture: number; now: number }): number {
+  const { basis, T, effectiveDeparture, now } = args;
+  return basis < T && effectiveDeparture > now + PACE.hereHorizonMinutes * 60_000 ? T : basis;
+}
+
+/**
+ * `departure − travel − buffer`, in instants. The buffer is never scaled by
+ * the pace; a stored buffer that is null or negative counts as 0, so it can
+ * never make a leave-by later, and one above the stepper's 30 is used as it
+ * is, never clamped down.
+ */
+export function leaveBy(args: {
+  effectiveDeparture: number;
+  travelMinutes: number;
+  bufferMinutes: number | null;
+}): number {
+  const buffer = Math.max(0, args.bufferMinutes ?? 0);
+  return args.effectiveDeparture - (args.travelMinutes + buffer) * 60_000;
+}
+
+// ─── The footnote's travel segment ───
+
+export type FootnoteBasis =
+  /** An estimate. `from` is null for `from here`, or the held band's fix time for `from where you were at …`. */
+  | { kind: "band"; mode: TravelMode; band: PaceBandMinutes; pace: string; from: number | null }
+  | { kind: "usual"; minutes: number; source: Usual["source"]; mode: TravelMode | null }
+  /** Beyond the walk table, the drive figure as a floor. */
+  | { kind: "driveFloor"; minutes: number }
+  | { kind: "atTerminal" };
+
+/**
+ * One number, the one the leave time used: `21 min walk from here`, `17 min
+ * walk from here at your pace`, `at least 14 min walk from here`, `Your
+ * usual 21 min walk`, `15 min to the terminal`, then ` + 5 min early`. Null
+ * at the terminal (no travel segment, and no buffer).
+ */
+export function travelFootnote(args: {
+  basis: FootnoteBasis;
+  bufferMinutes: number | null;
+  accessTo: "terminal" | "dock";
+  timeZone: string;
+  clock: Clock;
+}): Said | null {
+  const { basis, accessTo, timeZone, clock } = args;
+  let said: Said;
+  if (basis.kind === "atTerminal") return null;
+  if (basis.kind === "band") {
+    const percent = pacePercent(basis.pace);
+    const n = scaleMinutes(basis.band, percent);
+    const least = floorWon(basis.band, percent) ? "at least " : "";
+    const paceWords = percent !== 100 && least === "" ? " at your pace" : "";
+    const where = (time: string | null) => (time === null ? `from here${paceWords}` : `from where you were at ${time}`);
+    said = {
+      text: `${least}${n} min ${basis.mode} ${where(basis.from === null ? null : clockTime(basis.from, timeZone, clock))}`,
+      spoken: `${least}${minutesOf(n)} ${basis.mode} ${where(basis.from === null ? null : fullTime(basis.from, timeZone, clock))}`,
+    };
+  } else if (basis.kind === "usual" && basis.source === "learned" && basis.mode !== null) {
+    said = {
+      text: `Your usual ${basis.minutes} min ${basis.mode}`,
+      spoken: `Your usual ${minutesOf(basis.minutes)} ${basis.mode}`,
+    };
+  } else {
+    const least = basis.kind === "driveFloor" ? "at least " : "";
+    said = {
+      text: `${least}${basis.minutes} min to the ${accessTo}`,
+      spoken: `${least}${plural(basis.minutes, "minute")} to the ${accessTo}`,
+    };
+  }
+  const buffer = Math.max(0, args.bufferMinutes ?? 0);
+  if (buffer === 0) return said;
+  return {
+    text: `${said.text} + ${buffer} min early`,
+    spoken: `${said.spoken}, plus ${plural(buffer, "minute")} early`,
+  };
+}
+
+// ─── At the terminal ───
+
+/**
+ * Whether the rider is at the trip's FROM terminal, and whether reach
+ * classes are suppressed because they are standing at another one while a
+ * pick or a trip keeps FROM. `band` is the usable band to FROM or null;
+ * `atTerminal` is near.ts `atTerminal`'s result for the fix (null without a
+ * precise grant). A band counts only when it is firm (precise AND agrees:
+ * stricter than the spec's `confident`, because basis 0 is the least
+ * conservative state in the model), and never for mode none.
+ */
+export function atFrom(args: {
+  mode: TravelMode | "none";
+  band: { precise: boolean; agrees: boolean; loMinutes: number; reachMinutes: number } | null;
+  atTerminal: string | null;
+  from: string;
+}): { atFrom: boolean; suppressReach: boolean } {
+  const { mode, band, atTerminal, from } = args;
+  const byBand =
+    band !== null &&
+    firm(band) &&
+    ((mode === "walk" && band.loMinutes === 0) || (mode === "drive" && band.reachMinutes === 0));
+  return { atFrom: byBand || atTerminal === from, suppressReach: atTerminal !== null && atTerminal !== from };
+}
+
+export interface AtTerminalText {
+  headline: string;
+  detail: string;
+  next: string;
+  spoken: string;
+  /** Epoch ms: the next instant the headline changes (the caller adds the band's expiry when `atFrom` came from a band). */
+  nextChange: number;
+}
+
+/**
+ * The answer state `atTerminal`: `Departs in 8 min` / `You're at the
+ * terminal · 5:20 ferry` / `Then 6:05 ferry · arrives 6:30`. `departure` is
+ * the primary's effective departure, `ferry` its scheduled departure (the
+ * boat's name), `next` the sailing after it on the same service date. Basis
+ * 0, no pace, no buffer.
+ */
+export function atTerminalText(args: {
+  now: number;
+  departure: number;
+  ferry: number;
+  next: { ferry: number; arrival: number | null } | null;
+  accessTo: "terminal" | "dock";
+  timeZone: string;
+  clock: Clock;
+}): AtTerminalText {
+  const { now, departure, ferry, next, accessTo, timeZone, clock } = args;
+  const seconds = Math.floor((departure - now) / 1000);
+  const minutes = Math.floor(seconds / 60);
+  let headline: string;
+  let heard: string;
+  let nextChange: number;
+  if (seconds < 60) {
+    headline = heard = "Departing now";
+    nextChange = departure;
+  } else if (minutes < 180) {
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    headline = h === 0 ? `Departs in ${m} min` : m === 0 ? `Departs in ${h} hr` : `Departs in ${h} hr ${m} min`;
+    heard =
+      h === 0
+        ? `Departs in ${plural(m, "minute")}`
+        : m === 0
+          ? `Departs in ${plural(h, "hour")}`
+          : `Departs in ${plural(h, "hour")} ${plural(m, "minute")}`;
+    nextChange = departure - minutes * 60_000 + 1;
+  } else {
+    headline = `Departs at ${clockTime(departure, timeZone, clock)}`;
+    heard = `Departs at ${fullTime(departure, timeZone, clock)}`;
+    nextChange = departure - 180 * 60_000 + 1;
+  }
+  const detail = `You're at the ${accessTo} · ${clockTime(ferry, timeZone, clock)} ferry`;
+  const heardDetail = `You're at the ${accessTo} for the ${fullTime(ferry, timeZone, clock)} ferry.`;
+  let then = "Last boat of the day";
+  let heardThen = "Last boat of the day.";
+  if (next) {
+    then = `Then ${clockTime(next.ferry, timeZone, clock)} ferry`;
+    heardThen = `Then the ${fullTime(next.ferry, timeZone, clock)} ferry`;
+    if (next.arrival !== null) {
+      then += ` · arrives ${clockTime(next.arrival, timeZone, clock)}`;
+      heardThen += ` arrives at ${fullTime(next.arrival, timeZone, clock)}`;
+    }
+    heardThen += ".";
+  }
+  return { headline, detail, next: then, spoken: `${heard}. ${heardDetail} ${heardThen}`, nextChange };
+}
