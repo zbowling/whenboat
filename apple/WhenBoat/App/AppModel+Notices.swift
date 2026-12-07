@@ -18,6 +18,13 @@ extension AppModel {
 
     var armedKeys: Set<String> { Set(armedReminders.map(\.key)) }
 
+    /// A tapped alert or heads-up: that sailing in the timetable, nothing persisted.
+    func openSailing(_ id: String, from: String?, to: String?) {
+        if let from, let to { show(from: from, to: to) }
+        focusedSailingId = id
+        presentedSheet = .timetable
+    }
+
     /// `Boat horn set for 5:00 PM` under the panel once the OS accepted the
     /// request. It ends with the alert it confirms (removed, re-armed,
     /// sounded early, gone).

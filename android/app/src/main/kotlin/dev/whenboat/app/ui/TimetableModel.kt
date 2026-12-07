@@ -1,10 +1,14 @@
 package dev.whenboat.app.ui
 
+import dev.whenboat.core.engine.CONNECTIONS_NOTE
+import dev.whenboat.core.engine.ConnectionKind
+import dev.whenboat.core.engine.ConnectionRow
 import dev.whenboat.core.engine.EstimateKind
 import dev.whenboat.core.engine.Evaluated
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.absoluteDate
 import dev.whenboat.core.engine.addDays
+import dev.whenboat.core.engine.connections
 import dev.whenboat.core.engine.dateLine
 import dev.whenboat.core.engine.dayLabel
 import dev.whenboat.core.engine.estimateExpiry
@@ -44,6 +48,15 @@ data class TimetableRowUi(
     val spoken: String,
     /** How that reminder can actually arrive (only meaningful with [reminderAt]). */
     val reminderDelivery: ReminderDelivery = ReminderDelivery.OnTime,
+    /**
+     * WhenBoat's connection line under the row, verbatim from `:core
+     * connections` (`For the 8:00 ferry to San Francisco`); null without one.
+     * Only the full timetable has it (docs/domain/connections.md); its heard
+     * form is part of [spoken].
+     */
+    val connection: String? = null,
+    /** The places [connection] names (catalog short names), kept whole when it wraps. */
+    val connectionPlaces: List<String> = emptyList(),
 )
 
 /** One service date: `TODAY · MON DEC 7`, then its rows or the engine's dateLine saying why there are none. */
@@ -72,6 +85,8 @@ data class TimetableUiState(
     val nextChange: Instant? = null,
     /** The advisory banner above the list (never part of the rows). */
     val advisory: AdvisoryUi? = null,
+    /** `:core CONNECTIONS_NOTE`, once at the top of the list, when any listed row has a connection. */
+    val connectionsNote: String? = null,
 )
 
 /** `Today`, `Tomorrow`, `Yesterday`, or null for other dates. */
@@ -123,6 +138,7 @@ private fun row(
     board: DepartureBoard,
     date: String,
     inputs: UiInputs,
+    link: ConnectionRow?,
 ): TimetableRowUi {
     // The full day mixes morning and evening, so times carry the day period here.
     val t = { at: Instant -> fullTime(at, board.timeZone, inputs.clock) }
@@ -142,12 +158,12 @@ private fun row(
     // A boat past midnight departs on another day than its section's date: it says which (`tomorrow`, `Wed`).
     val departs = localDate(e.scheduled, board.timeZone)
     val day = if (departs == date) null else dayLabel(departs, localDate(inputs.now, board.timeZone))
-    val spoken =
-        listOfNotNull(
+    val said =
+        listOf(
             "${t(e.scheduled)} ferry${spokenDay(day)}",
             if (st == RowState.Catchable) "leave by ${t(e.leaveBy)}${estimate.replace(" · est.", ", estimated")}" else middle,
-            reminderAt?.let { spokenReminder(it, delivery) },
         ).joinToString(", ")
+    val spoken = rowSpoken(said, link?.spoken, reminderAt?.let { spokenReminder(it, delivery) })
     return TimetableRowUi(
         sailingId = e.sailing.id,
         date = date,
@@ -159,7 +175,53 @@ private fun row(
         enabled = st == RowState.Catchable || reminderAt != null,
         spoken = spoken,
         reminderDelivery = delivery,
+        connection = link?.label,
+        connectionPlaces = link?.connections.orEmpty().mapNotNull { inputs.snapshot.terminal(it.terminal)?.shortName },
     )
+}
+
+/**
+ * The row's one TalkBack line. A connection is heard after the time and status
+ * and before the reminder (connections.md, Screen readers): `7:42 AM ferry,
+ * leave by 7:32 AM. For the 8:00 AM ferry to San Francisco … Reminder set for
+ * 7:32 AM.` Without one the row reads as it always has.
+ */
+private fun rowSpoken(
+    said: String,
+    connection: String?,
+    reminder: String?,
+): String =
+    if (connection == null) {
+        listOfNotNull(said, reminder).joinToString(", ")
+    } else {
+        listOfNotNull(said, connection, reminder?.replaceFirstChar { it.uppercase() }).joinToString(". ", postfix = ".")
+    }
+
+/**
+ * Each sailing's connection on [date] (docs/domain/connections.md): the
+ * region's rule for this pair, over ferry boards built from the same cached
+ * day files, so it works offline. Worked out on the whole day's [shown]
+ * board, departed boats included, as the rule needs; the timetable then shows
+ * it on the rows it lists. Empty for a pair no rule shows, so towards Alameda
+ * (off in v1) gets none. Nothing in it depends on the clock: it changes only
+ * with the data.
+ */
+private fun connectionsOn(
+    inputs: UiInputs,
+    route: BrowseRoute,
+    shown: DepartureBoard,
+    date: String,
+): Map<String, ConnectionRow> {
+    val snapshot = inputs.snapshot
+    val rule = snapshot.connectionRules.firstOrNull { it.shown.from == route.from && it.shown.to == route.to } ?: return emptyMap()
+    val ferries =
+        rule.ferryTerminals.mapNotNull { t ->
+            when (rule.kind) {
+                ConnectionKind.ToFerry -> snapshot.dayBoard(rule.hub, t, date, inputs.now)
+                ConnectionKind.FromFerry -> snapshot.dayBoard(t, rule.hub, date, inputs.now)
+            }
+        }
+    return connections(shown, ferries, rule, inputs.clock).filter { it.label != null }.associateBy { it.sailingId }
 }
 
 private fun section(
@@ -172,7 +234,11 @@ private fun section(
     val board = inputs.snapshot.dayBoard(route.from, route.to, date, inputs.now)
     val evaluated = board?.sailings.orEmpty().map { evaluate(it, inputs.now, plan) }
     // Like the main list: a boat stays listed until it has really left (a fresh delay keeps it).
-    val rows = board?.let { b -> evaluated.filter { it.retainUntil > inputs.now }.map { row(it, b, date, inputs) } }.orEmpty()
+    val links = board?.let { connectionsOn(inputs, route, it, date) }.orEmpty()
+    val rows =
+        board
+            ?.let { b -> evaluated.filter { it.retainUntil > inputs.now }.map { row(it, b, date, inputs, links[it.sailing.id]) } }
+            .orEmpty()
     // The engine's one line for a date with nothing to list, from the pair's own status:
     // `No boats today`, `No boats on Sat`, `No verified timetable for tomorrow yet`.
     val message = dateLine(date, board?.dates?.firstOrNull { it.date == date }?.status ?: DateStatus.Unknown, today)
@@ -266,5 +332,6 @@ fun timetableUiState(
             ).filter { it > inputs.now }
                 .minOrNull(),
         advisory = advisory.ui,
+        connectionsNote = CONNECTIONS_NOTE.takeIf { sections.any { s -> s.rows.any { it.connection != null } } },
     )
 }

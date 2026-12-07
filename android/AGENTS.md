@@ -23,7 +23,9 @@ snapshot, API and shared code paths.
   screen's row status, the footnote's segments: `Answer.rows`,
   `Answer.footnote`, `Answer.spoken`, which the UI renders unchanged),
   Footnote (`footnotePlan`, `footnoteLine`), Travel (`travelBand`,
-  `bandLabel`: fix → band from the travel table), Here (`holdBasis`,
+  `bandLabel`: fix → band from the travel table), Connections
+  (`connections`, `connectionText`, `CONNECTIONS_NOTE`: the full timetable's
+  shuttle-to-ferry labels), Here (`holdBasis`,
   `nearDeparture`, `sheetAccessMinutes`, `remindTarget`; the answer's
   optional `here`; Fix, Band, Held and Here print redacted)). No Android
   imports.
@@ -164,6 +166,12 @@ advisory banner").
   AlarmManager accepted it. An alert sounds once: the reminder is then kept
   `sounded` (no alarm) until departure, and screens/tile/countdown use
   `ReminderState.armed` (not yet sounded) only.
+- Connection labels (`docs/domain/connections.md`): only in the full
+  timetable (`TimetableModel.connectionsOn` → `:core connections`, the
+  engine's label and heard line verbatim, the note once above the list), never
+  on main rows, widgets, the tile, the countdown, reminders or notifications.
+  The rule is `data/ConnectionRules.kt` (the fixtures' `config`) until the
+  catalog publishes it. `ink2`, no glyph, never Woodstock's yellow.
 - Advisory banners (`docs/domain/advisories.md`): one per view, above the
   answer panel and above the timetable list, chosen by `:core
   selectAdvisories` from the cached `/alerts` list only. Fetched only while

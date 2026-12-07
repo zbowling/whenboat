@@ -22,8 +22,11 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
      adjustment, arrival times.
    - [Live Activity](domain/live-activity.md) (**draft spec**): the leave
      countdown on the Lock Screen and an "On my way" trip.
-   - [Connections](domain/connections.md) (**draft spec**): highlighting
-     water-shuttle trips that connect with the Oakland ferry.
+   - [Connections](domain/connections.md) (**partly built**: fixtures,
+     engines and the timetable labels in all three clients; the service
+     rule and catalog field, the design study and the glyph (Q15) are
+     not): highlighting water-shuttle trips that connect with the Oakland
+     ferry.
    - [Share links and the App Clip](domain/share-links.md) (**draft
      spec**): sharing a route or a sailing, the iOS App Clip, the web
      fallback.

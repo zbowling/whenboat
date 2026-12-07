@@ -27,11 +27,16 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
     public var spokenDay: String
     public var spokenLeaveBy: String
     public var armedAt: String?
+    /// The engine's connection line under the row (`For the 8:40 ferry to San
+    /// Francisco`), verbatim; the full timetable only, nil everywhere else.
+    public var connection: String?
+    /// The same as heard: `For the 8:40 AM ferry to San Francisco`.
+    public var spokenConnection: String?
 
     public init(
         id: String, departure: String, day: String? = nil, leaveBy: String, status: String?, statusText: String? = nil,
         spokenStatus: String? = nil, struck: Bool = false, selected: Bool, armed: Bool, spokenDeparture: String, spokenDay: String = "",
-        spokenLeaveBy: String, armedAt: String?
+        spokenLeaveBy: String, armedAt: String?, connection: String? = nil, spokenConnection: String? = nil
     ) {
         self.id = id
         self.departure = departure
@@ -47,13 +52,31 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
         self.spokenDay = spokenDay
         self.spokenLeaveBy = spokenLeaveBy
         self.armedAt = armedAt
+        self.connection = connection
+        self.spokenConnection = spokenConnection
+    }
+
+    /// The row's one accessibility element: `5:20 PM ferry, leave by 5:00 PM,
+    /// Reminder set for 5:00 PM`. With a connection, its heard line comes
+    /// after the time and status and before the reminder, as sentences:
+    /// `7:42 AM ferry, leave by 7:32 AM. For the 8:00 AM ferry to San
+    /// Francisco and the 8:05 AM to South San Francisco. Reminder set for
+    /// 7:32 AM` (docs/domain/connections.md, Screen readers). Never a separate
+    /// focus stop.
+    public var spokenLabel: String {
+        let head = "\(spokenDeparture) ferry\(spokenDay), \(spokenStatus)"
+        let reminder = armedAt.map { "Reminder set for \($0)" }
+        guard let spokenConnection else { return [head, reminder].compactMap { $0 }.joined(separator: ", ") }
+        return [head, spokenConnection, reminder].compactMap { $0 }.joined(separator: ". ")
     }
 }
 
 /// A 48 pt row, columns `64 | flex | 28`, with a `rule` hairline. A boat on
 /// another day carries its day under the time (`5:20` over `tomorrow`), so a
 /// time never describes another day's boat unlabelled. At accessibility
-/// sizes the time sits above the leave-by so nothing truncates.
+/// sizes the time sits above the leave-by so nothing truncates. In the full
+/// timetable a row may carry the engine's connection line under everything
+/// else, and then grows by that line (docs/domain/connections.md, How it looks).
 public struct SailingRow: View {
     let row: SailingRowModel
     @ScaledMetric(relativeTo: .body) private var timeColumn: CGFloat = WB.Metric.rowTimeColumn
@@ -62,11 +85,33 @@ public struct SailingRow: View {
     public init(_ row: SailingRowModel) { self.row = row }
 
     public var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            line
+            // The connection line: from the time's leading edge to the bell
+            // column, in the size and color of the day under the time. Words
+            // only, no glyph and no accent (the glyph is an open owner question).
+            if let connection = row.connection {
+                Text(connection)
+                    .font(.wbFootnote).foregroundStyle(WB.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.trailing, WB.Metric.rowTrailingColumn)
+            }
+        }
+        .padding(.vertical, 10)
+        .frame(minHeight: WB.Metric.rowHeight)
+        .overlay(alignment: .bottom) { Rectangle().fill(WB.rule).frame(height: 1) }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(row.spokenLabel)
+    }
+
+    /// The time (and its day), the engine's row words and the bell.
+    private var line: some View {
         let layout =
             typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 0))
-        HStack(alignment: .center, spacing: 0) {
+        return HStack(alignment: .center, spacing: 0) {
             layout {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(row.departure)
@@ -91,16 +136,5 @@ public struct SailingRow: View {
             }
             .frame(width: WB.Metric.rowTrailingColumn, alignment: .trailing)
         }
-        .padding(.vertical, 10)
-        .frame(minHeight: WB.Metric.rowHeight)
-        .overlay(alignment: .bottom) { Rectangle().fill(WB.rule).frame(height: 1) }
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            [
-                "\(row.spokenDeparture) ferry\(row.spokenDay)",
-                row.spokenStatus,
-                row.armedAt.map { "Reminder set for \($0)" },
-            ].compactMap { $0 }.joined(separator: ", "))
     }
 }

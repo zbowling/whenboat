@@ -411,7 +411,12 @@ As in [components.md](components.md), with these changes:
   Square` (dock labels, in the selected direction), and no route picker.
   Section headers and `dateLine` lines come from the engine (`No boats
   today`, `No boats on Mon`). It's a sheet on iPhone and Android phones, and
-  the right-hand column on iPad.
+  the right-hand column on iPad. Towards Oakland only, a row whose shuttle
+  connects with the Oakland ferry gets the engine's line under it (`For the
+  8:00 AM ferry to San Francisco`) in `ink2`, never yellow, and the engine's
+  note (`WhenBoat's connections, from the timetable. Not guaranteed.`) sits
+  once at the top of the list. No glyph (owner question Q15). Rules:
+  [connections.md](../domain/connections.md).
 - **Reminder sheet:** From and To use the dock labels. The steppers are the
   saved time to the FROM dock and the margin. The alert block is on
   `panel`; its time is 40 bold `ink`, not `num`, because the yellow belongs

@@ -136,6 +136,15 @@ its flows).
   log, store, restore or put in the App Group anything location-derived.
   Demo mode injects a `Demo location` and a synthetic table (`DemoTravel`);
   Debug `-WBFixedLocation`, `-WBTravelTable` ([docs/platforms/apple.md](../docs/platforms/apple.md#from-where-you-are-location-iphone-and-ipad)).
+- Shuttle-to-ferry connections (docs/domain/connections.md) show in the full
+  timetable only (`TimetableView`, both apps): `AppModel.recompute` keeps
+  `Connections.timetable` (WhenBoatKit; the ferry boards from the same cached
+  day files, `Connections.rules` = the fixtures' `config`) in
+  `AppModel.connections`, and the row draws the engine's line and hears it
+  inside its one element (`SailingRowModel.spokenLabel`). Never on the
+  answer, the main screen's rows, widgets, the watch, the menu bar, the Live
+  Activity, intents, notifications or reminders: `TimetableConnectionTests/
+  onlyTheTimetableShowsConnections` fails if another source mentions them.
 - No telemetry in v1 (owner decision 2026-12-06): `Telemetry.available`
   (WhenBoatKit) is the one build-time flag and is `false`, so no
   `POST /v1/telemetry`, no once-a-day markers, no route counts switch or

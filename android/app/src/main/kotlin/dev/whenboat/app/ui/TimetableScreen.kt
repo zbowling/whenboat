@@ -1,6 +1,8 @@
 // The full timetable (docs/design/components.md): title, the short route, then
 // one section per service date with every sailing as a plain row. No chips,
-// no cards: headers are small uppercase labels marked as headings.
+// no cards: headers are small uppercase labels marked as headings. For the
+// shuttle towards Oakland a row may carry WhenBoat's connection line, with the
+// note once above the list (docs/domain/connections.md).
 package dev.whenboat.app.ui
 
 import androidx.compose.foundation.background
@@ -8,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -64,8 +67,9 @@ fun TimetableScreen(
             remember(state) { state.sections.flatMap { s -> s.rows.map { it.departs } }.distinct() },
             remember(state) { state.sections.flatMap { s -> s.rows.mapNotNull { it.day } }.distinct() },
         )
-    // Items before the sections: the title block and the advisory banner. Each section is a header item, then its rows.
-    val lead = if (state.advisory != null) 2 else 1
+    // Items before the sections: the title block, the advisory banner and the connections note.
+    // Each section is a header item, then its rows.
+    val lead = 1 + (if (state.advisory != null) 1 else 0) + (if (state.connectionsNote != null) 1 else 0)
     val focusIndex =
         remember(state) {
             var i = lead
@@ -113,6 +117,12 @@ fun TimetableScreen(
             }
             // One advisory banner, above the list (never part of the rows).
             state.advisory?.let { banner -> item(key = "advisory") { AdvisoryBanner(banner, gutter, advisoryActions) } }
+            // Once, before the first section and so before any label (connections.md, The note): whose reading it is.
+            state.connectionsNote?.let { note ->
+                item(key = "connections-note") {
+                    Text(note, Modifier.padding(horizontal = gutter).padding(top = 4.dp), style = WB.type.footnote, color = WB.colors.ink2)
+                }
+            }
             state.sections.forEach { section ->
                 item(key = "h-${section.date}") {
                     Label(
@@ -154,24 +164,47 @@ private fun TimetableRow(
             ?: stringResource(R.string.action_remind)
     val muted = row.state != RowState.Catchable
     val struck = row.state == RowState.Cancelled || row.state == RowState.SkipsStop
+    val line = Modifier.fillMaxWidth().heightIn(min = Space.rowHeight).padding(vertical = 8.dp)
     Column(
         Modifier
             .padding(horizontal = gutter)
             .fillMaxWidth()
             .rowAction(row.enabled, row.spoken, clickLabel, onClick),
     ) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = Space.rowHeight).padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RowTime(row.departs, row.day, timeWidth, muted, struck)
-            Text(row.middle, Modifier.weight(1f), style = WB.type.rowLeave, color = WB.colors.ink2)
-            Box(Modifier.width(Space.rowTrailingColumn), contentAlignment = Alignment.CenterEnd) {
-                reminderIcon(row.reminderAt != null, row.reminderDelivery)?.let { icon ->
-                    Icon(icon, contentDescription = null, tint = WB.colors.blue, modifier = Modifier.size(20.dp))
-                }
+        val connection = row.connection
+        if (connection == null) {
+            Row(line, verticalAlignment = Alignment.CenterVertically) { RowLine(row, timeWidth, muted, struck) }
+        } else {
+            // connections.md, How it looks: one quiet line under everything else in the row,
+            // from the time's leading edge to the bell column, in rowDay's 12 sp ink2. No glyph,
+            // no colour (never Woodstock's yellow). The row's one node says it (row.spoken).
+            Column(line) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { RowLine(row, timeWidth, muted, struck) }
+                Text(
+                    connection.keepPhrasesTogether(row.connectionPlaces),
+                    Modifier.padding(top = 2.dp, end = Space.rowTrailingColumn),
+                    style = WB.type.footnote,
+                    color = WB.colors.ink2,
+                )
             }
         }
         Hairline()
+    }
+}
+
+/** The row's time, its words and the bell. */
+@Composable
+private fun RowScope.RowLine(
+    row: TimetableRowUi,
+    timeWidth: Dp,
+    muted: Boolean,
+    struck: Boolean,
+) {
+    RowTime(row.departs, row.day, timeWidth, muted, struck)
+    Text(row.middle, Modifier.weight(1f), style = WB.type.rowLeave, color = WB.colors.ink2)
+    Box(Modifier.width(Space.rowTrailingColumn), contentAlignment = Alignment.CenterEnd) {
+        reminderIcon(row.reminderAt != null, row.reminderDelivery)?.let { icon ->
+            Icon(icon, contentDescription = null, tint = WB.colors.blue, modifier = Modifier.size(20.dp))
+        }
     }
 }

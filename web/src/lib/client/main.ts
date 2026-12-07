@@ -20,13 +20,14 @@ import {
   selectAdvisories,
 } from "../engine/advisory";
 import { computeAnswer } from "../engine/answer";
+import { CONNECTIONS_NOTE } from "../engine/connections";
 import { chooseDirection, type DirectionChoice } from "../engine/direction";
 import { alternativeLabel, dateLine } from "../engine/labels";
 import { alternativesAfter, deliver, planReminder, reconcile } from "../engine/reminder";
 import { clockTime, fullTime, localDate } from "../engine/time";
 import type { Here } from "../engine/travel";
 import type { Answer, DepartureBoard, TerminalRef } from "../engine/types";
-import { API_BASE, APP_VERSION, OPERATOR_ATTRIBUTION, OPERATOR_FALLBACK, REGION } from "../config";
+import { API_BASE, APP_VERSION, CONNECTION_RULES, OPERATOR_ATTRIBUTION, OPERATOR_FALLBACK, REGION } from "../config";
 import {
   alertFromPlan,
   alertWakeAt,
@@ -62,6 +63,7 @@ import { HereSession } from "./here-session";
 import { browserLocation } from "./location";
 import {
   caption,
+  type ConnectionLine,
   dateOptions,
   type FootPart,
   footnoteParts,
@@ -75,6 +77,7 @@ import {
   splitDot,
   statusLine,
   timetableAbout,
+  timetableConnections,
   upcoming,
 } from "./model";
 import {
@@ -709,8 +712,19 @@ export function boot() {
     lastPrimary = id;
   }
 
-  function rowEl(r: RowVM, opts: { timetable: boolean; date?: string }): HTMLTableRowElement {
+  /**
+   * One row: time | row words | bell. In the full timetable `connection` is
+   * the row's connection line (timetables only, never the main rows): a row
+   * with a button hears it in the button's label, after the row words and
+   * before the reminder state; a row without one hears it from a visually
+   * hidden span (the shown line, drawn by timetableSailing, is aria-hidden).
+   */
+  function rowEl(
+    r: RowVM,
+    opts: { timetable: boolean; date?: string; connection?: ConnectionLine | null },
+  ): HTMLTableRowElement {
     const armed = alert?.state === "armed" && alert.sailingId === r.sailingId;
+    const conn = opts.timetable ? (opts.connection ?? null) : null;
     const cls = [
       r.isAnswer && "sel",
       r.kind !== "catchable" && "off",
@@ -721,14 +735,25 @@ export function boot() {
     // A departure on another calendar day than its section (after midnight) says so.
     const day = opts.timetable ? (r.depDate !== opts.date ? r.day : null) : r.day;
     const tdT = h("td", { class: "t" }, r.dep, day ? h("span", { class: "sub" }, day) : null);
-    const tdL = h("td", { class: "l" }, r.label, r.estimate ? h("span", { class: "sub" }, r.estimate) : null);
+    const button = r.canRemind || armed;
+    const tdL = h(
+      "td",
+      { class: "l" },
+      r.label,
+      r.estimate ? h("span", { class: "sub" }, r.estimate) : null,
+      // Heard after the row words, with a full stop between them, as in a button's label.
+      conn && !button ? h("span", { class: "vh" }, `. ${conn.spoken}`) : null,
+    );
     const tdB = h("td", { class: "b" });
-    if (r.canRemind || armed) {
+    if (button) {
       // The whole row is the button (→ reminder sheet); the bell shows only once set.
-      // Heard with the engine's spoken row words (`leave by 5:00 PM`, `leave now, might make it`).
-      const label =
-        armed && alert
-          ? `${r.spoken.dep} ferry, ${r.spoken.label}, reminder set for ${fullTime(alert.fireAt, tz(), clock())}. Edit or remove`
+      // Heard with the engine's spoken row words (`leave by 5:00 PM`, `leave now, might make it`),
+      // then in the timetable the connection's heard line, then the reminder state.
+      const set = armed && alert ? fullTime(alert.fireAt, tz(), clock()) : null;
+      const label = conn
+        ? `${r.spoken.dep} ferry, ${r.spoken.label}. ${conn.spoken}. ${set ? `Reminder set for ${set}. Edit or remove` : "Remind me to leave"}`
+        : set
+          ? `${r.spoken.dep} ferry, ${r.spoken.label}, reminder set for ${set}. Edit or remove`
           : `${r.spoken.dep} ferry, ${r.spoken.label}. Remind me to leave`;
       const btn = h(
         "button",
@@ -745,6 +770,29 @@ export function boot() {
       tdB.append(btn);
     }
     return h("tr", { class: cls || null, "data-sailing-row": r.sailingId }, tdT, tdL, tdB);
+  }
+
+  /**
+   * A full-timetable sailing as its own row group: the row, then with a
+   * connection the engine's line under it, spanning the time and the row
+   * words up to the bell column (connections.md, "How it looks"). The group
+   * is positioned, so the row's button covers both lines; the shown line is
+   * aria-hidden (rowEl says it in words a screen reader reads with AM/PM).
+   */
+  function timetableSailing(r: RowVM, date: string, conn: ConnectionLine | null): HTMLTableSectionElement {
+    return h(
+      "tbody",
+      { class: conn ? "conn-row" : null },
+      rowEl(r, { timetable: true, date, connection: conn }),
+      conn
+        ? h(
+            "tr",
+            { class: "conn", "aria-hidden": "true" },
+            h("td", { colspan: "2" }, h("span", { class: "conn-text" }, conn.label)),
+            h("td", { class: "b" }),
+          )
+        : null,
+    );
   }
 
   function replaceRows(tbody: HTMLElement, rows: HTMLElement[]) {
@@ -856,13 +904,24 @@ export function boot() {
    * One section per service date (today and the next week), each headed
    * `TODAY · MON DEC 7`. A date with nothing to list carries the engine's
    * one line (`No boats on Sat`, `No verified timetable for Thu yet`), from
-   * the board's per-pair status.
+   * the board's per-pair status. For a pair with a connection rule (the
+   * water shuttle towards Oakland), a connecting row carries the engine's
+   * line under it, and the engine's note sits once above the first day
+   * whenever any listed day has one.
    */
-  function drawTimetable(board: DepartureBoard, rows: RowVM[], now: number) {
+  function drawTimetable(
+    board: DepartureBoard,
+    rows: RowVM[],
+    now: number,
+    lines: ReadonlyMap<string, ConnectionLine>,
+  ) {
     setText($("tt-sub"), `${board.from.shortName} → ${board.to.shortName}`);
     const days = $("tt-days");
     const today = localDate(now, board.timeZone);
-    const sections = dateOptions(board, now).map((o) => {
+    const options = dateOptions(board, now);
+    const listed = new Set(options.map((o) => o.date));
+    drawConnectionsNote(rows.some((r) => listed.has(r.serviceDate) && lines.has(r.sailingId)));
+    const sections = options.map((o) => {
       const day = rows.filter((r) => r.serviceDate === o.date);
       // Per-pair status: a service date always has a row for this pair.
       const note = dateLine(o.date, o.status, today);
@@ -876,7 +935,7 @@ export function boot() {
               "table",
               { class: "tt" },
               h("caption", { class: "vh" }, `Sailings from ${board.from.name} to ${board.to.name}, ${o.label}`),
-              h("tbody", {}, ...day.map((r) => rowEl(r, { timetable: true, date: o.date }))),
+              ...day.map((r) => timetableSailing(r, o.date, lines.get(r.sailingId) ?? null)),
             )
           : null,
         note ? h("p", { class: "tt-note" }, note) : null,
@@ -889,6 +948,17 @@ export function boot() {
       selectedDate = null;
       target?.scrollIntoView({ block: "start" });
     }
+  }
+
+  /**
+   * The engine's note, once at the top of the timetable list (under the
+   * subtitle and any banner, before the first day), whenever a listed day
+   * has a connection line. Plain text, read before the first day's heading.
+   */
+  function drawConnectionsNote(on: boolean) {
+    const note = $("tt-conn-note");
+    setText(note, on ? CONNECTIONS_NOTE : "");
+    show(note, on);
   }
 
   // ---------- the advisory banner and "Notices for this route" ----------
@@ -1128,6 +1198,7 @@ export function boot() {
     $("rows-body").replaceChildren();
     $("tt-days").replaceChildren();
     setText($("tt-sub"), "");
+    drawConnectionsNote(false);
     setText($("assume"), "");
     setText($("foot-heard"), "");
     show($("synthetic"), false);
@@ -1207,7 +1278,16 @@ export function boot() {
       $("rows-body"),
       upcoming(rows, answer).map((r) => rowEl(r, { timetable: false })),
     );
-    drawTimetable(board, rows, now);
+    // Connection lines for the full timetable only, from ferry boards built
+    // from the same saved day files (display only: never an input to the
+    // answer, the rows' words or an alert).
+    const lines = timetableConnections(
+      board,
+      CONNECTION_RULES,
+      (f, t) => (terms.has(f) && terms.has(t) ? boardFor(ref(f), ref(t), now) : null),
+      ck,
+    );
+    drawTimetable(board, rows, now, lines);
     drawFoot(board, answer, now);
     maybeTelemetry(route, board.timeZone, now);
     targets.push(nextChange(answer, rows, now, board.timeZone));

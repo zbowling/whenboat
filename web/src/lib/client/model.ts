@@ -4,6 +4,7 @@
 // operator's name around them.
 
 import { estimateExpiry, evaluate, footnotePlan, hereBasis, nextTextChange, rowStatus } from "../engine/answer";
+import { type ConnectionRule, connections } from "../engine/connections";
 import { BROWSING_CAPTION, directionCaption, type DirectionChoice } from "../engine/direction";
 import { rowDay } from "../engine/labels";
 import { absoluteDate, addDays, clockTime, dayLabel, fullTime, localDate, zonedInstant } from "../engine/time";
@@ -127,6 +128,45 @@ export function upcoming(rows: ReturnType<typeof rowsFor>, answer: Answer, count
   if (start < 0) return [];
   while (start > 0 && live[start - 1]?.kind === "missed") start--;
   return live.slice(start, start + count);
+}
+
+/** A full-timetable row's connection, as the engine words it: the visible line and the heard one. */
+export interface ConnectionLine {
+  /** `For the 8:00 ferry to San Francisco and the 8:05 to South San Francisco` */
+  label: string;
+  /** `For the 8:00 AM ferry to San Francisco and the 8:05 AM to South San Francisco` */
+  spoken: string;
+}
+
+/**
+ * The full timetable's connection lines (docs/domain/connections.md):
+ * sailing id → the engine's line, for each rule whose `shown` pair is this
+ * board's. The ferry boards come from `boardFor` (hub → terminal towards
+ * Oakland, terminal → hub the other way), built from the same saved day
+ * files as `shown`; null for a terminal the board can't build gives that
+ * terminal no line, as the engine's gate does for a missing board. It
+ * reads no time (`clock` is only 12 or 24 hour): nothing here depends on
+ * `now`, so it needs no timer. Timetables only: the main rows,
+ * the answer, the reminder sheet and alerts never read it.
+ */
+export function timetableConnections(
+  shown: DepartureBoard,
+  rules: readonly ConnectionRule[],
+  boardFor: (from: string, to: string) => DepartureBoard | null,
+  clock: Clock,
+): Map<string, ConnectionLine> {
+  const out = new Map<string, ConnectionLine>();
+  for (const rule of rules) {
+    if (rule.shown.from !== shown.from.id || rule.shown.to !== shown.to.id) continue;
+    const ferries = rule.ferryTerminals.flatMap((t) => {
+      const b = rule.kind === "toFerry" ? boardFor(rule.hub, t) : boardFor(t, rule.hub);
+      return b ? [b] : [];
+    });
+    for (const row of connections(shown, ferries, rule, clock))
+      if (row.label !== null && row.spoken !== null && !out.has(row.sailingId))
+        out.set(row.sailingId, { label: row.label, spoken: row.spoken });
+  }
+  return out;
 }
 
 export function dateOptions(board: DepartureBoard, now: number): DateOption[] {

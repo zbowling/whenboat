@@ -259,6 +259,70 @@ feeds it and keeps the dismissal keys; `main.ts` draws it.
 - **Scheduling.** The selection's `nextChange` joins the render timer, so a
   banner appears and disappears on time without polling, offline too.
 
+### Connections in the timetable
+
+Built 2026-12-06 from [connections.md](../domain/connections.md), with its
+defaults: towards Oakland only, T 7, M 25, San Francisco and South San
+Francisco. It's display only, like an advisory. Nothing here feeds the
+answer, a row's words, the reminder sheet, an alert or a notification.
+
+- **Where.** Only in the full timetable (`#timetable`), and only for a pair
+  with a rule: Alameda Bohol Circle → Jack London Water Shuttle. It never
+  shows in the main rows (`#rows`), the answer panel, the footnote, the
+  reminder sheet or the alert. Towards Alameda has no rule in v1, so Jack
+  London → Alameda Bohol Circle shows nothing.
+- **The rule.** `CONNECTION_RULES` in `src/lib/config.ts` holds the six
+  catalog fields. The terminal catalog doesn't publish `connections` yet
+  (the spec's Build order step 3), so the board carries this copy.
+  `test/timetable-connections.test.ts` keeps it equal to the fixtures'
+  `config`. Once the catalog publishes the field, the board should read it
+  from there instead, and a catalog without the field then gives no lines.
+- **How it's worked out.** `timetableConnections()` (`model.ts`) calls the
+  engine's `connections()` once for the shown board. It passes one ferry
+  board per ferry terminal (Oakland → San Francisco, Oakland → South San
+  Francisco), each built by the same `boardFromCache` from the same saved
+  day files or the bundled timetable. So it works offline, and the versions
+  match. There's no new request, store or permission. It runs on every
+  render, so new day files, a realtime document or a status change redraw
+  the lines. It reads no clock and adds no timer.
+- **The line.** The engine's `label`, verbatim, sits on its own table row
+  under the sailing's row (`tr.conn`). That row is a `colspan=2` cell from
+  the time's leading edge to the bell column, in 12 px `ink2` (`.sub`,
+  rowDay's size), and the row's rule moves under it.
+  - `text-wrap: pretty` stops a last word ending up alone on a line.
+  - The text has `contain: inline-size`, so it never widens the time
+    column.
+  - There's no glyph (owner question Q15 is open) and no colour.
+  - A two-ferry line takes two lines on a phone.
+  - Each sailing is its own positioned `<tbody>`, so the row button's
+    stretched hit area and focus ring cover both lines. Clicking the line
+    opens that sailing's reminder sheet.
+- **The note.** `#tt-conn-note` holds `WhenBoat's connections, from the
+  timetable. Not guaranteed.` (`CONNECTIONS_NOTE`) in 12 px `ink2`, shown
+  once. It sits under the subtitle and the timetable's banner copy, before
+  the first day, whenever a listed day (today and the next week) has a
+  line.
+- **Realtime** goes through the engine. A cancelled or skipped boat, a late
+  shuttle or an early ferry estimate takes a line away, or one ferry of a
+  two-ferry line. Nothing moves to another boat.
+- **What a screen reader gets,** as recorded from Chromium's accessibility
+  tree (2026-12-06, `e2e/connections.spec.ts`):
+  - **A row with a button:** `5:15 PM ferry, leave by 5:00 PM. For the
+    5:30 PM ferry to San Francisco and the 5:40 PM to South San Francisco.
+    Remind me to leave`. When a reminder is set: `…. Reminder set for 5:00
+    PM. Edit or remove`. That's the row words, then the connection, then
+    the reminder state, in the spec's order. The same sailing on the main
+    screen keeps `5:15 PM ferry, leave by 5:00 PM. Remind me to leave`.
+  - **A row with no button** (past leave time, or departed): the shown line
+    is `aria-hidden`, and a visually hidden `. For the 5:30 PM ferry …`
+    follows the row words in the same cell. The row reads `5:15 past leave
+    time. For the 5:30 PM ferry to San Francisco and the 5:40 PM to South
+    San Francisco`.
+  - The note is a paragraph, read before the first day's heading. A
+    connection is never a focus stop of its own.
+  - Real screen readers (VoiceOver, NVDA, TalkBack on Chrome) are
+    UNVERIFIED.
+
 ### Recompute scheduling
 
 No per-second ticking. After each render the script sets a single
@@ -886,6 +950,40 @@ holds all of them:
   (the section off, on and denied, the board and the sheet's caption,
   light and dark), `e2e/layout.spec.ts` (the long footnote at 390 and
   195 px) and screenshots `mobile-location-*.png`.
+- Connections (`test/timetable-connections.test.ts`): the board's
+  `CONNECTION_RULES` equal the fixtures' `config`; on the e2e mock data the
+  12 h and 24 h lines match on every listed day, with none on its no-service
+  Tuesday; there are no lines towards Alameda, on the ferry pairs or on any
+  other pair; and a ferry terminal with no board loses only its own part.
+  On the bundled timetable the board's lines for Mon Dec 7 to Sun Dec 13 are
+  exactly the operator validation cases' rows: none on Monday, 13
+  connections on 11 shuttles Tuesday to Thursday, 17 on 15 on Friday, and 14
+  on Saturday and Sunday. There are none on Christmas Day. That part runs
+  only on `sb-2026-12-04-e226a46c`, the version the spec measured, because
+  a rebuilt bundle may change every table.
+  `e2e/connections.spec.ts` checks:
+  - the line under the 5:15 (two ferries) and the 5:45 (one), on every day
+    the shuttle runs;
+  - the note, once, between the subtitle and the first day;
+  - each button's heard label, unarmed and armed;
+  - the shown line `aria-hidden`, and the hidden span in rows with no
+    button (past leave time, departed);
+  - the line opening the sailing's reminder sheet (the button covers it);
+  - nothing on the main rows, the answer or the reminder sheet;
+  - 24 h;
+  - realtime removing, never moving: a cancelled San Francisco ferry,
+    both ferries, or the shuttle, with the 4:45 never promoted and
+    Wednesday untouched;
+  - no line and no note towards Alameda, from Oakland, on another pair, or
+    after a flip;
+  - the bundled timetable on a Tuesday with the API down;
+  - layout at 390 and 320 px: from the time's edge to the bell column, the
+    same time column as an unlabelled row, a one-ferry line on one line,
+    no broken word;
+  - 28 px text;
+  - axe on the timetable, light and dark.
+  The mock adds two synthetic Oakland → South San Francisco ferries (17:40,
+  18:10) and a `cancel` realtime option.
 - `test/snapshot.test.ts`: the committed `public/data/sfbay-snapshot.deflate`
   inflates through `DecompressionStream("deflate-raw")`, matches its sidecar
   (SHA-256, sizes), is real and contiguous, answers an ordinary weekday on
@@ -995,7 +1093,12 @@ holds all of them:
   and the no-horn line), `mobile-alert-removed.png` (a removed alert with
   its `Use the … ferry` offers) and `mobile-reminder-gone.png` (the
   reminder sheet on a sailing a new timetable dropped, with the notice's
-  two offers).
+  two offers). The water shuttle's connections:
+  - `connections-light.png`, `-dark.png`, `-desktop.png` and
+    `-large-text.png` (28 px text, the first day) use the mock;
+  - `connections-tuesday.png` and `connections-friday.png` show the first
+    day of the bundled real timetable, which match the spec's tables;
+  - `advisory-desktop.png` shows the lines too.
 
 ## Design (calm v3 "Sky panel") and web-specific choices
 
@@ -1059,7 +1162,10 @@ follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
   shows it), `No boats on Sat`, `No verified timetable for Thu yet` (no
   screenshot; `e2e/data.spec.ts` and `e2e/board.spec.ts` check the lines).
   There's no "no direct ferries on this date" line: per-pair status makes
-  every `service` date list at least one boat. It sits in the right column
+  every `service` date list at least one boat. For the water shuttle
+  towards Oakland, a connecting row carries the engine's quiet line under
+  it, and the note sits above the first day
+  ([Connections in the timetable](#connections-in-the-timetable)). It sits in the right column
   from `45em` (720 px at the default text size) and below the footnote on
   phones, reached by "Full timetable". The columns are `minmax(0, 480px)
   minmax(17.5rem, 1fr)`: the timetable never gets less than 280 px, so the
@@ -1099,7 +1205,16 @@ follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
   `whenboat.com` (marketing and legal) are deployed (2026-12-06);
   `api.whenboat.com` isn't yet, so the board runs from its bundled
   timetable.
-- Screen readers beyond axe and keyboard checks.
+- Screen readers beyond axe and keyboard checks. That includes the
+  connection's heard line in a timetable row
+  ([Connections in the timetable](#connections-in-the-timetable)), which
+  is checked in Chromium's accessibility tree only.
+- Connections in Safari and Firefox (Chromium only):
+  - The row button's hit area and focus ring across a positioned
+    `<tbody>`. The main rows already rely on a positioned `<tr>`.
+  - `text-wrap: pretty` and `contain: inline-size`. A browser without
+    them may leave a last word alone on a line, or widen the time column
+    a little.
 - Location on real browsers and devices (UNVERIFIED): iOS Safari (the
   Permissions API's `prompt` until use, Precise Location off, the
   website and system prompts), Chrome on Android (approximate only,

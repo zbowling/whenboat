@@ -95,6 +95,110 @@ final class WoodstockFlowTests: XCTestCase {
         app.buttons["Done"].tap()
     }
 
+    /// Shuttle-to-ferry connections in the full timetable, towards Oakland only
+    /// (docs/domain/connections.md), on the real bundled timetable at Tue 5:04
+    /// PM: the engine's note once atop the list, and the 6:10's line heard
+    /// inside its row's one element, after the leave-by. The main screen's
+    /// rows never carry one; the 5:26 reads as before; Wednesday's 7:42 names
+    /// both ferries; towards Alameda has none (off in v1) and no note.
+    func testFullTimetableNamesTheFerryAShuttleIsFor() throws {
+        let app = launch(["-WBWay", "outbound"])
+        XCTAssertTrue(app.segmentedControls["direction"].waitForExistence(timeout: 10))
+        XCTAssertEqual(rows(app).count, 3)
+        XCTAssertFalse(answer(app, containing: "For the").exists, "no line on the main screen's rows")
+        XCTAssertFalse(answer(app, containing: Self.note).exists, "no note on the main screen")
+        app.buttons["Full timetable"].tap()
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5))
+
+        let note = app.staticTexts["timetable-connections-note"]
+        XCTAssertTrue(note.exists, "the note at the top of the list")
+        XCTAssertEqual(note.label, Self.note)
+        let list = app.collectionViews.firstMatch
+        let tenPast6 = list.buttons["6:10 PM ferry, leave by 6:00 PM. For the 6:30 PM ferry to San Francisco"]
+        XCTAssertTrue(tenPast6.exists, "the line is part of the row's one element")
+        XCTAssertTrue(list.buttons["5:26 PM ferry, leave by 5:16 PM"].exists, "a row without a connection reads as before")
+        // Drawn inside the row's button, beside its time and leave-by (XCUITest
+        // lists a button's texts; VoiceOver reads the button's label alone).
+        let line = tenPast6.staticTexts["For the 6:30 ferry to San Francisco"]
+        XCTAssertTrue(line.exists, "the visible line, verbatim, inside the row")
+        XCTAssertGreaterThan(line.frame.minY, tenPast6.staticTexts["6:10"].frame.maxY, "under the time")
+        let header = list.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] 'today'")).firstMatch
+        XCTAssertLessThanOrEqual(note.frame.maxY, header.frame.minY, "before the first section header")
+        attach("connections-0-tuesday")
+
+        let twoFerries = list.buttons[
+            "7:42 AM ferry, leave by 7:32 AM. For the 8:00 AM ferry to San Francisco and the 8:05 AM to South San Francisco"]
+        XCTAssertTrue(scroll(list, to: twoFerries), "Wednesday's 7:42 names both ferries")
+        attach("connections-1-two-ferries")
+        app.buttons["Done"].tap()
+
+        let control = app.segmentedControls["direction"]
+        control.buttons["Towards Alameda"].tap()
+        XCTAssertTrue(control.buttons["Towards Alameda"].waitForSelection())
+        app.buttons["Full timetable"].tap()
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH '5:37 PM ferry'")).firstMatch.exists)
+        XCTAssertFalse(app.staticTexts["timetable-connections-note"].exists, "towards Alameda: no note")
+        XCTAssertFalse(answer(app, containing: "For the").exists || answer(app, containing: "After the").exists, "and no line")
+        attach("connections-2-towards-alameda")
+        app.buttons["Done"].tap()
+        control.buttons["Towards Oakland"].tap()
+        XCTAssertTrue(control.buttons["Towards Oakland"].waitForSelection())
+    }
+
+    /// Friday pairs Friday's own boats (connections.md, Friday): the shuttle
+    /// runs its weekend table and the ferries their weekday one, so the 9:46,
+    /// not the 9:24 the printed schedule marks, is the one for the 10:05.
+    func testFridayFollowsFridaysFerries() throws {
+        // Real data keeps its cache between runs, and a first launch installs
+        // the bundle from the day before. Open on Tuesday first, so the cache
+        // starts on Monday Dec 7 as the other tests here expect, then on Friday.
+        launch(["-WBWay", "outbound"]).terminate()
+        let app = launch(["-WBWay", "outbound", "-WBOpen", "timetable"], now: "2026-12-11T07:00:00-08:00")
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["timetable-connections-note"].exists)
+        let list = app.collectionViews.firstMatch
+        XCTAssertTrue(list.buttons["7:20 AM ferry, leave by 7:10 AM. For the 7:35 AM ferry to San Francisco"].exists)
+        attach("connections-3-friday")
+        XCTAssertTrue(scroll(list, to: list.buttons["9:46 AM ferry, leave by 9:36 AM. For the 10:05 AM ferry to San Francisco"]))
+        XCTAssertTrue(list.buttons["9:24 AM ferry, leave by 9:14 AM"].exists, "the 9:24 has no line on Friday")
+        attach("connections-4-friday-later")
+        app.buttons["Done"].tap()
+    }
+
+    /// At the largest text size the note scrolls away with the list, and a
+    /// row's line wraps under its stacked time and leave-by inside the row,
+    /// left of the bell column, never truncated.
+    func testFullTimetableAtTheLargestTextSize() throws {
+        let app = launch([
+            "-WBWay", "outbound", "-WBOpen", "timetable", "-UIPreferredContentSizeCategoryName",
+            "UICTContentSizeCategoryAccessibilityXXXL",
+        ])
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["timetable-connections-note"].exists, "the note, at the top of the list")
+        let list = app.collectionViews.firstMatch
+        let row = list.buttons["6:10 PM ferry, leave by 6:00 PM. For the 6:30 PM ferry to San Francisco"]
+        XCTAssertTrue(scroll(list, to: row))
+        let line = row.staticTexts["For the 6:30 ferry to San Francisco"]
+        XCTAssertTrue(line.exists)
+        XCTAssertGreaterThan(line.frame.minY, row.staticTexts["leave 6:00"].frame.maxY, "under the leave-by")
+        XCTAssertLessThanOrEqual(line.frame.maxY, row.frame.maxY + 0.5, "inside the row")
+        XCTAssertLessThanOrEqual(line.frame.maxX, row.frame.maxX - 24 - 28 + 0.5, "left of the bell column")
+        XCTAssertGreaterThan(line.frame.height, 2 * 40, "wrapped, not truncated, at this size")
+        attach("connections-5-largest-text")
+    }
+
+    static let note = "WhenBoat's connections, from the timetable. Not guaranteed."
+
+    /// Swipes the list up until `row` is on screen (the list is lazy).
+    private func scroll(_ list: XCUIElement, to row: XCUIElement) -> Bool {
+        for _ in 0..<12 {
+            if row.exists && row.isHittable { return true }
+            list.swipeUp(velocity: .slow)
+        }
+        return row.exists && row.isHittable
+    }
+
     /// At the largest text size the halves stack, Towards Oakland on top, and
     /// VoiceOver's elements are the drawn halves (a tab row): a segmented
     /// control's side-by-side segments would cross them.

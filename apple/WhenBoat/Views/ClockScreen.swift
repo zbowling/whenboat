@@ -331,15 +331,18 @@ extension SailingRowData {
     var model: SailingRowModel { model(day: day) }
 
     /// The row with `day` (nil: no day) under its time. The timetable passes
-    /// one only when the boat departs on another date than its section's.
-    func model(day: String?) -> SailingRowModel {
+    /// one only when the boat departs on another date than its section's,
+    /// and its connection line (`Connections.timetable`), if any; nothing else
+    /// ever passes one (docs/domain/connections.md, Where it shows).
+    func model(day: String?, connection: ConnectionRow? = nil) -> SailingRowModel {
         var row = self
         row.day = day
         return SailingRowModel(
             id: id, departure: departure, day: day, leaveBy: leaveBy, status: status, statusText: statusText, spokenStatus: spokenStatus,
             struck: sailing.status == .cancelled || sailing.status == .skipped,
             selected: selected, armed: armed, spokenDeparture: spokenDeparture, spokenDay: row.spokenDay,
-            spokenLeaveBy: spokenLeaveBy, armedAt: armed ? spokenLeaveBy : nil)
+            spokenLeaveBy: spokenLeaveBy, armedAt: armed ? spokenLeaveBy : nil, connection: connection?.label,
+            spokenConnection: connection?.spoken)
     }
 }
 

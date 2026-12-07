@@ -344,6 +344,9 @@ the terminal-local date of `now`.
   timetable's own departed handling, not a date line.)
 - Pinned by `service/fixtures/labels/cases.json` (`dateLines`,
   `alternatives`, `rowDays`) and by the `reconcile` removals.
+- Shuttle rows in a full timetable can also carry a connection line
+  (`For the 8:00 AM ferry to San Francisco`): display only, see
+  [connections.md](connections.md).
 
 ## Access estimates (optional)
 

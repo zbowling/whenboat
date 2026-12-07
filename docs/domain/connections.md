@@ -1,13 +1,27 @@
 # Connections: the water shuttle and the Oakland ferry
 
-> **DRAFT, revised 2026-12-06 after review. Nothing is built:** no fixtures,
-> engine function, strings or UI exist yet. This page is the spec to build
-> from, fixtures first ([Fixture plan](#fixture-plan)). The numbers come from
-> the bundled timetable `sb-2026-12-04-e226a46c` and the local GraphHopper.
-> It replaces the earlier research draft of this page, which proposed a
-> longer transfer: 8 minutes drops four of the operator's marks and 10
-> minutes drops five ([How T and M were set](#how-t-and-m-were-set)). Each
-> open decision has a default ([Owner questions](#owner-questions)).
+> **Partly built (2026-12-06).** Built and passing: the fixtures
+> (`service/fixtures/connections/cases.json`, every section of the
+> [Fixture plan](#fixture-plan) except the three Q5 `ours-*` cases), the
+> engine functions and strings in all three engines (Build order steps 2
+> and 4), and the surfaces (step 6) in all three clients: Woodstock's
+> `Full timetable` and WhenBoat's shuttle timetable on Apple and Android,
+> and the whenboat.com board's timetable list. Surfaces are timetables
+> only, towards Oakland only: the engine's line in `ink2` and the note at
+> the top, with no glyph. They use this page's defaults (T 7, M 25, South
+> San Francisco included, towards Alameda off). Not done: the design study
+> (step 5) was not run, so the glyph is still open
+> ([Q15](#owner-questions)); and the service rule, catalog field and
+> OpenAPI (step 3) are unbuilt. Until step 3 ships, the six published
+> fields are hard-coded in each client (`Connections.rules` in
+> WhenBoatKit, `data/ConnectionRules.kt` on Android, `CONNECTION_RULES` in
+> `web/src/lib/config.ts`), and a test in each pins its copy to the
+> fixtures' `config`. The numbers come from the bundled timetable
+> `sb-2026-12-04-e226a46c` and the local GraphHopper. This page replaces
+> the earlier research draft, which proposed a longer transfer: 8 minutes
+> drops four of the operator's marks and 10 minutes drops five
+> ([How T and M were set](#how-t-and-m-were-set)). Each open decision has
+> a default ([Owner questions](#owner-questions)).
 
 The owner, verbatim: "now some woodstock ferries are good making a connect
 to the oakland ferry to san francisco. we should highlight those in the
@@ -699,9 +713,11 @@ text in the row ([How it looks](#how-it-looks)).
 
 ## Engine output
 
-One pure function, the same in every engine (Swift in
-`apple/WhenBoatKit`, Kotlin in `android/core`, TypeScript in
-`web/src/lib/engine`):
+One pure function, the same in every engine (built: `connections()` and
+`connectionText()` in `web/src/lib/engine/connections.ts` and
+`android/core/…/engine/Connections.kt`, `Connections.rows(…)` and
+`Connections.text(…)` in `apple/WhenBoatKit/…/Connections.swift`; the note
+is `CONNECTIONS_NOTE` / `Connections.note`):
 
 ```
 connections(shown, ferries, rule, clock) → [ConnectionRow]
