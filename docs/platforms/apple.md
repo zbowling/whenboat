@@ -835,6 +835,10 @@ evening window starts at or after the morning one ends). Routes picked
 without a commute use the browsing minutes in Settings → Browsing other
 routes (default 10 + 5).
 
+For a drive that leaves parking out, `Parking and walk` starts at the
+terminal's usual minutes (5 where the table has none); see
+[Driver defaults](#driver-defaults-parking-and-the-boarding-line).
+
 A drive's parking, once kept apart (`Add to travel time`, or saved that
 way), is its own row: `Parking and walk: 20 min` steps it
 (`CommuteWindow.settingParking`), `Remove parking and walk` clears it (the
@@ -1354,6 +1358,84 @@ App Intents, Siri, Shortcuts or controls.
   local date, as Kotlin and TypeScript; `no estimate from here` now shows
   only for the off reasons TypeScript's `NO_ESTIMATE_REASONS` and Kotlin's
   `saysNoEstimate` list (never `denied`, `approximate` or `notEstimated`).
+
+## Driver defaults (parking and the boarding line)
+
+Built 2026-12-07 on the engine's rule
+([travel-time.md](../domain/travel-time.md#driver-defaults-owner-decision-2026-12-07-provisional),
+provisional). Riders see a change only once the travel table is re-shipped
+with Seaplane's 12 and its `line`: the table bundled today has neither, and
+every reader takes that as "no allowance".
+
+- **Where the numbers live.** `DriverDefaults` (WhenBoatKit): each
+  terminal's usual `parkAndWalkMinutes` and its boarding-line windows,
+  copied from the travel table and kept in the settings
+  (`UserSettings.driverDefaults`, nil until an app with a table has run and
+  never encoded while nil). The table itself is in the app only, and its
+  grids still load only while `Estimate from my location` is on. The
+  settings are what the widgets, the watch (over `WatchBridge`), App
+  Intents and the routine heads-up already read, so every surface plans
+  with the same numbers and none answers 8 minutes later than the app.
+  These are terminal facts from a bundled file, never a rider's choice and
+  never from location; they are backed up with the settings like any other
+  key.
+- **Who copies them.** `AppModel.refreshDriverDefaults`, once per launch,
+  off the main thread, with the location switch on or off (a typed drive
+  needs the line with location off). Reset keeps them: they aren't
+  choices. A table that is gone,
+  or that lost a terminal's line, takes its numbers with it. Demo mode
+  keeps none (its travel table is a made-up field), except a Debug
+  acceptance run's `-WBTravelTable <folder>`. Woodstock keeps none.
+- **Every plan carries the windows.** `ClockState.make` puts the board's
+  from-terminal's windows on the plan (`Plan.line`, in the board's zone),
+  for a commute and while browsing, and never for Woodstock's dock.
+  `UserSettings.plan(from:to:catalog:)` (App Intents) and
+  `HeadsUpPlanner.plan(commute:driverDefaults:…)` do the same through
+  `Commute.plan(_:driverDefaults:)`. The engine alone decides whether a
+  sailing takes them (`Engine.lineMinutes`): a drive whose parking is kept
+  apart, or a leave-by from a drive band.
+- **The words are the engine's.** The footnote reads `Drive 4 min + 12 min
+  parking + 8 min line + 5 min margin` (VoiceOver: `…, plus 8 minutes for
+  the line, …`), and a drive band `11–21 min drive from here + 8 min line +
+  5 min margin`. Rows, the timetable, the widgets' `Leave 6:56`, the watch
+  and the menu bar show each boat's own leave-by, so the 7:25 and the
+  10:00 can differ in one list. No view adds or rephrases anything.
+- **Reminders.** The sheet's travel stepper starts at
+  `ReminderPlanner.sheetAccessMinutes`, which already carries the line
+  once (a 16-minute plan opens at `24 min` for a commute-hour boat), so the
+  alert sounds at the main screen's leave-by. There is no new caption.
+  `Remind me to leave` from Siri, Shortcuts, a widget or the control arms
+  with the same default (`ReminderActions.remind`), and its Live Activity
+  takes those minutes. An armed alert keeps the minutes it was armed with.
+- **Commute setup.** `Parking and walk` (after "Does that include parking
+  and walking to the gate?" → No) starts at the usual minutes of the
+  terminal that direction leaves from (`DriverDefaults.parkingStart`;
+  morning: `Near home`, evening: `Near work`), never under the 5 it
+  started at before, and follows the terminal picker until the rider steps
+  it. A saved commute keeps the parking the rider gave: nothing rewrites
+  it.
+- **Settings.** `Parking and walk to the gate` (From where you are, with
+  Drive) already starts at the table's value for the terminal on screen,
+  so it reads 12 at Seaplane once the table ships. Its footer is the
+  owner's copy and is unchanged: the line has no control and no sentence
+  of its own (owner question D1/D3 in the spec).
+- **Not covered.** A terminal renamed after the table was built has no
+  entry under its new id until the table is rebuilt (no line, the 5-minute
+  start). A watch whose phone has not run the new app yet has no numbers
+  and answers as before.
+- **Tests.** `DriverDefaultsTests` (WhenBoatKit): the copy from a table,
+  the editor's start, the settings round trip and a damaged value, the
+  main state with and without the numbers (8 minutes earlier, never
+  later; a walker, a drive that includes parking, the other terminal,
+  browsing and Woodstock take nothing), the sheet default and its alert
+  time, an intent's plan and the heads-up.
+  `LocationTests.testDriverDefaultsReachATypedDrive` (UI, skipped unless
+  `TEST_RUNNER_WB_DRIVER_TABLE` names a folder with a table that carries
+  Seaplane's 12 and its line): the editor opens at `Parking and walk: 12
+  min`, the saved drive reads `Leave home by 6:23 AM` for the demo 7:00
+  with the line in the footnote, and the sheet opens at `32 min`. Passed
+  2026-12-07 on an iPhone 17 simulator against a scratch copy of the
+  shipped table with those two values added (not shipped).
 
 ## Launch arguments (demo, previews, screenshots)
 

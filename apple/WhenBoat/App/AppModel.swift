@@ -505,7 +505,7 @@ final class AppModel {
         reminderNotices = []
         reminderToast = nil
         // Woodstock: back to Towards Oakland, with no dock times (`FixedPair.shape`).
-        settings = fresh
+        settings = keepingDriverDefaults(fresh)
         Task { await refresh() }
     }
 

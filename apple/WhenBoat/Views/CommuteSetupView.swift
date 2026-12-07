@@ -48,8 +48,8 @@ struct CommuteSetupView: View {
                     }
                 }
             }
-            WindowEditor(title: "Morning (home → work)", window: $morning, direction: .morning)
-            WindowEditor(title: "Evening (work → home)", window: $evening, direction: .evening)
+            WindowEditor(title: "Morning (home → work)", window: $morning, direction: .morning, terminal: home)
+            WindowEditor(title: "Evening (work → home)", window: $evening, direction: .evening, terminal: work)
             Section {
                 TextField("Name", text: $name)
                 Toggle("Make this my default", isOn: $makeDefault)
@@ -126,8 +126,19 @@ struct WindowEditor: View {
     let title: String
     @Binding var window: CommuteWindow
     let direction: Direction
+    /// The terminal this direction's boats leave from.
+    let terminal: String
+    @Environment(AppModel.self) private var model
     @State private var driveIncludesParking: Bool?
-    @State private var parkingMinutes = 5
+    /// The rider's own number once they step it; until then the terminal's usual one.
+    @State private var steppedParking: Int?
+
+    /// `Parking and walk` starts at the terminal's usual minutes (travel-time.md
+    /// "Driver defaults"; 5 where the table has none), and follows the terminal
+    /// picked above until the rider changes it.
+    private var parkingMinutes: Int {
+        steppedParking ?? DriverDefaults.parkingStart(model.settings.driverDefaults, terminal: terminal)
+    }
 
     var body: some View {
         Section(title) {
@@ -161,7 +172,9 @@ struct WindowEditor: View {
                         Text("No").tag(Bool?.some(false))
                     }
                     if driveIncludesParking == false {
-                        Stepper("Parking and walk: \(parkingMinutes) min", value: $parkingMinutes, in: 0...60)
+                        Stepper(
+                            "Parking and walk: \(parkingMinutes) min",
+                            value: Binding(get: { parkingMinutes }, set: { steppedParking = $0 }), in: 0...60)
                         Button("Add to travel time") {
                             // Kept apart, never folded in and forgotten (code review 2026-12-06 finding 2).
                             window = window.addingParking(parkingMinutes)
