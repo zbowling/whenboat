@@ -1,0 +1,547 @@
+// Where you are (docs/domain/commute-model.md section 2, a DRAFT built on its
+// recommended defaults): at a terminal, which of two is nearer, the closest
+// terminal across the whole travel table, and the hold that keeps one-shot
+// fixes from flipping the screen. Pure: no I/O, no clock (`now` is always
+// passed in), integer arithmetic only except `r = ⌈2 × accuracy⌉`. Pinned by
+// service/fixtures/near/cases.json; Swift and Kotlin implement the same rules.
+//
+// Additive: nothing here is called by the answer engine or the board yet.
+// Never stored, logged, sent or put into a URL (the results are in memory
+// only, like the fix itself).
+
+import { decodeLayer, type Fix, isqrt, TRAVEL_API_VERSION, type TravelMode, type TravelTable } from "./travel";
+
+// ─── Constants (pinned by the fixtures' `constants`; all UNVERIFIED tuning) ───
+
+export const NEAR = {
+  maxAgeSeconds: 120,
+  futureToleranceSeconds: 5,
+  movingAboveMps: 3,
+  maxRadiusMeters: 1500,
+  /** Added to a disc's hiMax when the fix's own cell has no network. In table units. */
+  noNetPad: { walk: 4, drive: 2 },
+  atTerminal: { maxAccuracyMeters: 30, withinMeters: 100 },
+  /** The drive step: `factor × hiMax + plus < hiMin`, as `3 × hiMax + 6 < 2 × hiMin`. */
+  drive: { factorNumerator: 3, factorDenominator: 2, plusMinutes: 3 },
+  bridge: { maxAccuracyMeters: 150, maxDriveMinutes: 30 },
+  line: { ratio: 2, capMeters: 20_000, walkUnitMeters: 50 },
+  candidatesMax: 3,
+  hold: { keepMinutes: 15, confirmSeconds: 20 },
+} as const;
+
+/** The platform's location grant. Approximate never picks a terminal, by grant and not by the reported accuracy. */
+export type Grant = "precise" | "approximate" | "denied";
+
+export type NearVia = "at" | "walk" | "drive" | "bridge" | "line";
+
+/** Why there is no answer. The first seven are gates that say nothing about where the rider is. */
+export type NearOff =
+  | "noTable"
+  | "denied"
+  | "approximate"
+  | "noFix"
+  | "future"
+  | "stale"
+  | "moving"
+  | "rough"
+  | "atOther"
+  | "outOfArea"
+  | "onWater"
+  | "walkTie"
+  | "lineClose"
+  | "far"
+  | "ambiguous";
+
+export interface NearDemo {
+  table: boolean;
+  location: boolean;
+}
+
+export interface NearerEnd {
+  end: string | null;
+  via: NearVia | null;
+  off: NearOff | null;
+  /** The fix is inside both ends' walk grids (the grid box, not the disc). */
+  close: boolean;
+  /** Accuracy ≤ 30 m. */
+  precise: boolean;
+  demo: NearDemo;
+}
+
+export interface Nearest {
+  terminal: string | null;
+  /** `[terminal]`, or when `ambiguous` the unbeaten terminals, the quickest to reach first, at most 3. */
+  candidates: string[];
+  via: NearVia | null;
+  off: NearOff | null;
+  /** The fix is inside the walk grids of two or more terminals. */
+  close: boolean;
+  precise: boolean;
+  /** Epoch ms, `min(fix.observedAt, now)`; null for the gates before it is known. */
+  observedAt: number | null;
+  demo: NearDemo;
+}
+
+// ─── Integer helpers ───
+
+const floorDiv = (a: number, b: number) => Math.floor(a / b);
+const ceilDiv = (a: number, b: number) => -floorDiv(-a, b);
+
+const NO_ESTIMATE = 254;
+const NO_NETWORK = 255;
+
+/**
+ * Past this on either axis the straight line counts as endless. It keeps
+ * `dx² + dy²` below 2^53 (2 × (6 × 10⁷)² = 7.2 × 10¹⁵) and changes no result:
+ * every test on a distance is already decided beyond 60 km (the line step's
+ * cap is 20 km, and its 2 × test needs at most 43 km).
+ */
+const CROW_AXIS_LIMIT_MM = 60_000_000;
+
+const readable = (table: TravelTable | null): table is TravelTable =>
+  table !== null && table.apiVersion === TRAVEL_API_VERSION;
+
+/** The gates every rule shares, in order, after the table and the grant: `noFix`, `future`, `stale`, `moving`. */
+function fixGate(fix: Fix, now: number): { off: NearOff; obs: number | null } | { off: null; obs: number } {
+  if (!(fix.accuracyMeters > 0)) return { off: "noFix", obs: null };
+  if (fix.observedAt > now + NEAR.futureToleranceSeconds * 1000) return { off: "future", obs: null };
+  const obs = Math.min(fix.observedAt, now);
+  if (now - obs > NEAR.maxAgeSeconds * 1000) return { off: "stale", obs };
+  if (fix.speedMps !== null && fix.speedMps > NEAR.movingAboveMps) return { off: "moving", obs };
+  return { off: null, obs };
+}
+
+const grantGate = (grant: Grant): NearOff | null =>
+  grant === "denied" ? "denied" : grant === "approximate" ? "approximate" : null;
+
+/** A disc's values in raw table units, or null for "no value". */
+interface Disc {
+  loMin: number;
+  hiMin: number;
+  hiMax: number;
+}
+
+interface LayerView {
+  /** The fix is inside the layer's grid box. */
+  inside: boolean;
+  /** The fix's own cell is no-network (255), when inside. */
+  ownWater: boolean;
+  /** The disc is inside the grid and the fix's own cell is no-estimate (254): "own 254". */
+  own254: boolean;
+  disc: Disc | null;
+}
+
+/** Everything the rules read about one terminal for one fix. */
+interface View {
+  id: string;
+  /** travelBand's integer straight line to the nearest walk point, in mm (Infinity past the axis limit). */
+  crowMm: number;
+  walk: LayerView;
+  drive: LayerView;
+}
+
+function layerView(table: TravelTable, id: string, mode: TravelMode, fix: Fix, r: number): LayerView {
+  const t = table.terminals[id];
+  const none: LayerView = { inside: false, ownWater: false, own254: false, disc: null };
+  if (!t) return none;
+  const layer = t[mode];
+  const grid = decodeLayer(layer);
+  const [originLat, originLon] = layer.originE6;
+  const [stepLat, stepLon] = layer.stepE6;
+  const row = floorDiv(fix.latE6 - originLat, stepLat);
+  const col = floorDiv(fix.lonE6 - originLon, stepLon);
+  if (row < 0 || col < 0 || row >= layer.rows || col >= layer.cols) return none;
+  const cell = (i: number) => {
+    const lo = grid.lo[i] ?? NO_NETWORK;
+    const hi = grid.hi[i] ?? NO_NETWORK;
+    return lo === NO_ESTIMATE || hi === NO_ESTIMATE
+      ? { kind: "noEstimate" as const, lo, hi }
+      : lo === NO_NETWORK || hi === NO_NETWORK
+        ? { kind: "water" as const, lo, hi }
+        : { kind: "data" as const, lo, hi };
+  };
+  const own = cell(row * layer.cols + col);
+  const view: LayerView = { inside: true, ownWater: own.kind === "water", own254: false, disc: null };
+
+  const [perKmLat, perKmLon] = t.e6PerKm;
+  const dLat = ceilDiv(r * perKmLat, 1000);
+  const dLon = ceilDiv(r * perKmLon, 1000);
+  const row0 = floorDiv(fix.latE6 - dLat - originLat, stepLat);
+  const row1 = floorDiv(fix.latE6 + dLat - originLat, stepLat);
+  const col0 = floorDiv(fix.lonE6 - dLon - originLon, stepLon);
+  const col1 = floorDiv(fix.lonE6 + dLon - originLon, stepLon);
+  // The disc leaves the grid: no value (and not "own 254").
+  if (row0 < 0 || col0 < 0 || row1 >= layer.rows || col1 >= layer.cols) return view;
+  if (own.kind === "noEstimate") return { ...view, own254: true };
+
+  let loMin = Infinity;
+  let hiMin = Infinity;
+  let hiMax = -Infinity;
+  for (let rr = row0; rr <= row1; rr++) {
+    for (let cc = col0; cc <= col1; cc++) {
+      const c = cell(rr * layer.cols + cc);
+      if (c.kind !== "data") continue; // other 254 cells and all 255 cells are skipped
+      loMin = Math.min(loMin, c.lo);
+      hiMin = Math.min(hiMin, c.hi);
+      hiMax = Math.max(hiMax, c.hi);
+    }
+  }
+  if (hiMax === -Infinity) return view; // no data cell left
+  if (own.kind === "water") hiMax += NEAR.noNetPad[mode];
+  return { ...view, disc: { loMin, hiMin, hiMax } };
+}
+
+/** The straight line to the terminal's nearest WALK point, as travelBand measures it. */
+function crowMm(table: TravelTable, id: string, fix: Fix): number {
+  const t = table.terminals[id];
+  if (!t) return Infinity;
+  const [perKmLat, perKmLon] = t.e6PerKm;
+  let best = Infinity;
+  for (const [pLat, pLon] of t.walk.pointsE6) {
+    const dyMm = floorDiv(Math.abs(fix.latE6 - pLat) * 1_000_000, perKmLat);
+    const dxMm = floorDiv(Math.abs(fix.lonE6 - pLon) * 1_000_000, perKmLon);
+    // Skipped before squaring: a fix on another continent must not lose precision.
+    if (dyMm >= CROW_AXIS_LIMIT_MM || dxMm >= CROW_AXIS_LIMIT_MM) continue;
+    best = Math.min(best, isqrt(dxMm * dxMm + dyMm * dyMm));
+  }
+  return best;
+}
+
+const viewOf = (table: TravelTable, id: string, fix: Fix, r: number): View => ({
+  id,
+  crowMm: crowMm(table, id, fix),
+  walk: layerView(table, id, "walk", fix, r),
+  drive: layerView(table, id, "drive", fix, r),
+});
+
+const radius = (fix: Fix) => Math.ceil(2 * fix.accuracyMeters);
+
+/** atTerminal after its gates: the one terminal with the smallest `m ≤ 100`, a tie for the smallest being none. */
+function atAmong(table: TravelTable, fix: Fix, crow: (id: string) => number): string | null {
+  if (fix.accuracyMeters > NEAR.atTerminal.maxAccuracyMeters) return null;
+  const r = radius(fix);
+  let best: string | null = null;
+  let bestM = Infinity;
+  let tie = false;
+  for (const id of Object.keys(table.terminals)) {
+    const c = crow(id);
+    if (c === Infinity) continue;
+    const m = Math.max(0, floorDiv(c, 1000) - r);
+    if (m > NEAR.atTerminal.withinMeters) continue;
+    if (m < bestM) {
+      best = id;
+      bestM = m;
+      tie = false;
+    } else if (m === bestM) tie = true;
+  }
+  return tie ? null : best;
+}
+
+/**
+ * The terminal whose gate the rider is standing at, or null. Cell-free, so
+ * it answers at a gate whose own cell has no estimate (254). Null with no
+ * readable table, without a precise grant (by the platform's grant, never
+ * inferred from the reported accuracy), when the fix fails a gate (`noFix`,
+ * `future`, `stale`, `moving`) or when its accuracy is over 30 m. pace.ts
+ * `atFrom` takes this result, so "at the terminal" has the same grant gate
+ * as `nearestTerminal`.
+ */
+export function atTerminal(args: { table: TravelTable | null; fix: Fix; grant: Grant; now: number }): string | null {
+  const { table, fix, grant, now } = args;
+  if (!readable(table)) return null;
+  if (grantGate(grant) !== null) return null;
+  if (fixGate(fix, now).off !== null) return null;
+  return atAmong(table, fix, (id) => crowMm(table, id, fix));
+}
+
+type PairResult = Pick<NearerEnd, "end" | "via" | "off">;
+
+/** The steps of nearerEnd after the gates, the terminal step and `rough`: covering, walk, drive, bridge, line. */
+function pairRule(a: View, b: View, r: number, accuracyMeters: number, close: boolean): PairResult {
+  const decided = (end: View, via: NearVia): PairResult => ({ end: end.id, via, off: null });
+  const undecided = (off: NearOff): PairResult => ({ end: null, via: null, off });
+
+  const covering = [a.walk, a.drive, b.walk, b.drive].filter((l) => l.inside);
+  if (covering.length === 0) return undecided("outOfArea");
+  if (covering.every((l) => l.ownWater)) return undecided("onWater");
+
+  // (a) The walk table first. A tie stops here: no later step runs.
+  if (a.walk.disc && b.walk.disc) {
+    if (a.walk.disc.hiMax < b.walk.disc.hiMin) return decided(a, "walk");
+    if (b.walk.disc.hiMax < a.walk.disc.hiMin) return decided(b, "walk");
+    return undecided("walkTie");
+  }
+  // (b) Drive: 1.5 × + 3 min, in integers.
+  if (a.drive.disc && b.drive.disc) {
+    const { factorNumerator: n, factorDenominator: d, plusMinutes } = NEAR.drive;
+    const plainly = (e: Disc, o: Disc) => n * e.hiMax + d * plusMinutes < d * o.hiMin;
+    if (plainly(a.drive.disc, b.drive.disc)) return decided(a, "drive");
+    if (plainly(b.drive.disc, a.drive.disc)) return decided(b, "drive");
+  }
+  // (b′) One-sided bridge: one end is a short drive, the other is reached only across a listed bridge.
+  if (accuracyMeters <= NEAR.bridge.maxAccuracyMeters) {
+    const bridge = (e: View, o: View) =>
+      e.drive.disc !== null && e.drive.disc.hiMax <= NEAR.bridge.maxDriveMinutes && o.drive.own254;
+    if (bridge(a, b)) return decided(a, "bridge");
+    if (bridge(b, a)) return decided(b, "bridge");
+  }
+  // (c) The straight line, last, floored by walk paths.
+  if (!a.drive.inside && !b.drive.inside) return undecided("outOfArea");
+  const crowUp = (e: View) => ceilDiv(e.crowMm, 1000);
+  const floorOf = (e: View) => (e.walk.disc ? NEAR.line.walkUnitMeters * e.walk.disc.loMin : 0);
+  const wins = (e: View, o: View) => {
+    if (!e.drive.inside || !(crowUp(e) <= NEAR.line.capMeters)) return false;
+    const worst = crowUp(e) + r;
+    const best = Math.max(0, Math.max(floorDiv(o.crowMm, 1000), floorOf(o)) - r);
+    return best >= NEAR.line.ratio * worst && best > floorOf(e) && !(close && floorOf(o) === 0);
+  };
+  if (wins(a, b)) return decided(a, "line");
+  if (wins(b, a)) return decided(b, "line");
+  const far = [a, b].filter((e) => e.drive.inside).every((e) => !(crowUp(e) <= NEAR.line.capMeters));
+  return undecided(far ? "far" : "lineClose");
+}
+
+/**
+ * Which of two terminals the rider is plainly nearer, or neither
+ * (commute-model.md, "Which of two is nearer"). The walk table decides
+ * first; the straight line is a last step, floored by walk paths.
+ * Mode-independent: it never uses the shown terminal's mode, parking or plan.
+ */
+export function nearerEnd(args: {
+  table: TravelTable | null;
+  a: string;
+  b: string;
+  fix: Fix;
+  grant: Grant;
+  now: number;
+}): NearerEnd {
+  const { table, a, b, fix, grant, now } = args;
+  const demo: NearDemo = { table: readable(table) && table.synthetic, location: fix.injected };
+  const gated = (off: NearOff): NearerEnd => ({ end: null, via: null, off, close: false, precise: false, demo });
+  if (!readable(table) || !table.terminals[a] || !table.terminals[b]) return gated("noTable");
+  const noGrant = grantGate(grant);
+  if (noGrant) return gated(noGrant);
+  const gate = fixGate(fix, now);
+  if (gate.off !== null) return gated(gate.off);
+
+  const r = radius(fix);
+  const va = viewOf(table, a, fix, r);
+  const vb = viewOf(table, b, fix, r);
+  const close = va.walk.inside && vb.walk.inside;
+  const precise = fix.accuracyMeters <= NEAR.atTerminal.maxAccuracyMeters;
+  const out = (p: PairResult): NearerEnd => ({ ...p, close, precise, demo });
+
+  const at = atAmong(table, fix, (id) => crowMm(table, id, fix));
+  if (at === a || at === b) return out({ end: at, via: "at", off: null });
+  if (at !== null) return out({ end: null, via: null, off: "atOther" });
+  if (r > NEAR.maxRadiusMeters) return out({ end: null, via: null, off: "rough" });
+  return out(pairRule(va, vb, r, fix.accuracyMeters, close));
+}
+
+/**
+ * The terminal the rider is plainly quickest to reach, across every terminal
+ * in the table, or the candidates when no one terminal wins
+ * (commute-model.md, "Closest terminal"). `ambiguous` is normal between
+ * terminals a short way apart.
+ */
+export function nearestTerminal(args: { table: TravelTable | null; fix: Fix; grant: Grant; now: number }): Nearest {
+  const { table, fix, grant, now } = args;
+  const demo: NearDemo = { table: readable(table) && table.synthetic, location: fix.injected };
+  const nowhere = (off: NearOff, observedAt: number | null, close = false, precise = false): Nearest => ({
+    terminal: null,
+    candidates: [],
+    via: null,
+    off,
+    close,
+    precise,
+    observedAt,
+    demo,
+  });
+  if (!readable(table)) return nowhere("noTable", null);
+  const noGrant = grantGate(grant);
+  if (noGrant) return nowhere(noGrant, null);
+  const gate = fixGate(fix, now);
+  if (gate.off !== null) return nowhere(gate.off, gate.obs);
+  const obs = gate.obs;
+
+  const r = radius(fix);
+  const views = Object.keys(table.terminals).map((id) => viewOf(table, id, fix, r));
+  const byId = new Map(views.map((v) => [v.id, v]));
+  const close = views.filter((v) => v.walk.inside).length >= 2;
+  const precise = fix.accuracyMeters <= NEAR.atTerminal.maxAccuracyMeters;
+
+  const at = atAmong(table, fix, (id) => byId.get(id)?.crowMm ?? Infinity);
+  if (at !== null)
+    return { terminal: at, candidates: [at], via: "at", off: null, close, precise, observedAt: obs, demo };
+  if (r > NEAR.maxRadiusMeters) return nowhere("rough", obs, close, precise);
+  const covering = views.flatMap((v) => [v.walk, v.drive]).filter((l) => l.inside);
+  if (covering.length === 0) return nowhere("outOfArea", obs, close, precise);
+  if (covering.every((l) => l.ownWater)) return nowhere("onWater", obs, close, precise);
+
+  // Each pair is compared as nearerEnd compares it: `close` is the pair's own.
+  const pair = (e: View, o: View) => pairRule(e, o, r, fix.accuracyMeters, e.walk.inside && o.walk.inside);
+  const beats = (e: View, o: View) => pair(e, o).end === e.id;
+  const far = (e: View) => !(ceilDiv(e.crowMm, 1000) <= NEAR.line.capMeters);
+  const others = (e: View) => views.filter((o) => o !== e);
+  const unbeaten = views.filter((e) => !far(e) && !others(e).some((o) => beats(o, e)));
+  if (unbeaten.length === 0) return nowhere("far", obs, close, precise);
+
+  const only = unbeaten.length === 1 ? unbeaten[0] : undefined;
+  if (only && others(only).every((o) => far(o) || beats(only, o))) {
+    // via is the step against its closest rival (the smallest straight line, then id; far rivals included).
+    const rival = others(only).sort((x, y) => cmp(x.crowMm, y.crowMm) || cmp(x.id, y.id))[0];
+    const via = rival ? pair(only, rival).via : null;
+    return { terminal: only.id, candidates: [only.id], via, off: null, close, precise, observedAt: obs, demo };
+  }
+
+  // A terminal with no value sorts after every terminal with one.
+  const hiMax = (l: LayerView) => l.disc?.hiMax ?? Infinity;
+  const candidates = [...unbeaten]
+    .sort((x, y) => cmp(hiMax(x.walk), hiMax(y.walk)) || cmp(hiMax(x.drive), hiMax(y.drive)) || cmp(x.id, y.id))
+    .slice(0, NEAR.candidatesMax)
+    .map((v) => v.id);
+  return { terminal: null, candidates, via: null, off: "ambiguous", close, precise, observedAt: obs, demo };
+}
+
+const cmp = <T extends number | string>(a: T, b: T) => (a === b ? 0 : a < b ? -1 : 1);
+
+// ─── The hold ───
+
+/**
+ * What location last said, kept across fixes so the screen doesn't flip
+ * (commute-model.md, "Hysteresis"). `terminal` null with `candidates` is
+ * "between these"; a `challenger` is a terminal one fix named, waiting for a
+ * second fix at least 20 s later. While it waits, what was known (a carried
+ * terminal, or the candidates) stays. In memory only, never stored or
+ * restored, so a hold is always one `nearHold` returned.
+ */
+export interface NearHold {
+  terminal: string | null;
+  candidates: string[];
+  /** Epoch ms of the last fix that confirmed the terminal. */
+  lastAt: number | null;
+  /** Confirmed by a fix this visit. */
+  confirmed: boolean;
+  challenger: { terminal: string; at: number } | null;
+  demo: NearDemo;
+}
+
+export type NearCall = { event: "show"; now: number } | { event: "fix"; result: Nearest };
+
+/** Off reasons that say nothing about where the rider is: the hold is unchanged. */
+const SAYS_NOTHING: ReadonlySet<NearOff> = new Set<NearOff>([
+  "noFix",
+  "future",
+  "stale",
+  "moving",
+  "rough",
+  "approximate",
+  "denied",
+  "noTable",
+]);
+
+/** A hold with no terminal, no candidates and no challenger holds nothing. */
+const orNone = (h: NearHold): NearHold | null =>
+  h.terminal === null && h.candidates.length === 0 && h.challenger === null ? null : h;
+
+const spaced = (c: { at: number }, obs: number) => obs >= c.at + NEAR.hold.confirmSeconds * 1000;
+
+/** An ambiguous fix: the rider is between `result.candidates`. */
+function ambiguousFix(held: NearHold | null, result: Nearest): NearHold | null {
+  const between: NearHold = {
+    terminal: null,
+    candidates: result.candidates,
+    lastAt: null,
+    confirmed: true,
+    challenger: null,
+    demo: result.demo,
+  };
+  const x = held?.terminal ?? null;
+  if (!held || x === null) return between;
+  if (result.candidates.includes(x))
+    return { ...held, candidates: result.candidates, challenger: null, demo: result.demo };
+  // A carried terminal gives way at once.
+  if (!held.confirmed) return between;
+  // A confirmed one needs two fixes that place the rider elsewhere, at least 20 s apart.
+  const obs = result.observedAt;
+  const first = result.candidates[0];
+  if (obs === null || first === undefined) return held;
+  const c = held.challenger;
+  if (c && result.candidates.includes(c.terminal)) return spaced(c, obs) ? between : held;
+  return { ...held, challenger: { terminal: first, at: obs } };
+}
+
+/**
+ * The hold after a `show` (the main screen became visible) or a fix. Pure
+ * and idempotent. Far-apart terminals apply at the first decisive fix of a
+ * visit; close ones need two precise fixes at least 20 s apart, and a
+ * confirmed terminal needs two fixes of another one to switch. While a fix
+ * waits for its second, what was known stays, so the screen never goes blank.
+ */
+export function nearHold(held: NearHold | null, call: NearCall): NearHold | null {
+  if (call.event === "show") {
+    if (!held) return null;
+    if (held.terminal === null || held.lastAt === null) return null;
+    if (call.now > held.lastAt + NEAR.hold.keepMinutes * 60_000) return null;
+    return { ...held, confirmed: false, challenger: null };
+  }
+  const result = call.result;
+  if (result.off !== null && SAYS_NOTHING.has(result.off)) return held;
+  if (result.off === "outOfArea" || result.off === "onWater" || result.off === "far") {
+    // About where the rider is, naming no terminal: what is held stays, the challenger goes.
+    return held ? orNone({ ...held, challenger: null }) : null;
+  }
+  // An imprecise close fix counts for nothing, ambiguous or decisive.
+  if (result.close && !result.precise) return held;
+  if (result.off === "ambiguous") return ambiguousFix(held, result);
+  const e = result.terminal;
+  const obs = result.observedAt;
+  if (e === null || obs === null) return held;
+
+  const applies: NearHold = {
+    terminal: e,
+    candidates: [e],
+    lastAt: obs,
+    confirmed: true,
+    challenger: null,
+    demo: result.demo,
+  };
+
+  const x = held?.terminal ?? null;
+  if (!held || x === null) {
+    // Nothing, a waiting challenger, or candidates only. Waiting keeps the candidates that were known.
+    const known = held !== null && held.candidates.length > 0;
+    const waits: NearHold = {
+      terminal: null,
+      candidates: known ? held.candidates : [],
+      lastAt: null,
+      confirmed: known ? held.confirmed : false,
+      challenger: { terminal: e, at: obs },
+      demo: known ? held.demo : result.demo,
+    };
+    const c = held?.challenger ?? null;
+    if (c === null) return result.close ? waits : applies;
+    if (c.terminal !== e) return waits; // any other terminal becomes the challenger, close or not
+    return spaced(c, obs) ? applies : held;
+  }
+  if (x === e) return { ...applies, lastAt: Math.max(held.lastAt ?? obs, obs) };
+  // A carried terminal gives way at once to a far-apart one.
+  if (!held.confirmed && !result.close) return applies;
+  // Otherwise two fixes of the other terminal, at least 20 s apart; the held terminal stays meanwhile.
+  const c = held.challenger;
+  if (c?.terminal !== e) return { ...held, challenger: { terminal: e, at: obs } };
+  return spaced(c, obs) ? applies : held;
+}
+
+/** What chooseTrip is given: the hold's terminal or candidates, or null when it has neither. */
+export interface Located {
+  terminal: string | null;
+  candidates: string[];
+  confirmed: boolean;
+  demo: NearDemo;
+}
+
+export function located(held: NearHold | null): Located | null {
+  if (!held || (held.terminal === null && held.candidates.length === 0)) return null;
+  return { terminal: held.terminal, candidates: held.candidates, confirmed: held.confirmed, demo: held.demo };
+}

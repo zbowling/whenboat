@@ -1,0 +1,558 @@
+// pace/cases.json: the time to the terminal (docs/domain/commute-model.md
+// section 3, fixture plan B and the footnote and at-the-terminal strings).
+//
+// Hand-written, like everything build.mjs emits: every expectation below was
+// worked out from the spec's rules, with the arithmetic in its note. Nothing
+// here is computed by a WhenBoat implementation.
+//
+// THE OPEN OWNER CHOICES LIVE IN ONE PLACE EACH (commute-model.md "Owner
+// questions"): PACES (question 1: label set A, three steps at 80 / 100 / 125),
+// GETTING_THERE (question 6) and CONSTANTS. A later pick edits those tables,
+// not the cases: the arithmetic is pinned per percent in `percent`.
+
+const PT = "America/Los_Angeles";
+const MON = "2026-12-07";
+const at = (hhmm, date = MON, offset = "-08:00") => `${date}T${hhmm.length === 5 ? hhmm + ":00" : hhmm}${offset}`;
+const both = (v) => (v !== null && typeof v === "object" ? v : { h12: v, h24: v });
+const said = (text, spoken) => ({ text: both(text), spoken: both(spoken) });
+
+// Owner question 1. Set A, plain (recommended). The ids are stored; the labels
+// and lines are UI copy, kept here so one table holds the whole choice.
+const PACES = [
+  { id: "quick", percent: 80, label: "I'm quick", line: "I walk fast and don't hang about.", default: false },
+  { id: "usual", percent: 100, label: "About right", line: "WhenBoat's estimate suits me.", default: true },
+  { id: "unhurried", percent: 125, label: "I need a few more minutes", line: "Stairs, bags, kids or a slow elevator.", default: false },
+];
+// Owner question 6.
+const GETTING_THERE = [
+  { id: "walk", label: "Walk", line: null, default: true },
+  { id: "auto", label: "Walk or drive", line: "Walk when it's close, drive when it's far.", default: false },
+  { id: "drive", label: "Drive", line: null, default: false },
+  { id: "other", label: "Bike, bus or another way", line: "You choose the time.", default: false },
+];
+const CONSTANTS = {
+  note: "Pinned tuning, all UNVERIFIED. Engines hard-code it; the cases pin each value at its boundary.",
+  agePadMinutes: 3,
+  autoWalkMaxMinutes: 25,
+  defaultMinutes: 10,
+  typedChoices: [5, 10, 15, 20, 30, 45, 60],
+  usualDates: 5,
+  buffer: { default: 0, min: 0, max: 30 },
+  hereHorizonMinutes: 90,
+  holdKeepMinutes: 15,
+};
+
+// A band as the pace functions take it: travelBand's minutes plus the three
+// outputs section 3 adds (floorMinutes, precise, agrees).
+const band = (lo, hi, floor, over = {}) => ({ loMinutes: lo, hiMinutes: hi, reachMinutes: over.reach ?? lo, floorMinutes: floor, precise: true, agrees: true, observedAt: at("16:48"), ...over, reach: undefined });
+const unfirm = (lo, hi, floor, over = {}) => band(lo, hi, floor, { agrees: false, ...over });
+const OFFICE = band(11, 21, 14);
+
+const F = "sf-ferry-building";
+const S = "alameda-seaplane";
+const est = (date, hi, floor, mode = "walk", from = F, over = {}) => ({
+  date,
+  near: from,
+  from,
+  to: from === F ? S : F,
+  firstAt: 1005,
+  lastAt: 1005,
+  boatAt: null,
+  picked: false,
+  guessed: false,
+  est: hi === null ? null : { mode, hi, floor },
+  seeded: false,
+  ...over,
+});
+const settings = (over = {}) => ({ locationOn: true, gettingThere: "walk", terminals: {}, ...over });
+const typed = (minutes, ownTime = false) => ({ [F]: { typedMinutes: minutes, ownTime } });
+const FIVE = [est("2026-12-04", 20, 13), est("2026-12-03", 19, 12), est("2026-12-02", 6, 4), est("2026-12-01", 18, 12), est("2026-11-30", 21, 14)];
+const usual = (id, note, input, expect) => ({ id, note, terminal: F, settings: settings(), memory: [], pace: "usual", ...input, expect });
+const U = (minutes, source, mode = null) => ({ minutes, source, mode });
+
+const key = (T, pace = "usual", over = {}) => ({ terminal: F, mode: "walk", T, pace, ...over });
+const held = (k, minutes, source, b) => ({ key: k, minutes, source, band: b });
+const fixCall = (k, b, near = true) => ({ event: "fix", key: k, near, band: b });
+const showCall = (k, now) => ({ event: "show", key: k, now });
+const seq = (id, note, start, steps) => ({ id, note, start, steps: steps.map(([call, expect, why]) => ({ call, expect, why })) });
+const one = (id, note, T, pace, b, minutes, source) => seq(id, note, null, [[fixCall(key(T, pace), b), held(key(T, pace), minutes, source, b), note]]);
+
+const foot = (id, note, basis, expect, over = {}) => ({ id, note, basis, bufferMinutes: 0, accessTo: "terminal", timeZone: PT, ...over, expect });
+const onBand = (b, pace = "usual", mode = "walk", from = null) => ({ kind: "band", mode, band: { hiMinutes: b.hiMinutes, floorMinutes: b.floorMinutes }, pace, from });
+
+const gate = (id, note, input, expect) => ({ id, note, timeZone: PT, accessTo: "terminal", ...input, expect });
+const NEXT_1805 = { ferry: at("18:05"), arrival: at("18:30") };
+const gateText = (headline, detail, next, spoken, nextChange) => ({ headline: both(headline), detail: both(detail), next: both(next), spoken: both(spoken), nextChange });
+const THEN = { h12: "Then 6:05 ferry · arrives 6:30", h24: "Then 18:05 ferry · arrives 18:30" };
+const AT_520 = { h12: "You're at the terminal · 5:20 ferry", h24: "You're at the terminal · 17:20 ferry" };
+const heardGate = (headline12, headline24 = headline12) => ({
+  h12: `${headline12} You're at the terminal for the 5:20 PM ferry. Then the 6:05 PM ferry arrives at 6:30 PM.`,
+  h24: `${headline24} You're at the terminal for the 17:20 ferry. Then the 18:05 ferry arrives at 18:30.`,
+});
+
+export function paceFixtures() {
+  return {
+    description:
+      "The time to the terminal (docs/domain/commute-model.md section 3, DRAFT revision 3, built on the recommended defaults: pace label set A, three steps). Clients: Apple, Android, web. Pure functions that take today's band and plan values as inputs, so they sit beside the built engine without changing it. A band here is { loMinutes, hiMinutes, reachMinutes, floorMinutes, precise, agrees, observedAt }: travelBand's minutes plus the three outputs section 3 adds. A `band: null` input means no usable band (the caller applies maxAge). firm(b) = b.precise AND b.agrees. ⌈a / b⌉ is ceilDiv. Strings are engine strings, with h12, h24 and spoken forms; instants are compared as instants.",
+    constants: CONSTANTS,
+    paces: {
+      note: "Owner question 1, set A (recommended). Step ids are stored; `percent` scales the estimate; label and line are UI copy. The default is the step a rider who never opens Settings has.",
+      steps: PACES,
+    },
+    gettingThere: { note: "Owner question 6 (recommended: start at walk, never assume a car). label and line are UI copy.", options: GETTING_THERE },
+
+    floor: {
+      description:
+        "bandFloor({ mode, loMinutes, hiMinutes, reachMinutes, crossingDelayMinutes, approachDelayMinutes, parkingMinutes }) → floorMinutes. walk: min(hi, lo + agePad 3 + crossingDelayMinutes). drive: min(hi, reach + parking + agePad 3 + approachDelayMinutes), parking being the minutes the band's hi used (the rider's, or the table's parkAndWalkMinutes). Everything a fast rider can't beat. When the engines fold it into travelBand it is the band's floorMinutes; until then it takes the band's parts as inputs.",
+      cases: [
+        { id: "walk-floor-keeps-pads", note: "lo 2 + agePad 3 + crossing 0 = 5, under hi 7.", mode: "walk", loMinutes: 2, hiMinutes: 7, reachMinutes: 1, crossingDelayMinutes: 0, approachDelayMinutes: 0, parkingMinutes: null, expect: 5 },
+        { id: "walk-office", note: "11 + 3 = 14.", mode: "walk", loMinutes: 11, hiMinutes: 21, reachMinutes: 6, crossingDelayMinutes: 0, approachDelayMinutes: 0, parkingMinutes: null, expect: 14 },
+        { id: "walk-fifteen-really-ten", note: "7 + 3 = 10: the owner's `it only takes me 10 minutes`.", mode: "walk", loMinutes: 7, hiMinutes: 15, reachMinutes: 4, crossingDelayMinutes: 0, approachDelayMinutes: 0, parkingMinutes: null, expect: 10 },
+        { id: "walk-short-band", note: "11 + 3 = 14, one under hi 15.", mode: "walk", loMinutes: 11, hiMinutes: 15, reachMinutes: 6, crossingDelayMinutes: 0, approachDelayMinutes: 0, parkingMinutes: null, expect: 14 },
+        { id: "walk-crossing-delay", note: "11 + 3 + crossing 2 = 16.", mode: "walk", loMinutes: 11, hiMinutes: 21, reachMinutes: 6, crossingDelayMinutes: 2, approachDelayMinutes: 0, parkingMinutes: null, expect: 16 },
+        { id: "walk-capped-by-hi", note: "4 + 3 + 2 = 9, but never above hi 6.", mode: "walk", loMinutes: 4, hiMinutes: 6, reachMinutes: 2, crossingDelayMinutes: 2, approachDelayMinutes: 0, parkingMinutes: null, expect: 6 },
+        { id: "walk-at-the-gate", note: "travel `gate-one-cell` (0–11, crossing 2): 0 + 3 + 2 = 5. The approach delay is a drive's and is ignored.", mode: "walk", loMinutes: 0, hiMinutes: 11, reachMinutes: 0, crossingDelayMinutes: 2, approachDelayMinutes: 1, parkingMinutes: null, expect: 5 },
+        { id: "drive-floor-includes-parking", note: "travel `drive-rider-parking` (6–18, reach 4, the rider's 5 min of parking, approach 1): min(18, 4 + 5 + 3 + 1) = 13. Drop-off is in lo, not in the floor.", mode: "drive", loMinutes: 6, hiMinutes: 18, reachMinutes: 4, crossingDelayMinutes: 2, approachDelayMinutes: 1, parkingMinutes: 5, expect: 13 },
+        { id: "drive-table-parking", note: "5–21, reach 4, the table's 6 min of parking: 4 + 6 + 3 + 0 = 13.", mode: "drive", loMinutes: 5, hiMinutes: 21, reachMinutes: 4, crossingDelayMinutes: 0, approachDelayMinutes: 0, parkingMinutes: 6, expect: 13 },
+        { id: "drive-capped-by-hi", note: "reach 2 + parking 10 + 3 + 1 = 16, but never above hi 9.", mode: "drive", loMinutes: 3, hiMinutes: 9, reachMinutes: 2, crossingDelayMinutes: 0, approachDelayMinutes: 1, parkingMinutes: 10, expect: 9 },
+      ],
+    },
+
+    percent: {
+      description:
+        "scaleMinutes(band, percent) = max(band.floorMinutes, ⌈band.hiMinutes × percent / 100⌉): always rounded up, never below the floor. Pinned per percent, for all three label sets (80, 100, 125 for sets A and B; 70, 85, 115, 135 for set C), so a different owner pick changes only `paces`.",
+      cases: [
+        { id: "pace-office", note: "11–21, floor 14. 16.8 → 17; 21; 26.25 → 27; 14.7 → 15; 17.85 → 18; 24.15 → 25; 28.35 → 29.", band: { hiMinutes: 21, floorMinutes: 14 }, expect: { 70: 15, 80: 17, 85: 18, 100: 21, 115: 25, 125: 27, 135: 29 } },
+        { id: "pace-ten-not-fifteen", note: "7–15, floor 10. 10.5 → 11; 12; 12.75 → 13; 15; 17.25 → 18; 18.75 → 19; 20.25 → 21.", band: { hiMinutes: 15, floorMinutes: 10 }, expect: { 70: 11, 80: 12, 85: 13, 100: 15, 115: 18, 125: 19, 135: 21 } },
+        { id: "pace-floor-wins", note: "11–15, floor 14: 70 → 10.5 and 80 → 12 and 85 → 12.75 are all under the floor.", band: { hiMinutes: 15, floorMinutes: 14 }, expect: { 70: 14, 80: 14, 85: 14, 100: 15, 115: 18, 125: 19, 135: 21 } },
+        { id: "pace-near-the-gate", note: "2–7, floor 5. 4.9 → 5 (the floor too); 5.6 → 6; 5.95 → 6; 7; 8.05 → 9; 8.75 → 9; 9.45 → 10.", band: { hiMinutes: 7, floorMinutes: 5 }, expect: { 70: 5, 80: 6, 85: 6, 100: 7, 115: 9, 125: 9, 135: 10 } },
+        { id: "pace-drive-keeps-parking", note: "Drive 5–21, floor 13 (parking in it). 14.7 → 15; 16.8 → 17.", band: { hiMinutes: 21, floorMinutes: 13 }, expect: { 70: 15, 80: 17, 85: 18, 100: 21, 115: 25, 125: 27, 135: 29 } },
+        { id: "pace-rounds-up-one", note: "0–1, floor 1: 0.7 and 0.8 round up to 1.", band: { hiMinutes: 1, floorMinutes: 1 }, expect: { 70: 1, 80: 1, 85: 1, 100: 1, 115: 2, 125: 2, 135: 2 } },
+        { id: "pace-exact-is-not-rounded-further", note: "6–10, floor 8: 80 → exactly 8; 125 → 12.5 → 13; 70 → 7, under the floor.", band: { hiMinutes: 10, floorMinutes: 8 }, expect: { 70: 8, 80: 8, 85: 9, 100: 10, 115: 12, 125: 13, 135: 14 } },
+        { id: "pace-whole-results", note: "hi 20, floor 10: 14, 16, 17, 20, 23, 25, 27, none rounded.", band: { hiMinutes: 20, floorMinutes: 10 }, expect: { 70: 14, 80: 16, 85: 17, 100: 20, 115: 23, 125: 25, 135: 27 } },
+        { id: "pace-zero", note: "A 0–0 band stays 0.", band: { hiMinutes: 0, floorMinutes: 0 }, expect: { 70: 0, 80: 0, 85: 0, 100: 0, 115: 0, 125: 0, 135: 0 } },
+      ],
+    },
+
+    pace: {
+      description: "pacedMinutes(band, pace) = scaleMinutes(band, percent of the step with that id in `paces`). A step id this build doesn't know is 100%.",
+      cases: [
+        { id: "office-quick", note: "80%: max(14, 17).", band: { hiMinutes: 21, floorMinutes: 14 }, pace: "quick", expect: 17 },
+        { id: "office-usual", note: "100%.", band: { hiMinutes: 21, floorMinutes: 14 }, pace: "usual", expect: 21 },
+        { id: "office-unhurried", note: "125%: 26.25 → 27.", band: { hiMinutes: 21, floorMinutes: 14 }, pace: "unhurried", expect: 27 },
+        { id: "ten-not-fifteen-quick", note: "The owner's example: 15 estimated, really 10. 80% gives 12; the floor is 10.", band: { hiMinutes: 15, floorMinutes: 10 }, pace: "quick", expect: 12 },
+        { id: "floor-wins-quick", note: "max(14, 12) = 14, not 12.", band: { hiMinutes: 15, floorMinutes: 14 }, pace: "quick", expect: 14 },
+        { id: "unhurried-fifteen", note: "18.75 → 19: `a few more minutes`.", band: { hiMinutes: 15, floorMinutes: 10 }, pace: "unhurried", expect: 19 },
+        { id: "unknown-step-brisk", note: "`brisk` is a five-stop id this build doesn't have: 100%.", band: { hiMinutes: 21, floorMinutes: 14 }, pace: "brisk", expect: 21 },
+        { id: "unknown-step-empty", note: "An empty id: 100%.", band: { hiMinutes: 21, floorMinutes: 14 }, pace: "", expect: 21 },
+      ],
+    },
+
+    paceEffect: {
+      description:
+        "paceEffect(band, pace) → { text, spoken } | null: what the choice does to the estimate in hand, for the footer under `Your pace` (the words before it, `How fast you get to the terminal.`, are a UI label). `From here now: {hi} min → {paced} min.`, or `→ at least {floor} min.` when the floor won (floor > ⌈hi × percent / 100⌉). Heard with `now` for the arrow. Null with no band, and at 100% (nothing to compare; pinned, the spec gives no words for it). No times, so h12 and h24 are the same.",
+      cases: [
+        { id: "effect-quick", note: "21 → 17.", band: { hiMinutes: 21, floorMinutes: 14 }, pace: "quick", expect: said("From here now: 21 min → 17 min.", "From here now: 21 minutes, now 17 minutes.") },
+        { id: "effect-unhurried", note: "21 → 27.", band: { hiMinutes: 21, floorMinutes: 14 }, pace: "unhurried", expect: said("From here now: 21 min → 27 min.", "From here now: 21 minutes, now 27 minutes.") },
+        { id: "effect-floor-wins", note: "15 at 80% is 12, under the floor 14.", band: { hiMinutes: 15, floorMinutes: 14 }, pace: "quick", expect: said("From here now: 15 min → at least 14 min.", "From here now: 15 minutes, now at least 14 minutes.") },
+        { id: "effect-floor-ties", note: "15 at 80% is 12 and the floor is 12: the floor didn't win.", band: { hiMinutes: 15, floorMinutes: 12 }, pace: "quick", expect: said("From here now: 15 min → 12 min.", "From here now: 15 minutes, now 12 minutes.") },
+        { id: "effect-one-minute", note: "Singular when heard.", band: { hiMinutes: 1, floorMinutes: 1 }, pace: "quick", expect: said("From here now: 1 min → 1 min.", "From here now: 1 minute, now 1 minute.") },
+        { id: "effect-middle-pace", note: "100%: nothing to compare.", band: { hiMinutes: 21, floorMinutes: 14 }, pace: "usual", expect: null },
+        { id: "effect-no-band", note: "No estimate in hand.", band: null, pace: "quick", expect: null },
+      ],
+    },
+
+    mode: {
+      description:
+        "chooseMode({ setting, walkBand, driveBand, gettingThereAsked }) → { mode: walk | drive | none, askMode }. walkBand and driveBand are the usable bands or null; only hiMinutes is read, unscaled (the 25-minute line is on the estimate, not on the rider's pace). walk → walk when there's a walk band, else none. auto → walk when the walk band's hi ≤ 25, else drive when there's a drive band, else walk when there's a walk band, else none. drive → drive or none. other → none. A setting this build doesn't know is walk: WhenBoat never assumes a car. askMode (`Not walking?`) = setting is walk AND NOT gettingThereAsked AND there's a drive band AND (walk hi > 25 OR no walk band). Not pinned here: keeping `auto`'s first mode for a visit, which is the platform's hold key.",
+      cases: [
+        { id: "mode-default-short-walk", note: "25 is not over the line.", setting: "walk", walkBand: { hiMinutes: 25 }, driveBand: { hiMinutes: 12 }, gettingThereAsked: false, expect: { mode: "walk", askMode: false } },
+        { id: "mode-default-long-walk-never-drives", note: "26 min on foot and a drive of 18: still the walk, and the question is offered.", setting: "walk", walkBand: { hiMinutes: 26 }, driveBand: { hiMinutes: 18 }, gettingThereAsked: false, expect: { mode: "walk", askMode: true } },
+        { id: "mode-default-long-walk-asked", note: "The rider has answered once: never offered again.", setting: "walk", walkBand: { hiMinutes: 26 }, driveBand: { hiMinutes: 18 }, gettingThereAsked: true, expect: { mode: "walk", askMode: false } },
+        { id: "mode-default-long-walk-no-drive", note: "A 62-minute walk and no drive band: there's nothing to offer.", setting: "walk", walkBand: { hiMinutes: 62 }, driveBand: null, gettingThereAsked: false, expect: { mode: "walk", askMode: false } },
+        { id: "mode-default-beyond-walk-table", note: "Beyond the walk table: no estimate (the usual time, see beyondWalk), and the question is offered.", setting: "walk", walkBand: null, driveBand: { hiMinutes: 18 }, gettingThereAsked: false, expect: { mode: "none", askMode: true } },
+        { id: "mode-default-beyond-walk-table-asked", note: "Already answered.", setting: "walk", walkBand: null, driveBand: { hiMinutes: 18 }, gettingThereAsked: true, expect: { mode: "none", askMode: false } },
+        { id: "mode-default-no-bands", note: "Nothing usable.", setting: "walk", walkBand: null, driveBand: null, gettingThereAsked: false, expect: { mode: "none", askMode: false } },
+        { id: "mode-auto-walks-at-25", note: "auto walks when it's close: hi 25.", setting: "auto", walkBand: { hiMinutes: 25 }, driveBand: { hiMinutes: 12 }, gettingThereAsked: true, expect: { mode: "walk", askMode: false } },
+        { id: "mode-auto-drives-at-26", note: "auto drives when it's far: hi 26.", setting: "auto", walkBand: { hiMinutes: 26 }, driveBand: { hiMinutes: 12 }, gettingThereAsked: true, expect: { mode: "drive", askMode: false } },
+        { id: "mode-auto-never-asks", note: "askMode is for the walk setting only, even when the rider was never asked.", setting: "auto", walkBand: { hiMinutes: 26 }, driveBand: { hiMinutes: 12 }, gettingThereAsked: false, expect: { mode: "drive", askMode: false } },
+        { id: "mode-auto-long-walk-no-drive", note: "Far, but no drive band: the walk.", setting: "auto", walkBand: { hiMinutes: 26 }, driveBand: null, gettingThereAsked: true, expect: { mode: "walk", askMode: false } },
+        { id: "mode-auto-no-walk", note: "No walk band: the drive.", setting: "auto", walkBand: null, driveBand: { hiMinutes: 12 }, gettingThereAsked: true, expect: { mode: "drive", askMode: false } },
+        { id: "mode-auto-neither", note: "No band at all.", setting: "auto", walkBand: null, driveBand: null, gettingThereAsked: true, expect: { mode: "none", askMode: false } },
+        { id: "mode-drive", note: "Drive, whatever the walk.", setting: "drive", walkBand: { hiMinutes: 5 }, driveBand: { hiMinutes: 12 }, gettingThereAsked: true, expect: { mode: "drive", askMode: false } },
+        { id: "mode-drive-no-drive-band", note: "Drive never falls back to the walk estimate.", setting: "drive", walkBand: { hiMinutes: 5 }, driveBand: null, gettingThereAsked: true, expect: { mode: "none", askMode: false } },
+        { id: "mode-other", note: "Bike, bus or another way: the typed time.", setting: "other", walkBand: { hiMinutes: 5 }, driveBand: { hiMinutes: 12 }, gettingThereAsked: false, expect: { mode: "none", askMode: false } },
+        { id: "mode-unknown-setting-is-walk", note: "A value from a later build is the walk, with the walk's question.", setting: "scooter", walkBand: { hiMinutes: 40 }, driveBand: { hiMinutes: 12 }, gettingThereAsked: false, expect: { mode: "walk", askMode: true } },
+      ],
+    },
+
+    beyondWalk: {
+      description:
+        "beyondWalkBasis({ usual, driveBand, pace }) → { minutes, source: usual | driveFloor }, for the walk setting with no usable walk band and a usable drive band: max(usual, pacedMinutes(driveBand, pace)). The drive figure can only add time. A tie is the usual time. The footnote is then travelFootnote's `driveFloor` form or the usual time's own.",
+      cases: [
+        { id: "beyond-default", note: "The default 10 against a drive of 9–18: 18.", usual: 10, driveBand: { hiMinutes: 18, floorMinutes: 13 }, pace: "usual", expect: { minutes: 18, source: "driveFloor" } },
+        { id: "beyond-typed-longer", note: "A typed 25 is longer than the drive figure.", usual: 25, driveBand: { hiMinutes: 18, floorMinutes: 13 }, pace: "usual", expect: { minutes: 25, source: "usual" } },
+        { id: "beyond-tie-is-usual", note: "18 and 18: the rider's own number names the footnote.", usual: 18, driveBand: { hiMinutes: 18, floorMinutes: 13 }, pace: "usual", expect: { minutes: 18, source: "usual" } },
+        { id: "beyond-quick", note: "The pace scales the drive figure too: max(13, 14.4 → 15) = 15 > 10.", usual: 10, driveBand: { hiMinutes: 18, floorMinutes: 13 }, pace: "quick", expect: { minutes: 15, source: "driveFloor" } },
+      ],
+    },
+
+    usual: {
+      description:
+        "usualMinutes({ terminal, settings: { locationOn, gettingThere, terminals: { [id]: { typedMinutes, ownTime } } }, memory, pace }) → { minutes, source: typed | default | learned, mode }. memory is the trip memory as recordLook left it: it has no window of its own, because recordLook drops entries older than 56 days and entries dated after today (trip/cases.json `recordLook`). locationOn is the rider's wish AND the OS grant (trip/cases.json `setup`). base = the terminal's typedMinutes, else 10. dates = the most recent dates in memory, at most 5, that have an entry FROM this terminal whose est is in a mode the setting can give (walk: walk; auto: walk or drive; drive: drive; a setting this build doesn't know counts as walk, as in `mode`). An entry with est null is never a date: a look made at the terminal carries none (`lookEstimate`), so gate-side looks can't shorten the usual time. learned = pacedMinutes over the largest est.hi among those dates' qualifying entries, with that entry's floor and mode (equal hi: the larger floor). In order: ownTime or gettingThere other → base; locationOn false and a typed time → base; no dates → base; 1 to 4 dates → the larger of base and learned (a tie is base); 5 dates → learned, which may be shorter than a typed or default time (`usual-five-low-dates-replace`; whether a typed time may ever be shortened this way is owner question 18). source is typed or default for base and learned otherwise; mode is the learned entry's, else null. The footnote reads `Your usual …` only for learned.",
+      cases: [
+        usual("usual-default", "Nothing typed, no memory: today's default.", {}, U(10, "default")),
+        usual("usual-typed", "Location off and a typed 15: the rider chose a number, whatever the memory holds.", { settings: settings({ locationOn: false, terminals: typed(15) }), memory: FIVE }, U(15, "typed")),
+        usual("usual-located-typed-no-estimate", "A migrated 25 on the day of the update: never 10.", { settings: settings({ terminals: typed(25) }) }, U(25, "typed")),
+        usual("usual-one-low-date-keeps-typed", "One glance made halfway there (hi 6) can't shorten a typed 15.", { settings: settings({ terminals: typed(15) }), memory: [est("2026-12-04", 6, 4)] }, U(15, "typed")),
+        usual("usual-one-low-date-keeps-default", "Nor the default 10.", { memory: [est("2026-12-04", 6, 4)] }, U(10, "default")),
+        usual("usual-one-high-date-raises", "An estimate may only add time: 21 > 15.", { settings: settings({ terminals: typed(15) }), memory: [est("2026-12-04", 21, 14)] }, U(21, "learned", "walk")),
+        usual("usual-one-date-tie-is-typed", "21 and 21: the typed time keeps its name.", { settings: settings({ terminals: typed(21) }), memory: [est("2026-12-04", 21, 14)] }, U(21, "typed")),
+        usual("usual-four-dates-still-max", "Four dates, the largest 21: a typed 25 stays.", { settings: settings({ terminals: typed(25) }), memory: FIVE.slice(1) }, U(25, "typed")),
+        usual("usual-four-dates-raise", "Four dates, the largest 21, over a typed 15.", { settings: settings({ terminals: typed(15) }), memory: FIVE.slice(1) }, U(21, "learned", "walk")),
+        usual("usual-five-dates-replace", "Five dates: the longest (21, floor 14) replaces a typed 25.", { settings: settings({ terminals: typed(25) }), memory: FIVE }, U(21, "learned", "walk")),
+        usual("usual-five-dates-replace-quick", "The same at the quick pace: max(14, 16.8 → 17).", { settings: settings({ terminals: typed(25) }), memory: FIVE, pace: "quick" }, U(17, "learned", "walk")),
+        usual("usual-five-dates-unhurried", "125%: 26.25 → 27.", { settings: settings({ terminals: typed(25) }), memory: FIVE, pace: "unhurried" }, U(27, "learned", "walk")),
+        usual(
+          "usual-five-low-dates-replace",
+          "The spec's rule at its least conservative, pinned so the owner sees it (owner question 18): five dates of looks from about 200 m out (2–4, floor 4) replace a typed 25 with 4. Looks made AT the terminal never get here: they carry no estimate.",
+          { settings: settings({ terminals: typed(25) }), memory: ["2026-12-04", "2026-12-03", "2026-12-02", "2026-12-01", "2026-11-30"].map((d) => est(d, 4, 4)) },
+          U(4, "learned", "walk"),
+        ),
+        usual(
+          "usual-gate-looks-are-not-dates",
+          "Five days of looks made at the terminal (est null, see lookEstimate) and one from the office (21): one date, so it can only add time. A typed 25 stays.",
+          { settings: settings({ terminals: typed(25) }), memory: [...["2026-12-07", "2026-12-04", "2026-12-03", "2026-12-02", "2026-12-01"].map((d) => est(d, null)), est("2026-11-30", 21, 14)] },
+          U(25, "typed"),
+        ),
+        usual(
+          "usual-gate-looks-keep-the-default",
+          "Five days of gate looks and nothing else, nothing typed: the default 10, never 0.",
+          { memory: ["2026-12-07", "2026-12-04", "2026-12-03", "2026-12-02", "2026-12-01"].map((d) => est(d, null)) },
+          U(10, "default"),
+        ),
+        usual(
+          "usual-unknown-setting-is-walk",
+          "A `gettingThere` value from a later build counts as walk (WhenBoat never assumes a car): of the five dates only the three walks count (21, 18, 19), so it is the larger of 10 and 21, not the drive's 30.",
+          { settings: settings({ gettingThere: "scooter" }), memory: [est("2026-12-04", 21, 14), est("2026-12-03", 12, 9, "drive"), est("2026-12-02", 18, 12), est("2026-12-01", 30, 20, "drive"), est("2026-11-30", 19, 13)] },
+          U(21, "learned", "walk"),
+        ),
+        usual("usual-longest-of-five", "Six dates, newest first 20, 19, 6, 18, 21, 30: the sixth (30) is out, and the longest of five is 21.", { memory: [...FIVE, est("2026-11-27", 30, 20)] }, U(21, "learned", "walk")),
+        usual("usual-longest-of-five-quick", "With that entry's floor 14: max(14, 17) = 17.", { memory: [...FIVE, est("2026-11-27", 30, 20)], pace: "quick" }, U(17, "learned", "walk")),
+        usual("usual-five-needs-five-dates", "Six entries on four dates (two dates looked at twice) are still four dates: a typed 25 stays.", { settings: settings({ terminals: typed(25) }), memory: [...FIVE.slice(1), est("2026-12-03", 12, 8, "walk", F, { near: null }), est("2026-12-01", 9, 6, "walk", F, { near: null })] }, U(25, "typed")),
+        usual("usual-entries-without-an-estimate", "Four dates with an estimate and three looks without one: four dates.", { settings: settings({ terminals: typed(25) }), memory: [est("2026-12-07", null), est("2026-12-05", null), ...FIVE.slice(1), est("2026-11-27", null)] }, U(25, "typed")),
+        usual("usual-own-time", "A terminal the rider reaches their own way never uses an estimate.", { settings: settings({ terminals: typed(12, true) }), memory: FIVE }, U(12, "typed")),
+        usual("usual-own-time-quick", "At every pace: a typed time is never scaled.", { settings: settings({ terminals: typed(12, true) }), memory: FIVE, pace: "quick" }, U(12, "typed")),
+        usual("usual-own-time-unhurried", "At every pace.", { settings: settings({ terminals: typed(12, true) }), memory: FIVE, pace: "unhurried" }, U(12, "typed")),
+        usual("usual-mode-other", "Bike, bus or another way: the typed time.", { settings: settings({ gettingThere: "other", terminals: typed(20) }), memory: FIVE }, U(20, "typed")),
+        usual("usual-mode-other-nothing-typed", "Another way and nothing typed: 10.", { settings: settings({ gettingThere: "other" }), memory: FIVE }, U(10, "default")),
+        usual("usual-location-off-nothing-typed", "Location off and nothing typed: five dates of the rider's own history are better than 10.", { settings: settings({ locationOn: false }), memory: FIVE }, U(21, "learned", "walk")),
+        usual("usual-location-off-two-dates", "Location off, nothing typed, two dates (20 and 19): the larger of 10 and 20.", { settings: settings({ locationOn: false }), memory: FIVE.slice(0, 2) }, U(20, "learned", "walk")),
+        usual("usual-location-off-typed-two-dates", "Location off and a typed 15: the estimate never raises a number the rider chose with location off.", { settings: settings({ locationOn: false, terminals: typed(15) }), memory: FIVE.slice(0, 2) }, U(15, "typed")),
+        usual("usual-restored-no-grant", "A restore: the wish is on but the grant didn't come back, so locationOn is false, and the device's memory is empty. The restored typed time.", { settings: settings({ locationOn: false, terminals: typed(15) }) }, U(15, "typed")),
+        usual("usual-wrong-mode-ignored", "The walk setting and five dates of drive estimates: no date counts.", { memory: FIVE.map((e) => ({ ...e, est: { ...e.est, mode: "drive" } })) }, U(10, "default")),
+        usual("usual-auto-takes-either-mode", "Walk or drive: the longest of five is a drive of 30 (floor 20).", { settings: settings({ gettingThere: "auto" }), memory: [est("2026-12-04", 21, 14), est("2026-12-03", 12, 9, "drive"), est("2026-12-02", 18, 12), est("2026-12-01", 30, 20, "drive"), est("2026-11-30", 19, 13)] }, U(30, "learned", "drive")),
+        usual("usual-auto-quick", "The drive entry's own floor: max(20, 24) = 24.", { settings: settings({ gettingThere: "auto" }), memory: [est("2026-12-04", 21, 14), est("2026-12-03", 12, 9, "drive"), est("2026-12-02", 18, 12), est("2026-12-01", 30, 20, "drive"), est("2026-11-30", 19, 13)], pace: "quick" }, U(24, "learned", "drive")),
+        usual("usual-drive-ignores-walks", "The drive setting: only the two drive dates count (12 and 30), so it is the larger of 10 and 30.", { settings: settings({ gettingThere: "drive" }), memory: [est("2026-12-04", 21, 14), est("2026-12-03", 12, 9, "drive"), est("2026-12-02", 18, 12), est("2026-12-01", 30, 20, "drive"), est("2026-11-30", 19, 13)] }, U(30, "learned", "drive")),
+        usual("usual-other-terminal", "Estimates only from another terminal.", { memory: FIVE.map((e) => ({ ...e, near: S, from: S, to: F })) }, U(10, "default")),
+        usual("usual-raise-follows-the-pace", "One date (21, floor 14) at the quick pace is 17, over a typed 15.", { settings: settings({ terminals: typed(15) }), memory: [est("2026-12-04", 21, 14)], pace: "quick" }, U(17, "learned", "walk")),
+        usual("usual-raise-follows-the-pace-not-enough", "The same over a typed 18: 17 doesn't raise it.", { settings: settings({ terminals: typed(18) }), memory: [est("2026-12-04", 21, 14)], pace: "quick" }, U(18, "typed")),
+        usual("usual-equal-hi-larger-floor", "Two of the five dates have hi 21, with floors 18 and 14: the larger floor is kept, so the quick pace gives max(18, 17) = 18, not 17.", { memory: [est("2026-12-04", 21, 18), ...FIVE.slice(1)], pace: "quick" }, U(18, "learned", "walk")),
+      ],
+    },
+
+    lookEstimate: {
+      description:
+        "lookEstimate({ atFrom, mode, band }) → { mode, hi, floor } | null: the `est` a look gives recordLook (trip/cases.json). mode is chooseMode's; band is the usable band to FROM in that mode, or null ({ hiMinutes, floorMinutes }); atFrom is `atFrom`'s. Null when atFrom (the answer is `at the terminal`, with no travel time: a look at the gate is never a date for the usual time, so a rider who only opens the app at the terminal keeps their typed or default time), when mode is none, and with no band. Else { mode, hi: band.hiMinutes, floor: band.floorMinutes }: the estimate as it is, never scaled by the pace (the pace is applied when the usual time is read), firm or not (a longer estimate is always believed).",
+      cases: [
+        { id: "office-walk", note: "A look from the office.", atFrom: false, mode: "walk", band: { hiMinutes: 21, floorMinutes: 14 }, expect: { mode: "walk", hi: 21, floor: 14 } },
+        { id: "drive", note: "A drive estimate keeps its mode.", atFrom: false, mode: "drive", band: { hiMinutes: 18, floorMinutes: 13 }, expect: { mode: "drive", hi: 18, floor: 13 } },
+        { id: "at-the-gate-with-a-band", note: "At the gate on a firm 0–4 band: no estimate, not 4.", atFrom: true, mode: "walk", band: { hiMinutes: 4, floorMinutes: 3 }, expect: null },
+        { id: "at-a-254-gate", note: "At a gate whose cell has no estimate.", atFrom: true, mode: "walk", band: null, expect: null },
+        { id: "beside-the-gate", note: "About 200 m out and not at the gate: the estimate is real and it is kept.", atFrom: false, mode: "walk", band: { hiMinutes: 4, floorMinutes: 4 }, expect: { mode: "walk", hi: 4, floor: 4 } },
+        { id: "no-band", note: "The band expired, or location is off.", atFrom: false, mode: "walk", band: null, expect: null },
+        { id: "another-way", note: "Bike, bus or another way: no estimate, whatever band is passed.", atFrom: false, mode: "none", band: { hiMinutes: 21, floorMinutes: 14 }, expect: null },
+      ],
+    },
+
+    candidate: {
+      description: "holdCandidate(band, T, pace) → { minutes, source: band | T }. minutes = firm ? paced : max(T, paced); source = band when firm or paced > T, else T (an unfirm tie goes to T).",
+      cases: [
+        { id: "firm-tie-is-the-band", note: "Firm 11–21 at 100% against T 21: 21, from the band.", band: OFFICE, T: 21, pace: "usual", expect: { minutes: 21, source: "band" } },
+        { id: "firm-quick-gives-more-time", note: "Firm and quick: 17, below T 21.", band: OFFICE, T: 21, pace: "quick", expect: { minutes: 17, source: "band" } },
+        { id: "firm-unhurried", note: "27.", band: OFFICE, T: 21, pace: "unhurried", expect: { minutes: 27, source: "band" } },
+        { id: "firm-floor", note: "11–15 floor 14 at 80%: 14.", band: band(11, 15, 14), T: 15, pace: "quick", expect: { minutes: 14, source: "band" } },
+        { id: "precise-alone-is-not-firm", note: "A precise fix with no agreeing previous: max(15, 12) = 15, the usual time.", band: unfirm(7, 15, 10), T: 15, pace: "quick", expect: { minutes: 15, source: "T" } },
+        { id: "agreeing-alone-is-not-firm", note: "Agreeing at 45 m: not precise, so not firm.", band: band(7, 15, 10, { precise: false }), T: 15, pace: "quick", expect: { minutes: 15, source: "T" } },
+        { id: "unfirm-farther-is-the-band", note: "Not firm, but 38 > 15: more time needed is always believed.", band: unfirm(22, 38, 25), T: 15, pace: "usual", expect: { minutes: 38, source: "band" } },
+        { id: "unfirm-tie-is-T", note: "Not firm and 15 = 15: the usual time.", band: unfirm(8, 15, 11), T: 15, pace: "usual", expect: { minutes: 15, source: "T" } },
+      ],
+    },
+
+    hold: {
+      description:
+        "paceHold(held, call) → held | null, section 3's `The candidate, the hold and the basis`. held = { key: { terminal, mode, T, pace }, minutes, source: band | T, band }. call = { event: `fix`, key, near, band (usable, or null) } | { event: `show`, key, now }. A held value whose key differs from the call's counts as none. fix, near, band usable: (1) none held → the candidate and this band; (2) firm AND band.hi < held.band.lo → the candidate and this band; (3) held.source T AND the candidate's source is band → the candidate and this band; (4) held.source band: v = pacedMinutes(band) (never raised through T); v > held.minutes → { v, band, this band }; v = held.minutes → the held band renews to this band; else unchanged; (5) otherwise unchanged. fix, not near or no band → unchanged. show: now > held.band.observedAt + 15 min → none; otherwise unchanged. Idempotent. Each sequence starts from `start` and feeds each step's result into the next.",
+      cases: [
+        one("office-quick", "T 21, quick, firm 11–21 floor 14: 17 from the band.", 21, "quick", OFFICE, 17, "band"),
+        one("office-usual", "The same at 100%: a firm tie is the band.", 21, "usual", OFFICE, 21, "band"),
+        one("office-unhurried", "125%: 27.", 21, "unhurried", OFFICE, 27, "band"),
+        one("owner-ten-not-fifteen", "T 15, quick, firm 7–15 floor 10: 12.", 15, "quick", band(7, 15, 10), 12, "band"),
+        one("floor-keeps-pads", "T 15, quick, firm 11–15 floor 14: 14, not 12.", 15, "quick", band(11, 15, 14), 14, "band"),
+        one("not-firm-never-more-time", "Precise, no agreeing previous: 15, the usual time.", 15, "quick", unfirm(7, 15, 10), 15, "T"),
+        one("agrees-alone-never-more-time", "At 45 m, agreeing: 15, the usual time.", 15, "quick", band(7, 15, 10, { precise: false }), 15, "T"),
+        one("unfirm-farther", "Not firm, 22–38: 38 from the band.", 15, "usual", unfirm(22, 38, 25), 38, "band"),
+        one("unfirm-tie-is-T", "Not firm, 8–15 against T 15: the usual time.", 15, "usual", unfirm(8, 15, 11), 15, "T"),
+        seq("first-visit-default-T", "A first-ever visit: T is the default 10.", null, [
+          [fixCall(key(10), unfirm(11, 21, 14)), held(key(10), 21, "band", unfirm(11, 21, 14)), "max(10, 21) = 21, and 21 > 10: from the band, before the confirming fix"],
+          [fixCall(key(10), band(11, 21, 14, { observedAt: at("16:48:20") })), held(key(10), 21, "band", band(11, 21, 14, { observedAt: at("16:48:20") })), "the confirming fix: rule 4, v = 21 = held, so the held band renews"],
+        ]),
+        seq("unfirm-then-firm-same-visit", "T 15, quick.", null, [
+          [fixCall(key(15, "quick"), band(7, 15, 10, { precise: false })), held(key(15, "quick"), 15, "T", band(7, 15, 10, { precise: false })), "at 45 m: the usual time"],
+          [fixCall(key(15, "quick"), band(7, 15, 10, { observedAt: at("16:49:15") })), held(key(15, "quick"), 12, "band", band(7, 15, 10, { observedAt: at("16:49:15") })), "firm: rule 3, the usual time gives way to the first band-based value"],
+          [fixCall(key(15, "quick"), band(6, 14, 9, { precise: false, observedAt: at("16:50:30") })), held(key(15, "quick"), 12, "band", band(6, 14, 9, { precise: false, observedAt: at("16:50:30") })), "at 45 m again: compared on its own 12 (max(9, 11.2 → 12)), never raised to T; equal, so the band renews"],
+        ]),
+        seq("jump-first-fix-no-more-time", "T 20, quick: one fix alone never gives more time.", null, [
+          [fixCall(key(20, "quick"), unfirm(5, 21, 8)), held(key(20, "quick"), 20, "T", unfirm(5, 21, 8)), "20 m with no previous: max(20, 17) = 20, the usual time"],
+          [fixCall(key(20, "quick"), band(9, 27, 12, { observedAt: at("16:48:20") })), held(key(20, "quick"), 22, "band", band(9, 27, 12, { observedAt: at("16:48:20") })), "firm: max(12, 21.6 → 22) = 22, rule 3"],
+        ]),
+        seq("rises-only", "T 15, usual: an overlapping lower band never lowers the hold.", held(key(15), 21, "band", band(11, 21, 14, { observedAt: at("16:45") })), [
+          [fixCall(key(15), band(8, 15, 11)), held(key(15), 21, "band", band(11, 21, 14, { observedAt: at("16:45") })), "hi 15 isn't below the held lo 11; v = 15 < 21: unchanged"],
+        ]),
+        seq("moved-closer-drops-the-hold", "T 21, usual: a firm band plainly closer than the held one replaces it.", null, [
+          [fixCall(key(21), band(11, 21, 14, { observedAt: at("16:45") })), held(key(21), 21, "band", band(11, 21, 14, { observedAt: at("16:45") })), "the office"],
+          [fixCall(key(21), band(4, 8, 7, { observedAt: at("16:56") })), held(key(21), 8, "band", band(4, 8, 7, { observedAt: at("16:56") })), "hi 8 < held lo 11: rule 2"],
+        ]),
+        seq("closer-boundary", "Rule 2 needs hi strictly below the held lo (11).", held(key(21), 21, "band", band(11, 21, 14, { observedAt: at("16:45") })), [
+          [fixCall(key(21), band(5, 11, 8, { observedAt: at("16:56") })), held(key(21), 21, "band", band(11, 21, 14, { observedAt: at("16:45") })), "hi 11 is not below 11; rule 4, v = 11 < 21: unchanged"],
+          [fixCall(key(21), band(5, 10, 8, { observedAt: at("16:57") })), held(key(21), 10, "band", band(5, 10, 8, { observedAt: at("16:57") })), "hi 10 < 11: replaced"],
+        ]),
+        seq("closer-needs-a-firm-fix", "An unfirm closer band never lowers a band-based hold.", held(key(21), 21, "band", band(11, 21, 14, { observedAt: at("16:45") })), [
+          [fixCall(key(21), unfirm(4, 8, 7, { observedAt: at("16:56") })), held(key(21), 21, "band", band(11, 21, 14, { observedAt: at("16:45") })), "not firm, so no rule 2; v = 8 < 21: unchanged"],
+        ]),
+        seq("closer-replaces-a-usual-time-hold", "Rule 2 applies whatever the held source: T 25, held at the usual time from an unfirm 5–21.", held(key(25), 25, "T", unfirm(5, 21, 8, { observedAt: at("16:45") })), [
+          [fixCall(key(25), band(1, 4, 4, { observedAt: at("16:56") })), held(key(25), 4, "band", band(1, 4, 4, { observedAt: at("16:56") })), "firm and hi 4 < held lo 5: the firm value, 4"],
+        ]),
+        seq("band-hold-rises", "T 21, quick: a farther band raises a band-based hold.", held(key(21, "quick"), 17, "band", band(11, 21, 14, { observedAt: at("16:45") })), [
+          [fixCall(key(21, "quick"), band(14, 26, 17, { observedAt: at("16:50") })), held(key(21, "quick"), 21, "band", band(14, 26, 17, { observedAt: at("16:50") })), "v = max(17, 20.8 → 21) = 21 > 17"],
+        ]),
+        seq("usual-time-hold-stays", "A usual-time hold and another unfirm band that doesn't beat T: rule 5, unchanged, and the band isn't renewed.", held(key(15, "quick"), 15, "T", unfirm(7, 15, 10, { observedAt: at("16:45") })), [
+          [fixCall(key(15, "quick"), unfirm(6, 14, 9, { observedAt: at("16:50") })), held(key(15, "quick"), 15, "T", unfirm(7, 15, 10, { observedAt: at("16:45") })), "the candidate's source is T too"],
+        ]),
+        seq("usual-time-hold-gives-way-to-farther", "A usual-time hold and an unfirm farther band: its candidate is band-based, so rule 3.", held(key(15), 15, "T", unfirm(8, 15, 11, { observedAt: at("16:45") })), [
+          [fixCall(key(15), unfirm(22, 38, 25, { observedAt: at("16:50") })), held(key(15), 38, "band", unfirm(22, 38, 25, { observedAt: at("16:50") })), "38 > 15"],
+        ]),
+        seq("changed-pace-drops", "The key's pace changes: the old hold counts as none.", held(key(21), 21, "band", band(11, 21, 14, { observedAt: at("16:45") })), [
+          [fixCall(key(21, "quick"), OFFICE), held(key(21, "quick"), 17, "band", OFFICE), "a new hold at the new pace"],
+        ]),
+        seq("changed-usual-time-drops", "The key's T changes (a typed time, or a fifth date).", held(key(15), 21, "band", band(11, 21, 14, { observedAt: at("16:45") })), [
+          [fixCall(key(21), unfirm(8, 15, 11)), held(key(21), 21, "T", unfirm(8, 15, 11)), "a new hold: max(21, 15) = 21, the usual time"],
+        ]),
+        seq("changed-mode-drops", "The key's mode changes.", held(key(21), 21, "band", band(11, 21, 14, { observedAt: at("16:45") })), [
+          [fixCall(key(21, "usual", { mode: "drive" }), band(5, 18, 13)), held(key(21, "usual", { mode: "drive" }), 18, "band", band(5, 18, 13)), "a new hold for the drive"],
+        ]),
+        seq("not-near-is-unchanged", "A fix while the boat is more than 90 minutes away.", null, [
+          [fixCall(key(21), OFFICE, false), null, "none stays none"],
+          [fixCall(key(21), OFFICE), held(key(21), 21, "band", OFFICE), "near: held"],
+          [fixCall(key(21), band(14, 26, 17, { observedAt: at("16:50") }), false), held(key(21), 21, "band", OFFICE), "not near again: unchanged, though the band is farther"],
+        ]),
+        seq("no-band-is-unchanged", "A fix that gave no usable band.", held(key(21), 21, "band", OFFICE), [[fixCall(key(21), null), held(key(21), 21, "band", OFFICE), "unchanged"]]),
+        seq("show-keeps-then-drops", "The hold's lifetime: 15 minutes from the held band.", held(key(21), 21, "band", band(11, 21, 14, { observedAt: at("16:45") })), [
+          [showCall(key(21), at("17:00")), held(key(21), 21, "band", band(11, 21, 14, { observedAt: at("16:45") })), "exactly 15 min: kept"],
+          [showCall(key(21), at("17:00:00.001")), null, "a millisecond more: dropped"],
+        ]),
+        seq("idempotent", "The same call twice.", null, [
+          [fixCall(key(21, "quick"), OFFICE), held(key(21, "quick"), 17, "band", OFFICE), "once"],
+          [fixCall(key(21, "quick"), OFFICE), held(key(21, "quick"), 17, "band", OFFICE), "twice"],
+        ]),
+      ],
+    },
+
+    basis: {
+      description:
+        "paceBasis({ near, held, T, hereBand }) → { basis, fromBand }. held is the hold whose key matches (else null); hereBand is the current usable band or null. nowFirm = hereBand ≠ null AND firm(hereBand). basis = near AND held ? (held.minutes ≥ T OR nowFirm ? held.minutes : T) : T. fromBand = near AND held AND held.source = band AND (held.minutes ≥ T OR nowFirm). fromBand replaces every `basis > T` test (the place word `here`, the footnote's form). More time than the usual time needs a firm fix that is current.",
+      cases: [
+        { id: "not-near", note: "More than 90 minutes out: the usual time, whatever is held.", near: false, held: held(key(21), 27, "band", OFFICE), T: 21, hereBand: OFFICE, expect: { basis: 21, fromBand: false } },
+        { id: "no-hold", note: "Nothing held (the first fix is pending, or it failed).", near: true, held: null, T: 21, hereBand: null, expect: { basis: 21, fromBand: false } },
+        { id: "held-equal-band", note: "Held 21 from the band, T 21, the band since expired: 21 ≥ T, so it stands and it is from the band.", near: true, held: held(key(21), 21, "band", OFFICE), T: 21, hereBand: null, expect: { basis: 21, fromBand: true } },
+        { id: "held-above", note: "Held 27 against T 21, the band expired: more time needed never needs a current fix.", near: true, held: held(key(21, "unhurried"), 27, "band", OFFICE), T: 21, hereBand: null, expect: { basis: 27, fromBand: true } },
+        { id: "held-below-firm-now", note: "Held 17 below T 21 with a firm band in hand.", near: true, held: held(key(21, "quick"), 17, "band", OFFICE), T: 21, hereBand: OFFICE, expect: { basis: 17, fromBand: true } },
+        { id: "held-below-band-expired", note: "The same once the band has expired: back to the usual time (scenario plan `here-below-T-band-expired`).", near: true, held: held(key(21, "quick"), 17, "band", OFFICE), T: 21, hereBand: null, expect: { basis: 21, fromBand: false } },
+        { id: "held-below-band-not-firm", note: "A usable band that isn't firm doesn't count as current.", near: true, held: held(key(21, "quick"), 17, "band", OFFICE), T: 21, hereBand: unfirm(11, 21, 14, { observedAt: at("16:50") }), expect: { basis: 21, fromBand: false } },
+        { id: "held-usual-time", note: "A usual-time hold: the basis is T and it isn't from the band.", near: true, held: held(key(15, "quick"), 15, "T", unfirm(7, 15, 10)), T: 15, hereBand: unfirm(7, 15, 10), expect: { basis: 15, fromBand: false } },
+        { id: "held-usual-time-firm-now", note: "The same with a firm band in hand (the next lookup will move the hold): still not from the band.", near: true, held: held(key(15, "quick"), 15, "T", unfirm(7, 15, 10)), T: 15, hereBand: band(7, 15, 10), expect: { basis: 15, fromBand: false } },
+      ],
+    },
+
+    rowBasis: {
+      description: "rowBasis({ basis, T, effectiveDeparture, now }) = basis < T AND effectiveDeparture > now + 90 min ? T : basis, for today's sailings (other days always use T). A below-T basis applies only inside the 90-minute horizon.",
+      cases: [
+        { id: "below-T-inside", note: "The 5:20 at 4:48 with 17 against T 21.", basis: 17, T: 21, effectiveDeparture: at("17:20"), now: at("16:48"), expect: 17 },
+        { id: "below-T-at-90-min", note: "A boat exactly 90 minutes out (6:18) is inside.", basis: 17, T: 21, effectiveDeparture: at("18:18"), now: at("16:48"), expect: 17 },
+        { id: "below-T-past-90-min", note: "A millisecond more: the usual time.", basis: 17, T: 21, effectiveDeparture: at("18:18:00.001"), now: at("16:48"), expect: 21 },
+        { id: "below-T-evening-boats", note: "The 7:00 at 4:48: the usual time, `leave 6:39`.", basis: 17, T: 21, effectiveDeparture: at("19:00"), now: at("16:48"), expect: 21 },
+        { id: "above-T-stays", note: "A basis above T applies to every one of today's sailings.", basis: 27, T: 21, effectiveDeparture: at("20:10"), now: at("16:48"), expect: 27 },
+        { id: "equal-T", note: "Equal: either way 21.", basis: 21, T: 21, effectiveDeparture: at("20:10"), now: at("16:48"), expect: 21 },
+      ],
+    },
+
+    leaveBy: {
+      description:
+        "leaveBy({ effectiveDeparture, travelMinutes, bufferMinutes }) = effectiveDeparture − travelMinutes − bufferMinutes, in instants. The buffer is added to every leave-by, never scaled by the pace and never changed by location; it starts at 0. A stored buffer that is null or negative counts as 0 (it can never make a leave-by later); a stored value above the stepper's 30 is used as it is, never clamped down (clamping would make a leave-by later). At the terminal there is no leave-by, so no buffer (atTerminalText).",
+      cases: [
+        { id: "quick", note: "5:20 − 17.", effectiveDeparture: at("17:20"), travelMinutes: 17, bufferMinutes: 0, expect: at("17:03") },
+        { id: "usual", note: "5:20 − 21.", effectiveDeparture: at("17:20"), travelMinutes: 21, bufferMinutes: 0, expect: at("16:59") },
+        { id: "unhurried", note: "5:20 − 27.", effectiveDeparture: at("17:20"), travelMinutes: 27, bufferMinutes: 0, expect: at("16:53") },
+        { id: "buffer-five", note: "5:20 − 21 − 5.", effectiveDeparture: at("17:20"), travelMinutes: 21, bufferMinutes: 5, expect: at("16:54") },
+        { id: "buffer-is-not-scaled", note: "The quick pace changes the travel (17), not the buffer: 5:20 − 17 − 5.", effectiveDeparture: at("17:20"), travelMinutes: 17, bufferMinutes: 5, expect: at("16:58") },
+        { id: "buffer-thirty", note: "The stepper's top: 5:20 − 21 − 30.", effectiveDeparture: at("17:20"), travelMinutes: 21, bufferMinutes: 30, expect: at("16:29") },
+        { id: "typed-with-buffer", note: "Today's `evening-12-min` exactly: 15 typed and what was a 5-minute margin.", effectiveDeparture: at("17:20"), travelMinutes: 15, bufferMinutes: 5, expect: at("17:00") },
+        { id: "buffer-above-thirty-is-not-clamped", note: "A stored 45 (a hand-edited or migrated blob): 5:20 − 21 − 45 = 4:14, not the stepper's 30.", effectiveDeparture: at("17:20"), travelMinutes: 21, bufferMinutes: 45, expect: at("16:14") },
+        { id: "buffer-null-is-zero", note: "A settings blob without the key.", effectiveDeparture: at("17:20"), travelMinutes: 21, bufferMinutes: null, expect: at("16:59") },
+        { id: "buffer-negative-is-zero", note: "A negative stored value never moves a leave-by later.", effectiveDeparture: at("17:20"), travelMinutes: 21, bufferMinutes: -5, expect: at("16:59") },
+        { id: "spring-forward-in-instants", note: "A 3:10 AM PDT boat on 2027-03-14 less 26 minutes is 1:44 AM PST: instants, never wall clocks.", effectiveDeparture: "2027-03-14T03:10:00-07:00", travelMinutes: 21, bufferMinutes: 5, expect: "2027-03-14T01:44:00-08:00" },
+        { id: "after-midnight", note: "A 12:10 AM boat less 21 and 5 is 11:44 PM the day before.", effectiveDeparture: at("00:10", "2026-12-08"), travelMinutes: 21, bufferMinutes: 5, expect: at("23:44") },
+      ],
+    },
+
+    footnote: {
+      description:
+        "travelFootnote({ basis, bufferMinutes, accessTo, timeZone }) → { text: { h12, h24 }, spoken: { h12, h24 } } | null: the footnote's travel segment, one number, the one the leave time used. basis.kind: `band` { mode, band: { hiMinutes, floorMinutes }, pace, from }: n = pacedMinutes; `{n} min {walk|drive} from here` at 100% (or an unknown step), `… from here at your pace` at another step, `at least {n} min … from here` when the floor won (floor > ⌈hi × percent / 100⌉); from is null for `from here` or the held band's observedAt for `from where you were at {time}` (no day period on screen, one when heard; the held form never adds `at your pace`). `usual` { minutes, source, mode }: learned → `Your usual {n} min {walk|drive}`; typed or default → `{n} min to the {terminal|dock}`. `driveFloor` { minutes } (beyond the walk table) → `at least {n} min to the {terminal|dock}`. `atTerminal` → null (no travel segment, and no buffer). A buffer above 0 adds ` + {b} min early`; null and negative count as 0, as in leaveBy. Heard: `{n} minutes' walk …` (`1 minute's walk`), `{n} minutes to the terminal` (`1 minute`), `, plus {b} minutes early` (`1 minute early`). Attribution, operator and demo segments are as travel-time.md and not part of this string.",
+      cases: [
+        foot("estimate-middle-pace", "11–21 at 100%.", onBand(OFFICE), said("21 min walk from here", "21 minutes' walk from here")),
+        foot("estimate-quick", "80%: 17.", onBand(OFFICE, "quick"), said("17 min walk from here at your pace", "17 minutes' walk from here at your pace")),
+        foot("estimate-unhurried", "125%: 27.", onBand(OFFICE, "unhurried"), said("27 min walk from here at your pace", "27 minutes' walk from here at your pace")),
+        foot("estimate-floor-won", "11–15 floor 14 at 80%: the floor, said as a floor.", onBand(band(11, 15, 14), "quick"), said("at least 14 min walk from here", "at least 14 minutes' walk from here")),
+        foot("estimate-floor-ties", "7–15 floor 12 at 80%: 12 either way, so the floor didn't win.", onBand(band(7, 15, 12), "quick"), said("12 min walk from here at your pace", "12 minutes' walk from here at your pace")),
+        foot("estimate-unknown-step", "A step this build doesn't know is 100%, with no pace words.", onBand(OFFICE, "brisk"), said("21 min walk from here", "21 minutes' walk from here")),
+        foot("estimate-one-minute", "Singular.", onBand(band(0, 1, 1)), said("1 min walk from here", "1 minute's walk from here")),
+        foot(
+          "held",
+          "A held estimate from 4:40.",
+          onBand(OFFICE, "usual", "walk", at("16:40")),
+          said({ h12: "21 min walk from where you were at 4:40", h24: "21 min walk from where you were at 16:40" }, { h12: "21 minutes' walk from where you were at 4:40 PM", h24: "21 minutes' walk from where you were at 16:40" }),
+        ),
+        foot(
+          "held-quick",
+          "Held at another pace: the number is the paced one, and the held form doesn't add `at your pace` (pinned: `at 4:40 at your pace` reads as one phrase).",
+          onBand(OFFICE, "quick", "walk", at("16:40")),
+          said({ h12: "17 min walk from where you were at 4:40", h24: "17 min walk from where you were at 16:40" }, { h12: "17 minutes' walk from where you were at 4:40 PM", h24: "17 minutes' walk from where you were at 16:40" }),
+        ),
+        foot(
+          "held-floor-won",
+          "Held, and the floor won.",
+          onBand(band(11, 15, 14), "quick", "walk", at("16:40")),
+          said({ h12: "at least 14 min walk from where you were at 4:40", h24: "at least 14 min walk from where you were at 16:40" }, { h12: "at least 14 minutes' walk from where you were at 4:40 PM", h24: "at least 14 minutes' walk from where you were at 16:40" }),
+        ),
+        foot(
+          "held-morning",
+          "A morning time: `AM` when heard.",
+          onBand(band(4, 9, 7), "usual", "walk", at("08:25", "2026-12-08")),
+          said({ h12: "9 min walk from where you were at 8:25", h24: "9 min walk from where you were at 08:25" }, { h12: "9 minutes' walk from where you were at 8:25 AM", h24: "9 minutes' walk from where you were at 08:25" }),
+        ),
+        foot("drive", "A drive of 9–18.", onBand(band(9, 18, 13), "usual", "drive"), said("18 min drive from here", "18 minutes' drive from here")),
+        foot("drive-quick", "max(13, 14.4 → 15) = 15.", onBand(band(9, 18, 13), "quick", "drive"), said("15 min drive from here at your pace", "15 minutes' drive from here at your pace")),
+        foot("drive-floor-won", "5–15 floor 13 at 80%: 12 is under the floor.", onBand(band(5, 15, 13), "quick", "drive"), said("at least 13 min drive from here", "at least 13 minutes' drive from here")),
+        foot("usual-learned", "The usual time, learned from estimates.", { kind: "usual", minutes: 21, source: "learned", mode: "walk" }, said("Your usual 21 min walk", "Your usual 21 minutes' walk")),
+        foot("usual-learned-drive", "Learned from drives.", { kind: "usual", minutes: 18, source: "learned", mode: "drive" }, said("Your usual 18 min drive", "Your usual 18 minutes' drive")),
+        foot("usual-learned-one-minute", "Singular.", { kind: "usual", minutes: 1, source: "learned", mode: "walk" }, said("Your usual 1 min walk", "Your usual 1 minute's walk")),
+        foot("usual-typed", "A typed time.", { kind: "usual", minutes: 15, source: "typed", mode: null }, said("15 min to the terminal", "15 minutes to the terminal")),
+        foot("usual-default", "The default, unchanged from today.", { kind: "usual", minutes: 10, source: "default", mode: null }, said("10 min to the terminal", "10 minutes to the terminal")),
+        foot("usual-typed-one-minute", "Singular.", { kind: "usual", minutes: 1, source: "typed", mode: null }, said("1 min to the terminal", "1 minute to the terminal")),
+        foot("usual-dock", "Woodstock.", { kind: "usual", minutes: 10, source: "default", mode: null }, said("10 min to the dock", "10 minutes to the dock"), { accessTo: "dock" }),
+        foot("drive-floor", "Beyond the walk table, the drive figure as a floor.", { kind: "driveFloor", minutes: 18 }, said("at least 18 min to the terminal", "at least 18 minutes to the terminal")),
+        foot("drive-floor-dock", "The same in Woodstock.", { kind: "driveFloor", minutes: 18 }, said("at least 18 min to the dock", "at least 18 minutes to the dock"), { accessTo: "dock" }),
+        foot("buffer-on-an-estimate", "A buffer of 5.", onBand(OFFICE), said("21 min walk from here + 5 min early", "21 minutes' walk from here, plus 5 minutes early"), { bufferMinutes: 5 }),
+        foot("buffer-on-a-pace", "After the pace words.", onBand(OFFICE, "quick"), said("17 min walk from here at your pace + 5 min early", "17 minutes' walk from here at your pace, plus 5 minutes early"), { bufferMinutes: 5 }),
+        foot("buffer-on-a-typed-time", "What a migrated `Walk 15 min + 5 min margin` becomes.", { kind: "usual", minutes: 15, source: "typed", mode: null }, said("15 min to the terminal + 5 min early", "15 minutes to the terminal, plus 5 minutes early"), { bufferMinutes: 5 }),
+        foot("buffer-on-learned", "On the learned form.", { kind: "usual", minutes: 21, source: "learned", mode: "walk" }, said("Your usual 21 min walk + 5 min early", "Your usual 21 minutes' walk, plus 5 minutes early"), { bufferMinutes: 5 }),
+        foot("buffer-one-minute", "`1 min early` is heard `1 minute early`.", onBand(OFFICE), said("21 min walk from here + 1 min early", "21 minutes' walk from here, plus 1 minute early"), { bufferMinutes: 1 }),
+        foot(
+          "buffer-on-held",
+          "After the time.",
+          onBand(OFFICE, "usual", "walk", at("16:40")),
+          said({ h12: "21 min walk from where you were at 4:40 + 5 min early", h24: "21 min walk from where you were at 16:40 + 5 min early" }, { h12: "21 minutes' walk from where you were at 4:40 PM, plus 5 minutes early", h24: "21 minutes' walk from where you were at 16:40, plus 5 minutes early" }),
+          { bufferMinutes: 5 },
+        ),
+        foot("buffer-null-is-none", "A settings blob without the key: no buffer segment.", onBand(OFFICE), said("21 min walk from here", "21 minutes' walk from here"), { bufferMinutes: null }),
+        foot("buffer-negative-is-none", "A negative stored value.", { kind: "usual", minutes: 15, source: "typed", mode: null }, said("15 min to the terminal", "15 minutes to the terminal"), { bufferMinutes: -5 }),
+        foot("buffer-above-thirty", "A stored 45 is said as it is.", onBand(OFFICE), said("21 min walk from here + 45 min early", "21 minutes' walk from here, plus 45 minutes early"), { bufferMinutes: 45 }),
+        foot("at-the-terminal", "No travel segment at the gate.", { kind: "atTerminal" }, null),
+        foot("at-the-terminal-with-a-buffer", "And no buffer there either.", { kind: "atTerminal" }, null, { bufferMinutes: 10 }),
+      ],
+    },
+
+    atFrom: {
+      description:
+        "atFrom({ mode, band, atTerminal, from }) → { atFrom, suppressReach }. band is the usable band to FROM or null ({ precise, agrees, loMinutes, reachMinutes }); atTerminal is near/cases.json `atTerminal`'s result for the fix, which is null without a precise grant. atFrom = (band ≠ null AND firm(band) AND ((mode = walk AND band.loMinutes = 0) OR (mode = drive AND band.reachMinutes = 0))) OR atTerminal = from. firm = precise AND agrees: PINNED STRICTER THAN THE SPEC'S `confident` (which today is precise OR agrees), because basis 0 with no leave-by is the least conservative state in the model: two agreeing 150 m fixes whose disc touches the gate are not `at the terminal`. With mode none (Bike, bus or another way) a band never counts; atTerminal still does. suppressReach = atTerminal ≠ null AND atTerminal ≠ from (standing at another terminal while a pick or a trip keeps FROM: no reach classes, and rule 2's non-reach wording).",
+      cases: [
+        { id: "walk-firm-lo-0", note: "A firm walk band that starts at 0.", mode: "walk", band: { precise: true, agrees: true, loMinutes: 0, reachMinutes: 0 }, atTerminal: null, from: F, expect: { atFrom: true, suppressReach: false } },
+        { id: "walk-lo-0-agreeing-but-imprecise", note: "Two agreeing 150 m fixes whose disc touches the gate: confident by today's rule, but not firm, so not at the gate.", mode: "walk", band: { precise: false, agrees: true, loMinutes: 0, reachMinutes: 0 }, atTerminal: null, from: F, expect: { atFrom: false, suppressReach: false } },
+        { id: "walk-lo-0-precise-but-alone", note: "One precise fix with no agreeing previous: not firm. (A ≤ 30 m fix within reach of the gate is at the terminal through atTerminal instead.)", mode: "walk", band: { precise: true, agrees: false, loMinutes: 0, reachMinutes: 0 }, atTerminal: null, from: F, expect: { atFrom: false, suppressReach: false } },
+        { id: "walk-lo-0-neither", note: "Neither precise nor agreeing.", mode: "walk", band: { precise: false, agrees: false, loMinutes: 0, reachMinutes: 0 }, atTerminal: null, from: F, expect: { atFrom: false, suppressReach: false } },
+        { id: "walk-lo-1", note: "lo 1.", mode: "walk", band: { precise: true, agrees: true, loMinutes: 1, reachMinutes: 0 }, atTerminal: null, from: F, expect: { atFrom: false, suppressReach: false } },
+        { id: "drive-reach-0", note: "A drive's lo includes drop-off, so its test is reach 0.", mode: "drive", band: { precise: true, agrees: true, loMinutes: 1, reachMinutes: 0 }, atTerminal: null, from: F, expect: { atFrom: true, suppressReach: false } },
+        { id: "drive-reach-1", note: "reach 1.", mode: "drive", band: { precise: true, agrees: true, loMinutes: 2, reachMinutes: 1 }, atTerminal: null, from: F, expect: { atFrom: false, suppressReach: false } },
+        { id: "another-way-with-a-zero-band", note: "Bike, bus or another way with a firm zero band still passed in: a band never counts for mode none.", mode: "none", band: { precise: true, agrees: true, loMinutes: 0, reachMinutes: 0 }, atTerminal: null, from: F, expect: { atFrom: false, suppressReach: false } },
+        { id: "at-a-254-gate", note: "No band (noRoute at a 254 gate cell), but atTerminal says FROM.", mode: "walk", band: null, atTerminal: F, from: F, expect: { atFrom: true, suppressReach: false } },
+        { id: "at-the-gate-another-way", note: "Bike, bus or another way has no band; atTerminal still answers.", mode: "none", band: null, atTerminal: F, from: F, expect: { atFrom: true, suppressReach: false } },
+        { id: "approximate-grant-is-not-at-the-gate", note: "A 20 m fix on the gate under an approximate or lapsed grant: atTerminal is null (near `approximate-is-null`), and there is no band either.", mode: "walk", band: null, atTerminal: null, from: F, expect: { atFrom: false, suppressReach: false } },
+        { id: "at-another-terminal", note: "Standing at Oakland while a pick shows San Francisco.", mode: "walk", band: { precise: true, agrees: true, loMinutes: 44, reachMinutes: 26 }, atTerminal: "oakland", from: F, expect: { atFrom: false, suppressReach: true } },
+        { id: "nowhere-near", note: "An ordinary band.", mode: "walk", band: { precise: true, agrees: true, loMinutes: 11, reachMinutes: 6 }, atTerminal: null, from: F, expect: { atFrom: false, suppressReach: false } },
+        { id: "no-band-no-terminal", note: "Nothing.", mode: "walk", band: null, atTerminal: null, from: F, expect: { atFrom: false, suppressReach: false } },
+      ],
+    },
+
+    atTerminalText: {
+      description:
+        "atTerminalText({ now, departure, ferry, next, accessTo, timeZone }) → { headline, detail, next, spoken, nextChange }, the answer state `atTerminal`. departure is the primary's effective departure (the first usable sailing today with effectiveDep > now), ferry its scheduled departure (the boat's name), next the sailing after it on the same service date ({ ferry, arrival } with arrival its timetable arrival or null) or null. s = ⌊(departure − now) / 1 s⌋. Headline: s < 60 `Departing now`; under 60 min `Departs in {N} min` with N = ⌊s / 60⌋; under 3 h `Departs in {H} hr {M} min` or `Departs in {H} hr`; from 3 h `Departs at {departure}`. Detail `You're at the {terminal|dock} · {ferry} ferry`. Next `Then {next.ferry} ferry · arrives {arrival}` (`Then {next.ferry} ferry` with no arrival), else `Last boat of the day`. Spoken: the three joined, every time with its day period in 12 h. nextChange: the departure when s < 60; departure − ⌊s / 60⌋ × 60 s + 1 ms under 3 h; departure − 3 h + 1 ms from 3 h (the caller adds the band's expiry when atFrom came from a band). Basis 0, no pace, no buffer, no reach classes; rows show the arrival only (labels `arrivals`).",
+      cases: [
+        gate("here-at-gate", "5:12 at the gate for the 5:20.", { now: at("17:12"), departure: at("17:20"), ferry: at("17:20"), next: NEXT_1805 }, gateText("Departs in 8 min", AT_520, THEN, heardGate("Departs in 8 minutes."), at("17:12:00.001"))),
+        gate("rounds-down", "7 min 30 s left: 7, toward `now`.", { now: at("17:12:30"), departure: at("17:20"), ferry: at("17:20"), next: NEXT_1805 }, gateText("Departs in 7 min", AT_520, THEN, heardGate("Departs in 7 minutes."), at("17:13:00.001"))),
+        gate("one-minute", "Exactly 60 s.", { now: at("17:19"), departure: at("17:20"), ferry: at("17:20"), next: NEXT_1805 }, gateText("Departs in 1 min", AT_520, THEN, heardGate("Departs in 1 minute."), at("17:19:00.001"))),
+        gate("departing-now", "59.999 s: under a minute. The next change is the departure itself.", { now: at("17:19:00.001"), departure: at("17:20"), ferry: at("17:20"), next: NEXT_1805 }, gateText("Departing now", AT_520, THEN, heardGate("Departing now."), at("17:20"))),
+        gate("fifty-nine-minutes", "59 min.", { now: at("16:21"), departure: at("17:20"), ferry: at("17:20"), next: NEXT_1805 }, gateText("Departs in 59 min", AT_520, THEN, heardGate("Departs in 59 minutes."), at("16:21:00.001"))),
+        gate("one-hour", "Exactly 60 min.", { now: at("16:20"), departure: at("17:20"), ferry: at("17:20"), next: NEXT_1805 }, gateText("Departs in 1 hr", AT_520, THEN, heardGate("Departs in 1 hour."), at("16:20:00.001"))),
+        gate("one-hour-five", "65 min.", { now: at("16:15"), departure: at("17:20"), ferry: at("17:20"), next: NEXT_1805 }, gateText("Departs in 1 hr 5 min", AT_520, THEN, heardGate("Departs in 1 hour 5 minutes."), at("16:15:00.001"))),
+        gate("one-hour-one", "61 min.", { now: at("16:19"), departure: at("17:20"), ferry: at("17:20"), next: NEXT_1805 }, gateText("Departs in 1 hr 1 min", AT_520, THEN, heardGate("Departs in 1 hour 1 minute."), at("16:19:00.001"))),
+        gate("two-hours-fifty-nine", "A millisecond under 3 h: 179 min.", { now: at("14:20:00.001"), departure: at("17:20"), ferry: at("17:20"), next: NEXT_1805 }, gateText("Departs in 2 hr 59 min", AT_520, THEN, heardGate("Departs in 2 hours 59 minutes."), at("14:21:00.001"))),
+        gate("three-hours", "From 3 h the time itself. It changes a millisecond later.", { now: at("14:20"), departure: at("17:20"), ferry: at("17:20"), next: NEXT_1805 }, gateText({ h12: "Departs at 5:20", h24: "Departs at 17:20" }, AT_520, THEN, heardGate("Departs at 5:20 PM.", "Departs at 17:20."), at("14:20:00.001"))),
+        gate(
+          "earlier-estimate",
+          "A fresh estimate of 5:17 for the 5:20: the countdown is to 5:17, and the boat keeps its name.",
+          { now: at("17:12"), departure: at("17:17"), ferry: at("17:20"), next: NEXT_1805 },
+          gateText("Departs in 5 min", AT_520, THEN, heardGate("Departs in 5 minutes."), at("17:12:00.001")),
+        ),
+        gate(
+          "last-boat",
+          "Nothing after it on its service date.",
+          { now: at("20:02"), departure: at("20:10"), ferry: at("20:10"), next: null },
+          gateText("Departs in 8 min", { h12: "You're at the terminal · 8:10 ferry", h24: "You're at the terminal · 20:10 ferry" }, "Last boat of the day", { h12: "Departs in 8 minutes. You're at the terminal for the 8:10 PM ferry. Last boat of the day.", h24: "Departs in 8 minutes. You're at the terminal for the 20:10 ferry. Last boat of the day." }, at("20:02:00.001")),
+        ),
+        gate(
+          "next-without-an-arrival",
+          "The next boat has no timetable arrival: the line stops at the ferry.",
+          { now: at("17:12"), departure: at("17:20"), ferry: at("17:20"), next: { ferry: at("18:05"), arrival: null } },
+          gateText("Departs in 8 min", AT_520, { h12: "Then 6:05 ferry", h24: "Then 18:05 ferry" }, { h12: "Departs in 8 minutes. You're at the terminal for the 5:20 PM ferry. Then the 6:05 PM ferry.", h24: "Departs in 8 minutes. You're at the terminal for the 17:20 ferry. Then the 18:05 ferry." }, at("17:12:00.001")),
+        ),
+        gate(
+          "woodstock-dock",
+          "Woodstock, Tuesday 8:40 AM for the 8:48, then the 10:26 (a 7-minute ride).",
+          { now: at("08:40", "2026-12-08"), departure: at("08:48", "2026-12-08"), ferry: at("08:48", "2026-12-08"), next: { ferry: at("10:26", "2026-12-08"), arrival: at("10:33", "2026-12-08") }, accessTo: "dock" },
+          gateText(
+            "Departs in 8 min",
+            { h12: "You're at the dock · 8:48 ferry", h24: "You're at the dock · 08:48 ferry" },
+            { h12: "Then 10:26 ferry · arrives 10:33", h24: "Then 10:26 ferry · arrives 10:33" },
+            { h12: "Departs in 8 minutes. You're at the dock for the 8:48 AM ferry. Then the 10:26 AM ferry arrives at 10:33 AM.", h24: "Departs in 8 minutes. You're at the dock for the 08:48 ferry. Then the 10:26 ferry arrives at 10:33." },
+            at("08:40:00.001", "2026-12-08"),
+          ),
+        ),
+        gate(
+          "terminal-time-zone",
+          "The same instant as here-at-gate, given in New York time: every time is still the terminal's.",
+          { now: "2026-12-07T20:12:00-05:00", departure: at("17:20"), ferry: at("17:20"), next: NEXT_1805 },
+          gateText("Departs in 8 min", AT_520, THEN, heardGate("Departs in 8 minutes."), at("17:12:00.001")),
+        ),
+      ],
+    },
+  };
+}
