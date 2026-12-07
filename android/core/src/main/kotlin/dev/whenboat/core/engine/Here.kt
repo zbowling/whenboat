@@ -133,7 +133,7 @@ data class SheetAccess(
  * the typed answer is near. It only ever moves an alert earlier than the sheet
  * would without location. Pinned by reminders `sheet`.
  */
-@Suppress("LongParameterList") // The spec's sheetAccessMinutes(sailing, plan, here, armed, now), with the board and clock.
+@Suppress("LongParameterList", "ReturnCount") // The spec's inputs with the board and clock; the commute model's own function.
 fun sheetAccessMinutes(
     board: DepartureBoard,
     sailing: Sailing,
@@ -144,6 +144,7 @@ fun sheetAccessMinutes(
     clock: ClockFormat,
 ): SheetAccess {
     val location = HereContext(board, now, plan, here)
+    plan.paced?.let { return pacedSheetAccess(location, sailing, it, armedMinutes, clock) }
     val e = evaluate(sailing, now, plan)
     // The line allowance is part of the default, once: armed minutes already carry whatever the rider kept.
     val base = armedMinutes ?: (plan.accessMinutes + e.lineMinutes)
@@ -167,6 +168,42 @@ fun sheetAccessMinutes(
             demoTableSegment().takeIf { here?.demo?.table == true },
         )
     return SheetAccess(b, caption)
+}
+
+/**
+ * The sheet's default with the commute model (commute-model.md "The reminder
+ * sheet": travel-time.md's rule kept exactly): the armed minutes, else `T`,
+ * raised to a band-based basis above `T` for a sailing today within the
+ * horizon while near. A basis below `T` never lowers it.
+ */
+private fun pacedSheetAccess(
+    location: HereContext,
+    sailing: Sailing,
+    paced: PacedPlan,
+    armedMinutes: Int?,
+    clock: ClockFormat,
+): SheetAccess {
+    val plan = location.plan
+    val now = location.now
+    val e = evaluate(sailing, now, plan)
+    val line = lineMinutes(plan, e.scheduled, paced.drive)
+    val base = armedMinutes ?: (plan.accessMinutes + line)
+    val applies =
+        location.near && paced.fromBand && paced.basis > plan.accessMinutes && location.departsToday(e) &&
+            e.effectiveDeparture <= now.plus(Duration.ofMinutes(TravelTuning.HERE_HORIZON_MINUTES))
+    val b = (paced.basis + line).takeIf { applies }
+    val label = travelWords(paced.travel, plan.accessTo, location.tz, clock)
+    if (b == null || b <= base || label == null) return SheetAccess(base, emptyList())
+    val demo = location.here?.demo
+    return SheetAccess(
+        b,
+        listOfNotNull(
+            FootnoteSegment(FootnoteKind.Here, label.text, label.spoken),
+            attributionSegment(),
+            demoLocationSegment().takeIf { demo?.location == true },
+            demoTableSegment().takeIf { demo?.table == true },
+        ),
+    )
 }
 
 /**
