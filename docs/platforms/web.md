@@ -921,8 +921,10 @@ fields at the terminal's number.
   nothing about the rider. Today it is Alameda Seaplane 12 min parking and
   8 min for the line on weekday departures 6:00–9:30; no other terminal has
   a line. **The bundle goes live with a web deploy and the apps read the
-  table, so this must not deploy before the table is re-shipped** (the
-  spec's merge checklist); until then web and apps would disagree.
+  table, so this must not deploy ahead of the apps' release** (the
+  spec's merge checklist: the table was re-shipped 2026-12-07, and the
+  three platforms go out together); until then web and apps would
+  disagree.
 - **The plan.** `planFor(…, resolveId, planLine)` puts
   `lineFor(from, zone, table's)` on every plan from a terminal with windows
   (the bundled ones, with the loaded table's `planLine` beside them: the
@@ -957,13 +959,13 @@ fields at the terminal's number.
     engine then adds none.
 - **Settings, `From where you are`.** The Drive stepper still starts at
   the loaded table's `parkAndWalkMinutes` (the number the band really
-  uses), so Seaplane shows 12 only once the table is re-shipped. No
+  uses), so Seaplane shows 12 (the table re-shipped 2026-12-07). No
   sentence about the line there, on any platform: the footnote names it.
 - **Not on the web:** a control for the line (none anywhere), and the
   whenboat.com clock, which only browses on the generic minutes.
-- **Until the table is re-shipped** the board's drive *band* at Seaplane
-  still adds the shipped table's 6 min of parking; the line and the commute
-  editor's 12 don't wait for it.
+- **The board's drive *band*** at Seaplane adds the re-shipped table's
+  12 min of parking (it was 6 until 2026-12-07); the line and the commute
+  editor's 12 come from the bundle.
 
 ## Telemetry
 
