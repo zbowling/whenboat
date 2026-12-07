@@ -25,7 +25,7 @@ final class TrackTests: XCTestCase {
     /// pier ahead of the berth. The panel speaks the answer as before.
     func testLeaveSoon() throws {
         let app = launch("16:48:00")
-        let panel = answer(app, "Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.")
+        let panel = answer(app, "Leave in 12 minutes. Leave by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.")
         XCTAssertFalse(panel.label.contains("likely boarding"))
         expectTheTrackIsDecorative(app)
         attach(app, "track-1-leave-soon")
@@ -34,7 +34,7 @@ final class TrackTests: XCTestCase {
     /// 4:59:30 PM, `Leave now`: the boat on the buoy.
     func testLeaveNow() throws {
         let app = launch("16:59:30")
-        _ = answer(app, "Leave now. Leave work by 5:00 PM for the 5:20 PM ferry.")
+        _ = answer(app, "Leave now. Leave by 5:00 PM for the 5:20 PM ferry.")
         attach(app, "track-2-leave-now")
     }
 
@@ -43,7 +43,7 @@ final class TrackTests: XCTestCase {
     /// timetable puts it. It isn't boarding yet, so nothing more is spoken.
     func testTheSwitch() throws {
         let app = launch("17:00:01")
-        let panel = answer(app, "Leave in 44 minutes. Leave work by 5:45 PM for the 6:05 PM ferry.")
+        let panel = answer(app, "Leave in 44 minutes. Leave by 5:45 PM for the 6:05 PM ferry.")
         XCTAssertTrue(panel.label.contains("Past your usual leave time for the 5:20 PM ferry."))
         XCTAssertFalse(panel.label.contains("likely boarding"))
         attach(app, "track-3-switch")
@@ -54,7 +54,7 @@ final class TrackTests: XCTestCase {
     /// notes. The visible label is part of the hidden track, never its own element.
     func testLikelyBoarding() throws {
         let app = launch("17:12:00")
-        let panel = answer(app, "Leave in 33 minutes. Leave work by 5:45 PM for the 6:05 PM ferry.")
+        let panel = answer(app, "Leave in 33 minutes. Leave by 5:45 PM for the 6:05 PM ferry.")
         XCTAssertTrue(
             panel.label.contains("Past your usual leave time for the 5:20 PM ferry. The 5:20 PM ferry is likely boarding."), panel.label)
         expectTheTrackIsDecorative(app)
@@ -74,7 +74,7 @@ final class TrackTests: XCTestCase {
     /// since 5:20:00. The rows already say the 5:20 departed.
     func testDepartedBoatLingers() throws {
         let app = launch("17:21:00")
-        let panel = answer(app, "Leave in 24 minutes. Leave work by 5:45 PM for the 6:05 PM ferry.")
+        let panel = answer(app, "Leave in 24 minutes. Leave by 5:45 PM for the 6:05 PM ferry.")
         XCTAssertFalse(panel.label.contains("5:20"), panel.label)
         XCTAssertFalse(panel.label.contains("boarding"), panel.label)
         expectTheTrackIsDecorative(app)
@@ -84,7 +84,7 @@ final class TrackTests: XCTestCase {
     /// 5:21:45 PM: the same boat with 15 s left, a quarter of its 55 %.
     func testDepartedBoatFades() throws {
         let app = launch("17:21:45")
-        _ = answer(app, "Leave in 23 minutes. Leave work by 5:45 PM for the 6:05 PM ferry.")
+        _ = answer(app, "Leave in 23 minutes. Leave by 5:45 PM for the 6:05 PM ferry.")
         attach(app, "track-9-departed-fading")
     }
 
@@ -94,7 +94,7 @@ final class TrackTests: XCTestCase {
     /// element; the button just above the wave still wins its own taps.
     func testTappingTheBoatAndBuoyChangesNothing() throws {
         let app = launch("16:59:30", still: false)
-        let text = "Leave now. Leave work by 5:00 PM for the 5:20 PM ferry."
+        let text = "Leave now. Leave by 5:00 PM for the 5:20 PM ferry."
         let panel = answer(app, text)
         let remind = app.buttons["Remind me to leave"]
         XCTAssertTrue(remind.waitForExistence(timeout: 5))

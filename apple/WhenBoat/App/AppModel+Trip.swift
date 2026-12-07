@@ -1,0 +1,469 @@
+import Foundation
+import SwiftUI
+import WhenBoatKit
+
+#if canImport(UIKit)
+import UIKit
+#endif
+
+// The commute model in the app (docs/domain/commute-model.md): which trip is
+// on screen (`chooseTrip`, a pick always wins), the first-run ask and its
+// fallback, the trip memory and the decision the widgets and the watch
+// follow. The memory, the pick and whether setup was shown live in the device
+// file (`TripFiles.device`), never in the backed-up settings; the decision in
+// its own file outside backups. Nothing here is sent anywhere but the
+// decision, to the rider's own watch.
+extension AppModel {
+    /// What setup is showing over the main screen, if anything.
+    enum SetupStage: Hashable {
+        case none
+        /// `Where are you leaving from?` with `Use my location`.
+        case ask
+        /// `Finding your terminal…`
+        case finding
+        /// `Where do you catch the boat?` with an optional line above the list.
+        case fallback(FallbackLine?)
+    }
+
+    /// The one line above the fallback list (owner copy, commute-model.md "What each answer does").
+    enum FallbackLine: Hashable {
+        case approximate, noFix, far
+    }
+
+    // MARK: Launch
+
+    /// Once per launch, before the first answer: the migration's seeded
+    /// entries go to the device file, and setup decides whether to ask.
+    func startTrips() {
+        tripDevice = deviceStore.load() ?? TripDevice()
+        if let pending = settings.pendingTripMigration {
+            // Seeds only an empty memory: a blob an older build saved and this one migrated again never doubles them.
+            if tripDevice.trips.isEmpty, let zone = store.manifest?.timeZone {
+                tripDevice.trips = TripMemory.seeded(pending.entries, now: config.clock.now(), timeZone: zone)
+            }
+            if pending.setupShown, tripDevice.setup.askedAt == nil { tripDevice.setup.askedAt = config.clock.now() }
+            if pending.notes.contains(TripSetup.headsUpRetired) {
+                migrationNote = "The quiet heads-up before routine commutes has gone. Leave alerts you set yourself work as before."
+            }
+            saveDevice()
+            settings.pendingTripMigration = nil
+        }
+        #if DEBUG
+        // `-WBSetup ask|fallback`: the first run again, in demo mode too (screenshots and UI tests).
+        // `-WBSetup done`: a rider who answered it already, for this launch only (nothing is saved).
+        if let setup = UserDefaults.standard.string(forKey: "WBSetup") {
+            tripDevice.setup.askedAt = setup == "done" ? tripDevice.setup.askedAt ?? config.clock.now() : nil
+        }
+        #endif
+        if tripDevice.setup.askedAt == nil { setupStage = firstStage() }
+    }
+
+    #if DEBUG
+    /// `-WBWay outbound|inbound` (a companion app): the direction as the
+    /// rider's own tap on the switch, so trips an earlier run left in the
+    /// memory can't choose another (UI tests on a simulator's real data).
+    func applyDebugWay() {
+        guard let pair = config.fixedPair,
+            let way = UserDefaults.standard.string(forKey: "WBWay").flatMap(FixedPair.Way.init(rawValue:))
+        else { return }
+        let route = pair.route(way)
+        pickTrip(TripPair(from: route.from, to: route.to))
+    }
+    #endif
+
+    /// The first screen of a device that hasn't answered the ask.
+    private func firstStage() -> SetupStage {
+        #if DEBUG
+        // `-WBSetup ask|fallback`: the first run in demo mode, for screenshots and UI tests.
+        switch UserDefaults.standard.string(forKey: "WBSetup") {
+        case "ask"?: return .ask
+        case "fallback"?: return .fallback(nil)
+        default: break
+        }
+        #endif
+        if config.demo {
+            // Demo mode has its trip already and never raises a prompt.
+            tripDevice.setup.askedAt = config.clock.now()
+            saveDevice()
+            return .none
+        }
+        guard location.available else {
+            // The Mac has no location in v1: the fallback with no ask, and none for a rider who has a trip already.
+            if settings.seed != nil || config.fixedPair != nil {
+                tripDevice.setup.askedAt = config.clock.now()
+                saveDevice()
+                return .none
+            }
+            return .fallback(nil)
+        }
+        return .ask
+    }
+
+    func saveDevice() { deviceStore.save(tripDevice) }
+
+    /// After Reset: the first run again (demo mode keeps its trip and never asks).
+    func resetStage() -> SetupStage { firstStage() }
+
+    // MARK: Which trip
+
+    /// The wish AND the OS grant: what `Use my location` shows.
+    var locationOn: Bool {
+        TripChooser.setupState(useLocation: settings.useLocation, askedAt: tripDevice.setup.askedAt, granted: location.granted).locationOn
+            && location.available
+    }
+
+    /// The catalog and each pair's days, rebuilt when the timetable or the day changes.
+    func tripScene() -> TripScene? {
+        let key = TripScene.key(store: store, now: now)
+        if let cached = sceneCache, cached.key == key { return cached.scene }
+        guard let key, let scene = TripScene.make(store: store, now: now, only: config.fixedPair) else { return nil }
+        sceneCache = (key, scene)
+        return scene
+    }
+
+    private func chooserInput(_ scene: TripScene, located: Located?) -> TripChooser.Input {
+        TripChooser.Input(
+            catalog: scene.catalog, boards: scene.boards, timeZone: scene.timeZone, now: now, trip: nil, pick: tripDevice.pick,
+            located: located, memory: tripDevice.trips, seed: settings.seed)
+    }
+
+    /// The pair shown before anything is known: the saved browse pair (Woodstock: Towards Oakland).
+    private var fallbackPair: TripPair {
+        if let pair = config.fixedPair {
+            let r = pair.route(pair.way(in: settings))
+            return TripPair(from: r.from, to: r.to)
+        }
+        return TripPair(from: settings.browseRoute.from, to: settings.browseRoute.to)
+    }
+
+    /// The main screen's state. Order on each recompute (and so on each fix):
+    /// `nearHold`'s terminal → the visit's trip (`TripVisit`: `settlePick`
+    /// and `chooseTrip`, run again only on a show, a located terminal, a
+    /// pick, the memory, the seed or new data, never on a clock tick) → the
+    /// board → the estimate to FROM and its hold → the answer.
+    func tripState() -> ClockState? {
+        location.setEnabled(settings.useLocation && tripDevice.setup.askedAt != nil)
+        guard let scene = tripScene() else { return nil }
+        let on = locationOn
+        let outcome = tripVisit.choose(
+            chooserInput(scene, located: on ? location.located : nil), data: TripScene.dataKey(store: store), locationOn: on,
+            visible: !visibleSurfaces.isEmpty)
+        // The stored pick, settled and renewed: a lapsed one is erased, where the rider was is filled in once known.
+        if outcome.pick != tripDevice.pick {
+            tripDevice.pick = outcome.pick
+            saveDevice()
+        }
+        let choice = outcome.choice
+        let shownTransient = transientRoute.map { TripPair(from: $0.from, to: $0.to) }
+        let pair = shownTransient ?? choice.pair ?? fallbackPair
+        let usual = settings.usualTime(terminal: pair.from, memory: tripDevice.trips, locationOn: on, catalog: store.terminals)
+        let caption = shownTransient == nil ? choice.shownCaption : .none
+        // No `nextChange`: the trip on screen never turns with the clock while it shows.
+        guard
+            var state = ClockState.make(
+                settings: settings, store: store, now: now,
+                leg: TripLeg(at: now, from: pair.from, to: pair.to, minutes: usual.minutes, mode: usual.mode), usual: usual,
+                caption: caption, accessTo: config.fixedPair == nil ? .terminal : .dock)
+                ?? TripSurface.fallback(
+                    settings: settings, store: store, now: now, deviceTimeZone: TimeZone.current.identifier, only: config.fixedPair)
+        else { return nil }
+        state.choice = shownTransient == nil ? choice : nil
+        // A pair whose boats leave from other gates than the travel table holds has no estimate.
+        var applies = true
+        if let a = store.terminal(state.from.id), let b = store.terminal(state.to.id) {
+            applies = BoardBuilder.locationApplies(.init(a), .init(b))
+        }
+        var found: TripHere?
+        if on, applies {
+            found = location.tripHere(
+                from: state.from.id, to: state.to.id, usualMinutes: usual.minutes, settings: settings,
+                near: Engine.near(board: state.board, now: now, plan: state.plan), now: now)
+        }
+        tripHere = found
+        announce(outcome.announcement)
+        watchLook(state)
+        return state.tripLocated(found, now: now)
+    }
+
+    /// One polite announcement when location changed the trip within a
+    /// visit (`TripVisit`); never for a rider's own pick, a new visit or a
+    /// clock rule, and never over a transient pair or setup.
+    private func announce(_ words: String?) {
+        guard let words, transientRoute == nil, setupStage == .none else { return }
+        #if canImport(UIKit)
+        // Polite: it waits for speech in progress, and focus stays where it was.
+        var text = AttributedString(words)
+        text.accessibilitySpeechAnnouncementPriority = .default
+        AccessibilityNotification.Announcement(text).post()
+        #endif
+        lastAnnouncement = words
+    }
+
+    // MARK: Looks and memory
+
+    /// A look is recorded when the main screen has shown one trip for 10
+    /// seconds, or at once when the rider acts on it.
+    private func watchLook(_ state: ClockState) {
+        let pair = TripPair(from: state.from.id, to: state.to.id)
+        guard pair != watchedPair else { return }
+        watchedPair = pair
+        lookTimer?.cancel()
+        guard mainVisible, transientRoute == nil, setupStage == .none else {
+            watchedPair = nil
+            return
+        }
+        lookTimer = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(TripLookDelay.seconds))
+            guard !Task.isCancelled else { return }
+            self?.recordLook()
+        }
+    }
+
+    /// The main view came or went: a look needs the screen.
+    func tripVisible(_ visible: Bool) {
+        mainVisible = visible
+        if !visible {
+            lookTimer?.cancel()
+            watchedPair = nil
+            visitSlot = nil
+        } else {
+            recompute()
+        }
+    }
+
+    /// Records the trip on screen as looked at (never a transient pair, and
+    /// never while setup covers the screen), then rebuilds the decision.
+    func recordLook(picked: TripLook? = nil) {
+        guard let state, let zone = store.manifest?.timeZone, transientRoute == nil, setupStage == .none else { return }
+        let located = locationOn ? location.located : nil
+        var look =
+            picked
+            ?? TripLook(
+                near: located?.terminal ?? located?.candidates.first, from: state.from.id, to: state.to.id, picked: false,
+                guessed: state.choice?.guessed ?? false)
+        guard look.from == state.from.id, look.to == state.to.id else { return }
+        look.boatAt = state.answer.primary?.departure
+        look.est = tripHere?.est
+        if look.picked { look.replaces = visitSlot }
+        tripDevice.trips = TripMemory.record(tripDevice.trips, look: look, now: config.clock.now(), timeZone: zone)
+        if !look.picked { visitSlot = TripLook.Slot(near: look.near, from: look.from, to: look.to) }
+        saveDevice()
+        writeDecision()
+        // The usual time may have learned from this look.
+        recompute()
+    }
+
+    /// The rider acted on the trip (an alert, the timetable): the look counts at once.
+    func actedOnTrip() {
+        lookTimer?.cancel()
+        recordLook()
+    }
+
+    /// An alert the rider set for the trip on screen is a look that counts
+    /// as a pick: in the memory only (it never becomes the stored pick).
+    func alertSetForTrip(_ shown: ClockState) {
+        guard let state, transientRoute == nil, state.from.id == shown.from.id, state.to.id == shown.to.id else { return }
+        lookTimer?.cancel()
+        let located = locationOn ? location.located : nil
+        recordLook(
+            picked: TripLook(
+                near: located?.terminal ?? located?.candidates.first, from: state.from.id, to: state.to.id, picked: true, guessed: false))
+    }
+
+    /// `Forget my trips`: the memory, the pick and the decision, on the watch too.
+    func forgetTrips() {
+        tripDevice.trips = TripMemory.forgotten
+        tripDevice.pick = nil
+        saveDevice()
+        visitSlot = nil
+        decisionStore.remove()
+        writeDecision()
+        recompute()
+    }
+
+    // MARK: Picks
+
+    /// A flip, a pick in the sheet or Woodstock's switch: it wins at once,
+    /// shows `YOUR CHOICE` and is remembered. `nil` is `Closest to me`: back
+    /// to automatic.
+    func pickTrip(_ pair: TripPair?) {
+        transientRoute = nil
+        guard let scene = tripScene() else { return }
+        let located = locationOn ? location.located : nil
+        let picked = TripChooser.pick(chooserInput(scene, located: located), choice: pair)
+        tripDevice.pick = picked.pick
+        saveDevice()
+        watchedPair = pair
+        lookTimer?.cancel()
+        recompute()
+        if let look = picked.look {
+            recordLook(picked: look)
+        } else {
+            writeDecision()
+        }
+    }
+
+    /// `Closest to me` in the picker: back to automatic, and a tap may ask
+    /// for location again (a lapsed Allow Once). After Don't Allow the OS
+    /// never asks again, so the tap opens the app's page in the Settings app,
+    /// as Settings' `Open Settings` does, and the stored wish stays as it was.
+    func closestToMe() {
+        pickTrip(nil)
+        #if os(iOS)
+        guard !locationOn, location.available else { return }
+        if location.refused {
+            if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+        } else {
+            setUseLocation(true)
+        }
+        #endif
+    }
+
+    /// A pick another process left (the widget's flip, Switch Direction): made in the app, where the memory lives.
+    func takePendingPick() {
+        let file = TripFiles.pendingPick(appGroup: config.appGroup, demo: config.demo)
+        guard let pending = file.load() else { return }
+        file.remove()
+        pickTrip(pending)
+    }
+
+    // MARK: The decision
+
+    /// Rebuilds what the widgets, the intents and the watch follow:
+    /// `chooseTrip` with no located terminal now and at each next change,
+    /// with the usual time to each FROM (never a live estimate).
+    func writeDecision() {
+        guard let scene = tripScene() else { return }
+        let settings = settings
+        let memory = tripDevice.trips
+        let on = locationOn
+        let catalog = store.terminals
+        let decision = TripChooser.decision(
+            .init(
+                scene: scene, now: config.clock.now(), pick: tripDevice.pick, memory: memory, seed: settings.seed,
+                usual: { settings.usualTime(terminal: $0, memory: memory, locationOn: on, catalog: catalog) }))
+        guard decision.timeline != lastDecision?.timeline || !decisionStore.exists else { return }
+        lastDecision = decision
+        decisionStore.save(decision)
+        reloadWidgets()
+        #if os(iOS) && !WOODSTOCK
+        // The decision, never the memory, to the rider's own watch. Demo mode never reaches it.
+        if !config.demo { WatchBridge.shared.push(decision: decision) }
+        #endif
+    }
+
+    // MARK: Setup
+
+    /// `Use my location`: the only thing in setup that can raise the OS prompt.
+    func setupUseLocation() {
+        tripDevice.setup.askedAt = config.clock.now()
+        saveDevice()
+        setupStage = .finding
+        settings.useLocation = true
+        location.setEnabled(true)
+        Task {
+            await location.turnedOn()
+            location.show()
+            resolveFinding()
+            // Never wait on a fix for ever: 15 s with no fix at all, 55 s for a confirming one (`FindingWait`).
+            let first = FindingWait.firstFixSeconds
+            try? await Task.sleep(for: .seconds(first))
+            if setupStage == .finding, FindingWait.givesUp(elapsed: first, hasFix: location.hasFix) { return finishFinding(.noFix) }
+            try? await Task.sleep(for: .seconds(FindingWait.maxSeconds - first))
+            if setupStage == .finding { finishFinding(.noFix) }
+        }
+    }
+
+    /// `Pick a terminal myself` (Woodstock: `I'll pick`): never a prompt, and
+    /// a restored wish is turned off so the switch and the stored wish agree.
+    func setupPickMyself() {
+        tripDevice.setup.askedAt = config.clock.now()
+        saveDevice()
+        if settings.useLocation { settings.useLocation = false }
+        setupStage = settings.seed == nil && config.fixedPair == nil ? .fallback(nil) : .none
+        recompute()
+    }
+
+    /// While `Finding your terminal…` shows: the main screen once a terminal
+    /// is found, else the fallback with its one line (none for a refusal).
+    func resolveFinding() {
+        guard setupStage == .finding else { return }
+        switch location.findOutcome {
+        case .pending: return
+        case .found: finishFinding(nil)
+        case .denied:
+            // Don't Allow: the wish goes off with it, with no comment about the refusal.
+            if settings.useLocation { settings.useLocation = false }
+            finishFinding(nil, found: false)
+        case .approximate: finishFinding(.approximate)
+        case .noFix: finishFinding(.noFix)
+        case .far: finishFinding(.far)
+        }
+    }
+
+    private func finishFinding(_ line: FallbackLine?, found: Bool? = nil) {
+        let located = found ?? (line == nil)
+        // A rider who has a trip already (a restore, a migrated commute) and a companion app need no list.
+        setupStage = located || settings.seed != nil || config.fixedPair != nil ? .none : .fallback(line)
+        recompute()
+    }
+
+    /// One tap in the fallback list: the terminal, with its likely destination filled in.
+    func setupChoose(terminal: String) {
+        guard let scene = tripScene(),
+            let to = TripChooser.defaultDestination(
+                catalog: scene.catalog, boards: scene.boards, terminal: terminal, now: now, timeZone: scene.timeZone)
+        else { return }
+        if tripDevice.setup.askedAt == nil {
+            tripDevice.setup.askedAt = config.clock.now()
+            saveDevice()
+        }
+        settings.seed = TripPair(from: terminal, to: to)
+        setupStage = .none
+        recompute()
+        writeDecision()
+    }
+
+    // MARK: Settings
+
+    /// `Use my location`: turning it on is a rider tap, so it may raise the
+    /// OS prompt (When In Use); off keeps the memory.
+    func setUseLocation(_ on: Bool) {
+        if tripDevice.setup.askedAt == nil {
+            tripDevice.setup.askedAt = config.clock.now()
+            saveDevice()
+        }
+        settings.useLocation = on
+        location.setEnabled(on)
+        if on {
+            Task {
+                await location.turnedOn()
+                if mainVisible { location.show() }
+            }
+        }
+        recompute()
+    }
+
+    /// `Not walking?`: the rider's word on how they get there, asked once.
+    func answerGettingThere(_ way: GettingThere) {
+        var s = settings
+        s.gettingThere = way.rawValue
+        s.gettingThereAsked = true
+        settings = s
+    }
+
+    /// `Time to the terminal`: the rider's own minutes for one terminal.
+    func setTypedMinutes(_ minutes: Int, terminal: String) {
+        var time = settings.terminals[terminal] ?? TerminalTime()
+        time.typedMinutes = minutes
+        settings.terminals[terminal] = time
+    }
+
+    /// The trips the memory holds, newest first, for `Trips WhenBoat remembers`.
+    var rememberedTrips: [TripEntry] { tripDevice.trips.reversed() }
+}
+
+enum TripLookDelay {
+    /// A trip that flashed by and was corrected teaches nothing.
+    static let seconds = 10
+}

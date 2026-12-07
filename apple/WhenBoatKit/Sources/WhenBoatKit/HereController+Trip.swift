@@ -1,0 +1,248 @@
+import Foundation
+
+// The commute model in the location controller (docs/domain/commute-model.md):
+// the closest terminal, the estimate to the trip's FROM and its hold. In
+// memory only, like the fix they come from.
+
+/// What the fix in hand says about the trip on screen. In memory only.
+public struct TripHere: Hashable, Sendable, LocationRedacted {
+    public static let redactedName = "TripHere"
+    /// The older engine input, kept for the reach classes and the demo markers.
+    public var here: Here?
+    public var mode: TravelMode?
+    public var held: PaceHold?
+    public var hereBand: PaceBand?
+    public var driveFloor: PaceMinutes?
+    public var atFrom: Bool
+    public var suppressReach: Bool
+    /// Offer `Not walking?`.
+    public var askMode: Bool
+    /// What a look records (`Pace.lookEstimate`).
+    public var est: TripEstimate?
+    /// When the fix that put the rider at a gate (`atTerminal`) goes stale,
+    /// so the answer is worked out again then; nil when no gate says so.
+    public var gateUntil: Date?
+
+    public init(
+        here: Here?, mode: TravelMode?, held: PaceHold?, hereBand: PaceBand?, driveFloor: PaceMinutes?, atFrom: Bool,
+        suppressReach: Bool, askMode: Bool, est: TripEstimate?, gateUntil: Date? = nil
+    ) {
+        self.here = here; self.mode = mode; self.held = held; self.hereBand = hereBand; self.driveFloor = driveFloor
+        self.atFrom = atFrom; self.suppressReach = suppressReach; self.askMode = askMode; self.est = est; self.gateUntil = gateUntil
+    }
+}
+
+/// How finding the rider's terminal went, for setup.
+public enum FindOutcome: Hashable, Sendable { case pending, found, denied, approximate, noFix, far }
+
+/// How long `Finding your terminal…` waits (commute-model.md "What each
+/// answer does"): with no fix at all after 15 s, `Couldn't find you just
+/// now`. A fix in hand may wait for its confirming fix 20 s later between
+/// close terminals, and nothing waits past `maxSeconds`.
+public enum FindingWait {
+    /// The first fix's own limit, counted from the OS's answer.
+    public static let firstFixSeconds = 15
+    /// A first fix (15 s), a confirming fix 20 s later (15 s more), and a little.
+    public static let maxSeconds = 55
+
+    /// Whether to stop waiting `elapsed` seconds after the OS answered.
+    public static func givesUp(elapsed: Int, hasFix: Bool) -> Bool {
+        elapsed >= maxSeconds || (elapsed >= firstFixSeconds && !hasFix)
+    }
+}
+
+extension HereController {
+    static let maxConfirms = 2
+
+    /// `NearHold.located`: the closest terminal as held, or nil.
+    public var located: Located? {
+        guard available, enabled, permission == .granted(precise: true) else { return nil }
+        return NearHold.located(nearHold)
+    }
+
+    /// Whether any fix has landed since the switch went on (`FindingWait`).
+    public var hasFix: Bool { fix != nil || nearHold?.challenger != nil || NearHold.located(nearHold) != nil }
+
+    /// The OS refuses location (Don't Allow, restricted, or Location
+    /// Services off), read afresh: with the switch off `permission` isn't kept.
+    public var refused: Bool { provider?.permission == .denied }
+
+    /// The OS grant, whatever the switch says.
+    public var granted: Bool {
+        if case .granted = permission { return true }
+        return false
+    }
+
+    public var findOutcome: FindOutcome {
+        guard available, enabled else { return .denied }
+        if asking { return .pending }
+        switch permission {
+        case .denied, .notDetermined: return .denied
+        case .granted(precise: false): return .approximate
+        case .granted(precise: true): break
+        }
+        if NearHold.located(nearHold) != nil { return .found }
+        if pending || confirming { return .pending }
+        if failed { return .noFix }
+        guard fix != nil else { return visible ? .pending : .noFix }
+        // A long way only when a fix said so; one that settled nothing (a
+        // close pair still waiting for its second fix, on the water, a
+        // rough or stale reading) is "couldn't find you", never "far".
+        if nearHold?.challenger != nil { return .noFix }
+        switch lastNearest?.off {
+        case .far?, .outOfArea?: return .far
+        default: return .noFix
+        }
+    }
+
+    /// The band to the terminal in hand in a mode, or why none (`Travel.band`).
+    var needsConfirm: Bool {
+        if let h = nearHold, h.challenger != nil { return true }
+        guard let fix, fix.accuracyMeters <= TravelConstants.preciseAccuracyMeters, let route, let table = currentTable() else {
+            return false
+        }
+        let key = LookupKey(terminal: route.terminal, mode: route.mode, parking: route.parking)
+        guard let e = lookups[key], e.fix == fix, let band = e.result.band, table.terminals[route.terminal] != nil else { return false }
+        return !Self.agrees(band, previous: e.previous)
+    }
+
+    static func agrees(_ band: TravelBand, previous: TravelBand?) -> Bool {
+        previous.map {
+            WBTime.millis($0.observedAt) <= WBTime.millis(band.observedAt) - Int64(TravelConstants.agreeOlderSeconds) * 1000
+                && abs($0.reachMinutes - band.reachMinutes) <= TravelConstants.agreeReachMinutes
+        } ?? false
+    }
+
+    /// Order on each fix: `nearestTerminal` → `nearHold` (then the model
+    /// settles the pick, chooses the trip and asks `tripHere`).
+    func locate(_ fix: HereFix) {
+        let table = currentTable()
+        let now = clock.now()
+        let nearest: Nearest
+        if let pair = onlyBetween {
+            let end = Travel.nearerEnd(table: table, a: pair.a, b: pair.b, fix: fix, grant: .precise, now: now)
+            nearest = Nearest(
+                terminal: end.end, candidates: end.end.map { [$0] } ?? [], via: end.via, off: end.off, close: end.close,
+                precise: end.precise, observedAt: min(fix.observedAt, now), demo: end.demo)
+        } else {
+            nearest = Travel.nearestTerminal(table: table, fix: fix, grant: .precise, now: now)
+        }
+        lastNearest = nearest
+        nearHold = NearHold.next(nearHold, .fix(nearest))
+        atTerminalId = Travel.atTerminal(table: table, fix: fix, grant: .precise, now: now)
+    }
+
+    func paceBand(_ entry: LookupEntry, _ band: TravelBand, mode: TravelMode, terminal: TravelTerminal) -> PaceBand {
+        PaceBand(
+            loMinutes: band.loMinutes, hiMinutes: band.hiMinutes, reachMinutes: band.reachMinutes,
+            floorMinutes: Pace.bandFloor(
+                mode: mode, loMinutes: band.loMinutes, hiMinutes: band.hiMinutes, reachMinutes: band.reachMinutes,
+                crossingDelayMinutes: terminal.crossingDelayMinutes, approachDelayMinutes: terminal.approachDelayMinutes,
+                parkingMinutes: mode == .drive ? terminal.parkAndWalkMinutes : nil),
+            precise: entry.fix.accuracyMeters <= TravelConstants.preciseAccuracyMeters,
+            agrees: Self.agrees(band, previous: entry.previous), observedAt: band.observedAt)
+    }
+
+    /// The estimate for the trip on screen: `travelBand` to FROM in the way
+    /// of getting there `chooseMode` picks, the pace hold, and whether the
+    /// rider is at the terminal. Nil when location isn't in use. Idempotent
+    /// between fixes. `near` is `Engine.near` for the trip's board and plan.
+    public func tripHere(from: String, to: String, usualMinutes t: Int, settings: UserSettings, near: Bool, now: Date) -> TripHere? {
+        guard available, enabled, permission == .granted(precise: true) else {
+            follow(nil)
+            return nil
+        }
+        let own = settings.terminals[from]?.ownTime == true
+        let setting = own ? GettingThere.other.rawValue : settings.gettingThere
+        let demo = TravelDemo(table: table?.synthetic == true, location: provider?.injected == true)
+        func none(_ reason: TravelOffReason) -> TripHere {
+            TripHere(
+                here: Here(mode: .walk, status: pending ? .pending : .off, offReason: pending ? nil : reason, demo: demo), mode: nil,
+                held: nil, hereBand: nil, driveFloor: nil, atFrom: false, suppressReach: false, askMode: false, est: nil)
+        }
+        guard let table = currentTable(), let terminal = table.terminals[from] else {
+            follow(nil)
+            return none(.noTable)
+        }
+        guard let fix else {
+            follow(Route(terminal: from, mode: .walk, parking: nil))
+            return none(.noFix)
+        }
+        func find(_ mode: TravelMode) -> (band: TravelBand, pace: PaceBand)? {
+            guard setting != GettingThere.other.rawValue,
+                let band = lookup(table, terminal: from, mode: mode, parking: nil, fix: fix, now: now).band,
+                let entry = lookups[LookupKey(terminal: from, mode: mode, parking: nil)]
+            else { return nil }
+            return (band, paceBand(entry, band, mode: mode, terminal: terminal))
+        }
+        let walk = find(.walk)
+        let drive = find(.drive)
+        let choice = Pace.chooseMode(
+            setting: setting, walkHiMinutes: walk?.band.hiMinutes, driveHiMinutes: drive?.band.hiMinutes,
+            gettingThereAsked: settings.gettingThereAsked)
+        let used = choice.mode == .walk ? walk : choice.mode == .drive ? drive : nil
+        follow(Route(terminal: from, mode: choice.mode ?? .walk, parking: nil))
+        // The gate is read at `now`, never kept from the fix's moment: a
+        // rider who walked away and reopened the app where no fix arrives is
+        // never still "at the terminal" once that fix is stale (120 s).
+        let gate = Travel.atTerminal(table: table, fix: fix, grant: .precise, now: now)
+        atTerminalId = gate
+        let at = Pace.atFrom(mode: choice.mode, band: used?.pace, atTerminal: gate, from: from)
+        let gateUntil = gate.map { _ in fix.observedAt.addingTimeInterval(Double(NearConstants.maxAgeSeconds) + 0.001) }
+        if let mode = choice.mode {
+            let key = PaceHoldKey(terminal: from, mode: mode, usualMinutes: t, pace: settings.pace)
+            paceHold = PaceHold.next(paceHold, .fix(key: key, near: near, band: used?.pace))
+        }
+        let beyond = GettingThere(setting: setting) == .walk && walk == nil ? drive?.pace.minutes : nil
+        var here: Here
+        if let mode = choice.mode, let used {
+            let other = lookup(table, terminal: to, mode: mode, parking: nil, fix: fix, now: now).band
+            here = Here(mode: mode, status: .band, band: used.band, other: other, demo: demo)
+        } else {
+            let reason = lookup(table, terminal: from, mode: choice.mode ?? .walk, parking: nil, fix: fix, now: now).offReason
+            here = Here(mode: choice.mode ?? .walk, status: .off, offReason: reason ?? .notEstimated, demo: demo)
+        }
+        if setting == GettingThere.other.rawValue { here.offReason = .notEstimated }
+        return TripHere(
+            here: here, mode: choice.mode, held: choice.mode == nil ? nil : paceHold, hereBand: used?.pace, driveFloor: beyond,
+            atFrom: at.atFrom, suppressReach: at.suppressReach, askMode: choice.askMode,
+            est: Pace.lookEstimate(atFrom: at.atFrom, mode: choice.mode, band: used?.pace.minutes), gateUntil: gateUntil)
+    }
+}
+
+extension HereController: CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
+    nonisolated public var description: String { "HereController(redacted)" }
+    nonisolated public var debugDescription: String { description }
+    nonisolated public var customMirror: Mirror { Mirror(self, children: [], displayStyle: .class) }
+}
+
+extension TravelMode {
+    /// The commute window's way of getting there with this name.
+    public var accessMode: AccessMode { self == .walk ? .walk : .drive }
+}
+
+extension Engine {
+    /// `near` (travel-time.md "Near departure"): the typed answer's boat
+    /// departs today and within the 90 min horizon. A from-here basis, and a
+    /// new or raised hold, apply only then.
+    public static func near(board: DepartureBoard, now: Date, plan: Plan) -> Bool {
+        Context(board: board, now: now, plan: plan, here: Here(mode: .walk, status: .pending), style: .h24).near
+    }
+}
+
+extension ClockState {
+    /// This state with the main screen's in-memory location state (`here`):
+    /// the answer, its next change and the rows. Only the iPhone and iPad
+    /// app's main screen calls it. Every other surface (widgets, complications,
+    /// the watch, the Mac menu bar, App Intents, Siri, Shortcuts, the Live
+    /// Activity) plans from settings with typed minutes through `make`, which
+    /// takes no `here`.
+    public func located(_ here: Here?, now: Date, deviceTimeZone: String = TimeZone.current.identifier) -> Self {
+        guard let here else { return self }
+        var s = self
+        s.here = here
+        s.answer = Engine.answer(board: board, now: now, plan: plan, here: here, deviceTimeZone: deviceTimeZone, style: style)
+        s.nextChange = Engine.nextTextChange(s.answer, now: now)
+        return s
+    }
+}

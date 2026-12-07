@@ -65,13 +65,13 @@ struct LeaveProvider: TimelineProvider {
     /// Precomputes one entry per change of what a widget shows, from local
     /// data: the answer's sailing or state passing, terminal-local midnight
     /// ("today" moves and "No more boats today" becomes the first morning
-    /// boat), the commute's direction change, a listed row's boat leaving,
+    /// boat), the decision's next leg, a listed row's boat leaving,
     /// and a fresh estimate going stale.
     func entries(now: Date, limit: Int) -> Plan {
         let defaults = appGroup.flatMap(UserDefaults.init(suiteName:)) ?? .standard
-        var settings = SettingsStore(defaults: defaults).load()
-        // Woodstock: the direction last chosen in the app (Towards Oakland before any).
-        if let pair = Self.fixedPair { settings = pair.shape(settings) }
+        let settings = SettingsStore(defaults: defaults).load()
+        // The trip the app would show (its decision file, outside backups); never the trip memory.
+        let decision = TripFiles.decision(appGroup: appGroup).load()
         let store = SnapshotStore.shared(appGroup: appGroup)
         // Added before the app was ever opened: install the timetable that ships
         // in the app (found from the extension), as the app does on launch.
@@ -82,7 +82,7 @@ struct LeaveProvider: TimelineProvider {
         var lastKey: String?
         while out.count < limit {
             // Woodstock: only the shuttle, never the catalog's first route when it lacks a dock (`only`).
-            guard let s = ClockState.make(settings: settings, store: store, now: t, only: Self.fixedPair) else {
+            guard let s = TripSurface.state(settings: settings, store: store, decision: decision, now: t, only: Self.fixedPair) else {
                 if out.isEmpty {
                     // When the timetable can't be read (or, in Woodstock, lacks the
                     // shuttle): the app's own empty state.
@@ -97,7 +97,7 @@ struct LeaveProvider: TimelineProvider {
             if key != lastKey { out.append(LeaveEntry(date: t, state: s, message: nil, armed: armed)); lastKey = key }
             var next = WBTime.nextMidnight(after: t, s.board.timeZone)
             if let p = s.answer.primary, p.leaveBy.addingTimeInterval(1) < next { next = p.leaveBy.addingTimeInterval(1) }
-            if let d = s.direction?.nextAutoChange, d < next { next = d }
+            if let d = s.tripNextChange, d > t, d < next { next = d }
             for r in rows {
                 let gone = Engine.evaluate(r.sailing, now: t, plan: s.plan).retainUntil
                 if gone > t, gone < next { next = gone }
@@ -134,14 +134,12 @@ struct LeaveProvider: TimelineProvider {
             let now = DemoData.waterShuttleInstant
             DemoData.install(into: store, now: now, network: .waterShuttle)
             let s = DemoData.waterShuttleSettings(UserSettings())
-            return LeaveEntry(date: now, state: ClockState.make(settings: s, store: store, now: now), message: nil)
+            return LeaveEntry(date: now, state: TripSurface.demoState(settings: s, store: store, now: now, only: fixedPair), message: nil)
         }
         DemoData.install(into: store, now: DemoData.screenshotInstant)
-        var s = UserSettings()
-        s.commutes = [DemoData.commute]
-        s.defaultCommuteId = DemoData.commute.id
+        let s = DemoData.tripSettings(UserSettings())
         return LeaveEntry(
-            date: DemoData.screenshotInstant, state: ClockState.make(settings: s, store: store, now: DemoData.screenshotInstant),
+            date: DemoData.screenshotInstant, state: TripSurface.demoState(settings: s, store: store, now: DemoData.screenshotInstant),
             message: nil)
     }
 }

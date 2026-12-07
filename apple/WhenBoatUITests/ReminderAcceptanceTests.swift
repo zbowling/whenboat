@@ -394,31 +394,63 @@ final class AdvisoryBannerTests: XCTestCase {
     }
 }
 
-/// Commute setup blocks saving until `validateCommute` has nothing to say, and
-/// shows its messages (pinned by service/fixtures/direction/cases.json).
+/// The first run (commute-model.md "Setup"): one ask, nothing else on
+/// screen to act on, and `Pick a terminal myself` leads to the list; a pick
+/// is the trip, at the default 10 minutes.
 @MainActor
-final class CommuteSetupTests: XCTestCase {
-    func testSavingIsBlockedUntilTheCommuteIsValid() throws {
+final class TripSetupTests: XCTestCase {
+    func testTheAskThenPickingATerminal() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-WBDemo", "YES", "-WBFixedNow", "2026-12-07T16:48:00-08:00", "-WBClock", "h12", "-WBOpen", "setup"]
+        app.launchArguments = [
+            "-WBDemo", "YES", "-WBDemoFresh", "YES", "-WBFixedNow", "2026-12-07T16:48:00-08:00", "-WBClock", "h12", "-WBSetup", "ask",
+        ]
         app.launch()
-        for day in ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"] {
-            let toggle = app.switches[day].exists ? app.switches[day] : app.buttons[day]
-            XCTAssertTrue(toggle.waitForExistence(timeout: 8), "\(day) toggle")
-            toggle.tap()
-        }
-        let save = app.buttons["Save commute"]
-        for _ in 0..<6 where !save.exists { app.swipeUp() }
-        XCTAssertTrue(save.waitForExistence(timeout: 4), "save button")
-        XCTAssertFalse(save.isEnabled, "saving is blocked")
-        app.swipeUp()  // the messages sit under the button
+        XCTAssertTrue(app.staticTexts["Where are you leaving from?"].waitForExistence(timeout: 10), "the ask")
+        XCTAssertTrue(app.buttons["setup-use-location"].exists)
+        XCTAssertFalse(app.buttons["Remind me to leave"].exists, "the screen underneath is out of reach")
+        attach(app, "setup-ask")
+        app.buttons["setup-pick-myself"].tap()
+        XCTAssertTrue(app.staticTexts["Where do you catch the boat?"].waitForExistence(timeout: 5), "the list")
+        attach(app, "setup-pick-a-terminal")
+        app.buttons["setup-terminal-oakland"].tap()
+        let from = app.buttons.matching(identifier: "route-from").matching(NSPredicate(format: "label CONTAINS %@", "Oakland Ferry Terminal"))
+        XCTAssertTrue(from.firstMatch.waitForExistence(timeout: 10), "the pick is where the trip leaves from")
+        XCTAssertFalse(app.buttons["setup-use-location"].exists, "setup is over")
+        let note = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "10 minutes to the terminal")).firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: 5), "the default time, as the engine's footnote")
+        attach(app, "setup-picked")
+    }
+
+    /// The ask at the largest text size (frame 4a): only `Use my location`
+    /// stays pinned; the headline, the reason, the promise and then `Pick a
+    /// terminal myself` scroll in one column, with the wave dropped.
+    func testTheAskAtTheLargestTextSize() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-WBDemo", "YES", "-WBDemoFresh", "YES", "-WBFixedNow", "2026-12-07T16:48:00-08:00", "-WBClock", "h12", "-WBSetup", "ask",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ]
+        app.launch()
+        let use = app.buttons["setup-use-location"]
+        XCTAssertTrue(use.waitForExistence(timeout: 10))
+        XCTAssertTrue(use.isHittable, "pinned on screen")
+        let promise = app.staticTexts["Your location stays on this phone."]
+        let pick = app.buttons["setup-pick-myself"]
+        for _ in 0..<6 where !(pick.exists && pick.isHittable) { app.swipeUp() }
+        XCTAssertTrue(pick.isHittable, "the quiet button is reached by scrolling")
+        XCTAssertTrue(promise.exists)
+        XCTAssertLessThan(promise.frame.maxY, pick.frame.minY, "the promise comes before the quiet button")
+        XCTAssertLessThan(pick.frame.maxY, use.frame.minY + 1, "the quiet button is in the column, above the pinned one")
+        attach(app, "setup-ask-largest-text")
+    }
+
+    private func attach(_ app: XCUIApplication, _ name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "setup-blocked"
+        shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
-        let problem = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Pick at least one day")).firstMatch
-        XCTAssertTrue(problem.waitForExistence(timeout: 4), "the validation message is shown")
     }
 }
 
@@ -549,20 +581,20 @@ final class SettingsResetTests: XCTestCase {
         expectNoRouteCounts(app)
         resetEverything(app)
 
-        var margin = marginStepper(app, minutes: 5)
+        var margin = marginStepper(app, minutes: 0)
         scroll(app, to: margin, up: false)
-        margin.buttons["Increment"].tap()
-        XCTAssertTrue(marginStepper(app, minutes: 6).waitForExistence(timeout: 5), "the margin is 6 min")
+        margin.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "Increment")).firstMatch.tap()
+        XCTAssertTrue(marginStepper(app, minutes: 1).waitForExistence(timeout: 5), "arrive 1 min early")
 
         resetEverything(app)
-        margin = marginStepper(app, minutes: 5)
+        margin = marginStepper(app, minutes: 0)
         scroll(app, to: margin, up: false)
-        XCTAssertTrue(margin.exists, "back to 5 min after Reset")
+        XCTAssertTrue(margin.exists, "back to 0 min after Reset")
 
         app.terminate()
         app = openSettings()
         XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10))
-        XCTAssertTrue(marginStepper(app, minutes: 5).waitForExistence(timeout: 5), "the next launch finds the default")
+        XCTAssertTrue(marginStepper(app, minutes: 0).waitForExistence(timeout: 5), "the next launch finds the default")
         expectNoRouteCounts(app)
 
         // The privacy summary names only the timetable requests.
@@ -575,7 +607,9 @@ final class SettingsResetTests: XCTestCase {
     }
 
     private func marginStepper(_ app: XCUIApplication, minutes: Int) -> XCUIElement {
-        app.steppers["Boarding margin: \(minutes) min"]
+        // One adjustable named for what it does; its value says the minutes (`None` at 0).
+        let value = minutes == 0 ? "None" : minutes == 1 ? "1 minute" : "\(minutes) minutes"
+        return app.steppers.matching(NSPredicate(format: "label == %@ AND value == %@", "Arrive early at the terminal", value)).firstMatch
     }
 
     private func routeCountMentions(_ app: XCUIApplication) -> XCUIElementQuery {

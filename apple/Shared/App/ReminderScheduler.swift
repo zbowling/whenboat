@@ -419,34 +419,15 @@ final class ReminderScheduler {
 
     // MARK: Routine heads-up
 
-    /// Replaces every pending routine heads-up with the current plan: quiet
-    /// (no sound, passive delivery), commute days only, inside the windows, and
-    /// never for a sailing that already has a one-off reminder.
+    /// The routine heads-up is retired with the commute windows it needed
+    /// (docs/domain/commute-model.md section 8): every pending request of an
+    /// earlier build is removed, and none is planned. The stored flag stays,
+    /// unused, for one release. One-off leave alerts are unchanged.
     func rescheduleHeadsUps(settings: UserSettings, store: SnapshotStore, now: Date) async {
         let stale = await center.pendingNotificationRequests().map(\.identifier).filter {
             $0.hasPrefix(HeadsUpPlanner.identifierPrefix)
         }
         center.removePendingNotificationRequests(withIdentifiers: stale)
-        // A renamed terminal's id as the timetable names it now (`UserSettings.following`).
-        let commute = settings.following(store.terminals).defaultCommute
-        guard settings.routineHeadsUp, let commute, Self.allows(await authorizationStatus()) else { return }
-        let plans = HeadsUpPlanner.plan(
-            commute: commute, driverDefaults: settings.driverDefaults, now: now, deviceTimeZone: TimeZone.current.identifier,
-            style: settings.clockStyle, armedKeys: Set(armed.map(\.key))
-        ) { store.board(from: $0, to: $1, windowStart: $2, days: $3, now: $4) }
-        for h in plans {
-            let content = UNMutableNotificationContent()
-            content.title = h.title
-            content.body = h.body
-            content.sound = nil
-            content.interruptionLevel = .passive
-            content.threadIdentifier = "heads-up"
-            content.userInfo = ["sailingId": h.sailingId, "from": h.from, "to": h.to, "key": h.key]
-            content.targetContentIdentifier = h.sailingId
-            let request = UNNotificationRequest(
-                identifier: h.identifier, content: content, trigger: Self.trigger(at: h.fireAt, zone: commute.timeZone))
-            try? await center.add(request)
-        }
     }
 }
 

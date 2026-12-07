@@ -131,9 +131,17 @@ targets:
   Shortcuts (the intent-changed observer), the watch bridge. The Woodstock
   targets don't compile `LiveActivities.swift`, `SharedIntents.swift`,
   `WhenBoat/Intents/`, `WhenBoat/Mac/`, `WatchBridge.swift`,
-  `SettingsView.swift`, `CommuteSetupView.swift` or `WhenBoatApp.swift`.
+  `SettingsView.swift` or `WhenBoatApp.swift`.
 
-**Settings on the fixed pair.** `FixedPair.waterShuttle` (WhenBoatKit) keeps
+**Settings on the fixed pair (before the commute model).** Since
+2026-12-07 Woodstock's direction, dock times and margin are the commute
+model's (`seed` and the pick, `terminals`, `bufferMinutes`; see
+[The commute model](#the-commute-model-which-trip-your-timing-trip-memory)),
+its Settings show `TimingSettingsSection(companion: true)`, and a direction
+shown for a moment uses its own FROM dock's usual time through
+`AppModel.tripState`. The legacy keys below are still written by
+`FixedPair.shape` and `choosing` for one release, and migration reads
+them. `FixedPair.waterShuttle` (WhenBoatKit) kept
 the rider's choices in the shared `UserSettings`, so the engine, reminders,
 heads-ups, background refresh and the widgets read them unchanged:
 `browseRoute` is the direction last chosen (remembered in the App Group,
@@ -539,7 +547,10 @@ Activity, controls, App Shortcuts, live boat position.
   this one), is presented unchanged, as before delivery was judged. When
   WhenBoat isn't in front, iOS and macOS present the alert themselves
   without running app code (see Platform differences).
-- **Routine heads-up** (Settings, off by default). Same semantics as
+- **Routine heads-up: retired 2026-12-07** with the commute windows it
+  needed (commute-model.md section 8). `rescheduleHeadsUps` now only
+  removes an earlier build's pending requests; `HeadsUpPlanner` stays in
+  WhenBoatKit, unused. A rider who had it on is told once. Before: same semantics as
   Android: on commute days only, one per commute window, 10 minutes before
   the leave-by of the first boat catchable once the window opens (never
   before the window opens, and only inside it). The text is the engine's
@@ -801,17 +812,16 @@ themselves.
 
 | Intent | What it does | Where it runs |
 |---|---|---|
-| `WhenToLeaveIntent` (optional `CommuteEntity`) | Speaks the engine's spoken answer (`Answer.spoken`) and shows `AnswerSnippet`: the route, the answer in the panel's type, the wave and the boat | app |
+| `WhenToLeaveIntent` | For the trip the app would show (the decision file). Speaks the engine's spoken answer (`Answer.spoken`) and shows `AnswerSnippet`: the route, the answer in the panel's type, the wave and the boat | app |
 | `NextFerriesIntent` (optional From and To `TerminalEntity`) | The next sailings as rows (`FerriesSnippet`); speaks the first three as `5:20 PM ferry, leave by 5:00 PM` | app |
-| `RemindMeToLeaveIntent` (optional `SailingEntity`) | Arms the leave alert for the next catchable boat (or the chosen ferry) with the rider's minutes for that direction, re-plans heads-ups, shows the Live Activity, and says the planner's confirmation (`Boat horn set for 6:40 AM`) only after the OS accepted it | app process on iOS (`LiveActivityIntent`), also from the control |
-| `SwitchDirectionIntent` | The persisted flip (`UserSettings.flippingDirection`, unit-tested) | widget extension from the widget's ↕︎; app from Siri/Shortcuts |
+| `RemindMeToLeaveIntent` (optional `SailingEntity`) | Arms the leave alert for the next catchable boat (or the chosen ferry) with the rider's usual time and buffer for that terminal (`TripSurface.plan`), shows the Live Activity, and says the planner's confirmation (`Boat horn set for 6:40 AM`) only after the OS accepted it | app process on iOS (`LiveActivityIntent`), also from the control |
+| `SwitchDirectionIntent` | The other way of the trip shown: `TripSurface.flipped` rewrites the decision file and leaves a pending pick for the app (`aFlipOutsideTheAppReversesTheLeg`) | widget extension from the widget's ↕︎; app from Siri/Shortcuts |
 
 Entities: `TerminalEntity` (`EntityStringQuery` over the local terminal
-catalog), `CommuteEntity` (the saved commutes), `SailingEntity` (the next
+catalog), `SailingEntity` (the next
 catchable sailings; ids are the board's sailing ids, read back with
-`SailingAddress`). Commutes and terminals are **not** donated to the
-Spotlight index (no `IndexedEntity`), so a commute's name never leaves the
-app's own storage; Spotlight finds the App Shortcuts.
+`SailingAddress`). Terminals are **not** donated to the Spotlight index
+(no `IndexedEntity`); Spotlight finds the App Shortcuts.
 
 App Shortcuts phrases: "When should I leave for my ferry in WhenBoat?",
 "Remind me for the next boat in WhenBoat", "Next ferries in WhenBoat",
@@ -826,9 +836,233 @@ app reloads its settings and reminders; the app also reloads settings from
 the App Group whenever it becomes active (the widget's flip runs in the
 extension).
 
-## Commute setup
+## The commute model (which trip, your timing, trip memory)
 
-The setup screen runs `validateCommute` on every edit and lists its
+Built 2026-12-07 from [../domain/commute-model.md](../domain/commute-model.md)
+(a DRAFT; its fixtures are the spec where they exist). It replaces saved
+commutes, their windows, `Browsing other routes` and the routine heads-up
+in WhenBoat (iPhone, iPad, Mac, widgets, watch) and Woodstock. Everything
+below is on-device; the only thing that leaves the phone is the decision,
+to the rider's own watch.
+
+**Verified:** Kit tests (`TripWiringTests`, `TripAnswerTests`, `TripVisitTests`, the shared
+`trip`, `pace` and `near` fixtures), all four schemes build, and the
+iPhone app was run in a new iPhone 17 simulator (iOS 27.2) in demo mode
+for the first run, at a terminal, a long walk, far from every terminal, a
+refusal, the morning trip and the evening return, Settings with location
+on and off, the memory list, a migrated commute, and the ask and Settings
+at the largest text size (those screenshots are not in
+`docs/screenshots/` yet, and the existing ones there predate this). The UI
+tests `TripSetupTests`, `RoutePickerTests`, `LocationTests` and
+`SettingsResetTests` passed on that simulator on 2026-12-07; after the
+review fixes they passed again on a second new simulator, with
+`TimetableConnectionTests` and every `WoodstockUITests` case, and the ask
+at the largest text size, Settings with location off, the picker in dark
+mode and the memory list were looked at again. **Not
+verified:** a real device, the real When In Use prompt with this flow,
+iPad and Mac layouts of the new screens, VoiceOver on them (the
+announcement and the names are set but not heard), `Finding your
+terminal…` with its progress indicator and its 15 s fallback on a real
+fix (demo fixes land at once), the menu-bar popover counting as a visit, the watch receiving a decision from a paired phone, a widget
+following the decision file on a Home Screen, and Woodstock's first run in
+a simulator.
+
+- **Which trip is on screen.** `AppModel.tripState()` (`AppModel+Trip.swift`)
+  runs, on every recompute: the located terminal (`HereController.located`,
+  from `nearestTerminal` and `nearHold`; Woodstock: `nearerEnd` between its
+  two docks) → the visit's trip (`TripVisit`, Kit: `TripChooser.settle` on
+  the stored pick, then `TripChooser.choose`) → the board → the estimate to
+  FROM (`HereController.tripHere`) → the answer. **Nothing changes under
+  the rider's thumb:** `TripVisit` chooses again only on a show (a new
+  visit: the scene, the Mac window or the menu-bar popover came into view), a newly located
+  terminal, a pick or `Closest to me`, the memory, the seed, location on or
+  off, or a new timetable; a clock tick, a realtime poll or a reminder
+  reconcile reuses the visit's trip, and the main screen never wakes for a
+  rule that turns with the clock (the way back and noon apply at the next
+  show; `theTripNeverTurnsWithTheClockWhileItShows`). Widgets and the
+  decision keep their own timeline. The caption over the route (`NEAR YOU`,
+  `YOUR CHOICE`, `YOUR WAY BACK`, `DEMO LOCATION`) is the engine's
+  (`TripChoice.caption`). When location changes the trip within a visit,
+  one polite VoiceOver announcement (`TripChooser.announcement`), at most
+  once per visit; a rider's own pick, a new visit and a clock rule post
+  none (`locationIsAnnouncedOncePerVisit`).
+- **A pick always wins.** The flip, a tap on either stop (`TripPickerSheet`:
+  `Leaving from` with `Closest to me`, `Near you` and `All terminals`, or
+  `Going to`), a `whenboat://board` link and Woodstock's switch all go
+  through `AppModel.pickTrip` (`TripChooser.pick`), which stores the pick
+  in the device file and records a picked look. So does a tapped leave
+  alert or Live Activity (`openSailing`: the spec counts a notification for
+  a sailing as an explicit open of a pair). Each visit that shows the pick
+  renews its `lastShownAt`, so it stays while the rider keeps coming back
+  and lapses two hours after the last visit that showed it; a recompute
+  off screen never renews it (`aPickShownAgainStaysPastTwoHoursFromTheTap`).
+  `Closest to me` clears it and is the selected row while no pick is live;
+  after Don't Allow (or with Location Services off) it opens the app's page
+  in the Settings app, as Settings' `Open Settings` does, and leaves the
+  stored wish alone. A reminder alternative shows its pair for a moment
+  (`transientRoute`): never a pick and never a look. The picker sheet is
+  drawn on the app's own ground and panels, not the system's grouped grey.
+- **Location.** One ask on first run (`TripSetupView`, over the main
+  screen, which can't be tapped or read under it): `Where are you leaving
+  from?` with `Use my location` (the only thing that can raise the OS
+  prompt, When In Use) and `Pick a terminal myself`; Woodstock asks `Which
+  side are you on?`. `Use my location` has the hint `Asks for your
+  location.`; at accessibility text sizes only it stays pinned, the wave is
+  dropped, and `Pick a terminal myself` is the last thing in the scrolling
+  column, under the promise (frame 4a). Then `Finding your terminal…` with
+  the system's progress indicator (with no fix at all after 15 s,
+  `Couldn't find you just now`; a fix in hand may wait for its confirming
+  fix, and nothing waits past 55 s: `FindingWait`), and the main screen, or the fallback list `Where do you catch the boat?` with one
+  line above it for approximate location, no fix, or too far (none for a
+  refusal). A rider who already has a trip (a migrated commute, a restore)
+  never sees the list. The Mac has no location in v1: the list with no ask,
+  and nothing at all for a rider with a trip. Demo mode never asks. Refusal
+  turns the stored wish off; the switch in Settings shows the wish AND the
+  grant (`TripChooser.setupState`). There is one location path: the
+  existing `HereController` and `CoreLocationProvider`, with
+  `findsTerminal` on (a fix whenever the main screen shows with the switch
+  on, and a confirming fix after 20 s, at most twice, so `nearHold` can
+  settle between two close terminals).
+- **At the terminal.** `Departs in 31 min`, `You're at the terminal · 5:20
+  ferry`, `Then 6:05 ferry · arrives 6:30` (`Pace.atTerminalText`,
+  `AnswerState.atTerminal`), rows with arrivals only, no `Remind me to
+  leave`, and no buffer, pace or line. The gate (`atTerminal`) is read at
+  the moment of the answer, never kept from the fix's moment, and its
+  expiry (the fix's time + 120 s, `TripPlan.gateUntil`) is one of the
+  answer's changes: a rider who walked away and reopens the app where no
+  new fix arrives reads a leave time again, not `You're at the terminal`
+  (`atTheTerminalLapsesWithItsFix`).
+- **Your timing** (`TimingSettingsSection`, both apps): `Your pace` (three
+  steps, with the engine's `From here now: 21 min → 17 min` when there is
+  an estimate), `Arrive early` (0 to 30, default 0; a migrated margin above
+  30 is kept and the stepper reaches it), `Getting there` (Walk, Walk or
+  drive, Drive, another way), `Time to the terminal` (only when no estimate
+  is in use: location off, another way, or a terminal the rider reaches
+  their own way; Woodstock lists both docks) and `Use my location`. `Your
+  pace` and `Getting there` show only while an estimate can be made (the
+  wish, the grant and Precise Location); with location off or approximate
+  it is three rows, in the spec's order: the time to the terminal, the
+  buffer and the switch. The time row is named `Time to San Francisco
+  Ferry Building`, valued `15 minutes`; a long name wraps on the left with
+  the value at the trailing edge, stacked at accessibility text sizes. `Arrive early` is one
+  adjustable named `Arrive early at the terminal` (`None`, `1 minute`,
+  `5 minutes`) and stacks its label above the stepper at accessibility
+  text sizes; a pace choice that changes the footer re-announces it
+  politely (`From here now: 21 minutes, now 17 minutes.`). The answer takes
+  them through `Plan.trip` (`TripPlan`, in memory only): the usual time `T`
+  (`Pace.usualMinutes`: typed, learned from the memory, or 10, read through
+  `UserSettings.usualTime(…, catalog:)` on every path so a terminal renamed
+  in the catalog keeps its typed and learned time:
+  `aRenamedTerminalKeepsItsTypedTimeEverywhere`), the pace on
+  estimates only (`PaceHold.basis`, `Pace.rowBasis`), the buffer as
+  `marginMinutes`. The footnote is the engine's (`12 min to the terminal +
+  5 min early`, `Your usual 36 min walk + 5 min early · 15–36 min walk from
+  here`). `Not walking?` follows the footnote while the engine's `askMode`
+  holds and opens the four `Getting there` choices; any choice ends it.
+- **The line allowance.** A leave-by takes the from-terminal's boarding
+  line (driver defaults) when the time in use is a drive's (a drive band
+  or a learned drive time), a typed time that came from a commute leg that
+  drove (`TerminalTime.drove`: a migrated walk-and-drive commuter, now
+  `Walk or drive`, keeps the line on the drive leg and gains none on the
+  walk leg), or the rider's own number while they say `Drive`
+  (`ClockState.takesLine`, as Android's `drove`); never for a walker, a
+  terminal reached the rider's own way, or Woodstock's dock. The line only
+  adds time (`aLineNeverMakesALeaveByLater`). **Unpinned by a fixture**,
+  and `drove` is not in the spec's stored shape.
+- **Trip memory.** A look is recorded when the main screen has shown one
+  trip for 10 seconds, or at once when the rider opens the timetable or an
+  alert for it (`TripMemory.record`); an alert the rider sets is a look
+  that counts as a pick (memory only, never the stored pick); never for a
+  transient pair or under setup. Settings → `Trips WhenBoat remembers`
+  (`TripMemoryView`) prints every stored field in words (`TripMemoryText`,
+  with a test that fails when a field has none), under day headings read
+  in full (`Today`, `Friday, December 4`), each row one VoiceOver sentence
+  (`… 12 minute walk away, you picked this.`), and has `Forget my trips`,
+  which also clears the pick and the decision, on the watch too. The
+  estimate's floor has no words yet (owner copy, as on Android).
+- **Storage.** Settings schema 3 in the App Group defaults (backed up, as
+  before): `useLocation`, `pace`, `bufferMinutes`, `gettingThere`,
+  `gettingThereAsked`, `terminals` (typed minutes, `ownTime` and, from
+  migration only, `drove` per terminal) and `seed` (the trip with nothing else to go on), with the
+  legacy keys kept for one release. The **device file** (`trips.json`, the
+  app's Application Support, `isExcludedFromBackup`, read by the app
+  only): whether setup was answered, the memory, the pick. The **decision
+  file** (`trip-decision.json` in the App Group container, excluded from
+  backups): at most four legs (`at`, `from`, `to`, `minutes`, `mode`),
+  written by `AppModel.writeDecision` after every pick, look, settings
+  change and launch, and by background refresh (no fix: the memory and the
+  clock). Reset removes it, the device file and a pending widget flip. Neither is ever in `UserDefaults`. `TripDevice`,
+  `TripDecision` and `TripLeg` print redacted, like the fix: no log line
+  or crash report shows a trip, a leg or the memory.
+- **Migration** (`SettingsCodec.toV3` → `TripSetup.migrate`, pure): the
+  default commute becomes the seed and two remembered trips at the middle
+  of its windows (dated the day before the update, so neither reads as a
+  trip looked at today); each leg's minutes become that terminal's time
+  (`ownTime` for a bike, transit or other leg, `drove` for a drive leg);
+  another commute's fill only terminals not set yet (the spec's rule; the
+  commute is listed as dropped); the margin becomes the buffer (the
+  default commute's larger, else the browse margin, and the browse margin
+  too when the rider was browsing and it is larger); the legs' walk or
+  drive becomes `Getting there`; a browsed pair becomes the seed (no
+  commute) or, while the rider was on it, one picked trip; a browse time
+  the rider changed fills both ends of the browsed pair when not set yet;
+  Woodstock's dock times and margin carry over; location on stays on and setup is never shown. The routine
+  heads-up is retired with one alert (`The quiet heads-up before routine
+  commutes has gone…`), and its pending requests are removed. What the
+  blob can't hold goes to the device file once (`pendingTripMigration`).
+  A migrated commuter sees the same direction and leave-by in the morning
+  and the evening (`anExistingRiderKeepsTheirAnswer`). **Unpinned:** the
+  spec's migration fixture is not written yet. Where Android reads the
+  spec differently (it keeps the longest time when two commutes share a
+  terminal, the largest margin anywhere as the buffer, and the browse
+  time for every terminal with none), Apple follows the spec's table:
+  listed as an owner question in the hand-off.
+- **Widgets, the watch, intents and the menu bar.** They never read
+  location or the memory. Widgets and intents read the decision file
+  (`TripSurface.state`), following its legs by the clock (the timeline
+  reloads at the next leg). With no decision yet but a migration the app
+  hasn't run (a widget-only commuter on the day of the update), they follow
+  the decision the app will write from the migrated trips, so the evening
+  still shows the way home (`beforeTheFirstOpenAWidgetFollowsTheMigratedCommute`);
+  otherwise the seed, else the default pair (not the spec's `Open WhenBoat`
+  empty state: listed in the hand-off). The watch gets the decision with the settings over
+  WatchConnectivity (`WatchBridge.push(decision:)`) and keeps it in its
+  own excluded file for the complications. The menu bar shows the app's own
+  state. The widget's flip and `SwitchDirectionIntent` reverse the leg in
+  the decision file at once and leave the pair in `trip-pick.json` beside
+  it; the app makes it a real pick when it next runs
+  (`AppModel.takePendingPick`). `WhenToLeaveIntent` lost its `Commute`
+  parameter (there are no saved commutes to choose between). A widget tap
+  opens `whenboat://trip`: the trip the app picks.
+- **Reminders** are unchanged: the sheet's defaults come from the plan
+  (the usual time, the buffer, the line when it applies, and the estimate
+  from here by travel-time.md's rule), and an armed alert keeps its own
+  origin and minutes.
+- **Not built:** the `ON YOUR WAY` trip (Live Activity tracking), the break
+  line (no engine function or fixture yet), the hint `Not your trip? Tap
+  to change.` (owner question 3), the spec's one-second first-frame wait
+  (the main screen draws rule 4's trip at once and the first fix replaces
+  it, with the one announcement), and `NEAR YOU` on Woodstock's switch.
+  The `Your pace` footer reads the estimate when Settings opens and
+  doesn't follow a fix that lands while it is open. An announcement isn't
+  held while a sheet is open. `You're a long way from the ferry` shows only
+  when a fix said `far` or `outOfArea`, and a fix that settled nothing
+  (still waiting for its second, on the water) gives `Couldn't find you
+  just now` (`aWaitingFixIsNeverALongWay`).
+- **Telemetry** (off in v1): if route counts return, a count is of the
+  unordered pair with no source, so it never says which way the rider
+  went or whether location or a pick chose the trip (`aCountIsOfTheUnorderedPair`).
+
+## Commute setup (retired)
+
+**Retired 2026-12-07** with the commute model above: the commute editor
+(`CommuteSetupView.swift`), the route picker and `Browsing other routes`
+are gone from both apps. `Commute`, `CommuteWindow` and their rules stay in
+WhenBoatKit for one release, because migration reads them and the legacy
+keys pass through. What follows describes the old editor and is kept for
+that code only.
+
+The setup screen ran `validateCommute` on every edit and lists its
 messages under the save button, in the spec's order. Saving stays disabled
 until the list is empty (windows are same-day, start before end, and the
 evening window starts at or after the morning one ends). Routes picked
@@ -1234,7 +1468,17 @@ WhenBoat on iPhone and iPad and in Woodstock. Never on the Mac, the watch,
 widgets, the Lock Screen, the Live Activity, complications, the menu bar,
 App Intents, Siri, Shortcuts or controls.
 
-- **Opt-in, off by default.** Settings has one section, `From where you
+- **Since 2026-12-07 the switch is `Use my location`** in `Your timing`
+  (`TimingSettingsSection`), asked once on first run, and the estimate
+  feeds the commute model's pace and hold
+  ([The commute model](#the-commute-model-which-trip-your-timing-trip-memory)).
+  `HereSettingsSection`, `Getting there when browsing` and `Parking and
+  walk to the gate` are gone; the permission, in-memory and one-shot rules
+  below are unchanged. The purpose string is now `WhenBoat uses your
+  location on this device to find your closest terminal and work out when
+  you need to leave. Your location never leaves this device.` (Woodstock:
+  `…to tell which dock you're closer to and when you need to leave…`).
+- **Before: opt-in, off by default.** Settings had one section, `From where you
   are`, after `Browsing other routes` (Woodstock: after `Your timing`),
   shared as `HereSettingsSection` (iOS only, so the Mac's Settings window
   never shows it): the switch `Estimate from my location`; with it on,
@@ -1445,6 +1689,11 @@ release; a table without them reads as "no allowance".
   with the line in the footnote, and the sheet opens at `32 min`. Passed
   2026-12-07 on an iPhone 17 simulator against a scratch copy of the
   shipped table with those two values added (not shipped).
+  **Retired with the commute model (2026-12-07):** that UI test drove the
+  commute editor, which is gone, and a rider no longer types a drive (a
+  typed time is one number per terminal). The line and parking now reach
+  an answer through the trip engine only; no UI test covers that path yet
+  (unverified in the running app).
 
 ## Launch arguments (demo, previews, screenshots)
 
@@ -1452,12 +1701,18 @@ release; a table without them reads as "no allowance".
 and uses a separate settings suite, on the phone and on the watch. In demo
 mode the phone never talks to the paired watch. `-WBFixedNow 2026-12-07T16:48:00-08:00`
 pins the clock. `-WBClock h12|h24` forces the clock format. `-WBOpen
-timetable|reminder|settings|setup` opens a sheet. Debug builds only:
+timetable|reminder|settings|route|route-to|notices` opens a sheet (`route`
+is the `Leaving from` picker, `route-to` is `Going to`). Debug:
+`-WBSetup ask|fallback` shows the first run (in demo mode too, as a rider
+with no trip yet), `-WBSetup done` treats the ask as answered for that
+launch without saving anything (UI tests on a fresh simulator's real
+data), and `-WBDemoLegacy YES` starts demo mode from a saved
+commute as schema 2 stored it, migrated at launch. Debug builds only:
 `-WBWidgetDemo YES|NO` sets one flag in the App Group that makes the widgets
 show the demo timetable at the screenshot instant (from a temporary
 directory, labelled `Demo timetable`), for Home Screen screenshots; real
 data is never touched. `-WBDemoFresh YES` (demo mode) starts from a clean
-demo state: no commutes, reminders or pending notifications left by an
+demo state: no trips, pick, decision, reminders or pending notifications left by an
 earlier run, so the reminder UI test can run again on the same simulator.
 Also Debug only, in demo mode: `-WBDemoCancel <tripId>` cancels one demo
 trip on the fixed day, `-WBDemoEarlier <tripId>` publishes a fresh
@@ -1487,7 +1742,13 @@ skips its entrances, so screenshots of the track are exact.
 
 ## Privacy and backups
 
-- Settings (commutes, stopwatch samples, preferences) and armed reminders
+- The trip memory, the pick and whether setup was answered live in the
+  device file (Application Support, `isExcludedFromBackup`), and the
+  decision in its own excluded file in the App Group container: neither is
+  in a backup or in `UserDefaults`, and a restored phone asks once again
+  only when the restored wish for location has no grant
+  (`TripChooser.setupState`). `TripFileTests`.
+- Settings (the pace, the buffer, typed times, the seed, preferences) and armed reminders
   live in App Group `UserDefaults` and are included in iCloud and device
   backups by default. That's intentional: losing a commute after a phone
   restore is worse than backing up a few numbers. Reminders come back
@@ -1534,7 +1795,8 @@ skips its entrances, so screenshots of the track are exact.
   `SettingsResetTests` (no route counts anywhere in Settings or the privacy
   summary, and Reset, below) and Woodstock's
   `testSettingsSayNothingAboutRouteCounts`.
-- Reset removes commutes, reminders, heads-ups, preferences, the cache,
+- Reset removes the trip memory, the pick, the decision and the record of
+  having asked (the first run comes back), reminders, preferences, the cache,
   the cached advisories, the advisory dismissals and any once-a-day
   route-count markers. `SettingsStore.reset()` writes every setting at its
   default (route counts off) in the same step, never leaving the store
@@ -2033,6 +2295,8 @@ The advisory UI test (`AdvisoryBannerTests`: banner, `+1 more` list, ✕
 promoting the next notice, answer unchanged) and `CommuteSetupTests` passed
 on a new iPhone 17 simulator the same day, after the banner's dismissal
 started going through the app's recompute.
+`CommuteSetupTests` was replaced by `TripSetupTests` (the first-run ask,
+then `Pick a terminal myself`) when the commute editor was retired.
 
 Why the earlier runs timed out waiting for the permission prompt (it was
 never the app: the same build passed on every settled fresh simulator):

@@ -36,9 +36,12 @@ extension AppModel {
     /// for 4:50 PM` with the alert's own time (`ClockState.rows`).
     var armedAlerts: [String: Date] { Dictionary(armedReminders.map { ($0.key, $0.fireAt) }, uniquingKeysWith: { first, _ in first }) }
 
-    /// A tapped alert or heads-up: that sailing in the timetable, nothing persisted.
+    /// A tapped alert or Live Activity: that sailing in the timetable. Its
+    /// pair is a pick (commute-model.md "A manual pick": a notification for
+    /// a sailing is an explicit open of a pair), so it stays on screen after
+    /// the app goes to the background, and the widgets follow it.
     func openSailing(_ id: String, from: String?, to: String?) {
-        if let from, let to { show(from: from, to: to) }
+        if let from, let to { browse(from: from, to: to) }
         focusedSailingId = id
         presentedSheet = .timetable
     }
