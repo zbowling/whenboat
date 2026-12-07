@@ -42,18 +42,47 @@ its flows).
 
 - Domain logic lives only in `WhenBoatKit`. Views render
   `ClockState`/`Answer`; they never compute.
-- Terminal pickers list and select through `TerminalChoice` (WhenBoatKit):
-  by display name, never the catalog's id order, and a destination follows
-  its origin (kept while still served, the only one chosen, otherwise
-  `Choose a terminal` with nothing to show or save). `RoutePickerTests`
-  (UI, demo mode) and `TerminalChoiceTests`.
+- The commute model
+  ([docs/platforms/apple.md](../docs/platforms/apple.md#the-commute-model-which-trip-your-timing-trip-memory),
+  spec [docs/domain/commute-model.md](../docs/domain/commute-model.md)):
+  there are no saved commutes. The trip on screen is `TripChooser.choose`
+  through `TripVisit` in `AppModel.tripState` (`AppModel+Trip.swift`):
+  chosen again only on a show, a located terminal, a pick, the memory, the
+  seed or new data, never on a clock tick, and a visit that shows a pick
+  renews it. A pick (`AppModel.pickTrip`, also a tapped alert) always
+  wins; captions and the announcement are the engine's. Every usual time
+  is read with `UserSettings.usualTime(…, catalog:)`, so renamed
+  terminals keep their minutes. `Plan.trip` (`TripPlan`, in memory, never encoded) carries the
+  usual time, the pace and the estimate's hold; a plan without it follows
+  the older rules, which the scenario fixtures still pin. The trip memory,
+  the pick and whether setup was answered live in the device file
+  (`TripFiles.device`: Application Support, excluded from backups, app
+  only); widgets, intents and the watch follow the decision
+  (`TripFiles.decision`, `TripSurface.state`) and never read the memory or
+  location (`TripFileTests`). Neither file is ever in `UserDefaults`, and
+  `TripDevice`, `TripDecision` and `TripLeg` print redacted like a fix. The
+  gate (`atTerminal`) is read at the answer's `now`, never cached from the
+  fix, and lapses with it (`TripPlan.gateUntil`). The line allowance on a
+  typed time follows `TerminalTime.drove` (migration) or `Drive`
+  (`ClockState.takesLine`).
+  Settings are schema 3; add a `SettingsCodec.steps` entry for every new
+  schema, and never rewrite the legacy keys' meaning (migration reads
+  them for one release). `Commute`, `HeadsUpPlanner` and
+  `ClockState.make(settings:store:now:routeOverride:only:)` stay for that
+  release and for the older fixtures: new surfaces use `TripSurface`.
+- The picker sheet (`TripPickerSheet`) lists terminals by the catalog's
+  order with names only: never minutes, a distance or a way of getting
+  there. `TerminalChoice` (WhenBoatKit, `TerminalChoiceTests`) is no longer
+  used by a screen.
 - `WBClock` is injected everywhere (app, watch, widget provider, App
   Intent); the stopwatch measures elapsed time with `ContinuousClock`.
   Surfaces wake at `ClockState.nextRefresh` / `Engine.nextTextChange`
   (which includes terminal-local midnight) and never poll. Launch
   arguments: `-WBDemo YES`, `-WBFixedNow 2026-12-07T16:48:00-08:00`,
-  `-WBClock h24`, `-WBOpen timetable|reminder|settings|setup|route`
-  (Debug: `-WBDemoFresh YES` starts demo mode with nothing left armed).
+  `-WBClock h24`, `-WBOpen timetable|reminder|settings|route|route-to`
+  (Debug: `-WBDemoFresh YES` starts demo mode with nothing left armed or
+  remembered, `-WBSetup ask|fallback` shows the first run, `-WBSetup done` skips it for one launch,
+  `-WBDemoLegacy YES` migrates a schema 2 commute at launch).
 - Demo mode uses its own settings suite and cache directory (phone and
   watch), so it never touches real data, and never talks to the paired watch.
 - Saved terminal ids are read through the catalog's `retired[].replacedBy`
@@ -202,17 +231,20 @@ its flows).
   (`AppAudio`). The splash has been heard by nobody: don't ship it unheard. None of it is an accessibility element or on any
   other surface (`TrackPlayTests`).
 - From where you are (iPhone and iPad, WhenBoat and Woodstock; never the
-  Mac): opt-in `Estimate from my location` (`HereSettingsSection`, the only
-  thing that asks, When In Use only, never background). CoreLocation only
+  Mac): `Use my location`, asked once on first run (`TripSetupView`) and
+  switched in `TimingSettingsSection`; those two taps and `Closest to me`
+  are the only things that ask (When In Use only, never background). CoreLocation only
   in `WhenBoat/Services/CoreLocationProvider.swift` (`#if os(iOS)`), behind
   WhenBoatKit's `LocationProvider`; one-shot fixes only while the main
   screen shows, and only for a route with an estimate (walk or drive;
   never a bike, transit or other commute window) and no usable band to it.
   `HereController` (WhenBoatKit) keeps the fix, bands and
-  hold in memory only and gives the main screen's state its `here`
-  (`ClockState.located`, called only from `AppModel+Location.swift`).
-  Every other surface (widgets, watch, menu bar, intents, Live Activity)
-  plans with `ClockState.make`, which takes no `here`; `HereChecksTests`
+  hold in memory only (with the commute model's `nearHold` and `PaceHold`,
+  `HereController+Trip.swift`) and gives the main screen's state its
+  estimate (`ClockState.tripLocated`, called only from
+  `AppModel+Trip.swift`). Every other surface (widgets, watch, menu bar
+  label, intents, Live Activity) plans with `TripSurface.state`, which
+  takes no location; `HereChecksTests`
   fails if their sources reference location state, if CoreLocation is
   imported anywhere else, or if the location code logs or persists. Never
   log, store, restore or put in the App Group anything location-derived.
@@ -261,9 +293,9 @@ its flows).
   Info.plist `WBVariant: woodstock` picks the Harbor-night palette
   (`WBVariant.current`) and the fixed pair (`AppConfig.fixedPair`,
   `FixedPair.shape` on every settings change; a direction shown for a
-  moment, from a tapped alert, gets its own FROM dock's minutes through
-  `FixedPair.showing` in `shownSettings`). The app and its widgets compute
-  with `ClockState.make(…, only: fixedPair)`: a timetable without the
+  moment, from a tapped alert, gets its own FROM dock's usual time in
+  `AppModel.tripState`). The app and its widgets compute
+  with `TripScene.make(…, only:)` and `TripSurface.state(…, only: fixedPair)`: a timetable without the
   shuttle's docks gives their empty state, never the catalog's first route
   that `make` falls back to (WhenBoat passes nil and keeps it). The
   `WOODSTOCK` build condition leaves WhenBoat-only surfaces (Live Activity,
