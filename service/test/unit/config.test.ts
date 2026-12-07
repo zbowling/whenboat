@@ -64,6 +64,26 @@ describe("ingest workflow", () => {
     expect(installs.map((s) => s.run?.trim())).toEqual(["npm ci --omit=dev --ignore-scripts"]);
     expect(job.steps.find((s) => s.name === "Import and publish")?.run).toMatch(/--s3 --env production/);
   });
+
+  // The job checks out the default branch, so merging a source into the config would publish it
+  // at the next 02:17 run, before any Worker or board is deployed. The CLI holds a new source
+  // for staging and production (test/unit/source-copies.test.ts); here, that the only way the
+  // workflow passes --add-sources is its by-hand input, off by default.
+  it("adds a new operator only on a run by hand with add_sources", () => {
+    const doc = parse(readFileSync(join(SERVICE_ROOT, "..", ".github/workflows/ingest.yml"), "utf8")) as {
+      on: { workflow_dispatch: { inputs: Record<string, { type: string; default: unknown }> } };
+    };
+    expect(doc.on.workflow_dispatch.inputs.add_sources).toMatchObject({ type: "boolean", default: false });
+    const step = job.steps.find((s) => s.name === "Import and publish");
+    expect(step?.env?.ADD_SOURCES).toBe("${{ inputs.add_sources && '--add-sources' || '' }}");
+    expect(step?.run?.trim().split("\n").at(-1)).toBe(
+      "node tools/import.ts import --s3 --env production $FORCE $ADD_SOURCES",
+    );
+    const cli = readFileSync(join(SERVICE_ROOT, "tools/import.ts"), "utf8");
+    expect(cli).toContain(
+      'newSources: values.env === undefined || values["add-sources"] || Object.keys(files).length > 0 ? "add" : "hold"',
+    );
+  });
 });
 
 // Hosts are owner decisions recorded in several products (2026-12-06): the API

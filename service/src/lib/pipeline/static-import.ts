@@ -76,6 +76,22 @@ export interface StaticImportOptions {
   synthetic?: boolean;
   refuseSynthetic?: boolean;
   force?: boolean;
+  /**
+   * What a run does with a source the store has never imported while others are published
+   * (docs/data-pipeline.md "A new operator waits for a deliberate run"). `hold`: leave it out,
+   * so the run is exactly the run of the region without it, and say so in `held`. `add` (the
+   * default, and what local development and tests use): import it. Scheduled runs for staging
+   * and production hold, so merging a config change never puts a new operator in front of
+   * riders by itself; the owner adds it with `import --add-sources`.
+   */
+  newSources?: "hold" | "add";
+  /**
+   * Every source id this deployment has, when `region` was narrowed to the sources that were
+   * given local files (`import --file`). Fetch state and kept copies of a source that is in
+   * neither list belong to an operator that was turned off, and are dropped. Default: none
+   * beyond `region.sources`.
+   */
+  configured?: string[];
   log?: (msg: string) => void;
 }
 
@@ -88,7 +104,12 @@ export interface StaticImportPublished {
   warnings: string[];
 }
 
-export type StaticImportResult =
+export type StaticImportResult = StaticImportOutcome & {
+  /** Sources left out because the store has never imported them (`newSources: "hold"`). Absent: none. */
+  held?: string[];
+};
+
+type StaticImportOutcome =
   | { status: "notModified"; writes: number }
   | {
       status: "failed";
@@ -137,6 +158,28 @@ export async function runStaticImport(
   region: RegionConfig,
   opts: StaticImportOptions,
 ): Promise<StaticImportResult> {
+  const held: string[] = [];
+  const result = await run(store, region, opts, held);
+  return held.length > 0 ? { ...result, held } : result;
+}
+
+/**
+ * The sources of `region` the store has never imported, when others have been: a new operator.
+ * Read from the fetch state, which gets a source's entry only once that source has imported.
+ * An empty store has nothing published, so its first run is never a "new operator".
+ */
+export function newSources(region: RegionConfig, state: { sources: Record<string, unknown> }): string[] {
+  const known = region.sources.filter((s) => state.sources[s.id] !== undefined);
+  return known.length === 0 ? [] : region.sources.filter((s) => !known.includes(s)).map((s) => s.id);
+}
+
+async function run(
+  store: ObjectStore,
+  configured: RegionConfig,
+  opts: StaticImportOptions,
+  held: string[],
+): Promise<StaticImportOutcome> {
+  let region = configured;
   const log = opts.log ?? (() => undefined);
   /**
    * Failure bookkeeping runs on the wall clock, like cleanup claims: a failure stamped with a
@@ -160,8 +203,33 @@ export async function runStaticImport(
       sources: {},
     };
     const pointer = (await readPointer(store, region.id))?.value ?? null;
+    if (opts.newSources === "hold" && pointer) {
+      // A published region whose state names none of its sources can't say which are new.
+      if (!region.sources.some((s) => stateDoc.sources[s.id] !== undefined))
+        throw new Error(
+          `${keys.staticFetchState(region.id)} names none of ${region.sources.map((s) => s.id).join(", ")}, ` +
+            "so this run can't tell a new operator from a published one; run the import once with --add-sources",
+        );
+      held.push(...newSources(region, stateDoc));
+      if (held.length > 0) {
+        region = { ...region, sources: region.sources.filter((s) => !held.includes(s.id)) };
+        log(
+          `${region.id}: ${held.join(", ")} is configured but has never been imported here. ` +
+            "A scheduled run doesn't add an operator: run the import with --add-sources " +
+            "(the ingest workflow's add_sources input) to publish it",
+        );
+      }
+    }
     const config = await sha256Hex(stableStringify({ importer: IMPORTER_VERSION, sources: region.sources }));
-    const nextState: StaticFetchState = { schema: 1, sources: { ...stateDoc.sources }, config };
+    // State of a source this deployment no longer has (an operator turned off) is dropped, and
+    // with it the copies it named, below. A held source has none yet.
+    const has = new Set([...configured.sources.map((s) => s.id), ...(opts.configured ?? [])]);
+    const nextState: StaticFetchState = {
+      schema: 1,
+      sources: Object.fromEntries(Object.entries(stateDoc.sources).filter(([id]) => has.has(id))),
+      config,
+    };
+    const dropped = Object.keys(stateDoc.sources).filter((id) => !has.has(id));
     const today = localDate(opts.now(), region.timeZone);
     let changed = stateDoc.config !== config;
     if (changed && pointer && !opts.force && stateDoc.config !== undefined)
@@ -216,8 +284,39 @@ export async function runStaticImport(
         ? 1
         : 0;
 
+    /** Copies the state this run read names: one found under another name may be minutes from deletion. */
+    const namedBefore = new Set(
+      Object.entries(stateDoc.sources).flatMap(([id, st]) =>
+        [st.good, st.previous].flatMap((c) => (c ? [keys.sourceCopy(region.id, id, c.sha256)] : [])),
+      ),
+    );
+    /**
+     * Deletes the copies no source's state names any more. The grace keeps one an overlapping run
+     * stored moments ago and is about to name; a copy whose upload time the store couldn't give
+     * (0) is taken as new. The copies of a source this deployment no longer has go at once: no
+     * run can import them, and one still in flight with the older config downloads again.
+     */
+    const gone = dropped.map((id) => `${keys.sourceCopiesPrefix(region.id)}${id}/`);
+    const sweepCopies = async (): Promise<void> => {
+      const kept = new Set(
+        Object.entries(nextState.sources).flatMap(([id, st]) =>
+          [st.good, st.previous].flatMap((c) => (c ? [keys.sourceCopy(region.id, id, c.sha256)] : [])),
+        ),
+      );
+      const stale = (await store.list(keys.sourceCopiesPrefix(region.id)))
+        .filter(
+          (o) =>
+            !kept.has(o.key) &&
+            (gone.some((prefix) => o.key.startsWith(prefix)) ||
+              (o.uploaded > 0 && wall() - o.uploaded > COPY_GRACE_MS)),
+        )
+        .map((o) => o.key);
+      if (stale.length > 0) await store.delete(stale);
+    };
+
     if (!changed && pointer && !opts.force) {
       const writes = await saveState();
+      if (dropped.length > 0) await sweepCopies();
       const failed = failedSources();
       if (!failed) {
         return {
@@ -337,7 +436,10 @@ export async function runStaticImport(
       const { fresh, src, state } = plan;
       if (!fresh) continue;
       const key = keys.sourceCopy(region.id, src.id, fresh.sha256);
-      if (!(await store.head(key))) {
+      // Written once, except a copy that is there but that no state named when this run began:
+      // an overlapping run's sweep may be about to delete it, so it is stored again, which makes
+      // it new for the grace.
+      if (!(await store.head(key)) || !namedBefore.has(key)) {
         await store.put(key, fresh.bytes, { contentType: "application/zip" });
         writes++;
       }
@@ -358,19 +460,7 @@ export async function runStaticImport(
       };
     }
     writes += await saveState();
-    if (stored) {
-      // Copies no source's state names any more. The grace keeps one an overlapping run stored
-      // moments ago and is about to name.
-      const kept = new Set(
-        Object.entries(nextState.sources).flatMap(([id, s]) =>
-          [s.good, s.previous].flatMap((c) => (c ? [keys.sourceCopy(region.id, id, c.sha256)] : [])),
-        ),
-      );
-      const stale = (await store.list(keys.sourceCopiesPrefix(region.id)))
-        .filter((o) => !kept.has(o.key) && wall() - o.uploaded > COPY_GRACE_MS)
-        .map((o) => o.key);
-      if (stale.length > 0) await store.delete(stale);
-    }
+    if (stored || dropped.length > 0) await sweepCopies();
 
     const failed = failedSources();
     if (!failed) {

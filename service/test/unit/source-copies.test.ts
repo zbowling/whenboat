@@ -9,7 +9,13 @@
 import { describe, expect, it } from "vitest";
 import { handle, type ApiDeps } from "../../src/api/app.ts";
 import { importFeeds, type Snapshot, type SourceInput } from "../../src/lib/gtfs/import.ts";
-import { COPY_GRACE_MS, runStaticImport, type StaticImportResult } from "../../src/lib/pipeline/static-import.ts";
+import {
+  COPY_GRACE_MS,
+  newSources,
+  runStaticImport,
+  type StaticImportResult,
+} from "../../src/lib/pipeline/static-import.ts";
+import { sha256Hex } from "../../src/lib/hash.ts";
 import { keys } from "../../src/lib/publish/layout.ts";
 import { readPointer } from "../../src/lib/publish/publish.ts";
 import { readIngestStatus, recordFailure, recordSuccess } from "../../src/lib/publish/status.ts";
@@ -157,6 +163,7 @@ interface StoredState {
     }
   >;
 }
+const sha256OfZip = (tables: Record<string, string>) => sha256Hex(zipFeed(tables));
 const stateOf = async (store: ObjectStore) =>
   (await getJSON<StoredState>(store, keys.staticFetchState("sfbay")))!.value;
 
@@ -838,7 +845,9 @@ describe("a feed that starts tomorrow keeps today's boats (the runs)", () => {
     // The next run downloads the newer feed again, arrives at the version already live, and rewrites the state.
     const counted = countingStore(w.store);
     expect(await w.run(MON_1417 + HOUR, both, counted)).toMatchObject({ status: "unchanged", version: live.version });
-    expect(counted.keysWritten).toEqual([stateKey]);
+    // The newer copy is still there, but the state it read didn't name it, so it is stored again:
+    // an overlapping run's sweep could have been about to delete it.
+    expect(counted.keysWritten).toEqual([keys.sourceCopy("sfbay", GG, settled.sources[GG]!.sha256!), stateKey]);
     const healed = await stateOf(w.store);
     expect(healed.sources[GG]).toMatchObject({
       etag: '"gg-3"',
@@ -930,7 +939,7 @@ describe("kept copies: housekeeping", () => {
     const r = await runStaticImport(
       w.store,
       { ...both, sources: [sb] },
-      { now: () => w.clock.t, files: { [SB]: zipFeed(demoN(3)) } },
+      { now: () => w.clock.t, files: { [SB]: zipFeed(demoN(3)) }, configured: [SB, GG] },
     );
     // Only SF Bay Ferry was named, so that is all this run imports (the CLI's rule).
     expect(r).toMatchObject({ status: "published" });
@@ -953,6 +962,182 @@ describe("kept copies: housekeeping", () => {
     expect(r).toMatchObject({ status: "skipped", publish: { reason: "synthetic" } });
     expect(await copies(store)).toEqual([]);
     expect(await readPointer(store, "sfbay")).toBeNull();
+  });
+});
+
+describe("kept copies: an operator that was turned off, and the two races in the sweep", () => {
+  it("a source the region no longer has loses its state entry and its copies with it", async () => {
+    const w = await world();
+    const before = await stateOf(w.store);
+    const ggCopy = `${GG}/${before.sources[GG]!.good!.sha256}.zip`;
+    expect(await copies(w.store)).toContain(ggCopy);
+    // Golden Gate is turned off: the next run sees SF Bay Ferry alone and republishes it alone.
+    expect(await w.run(MON_0217 + HOUR, sbOnly)).toMatchObject({ status: "published", version: "sb-demo-1-1f3f92ce" });
+    expect(Object.keys((await stateOf(w.store)).sources)).toEqual([SB]);
+    // Nothing can import a source this deployment no longer has, so its copies don't wait a day.
+    expect(await copies(w.store)).toEqual([`${SB}/${before.sources[SB]!.good!.sha256}.zip`]);
+    const counted = countingStore(w.store);
+    expect(await w.run(MON_0217 + DAY + HOUR, sbOnly, counted)).toEqual({ status: "notModified", writes: 0 });
+    expect(counted.keysWritten).toEqual([]);
+  });
+
+  it("a state entry left by the code before this is dropped by a run that changes nothing else", async () => {
+    const w = await world(sbOnly);
+    const stateKey = keys.staticFetchState("sfbay");
+    const state = await stateOf(w.store);
+    const left = await sha256OfZip(ggOld);
+    await w.store.put(keys.sourceCopy("sfbay", GG, left), zipFeed(ggOld));
+    await putJSON(w.store, stateKey, {
+      ...state,
+      sources: { ...state.sources, [GG]: { etag: null, lastModified: null, sha256: left, good: { sha256: left } } },
+    });
+    expect(await w.run(MON_0217 + 2 * DAY, sbOnly)).toEqual({ status: "notModified", writes: 1 });
+    expect(Object.keys((await stateOf(w.store)).sources)).toEqual([SB]);
+    expect((await copies(w.store)).filter((k) => k.startsWith(GG))).toEqual([]);
+  });
+
+  it("`import --file` for one source keeps the other sources' state and copies", async () => {
+    const w = await world();
+    const before = await copies(w.store);
+    w.clock.t = MON_0217 + 2 * DAY;
+    await runStaticImport(
+      w.store,
+      { ...both, sources: [sb] },
+      { now: () => w.clock.t, files: { [SB]: zipFeed(demoN(3)) }, configured: [SB, GG] },
+    );
+    expect(Object.keys((await stateOf(w.store)).sources).sort()).toEqual([GG, SB].sort());
+    expect(await copies(w.store)).toEqual(expect.arrayContaining(before));
+  });
+
+  it("new bytes found under a name no state held are stored again, so the grace starts over", async () => {
+    const w = await world();
+    // A copy left a week ago by a run that never named it (it died, or lost to a newer one).
+    const next = ggFrom("20261122", "06:50:00");
+    const key = keys.sourceCopy("sfbay", GG, await sha256OfZip(next));
+    w.clock.t = MON_0217 - 7 * DAY;
+    await w.store.put(key, zipFeed(next));
+    const age = async () => w.clock.t - (await w.store.head(key))!.uploaded;
+    w.up.serve(GG, next, "gg-2");
+    const counted = countingStore(w.store);
+    expect(await w.run(MON_0217 + HOUR, both, counted)).toMatchObject({ status: "published" });
+    expect(counted.keysWritten).toContain(key);
+    // An overlapping run's sweep now sees a copy stored this minute, not a week-old stray.
+    expect(await age()).toBe(0);
+    // Once the state names it, a later run leaves it alone.
+    w.up.serve(SB, demoN(2), "sb-2");
+    const again = countingStore(w.store);
+    await w.run(MON_0217 + 2 * HOUR, both, again);
+    expect(again.keysWritten).not.toContain(key);
+  });
+
+  it("a copy whose upload time the store can't give is never taken as old", async () => {
+    const w = await world();
+    const stray = keys.sourceCopy("sfbay", GG, "0".repeat(64));
+    await w.store.put(stray, new Uint8Array([1]));
+    /** The S3 store's answer when Last-Modified is missing or unreadable. */
+    const noTimes: ObjectStore = {
+      get: (k) => w.store.get(k),
+      head: (k) => w.store.head(k),
+      put: (k, b, o) => w.store.put(k, b, o),
+      delete: (k, o) => w.store.delete(k, o),
+      list: async (prefix) => (await w.store.list(prefix)).map((o) => ({ ...o, uploaded: 0 })),
+    };
+    w.up.serve(GG, ggFrom("20261122", "06:50:00"), "gg-2");
+    expect(await w.run(MON_0217 + 5 * DAY, both, noTimes)).toMatchObject({ status: "published" });
+    expect(await w.store.head(stray)).not.toBeNull();
+    // With the time known, the same stray is five days old and goes.
+    w.up.serve(GG, ggFrom("20261122", "06:51:00"), "gg-3");
+    expect(await w.run(MON_0217 + 5 * DAY + HOUR)).toMatchObject({ status: "published" });
+    expect(await w.store.head(stray)).toBeNull();
+  });
+});
+
+describe("a new operator waits for a deliberate run", () => {
+  const hold = (w: World, t: number, on: ObjectStore = w.store) => {
+    w.clock.t = t;
+    return runStaticImport(on, both, { now: () => w.clock.t, fetch: w.up.fetch, newSources: "hold" });
+  };
+
+  it("names the sources a store has never imported, and none on an empty store", () => {
+    expect(newSources(both, { sources: {} })).toEqual([]);
+    expect(newSources(both, { sources: { [SB]: {} } })).toEqual([GG]);
+    expect(newSources(both, { sources: { [SB]: {}, [GG]: {} } })).toEqual([]);
+    expect(newSources(sbOnly, { sources: { [SB]: {} } })).toEqual([]);
+  });
+
+  it("a scheduled run with a second operator newly configured is the run without it: nothing fetched, nothing written", async () => {
+    const w = await world(sbOnly);
+    const pointer = (await readPointer(w.store, "sfbay"))!.value;
+    const state = await stateOf(w.store);
+    const seen = w.up.seen.length;
+    const counted = countingStore(w.store);
+    // Night after night, the config names Golden Gate and the scheduled run leaves it out.
+    for (const day of [1, 2, 3]) {
+      expect(await hold(w, MON_0217 + day * DAY, counted)).toEqual({ status: "notModified", writes: 0, held: [GG] });
+    }
+    expect(counted.keysWritten).toEqual([]);
+    expect(w.up.seen.slice(seen).map((x) => x.id)).toEqual([SB, SB, SB]);
+    expect((await readPointer(w.store, "sfbay"))!.value).toEqual(pointer);
+    expect(await stateOf(w.store)).toEqual(state);
+    expect((await readIngestStatus(w.store, "sfbay")).consecutiveFailures).toBe(0);
+  });
+
+  it("the first operator's new feed still publishes, alone and under its own version id", async () => {
+    const w = await world(sbOnly);
+    w.up.serve(SB, demoN(2), "sb-2");
+    const r = await hold(w, MON_0217 + DAY);
+    expect(r).toMatchObject({ status: "published", held: [GG] });
+    const cur = await current(w.store);
+    expect(cur.version).toMatch(/^sb-demo-2-/);
+    expect(cur.operators).toBeUndefined();
+    // Byte for byte what the region without Golden Gate publishes.
+    const alone = new MemoryStore(() => MON_0217 + DAY);
+    await runStaticImport(alone, sbOnly, { now: () => MON_0217 + DAY, fetch: w.up.fetch });
+    expect((await current(alone)).version).toBe(cur.version);
+    expect(Object.keys((await stateOf(w.store)).sources)).toEqual([SB]);
+  });
+
+  it("the deliberate run adds it, with no feed changed, and scheduled runs keep it from then on", async () => {
+    const w = await world(sbOnly);
+    expect(await hold(w, MON_0217 + DAY)).toMatchObject({ held: [GG] });
+    // `import --add-sources`: the default of the library, which local development also gets.
+    const added = await w.run(MON_0217 + DAY + HOUR, both);
+    expect(added).toMatchObject({ status: "published" });
+    expect(added.held).toBeUndefined();
+    expect((await current(w.store)).operators?.map((o) => o.id)).toEqual([SB, GG]);
+    expect(await hold(w, MON_0217 + 2 * DAY)).toEqual({ status: "notModified", writes: 0 });
+    w.up.serve(GG, ggFrom("20261122"), "gg-2");
+    const next = await hold(w, MON_0217 + 3 * DAY);
+    expect(next).toMatchObject({ status: "published" });
+    expect(next.held).toBeUndefined();
+    expect((await marks(w.store, "2026-12-10")).tiburon).toBe("06:48");
+  });
+
+  it("an empty store is seeded with every source, and a store whose state is gone refuses to guess", async () => {
+    const store = new MemoryStore(() => MON_0217);
+    const up = upstream();
+    up.serve(SB, demo, "sb-1");
+    up.serve(GG, ggOld, "gg-1");
+    const first = await runStaticImport(store, both, { now: () => MON_0217, fetch: up.fetch, newSources: "hold" });
+    expect(first).toMatchObject({ status: "published" });
+    expect(first.held).toBeUndefined();
+    const pointer = (await readPointer(store, "sfbay"))!.value;
+
+    await store.delete([keys.staticFetchState("sfbay")]);
+    const r = await runStaticImport(store, both, { now: () => MON_0217 + DAY, fetch: up.fetch, newSources: "hold" });
+    expect(r).toMatchObject({ status: "failed" });
+    expect((r as { error: string }).error).toMatch(/can't tell a new operator from a published one.*--add-sources/);
+    expect((await readPointer(store, "sfbay"))!.value).toEqual(pointer);
+  });
+
+  it("turning the operator off again takes effect at the next scheduled run, which needs no flag", async () => {
+    const w = await world();
+    w.clock.t = MON_0217 + DAY;
+    const r = await runStaticImport(w.store, sbOnly, { now: () => w.clock.t, fetch: w.up.fetch, newSources: "hold" });
+    expect(r).toMatchObject({ status: "published", version: "sb-demo-1-1f3f92ce" });
+    expect(r.held).toBeUndefined();
+    // Its state went with it, so turning it on once more is a new operator again.
+    expect(await hold(w, MON_0217 + 2 * DAY)).toMatchObject({ held: [GG] });
   });
 });
 

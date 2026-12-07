@@ -86,10 +86,23 @@ export interface SourceConfig {
 export interface EnableSignOff {
   /** Date of the owner's decision (YYYY-MM-DD). */
   date: string;
-  /** Always the owner: an agent never writes one. */
+  /** Whose decision it records: always the owner's. */
   by: "owner";
-  /** What was checked: each "Before production" item, built or accepted. */
+  /**
+   * Who typed this entry into the config. `agent`: written by an agent session
+   * from a decision passed to it, so everything in `unconfirmed` still waits
+   * for the owner. `owner`: the owner wrote or reworded it.
+   */
+  recordedBy: "owner" | "agent";
+  /** What was decided and checked: each "Before production" item, built or accepted. */
   note: string;
+  /**
+   * The parts of `note` that are not the owner's own words: "Before
+   * production" items this entry treats as accepted or leaves open that the
+   * owner has not confirmed. Empty once the owner has. `import --add-sources`
+   * prints them, since that run is what publishes the source.
+   */
+  unconfirmed: string[];
 }
 
 export interface RestrictedPair {

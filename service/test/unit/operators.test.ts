@@ -334,7 +334,9 @@ describe("which sources a deployment sees (enabledIn)", () => {
     const signOff: EnableSignOff = {
       date: "2027-02-01",
       by: "owner",
+      recordedBy: "owner",
       note: "clients read schedule.operators[]; items 1-4 done",
+      unconfirmed: [],
     };
     const stagingOnly: SourceConfig = { ...listed, enabledSignOff: { staging: signOff } };
     expect(sourceEnabled(stagingOnly, "staging")).toBe(true);
@@ -439,6 +441,14 @@ describe("per-source id prefix", () => {
     // No trip id is published by both operators.
     const ids = day(s, "2026-12-07").trips.map((x) => x.tripId);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("the region's one feed version is null when a feed has none, never a placeholder", async () => {
+    // The Golden Gate feed has no feed_info, so no version. Each source's own is in version.json.
+    const s = await run();
+    expect(s.meta.schedule.source.feedVersion).toBeNull();
+    expect(s.meta.sources.map((x) => x.feedVersion)).toEqual(["demo-1", null]);
+    expect(JSON.stringify(s.meta.schedule)).not.toContain("?");
   });
 
   it("refuses two sources with one prefix, and an id that reads as another operator's", async () => {
