@@ -1,0 +1,173 @@
+{
+  "id": "one-operator-lapsed-timetable-expired",
+  "title": "Mon 2027-01-11: the second operator's timetable ran out yesterday while the first operator's boats still run. Its pair says Timetable expired, never No boats today",
+  "now": "2027-01-11T08:00:00-08:00",
+  "deviceTimeZone": "America/Los_Angeles",
+  "plan": {
+    "accessMinutes": 15,
+    "marginMinutes": 5,
+    "placeLabel": "work",
+    "mode": "walk",
+    "parkingMinutes": null,
+    "ownMinutes": true,
+    "accessTo": "terminal"
+  },
+  "here": null,
+  "board": {
+    "apiVersion": 1,
+    "region": "sfbay",
+    "timeZone": "America/Los_Angeles",
+    "from": {
+      "id": "sf-ferry-building",
+      "name": "San Francisco Ferry Building",
+      "shortName": "San Francisco"
+    },
+    "to": {
+      "id": "larkspur",
+      "name": "Larkspur Ferry Terminal",
+      "shortName": "Larkspur"
+    },
+    "generatedAt": "2027-01-11T08:00:00-08:00",
+    "schedule": {
+      "version": "sfbay-fx-0002",
+      "synthetic": true,
+      "source": {
+        "id": "sfbay",
+        "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+        "feedVersion": "fixture-1",
+        "url": null
+      },
+      "coverage": {
+        "start": "2027-01-10",
+        "end": "2027-01-11"
+      },
+      "operators": [
+        {
+          "id": "goldengateferry",
+          "name": "WhenBoat fixture ferries B (synthetic)",
+          "coverage": {
+            "start": "2026-12-06",
+            "end": "2027-01-11"
+          },
+          "carriedForwardFrom": "2026-12-13",
+          "realtime": false
+        }
+      ]
+    },
+    "realtime": {
+      "status": "none",
+      "observedAt": null,
+      "fetchedAt": null
+    },
+    "dates": [
+      {
+        "date": "2027-01-10",
+        "status": "service",
+        "carriedForward": true
+      },
+      {
+        "date": "2027-01-11",
+        "status": "notCovered"
+      },
+      {
+        "date": "2027-01-12",
+        "status": "notCovered"
+      }
+    ],
+    "sailings": [
+      {
+        "id": "sfbay:2027-01-10:gg:toLark-1048w:sf-ferry-building:larkspur",
+        "serviceDate": "2027-01-10",
+        "tripId": "gg:toLark-1048w",
+        "routeId": "gg:FXLS",
+        "scheduledDeparture": "2027-01-10T10:48:00-08:00",
+        "scheduledArrival": "2027-01-10T11:23:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      },
+      {
+        "id": "sfbay:2027-01-10:gg:toLark-1218w:sf-ferry-building:larkspur",
+        "serviceDate": "2027-01-10",
+        "tripId": "gg:toLark-1218w",
+        "routeId": "gg:FXLS",
+        "scheduledDeparture": "2027-01-10T12:18:00-08:00",
+        "scheduledArrival": "2027-01-10T12:53:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      }
+    ],
+    "alerts": []
+  },
+  "expect": {
+    "state": "expired",
+    "primary": null,
+    "next": null,
+    "missed": null,
+    "estimate": "none",
+    "text": {
+      "h12": {
+        "notes": [],
+        "zoneNote": null,
+        "next": "Check the operator for current times",
+        "headline": "Timetable expired",
+        "detail": "Verified timetable ended Sun Jan 10"
+      },
+      "h24": {
+        "notes": [],
+        "zoneNote": null,
+        "next": "Check the operator for current times",
+        "headline": "Timetable expired",
+        "detail": "Verified timetable ended Sun Jan 10"
+      }
+    },
+    "nextChange": "2027-01-12T00:00:00.000-08:00",
+    "spoken": {
+      "h12": "Timetable expired. Verified timetable ended Sun Jan 10. Check the operator for current times.",
+      "h24": "Timetable expired. Verified timetable ended Sun Jan 10. Check the operator for current times."
+    },
+    "footnoteSegments": {
+      "h12": [
+        {
+          "kind": "plan",
+          "text": "Walk 15 min + 5 min margin",
+          "url": null
+        },
+        {
+          "kind": "operator",
+          "text": null,
+          "url": null
+        }
+      ],
+      "h24": [
+        {
+          "kind": "plan",
+          "text": "Walk 15 min + 5 min margin",
+          "url": null
+        },
+        {
+          "kind": "operator",
+          "text": null,
+          "url": null
+        }
+      ]
+    },
+    "footnoteSpoken": {
+      "h12": [
+        "Walk 15 minutes, plus 5 minutes' margin",
+        null
+      ],
+      "h24": [
+        "Walk 15 minutes, plus 5 minutes' margin",
+        null
+      ]
+    }
+  }
+}

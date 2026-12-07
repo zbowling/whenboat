@@ -6630,6 +6630,607 @@ const TRACK_SCENARIOS = {
     nextChange: at(MON, "16:48:00.001"),
   }),
 };
+// ---------------------------------------------------------------------------
+// Several operators in one region (docs/domain/leave-time.md "Several
+// operators"). Two operators share the Ferry Building: `sfbayferry` (with
+// realtime) and `goldengateferry` (none). Everything here is synthetic and
+// written by hand: the second operator's times end in 3 or 8, so none is a
+// real Golden Gate Ferry time (all of which are on the five-minute grid), and
+// the operator names say "synthetic". Only the ids are the real config's.
+// ---------------------------------------------------------------------------
+const OP_A = "sfbayferry";
+const OP_B = "goldengateferry";
+const OP_A_NAME = "WhenBoat fixture ferries A (synthetic)";
+const OP_B_NAME = "WhenBoat fixture ferries B (synthetic)";
+const LARK = { id: "larkspur", name: "Larkspur Ferry Terminal", shortName: "Larkspur" };
+const SAUS = { id: "sausalito", name: "Sausalito Ferry Landing", shortName: "Sausalito" };
+const TIB = { id: "tiburon", name: "Tiburon Ferry Landing", shortName: "Tiburon" };
+const ANGEL = { id: "angel-island", name: "Angel Island Ferry Landing", shortName: "Angel Island" };
+/** A catalog entry of a multi-operator version: `operator` is the first of `operators`. */
+const served = (t, operators, destinations) => ({ ...t, operator: operators[0], operators, destinations });
+const opRange = (id, name, coverage, carriedForwardFrom, realtime) => ({ id, name, coverage, carriedForwardFrom, realtime });
+const OPS_UNION = { start: "2026-11-02", end: "2027-03-01" };
+const FX_SOURCE = { id: "sfbay", name: "WhenBoat golden fixture (synthetic, not a real timetable)", feedVersion: "fixture-1", url: null };
+const opSchedule = (version, operators) => ({ version, synthetic: true, source: FX_SOURCE, coverage: OPS_UNION, operators });
+// A: the whole winter. B: its feed's calendar ended Sat 2026-12-12; the
+// standing schedule carries it to Sun 2027-01-10, and it has lapsed from Mon
+// 2027-01-11 (the real config's dates).
+const A_WINTER = opRange(OP_A, OP_A_NAME, OPS_UNION, null, true);
+const B_STANDING = opRange(OP_B, OP_B_NAME, { start: "2026-12-06", end: "2027-01-11" }, "2026-12-13", false);
+const STANDING = opSchedule("sfbay-fx-0002", [A_WINTER, B_STANDING]);
+// The reverse: A's timetable ended Sat 2026-12-12 and B's runs on, all from its feed.
+const A_LAPSED = opRange(OP_A, OP_A_NAME, { start: "2026-11-02", end: "2026-12-13" }, null, true);
+const B_WINTER = opRange(OP_B, OP_B_NAME, { start: "2026-12-06", end: "2027-03-01" }, null, false);
+const A_LAPSED_SCHEDULE = opSchedule("sfbay-fx-0003", [A_LAPSED, B_WINTER]);
+// An older version still on the device: B ended Sat 2026-12-12 and nothing was carried.
+const B_ENDED = opRange(OP_B, OP_B_NAME, { start: "2026-12-06", end: "2026-12-13" }, null, false);
+const OLDER_SCHEDULE = opSchedule("sfbay-fx-0001", [A_WINTER, B_ENDED]);
+// Older still: a single-operator version, before the second operator existed.
+const SINGLE_SCHEDULE = { version: "sb-fx-0000", synthetic: true, source: { ...FX_SOURCE, id: OP_A }, coverage: OPS_UNION };
+
+const TWO_CATALOG = [
+  served(SF, [OP_A, OP_B], [SEA.id, ANGEL.id, LARK.id, MSA.id, OAK.id, SAUS.id, TIB.id]),
+  served(MSA, [OP_A], [OAK.id]),
+  served(OAK, [OP_A], []),
+  served(SEA, [OP_A], [SF.id]),
+  served(LARK, [OP_B], [SF.id]),
+  served(SAUS, [OP_B], [SF.id]),
+  // The loops call at both, but the operator sells no ride between Tiburon and Angel Island.
+  served(TIB, [OP_B], [SF.id]),
+  served(ANGEL, [OP_B], [SF.id]),
+];
+// Both operators run San Francisco → Sausalito (no such pair exists today).
+const SHARED_CATALOG = TWO_CATALOG.map((t) => (t.id === SAUS.id ? served(SAUS, [OP_A, OP_B], [SF.id]) : t));
+// A single-operator catalog, as every version before this one published it.
+const SINGLE_CATALOG = [
+  { ...SF, operator: OP_A, destinations: [MSA.id, OAK.id] },
+  { ...MSA, operator: OP_A, destinations: [OAK.id] },
+  { ...OAK, operator: OP_A, destinations: [] },
+];
+
+const FX_GATE_B = "gg:fx-gate-b";
+const FX_GATE_C = "gg:fx-gate-c";
+/** A stop the boat waits at: riders alight on `arrival` and board on `departure`. */
+const dwell = (terminal, stopId, arrival, departure) => ({ terminal: terminal.id, stopId, arrival, departure, pickup: "normal", dropOff: "normal" });
+const bTrip = (tripId, routeId, stops) => ({ tripId, routeId, operator: OP_B, stops });
+const aTrip = (t) => ({ ...t, operator: OP_A });
+/** Operator B's Monday to Friday boats. */
+const bWeekday = (d) => [
+  bTrip("gg:tib-0653", "gg:FXTB", [dwell(TIB, "gg:fx-tib", at(d, "06:43"), at(d, "06:53")), stop(SF, FX_GATE_C, at(d, "07:23"))]),
+  bTrip("gg:loop-1058", "gg:FXTR", [
+    stop(SF, FX_GATE_B, at(d, "10:58")),
+    dwell(ANGEL, "gg:fx-angel", at(d, "11:28"), at(d, "11:38")),
+    dwell(TIB, "gg:fx-tib", at(d, "11:48"), at(d, "11:53")),
+    stop(SF, FX_GATE_B, at(d, "12:23")),
+  ]),
+  bTrip("gg:loop-1553", "gg:FXTR", [
+    stop(SF, FX_GATE_B, at(d, "15:53")),
+    dwell(TIB, "gg:fx-tib", at(d, "16:23"), at(d, "16:33")),
+    dwell(ANGEL, "gg:fx-angel", at(d, "16:43"), at(d, "16:58")),
+    stop(SF, FX_GATE_B, at(d, "17:28")),
+  ]),
+  bTrip("gg:toLark-1728", "gg:FXLS", [stop(SF, FX_GATE_C, at(d, "17:28")), stop(LARK, "gg:fx-lark", at(d, "18:03"))]),
+  // By way of Tiburon: it leaves before the 18:03 and arrives after it.
+  bTrip("gg:retro-1738", "gg:FXTR", [
+    stop(SF, FX_GATE_B, at(d, "17:38")),
+    dwell(TIB, "gg:fx-tib", at(d, "18:08"), at(d, "18:13")),
+    stop(LARK, "gg:fx-lark", at(d, "18:53")),
+  ]),
+  bTrip("gg:toLark-1803", "gg:FXLS", [stop(SF, FX_GATE_C, at(d, "18:03")), stop(LARK, "gg:fx-lark", at(d, "18:38"))]),
+  bTrip("gg:sau-1918", "gg:FXTR", [
+    stop(SF, FX_GATE_C, at(d, "19:18")),
+    dwell(SAUS, "gg:fx-saus", at(d, "19:48"), at(d, "19:53")),
+    stop(TIB, "gg:fx-tib", at(d, "20:08")),
+  ]),
+];
+/** Operator B's Saturday, Sunday and holiday boats. */
+const bWeekend = (d) => [
+  bTrip("gg:toLark-1048w", "gg:FXLS", [stop(SF, FX_GATE_C, at(d, "10:48")), stop(LARK, "gg:fx-lark", at(d, "11:23"))]),
+  bTrip("gg:toLark-1218w", "gg:FXLS", [stop(SF, FX_GATE_C, at(d, "12:18")), stop(LARK, "gg:fx-lark", at(d, "12:53"))]),
+];
+const opDay = (schedule, date, trips, carriedForward) => ({
+  apiVersion: 1,
+  region: "sfbay",
+  date,
+  status: trips.length > 0 ? "service" : "noService",
+  timeZone: PT,
+  schedule,
+  ...(carriedForward ? { carriedForward } : {}),
+  trips,
+});
+const A2_MON = aTrip({ tripId: "A2", routeId: OAK_ALAMEDA_ROUTE, stops: [stop(SF, "72011", at(MON, "18:05")), stop(MSA, "7208", at(MON, "18:25")), stop(OAK, "7209", at(MON, "18:40"))] });
+const OM1_MON14 = { tripId: "OM1", routeId: OAK_ALAMEDA_ROUTE, stops: [stop(SF, "72011", at(MON14, "18:05")), stop(MSA, "7208", at(MON14, "18:25")), stop(OAK, "7209", at(MON14, "18:40"))] };
+const XMAS = "2026-12-25"; // a Friday: operator B's card says no service
+const DEC26 = "2026-12-26";
+const JAN10 = "2027-01-10"; // a Sunday: the last carried date
+const JAN11 = "2027-01-11";
+const JAN12 = "2027-01-12";
+const CARRIED_B = [OP_B];
+const xTrip = (tripId, date, dep, arr) => aTrip({ tripId, routeId: "FXS", stops: [stop(SF, "72013", at(date, dep)), stop(SAUS, "fx-saus-a", at(date, arr))] });
+
+// One realtime document for every world: operator A's. The entry for one of
+// B's trips is there to prove a pair without a realtime operator never reads it.
+const OP_WIDE_ALERT = { id: "op-holiday", header: "Holiday schedule on all routes", description: null, url: null, effect: "MODIFIED_SERVICE", activePeriods: [], routes: [], terminals: [] };
+const OP_STOP_ALERT = { id: "op-gate-e", header: "Gate E elevator out of service", description: null, url: null, effect: "ACCESSIBILITY_ISSUE", activePeriods: [], routes: [], terminals: [SF.id] };
+const opRealtime = {
+  apiVersion: 1,
+  region: "sfbay",
+  status: "fresh",
+  observedAt: at(MON, "16:58"),
+  fetchedAt: at(MON, "16:58:30"),
+  trips: [
+    { serviceDate: MON, tripId: "A2", status: "scheduled", observedAt: at(MON, "16:58"), stops: [{ terminal: SF.id, predictedDeparture: at(MON, "18:09"), skipped: false }] },
+    { serviceDate: MON, tripId: "gg:toLark-1728", status: "cancelled", observedAt: at(MON, "16:58"), stops: [] },
+  ],
+  alerts: [OP_WIDE_ALERT, OP_STOP_ALERT],
+};
+const opFresh = { status: "fresh", observedAt: at(MON, "16:58"), fetchedAt: at(MON, "16:58:30") };
+
+const opWorlds = {
+  standing: {
+    note: "Operator A all winter; operator B verified to Sat 2026-12-12, carried forward to Sun 2027-01-10, lapsed from Mon 2027-01-11.",
+    terminals: TWO_CATALOG,
+    feedCoverage: OPS_UNION,
+    operators: STANDING.operators,
+    realtime: opRealtime,
+    days: {
+      [MON]: opDay(STANDING, MON, [...bWeekday(MON), A2_MON]),
+      [MON14]: opDay(STANDING, MON14, [...bWeekday(MON14), aTrip(OM1_MON14)], CARRIED_B),
+      // B's printed holiday: the date is carried and holds none of its boats.
+      [XMAS]: opDay(STANDING, XMAS, [aTrip(oakAlamedaTrip("X25", XMAS))], CARRIED_B),
+      [DEC26]: opDay(STANDING, DEC26, [...bWeekend(DEC26), aTrip(oakAlamedaTrip("X26", DEC26))], CARRIED_B),
+      [JAN10]: opDay(STANDING, JAN10, [...bWeekend(JAN10), aTrip(oakAlamedaTrip("X10", JAN10))], CARRIED_B),
+      // Past B's range: no mark, and none of its boats.
+      [JAN11]: opDay(STANDING, JAN11, [aTrip(oakAlamedaTrip("X11", JAN11))]),
+      [JAN12]: opDay(STANDING, JAN12, [aTrip(oakAlamedaTrip("X12", JAN12))]),
+    },
+  },
+  "first-operator-lapsed": {
+    note: "The reverse: operator A's timetable ended Sat 2026-12-12 while B's runs on. Catches an engine that reads the first operator as the region.",
+    terminals: TWO_CATALOG,
+    feedCoverage: OPS_UNION,
+    operators: A_LAPSED_SCHEDULE.operators,
+    realtime: opRealtime,
+    days: { [MON14]: opDay(A_LAPSED_SCHEDULE, MON14, bWeekday(MON14)) },
+  },
+  "older-day-file": {
+    note: "The manifest (and catalog) are the standing version, but the Dec 14 day file in hand is from an older version in which B ended Dec 12 and nothing was carried.",
+    terminals: TWO_CATALOG,
+    feedCoverage: OPS_UNION,
+    operators: STANDING.operators,
+    realtime: opRealtime,
+    days: { [MON14]: opDay(OLDER_SCHEDULE, MON14, [aTrip(OM1_MON14)]) },
+  },
+  "single-operator-day-file": {
+    note: "As above, but the day file is from before the second operator: no schedule.operators, source.id sfbayferry, no operator on its trips.",
+    terminals: TWO_CATALOG,
+    feedCoverage: OPS_UNION,
+    operators: STANDING.operators,
+    realtime: opRealtime,
+    days: { [MON14]: opDay(SINGLE_SCHEDULE, MON14, [OM1_MON14]) },
+  },
+  "single-operator": {
+    note: "Everything from a single-operator version: the catalog has `operator` only, and neither the manifest nor the day file lists operators. Nothing changes.",
+    terminals: SINGLE_CATALOG,
+    feedCoverage: OPS_UNION,
+    operators: null,
+    realtime: opRealtime,
+    days: { [MON14]: opDay(SINGLE_SCHEDULE, MON14, [OM1_MON14]) },
+  },
+  shared: {
+    note: "The standing version with San Francisco → Sausalito run by both operators.",
+    terminals: SHARED_CATALOG,
+    feedCoverage: OPS_UNION,
+    operators: STANDING.operators,
+    realtime: opRealtime,
+    days: {
+      [MON]: opDay(STANDING, MON, [...bWeekday(MON), xTrip("X1730", MON, "17:30", "18:00"), xTrip("X1918", MON, "19:18", "19:43")]),
+      [XMAS]: opDay(STANDING, XMAS, [xTrip("X1730", XMAS, "17:30", "18:00")], CARRIED_B),
+      [JAN11]: opDay(STANDING, JAN11, [xTrip("X1730", JAN11, "17:30", "18:00")]),
+    },
+  },
+};
+
+/** The board's schedule: the day files' schedule with the pair's coverage and the pair's operators. */
+const opBoard = (from, to, schedule, pair, { coverage, dates, sailings, realtime = noRealtime, alerts = [] }) => ({
+  apiVersion: 1,
+  region: "sfbay",
+  timeZone: PT,
+  from,
+  to,
+  generatedAt: at(MON, "17:00"),
+  schedule: { ...schedule, coverage, ...(pair ? { operators: pair } : {}) },
+  realtime,
+  dates,
+  sailings,
+  alerts,
+});
+const carriedDate = (date, status) => ({ date, status, carriedForward: true });
+const larkspur = (d) => [
+  builtSailing(SF, LARK, d, "gg:toLark-1728", "gg:FXLS", at(d, "17:28"), at(d, "18:03")),
+  builtSailing(SF, LARK, d, "gg:retro-1738", "gg:FXTR", at(d, "17:38"), at(d, "18:53")),
+  builtSailing(SF, LARK, d, "gg:toLark-1803", "gg:FXLS", at(d, "18:03"), at(d, "18:38")),
+];
+const larkspurWeekend = (d) => [
+  builtSailing(SF, LARK, d, "gg:toLark-1048w", "gg:FXLS", at(d, "10:48"), at(d, "11:23")),
+  builtSailing(SF, LARK, d, "gg:toLark-1218w", "gg:FXLS", at(d, "12:18"), at(d, "12:53")),
+];
+const toOakland = (d, tripId) => builtSailing(SF, OAK, d, tripId, OAK_ALAMEDA_ROUTE, at(d, "10:30"), at(d, "11:05"));
+const MON_CACHED = { start: MON, end: TUE };
+const MON14_CACHED = { start: MON14, end: TUE15 };
+const XMAS_CACHED = { start: XMAS, end: "2026-12-27" };
+const JAN_CACHED = { start: JAN10, end: "2027-01-13" };
+
+const larkspurMonday = opBoard(SF, LARK, STANDING, [B_STANDING], { coverage: MON_CACHED, dates: [{ date: MON, status: "service" }], sailings: larkspur(MON) });
+const larkspurCarried = opBoard(SF, LARK, STANDING, [B_STANDING], { coverage: MON14_CACHED, dates: [carriedDate(MON14, "service")], sailings: larkspur(MON14) });
+const larkspurLapsed = opBoard(SF, LARK, STANDING, [B_STANDING], {
+  coverage: { start: JAN10, end: JAN11 },
+  dates: [carriedDate(JAN10, "service"), { date: JAN11, status: "notCovered" }, { date: JAN12, status: "notCovered" }],
+  sailings: larkspurWeekend(JAN10),
+});
+const oaklandMonday = opBoard(SF, OAK, STANDING, [A_WINTER], {
+  coverage: MON_CACHED,
+  dates: [{ date: MON, status: "service" }],
+  realtime: opFresh,
+  sailings: [builtSailing(SF, OAK, MON, "A2", OAK_ALAMEDA_ROUTE, at(MON, "18:05"), at(MON, "18:40"), { predicted: at(MON, "18:09"), observed: at(MON, "16:58") })],
+  alerts: [boardAlert(OP_WIDE_ALERT), boardAlert(OP_STOP_ALERT)],
+});
+const larkspurChristmas = opBoard(SF, LARK, STANDING, [B_STANDING], {
+  coverage: XMAS_CACHED,
+  dates: [carriedDate(XMAS, "noService"), carriedDate(DEC26, "service")],
+  sailings: larkspurWeekend(DEC26),
+});
+const sausalitoShared = opBoard(SF, SAUS, STANDING, [A_WINTER, B_STANDING], {
+  coverage: MON_CACHED,
+  dates: [{ date: MON, status: "service" }],
+  realtime: opFresh,
+  sailings: [
+    builtSailing(SF, SAUS, MON, "X1730", "FXS", at(MON, "17:30"), at(MON, "18:00")),
+    builtSailing(SF, SAUS, MON, "X1918", "FXS", at(MON, "19:18"), at(MON, "19:43")),
+    builtSailing(SF, SAUS, MON, "gg:sau-1918", "gg:FXTR", at(MON, "19:18"), at(MON, "19:48")),
+  ],
+  alerts: [boardAlert(OP_WIDE_ALERT), boardAlert(OP_STOP_ALERT)],
+});
+const oaklandSingle = opBoard(SF, OAK, SINGLE_SCHEDULE, null, {
+  coverage: MON14_CACHED,
+  dates: [{ date: MON14, status: "service" }],
+  sailings: [builtSailing(SF, OAK, MON14, "OM1", OAK_ALAMEDA_ROUTE, at(MON14, "18:05"), at(MON14, "18:40"))],
+});
+
+const pairCase = (id, note, world, now, from, to, window, cached, useRealtime, expect) => ({ id, note, world, now, from: from.id, to: to.id, window, cached, useRealtime, expect });
+const operatorBoards = [
+  pairCase(
+    "sf-to-larkspur-is-the-second-operators",
+    "Only operator B serves both ends. Its boats, in departure order: the boat by way of Tiburon leaves before the 6:03 and arrives after it. B has no realtime, so the document is not read at all: status none, no alerts, and the stray cancellation of gg:toLark-1728 changes nothing.",
+    "standing", at(MON, "17:00"), SF, LARK, { start: MON, days: 1 }, MON_CACHED, true, larkspurMonday,
+  ),
+  pairCase(
+    "sf-to-oakland-is-the-first-operators",
+    "The same instant and documents. Only operator A serves both ends: its boat, its estimate, its alerts (one names nothing, one names the Ferry Building).",
+    "standing", at(MON, "17:00"), SF, OAK, { start: MON, days: 1 }, MON_CACHED, true, oaklandMonday,
+  ),
+  pairCase(
+    "loop-trip-out",
+    "San Francisco → Tiburon: each trip's first San Francisco call and the first later Tiburon call, arriving on its `arrival`.",
+    "standing", at(MON, "08:00"), SF, TIB, { start: MON, days: 1 }, MON_CACHED, false,
+    opBoard(SF, TIB, STANDING, [B_STANDING], {
+      coverage: MON_CACHED,
+      dates: [{ date: MON, status: "service" }],
+      sailings: [
+        builtSailing(SF, TIB, MON, "gg:loop-1058", "gg:FXTR", at(MON, "10:58"), at(MON, "11:48")),
+        builtSailing(SF, TIB, MON, "gg:loop-1553", "gg:FXTR", at(MON, "15:53"), at(MON, "16:23")),
+        builtSailing(SF, TIB, MON, "gg:retro-1738", "gg:FXTR", at(MON, "17:38"), at(MON, "18:08")),
+        builtSailing(SF, TIB, MON, "gg:sau-1918", "gg:FXTR", at(MON, "19:18"), at(MON, "20:08")),
+      ],
+    }),
+  ),
+  pairCase(
+    "loop-trip-back-boards-at-the-departure",
+    "Tiburon → San Francisco: a boat that waits at its first stop (6:43 to 6:53) boards at 6:53, and the 4:33 passes through Angel Island on the way.",
+    "standing", at(MON, "08:00"), TIB, SF, { start: MON, days: 1 }, MON_CACHED, false,
+    opBoard(TIB, SF, STANDING, [B_STANDING], {
+      coverage: MON_CACHED,
+      dates: [{ date: MON, status: "service" }],
+      sailings: [
+        builtSailing(TIB, SF, MON, "gg:tib-0653", "gg:FXTB", at(MON, "06:53"), at(MON, "07:23")),
+        builtSailing(TIB, SF, MON, "gg:loop-1058", "gg:FXTR", at(MON, "11:53"), at(MON, "12:23")),
+        builtSailing(TIB, SF, MON, "gg:loop-1553", "gg:FXTR", at(MON, "16:33"), at(MON, "17:28")),
+      ],
+    }),
+  ),
+  pairCase(
+    "unsold-ride-has-no-sailings",
+    "Tiburon → Angel Island: gg:loop-1553 calls at Tiburon and then Angel Island, but Tiburon's destinations don't list it (the operator doesn't sell the ride). No sailings; the date is noService for the pair.",
+    "standing", at(MON, "08:00"), TIB, ANGEL, { start: MON, days: 1 }, MON_CACHED, false,
+    opBoard(TIB, ANGEL, STANDING, [B_STANDING], { coverage: MON_CACHED, dates: [{ date: MON, status: "noService" }], sailings: [] }),
+  ),
+  pairCase(
+    "same-terminal-is-never-a-pair",
+    "San Francisco → San Francisco: both loops start and end there, and no sailing comes of it.",
+    "standing", at(MON, "08:00"), SF, SF, { start: MON, days: 1 }, MON_CACHED, false,
+    opBoard(SF, SF, STANDING, [A_WINTER, B_STANDING], { coverage: MON_CACHED, dates: [{ date: MON, status: "noService" }], sailings: [] }),
+  ),
+  pairCase(
+    "carried-forward-date-is-marked",
+    "Mon Dec 14 is past the end of B's feed calendar and inside its standing schedule: the boats are listed as on any Monday, and the date is marked.",
+    "standing", at(MON14, "16:51"), SF, LARK, { start: MON14, days: 1 }, MON14_CACHED, false, larkspurCarried,
+  ),
+  pairCase(
+    "carried-forward-date-other-operator-unmarked",
+    "The same day file for operator A's pair: no mark (the day file's carriedForward lists B only).",
+    "standing", at(MON14, "16:51"), SF, OAK, { start: MON14, days: 1 }, MON14_CACHED, false,
+    opBoard(SF, OAK, STANDING, [A_WINTER], {
+      coverage: MON14_CACHED,
+      dates: [{ date: MON14, status: "service" }],
+      sailings: [builtSailing(SF, OAK, MON14, "OM1", OAK_ALAMEDA_ROUTE, at(MON14, "18:05"), at(MON14, "18:40"))],
+    }),
+  ),
+  pairCase(
+    "carried-holiday-is-no-service",
+    "Christmas Day: B covers the date (carried forward) and runs nothing, so its pair reads noService, never notCovered. Dec 26 has its weekend boats.",
+    "standing", at(XMAS, "09:00"), SF, LARK, { start: XMAS, days: 2 }, XMAS_CACHED, false, larkspurChristmas,
+  ),
+  pairCase(
+    "other-operator-runs-on-that-holiday",
+    "The same two days for operator A's pair: it runs both days.",
+    "standing", at(XMAS, "09:00"), SF, OAK, { start: XMAS, days: 2 }, XMAS_CACHED, false,
+    opBoard(SF, OAK, STANDING, [A_WINTER], {
+      coverage: XMAS_CACHED,
+      dates: [{ date: XMAS, status: "service" }, { date: DEC26, status: "service" }],
+      sailings: [toOakland(XMAS, "X25"), toOakland(DEC26, "X26")],
+    }),
+  ),
+  pairCase(
+    "lapsed-operator-is-not-covered",
+    "Mon 2027-01-11: B's range ended. Its pair is notCovered from that day (the day files are in hand and hold only A's boats), and board coverage ends Jan 11: Timetable expired, never No boats.",
+    "standing", at(JAN11, "08:00"), SF, LARK, { start: JAN10, days: 3 }, JAN_CACHED, false, larkspurLapsed,
+  ),
+  pairCase(
+    "lapsed-operator-other-continues",
+    "The same input for operator A's pair: every day is covered and has its boat.",
+    "standing", at(JAN11, "08:00"), SF, OAK, { start: JAN10, days: 3 }, JAN_CACHED, false,
+    opBoard(SF, OAK, STANDING, [A_WINTER], {
+      coverage: JAN_CACHED,
+      dates: [{ date: JAN10, status: "service" }, { date: JAN11, status: "service" }, { date: JAN12, status: "service" }],
+      sailings: [toOakland(JAN10, "X10"), toOakland(JAN11, "X11"), toOakland(JAN12, "X12")],
+    }),
+  ),
+  pairCase(
+    "first-operator-lapsed",
+    "Operator A ended Sat Dec 12. On Mon Dec 14 its pair is notCovered; coverage is left as the intersection falls (end before start), so `end` is still the day after A's last date.",
+    "first-operator-lapsed", at(MON14, "08:00"), SF, OAK, { start: MON14, days: 1 }, MON14_CACHED, false,
+    opBoard(SF, OAK, A_LAPSED_SCHEDULE, [A_LAPSED], { coverage: { start: MON14, end: "2026-12-13" }, dates: [{ date: MON14, status: "notCovered" }], sailings: [] }),
+  ),
+  pairCase(
+    "first-operator-lapsed-second-continues",
+    "The same input for operator B's pair: covered, from its own feed (no mark).",
+    "first-operator-lapsed", at(MON14, "08:00"), SF, LARK, { start: MON14, days: 1 }, MON14_CACHED, false,
+    opBoard(SF, LARK, A_LAPSED_SCHEDULE, [B_WINTER], { coverage: MON14_CACHED, dates: [{ date: MON14, status: "service" }], sailings: larkspur(MON14) }),
+  ),
+  pairCase(
+    "older-day-file-decides-its-date",
+    "The manifest says B covers Dec 14; the day file in hand is from a version in which it didn't. notCovered, never noService: that file doesn't hold B's boats.",
+    "older-day-file", at(MON14, "08:00"), SF, LARK, { start: MON14, days: 1 }, MON14_CACHED, false,
+    opBoard(SF, LARK, OLDER_SCHEDULE, [B_ENDED], { coverage: MON14_CACHED, dates: [{ date: MON14, status: "notCovered" }], sailings: [] }),
+  ),
+  pairCase(
+    "single-operator-day-file-covers-its-source-only",
+    "The day file predates the second operator (no schedule.operators; source.id sfbayferry). B's pair: notCovered.",
+    "single-operator-day-file", at(MON14, "08:00"), SF, LARK, { start: MON14, days: 1 }, MON14_CACHED, false,
+    opBoard(SF, LARK, SINGLE_SCHEDULE, null, { coverage: MON14_CACHED, dates: [{ date: MON14, status: "notCovered" }], sailings: [] }),
+  ),
+  pairCase(
+    "single-operator-day-file-still-serves-its-own-pair",
+    "The same file for operator A's pair: covered, with its boat. The board lists no operators because the file doesn't.",
+    "single-operator-day-file", at(MON14, "08:00"), SF, OAK, { start: MON14, days: 1 }, MON14_CACHED, false, oaklandSingle,
+  ),
+  pairCase(
+    "single-operator-version-unchanged",
+    "A single-operator catalog, manifest and day file: built exactly as before, realtime included (the estimate's trip isn't on this date; the two alerts show).",
+    "single-operator", at(MON14, "08:00"), SF, OAK, { start: MON14, days: 1 }, MON14_CACHED, true,
+    {
+      ...oaklandSingle,
+      realtime: { status: "stale", observedAt: at(MON, "16:58"), fetchedAt: at(MON, "16:58:30") },
+      alerts: [boardAlert(OP_WIDE_ALERT), boardAlert(OP_STOP_ALERT)],
+    },
+  ),
+  pairCase(
+    "shared-pair-merges-in-time-order",
+    "Both operators run San Francisco → Sausalito: departure order, then trip id by code unit (X1918 before gg:sau-1918). One of them has realtime, so the document is read.",
+    "shared", at(MON, "17:00"), SF, SAUS, { start: MON, days: 1 }, MON_CACHED, true, sausalitoShared,
+  ),
+  pairCase(
+    "shared-pair-one-operator-on-holiday",
+    "Christmas Day on the shared pair: B covers the date and runs nothing, so the pair is `service` with A's boat, and the date is marked (B's part is carried).",
+    "shared", at(XMAS, "09:00"), SF, SAUS, { start: XMAS, days: 1 }, { start: XMAS, end: DEC26 }, false,
+    opBoard(SF, SAUS, STANDING, [A_WINTER, B_STANDING], {
+      coverage: { start: XMAS, end: DEC26 },
+      dates: [carriedDate(XMAS, "service")],
+      sailings: [builtSailing(SF, SAUS, XMAS, "X1730", "FXS", at(XMAS, "17:30"), at(XMAS, "18:00"))],
+    }),
+  ),
+  pairCase(
+    "shared-pair-one-operator-lapsed",
+    "Mon 2027-01-11 on the shared pair: B has lapsed, so the pair is notCovered though A's 5:30 is in the file. Half a board would read as B's boats being gone.",
+    "shared", at(JAN11, "09:00"), SF, SAUS, { start: JAN11, days: 1 }, { start: JAN11, end: JAN12 }, false,
+    opBoard(SF, SAUS, STANDING, [A_WINTER, B_STANDING], { coverage: { start: JAN11, end: JAN11 }, dates: [{ date: JAN11, status: "notCovered" }], sailings: [] }),
+  ),
+];
+
+// Real operators' names appear only in these pure wording cases: the boards
+// above with `synthetic` off and the names filled in. No timetable fact is real.
+const REAL_NAMES = { [OP_A]: "San Francisco Bay Ferry", [OP_B]: "Golden Gate Ferry" };
+const named = (b) => ({
+  ...b,
+  schedule: {
+    ...b.schedule,
+    synthetic: false,
+    source: { ...b.schedule.source, name: b.schedule.operators ? "San Francisco Bay Ferry + Golden Gate Ferry" : "San Francisco Bay Ferry" },
+    ...(b.schedule.operators ? { operators: b.schedule.operators.map((o) => ({ ...o, name: REAL_NAMES[o.id] })) } : {}),
+  },
+});
+const operators = {
+  description:
+    "Several operators in one region (docs/domain/leave-time.md \"Several operators\"). worlds: what a device holds (the catalog's terminals with `operator`, `operators` and `destinations`; the manifest's feedCoverage and schedule.operators, or null; the cached day files; one realtime document). boards: buildBoard for a pair, as boards/cases.json, plus the catalog entries of both terminals and the manifest's operators; expect is the whole board (generatedAt = now). Rules: pair operators = the operators serving both terminals (unknown when the catalog names none: then nothing here applies); from = to, or a `to` missing from a non-empty from.destinations, has no sailings; board coverage = feedCoverage ∩ cached ∩ every pair operator's range in the manifest's operators (an operator missing from that list covers nothing; an empty intersection is left with end before start); a date inside it is still notCovered unless its day file's schedule.operators covers it for every pair operator (a day file without them, while the manifest has them, covers only its schedule.source.id); a date is marked carriedForward: true when it is covered and its day file's carriedForward lists a pair operator; when the day files list operators and no pair operator has realtime, the realtime document is ignored (status none, no estimates, cancellations or alerts); the board's schedule.operators is the pair's, in pair order, from the schedule the board uses. pairOperators, locationApplies, operatorWords, operatorLine and operatorAlerts are pure.",
+  worlds: opWorlds,
+  boards: operatorBoards,
+  pairOperators: {
+    description: "The operators serving both terminals, in the from terminal's order. A terminal without `operators` has the one in `operator`; with neither, null (unknown).",
+    cases: [
+      { id: "shared-terminal-to-one-operators", from: TWO_CATALOG[0], to: TWO_CATALOG[4], expect: [OP_B] },
+      { id: "shared-terminal-to-the-other-operators", from: TWO_CATALOG[0], to: TWO_CATALOG[2], expect: [OP_A] },
+      { id: "from-one-operators-to-the-shared-terminal", from: TWO_CATALOG[4], to: TWO_CATALOG[0], expect: [OP_B] },
+      { id: "both-serve-both", from: SHARED_CATALOG[0], to: SHARED_CATALOG[5], expect: [OP_A, OP_B] },
+      { id: "no-operator-serves-both", from: TWO_CATALOG[4], to: TWO_CATALOG[2], expect: [] },
+      { id: "single-operator-catalog", from: SINGLE_CATALOG[0], to: SINGLE_CATALOG[2], expect: [OP_A] },
+      { id: "mixed-catalog-entries", from: TWO_CATALOG[0], to: SINGLE_CATALOG[2], expect: [OP_A] },
+      { id: "catalog-names-no-operator", from: SF, to: OAK, expect: null },
+    ],
+  },
+  locationEstimates: {
+    description:
+      "locationApplies(from, to): whether the travel table's estimate may be used for the pair. The table holds one set of gates per terminal, the terminal's first operator's (`operator`, else the first of `operators`), so the estimate applies only when that operator is the pair's only one: another operator's boats leave from other gates (at San Francisco up to a few minutes' walk away), and an estimate to the wrong gate could be too short. False: the answer is the typed plan's, and nothing is said. True when the catalog names no operator.",
+    cases: [
+      { id: "first-operators-pair-from-the-shared-terminal", from: TWO_CATALOG[0], to: TWO_CATALOG[2], expect: true },
+      { id: "second-operators-pair-from-the-shared-terminal", from: TWO_CATALOG[0], to: TWO_CATALOG[4], expect: false },
+      { id: "second-operators-pair-from-its-own-terminal", from: TWO_CATALOG[4], to: TWO_CATALOG[0], expect: true },
+      { id: "pair-both-operators-run", from: SHARED_CATALOG[0], to: SHARED_CATALOG[5], expect: false },
+      { id: "single-operator-catalog", from: SINGLE_CATALOG[0], to: SINGLE_CATALOG[2], expect: true },
+      { id: "catalog-names-no-operator", from: SF, to: OAK, expect: true },
+    ],
+  },
+  operatorWords: {
+    description:
+      "The footnote's operator words, heard as written. Synthetic data: `Demo timetable`, whatever the names. Else the names sorted by code unit: `{A} timetable`, `{A} and {B} timetables`, `{A}, {B} and {C} timetables`; for a carried-forward date `usual schedule` / `usual schedules` in place of `timetable` / `timetables`. No names: `Timetable` / `Usual schedule`.",
+    cases: [
+      { id: "one-operator", names: ["Golden Gate Ferry"], synthetic: false, carriedForward: false, expect: "Golden Gate Ferry timetable" },
+      { id: "the-other-operator", names: ["San Francisco Bay Ferry"], synthetic: false, carriedForward: false, expect: "San Francisco Bay Ferry timetable" },
+      { id: "two-operators-sorted", names: ["San Francisco Bay Ferry", "Golden Gate Ferry"], synthetic: false, carriedForward: false, expect: "Golden Gate Ferry and San Francisco Bay Ferry timetables" },
+      { id: "three-operators", names: ["Tideline", "San Francisco Bay Ferry", "Golden Gate Ferry"], synthetic: false, carriedForward: false, expect: "Golden Gate Ferry, San Francisco Bay Ferry and Tideline timetables" },
+      { id: "code-unit-order-not-locale", names: ["angel boats", "Zephyr Ferry"], synthetic: false, carriedForward: false, expect: "Zephyr Ferry and angel boats timetables" },
+      { id: "carried-forward", names: ["Golden Gate Ferry"], synthetic: false, carriedForward: true, expect: "Golden Gate Ferry usual schedule" },
+      { id: "carried-forward-two", names: ["San Francisco Bay Ferry", "Golden Gate Ferry"], synthetic: false, carriedForward: true, expect: "Golden Gate Ferry and San Francisco Bay Ferry usual schedules" },
+      { id: "synthetic", names: ["Golden Gate Ferry"], synthetic: true, carriedForward: false, expect: "Demo timetable" },
+      { id: "synthetic-two", names: ["San Francisco Bay Ferry", "Golden Gate Ferry"], synthetic: true, carriedForward: false, expect: "Demo timetable" },
+      { id: "synthetic-carried-forward", names: ["Golden Gate Ferry"], synthetic: true, carriedForward: true, expect: "Demo timetable" },
+      { id: "no-names", names: [], synthetic: false, carriedForward: false, expect: "Timetable" },
+      { id: "no-names-carried-forward", names: [], synthetic: false, carriedForward: true, expect: "Usual schedule" },
+    ],
+  },
+  operatorLine: {
+    description:
+      "operatorLine(board, date): operatorWords with the board's schedule.operators names (schedule.source.name when it lists none), schedule.synthetic, and whether `date` is marked carriedForward on the board. date = the answer's primary sailing's service date, or today (terminal-local) without one.",
+    cases: [
+      { id: "from-the-feed", board: named(larkspurMonday), date: MON, expect: "Golden Gate Ferry timetable" },
+      { id: "the-other-operators-pair", board: named(oaklandMonday), date: MON, expect: "San Francisco Bay Ferry timetable" },
+      { id: "carried-forward-date", board: named(larkspurCarried), date: MON14, expect: "Golden Gate Ferry usual schedule" },
+      { id: "carried-forward-holiday", board: named(larkspurChristmas), date: XMAS, expect: "Golden Gate Ferry usual schedule" },
+      { id: "lapsed-date-is-not-carried", board: named(larkspurLapsed), date: JAN11, expect: "Golden Gate Ferry timetable" },
+      { id: "date-not-on-the-board", board: named(larkspurCarried), date: TUE15, expect: "Golden Gate Ferry timetable" },
+      { id: "shared-pair", board: named(sausalitoShared), date: MON, expect: "Golden Gate Ferry and San Francisco Bay Ferry timetables" },
+      { id: "single-operator-board", board: named(oaklandSingle), date: MON14, expect: "San Francisco Bay Ferry timetable" },
+      { id: "synthetic-board", board: larkspurCarried, date: MON14, expect: "Demo timetable" },
+    ],
+  },
+  operatorAlerts: {
+    description:
+      "operatorAlerts(board) → { show, name }: whether operator alerts from /alerts belong on this pair, and whose they are. show is false only when the board lists operators and none has realtime. name is the one listed operator with realtime, else null (the caller keeps its own label). The banner drops `source: operator` items when show is false (advisories case operator-alerts-stay-off-another-operators-pair).",
+    cases: [
+      { id: "no-realtime-operator", board: named(larkspurMonday), expect: { show: false, name: null } },
+      { id: "realtime-operator", board: named(oaklandMonday), expect: { show: true, name: "San Francisco Bay Ferry" } },
+      { id: "shared-pair-one-with-realtime", board: named(sausalitoShared), expect: { show: true, name: "San Francisco Bay Ferry" } },
+      { id: "single-operator-board", board: named(oaklandSingle), expect: { show: true, name: null } },
+    ],
+  },
+};
+
+// The banner on a pair without a realtime operator: operator alerts are
+// dropped before every other rule; WhenBoat advisories are untouched.
+advisories.cases.push({
+  id: "operator-alerts-stay-off-another-operators-pair",
+  note: "San Francisco → Larkspur is run by an operator without realtime (view.operatorAlerts false). The other operator's alerts, one naming nothing and one naming the Ferry Building, don't show; the WhenBoat advisory for the Ferry Building does, alone.",
+  now: at(MON, "10:00"),
+  fetchedAt: FETCHED,
+  view: { ...view(SF, LARK, ["gg:FXLS", "gg:FXTR"]), operatorAlerts: false },
+  alerts: [{ ...OP_WIDE_ALERT, source: "operator" }, { ...OP_STOP_ALERT, source: "operator" }, SF_GATE],
+  dismissed: [],
+  expect: result({ banner: "wb-sf-gate-b", more: 0, moreLabel: null }, [shown(SF_GATE, "info", wbAt("6:05 AM", "06:05"), KEY.sfGate)], at(MON, "22:00")),
+});
+
+// The answers on those boards. The answer rules don't change: a pair's board
+// already carries the pair's coverage and dates.
+const LARKSPUR_TEXT = textBoth(
+  { headline: "Leave in 17 min", detail: "Leave work by 5:08 · 5:28 ferry", next: "Next option: leave 5:18" },
+  { headline: "Leave in 17 min", detail: "Leave work by 17:08 · 17:28 ferry", next: "Next option: leave 17:18" },
+);
+const LARKSPUR_SPOKEN = sp(
+  "Leave in 17 minutes. Leave work by 5:08 PM for the 5:28 PM ferry. Next option: leave at 5:18 PM.",
+  "Leave in 17 minutes. Leave work by 17:08 for the 17:28 ferry. Next option: leave at 17:18.",
+);
+const larkspurAnswer = (d) => ({
+  state: "leave",
+  primary: { sailingId: `sfbay:${d}:gg:toLark-1728:${SF.id}:${LARK.id}`, leaveBy: at(d, "17:08"), secondsRemaining: 1020 },
+  next: { sailingId: `sfbay:${d}:gg:retro-1738:${SF.id}:${LARK.id}`, leaveBy: at(d, "17:18") },
+  missed: null,
+  estimate: "none",
+  text: LARKSPUR_TEXT,
+});
+// 4:51: the 5:28 docks at 5:18 (27 steps), the 5:38 at 5:28 (37); the 6:03 isn't the answer or its next option.
+const larkspurTrack = (d) =>
+  tkTrack({
+    mark: 10,
+    boats: [
+      tkBoat(`sfbay:${d}:gg:toLark-1728:${SF.id}:${LARK.id}`, "primary", "approaching", 27, tkTimes(d, "17:18", "17:28")),
+      tkBoat(`sfbay:${d}:gg:retro-1738:${SF.id}:${LARK.id}`, "next", "approaching", 37, tkTimes(d, "17:28", "17:38")),
+    ],
+    nextChange: at(d, "16:51:00.001"),
+  });
+scenarios.push(
+  {
+    id: "second-operator-larkspur-17-min",
+    title: "San Francisco → Larkspur on the second operator's timetable: at 4:51 PM, Leave in 17 min for the 5:28; the next option is the 5:38 by way of Tiburon, in departure order",
+    now: at(MON, "16:51"),
+    board: asOf(larkspurMonday, at(MON, "16:51")),
+    plan: EVENING,
+    expect: larkspurAnswer(MON),
+  },
+  {
+    id: "carried-forward-date-answers-as-usual",
+    title: "Mon Dec 14 is past the end of the operator's feed calendar and inside its standing schedule: the answer is the same as any Monday's (only the footnote's operator words differ, labels operatorLine)",
+    now: at(MON14, "16:51"),
+    board: asOf(larkspurCarried, at(MON14, "16:51")),
+    plan: EVENING,
+    expect: larkspurAnswer(MON14),
+  },
+  {
+    id: "one-operator-lapsed-timetable-expired",
+    title: "Mon 2027-01-11: the second operator's timetable ran out yesterday while the first operator's boats still run. Its pair says Timetable expired, never No boats today",
+    now: at(JAN11, "08:00"),
+    board: asOf(larkspurLapsed, at(JAN11, "08:00")),
+    plan: EVENING,
+    expect: {
+      state: "expired",
+      primary: null,
+      next: null,
+      missed: null,
+      estimate: "none",
+      text: textBoth(
+        { headline: "Timetable expired", detail: "Verified timetable ended Sun Jan 10", next: "Check the operator for current times" },
+        { headline: "Timetable expired", detail: "Verified timetable ended Sun Jan 10", next: "Check the operator for current times" },
+      ),
+    },
+  },
+);
+NEXT_CHANGE["second-operator-larkspur-17-min"] = at(MON, "16:51:00.001");
+NEXT_CHANGE["carried-forward-date-answers-as-usual"] = at(MON14, "16:51:00.001");
+NEXT_CHANGE["one-operator-lapsed-timetable-expired"] = "2027-01-12T00:00:00.000-08:00";
+SPOKEN["second-operator-larkspur-17-min"] = LARKSPUR_SPOKEN;
+SPOKEN["carried-forward-date-answers-as-usual"] = LARKSPUR_SPOKEN;
+SPOKEN["one-operator-lapsed-timetable-expired"] = sp("Timetable expired. Verified timetable ended Sun Jan 10. Check the operator for current times.");
+TRACK_SCENARIOS["second-operator-larkspur-17-min"] = larkspurTrack(MON);
+TRACK_SCENARIOS["carried-forward-date-answers-as-usual"] = larkspurTrack(MON14);
+TRACK_SCENARIOS["one-operator-lapsed-timetable-expired"] = TK_REST;
+
 const ESTIMATE_PENDING = "A fresh estimate: phase, boardingEnd and boarding wait for owner question 10 (spec §4.1, §10.4).";
 const WOODSTOCK_PENDING = "Woodstock: waits for owner question 3 (77075's boarding lead) and the rule-2 wording (spec §10.3, question 8).";
 const TRACK_PENDING = {
@@ -7280,6 +7881,8 @@ emit("stay-aboard/cases.json", stayAboard);
 emit("travel/cases.json", travel);
 emit("connections/cases.json", connections);
 emit("track/cases.json", track);
+for (const c of operators.boards) c.expect.generatedAt = c.now;
+emit("operators/cases.json", operators);
 
 if (CHECK && drift) { console.error(`${drift} fixture file(s) differ from build.mjs. Run: node service/fixtures/build.mjs`); process.exit(1); }
 console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard/travel/connections/track`);
