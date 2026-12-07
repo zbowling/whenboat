@@ -259,13 +259,29 @@ export class HereSession {
     this.useMyLocation();
   }
 
-  /** A fix from a tap (the switch, or Settings' `Use my location`). Must run synchronously in the tap. */
+  /**
+   * A fix from a tap (the switch, or Settings' `Use my location`). Must run
+   * synchronously in the tap. A browser has no way to ask for the grant but
+   * a fix, so the tap takes one whenever the grant isn't `granted` yet. With
+   * the grant already given it takes none for a route no fix can help (a
+   * bike, transit or other window, or a from-terminal the loaded table
+   * doesn't list): the apps' toggle asks for the permission, never for a
+   * position it can't use.
+   */
   useMyLocation(): void {
     if (!this.supported) return;
     this.#loopKey = null;
     this.#loopStopped = false;
     this.#tableFailed = false;
+    if (this.#access === "granted" && !this.#refused && this.#noUse()) return;
     void this.#locate(true);
+  }
+
+  /** The route on screen can't use a fix: a mode with no table, or a from-terminal the loaded table doesn't list. */
+  #noUse(): boolean {
+    const r = this.#route;
+    if (!r) return false;
+    return !estimated(r.mode) || (this.#table != null && !(r.from in this.#table.terminals));
   }
 
   /** The board became visible (a show): the hold's 15-minute rule, the grant again, and a fresh trigger. */
@@ -337,8 +353,8 @@ export class HereSession {
 
   /**
    * One fix (a tap's, or an automatic one), unless one is on its way. An
-   * automatic fix needs the table first: with none it makes no request and
-   * the estimate is off (`noTable`). The route is read again when the fix
+   * automatic fix needs the table first, and the route's from-terminal in
+   * it: without them it makes no request and the estimate is off (`noTable`). The route is read again when the fix
    * arrives, since the board may have moved on. `before` is the band a
    * re-fix replaces: when it brings no new band the timer stops.
    */
@@ -352,7 +368,9 @@ export class HereSession {
     const run = async () => {
       const table = await this.#ensureTable();
       if (gen !== this.#generation) return;
-      if (!asked && !table) {
+      // Nor without the route's from-terminal in it (as on Android): nothing could be looked up.
+      const from = this.#route?.from;
+      if (!asked && (!table || (from !== undefined && !(from in table.terminals)))) {
         this.#state = this.#state.failed("noTable");
         return;
       }

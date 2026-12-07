@@ -41,6 +41,42 @@ for (const name of ["privacy", "terms", "licenses", "support"]) {
   });
 }
 
+// Review 2026-12-06 (section E): Woodstock's Settings link to these pages
+// (Privacy, Terms, Licenses & data sources), so each must say it covers Woodstock.
+for (const name of ["privacy", "terms", "licenses"]) {
+  test(`/${name} covers Woodstock by WhenBoat, which links to it`, async ({ page }) => {
+    await openSite(page, `/${name}`);
+    await expect(page.locator(".prose")).toContainText("Woodstock by WhenBoat");
+  });
+}
+
+test("/privacy and /terms say how they cover Woodstock, and /privacy gives the full postal address", async ({
+  page,
+}) => {
+  await openSite(page, "/privacy");
+  const privacy = page.locator(".prose");
+  // The first paragraph names every product the policy covers.
+  await expect(privacy.locator("p").first()).toContainText(
+    "Woodstock by WhenBoat, the Oakland Alameda Water Shuttle app for iPhone, iPad and Android",
+  );
+  await expect(privacy.getByRole("heading", { name: "Woodstock by WhenBoat" })).toHaveCount(1);
+  // What Woodstock doesn't have is said, not left to the WhenBoat wording.
+  await expect(privacy).toContainText("It has no Live Activity and no live countdown notification");
+  await expect(privacy).toContainText("PO Box 994, 1415 Webster St, Alameda, CA 94501");
+  await openSite(page, "/terms");
+  const terms = page.locator(".prose");
+  await expect(terms.locator("p").first()).toContainText("Woodstock by WhenBoat");
+  await expect(terms).toContainText("the WhenBoat and Woodstock by WhenBoat apps for Android");
+  await expect(terms).toContainText("Woodstock by WhenBoat for iPhone and iPad");
+  // /licenses: the apps' section covers it, not only the travel table's list of copies.
+  await openSite(page, "/licenses");
+  await expect(page.locator(".prose")).toContainText(
+    "Woodstock by WhenBoat (the Oakland Alameda Water Shuttle app for iPhone, iPad and Android) is built from the same code",
+  );
+  // And it says plainly what the travel table's provenance file records as not done.
+  await expect(page.locator(".prose")).toContainText("This table is a beta");
+});
+
 test("/licenses lists what whenboat.com ships, and the board's promise stays", async ({ page }) => {
   await openSite(page, "/licenses");
   const prose = page.locator(".prose");

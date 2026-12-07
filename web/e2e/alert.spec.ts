@@ -592,3 +592,91 @@ test("a sheet open on the 5:20 with no alert follows a renamed trip: arming it a
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("wb:alert") ?? "{}"));
   expect([stored.key, stored.fireAt]).toEqual(["sfbay|2026-12-07|A1N|sf-ferry-building", Date.parse(at("16:59:00"))]);
 });
+
+// Review 2026-12-06 (S1): the open sheet was drawn once, when it opened, and
+// then only when the stored alert changed. travel-time.md, "The reminder
+// sheet": it is worked out from the live clock and fix.
+test("an open reminder sheet follows the clock: its alert time passes while it's open", async ({ page }) => {
+  await instrument(page);
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: at("16:48:00") });
+  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await row520(page).getByRole("button").click();
+  const sheet = page.locator("#reminder");
+  await expect(sheet.locator("#r-fire")).toHaveText("Alert at 5:00 PM");
+  await expect(sheet.locator("#r-arm")).toBeEnabled();
+  await page.clock.runFor("00:11:59"); // 16:59:59
+  await expect(sheet.locator("#r-fire")).toHaveText("Alert at 5:00 PM");
+  await page.clock.runFor(2_000); // 17:00:01: the board says "Leave now"; so must the sheet
+  await expect(headline(page)).toHaveText("Leave in 44 min");
+  await expect(sheet.locator("#r-block")).toBeHidden();
+  await expect(sheet.locator("#r-message p")).toHaveText(["Time to leave now"]);
+  await expect(sheet.locator("#r-arm")).toBeDisabled();
+  // Nothing was armed, so nothing sounds.
+  expect(await audible(page)).toBe(0);
+  // A redraw that says the same thing leaves the sheet alone: the offered boat's
+  // button keeps the focus (and the status region isn't announced again).
+  const offer = sheet.locator("#r-message").getByRole("button", { name: "Use the 6:05 PM ferry" });
+  await offer.focus();
+  const button = await offer.elementHandle();
+  await page.clock.runFor("00:01:00"); // 17:01:01: the board redrew (`Leave in 43 min`)
+  await expect(headline(page)).toHaveText("Leave in 43 min");
+  await expect(offer).toBeFocused();
+  expect(await button?.evaluate((el) => el.isConnected)).toBe(true);
+});
+
+test("an open reminder sheet follows the clock at the rider's own minutes too", async ({ page }) => {
+  await instrument(page);
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: at("15:30:00") });
+  await row520(page).getByRole("button").click();
+  const sheet = page.locator("#reminder");
+  // 95 + 5 min before the 5:20: an alert at 3:40 PM.
+  await sheet.locator("#r-access").fill("95");
+  await expect(sheet.locator("#r-fire")).toHaveText("Alert at 3:40 PM");
+  await expect(sheet.locator("#r-arm")).toBeEnabled();
+  await page.clock.runFor("00:09:59"); // 15:39:59
+  await expect(sheet.locator("#r-fire")).toHaveText("Alert at 3:40 PM");
+  await page.clock.runFor(2_000); // 15:40:01
+  await expect(sheet.locator("#r-block")).toBeHidden();
+  await expect(sheet.locator("#r-message p")).toHaveText(["Time to leave now"]);
+  await expect(sheet.locator("#r-arm")).toBeDisabled();
+  // Fewer minutes again: it can be set again, and its own timer follows the new time.
+  await sheet.locator("#r-access").fill("15");
+  await expect(sheet.locator("#r-fire")).toHaveText("Alert at 5:00 PM");
+  await expect(sheet.locator("#r-arm")).toBeEnabled();
+});
+
+// Review 2026-12-06 (low): the alert's board was built from the terminal ids
+// saved with it, never through `retired[].replacedBy` like every other saved id.
+test("a new timetable renames the alert's terminal: the alert stays on its boat and sounds at 5:00, once", async ({
+  page,
+}) => {
+  await instrument(page);
+  const { api, problems } = await openBoard(page, { prefs: COMMUTE_PREFS, at: at("15:30:00") });
+  await armFor520(page);
+  api.set({ version: "sb-fx-0002", renameTerminal: { from: "alameda-seaplane", to: "alameda-seaplane-lagoon" } });
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(page.locator("#board")).toHaveAttribute("data-net", "online");
+  const renamed = page.locator('#rows tr[data-sailing-row$=":A1:sf-ferry-building:alameda-seaplane-lagoon"]');
+  await expect(renamed).toHaveCount(1);
+  // No removal notice, no message: the same boat, under the terminal's new id.
+  await expect(page.locator("#alert-banner")).toBeHidden();
+  await expect(page.locator("#remind-answer")).toHaveText("Reminder set · 5:00 PM");
+  await expect(renamed.getByRole("button")).toHaveAttribute("data-armed", "");
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("wb:alert") ?? "{}"));
+  expect([stored.state, stored.to.id, stored.sailingId, stored.fireAt]).toEqual([
+    "armed",
+    "alameda-seaplane-lagoon",
+    "sfbay:2026-12-07:A1:sf-ferry-building:alameda-seaplane-lagoon",
+    Date.parse(at("17:00:00")),
+  ]);
+  // The bell opens the alert's own sheet, on the boat (never "no longer in the timetable").
+  await renamed.getByRole("button").click();
+  await expect(page.locator("#r-sailing")).toHaveText("5:20 PM · Mon Dec 7");
+  await expect(page.locator("#r-fire")).toHaveText("Alert at 5:00 PM");
+  await expect(page.locator("#r-arm")).toHaveText("Update leave alert");
+  await page.keyboard.press("Escape");
+  await page.clock.runFor("01:30:00"); // 17:00:00
+  await expect(page.locator("#alert-title")).toHaveText("Time to leave for the ferry");
+  await expect.poll(() => audible(page)).toBe(1);
+  expect(problems).toEqual([]);
+});
