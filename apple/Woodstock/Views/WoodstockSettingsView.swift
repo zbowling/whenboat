@@ -24,15 +24,7 @@ struct WoodstockSettingsView: View {
         @Bindable var model = model
         NavigationStack {
             Form {
-                Section("Your timing") {
-                    ForEach([pair.a, pair.b], id: \.self) { dock in
-                        Stepper(
-                            "Time to \(labels[dock] ?? dock): \(pair.minutes(to: dock, in: model.settings)) min", value: minutes(to: dock),
-                            in: 0...180)
-                    }
-                    Stepper("Margin: \(model.settings.browseMarginMinutes) min", value: $model.settings.browseMarginMinutes, in: 0...60)
-                }
-                HereSettingsSection(companion: true, terminal: model.state?.from.id ?? model.settings.browseRoute.from)
+                TimingSettingsSection(companion: true)
                 Section("Leave alerts") {
                     Picker("Sound", selection: $model.settings.reminderSound) {
                         Text("Boat horn").tag(ReminderSound.horn)
@@ -126,11 +118,5 @@ struct WoodstockSettingsView: View {
         let credited = m.operators.filter { served.isEmpty || served.contains($0.id) }
         let words = credited.map(\.attribution).joined(separator: " ")
         return m.schedule.synthetic ? "Demo timetable (synthetic, not a real timetable)." : words
-    }
-
-    private func minutes(to dock: String) -> Binding<Int> {
-        Binding(
-            get: { pair.minutes(to: dock, in: model.settings) },
-            set: { model.settings = pair.setting(minutes: $0, to: dock, in: model.settings) })
     }
 }
