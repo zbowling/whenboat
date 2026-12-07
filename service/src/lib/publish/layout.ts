@@ -16,6 +16,12 @@ export const keys = {
   ingestStatus: (region: string) => `regions/${region}/status/ingest.json`,
   staticFetchState: (region: string) => `regions/${region}/state/static-fetch.json`,
   /**
+   * A source's feed ZIP exactly as downloaded, named by its SHA-256: the last copy that imported
+   * and the one before it (lib/pipeline/static-import.ts). Never served.
+   */
+  sourceCopy: (region: string, source: string, sha256: string) => `regions/${region}/sources/${source}/${sha256}.zip`,
+  sourceCopiesPrefix: (region: string) => `regions/${region}/sources/`,
+  /**
    * Call budget shared by every region this environment polls. It lives in the
    * environment's own bucket, while 511's quota is per token, so each
    * environment must poll with its own token (see ingest/run.ts realtimeToken).

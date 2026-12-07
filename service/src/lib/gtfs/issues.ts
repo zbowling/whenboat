@@ -4,6 +4,8 @@ export interface Issue {
   /** 1-based data row (header excluded), when the issue is about one row. */
   row?: number;
   message: string;
+  /** The source the issue is about, when the import knows (lib/pipeline/static-import.ts falls back per source). */
+  source?: string;
 }
 
 const CAP = 100;
@@ -14,15 +16,24 @@ export class Issues {
   readonly warnings: string[] = [];
   errorCount = 0;
   readonly prefix: string;
+  /** Stamped on every error collected here. */
+  readonly source: string | undefined;
 
-  constructor(prefix = "") {
+  constructor(prefix = "", source?: string) {
     this.prefix = prefix;
+    this.source = source;
   }
 
-  error(code: string, file: string, message: string, row?: number): void {
+  error(code: string, file: string, message: string, row?: number, source = this.source): void {
     this.errorCount++;
     if (this.errors.length < CAP)
-      this.errors.push({ code, file, message: this.prefix + message, ...(row === undefined ? {} : { row }) });
+      this.errors.push({
+        code,
+        file,
+        message: this.prefix + message,
+        ...(row === undefined ? {} : { row }),
+        ...(source === undefined ? {} : { source }),
+      });
   }
 
   warn(message: string): void {

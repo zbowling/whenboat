@@ -268,7 +268,7 @@ describe("which sources a deployment sees (enabledIn)", () => {
     gets = 0;
     const second = await runStaticImport(store, production, opts);
     expect(second).toMatchObject({ status: "unchanged", version: "sb-demo-1-1f3f92ce", writes: 1 });
-    expect(gets).toBe(2); // a 304, then the bytes once
+    expect(gets).toBe(1); // a 304: the bytes are the copy the first run kept
     const after = (await readPointer(store, "sfbay"))!.value;
     expect(after).toEqual(pointer);
     for (const o of await store.list("regions/sfbay/")) {
@@ -283,9 +283,9 @@ describe("which sources a deployment sees (enabledIn)", () => {
   });
 
   it("the static import runs once a day, after the last boat: no afternoon run that could cut today's sailings", async () => {
-    // A feed whose coverage starts tomorrow, imported in the afternoon, would
-    // leave the rest of today "not covered" (docs/data-pipeline.md "Before
-    // production", item 2). Until a per-date merge exists there is one run.
+    // One run a day is what is deployed. A daytime run no longer cuts today's
+    // sailings when it finds a feed that starts tomorrow (source-copies.test.ts);
+    // adding one is the owner's call, and this pin moves with it.
     expect(STATIC_CRON).toBe("17 10 * * *");
     const asked: string[] = [];
     const out = await runScheduled(
