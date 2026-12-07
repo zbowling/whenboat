@@ -341,4 +341,12 @@ class TripReviewTest {
         assertEquals(30, main(widget(30)).route?.plan?.accessMinutes)
         assertEquals(widgetUiState(widget(10)).headline, widgetUiState(widget(20)).headline)
     }
+
+    /** Logs and crash reports never print the decision: it is the rider's trip and their minutes. */
+    @Test
+    fun theDecisionIsNeverPrinted() {
+        val leg = DecisionLeg(at1648, TripDemo.SEAPLANE, TripDemo.SF, 17, null)
+        val printed = "${Decision(at1648, listOf(leg))} $leg"
+        assertEquals("Decision(redacted) DecisionLeg(redacted)", printed)
+    }
 }

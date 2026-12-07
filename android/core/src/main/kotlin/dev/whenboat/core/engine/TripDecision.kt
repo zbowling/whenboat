@@ -16,12 +16,17 @@ data class DecisionLeg(
     val to: String,
     val minutes: Int,
     val mode: TravelMode?,
-)
+) {
+    /** Never printed: a leg is the rider's trip and their minutes to its terminal. */
+    override fun toString(): String = "DecisionLeg(redacted)"
+}
 
 data class Decision(
     val madeAt: Instant,
     val timeline: List<DecisionLeg>,
 ) {
+    override fun toString(): String = "Decision(redacted)"
+
     /** The last leg whose `at` is at or before [now]; the last leg stays until the app decides again. */
     fun legAt(now: Instant): DecisionLeg? = timeline.lastOrNull { it.at <= now } ?: timeline.firstOrNull()
 }
