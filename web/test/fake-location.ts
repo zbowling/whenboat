@@ -43,8 +43,13 @@ export class FakeLocation implements LocationProvider {
     return this.#waiting.length;
   }
 
-  /** Answers the oldest waiting fix. */
-  answer(r: FixResult): void {
+  /**
+   * Answers the oldest waiting fix. The browser's no (`denied`) leaves the
+   * grant at `denied`, as a real Block does; `dismiss` is a prompt closed
+   * without an answer, which leaves it at `prompt`.
+   */
+  answer(r: FixResult, dismiss = false): void {
+    if (r.kind === "denied" && !dismiss) this.state = "denied";
     const next = this.#waiting.shift();
     if (!next) throw new Error("no fix is waiting");
     next(r);

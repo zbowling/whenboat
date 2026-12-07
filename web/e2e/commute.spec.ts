@@ -240,7 +240,7 @@ test("a manual pick always wins, and Closest to me goes back to automatic", asyn
   await expect(caption(page)).toHaveText("NEAR YOU");
   await expect(page.locator("#from")).toHaveValue("sf-ferry-building");
   // The picker: Closest to me, then Near you and All terminals. Names only.
-  await expect(page.locator("#from option").nth(1)).toHaveText("Closest to me");
+  await expect(page.locator("#from option").nth(1)).toHaveText(/^Closest to me \(/);
   await expect(page.locator("#from optgroup").first()).toHaveAttribute("label", "Near you");
   await page.locator("#flip").click();
   await expect(caption(page)).toHaveText("YOUR CHOICE");
@@ -330,12 +330,14 @@ test("Trips WhenBoat remembers: every field in words, and Forget my trips", asyn
   const list = settings.locator("#s-trips-list");
   await expect(list.getByRole("heading", { name: "Today" })).toBeVisible();
   await expect(list.getByRole("heading", { name: "Friday, December 4" })).toBeVisible();
-  await expect(list.locator(".trip-title").last()).toHaveText("Alameda Seaplane → San Francisco");
+  await expect(list.locator(".trip-title").last()).toHaveText(
+    "Alameda Seaplane Lagoon Ferry Terminal → San Francisco Ferry Building",
+  );
   await expect(list.locator(".trip-detail").last()).toHaveText(
-    "around 6:45 AM · boat around 7:15 AM · nearest Alameda Seaplane · 12 min walk away · you picked this",
+    "around 6:45 AM · boat around 7:15 AM · nearest Alameda Seaplane Lagoon Ferry Terminal · 12 min walk away · you picked this",
   );
   await expect(list.locator(".trip .vh").last()).toHaveText(
-    "Alameda Seaplane to San Francisco, around 6:45 AM, boat around 7:15 AM, nearest Alameda Seaplane, 12 minute walk away, you picked this.",
+    "Alameda Seaplane Lagoon Ferry Terminal to San Francisco Ferry Building, around 6:45 AM, boat around 7:15 AM, nearest Alameda Seaplane Lagoon Ferry Terminal, 12 minute walk away, you picked this.",
   );
   await expect(list.locator(".trip-detail").first()).toContainText("4:30 to 4:45 PM · boat around 5:30 PM");
   await settings.locator("#s-trips").scrollIntoViewIfNeeded();
@@ -477,7 +479,7 @@ test("Closest to me while the browser blocks location: one line, nothing asked, 
   await serveNearTable(page, { synthetic: false });
   await seedStorage(page, tripStorage({ on: false, route: { from: "sf-ferry-building", to: "alameda-seaplane" } }));
   await openBoard(page);
-  await page.locator("#from").selectOption({ label: "Closest to me" });
+  await page.locator("#from").selectOption({ value: "__closest" });
   await expect(page.locator("#loc-note")).toHaveText("Location is off for WhenBoat");
   await demo(page, "11-closest-blocked");
   expect(await geoCalls(page)).toEqual([]);

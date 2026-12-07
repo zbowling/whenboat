@@ -640,6 +640,11 @@ dialog.sheet::backdrop {
   outline-offset: 2px;
 }
 
+/* Time to the terminal comes first (location off: Time, Arrive early, the switch), with a gap under it. */
+#s-time {
+  margin-block-end: 14px;
+}
+
 /* A gap between Arrive early's footer and the row under it. */
 #s-buffer-help {
   margin-block: 8px 14px;

@@ -194,8 +194,8 @@ test("a stored terminal no catalog knows: the trips list shows the stored id, ne
   await page.locator("#open-settings").click();
   await page.locator("#s-trips summary").click();
   await expect(page.locator("#s-trips-list .trip-title")).toHaveText([
-    /^San\sFrancisco\s→\sold-pier-9$/,
-    /^old-pier-9\s→\sSan\sFrancisco$/,
+    /^San\sFrancisco\sFerry\sBuilding\s→\sold-pier-9$/,
+    /^old-pier-9\s→\sSan\sFrancisco\sFerry\sBuilding$/,
   ]);
   await page.locator("#s-done").click();
   expect((await stored(page)).terminals).toMatchObject({ "old-pier-9": { typedMinutes: 12 } });

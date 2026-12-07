@@ -82,11 +82,11 @@ test("with location off, Your timing is three rows: the terminal's time, Arrive 
   // Off, the switch has one line under it, not the whole of what location does.
   await expect(settings.locator("#s-here-short")).toHaveText("Your location stays in this browser.");
   await expect(settings.locator("#s-here-about")).toBeHidden();
-  // A gap between Arrive early's footer and the next row's label.
+  // The spec's order with location off: Time to the terminal first, then Arrive early, with a gap between.
   const gap = await page.evaluate(
     () =>
-      document.getElementById("s-time")!.getBoundingClientRect().top -
-      document.getElementById("s-buffer-help")!.getBoundingClientRect().bottom,
+      document.getElementById("s-buffer-field")!.getBoundingClientRect().top -
+      document.getElementById("s-time")!.getBoundingClientRect().bottom,
   );
   expect(gap).toBeGreaterThanOrEqual(10);
   // One row, for the terminal on screen, from the short list.

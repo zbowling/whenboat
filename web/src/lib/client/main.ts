@@ -301,7 +301,7 @@ export function boot() {
   /** Bumped by a show (load, the page coming back) and by a rider's tap: the two moments a clock rule may turn the trip. */
   let showSeq = 0;
   let tapSeq = 0;
-  let chosen: { key: string; choice: TripChoice; show: number; tap: number } | null = null;
+  let chosen: { key: string; choice: TripChoice; show: number; tap: number; data: string } | null = null;
   /** At most one spoken `Now showing …` per visit, and it waits while a dialog is open. */
   let announced = false;
   let pendingSay: { from: string; to: string; text: string } | null = null;
@@ -369,24 +369,25 @@ export function boot() {
       pick = settled;
       savePick(kv, pick);
     }
-    const key = [showSeq, tapSeq, dataKey(), located ? JSON.stringify(located) : ""].join("|");
+    const data = dataKey();
+    const key = [showSeq, tapSeq, data, located ? JSON.stringify(located) : ""].join("|");
     if (chosen?.key !== key) {
       const previous = chosen;
       const choice = chooseTrip(chooseInput(now, located));
-      // Every visit that shows a pick renews it.
-      if (choice.source === "pick" && pick && pick.lastShownAt !== now) {
+      // A visit that shows a pick renews it, once, when it first shows it (as on the apps).
+      if (choice.source === "pick" && pick && previous?.show !== showSeq && pick.lastShownAt !== now) {
         pick = { ...pick, lastShownAt: now };
         savePick(kv, pick);
       }
-      // Location alone moved the trip: said once, politely; focus stays where it is.
-      if (previous?.show === showSeq && previous.tap === tapSeq && !announced) {
+      // Location alone moved the trip: said once, politely; focus stays where it is. A new timetable isn't announced.
+      if (previous?.show === showSeq && previous.tap === tapSeq && previous.data === data && !announced) {
         const text = tripAnnouncement(previous.choice, choice, catalog());
         if (text && choice.from && choice.to) {
           announced = true;
           pendingSay = { from: choice.from, to: choice.to, text };
         }
       }
-      chosen = { key, choice, show: showSeq, tap: tapSeq };
+      chosen = { key, choice, show: showSeq, tap: tapSeq, data };
     }
     const c = chosen.choice;
     return {
@@ -671,9 +672,8 @@ export function boot() {
   /** A notification tap: bring the page forward on the alert's route and day, without persisting it. */
   function showAlertSailing(a: ArmedAlert) {
     window.focus();
-    const now = Date.now();
-    const shown = current(now).route;
-    if (shown?.from !== a.from.id || shown.to !== a.to.id) pickRoute({ from: a.from.id, to: a.to.id }, false);
+    // A notification for a sailing is an explicit open of its pair: a pick, even of the trip already shown.
+    pickRoute({ from: a.from.id, to: a.to.id }, false);
     selectedDate = a.serviceDate;
     // Not a location trigger (a hidden page brought forward is a show anyway).
     here.quiet();
@@ -811,11 +811,15 @@ export function boot() {
     const near = (loc ? (loc.terminal ? [loc.terminal] : loc.candidates) : [])
       .map((id) => terms.get(id))
       .filter((t): t is Term => t !== undefined);
-    const ids = `${here.supported ? "c" : ""}|${near.map((t) => t.id).join(",")}|${list.map((t) => t.id).join("|")}`;
+    // The row's value, as on the apps: the located terminal's name, else `Not found yet`, else `Location is off`.
+    const closestId = here.closest();
+    const closestName = closestId ? (terms.get(closestId)?.name ?? null) : null;
+    const closestValue = !here.granted() ? "Location is off" : (closestName ?? "Not found yet");
+    const ids = `${here.supported ? `c:${closestValue}` : ""}|${near.map((t) => t.id).join(",")}|${list.map((t) => t.id).join("|")}`;
     if (fromSel.dataset.ids !== ids) {
       const first = [
         h("option", { value: "", disabled: true }, "Choose a terminal"),
-        ...(here.supported ? [h("option", { value: CLOSEST }, "Closest to me")] : []),
+        ...(here.supported ? [h("option", { value: CLOSEST }, `Closest to me (${closestValue})`)] : []),
       ];
       fromSel.replaceChildren(
         ...first,
@@ -1909,6 +1913,11 @@ export function boot() {
     const now = resolveId(id) ?? id;
     return terms.get(now)?.shortName ?? former(id)?.shortName ?? id;
   };
+  /** The full name, as the apps' remembered-trip list prints it (commute-model.md, Trip memory). */
+  const fullName = (id: string) => {
+    const now = resolveId(id) ?? id;
+    return terms.get(now)?.name ?? former(id)?.name ?? id;
+  };
 
   const settings = createSettings({
     prefs: () => prefs,
@@ -1959,11 +1968,11 @@ export function boot() {
       // The newest day first, and within a day the latest look first.
       for (const e of [...trips].sort((a, b) => (a.date === b.date ? b.lastAt - a.lastAt : a.date < b.date ? 1 : -1))) {
         const list = days.get(e.date) ?? [];
-        list.push(entryWords(e, shortName, tz(), ck));
+        list.push(entryWords(e, fullName, tz(), ck));
         days.set(e.date, list);
       }
       return {
-        pick: pick ? pickWords(pick, shortName, tz(), ck) : null,
+        pick: pick ? pickWords(pick, fullName, tz(), ck) : null,
         days: [...days].map(([date, entries]) => ({ heading: dayHeading(date, today, tz()), entries })),
       };
     },

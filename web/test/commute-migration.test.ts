@@ -29,6 +29,7 @@ import { MemoryKV } from "../src/lib/client/storage";
 import { applyMigration, loadAsked, loadPick, loadTrips, saveTrips } from "../src/lib/client/trips";
 import { COMMUTE_PREFS } from "../e2e/support/mock-data";
 import { usualPlan } from "./commute-plan";
+import { loadJSON } from "./fixtures";
 
 const S = "alameda-seaplane";
 const F = "sf-ferry-building";
@@ -543,5 +544,36 @@ describe("the device side (wb:trips, wb:asked, wb:route, wb:override)", () => {
     expect(prefsFromOtherTab(kv, here).pace).toBe("unhurried");
     kv.removeItem(PREFS_KEY);
     expect(prefsFromOtherTab(kv, here)).toEqual(defaultPrefs());
+  });
+});
+
+// ─── migration/cases.json (fixture plan H) ───
+
+describe("migration fixtures: tripFromCommutes", () => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
+  const doc: any = loadJSON("migration/cases.json");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
+  const cases: [string, any][] = doc.cases.map((c: any) => [c.id, c]);
+  it.each(cases)("%s", (_id, c) => {
+    const got = tripFromCommutes(c.input);
+    const terminals = Object.fromEntries(
+      Object.entries(got.settings.terminals).map(([k, v]) => [
+        k,
+        { typedMinutes: v.typedMinutes, ownTime: v.ownTime, drove: v.drove === true },
+      ]),
+    );
+    expect({
+      settings: { ...got.settings, terminals },
+      seed: got.seed,
+      seedEntries: got.seedEntries.map((e) => ({
+        date: e.date,
+        from: e.from,
+        to: e.to,
+        at: e.firstAt,
+        picked: e.picked,
+      })),
+      setupShown: got.setupShown,
+      headsUpNote: got.notes.includes("headsUpRetired"),
+    }).toEqual({ ...c.expect, settings: { ...c.expect.settings, pace: "usual" } });
   });
 });

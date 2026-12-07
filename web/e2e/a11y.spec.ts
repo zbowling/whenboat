@@ -74,7 +74,7 @@ for (const scheme of ["light", "dark"] as const) {
     await page.locator("#open-settings").click();
     await page.locator("#s-here").scrollIntoViewIfNeeded();
     expect(await seriousViolations(page)).toEqual([]);
-    await page.getByRole("switch", { name: "Use my location" }).check();
+    await page.getByRole("switch", { name: "Use my location" }).click();
     await answerFix(page, NEAR_GATE);
     // In use: the pace and the way of getting there appear.
     await expect(page.getByRole("group", { name: "Your pace" })).toBeVisible();

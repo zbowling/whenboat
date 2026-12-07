@@ -11,7 +11,7 @@
 // never from here directly.
 
 import { atTerminal, type Located, located, type NearHold, nearHold, nearestTerminal } from "../engine/near";
-import { chooseMode, type PaceBand, type PaceHeld, paceHold } from "../engine/pace";
+import { chooseMode, type PaceBand, type PaceHeld, paceHold, refixAt } from "../engine/pace";
 import {
   type Band,
   type BandDetail,
@@ -292,6 +292,18 @@ export class HereState {
     if (mode === "none") return null;
     const band = this.#band(route.from, mode, now);
     return band ? { band, mode } : null;
+  }
+
+  /**
+   * When the next re-fix is due for `route` (pace.ts `refixAt`): before the
+   * band the answer uses expires (beyond the walk table, the drive band whose
+   * floor it uses), and before a gate fix with no band goes stale. Null: none.
+   */
+  refixDue(route: HereRoute, now: number): number | null {
+    const walkBand = this.#band(route.from, "walk", now);
+    const driveBand = this.#band(route.from, "drive", now);
+    const gate = this.fresh(now) && this.#at === route.from && this.#latest ? this.#latest.fix.observedAt : null;
+    return refixAt({ setting: route.setting, walkBand, driveBand, gateFixAt: gate });
   }
 
   /**

@@ -56,6 +56,23 @@ const credits = bundledOperators()
           </button>
         </div>
 
+        <!-- Time to the terminal: one row, for the terminal on screen, only
+           when there is no estimate to use (location off, another way of
+           getting there, or a terminal the rider reaches their own way). First,
+           so with location off the rows read Time to the terminal, Arrive early,
+           Use my location (commute-model.md, Settings). -->
+        <div id="s-time" hidden>
+          <div class="field">
+            <label for="s-time-select" id="s-time-label">
+              Time to the terminal
+            </label>
+            <select id="s-time-select" class="field-select"></select>
+          </div>
+          <button type="button" class="textbtn" id="s-time-estimate" hidden>
+            Use WhenBoat’s estimate
+          </button>
+        </div>
+
         <!-- Your pace: shown while location is on (there is nothing to scale
            without an estimate). The options are the engine's steps. -->
         <fieldset class="inline stack" id="s-pace" hidden>
@@ -152,21 +169,6 @@ const credits = bundledOperators()
             </label>
           ))}
         </fieldset>
-
-        <!-- Time to the terminal: one row, for the terminal on screen, only
-           when there is no estimate to use (location off, another way of
-           getting there, or a terminal the rider reaches their own way). -->
-        <div id="s-time" hidden>
-          <div class="field">
-            <label for="s-time-select" id="s-time-label">
-              Time to the terminal
-            </label>
-            <select id="s-time-select" class="field-select"></select>
-          </div>
-          <button type="button" class="textbtn" id="s-time-estimate" hidden>
-            Use WhenBoat’s estimate
-          </button>
-        </div>
 
         <!-- Use my location (built hidden; settings-ui.ts shows it only where
            the browser has the Geolocation API in a secure context). The

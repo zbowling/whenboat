@@ -360,6 +360,88 @@ export function rowBasis(args: { basis: number; T: number; effectiveDeparture: n
 }
 
 /**
+ * Whether the usual time takes the from-terminal's boarding-line allowance
+ * (pace/cases.json `usualLine`): a learned time when it was a drive's; a
+ * typed or default time when a drive leg was migrated to it (`drove`), or
+ * when the rider has said they may drive (`Drive`, `Walk or drive`) and
+ * doesn't reach that terminal their own way.
+ */
+export function usualTakesLine(args: {
+  usual: { source: string; mode: string | null };
+  gettingThere: string;
+  terminal: { ownTime?: boolean; drove?: boolean } | null;
+}): boolean {
+  const { usual, gettingThere, terminal } = args;
+  if (usual.source === "learned") return usual.mode === "drive";
+  if (terminal?.drove === true) return true;
+  return terminal?.ownTime !== true && (gettingThere === "drive" || gettingThere === "auto");
+}
+
+/** What set a plan's basis (pace/cases.json `rowTravel`). */
+export type BasisSource = "usual" | "band" | "driveFloor";
+
+/**
+ * The minutes one row's leave-by uses, and whether that row takes the line
+ * (pace/cases.json `rowTravel`): other days and today's rows past the
+ * horizon on the usual time with its own line; today's rows on the basis
+ * with the basis's.
+ */
+export function rowTravel(args: {
+  today: boolean;
+  basis: number;
+  T: number;
+  source: BasisSource;
+  bandMode: TravelMode | null;
+  usualDrives: boolean;
+  effectiveDeparture: number;
+  now: number;
+}): { minutes: number; drives: boolean } {
+  const { today, basis, T, source, usualDrives } = args;
+  const usual = { minutes: T, drives: usualDrives };
+  if (!today) return usual;
+  const m = rowBasis({ basis, T, effectiveDeparture: args.effectiveDeparture, now: args.now });
+  if (m === T && basis !== T) return usual;
+  const drives = source === "band" ? args.bandMode === "drive" : source === "driveFloor" ? true : usualDrives;
+  return { minutes: basis, drives };
+}
+
+/** How long a band (and a gate fix, the walk's) stays usable, and the re-fix's lead before that. */
+const MAX_AGE_MS: Record<TravelMode, number> = { walk: 120_000, drive: 90_000 };
+const REFIX_LEAD_MS = 45_000;
+
+/**
+ * When the next one-shot fix is due while the screen stays visible
+ * (pace/cases.json `refixAt`): before the band the answer uses expires
+ * (beyond the walk table, the drive band whose floor it uses), and before a
+ * gate fix with no band goes stale. Bike, bus or another way refreshes only
+ * the gate. Null: none is due.
+ */
+export function refixAt(args: {
+  setting: string;
+  walkBand: { observedAt: number; hiMinutes: number } | null;
+  driveBand: { observedAt: number; hiMinutes: number } | null;
+  gateFixAt: number | null;
+}): number | null {
+  const { setting, walkBand, driveBand, gateFixAt } = args;
+  const dues: number[] = [];
+  if (setting !== "other") {
+    const { mode } = chooseMode({ setting, walkBand, driveBand, gettingThereAsked: true });
+    const known = setting === "auto" || setting === "drive" ? setting : "walk";
+    const used: { band: { observedAt: number }; mode: TravelMode } | null =
+      mode === "walk" && walkBand
+        ? { band: walkBand, mode }
+        : mode === "drive" && driveBand
+          ? { band: driveBand, mode }
+          : mode === "none" && known === "walk" && driveBand
+            ? { band: driveBand, mode: "drive" }
+            : null;
+    if (used) dues.push(used.band.observedAt + MAX_AGE_MS[used.mode] - REFIX_LEAD_MS);
+  }
+  if (gateFixAt !== null) dues.push(gateFixAt + MAX_AGE_MS.walk - REFIX_LEAD_MS);
+  return dues.length ? Math.min(...dues) : null;
+}
+
+/**
  * `departure − travel − buffer`, in instants. The buffer is never scaled by
  * the pace; a stored buffer that is null or negative counts as 0, so it can
  * never make a leave-by later, and one above the stepper's 30 is used as it

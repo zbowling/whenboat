@@ -3,9 +3,9 @@
 // functions, the board summary chooseTrip reads, and the migration from
 // saved commutes. Pure: no I/O, no clock.
 //
-// NOT PINNED BY FIXTURES YET. Fixture plans E (answers with a pace) and H
-// (`tripFromCommutes`) are still to be written in service/fixtures, so
-// nothing here has a golden file. web/test/commute-answer.test.ts and
+// `tripFromCommutes` is pinned by service/fixtures/migration/cases.json
+// (fixture plan H). The plan (fixture plan E) is NOT PINNED BY FIXTURES YET
+// as a whole; its parts are (pace/cases.json `usualLine`, `rowTravel`). web/test/commute-answer.test.ts and
 // web/test/commute-migration.test.ts check it against the worked examples
 // and tables written by hand in commute-model.md; where that page leaves a
 // choice open, the conservative reading is built and named in a comment.
@@ -18,6 +18,7 @@ import {
   type PaceBandMinutes,
   type PaceHeld,
   type Usual,
+  usualTakesLine,
 } from "./pace";
 import { addDays } from "./time";
 import type { TravelMode } from "./travel";
@@ -72,8 +73,9 @@ export function commutePlan(now: CommuteNow): Plan {
   const { from, usual, pace, mode } = now;
   const T = usual.minutes;
   const usualFootnote: PlanFootnote = { kind: "usual", minutes: T, source: usual.source, mode: usual.mode };
-  // NOT PINNED: the line with a typed time. Without it a migrated driver's leave-by would move later in the line's hours.
-  const usualDrives = usual.source === "learned" ? usual.mode === "drive" : now.drives === true;
+  // pace/cases.json `usualLine`: a learned time by its own mode; a typed or default one as the caller's `drives` says (prefs.ts `terminalSide`).
+  const usualDrives =
+    usual.source === "learned" ? usualTakesLine({ usual, gettingThere: "walk", terminal: null }) : now.drives === true;
   const at = atFrom({ mode, band: now.hereBand, atTerminal: now.atTerminal, from });
   let commute: PlanCommute = {
     basisMinutes: T,
@@ -177,13 +179,21 @@ export interface LegacyCommuteSettings {
   defaultCommuteId: string | null;
   /** With no default id: the first commute seeds (the apps), or none does (the web board, which keeps showing the last trip). */
   firstIsDefault: boolean;
-  /** The pair last browsed (null: none) and the minutes for any pair that isn't a commute. */
-  browse: { pair: TripPair | null; accessMinutes: number; marginMinutes: number } | null;
+  /**
+   * The pair last browsed (null: none), the minutes and margin for any pair
+   * that isn't a commute, and `Getting there when browsing` (`walk` when the
+   * platform had none).
+   */
+  browse: { pair: TripPair | null; accessMinutes: number; marginMinutes: number; mode?: string } | null;
+  /** The rider was on the browse pair at the update (read by nothing pinned; kept for the listing). */
+  browsing?: boolean;
+  /** Woodstock's minutes to each dock, else null. */
+  dockMinutes?: Record<string, number> | null;
   /** `Estimate from my location`. */
   useLocation: boolean;
   headsUp: boolean;
   /** The feed's retired ids: old → new. */
-  replacedBy: Record<string, string>;
+  replacedBy?: Record<string, string>;
   /** The terminal-local date of the migration (`YYYY-MM-DD`). */
   today: string;
 }
@@ -219,12 +229,14 @@ const minutesOf = (hhmm: string): number | null => {
   const m = /^(\d\d):(\d\d)$/.exec(hhmm);
   return m ? Number(m[1]) * 60 + Number(m[2]) : null;
 };
-/** The middle of a window, rounded down to 15 minutes (06:30–10:00 → 08:15). */
+/** The middle of a window, rounded down to 15 minutes (06:30–10:00 → 08:15), read forwards across midnight (22:00–01:00 → 23:30). */
 function windowMiddle(leg: LegacyLeg, fallback: number): number {
   const a = minutesOf(leg.start);
-  const b = minutesOf(leg.end);
-  if (a === null || b === null || b <= a) return fallback;
-  return Math.floor((a + b) / 2 / 15) * 15;
+  let b = minutesOf(leg.end);
+  if (a === null || b === null) return fallback;
+  if (b < a) b += 1440;
+  const mid = Math.floor((a + b) / 2) % 1440;
+  return mid - (mid % 15);
 }
 
 /**
@@ -233,9 +245,10 @@ function windowMiddle(leg: LegacyLeg, fallback: number): number {
  * terminal's typed time, the margin becomes the buffer, and the default
  * commute seeds the trip and two memory entries.
  *
- * Readings this build pins where the page is open (each is in the report's
- * spec gaps). The rule they all keep: no route's leave-by moves later on the
- * day of the update. They match the Android build's `TripMigration.kt`.
+ * Pinned by service/fixtures/migration/cases.json (fixture plan H), which
+ * Apple's `TripSetup.migrate` and Android's core `tripFromCommutes` run too.
+ * The rule every reading keeps: no route's leave-by moves later on the day of
+ * the update.
  * - Seeded entries are dated the day BEFORE the migration. Dated today, the
  *   evening entry would be "the trip last looked at" all day and the screen
  *   would show the way home in the morning.
@@ -257,7 +270,7 @@ export function tripFromCommutes(legacy: LegacyCommuteSettings): MigratedTrip {
   const id = (x: string) => {
     let out = x;
     for (let i = 0; i < 8; i++) {
-      const next = legacy.replacedBy[out];
+      const next = legacy.replacedBy?.[out];
       if (next === undefined || next === out) break;
       out = next;
     }
@@ -286,16 +299,27 @@ export function tripFromCommutes(legacy: LegacyCommuteSettings): MigratedTrip {
   }
 
   const legs = commutes.flatMap((c) => [c.morning, c.evening]).filter((l) => estimated(l.mode));
-  const gettingThere =
-    legs.length === 0 || legs.every((l) => l.mode === "walk")
+  // No walk or drive leg: a rider who browsed by `Drive` with location on had said they drive.
+  const browsedByCar = legs.length === 0 && legacy.useLocation && legacy.browse?.mode === "drive";
+  const gettingThere: MigratedTrip["settings"]["gettingThere"] = browsedByCar
+    ? "drive"
+    : legs.length === 0 || legs.every((l) => l.mode === "walk")
       ? "walk"
       : legs.every((l) => l.mode === "drive")
         ? "drive"
         : "auto";
 
+  // Woodstock's minutes to each dock fill a dock not set yet.
+  const docks = legacy.dockMinutes ?? null;
+  const hasDocks = docks !== null && Object.keys(docks).length > 0;
+  if (docks)
+    for (const [dock, minutes] of Object.entries(docks).sort(([a], [b]) => (a < b ? -1 : 1)))
+      terminals[id(dock)] ??= { typedMinutes: Math.max(0, minutes), ownTime: false };
+
   const browse = legacy.browse;
   const browsed = browse?.pair ? { from: id(browse.pair.from), to: id(browse.pair.to) } : null;
-  const carriedMinutes = browse && browse.accessMinutes !== DEFAULT_MINUTES ? browse.accessMinutes : null;
+  // A changed browse time applied to every route; Woodstock's docks have their own.
+  const carriedMinutes = browse && !hasDocks && browse.accessMinutes !== DEFAULT_MINUTES ? browse.accessMinutes : null;
   if (browsed && carriedMinutes !== null)
     for (const terminal of [browsed.from, browsed.to])
       terminals[terminal] ??= { typedMinutes: carriedMinutes, ownTime: false };
@@ -337,7 +361,7 @@ export function tripFromCommutes(legacy: LegacyCommuteSettings): MigratedTrip {
       pace: "usual",
       bufferMinutes: margins.length ? Math.max(0, ...margins) : 0,
       gettingThere,
-      gettingThereAsked: legs.length > 0,
+      gettingThereAsked: legs.length > 0 || browsedByCar,
       terminals,
       carriedMinutes,
     },
