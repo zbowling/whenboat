@@ -9,6 +9,7 @@ import dev.whenboat.app.data.DriverDefaults
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.here.HereState
 import dev.whenboat.app.here.LocationAccess
+import dev.whenboat.app.here.TripSide
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.reminders.ReminderNotice
 import dev.whenboat.app.settings.AccessMode
@@ -27,6 +28,7 @@ import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.PlanLine
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.TravelMode
+import dev.whenboat.core.engine.TripChoice
 import dev.whenboat.core.engine.captionName
 import dev.whenboat.core.engine.chooseDirection
 import dev.whenboat.core.engine.directionCaption
@@ -72,6 +74,8 @@ data class UiInputs(
      * table), and then every plan is the typed one.
      */
     val driver: DriverDefaults = DriverDefaults.None,
+    /** The commute model's device side (docs/domain/commute-model.md): only read when `settings.tripModel`. */
+    val trips: TripsInputs = TripsInputs(),
 ) {
     /** A plan's `line` for a board from [fromId]: that terminal's windows on the timetable's clock, or null. */
     fun lineFrom(fromId: String): PlanLine? = driver.line(fromId, snapshot.timeZone)
@@ -105,6 +109,9 @@ data class RouteContext(
     val choice: DirectionChoice?,
     val window: WindowSettings?,
     val source: TelemetrySource,
+    /** The commute model: the travel rules' inputs for this route, and the trip the engine chose (null off the main screen). */
+    val trip: TripSide? = null,
+    val tripChoice: TripChoice? = null,
 )
 
 private fun Direction.place() = if (this == Direction.Morning) "home" else "work"
@@ -231,6 +238,28 @@ fun resolveRoute(
     browse: BrowseRoute?,
     now: Instant,
     driver: DriverDefaults = DriverDefaults.None,
+    trips: TripsInputs = TripsInputs(),
+): RouteContext? =
+    if (settings.tripModel) {
+        tripRoute(
+            snapshot,
+            settings,
+            browse,
+            now,
+            driver,
+            trips,
+        )
+    } else {
+        commuteEraRoute(snapshot, settings, browse, now, driver)
+    }
+
+/** [resolveRoute] before the commute model: the default commute's direction, else a browsed, saved or default pair. */
+private fun commuteEraRoute(
+    snapshot: TimetableSnapshot,
+    settings: AppSettings,
+    browse: BrowseRoute?,
+    now: Instant,
+    driver: DriverDefaults,
 ): RouteContext? {
     val commute = settings.defaultCommute
     if (browse == null && commute != null) {
@@ -256,7 +285,9 @@ fun planFor(
     fromId: String,
     toId: String,
     line: PlanLine? = null,
+    trips: TripsInputs = TripsInputs(),
 ): Pair<Plan, AccessMode?> {
+    if (settings.tripModel) return tripPlan(tripSide(settings, fromId, trips), settings, line) to null
     val match =
         (listOfNotNull(settings.defaultCommute) + settings.commutes)
             .firstNotNullOfOrNull { c -> directionOf(c, fromId, toId)?.let { c.window(it) to it } }
@@ -269,7 +300,13 @@ fun caption(
     route: RouteContext,
     clock: ClockFormat,
     timeZone: String,
-): String = route.choice?.let { directionCaption(it, timeZone, clock) } ?: BROWSING_CAPTION
+): String =
+    when {
+        // The commute model: the engine's caption for the trip it chose, or none.
+        route.trip != null -> route.tripChoice?.caption.orEmpty()
+
+        else -> route.choice?.let { directionCaption(it, timeZone, clock) } ?: BROWSING_CAPTION
+    }
 
 /**
  * The footnote's operator segment, from the engine ([operatorLine]): the
@@ -295,6 +332,7 @@ fun spokenRoute(
     from: String,
     to: String,
 ): String {
+    if (caption.isEmpty()) return "From $from to $to"
     val said = caption.split(" · ").joinToString(", ") { it.lowercase() }.replaceFirstChar { it.uppercase() }
     return "$said. From $from to $to"
 }

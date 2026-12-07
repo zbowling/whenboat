@@ -86,7 +86,9 @@ fun RowWords(
     val quiet = WB.type.rowLeave
     val parts =
         remember(status, arrival) {
-            status.split(ROW_DOT).map { it.keepTimesTogether() } + arrival.keepTimesTogether().replaceFirst(ARRIVES, ARRIVES_GLUED)
+            // A status may be empty (a row with nothing but its arrival): the arrival then stands alone, with no dot.
+            status.split(ROW_DOT).filter { it.isNotEmpty() }.map { it.keepTimesTogether() } +
+                arrival.keepTimesTogether().replaceFirst(ARRIVES, ARRIVES_GLUED)
         }
     BoxWithConstraints(modifier) {
         val lines =

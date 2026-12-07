@@ -23,6 +23,8 @@ data class MainActions(
     val onDismissNotice: (String) -> Unit = {},
     /** Woodstock's direction switch: show this pair (and remember it on the device). */
     val onDirection: (BrowseRoute) -> Unit = {},
+    /** The commute model's `Not walking?`: the rider drives. */
+    val onNotWalking: () -> Unit = {},
 )
 
 /** What an advisory banner or `Notices for this route` can do. */
@@ -44,6 +46,8 @@ data class SettingsActions(
     val onLocation: (Boolean) -> Unit = {},
     /** Reads the location grant again (back from system settings). */
     val onRefreshLocation: () -> Unit = {},
+    /** The commute model's `Forget my trips`. */
+    val onForgetTrips: () -> Unit = {},
 )
 
 data class SheetView(
@@ -73,4 +77,6 @@ data class LocationUi(
     val access: LocationAccess = LocationAccess.Denied,
     /** The table's park-and-walk minutes for that terminal; null until the table is loaded (or it has none). */
     val usualParking: Int? = null,
+    /** The commute model's `Your timing`: the remembered trips and the estimate from here (null: commute-era settings). */
+    val trips: TripSettingsUi? = null,
 )

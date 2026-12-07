@@ -37,7 +37,16 @@ private const val REFIX_BEFORE_EXPIRY_SECONDS = 45L
  * gets a fix when there's no usable band to it. None for a mode without a
  * table (bike, transit, other): no request at all.
  */
-internal fun HereRoute.fixKey(): Triple<String, TravelMode, Int?>? = Triple(from, mode, parking).takeIf { mode.estimated }
+internal fun HereRoute.fixKey(): Triple<String, TravelMode, Int?>? = Triple(from, mode, parking).takeIf { mode.estimated || trip != null }
+
+/** The commute model takes a fix with no route too: it is what finds the nearest terminal. */
+private val NO_ROUTE = Triple("", TravelMode.Walk, null as Int?)
+
+/**
+ * Confirming fixes per start (a show, the switch, a new route): the spec's one more fix 20 s later, and one
+ * further when that one named yet another terminal or came too soon. Bounded, so nothing asks in a loop.
+ */
+private const val CONFIRM_TRIES = 2
 
 /** The sheet the tile or `Remind me` opens: its sailing (null: the typed one), and the `here` its default may use. */
 data class RemindChoice(
@@ -88,19 +97,16 @@ class HereController(
      */
     suspend fun whileVisible(p: Profile) {
         g.here.refreshAccess()
-        main
-            .filterNotNull()
-            .first()
-            .hereRoute
-            ?.let { g.here.onShow(it, p.now()) }
+        val shown = main.filterNotNull().first().hereRoute
+        if (shown != null) g.here.onShow(shown, p.now()) else g.here.onShowNear(p.now())
         // The demo's injected fix moving (`moves`) starts over too: its old state is gone.
         combine(
-            settings.map { it.estimateFromLocation },
+            settings.map { it.tripModel to if (it.tripModel) it.useLocation else it.estimateFromLocation },
             g.here.access,
             main.map { it?.hereRoute?.fixKey() },
             g.here.moves,
-        ) { on, access, key, moves ->
-            key?.takeIf { on && access == LocationAccess.Precise }?.let { it to moves }
+        ) { (trips, on), access, key, moves ->
+            (key ?: NO_ROUTE.takeIf { trips })?.takeIf { on && access == LocationAccess.Precise }?.let { it to moves }
         }.distinctUntilChanged()
             .collectLatest { key -> if (key != null) keepLocated(p) }
     }
@@ -114,6 +120,7 @@ class HereController(
     private suspend fun keepLocated(p: Profile) {
         current()?.let { g.here.onRoute(g.travelTable(p), it, p.now()) }
         if (refixIn(p) == null) locate(p)
+        confirm(p)
         var wait = refixIn(p).takeIf { !p.clockFrozen }
         while (wait != null) {
             delay(wait.toMillis().coerceAtLeast(0))
@@ -123,27 +130,55 @@ class HereController(
         }
     }
 
+    /**
+     * The confirming fix (commute-model.md "Hysteresis" and "When fixes are
+     * taken"): while a terminal waits in `nearHold` for its second fix, or the
+     * band is precise but not yet agreeing, one more one-shot fix 20 s after
+     * the first, on every visit. The demo's pinned clock can't space two
+     * fixes, so it takes none. Afterwards whatever still waits is settled:
+     * the screen stops saying `Finding your terminal…`.
+     */
+    private suspend fun confirm(p: Profile) {
+        var tries = 0
+        while (!p.clockFrozen && tries < CONFIRM_TRIES) {
+            val due =
+                g.here.state.value
+                    .confirmDue(current(), p.now()) ?: break
+            delay(Duration.between(p.now(), due).toMillis().coerceAtLeast(0))
+            locate(p)
+            tries++
+        }
+        g.here.settle()
+    }
+
     /** When the current usable band was observed (it changes only with a new fix). */
     private fun bandTime(p: Profile) =
         current()?.let {
-            g.here.state.value
-                .usableBand(it, p.now())
-                ?.observedAt
+            val state = g.here.state.value
+            if (it.trip != null) state.tripBandTime(it, p.now())?.first else state.usableBand(it, p.now())?.observedAt
         }
 
     /** How long until the next fix is due: [REFIX_BEFORE_EXPIRY_SECONDS] before the usable band expires; null without one. */
     private fun refixIn(p: Profile): Duration? =
         current()?.let { route ->
-            g.here.state.value.usableBand(route, p.now())?.let { band ->
-                val due = band.observedAt.plus(TravelTuning.maxAge(route.mode)).minusSeconds(REFIX_BEFORE_EXPIRY_SECONDS)
-                Duration.between(p.now(), due)
+            val state = g.here.state.value
+            val band =
+                if (route.trip !=
+                    null
+                ) {
+                    state.tripBandTime(route, p.now())
+                } else {
+                    state.usableBand(route, p.now())?.let { it.observedAt to route.mode }
+                }
+            band?.let { (observedAt, mode) ->
+                Duration.between(p.now(), observedAt.plus(TravelTuning.maxAge(mode)).minusSeconds(REFIX_BEFORE_EXPIRY_SECONDS))
             }
         }
 
     private fun current(): HereRoute? = main.value?.hereRoute
 
     private suspend fun locate(p: Profile) {
-        g.here.locate(g.locationSource(p), g.travelTable(p), ::current, p::now)
+        g.here.locate(g.locationSource(p), g.travelTable(p), ::current, p::now, trips = settings.value.tripModel)
     }
 
     /** The main screen's `here` when it shows [from] → [to]: only then can location set the reminder sheet's default. */
@@ -159,7 +194,7 @@ class HereController(
      */
     fun setLocation(on: Boolean) {
         if (!on) g.here.clear()
-        editor.update { it.copy(estimateFromLocation = on) }
+        editor.update { if (it.tripModel) it.copy(useLocation = on) else it.copy(estimateFromLocation = on) }
     }
 
     /** After the permission dialog, and back from system settings: read the grant again. */
