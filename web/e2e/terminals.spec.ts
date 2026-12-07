@@ -23,7 +23,11 @@ test("a renamed terminal: the saved commute keeps its own minutes, never the bro
   // The evening leg's walk 15 + 5, as before the rename: leave by 5:00, not the browsing 10 + 5's 5:05.
   await expect(headline(page)).toHaveText("Leave in 12 min");
   await expect(detail(page)).toHaveText("Leave work by 5:00 · 5:20 ferry");
-  expect(await rowTexts(page)).toEqual(["5:20 leave 5:00", "6:05 leave 5:45", "7:00 leave 6:40"]);
+  expect(await rowTexts(page)).toEqual([
+    "5:20 leave 5:00 · arrives 5:45",
+    "6:05 leave 5:45 · arrives 6:30",
+    "7:00 leave 6:40 · arrives 7:25",
+  ]);
   await expect(page.locator("#assume")).toHaveText("Walk 15 min + 5 min margin · San Francisco Bay Ferry timetable");
   // The reminder sheet starts at the commute's minutes too.
   await page.locator("#remind-answer").click();
@@ -44,7 +48,11 @@ for (const replaced of [true, false]) {
     await expect(page.locator("#board")).toHaveAttribute("data-net", "error");
     await expect(headline(page)).toHaveText("Leave in 12 min");
     await expect(detail(page)).toHaveText("Leave work by 5:00 · 5:20 ferry");
-    expect(await rowTexts(page)).toEqual(["5:20 leave 5:00", "6:05 leave 5:45", "7:00 leave 6:40"]);
+    expect(await rowTexts(page)).toEqual([
+      "5:20 leave 5:00 · arrives 5:45",
+      "6:05 leave 5:45 · arrives 6:30",
+      "7:00 leave 6:40 · arrives 7:25",
+    ]);
     // The previous timetable back: the same answer, without a reload.
     api.set({});
     await syncNow(page);
