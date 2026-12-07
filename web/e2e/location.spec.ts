@@ -154,7 +154,17 @@ test("a confident fix that can't reach the 5:20 before it leaves says so, naming
   await answerFix(page, NEAR_GATE); // @5:15: 5:15 + 7 min reach > 5:20, and a later boat runs: no slack
   await expect(headline(page)).toHaveText("Leave in 15 min");
   await expect(detail(page)).toHaveText("Leave here by 5:30 · 6:05 ferry");
-  await expect(notes(page)).toHaveText(["Can't walk to the 5:20 ferry in time"]);
+  // The second is the track's boarding sentence, for screen readers only (the 5:20 boards from 5:10).
+  await expect(notes(page)).toHaveText([
+    "Can't walk to the 5:20 ferry in time",
+    "The 5:20 PM ferry is likely boarding",
+  ]);
+  await expect(page.locator("#notes li.vh")).toHaveText("The 5:20 PM ferry is likely boarding");
+  // A confident "can't" dashes the boat's outline on the track.
+  await expect(page.locator('#sea .t-boat[data-look="outline"] .t-outline').first()).toHaveAttribute(
+    "stroke-dasharray",
+    "6.25 5",
+  );
   // No arrival on a boat you can't walk to in time.
   expect(await rowTexts(page)).toEqual([
     "5:20 can't walk there in time",
