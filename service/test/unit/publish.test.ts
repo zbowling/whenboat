@@ -25,6 +25,12 @@ const variant = (n: number, feedVersion = `demo-${n}`) =>
     (l) => (l.startsWith("SEA,WKDY,SEA-WD-0630") ? l.replace("San Francisco", `San Francisco ${n}`) : true),
   );
 
+/** Just the condition of a put: `{ ifMatch }`, `{ ifNoneMatch }`, or `{}` for an outright write. */
+const conditionOf = (o: PutOptions | undefined) => ({
+  ...(o?.ifMatch === undefined ? {} : { ifMatch: o.ifMatch }),
+  ...(o?.ifNoneMatch === undefined ? {} : { ifNoneMatch: o.ifNoneMatch }),
+});
+
 const versionsIn = (store: MemoryStore) =>
   [...new Set([...store.objects.keys()].filter((k) => k.includes("/versions/")).map((k) => k.split("/")[3]))].sort();
 
@@ -456,9 +462,8 @@ describe("the catalog's retired list against the version a publish actually repl
     expect(await retiredOf(store, c.version)).toEqual([...HB, { id: "old-pier", replacedBy: null }]);
   });
 
-  it("the catalog write is always conditional: on the etag it read, or on there being none", async () => {
-    const { a, b } = await versions();
-    const store = new MemoryStore(() => T0);
+  /** `store`, noting the condition of every put of a terminals.json. */
+  const watchingCatalogPuts = (store: ObjectStore) => {
     const conditions: (PutOptions | undefined)[] = [];
     const watching: ObjectStore = {
       get: (k) => store.get(k),
@@ -470,28 +475,116 @@ describe("the catalog's retired list against the version a publish actually repl
         return store.put(k, body, o);
       },
     };
+    return { watching, conditions };
+  };
+
+  it("the catalog write is always conditional: on the etag it read, or on there being none", async () => {
+    const { a, b, c } = await versions();
+    const store = new MemoryStore(() => T0);
+    const { watching, conditions } = watchingCatalogPuts(store);
     await publishSnapshot(watching, a, { now: T0, replacements });
+    // C's folder is left complete by a run that died at its CAS, its catalog computed against A.
+    await expect(publishSnapshot(dyingAtCas(store), c, { now: T0 + 2 * DAY, replacements })).rejects.toThrow(/killed/);
     await publishSnapshot(watching, b, { now: T0 + DAY, replacements });
-    expect(conditions).toHaveLength(2);
-    for (const o of conditions) expect(o?.ifMatch ?? o?.ifNoneMatch).toBeDefined();
+    // A new folder: created only if absent.
+    expect(conditions.map(conditionOf)).toEqual([{ ifNoneMatch: "*" }, { ifNoneMatch: "*" }]);
+
+    // Third review 2026-12-06: the If-Match path, observed. The publish against B reads C's
+    // stored catalog and replaces it at the etag it read.
+    const stored = (await getJSON<TerminalCatalog>(store, keys.terminals("sfbay", c.version)))!;
+    conditions.length = 0;
+    await publishSnapshot(watching, c, { now: T0 + 2 * DAY + 1000, replacements });
+    expect(conditions.map(conditionOf)).toEqual([{ ifMatch: stored.etag }]);
+    expect(await retiredOf(store, c.version)).toEqual(HB);
   });
 
   // Second review, Low: the region's replacement map isn't part of a version's content, so the
-  // owner can correct it and publish the same feed again. The corrected replacement wins over
-  // the one stored.
-  it("a replacement the owner corrected in the region config replaces the stored one", async () => {
+  // owner can correct it and publish the same feed again. Third review: only a forced publish
+  // (`import --force`, which republishing the same feed needs anyway) lets the corrected
+  // replacement win over a live stored one, and it does so for the current version too.
+  const corrected = (c: Snapshot) => c.catalog.terminals.map((t) => t.id).find((id) => id !== "alameda-seaplane")!;
+
+  it("a replacement the owner corrected in the region config replaces the stored one, under --force", async () => {
     const { a, b, c } = await versions();
     const store = new MemoryStore(() => T0);
     await publishSnapshot(store, a, { now: T0, replacements });
     await publishSnapshot(store, b, { now: T0 + DAY, replacements });
     await expect(publishSnapshot(dyingAtCas(store), c, { now: T0 + 2 * DAY, replacements })).rejects.toThrow(/killed/);
     expect(await retiredOf(store, c.version)).toEqual(HB);
-    const other = c.catalog.terminals.map((t) => t.id).find((id) => id !== "alameda-seaplane")!;
-    await publishSnapshot(store, c, { now: T0 + 2 * DAY + 1000, replacements: { "harbor-bay": other } });
+    const other = corrected(c);
+    // Without force the stored replacement stands: an ordinary run never changes one.
+    await expect(
+      publishSnapshot(dyingAtCas(store), c, { now: T0 + 2 * DAY + 500, replacements: { "harbor-bay": other } }),
+    ).rejects.toThrow(/killed/);
+    expect(await retiredOf(store, c.version)).toEqual(HB);
+    await publishSnapshot(store, c, { now: T0 + 2 * DAY + 1000, replacements: { "harbor-bay": other }, force: true });
     expect(await retiredOf(store, c.version)).toEqual([{ id: "harbor-bay", replacedBy: other }]);
     // A map that no longer names a live replacement never takes a stored one away.
     await rollback(store, "sfbay", { now: T0 + 3 * DAY, to: b.version });
     await publishSnapshot(store, c, { now: T0 + 3 * DAY + 1000, replacements: {}, force: true });
+    expect(await retiredOf(store, c.version)).toEqual([{ id: "harbor-bay", replacedBy: other }]);
+  });
+
+  // Third review 2026-12-06, major: the main real case. The version with the wrong replacement
+  // is live; the owner corrects the region config and runs `import --force`.
+  it("a corrected replacement reaches the version that is already current, under --force", async () => {
+    const { a, b, c } = await versions();
+    const store = new MemoryStore(() => T0);
+    for (const [s, now] of [
+      [a, T0],
+      [b, T0 + DAY],
+      [c, T0 + 2 * DAY],
+    ] as const)
+      await publishSnapshot(store, s, { now, replacements });
+    expect(await retiredOf(store, c.version)).toEqual(HB);
+    const other = corrected(c);
+    const fixedMap = { "harbor-bay": other };
+    // An ordinary republish of the current version still writes nothing.
+    expect(await publishSnapshot(store, c, { now: T0 + 3 * DAY, replacements: fixedMap })).toEqual({
+      status: "unchanged",
+      version: c.version,
+      writes: 0,
+    });
+    expect(await retiredOf(store, c.version)).toEqual(HB);
+    const before = (await readPointer(store, "sfbay"))!;
+    const counted = countingStore(store);
+    expect(await publishSnapshot(counted, c, { now: T0 + 3 * DAY, replacements: fixedMap, force: true })).toEqual({
+      status: "published",
+      version: c.version,
+      previous: null,
+      writes: 1,
+      deletedVersions: [],
+    });
+    expect(counted.keysWritten).toEqual([keys.terminals("sfbay", c.version)]);
+    expect(await retiredOf(store, c.version)).toEqual([{ id: "harbor-bay", replacedBy: other }]);
+    expect((await readPointer(store, "sfbay"))!.etag).toBe(before.etag);
+    // Forced again with nothing to correct: nothing to write.
+    expect(await publishSnapshot(store, c, { now: T0 + 3 * DAY, replacements: fixedMap, force: true })).toEqual({
+      status: "unchanged",
+      version: c.version,
+      writes: 0,
+    });
+  });
+
+  // Third review 2026-12-06: with "computed wins" a stale writer, or a Worker still deployed
+  // with the old region config, reverted a corrected replacement. Only a forced run corrects.
+  it("a stale run with the old replacement map never reverts a corrected one", async () => {
+    const { a, b, c } = await versions();
+    const store = new MemoryStore(() => T0);
+    await publishSnapshot(store, a, { now: T0, replacements });
+    await publishSnapshot(store, b, { now: T0 + DAY, replacements });
+    const other = corrected(c);
+    const runP = steppedStore(store);
+    const write = runP.pause("put", keys.terminals("sfbay", c.version));
+    const p = publishSnapshot(runP.store, c, { now: T0 + 2 * DAY, replacements });
+    await write.reached; // P (old map) is about to create C's catalog
+    await publishSnapshot(store, c, { now: T0 + 2 * DAY + 1000, replacements: { "harbor-bay": other } });
+    expect(await retiredOf(store, c.version)).toEqual([{ id: "harbor-bay", replacedBy: other }]);
+    write.release();
+    await p;
+    expect(await retiredOf(store, c.version)).toEqual([{ id: "harbor-bay", replacedBy: other }]);
+    // The scheduled Worker, still on the old config, runs again: the correction stands.
+    await publishSnapshot(store, c, { now: T0 + 3 * DAY, replacements });
     expect(await retiredOf(store, c.version)).toEqual([{ id: "harbor-bay", replacedBy: other }]);
   });
 });
@@ -683,6 +776,38 @@ describe("publishing while another run cleans up", () => {
     const p = await pointerOf(store);
     expect(p.current.version).toBe(v1.version);
     expect(p.retiring).toBeUndefined();
+    expect(await missingObjects(store)).toEqual([]);
+  });
+
+  // Third review 2026-12-06: the rewrite after taking over a lapsed claim. The abandoned folder
+  // still has its terminals.json, so the create-if-absent conflicts, and the rewrite is a merge
+  // at the etag then read: the abandoned folder's retired list is kept.
+  it("the rewrite after a lapsed cleanup claim merges the leftover catalog, by compare-and-swap", async () => {
+    const { store, v1, v6, now6, v1Again } = await fullHistory();
+    await expect(publishSnapshot(killedWhileDeleting(store), v6, { now: now6 })).rejects.toThrow(/worker killed/);
+    const key = keys.terminals("sfbay", v1.version);
+    const left = (await getJSON<TerminalCatalog>(store, key))!.value;
+    await store.put(key, JSON.stringify({ ...left, retired: [{ id: "old-pier", replacedBy: null }] }));
+    const leftEtag = (await store.head(key))!.etag;
+    const conditions: (PutOptions | undefined)[] = [];
+    const watching: ObjectStore = {
+      get: (k) => store.get(k),
+      head: (k) => store.head(k),
+      list: (p) => store.list(p),
+      delete: (k, o) => store.delete(k, o),
+      put: (k, body, o) => {
+        if (k === key) conditions.push(o);
+        return store.put(k, body, o);
+      },
+    };
+    const later = now6 + 2 * HOUR;
+    store.now = () => later;
+    expect(await publishSnapshot(watching, await v1Again(later), { now: later })).toMatchObject({
+      status: "published",
+      version: v1.version,
+    });
+    expect(conditions.map(conditionOf)).toEqual([{ ifNoneMatch: "*" }, { ifMatch: leftEtag }]);
+    expect((await getJSON<TerminalCatalog>(store, key))!.value.retired).toEqual([{ id: "old-pier", replacedBy: null }]);
     expect(await missingObjects(store)).toEqual([]);
   });
 
@@ -956,6 +1081,90 @@ describe("static import runs", () => {
     expect(await recordSuccess(store, "sfbay", T0 + 30_000)).toBe(false);
     expect(await readIngestStatus(store, "sfbay")).toMatchObject({ consecutiveFailures: 2 });
     expect(await recordSuccess(store, "sfbay", T0 + 120_000)).toBe(true);
+  });
+
+  // Third review 2026-12-06: a failure dated in the future (a pinned `import --now`, a machine
+  // with a wrong clock) pinned lastFailureAt there: later failures no longer pulled it back and
+  // no success cleared it, so /health stayed degraded until the wall clock caught up.
+  it("a future-dated failure doesn't pin the status: a later real failure and a success clear it", async () => {
+    const store = new MemoryStore(() => T0);
+    await recordFailure(store, "sfbay", "pinned run: HTTP 502", T0 + 30 * DAY);
+    expect(await recordFailure(store, "sfbay", "real run: feed rejected", T0)).toMatchObject({
+      consecutiveFailures: 2,
+      lastFailureAt: new Date(T0).toISOString(),
+      lastError: "real run: feed rejected",
+    });
+    expect(await recordSuccess(store, "sfbay", T0 + 60_000)).toBe(true);
+    expect(await readIngestStatus(store, "sfbay")).toMatchObject({ consecutiveFailures: 0 });
+    // With no real failure in between, a success clears it too.
+    await recordFailure(store, "sfbay", "pinned run: HTTP 502", T0 + 30 * DAY);
+    expect(await recordSuccess(store, "sfbay", T0 + 60_000, T0 + 90_000)).toBe(true);
+  });
+
+  it("a run records its failure and its start on the wall clock, not a pinned `now`", async () => {
+    const store = new MemoryStore(() => T0);
+    const down = (() => Promise.resolve(new Response("bad gateway", { status: 502 }))) as typeof fetch;
+    const pinned = () => T0 + 30 * DAY;
+    await runStaticImport(store, region, { now: pinned, clock: () => T0, fetch: down });
+    expect(await readIngestStatus(store, "sfbay")).toMatchObject({
+      consecutiveFailures: 1,
+      lastFailureAt: new Date(T0).toISOString(),
+    });
+    const good = server(() => zipFeed(demo));
+    expect(
+      await runStaticImport(store, region, {
+        now: pinned,
+        clock: () => T0 + 60_000,
+        fetch: good.fetch,
+        synthetic: true,
+      }),
+    ).toMatchObject({ status: "published" });
+    expect(await readIngestStatus(store, "sfbay")).toMatchObject({ consecutiveFailures: 0 });
+  });
+
+  // Third review 2026-12-06: storeCatalog's give-up is a new way for a publish to fail.
+  it("a catalog that keeps changing fails the run after 5 tries: failure recorded, pointer and catalog intact", async () => {
+    const store = new MemoryStore(() => T0);
+    const good = server(() => zipFeed(demo));
+    await runStaticImport(store, region, { now: () => T0, fetch: good.fetch, synthetic: true });
+    const before = (await readPointer(store, "sfbay"))!;
+    const next = await snapshotOf(variant(2), T0 + DAY);
+    const key = keys.terminals("sfbay", next.version);
+    // Another writer gets in before every one of this run's catalog writes. Its list names a
+    // live terminal as retired, which the merge drops, so this run always has something to write.
+    const live = next.catalog.terminals[0]!.id;
+    const other = (n: number) => [
+      { id: live, replacedBy: null },
+      { id: `pier-${String(n)}`, replacedBy: null },
+    ];
+    let tries = 0;
+    const contended: ObjectStore = {
+      get: (k) => store.get(k),
+      head: (k) => store.head(k),
+      list: (p) => store.list(p),
+      delete: (k, o) => store.delete(k, o),
+      put: async (k, body, o) => {
+        if (k === key) {
+          tries++;
+          await store.put(k, JSON.stringify({ ...next.catalog, retired: other(tries) }));
+        }
+        return store.put(k, body, o);
+      },
+    };
+    const r = await runStaticImport(contended, region, {
+      now: () => T0 + DAY,
+      fetch: server(() => zipFeed(variant(2)), '"v2"').fetch,
+      synthetic: true,
+    });
+    expect(r).toMatchObject({ status: "failed", error: containing("kept changing; gave up after 5 attempts") });
+    expect(tries).toBe(5);
+    expect(await readIngestStatus(store, "sfbay")).toMatchObject({
+      consecutiveFailures: 1,
+      lastError: containing("kept changing"),
+    });
+    expect((await readPointer(store, "sfbay"))!.etag).toBe(before.etag);
+    // What the other writer stored last is still there, untouched by this run.
+    expect((await getJSON<TerminalCatalog>(store, key))!.value.retired).toEqual(other(5));
   });
 
   it("bounds the download size", async () => {
