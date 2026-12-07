@@ -247,6 +247,34 @@ redistribution permission:
   South SF, Vallejo/Mare Island) and confirm AISHub contributor density in
   the North Bay.
 
+## Calibrating "when to leave" from real trips
+
+Added 2026-12-07 from a real morning. A rider driving to Alameda Seaplane
+for the 7:25 AM boat set off 29 minutes before departure; the app's plan
+at that moment worked out to 17 minutes door to boat ("Leave in 12 min").
+The rider's own judgment was that the app's time was far too late: it has
+to cover finding a parking space, the walk from the lot and standing in the
+boarding line, not only the drive.
+
+What this says about the model:
+
+- **Driving needs three parts, not one:** the drive, then parking and the
+  walk from the lot, then the line. Today a drive plan is the rider's typed
+  minutes (or the drive estimate) plus one "parking and walk" number per
+  terminal. There is no allowance for the line at all.
+- **The line is a per-terminal, per-time-of-day fact.** Commute-hour boats
+  at busy terminals have one; midday boats mostly don't. Boarding usually
+  starts about ten minutes before departure, so "be in line by" is earlier
+  than "the boat leaves".
+- **The defaults should start cautious for drivers** and let "I'm quick"
+  pull them in, rather than start tight and rely on riders to add a buffer.
+- **Learn from what riders do.** The commute-model spec already proposes
+  remembering trips on the device; the time a rider actually leaves for a
+  boat is the best evidence of their real door-to-boat time, and should
+  raise the app's time for that terminal quickly.
+- Collect a handful of real door-to-lot, lot-to-line and line-to-boat
+  times at Seaplane, Harbor Bay and Main Street before changing numbers.
+
 ## Playful touches (easter eggs)
 
 Added 2026-12-06; the owner asked for these sooner rather than later. The
