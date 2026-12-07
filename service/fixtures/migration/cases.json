@@ -1,0 +1,1702 @@
+{
+  "description": "tripFromCommutes(legacy) → { settings: { useLocation, bufferMinutes, gettingThere, gettingThereAsked, terminals: { [id]: { typedMinutes, ownTime, drove } }, carriedMinutes }, seed, seedEntries: [{ date, from, to, at, picked }], setupShown, headsUpNote }. legacy is one platform-neutral shape: commutes [{ id, home, work, morning, evening }] with each leg { accessMinutes (a drive's parking included), marginMinutes, mode (walk | drive | bike | transit | other), start, end (terminal-local HH:MM) }; the morning leg leaves from home and the evening leg from work; defaultCommuteId; firstIsDefault (the apps: with no default id the first commute seeds; the web board: none does); browse { pair | null, accessMinutes, marginMinutes, mode } | null; browsing (the rider was on the browse pair at the update; read by nothing pinned here); dockMinutes { [id]: minutes } | null (Woodstock); headsUp; useLocation; today (the terminal-local date of the migration). Rules, each keeping section 8's promise that no route's leave-by moves later on the day of the update: (1) the seed commute is the default id's, else the first when firstIsDefault, else none. (2) terminals: every leg of every commute writes its from-terminal, the seed commute first; a terminal two legs leave from keeps the LONGER time (a tie keeps the earlier leg) with that leg's ownTime, and drove is true when ANY leg from it drove (it keeps the boarding line). ownTime = the leg's mode is not walk or drive. (3) dockMinutes fill terminals not set yet (ownTime false, drove false). (4) carriedMinutes = browse.accessMinutes when it isn't the default 10 and there are no dockMinutes, else null; it also fills both ends of browse.pair when they aren't set yet. Every other terminal with no time of its own reads it as its typed time. (5) gettingThere: from every commute's walk and drive legs: walk or drive when they all agree, else auto; gettingThereAsked when any exists. With none: drive and asked when useLocation and browse.mode is drive (the rider had said they drive), else walk and not asked. (6) bufferMinutes = the largest margin anywhere: every commute leg and browse.marginMinutes (every route that wasn't a commute used it); 0 with neither. (7) seed = the seed commute's home → work, else browse.pair. seedEntries are dated the day before today (dated today, the evening entry would be today's last look and turn the screen to the way home in the morning): the seed commute's home → work at the middle of its morning window and work → home at the middle of its evening window, picked false; then browse.pair, picked, at 12:00, when there is a seed commute and the pair is neither of its two directions (at noon it can't become the first trip). With no commute there are NO entries: the seed alone shows at any hour until the rider's first look, so a browse-only rider's screen doesn't change (chooseTrip rule 4). The middle of a window is (start + end) / 2 rounded down to 15 minutes, read forwards across midnight (22:00–01:00 → 23:30). (8) setupShown = useLocation; useLocation is carried. headsUpNote = headsUp (the one-time note). What each platform lists as dropped is its own copy and isn't pinned. Retired terminal ids are followed on read, wherever a stored id is read (chooseTrip, usualMinutes), so they are not part of this function.",
+  "cases": [
+    {
+      "id": "single-commute",
+      "note": "The fixture commute with location off. S's bike leg keeps its own time (ownTime); F's walk is 18. Windows 06:30–10:00 → 08:15 and 16:00–19:30 → 17:45. The walk leg says walk, asked. Buffer: the larger of 5, 5 and the browse 5.",
+      "input": {
+        "commutes": [
+          {
+            "id": "c1",
+            "home": "alameda-seaplane",
+            "work": "sf-ferry-building",
+            "morning": {
+              "accessMinutes": 12,
+              "marginMinutes": 5,
+              "mode": "bike",
+              "start": "06:30",
+              "end": "10:00"
+            },
+            "evening": {
+              "accessMinutes": 18,
+              "marginMinutes": 5,
+              "mode": "walk",
+              "start": "16:00",
+              "end": "19:30"
+            }
+          }
+        ],
+        "defaultCommuteId": "c1",
+        "firstIsDefault": true,
+        "browse": {
+          "pair": null,
+          "accessMinutes": 10,
+          "marginMinutes": 5,
+          "mode": "walk"
+        },
+        "browsing": false,
+        "dockMinutes": null,
+        "headsUp": false,
+        "useLocation": false,
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "settings": {
+          "useLocation": false,
+          "bufferMinutes": 5,
+          "gettingThere": "walk",
+          "gettingThereAsked": true,
+          "terminals": {
+            "alameda-seaplane": {
+              "typedMinutes": 12,
+              "ownTime": true,
+              "drove": false
+            },
+            "sf-ferry-building": {
+              "typedMinutes": 18,
+              "ownTime": false,
+              "drove": false
+            }
+          },
+          "carriedMinutes": null
+        },
+        "seed": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building"
+        },
+        "seedEntries": [
+          {
+            "date": "2026-12-06",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "at": 495,
+            "picked": false
+          },
+          {
+            "date": "2026-12-06",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "at": 1065,
+            "picked": false
+          }
+        ],
+        "setupShown": false,
+        "headsUpNote": false
+      }
+    },
+    {
+      "id": "location-already-on",
+      "note": "The same with the switch on: no ask (setup counts as shown).",
+      "input": {
+        "commutes": [
+          {
+            "id": "c1",
+            "home": "alameda-seaplane",
+            "work": "sf-ferry-building",
+            "morning": {
+              "accessMinutes": 12,
+              "marginMinutes": 5,
+              "mode": "bike",
+              "start": "06:30",
+              "end": "10:00"
+            },
+            "evening": {
+              "accessMinutes": 18,
+              "marginMinutes": 5,
+              "mode": "walk",
+              "start": "16:00",
+              "end": "19:30"
+            }
+          }
+        ],
+        "defaultCommuteId": "c1",
+        "firstIsDefault": true,
+        "browse": {
+          "pair": null,
+          "accessMinutes": 10,
+          "marginMinutes": 5,
+          "mode": "walk"
+        },
+        "browsing": false,
+        "dockMinutes": null,
+        "headsUp": false,
+        "useLocation": true,
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "settings": {
+          "useLocation": true,
+          "bufferMinutes": 5,
+          "gettingThere": "walk",
+          "gettingThereAsked": true,
+          "terminals": {
+            "alameda-seaplane": {
+              "typedMinutes": 12,
+              "ownTime": true,
+              "drove": false
+            },
+            "sf-ferry-building": {
+              "typedMinutes": 18,
+              "ownTime": false,
+              "drove": false
+            }
+          },
+          "carriedMinutes": null
+        },
+        "seed": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building"
+        },
+        "seedEntries": [
+          {
+            "date": "2026-12-06",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "at": 495,
+            "picked": false
+          },
+          {
+            "date": "2026-12-06",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "at": 1065,
+            "picked": false
+          }
+        ],
+        "setupShown": true,
+        "headsUpNote": false
+      }
+    },
+    {
+      "id": "margins-take-the-larger",
+      "note": "Margins 2 and 5, browse margin 2: 5.",
+      "input": {
+        "commutes": [
+          {
+            "id": "c1",
+            "home": "alameda-seaplane",
+            "work": "sf-ferry-building",
+            "morning": {
+              "accessMinutes": 12,
+              "marginMinutes": 2,
+              "mode": "bike",
+              "start": "06:30",
+              "end": "10:00"
+            },
+            "evening": {
+              "accessMinutes": 18,
+              "marginMinutes": 5,
+              "mode": "walk",
+              "start": "16:00",
+              "end": "19:30"
+            }
+          }
+        ],
+        "defaultCommuteId": "c1",
+        "firstIsDefault": true,
+        "browse": {
+          "pair": null,
+          "accessMinutes": 10,
+          "marginMinutes": 2,
+          "mode": "walk"
+        },
+        "browsing": false,
+        "dockMinutes": null,
+        "headsUp": false,
+        "useLocation": false,
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "settings": {
+          "useLocation": false,
+          "bufferMinutes": 5,
+          "gettingThere": "walk",
+          "gettingThereAsked": true,
+          "terminals": {
+            "alameda-seaplane": {
+              "typedMinutes": 12,
+              "ownTime": true,
+              "drove": false
+            },
+            "sf-ferry-building": {
+              "typedMinutes": 18,
+              "ownTime": false,
+              "drove": false
+            }
+          },
+          "carriedMinutes": null
+        },
+        "seed": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building"
+        },
+        "seedEntries": [
+          {
+            "date": "2026-12-06",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "at": 495,
+            "picked": false
+          },
+          {
+            "date": "2026-12-06",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "at": 1065,
+            "picked": false
+          }
+        ],
+        "setupShown": false,
+        "headsUpNote": false
+      }
+    },
+    {
+      "id": "second-commute-larger-margin",
+      "note": "The default commute's margins are 2 and 2, a second commute's are 10: that commute's route would leave 8 minutes later with 2. Buffer 10.",
+      "input": {
+        "commutes": [
+          {
+            "id": "c1",
+            "home": "alameda-seaplane",
+            "work": "sf-ferry-building",
+            "morning": {
+              "accessMinutes": 12,
+              "marginMinutes": 2,
+              "mode": "bike",
+              "start": "06:30",
+              "end": "10:00"
+            },
+            "evening": {
+              "accessMinutes": 18,
+              "marginMinutes": 2,
+              "mode": "walk",
+              "start": "16:00",
+              "end": "19:30"
+            }
+          },
+          {
+            "id": "c2",
+            "home": "vallejo",
+            "work": "sf-ferry-building",
+            "morning": {
+              "accessMinutes": 20,
+              "marginMinutes": 10,
+              "mode": "walk",
+              "start": "06:00",
+              "end": "09:00"
+            },
+            "evening": {
+              "accessMinutes": 15,
+              "marginMinutes": 10,
+              "mode": "walk",
+              "start": "17:00",
+              "end": "20:00"
+            }
+          }
+        ],
+        "defaultCommuteId": "c1",
+        "firstIsDefault": true,
+        "browse": {
+          "pair": null,
+          "accessMinutes": 10,
+          "marginMinutes": 0,
+          "mode": "walk"
+        },
+        "browsing": false,
+        "dockMinutes": null,
+        "headsUp": false,
+        "useLocation": false,
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "settings": {
+          "useLocation": false,
+          "bufferMinutes": 10,
+          "gettingThere": "walk",
+          "gettingThereAsked": true,
+          "terminals": {
+            "alameda-seaplane": {
+              "typedMinutes": 12,
+              "ownTime": true,
+              "drove": false
+            },
+            "sf-ferry-building": {
+              "typedMinutes": 18,
+              "ownTime": false,
+              "drove": false
+            },
+            "vallejo": {
+              "typedMinutes": 20,
+              "ownTime": false,
+              "drove": false
+            }
+          },
+          "carriedMinutes": null
+        },
+        "seed": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building"
+        },
+        "seedEntries": [
+          {
+            "date": "2026-12-06",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "at": 495,
+            "picked": false
+          },
+          {
+            "date": "2026-12-06",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "at": 1065,
+            "picked": false
+          }
+        ],
+        "setupShown": false,
+        "headsUpNote": false
+      }
+    },
+    {
+      "id": "zero-margins-browse-default",
+      "note": "Commute margins 0 and 0 with the browse margin at its old default 5: every non-commute route used 5, so the buffer is 5 (the commute's own boats move 5 minutes earlier, never later).",
+      "input": {
+        "commutes": [
+          {
+            "id": "c1",
+            "home": "alameda-seaplane",
+            "work": "sf-ferry-building",
+            "morning": {
+              "accessMinutes": 12,
+              "marginMinutes": 0,
+              "mode": "bike",
+              "start": "06:30",
+              "end": "10:00"
+            },
+            "evening": {
+              "accessMinutes": 18,
+              "marginMinutes": 0,
+              "mode": "walk",
+              "start": "16:00",
+              "end": "19:30"
+            }
+          }
+        ],
+        "defaultCommuteId": "c1",
+        "firstIsDefault": true,
+        "browse": {
+          "pair": null,
+          "accessMinutes": 10,
+          "marginMinutes": 5,
+          "mode": "walk"
+        },
+        "browsing": false,
+        "dockMinutes": null,
+        "headsUp": false,
+        "useLocation": false,
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "settings": {
+          "useLocation": false,
+          "bufferMinutes": 5,
+          "gettingThere": "walk",
+          "gettingThereAsked": true,
+          "terminals": {
+            "alameda-seaplane": {
+              "typedMinutes": 12,
+              "ownTime": true,
+              "drove": false
+            },
+            "sf-ferry-building": {
+              "typedMinutes": 18,
+              "ownTime": false,
+              "drove": false
+            }
+          },
+          "carriedMinutes": null
+        },
+        "seed": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building"
+        },
+        "seedEntries": [
+          {
+            "date": "2026-12-06",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "at": 495,
+            "picked": false
+          },
+          {
+            "date": "2026-12-06",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "at": 1065,
+            "picked": false
+          }
+        ],
+        "setupShown": false,
+        "headsUpNote": false
+      }
+    },
+    {
+      "id": "no-commute-browse-only",
+      "note": "Browse F → V at 10 + 5 and no commute: the seed is the browsed pair and nothing is seeded into the memory, so the screen is what it was until the rider's first look. No terminal has a time (10 is the default).",
+      "input": {
+        "commutes": [],
+        "defaultCommuteId": null,
+        "firstIsDefault": true,
+        "browse": {
+          "pair": {
+            "from": "sf-ferry-building",
+            "to": "vallejo"
+          },
+          "accessMinutes": 10,
+          "marginMinutes": 5,
+          "mode": "walk"
+        },
+        "browsing": false,
+        "dockMinutes": null,
+        "headsUp": false,
+        "useLocation": false,
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "settings": {
+          "useLocation": false,
+          "bufferMinutes": 5,
+          "gettingThere": "walk",
+          "gettingThereAsked": false,
+          "terminals": {},
+          "carriedMinutes": null
+        },
+        "seed": {
+          "from": "sf-ferry-building",
+          "to": "vallejo"
+        },
+        "seedEntries": [],
+        "setupShown": false,
+        "headsUpNote": false
+      }
+    },
+    {
+      "id": "browse-time-carried",
+      "note": "Browse F → V at 20 + 5, no commute: 20 applied to every route, so both ends take it and it is carried to every other terminal.",
+      "input": {
+        "commutes": [],
+        "defaultCommuteId": null,
+        "firstIsDefault": true,
+        "browse": {
+          "pair": {
+            "from": "sf-ferry-building",
+            "to": "vallejo"
+          },
+          "accessMinutes": 20,
+          "marginMinutes": 5,
+          "mode": "walk"
+        },
+        "browsing": false,
+        "dockMinutes": null,
+        "headsUp": false,
+        "useLocation": false,
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "settings": {
+          "useLocation": false,
+          "bufferMinutes": 5,
+          "gettingThere": "walk",
+          "gettingThereAsked": false,
+          "terminals": {
+            "sf-ferry-building": {
+              "typedMinutes": 20,
+              "ownTime": false,
+              "drove": false
+            },
+            "vallejo": {
+              "typedMinutes": 20,
+              "ownTime": false,
+              "drove": false
+            }
+          },
+          "carriedMinutes": 20
+        },
+        "seed": {
+          "from": "sf-ferry-building",
+          "to": "vallejo"
+        },
+        "seedEntries": [],
+        "setupShown": false,
+        "headsUpNote": false
+      }
+    },
+    {
+      "id": "commute-with-other-browsed-pair",
+      "note": "The fixture commute and a browsed F → V at 20 + 5: F keeps the commute's 18 (set first), V takes 20, 20 is carried, and F → V is one seeded picked entry at noon.",
+      "input": {
+        "commutes": [
+          {
+            "id": "c1",
+            "home": "alameda-seaplane",
+            "work": "sf-ferry-building",
+            "morning": {
+              "accessMinutes": 12,
+              "marginMinutes": 5,
+              "mode": "bike",
+              "start": "06:30",
+              "end": "10:00"
+            },
+            "evening": {
+              "accessMinutes": 18,
+              "marginMinutes": 5,
+              "mode": "walk",
+              "start": "16:00",
+              "end": "19:30"
+            }
+          }
+        ],
+        "defaultCommuteId": "c1",
+        "firstIsDefault": true,
+        "browse": {
+          "pair": {
+            "from": "sf-ferry-building",
+            "to": "vallejo"
+          },
+          "accessMinutes": 20,
+          "marginMinutes": 5,
+          "mode": "walk"
+        },
+        "browsing": false,
+        "dockMinutes": null,
+        "headsUp": false,
+        "useLocation": false,
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "settings": {
+          "useLocation": false,
+          "bufferMinutes": 5,
+          "gettingThere": "walk",
+          "gettingThereAsked": true,
+          "terminals": {
+            "alameda-seaplane": {
+              "typedMinutes": 12,
+              "ownTime": true,
+              "drove": false
+            },
+            "sf-ferry-building": {
+              "typedMinutes": 18,
+              "ownTime": false,
+              "drove": false
+            },
+            "vallejo": {
+              "typedMinutes": 20,
+              "ownTime": false,
+              "drove": false
+            }
+          },
+          "carriedMinutes": 20
+        },
+        "seed": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building"
+        },
+        "seedEntries": [
+          {
+            "date": "2026-12-06",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "at": 495,
+            "picked": false
+          },
+          {
+            "date": "2026-12-06",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "at": 1065,
+            "picked": false
+          },
+          {
+            "date": "2026-12-06",
+            "from": "sf-ferry-building",
+            "to": "vallejo",
+            "at": 720,
+            "picked": true
+          }
+        ],
+        "setupShown": false,
+        "headsUpNote": false
+      }
+    },
+    {
+      "id": "browsed-pair-is-the-way-back",
+      "note": "A browsed F → S is the commute's own way back: no extra entry. Browsing at the update changes nothing.",
+      "input": {
+        "commutes": [
+          {
+            "id": "c1",
+            "home": "alameda-seaplane",
+            "work": "sf-ferry-building",
+            "morning": {
+              "accessMinutes": 12,
+              "marginMinutes": 5,
+              "mode": "bike",
+              "start": "06:30",
+              "end": "10:00"
+            },
+            "evening": {
+              "accessMinutes": 18,
+              "marginMinutes": 5,
+              "mode": "walk",
+              "start": "16:00",
+              "end": "19:30"
+            }
+          }
+        ],
+        "defaultCommuteId": "c1",
+        "firstIsDefault": true,
+        "browse": {
+          "pair": {
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane"
+          },
+          "accessMinutes": 10,
+          "marginMinutes": 5,
+          "mode": "walk"
+        },
+        "browsing": true,
+        "dockMinutes": null,
+        "headsUp": false,
+        "useLocation": false,
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "settings": {
+          "useLocation": false,
+          "bufferMinutes": 5,
+          "gettingThere": "walk",
+          "gettingThereAsked": true,
+          "terminals": {
+            "alameda-seaplane": {
+              "typedMinutes": 12,
+              "ownTime": true,
+              "drove": false
+            },
+            "sf-ferry-building": {
+              "typedMinutes": 18,
+              "ownTime": false,
+              "drove": false
+            }
+          },
+          "carriedMinutes": null
+        },
+        "seed": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building"
+        },
+        "seedEntries": [
+          {
+            "date": "2026-12-06",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "at": 495,
+            "picked": false
+          },
+          {
+            "date": "2026-12-06",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "at": 1065,
+            "picked": false
+          }
+        ],
+        "setupShown": false,
+        "headsUpNote": false
+      }
+    },
+    {
+      "id": "drive-parking-included",
+      "note": "Evening drive 18 + 7 parking (25, the minutes the engine used) beside the morning bike: F 25 and drove; the only walk-or-drive leg drives.",
+      "input": {
+        "commutes": [
+          {
+            "id": "c1",
+            "home": "alameda-seaplane",
+            "work": "sf-ferry-building",
+            "morning": {
+              "accessMinutes": 12,
+              "marginMinutes": 5,
+              "mode": "bike",
+              "start": "06:30",
+              "end": "10:00"
+            },
+            "evening": {
+              "accessMinutes": 25,
+              "marginMinutes": 5,
+              "mode": "drive",
+              "start": "16:00",
+              "end": "19:30"
+            }
+          }
+        ],
+        "defaultCommuteId": "c1",
+        "firstIsDefault": true,
+        "browse": {
+          "pair": null,
+          "accessMinutes": 10,
+          "marginMinutes": 5,
+          "mode": "walk"
+        },
+        "browsing": false,
+        "dockMinutes": null,
+        "headsUp": false,
+        "useLocation": false,
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "settings": {
+          "useLocation": false,
+          "bufferMinutes": 5,
+          "gettingThere": "drive",
+          "gettingThereAsked": true,
+          "terminals": {
+            "alameda-seaplane": {
+              "typedMinutes": 12,
+              "ownTime": true,
+              "drove": false
+            },
+            "sf-ferry-building": {
+              "typedMinutes": 25,
+              "ownTime": false,
+              "drove": true
+            }
+          },
+          "carriedMinutes": null
+        },
+        "seed": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building"
+        },
+        "seedEntries": [
+          {
+            "date": "2026-12-06",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "at": 495,
+            "picked": false
+          },
+          {
+            "date": "2026-12-06",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "at": 1065,
+            "picked": false
+          }
+        ],
+        "setupShown": false,
+        "headsUpNote": false
+      }
+    },
+    {
+      "id": "mixed-modes-are-auto",
+      "note": "Morning walk 12, evening drive 25: auto, and F keeps the line it had.",
+      "input": {
+        "commutes": [
+          {
+            "id": "c1",
+            "home": "alameda-seaplane",
+            "work": "sf-ferry-building",
+            "morning": {
+              "accessMinutes": 12,
+              "marginMinutes": 5,
+              "mode": "walk",
+              "start": "06:30",
+              "end": "10:00"
+            },
+            "evening": {
+              "accessMinutes": 25,
+              "marginMinutes": 5,
+              "mode": "drive",
+              "start": "16:00",
+              "end": "19:30"
+            }
+          }
+        ],
+        "defaultCommuteId": "c1",
+        "firstIsDefault": true,
+        "browse": {
+          "pair": null,
+          "accessMinutes": 10,
+          "marginMinutes": 5,
+          "mode": "walk"
+        },
+        "browsing": false,
+        "dockMinutes": null,
+        "headsUp": false,
+        "useLocation": false,
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "settings": {
+          "useLocation": false,
+          "bufferMinutes": 5,
+          "gettingThere": "auto",
+          "gettingThereAsked": true,
+          "terminals": {
+            "alameda-seaplane": {
+              "typedMinutes": 12,
+              "ownTime": false,
+              "drove": false
+            },
+            "sf-ferry-building": {
+              "typedMinutes": 25,
+              "ownTime": false,
+              "drove": true
+            }
+          },
+          "carriedMinutes": null
+        },
+        "seed": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building"
+        },
+        "seedEntries": [
+          {
+            "date": "2026-12-06",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "at": 495,
+            "picked": false
+          },
+          {
+            "date": "2026-12-06",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "at": 1065,
+            "picked": false
+          }
+        ],
+        "setupShown": false,
+        "headsUpNote": false
+      }
+    },
+    {
+      "id": "second-commute-longer-at-shared-terminal",
+      "note": "Default S ⇄ F (F walk 18); a second M ⇄ F commute drives 20 from M and 25 from F. F keeps the longer 25 and the line; M is 20, drove. The second commute's legs count for gettingThere: auto.",
+      "input": {
+        "commutes": [
+          {
+            "id": "c1",
+            "home": "alameda-seaplane",
+            "work": "sf-ferry-building",
+            "morning": {
+              "accessMinutes": 12,
+              "marginMinutes": 5,
+              "mode": "bike",
+              "start": "06:30",
+              "end": "10:00"
+            },
+            "evening": {
+              "accessMinutes": 18,
+              "marginMinutes": 5,
+              "mode": "walk",
+              "start": "16:00",
+              "end": "19:30"
+            }
+          },
+          {
+            "id": "c2",
+            "home": "main-street-alameda",
+            "work": "sf-ferry-building",
+            "morning": {
+              "accessMinutes": 20,
+              "marginMinutes": 5,
+              "mode": "drive",
+              "start": "06:00",
+              "end": "09:00"
+            },
+            "evening": {
+              "accessMinutes": 25,
+              "marginMinutes": 5,
+              "mode": "drive",
+              "start": "17:00",
+              "end": "20:00"
+            }
+          }
+        ],
+        "defaultCommuteId": "c1",
+        "firstIsDefault": true,
+        "browse": {
+          "pair": null,
+          "accessMinutes": 10,
+          "marginMinutes": 5,
+          "mode": "walk"
+        },
+        "browsing": false,
+        "dockMinutes": null,
+        "headsUp": false,
+        "useLocation": false,
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "settings": {
+          "useLocation": false,
+          "bufferMinutes": 5,
+          "gettingThere": "auto",
+          "gettingThereAsked": true,
+          "terminals": {
+            "alameda-seaplane": {
+              "typedMinutes": 12,
+              "ownTime": true,
+              "drove": false
+            },
+            "sf-ferry-building": {
+              "typedMinutes": 25,
+              "ownTime": false,
+              "drove": true
+            },
+            "main-street-alameda": {
+              "typedMinutes": 20,
+              "ownTime": false,
+              "drove": true
+            }
+          },
+          "carriedMinutes": null
+        },
+        "seed": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building"
+        },
+        "seedEntries": [
+          {
+            "date": "2026-12-06",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "at": 495,
+            "picked": false
+          },
+          {
+            "date": "2026-12-06",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "at": 1065,
+            "picked": false
+          }
+        ],
+        "setupShown": false,
+        "headsUpNote": false
+      }
+    },
+    {
+      "id": "drive-leg-beside-walk-leg-keeps-drove",
+      "note": "Default S ⇄ F walks 12 from S; a second S ⇄ V commute drives 10 from S. S keeps the longer 12 (a walk), and drove, so the drive commute keeps its boarding line.",
+      "input": {
+        "commutes": [
+          {
+            "id": "c1",
+            "home": "alameda-seaplane",
+            "work": "sf-ferry-building",
+            "morning": {
+              "accessMinutes": 12,
+              "marginMinutes": 5,
+              "mode": "walk",
+              "start": "06:30",
+              "end": "10:00"
+            },
+            "evening": {
+              "accessMinutes": 18,
+              "marginMinutes": 5,
+              "mode": "walk",
+              "start": "16:00",
+              "end": "19:30"
+            }
+          },
+          {
+            "id": "c2",
+            "home": "alameda-seaplane",
+            "work": "vallejo",
+            "morning": {
+              "accessMinutes": 10,
+              "marginMinutes": 5,
+              "mode": "drive",
+              "start": "06:00",
+              "end": "09:00"
+            },
+            "evening": {
+              "accessMinutes": 30,
+              "marginMinutes": 5,
+              "mode": "walk",
+              "start": "17:00",
+              "end": "20:00"
+            }
+          }
+        ],
+        "defaultCommuteId": "c1",
+        "firstIsDefault": true,
+        "browse": {
+          "pair": null,
+          "accessMinutes": 10,
+          "marginMinutes": 5,
+          "mode": "walk"
+        },
+        "browsing": false,
+        "dockMinutes": null,
+        "headsUp": false,
+        "useLocation": false,
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "settings": {
+          "useLocation": false,
+          "bufferMinutes": 5,
+          "gettingThere": "auto",
+          "gettingThereAsked": true,
+          "terminals": {
+            "alameda-seaplane": {
+              "typedMinutes": 12,
+              "ownTime": false,
+              "drove": true
+            },
+            "sf-ferry-building": {
+              "typedMinutes": 18,
+              "ownTime": false,
+              "drove": false
+            },
+            "vallejo": {
+              "typedMinutes": 30,
+              "ownTime": false,
+              "drove": false
+            }
+          },
+          "carriedMinutes": null
+        },
+        "seed": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building"
+        },
+        "seedEntries": [
+          {
+            "date": "2026-12-06",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "at": 495,
+            "picked": false
+          },
+          {
+            "date": "2026-12-06",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "at": 1065,
+            "picked": false
+          }
+        ],
+        "setupShown": false,
+        "headsUpNote": false
+      }
+    },
+    {
+      "id": "tie-keeps-the-seed-commute",
+      "note": "Default S ⇄ F rides a bike 18 from F; a second V ⇄ F commute walks 18 from F. Equal times: the seed commute's leg (written first) stays, own time and all.",
+      "input": {
+        "commutes": [
+          {
+            "id": "c1",
+            "home": "alameda-seaplane",
+            "work": "sf-ferry-building",
+            "morning": {
+              "accessMinutes": 12,
+              "marginMinutes": 5,
+              "mode": "bike",
+              "start": "06:30",
+              "end": "10:00"
+            },
+            "evening": {
+              "accessMinutes": 18,
+              "marginMinutes": 5,
+              "mode": "bike",
+              "start": "16:00",
+              "end": "19:30"
+            }
+          },
+          {
+            "id": "c2",
+            "home": "vallejo",
+            "work": "sf-ferry-building",
+            "morning": {
+              "accessMinutes": 15,
+              "marginMinutes": 5,
+              "mode": "walk",
+              "start": "06:00",
+              "end": "09:00"
+            },
+            "evening": {
+              "accessMinutes": 18,
+              "marginMinutes": 5,
+              "mode": "walk",
+              "start": "17:00",
+              "end": "20:00"
+            }
+          }
+        ],
+        "defaultCommuteId": "c1",
+        "firstIsDefault": true,
+        "browse": {
+          "pair": null,
+          "accessMinutes": 10,
+          "marginMinutes": 5,
+          "mode": "walk"
+        },
+        "browsing": false,
+        "dockMinutes": null,
+        "headsUp": false,
+        "useLocation": false,
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "settings": {
+          "useLocation": false,
+          "bufferMinutes": 5,
+          "gettingThere": "walk",
+          "gettingThereAsked": true,
+          "terminals": {
+            "alameda-seaplane": {
+              "typedMinutes": 12,
+              "ownTime": true,
+              "drove": false
+            },
+            "sf-ferry-building": {
+              "typedMinutes": 18,
+              "ownTime": true,
+              "drove": false
+            },
+            "vallejo": {
+              "typedMinutes": 15,
+              "ownTime": false,
+              "drove": false
+            }
+          },
+          "carriedMinutes": null
+        },
+        "seed": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building"
+        },
+        "seedEntries": [
+          {
+            "date": "2026-12-06",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "at": 495,
+            "picked": false
+          },
+          {
+            "date": "2026-12-06",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "at": 1065,
+            "picked": false
+          }
+        ],
+        "setupShown": false,
+        "headsUpNote": false
+      }
+    },
+    {
+      "id": "no-default-on-the-web",
+      "note": "Two commutes and no default id on the web board (firstIsDefault false): no seed and no entries; the times come from both.",
+      "input": {
+        "commutes": [
+          {
+            "id": "c1",
+            "home": "alameda-seaplane",
+            "work": "sf-ferry-building",
+            "morning": {
+              "accessMinutes": 12,
+              "marginMinutes": 5,
+              "mode": "bike",
+              "start": "06:30",
+              "end": "10:00"
+            },
+            "evening": {
+              "accessMinutes": 18,
+              "marginMinutes": 5,
+              "mode": "walk",
+              "start": "16:00",
+              "end": "19:30"
+            }
+          },
+          {
+            "id": "c2",
+            "home": "vallejo",
+            "work": "sf-ferry-building",
+            "morning": {
+              "accessMinutes": 20,
+              "marginMinutes": 5,
+              "mode": "walk",
+              "start": "06:00",
+              "end": "09:00"
+            },
+            "evening": {
+              "accessMinutes": 15,
+              "marginMinutes": 5,
+              "mode": "walk",
+              "start": "17:00",
+              "end": "20:00"
+            }
+          }
+        ],
+        "defaultCommuteId": null,
+        "firstIsDefault": false,
+        "browse": {
+          "pair": null,
+          "accessMinutes": 10,
+          "marginMinutes": 5,
+          "mode": "walk"
+        },
+        "browsing": false,
+        "dockMinutes": null,
+        "headsUp": false,
+        "useLocation": false,
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "settings": {
+          "useLocation": false,
+          "bufferMinutes": 5,
+          "gettingThere": "walk",
+          "gettingThereAsked": true,
+          "terminals": {
+            "alameda-seaplane": {
+              "typedMinutes": 12,
+              "ownTime": true,
+              "drove": false
+            },
+            "sf-ferry-building": {
+              "typedMinutes": 18,
+              "ownTime": false,
+              "drove": false
+            },
+            "vallejo": {
+              "typedMinutes": 20,
+              "ownTime": false,
+              "drove": false
+            }
+          },
+          "carriedMinutes": null
+        },
+        "seed": null,
+        "seedEntries": [],
+        "setupShown": false,
+        "headsUpNote": false
+      }
+    },
+    {
+      "id": "no-default-on-the-apps",
+      "note": "The same on the apps (firstIsDefault true): the first commute seeds.",
+      "input": {
+        "commutes": [
+          {
+            "id": "c1",
+            "home": "alameda-seaplane",
+            "work": "sf-ferry-building",
+            "morning": {
+              "accessMinutes": 12,
+              "marginMinutes": 5,
+              "mode": "bike",
+              "start": "06:30",
+              "end": "10:00"
+            },
+            "evening": {
+              "accessMinutes": 18,
+              "marginMinutes": 5,
+              "mode": "walk",
+              "start": "16:00",
+              "end": "19:30"
+            }
+          },
+          {
+            "id": "c2",
+            "home": "vallejo",
+            "work": "sf-ferry-building",
+            "morning": {
+              "accessMinutes": 20,
+              "marginMinutes": 5,
+              "mode": "walk",
+              "start": "06:00",
+              "end": "09:00"
+            },
+            "evening": {
+              "accessMinutes": 15,
+              "marginMinutes": 5,
+              "mode": "walk",
+              "start": "17:00",
+              "end": "20:00"
+            }
+          }
+        ],
+        "defaultCommuteId": null,
+        "firstIsDefault": true,
+        "browse": {
+          "pair": null,
+          "accessMinutes": 10,
+          "marginMinutes": 5,
+          "mode": "walk"
+        },
+        "browsing": false,
+        "dockMinutes": null,
+        "headsUp": false,
+        "useLocation": false,
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "settings": {
+          "useLocation": false,
+          "bufferMinutes": 5,
+          "gettingThere": "walk",
+          "gettingThereAsked": true,
+          "terminals": {
+            "alameda-seaplane": {
+              "typedMinutes": 12,
+              "ownTime": true,
+              "drove": false
+            },
+            "sf-ferry-building": {
+              "typedMinutes": 18,
+              "ownTime": false,
+              "drove": false
+            },
+            "vallejo": {
+              "typedMinutes": 20,
+              "ownTime": false,
+              "drove": false
+            }
+          },
+          "carriedMinutes": null
+        },
+        "seed": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building"
+        },
+        "seedEntries": [
+          {
+            "date": "2026-12-06",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "at": 495,
+            "picked": false
+          },
+          {
+            "date": "2026-12-06",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "at": 1065,
+            "picked": false
+          }
+        ],
+        "setupShown": false,
+        "headsUpNote": false
+      }
+    },
+    {
+      "id": "heads-up-on",
+      "note": "The routine heads-up was on: the one-time note.",
+      "input": {
+        "commutes": [
+          {
+            "id": "c1",
+            "home": "alameda-seaplane",
+            "work": "sf-ferry-building",
+            "morning": {
+              "accessMinutes": 12,
+              "marginMinutes": 5,
+              "mode": "bike",
+              "start": "06:30",
+              "end": "10:00"
+            },
+            "evening": {
+              "accessMinutes": 18,
+              "marginMinutes": 5,
+              "mode": "walk",
+              "start": "16:00",
+              "end": "19:30"
+            }
+          }
+        ],
+        "defaultCommuteId": "c1",
+        "firstIsDefault": true,
+        "browse": {
+          "pair": null,
+          "accessMinutes": 10,
+          "marginMinutes": 5,
+          "mode": "walk"
+        },
+        "browsing": false,
+        "dockMinutes": null,
+        "headsUp": true,
+        "useLocation": false,
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "settings": {
+          "useLocation": false,
+          "bufferMinutes": 5,
+          "gettingThere": "walk",
+          "gettingThereAsked": true,
+          "terminals": {
+            "alameda-seaplane": {
+              "typedMinutes": 12,
+              "ownTime": true,
+              "drove": false
+            },
+            "sf-ferry-building": {
+              "typedMinutes": 18,
+              "ownTime": false,
+              "drove": false
+            }
+          },
+          "carriedMinutes": null
+        },
+        "seed": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building"
+        },
+        "seedEntries": [
+          {
+            "date": "2026-12-06",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "at": 495,
+            "picked": false
+          },
+          {
+            "date": "2026-12-06",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "at": 1065,
+            "picked": false
+          }
+        ],
+        "setupShown": false,
+        "headsUpNote": true
+      }
+    },
+    {
+      "id": "window-across-midnight",
+      "note": "An evening window 22:00–01:00 is read forwards: 23:30.",
+      "input": {
+        "commutes": [
+          {
+            "id": "c1",
+            "home": "alameda-seaplane",
+            "work": "sf-ferry-building",
+            "morning": {
+              "accessMinutes": 12,
+              "marginMinutes": 5,
+              "mode": "bike",
+              "start": "06:30",
+              "end": "10:00"
+            },
+            "evening": {
+              "accessMinutes": 18,
+              "marginMinutes": 5,
+              "mode": "walk",
+              "start": "22:00",
+              "end": "01:00"
+            }
+          }
+        ],
+        "defaultCommuteId": "c1",
+        "firstIsDefault": true,
+        "browse": {
+          "pair": null,
+          "accessMinutes": 10,
+          "marginMinutes": 5,
+          "mode": "walk"
+        },
+        "browsing": false,
+        "dockMinutes": null,
+        "headsUp": false,
+        "useLocation": false,
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "settings": {
+          "useLocation": false,
+          "bufferMinutes": 5,
+          "gettingThere": "walk",
+          "gettingThereAsked": true,
+          "terminals": {
+            "alameda-seaplane": {
+              "typedMinutes": 12,
+              "ownTime": true,
+              "drove": false
+            },
+            "sf-ferry-building": {
+              "typedMinutes": 18,
+              "ownTime": false,
+              "drove": false
+            }
+          },
+          "carriedMinutes": null
+        },
+        "seed": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building"
+        },
+        "seedEntries": [
+          {
+            "date": "2026-12-06",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "at": 495,
+            "picked": false
+          },
+          {
+            "date": "2026-12-06",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "at": 1410,
+            "picked": false
+          }
+        ],
+        "setupShown": false,
+        "headsUpNote": false
+      }
+    },
+    {
+      "id": "browse-drive-with-location",
+      "note": "No commute, location on, `Getting there when browsing` was Drive: the rider has said they drive.",
+      "input": {
+        "commutes": [],
+        "defaultCommuteId": null,
+        "firstIsDefault": true,
+        "browse": {
+          "pair": {
+            "from": "sf-ferry-building",
+            "to": "vallejo"
+          },
+          "accessMinutes": 10,
+          "marginMinutes": 5,
+          "mode": "drive"
+        },
+        "browsing": false,
+        "dockMinutes": null,
+        "headsUp": false,
+        "useLocation": true,
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "settings": {
+          "useLocation": true,
+          "bufferMinutes": 5,
+          "gettingThere": "drive",
+          "gettingThereAsked": true,
+          "terminals": {},
+          "carriedMinutes": null
+        },
+        "seed": {
+          "from": "sf-ferry-building",
+          "to": "vallejo"
+        },
+        "seedEntries": [],
+        "setupShown": true,
+        "headsUpNote": false
+      }
+    },
+    {
+      "id": "browse-drive-without-location",
+      "note": "The same with location off: the browse mode only ever chose an estimate, so nothing was said. Walk, not asked.",
+      "input": {
+        "commutes": [],
+        "defaultCommuteId": null,
+        "firstIsDefault": true,
+        "browse": {
+          "pair": {
+            "from": "sf-ferry-building",
+            "to": "vallejo"
+          },
+          "accessMinutes": 10,
+          "marginMinutes": 5,
+          "mode": "drive"
+        },
+        "browsing": false,
+        "dockMinutes": null,
+        "headsUp": false,
+        "useLocation": false,
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "settings": {
+          "useLocation": false,
+          "bufferMinutes": 5,
+          "gettingThere": "walk",
+          "gettingThereAsked": false,
+          "terminals": {},
+          "carriedMinutes": null
+        },
+        "seed": {
+          "from": "sf-ferry-building",
+          "to": "vallejo"
+        },
+        "seedEntries": [],
+        "setupShown": false,
+        "headsUpNote": false
+      }
+    },
+    {
+      "id": "woodstock-dock-times",
+      "note": "Woodstock: dock minutes bohol 8 and jls 6, margin 2, remembered direction jls → bohol. The dock times are the typed times; nothing is carried; the seed is the remembered direction.",
+      "input": {
+        "commutes": [],
+        "defaultCommuteId": null,
+        "firstIsDefault": true,
+        "browse": {
+          "pair": {
+            "from": "jack-london-water-shuttle",
+            "to": "alameda-bohol-circle"
+          },
+          "accessMinutes": 10,
+          "marginMinutes": 2,
+          "mode": "walk"
+        },
+        "browsing": false,
+        "dockMinutes": {
+          "alameda-bohol-circle": 8,
+          "jack-london-water-shuttle": 6
+        },
+        "headsUp": false,
+        "useLocation": false,
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "settings": {
+          "useLocation": false,
+          "bufferMinutes": 2,
+          "gettingThere": "walk",
+          "gettingThereAsked": false,
+          "terminals": {
+            "alameda-bohol-circle": {
+              "typedMinutes": 8,
+              "ownTime": false,
+              "drove": false
+            },
+            "jack-london-water-shuttle": {
+              "typedMinutes": 6,
+              "ownTime": false,
+              "drove": false
+            }
+          },
+          "carriedMinutes": null
+        },
+        "seed": {
+          "from": "jack-london-water-shuttle",
+          "to": "alameda-bohol-circle"
+        },
+        "seedEntries": [],
+        "setupShown": false,
+        "headsUpNote": false
+      }
+    }
+  ]
+}

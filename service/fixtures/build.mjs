@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import { nearFixtures } from "./commute-near.mjs";
 import { paceFixtures } from "./commute-pace.mjs";
 import { tripFixtures } from "./commute-trip.mjs";
+import { migrationFixtures } from "./commute-migration.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const CHECK = process.argv.includes("--check");
@@ -8851,6 +8852,7 @@ emit("operators/cases.json", operators);
 emit("near/cases.json", nearFixtures());
 emit("pace/cases.json", paceFixtures());
 emit("trip/cases.json", tripFixtures({ board, sailing, SF, SEA }));
+emit("migration/cases.json", migrationFixtures());
 
 if (CHECK && drift) { console.error(`${drift} fixture file(s) differ from build.mjs. Run: node service/fixtures/build.mjs`); process.exit(1); }
 console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard/travel/connections/track/operators/near/pace/trip`);
