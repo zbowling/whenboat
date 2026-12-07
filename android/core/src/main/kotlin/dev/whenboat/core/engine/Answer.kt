@@ -254,8 +254,16 @@ internal class HereContext(
     val today = localDate(now, tz)
     private val typedAll = board.sailings.map { evaluate(it, now, plan) }
 
-    /** The answer's primary with `T`, as without location. */
-    val typedPrimary = typedAll.filter { it.usable && it.leaveBy >= now }.minWithOrNull(catchableOrder)
+    /**
+     * The typed plan's primary with `T`, read without the line allowance: it
+     * decides [near], and a line must never move that instant, or a hold
+     * would drop sooner and a leave-by could get later (pinned by
+     * `line-near-hold-never-later`).
+     */
+    val typedPrimary =
+        (if (plan.line == null) typedAll else board.sailings.map { evaluate(it, now, plan.copy(line = null)) })
+            .filter { it.usable && it.leaveBy >= now }
+            .minWithOrNull(catchableOrder)
 
     /** Departs on the terminal-local date of now: the sailings a from-here basis may apply to. */
     fun departsToday(e: Evaluated) = localDate(e.effectiveDeparture, tz) == today

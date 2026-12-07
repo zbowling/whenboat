@@ -275,9 +275,14 @@ export function missedNote(
 export interface HereBasis {
   /** Today's typed access minutes. */
   T: number;
-  /** The typed answer's first catchable sailing (basis T). */
+  /**
+   * The typed plan's first catchable sailing (basis T), read WITHOUT the line
+   * allowance: it decides `near`, and a line must never move that instant, or
+   * a hold would drop sooner and a leave-by could get later (pinned by
+   * `line-near-hold-never-later`).
+   */
   typedPrimary: Evaluated | null;
-  /** The typed primary departs today and within the 90-minute horizon. Only ever false without `here`. */
+  /** The typed primary departs today and within the 90-minute horizon. Always false without `here`. */
   near: boolean;
   /**
    * The hold whose key matches this route, mode and T, else null. Also null
@@ -303,7 +308,7 @@ export function hereBasis(board: DepartureBoard, now: number, plan: Plan, here: 
   const tz = board.timeZone;
   const today = localDate(now, tz);
   const T = plan.accessMinutes;
-  const typedPrimary = catchable(board, now, plan)[0] ?? null;
+  const typedPrimary = catchable(board, now, { ...plan, line: null })[0] ?? null;
   if (!here)
     return {
       T,
