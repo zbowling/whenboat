@@ -1,34 +1,23 @@
 ---
-// Settings: a plain grouped form (docs/design/components.md, "Settings"),
-// in the design's section order: Commutes, Other routes, From where you are
-// (location, only where the browser has it), Display, Privacy, About, Reset.
-// The web has no separate "Leave alerts" section: its one alert is set from
-// the board and works only while the page is open. Privacy (the route-count
-// switch) is built only when TELEMETRY_AVAILABLE, which is off in v1: no
-// switch and no words about route counts.
-import type { PickerTerminal } from "../lib/build/terminals";
+// Settings: a plain grouped form (docs/design/components.md, "Settings").
+// `Your timing` is the commute model's (docs/domain/commute-model.md,
+// "Settings"): the pace, `Arrive early`, `Getting there`, one `Time to the
+// terminal` row, the `Use my location` switch and `Trips WhenBoat
+// remembers`. With location off it is three rows: the time, the buffer and
+// the switch with the trips. Then Display, Privacy, About, Reset. Every
+// control acts and is saved at once, as in the apps; there is nothing to
+// save or cancel. The web has no separate "Leave alerts" section: its one
+// alert is set from the board and works only while the page is open. Privacy
+// (the route-count switch) is built only when TELEMETRY_AVAILABLE, which is
+// off in v1: no switch and no words about route counts.
 import { bundledOperators } from "../lib/build/operators";
 import { APP_VERSION, legalUrl, TELEMETRY_AVAILABLE } from "../lib/config";
+import { GETTING_THERE, PACE, PACES } from "../lib/engine/pace";
 import { WAVE_MOTION_FOOTER, WAVE_MOTION_LABEL } from "../lib/engine/track";
 
-interface Props {
-  terminals: PickerTerminal[];
-}
-const { terminals } = Astro.props;
 const credits = bundledOperators()
   .map((op) => `${op.credit}.`)
   .join(" ");
-const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const modes = [
-  { v: "walk", l: "Walk" },
-  { v: "bike", l: "Bike" },
-  { v: "drive", l: "Drive" },
-  { v: "transit", l: "Transit" },
-];
-const legs = [
-  { key: "morning", legend: "Morning · home to work", place: "home" },
-  { key: "evening", legend: "Evening · work to home", place: "work" },
-];
 ---
 
 <dialog id="settings" class="sheet" aria-labelledby="settings-title">
@@ -50,272 +39,198 @@ const legs = [
         </svg>
       </button>
     </div>
-    <p class="sheet-note">Saved only in this browser. Nothing here is sent anywhere or added to links.</p>
+    <p class="sheet-note">
+      Saved only in this browser, as you change it. Nothing here is sent anywhere or added to links.
+    </p>
 
-    <fieldset>
-      <legend>Commutes</legend>
-      <!-- Terminal pickers: the native select is laid over a face that shows
-           the full name and wraps, so no terminal name is ever cut off. -->
-      <div class="field pick">
-        <label for="s-commute">Saved commute</label>
-        <div class="pick-box">
-          <span class="pick-face" aria-hidden="true">
-            <span class="pick-text" data-face-for="s-commute"></span>
-            <svg
-              class="chev"
-              viewBox="0 0 12 12"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.6"
-              aria-hidden="true"
-            >
-              <path d="M2.5 4.5 6 8l3.5-3.5"></path>
-            </svg>
-          </span>
-          <select id="s-commute" class="pick-select"></select>
+    <fieldset id="s-timing">
+      <legend>Your timing</legend>
+      <!-- One block after the legend (the legend floats; what follows it clears). -->
+      <div class="timing">
+        <!-- Once, for a rider whose saved commutes moved to the commute model:
+           what was kept and what wasn't, by name (nothing goes silently). -->
+        <div class="moved" id="s-moved" tabindex="-1" role="group" aria-labelledby="s-moved-text" hidden>
+          <p id="s-moved-text"></p>
+          <button type="button" class="textbtn" id="s-moved-ok">
+            OK
+          </button>
         </div>
-      </div>
-      <div id="s-editor" hidden>
-        <div class="form-errors" id="s-errors" tabindex="-1" role="group" aria-labelledby="s-errors-title" hidden>
-          <p id="s-errors-title">Fix this commute before saving:</p>
-          <ul id="s-errors-list" aria-live="polite"></ul>
-        </div>
-        <div class="field pick">
-          <label for="s-home">Home terminal</label>
-          <div class="pick-box">
-            <span class="pick-face" aria-hidden="true">
-              <span class="pick-text" data-face-for="s-home"></span>
-              <svg
-                class="chev"
-                viewBox="0 0 12 12"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.6"
-                aria-hidden="true"
-              >
-                <path d="M2.5 4.5 6 8l3.5-3.5"></path>
-              </svg>
-            </span>
-            <select id="s-home" class="pick-select">
-              {terminals.map((t) => (
-                <option value={t.id}>{t.name}</option>
-              ))}
-            </select>
-          </div>
-        </div>
-        <div class="field pick">
-          <label for="s-work">Work terminal</label>
-          <div class="pick-box">
-            <span class="pick-face" aria-hidden="true">
-              <span class="pick-text" data-face-for="s-work"></span>
-              <svg
-                class="chev"
-                viewBox="0 0 12 12"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.6"
-                aria-hidden="true"
-              >
-                <path d="M2.5 4.5 6 8l3.5-3.5"></path>
-              </svg>
-            </span>
-            <select id="s-work" class="pick-select">
-              {terminals.map((t) => (
-                <option value={t.id}>{t.name}</option>
-              ))}
-            </select>
-          </div>
-        </div>
-        <fieldset>
-          <legend>Commute days</legend>
-          <div class="days">
-            {days.map((d, i) => (
-              <label class="choice">
-                <input type="checkbox" name="s-day" value={String(i + 1)} />
-                {d}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        {legs.map((leg) => (
-          <fieldset data-leg={leg.key}>
-            <legend>{leg.legend}</legend>
-            <div class="field">
-              <label for={`s-${leg.key}-place`}>Leave from (place name)</label>
+
+        <!-- Your pace: shown while location is on (there is nothing to scale
+           without an estimate). The options are the engine's steps. -->
+        <fieldset class="inline stack" id="s-pace" hidden>
+          <legend class="question">Your pace</legend>
+          {PACES.map((p) => (
+            <label class="choice lined">
               <input
-                id={`s-${leg.key}-place`}
-                type="text"
-                maxlength="24"
-                autocomplete="off"
-                placeholder={leg.place}
-                data-f="placeLabel"
+                type="radio"
+                name="s-pace"
+                value={p.id}
+                aria-describedby={p.line ? `s-pace-${p.id}-line` : undefined}
               />
-            </div>
-            <div class="field">
-              <label for={`s-${leg.key}-mode`}>Getting there</label>
-              <select id={`s-${leg.key}-mode`} class="field-select" data-f="mode">
-                {modes.map((m) => (
-                  <option value={m.v}>{m.l}</option>
-                ))}
-              </select>
-            </div>
-            <div class="field">
-              <label for={`s-${leg.key}-access`}>Minutes to the terminal</label>
               <span>
-                <input
-                  id={`s-${leg.key}-access`}
-                  type="number"
-                  inputmode="numeric"
-                  min="0"
-                  max="180"
-                  step="1"
-                  data-f="minutes"
-                />{" "}
-                <span class="unit">min</span>
+                <span class="choice-label">{p.label}</span>
+                {p.line && (
+                  <span class="choice-line" id={`s-pace-${p.id}-line`}>
+                    {p.line}
+                  </span>
+                )}
               </span>
-            </div>
-            <fieldset class="drive" data-f="drive" hidden>
-              <legend class="question">Does that include parking and walking to the gate?</legend>
-              <div class="choices">
-                <label class="choice">
-                  <input type="radio" name={`s-${leg.key}-parking`} value="yes" data-f="parkingYes" /> Yes
-                </label>
-                <label class="choice">
-                  <input type="radio" name={`s-${leg.key}-parking`} value="no" data-f="parkingNo" /> No, add minutes
-                </label>
-              </div>
-              <div class="field" data-f="parkingField" hidden>
-                <label for={`s-${leg.key}-parking-min`}>Parking and walk to the gate</label>
-                <span>
-                  <input
-                    id={`s-${leg.key}-parking-min`}
-                    type="number"
-                    inputmode="numeric"
-                    min="0"
-                    max="60"
-                    step="1"
-                    data-f="parkingAndWalkMinutes"
-                  />{" "}
-                  <span class="unit">min</span>
-                </span>
-              </div>
-              <p class="help" data-f="usual" hidden></p>
-              <p class="help" data-f="line" hidden></p>
-              <p class="help" data-f="total" aria-live="polite"></p>
-              <p class="help">WhenBoat doesn’t predict traffic.</p>
-            </fieldset>
-            <div class="field">
-              <label for={`s-${leg.key}-margin`}>Boarding margin</label>
-              <span>
-                <input
-                  id={`s-${leg.key}-margin`}
-                  type="number"
-                  inputmode="numeric"
-                  min="0"
-                  max="60"
-                  step="1"
-                  data-f="marginMinutes"
-                />{" "}
-                <span class="unit">min</span>
-              </span>
-            </div>
-            <div class="field">
-              <label for={`s-${leg.key}-start`}>Window starts</label>
-              <input id={`s-${leg.key}-start`} type="time" step="300" data-f="start" />
-            </div>
-            <div class="field">
-              <label for={`s-${leg.key}-end`}>Window ends</label>
-              <input id={`s-${leg.key}-end`} type="time" step="300" data-f="end" />
-            </div>
-          </fieldset>
-        ))}
-        <p class="help">
-          Windows are in Pacific Time and each starts and ends on the same day. Between the morning window's end and the
-          evening window's end the board shows the evening trip; otherwise the morning one.
-        </p>
-        <label class="choice">
-          <input type="checkbox" id="s-default" />
-          Show this commute when I open WhenBoat
-        </label>
-        <button type="button" class="textbtn quiet" id="s-delete">
-          Delete this commute
-        </button>
-      </div>
-    </fieldset>
-
-    <fieldset>
-      <legend>Other routes</legend>
-      <div class="field">
-        <label for="s-browse-access">Minutes to the terminal</label>
-        <span>
-          <input id="s-browse-access" type="number" inputmode="numeric" min="0" max="180" step="1" />{" "}
-          <span class="unit">min</span>
-        </span>
-      </div>
-      <div class="field">
-        <label for="s-browse-margin">Boarding margin</label>
-        <span>
-          <input id="s-browse-margin" type="number" inputmode="numeric" min="0" max="60" step="1" />{" "}
-          <span class="unit">min</span>
-        </span>
-      </div>
-    </fieldset>
-
-    <!-- From where you are (docs/domain/travel-time.md, "Opt-in and
-         permissions"): the apps' section and words, after the timing
-         sections. Built hidden; settings-ui.ts shows it only where the
-         browser has the Geolocation API in a secure context. The switch is
-         the only thing that asks the browser for location (and `Use my
-         location`, a web-only draft line, owner to confirm, with `Not using
-         your location yet` and the denied help line); the board never nags.
-         The switch is a native checkbox announced as a switch: Settings are
-         platform-native forms with no custom chrome (components.md). It acts
-         and is saved at once, as in the apps; the rest waits for Save. -->
-    <fieldset id="s-here" hidden>
-      <legend>From where you are</legend>
-      <label class="choice">
-        <input type="checkbox" role="switch" id="s-here-on" /> Estimate from my location
-      </label>
-      <!-- Only the sentence is a live region: the help line and the button
-           sit outside it, so a change announces just the sentence. -->
-      <div class="here-status" id="s-here-status">
-        <p class="status-row" id="s-here-status-text" role="status"></p>
-        <p class="help" id="s-here-status-help" hidden>
-          Allow location for this site in your browser’s site settings, and check that your device lets your browser use
-          location.
-        </p>
-        <button type="button" class="textbtn" id="s-here-use" hidden>
-          Use my location
-        </button>
-      </div>
-      <div id="s-here-more" hidden>
-        <fieldset class="inline">
-          <legend class="question">Getting there when browsing</legend>
-          <div class="choices">
-            <label class="choice">
-              <input type="radio" name="s-here-mode" value="walk" /> Walk
             </label>
-            <label class="choice">
-              <input type="radio" name="s-here-mode" value="drive" /> Drive
-            </label>
-          </div>
+          ))}
+          <!-- The shown footer is the engine's words with its arrow; a screen
+             reader hears the engine's spoken form, politely, when a choice
+             changes it. -->
+          <p class="help" id="s-pace-help" aria-hidden="true"></p>
+          <p class="vh" id="s-pace-heard" aria-live="polite"></p>
         </fieldset>
-        <div class="field" id="s-here-parking-field" hidden>
-          <label for="s-here-parking">Parking and walk to the gate</label>
-          <span>
-            <input id="s-here-parking" type="number" inputmode="numeric" min="0" max="60" step="1" />{" "}
+
+        <div class="field" id="s-buffer-field">
+          <label for="s-buffer">Arrive early</label>
+          <!-- A stepper (commute-model.md, "Settings"): 44 px − and + around a
+             box that also takes a typed number. -->
+          <span class="stepper">
+            <button
+              type="button"
+              class="step-btn"
+              id="s-buffer-less"
+              aria-label="One minute less"
+              aria-controls="s-buffer"
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
+              </svg>
+            </button>
+            <input
+              id="s-buffer"
+              type="number"
+              inputmode="numeric"
+              min={PACE.buffer.min}
+              max={PACE.buffer.max}
+              step="1"
+              aria-label="Arrive early at the terminal, minutes"
+              aria-describedby="s-buffer-help"
+            />
+            <button
+              type="button"
+              class="step-btn"
+              id="s-buffer-more"
+              aria-label="One minute more"
+              aria-controls="s-buffer"
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3 8h10M8 3v10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
+              </svg>
+            </button>{" "}
             <span class="unit">min</span>
           </span>
         </div>
+        <p class="help" id="s-buffer-help">
+          Extra minutes at the terminal, in case the line gets long.
+        </p>
+
+        <!-- Getting there: shown while location is on (there is no table to
+           choose without it). WhenBoat never assumes a car. -->
+        <fieldset class="inline stack" id="s-getting" tabindex="-1" hidden>
+          <legend class="question">Getting there</legend>
+          {GETTING_THERE.map((g) => (
+            <label class="choice lined">
+              <input
+                type="radio"
+                name="s-getting"
+                value={g.id}
+                aria-describedby={g.line ? `s-getting-${g.id}-line` : undefined}
+              />
+              <span>
+                <span class="choice-label">{g.label}</span>
+                {g.line && (
+                  <span class="choice-line" id={`s-getting-${g.id}-line`}>
+                    {g.line}
+                  </span>
+                )}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+
+        <!-- Time to the terminal: one row, for the terminal on screen, only
+           when there is no estimate to use (location off, another way of
+           getting there, or a terminal the rider reaches their own way). -->
+        <div id="s-time" hidden>
+          <div class="field">
+            <label for="s-time-select" id="s-time-label">
+              Time to the terminal
+            </label>
+            <select id="s-time-select" class="field-select"></select>
+          </div>
+          <button type="button" class="textbtn" id="s-time-estimate" hidden>
+            Use WhenBoat’s estimate
+          </button>
+        </div>
+
+        <!-- Use my location (built hidden; settings-ui.ts shows it only where
+           the browser has the Geolocation API in a secure context). The
+           switch and `Use my location` are the only things here that may
+           raise the browser's prompt; the board never nags. A native
+           checkbox announced as a switch (components.md). -->
+        <div id="s-here" hidden>
+          <label class="choice">
+            <input type="checkbox" role="switch" id="s-here-on" aria-describedby="s-here-status-text" /> Use my location
+          </label>
+          <!-- Only the sentence is a live region: the help line and the button
+             sit outside it, so a change announces just the sentence. -->
+          <div class="here-status" id="s-here-status">
+            <p class="status-row" id="s-here-status-text" role="status"></p>
+            <p class="help" id="s-here-status-help" hidden>
+              Allow location for this site in your browser’s site settings, and check that your device lets your browser
+              use location.
+            </p>
+            <button type="button" class="textbtn" id="s-here-use" hidden>
+              Use my location
+            </button>
+          </div>
+          <!-- With location off, one line (Settings is three rows then); the
+             whole of what location does shows once it is in use. -->
+          <p class="help" id="s-here-short">
+            Your location stays in this browser.
+          </p>
+          <p class="help" id="s-here-about">
+            WhenBoat uses your location on this device while it’s open, to find your closest terminal and work out when
+            you need to leave. To guess your next trip it remembers which terminals you travel between, roughly when,
+            which terminal you were nearest and about how many minutes away you were. It keeps no coordinates and sends
+            your location nowhere. Turning this off keeps the trips it remembers. Travel times come from OpenStreetMap
+            data.{" "}
+            <a href={`${legalUrl("/licenses")}#travel`} target="_blank" rel="noopener">
+              About this data
+            </a>
+          </p>
+        </div>
+
+        <!-- Trips WhenBoat remembers: everything the memory holds, in words,
+           with Forget my trips. It works with location off too. -->
+        <details class="trips" id="s-trips">
+          <summary>Trips WhenBoat remembers</summary>
+          <div id="s-trips-list"></div>
+          <p class="help" id="s-trips-empty" role="status"></p>
+          <p class="help">
+            Kept in this browser for 8 weeks. Not in your backups. Never sent to WhenBoat or anyone else.
+          </p>
+          <button type="button" class="textbtn destructive" id="s-forget">
+            Forget my trips
+          </button>
+          <div id="s-forget-confirm" role="group" aria-labelledby="s-forget-q" hidden>
+            <p class="help" id="s-forget-q">
+              Forget every trip?
+            </p>
+            <button type="button" class="textbtn destructive" id="s-forget-yes">
+              Forget
+            </button>
+            <button type="button" class="textbtn quiet" id="s-forget-no">
+              Cancel
+            </button>
+          </div>
+        </details>
       </div>
-      <p class="help">
-        WhenBoat uses your location on this device, only while it’s open, to estimate how long it takes you to get to
-        the terminal. WhenBoat never sends or saves your location. Commutes use each window’s own way of getting there.
-        Travel times come from OpenStreetMap data.{" "}
-        <a href={`${legalUrl("/licenses")}#travel`} target="_blank" rel="noopener">
-          About this data
-        </a>
-      </p>
     </fieldset>
 
     <fieldset>
@@ -385,7 +300,9 @@ const legs = [
 
     <fieldset>
       <legend>Reset</legend>
-      <p class="help">Removes your commutes, preferences, reminder and saved timetables from this browser.</p>
+      <p class="help">
+        Removes your settings, the trips WhenBoat remembers, your reminder and saved timetables from this browser.
+      </p>
       <button type="button" class="textbtn" id="s-reset">
         Reset WhenBoat on this device…
       </button>
@@ -403,11 +320,8 @@ const legs = [
     </fieldset>
 
     <div class="sheet-actions">
-      <button type="submit" class="btn-primary" value="save" id="s-save">
-        Save
-      </button>
-      <button type="button" class="textbtn" data-close>
-        Cancel
+      <button type="button" class="btn-primary" data-close id="s-done">
+        Done
       </button>
     </div>
   </form>

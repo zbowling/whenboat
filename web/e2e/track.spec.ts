@@ -428,8 +428,11 @@ const SHORT_WALK_PREFS = {
   ...COMMUTE_PREFS,
   commutes: COMMUTE_PREFS.commutes.map((c) => ({
     ...c,
+    // The buffer is the largest margin the rider had anywhere, so every one is 2.
+    morning: { ...c.morning, marginMinutes: 2 },
     evening: { ...c.evening, accessMinutes: 3, marginMinutes: 2 },
   })),
+  browse: { ...COMMUTE_PREFS.browse, marginMinutes: 2 },
 };
 
 for (const size of [

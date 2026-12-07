@@ -38,57 +38,73 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
-test("axe: settings with the Drive question and validation messages", async ({ page }) => {
+test("axe: Settings for a migrated rider: the note, Arrive early, the terminal's time, the trips and Forget", async ({
+  page,
+}) => {
   await openBoard(page, { prefs: COMMUTE_PREFS });
   await page.locator("#open-settings").click();
-  await page.locator("#s-evening-mode").selectOption("drive");
-  await page.locator('[data-leg="evening"]').getByLabel("No, add minutes").check();
-  for (const box of await page.locator('input[name="s-day"]').all()) await box.uncheck();
-  await page.locator("#s-save").click();
-  await expect(page.locator("#s-errors")).toBeFocused();
+  await expect(page.locator("#s-moved")).toBeVisible();
+  await expect(page.getByLabel("Arrive early at the terminal, minutes")).toHaveValue("5");
+  await expect(page.getByLabel("Time to San Francisco Ferry Building")).toHaveValue("15");
+  expect(await seriousViolations(page)).toEqual([]);
+  await page.locator("#s-trips summary").click();
+  // Today's look at this trip, and the two entries the move from the saved commute seeded.
+  await expect(page.locator("#s-trips-list li")).toHaveCount(3);
+  await page.getByRole("button", { name: "Forget my trips" }).click();
+  await expect(page.getByRole("group", { name: "Forget every trip?" })).toBeVisible();
+  await expect(page.locator("#s-forget-no")).toBeFocused();
+  expect(await seriousViolations(page)).toEqual([]);
+  await page.locator("#s-forget-yes").click();
+  await expect(page.getByRole("status").filter({ hasText: "No trips remembered." })).toBeVisible();
   expect(await seriousViolations(page)).toEqual([]);
 });
 
 for (const scheme of ["light", "dark"] as const) {
-  test(`axe: From where you are (off, on, denied), the estimate on the board and the sheet's caption (${scheme})`, async ({
+  test(`axe: the ask, Use my location (on, denied), the estimate on the board and the sheet's caption (${scheme})`, async ({
     page,
   }) => {
-    // Reduced motion: the answer moves to the 6:05 below, and axe shouldn't measure its 200 ms fade.
+    // Reduced motion: axe shouldn't measure the answer's 200 ms fade.
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
     await stubGeolocation(page, { state: "prompt" });
     await serveTravelTable(page);
     await openBoard(page, { path: "/?from=sf-ferry-building&to=alameda-seaplane" });
+    // Opened by a link: the quiet action under the route, never the card.
+    await expect(page.locator("#ask")).toBeHidden();
+    expect(await seriousViolations(page)).toEqual([]);
     await page.locator("#open-settings").click();
     await page.locator("#s-here").scrollIntoViewIfNeeded();
     expect(await seriousViolations(page)).toEqual([]);
-    await page.getByRole("switch", { name: "Estimate from my location" }).check();
+    await page.getByRole("switch", { name: "Use my location" }).check();
     await answerFix(page, NEAR_GATE);
-    await expect(page.locator("#s-here-more")).toBeVisible();
+    // In use: the pace and the way of getting there appear.
+    await expect(page.getByRole("group", { name: "Your pace" })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Getting there" })).toBeVisible();
     expect(await seriousViolations(page)).toEqual([]);
-    await page.locator("#s-save").click();
-    await expect(page.locator("#detail")).toHaveText("Leave here by 5:30 · 6:05 ferry");
+    await page.locator("#s-done").click();
+    // One fix isn't firm: max(the default 10, 30) = 30 before the 5:20, and no buffer.
+    await expect(page.locator("#detail")).toHaveText("Leave here by 4:50 · 5:20 ferry");
     expect(await seriousViolations(page)).toEqual([]);
     // Heard as the apps say it: the engine's spoken footnote (no "·", no "+", no "©"), the
     // attribution link by its spoken name, and each row's spoken words in its button.
     await expect(page.locator("#foot p").first()).toMatchAriaSnapshot(`
       - paragraph:
-        - text: 12 to 30 minutes' walk from here, plus 5 minutes' margin. Demo timetable
+        - text: 30 minutes' walk from here. Demo timetable
         - link "Copyright OpenStreetMap contributors"
         - text: Demo travel times
     `);
     await expect(page.locator("#rows tbody tr").first().getByRole("button")).toHaveAccessibleName(
-      "5:20 PM ferry, leave now, might make it, arrives at 5:45 PM. Remind me to leave",
+      "5:20 PM ferry, leave by 4:50 PM, arrives at 5:45 PM. Remind me to leave",
     );
     await page.locator("#remind-answer").click();
     await expect(page.locator("#r-here-caption")).toBeVisible();
     await expect(page.locator("#r-here-caption")).toMatchAriaSnapshot(`
       - paragraph:
-        - text: 12 to 30 minutes' walk from here
+        - text: 30 minutes' walk from here
         - link "Copyright OpenStreetMap contributors"
         - text: Demo travel times
     `);
     await expect(page.locator("#r-access")).toHaveAccessibleDescription(
-      /^12 to 30 minutes' walk from here\s*Copyright OpenStreetMap contributors\s*Demo travel times$/,
+      /^30 minutes' walk from here\s*Copyright OpenStreetMap contributors\s*Demo travel times$/,
     );
     expect(await seriousViolations(page)).toEqual([]);
     await page.keyboard.press("Escape");
@@ -104,6 +120,19 @@ for (const scheme of ["light", "dark"] as const) {
     expect(await seriousViolations(page)).toEqual([]);
   });
 }
+
+test("axe: a first visit with the ask card, light and dark", async ({ page }) => {
+  await stubGeolocation(page, { state: "prompt" });
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await openBoard(page);
+    const ask = page.getByRole("region", { name: "Use your location" });
+    await expect(ask.getByRole("heading", { name: "Where are you leaving from?" })).toBeVisible();
+    await expect(ask.getByRole("button", { name: "Use my location" })).toBeVisible();
+    await expect(ask.getByRole("button", { name: "Not now" })).toBeVisible();
+    expect(await seriousViolations(page)).toEqual([]);
+  }
+});
 
 test("axe: board with no route chosen", async ({ page }) => {
   await openBoard(page);
@@ -143,11 +172,21 @@ test("keyboard only: skip link, route, flip, reminder sheet, settings", async ({
   await page.keyboard.press("Tab");
   await expect(page.locator("#flip")).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.locator("#caption-text")).toHaveText("MORNING · UNTIL 7:30");
+  await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
+  await expect(page.locator("#caption-text")).toHaveText("YOUR CHOICE");
   await page.keyboard.press("Space");
-  await expect(page.locator("#caption-text")).toHaveText("EVENING · AUTOMATIC");
-  // Reminder sheet opens with focus inside and returns focus on Escape.
+  await expect(page.locator("#from-name")).toHaveText("San Francisco Ferry Building");
+  // The ask card comes next for this rider (asked once after the update): its two buttons, in order.
   await page.keyboard.press("Tab");
+  await expect(page.locator("#ask-use")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#ask-not-now")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#ask")).toBeHidden();
+  // Reminder sheet opens with focus inside and returns focus on Escape.
+  await page.locator("#flip").focus();
+  for (let i = 0; i < 4 && !(await page.locator("#remind-answer").evaluate((el) => el === document.activeElement)); i++)
+    await page.keyboard.press("Tab");
   await expect(page.locator("#remind-answer")).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.locator("#reminder")).toBeVisible();

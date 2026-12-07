@@ -491,3 +491,161 @@ dialog.sheet::backdrop {
 .here-caption a {
   color: var(--ink2);
 }
+
+/* ---------- Your timing (commute-model.md, "Settings") ---------- */
+/* A choice with a line under its label: the pace steps, `Walk or drive`. */
+.sheet fieldset.stack .choice.lined {
+  align-items: flex-start;
+  padding-block: 10px;
+}
+
+.choice.lined > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.choice-line {
+  color: var(--ink2);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+/* The selected option is marked by its weight too, never by colour alone
+   (the native radio carries the check and the selected state). */
+.choice.lined:has(input:checked) .choice-label {
+  font-weight: 600;
+}
+
+.sheet fieldset.stack .help {
+  margin-block: 2px 10px;
+}
+
+/* The one-time note about saved commutes: a hairline block, like the ask. */
+.moved {
+  margin: 4px 0 8px;
+  padding: 12px 14px 2px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+}
+
+.moved p {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+#s-time .textbtn,
+#s-here .textbtn {
+  min-height: 44px;
+}
+
+/* Trips WhenBoat remembers: a disclosure, then one row per remembered trip. */
+.trips {
+  border-top: 1px solid var(--rule);
+  margin-top: 8px;
+}
+
+.trips > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--blue);
+}
+
+.trip-day h3 {
+  margin: 10px 0 2px;
+  color: var(--ink2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.trip-day ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.trip-title {
+  font-size: 1rem;
+}
+
+.trip-detail {
+  color: var(--ink2);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* A destructive text action keeps the ink colour scheme: its words say what it does. */
+.textbtn.destructive {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.textbtn.destructive:disabled {
+  color: var(--ink2);
+  text-decoration: none;
+}
+
+#s-forget-confirm .textbtn + .textbtn {
+  margin-inline-start: 20px;
+}
+
+/* Arrive early: − and + (44 px) around the minutes box. */
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stepper input[type="number"] {
+  width: 4.5em;
+  text-align: center;
+}
+
+.step-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--blue);
+  cursor: pointer;
+}
+
+.step-btn:disabled {
+  color: var(--ink2);
+  opacity: 0.45;
+  cursor: default;
+}
+
+.step-btn:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* A gap between Arrive early's footer and the row under it. */
+#s-buffer-help {
+  margin-block: 8px 14px;
+}
+
+/* `Arrive early` and its stepper share one row down to a phone's width. */
+#s-buffer-field > label {
+  flex-basis: 6em;
+}
