@@ -92,8 +92,9 @@ struct ReminderSheet: View {
                                 .buttonStyle(WBLinkButtonStyle())
                             }
                             // The Live Activity on its own, without an alert (iOS, boats within 8 hours).
-                            if plan.result == .armed, let departure = WBTime.parse(sailing.scheduledDeparture),
-                                model.canShowOnLockScreen(departure: departure)
+                            // During a trip the sheet offers only `Stop` (as on Android).
+                            if plan.result == .armed, !model.lockScreenTrips.contains(plan.key),
+                                let departure = WBTime.parse(sailing.scheduledDeparture), model.canShowOnLockScreen(departure: departure)
                             {
                                 if model.lockScreenKeys.contains(plan.key) {
                                     Button("Remove from Lock Screen") { model.removeFromLockScreen(key: plan.key) }

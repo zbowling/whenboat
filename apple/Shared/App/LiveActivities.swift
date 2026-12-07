@@ -27,7 +27,14 @@ enum LiveActivities {
     /// swiped away is never brought back by itself (`LiveActivityPlanner`).
     private static let shownKey = "whenboat.liveActivities.shown"
 
-    static var available: Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
+    /// Live Activities are on for this app. Woodstock's next shuttle (decision
+    /// 13a) stays off until the owner approves it (`LiveFeatures`).
+    static var available: Bool {
+        #if WOODSTOCK
+        guard LiveFeatures.woodstockCountdown else { return false }
+        #endif
+        return ActivityAuthorizationInfo().areActivitiesEnabled
+    }
 
     static var running: [Running] {
         Running.activities.filter { $0.activityState == .active || $0.activityState == .stale }
@@ -70,8 +77,8 @@ enum LiveActivities {
         _ a: CatchActivityAttributes, follow: LiveFollow, board: DepartureBoard?, armed: [ArmedReminder], at m: LiveActivityMoment
     ) -> LiveResult {
         LiveContent.make(
-            board: board, follow: follow, now: m.now, settings: settings(a, style: m.style), alert: LiveActivityRun.alert(armed, key: a.key)
-        )
+            board: board, follow: follow, now: m.now, settings: settings(a, style: m.style),
+            alert: LiveActivityRun.alert(armed, sailingId: follow.sailingId))
     }
 
     /// Shows (or refreshes) the activity for one sailing with the rider's
@@ -92,13 +99,13 @@ enum LiveActivities {
             markShown(key, defaults: defaults)
             let previous = existing.content.state
             let r = evaluate(existing.attributes, follow: previous.follow, board: board, armed: armed, at: m)
-            await apply(LiveActivityRun.action(r, offset: m.offset, previous: previous), key: key)
+            await apply(LiveActivityRun.action(r, now: m.now, offset: m.offset, previous: previous), key: key)
             return activity(key) != nil
         }
         let r = LiveContent.make(
             board: board, follow: LiveFollow(picked: sailingId), now: m.now, settings: settings(attributes, style: m.style),
-            alert: LiveActivityRun.alert(armed, key: key))
-        guard case .update(let state, let stale, _) = LiveActivityRun.action(r, offset: m.offset, previous: nil),
+            alert: LiveActivityRun.alert(armed, sailingId: sailingId))
+        guard case .update(let state, let stale, _) = LiveActivityRun.action(r, now: m.now, offset: m.offset, previous: nil),
             canShow(departure: state.face.endAt, now: m.now)
         else { return false }
         markShown(key, defaults: defaults)
@@ -160,7 +167,8 @@ enum LiveActivities {
         attributes.key = r.key
         let previous = activity.content.state
         let result = evaluate(attributes, follow: previous.follow, store: store, armed: armed, at: m)
-        guard case .update(let state, let stale, _) = LiveActivityRun.action(result, offset: m.offset, previous: previous) else { return }
+        guard case .update(let state, let stale, _) = LiveActivityRun.action(result, now: m.now, offset: m.offset, previous: previous)
+        else { return }
         if request(attributes, state, staleDate: stale) { await end(key: old) }
     }
 
@@ -170,7 +178,7 @@ enum LiveActivities {
         for a in running where !skipping.contains(a.attributes.key) {
             let previous = a.content.state
             let r = evaluate(a.attributes, follow: previous.follow, store: store, armed: armed, at: m)
-            await apply(LiveActivityRun.action(r, offset: m.offset, previous: previous), key: a.attributes.key)
+            await apply(LiveActivityRun.action(r, now: m.now, offset: m.offset, previous: previous), key: a.attributes.key)
         }
     }
 
@@ -188,7 +196,8 @@ enum LiveActivities {
             await a.end(content, dismissalPolicy: dismissAt.map { .after($0) } ?? .default)
         case .update(let state, let stale, let alert):
             let previous = a.content.state
-            guard alert != nil || state != previous || a.content.staleDate != stale else { return }
+            // The evaluation instant alone (the still bar's fraction) is no reason to post.
+            guard alert != nil || !LiveActivityRun.same(state, previous) || a.content.staleDate != stale else { return }
             let content = ActivityContent(state: state, staleDate: stale, relevanceScore: LiveActivityRun.relevanceScore)
             if let alert {
                 // Its title and body show on Apple Watch; on iPhone it lights up the activity, whose claim slot carries the words.

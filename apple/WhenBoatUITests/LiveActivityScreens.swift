@@ -3,8 +3,8 @@ import XCTest
 /// The Live Activity (docs/domain/live-activity.md) on a simulator, in demo
 /// mode. WoodstockUITests compiles this file too.
 ///
-/// - `testOnMyWayStartsATrip` (WhenBoat) and `testShowOnLockScreenUnderTheAnswer`
-///   (Woodstock) drive the app's own buttons.
+/// - `testOnMyWayStartsATrip` (WhenBoat) drives the app's own buttons;
+///   `testShowOnLockScreenIsOffInWoodstock` checks Woodstock offers none yet.
 /// - `testLiveActivityState` photographs one state on the Lock Screen and in
 ///   the Dynamic Island (compact, then expanded). It runs only on request,
 ///   with the app's launch arguments in `TEST_RUNNER_WB_LIVE_ARGS` and the
@@ -23,7 +23,8 @@ final class LiveActivityScreens: XCTestCase {
 
     private func launch(_ args: [String]) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-WBDemo", "YES", "-WBClock", "h12"] + args
+        // h12 unless the state asks for 24-hour time.
+        app.launchArguments = ["-WBDemo", "YES"] + (args.contains("-WBClock") ? [] : ["-WBClock", "h12"]) + args
         app.launch()
         return app
     }
@@ -45,16 +46,16 @@ final class LiveActivityScreens: XCTestCase {
         XCTAssertTrue(app.buttons["On my way"].waitForExistence(timeout: 8), "Stop ended it")
     }
 
-    /// Woodstock (decision 13a): `Show on Lock Screen` under the answer.
-    func testShowOnLockScreenUnderTheAnswer() throws {
+    /// Woodstock (decision 13a): the next shuttle's `Show on Lock Screen` is
+    /// built but off until the owner approves it (docs/design/woodstock.md
+    /// "Not in v1", `LiveFeatures.woodstockCountdown`): never offered.
+    func testShowOnLockScreenIsOffInWoodstock() throws {
         try XCTSkipUnless(woodstock, "Woodstock only")
         let app = launch(["-WBFixedNow", "2026-12-08T17:10:00-08:00"])
-        let show = app.buttons["Show on Lock Screen"]
-        XCTAssertTrue(show.waitForExistence(timeout: 10), "offered under the answer")
-        show.tap()
-        XCTAssertTrue(app.buttons["Remove from Lock Screen"].waitForExistence(timeout: 8), "activity started")
-        attach("woodstock-show-on-lock-screen")
-        app.buttons["Remove from Lock Screen"].tap()
+        XCTAssertTrue(app.staticTexts["Leave in"].waitForExistence(timeout: 10) || app.otherElements.firstMatch.exists)
+        sleep(2)
+        XCTAssertFalse(app.buttons["Show on Lock Screen"].exists, "not offered while decision 13a waits")
+        attach("woodstock-no-lock-screen-link")
     }
 
     func testLiveActivityState() throws {

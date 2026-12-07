@@ -200,8 +200,9 @@ targets:
   # copy). `WBVariant: woodstock` selects the Harbor-night palette and the
   # fixed pair at runtime; the WOODSTOCK build condition leaves WhenBoat-only
   # surfaces (On my way trips and their location, App Intents, controls, the
-  # watch bridge) out of the shared files. Its Live Activity is the next
-  # shuttle's countdown (decision 13a). Its own App Group: group.com.whenboat.woodstock.
+  # watch bridge) out of the shared files. Its Live Activity (the next
+  # shuttle's countdown, decision 13a) is compiled but off until the owner
+  # approves it. Its own App Group: group.com.whenboat.woodstock.
   Woodstock:
     type: application
     platform: iOS
@@ -228,7 +229,8 @@ targets:
       - path: WhenBoat/Views/WaveMotionToggle.swift
       - path: Shared/App/AppConfig.swift
       - path: Shared/App/ReminderScheduler.swift
-      # The next shuttle's Live Activity (decision 13a): countdown only, no trips, no location.
+      # The next shuttle's Live Activity (decision 13a): countdown only, no trips, no location;
+      # off until the owner approves it (LiveFeatures.woodstockCountdown).
       - path: Shared/App/LiveActivities.swift
       - path: Shared/App/LiveActivityAttributes.swift
       # The horn, the bundled timetable (it already holds the shuttle) and the
@@ -256,8 +258,9 @@ targets:
         WBSiteBase: $(WB_SITE_BASE)
         WBAppGroup: $(WB_APP_GROUP)
         WBVariant: woodstock
-        # The next shuttle's Live Activity (decision 13a): local updates only, no push.
-        NSSupportsLiveActivities: true
+        # No NSSupportsLiveActivities: the next shuttle's Live Activity (decision 13a)
+        # is built but off until the owner approves it (LiveFeatures.woodstockCountdown;
+        # docs/design/woodstock.md "Not in v1"). Turning it on adds the key back here.
         UILaunchScreen:
           UIColorName: ""
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown]

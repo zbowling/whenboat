@@ -18,9 +18,16 @@ public struct LiveActivityState: Codable, Hashable, Sendable {
     /// Seconds added to every engine instant before the OS draws or schedules
     /// it (the demo clock, `-WBFixedNow`); 0 otherwise.
     public var offset: TimeInterval
+    /// The engine instant this state was posted at: the bar's static fill
+    /// under Reduce Motion (the last update's fraction). Nil in a state
+    /// posted by an older build.
+    public var postedAt: Date?
 
-    public init(face: LiveFace, fallback: LiveFace?, stopLocation: Bool, follow: LiveFollow, offset: TimeInterval) {
+    public init(
+        face: LiveFace, fallback: LiveFace?, stopLocation: Bool, follow: LiveFollow, offset: TimeInterval, postedAt: Date? = nil
+    ) {
         self.face = face; self.fallback = fallback; self.stopLocation = stopLocation; self.follow = follow; self.offset = offset
+        self.postedAt = postedAt
     }
 
     /// What a presentation draws: the fallback once the OS says the content is stale.
@@ -31,6 +38,16 @@ public struct LiveActivityState: Codable, Hashable, Sendable {
 
     /// The engine instant behind a device-clock date.
     public func engine(_ d: Date) -> Date { d.addingTimeInterval(-offset) }
+
+    /// The bar's fill drawn still (Reduce Motion): the fraction of `progress`
+    /// at the instant of the last update, so `Leave now` never shows an empty
+    /// bar. 0…1; a bar with no length is full.
+    public func stillFraction(_ progress: LiveProgress) -> Double {
+        let total = progress.end.timeIntervalSince(progress.start)
+        guard total > 0 else { return 1 }
+        let at = postedAt ?? progress.start
+        return min(1, max(0, at.timeIntervalSince(progress.start) / total))
+    }
 }
 
 /// What the app does with one evaluation.
@@ -63,28 +80,30 @@ public enum LiveActivityRun {
             deviceZone: deviceZone, style: style)
     }
 
-    /// The armed alert for the floor: only the one for this activity's boat
-    /// chain (the engine sets no floor from an alert with other minutes).
-    public static func alert(_ armed: [ArmedReminder], key: String) -> LiveAlert? {
-        armed.first { $0.key == key }.map {
+    /// The armed alert for the floor: the one for the boat the activity
+    /// follows now (after a next-boat switch, the new boat's own alert), as
+    /// on Android. The engine sets no floor from an alert with other minutes.
+    public static func alert(_ armed: [ArmedReminder], sailingId: String) -> LiveAlert? {
+        armed.first { $0.sailingId == sailingId }.map {
             LiveAlert(sailingId: $0.sailingId, fireAt: $0.fireAt, accessMinutes: $0.accessMinutes, marginMinutes: $0.marginMinutes)
         }
     }
 
-    /// The action for a result. `previous` keeps the compact ring's start
-    /// while it counts to the same instant, so the minimal ring doesn't
-    /// restart on every update.
-    public static func action(_ r: LiveResult, offset: TimeInterval, previous: LiveActivityState?) -> LiveActivityAction {
+    /// The action for a result evaluated at `now`. `previous` keeps the compact
+    /// ring's start while it counts to the same instant, so the minimal ring
+    /// doesn't restart on every update.
+    public static func action(_ r: LiveResult, now: Date, offset: TimeInterval, previous: LiveActivityState?) -> LiveActivityAction {
         switch r.status {
         case .keep:
             return .keep
         case .end:
             guard let c = r.content else { return .endNow }
-            let s = LiveActivityState(face: c.face, fallback: nil, stopLocation: true, follow: r.follow, offset: offset)
+            let s = LiveActivityState(face: c.face, fallback: nil, stopLocation: true, follow: r.follow, offset: offset, postedAt: now)
             return .end(s, dismissAt: c.face.dismissAt.map(s.wall))
         case .show:
             guard let c = r.content else { return .keep }
-            var s = LiveActivityState(face: c.face, fallback: c.fallback, stopLocation: c.stopLocation, follow: r.follow, offset: offset)
+            var s = LiveActivityState(
+                face: c.face, fallback: c.fallback, stopLocation: c.stopLocation, follow: r.follow, offset: offset, postedAt: now)
             if let p = previous {
                 s.face.compact = keepStart(s.face.compact, p.face.compact)
                 if var f = s.fallback {
@@ -102,6 +121,15 @@ public enum LiveActivityRun {
         return c
     }
 
+    /// The same state apart from the instant it was evaluated at: an update
+    /// that differs only there isn't posted (`LiveActivities.apply`).
+    public static func same(_ a: LiveActivityState, _ b: LiveActivityState) -> Bool {
+        var a = a, b = b
+        a.postedAt = nil
+        b.postedAt = nil
+        return a == b
+    }
+
     /// Whether an update changes what any presentation draws or when it goes
     /// stale. A trip posts only when this is true, the claim needs renewing,
     /// or there is an alert (docs/domain/live-activity.md "While it runs").
@@ -111,8 +139,8 @@ public enum LiveActivityRun {
     }
 
     /// Ignores what moves on every evaluation without changing a word: the
-    /// compact ring's start, `nextChangeAt`, a claim's `staleAt` (renewal decides
-    /// that one) and Woodstock's next-shuttle mark.
+    /// compact ring's start, the post instant, `nextChangeAt`, a claim's
+    /// `staleAt` (renewal decides that one) and Woodstock's next-shuttle mark.
     static func visible(_ s: LiveActivityState) -> LiveActivityState {
         func strip(_ f: LiveFace?) -> LiveFace? {
             guard var f else { return nil }
@@ -123,6 +151,7 @@ public enum LiveActivityRun {
             return f
         }
         var v = s
+        v.postedAt = nil
         v.face = strip(s.face)!
         v.fallback = strip(s.fallback)
         return v
