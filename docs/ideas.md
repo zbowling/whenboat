@@ -302,10 +302,17 @@ should be fitted to what really happens, and riders are the only source.
   the line, the "often full by" notes, bike-space warnings, and the rider's
   own usual time.
 
-This changes a standing rule, so it needs its own spec and an owner
-decision before any of it is built. Today the app sends nothing about
-riders and the service keeps no rider state (AGENTS.md invariant 5; v1 has
-no telemetry). The shape that keeps the spirit of that rule:
+**Owner's position (2026-12-07): this stays inside the rules and goals.**
+The responses are opt-in, entirely optional and anonymized, and the data is
+used to improve the estimates for everyone. That is the same footing
+AGENTS.md invariant 5 already gives any future reporting: nothing is sent
+until the rider turns it on, there are no accounts or identifiers, and the
+service keeps no profile of a rider. What changes is only what an opt-in
+report may contain (an answer about a terminal and a boat, not just a route
+count), which the spec for this feature must spell out and the privacy page
+must say in plain words.
+
+The shape:
 
 - **Two tiers.** On the device only, with no sharing: the rider's own
   answers tune their own estimates (this needs no server and could ship
