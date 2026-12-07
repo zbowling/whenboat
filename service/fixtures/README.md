@@ -19,6 +19,9 @@ relative path.
 | `track/cases.json`                           | Boat progress on the answer panel's track (DRAFT spec, `docs/design/studies/motion/spec-draft.md` revision 2): the constants and the Wave motion strings, `boardingLeadMinutes` (`leads`), the window `W` (`windows`), `boatPhase` at exact instants (`phases`), the lingering departed boat (`departing` on every track: a usable sailing for `TRACK_LINGER_MINUTES` after its `departsAt`, spec §17.2; the `linger-*` cases), the track for every scenario (`scenarios`, by scenario id; fresh-estimate and Woodstock scenarios are listed in `pending` with the owner question they wait for), new cases with their own inputs (`cases`), and where the glyphs are and which are drawn at panel widths 288 to 448 (`layout`: `drawn`, `buoy`, and, with the owner's pose rules of 2026-12-06, `buoyX` and every boat's x in `xs`), and the view rules the two apps share (`motion`: the draw order, no dash in an outline boat, the sail-off window and fade, the bob and its per-role lag and scale; read by the Apple and Android view tests; `motion.playful` holds the tap and linger numbers of spec §17 and the lingering boat's hand-worked poses (`lingerPoses`), read by Apple's `TrackPlayTests` and Android's `TrackPlayfulTest`; the web board draws no track) | Apple, Android, web                                      |
 | `operators/cases.json`                       | Several operators in one region (`docs/domain/leave-time.md` "Several operators"): what a device holds (`worlds`), boards for a pair with the catalog's `operators` and `destinations` and the manifest's per-operator ranges (`boards`: per-pair coverage, a lapsed operator reading `notCovered` while the other continues, an older day file deciding its own date, unsold rides, loop trips and dwell, carried-forward dates and holidays, realtime and alerts per operator, a pair two operators run), `pairOperators`, `locationEstimates` (`locationApplies`), and the footnote's operator words (`operatorWords`, `operatorLine`, `operatorAlerts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Apple, Android, web, service (`boards`, `pairOperators`) |
 | `stay-aboard/cases.json`                     | Stay-aboard through trips: the sfbay junction list (`config`), the day-file trips, order and destinations the importer must produce from `feeds/stay-aboard` (`import`, with positives and negatives), and the realtime fan-out from `realtime/stay-aboard-*.json`, outage included (`realtime`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | service                                                  |
+| `near/cases.json`                            | Where you are (`docs/domain/commute-model.md` section 2, a DRAFT built on its recommended defaults): the synthetic `tables.direction` (two docks across an estuary, a cross-bay end, a fenced-port pair) and `tables.twins`; `atTerminal` (30 m and 100 m, a tie, no overflow far away); `nearerEnd` for a pair, step by step (at, walk, drive, bridge, line) with every gate at its boundary; `nearestTerminal` across all five terminals (one winner, ambiguous with ordered candidates capped at 3, far, on the water); `nearHold` sequences (two fixes 20 s apart between close terminals, the 15-minute keep) and `located`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Apple, Android, web (engine functions only)              |
+| `pace/cases.json`                            | The time to the terminal (commute-model.md section 3): the pace steps in one table (`paces`: label set A, 80 / 100 / 125) and the arithmetic per percent (`percent`, `pace`, `paceEffect`); the floor (`floor`); the way of getting there and `Not walking?` (`mode`, `beyondWalk`); the usual time, typed, default or learned from five dates (`usual`), and what a look contributes to it (`lookEstimate`); the candidate, the hold and the basis (`candidate`, `hold`, `basis`, `rowBasis`); the buffer (`leaveBy`); the footnote's travel segment (`footnote`) and the at-the-terminal state (`atFrom`, `atTerminalText`), each string in 12 h, 24 h and spoken                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Apple, Android, web (engine functions only)              |
+| `trip/cases.json`                            | Which trip is on screen (commute-model.md sections 1 and 2): `chooseTrip` precedence (a trip, a manual pick, a located terminal with return, habit and default, then recent, the way back and time of day), with the 2-hour, waits-for-the-boat, 15-minute, noon, last-boat, 8 PM, after-midnight and DST boundaries; the pick (`pickTrip`, `settlePick`); the trip memory (`recordLook`: what is stored, rounding, guesses, the 56-day and 120-entry prune, seeded entries); `defaultDestination`; `lastDeparture`; the captions and the one spoken announcement (`captions`, `tripAnnouncement`); the ask and the restore case (`setup`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Apple, Android, web (engine functions only)              |
 | `feeds/`, `realtime/`                        | GTFS and GTFS-RT inputs for the importer and poller                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | service                                                  |
 
 Must-know cases:
@@ -122,13 +125,80 @@ One `serve` case (`ill-formed-text-dropped`) gives the stored object as
 raw text (`storedText`): its `\ud800` escape would make a strict JSON parser
 refuse the whole fixture file if it were written as JSON.
 
+### The commute model: `near`, `pace`, `trip`
+
+Three families pin [commute-model.md](../../docs/domain/commute-model.md)
+sections 1 to 3 and its captions. The spec is a **draft**: the cases are
+built on its "(recommended)" choices, and each open owner choice sits in one
+place (`pace/cases.json` `paces` and `gettingThere`, and each file's
+`constants`, which includes the trip memory's `memoryShape`). They are
+additive: no existing file or expectation changed, and the functions take
+today's band, plan and board values as inputs.
+
+How to run them, table-driven:
+
+- Every group is `{ description, cases }`. The description is the function's
+  signature and its rule in one paragraph; each case has an `id`, a one-line
+  `note` with the reason, the inputs by name and `expect`.
+- Sequences (`near` `nearHold`, `pace` `hold`) are `{ start, steps: [{ call,
+expect, why }] }`: feed each step's result into the next.
+- Shared inputs are listed once and named by key, as travel cases name a
+  table: `near` `tables`, `trip` `catalogs` and `boards`.
+- Strings are `{ h12, h24 }` pairs for `text` and `spoken`; captions and the
+  announcement have no times and are plain strings. Instants are compared as
+  instants, not as text.
+- `near` `decode` shows the synthetic table's grids for a reviewer. Decoding
+  is already pinned by `travel/cases.json`.
+
+Must-know cases:
+
+- `fenced-port-trap` and `walk-tie-stops` (near `nearerEnd`): the straight
+  line never beats the walk table, and it abstains on fenced land.
+- `nearest-ambiguous-walk-order` and `nearest-ambiguous-keeps-three` (near):
+  ambiguous is normal between terminals a short way apart, and the list is
+  ordered and capped.
+- `close-first-fix-waits` (near `nearHold`): between close terminals one fix
+  is never enough, and 19.999 s is too soon for the second.
+- `pace-floor-wins` and `floor-keeps-pads` (pace): however quick the pace,
+  the answer is never below the floor.
+- `not-firm-never-more-time` and `held-below-band-expired` (pace): more time
+  than the usual time needs a firm fix that is current.
+- `usual-one-low-date-keeps-typed` and `usual-five-dates-replace` (pace): a
+  learned time can only add time until five dates agree.
+- `mode-default-long-walk-never-drives` (pace): WhenBoat never assumes a
+  car.
+- `located-return-beats-habit`, `located-one-pick-against-long-habit` and
+  `located-two-picks-are-a-new-habit` (trip): today beats habit; one pick
+  doesn't overturn a habit, two do.
+- `pick-before-first-fix-stays`, `pick-grace-inside` and
+  `pick-ends-at-another-terminal` (trip): nothing changes under the rider's
+  thumb, and a pick made at home is gone at the office.
+- `return-waits-for-the-boat` and `return-boundary-at` (trip): the way back
+  two hours after the last look, never before the boat shown has left.
+- `not-covered` and `board-missing-is-unknown` (trip): missing data is never
+  "no boat".
+- `dst-spring-forward-noon` and `dst-fall-back-keeps-two-real-hours` (trip):
+  noon is a wall-clock time on the terminal's date; the keep is two real
+  hours.
+- `restore-empty-device-file` (trip), `restore` (trip `setup`) and
+  `usual-restored-no-grant` (pace): a restore asks once and behaves as
+  location off until it is answered.
+
+Not in these files yet: the full answer scenarios with a pace (plan E), the
+reminder sheet (F), on the way (G), the migration from commutes (H) and the
+widgets' decision. `travel/cases.json` and every scenario are unchanged, so
+`floorMinutes`, `precise` and `agrees` are inputs here, not yet outputs of
+`travelBand`.
+
 All fixture boards have `schedule.synthetic: true`. Fixture data is never
 served as a production fallback.
 
 ## Editing
 
-The JSON is generated from the literal definitions in `build.mjs`. The
-expectations there are hand-written, not computed by any implementation.
+The JSON is generated from the literal definitions in `build.mjs` and, for
+the commute model, the modules it imports (`commute-near.mjs`,
+`commute-pace.mjs`, `commute-trip.mjs`). The expectations there are
+hand-written, not computed by any implementation.
 
 ```bash
 node service/fixtures/build.mjs          # regenerate

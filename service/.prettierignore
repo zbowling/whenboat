@@ -6,6 +6,7 @@ node_modules/
 package-lock.json
 # Hand-reviewed golden fixtures, checked by `npm run fixtures:check`.
 fixtures/build.mjs
+fixtures/commute-*.mjs
 fixtures/**/*.json
 # The public contract is edited deliberately and minimally.
 contracts/openapi.yaml
