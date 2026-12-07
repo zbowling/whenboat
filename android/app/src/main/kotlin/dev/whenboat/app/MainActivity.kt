@@ -27,11 +27,13 @@ import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,6 +67,7 @@ import dev.whenboat.app.ui.ReminderSheet
 import dev.whenboat.app.ui.Screen
 import dev.whenboat.app.ui.SettingsActions
 import dev.whenboat.app.ui.SheetView
+import dev.whenboat.app.ui.SplashPlayer
 import dev.whenboat.app.ui.TimetableScreen
 import dev.whenboat.app.ui.TrackMotion
 import dev.whenboat.app.ui.UiInputs
@@ -82,8 +85,10 @@ import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.alternativeLabel
 import dev.whenboat.core.engine.catchable
 import dev.whenboat.core.engine.parseInstant
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import dev.whenboat.core.engine.parseInstant as instant
 
@@ -122,7 +127,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Debug builds only: `--ez whenboat.demo true --es whenboat.fixedNow 2026-12-07T16:48:00-08:00`. */
+    /**
+     * Debug builds only: `--ez whenboat.demo true --es whenboat.fixedNow 2026-12-07T16:48:00-08:00`, or
+     * `--es whenboat.startNow <instant>` for a clock that starts there and runs.
+     */
     private suspend fun applyDemoExtras(intent: Intent) {
         if (!BuildConfig.DEMO_ALLOWED || !intent.hasExtra(DemoConfig.EXTRA_DEMO)) return
         // Accept both `--ez whenboat.demo true` and `--es whenboat.demo true`.
@@ -133,8 +141,10 @@ class MainActivity : ComponentActivity() {
             graph.setDemo(null)
             return
         }
+        val start = intent.getStringExtra(DemoConfig.EXTRA_START_NOW)?.let { runCatching { parseInstant(it) }.getOrNull() }
         val fixed =
-            intent.getStringExtra(DemoConfig.EXTRA_FIXED_NOW)?.let { runCatching { parseInstant(it) }.getOrNull() }
+            start
+                ?: intent.getStringExtra(DemoConfig.EXTRA_FIXED_NOW)?.let { runCatching { parseInstant(it) }.getOrNull() }
                 ?: DemoConfig.DEFAULT_FIXED_NOW
         val cancel =
             intent
@@ -145,7 +155,7 @@ class MainActivity : ComponentActivity() {
                 ?.filter { it.isNotEmpty() }
                 ?.toSet()
                 .orEmpty()
-        graph.setDemo(DemoConfig(fixed, cancel))
+        graph.setDemo(DemoConfig(fixed, start != null, cancel))
         // `--es whenboat.demo.location 37795500,-122410000,10`: the injected fix (`Demo location`); absent, the default spot.
         graph.setDemoLocation(DemoLocation.parse(intent.getStringExtra(DemoConfig.EXTRA_LOCATION)))
     }
@@ -170,6 +180,11 @@ private fun Root(vm: AppViewModel) {
     val powerSave by rememberPowerSaveMode()
     // This activity's first track draws on (a cold launch); back from Settings or a rotation it doesn't.
     val trackEntered = rememberSaveable { mutableStateOf(false) }
+    // The splash a tapped boat or buoy makes (motion spec §17.1), loaded off the main thread.
+    val splash = remember(context) { SplashPlayer(context.applicationContext, context.graph.splashGate) }
+    DisposableEffect(splash) { onDispose { splash.release() } }
+    LaunchedEffect(splash) { withContext(Dispatchers.IO) { splash.prepare() } }
+    val splashSound = rememberUpdatedState(settings.reminderSound)
     val clockTick by vm.clockTick.collectAsStateWithLifecycle()
     val advisories by vm.advisories.state.collectAsStateWithLifecycle()
     var routePicker by rememberSaveable { mutableStateOf(false) }
@@ -222,6 +237,7 @@ private fun Root(vm: AppViewModel) {
                     ambient = settings.waveMotion && !powerSave && sheet == null && !routePicker && !advisoryList,
                     now = { vm.profile.value.now() },
                     entered = trackEntered,
+                    splash = { splash.play(splashSound.value) },
                 )
             // WhenBoat's MainScreen, or Woodstock's (the flavor's VariantUi.kt).
             VariantMainScreen(
@@ -284,7 +300,7 @@ private fun Root(vm: AppViewModel) {
             shownAdvisory = state.advisory
             LaunchedEffect(state.nextChange, profile) {
                 val next = state.nextChange ?: return@LaunchedEffect
-                if (profile.clockFrozen) return@LaunchedEffect
+                if (!profile.appWaits) return@LaunchedEffect
                 delay(
                     java.time.Duration
                         .between(profile.now(), next)

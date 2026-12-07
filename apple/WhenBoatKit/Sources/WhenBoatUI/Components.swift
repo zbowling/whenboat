@@ -274,7 +274,7 @@ public struct SkyPanel<Content: View>: View {
                 .padding(.bottom, showsWave ? 0 : WB.Metric.panelPaddingTop)
             if showsWave {
                 if let track {
-                    TrackFoot(track).padding(.top, footSpacing)
+                    TrackFoot(track, tapReach: footSpacing).padding(.top, footSpacing)
                 } else {
                     WaveFoot(showsBoat: showsBoat).padding(.top, footSpacing)
                 }

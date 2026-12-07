@@ -161,6 +161,10 @@ data class FootTarget(
     val at: Instant,
     /** `5:20 likely boarding`, at the berth; null when no boat is likely boarding. */
     val label: String?,
+    /** The boat that just left, lingering on its way out (spec §17.2); null when none is drawn. */
+    val linger: FootLinger? = null,
+    /** Every sailing the timetable says has just left (the engine's `track.departing`): none of them sails off. */
+    val departing: Set<String> = emptySet(),
 )
 
 // ---- Poses (owner decision 2026-12-06, the glyph board's rules) ---------------------
@@ -234,15 +238,18 @@ fun footTarget(
             val dashed = b.role == BoatRole.PastLeave && b.reach == BoatReach.Cannot
             FootBoat(b.sailingId, at.x.toFloat(), look, dashed, b.departsAt, lag, b.minutesToDock)
         }
+    val buoyX = layout.buoyX?.toFloat()
     return FootTarget(
         countdown = true,
         boats = boats,
-        buoyX = layout.buoyX?.toFloat(),
+        buoyX = buoyX,
         xDock = xDock,
         scale = TrackScale(t.windowMinutes, t.leaveMarkMinutes),
         routeKey = ui.routeKey,
         at = ui.at,
         label = t.boarding?.label,
+        linger = footLinger(t, boats, buoyX, xDock),
+        departing = t.departing.map { it.sailingId }.toSet(),
     )
 }
 
@@ -273,6 +280,11 @@ fun restTarget(
  * How long after its departure a boat that just left still sails off; one gone
  * longer (back from the background) is simply gone. The same 10 s as Apple's
  * `TrackScene.sailOffWindow` (fixtures `motion.SAIL_OFF_WINDOW_SECONDS`).
+ * Since spec §17.2 a boat that left turns into the lingering outline instead
+ * ([FootTarget.linger]) or, when none is drawn for it (the next boat is
+ * already in at the berth), fades where it is: nothing in
+ * [FootTarget.departing] sails off. It is also how long after a departure the
+ * turn still plays.
  */
 val SAIL_OFF_WINDOW: Duration = Duration.ofSeconds(SAIL_OFF_SECONDS)
 
@@ -314,3 +326,39 @@ fun drifted(
     val p = phase + seconds * k * DRIFT_UNITS_PER_SECOND
     return p - WaveShape.PERIOD * floor(p / WaveShape.PERIOD)
 }
+
+/** How a boat that is no longer drawn goes (spec §6, §17.2). */
+enum class Leaving {
+    /** It departed just now and lingers: it cross-fades in place into the mirrored outline (the turn). */
+    Turn,
+
+    /**
+     * It departed and the timetable still has it on the water, but no outline is drawn for it (the next boat
+     * is in beside the berth) or the turn's moment has passed: it fades where it is. It never sails off.
+     */
+    Departed,
+
+    /** It departed just now and the track has no `departing` for it: the old sail-off, gone within 12 dp. */
+    SailOff,
+
+    /** It left the board (cancelled, skips the stop): it fades where it is. */
+    Board,
+
+    /** Another pair or mode is shown: everything cross-fades. */
+    Swap,
+}
+
+/** How the boat [id] (departing at [departsAt]) leaves when the foot goes to [t]; [swap] is a flip, a route change or rest. */
+fun leaving(
+    id: String,
+    departsAt: Instant,
+    t: FootTarget,
+    swap: Boolean,
+): Leaving =
+    when {
+        swap -> Leaving.Swap
+        t.linger?.id == id && departedJustNow(departsAt, t.at) -> Leaving.Turn
+        id in t.departing -> Leaving.Departed
+        departedJustNow(departsAt, t.at) -> Leaving.SailOff
+        else -> Leaving.Board
+    }

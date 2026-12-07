@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import WhenBoatKit
 
@@ -8,117 +9,14 @@ import WhenBoatKit
 // 12 pt past the berth, never passing behind the dock); everything else fades
 // in place. `frame` evaluates it all, with the ambient, at a frame time.
 
-/// How a change is shown (spec §9's "Reduce Motion" column).
-public enum TrackMotionStyle: Sendable, Hashable {
-    case full
-    /// Reduce Motion: positions jump and changes are immediate, or 200 ms
-    /// cross-fades with Prefer Cross-Fade Transitions.
-    case reduced(crossFade: Bool)
-    /// Debug screenshots and relayouts: everything in its place at once.
-    case snap
-
-    var isFull: Bool { self == .full }
-    /// The fade for what spec §9 calls "immediate", "appears" or "disappears".
-    var reducedFade: TimeInterval { self == .reduced(crossFade: true) ? 0.2 : 0 }
-}
-
-/// One glyph on the water: a sailing's mark (solid, outline, or Woodstock's
-/// later-sailing mark), or the v3 resting boat.
-public struct TrackGlyph: Sendable, Hashable {
-    public var id: String
-    /// The sailing it draws; nil for the resting boat and a cross-fade's ghost.
-    public var sailingId: String?
-    public var role: BoatRole?
-    public var minutes: Int
-    public var x: Tween
-    public var opacity: Tween
-    /// 0 the solid mark, 1 the outline.
-    public var outline: Tween
-    /// 1 Woodstock's later-sailing mark (the whole mark, small, as an outline).
-    public var later: Tween
-    /// A confident `cannot`: the outline is dashed.
-    public var dashed: Bool
-    public var departsAt: Date
-    /// Seconds behind the primary's bob, so two boats never bob in lockstep.
-    public var bobLag: TimeInterval
-    /// Set when it is going: it's removed after this frame time.
-    public var gone: Date?
-    /// Set when it is sailing off: the x it left from. It fades with the
-    /// distance from there and is gone `TrackScene.sailFade` points on.
-    public var sailFrom: Double?
-
-    /// Drawing order among the boats (`TrackScene.boatOrder`): later-sailing
-    /// marks at the back, the boat the number is about in front.
-    var z: Int {
-        // A boat that is going, the resting boat and a ghost have no listed role.
-        let leaving = TrackScene.boatOrder.firstIndex(of: .pastLeave) ?? 1
-        if gone != nil { return leaving }
-        return role.flatMap { TrackScene.boatOrder.firstIndex(of: $0) } ?? TrackScene.boatOrder.count - 1
-    }
-}
-
-/// What the foot draws, as layers (`TrackScene.drawOrder`).
-public enum TrackLayer: String, Sendable, Hashable {
-    /// The wave up to the docked boat's bow.
-    case wave
-    case buoy
-    case boats
-    case pier
-    /// The wave again from the bow on: the water runs over the pilings' feet.
-    case waveOverPilings
-}
-
-/// The leave-by buoy.
-public struct TrackBuoy: Sendable, Hashable {
-    public var x: Tween
-    public var opacity: Tween
-    public var gone: Date?
-}
-
-/// What the foot draws at one frame time.
-public struct TrackFrame: Sendable, Hashable {
-    public struct Boat: Sendable, Hashable {
-        public var id: String
-        /// The center of the mark's 40 × 20 box.
-        public var x: Double
-        /// The top of the mark's box, in the wave box (0 at its top; −9 is the v3 pose).
-        public var top: Double
-        /// Degrees, positive is clockwise (bow down on a falling slope).
-        public var tilt: Double
-        public var opacity: Double
-        public var outline: Double
-        public var later: Double
-        public var dashed: Bool
-    }
-
-    public struct Buoy: Sendable, Hashable {
-        public var x: Double
-        /// The wave line at its x: the lamp buoy's waterline.
-        public var y: Double
-        public var opacity: Double
-    }
-
-    public var width: Double
-    public var phase: Double
-    /// The wave draws on left to right on a cold launch: the visible fraction.
-    public var reveal: Double
-    public var pierOpacity: Double
-    public var buoys: [Buoy]
-    public var boats: [Boat]
-
-    public var xDock: Double { width - TrackConstants.dockInset }
-    /// The docked boat's bow: the dock is drawn ahead of it and the label ends at it.
-    public var bow: Double { xDock + 19 }
-    /// The wave line (wave-box y) at x, at this frame's phase: the pilings stand in it.
-    public func waveY(_ x: Double) -> Double { TrackWave.y(x: x, width: width, phase: phase) }
-}
-
 /// Successive tracks turned into tweens. `apply` is called with each new
 /// track (the engine's minute grid, a departure, new data, a flip); `frame`
 /// evaluates everything at a frame time.
 public struct TrackScene: Sendable, Hashable {
     public private(set) var glyphs: [TrackGlyph] = []
     public private(set) var buoys: [TrackBuoy] = []
+    /// The boat that has left, while it lingers (and one fading out early).
+    public private(set) var lingers: [TrackLinger] = []
     public private(set) var pier = Tween(0)
     public private(set) var reveal = Tween(1)
     public private(set) var width = 0.0
@@ -154,7 +52,9 @@ public struct TrackScene: Sendable, Hashable {
     /// Spec §8, "Back to the foreground": a departure this long ago is
     /// "departed while away", gone with no sail-off. (A boat that moved more
     /// than one minute meanwhile cross-fades to its place.) Fixtures
-    /// `SAIL_OFF_WINDOW_SECONDS`.
+    /// `SAIL_OFF_WINDOW_SECONDS`. With the lingering boat (spec §17.2) it is
+    /// also how long after a departure the turn still plays: later than that,
+    /// the mirrored outline is simply where the clock puts it.
     public static let sailOffWindow: TimeInterval = 10
 
     /// What maps minutes to x, as far as the engine sets it: when either
@@ -204,7 +104,7 @@ public struct TrackScene: Sendable, Hashable {
     public static func bobScale(later: Double) -> Double { 1 - (1 - laterScale) * max(0, min(1, later)) }
 
     /// One `apply`: when it starts, and how.
-    private struct Change {
+    struct Change {
         let t: Date
         let now: Date
         /// Full motion (not Reduce Motion, not a snap).
@@ -219,6 +119,10 @@ public struct TrackScene: Sendable, Hashable {
         let backward: Bool
         /// The window or the leave mark changed: no boat glides to its remapped place.
         let rescaled: Bool
+        /// Sailings the timetable says have just left (`track.departing`).
+        var departing: Set<String> = []
+        /// The one of them drawn as the lingering boat, if any.
+        var lingering: String?
     }
 
     /// A glyph the track wants on the water.
@@ -254,7 +158,7 @@ public struct TrackScene: Sendable, Hashable {
         let launching = launch && style.isFull && !layout.still
         // A foot's first track without a launch, and a new width, put everything in its place at once.
         let motion: TrackMotionStyle = (first && !launching) || relayout ? .snap : style
-        let change = Change(
+        var change = Change(
             t: t, now: input.now, full: motion.isFull, fade: motion.reducedFade, launching: launching,
             swapAll: motion.isFull && !first && (input.routeKey != routeKey || track.mode != mode || layout.still == isTrack),
             backward: lastNow.map { input.now < $0 } ?? false, rescaled: scale.map { $0 != next } ?? false)
@@ -263,7 +167,11 @@ public struct TrackScene: Sendable, Hashable {
             finish(at: t)
             glyphs.removeAll()
             buoys.removeAll()
+            lingers.removeAll()
         }
+        let lingering = Self.lingering(track, layout: layout)
+        change.departing = Set(layout.still ? [] : track.departing.map(\.sailingId))
+        change.lingering = lingering?.sailingId
         applyPier(still: layout.still, launch: launch, change)
         applyBuoy(layout.buoyX, change)
 
@@ -287,6 +195,7 @@ public struct TrackScene: Sendable, Hashable {
         }
         // Stable: within a layer, the order they came in.
         glyphs = glyphs.enumerated().sorted { ($0.element.z, $0.offset) < ($1.element.z, $1.offset) }.map(\.element)
+        applyLinger(lingering, reduced: !style.isFull && style != .snap, change)
 
         mode = track.mode
         isTrack = !layout.still
@@ -410,6 +319,15 @@ public struct TrackScene: Sendable, Hashable {
         if !c.full {
             g.gone = c.t.addingTimeInterval(c.fade)
             if c.fade > 0 { g.opacity.move(to: 0, at: c.t, duration: c.fade, curve: .easeInOut) } else { g.opacity.set(0) }
+        } else if !c.swapAll && !c.backward && c.now >= g.departsAt, let id = g.sailingId, c.departing.contains(id) {
+            // It has left and the timetable keeps it on the water for its linger window (spec
+            // §17.2): no sail-off toward the pier. At its departure it cross-fades in place into
+            // the mirrored outline (0.6 s); found later, or with no lingering boat drawn for it
+            // (another boat is beside the berth), it fades where it is.
+            let turning = c.lingering == id && c.now.timeIntervalSince(g.departsAt) <= Self.sailOffWindow
+            let d = turning ? TrackPlayful.lingerTurn : TrackPlayful.lingerHiddenFade
+            g.opacity.move(to: 0, at: c.t, duration: d, curve: .easeInOut)
+            g.gone = c.t.addingTimeInterval(d)
         } else if !c.swapAll && !c.backward && c.now >= g.departsAt {
             if c.now.timeIntervalSince(g.departsAt) > Self.sailOffWindow {
                 // It departed while the rider was away (the model wakes at
@@ -462,13 +380,18 @@ public struct TrackScene: Sendable, Hashable {
     public mutating func finish(at t: Date) {
         glyphs.removeAll { $0.gone != nil }
         buoys.removeAll { $0.gone != nil }
+        lingers.removeAll { $0.gone != nil }
+        for i in lingers.indices { lingers[i].appear.set(lingers[i].appear.to) }
         for i in glyphs.indices {
+            // A wobble ends with everything else: the time its bob gained goes with it.
+            glyphs[i].wobble = nil
             glyphs[i].x.set(glyphs[i].x.to)
             glyphs[i].opacity.set(glyphs[i].opacity.to)
             glyphs[i].outline.set(glyphs[i].outline.to)
             glyphs[i].later.set(glyphs[i].later.to)
         }
         for i in buoys.indices {
+            buoys[i].wobble = nil
             buoys[i].x.set(buoys[i].x.to)
             buoys[i].opacity.set(buoys[i].opacity.to)
         }
@@ -480,6 +403,7 @@ public struct TrackScene: Sendable, Hashable {
     public mutating func prune(at t: Date) {
         glyphs.removeAll { $0.gone.map { $0 <= t } ?? false }
         buoys.removeAll { $0.gone.map { $0 <= t } ?? false }
+        lingers.removeAll { $0.gone.map { $0 <= t } ?? false }
     }
 
     /// The latest instant a transition (a step, a fade, a sail-off, the draw-on) is still running; nil when none is.
@@ -487,39 +411,180 @@ public struct TrackScene: Sendable, Hashable {
         var ends: [Date] = [pier.end, reveal.end]
         for g in glyphs {
             // A glyph that is going is done when it's gone (a sail-off's x tween runs on past that).
-            if let gone = g.gone { ends.append(gone) } else { ends += [g.x.end, g.opacity.end, g.outline.end, g.later.end] }
+            if let gone = g.gone {
+                ends.append(gone)
+            } else {
+                ends += [g.x.end, g.opacity.end, g.outline.end, g.later.end]
+                if let wobble = g.wobble { ends.append(wobble.end) }
+            }
         }
         for b in buoys {
             ends += [b.x.end, b.opacity.end]
-            if let gone = b.gone { ends.append(gone) }
+            if let gone = b.gone { ends.append(gone) } else if let wobble = b.wobble { ends.append(wobble.end) }
+        }
+        for l in lingers {
+            ends.append(l.gone ?? l.appear.end)
+            if l.gone == nil, let pull = l.pullUntil { ends.append(pull) }
         }
         return ends.filter { $0 > t }.max()
     }
 
-    /// Everything at frame time `t`, riding `ambient`. `pixel` snaps the buoy's y to whole device pixels.
-    public func frame(at t: Date, ambient: AmbientWave, pixel: Double = 0.5) -> TrackFrame {
+    /// Everything at frame time `t`, riding `ambient`. `pixel` snaps the buoy's
+    /// y to whole device pixels. `now` is the injected clock's instant, which
+    /// alone places and fades the lingering boat (spec §17.2); nil is the
+    /// instant the last track was computed at.
+    public func frame(at t: Date, ambient: AmbientWave, pixel: Double = 0.5, now: Date? = nil) -> TrackFrame {
         let w = width
         let phase = ambient.phase(at: t)
         let dockY = TrackWave.y(x: w - TrackConstants.dockInset, width: w, phase: 0)
+        func slope(_ x: Double) -> Double {
+            (TrackWave.y(x: x + 1, width: w, phase: phase) - TrackWave.y(x: x - 1, width: w, phase: phase)) / 2
+        }
+        let clock = now ?? lastNow ?? .distantPast
+        let lingers: [TrackFrame.Linger] = lingers.compactMap { l in
+            if let gone = l.gone, gone <= t { return nil }
+            guard let pose = l.pose(now: clock) else { return nil }
+            let y = TrackWave.y(x: pose.x, width: w, phase: phase)
+            // It rides the wave and bobs like any outline boat.
+            let bob = ambient.bob(at: t, lag: Self.bobLag(.pastLeave))
+            return TrackFrame.Linger(
+                id: l.sailingId, x: pose.x, top: -9 + (y - dockY) + bob, tilt: 0.25 * atan(slope(pose.x)) * 180 / .pi,
+                opacity: pose.opacity * l.appear.value(at: t))
+        }
         let boats: [TrackFrame.Boat] = glyphs.compactMap { g in
             if let gone = g.gone, gone <= t { return nil }
             let x = g.x.value(at: t)
             let later = g.later.value(at: t)
             let y = TrackWave.y(x: x, width: w, phase: phase)
-            let slope = (TrackWave.y(x: x + 1, width: w, phase: phase) - TrackWave.y(x: x - 1, width: w, phase: phase)) / 2
-            let bob = ambient.bob(at: t, lag: g.bobLag) * Self.bobScale(later: later)
+            let wobbling = g.wobble?.strength(at: t) ?? 0
+            let bob =
+                ambient.bob(at: t, lag: g.bobLag, ahead: g.wobble?.gained(at: t) ?? 0, strength: wobbling) * Self.bobScale(later: later)
             // Sailing off: opacity = 1 − (distance past the berth / 12 pt).
             let sail = g.sailFrom.map { max(0, min(1, 1 - (x - $0) / Self.sailFade)) } ?? 1
             return TrackFrame.Boat(
-                id: g.id, x: x, top: -9 + (y - dockY) + bob, tilt: 0.25 * atan(slope) * 180 / .pi, opacity: g.opacity.value(at: t) * sail,
+                id: g.id, x: x, top: -9 + (y - dockY) + bob, tilt: 0.25 * atan(slope(x)) * 180 / .pi + (g.wobble?.rock(at: t) ?? 0),
+                opacity: g.opacity.value(at: t) * sail,
                 outline: g.outline.value(at: t), later: later, dashed: g.dashed)
         }
         let buoys: [TrackFrame.Buoy] = buoys.compactMap { b in
             if let gone = b.gone, gone <= t { return nil }
             let x = b.x.value(at: t)
             let y = TrackWave.y(x: x, width: w, phase: phase)
-            return TrackFrame.Buoy(x: x, y: pixel > 0 ? (y / pixel).rounded() * pixel : y, opacity: b.opacity.value(at: t))
+            let snapped = pixel > 0 ? (y / pixel).rounded() * pixel : y
+            // Tapped, it borrows the boat's bob and rocks; it settles back onto its pixel row.
+            guard let wobble = b.wobble, wobble.isActive(at: t) else {
+                return TrackFrame.Buoy(x: x, y: snapped, opacity: b.opacity.value(at: t))
+            }
+            return TrackFrame.Buoy(x: x, y: snapped + wobble.borrowedBob(at: t), opacity: b.opacity.value(at: t), rock: wobble.rock(at: t))
         }
-        return TrackFrame(width: w, phase: phase, reveal: reveal.value(at: t), pierOpacity: pier.value(at: t), buoys: buoys, boats: boats)
+        return TrackFrame(
+            width: w, phase: phase, reveal: reveal.value(at: t), pierOpacity: pier.value(at: t), buoys: buoys, boats: boats,
+            lingers: lingers)
+    }
+}
+
+// MARK: Playful touches (spec §17)
+
+extension TrackScene {
+    /// The lingering boat this track draws, if any (spec §17.2): the latest
+    /// departure only, heading out from the berth by up to 18 pt but never
+    /// nearer than `passGap` to the buoy, and not at all when a drawn boat is
+    /// within `overlap` of anywhere on its way (it has the lowest priority).
+    static func lingering(_ track: Track, layout: TrackLayout) -> TrackLinger? {
+        guard !layout.still, let d = track.departing.last else { return nil }
+        let room = layout.buoyX.map { max(0, layout.xDock - ($0 + TrackConstants.passGap)) } ?? TrackPlayful.lingerDrift
+        let drift = min(TrackPlayful.lingerDrift, room)
+        if layout.boats.contains(where: { $0.drawn && $0.x > layout.xDock - drift - TrackConstants.overlap }) { return nil }
+        return TrackLinger(
+            sailingId: d.sailingId, departedAt: d.departedAt, lingerUntil: d.lingerUntil, from: layout.xDock, maxDrift: drift,
+            standing: false, appear: Tween(1), gone: nil)
+    }
+
+    /// Brings the lingering boat on, keeps it, or takes it off. It appears with
+    /// the turn (0.6 s) only at its departure; found later (back from the
+    /// background, a route flip) it fades in where the clock puts it. Its end
+    /// needs no transition: by `lingerUntil` the clock has faded it out.
+    mutating func applyLinger(_ want: TrackLinger?, reduced: Bool, _ c: Change) {
+        for i in lingers.indices where lingers[i].gone == nil && lingers[i].sailingId != want?.sailingId {
+            let over = c.now >= lingers[i].lingerUntil
+            let d = c.full ? (over ? 0 : 0.2) : c.fade
+            lingers[i].gone = c.t.addingTimeInterval(d)
+            if d > 0 { lingers[i].appear.move(to: 0, at: c.t, duration: d, curve: .easeInOut) } else { lingers[i].appear.set(0) }
+        }
+        guard var l = want else { return }
+        l.standing = reduced
+        if let i = lingers.firstIndex(where: { $0.gone == nil && $0.sailingId == l.sailingId }) {
+            l.appear = lingers[i].appear
+            l.pullUntil = reduced ? nil : lingers[i].pullUntil
+            lingers[i] = l
+            return
+        }
+        if c.launching {
+            l.appear.set(0)
+            l.appear.move(to: 1, at: c.t, duration: 0.4, curve: .easeOut, delay: 0.3)
+        } else if c.full {
+            let turning = !c.swapAll && !c.backward && c.now.timeIntervalSince(l.departedAt) <= Self.sailOffWindow
+            l.appear.set(0)
+            l.appear.move(to: 1, at: c.t, duration: turning ? TrackPlayful.lingerTurn : 0.2, curve: .easeInOut)
+        } else if c.fade > 0 {
+            l.appear.set(0)
+            l.appear.move(to: 1, at: c.t, duration: c.fade, curve: .easeInOut)
+        }
+        // The injected clock places it; these are only the frames its first seconds need.
+        let pulling = TrackPlayful.lingerDriftSeconds - c.now.timeIntervalSince(l.departedAt)
+        if !reduced, c.full, pulling > 0 { l.pullUntil = c.t.addingTimeInterval(pulling) }
+        lingers.append(l)
+    }
+
+    /// True while a lingering boat is drifting or fading on the injected
+    /// clock, so the foot keeps drawing frames for it.
+    public func isLingering(now: Date) -> Bool {
+        lingers.contains { !$0.standing && $0.gone == nil && now < $0.lingerUntil }
+    }
+
+    /// A tap at `p` (the foot's points: y 0 is the top of the wave box) at
+    /// frame time `t` (spec §17.1). Returns what it landed on: a drawn boat of
+    /// `track.boats` or the buoy, within a 44 pt square centered on the glyph,
+    /// the nearer center where two overlap. Never the pier, the lingering
+    /// boat, the resting boat, a glyph on its way out, or anything while the
+    /// foot rests or is frozen. With full motion the target wobbles for 2 s (a
+    /// repeat tap restarts it); under Reduce Motion it is returned, for the
+    /// haptic and the splash, and nothing moves.
+    public mutating func tap(at p: CGPoint, at t: Date, ambient: AmbientWave, style: TrackMotionStyle) -> TrackTapTarget? {
+        guard isTrack, style != .snap else { return nil }
+        let f = frame(at: t, ambient: ambient, pixel: 0)
+        let half = TrackPlayful.tapTarget / 2
+        var best: (target: TrackTapTarget, distance: Double)?
+        func offer(_ target: TrackTapTarget, x: Double, y: Double) {
+            guard abs(p.x - x) <= half, abs(p.y - y) <= half else { return }
+            let d = hypot(p.x - x, p.y - y)
+            if d < (best?.distance ?? .infinity) { best = (target, d) }
+        }
+        for b in f.boats {
+            guard let g = glyphs.first(where: { $0.id == b.id }), g.gone == nil, g.role != nil, let id = g.sailingId else { continue }
+            // The mark's 40 × 20 box, by its middle.
+            offer(.boat(id), x: b.x, y: b.top + 10)
+        }
+        if buoys.last?.gone == nil, let b = f.buoys.last { offer(.buoy, x: b.x, y: b.y - TrackPlayful.buoyCenter) }
+        guard let target = best?.target else { return nil }
+        if style.isFull { wobble(target, at: t) }
+        return target
+    }
+
+    /// Starts the target's wobble at `t`, or restarts it from its current pose.
+    mutating func wobble(_ target: TrackTapTarget, at t: Date) {
+        func tapped(_ w: TapWobble?) -> TapWobble {
+            guard var w else { return TapWobble(at: t) }
+            w.tap(at: t)
+            return w
+        }
+        switch target {
+        case .boat(let id):
+            guard let i = glyphs.firstIndex(where: { $0.sailingId == id && $0.gone == nil }) else { return }
+            glyphs[i].wobble = tapped(glyphs[i].wobble)
+        case .buoy:
+            guard let i = buoys.lastIndex(where: { $0.gone == nil }) else { return }
+            buoys[i].wobble = tapped(buoys[i].wobble)
+        }
     }
 }

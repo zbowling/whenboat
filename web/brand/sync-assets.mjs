@@ -345,6 +345,9 @@ copy(join(horn, "horn.caf"), join(root, "apple", "WhenBoat", "Resources", "horn.
 copy(join(horn, "horn.wav"), join(res, "raw", "whenboat_horn.wav"));
 copy(join(horn, "horn.m4a"), join(pub, "sounds", "horn.m4a"));
 copy(join(horn, "horn.wav"), join(pub, "sounds", "horn.wav"));
+// The tap splash (motion spec §17.1): original, synthesized by brand/splash/synth.py.
+copy(join(brand, "splash", "splash.caf"), join(root, "apple", "WhenBoat", "Resources", "splash.caf"));
+copy(join(brand, "splash", "splash.wav"), join(res, "raw", "whenboat_splash.wav"));
 
 console.log("icons, mark and sounds synced to apple/, android/, web/public/ from web/brand/whenboat-wake.svg");
 console.log("Woodstock icons synced to apple/Woodstock/, android/app/src/woodstock/, android/store/woodstock/ from web/brand/woodstock-harbor.svg");

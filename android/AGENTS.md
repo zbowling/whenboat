@@ -67,7 +67,10 @@ snapshot, API and shared code paths.
   `ui/TrackModel.kt` (pure: `TrackUi`, the wave, `footTarget`,
   `ambientRuns`), `ui/TrackFoot.kt` (the Canvas, the per-boat `Animatable`s,
   the ambient loop), `ui/TrackMotion.kt` (`TrackMotion`, Battery Saver and
-  Remove animations watched). `../docs/platforms/android.md`, "The track".
+  Remove animations watched), and the playful touches of spec §17:
+  `ui/TrackPlayful.kt` (pure: the tap's `Wobble`, `tapped`, `splashAllowed`,
+  `FootLinger`, `lingerPose`) and `ui/Splash.kt` (`SplashGate`,
+  `SplashPlayer`). `../docs/platforms/android.md`, "The track".
 
 ## Commands (from `android/`)
 ```bash
@@ -89,7 +92,8 @@ adb shell cmd statusbar add-tile com.whenboat.app/dev.whenboat.app.tile.LeaveTil
 adb shell cmd shortcut get-shortcuts --flags 15 com.whenboat.app
 ```
 Demo extras (debug only): `whenboat.demo` true/false, `whenboat.fixedNow`
-(RFC 3339), `whenboat.demo.cancel=T1720` (synthetic realtime cancellation),
+(RFC 3339), `whenboat.startNow` (RFC 3339: the clock starts there and runs,
+to watch a departure), `whenboat.demo.cancel=T1720` (synthetic realtime cancellation),
 `whenboat.demo.location=37795500,-122418700,10` (the injected fix, `Demo
 location`; the switch and the grant still apply).
 Live Updates (promoted countdown, status-bar chip) need an API 36.1 image;
@@ -108,6 +112,22 @@ advisory banner").
   The foot is decorative (no text in the merged tree, never progress
   semantics); the panel says `track.panelSpoken`. Widgets, tile, countdown
   and notifications stay static with `answer.spoken`.
+- Playful touches (spec §17) are easter eggs and change nothing the track
+  says. A tap moves only the tapped glyph's bob and tilt for 2 s, never its
+  x, and adds no semantics: no click action, focus or label in the foot.
+  Under Remove animations there is no wobble (the haptic and the splash still
+  answer). The splash goes through `SplashGate` only (`Default sound` not
+  `Quiet alert`, ringer normal, no Do Not Disturb, 1 s apart, 3 s after a
+  leave alert); no new setting. The boat that left (`FootTarget.linger`, the
+  engine's `track.departing`) is a mirrored outline with no label, drawn
+  behind every boat, placed by `lingerPose` from the clock provider, never
+  tappable, never solid or yellow, and never changes a boat, the buoy, the
+  label or the answer: a departed boat must not look catchable (never
+  above `LINGER_OPACITY`, clear of the pier within 2 to 4 s, and nothing in
+  `FootTarget.departing` sails off: `leaving`). The splash has been heard
+  by nobody: don't ship it unheard.
+  `res/raw/whenboat_splash.wav` is `web/brand/splash/splash.wav` (`make
+  assets`; `TrackPlayfulTest` compares the bytes).
 - Every rider-facing answer/notification string comes from `:core`; don't
   rephrase in UI. Engine changes must keep all fixtures green in h12 and h24.
 - WhenBoat (the `whenboat` flavor) is unchanged by Woodstock: its tests and
