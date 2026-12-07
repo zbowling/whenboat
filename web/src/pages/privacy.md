@@ -65,7 +65,7 @@ The web board and the apps download from the WhenBoat API (`api.whenboat.com`), 
 
 The apps also refresh this data in the background so the answer is current when you look: on iPhone, iPad and Apple Watch the system decides when, typically a few times a day; on Android the system schedules it a few times a day. These background requests are the same as the ones above.
 
-These requests are the same for everyone. They contain no account, no identifiers and nothing from your settings. As with any internet request, Cloudflare processes ordinary request metadata to deliver the response: your IP address, the time, the address requested, and your browser or app's user agent. Request logging (Cloudflare Workers Logs) is turned off by default in WhenBoat's production configuration. **[OWNER: if you enable Workers Logs, say so here and state the retention period.]**
+These requests are the same for everyone. They contain no account, no identifiers and nothing from your settings. As with any internet request, Cloudflare processes ordinary request metadata to deliver the response: your IP address, the time, the address requested, and your browser or app's user agent. Request logging (Cloudflare Workers Logs) is turned off in WhenBoat's production configuration. If that changes, this page will say so first, with how long the logs are kept.
 
 The website and the web board are also served by Cloudflare, with the same kind of request metadata. If nothing saved in your browser covers today and the WhenBoat API can't be reached (or hasn't answered within two seconds), the board downloads the timetable built into it (`/data/sfbay-snapshot.deflate`) from whenboat.app itself. It is the same file for everyone, and it is read in your browser without being saved. The WhenBoat home page (whenboat.com) downloads the same timetable file from whenboat.com itself (`/data/sfbay-snapshot.deflate`) each time you open it, for the small working clock at the top of the page. It is read in your browser and not saved by WhenBoat, though your browser may keep it in its ordinary cache for up to a day.
 
@@ -86,16 +86,16 @@ A future version may offer anonymous route counts as an option. It would be off 
 
 WhenBoat is a general-audience transit tool and is not directed at children under 13. It has no accounts and collects no personal information from anyone beyond what is described above.
 
-## Your choices and deletion
+## Your choices and rights
 
 - **Apps**: Settings → Reset removes your commutes, preferences, reminders, cached timetables and service notices. Deleting the app removes them too.
 - **Website**: Settings → "Reset WhenBoat on this device", or clear this site's data in your browser.
 
-[OWNER: if the EU/UK GDPR or US state privacy laws apply to you as publisher, add the legal bases (for example, legitimate interests for service delivery), the controller's details, international transfer safeguards for Cloudflare, and how to contact a supervisory authority.]
+WhenBoat has no accounts and keeps no profile of you on a server. Your settings, commutes and reminders are kept on your device, and in your own device backups if you use them ([Backups](#backups)). The steps above delete them from the device, and so does deleting the app. If you turn on **Estimate from my location**, your position is used only on your device and is never saved or sent. For any question or request about your privacy, email [hello@whenboat.com](mailto:hello@whenboat.com).
 
 ## Changes to this policy
 
-If this policy changes, we will update the "Last updated" date above and describe significant changes on this page. WhenBoat will not start sending anything this page doesn't describe, such as the optional route counts above, until this page has been updated to describe it.
+If this policy changes, we will update the "Last updated" date above and describe significant changes on this page. WhenBoat will not start sending anything this page doesn't describe, such as the route counts a future version may offer, until this page has been updated to describe it.
 
 ## Contact
 

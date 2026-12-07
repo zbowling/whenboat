@@ -25,10 +25,9 @@ production also need the owner's Cloudflare login.
   the box's ZIP code if it differs from what the post office uses. Governing
   law is set: California, with Alameda County courts, subject to mandatory
   consumer law where the rider lives (owner, 2026-12-06, on `/terms`). Every
-  legal page reads "Last updated: December 6, 2026". Still open: the GDPR /
-  US state-law paragraph (`/privacy`), the logo line and the license
-  confirmations (`/licenses`, `/terms`), and a legal review. Both sites were redeployed with these values on
-  2026-12-06.
+  legal page reads "Last updated: December 6, 2026". Both sites were
+  redeployed with these values on 2026-12-06. Still open: a legal review
+  (below).
 - [x] **Support email address:** `hello@whenboat.com` (owner, 2026-12-06),
   filled in on `/privacy`, `/terms` and `/support`. The apps link to
   `whenboat.com/support`.
@@ -36,23 +35,39 @@ production also need the owner's Cloudflare login.
   the whenboat.com zone (enabled 2026-12-06 on your go-ahead): one literal
   rule forwards `hello@` to your verified personal inbox, and the catch-all
   drops. Cloudflare added the MX and SPF records.
-- [ ] **Fill every `[OWNER: …]` placeholder** in the legal and support
-  pages (they ship to riders as written):
-  - `web/src/pages/privacy.md`: legal name, postal address, the GDPR / US state-law paragraph, the Workers Logs sentence,
-    the publication date
-  - `web/src/pages/terms.md`: legal name, governing law and jurisdiction,
-    the data-license confirmation, 511 authorization, the
-    publication date
-  - `web/src/pages/licenses.md`: the SF Bay Ferry license, the Pixabay
-    horn license, ownership of (or the license for) the logo, the
-    publication date
-  - `web/src/pages/support.md`: publication date
-  - `web/src/pages/apps.astro`: the store URLs (in
-    `web/src/data/store-links.json`)
-  - `web/src/layouts/Legal.astro` and `web/site/layouts/Legal.astro`: the
-    "Last updated" date
-- [ ] **Effective dates** for the privacy and terms pages. No date is
-  invented in the drafts.
+- [x] **No draft markers on the public pages** (2026-12-06, on the
+  owner's "this page still says draft"). The "Draft — requires owner
+  review" note and every visible `[OWNER: …]` placeholder are gone from
+  `/privacy`, `/terms`, `/licenses`, `/support` (both sites) and the
+  board's `/apps`; `site/e2e/pages.spec.ts` and `e2e/a11y.spec.ts` fail if
+  one comes back. Each placeholder became final text that states only what
+  is true today, and the open question behind it is an item here instead:
+  - `/privacy`, "Your choices and rights": a plain paragraph (no account,
+    no server-side profile, settings stay on the device, location never
+    sent, `hello@whenboat.com`) that names no specific law. **Open:**
+    whether the EU/UK GDPR or US state privacy laws apply to you as
+    publisher; if they do, the legal bases, the controller's details,
+    transfer safeguards for Cloudflare and how to reach a supervisory
+    authority still need adding (legal review).
+  - `/privacy`, Workers Logs: "turned off in WhenBoat's production
+    configuration. If that changes, this page will say so first, with how
+    long the logs are kept." **Open:** the [log retention](#policy-decisions)
+    item below.
+  - `/terms` and `/licenses`, the SF Bay Ferry license: "reported by the
+    Mobility Database as licensed under the Open Data Commons Attribution
+    License (ODC-By)". **Open:** the [GTFS license](#data-rights-verify-before-any-public-release)
+    item below.
+  - `/terms`, 511: "Realtime from 511 is not enabled in this release."
+    **Open:** the [511.org realtime](#data-rights-verify-before-any-public-release)
+    item below.
+  - `/licenses`, the horn, the logo and the travel-time method: the
+    Pixabay and logo lines state the source without a bracket. **Open:** the
+    horn, logo and travel-table (ODbL §4.6) items below.
+  - `/apps`: "not yet available on the App Store." (and Google Play).
+    **Open:** set the store URLs in `web/src/data/store-links.json` once
+    the listings are live.
+  - The layouts no longer print a placeholder date: a page shows "Last
+    updated" only when its front matter sets one (`/apps` sets none).
 - [ ] **The legal pages name Woodstock.** `/privacy` says it covers "the
   WhenBoat apps for iPhone, iPad, Mac, Apple Watch and Android", and none
   of the pages mentions Woodstock by WhenBoat, whose settings link to the
@@ -60,7 +75,9 @@ production also need the owner's Cloudflare login.
   listings will too). Add it (iPhone, iPad, Android) to their scope before
   submitting it. It collects and sends the same data, so nothing else on
   them changes ([../privacy/inventory.md](../privacy/inventory.md#woodstock-by-whenboat)).
-- [ ] **Legal review** of every page marked "Draft — requires owner review".
+- [ ] **Legal review** of `/privacy`, `/terms`, `/licenses` and `/support`,
+  including the open questions in the item above. The pages read as final
+  now, so a change after review needs a new "Last updated" date.
 
 ## Data rights (verify before any public release)
 
@@ -101,8 +118,9 @@ production also need the owner's Cloudflare login.
   Also confirm the ODbL reading
   ([../domain/travel-time.md](../domain/travel-time.md) "License and
   attribution"), and publish the build script, GraphHopper configuration
-  and custom models with the method (ODbL §4.6; `/licenses#travel` has an
-  `[OWNER: …]` note for this).
+  and custom models with the method (ODbL §4.6), or confirm that offering
+  the whole table at `/licenses#travel` is enough; open source is
+  undecided.
 - [ ] **Horn sound.** Confirm the Pixabay Content License on the item's page
   (ID 103003) at publication.
 - [ ] **Logo.** Confirm ownership of, or the license for, the mark.
