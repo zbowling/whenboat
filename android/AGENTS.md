@@ -44,7 +44,7 @@ snapshot, API and shared code paths.
   Woodstock's is `ShuttleDemoTimetable`, a synthetic shuttle week);
   `app/src/release/` has no demo.
 - Flavors. `Variant.kt` (main) is what shared code asks
-  (`Variant.current`: link scheme, whether https links are parsed, whether
+  (`Variant.current`: link scheme, whether
   the commute surfaces exist). Each flavor's `variant/VariantUi.kt` has the same
   functions (`VariantMainScreen`, `VariantSettingsScreen`, `variantTimetable`,
   `variantStopLabel`, `variantWidgetUiState`) and `variantRoutes` (the pairs
@@ -57,8 +57,8 @@ snapshot, API and shared code paths.
   `boatEdge`) that default to WhenBoat's colours. Flavor resources
   (`src/woodstock/res`) rename the app, give the widget its always-dark
   `widget_*` colours, and the generated icons (`make assets`, never edit).
-  `src/woodstock/AndroidManifest.xml` removes the whenboat:// and https link
-  filters, the shortcuts, the QS tile and the Live Update permission.
+  `src/woodstock/AndroidManifest.xml` removes the whenboat:// link
+  filter (no flavor claims an https link in v1), the shortcuts, the QS tile and the Live Update permission.
 - Fixtures: `../service/fixtures` (read by relative path; never edit them).
 
 ## Commands (from `android/`)
@@ -262,6 +262,24 @@ advisory banner").
 - Versions: `gradle/libs.versions.toml` (pinned) + `*/gradle.lockfile`.
   compileSdk/targetSdk 36 caps Compose BOM at 2026.06.01 (see catalog note);
   `androidx.appfunctions` needs compileSdk 37 (see docs, follow-up).
+- A full-timetable row is the engine's row words, like a main row
+  (`computeAnswer(dayBoard).rows`: `5:20  leave 5:00 · arrives 5:45`, no day
+  period in any column; TalkBack and the armed reminder keep it). The boat
+  you're on keeps its connection line, and is picked across day boards in
+  the engine's order (`TimetableReviewTest`).
+- Saved terminal ids follow the catalog's `retired[].replacedBy`
+  (`settings/RetiredTerminals.kt`, saved in `AppGraph.afterDataChange`):
+  read a commute's terminals from settings, never from a cached copy.
+- No https app link is claimed or parsed in v1 (no `autoVerify` until a
+  host publishes `assetlinks.json`; `DeepLinkTest`, service `config.test.ts`).
+- Third-party license texts live in `assets/licenses/` and are listed in
+  `LICENSES` (`ui/LicenseEntry.kt`): a new license needs its text there, a
+  row in `../THIRD_PARTY_NOTICES.md` and `/licenses`. Don't add packaging
+  excludes for license files (`LicensesTest`).
+- The widgets' big number keeps `clipChildren="false"` on the two layouts
+  above it and its invisible shadow (room for its tracking on Android
+  10–14; `WidgetNumberClipTest`).
+- `versionName` is the Apple apps' `MARKETING_VERSION` (`LicensesTest`).
 - Settings schema changes: bump `SETTINGS_SCHEMA_VERSION`, add a step in
   `SettingsMigrations`, add a case to `SettingsMigrationTest`.
 

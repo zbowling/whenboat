@@ -173,14 +173,16 @@ data class SavedUi(
 }
 
 /**
- * `whenboat://board?from=…&to=…[&commute=…]`, `whenboat://sailing/{id}`, and the
- * same paths on the verified https host (`/board`, `/sailing/{id}`). App
+ * `whenboat://board?from=…&to=…[&commute=…]` and `whenboat://sailing/{id}`. No
+ * https link is one: v1 claims no web host (docs/platforms/android.md "Deep
+ * links"), and `MainActivity` is exported, so an https address in an explicit
+ * intent, whatever its host, is ignored rather than read as a route. App
  * shortcuts and the Quick Settings tile also send `whenboat://commute/{evening|morning}`
  * and `whenboat://remind[?sailing={id}]` in explicit intents; those hosts are
  * not in the manifest's intent filter, so browsers can't open them.
  * Woodstock uses its own scheme (`woodstock://board…`, `woodstock://sailing/{id}`,
  * [Variant.linkScheme]) in explicit intents only: it claims no scheme or host,
- * so it parses no https link ([Variant.webLinks]) and none of the shortcut and
+ * so it parses none of the shortcut and
  * tile links ([Variant.commuteSurfaces]). Which pairs a parsed link may show is
  * the view model's check ([BrowseRoute.inProduct]), as links come from anywhere.
  */
@@ -220,7 +222,6 @@ sealed interface DeepLink {
             val (target, id) =
                 when (uri.scheme) {
                     Variant.current.linkScheme -> uri.host to segments.firstOrNull()
-                    "https" -> if (Variant.current.webLinks) segments.firstOrNull() to segments.getOrNull(1) else null to null
                     else -> null to null
                 }
             val from = uri.getQueryParameter("from")

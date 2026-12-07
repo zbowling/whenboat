@@ -38,9 +38,8 @@ geometry live in `ui/theme/WhenBoatTheme.kt`. The widget's colour resources
   bundled as one variable font in `res/font/` and used for every role,
   including Material components, with tracking 0 unless a role says otherwise
   (Material's own +0.1–0.5 sp is overridden). Its OFL text ships in the APK at
-  `assets/licenses/arimo-OFL.txt`; the in-app "Open-source licenses" row opens
-  the web licences page, which needs to list Arimo (the shared notices file,
-  not yet updated). The number is 96 sp (84 at ≤ 360 dp), capped at 132 dp; other
+  `assets/licenses/arimo-OFL.txt` and Settings shows it
+  ([Open-source licenses](#open-source-licenses-in-the-app)). The number is 96 sp (84 at ≤ 360 dp), capped at 132 dp; other
   headlines are 40 sp, capped at 64 dp; route labels stop growing at 20 dp; the
   wordmark is a fixed 17 dp. On API 34+ Android's own non-linear font scaling
   already keeps the number near 100 dp at 200 %.
@@ -481,6 +480,38 @@ commute view when it still matches. Android 12+ uses `res/layout/widget_preview.
 `widget_preview_image`. Settings → "Add the widget to your home screen" uses
 `requestPinAppWidget`.
 
+### The big number is never cut
+
+`widget_big` (52 sp, `letterSpacing="-0.035"`, `wrap_content`) is not
+clipped to its own box: the two layouts above it (the padded row and the
+column) have `clipChildren="false"`, and the number has an invisible shadow
+of radius 8. The widget's root still clips to the widget.
+
+- **Why.** By default a view draws nothing outside itself: a parent clips
+  each child to the child's bounds, and `TextView.onDraw` clips the text to
+  its content box (widened only by the shadow radius). Android 15 and later
+  take tracking off the two ends of a line, so the ink fits the measured
+  width there. Android 10 to 14 (minSdk is 29) put half the tracking
+  outside each end: the line starts 0.91 sp left of the view and its last
+  glyph ends that much nearer the right edge, which cut a digit with no
+  side bearing (the left tip of the `4` in `4:05` at the default font
+  size; a trailing `4` and a leading `3` at larger ones).
+  `clipChildren="false"` answers the parents' clip and the shadow answers
+  TextView's. `@color/widget_big_no_shadow` is transparent but not 0,
+  because TextView ignores a shadow whose colour is 0. Making the view
+  `match_parent` (the review's suggestion) would not have helped the left
+  edge, which is where the content box starts either way.
+- **Tests.** `WidgetNumberClipTest`, for the small, medium and picker-preview
+  layouts at font scales 1 and 2, every first and last digit:
+  `…DrawsItsWholeNumber` renders the view as this platform lays it out
+  (Robolectric's native text is the API 35+ behaviour) against the uncut
+  text, and `…KeepsItsWholeNumberOnAndroid10To14` draws the same laid-out
+  text moved half a tracking step each way through the clip the view tree
+  really has (TextView's own, then every view whose parent clips its
+  children, up to the widget's root). **Not run on a device:** no API 29–34 system image is
+  installed here, so the Android 10–14 half is a model of that layout, not
+  a recording of it. The widget goldens (API 36) are unchanged.
+
 ## Shortcuts, Quick Settings tile and live countdown
 
 The Android extras from [`surfaces.md`](../design/surfaces.md). None of them
@@ -710,20 +741,35 @@ model, adjustment or direction changes).
   At the design-study instant (Mon 16:48) it shows the 4:35 (`departed ·
   arrives 5:00`), as the spec's table B0 does, so the main goldens gained
   that row. The full timetable shows the same boat first in its date's
-  section (`4:35 PM  departed · arrives 5:00`, heard `4:35 PM ferry,
-  departed, arrives at 5:00 PM`, not a button, no connection line), as
-  Apple's and the web's do, and redraws at its arrival; other departed
-  boats are still dropped.
+  section (`4:35  departed · arrives 5:00`, heard `4:35 PM ferry,
+  departed, arrives at 5:00 PM`, not a button), as Apple's and the web's
+  do, and redraws at its arrival; other departed boats are still dropped.
+  It keeps its connection line (connections.md, "Departed rows": which
+  ferry a shuttle meets is a timetable fact, wanted most by the rider who
+  just boarded it), heard after the arrival. When two day boards each have
+  a boat on the water (a past-midnight trip on yesterday's service date),
+  the timetable picks between them in the engine's own order (effective
+  departure, scheduled departure, id), so it is always the main screen's
+  boat (`TimetableReviewTest`).
 - **Not here:** the answer panel, the spoken answer, widgets, the tile, the
   live countdown, notifications, the reminder sheet, and Woodstock.
   Woodstock leaves arrivals and the departed row out by layout
   (`Variant.arrivals` = false → `UiInputs.arrivals`), on its rows and its
   timetable; its goldens are unchanged.
-- **Timetable times.** The timetable's leave times carry the day period
-  (`leave 5:00 PM`) but the engine's row-style arrival doesn't
-  (`arrives 5:45`); rendered verbatim, so a row reads `leave 11:50 AM ·
-  arrives 12:15`. A day-period form for the timetable's lines is not in the
-  spec; left for the owner rather than rephrased here.
+- **Timetable times.** A timetable row is the engine's row words, verbatim,
+  like a main row: `:core computeAnswer(dayBoard, …).rows` gives each
+  sailing still in port its status (`leave 11:50`, `past leave time`,
+  `cancelled`, …) and arrival (`arrives 12:15`), and the departure is
+  `clockTime`. So every shown time on a row has no day period (`11:45
+  leave 11:25 · arrives 12:10`, 24-hour `17:20  leave 17:00 · arrives
+  17:45`), as on Apple and the web; a fresh estimate follows the same way
+  (`leave 5:00 · est. 5:15`). Until the second pre-ship review (2026-12-06)
+  the departure and leave time carried `AM`/`PM` and the arrival didn't, on
+  one line, and `leave 5:00 PM` was words the engine never wrote. What
+  TalkBack hears keeps the day period on every time (`5:20 PM ferry, leave
+  by 5:00 PM, arrives at 5:45 PM`), and so does the armed reminder
+  (`Reminder set · 5:00 PM`, a confirmation). Section headers say the day;
+  a boat past midnight says `tomorrow` under its time.
 - **Not marked:** a later boat that arrives first is shown with both
   arrivals and nothing else (owner question 9, recommended).
 - Tests: `ArrivalsModelTest` (rows and timetable carry the engine's arrival
@@ -877,18 +923,113 @@ cross-midnight or overlapping window can't be stored.
   rotation. Browsing a pair ends when the app goes to the background (not on
   rotation), as on Apple: it reopens on the commute.
 
+## Renamed terminals (`retired[].replacedBy`)
+
+The terminal catalog lists each id the feed no longer uses with the one that
+replaced it (null when the terminal is gone). `settings/RetiredTerminals.kt`
+follows it for everything the rider saved by terminal id: each commute's
+home and work, the browsed pair, and the minutes to a terminal (Woodstock's
+dock times). Until the second pre-ship review (2026-12-06) the list was
+decoded and never used, so a renamed terminal silently dropped the saved
+commute to the browsing defaults (the web already followed it; Apple has the
+same gap, [commute-model.md](../domain/commute-model.md)).
+
+- `resolveRetired(id, retired)` is the web's rule
+  (`web/src/lib/client/route.ts`): at most 4 hops; null when the terminal is
+  gone. `TimetableSnapshot.currentId` applies a rename only when it ends at
+  a terminal the catalog has, so a terminal that is gone, an unknown
+  replacement or a cycle changes nothing and the usual fallback (the default
+  pair, `BROWSING`) still applies: never another dock's times.
+- `AppSettings.following(snapshot)` rewrites the ids. A commute or pair
+  whose two ends would become the same terminal (two docks merged) is left
+  alone. Minutes move to the new id unless the rider already set that one.
+- It is saved, not only read: `AppGraph.afterDataChange` (process start,
+  the bundled install, every sync, the demo switch) runs it on the
+  profile's stored settings before the reminders, widget and heads-up are
+  refreshed, so every surface reads the new ids. A screen already showing
+  when a sync brings the rename redraws from the settings flow.
+  Nothing is written unless a saved id is one the catalog retired, and the
+  write runs on `Dispatchers.Default`: DataStore runs an update in its
+  caller's context, so a caller on a busy main thread would hold every
+  later settings write behind it (`WoodstockSurfacesTest` hung on exactly
+  that while this was being built).
+- Not covered: an id *newer* than the catalog that answers (settings saved
+  after a rename, then an older timetable). The web resolves that through
+  the newest catalog's list (`resolveSaved`); Android holds one catalog at a
+  time and never installs an older one over a newer one, so it keeps the
+  fallback there. Not in the fixtures: no client pins this with a shared
+  case yet (commute-model.md plans `retired-terminal`).
+- Tests: `RetiredTerminalTest` (hops, gone, unknown, cycles, merged ends,
+  minutes, the same object back when nothing changes, and a sync through a
+  real `AppGraph` that rewrites the stored commute).
+
+## Open-source licenses in the app
+
+Settings → `Open-source licenses` (WhenBoat and Woodstock) opens a full-screen
+reader, `LicensesDialog` (`ui/LicenseEntry.kt`), not the website: the Apache
+License 2.0 (AndroidX, Kotlin, kotlinx.coroutines, kotlinx.serialization,
+Okio, Guava ListenableFuture, JetBrains Java Annotations, JSpecify) and the
+SIL Open Font License 1.1 (Arimo, with its copyright line), each with its
+full text read from the APK (`assets/licenses/apache-2.0.txt`,
+`assets/licenses/arimo-OFL.txt`), so it works offline. `Data sources and
+other notices` there opens whenboat.com/licenses for the timetable, the
+travel-time table, the horn and the mark. Both licenses ask that their text
+reach whoever gets the software; before the second pre-ship review
+(2026-12-06) Arimo's text was in the assets with nothing to open it, the
+Apache text wasn't in the APK, and the row only opened the web page.
+
+- `arimo-OFL.txt`'s first line is the font's own copyright record
+  (`Copyright 2020 The Arimo Project Authors`, read from the font's name
+  table by `LicensesTest`); it had said 2026.
+- The build no longer excludes `META-INF/AL2.0` and `LGPL2.1`. That rule
+  (from the Compose project template) stripped nothing here: no library in
+  the app's runtime classpath carries either file (checked by listing the
+  debug APK built without the rule; only JNA, a build tool, has them). The
+  Apache text the app passes on is the asset above.
+- `versionName` is `1.0.0`, the Apple apps' `MARKETING_VERSION`
+  (`apple/project.yml`); `LicensesTest` fails when they differ.
+- On an emulator (API 36, a headless Pixel 7 AVD made for this check, debug
+  build, demo Mon 4:48 PM): Settings → `Open-source licenses` shows the
+  reader ([licenses.png](../screenshots/android/licenses.png)); the
+  timetable reads `5:20  leave 5:00 · arrives 5:45`
+  ([timetable.png](../screenshots/android/timetable.png)); `dumpsys
+  package` says `versionName=1.0.0`; `pm get-app-links com.whenboat.app`
+  lists no domain, `https://whenboat.com/board?…` resolves to Chrome and
+  `whenboat://board?…` to the app.
+- Tests: `LicensesTest` (both texts in the APK in full; everything in
+  `assets/licenses` is shown; Settings shows them without opening a
+  browser; Back closes the reader; no license file excluded; the version),
+  `WoodstockLicensesTest`.
+
 ## Deep links
 
 - `whenboat://board?from=…&to=…[&commute=…]`
 - `whenboat://sailing/{id}`
 - `whenboat://commute/{evening|morning}` and `whenboat://remind[?sailing={id}]`:
   shortcuts and the tile only, in explicit intents (not in the intent filter).
-- `https://whenboat.com/board?…` and `/sailing/{id}` with `autoVerify`. The
-  host comes from `whenboat.webHost` in `gradle.properties`. whenboat.com
-  hosts the site and the legal pages; the web departure board is
-  whenboat.app (`web/src/data/domains.json`), which isn't an app-link host
-  and doesn't redirect to whenboat.com. The owner must publish `https://whenboat.com/.well-known/assetlinks.json` with
-  the release certificate for `com.whenboat.app` for verification.
+- **No https link in v1.** The manifest has no https (App Links) filter and
+  `DeepLink.parse` reads no https address. Until the second pre-ship review
+  (2026-12-06) it claimed `https://whenboat.com/board?…` and `/sailing/{id}`
+  with `autoVerify`: paths no WhenBoat host serves (the board is
+  whenboat.app and writes `/?from=…&to=…`; whenboat.com is the site and the
+  legal pages), with no `/.well-known/assetlinks.json` on either host. So
+  verification failed on every install (`pm get-app-links` state `1024`),
+  and on Android 10 and 11 the unverified filter put WhenBoat in the
+  browser chooser for addresses that are 404 pages. Of the two fixes (point
+  the links at the board host, or drop them until `assetlinks.json`
+  exists), dropping is the safe one: the board host doesn't serve those
+  paths either, the fingerprints for `assetlinks.json` need the Play
+  signing key (an owner input), and
+  [share-links.md](../domain/share-links.md#app-links-recommended), still a
+  draft waiting for the owner, replaces both paths with `/from/…` on
+  whenboat.app. Verified links come back with that work, the file
+  published first. `whenboat.webHost` (`gradle.properties`) is now only the
+  host of the Privacy, Terms, Licenses and Support pages. Tests:
+  `DeepLinkTest.noHttpsLinkIsClaimedOrParsed` (the merged manifest opens
+  for `whenboat://` and for no https address; no source manifest has
+  `autoVerify` or an https scheme) and `service/test/unit/config.test.ts`
+  (an `autoVerify` host must be a WhenBoat web host whose sources hold
+  `.well-known/assetlinks.json`; with none published, none may be claimed).
 - **Woodstock** claims none of these and no scheme or host of its own: its
   notification and widget taps are explicit intents to `MainActivity` with
   `woodstock://sailing/{id}` and `woodstock://board?from=…&to=…`
@@ -1282,7 +1423,7 @@ shared code. The shuttle keeps working in WhenBoat unchanged.
 
 | Where | What |
 |---|---|
-| `app/src/main/.../Variant.kt` | `Variant.current` (from `BuildConfig.FLAVOR`): the app's own link scheme (`whenboat` / `woodstock`), `webLinks` (whether https board and sailing links are parsed: WhenBoat only) and `commuteSurfaces` (commutes, heads-up, shortcuts, tile, live countdown, and so the shortcut and tile links: WhenBoat only). |
+| `app/src/main/.../Variant.kt` | `Variant.current` (from `BuildConfig.FLAVOR`): the app's own link scheme (`whenboat` / `woodstock`), and `commuteSurfaces` (commutes, heads-up, shortcuts, tile, live countdown, and so the shortcut and tile links: WhenBoat only). |
 | `ui/theme/WhenBoatTheme.kt` | Woodstock's four token sets (light, dark, both increased-contrast sets from the study's `:root` blocks and comment) next to WhenBoat's. `Tokens` gained role fields that default to WhenBoat's colours: `lead` (`Leave in`), `dot` (the detail's middle dot), `num` (number, unit and `Leave now`), `sea` (route line, dots, wave, speed dash) with `routeAlpha`/`waveAlpha`, `boat` and `boatEdge`. Woodstock's `blue` is its `ink` (no text accent), so links, the remind action, bells, ⓘ, the filled button and the settings tint are `ink`. |
 | `app/src/{whenboat,woodstock}/kotlin/.../variant/VariantUi.kt` | The bridge: the same five functions in each flavor, plus `variantRoutes` (WhenBoat `null`: every pair; Woodstock the two shuttle directions, `Towards Oakland` first). MainActivity and the widget call them; WhenBoat's call its existing screens with the same arguments. `BrowseRoute.inProduct` and `defaultPair` (`RouteModel.kt`) read `variantRoutes`. |
 | `app/src/woodstock/kotlin/.../woodstock/` | `Shuttle.kt` (directions by terminal id, dock labels, footer, `woodstockUiState`), `WoodstockMainScreen.kt` (masthead, direction switch, route block, then the shared `AnswerPanel`, `Rows`, `Notice`, `AdvisoryBanner`, `EmptyPanel`), `WoodstockSettingsScreen.kt`, `WoodstockWidget.kt`. |
@@ -1365,7 +1506,7 @@ route; the switch stays above it.
 Square`, `Margin`), WhenBoat's leave-alerts block without the heads-up
 toggle, Privacy (the privacy policy; the route-count switch only in a build
 with the route counter, none in v1), About (`Woodstock by WhenBoat
-0.1.0`, the operator attribution followed by `Not affiliated with San
+1.0.0`, the operator attribution followed by `Not affiliated with San
 Francisco Bay Ferry.`, terms, licenses, support), Reset (also forgets the
 direction and dock times). No timing set yet: WhenBoat's browse defaults
 (10 + 5), not the study's 8 + 2.
@@ -1846,6 +1987,10 @@ On a fresh API 36 emulator (own AVD, America/Los_Angeles, Sun 2026-12-06
 | `:app` TestHarnessTest (Robolectric runs on `TestWhenBoatApplication`, so `robolectric.properties` is in place, and its `afterTest` leaves no startup running) | 1 | pass |
 | `:app` ScreenshotTest (Roborazzi + Robolectric native graphics, SDK 36; the widget at 200 % on a Pixel's 2×2 and 4×2 and on a short 4×2, with the fit check; the medium layout fits wherever it is chosen, at four font scales; the advisory banner light, dark and 200 %, its list, the timetable with a banner, a moved-alert notice, rows with another day's boats at 100 % and 200 %) | 34 | pass |
 | `:app` WidgetRouteGapTest (medium widget RemoteViews reapplied onto the same views, as a launcher does: after `Set up your commute` the TO name has no gap under its caption; a route without captions gets 8 dp and loses it with captions) | 2 | pass |
+| `:app` WidgetNumberClipTest (the widgets' tracked number, small, medium and picker preview, every first and last digit at font scales 1 and 2: drawn whole as this platform lays it out, and whole with half the tracking outside each end as Android 10–14 lay it out, through the view tree's real clip) | 6 | pass |
+| `:app` TimetableReviewTest (review 2: timetable rows are the engine's row words with no day period in any column, in h12 and h24, a fresh estimate too; the boat you're on keeps its connection line and the note; a tie across two day boards picks the engine's boat) | 4 | pass |
+| `:app` RetiredTerminalTest (review 2: `retired[].replacedBy` followed for at most 4 hops, only to a terminal the catalog has; the saved commute, browsed pair and minutes follow; merged ends and no rename change nothing; a sync through a real `AppGraph` rewrites the stored commute) | 6 | pass |
+| `:app` LicensesTest (review 2: the Apache 2.0 and OFL texts are in the APK in full and are all of `assets/licenses`; the OFL's copyright line is the font's own; Settings shows both texts without opening a browser and Back closes them; no packaging rule strips a license file; `versionName` is Apple's `MARKETING_VERSION`) | 4 | pass |
 
 `GlanceSurfacesTest` runs on a plain `Application`
 (`@Config(application = Application::class)`). With `WhenBoatApplication`,
@@ -2233,8 +2378,8 @@ Screenshots are in [`docs/screenshots/android/`](../screenshots/android/):
 - The 3-hour start alarm firing on a device (the timing is covered by
   `GlanceSurfacesTest`), and the tile's unlock-then-open path on a locked
   phone.
-- The release build against `https://api.whenboat.com` and App Links on
-  `whenboat.com` (needs the deployed API and `assetlinks.json`). The first
+- The release build against `https://api.whenboat.com` (needs the deployed
+  API). App Links aren't claimed in v1 ([Deep links](#deep-links)). The first
   sync after the bundle installs was checked only against the fake service.
 - Increased contrast and RTL on a device: covered by the Roborazzi goldens
   (high contrast) and by start/end layout code only.

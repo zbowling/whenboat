@@ -125,12 +125,14 @@ boats in that direction, whichever comes.
   ([platforms/apple.md](../platforms/apple.md#owner-inputs)).
   `Base.xcconfig` has `WB_SITE_BASE = https://whenboat.com`, no link-host
   setting, and a stale comment ("whenboat.app redirects to .com").
-- **Android.** The manifest claims `https://${webHost}/board` and
-  `/sailing/` with `autoVerify` (`webHost = whenboat.com`). Those paths
-  don't exist on whenboat.com, and on the emulator `pm get-app-links`
-  reports verification failed (`1024`). `DeepLink.parse`
-  (`ui/Navigation.kt`) expects `board` or `sailing` as the first https path
-  segment, so it doesn't read the board's `/?from&to` links. Woodstock uses
+- **Android.** Until 2026-12-06 the manifest claimed
+  `https://${webHost}/board` and `/sailing/` with `autoVerify` (`webHost =
+  whenboat.com`). Those paths don't exist on whenboat.com, and on the
+  emulator `pm get-app-links` reported verification failed (`1024`). The
+  second pre-ship review removed the claim and the https branch of
+  `DeepLink.parse` (`ui/Navigation.kt`): the app now claims and reads no
+  https link until this page's [App Links](#app-links-recommended) are
+  built, with `assetlinks.json` published first. Woodstock uses
   `woodstock://` in explicit intents only and claims no scheme or host.
   `:core` is pure JVM (`core/build.gradle.kts`): no `android.net.Uri`.
 - **Specs.** [privacy/inventory.md](../privacy/inventory.md) says shared web
