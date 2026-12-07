@@ -247,6 +247,27 @@ redistribution permission:
   South SF, Vallejo/Mare Island) and confirm AISHub contributor density in
   the North Bay.
 
+## Playful touches (easter eggs)
+
+Low priority, added 2026-12-06. The owner wants to "humanize" the app with
+small, optional delights on the track. None of them carries information, so
+none may change what the track says about the timetable.
+
+- **Tap the boat:** it bobs faster for a moment and rocks a little side to
+  side, then settles.
+- **Tap the buoy:** the same, a quick wobble.
+- **A subtle splash sound** on the tap. It should follow the phone's silent
+  switch and the app's sound setting, and stay out of the way of the horn.
+- **A missed boat lingers:** after its departure time the boat turns away
+  from the dock, stays for a minute or three as it heads out, then slowly
+  fades. Today it sails off behind the pier at departure.
+
+To settle when this is picked up: how the linger stays honest (the boat
+has left; nothing may suggest it can still be caught), haptics, Reduce
+Motion (no wobble, no linger animation), VoiceOver and TalkBack (the taps
+are decorative and not announced), and the same behaviour on iPhone, Mac,
+Android and the web board.
+
 ## Languages
 
 Translate both apps (and the web board) into the languages Bay Area riders
