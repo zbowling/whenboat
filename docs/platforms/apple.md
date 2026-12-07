@@ -480,7 +480,16 @@ Activity, controls, App Shortcuts, live boat position.
   - After a request is in, the saved copy is read again
     (`SavedReminders.settle`, in `arm` and in reconcile's resubmit): if
     another writer changed it while the OS was awaited, the saved copy is
-    placed again, or its request withdrawn if it was removed.
+    placed again, or its request withdrawn if it was removed. A saved copy
+    that is due, or due within a second (`settleMargin`), is never placed
+    again: the writer that saved it (a reconcile's fire-now) placed
+    `.after(1)`, and a calendar trigger at an instant already past would
+    replace that and never sound. "Due" is read from the injected clock
+    (`AppConfig.current.clock`) each round, not from the `now` `arm`
+    captured before it asked for permission and awaited the OS (third
+    review 2026-12-06; `aFireNowWhileArmAwaitedTheOSKeepsItsRequest`).
+    **Inferred, not observed on a device:** that a past calendar trigger
+    never sounds.
   **Unverified on device:** two processes' requests reaching the OS in the
   order they were sent, and cross-process `UserDefaults` coherence through
   `cfprefsd`, are assumed, not tested (the tests run both writers in one
@@ -578,7 +587,13 @@ the menu-bar title):
   no reminder, no hint. `ClockState.nextRefresh` wakes at that arrival
   (it is in `Engine.nextTextChange`, so the state adds nothing of its own).
   In the timetable it keeps its connection line and counts for the note
-  (`theBoatYoureOnKeepsItsConnection`; Woodstock shows no departed row).
+  (`theBoatYoureOnKeepsItsConnection`). Woodstock's main screen has no
+  such row (`SailingRowData.departed`), but its `Full timetable` lists it
+  like WhenBoat's (`s.departedRow`), built without an arrival
+  (`SailingRowData.rowModel(arrivals: false)`): `6:10  departed`, then
+  `For the 6:30 ferry to San Francisco`. Third review 2026-12-06: it had
+  none, so the shuttle rider this line is for lost it on boarding
+  (`WoodstockFlowTests.testTheBoatYouAreOnKeepsItsLineInTheFullTimetable`).
 - **An armed row** says when its alert sounds, `Reminder set for 4:50 PM`
   (`SailingRowData.armedAt`, from `AppModel.armedAlerts`), which is the
   leave-by only when the reminder was armed with the plan's minutes.
@@ -827,6 +842,12 @@ usual parking), and `Travel time` shows and steps the travel alone
 (`travelMinutes`, `settingTravelMinutes`), so lowering it never eats into
 the parking. Before, the editor hid the parking for good once added
 (review 2026-12-06 b, finding 2; `parkingKeptApartCanBeChangedAndCleared`).
+Switching to another way of getting there and back keeps the parking with
+its minutes (a mis-tap), unless the rider changes the minutes while it is
+not a drive: those are then the whole minutes and the kept parking is
+dropped, so Drive 12 + 20 → Walk → 10 → Drive reads `Drive 10 min`, never
+`Drive 0 min + 10 min parking` (third review 2026-12-06). Model-level
+test only; the editor was not driven in a simulator for this.
 
 **A renamed terminal.** Saved terminal ids are read through the catalog's
 `retired[].replacedBy` (`TerminalCatalog.resolved`, at most 4 hops;
@@ -838,10 +859,29 @@ parity with the web's `resolveSaved`; `RenamedTerminalTests`). It is
 read-time only: settings are rewritten only when the rider saves the
 commute in the editor, so a watch or widget on an older timetable keeps
 the id it knows. Not built: the web's reverse lookup for an id newer than
-the active catalog (after Reset reinstalls an older bundled timetable),
-and armed reminders, which keep the terminal ids they were armed with.
+the active catalog (after Reset reinstalls an older bundled timetable).
 There is no shared fixture for this yet; the Swift tests follow the web's
 `resolveRetired` cases.
+
+Armed reminders follow too (third review 2026-12-06, as the web's
+`followTerminals`). One armed before a rename keeps the retired ids, so
+its board lookup found nothing: reconcile and delivery could only "keep",
+the row under the new id had no bell, and arming from that row made a
+second OS request for the same boat. Reconcile and delivery now read the
+reminder's terminals through the catalog (`ArmedReminder.following`), build
+the board for the pair as named now, and re-key the reminder to the
+sailing found there: its id, the key under the new origin id, and the new
+terminals (`ReminderPlanner.reconcile(_:following:…)`, `ReminderRekey.from`
+/ `.to`). The scheduler then moves the saved reminder and its OS request
+exactly as for a renamed trip (same alert, same instant, old request
+withdrawn once the new one is in). A tapped alert that still carries old
+ids is followed in `AppModel.show(from:to:)`, so it opens the commute's
+own direction, not a transient browse. A terminal gone for good is left
+as saved. Kit tests: `RenamedTerminalTests` (`anArmedReminderFollowsTheRename`,
+`aFollowedReminderWhoseBoatIsGoneIsRemoved`, the intents' plan and the
+heads-up commute). **Not run in a simulator:** the OS request moving to the
+new key after a real catalog change; the scheduler path is the renamed-trip
+one, which `ReminderAcceptanceTests.testRenamedTripThenLateDelivery` covers.
 
 ## Design notes
 
@@ -1283,17 +1323,23 @@ the bundle prefix (`WB_BUNDLE_PREFIX = com.whenboat`) and the origins:
   redirect.
 - `WB_API_BASE = https://api.whenboat.com` for Release, and
   `WB_API_BASE[config=Debug] = http://localhost:8787` so Debug builds talk
-  to the local Worker. App Transport Security's `NSAllowsLocalNetworking`
-  is Debug only: `WB_ALLOW_LOCAL_NETWORKING` is `NO`, and `YES` for
-  `[config=Debug]`, and the three Info.plists (WhenBoat, the watch app,
-  Woodstock) carry `$(WB_ALLOW_LOCAL_NETWORKING)` (review 2026-12-06 b;
-  `ProjectConfigTests`). The built Info.plist holds it as a string (`YES`
-  or `NO`), not a boolean. Checked 2026-12-06 in the iOS 27.2 simulator: a
-  Debug build still fetches from `http://localhost` (it did with the
-  setting forced to `NO` as well, so the simulator doesn't need the key for
-  `localhost`). **Unverified:** that ATS honours the string `YES` for a
-  Debug build pointed at another local host (`Config/Local.xcconfig`, a
-  `.local` name on a device); if it doesn't, that build needs a boolean.
+  to the local Worker. No Info.plist carries an App Transport Security
+  exception. `NSAllowsLocalNetworking` was `true` everywhere, then a build
+  setting (`YES` for Debug, `NO` otherwise), which reaches the built
+  Info.plist as a string, and ATS doesn't read the string `NO` as false.
+  Measured on macOS 27.2 with a minimal app fetching plain http from
+  `localhost` and a `.local` host: `<false/>` blocks both (-1022);
+  `<string>NO</string>`, `<string>YES</string>`, `<true/>` and no key at
+  all load both, and public http stays blocked in every case (third review
+  2026-12-06). So the key did nothing in either configuration and is gone
+  (`ProjectConfigTests.noTransportSecurityException`). The iOS 27.2
+  simulator fetched from `http://localhost` with the setting forced to `NO`
+  (checked 2026-12-06), which by the measurement above is the same as no
+  key. **Unverified:** a Debug build on a physical device, or the watch
+  simulator, reaching a plain-http host on the local network
+  (`Config/Local.xcconfig`); if one can't, add a real boolean for Debug
+  only (a per-configuration plist or a build phase), never a build-setting
+  string.
 
 Override locally in `Config/Local.xcconfig` (gitignored). See
 [../release/checklist.md](../release/checklist.md).

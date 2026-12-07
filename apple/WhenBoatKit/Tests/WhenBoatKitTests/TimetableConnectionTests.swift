@@ -165,6 +165,25 @@ struct TimetableConnectionTests {
         ).spokenLabel
         #expect(heard.contains(", departed, arrives at "))
         #expect(heard.hasSuffix(". \(try #require(line.spoken))"))
+
+        // Third review 2026-12-06: Woodstock, the app this rider is using, had no departed row
+        // at all, so the boat and its line left the list the moment it sailed. Its timetable
+        // lists the row too, built as Woodstock builds every row: no arrival, shown or heard.
+        let woodstock = departed.rowModel(day: nil, connection: line, arrivals: false)
+        #expect(woodstock.statusText == "departed" && woodstock.arrival == nil && woodstock.spokenArrival == nil)
+        #expect(woodstock.connection == line.label)
+        #expect(woodstock.spokenLabel == "\(departed.spokenDeparture) ferry, departed. \(try #require(line.spoken))")
+        #expect(!woodstock.spokenLabel.contains("arrives"))
+        // WhenBoat's row is the same with its arrival.
+        let whenboat = departed.rowModel(day: nil, connection: line, arrivals: true)
+        #expect(whenboat.arrival == departed.arrival && whenboat.spokenLabel == heard)
+        // The timetable asks the state, not the gate the main screen's rows use
+        // (`SailingRowData.departed`, nil in Woodstock); the main screen keeps its gate.
+        #expect(view.contains("let departed = s.departedRow(now: model.now)"))
+        #expect(!view.contains("SailingRowData.departed("))
+        let clock = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Views/ClockScreen.swift"))
+        #expect(clock.contains("if let d = SailingRowData.departed(s, now: model.now)"))
+        #expect(clock.contains("rowModel(day: day, connection: connection, arrivals: arrivals && Self.showsArrivals)"))
     }
 
     /// The rules are San Francisco Bay's (their terminal ids are that

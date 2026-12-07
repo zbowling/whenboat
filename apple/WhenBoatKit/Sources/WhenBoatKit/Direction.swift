@@ -79,8 +79,20 @@ public struct CommuteWindow: Codable, Hashable, Sendable {
     /// parking stays on top of it, so stepping the travel time down never
     /// eats into the parking (it used to leave `Drive 0 min + 15 min
     /// parking`; review 2026-12-06 b, finding 2).
+    ///
+    /// Any other way of getting there has no parking in its minutes. One
+    /// kept from a drive (`changingMode` keeps it for a mis-tap) stops
+    /// applying once the rider changes the minutes there: they are the
+    /// rider's whole minutes now, and switching back to Drive with the old
+    /// parking still attached gave `Drive 0 min + 10 min parking` (12 + 20,
+    /// Walk, down to 10, Drive; third review 2026-12-06).
     public func settingTravelMinutes(_ minutes: Int) -> Self {
         var w = self
+        if mode != .drive {
+            w.accessMinutes = max(0, minutes)
+            if w.accessMinutes != accessMinutes { w.parkingMinutes = nil }
+            return w
+        }
         let parking = driveParkingMinutes
         w.accessMinutes = max(0, minutes) + (parking ?? 0)
         if let parking { w.parkingMinutes = parking }

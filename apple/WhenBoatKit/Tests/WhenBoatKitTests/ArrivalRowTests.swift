@@ -72,7 +72,8 @@ struct ArrivalRowTests {
         #expect(state.rows(limit: 1, armed: [first.reminderKey], now: now)[0].armedAt == "5:00 PM")
         // The app's rows read the alert's time.
         let clock = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Views/ClockScreen.swift"))
-        #expect(clock.contains("armedAt: armed ? armedAt ?? spokenLeaveBy : nil"))
+        let built = HereSourceChecks.code(try HereSourceChecks.read("WhenBoatKit/Sources/WhenBoatUI/Rows.swift"))
+        #expect(built.contains("armedAt: armed ? armedAt ?? spokenLeaveBy : nil"))
         #expect(clock.contains("alerts: model.armedAlerts"))
         #expect(
             HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Views/TimetableView.swift")).contains("alerts: model.armedAlerts"))
@@ -143,8 +144,10 @@ struct ArrivalRowTests {
         #expect(mentioning == ["WhenBoat/Views/ClockScreen.swift", "WhenBoat/Views/TimetableView.swift"])
         let clock = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Views/ClockScreen.swift"))
         #expect(clock.contains("#if WOODSTOCK\n    static let showsArrivals = false"), "Woodstock's rows leave arrivals out")
-        #expect(clock.contains("let arrivals = arrivals && Self.showsArrivals"))
-        #expect(clock.contains("arrival: arrivals ? arrival : nil"))
+        #expect(clock.contains("arrivals: arrivals && Self.showsArrivals"))
+        let rows = HereSourceChecks.code(try HereSourceChecks.read("WhenBoatKit/Sources/WhenBoatUI/Rows.swift"))
+        #expect(rows.contains("arrival: arrivals ? arrival : nil"))
+        #expect(rows.contains("spokenArrival: arrivals ? spokenArrival : nil"))
         // The Siri/Shortcuts snippet is a glanceable surface: its rows leave arrivals out.
         let snippet = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Intents/Snippets.swift"))
         #expect(snippet.contains("SailingRow($0.model(arrivals: false))"))

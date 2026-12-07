@@ -139,7 +139,7 @@ public struct SavedReminders: Sendable {
     /// save back (`restore`), so the alert that was armed stays armed and
     /// pending (finding 6).
     public func arm(
-        _ r: ArmedReminder, in queue: any AlertQueue, now: Date, isolation: isolated (any Actor)? = #isolation
+        _ r: ArmedReminder, in queue: any AlertQueue, clock: WBClock, isolation: isolated (any Actor)? = #isolation
     ) async -> String? {
         let previous = put(r)
         if let failure = await ReminderQueue.schedule(r, trigger: .at(r.fireAt, zone: r.timeZone), in: queue) {
@@ -147,7 +147,7 @@ public struct SavedReminders: Sendable {
             return failure
         }
         await settle(
-            r, now: now, withdraw: { queue.remove($0) },
+            r, clock: clock, withdraw: { queue.remove($0) },
             place: { s in _ = await ReminderQueue.schedule(s, trigger: .at(s.fireAt, zone: s.timeZone), in: queue) })
         return nil
     }
@@ -185,31 +185,47 @@ public struct SavedReminders: Sendable {
     /// while `place` awaited the OS may have had its request replaced by this
     /// one (point 3).
     public func resubmit(
-        _ merge: ReconcileMerge, now: Date, isolation: isolated (any Actor)? = #isolation,
+        _ merge: ReconcileMerge, clock: WBClock, isolation: isolated (any Actor)? = #isolation,
         withdraw: ([String]) -> Void = { _ in }, place: (ArmedReminder) async -> Void
     ) async {
         for r in merge.resubmit {
             let saved = lock.run {
                 changedKeys(since: merge.mergedAt).contains(r.key) ? nil : readArmed().first { $0.key == r.key }
             }
-            guard let saved, saved.fireAt > now else { continue }
+            guard let saved, saved.fireAt > clock.now() else { continue }
             await place(saved)
-            await settle(saved, now: now, withdraw: withdraw, place: place)
+            await settle(saved, clock: clock, withdraw: withdraw, place: place)
         }
     }
 
     /// How many times `settle` follows a reminder that keeps changing.
     static let settleRounds = 4
 
+    /// `settle` places a saved copy again (a calendar trigger at its alert
+    /// time) only when that time is more than this far ahead: a calendar
+    /// trigger is cut to whole seconds, so one at an instant this close may
+    /// already be past when the OS takes it, and would never sound.
+    static let settleMargin: TimeInterval = 1
+
     /// After a request for `placed` reached the OS: the saved copy under its
     /// key is what the OS must hold. Every writer saves before it places, so
     /// if the saved copy is still `placed`, any later change brings its own
     /// request after this one. If it changed while the OS was awaited, that
     /// writer's request may have landed first and been replaced: the saved
-    /// copy is placed again (unless it is already due), or, removed, the
-    /// request is withdrawn under the lock (a re-arm then follows it).
+    /// copy is placed again, or, removed, the request is withdrawn under the
+    /// lock (a re-arm then follows it).
+    ///
+    /// A saved copy that is due, or due within `settleMargin`, is never
+    /// placed again: `place` makes a calendar trigger at its alert time, and
+    /// the writer that saved it placed its own request to sound at once (a
+    /// reconcile's fire-now, `.after(1)`). Replacing that with a calendar
+    /// trigger at an instant already past would leave an alert that never
+    /// sounds. "Due" is judged on the injected `clock`, read each round, not
+    /// on an instant the caller captured before it awaited the OS: a
+    /// fire-now saved seconds after that instant looked ahead of it (third
+    /// review 2026-12-06).
     func settle(
-        _ placed: ArmedReminder, now: Date, isolation: isolated (any Actor)? = #isolation,
+        _ placed: ArmedReminder, clock: WBClock, isolation: isolated (any Actor)? = #isolation,
         withdraw: ([String]) -> Void, place: (ArmedReminder) async -> Void
     ) async {
         var placed = placed
@@ -219,7 +235,7 @@ public struct SavedReminders: Sendable {
                 if saved == nil { withdraw([placed.key]) }
                 return saved
             }
-            guard let saved, saved != placed, saved.fireAt > now else { return }
+            guard let saved, saved != placed, saved.fireAt.timeIntervalSince(clock.now()) > Self.settleMargin else { return }
             await place(saved)
             placed = saved
         }

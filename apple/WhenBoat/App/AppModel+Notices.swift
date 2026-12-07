@@ -22,6 +22,14 @@ extension AppModel {
     /// the rider saves.
     var followedSettings: UserSettings { settings.following(store.terminals) }
 
+    /// A pair as the timetable names it now: a tapped alert armed before a
+    /// terminal was renamed still carries the old ids, which no commute
+    /// direction (read through the same catalog) would match.
+    func followedPair(_ from: String, _ to: String) -> (from: String, to: String) {
+        let asked = UserSettings.Route(from: from, to: to).following(store.terminals)
+        return (asked.from, asked.to)
+    }
+
     var armedKeys: Set<String> { Set(armedReminders.map(\.key)) }
 
     /// When each armed alert sounds, by its key: the rows say `Reminder set

@@ -409,12 +409,12 @@ final class AppModel {
         settings.defaultCommute != nil && (settings.browsing || transientRoute != nil)
     }
 
-    /// Shows a pair without persisting anything: the commute's own direction if
-    /// it is one (with its minutes), otherwise a transient browse.
+    /// Shows a pair (as the timetable names it now) without persisting anything: the
+    /// commute's own direction if it is one (with its minutes), otherwise a transient browse.
     func show(from: String, to: String) {
+        let (from, to) = followedPair(from, to)
         if let s = state, s.from.id == from, s.to.id == to { return }
-        transientRoute = nil
-        transientOverride = nil
+        (transientRoute, transientOverride) = (nil, nil)
         if !settings.browsing, let c = followedSettings.defaultCommute,
             let d = Direction.allCases.first(where: { c.from($0) == from && c.to($0) == to })
         {

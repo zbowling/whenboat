@@ -1032,7 +1032,7 @@ App Store Connect may flag linked location APIs with no purpose string
 | `WBSiteBase` | `$(WB_SITE_BASE)` | The footer's legal links fall back silently |
 | `WBLinkOrigin` | `https://$(WB_LINK_HOST)` (new) | `parseShareLink` and `shareUrl` have no origin |
 | `WBVariant` | `woodstock` (WoodstockClip only) | `fixedPair` is nil and `Theme` shows WhenBoat's palette: Woodstock's clip becomes WhenBoat |
-| `NSAppTransportSecurity.NSAllowsLocalNetworking` | `true` | A Debug clip can't reach `localhost:8787` |
+| `NSAppTransportSecurity` | none, as in the apps (a Debug build reaches `http://localhost:8787` without an exception; `docs/platforms/apple.md`) | |
 | `NSAppClip` | ephemeral notifications `true`, location confirmation `false` | |
 | `CFBundleDisplayName` | `WhenBoat` / `Woodstock` | |
 | `CFBundleShortVersionString`, `CFBundleVersion`, `ITSAppUsesNonExemptEncryption`, `UILaunchScreen`, orientations | as the parent | |
