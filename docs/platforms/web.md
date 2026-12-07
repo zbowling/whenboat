@@ -425,8 +425,9 @@ boarding label's lane.
 
 - **Where the code is.** `src/lib/client/track-motion.ts` is the motion
   model, pure and DOM-free: the apps' `TrackScene` and `AmbientWave` ported
-  (tweens, the minute step, the sail-off, fades in place, the ambient's
-  phase and bob, the lane's line count). Its shared view rules are the
+  (tweens, the minute step, a departure's turn, fades in place, the
+  lingering boat's pose, the ambient's phase and bob, the lane's line
+  count). Its shared view rules are the
   fixtures' `motion` block, checked in `test/track-motion.test.ts`.
   `src/lib/client/track-foot.ts` draws a frame into one inline SVG inside
   `#sea` by setting attributes only (no inline styles: the CSP is `'self'`)
@@ -449,13 +450,29 @@ boarding label's lane.
   answer (same board, plan, fix and instant), adds `track.nextChange` to
   the one render timer, and hands it to the foot. A boat moves only by a
   whole-minute step (a 1.2 s glide, `cubic-bezier(.45, 0, .55, 1)`, on the
-  render where the number changes) or by sailing off at its departure
-  (fading out over its first 12 px past the berth, never behind the pier).
-  Everything else fades in place: a new boat (300 ms), solid to outline
+  render where the number changes). Everything else fades in place: a new boat (300 ms), solid to outline
   (600 ms), a route flip (200 ms), more than one minute at once (200 ms
   cross-fade). First data draws the wave on (700 ms) and fades the boats
   and markers in where they are; a first frame at rest doesn't spend it. A
   new panel width puts everything in its place at once.
+- **The boat that left lingers** (spec §17.2, as on Apple and Android). For
+  the engine's `track.departing` (2 minutes after a departure) the latest
+  departed sailing is drawn behind every boat as a mirrored outline, bow
+  away from the pier, never above 0.55 opacity, with no label and nothing
+  spoken. At the departure the boat cross-fades in place into it over
+  0.6 s; it pulls out toward open water over 4 s (18 px, or less so it
+  stays 27 px clear of the buoy: 13.67 px on a 358 px panel), holds, fades
+  over its last minute and is gone at `lingerUntil`. Its pose is read from
+  `Date.now()` (the page's injected clock), so a page opened mid-window, or
+  a tab that comes back, shows it where the clock puts it with no replay.
+  It isn't drawn when a boat is within 44 px of its way (the departed boat
+  then fades where it is in 0.2 s) or at rest. Nothing in `departing` sails
+  off toward the pier; the old sail-off remains only for a departure the
+  track has no `departing` for. With `prefers-reduced-motion` it stands
+  still at its full drift and is gone at once. Wave motion off stops its
+  bob, never the linger (4 frames a second while it fades). **Not built on
+  the web:** the tap wobble of §17.1 (and the web board never plays the
+  splash).
 - **The label.** `5:20 likely boarding` (the engine's `track.boarding.label`)
   sits under the wave, ending at the docked boat's bow, 12/15 medium `ink2`
   with tabular figures, in rem up to a 22 px cap. Its lane is always
@@ -466,8 +483,8 @@ boarding label's lane.
 - **Ambient.** The wave drifts toward the pier one wavelength a minute and
   each boat bobs ±1.5 px over 6 s, riding the wave. One
   `requestAnimationFrame` loop, at most 15 fps for ambient-only frames and
-  every frame while a step, fade or sail-off runs; no frames at all when
-  nothing moves. It runs only while the track counts down, the shown answer
+  every frame while a step, fade or turn runs (and while a departed boat
+  pulls away); no frames at all when nothing moves. It runs only while the track counts down, the shown answer
   is current (`Date.now()` before the earlier of `nextTextChange` and
   `track.nextChange`, plus 2 s; past that with no new answer the foot rests),
   the tab is visible, the foot itself is on screen
@@ -1068,13 +1085,18 @@ holds all of them:
 ## Tests
 
 - The track: `test/track-motion.test.ts` (the motion model against the
-  fixtures' `motion` rules: the minute step, the switch, the sail-off's
-  12 px fade and 10 s window, the draw-on, a stale answer resting, a new
+  fixtures' `motion` rules: the minute step, the switch, the lingering
+  boat's numbers and poses (`motion.playful`), its turn, its fade when
+  found already out there, Reduce Motion, and no outline beside the next
+  boat in, at rest or for a cancelled sailing, the draw-on, a stale answer resting, a new
   width, the ambient's conditions, phase and settle, the lane's lines) and
   `e2e/track.spec.ts` at the fixed clock (`Leave in 12 min`, `Leave now`
   with the bow at the buoy, the switch and the ten minutes after it with
   the buoy never covered, `5:20 likely boarding` with its hidden sentence,
-  an empty `#live` and axe, the sail-off, a minute step's glide and Reduce
+  an empty `#live` and axe, the boat that left lingering (the turn, the
+  mirrored outline 27 px clear of the buoy, its fade and its end at 5:22;
+  standing still under Reduce Motion; opened mid-window with Wave motion
+  off), a minute step's glide and Reduce
   Motion's jump, the ambient's drift, a dialog, a hidden tab,
   `prefers-reduced-motion` changing while open, the Wave motion switch with
   0 wave redraws when off, `Timetable expired` at rest, the reserved

@@ -3,7 +3,8 @@
 // (apple/WhenBoatKit/Sources/WhenBoatUI/TrackMotion.swift and TrackScene.swift,
 // Android's TrackModel.kt): the engine's `Track` says which sailings are on the
 // track and how many whole minutes each is from the pier; this file turns
-// successive tracks into tweens (a minute step, a sail-off, a fade in place)
+// successive tracks into tweens (a minute step, a departure's turn, a fade in
+// place), draws the boat that left lingering on its way out (spec §17.2),
 // and evaluates them, with the ambient wave and bob, at a frame time. Pure: no
 // DOM, no clock. Frame times are seconds on the page's animation clock and
 // never feed a decision. x belongs to the timetable; y and tilt belong to the
@@ -16,6 +17,8 @@ import {
   type TrackBoat,
   TRACK_DOCK_INSET,
   type TrackMode,
+  TRACK_OVERLAP,
+  TRACK_PASS_GAP,
   type TrackVariant,
   trackLayout,
 } from "../engine/track";
@@ -282,6 +285,81 @@ export const bobScale = (later: number) => 1 - (1 - LATER_MARK_SCALE) * Math.max
 const OFF_STAGE = 24;
 const REST_ID = "rest";
 
+// ─── The lingering departed boat (spec §17.2; fixtures `motion.playful`) ───
+
+/** The departed boat cross-fades into the dimmed, mirrored outline over this long. */
+export const LINGER_TURN_SECONDS = 0.6;
+/** How far out it pulls, toward open water (less when the buoy is nearer). */
+export const LINGER_DRIFT_POINTS = 18;
+/** It has pulled all the way out this long after it left (an ease-out cubic). */
+export const LINGER_DRIFT_SECONDS = 4;
+/** It is never drawn above this: the one dimmed boat, only ever on its way out. */
+export const LINGER_OPACITY = 0.55;
+/** It fades out over its last 60 s and is gone at lingerUntil. */
+export const LINGER_FADE_SECONDS = 60;
+/** A departed boat with no lingering outline drawn for it fades in place over this long. */
+export const LINGER_HIDDEN_FADE_SECONDS = 0.2;
+
+/** 0…1: how much of its drift the boat has made `seconds` after it left. */
+export const lingerOut = (seconds: number) => 1 - (1 - Math.max(0, Math.min(1, seconds / LINGER_DRIFT_SECONDS))) ** 3;
+
+/** The boat that left, as the foot draws it: a sailing in the timetable, never a vessel's position. */
+export interface FootLinger {
+  id: string;
+  /** ms on the injected clock. */
+  departedAt: number;
+  lingerUntil: number;
+  xDock: number;
+  /** How far out it goes: LINGER_DRIFT_POINTS, or less so it is never nearer than TRACK_PASS_GAP to the buoy. */
+  drift: number;
+}
+
+export interface LingerPose {
+  /** Its center: between the berth and `drift` out toward open water, never toward the pier. */
+  x: number;
+  /** LINGER_OPACITY until the last LINGER_FADE_SECONDS, then down to 0 at lingerUntil. */
+  opacity: number;
+  /** 0 → 1 over LINGER_TURN_SECONDS: how far the cross-fade into the mirrored outline has come. */
+  turn: number;
+}
+
+/**
+ * The boat to draw lingering, or null: the latest of the engine's
+ * `departing`, unless a drawn boat (center x in `boats`) is within
+ * TRACK_OVERLAP of anywhere on its way: the lowest priority on the track.
+ */
+export function footLinger(
+  track: Track,
+  boats: readonly number[],
+  buoyX: number | null,
+  xDock: number,
+): FootLinger | null {
+  const last = track.departing.at(-1);
+  if (!last) return null;
+  const room = buoyX === null ? LINGER_DRIFT_POINTS : xDock - (buoyX + TRACK_PASS_GAP);
+  const drift = Math.max(0, Math.min(LINGER_DRIFT_POINTS, room));
+  if (boats.some((x) => x > xDock - drift - TRACK_OVERLAP && x < xDock + TRACK_OVERLAP)) return null;
+  return { id: last.sailingId, departedAt: last.departedAt, lingerUntil: last.lingerUntil, xDock, drift };
+}
+
+/**
+ * Where `l` is at the injected clock's `now`, or null outside its window.
+ * Opened mid-window it is wherever `now` puts it, with no replay. With
+ * motion reduced it stands at its full drift, already turned and dimmed, and
+ * is gone at once at lingerUntil.
+ */
+export function lingerPose(l: FootLinger, now: number, reduce: boolean): LingerPose | null {
+  if (now < l.departedAt || now >= l.lingerUntil) return null;
+  if (reduce) return { x: l.xDock - l.drift, opacity: LINGER_OPACITY, turn: 1 };
+  const gone = (now - l.departedAt) / 1000;
+  const left = (l.lingerUntil - now) / 1000;
+  return {
+    x: l.xDock - l.drift * lingerOut(gone),
+    opacity: LINGER_OPACITY * Math.max(0, Math.min(1, left / LINGER_FADE_SECONDS)),
+    turn: Math.max(0, Math.min(1, gone / LINGER_TURN_SECONDS)),
+  };
+}
+
 /**
  * Whether a boat whose place changed glides there (the 1.2 s minute step):
  * only when its minutes changed by exactly one on an unchanged scale. More
@@ -331,6 +409,15 @@ export interface FrameBoat {
   dashed: boolean;
 }
 
+/** The boat that left, at one frame: a dimmed outline, mirrored so its bow points away from the pier. */
+export interface FrameLinger {
+  id: string;
+  x: number;
+  top: number;
+  tilt: number;
+  opacity: number;
+}
+
 /** What the foot draws at one frame time. */
 export interface TrackFrame {
   width: number;
@@ -339,6 +426,8 @@ export interface TrackFrame {
   reveal: number;
   pier: number;
   buoys: { x: number; y: number; opacity: number }[];
+  /** Drawn behind every boat. */
+  linger: FrameLinger | null;
   boats: FrameBoat[];
 }
 
@@ -363,6 +452,8 @@ interface Change {
   backward: boolean;
   /** The window or the leave mark changed: no boat glides to its remapped place. */
   rescaled: boolean;
+  /** The sailings the timetable still has on their way out (`track.departing`): none of them sails off. */
+  departing: ReadonlySet<string>;
 }
 
 interface Wanted {
@@ -389,6 +480,18 @@ export class TrackScene {
   private lastNow: number | null = null;
   private scale: string | null = null;
   private serial = 0;
+  /** The boat that left, lingering (spec §17.2): where it is and how far it has faded come from the clock. */
+  private linger: FootLinger | null = null;
+  /** Its own fade when the track brings it in or takes it away other than by its clock. */
+  private lingerShown = held(1);
+  /** Whether it is cross-fading in from the boat that just left; false when it was simply found out there. */
+  private lingerTurning = false;
+  /** Set when the track stopped drawing it before its time: removed after this frame time. */
+  private lingerGone: number | null = null;
+  /** Reduce Motion: the lingering boat stands still. */
+  private reduced = false;
+  /** The frame time of the last `apply`, which was `lastNow` on the injected clock. */
+  private lastT = 0;
 
   /**
    * `t` is the frame time the change starts. `launch` draws the wave on and
@@ -421,13 +524,16 @@ export class TrackScene {
         full && !first && (input.routeKey !== this.routeKey || track.mode !== this.mode || still === this.isTrack),
       backward: this.lastNow !== null && input.now < this.lastNow,
       rescaled: this.scale !== null && this.scale !== scale,
+      departing: new Set(still ? [] : track.departing.map((d) => d.sailingId)),
     };
     if (relayout) {
       // A new width: nothing glides or ghosts across the resized panel, and what was in flight ends.
       this.finish();
       this.glyphs = [];
       this.buoys = [];
+      this.linger = null;
     }
+    this.reduced = style === "reduced";
     this.applyPier(still, launch, c);
     this.applyBuoy(buoyX, c);
 
@@ -438,6 +544,18 @@ export class TrackScene {
           const at = layout.boats[i];
           return at?.drawn ? [{ id: boat.sailingId, boat, x: at.x }] : [];
         });
+    // Before the boats: the turn needs the boat it turns from, still drawn here.
+    this.applyLinger(
+      still
+        ? null
+        : footLinger(
+            track,
+            wanted.map((w) => w.x),
+            buoyX,
+            layout.xDock,
+          ),
+      c,
+    );
     for (const w of wanted) {
       const g = this.glyphs.find((x) => x.id === w.id);
       if (g) this.update(g, w, c);
@@ -456,7 +574,55 @@ export class TrackScene {
     this.routeKey = input.routeKey;
     this.width = width;
     this.lastNow = input.now;
+    this.lastT = t;
     this.scale = scale;
+  }
+
+  /**
+   * The lingering boat follows the track: the one that just left turns in
+   * with its clock (no fade of its own); one found already out there (the
+   * page opened mid-window, a tab back, another route) fades in where the
+   * clock puts it; and one the track no longer draws before its time (the
+   * next boat came in beside it, another route, the foot at rest) fades in place.
+   */
+  private applyLinger(next: FootLinger | null, c: Change) {
+    const shown = this.lingerGone === null ? this.linger : null;
+    if (!next) {
+      if (!shown) return;
+      if (!c.full || c.now >= shown.lingerUntil) {
+        this.linger = null;
+        return;
+      }
+      move(this.lingerShown, 0, c.t, LINGER_HIDDEN_FADE_SECONDS, "easeInOut");
+      this.lingerGone = c.t + LINGER_HIDDEN_FADE_SECONDS;
+      return;
+    }
+    const same = shown?.id === next.id;
+    const back = this.linger?.id === next.id && this.lingerGone !== null;
+    if (!same)
+      this.lingerTurning =
+        c.full &&
+        !c.swapAll &&
+        !c.launching &&
+        !c.backward &&
+        c.now - next.departedAt < LINGER_TURN_SECONDS * 1000 &&
+        this.glyphs.some((g) => g.id === next.id && g.gone === null);
+    this.linger = next;
+    this.lingerGone = null;
+    if (!c.full || this.lingerTurning) set(this.lingerShown, 1);
+    else if (c.launching) {
+      set(this.lingerShown, 0);
+      move(this.lingerShown, 1, c.t, 0.4, "easeOut", 0.3);
+    } else if (!same) {
+      // Coming back mid-fade carries on from where it had faded to.
+      if (!back) set(this.lingerShown, 0);
+      move(this.lingerShown, 1, c.t, 0.3, "easeOut");
+    }
+  }
+
+  /** Whether a boat lingers at the injected clock's `now` (ms): the foot keeps drawing frames for it. */
+  lingers(now: number): boolean {
+    return this.linger !== null && !this.reduced && now < this.linger.lingerUntil;
   }
 
   /** The pier and the wave's draw-on: only while the answer counts down. */
@@ -572,12 +738,28 @@ export class TrackScene {
     return g;
   }
 
-  /** A boat no longer listed: it sails off at its departure, or fades where it is. */
+  /**
+   * A boat no longer listed. One that departed and lingers turns: it
+   * cross-fades in place into the mirrored outline (spec §17.2). One the
+   * timetable still has on its way out with no outline drawn for it fades
+   * where it is. Nothing in `track.departing` sails off toward the pier.
+   */
   private leave(g: Glyph, c: Change) {
+    const justNow = c.now >= g.departsAt && c.now - g.departsAt <= SAIL_OFF_WINDOW_SECONDS * 1000;
     if (!c.full) {
       g.gone = c.t;
       set(g.opacity, 0);
-    } else if (!c.swapAll && !c.backward && c.now >= g.departsAt) {
+    } else if (c.swapAll) {
+      move(g.opacity, 0, c.t, 0.2, "easeInOut");
+      g.gone = c.t + 0.2;
+    } else if (!c.backward && justNow && this.lingerGone === null && this.linger?.id === g.id) {
+      // The turn: the outline fades in with the clock over the same 0.6 s.
+      move(g.opacity, 0, c.t, LINGER_TURN_SECONDS, "linear");
+      g.gone = c.t + LINGER_TURN_SECONDS;
+    } else if (c.departing.has(g.id)) {
+      move(g.opacity, 0, c.t, LINGER_HIDDEN_FADE_SECONDS, "easeInOut");
+      g.gone = c.t + LINGER_HIDDEN_FADE_SECONDS;
+    } else if (!c.backward && c.now >= g.departsAt) {
       if (c.now - g.departsAt > SAIL_OFF_WINDOW_SECONDS * 1000) {
         // It departed while the tab was away: simply gone.
         set(g.opacity, 0);
@@ -618,6 +800,10 @@ export class TrackScene {
     this.buoys = this.buoys.filter((b) => b.gone === null);
     for (const g of this.glyphs) for (const w of [g.x, g.opacity, g.outline, g.later]) set(w, w.to);
     for (const b of this.buoys) for (const w of [b.x, b.opacity]) set(w, w.to);
+    if (this.lingerGone !== null) this.linger = null;
+    this.lingerGone = null;
+    this.lingerTurning = false;
+    set(this.lingerShown, 1);
     set(this.pier, this.pier.to);
     set(this.reveal, 1);
   }
@@ -626,6 +812,10 @@ export class TrackScene {
   prune(t: number) {
     this.glyphs = this.glyphs.filter((g) => g.gone === null || g.gone > t);
     this.buoys = this.buoys.filter((b) => b.gone === null || b.gone > t);
+    if (this.lingerGone !== null && this.lingerGone <= t) {
+      this.linger = null;
+      this.lingerGone = null;
+    }
   }
 
   /** The latest frame time a transition (a step, a fade, a sail-off, the draw-on) is still running; null when none is. */
@@ -636,15 +826,45 @@ export class TrackScene {
       if (g.gone !== null) ends.push(g.gone);
       else ends.push(endOf(g.x), endOf(g.opacity), endOf(g.outline), endOf(g.later));
     for (const b of this.buoys) ends.push(endOf(b.x), endOf(b.opacity), b.gone ?? -Infinity);
+    if (this.linger && this.lastNow !== null) {
+      ends.push(endOf(this.lingerShown), this.lingerGone ?? -Infinity);
+      // Every frame while it pulls away; after that it only fades (the foot's slower frames).
+      if (!this.reduced && this.lingerGone === null)
+        ends.push(this.lastT + (this.linger.departedAt - this.lastNow) / 1000 + LINGER_DRIFT_SECONDS);
+    }
     const last = Math.max(...ends);
     return last > t ? last : null;
   }
 
-  /** Everything at frame time `t`, riding `ambient`. `pixel` snaps the buoy's y to whole device pixels. */
-  frame(t: number, ambient: AmbientWave, pixel = 0.5): TrackFrame {
+  /**
+   * Everything at frame time `t`, riding `ambient`. `pixel` snaps the buoy's
+   * y to whole device pixels. `now` is the injected clock (ms), read only to
+   * place the lingering boat; without it, the last track's instant carried
+   * forward by the frame time.
+   */
+  frame(t: number, ambient: AmbientWave, pixel = 0.5, now?: number): TrackFrame {
     const w = this.width;
     const phase = ambient.phase(t);
     const dockY = waveY(w - TRACK_DOCK_INSET, w, 0);
+    const clock = Math.max(now ?? (this.lastNow ?? 0) + (t - this.lastT) * 1000, this.lastNow ?? -Infinity);
+    const pose =
+      this.linger && !(this.lingerGone !== null && this.lingerGone <= t)
+        ? lingerPose(this.linger, clock, this.reduced)
+        : null;
+    let linger: FrameLinger | null = null;
+    if (this.linger && pose) {
+      const y = waveY(pose.x, w, phase);
+      const slope = (waveY(pose.x + 1, w, phase) - waveY(pose.x - 1, w, phase)) / 2;
+      linger = {
+        id: this.linger.id,
+        x: pose.x,
+        // It rides the wave and bobs like any outline boat.
+        top: -9 + (y - dockY) + ambient.bob(t, BOB_LAG_SECONDS.pastLeave),
+        tilt: (0.25 * Math.atan(slope) * 180) / Math.PI,
+        // With no boat to cross-fade from, it is already turned.
+        opacity: pose.opacity * (this.lingerTurning ? pose.turn : 1) * valueAt(this.lingerShown, t),
+      };
+    }
     const boats = this.glyphs.flatMap((g): FrameBoat[] => {
       if (g.gone !== null && g.gone <= t) return [];
       const x = valueAt(g.x, t);
@@ -673,7 +893,7 @@ export class TrackScene {
       const y = waveY(x, w, phase);
       return [{ x, y: pixel > 0 ? Math.round(y / pixel) * pixel : y, opacity: valueAt(b.opacity, t) }];
     });
-    return { width: w, phase, reveal: valueAt(this.reveal, t), pier: valueAt(this.pier, t), buoys, boats };
+    return { width: w, phase, reveal: valueAt(this.reveal, t), pier: valueAt(this.pier, t), buoys, linger, boats };
   }
 }
 

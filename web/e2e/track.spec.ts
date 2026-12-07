@@ -1,6 +1,7 @@
 // The answer panel's track (docs/design/studies/motion/spec-draft.md), at the
 // fixed clock: the boat's place in minute steps, the buoy and the pier, the
-// outline past your leave time, `5:20 likely boarding`, the sail-off, the
+// outline past your leave time, `5:20 likely boarding`, the boat that left
+// lingering on its way out (§17.2), the
 // ambient's run conditions and the Wave motion switch. Places are asserted
 // under Reduce Motion (phase 0, no bob, nothing in flight); motion with the
 // fake clock run forward. Canonical evening: walk 15 + 5, the 5:20 and the
@@ -113,26 +114,112 @@ test("likely boarding: the label at the berth, the sentence for screen readers, 
   expect(results.violations).toEqual([]);
 });
 
-test("the sail-off: at departure the boat pulls away and fades before the pier; the label goes", async ({ page }) => {
+const linger = (page: Page) => page.locator("#sea .t-linger");
+const lingerAt = async (page: Page) => ({
+  x: Number(await linger(page).getAttribute("data-x")),
+  opacity: Number(await linger(page).getAttribute("opacity")),
+});
+
+test("the boat that left lingers: it turns into a dimmed, mirrored outline, pulls out to open water and fades", async ({
+  page,
+}) => {
   await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T17:19:59-08:00" });
   await page.clock.runFor(500);
   await expect(page.locator("#sea .track-label")).toBeVisible();
   await expect(boats(page)).toHaveCount(2);
-  await page.clock.runFor(700); // 17:20:00.2
-  // Under way: past the berth, fading, never as far as the pier's deck (bow + 3 = 308, its own bow 19 ahead).
+  await expect(linger(page)).toHaveCount(0);
+  await page.clock.runFor(700); // 17:20:00.2, a third of the way through the turn
+  // The boat that left never sails off toward the pier: it fades where it was, at the berth.
   const leaving = page.locator('#sea .t-boat[data-look="outline"]');
   await expect(leaving).toHaveCount(1);
-  const x = Number(await leaving.getAttribute("data-x"));
-  expect(x).toBeGreaterThan(286);
-  expect(x).toBeLessThan(298);
+  expect(Number(await leaving.getAttribute("data-x"))).toBe(286);
   expect(Number(await leaving.getAttribute("opacity"))).toBeLessThan(1);
-  await page.clock.runFor(1500);
+  // The outline fades in, already pulling away from the pier, and is never drawn above 0.55.
+  await expect(linger(page)).toHaveCount(1);
+  const turning = await lingerAt(page);
+  expect(turning.x).toBeLessThan(286);
+  expect(turning.x).toBeGreaterThan(280);
+  expect(turning.opacity).toBeGreaterThan(0);
+  expect(turning.opacity).toBeLessThan(0.55);
+  // Mirrored about its own center (bow away from the pier), an outline with no dash, behind every boat.
+  await expect(linger(page).locator("> g")).toHaveAttribute("transform", "translate(40 0) scale(-1 1)");
+  await expect(linger(page).locator(".t-edge")).toHaveCount(2);
+  await expect(linger(page).locator(".t-hull, .t-dash")).toHaveCount(0);
+  expect(
+    await page.evaluate(() => {
+      const l = document.querySelector("#sea .t-linger");
+      const b = document.querySelector("#sea .t-boat");
+      return !!l && !!b && !!(l.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    }),
+  ).toBe(true);
+
+  await page.clock.runFor(1500); // 17:20:01.7: the turn is over, and open water shows behind it
   await expect(boats(page)).toHaveCount(1);
   await expect(boats(page)).toHaveAttribute("data-look", "solid");
   await expect(page.locator("#sea .track-label")).toBeHidden();
   await expect(page.locator("#notes li.vh")).toHaveCount(0);
+  expect((await lingerAt(page)).x).toBeLessThan(276);
+  await page.clock.runFor(2500); // 17:20:04.2: all of its drift (13.67 px here: 27 px clear of the buoy)
+  expect(await lingerAt(page)).toEqual({ x: 272.33, opacity: 0.55 });
+  expect((await lingerAt(page)).x - (await tx(page, "#sea .t-buoy"))).toBeCloseTo(27, 1);
+  // The next boat is the answer from the instant of departure; nothing about the one that left is said.
+  await expect(headline(page)).toHaveText("Leave in 24 min");
+  await expect(page.locator("#notes li")).toHaveCount(0);
+  await expect(sea(page)).toHaveAttribute("aria-hidden", "true");
+  await expect(page.locator("#sea :is([role], [tabindex], a, button)")).toHaveCount(0);
+
+  await page.clock.runFor(55_000); // 17:20:59.2: it holds for its first minute
+  expect(await lingerAt(page)).toEqual({ x: 272.33, opacity: 0.55 });
+  await page.clock.runFor(30_800); // 17:21:30: half faded
+  const fading = await lingerAt(page);
+  expect(fading.x).toBe(272.33);
+  expect(fading.opacity).toBeCloseTo(0.275, 2);
+  await page.clock.runFor(30_500); // 17:22:00.5: gone at lingerUntil
+  await expect(linger(page)).toHaveCount(0);
+  await expect(boats(page)).toHaveCount(1);
   // The note left with the boat; the foot itself is the same 48 px.
   expect(await sea(page).evaluate((el) => el.getBoundingClientRect().height)).toBe(48);
+});
+
+test("the lingering boat under Reduce Motion: it stands still at its full drift and is gone at once", async ({
+  page,
+}) => {
+  // Reduce Motion: no turn, no drift, no fade. It stands at its full drift and is gone at once at 5:22.
+  await still(page);
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T17:19:59-08:00" });
+  await expect(linger(page)).toHaveCount(0);
+  await page.clock.runFor(1100); // 17:20:00.1
+  await expect(boats(page)).toHaveCount(1);
+  expect(await lingerAt(page)).toEqual({ x: 272.33, opacity: 0.55 });
+  await page.clock.runFor(119_000); // 17:21:59.1
+  expect(await lingerAt(page)).toEqual({ x: 272.33, opacity: 0.55 });
+  await page.clock.runFor(1000);
+  await expect(linger(page)).toHaveCount(0);
+});
+
+test("the lingering boat, opened mid-window with Wave motion off: where the clock puts it, and it still fades", async ({
+  page,
+}) => {
+  // Opened 79 s after the departure: no turn replayed, already out and a third faded.
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T17:21:19-08:00" });
+  await page.clock.runFor(1000); // 17:21:20: the entrance is over
+  const found = await lingerAt(page);
+  expect(found.x).toBe(272.33);
+  expect(found.opacity).toBeCloseTo((0.55 * 40) / 60, 2);
+  // Wave motion off stops its bob, never the linger: the fade carries on with the ambient off.
+  await page.locator("#open-settings").click();
+  const toggle = page.getByRole("switch", { name: "Wave motion" });
+  await toggle.focus();
+  await page.keyboard.press("Space");
+  await expect(toggle).not.toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#settings")).toBeHidden();
+  await expect(sea(page)).toHaveAttribute("data-ambient", "off");
+  await page.clock.runFor(20_000); // 17:21:40
+  expect((await lingerAt(page)).opacity).toBeCloseTo((0.55 * 20) / 60, 2);
+  expect((await lingerAt(page)).x).toBe(272.33);
+  await page.clock.runFor(20_500);
+  await expect(linger(page)).toHaveCount(0);
 });
 
 test("a minute step glides for 1.2 s with the number; Reduce Motion jumps", async ({ page }) => {
