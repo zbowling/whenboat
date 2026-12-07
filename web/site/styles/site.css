@@ -19,17 +19,29 @@
        (a slate the navy page and screens stand out from);
      - watch-screen: the border of the drawn watch's display, the watch
        app's own background, which is the dark-mode bg token in both modes
-       (a watch app is always dark). */
+       (a watch app is always dark);
+     - bar-ink: the mark and the clock on the drawn Mac menu bar (a strip
+       in `device`): the page color in light mode, ink in dark;
+     - window-edge, window-shadow: the hairline and the shadow around the
+       Mac's window under the menu bar. In dark mode the window is the
+       page's own color, so the hairline (`device`) is what sets it apart,
+       and a shadow would not show. */
   --on-blue: var(--bg);
   --control: color-mix(in srgb, var(--ink2) 75%, var(--bg));
   --device: var(--ink);
   --watch-screen: #08172a;
+  --bar-ink: var(--bg);
+  --window-edge: color-mix(in srgb, var(--ink) 40%, transparent);
+  --window-shadow: color-mix(in srgb, var(--ink) 30%, transparent);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --control: color-mix(in srgb, var(--ink2) 60%, var(--bg));
     --device: color-mix(in srgb, var(--ink2) 38%, var(--bg));
+    --bar-ink: var(--ink);
+    --window-edge: var(--device);
+    --window-shadow: transparent;
   }
 }
 
@@ -313,6 +325,72 @@
     background: var(--rule);
   }
 
+  /* Mac: a strip from the right-hand end of a menu bar (it fades out to the
+     left), holding only WhenBoat's mark, highlighted as a menu bar extra is
+     while its window is open, and a plain clock; the window hangs under the
+     mark. The capture is of a Mac in dark mode, so the strip is dark on
+     both of the page's modes: the `device` color (ink in light mode, the
+     other devices' slate in dark), with `bar-ink` for the mark and the
+     clock. The window's corners are transparent in the capture, so it gets
+     no body, only a hairline and a soft shadow that follow its edge
+     (drop-shadow follows the alpha). --bar is the strip's height: 6.6 % of
+     the device's width, at least 26 px so the clock stays readable. */
+  .menubar {
+    --bar: max(26px, 6.6cqi);
+  }
+
+  .menubar .bar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    height: var(--bar);
+    padding: 0 calc(var(--bar) * 0.45);
+    border-radius: 0 calc(var(--bar) * 0.35) 0 0;
+    background: var(--device);
+    color: var(--bar-ink);
+    mask-image: linear-gradient(90deg, transparent, var(--ink) 22%);
+  }
+
+  .menubar .extra {
+    grid-column: 2;
+    display: flex;
+    align-items: center;
+    height: calc(var(--bar) - 6px);
+    padding: 0 calc(var(--bar) * 0.36);
+    border-radius: calc(var(--bar) * 0.24);
+    background: color-mix(in srgb, var(--bar-ink) 22%, transparent);
+    /* A menu bar draws an extra's icon in one color: the speed dash too. */
+    --accent: currentColor;
+  }
+
+  .menubar .mark {
+    width: calc(var(--bar) * 1.08);
+    height: calc(var(--bar) * 0.54);
+  }
+
+  .menubar .time {
+    justify-self: end;
+    font-size: calc(var(--bar) * 0.48);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .menubar .frame {
+    width: 64%;
+    margin: calc(var(--bar) * 0.25) auto 0;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    filter: drop-shadow(0 0 0.6px var(--window-edge)) drop-shadow(0 0 0.6px var(--window-edge))
+      drop-shadow(0 2.4cqi 4.4cqi var(--window-shadow));
+  }
+
+  .menubar .screen {
+    border-radius: 0;
+    background: none;
+  }
+
   /* The widgets and the Live Activity: the app's own renders, as
      themselves (no device: they're the parts of the app that live outside
      it). Two small widgets side by side, the Live Activity under them. The
@@ -414,8 +492,17 @@
     }
   }
 
+  /* The Mac, under the row of devices: its menu bar and window, then (from
+     1024 px, beside it) the words for the Mac and the web. */
+  .g-mac {
+    width: 100%;
+    max-width: 440px;
+    margin: 0;
+  }
+
   .glance figcaption,
   .widgets figcaption,
+  .g-mac figcaption,
   .shot-fig figcaption {
     align-self: start;
     margin-top: 16px;

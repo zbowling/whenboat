@@ -14,7 +14,7 @@ This policy is published by Zac Bowling, PO Box 994, 1415 Webster St, Alameda, C
 - Your commutes, access times, reminders and preferences stay on your device.
 - WhenBoat downloads timetables and, when available, live updates from the WhenBoat API, which runs on Cloudflare. Like any web request, these reveal your IP address to Cloudflare.
 - This version of WhenBoat sends no usage counts or analytics of any kind. A future version may offer anonymous route counts that stay off unless you turn them on; this policy will say so before that version is released.
-- No ads, no third-party analytics or tracking SDKs, no precise location, and no location permission.
+- No ads, and no third-party analytics or tracking SDKs. Location is optional: WhenBoat asks for it only if you turn on **Estimate from my location**, uses it on your device, and never sends or saves it.
 
 ## What stays on your device
 
@@ -25,7 +25,7 @@ These are stored only on your device (in the apps' local storage, or in your bro
 - **Place labels** such as "home" and "work".
 - **Stopwatch samples** (apps): if you time your walk to the terminal, the timings stay on the device.
 - **Reminders**: one-off "Remind me to leave" alerts. In the apps only, also the optional quiet heads-up before your routine commutes, which is off unless you turn it on.
-- **Preferences**: 12- or 24-hour clock, the last route you viewed, and a manual direction flip.
+- **Preferences**: 12- or 24-hour clock, the last route you viewed, a manual direction flip, and whether **Estimate from my location** is on, with how you get there when browsing (walk or drive) and, for a drive, your parking minutes. Never your position.
 - **Cached timetables**: the timetable files and the latest live-update file, so the board works offline.
 - **Service notices**: the latest list of notices for your region, so a notice still shows offline, and the notices you dismissed (their public ids, at most 50).
 
@@ -33,13 +33,24 @@ Share links contain only the two terminals (`/?from=…&to=…`). They never inc
 
 ### Backups
 
-- **iPhone, iPad, Mac, Apple Watch**: your settings, commutes and reminders can be included in iCloud or device backups, according to your Apple backup settings, and so can the list of notices you dismissed. The downloaded timetable cache and the cached notices are excluded from backups; they are downloaded again when needed.
+- **iPhone, iPad, Mac, Apple Watch**: your settings, commutes and reminders can be included in iCloud or device backups, according to your Apple backup settings, and so can the list of notices you dismissed. A reminder set while a location estimate is shown keeps only its minutes, never your position, and is backed up like any other reminder. The downloaded timetable cache and the cached notices are excluded from backups; they are downloaded again when needed.
 - **Android**: Android Auto Backup can include your settings and commutes (including your alert sound and heads-up choice), according to your Google backup settings. Reminders you have set, the downloaded timetable cache and service notices are excluded; they belong to this device.
 - **Website**: browser storage is not backed up by WhenBoat. Your browser's own sync features, if any, apply.
 
 ### Notifications are local
 
 App reminders, and the apps' optional heads-up before routine commutes (off by default; only on your commute days, inside your commute window, and never a second notification for a sailing you already set a reminder for), are scheduled by your device's operating system. There is no WhenBoat push-notification server, so nothing about your reminders leaves the device. The website has no routine heads-up. While a reminder is set, the apps can also show its leave-by time, ferry and route on your Lock Screen: a Live Activity on iPhone, and a live countdown notification on Android, which Android shows even if your Lock Screen hides notification contents. Your device draws these from what is already on it; nothing is sent. You can turn them off in your device's settings. On the website, "Remind me to leave" works only while the page is open; it uses a timer in the page, and it shows a system notification only if you had already allowed notifications for this site. The website never asks for notification permission.
+
+## Your location (optional)
+
+WhenBoat can estimate how long it takes you to walk or drive to the terminal from where you are. This is off until you turn on **Estimate from my location** in Settings, in the WhenBoat apps for iPhone, iPad and Android or on the web departure board (whenboat.app). The Mac and Apple Watch apps, widgets and the Lock Screen never use your location, and the WhenBoat website (whenboat.com) never asks for it.
+
+- **When WhenBoat asks.** Only when you turn that switch on (on the web board, also when you tap **Use my location**), and only for access while you use WhenBoat, never "Always". After that, it checks your position only while WhenBoat is open on your screen, one reading at a time: when you open it or pull to refresh, and about once a minute while it stays open. On the web board, it checks only while the board is open in front of you and your browser already allows it. Never in the background, and never to update a widget, the Lock Screen or a reminder.
+- **It stays on your device.** The position is used on your device to look up a travel-time table made from OpenStreetMap data. The apps carry this table inside them. The web board downloads it from whenboat.app (`/data/sfbay-travel.deflate`), only while the switch is on; it is the same file for everyone, and your browser may keep it in its ordinary cache for up to a day. Downloading it tells Cloudflare only that the switch is on. Your position is kept only in memory and is gone when WhenBoat closes, or when you close or reload the page. WhenBoat never saves it, puts it in a backup or a link, or sends it anywhere, and no request depends on where you are.
+- **Your device's location service.** To work out where you are, your phone, computer or browser may use its own location service (for example Apple's, Google's or Microsoft's), which can contact its own servers under its own terms. WhenBoat can't see or control that.
+- **A reminder keeps only minutes.** A reminder you set while an estimate is shown keeps the minutes the estimate suggested, never your position. It is stored and backed up like any reminder ([Backups](#backups)) until it's done or you reset WhenBoat, and the apps' Lock Screen countdown shows its leave time. Together with the reminder's time, those minutes hint at how far from the terminal you were.
+- **An approximate location gives no estimate.** If WhenBoat gets only an approximate location (Precise Location off on iPhone or iPad, approximate location on Android, or the rough position many desktop computers give), it's too rough for an estimate, so WhenBoat keeps using your own minutes.
+- **To turn it off,** switch off **Estimate from my location** in Settings, or turn off location for WhenBoat in your device's settings (on the web, block location for this site in your browser). Reset turns the switch off too. WhenBoat then goes back to your own minutes.
 
 ## What is sent over the network
 
@@ -62,14 +73,14 @@ The website and the web board are also served by Cloudflare, with the same kind 
 
 The apps and the website send nothing else. In particular, this version of WhenBoat sends no anonymous route counts (which routes people view) and no other usage data. If an earlier version stored a route-count setting on your device, this version ignores it, and it deletes any record that earlier version kept of counts it sent.
 
-A future version may offer anonymous route counts as an option. It would be off unless you turn it on, it would never include an identifier, and on the web it would respect [Global Privacy Control](https://globalprivacycontrol.org/). Before any version that can send them is released, this policy will describe exactly what is sent, and the app or site will let you choose.
+A future version may offer anonymous route counts as an option. It would be off unless you turn it on, it would never include an identifier, the count would never use your device's location, and on the web it would respect [Global Privacy Control](https://globalprivacycontrol.org/). Before any version that can send them is released, this policy will describe exactly what is sent, and the app or site will let you choose.
 
 ## What WhenBoat does not do
 
 - No advertising, and no data sold or shared for advertising.
 - No third-party analytics, crash-reporting or tracking SDKs, and no usage analytics of our own in this version.
 - No cookies on the website.
-- No precise location, and no request for location permission. Access times are minutes you type or time yourself; WhenBoat never measures distance from your position.
+- No location unless you turn it on. WhenBoat asks for your location only if you turn on **Estimate from my location**, uses it only while WhenBoat is open, and never sends or saves it. Without it, access times are minutes you type or time yourself. With it, the straight-line distance from your position to the terminal is worked out only on your device, to look up the travel-time table, and is never shown, saved or sent.
 
 ## Children
 

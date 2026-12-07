@@ -1,6 +1,7 @@
 // Woodstock's settings (docs/design/woodstock.md, "Settings"): a plain
 // Material 3 list in `ink`, with WhenBoat's own rows, in this order:
-// your timing (time to each dock, margin), leave alerts, privacy, about, reset.
+// your timing (time to each dock, margin), from where you are (location),
+// leave alerts, privacy, about, reset.
 // No commutes, display or Mac sections; the 24-hour clock follows the system.
 package dev.whenboat.app.woodstock
 
@@ -42,6 +43,8 @@ import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.ui.FALLBACK_ATTRIBUTION
 import dev.whenboat.app.ui.LeaveAlertsSection
+import dev.whenboat.app.ui.LocationSection
+import dev.whenboat.app.ui.LocationUi
 import dev.whenboat.app.ui.ResetDialog
 import dev.whenboat.app.ui.RouteCountsToggle
 import dev.whenboat.app.ui.Section
@@ -61,6 +64,7 @@ fun WoodstockSettingsScreen(
     snapshot: TimetableSnapshot,
     demoOn: Boolean,
     actions: SettingsActions,
+    location: LocationUi = LocationUi(),
 ) {
     val uri = LocalUriHandler.current
     var confirmReset by rememberSaveable { mutableStateOf(false) }
@@ -106,10 +110,21 @@ fun WoodstockSettingsScreen(
                 actions.update { it.copy(browse = it.browse.copy(marginMinutes = v)) }
             })
 
-            // 2. Leave alerts: WhenBoat's, without the commute heads-up.
+            // 2. From where you are: WhenBoat's section, in Woodstock's words (`Getting there`, the dock).
+            LocationSection(
+                settings,
+                location,
+                actions.update,
+                actions.onLocation,
+                actions.onRefreshLocation,
+                resumed,
+                stringResource(R.string.here_mode),
+            )
+
+            // 3. Leave alerts: WhenBoat's, without the commute heads-up.
             LeaveAlertsSection(settings, actions.update, resumed)
 
-            // 3. Privacy: the route-count switch (only in a build with the counter, not v1) and the policy.
+            // 4. Privacy: the route-count switch (only in a build with the counter, not v1) and the policy.
             Section(stringResource(R.string.privacy))
             RouteCountsToggle(settings, actions.update)
             SettingsRow(
@@ -118,7 +133,7 @@ fun WoodstockSettingsScreen(
                 trailing = WhenBoatIcons.External,
             )
 
-            // 4. About: the name and version, the one attribution wording with "not affiliated" right after it.
+            // 5. About: the name and version, the one attribution wording with "not affiliated" right after it.
             Section(stringResource(R.string.about))
             Text(
                 "${stringResource(R.string.woodstock_full_name)} ${BuildConfig.VERSION_NAME}",
@@ -136,7 +151,7 @@ fun WoodstockSettingsScreen(
             SettingsRow(stringResource(R.string.licenses), { uri.openUri(BuildConfig.LICENSES_URL) }, trailing = WhenBoatIcons.External)
             SettingsRow(stringResource(R.string.support), { uri.openUri(BuildConfig.SUPPORT_URL) }, trailing = WhenBoatIcons.External)
 
-            // 5. Reset: also forgets the direction and both dock times.
+            // 6. Reset: also forgets the direction and both dock times.
             Section(stringResource(R.string.reset))
             SettingsRow(stringResource(R.string.reset_all), {
                 confirmReset = true

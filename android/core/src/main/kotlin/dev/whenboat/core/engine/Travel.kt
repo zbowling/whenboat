@@ -71,7 +71,9 @@ enum class OffReason(
 /**
  * A position in integer microdegrees (`floor(deg × 1e6 + 0.5)`), stamped
  * through the clock provider: [observedAt] = injected now − the fix's age.
- * [injected] is the debug-only demo location.
+ * [injected] is the debug-only demo location. In memory only: [toString] is
+ * redacted, so a log, an exception or a crash report never carries it
+ * (travel-time.md "In memory only"); equality still works for tests.
  */
 data class Fix(
     val latE6: Long,
@@ -81,12 +83,15 @@ data class Fix(
     val speedMps: Double?,
     val observedAt: Instant,
     val injected: Boolean = false,
-)
+) {
+    override fun toString(): String = "Fix(redacted)"
+}
 
 /**
  * Minutes to the terminal from where the rider was at [observedAt]: the label's
  * [loMinutes]–[hiMinutes] (the upper bound is what a leave-by uses) and the
- * running bound [reachMinutes] (the only one that can say "can't").
+ * running bound [reachMinutes] (the only one that can say "can't"). In memory
+ * only, with a redacted [toString].
  */
 data class Band(
     val loMinutes: Int,
@@ -94,7 +99,9 @@ data class Band(
     val reachMinutes: Int,
     val observedAt: Instant,
     val confident: Boolean,
-)
+) {
+    override fun toString(): String = "Band(redacted)"
+}
 
 /** Demo markers (invariant 6): a synthetic table, an injected fix. */
 data class TravelDemo(

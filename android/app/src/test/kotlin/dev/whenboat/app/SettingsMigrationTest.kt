@@ -125,7 +125,6 @@ class SettingsMigrationTest {
                     """{"schemaVersion":3,"commutes":[],"defaultCommuteId":null,"clock":"h12","telemetryEnabled":true,""" +
                         """"headsUp":true,"minutesToTerminal":{"alameda-bohol-circle":8}}""",
                 )
-            assertEquals(4, SETTINGS_SCHEMA_VERSION)
             assertEquals(SETTINGS_SCHEMA_VERSION, s.schemaVersion)
             assertEquals(false, s.telemetryEnabled)
             assertEquals(ClockPreference.H12, s.clock)
@@ -137,6 +136,63 @@ class SettingsMigrationTest {
             val out = ByteArrayOutputStream()
             SettingsSerializer.writeTo(optedIn, out)
             assertEquals(optedIn, read(out.toString()))
+        }
+
+    /**
+     * v5 adds location (docs/domain/travel-time.md, "Opt-in and
+     * permissions"): the `Estimate from my location` switch comes in off, the
+     * browsing mode walk and the parking minutes unset, whatever the file;
+     * the rest stays. Only the switch, the mode and the minutes are stored,
+     * never a position.
+     */
+    @Test
+    fun v4MigratesToV5WithLocationOff() =
+        runTest {
+            assertEquals(5, SETTINGS_SCHEMA_VERSION)
+            val s =
+                read(
+                    """{"schemaVersion":4,"commutes":[],"defaultCommuteId":null,"clock":"h24","telemetryEnabled":false,""" +
+                        """"browse":{"from":"oakland","to":"sf-ferry-building","accessMinutes":12,"marginMinutes":3},""" +
+                        """"minutesToTerminal":{"alameda-bohol-circle":8}}""",
+                )
+            assertEquals(SETTINGS_SCHEMA_VERSION, s.schemaVersion)
+            assertEquals(false, s.estimateFromLocation)
+            assertEquals(AccessMode.Walk, s.browse.mode)
+            assertEquals(null, s.browse.parkingMinutes)
+            assertEquals("oakland" to "sf-ferry-building", s.browse.from to s.browse.to)
+            assertEquals(12 to 3, s.browse.accessMinutes to s.browse.marginMinutes)
+            assertEquals(mapOf("alameda-bohol-circle" to 8), s.minutesToTerminal)
+            assertEquals(ClockPreference.H24, s.clock)
+            // A v4 file that somehow says "on" (none could) is still off after the step.
+            assertEquals(false, read("""{"schemaVersion":4,"estimateFromLocation":true}""").estimateFromLocation)
+            assertEquals(false, AppSettings().estimateFromLocation, "opt-in: off until the rider turns it on")
+            val on =
+                AppSettings(
+                    estimateFromLocation = true,
+                    browse = AppSettings().browse.copy(mode = AccessMode.Drive, parkingMinutes = 7),
+                )
+            val out = ByteArrayOutputStream()
+            SettingsSerializer.writeTo(on, out)
+            val written = StoreJson.parseToJsonElement(out.toString()).jsonObject
+            // Exactly the switch, the mode and the minutes: nothing location-derived is written.
+            assertEquals(
+                setOf("from", "to", "accessMinutes", "marginMinutes", "mode", "parkingMinutes"),
+                written["browse"]!!.jsonObject.keys,
+            )
+            assertEquals(on, read(out.toString()))
+        }
+
+    /** Reset turns the location switch off and never back on. */
+    @Test
+    fun resetTurnsLocationOff() =
+        runTest {
+            val file = tmp.newFile("settings.json")
+            val store = SettingsStore.create(file, backgroundScope)
+            store.update { it.copy(estimateFromLocation = true, browse = it.browse.copy(mode = AccessMode.Drive, parkingMinutes = 9)) }
+            store.reset()
+            assertEquals(false, store.current().estimateFromLocation)
+            assertEquals(AccessMode.Walk, store.current().browse.mode)
+            assertEquals(null, store.current().browse.parkingMinutes)
         }
 
     @Test

@@ -107,6 +107,7 @@ class WoodstockModelTest {
             ui.spokenRoute,
         )
         assertEquals("8 min to the dock + 2 min margin · Demo timetable", ui.footer)
+        assertEquals("8 minutes to the dock, plus 2 minutes' margin. Demo timetable", ui.footerSpoken)
     }
 
     /**
@@ -149,8 +150,12 @@ class WoodstockModelTest {
         assertEquals("12 min to the dock + 3 min margin · Demo timetable", ui.footer)
         // The reminder sheet's pre-filled minutes come from the same place.
         assertEquals(own(8), planFor(settings, Docks.ALAMEDA, Docks.JACK_LONDON).first)
-        // No time set for a dock yet: WhenBoat's browse defaults (10 + 5), not the study's examples, and not the rider's own.
-        assertEquals(Plan(10, 5, null, accessTo = AccessTo.Dock), planFor(AppSettings(), Docks.JACK_LONDON, Docks.ALAMEDA).first)
+        // No time set for a dock yet: WhenBoat's browse defaults (10 + 5), not the study's examples. Woodstock's
+        // dock time still counts as the rider's own (travel-time.md "Inputs"), as on Apple.
+        assertEquals(
+            Plan(10, 5, null, ownMinutes = true, accessTo = AccessTo.Dock),
+            planFor(AppSettings(), Docks.JACK_LONDON, Docks.ALAMEDA).first,
+        )
     }
 
     @Test

@@ -23,6 +23,10 @@ on:
       - "apple/WhenBoatWatch/Timetable/**"
       - "android/app/src/main/assets/timetable/**"
       - "web/public/data/**"
+      # The travel-time table once it ships (travel-files.test.ts, notices.test.ts).
+      - "apple/WhenBoat/Resources/Travel/**"
+      - "android/app/src/main/assets/travel/**"
+      - "web/src/pages/licenses.md"
       - "**.ttf"
       - "**.otf"
       - "**.woff"
@@ -50,6 +54,10 @@ on:
       - "apple/WhenBoatWatch/Timetable/**"
       - "android/app/src/main/assets/timetable/**"
       - "web/public/data/**"
+      # The travel-time table once it ships (travel-files.test.ts, notices.test.ts).
+      - "apple/WhenBoat/Resources/Travel/**"
+      - "android/app/src/main/assets/travel/**"
+      - "web/src/pages/licenses.md"
       - "**.ttf"
       - "**.otf"
       - "**.woff"

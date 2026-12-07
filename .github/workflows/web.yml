@@ -19,6 +19,7 @@ on:
       - "docs/screenshots/ipad/main-dark.png"
       - "docs/screenshots/watch/app.png"
       - "docs/screenshots/woodstock/ios/main-dark.png"
+      - "docs/screenshots/mac/menu-bar-popover.png"
       - ".github/workflows/web.yml"
   pull_request:
     # e2e/privacy.spec.ts reads docs/privacy/inventory.md; whenboat.com's
@@ -37,6 +38,7 @@ on:
       - "docs/screenshots/ipad/main-dark.png"
       - "docs/screenshots/watch/app.png"
       - "docs/screenshots/woodstock/ios/main-dark.png"
+      - "docs/screenshots/mac/menu-bar-popover.png"
       - ".github/workflows/web.yml"
   workflow_dispatch:
 

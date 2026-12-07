@@ -1,12 +1,12 @@
 # WhenBoat v2 design spec: Harbor Signal
 
 Status: **proposed** (owner review pending). This spec replaces the ivory,
-navy and vermilion "printed timetable" look in [README.md](README.md). Screen
+navy and vermilion "printed timetable" look in [history-v1-printed-timetable.md](../../history-v1-printed-timetable.md). Screen
 structure, strings and behavior stay as they are. Only the visual layer
 changes.
 
-- Study source: [`web/brand/studies/v2/final.html`](../../web/brand/studies/v2/final.html)
-- Renders: [`studies/v2/final-1.png`](studies/v2/final-1.png) to `final-6.png`, plus `final-all.png`
+- Study source: [`web/brand/studies/v2/final.html`](../../../../web/brand/studies/v2/final.html)
+- Renders: [`final-1.png`](final-1.png) to `final-6.png`, plus `final-all.png`
 - Regenerate: `cd web && node brand/studies/shoot-file.mjs brand/studies/v2/final.html ../docs/design/studies/v2 final`
 
 | # | Frame |

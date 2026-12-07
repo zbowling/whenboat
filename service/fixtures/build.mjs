@@ -814,6 +814,14 @@ const NEXT_CHANGE = {
   "here-band-expired": "2026-12-07T17:10:00.001-08:00",
   "here-off-segment": "2026-12-07T16:48:00.001-08:00",
   "here-pending": "2026-12-07T16:48:00.001-08:00",
+  "here-off-denied": "2026-12-07T16:48:00.001-08:00",
+  "here-off-approximate": "2026-12-07T16:48:00.001-08:00",
+  "here-off-not-estimated": "2026-12-07T16:48:00.001-08:00",
+  "here-denied-ignores-hold": "2026-12-07T16:40:00.001-08:00",
+  "here-approximate-ignores-hold": "2026-12-07T16:40:00.001-08:00",
+  // The countdown (7 min to 23:32) changes 1 ms after now: before the band's
+  // expiry (23:27:00.001), the estimate's (23:30:01) and midnight.
+  "here-departs-today-by-estimate": "2026-12-07T23:25:00.001-08:00",
   // The 16:35 comes near at 16:35 − 90 min, 1 ms before the countdown's boundary.
   "here-beyond-horizon": "2026-12-07T15:05:00.000-08:00",
   "here-tomorrow-typed": "2026-12-08T00:00:00.000-08:00",
@@ -2527,6 +2535,62 @@ const shuttleBoard = (from, to, trips) =>
   board({ from, to, dates: [{ date: TUE, status: "service" }], sailings: trips.map(([trip, hhmm]) => sailing(from, to, TUE, trip, at(TUE, hhmm))) });
 const shuttleId = (from, to, trip) => id(TUE, trip, from, to);
 const WOODSTOCK_DOCK = dockPlan(8, 2);
+// Off because location isn't in use (travel-time.md "Off and fallbacks", first
+// row): `denied`, `approximate` and `notEstimated` (bike, transit, other) are
+// the switch-off case, so the answer is exactly the typed one: basis T, a hold
+// with the current key counts as none, and no `no estimate from here`.
+const offTyped = (id, offReason, title) => ({
+  id,
+  title,
+  now: at(MON, "16:48"),
+  board: baseBoard(),
+  plan: EVENING,
+  here: hereState({ status: "off", offReason }),
+  expect: { ...EVENING_ANSWER, ...EVENING_FOOTNOTE },
+});
+// Browsing at 4:40 with T 10 + 5 and no location: the 5:20 by 5:05.
+const BROWSE_1640_TYPED = {
+  state: "leave",
+  primary: { sailingId: T1720, leaveBy: at(MON, "17:05"), secondsRemaining: 1500 },
+  next: { sailingId: T1805, leaveBy: at(MON, "17:50") },
+  missed: null,
+  estimate: "none",
+  text: textBoth(
+    { headline: "Leave in 25 min", detail: "Leave by 5:05 · 5:20 ferry", next: "Next option: leave 5:50" },
+    { headline: "Leave in 25 min", detail: "Leave by 17:05 · 17:20 ferry", next: "Next option: leave 17:50" },
+  ),
+  spoken: sp(
+    "Leave in 25 minutes. Leave by 5:05 PM for the 5:20 PM ferry. Next option: leave at 5:50 PM.",
+    "Leave in 25 minutes. Leave by 17:05 for the 17:20 ferry. Next option: leave at 17:50.",
+  ),
+  ...footnote(PLAN_TERMINAL_10, OPERATOR_SEG),
+  rows: rowList(...MON_ROWS_15_FROM_1720, ...TUE_ROWS_15),
+};
+// here-browse-farther's hold (21, from the 16:40 band, key SF walk 10), but the
+// grant is now denied or approximate: the hold counts as none.
+const heldButOff = (id, offReason, title) => ({
+  id,
+  title,
+  now: at(MON, "16:40"),
+  board: baseBoard(),
+  plan: BROWSE,
+  here: hereState({ status: "off", offReason, held: holdOf(SF.id, "walk", 10, 21, B1640) }),
+  expect: BROWSE_1640_TYPED,
+});
+// A boat on Tuesday's service, timetabled 00:05 Tue, with a fresh estimate of
+// 23:58 Mon (seen 23:20): its effective departure is today (Monday), so it is
+// `near` and today's from-here basis applies. By its scheduled departure or its
+// service date it would be tomorrow's, and the answer typed.
+const T0005 = id(TUE, "T0005");
+const earlyAfterMidnight = () =>
+  board({
+    dates: baseDates,
+    sailings: [
+      sailing(SF, SEA, MON, "T2010", at(MON, "20:10")),
+      sailing(SF, SEA, TUE, "T0005", at(TUE, "00:05"), { predicted: at(MON, "23:58"), observed: at(MON, "23:20") }),
+    ],
+    realtime: { status: "fresh", observedAt: at(MON, "23:20"), fetchedAt: at(MON, "23:20:20") },
+  });
 
 scenarios.push(
   farther("here-browse-farther", "Browsing at 4:40, 11–21 min from the terminal: the 5:20's deadline moves from 5:05 to 4:54 (21 + 5), and the footnote says why", NO_DEMO),
@@ -2777,6 +2841,36 @@ scenarios.push(
     here: hereState({ status: "pending" }),
     expect: { ...EVENING_ANSWER, ...EVENING_FOOTNOTE },
   },
+  offTyped("here-off-denied", "denied", "Near departure with location denied: the switch-off case, so typed times and today's footnote, never `no estimate from here`"),
+  offTyped("here-off-approximate", "approximate", "Near departure with only approximate location: typed times and today's footnote, never `no estimate from here`"),
+  offTyped("here-off-not-estimated", "notEstimated", "Near departure for a way of getting there with no table (bike, transit, other): typed times and today's footnote, never `no estimate from here`"),
+  heldButOff("here-denied-ignores-hold", "denied", "Held at 21 from a 4:40 band, then location is denied: denied is the switch-off case, so the hold counts as none and the answer is the typed one (5:20 by 5:05)"),
+  heldButOff("here-approximate-ignores-hold", "approximate", "Held at 21 from a 4:40 band, then only approximate location: the hold counts as none and the answer is the typed one (5:20 by 5:05)"),
+  {
+    id: "here-departs-today-by-estimate",
+    title: "Tuesday's 12:05 AM boat has a fresh 11:58 PM estimate: it departs today by its effective departure, so it is near and the from-here basis (21) applies: leave here by 11:32",
+    now: at(MON, "23:25"),
+    board: earlyAfterMidnight(),
+    plan: BROWSE,
+    here: hereState({ band: hband(11, 21, 6, at(MON, "23:25")), held: holdOf(SF.id, "walk", 10, 21, hband(11, 21, 6, at(MON, "23:25"))) }),
+    expect: {
+      state: "leave",
+      primary: { sailingId: T0005, leaveBy: at(MON, "23:32"), secondsRemaining: 420 },
+      next: null,
+      missed: null,
+      estimate: "fresh",
+      text: textBoth(
+        { headline: "Leave in 7 min", detail: "Leave here by 11:32 · 12:05 ferry", next: "Last boat of the day", notes: ["Estimated 11:58 departure · leave by 11:32"] },
+        { headline: "Leave in 7 min", detail: "Leave here by 23:32 · 00:05 ferry", next: "Last boat of the day", notes: ["Estimated 23:58 departure · leave by 23:32"] },
+      ),
+      spoken: sp(
+        "Leave in 7 minutes. Leave here by 11:32 PM for the 12:05 AM ferry. Last boat of the day. Estimated 11:58 PM departure, leave by 11:32 PM.",
+        "Leave in 7 minutes. Leave here by 23:32 for the 00:05 ferry. Last boat of the day. Estimated 23:58 departure, leave by 23:32.",
+      ),
+      ...FROM_HERE_11_21,
+      rows: rowList(leaveRow(T0005, "11:32", "23:32", "11:32 PM")),
+    },
+  },
   {
     id: "here-beyond-horizon",
     title: "At 15:04:30 the 4:35 departs more than 90 min from now: not near, nothing held, typed times; it comes near at 15:05:00.000",
@@ -2940,7 +3034,7 @@ const HELD_38 = hereState({ band: B22_38_1630, held: holdOf(SF.id, "walk", 15, 3
 const sheetCase = (id, title, sailingId, here, armed, expect) => ({ id, title, now: at(MON, "16:30"), board: baseBoard(), plan: EVENING, here, sailingId, armed, expect });
 reminders.sheet = {
   description:
-    "sheetAccessMinutes(sailing, plan, here, armed, now) → { minutes, caption }: the reminder sheet's travel stepper default. base = armed?.accessMinutes ?? T (T = plan.accessMinutes; armed is the reminder already armed for this sailing, or null). B = held.basisMinutes when near (the typed primary departs today and its effective departure ≤ now + 90 min), a hold with the current key is in effect, held.basisMinutes > T, the sailing departs today and its effective departure ≤ now + 90 min; otherwise none. minutes = max(base, B), or base without B. The caption is [held label, attribution, demo markers] when B > base (B set the default), else empty; segments and their spoken forms as in the scenarios' footnote. It only ever moves an alert earlier than today's sheet would.",
+    "sheetAccessMinutes(sailing, plan, here, armed, now) → { minutes, caption }: the reminder sheet's travel stepper default. base = armed?.accessMinutes ?? T (T = plan.accessMinutes; armed is the reminder already armed for this sailing, or null). B = held.basisMinutes when near (the typed primary departs today and its effective departure ≤ now + 90 min), a hold with the current key is in effect (none while here is off for denied, approximate or notEstimated), held.basisMinutes > T, the sailing departs today and its effective departure ≤ now + 90 min; otherwise none. minutes = max(base, B), or base without B. The caption is [held label, attribution, demo markers] when B > base (B set the default), else empty; segments and their spoken forms as in the scenarios' footnote. It only ever moves an alert earlier than today's sheet would.",
   cases: [
     sheetCase("sheet-closer-keeps-T", "Commuting, a closer band (2–6) holds at 15 = T: the 5:20's default is your own 15", T1720, hereState({ band: B2_6_1630, held: holdOf(SF.id, "walk", 15, 15, B2_6_1630) }), null, { minutes: 15, ...sheetCaption() }),
     sheetCase("sheet-farther-band", "Held at 38 by the current band (22–38): the 5:20's default is 38, and the caption says why", T1720, HELD_38, null, {
@@ -2951,6 +3045,14 @@ reminders.sheet = {
     sheetCase("sheet-beyond-horizon", "The 7:00 departs more than 90 min from now: today's default (15)", T1900, HELD_38, null, { minutes: 15, ...sheetCaption() }),
     sheetCase("sheet-other-day", "Tomorrow's 7:10: other days always use T", id(TUE, "T0710"), HELD_38, null, { minutes: 15, ...sheetCaption() }),
     sheetCase("sheet-no-here-armed-lower", "No location and an alert armed with 12 min: today's re-arm default (12), unchanged", T1720, null, { accessMinutes: 12 }, { minutes: 12, ...sheetCaption() }),
+    sheetCase(
+      "sheet-denied-ignores-hold",
+      "Held at 38, then location is denied: the hold counts as none, so the 5:20's default is today's 15",
+      T1720,
+      hereState({ status: "off", offReason: "denied", held: holdOf(SF.id, "walk", 15, 38, B22_38_1630) }),
+      null,
+      { minutes: 15, ...sheetCaption() },
+    ),
   ],
 };
 reminders.remindTarget = {
@@ -4652,12 +4754,12 @@ for (const s of scenarios) {
 }
 emit("scenarios/index.json", {
   description:
-    "Leave-time golden scenarios. Every client must pass every case. Inputs: now, deviceTimeZone, plan, here and board. plan = { accessMinutes, marginMinutes, placeLabel, mode, parkingMinutes, ownMinutes, accessTo }: mode is the commute window's way of getting there (walk, bike, drive, transit, other), null while browsing and in Woodstock; parkingMinutes is the part of a drive's accessMinutes that is parking and the walk to the gate, or null; ownMinutes is true for a commute window and a Woodstock dock time; accessTo is `terminal`, or `dock` in Woodstock. here is null (no location: the answer is exactly today's) or the in-memory location state of docs/domain/travel-time.md: { mode, status (pending | off | band), offReason, band, other, held, demo }, each band { loMinutes, hiMinutes, reachMinutes, observedAt, confident }, held { key: { terminal, mode, T }, basisMinutes, band } as holdBasis left it. expect pins state, primary, next, missed (the sailing rule 2's note is about, when that note shows), estimate, text (h12, h24), nextChange, spoken (spokenAnswer, h12 and h24), footnoteSegments and footnoteSpoken (the engine's footnote, in order: plan, at most one `here` segment, the `operator` placeholder for the platform's own segments, which stay as each platform has them and are not pinned, the attribution with its url, the demo markers; footnoteSpoken is null at the operator), and, where listed, rows: the status words of the main screen's rows, one for every sailing still in port (retainUntil > now) in board order (how many a surface shows is layout).",
+    "Leave-time golden scenarios. Every client must pass every case. Inputs: now, deviceTimeZone, plan, here and board. plan = { accessMinutes, marginMinutes, placeLabel, mode, parkingMinutes, ownMinutes, accessTo }: mode is the commute window's way of getting there (walk, bike, drive, transit, other), null while browsing and in Woodstock; parkingMinutes is the part of a drive's accessMinutes that is parking and the walk to the gate, or null; ownMinutes is true for a commute window and a Woodstock dock time; accessTo is `terminal`, or `dock` in Woodstock. here is null (no location: the answer is exactly today's) or the in-memory location state of docs/domain/travel-time.md: { mode, status (pending | off | band), offReason, band, other, held, demo }, each band { loMinutes, hiMinutes, reachMinutes, observedAt, confident }, held { key: { terminal, mode, T }, basisMinutes, band } as holdBasis left it; a hold counts as none when its key isn't the current from-terminal, mode and T, or while here is off for denied, approximate or notEstimated (the switch-off case: basis T). expect pins state, primary, next, missed (the sailing rule 2's note is about, when that note shows), estimate, text (h12, h24), nextChange, spoken (spokenAnswer, h12 and h24), footnoteSegments and footnoteSpoken (the engine's footnote, in order: plan, at most one `here` segment, the `operator` placeholder for the platform's own segments, which stay as each platform has them and are not pinned, the attribution with its url, the demo markers; footnoteSpoken is null at the operator), and, where listed, rows: the status words of the main screen's rows, one for every sailing still in port (retainUntil > now) in board order (how many a surface shows is layout).",
   rules: {
     spoken:
       "Kotlin's core/engine/Speech.kt. Leave states: the headline in words (`Leave in 12 minutes`, `Leave in 1 minute`, `Leave in 1 hour 15 minutes`, `Leave in 2 hours`, `Leave now`, `Leave at 6:50 AM`); `{Leave here by | Leave {place} by | Leave by} {leave-by} for the {departure} ferry`; `Next option: leave at {t}` or `Last boat of the day`; the notes; the zone note. Other states: the headline, the detail, the next line, the notes, the zone note. Every time carries its day period in 12 h (`5:20 PM`; 24 h `17:20`), and ` · ` becomes `, `. Parts are joined with `. ` and end with `.`.",
     footnote:
-      "plan: when the answer's primary uses a from-here basis (near, basis > T, and it departs today), `{held label} + {margin} min margin`, the held label reading `from here` when the held band is the current usable band and `from where you were at {time}` otherwise; else the typed plan, `{Walk|Bike|Drive|Transit|Other} {minutes} min[ + {parking} min parking] + {margin} min margin` for a commute window (minutes = accessMinutes − parkingMinutes) or `{accessMinutes} min to the {terminal|dock} + {margin} min margin` (labels footnotePlans). here, at most one: the current band's bare label when the plan is typed and a reach class is shown; `no estimate from here` when near, here.status is off and no hold is in effect. Then the operator placeholder. The attribution `© OpenStreetMap contributors` (https://www.openstreetmap.org/copyright) if and only if a band label is shown. Then `Demo location` (here.demo.location and a location segment is shown) and `Demo travel times` (here.demo.table and a band label is shown). Spoken: `{n} to {m} minutes' walk from here, plus 5 minutes' margin`, `Walk 15 minutes, plus 5 minutes' margin`, `No estimate from here`, `Copyright OpenStreetMap contributors`.",
+      "plan: when the answer's primary uses a from-here basis (near, basis > T, and it departs today), `{held label} + {margin} min margin`, the held label reading `from here` when the held band is the current usable band and `from where you were at {time}` otherwise; else the typed plan, `{Walk|Bike|Drive|Transit|Other} {minutes} min[ + {parking} min parking] + {margin} min margin` for a commute window (minutes = accessMinutes − parkingMinutes) or `{accessMinutes} min to the {terminal|dock} + {margin} min margin` (labels footnotePlans). here, at most one: the current band's bare label when the plan is typed and a reach class is shown; `no estimate from here` when near, here.status is off for an attempt that gave nothing (any offReason but denied, approximate and notEstimated) and no hold is in effect. Then the operator placeholder. The attribution `© OpenStreetMap contributors` (https://www.openstreetmap.org/copyright) if and only if a band label is shown. Then `Demo location` (here.demo.location and a location segment is shown) and `Demo travel times` (here.demo.table and a band label is shown). Spoken: `{n} to {m} minutes' walk from here, plus 5 minutes' margin`, `Walk 15 minutes, plus 5 minutes' margin`, `No estimate from here`, `Copyright OpenStreetMap contributors`.",
     rows: "For each sailing still in port, in order: `cancelled`, `skips this stop`, `no boarding here`, `no drop-off at {to.shortName}`; with location, a reach class: `leave now · might make it` (heard `leave now, might make it`), `can't walk there in time`, `can't drive there in time`; `past leave time` when its leave-by has passed; else `leave {leave-by}` (heard `leave by {leave-by with day period}`). Today's sailings use the from-here basis while near; other days use T.",
   },
   scenarios: index,

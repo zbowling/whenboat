@@ -13,6 +13,12 @@ bug the other riders will find, so the workflow always starts from the spec.
 
 ## 1. Classify the change
 
+First check the change against [docs/product.md](../../../docs/product.md):
+which core moment it serves, and whether it fits the principles. If it
+serves no core moment, or conflicts with a principle or the "not now" list,
+stop and raise it with the owner (or your orchestrator) instead of building
+it.
+
 | Kind | Examples | Starts at |
 |---|---|---|
 | **Rule** | how leave-by is computed, which sailing is chosen, a string the engine produces, direction logic, reminder planning | `docs/domain/leave-time.md` + `service/fixtures/build.mjs` |

@@ -1,0 +1,3688 @@
+{
+  "apiVersion": 1,
+  "region": "sfbay",
+  "version": "tt-261205-b30d9b2a",
+  "file": "sfbay-travel.deflate",
+  "plainFile": "sfbay-travel-table.json",
+  "format": "raw DEFLATE (RFC 1951, no zlib or gzip header) of UTF-8 JSON {apiVersion, region, version, synthetic, license, attribution, attributionUrl, notice, terminals}; inflate, then parse the JSON. Layer lo/hi are base64 byte arrays, one byte per cell, index = row × cols + col, row 0 southernmost; 0–253 data, 254 no estimate, 255 no network. The plain copy is the same JSON, inflated.",
+  "synthetic": false,
+  "partial": false,
+  "terminals": [
+    "alameda-bohol-circle",
+    "alameda-seaplane",
+    "harbor-bay",
+    "jack-london-water-shuttle",
+    "main-street-alameda",
+    "mare-island",
+    "oakland",
+    "richmond",
+    "sf-ferry-building",
+    "south-san-francisco",
+    "vallejo"
+  ],
+  "license": {
+    "name": "ODbL-1.0",
+    "url": "https://opendatacommons.org/licenses/odbl/1-0/"
+  },
+  "attribution": [
+    "© OpenStreetMap contributors",
+    "Terminal locations: San Francisco Bay Ferry"
+  ],
+  "attributionUrl": "https://www.openstreetmap.org/copyright",
+  "notice": "Contains information from OpenStreetMap, which is made available here under the Open Database License (ODbL).",
+  "offer": [
+    "https://whenboat.com/data/sfbay-travel-table.json",
+    "https://whenboat.com/data/sfbay-travel.deflate",
+    "https://whenboat.com/data/sfbay-travel.json"
+  ],
+  "files": {
+    "deflate": {
+      "sha256": "f9a13196366ecb75a143a4a5f4ddc38496513b21184722979b711ea4a6e83d3e",
+      "bytes": 96754
+    },
+    "table": {
+      "sha256": "6d0e430f69defe58f7da027e22b6c0ef07117bf445bfea27907c614519439a44",
+      "bytes": 313147
+    }
+  },
+  "provenance": {
+    "extract": {
+      "file": "norcal-latest.osm.pbf",
+      "url": "https://download.geofabrik.de/north-america/us/california/norcal-latest.osm.pbf",
+      "bytes": 658210209,
+      "md5": "58117c9c4177fa42c51a2bb075293945",
+      "md5File": "58117c9c4177fa42c51a2bb075293945",
+      "dataDate": "2026-12-05T21:22:02Z"
+    },
+    "graphhopper": {
+      "artifact": "graphhopper-web-11.1",
+      "version": "11.1",
+      "sha1": "6e6c173c2b46cb0a3c1df124b2144d557931597e",
+      "graph": "graph-travel",
+      "importDate": "2026-12-06T18:24:00Z",
+      "profiles": "foot|-2037586352,foot_lo|-1831118425,car|1054893711,car_lo|1452566388",
+      "builtInModels": [
+        "car.json",
+        "foot.json"
+      ],
+      "spt": {
+        "reverseFlow": true,
+        "columns": [
+          "longitude",
+          "latitude",
+          "time",
+          "distance",
+          "prev_longitude",
+          "prev_latitude",
+          "prev_time",
+          "prev_distance",
+          "node_id",
+          "prev_node_id",
+          "edge_id",
+          "prev_edge_id",
+          "road_environment"
+        ],
+        "walkDistanceLimitM": 12000,
+        "driveTimeLimitS": 2700,
+        "traversal": {
+          "foot": "node-based",
+          "foot_lo": "node-based",
+          "car": "edge-based (turn costs)",
+          "car_lo": "node-based"
+        }
+      }
+    },
+    "config": {
+      "travel/graphhopper.yml": "480f8859baba7be0bfaae4eaedf271957916929eafcbaa93b823fc31e63ca3f8",
+      "travel/car_lo.json": "3cfd436c3750b229a7bf91a0d470f60e3da3d60f17c65e5acd5370e58bde7f99",
+      "travel/foot_lo.json": "87ad163031c60d2a0c6a1e493d46ef0f66316ee692e42cedf43d11d7536251f8",
+      "travel/no_ferry.json": "f254a763dea9faedf869d813a280b17941e7bae461542a4e2489978e62d6147d",
+      "travel/no_private_car.json": "e845e4006e60d317e50d63ec5847342aa1f76e4200f6afb418ba59520ebfcc52",
+      "travel/no_private_foot.json": "84e84f0c56747fcf6c4163f2217007fb996dc3bcc96128a430a5fe20e454a067"
+    },
+    "script": {
+      "src/lib/travel/aggregate.ts": "1bac44e7d541ac15c7b5d759ece95e426bbdfc99669261c8184c28b00157a03f",
+      "src/lib/travel/constants.ts": "7ed9386e8ad5a7c1f506238fc25d9a9b4012d2e17302146536b44ba834437ad4",
+      "src/lib/travel/format.ts": "d77672b8a4e3ed66831eb0fb5dd345600d8a40bd789d95a1107264a569ed5fd3",
+      "src/lib/travel/grid.ts": "042920a4c497669f95ec2b12514b0e1148952c91aae6af90c2ca5a3e32a3e039",
+      "src/lib/travel/lookup.ts": "1c740fcb347636e77ef68e627690fdf25ac31e15e9ed27c8c7d955ff043ea460",
+      "src/lib/travel/spt.ts": "3edb3ffa49e37efac5e424d4ce0712cf580cac5c21d21f6aaf575393b863fb64",
+      "tools/lib/travel-build.ts": "4806ace61ddda716535d8c64432341e0d465cac13a635c94ec598e50dccc95ed",
+      "tools/lib/travel-files.ts": "66e8a197d4aed5c15fb47553b77b41bbd30c84abd2c8c8f9e9c0d444a992b7be",
+      "tools/lib/travel-gh.ts": "cbbb5898a264ef7379f3f01b2b861a5bc978c0af54ce33cad3f520417596d719",
+      "tools/lib/travel-validate.ts": "49dd98401d7b80cb8eb1b0216a85afa1c528eb1ec3b03652950c2523d9c73d59",
+      "tools/travel-table.ts": "06d04339c98b00dec6fce074284df21e8dc68adb7bcb4db8887d528ca387f175"
+    },
+    "constants": {
+      "TRAVEL_VERSION": 3,
+      "TRAVEL_API_VERSION": 1,
+      "WALK_GRID": {
+        "cellM": 125,
+        "rows": 64,
+        "cols": 64
+      },
+      "DRIVE_GRID": {
+        "cellM": 500,
+        "rows": 80,
+        "cols": 80
+      },
+      "WALK": {
+        "unitM": 50,
+        "distanceLimitM": 12000,
+        "nearLimitM": 500,
+        "loPadM": 90,
+        "hiPadM": 180
+      },
+      "DRIVE": {
+        "unitMin": 1,
+        "timeLimitS": 2700,
+        "nearLimitS": 300,
+        "reachFactorTenths": 7,
+        "freewayFactorTenths": 20,
+        "otherFactorTenths": 16,
+        "freewayKmh": 55,
+        "loSlackMin": 1,
+        "hiSlackMin": 1
+      },
+      "SAMPLE_STEP_M": 25,
+      "SNAP_MAX_M": 25,
+      "FILL_LATTICE_M": 25,
+      "FILL_SNAP_MAX_M": 40,
+      "SNAP_PROBE_M": 30,
+      "CELL_MARGIN_M": 40,
+      "FILL_SAMPLED_LATTICE_M": {
+        "walk": 25,
+        "drive": 125
+      },
+      "SIZE_BUDGET_BYTES": 200000,
+      "VALIDATION": {
+        "nearPoints": 500,
+        "farPoints": 500,
+        "nearAccessM": 1500,
+        "nearBoundaryM": 300,
+        "targetHi": 0.999,
+        "targetLo": 0.999,
+        "targetReach": 1,
+        "groundTruthWalks": 30,
+        "groundTruthDrives": 10,
+        "landmarkAccuracyM": 10
+      },
+      "LOOKUP": {
+        "walk": {
+          "maxRadiusM": 300,
+          "maxSpread": 40,
+          "noNetPad": 4
+        },
+        "drive": {
+          "maxRadiusM": 1500,
+          "maxSpread": 45,
+          "noNetPad": 2
+        }
+      }
+    },
+    "access": {
+      "alameda-bohol-circle": {
+        "walk": [
+          {
+            "e6": [
+              37791950,
+              -122278450
+            ],
+            "source": "gtfs",
+            "ref": "stop 7216"
+          }
+        ],
+        "drive": {
+          "e6": [
+            37791312,
+            -122278672
+          ],
+          "source": "osm",
+          "ref": "car snap of GTFS stop 7216, Alameda side (74 m)"
+        },
+        "dropOffMinutes": 1,
+        "parkAndWalkMinutes": 6,
+        "approachDelayMinutes": 0,
+        "crossingDelayMinutes": 0,
+        "checked": "2026-12-06"
+      },
+      "alameda-seaplane": {
+        "walk": [
+          {
+            "e6": [
+              37777170,
+              -122298320
+            ],
+            "source": "gtfs",
+            "ref": "stop 7207"
+          }
+        ],
+        "drive": {
+          "e6": [
+            37777165,
+            -122298224
+          ],
+          "source": "osm",
+          "ref": "car snap of GTFS stop 7207 onto Ferry Point (9 m)"
+        },
+        "dropOffMinutes": 1,
+        "parkAndWalkMinutes": 6,
+        "approachDelayMinutes": 0,
+        "crossingDelayMinutes": 0,
+        "checked": "2026-12-06"
+      },
+      "harbor-bay": {
+        "walk": [
+          {
+            "e6": [
+              37736600,
+              -122256920
+            ],
+            "source": "gtfs",
+            "ref": "stop 7206"
+          }
+        ],
+        "drive": {
+          "e6": [
+            37736716,
+            -122256758
+          ],
+          "source": "osm",
+          "ref": "car snap of GTFS stop 7206 (19 m, unnamed way)"
+        },
+        "dropOffMinutes": 1,
+        "parkAndWalkMinutes": 8,
+        "approachDelayMinutes": 0,
+        "crossingDelayMinutes": 0,
+        "checked": "2026-12-06"
+      },
+      "jack-london-water-shuttle": {
+        "walk": [
+          {
+            "e6": [
+              37794170,
+              -122277730
+            ],
+            "source": "gtfs",
+            "ref": "stop 7215"
+          }
+        ],
+        "drive": {
+          "e6": [
+            37794795,
+            -122277327
+          ],
+          "source": "osm",
+          "ref": "car snap of GTFS stop 7215 onto Water Street (78 m)"
+        },
+        "dropOffMinutes": 2,
+        "parkAndWalkMinutes": 10,
+        "approachDelayMinutes": 0,
+        "crossingDelayMinutes": 2,
+        "checked": "2026-12-06"
+      },
+      "main-street-alameda": {
+        "walk": [
+          {
+            "e6": [
+              37790760,
+              -122293980
+            ],
+            "source": "gtfs",
+            "ref": "stop 7208"
+          }
+        ],
+        "drive": {
+          "e6": [
+            37790558,
+            -122293983
+          ],
+          "source": "osm",
+          "ref": "car snap of GTFS stop 7208 (23 m, unnamed way)"
+        },
+        "dropOffMinutes": 1,
+        "parkAndWalkMinutes": 6,
+        "approachDelayMinutes": 0,
+        "crossingDelayMinutes": 0,
+        "checked": "2026-12-06"
+      },
+      "mare-island": {
+        "walk": [
+          {
+            "e6": [
+              38101270,
+              -122269490
+            ],
+            "source": "gtfs",
+            "ref": "stop 7213"
+          }
+        ],
+        "drive": {
+          "e6": [
+            38100973,
+            -122269549
+          ],
+          "source": "osm",
+          "ref": "car snap of GTFS stop 7213, Mare Island side (33 m)"
+        },
+        "dropOffMinutes": 1,
+        "parkAndWalkMinutes": 4,
+        "approachDelayMinutes": 0,
+        "crossingDelayMinutes": 0,
+        "checked": "2026-12-06"
+      },
+      "oakland": {
+        "walk": [
+          {
+            "e6": [
+              37795090,
+              -122279760
+            ],
+            "source": "gtfs",
+            "ref": "stop 7209"
+          }
+        ],
+        "drive": {
+          "e6": [
+            37795631,
+            -122279426
+          ],
+          "source": "osm",
+          "ref": "car snap of GTFS stop 7209 onto Water Street (67 m)"
+        },
+        "dropOffMinutes": 2,
+        "parkAndWalkMinutes": 10,
+        "approachDelayMinutes": 0,
+        "crossingDelayMinutes": 2,
+        "checked": "2026-12-06"
+      },
+      "richmond": {
+        "walk": [
+          {
+            "e6": [
+              37909510,
+              -122359250
+            ],
+            "source": "gtfs",
+            "ref": "stop 7211"
+          }
+        ],
+        "drive": {
+          "e6": [
+            37909644,
+            -122359253
+          ],
+          "source": "osm",
+          "ref": "car snap of GTFS stop 7211 onto Harbour Way South (15 m)"
+        },
+        "dropOffMinutes": 1,
+        "parkAndWalkMinutes": 6,
+        "approachDelayMinutes": 0,
+        "crossingDelayMinutes": 0,
+        "checked": "2026-12-06"
+      },
+      "sf-ferry-building": {
+        "walk": [
+          {
+            "e6": [
+              37794760,
+              -122392200
+            ],
+            "name": "Gate E",
+            "source": "gtfs",
+            "ref": "entrance gatee (parent 7201)",
+            "board": {
+              "e6": [
+                37795106,
+                -122391612
+              ],
+              "source": "gtfs",
+              "ref": "platform stop 72011 (Gate E)"
+            }
+          },
+          {
+            "e6": [
+              37794380,
+              -122391860
+            ],
+            "name": "Gate F",
+            "source": "gtfs",
+            "ref": "entrance gatef (parent 7201)",
+            "board": {
+              "e6": [
+                37794760,
+                -122391250
+              ],
+              "source": "gtfs",
+              "ref": "platform stop 72013 (Gate F)"
+            }
+          },
+          {
+            "e6": [
+              37794020,
+              -122391540
+            ],
+            "name": "Gate G",
+            "source": "gtfs",
+            "ref": "entrance gateg (parent 7201)",
+            "board": {
+              "e6": [
+                37794390,
+                -122390930
+              ],
+              "source": "gtfs",
+              "ref": "platform stop 72012 (Gate G)"
+            }
+          }
+        ],
+        "drive": {
+          "e6": [
+            37794535,
+            -122392109
+          ],
+          "source": "osm",
+          "ref": "car snap of GTFS parent station 7201 (26 m)"
+        },
+        "dropOffMinutes": 2,
+        "parkAndWalkMinutes": 15,
+        "approachDelayMinutes": 0,
+        "crossingDelayMinutes": 0,
+        "checked": "2026-12-06"
+      },
+      "south-san-francisco": {
+        "walk": [
+          {
+            "e6": [
+              37662676,
+              -122377245
+            ],
+            "source": "gtfs",
+            "ref": "stop 7205"
+          }
+        ],
+        "drive": {
+          "e6": [
+            37662458,
+            -122377282
+          ],
+          "source": "osm",
+          "ref": "car snap of GTFS stop 7205 (25 m, unnamed way)"
+        },
+        "dropOffMinutes": 1,
+        "parkAndWalkMinutes": 5,
+        "approachDelayMinutes": 0,
+        "crossingDelayMinutes": 0,
+        "checked": "2026-12-06"
+      },
+      "vallejo": {
+        "walk": [
+          {
+            "e6": [
+              38100120,
+              -122262630
+            ],
+            "source": "gtfs",
+            "ref": "stop 7212"
+          }
+        ],
+        "drive": {
+          "e6": [
+            38100252,
+            -122262359
+          ],
+          "source": "osm",
+          "ref": "car snap of GTFS stop 7212 onto Mare Island Way (28 m)"
+        },
+        "dropOffMinutes": 2,
+        "parkAndWalkMinutes": 10,
+        "approachDelayMinutes": 0,
+        "crossingDelayMinutes": 0,
+        "checked": "2026-12-06"
+      }
+    },
+    "bridges": [
+      {
+        "name": "San Francisco–Oakland Bay Bridge (west span)",
+        "box": [
+          [
+            37791994,
+            -122387841
+          ],
+          [
+            37805877,
+            -122366159
+          ]
+        ],
+        "source": "osm",
+        "ref": "I-80 bridge ways, SF anchorage to Yerba Buena Island"
+      },
+      {
+        "name": "San Francisco–Oakland Bay Bridge (east span)",
+        "box": [
+          [
+            37810901,
+            -122359961
+          ],
+          [
+            37822459,
+            -122333590
+          ]
+        ],
+        "source": "osm",
+        "ref": "I-80 bridge ways, Yerba Buena Island to Oakland"
+      },
+      {
+        "name": "Richmond–San Rafael Bridge",
+        "box": [
+          [
+            37932002,
+            -122467068
+          ],
+          [
+            37942871,
+            -122416359
+          ]
+        ],
+        "source": "osm",
+        "ref": "I-580 bridge ways"
+      },
+      {
+        "name": "Carquinez Bridge",
+        "box": [
+          [
+            38054168,
+            -122229776
+          ],
+          [
+            38063874,
+            -122224376
+          ]
+        ],
+        "source": "osm",
+        "ref": "I-80 bridge ways (both spans)"
+      },
+      {
+        "name": "Benicia–Martinez Bridge",
+        "box": [
+          [
+            38035382,
+            -122129735
+          ],
+          [
+            38050277,
+            -122116371
+          ]
+        ],
+        "source": "osm",
+        "ref": "I-680 bridge ways (both spans)"
+      },
+      {
+        "name": "San Mateo–Hayward Bridge",
+        "box": [
+          [
+            37572631,
+            -122251081
+          ],
+          [
+            37617139,
+            -122173039
+          ]
+        ],
+        "source": "osm",
+        "ref": "SR 92 bridge ways"
+      },
+      {
+        "name": "Dumbarton Bridge",
+        "box": [
+          [
+            37497666,
+            -122126802
+          ],
+          [
+            37514402,
+            -122111024
+          ]
+        ],
+        "source": "osm",
+        "ref": "SR 84 bridge ways"
+      },
+      {
+        "name": "Golden Gate Bridge",
+        "box": [
+          [
+            37810998,
+            -122479990
+          ],
+          [
+            37825465,
+            -122476129
+          ]
+        ],
+        "source": "osm",
+        "ref": "US 101 bridge ways"
+      }
+    ],
+    "terminals": [
+      {
+        "terminal": "alameda-bohol-circle",
+        "checked": "2026-12-06",
+        "centerE6": {
+          "walk": [
+            37791950,
+            -122278450
+          ],
+          "drive": [
+            37791312,
+            -122278672
+          ]
+        },
+        "trees": [
+          {
+            "point": "walk #1",
+            "profile": "foot",
+            "rows": 68678,
+            "samples": 67972,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "walk #1",
+            "profile": "foot_lo",
+            "rows": 82444,
+            "samples": 80554,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "drive",
+            "profile": "car",
+            "rows": 917030,
+            "samples": 1078951,
+            "ferryRows": 0,
+            "bridgeRows": 342638
+          },
+          {
+            "point": "drive",
+            "profile": "car_lo",
+            "rows": 575514,
+            "samples": 577010,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          }
+        ],
+        "presence": {
+          "walk": {
+            "sampled": 3079,
+            "nearestCalls": 1017,
+            "nearestHits": 81,
+            "nearestUnusable": 148
+          },
+          "drive": {
+            "sampled": 3925,
+            "nearestCalls": 2475,
+            "nearestHits": 505,
+            "nearestUnusable": 269
+          }
+        },
+        "fill": {
+          "walk": {
+            "cells": 6320,
+            "routes": 158000,
+            "kept": 134860,
+            "dropped": 23140,
+            "unreachable": 0
+          },
+          "drive": {
+            "cells": 8860,
+            "routes": 650560,
+            "kept": 84024,
+            "dropped": 565709,
+            "unreachable": 827
+          }
+        },
+        "cells": {
+          "walk": {
+            "data": 2921,
+            "noEstimate": 239,
+            "noNetwork": 936
+          },
+          "drive": {
+            "data": 2509,
+            "noEstimate": 1921,
+            "noNetwork": 1970
+          }
+        }
+      },
+      {
+        "terminal": "alameda-seaplane",
+        "checked": "2026-12-06",
+        "centerE6": {
+          "walk": [
+            37777170,
+            -122298320
+          ],
+          "drive": [
+            37777165,
+            -122298224
+          ]
+        },
+        "trees": [
+          {
+            "point": "walk #1",
+            "profile": "foot",
+            "rows": 57932,
+            "samples": 38104,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "walk #1",
+            "profile": "foot_lo",
+            "rows": 69193,
+            "samples": 44777,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "drive",
+            "profile": "car",
+            "rows": 875392,
+            "samples": 1025606,
+            "ferryRows": 0,
+            "bridgeRows": 323723
+          },
+          {
+            "point": "drive",
+            "profile": "car_lo",
+            "rows": 537008,
+            "samples": 542192,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          }
+        ],
+        "presence": {
+          "walk": {
+            "sampled": 1759,
+            "nearestCalls": 2337,
+            "nearestHits": 50,
+            "nearestUnusable": 258
+          },
+          "drive": {
+            "sampled": 3665,
+            "nearestCalls": 2735,
+            "nearestHits": 519,
+            "nearestUnusable": 284
+          }
+        },
+        "fill": {
+          "walk": {
+            "cells": 3618,
+            "routes": 90450,
+            "kept": 76581,
+            "dropped": 13869,
+            "unreachable": 0
+          },
+          "drive": {
+            "cells": 8368,
+            "routes": 631936,
+            "kept": 80075,
+            "dropped": 551003,
+            "unreachable": 858
+          }
+        },
+        "cells": {
+          "walk": {
+            "data": 1619,
+            "noEstimate": 190,
+            "noNetwork": 2287
+          },
+          "drive": {
+            "data": 2172,
+            "noEstimate": 2012,
+            "noNetwork": 2216
+          }
+        }
+      },
+      {
+        "terminal": "harbor-bay",
+        "checked": "2026-12-06",
+        "centerE6": {
+          "walk": [
+            37736600,
+            -122256920
+          ],
+          "drive": [
+            37736716,
+            -122256758
+          ]
+        },
+        "trees": [
+          {
+            "point": "walk #1",
+            "profile": "foot",
+            "rows": 40583,
+            "samples": 21687,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "walk #1",
+            "profile": "foot_lo",
+            "rows": 51041,
+            "samples": 25798,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "drive",
+            "profile": "car",
+            "rows": 962429,
+            "samples": 1047207,
+            "ferryRows": 0,
+            "bridgeRows": 333422
+          },
+          {
+            "point": "drive",
+            "profile": "car_lo",
+            "rows": 585876,
+            "samples": 559827,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          }
+        ],
+        "presence": {
+          "walk": {
+            "sampled": 1338,
+            "nearestCalls": 2758,
+            "nearestHits": 114,
+            "nearestUnusable": 110
+          },
+          "drive": {
+            "sampled": 3670,
+            "nearestCalls": 2730,
+            "nearestHits": 533,
+            "nearestUnusable": 273
+          }
+        },
+        "fill": {
+          "walk": {
+            "cells": 2904,
+            "routes": 72600,
+            "kept": 56592,
+            "dropped": 16008,
+            "unreachable": 0
+          },
+          "drive": {
+            "cells": 8406,
+            "routes": 645600,
+            "kept": 106215,
+            "dropped": 538541,
+            "unreachable": 844
+          }
+        },
+        "cells": {
+          "walk": {
+            "data": 1311,
+            "noEstimate": 141,
+            "noNetwork": 2644
+          },
+          "drive": {
+            "data": 2291,
+            "noEstimate": 1912,
+            "noNetwork": 2197
+          }
+        }
+      },
+      {
+        "terminal": "jack-london-water-shuttle",
+        "checked": "2026-12-06",
+        "centerE6": {
+          "walk": [
+            37794170,
+            -122277730
+          ],
+          "drive": [
+            37794795,
+            -122277327
+          ]
+        },
+        "trees": [
+          {
+            "point": "walk #1",
+            "profile": "foot",
+            "rows": 81164,
+            "samples": 71111,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "walk #1",
+            "profile": "foot_lo",
+            "rows": 95665,
+            "samples": 84015,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "drive",
+            "profile": "car",
+            "rows": 994091,
+            "samples": 1082402,
+            "ferryRows": 0,
+            "bridgeRows": 373521
+          },
+          {
+            "point": "drive",
+            "profile": "car_lo",
+            "rows": 597473,
+            "samples": 579414,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          }
+        ],
+        "presence": {
+          "walk": {
+            "sampled": 3138,
+            "nearestCalls": 958,
+            "nearestHits": 87,
+            "nearestUnusable": 145
+          },
+          "drive": {
+            "sampled": 3941,
+            "nearestCalls": 2459,
+            "nearestHits": 483,
+            "nearestUnusable": 289
+          }
+        },
+        "fill": {
+          "walk": {
+            "cells": 6450,
+            "routes": 161250,
+            "kept": 138596,
+            "dropped": 22654,
+            "unreachable": 0
+          },
+          "drive": {
+            "cells": 8848,
+            "routes": 630784,
+            "kept": 83701,
+            "dropped": 546617,
+            "unreachable": 466
+          }
+        },
+        "cells": {
+          "walk": {
+            "data": 2988,
+            "noEstimate": 237,
+            "noNetwork": 871
+          },
+          "drive": {
+            "data": 2563,
+            "noEstimate": 1861,
+            "noNetwork": 1976
+          }
+        }
+      },
+      {
+        "terminal": "main-street-alameda",
+        "checked": "2026-12-06",
+        "centerE6": {
+          "walk": [
+            37790760,
+            -122293980
+          ],
+          "drive": [
+            37790558,
+            -122293983
+          ]
+        },
+        "trees": [
+          {
+            "point": "walk #1",
+            "profile": "foot",
+            "rows": 58350,
+            "samples": 53827,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "walk #1",
+            "profile": "foot_lo",
+            "rows": 69643,
+            "samples": 64196,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "drive",
+            "profile": "car",
+            "rows": 859666,
+            "samples": 1050425,
+            "ferryRows": 0,
+            "bridgeRows": 318282
+          },
+          {
+            "point": "drive",
+            "profile": "car_lo",
+            "rows": 541489,
+            "samples": 558150,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          }
+        ],
+        "presence": {
+          "walk": {
+            "sampled": 2453,
+            "nearestCalls": 1643,
+            "nearestHits": 80,
+            "nearestUnusable": 223
+          },
+          "drive": {
+            "sampled": 3801,
+            "nearestCalls": 2599,
+            "nearestHits": 507,
+            "nearestUnusable": 297
+          }
+        },
+        "fill": {
+          "walk": {
+            "cells": 5066,
+            "routes": 126650,
+            "kept": 105232,
+            "dropped": 21418,
+            "unreachable": 0
+          },
+          "drive": {
+            "cells": 8616,
+            "routes": 634752,
+            "kept": 81995,
+            "dropped": 551916,
+            "unreachable": 841
+          }
+        },
+        "cells": {
+          "walk": {
+            "data": 2248,
+            "noEstimate": 285,
+            "noNetwork": 1563
+          },
+          "drive": {
+            "data": 2350,
+            "noEstimate": 1958,
+            "noNetwork": 2092
+          }
+        }
+      },
+      {
+        "terminal": "mare-island",
+        "checked": "2026-12-06",
+        "centerE6": {
+          "walk": [
+            38101270,
+            -122269490
+          ],
+          "drive": [
+            38100973,
+            -122269549
+          ]
+        },
+        "trees": [
+          {
+            "point": "walk #1",
+            "profile": "foot",
+            "rows": 15057,
+            "samples": 27181,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "walk #1",
+            "profile": "foot_lo",
+            "rows": 17693,
+            "samples": 29869,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "drive",
+            "profile": "car",
+            "rows": 637165,
+            "samples": 524790,
+            "ferryRows": 0,
+            "bridgeRows": 353120
+          },
+          {
+            "point": "drive",
+            "profile": "car_lo",
+            "rows": 399965,
+            "samples": 290797,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          }
+        ],
+        "presence": {
+          "walk": {
+            "sampled": 1806,
+            "nearestCalls": 2290,
+            "nearestHits": 145,
+            "nearestUnusable": 183
+          },
+          "drive": {
+            "sampled": 3467,
+            "nearestCalls": 2933,
+            "nearestHits": 663,
+            "nearestUnusable": 102
+          }
+        },
+        "fill": {
+          "walk": {
+            "cells": 3902,
+            "routes": 97550,
+            "kept": 76802,
+            "dropped": 20748,
+            "unreachable": 0
+          },
+          "drive": {
+            "cells": 8260,
+            "routes": 874816,
+            "kept": 68676,
+            "dropped": 806140,
+            "unreachable": 0
+          }
+        },
+        "cells": {
+          "walk": {
+            "data": 1838,
+            "noEstimate": 113,
+            "noNetwork": 2145
+          },
+          "drive": {
+            "data": 1742,
+            "noEstimate": 2388,
+            "noNetwork": 2270
+          }
+        }
+      },
+      {
+        "terminal": "oakland",
+        "checked": "2026-12-06",
+        "centerE6": {
+          "walk": [
+            37795090,
+            -122279760
+          ],
+          "drive": [
+            37795631,
+            -122279426
+          ]
+        },
+        "trees": [
+          {
+            "point": "walk #1",
+            "profile": "foot",
+            "rows": 80786,
+            "samples": 70050,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "walk #1",
+            "profile": "foot_lo",
+            "rows": 94849,
+            "samples": 82980,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "drive",
+            "profile": "car",
+            "rows": 1070987,
+            "samples": 1083168,
+            "ferryRows": 0,
+            "bridgeRows": 403237
+          },
+          {
+            "point": "drive",
+            "profile": "car_lo",
+            "rows": 652201,
+            "samples": 578930,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          }
+        ],
+        "presence": {
+          "walk": {
+            "sampled": 3080,
+            "nearestCalls": 1016,
+            "nearestHits": 99,
+            "nearestUnusable": 152
+          },
+          "drive": {
+            "sampled": 3955,
+            "nearestCalls": 2445,
+            "nearestHits": 496,
+            "nearestUnusable": 267
+          }
+        },
+        "fill": {
+          "walk": {
+            "cells": 6358,
+            "routes": 158950,
+            "kept": 135915,
+            "dropped": 22966,
+            "unreachable": 69
+          },
+          "drive": {
+            "cells": 8902,
+            "routes": 651232,
+            "kept": 84303,
+            "dropped": 566094,
+            "unreachable": 835
+          }
+        },
+        "cells": {
+          "walk": {
+            "data": 2934,
+            "noEstimate": 245,
+            "noNetwork": 917
+          },
+          "drive": {
+            "data": 2549,
+            "noEstimate": 1902,
+            "noNetwork": 1949
+          }
+        }
+      },
+      {
+        "terminal": "richmond",
+        "checked": "2026-12-06",
+        "centerE6": {
+          "walk": [
+            37909510,
+            -122359250
+          ],
+          "drive": [
+            37909644,
+            -122359253
+          ]
+        },
+        "trees": [
+          {
+            "point": "walk #1",
+            "profile": "foot",
+            "rows": 32081,
+            "samples": 27505,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "walk #1",
+            "profile": "foot_lo",
+            "rows": 38296,
+            "samples": 32358,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "drive",
+            "profile": "car",
+            "rows": 812596,
+            "samples": 864725,
+            "ferryRows": 0,
+            "bridgeRows": 348629
+          },
+          {
+            "point": "drive",
+            "profile": "car_lo",
+            "rows": 489692,
+            "samples": 470414,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          }
+        ],
+        "presence": {
+          "walk": {
+            "sampled": 1855,
+            "nearestCalls": 2241,
+            "nearestHits": 104,
+            "nearestUnusable": 130
+          },
+          "drive": {
+            "sampled": 3607,
+            "nearestCalls": 2793,
+            "nearestHits": 574,
+            "nearestUnusable": 292
+          }
+        },
+        "fill": {
+          "walk": {
+            "cells": 3918,
+            "routes": 97950,
+            "kept": 79178,
+            "dropped": 18772,
+            "unreachable": 0
+          },
+          "drive": {
+            "cells": 8362,
+            "routes": 688288,
+            "kept": 71246,
+            "dropped": 616247,
+            "unreachable": 795
+          }
+        },
+        "cells": {
+          "walk": {
+            "data": 1728,
+            "noEstimate": 231,
+            "noNetwork": 2137
+          },
+          "drive": {
+            "data": 1869,
+            "noEstimate": 2312,
+            "noNetwork": 2219
+          }
+        }
+      },
+      {
+        "terminal": "sf-ferry-building",
+        "checked": "2026-12-06",
+        "centerE6": {
+          "walk": [
+            37794387,
+            -122391867
+          ],
+          "drive": [
+            37794535,
+            -122392109
+          ]
+        },
+        "trees": [
+          {
+            "point": "walk Gate E",
+            "profile": "foot",
+            "rows": 110524,
+            "samples": 77567,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "walk Gate E",
+            "profile": "foot_lo",
+            "rows": 115755,
+            "samples": 84548,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "walk Gate F",
+            "profile": "foot",
+            "rows": 110466,
+            "samples": 77544,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "walk Gate F",
+            "profile": "foot_lo",
+            "rows": 115622,
+            "samples": 84387,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "walk Gate G",
+            "profile": "foot",
+            "rows": 110603,
+            "samples": 77547,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "walk Gate G",
+            "profile": "foot_lo",
+            "rows": 115792,
+            "samples": 84328,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "drive",
+            "profile": "car",
+            "rows": 888140,
+            "samples": 852314,
+            "ferryRows": 0,
+            "bridgeRows": 558640
+          },
+          {
+            "point": "drive",
+            "profile": "car_lo",
+            "rows": 541821,
+            "samples": 447942,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          }
+        ],
+        "presence": {
+          "walk": {
+            "sampled": 1562,
+            "nearestCalls": 2534,
+            "nearestHits": 206,
+            "nearestUnusable": 377
+          },
+          "drive": {
+            "sampled": 2994,
+            "nearestCalls": 3406,
+            "nearestHits": 473,
+            "nearestUnusable": 274
+          }
+        },
+        "fill": {
+          "walk": {
+            "cells": 10608,
+            "routes": 265200,
+            "kept": 240357,
+            "dropped": 24843,
+            "unreachable": 0
+          },
+          "drive": {
+            "cells": 6934,
+            "routes": 537952,
+            "kept": 63854,
+            "dropped": 473999,
+            "unreachable": 99
+          }
+        },
+        "cells": {
+          "walk": {
+            "data": 1548,
+            "noEstimate": 220,
+            "noNetwork": 2328
+          },
+          "drive": {
+            "data": 864,
+            "noEstimate": 2603,
+            "noNetwork": 2933
+          }
+        }
+      },
+      {
+        "terminal": "south-san-francisco",
+        "checked": "2026-12-06",
+        "centerE6": {
+          "walk": [
+            37662676,
+            -122377245
+          ],
+          "drive": [
+            37662458,
+            -122377282
+          ]
+        },
+        "trees": [
+          {
+            "point": "walk #1",
+            "profile": "foot",
+            "rows": 36445,
+            "samples": 28763,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "walk #1",
+            "profile": "foot_lo",
+            "rows": 45385,
+            "samples": 31501,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "drive",
+            "profile": "car",
+            "rows": 918898,
+            "samples": 816331,
+            "ferryRows": 0,
+            "bridgeRows": 387684
+          },
+          {
+            "point": "drive",
+            "profile": "car_lo",
+            "rows": 565318,
+            "samples": 412588,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          }
+        ],
+        "presence": {
+          "walk": {
+            "sampled": 1415,
+            "nearestCalls": 2681,
+            "nearestHits": 83,
+            "nearestUnusable": 93
+          },
+          "drive": {
+            "sampled": 2665,
+            "nearestCalls": 3735,
+            "nearestHits": 374,
+            "nearestUnusable": 215
+          }
+        },
+        "fill": {
+          "walk": {
+            "cells": 2996,
+            "routes": 74900,
+            "kept": 59558,
+            "dropped": 15342,
+            "unreachable": 0
+          },
+          "drive": {
+            "cells": 6078,
+            "routes": 439392,
+            "kept": 60131,
+            "dropped": 379160,
+            "unreachable": 101
+          }
+        },
+        "cells": {
+          "walk": {
+            "data": 1383,
+            "noEstimate": 115,
+            "noNetwork": 2598
+          },
+          "drive": {
+            "data": 1666,
+            "noEstimate": 1373,
+            "noNetwork": 3361
+          }
+        }
+      },
+      {
+        "terminal": "vallejo",
+        "checked": "2026-12-06",
+        "centerE6": {
+          "walk": [
+            38100120,
+            -122262630
+          ],
+          "drive": [
+            38100252,
+            -122262359
+          ]
+        },
+        "trees": [
+          {
+            "point": "walk #1",
+            "profile": "foot",
+            "rows": 18197,
+            "samples": 29865,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "walk #1",
+            "profile": "foot_lo",
+            "rows": 21373,
+            "samples": 32656,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "drive",
+            "profile": "car",
+            "rows": 767397,
+            "samples": 540339,
+            "ferryRows": 0,
+            "bridgeRows": 506886
+          },
+          {
+            "point": "drive",
+            "profile": "car_lo",
+            "rows": 472420,
+            "samples": 297359,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          }
+        ],
+        "presence": {
+          "walk": {
+            "sampled": 2047,
+            "nearestCalls": 2049,
+            "nearestHits": 149,
+            "nearestUnusable": 186
+          },
+          "drive": {
+            "sampled": 3456,
+            "nearestCalls": 2944,
+            "nearestHits": 644,
+            "nearestUnusable": 106
+          }
+        },
+        "fill": {
+          "walk": {
+            "cells": 4392,
+            "routes": 109800,
+            "kept": 87586,
+            "dropped": 22214,
+            "unreachable": 0
+          },
+          "drive": {
+            "cells": 8200,
+            "routes": 860416,
+            "kept": 69277,
+            "dropped": 791139,
+            "unreachable": 0
+          }
+        },
+        "cells": {
+          "walk": {
+            "data": 2080,
+            "noEstimate": 116,
+            "noNetwork": 1900
+          },
+          "drive": {
+            "data": 1722,
+            "noEstimate": 2378,
+            "noNetwork": 2300
+          }
+        }
+      }
+    ],
+    "calls": {
+      "info": 2,
+      "spt": 48,
+      "route": 8713343,
+      "nearest": 52826
+    }
+  },
+  "checks": {
+    "ferryRows": 0,
+    "maxSnapM": 21.6,
+    "snapLimitM": 25,
+    "ok": true,
+    "snaps": [
+      {
+        "terminal": "alameda-bohol-circle",
+        "point": "walk #1",
+        "source": "gtfs",
+        "ref": "stop 7216",
+        "e6": [
+          37791950,
+          -122278450
+        ],
+        "profile": "foot",
+        "routeSnapE6": [
+          37791759,
+          -122278496
+        ],
+        "routeSnapM": 21.6,
+        "sptRootE6": [
+          37791759,
+          -122278496
+        ],
+        "sptRootM": 21.6,
+        "nearestE6": [
+          37791948,
+          -122278434
+        ],
+        "nearestM": 1.4,
+        "ok": true
+      },
+      {
+        "terminal": "alameda-bohol-circle",
+        "point": "walk #1",
+        "source": "gtfs",
+        "ref": "stop 7216",
+        "e6": [
+          37791950,
+          -122278450
+        ],
+        "profile": "foot_lo",
+        "routeSnapE6": [
+          37791948,
+          -122278434
+        ],
+        "routeSnapM": 1.4,
+        "sptRootE6": [
+          37791948,
+          -122278434
+        ],
+        "sptRootM": 1.4,
+        "nearestE6": [
+          37791948,
+          -122278434
+        ],
+        "nearestM": 1.4,
+        "ok": true
+      },
+      {
+        "terminal": "alameda-bohol-circle",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of GTFS stop 7216, Alameda side (74 m)",
+        "e6": [
+          37791312,
+          -122278672
+        ],
+        "profile": "car",
+        "routeSnapE6": [
+          37791312,
+          -122278672
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37791312,
+          -122278672
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37791312,
+          -122278672
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "alameda-bohol-circle",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of GTFS stop 7216, Alameda side (74 m)",
+        "e6": [
+          37791312,
+          -122278672
+        ],
+        "profile": "car_lo",
+        "routeSnapE6": [
+          37791312,
+          -122278672
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37791312,
+          -122278672
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37791312,
+          -122278672
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "alameda-seaplane",
+        "point": "walk #1",
+        "source": "gtfs",
+        "ref": "stop 7207",
+        "e6": [
+          37777170,
+          -122298320
+        ],
+        "profile": "foot",
+        "routeSnapE6": [
+          37777166,
+          -122298320
+        ],
+        "routeSnapM": 0.4,
+        "sptRootE6": [
+          37777166,
+          -122298320
+        ],
+        "sptRootM": 0.4,
+        "nearestE6": [
+          37777166,
+          -122298320
+        ],
+        "nearestM": 0.5,
+        "ok": true
+      },
+      {
+        "terminal": "alameda-seaplane",
+        "point": "walk #1",
+        "source": "gtfs",
+        "ref": "stop 7207",
+        "e6": [
+          37777170,
+          -122298320
+        ],
+        "profile": "foot_lo",
+        "routeSnapE6": [
+          37777166,
+          -122298320
+        ],
+        "routeSnapM": 0.4,
+        "sptRootE6": [
+          37777166,
+          -122298320
+        ],
+        "sptRootM": 0.4,
+        "nearestE6": [
+          37777166,
+          -122298320
+        ],
+        "nearestM": 0.5,
+        "ok": true
+      },
+      {
+        "terminal": "alameda-seaplane",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of GTFS stop 7207 onto Ferry Point (9 m)",
+        "e6": [
+          37777165,
+          -122298224
+        ],
+        "profile": "car",
+        "routeSnapE6": [
+          37777165,
+          -122298224
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37777165,
+          -122298224
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37777165,
+          -122298224
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "alameda-seaplane",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of GTFS stop 7207 onto Ferry Point (9 m)",
+        "e6": [
+          37777165,
+          -122298224
+        ],
+        "profile": "car_lo",
+        "routeSnapE6": [
+          37777165,
+          -122298224
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37777165,
+          -122298224
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37777165,
+          -122298224
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "harbor-bay",
+        "point": "walk #1",
+        "source": "gtfs",
+        "ref": "stop 7206",
+        "e6": [
+          37736600,
+          -122256920
+        ],
+        "profile": "foot",
+        "routeSnapE6": [
+          37736594,
+          -122256914
+        ],
+        "routeSnapM": 0.9,
+        "sptRootE6": [
+          37736594,
+          -122256914
+        ],
+        "sptRootM": 0.9,
+        "nearestE6": [
+          37736594,
+          -122256914
+        ],
+        "nearestM": 0.8,
+        "ok": true
+      },
+      {
+        "terminal": "harbor-bay",
+        "point": "walk #1",
+        "source": "gtfs",
+        "ref": "stop 7206",
+        "e6": [
+          37736600,
+          -122256920
+        ],
+        "profile": "foot_lo",
+        "routeSnapE6": [
+          37736594,
+          -122256914
+        ],
+        "routeSnapM": 0.9,
+        "sptRootE6": [
+          37736594,
+          -122256914
+        ],
+        "sptRootM": 0.9,
+        "nearestE6": [
+          37736594,
+          -122256914
+        ],
+        "nearestM": 0.8,
+        "ok": true
+      },
+      {
+        "terminal": "harbor-bay",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of GTFS stop 7206 (19 m, unnamed way)",
+        "e6": [
+          37736716,
+          -122256758
+        ],
+        "profile": "car",
+        "routeSnapE6": [
+          37736716,
+          -122256758
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37736716,
+          -122256758
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37736716,
+          -122256758
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "harbor-bay",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of GTFS stop 7206 (19 m, unnamed way)",
+        "e6": [
+          37736716,
+          -122256758
+        ],
+        "profile": "car_lo",
+        "routeSnapE6": [
+          37736716,
+          -122256758
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37736716,
+          -122256758
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37736716,
+          -122256758
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "jack-london-water-shuttle",
+        "point": "walk #1",
+        "source": "gtfs",
+        "ref": "stop 7215",
+        "e6": [
+          37794170,
+          -122277730
+        ],
+        "profile": "foot",
+        "routeSnapE6": [
+          37794190,
+          -122277782
+        ],
+        "routeSnapM": 5.1,
+        "sptRootE6": [
+          37794190,
+          -122277782
+        ],
+        "sptRootM": 5.1,
+        "nearestE6": [
+          37794177,
+          -122277749
+        ],
+        "nearestM": 1.8,
+        "ok": true
+      },
+      {
+        "terminal": "jack-london-water-shuttle",
+        "point": "walk #1",
+        "source": "gtfs",
+        "ref": "stop 7215",
+        "e6": [
+          37794170,
+          -122277730
+        ],
+        "profile": "foot_lo",
+        "routeSnapE6": [
+          37794177,
+          -122277749
+        ],
+        "routeSnapM": 1.8,
+        "sptRootE6": [
+          37794177,
+          -122277749
+        ],
+        "sptRootM": 1.8,
+        "nearestE6": [
+          37794177,
+          -122277749
+        ],
+        "nearestM": 1.8,
+        "ok": true
+      },
+      {
+        "terminal": "jack-london-water-shuttle",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of GTFS stop 7215 onto Water Street (78 m)",
+        "e6": [
+          37794795,
+          -122277327
+        ],
+        "profile": "car",
+        "routeSnapE6": [
+          37794795,
+          -122277327
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37794795,
+          -122277327
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37794795,
+          -122277327
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "jack-london-water-shuttle",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of GTFS stop 7215 onto Water Street (78 m)",
+        "e6": [
+          37794795,
+          -122277327
+        ],
+        "profile": "car_lo",
+        "routeSnapE6": [
+          37794795,
+          -122277327
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37794795,
+          -122277327
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37794795,
+          -122277327
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "main-street-alameda",
+        "point": "walk #1",
+        "source": "gtfs",
+        "ref": "stop 7208",
+        "e6": [
+          37790760,
+          -122293980
+        ],
+        "profile": "foot",
+        "routeSnapE6": [
+          37790760,
+          -122293990
+        ],
+        "routeSnapM": 0.9,
+        "sptRootE6": [
+          37790760,
+          -122293990
+        ],
+        "sptRootM": 0.9,
+        "nearestE6": [
+          37790760,
+          -122293990
+        ],
+        "nearestM": 0.9,
+        "ok": true
+      },
+      {
+        "terminal": "main-street-alameda",
+        "point": "walk #1",
+        "source": "gtfs",
+        "ref": "stop 7208",
+        "e6": [
+          37790760,
+          -122293980
+        ],
+        "profile": "foot_lo",
+        "routeSnapE6": [
+          37790760,
+          -122293990
+        ],
+        "routeSnapM": 0.9,
+        "sptRootE6": [
+          37790760,
+          -122293990
+        ],
+        "sptRootM": 0.9,
+        "nearestE6": [
+          37790760,
+          -122293990
+        ],
+        "nearestM": 0.9,
+        "ok": true
+      },
+      {
+        "terminal": "main-street-alameda",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of GTFS stop 7208 (23 m, unnamed way)",
+        "e6": [
+          37790558,
+          -122293983
+        ],
+        "profile": "car",
+        "routeSnapE6": [
+          37790558,
+          -122293983
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37790558,
+          -122293983
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37790558,
+          -122293983
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "main-street-alameda",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of GTFS stop 7208 (23 m, unnamed way)",
+        "e6": [
+          37790558,
+          -122293983
+        ],
+        "profile": "car_lo",
+        "routeSnapE6": [
+          37790558,
+          -122293983
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37790558,
+          -122293983
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37790558,
+          -122293983
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "mare-island",
+        "point": "walk #1",
+        "source": "gtfs",
+        "ref": "stop 7213",
+        "e6": [
+          38101270,
+          -122269490
+        ],
+        "profile": "foot",
+        "routeSnapE6": [
+          38101262,
+          -122269509
+        ],
+        "routeSnapM": 1.9,
+        "sptRootE6": [
+          38101262,
+          -122269509
+        ],
+        "sptRootM": 1.9,
+        "nearestE6": [
+          38101272,
+          -122269492
+        ],
+        "nearestM": 0.3,
+        "ok": true
+      },
+      {
+        "terminal": "mare-island",
+        "point": "walk #1",
+        "source": "gtfs",
+        "ref": "stop 7213",
+        "e6": [
+          38101270,
+          -122269490
+        ],
+        "profile": "foot_lo",
+        "routeSnapE6": [
+          38101272,
+          -122269492
+        ],
+        "routeSnapM": 0.3,
+        "sptRootE6": [
+          38101272,
+          -122269492
+        ],
+        "sptRootM": 0.3,
+        "nearestE6": [
+          38101272,
+          -122269492
+        ],
+        "nearestM": 0.3,
+        "ok": true
+      },
+      {
+        "terminal": "mare-island",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of GTFS stop 7213, Mare Island side (33 m)",
+        "e6": [
+          38100973,
+          -122269549
+        ],
+        "profile": "car",
+        "routeSnapE6": [
+          38100973,
+          -122269549
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          38100973,
+          -122269549
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          38100973,
+          -122269549
+        ],
+        "nearestM": 0.1,
+        "ok": true
+      },
+      {
+        "terminal": "mare-island",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of GTFS stop 7213, Mare Island side (33 m)",
+        "e6": [
+          38100973,
+          -122269549
+        ],
+        "profile": "car_lo",
+        "routeSnapE6": [
+          38100973,
+          -122269549
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          38100973,
+          -122269549
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          38100973,
+          -122269549
+        ],
+        "nearestM": 0.1,
+        "ok": true
+      },
+      {
+        "terminal": "oakland",
+        "point": "walk #1",
+        "source": "gtfs",
+        "ref": "stop 7209",
+        "e6": [
+          37795090,
+          -122279760
+        ],
+        "profile": "foot",
+        "routeSnapE6": [
+          37795091,
+          -122279760
+        ],
+        "routeSnapM": 0.1,
+        "sptRootE6": [
+          37795091,
+          -122279760
+        ],
+        "sptRootM": 0.1,
+        "nearestE6": [
+          37795091,
+          -122279760
+        ],
+        "nearestM": 0.1,
+        "ok": true
+      },
+      {
+        "terminal": "oakland",
+        "point": "walk #1",
+        "source": "gtfs",
+        "ref": "stop 7209",
+        "e6": [
+          37795090,
+          -122279760
+        ],
+        "profile": "foot_lo",
+        "routeSnapE6": [
+          37795091,
+          -122279760
+        ],
+        "routeSnapM": 0.1,
+        "sptRootE6": [
+          37795091,
+          -122279760
+        ],
+        "sptRootM": 0.1,
+        "nearestE6": [
+          37795091,
+          -122279760
+        ],
+        "nearestM": 0.1,
+        "ok": true
+      },
+      {
+        "terminal": "oakland",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of GTFS stop 7209 onto Water Street (67 m)",
+        "e6": [
+          37795631,
+          -122279426
+        ],
+        "profile": "car",
+        "routeSnapE6": [
+          37795631,
+          -122279426
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37795631,
+          -122279426
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37795631,
+          -122279426
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "oakland",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of GTFS stop 7209 onto Water Street (67 m)",
+        "e6": [
+          37795631,
+          -122279426
+        ],
+        "profile": "car_lo",
+        "routeSnapE6": [
+          37795631,
+          -122279426
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37795631,
+          -122279426
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37795631,
+          -122279426
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "richmond",
+        "point": "walk #1",
+        "source": "gtfs",
+        "ref": "stop 7211",
+        "e6": [
+          37909510,
+          -122359250
+        ],
+        "profile": "foot",
+        "routeSnapE6": [
+          37909501,
+          -122359250
+        ],
+        "routeSnapM": 1,
+        "sptRootE6": [
+          37909501,
+          -122359250
+        ],
+        "sptRootM": 1,
+        "nearestE6": [
+          37909501,
+          -122359250
+        ],
+        "nearestM": 1,
+        "ok": true
+      },
+      {
+        "terminal": "richmond",
+        "point": "walk #1",
+        "source": "gtfs",
+        "ref": "stop 7211",
+        "e6": [
+          37909510,
+          -122359250
+        ],
+        "profile": "foot_lo",
+        "routeSnapE6": [
+          37909501,
+          -122359250
+        ],
+        "routeSnapM": 1,
+        "sptRootE6": [
+          37909501,
+          -122359250
+        ],
+        "sptRootM": 1,
+        "nearestE6": [
+          37909501,
+          -122359250
+        ],
+        "nearestM": 1,
+        "ok": true
+      },
+      {
+        "terminal": "richmond",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of GTFS stop 7211 onto Harbour Way South (15 m)",
+        "e6": [
+          37909644,
+          -122359253
+        ],
+        "profile": "car",
+        "routeSnapE6": [
+          37909644,
+          -122359253
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37909644,
+          -122359253
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37909644,
+          -122359253
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "richmond",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of GTFS stop 7211 onto Harbour Way South (15 m)",
+        "e6": [
+          37909644,
+          -122359253
+        ],
+        "profile": "car_lo",
+        "routeSnapE6": [
+          37909644,
+          -122359253
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37909644,
+          -122359253
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37909644,
+          -122359253
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "sf-ferry-building",
+        "point": "walk Gate E",
+        "source": "gtfs",
+        "ref": "entrance gatee (parent 7201)",
+        "e6": [
+          37794760,
+          -122392200
+        ],
+        "profile": "foot",
+        "routeSnapE6": [
+          37794761,
+          -122392201
+        ],
+        "routeSnapM": 0.1,
+        "sptRootE6": [
+          37794761,
+          -122392201
+        ],
+        "sptRootM": 0.1,
+        "nearestE6": [
+          37794761,
+          -122392201
+        ],
+        "nearestM": 0.1,
+        "ok": true
+      },
+      {
+        "terminal": "sf-ferry-building",
+        "point": "walk Gate E",
+        "source": "gtfs",
+        "ref": "entrance gatee (parent 7201)",
+        "e6": [
+          37794760,
+          -122392200
+        ],
+        "profile": "foot_lo",
+        "routeSnapE6": [
+          37794761,
+          -122392201
+        ],
+        "routeSnapM": 0.1,
+        "sptRootE6": [
+          37794761,
+          -122392201
+        ],
+        "sptRootM": 0.1,
+        "nearestE6": [
+          37794761,
+          -122392201
+        ],
+        "nearestM": 0.1,
+        "ok": true
+      },
+      {
+        "terminal": "sf-ferry-building",
+        "point": "walk Gate F",
+        "source": "gtfs",
+        "ref": "entrance gatef (parent 7201)",
+        "e6": [
+          37794380,
+          -122391860
+        ],
+        "profile": "foot",
+        "routeSnapE6": [
+          37794393,
+          -122391872
+        ],
+        "routeSnapM": 1.8,
+        "sptRootE6": [
+          37794393,
+          -122391872
+        ],
+        "sptRootM": 1.8,
+        "nearestE6": [
+          37794393,
+          -122391872
+        ],
+        "nearestM": 1.8,
+        "ok": true
+      },
+      {
+        "terminal": "sf-ferry-building",
+        "point": "walk Gate F",
+        "source": "gtfs",
+        "ref": "entrance gatef (parent 7201)",
+        "e6": [
+          37794380,
+          -122391860
+        ],
+        "profile": "foot_lo",
+        "routeSnapE6": [
+          37794393,
+          -122391872
+        ],
+        "routeSnapM": 1.8,
+        "sptRootE6": [
+          37794393,
+          -122391872
+        ],
+        "sptRootM": 1.8,
+        "nearestE6": [
+          37794393,
+          -122391872
+        ],
+        "nearestM": 1.8,
+        "ok": true
+      },
+      {
+        "terminal": "sf-ferry-building",
+        "point": "walk Gate G",
+        "source": "gtfs",
+        "ref": "entrance gateg (parent 7201)",
+        "e6": [
+          37794020,
+          -122391540
+        ],
+        "profile": "foot",
+        "routeSnapE6": [
+          37794025,
+          -122391544
+        ],
+        "routeSnapM": 0.7,
+        "sptRootE6": [
+          37794025,
+          -122391544
+        ],
+        "sptRootM": 0.7,
+        "nearestE6": [
+          37794025,
+          -122391544
+        ],
+        "nearestM": 0.7,
+        "ok": true
+      },
+      {
+        "terminal": "sf-ferry-building",
+        "point": "walk Gate G",
+        "source": "gtfs",
+        "ref": "entrance gateg (parent 7201)",
+        "e6": [
+          37794020,
+          -122391540
+        ],
+        "profile": "foot_lo",
+        "routeSnapE6": [
+          37794025,
+          -122391544
+        ],
+        "routeSnapM": 0.7,
+        "sptRootE6": [
+          37794025,
+          -122391544
+        ],
+        "sptRootM": 0.7,
+        "nearestE6": [
+          37794025,
+          -122391544
+        ],
+        "nearestM": 0.7,
+        "ok": true
+      },
+      {
+        "terminal": "sf-ferry-building",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of GTFS parent station 7201 (26 m)",
+        "e6": [
+          37794535,
+          -122392109
+        ],
+        "profile": "car",
+        "routeSnapE6": [
+          37794535,
+          -122392109
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37794535,
+          -122392109
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37794535,
+          -122392109
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "sf-ferry-building",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of GTFS parent station 7201 (26 m)",
+        "e6": [
+          37794535,
+          -122392109
+        ],
+        "profile": "car_lo",
+        "routeSnapE6": [
+          37794535,
+          -122392109
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37794535,
+          -122392109
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37794535,
+          -122392109
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "south-san-francisco",
+        "point": "walk #1",
+        "source": "gtfs",
+        "ref": "stop 7205",
+        "e6": [
+          37662676,
+          -122377245
+        ],
+        "profile": "foot",
+        "routeSnapE6": [
+          37662676,
+          -122377255
+        ],
+        "routeSnapM": 0.9,
+        "sptRootE6": [
+          37662676,
+          -122377255
+        ],
+        "sptRootM": 0.9,
+        "nearestE6": [
+          37662676,
+          -122377255
+        ],
+        "nearestM": 0.9,
+        "ok": true
+      },
+      {
+        "terminal": "south-san-francisco",
+        "point": "walk #1",
+        "source": "gtfs",
+        "ref": "stop 7205",
+        "e6": [
+          37662676,
+          -122377245
+        ],
+        "profile": "foot_lo",
+        "routeSnapE6": [
+          37662676,
+          -122377255
+        ],
+        "routeSnapM": 0.9,
+        "sptRootE6": [
+          37662676,
+          -122377255
+        ],
+        "sptRootM": 0.9,
+        "nearestE6": [
+          37662676,
+          -122377255
+        ],
+        "nearestM": 0.9,
+        "ok": true
+      },
+      {
+        "terminal": "south-san-francisco",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of GTFS stop 7205 (25 m, unnamed way)",
+        "e6": [
+          37662458,
+          -122377282
+        ],
+        "profile": "car",
+        "routeSnapE6": [
+          37662458,
+          -122377282
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37662458,
+          -122377282
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37662458,
+          -122377282
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "south-san-francisco",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of GTFS stop 7205 (25 m, unnamed way)",
+        "e6": [
+          37662458,
+          -122377282
+        ],
+        "profile": "car_lo",
+        "routeSnapE6": [
+          37662458,
+          -122377282
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37662458,
+          -122377282
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37662458,
+          -122377282
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "vallejo",
+        "point": "walk #1",
+        "source": "gtfs",
+        "ref": "stop 7212",
+        "e6": [
+          38100120,
+          -122262630
+        ],
+        "profile": "foot",
+        "routeSnapE6": [
+          38100124,
+          -122262633
+        ],
+        "routeSnapM": 0.5,
+        "sptRootE6": [
+          38100124,
+          -122262633
+        ],
+        "sptRootM": 0.5,
+        "nearestE6": [
+          38100124,
+          -122262633
+        ],
+        "nearestM": 0.5,
+        "ok": true
+      },
+      {
+        "terminal": "vallejo",
+        "point": "walk #1",
+        "source": "gtfs",
+        "ref": "stop 7212",
+        "e6": [
+          38100120,
+          -122262630
+        ],
+        "profile": "foot_lo",
+        "routeSnapE6": [
+          38100124,
+          -122262633
+        ],
+        "routeSnapM": 0.5,
+        "sptRootE6": [
+          38100124,
+          -122262633
+        ],
+        "sptRootM": 0.5,
+        "nearestE6": [
+          38100124,
+          -122262633
+        ],
+        "nearestM": 0.5,
+        "ok": true
+      },
+      {
+        "terminal": "vallejo",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of GTFS stop 7212 onto Mare Island Way (28 m)",
+        "e6": [
+          38100252,
+          -122262359
+        ],
+        "profile": "car",
+        "routeSnapE6": [
+          38100252,
+          -122262359
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          38100252,
+          -122262359
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          38100252,
+          -122262359
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "vallejo",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of GTFS stop 7212 onto Mare Island Way (28 m)",
+        "e6": [
+          38100252,
+          -122262359
+        ],
+        "profile": "car_lo",
+        "routeSnapE6": [
+          38100252,
+          -122262359
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          38100252,
+          -122262359
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          38100252,
+          -122262359
+        ],
+        "nearestM": 0,
+        "ok": true
+      }
+    ],
+    "gateWalks": [
+      {
+        "terminal": "alameda-bohol-circle",
+        "point": "walk #1",
+        "fromE6": [
+          37791759,
+          -122278496
+        ],
+        "boardE6": [
+          37791950,
+          -122278450
+        ],
+        "boardSource": "gtfs",
+        "boardRef": "stop 7216",
+        "straightM": 21.6,
+        "routeM": 130.9,
+        "metres": 131
+      },
+      {
+        "terminal": "alameda-seaplane",
+        "point": "walk #1",
+        "fromE6": [
+          37777166,
+          -122298320
+        ],
+        "boardE6": [
+          37777170,
+          -122298320
+        ],
+        "boardSource": "gtfs",
+        "boardRef": "stop 7207",
+        "straightM": 0.4,
+        "routeM": 0.4,
+        "metres": 1
+      },
+      {
+        "terminal": "harbor-bay",
+        "point": "walk #1",
+        "fromE6": [
+          37736594,
+          -122256914
+        ],
+        "boardE6": [
+          37736600,
+          -122256920
+        ],
+        "boardSource": "gtfs",
+        "boardRef": "stop 7206",
+        "straightM": 0.9,
+        "routeM": 0.9,
+        "metres": 1
+      },
+      {
+        "terminal": "jack-london-water-shuttle",
+        "point": "walk #1",
+        "fromE6": [
+          37794190,
+          -122277782
+        ],
+        "boardE6": [
+          37794170,
+          -122277730
+        ],
+        "boardSource": "gtfs",
+        "boardRef": "stop 7215",
+        "straightM": 5.1,
+        "routeM": 25.7,
+        "metres": 26
+      },
+      {
+        "terminal": "main-street-alameda",
+        "point": "walk #1",
+        "fromE6": [
+          37790760,
+          -122293990
+        ],
+        "boardE6": [
+          37790760,
+          -122293980
+        ],
+        "boardSource": "gtfs",
+        "boardRef": "stop 7208",
+        "straightM": 0.9,
+        "routeM": 0.9,
+        "metres": 1
+      },
+      {
+        "terminal": "mare-island",
+        "point": "walk #1",
+        "fromE6": [
+          38101262,
+          -122269509
+        ],
+        "boardE6": [
+          38101270,
+          -122269490
+        ],
+        "boardSource": "gtfs",
+        "boardRef": "stop 7213",
+        "straightM": 1.9,
+        "routeM": 2.1,
+        "metres": 3
+      },
+      {
+        "terminal": "oakland",
+        "point": "walk #1",
+        "fromE6": [
+          37795091,
+          -122279760
+        ],
+        "boardE6": [
+          37795090,
+          -122279760
+        ],
+        "boardSource": "gtfs",
+        "boardRef": "stop 7209",
+        "straightM": 0.1,
+        "routeM": 0.1,
+        "metres": 1
+      },
+      {
+        "terminal": "richmond",
+        "point": "walk #1",
+        "fromE6": [
+          37909501,
+          -122359250
+        ],
+        "boardE6": [
+          37909510,
+          -122359250
+        ],
+        "boardSource": "gtfs",
+        "boardRef": "stop 7211",
+        "straightM": 1,
+        "routeM": 1,
+        "metres": 2
+      },
+      {
+        "terminal": "sf-ferry-building",
+        "point": "walk Gate E",
+        "fromE6": [
+          37794761,
+          -122392201
+        ],
+        "boardE6": [
+          37795106,
+          -122391612
+        ],
+        "boardSource": "gtfs",
+        "boardRef": "platform stop 72011 (Gate E)",
+        "straightM": 64.4,
+        "routeM": 64.7,
+        "metres": 65
+      },
+      {
+        "terminal": "sf-ferry-building",
+        "point": "walk Gate F",
+        "fromE6": [
+          37794393,
+          -122391872
+        ],
+        "boardE6": [
+          37794760,
+          -122391250
+        ],
+        "boardSource": "gtfs",
+        "boardRef": "platform stop 72013 (Gate F)",
+        "straightM": 68.2,
+        "routeM": 68.8,
+        "metres": 69
+      },
+      {
+        "terminal": "sf-ferry-building",
+        "point": "walk Gate G",
+        "fromE6": [
+          37794025,
+          -122391544
+        ],
+        "boardE6": [
+          37794390,
+          -122390930
+        ],
+        "boardSource": "gtfs",
+        "boardRef": "platform stop 72012 (Gate G)",
+        "straightM": 67.5,
+        "routeM": 68.4,
+        "metres": 69
+      },
+      {
+        "terminal": "south-san-francisco",
+        "point": "walk #1",
+        "fromE6": [
+          37662676,
+          -122377255
+        ],
+        "boardE6": [
+          37662676,
+          -122377245
+        ],
+        "boardSource": "gtfs",
+        "boardRef": "stop 7205",
+        "straightM": 0.9,
+        "routeM": 0.9,
+        "metres": 1
+      },
+      {
+        "terminal": "vallejo",
+        "point": "walk #1",
+        "fromE6": [
+          38100124,
+          -122262633
+        ],
+        "boardE6": [
+          38100120,
+          -122262630
+        ],
+        "boardSource": "gtfs",
+        "boardRef": "stop 7212",
+        "straightM": 0.5,
+        "routeM": 0.5,
+        "metres": 1
+      }
+    ]
+  },
+  "validation": {
+    "passed": false,
+    "graph": [
+      {
+        "terminal": "alameda-bohol-circle",
+        "mode": "walk",
+        "points": 1000,
+        "dropped": 81,
+        "off": {
+          "noNetwork": 240,
+          "noRoute": 43,
+          "barrier": 12
+        },
+        "compared": 624,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "alameda-bohol-circle",
+        "mode": "drive",
+        "points": 1000,
+        "dropped": 206,
+        "off": {
+          "noRoute": 319,
+          "barrier": 37,
+          "noNetwork": 243
+        },
+        "compared": 195,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "alameda-seaplane",
+        "mode": "walk",
+        "points": 1000,
+        "dropped": 53,
+        "off": {
+          "noNetwork": 548,
+          "noRoute": 48,
+          "barrier": 2
+        },
+        "compared": 349,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "alameda-seaplane",
+        "mode": "drive",
+        "points": 1000,
+        "dropped": 195,
+        "off": {
+          "noNetwork": 282,
+          "noRoute": 306,
+          "barrier": 33
+        },
+        "compared": 184,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "harbor-bay",
+        "mode": "walk",
+        "points": 1000,
+        "dropped": 66,
+        "off": {
+          "noNetwork": 629,
+          "noRoute": 34
+        },
+        "compared": 271,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "harbor-bay",
+        "mode": "drive",
+        "points": 1000,
+        "dropped": 196,
+        "off": {
+          "noNetwork": 271,
+          "barrier": 66,
+          "noRoute": 264
+        },
+        "compared": 203,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "jack-london-water-shuttle",
+        "mode": "walk",
+        "points": 1000,
+        "dropped": 76,
+        "off": {
+          "noNetwork": 211,
+          "noRoute": 48,
+          "barrier": 13
+        },
+        "compared": 652,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "jack-london-water-shuttle",
+        "mode": "drive",
+        "points": 1000,
+        "dropped": 204,
+        "off": {
+          "noRoute": 284,
+          "noNetwork": 253,
+          "barrier": 44
+        },
+        "compared": 215,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "main-street-alameda",
+        "mode": "walk",
+        "points": 1000,
+        "dropped": 66,
+        "off": {
+          "noRoute": 76,
+          "noNetwork": 381,
+          "barrier": 7
+        },
+        "compared": 470,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "main-street-alameda",
+        "mode": "drive",
+        "points": 1000,
+        "dropped": 202,
+        "off": {
+          "noRoute": 295,
+          "noNetwork": 243,
+          "barrier": 57
+        },
+        "compared": 203,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "mare-island",
+        "mode": "walk",
+        "points": 1000,
+        "dropped": 70,
+        "off": {
+          "noNetwork": 556,
+          "noRoute": 28,
+          "barrier": 10
+        },
+        "compared": 336,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "mare-island",
+        "mode": "drive",
+        "points": 1000,
+        "dropped": 209,
+        "off": {
+          "noNetwork": 345,
+          "noRoute": 310,
+          "barrier": 42
+        },
+        "compared": 94,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "oakland",
+        "mode": "walk",
+        "points": 1000,
+        "dropped": 90,
+        "off": {
+          "noRoute": 51,
+          "noNetwork": 232,
+          "barrier": 16
+        },
+        "compared": 611,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "oakland",
+        "mode": "drive",
+        "points": 1000,
+        "dropped": 206,
+        "off": {
+          "noRoute": 305,
+          "barrier": 24,
+          "noNetwork": 246
+        },
+        "compared": 219,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "richmond",
+        "mode": "walk",
+        "points": 1000,
+        "dropped": 73,
+        "off": {
+          "noNetwork": 505,
+          "barrier": 10,
+          "noRoute": 55
+        },
+        "compared": 357,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "richmond",
+        "mode": "drive",
+        "points": 1000,
+        "dropped": 197,
+        "off": {
+          "noRoute": 376,
+          "noNetwork": 251,
+          "barrier": 36
+        },
+        "compared": 140,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "sf-ferry-building",
+        "mode": "walk",
+        "points": 1000,
+        "dropped": 34,
+        "off": {
+          "noNetwork": 543,
+          "noRoute": 46
+        },
+        "compared": 377,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "sf-ferry-building",
+        "mode": "drive",
+        "points": 1000,
+        "dropped": 169,
+        "off": {
+          "noRoute": 292,
+          "noNetwork": 367
+        },
+        "compared": 172,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "south-san-francisco",
+        "mode": "walk",
+        "points": 1000,
+        "dropped": 72,
+        "off": {
+          "noNetwork": 619,
+          "noRoute": 39,
+          "barrier": 11
+        },
+        "compared": 259,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "south-san-francisco",
+        "mode": "drive",
+        "points": 1000,
+        "dropped": 175,
+        "off": {
+          "noNetwork": 402,
+          "noRoute": 218,
+          "barrier": 15
+        },
+        "compared": 190,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "vallejo",
+        "mode": "walk",
+        "points": 1000,
+        "dropped": 97,
+        "off": {
+          "noRoute": 30,
+          "noNetwork": 478,
+          "barrier": 2
+        },
+        "compared": 393,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "vallejo",
+        "mode": "drive",
+        "points": 1000,
+        "dropped": 196,
+        "off": {
+          "noRoute": 327,
+          "noNetwork": 324,
+          "barrier": 49
+        },
+        "compared": 104,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      }
+    ],
+    "groundTruth": {
+      "walks": 0,
+      "drives": 0,
+      "drivesAtPeak": 0,
+      "uncoveredTerminals": [
+        "alameda-bohol-circle",
+        "alameda-seaplane",
+        "harbor-bay",
+        "jack-london-water-shuttle",
+        "main-street-alameda",
+        "mare-island",
+        "oakland",
+        "richmond",
+        "sf-ferry-building",
+        "south-san-francisco",
+        "vallejo"
+      ],
+      "complete": false,
+      "failures": [],
+      "passed": false
+    },
+    "landmarks": {
+      "checked": 3,
+      "pending": [
+        "bay-farm-bridge-to-harbor-bay",
+        "oyster-point-bay-trail",
+        "port-of-oakland-fenced",
+        "same-side-docks"
+      ],
+      "unset": [
+        {
+          "id": "bohol-to-jack-london-by-tube",
+          "problem": "path 3400–4050 m outside 2500–3500 m"
+        },
+        {
+          "id": "mare-island-to-vallejo-by-causeway",
+          "problem": "reach 2 min outside 3–10"
+        }
+      ],
+      "skipped": [],
+      "failures": [],
+      "passed": false
+    }
+  },
+  "ownerPending": {
+    "mode": "owner-pending",
+    "note": "Beta: shipped before the owner's ground truth and landmarks are complete (npm run travel -- ship --owner-pending). Every automated check passed. Ground truth and the landmarks listed here are pending the owner; the validation result above stays as it is (passed: false) until they are done.",
+    "groundTruth": {
+      "walks": 0,
+      "drives": 0,
+      "drivesAtPeak": 0,
+      "needWalks": 30,
+      "needDrives": 10,
+      "uncoveredTerminals": [
+        "alameda-bohol-circle",
+        "alameda-seaplane",
+        "harbor-bay",
+        "jack-london-water-shuttle",
+        "main-street-alameda",
+        "mare-island",
+        "oakland",
+        "richmond",
+        "sf-ferry-building",
+        "south-san-francisco",
+        "vallejo"
+      ]
+    },
+    "landmarks": {
+      "unplaced": [
+        "bay-farm-bridge-to-harbor-bay",
+        "oyster-point-bay-trail",
+        "port-of-oakland-fenced",
+        "same-side-docks"
+      ],
+      "unset": [
+        {
+          "id": "bohol-to-jack-london-by-tube",
+          "problem": "path 3400–4050 m outside 2500–3500 m"
+        },
+        {
+          "id": "mare-island-to-vallejo-by-causeway",
+          "problem": "reach 2 min outside 3–10"
+        }
+      ]
+    }
+  }
+}

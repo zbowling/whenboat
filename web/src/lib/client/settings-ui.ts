@@ -7,6 +7,7 @@ import { TELEMETRY_AVAILABLE } from "../config";
 import { validateCommute } from "../engine/direction";
 import type { Clock } from "../engine/types";
 import { $, h, one, setText, show } from "./dom";
+import type { HereStatus } from "./here-session";
 import {
   cleanLabel,
   DEFAULT_PARKING_MINUTES,
@@ -32,6 +33,22 @@ export interface SettingsDeps {
   gpc: boolean;
   /** About: which timetable this browser has (`timetableAbout()`), read when the dialog opens. */
   timetable(): string;
+  /** From where you are: the in-memory location session (here-session.ts). */
+  location: {
+    /** The browser has the Geolocation API in a secure context; without it there's no section. */
+    supported: boolean;
+    /**
+     * The switch's tap: on asks for a fix now (inside this tap, the only way
+     * the browser may ask); off drops everything in memory. Either way the
+     * switch is saved at once.
+     */
+    toggle(on: boolean): void;
+    /** `Use my location`: a fix from a tap. */
+    useMyLocation(): void;
+    status(): HereStatus;
+    /** The travel table's usual parking for the terminal the rider browses from, once loaded. */
+    usualParking(): number | null;
+  };
 }
 
 const NEW = "__new";
@@ -48,6 +65,16 @@ export function createSettings(deps: SettingsDeps) {
   const errorsList = $("s-errors-list");
   // The route-count switch exists only in a build with route counts (none in v1).
   const shareRoutes = TELEMETRY_AVAILABLE ? $("s-telemetry", HTMLInputElement) : null;
+  // From where you are.
+  const hereBox = $("s-here", HTMLFieldSetElement);
+  const hereOn = $("s-here-on", HTMLInputElement);
+  const hereMore = $("s-here-more");
+  const hereStatus = $("s-here-status-text");
+  const hereHelp = $("s-here-status-help");
+  const hereUse = $("s-here-use", HTMLButtonElement);
+  const parkingField = $("s-here-parking-field");
+  const parking = $("s-here-parking", HTMLInputElement);
+  const modeInputs = () => [...form.querySelectorAll<HTMLInputElement>('input[name="s-here-mode"]')];
   let draft: Prefs = deps.prefs();
   let selected: string | null = null;
 
@@ -213,6 +240,62 @@ export function createSettings(deps: SettingsDeps) {
     if (shareRoutes) draft.telemetry = shareRoutes.checked;
   }
 
+  /**
+   * The section as the draft and the session say: the switch, its status
+   * row, the browsing mode, and for Drive the parking minutes (the
+   * terminal's usual value until the rider sets one). The status row:
+   * - `Location is off for WhenBoat` (the apps' words) when the browser
+   *   blocks the site, or answers no while it reports the grant `granted`
+   *   (the device or the browser itself is blocking location); on the web a
+   *   help line instead of `Open Settings`, which a page can't open;
+   * - `Not using your location yet` with `Use my location` whenever no
+   *   automatic fix may be taken (the grant reads `prompt` or unknown: a new
+   *   visit in Safari, a lapsed "Allow this time", a dismissed prompt, a
+   *   temporary grant the browser doesn't report) and there's no usable band
+   *   for the route on screen, so a rider is never left on an old fix or a
+   *   hold with no way back but the switch.
+   */
+  function showHere() {
+    show(hereBox, deps.location.supported);
+    if (!deps.location.supported) return;
+    const on = draft.estimateFromLocation;
+    hereOn.checked = on;
+    show(hereMore, on);
+    const st = deps.location.status();
+    const denied = on && (st.access === "denied" || (st.refused && st.access === "granted"));
+    const notYet = on && !denied && !st.attempting && !st.usable && st.access !== "granted";
+    setText(hereStatus, denied ? "Location is off for WhenBoat" : notYet ? "Not using your location yet" : "");
+    show(hereHelp, denied);
+    show(hereUse, notYet);
+    for (const r of modeInputs()) r.checked = r.value === draft.browse.mode;
+    const value = draft.browse.parkingMinutes ?? deps.location.usualParking();
+    show(parkingField, on && draft.browse.mode === "drive" && value !== null);
+    if (value !== null && document.activeElement !== parking) parking.value = String(value);
+  }
+
+  hereOn.addEventListener("change", () => {
+    // First, inside this tap: the browser may ask only now. The switch is
+    // saved at once (as in the apps), so Cancel or Escape doesn't undo it.
+    deps.location.toggle(hereOn.checked);
+    draft.estimateFromLocation = hereOn.checked;
+    showHere();
+  });
+  hereUse.addEventListener("click", () => {
+    deps.location.useMyLocation();
+    showHere();
+    hereOn.focus();
+  });
+  for (const r of modeInputs())
+    r.addEventListener("change", () => {
+      if (r.checked) draft.browse.mode = r.value === "drive" ? "drive" : "walk";
+      showHere();
+    });
+  // Stored as null until the rider sets it: until then the terminal's usual value applies.
+  parking.addEventListener("input", () => {
+    if (parking.value.trim() === "") return;
+    draft.browse.parkingMinutes = num(parking, LIMITS.parking[1], draft.browse.parkingMinutes ?? 0);
+  });
+
   pick.addEventListener("change", () => {
     readEditor();
     if (pick.value === NEW) {
@@ -299,9 +382,15 @@ export function createSettings(deps: SettingsDeps) {
       show($("s-gpc"), deps.gpc);
     }
     setText($("s-timetable"), deps.timetable());
+    showHere();
     show(resetConfirm, false);
     dlg.showModal();
   }
 
-  return { open };
+  /** The location session changed (a fix, a no, the grant): the open dialog's section follows. */
+  function locationChanged() {
+    if (dlg.open) showHere();
+  }
+
+  return { open, locationChanged };
 }

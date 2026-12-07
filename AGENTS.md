@@ -4,6 +4,9 @@ WhenBoat is a one-purpose ferry clock: "Leave in 12 min." Offline-first apps
 compute the answer on-device from a published timetable. The service only
 publishes data. Product name is exactly **WhenBoat**.
 
+Before any user-visible change, read [docs/product.md](docs/product.md)
+(who it's for, the moments it serves, the principles).
+
 ## Map (read the nearest AGENTS.md before editing)
 
 | Dir | What | Toolchain | Start here |
@@ -47,6 +50,11 @@ publishes data. Product name is exactly **WhenBoat**.
    Don't hand-edit icons in platform folders.
 8. **No secrets in git.** Owner-only inputs are listed in
    [docs/release/checklist.md](docs/release/checklist.md).
+
+**Open-source hygiene.** Never commit personal data, account or financial
+identifiers, secrets, or absolute local paths. Owner-private notes go in
+`.private/` (gitignored). Scan the staged diff before every commit:
+[docs/release/open-source.md](docs/release/open-source.md#keep-it-clean).
 
 ## Skills (agent-neutral, `.agents/skills/`)
 

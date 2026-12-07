@@ -5,9 +5,10 @@
 // service/fixtures/travel/cases.json; Swift and Kotlin implement the same
 // integer rules.
 //
-// The web board has no location UI in v1, so nothing here is reached from a
-// browser's position. The answer engine takes the in-memory `Here` state as
-// an optional input (answer.ts), and with none every rule is unchanged.
+// The web board reaches it from a browser's position only while `Estimate
+// from my location` is on (src/lib/client/here-session.ts; owner decision
+// 2026-12-06). The answer engine takes the in-memory `Here` state as an
+// optional input (answer.ts), and with none every rule is unchanged.
 
 import { clockTime, fullTime } from "./time";
 import type { Clock } from "./types";

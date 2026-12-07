@@ -50,6 +50,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dev.whenboat.app.data.DemoConfig
+import dev.whenboat.app.data.DemoLocation
+import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.shortcuts.Shortcuts
 import dev.whenboat.app.ui.AdvisoryActions
 import dev.whenboat.app.ui.AdvisoryListSheet
@@ -142,6 +144,8 @@ class MainActivity : ComponentActivity() {
                 ?.toSet()
                 .orEmpty()
         graph.setDemo(DemoConfig(fixed, cancel))
+        // `--es whenboat.demo.location 37795500,-122410000,10`: the injected fix (`Demo location`); absent, the default spot.
+        graph.setDemoLocation(DemoLocation.parse(intent.getStringExtra(DemoConfig.EXTRA_LOCATION)))
     }
 }
 
@@ -188,6 +192,19 @@ private fun Root(vm: AppViewModel) {
         if (needs) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) else vm.sheets.arm()
     }
     val clock = vm.let { (context.applicationContext as WhenBoatApplication).graph.clockFormat(settings) }
+    val location by vm.here.location.collectAsStateWithLifecycle()
+    // `Estimate from my location` is the only thing that asks for location: coarse and fine together,
+    // never background. Turning it on without a grant asks; the switch stays on whatever the answer,
+    // and Settings then says what's off, with `Open Settings`.
+    val locationPermission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { vm.here.refreshAccess() }
+    val onLocation: (Boolean) -> Unit = { on ->
+        vm.here.setLocation(on)
+        val access = vm.here.refreshAccess()
+        if (on && (access == LocationAccess.Denied || access == LocationAccess.Approximate)) {
+            locationPermission.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
+        }
+    }
 
     when (val screen = stack.last()) {
         Screen.Main -> {
@@ -286,9 +303,12 @@ private fun Root(vm: AppViewModel) {
                         onSyncNow = vm::syncNow,
                         onReset = { vm.editor.resetAll {} },
                         onDemo = vm.editor::setDemo,
+                        onLocation = onLocation,
+                        onRefreshLocation = { vm.here.refreshAccess() },
                     ),
                 returnedFrom = returnedFrom,
                 onFocusReturned = vm.nav::focusReturned,
+                location = location,
             )
         }
 

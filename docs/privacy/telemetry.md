@@ -65,6 +65,10 @@ Content-Type: application/json
 - `source` is `commute`, `browse` or `reminder`.
 - The batch has no device ID, user ID, install ID, cookie, timestamp from
   the device, commute times, access minutes or location.
+- Location, travel bands and estimates from where you are
+  ([../domain/travel-time.md](../domain/travel-time.md)) never affect what's
+  sent: not the body, not the `source` (there's no location `source`), and
+  not whether or when an event is sent.
 - The web sends the same body with `fetch(…, { method: "POST", keepalive:
   true, credentials: "omit", referrerPolicy: "no-referrer" })` and
   `Content-Type: application/json`, not `sendBeacon`. Because the API is on

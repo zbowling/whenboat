@@ -1,0 +1,102 @@
+import XCTest
+
+/// From where you are in Woodstock (docs/domain/travel-time.md, build order
+/// step 7), run by apple/scripts/location-acceptance.sh: demo mode's water
+/// shuttle on Tue 2026-12-08 with an injected `Demo location` on the
+/// synthetic table. The same rules, strings and controls as WhenBoat's, with
+/// `Getting there` and the dock.
+@MainActor
+final class WoodstockLocationTests: XCTestCase {
+    /// About 1 km south of the demo Alameda dock (DemoTravel.waterShuttleLocation).
+    static let demoLocation = "37782000,-122288900,10"
+
+    override func setUp() async throws { continueAfterFailure = false }
+
+    private func launch(now: String = "2026-12-08T17:04:00-08:00", _ extra: [String]) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-WBDemo", "YES", "-WBDemoFresh", "YES", "-WBFixedNow", now, "-WBClock", "h12"] + extra
+        app.launch()
+        return app
+    }
+
+    /// 5:04 PM Towards Oakland, 8 minutes to the dock and 2 of margin, from 1 km away.
+    func testLocationOnLeavesFromHere() throws {
+        let app = launch(["-WBFixedLocation", Self.demoLocation])
+        expect(app, "Leave here by 5:19 PM for the 5:48 PM ferry")
+        expect(app, "Might make the 5:26 PM ferry if you leave now")
+        expect(app, "10 to 27 minutes' walk from here, plus 2 minutes' margin")
+        attach(app, "location-on")
+    }
+
+    /// 7:12 PM, 2 km from the dock: the day's last boat at 7:16 is still there,
+    /// but the reach misses it by more than the last boat's 5 minutes.
+    func testCantMakeTheLastBoat() throws {
+        let app = launch(now: "2026-12-08T19:12:00-08:00", ["-WBFixedLocation", "37773500,-122288900,10"])
+        expect(app, "No more boats today")
+        expect(app, "Can't walk to the 7:16 PM ferry in time")
+        attach(app, "location-cant-make-it")
+    }
+
+    func testOffByDefaultThenOn() throws {
+        let app = launch([])
+        expect(app, "Leave by 5:16 PM for the 5:26 PM ferry")
+        XCTAssertFalse(element(app, "from here").exists)
+        attach(app, "location-off")
+        app.buttons["Settings"].tap()
+        let toggle = scrollTo(app, app.switches["Estimate from my location"])
+        XCTAssertEqual(toggle.value as? String, "0", "off by default")
+        expect(app, "Woodstock never sends or saves your location")
+        attach(app, "location-settings-off")
+        toggle.switches.firstMatch.tap()
+        XCTAssertEqual(toggle.value as? String, "1")
+        expect(app, "Getting there")
+        XCTAssertFalse(element(app, "Getting there when browsing").exists, "Woodstock has no browsing")
+        attach(app, "location-settings-on")
+        app.buttons["Done"].tap()
+        expect(app, "Leave here by")
+    }
+
+    func testDeniedShowsTheStatusRowOnly() throws {
+        let app = launch(["-WBFixedLocation", "denied"])
+        expect(app, "Leave by 5:16 PM for the 5:26 PM ferry")
+        XCTAssertFalse(element(app, "from here").exists, "no nag, no estimate")
+        app.buttons["Settings"].tap()
+        let toggle = scrollTo(app, app.switches["Estimate from my location"])
+        XCTAssertEqual(toggle.value as? String, "1", "the switch stays on")
+        expect(app, "Location is off for Woodstock")
+        XCTAssertTrue(app.buttons["Open Settings"].exists)
+        attach(app, "location-denied")
+    }
+
+    // MARK: Helpers
+
+    @discardableResult
+    private func expect(_ app: XCUIApplication, _ text: String, timeout: TimeInterval = 10) -> XCUIElement {
+        let el = element(app, text)
+        if !el.waitForExistence(timeout: timeout) {
+            attach(app, "missing")
+            let tree = XCTAttachment(string: app.debugDescription)
+            tree.lifetime = .keepAlways
+            add(tree)
+            XCTFail("missing: \(text)")
+        }
+        return el
+    }
+
+    private func element(_ app: XCUIApplication, _ text: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    private func scrollTo(_ app: XCUIApplication, _ el: XCUIElement) -> XCUIElement {
+        for _ in 0..<10 where !(el.exists && el.isHittable) { app.swipeUp() }
+        XCTAssertTrue(el.exists && el.isHittable, "scrolled to \(el)")
+        return el
+    }
+
+    private func attach(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}

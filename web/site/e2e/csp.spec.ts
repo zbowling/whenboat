@@ -37,7 +37,9 @@ test("the served page carries the site's CSP and the board's security headers", 
   expect(h["x-frame-options"]).toBe("DENY");
   expect(h["referrer-policy"]).toBe("no-referrer");
   expect(h["cross-origin-opener-policy"]).toBe("same-origin");
+  // whenboat.com never asks for location; only the board (whenboat.app) allows it for itself.
   expect(h["permissions-policy"]).toContain("geolocation=()");
+  expect(h["permissions-policy"]).not.toContain("geolocation=(self)");
   // The clock's timetable is fetched once a day per browser, not on every visit.
   const data = await request.get("/data/sfbay-snapshot.deflate");
   expect(data.headers()["cache-control"]).toBe("public, max-age=86400");

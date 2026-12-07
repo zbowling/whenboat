@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WhenBoat — words on the way (study)</title>
+<style>
+  /* Wording study for docs/domain/commute-model.md §5 (DRAFT revision 2, 2026-12-06, not approved).
+     Calm v3 "B · Sky panel" for WhenBoat (tokens from v3/calm.html), "D · Harbor night"
+     for Woodstock (woodstock/d-harbor-night.html). Helvetica only, one panel, one accent,
+     the boat on a single wave; the track marks follow the motion spec draft.
+     Static HTML and CSS: one instant per frame, nothing moves, no external assets.
+     Every rider-facing string is the spec's or live-activity.md's (or derived with their
+     rules); "On my way" and "Stop" are UI labels from live-activity.md. Written out by a
+     scratch script (commute-model/words-build2.mjs); edit this file directly. Render: node brand/studies/shoot-file.mjs brand/studies/words/index.html <dir> index */
+
+  body { margin: 0; padding: 32px 28px 44px; background: #9aa4b2; color: #fff; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  .page { width: 1644px; }
+  h1 { font-size: 28px; letter-spacing: -0.4px; margin: 0 0 8px; }
+  .intro p { margin: 0 0 8px; max-width: 1180px; font-size: 15px; line-height: 1.45; }
+  .s { background: rgba(255,255,255,.2); border-radius: 4px; padding: 0 4px; white-space: nowrap; }
+  .grid { display: grid; grid-template-columns: repeat(4, 390px); column-gap: 28px; align-items: start; }
+  .colhead { margin-top: 26px; padding-top: 14px; border-top: 2px solid rgba(255,255,255,.55); }
+  .colhead h3 { margin: 0 0 6px; font-size: 19px; letter-spacing: -0.2px; }
+  .colhead p { margin: 0; font-size: 14px; line-height: 1.42; }
+  .moment { grid-column: 1 / -1; margin: 40px 0 16px; }
+  .moment h2 { margin: 0 0 4px; font-size: 21px; letter-spacing: -0.2px; }
+  .moment p { margin: 0; font-size: 14.5px; line-height: 1.45; max-width: 1400px; }
+  figure { margin: 0; }
+  figcaption { margin-top: 10px; font-size: 13px; line-height: 1.42; }
+  figcaption b { display: block; font-size: 14px; margin-bottom: 2px; }
+  figcaption span { display: block; }
+  .textcell { grid-column: span 2; padding: 26px 6px 0 4px; font-size: 15px; line-height: 1.5; }
+  .textcell h4 { margin: 0 0 8px; font-size: 18px; }
+  .textcell p { margin: 0 0 12px; }
+  .textcell .opt { display: grid; grid-template-columns: 28px 1fr; row-gap: 8px; margin: 4px 0 14px; }
+  .textcell .opt b { font-size: 15px; }
+  .notes { margin-top: 44px; max-width: 1300px; font-size: 14px; line-height: 1.5; }
+  .notes h2 { font-size: 19px; margin: 0 0 8px; }
+  .notes ol { margin: 0; padding-left: 22px; }
+  .notes li { margin-bottom: 5px; }
+  .num { font-variant-numeric: tabular-nums; }
+  .nw { white-space: nowrap; }
+
+  /* ---- Phones: 390 pt wide (the v3 width), 900 tall so the footnote shows. ---- */
+  .phone { width: 390px; height: 900px; border-radius: 48px; overflow: hidden; position: relative; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); }
+  .wb { --bg: #FFFFFF; --ink: #0B2545; --ink2: #5B6B82; --blue: #1B6CD8; --rule: #E4ECF6; --panel: #F3F8FE; --accent: var(--blue); --sea: var(--blue); --dot: var(--blue); --act: var(--blue); --lead: var(--blue); --num: var(--ink); }
+  .ws { --bg: #0B1626; --panel: #13243B; --ink: #F3EEE3; --ink2: #9DAABD; --num: #FFC93C; --boat: #FFC93C; --edge: transparent; --sea: #5E8DCC; --rule: #22365A; --accent: var(--sea); --dot: var(--ink2); --act: var(--ink); --lead: var(--ink2); }
+  .status { flex: none; height: 54px; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 30px 6px; font-weight: 600; font-size: 16px; box-sizing: border-box; }
+  .top { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 14px 24px 0; }
+  .ws .top { padding-top: 8px; height: 44px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; letter-spacing: -0.2px; white-space: nowrap; }
+  .brand .mk { width: 34px; height: 17px; flex: none; color: var(--ink); }
+  .brand .by { font-size: 13px; font-weight: 400; color: var(--ink2); margin-left: -2px; position: relative; top: 1px; letter-spacing: 0; }
+  .gear { width: 44px; height: 44px; margin: -4px -11px -4px 0; display: grid; place-items: center; color: var(--ink2); }
+
+  /* WhenBoat route (v3) */
+  .wb .route { flex: none; display: grid; grid-template-columns: 18px 1fr 44px; column-gap: 12px; margin: 30px 24px 0; align-items: start; }
+  .wb .line { grid-row: 1 / span 2; position: relative; height: 100%; }
+  .wb .line::before { content: ""; position: absolute; left: 8px; top: 9px; bottom: 9px; border-left: 2px dashed var(--blue); opacity: .55; }
+  .dot { position: absolute; left: 3px; width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; }
+  .wb .dot.from { top: 4px; border: 2.5px solid var(--blue); background: var(--bg); }
+  .wb .dot.to { bottom: 4px; background: var(--blue); }
+  .stop { font-size: 17px; line-height: 1.25; font-weight: 500; }
+  .stop small { display: block; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); margin-bottom: 1px; }
+  .flip { grid-column: 3; grid-row: 1 / span 2; align-self: center; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--panel); color: var(--blue); }
+
+  /* Woodstock switch and landings (Harbor night) */
+  .switch { flex: none; margin: 16px 16px 0; height: 44px; display: grid; grid-template-columns: 1fr 1fr; }
+  .seg { border-radius: 22px; display: grid; place-items: center; font-size: 16px; font-weight: 500; color: var(--ink2); }
+  .seg.on { background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--ink); color: var(--ink); font-weight: 700; }
+  .ws .route { flex: none; display: grid; grid-template-columns: 18px 1fr; column-gap: 12px; margin: 24px 24px 0; }
+  .ws .line { grid-row: 1 / span 3; position: relative; }
+  .ws .line::before { content: ""; position: absolute; left: 8px; top: 11px; bottom: 11px; border-left: 2px dashed var(--sea); }
+  .ws .dot.from { top: 5px; border: 2.5px solid var(--sea); background: var(--bg); }
+  .ws .dot.to { bottom: 5px; background: var(--sea); }
+  .ws .stop { grid-column: 2; }
+  .ride { grid-column: 2; font-size: 13px; line-height: 18px; margin: 3px 0; color: var(--ink2); }
+
+  /* The answer panel: the one surface. */
+  .answer { flex: none; margin: 34px 16px 0; padding: 24px 22px 0; background: var(--panel); border-radius: 26px; overflow: hidden; }
+  .ws .answer { margin-top: 24px; padding-top: 22px; }
+  .lead { font-size: 22px; font-weight: 500; color: var(--lead); letter-spacing: -0.2px; }
+  /* Option C's figure comes first; its words follow in the lead's style (new layout, study only). */
+  .lead.after { margin-top: 4px; }
+  .big { font-size: 96px; line-height: .95; font-weight: 700; letter-spacing: -3.5px; margin-top: 2px; color: var(--num); white-space: nowrap; }
+  .big span { font-size: 44px; letter-spacing: -0.5px; font-weight: 600; margin-left: 14px; }
+  .big em { font-style: normal; margin-left: 14px; }
+  .big.sm { font-size: 84px; letter-spacing: -3px; }
+  .big.sm span { font-size: 40px; margin-left: 12px; }
+  .big.sm em { margin-left: 12px; }
+  .head { font-size: 40px; line-height: 1.05; font-weight: 700; letter-spacing: -0.8px; margin-top: 4px; }
+  .detail { margin-top: 16px; font-size: 20px; line-height: 1.25; font-weight: 500; }
+  .ws .detail { margin-top: 14px; }
+  .detail i, .claim i { font-style: normal; color: var(--dot); padding: 0 .15em; }
+  /* The claim line (on the way): a new role, 17 semibold ink. */
+  .claim { margin-top: 8px; font-size: 17px; line-height: 1.3; font-weight: 600; }
+  .next { margin-top: 6px; font-size: 16px; line-height: 1.3; color: var(--ink2); }
+  .next i { font-style: normal; padding: 0 .2em; }
+  .note { margin-top: 10px; display: flex; gap: 7px; align-items: flex-start; font-size: 15px; line-height: 1.3; color: var(--ink); }
+  .note .ni { flex: none; color: var(--blue, var(--ink2)); margin-top: 1px; }
+  .acts { margin-top: 16px; min-height: 28px; display: flex; justify-content: space-between; align-items: center; }
+  .act { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--act); }
+
+  /* The foot: the v3 wave, the motion draft's pier and buoy, and "you" on the way. */
+  .wave { margin: 22px -22px 0; height: 34px; position: relative; }
+  .ws .wave { margin-top: 18px; }
+  .wave .track { position: absolute; inset: 0; width: 100%; height: 34px; overflow: visible; }
+  .track .sea { fill: none; stroke: var(--sea); stroke-width: 2; stroke-linecap: round; opacity: .7; }
+  .ws .track .sea { opacity: 1; }
+  .track .pier path { fill: none; stroke: var(--ink2); stroke-linecap: round; }
+  .track .buoy { fill: var(--panel); stroke: var(--ink2); stroke-width: 1.75; }
+  .track .you { fill: var(--ink); stroke: var(--panel); stroke-width: 2; }
+  .wb .track svg { color: var(--ink); }
+
+  /* Rows: time | status · arrival */
+  .rows { flex: none; margin: 14px 24px 0; }
+  .ws .rows { margin-top: 12px; }
+  .r { display: grid; grid-template-columns: 64px 1fr; align-items: center; min-height: 48px; border-bottom: 1px solid var(--rule); font-size: 17px; }
+  .r b { font-weight: 700; }
+  .r > span { color: var(--ink2); }
+  .r > span i { font-style: normal; padding: 0 .3em; }
+  .r.sel > span { color: var(--ink); font-weight: 500; }
+  .r.quiet b { color: var(--ink2); }
+  .more { flex: none; margin: 16px 24px 0; font-size: 16px; font-weight: 600; color: var(--blue); }
+  .ws .more { margin-top: 6px; min-height: 44px; display: flex; align-items: center; gap: 6px; color: var(--ink); }
+  .ws .more svg { color: var(--ink2); }
+  .foot { margin-top: auto; padding: 8px 24px 26px; font-size: 12px; line-height: 1.4; color: var(--ink2); }
+  /* Revision 2: the arrival line, the be-there-by tick, Woodstock's NEAR YOU label, one-column text cells. */
+  .arr { margin-top: 6px; font-size: 16px; line-height: 1.3; color: var(--ink2); }
+  .track .tick { fill: none; stroke: var(--ink2); stroke-width: 2; stroke-linecap: round; }
+  .wsnear { flex: none; margin: 6px 24px -8px; height: 14px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); }
+  .textcell.one { grid-column: span 1; padding-top: 18px; font-size: 14.5px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="mark" viewBox="0 30 100 50"><path fill="currentColor" fill-rule="evenodd" d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"/><path fill="currentColor" d="M42 32h11l5 8H47z"/><path style="fill:var(--accent)" d="M7 74h17l-2 3H5z"/></symbol>
+    <symbol id="ws-boat" viewBox="0 30 100 50"><path style="fill:var(--boat);stroke:var(--edge);stroke-width:2.4;stroke-linejoin:round" fill-rule="evenodd" d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"/><path style="fill:var(--boat);stroke:var(--edge);stroke-width:2.4;stroke-linejoin:round" d="M42 32h11l5 8H47z"/><path style="fill:var(--sea)" d="M7 74h17l-2 3H5z"/></symbol>
+    <symbol id="gear" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M10.32 5L10.61 2.7A9.4 9.4 0 0 1 13.39 2.7L13.68 5A7.2 7.2 0 0 1 15.76 5.86L17.590 4.44A9.4 9.4 0 0 1 19.56 6.41L18.14 8.24A7.2 7.2 0 0 1 19 10.32L21.3 10.61A9.4 9.4 0 0 1 21.3 13.39L19 13.68A7.2 7.2 0 0 1 18.14 15.76L19.56 17.59A9.4 9.4 0 0 1 17.59 19.56L15.76 18.14A7.2 7.2 0 0 1 13.68 19L13.39 21.3A9.4 9.4 0 0 1 10.61 21.3L10.32 19A7.2 7.2 0 0 1 8.24 18.14L6.41 19.56A9.4 9.4 0 0 1 4.44 17.59L5.86 15.76A7.2 7.2 0 0 1 5 13.68L2.7 13.39A9.4 9.4 0 0 1 2.7 10.61L5 10.32A7.2 7.2 0 0 1 5.86 8.24L4.44 6.41A9.4 9.4 0 0 1 6.41 4.44L8.24 5.86A7.2 7.2 0 0 1 10.32 5Z"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="bell" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></g></symbol>
+    <symbol id="flip" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 4v15M3.5 15.5 7 19l3.5-3.5M17 20V5M13.5 8.5 17 5l3.5 3.5"/></symbol>
+    <symbol id="chev" viewBox="0 0 8 13"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M1.5 1.5 6.5 6.5 1.5 11.5"/></symbol>
+    <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 10.8v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.4" r="1.25" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+<div class="page">
+<div class="intro">
+  <h1>Words on the way</h1>
+  <p>For <span class="s">docs/domain/commute-model.md</span> §5 (draft revision 2, 2026-12-06, not approved). The owner: on the way it's "less about leave by time because you are leaving", and "you're either beating or not beating that estimate". Once you tap <b>On my way</b>, the app draws the same engine output as the Lock Screen (live-activity.md's <span class="s">liveContent</span>): one big number, two lines and the arrival. One question is left, for both surfaces: the lead before the number. One instant per frame; nothing here moves.</p>
+  <p><b>WhenBoat:</b> your route is Alameda Seaplane (home) and San Francisco Ferry Building, Mon Dec 7, demo timetable (4:35 arrives 5:00, 5:20 arrives 5:45, 6:05 arrives 6:30, 7:00 arrives 7:25, 8:10 arrives 8:35). Location is on. From the office WhenBoat estimates 11–21 min walk, you set +3 min for the elevator, and the margin is 5 min. <b>Woodstock:</b> Alameda Landing to Jack London Square, Tue, demo timetable (8:48, then a break until 10:26), a 4–9 min walk from the shops near the dock, adjustment set to 0, 2 min margin.</p>
+</div>
+
+<div class="grid">
+  <div class="colhead"><h3>A · <span class="s">Be there in 14 min</span> (recommended)</h3><p>The Live Activity's lead, written as words in the app. On the Lock Screen it reads <span class="s">Be there in 14:00</span> before the ticking timer.</p></div>
+  <div class="colhead"><h3>B · <span class="s">You have 14 min</span></h3><p>The owner's own words ("you have this many minutes to get to the ferry"). Before a ticking timer it reads <span class="s">You have 14:00</span>.</p></div>
+  <div class="colhead"><h3>Both · the same lines</h3><p>Under the number, A and B draw the Live Activity's two lines and the arrival, from one engine function, so the phone and the Lock Screen never disagree. No spare minutes: a padded estimate shouldn't read like a promise.</p></div>
+  <div class="colhead"><h3>Woodstock · "do I wrap up quickly?"</h3><p>Harbor night. Before you go it's the leave answer plus the break line. On the way it uses the same lines, and its next line gives the next shuttle's arrival.</p></div>
+
+  <div class="moment"><h2>1 · Before you go: the next boats, when to leave and when you'd arrive</h2>
+    <p>Mon 4:48 PM at the office. Location picked the end and confirmed it (<span class="s">NEAR YOU</span>). Every row gives the leave time and the arrival at Alameda Seaplane, so you can say when to be picked up. The boat on the track is the timetable counting down, and the hollow buoy is your leave-by.</p></div>
+  <figure><div class="phone wb">
+  <div class="status num"><span>4:48</span><span>●●● ▮</span></div>
+  <div class="top"><div class="brand"><svg class="mk" aria-hidden="true"><use href="#mark"/></svg><span>WhenBoat</span></div><div class="gear"><svg class="" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><use href="#gear"/></svg></div></div>
+  <div class="route">
+    <div class="line"><span class="dot from"></span><span class="dot to"></span></div>
+    <div class="stop"><small>Near you&nbsp;·&nbsp;From</small>San Francisco Ferry Building</div>
+    <div class="flip"><svg class="" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><use href="#flip"/></svg></div>
+    <div class="stop" style="grid-column:2"><small>To</small>Alameda Seaplane Lagoon Ferry Terminal</div>
+  </div>
+  <div class="answer"><div class="lead">Leave in</div><div class="big num">3<span>min</span></div><div class="detail num"><span class="nw">Leave here by 4:51</span><i>·</i><span class="nw">5:20 ferry</span></div><div class="next num"><span class="nw">Next option: leave 5:36</span></div><div class="acts"><span class="act"><svg class="" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><use href="#bell"/></svg>Remind me to leave</span><span class="act">On my way</span></div><div class="wave"><svg class="track" viewBox="0 0 358 34" aria-hidden="true"><path d="M0 22 C 40 22, 60 14, 100 14 S 160 22, 200 22 S 260 14, 300 14 S 360 22, 390 22" transform="scale(0.92 1)" class="sea" vector-effect="non-scaling-stroke"/><g class="pier"><path d="M308 2H326" stroke-width="2"/><path d="M311 2V24" stroke-width="1.5"/><path d="M323 2V24" stroke-width="1.5"/></g><circle class="buoy" cx="208.73" cy="20.7" r="3.5"/><svg x="176.53" y="-1.57" width="40" height="20" ><use href="#mark"/></svg></svg></div></div>
+  <div class="rows num"><div class="r quiet"><b>4:35</b><span><span class="nw">departed</span><i>·</i><span class="nw">arrives 5:00</span></span></div><div class="r sel"><b>5:20</b><span><span class="nw">leave 4:51</span><i>·</i><span class="nw">arrives 5:45</span></span></div><div class="r"><b>6:05</b><span><span class="nw">leave 5:36</span><i>·</i><span class="nw">arrives 6:30</span></span></div><div class="r"><b>7:00</b><span><span class="nw">leave 6:31</span><i>·</i><span class="nw">arrives 7:25</span></span></div></div>
+  <div class="more">Full timetable</div>
+  <div class="foot num"><div>11–21 min walk from here + 3 min adjustment + 5 min margin</div><div>Demo timetable · © OpenStreetMap contributors</div></div>
+</div><figcaption><b>A · B — Mon 4:48 PM, at the office</b><span>Heard: “Leave in 3 minutes. Leave here by 4:51 PM for the 5:20 PM ferry. Next option: leave at 5:36 PM.”</span><span>Rows heard: “4:35 PM ferry, departed, arrives at 5:00 PM”, “leave by 4:51 PM, arrives at 5:45 PM”, and so on.</span></figcaption></figure>
+  <div class="textcell">
+    <h4>← The same screen in A and B</h4>
+    <p>Before a trip both show today's leave answer. The rows are new: each one ends with when that boat arrives (<span class="s">leave 5:36 · arrives 6:30</span>), which answers "when could she pick me up?" for every boat at a glance. The 4:35 that already left stays as <span class="s">departed · arrives 5:00</span> until it arrives, so from the boat you can still say when you'll be in.</p>
+    <p>The arrival is the timetable's time and never moves with a delay, so the person waiting is early, never late. Woodstock rows leave it out: the ride is 7 minutes.</p>
+    <p><span class="s">NEAR YOU</span> says that location picked the end in this visit. Without location the caption is <span class="s">EVENING</span>, the place word is <span class="s">work</span> and the footnote is your usual time.</p>
+  </div>
+  <figure><div class="phone ws">
+  <div class="status num"><span>8:30</span><span>●●● ▮</span></div>
+  <div class="top"><div class="brand"><svg class="mk" aria-hidden="true"><use href="#mark"/></svg><span class="name">Woodstock</span><span class="by">by WhenBoat</span></div><div class="gear"><svg class="" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><use href="#gear"/></svg></div></div>
+  <div class="wsnear">Near you</div>
+  <div class="switch"><div class="seg on">Towards Oakland</div><div class="seg">Towards Alameda</div></div>
+  <div class="route">
+    <div class="line"><span class="dot from"></span><span class="dot to"></span></div>
+    <div class="stop">Alameda Landing</div>
+    <div class="ride">7 min ride</div>
+    <div class="stop">Jack London Square</div>
+  </div>
+  <div class="answer"><div class="lead">Leave in</div><div class="big num">7<span>min</span></div><div class="detail num"><span class="nw">Leave here by 8:37</span><i>·</i><span class="nw">8:48 ferry</span></div><div class="next num"><span class="nw">After this one, none until 10:26</span></div><div class="acts"><span class="act"><svg class="" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><use href="#bell"/></svg>Remind me to leave</span><span class="act">On my way</span></div><div class="wave"><svg class="track" viewBox="0 0 358 34" aria-hidden="true"><path d="M0 22 C 40 22, 60 14, 100 14 S 160 22, 200 22 S 260 14, 300 14 S 360 22, 390 22" transform="scale(0.92 1)" class="sea" vector-effect="non-scaling-stroke"/><g class="pier"><path d="M308 2H326" stroke-width="2"/><path d="M311 2V24" stroke-width="1.5"/><path d="M323 2V24" stroke-width="1.5"/></g><circle class="buoy" cx="257.53" cy="14.65" r="3.5"/><svg x="209.07" y="-1.94" width="40" height="20" ><use href="#ws-boat"/></svg></svg></div></div>
+  <div class="rows num"><div class="r sel"><b>8:48</b><span><span class="nw">leave 8:37</span></span></div><div class="r"><b>10:26</b><span><span class="nw">leave 10:15</span></span></div><div class="r"><b>11:34</b><span><span class="nw">leave 11:23</span></span></div></div>
+  <div class="more">Full timetable <svg class="" width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><use href="#chev"/></svg></div>
+  <div class="foot num"><div>4–9 min walk from here + 2 min margin</div><div>Demo timetable · © OpenStreetMap contributors</div></div>
+</div><figcaption><b>Woodstock — Tue 8:30 AM, shopping near the dock</b><span>Heard: “Leave in 7 minutes. Leave here by 8:37 AM for the 8:48 AM ferry. After this one, no boats until 10:26 AM.”</span><span>The break line answers the question: wrap up now, or wait until 10:26.</span></figcaption></figure>
+
+  <div class="moment"><h2>2 · Leave now</h2>
+    <p>40 seconds before your leave-by. The boat sits on the buoy. <b>On my way</b> starts a trip, and the panel switches to the Live Activity's words.</p></div>
+  <figure><div class="phone wb">
+  <div class="status num"><span>4:50</span><span>●●● ▮</span></div>
+  <div class="top"><div class="brand"><svg class="mk" aria-hidden="true"><use href="#mark"/></svg><span>WhenBoat</span></div><div class="gear"><svg class="" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><use href="#gear"/></svg></div></div>
+  <div class="route">
+    <div class="line"><span class="dot from"></span><span class="dot to"></span></div>
+    <div class="stop"><small>Near you&nbsp;·&nbsp;From</small>San Francisco Ferry Building</div>
+    <div class="flip"><svg class="" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><use href="#flip"/></svg></div>
+    <div class="stop" style="grid-column:2"><small>To</small>Alameda Seaplane Lagoon Ferry Terminal</div>
+  </div>
+  <div class="answer"><div class="head">Leave now</div><div class="detail num"><span class="nw">Leave here by 4:51</span><i>·</i><span class="nw">5:20 ferry</span></div><div class="next num"><span class="nw">Next option: leave 5:36</span></div><div class="acts"><span class="act"><svg class="" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><use href="#bell"/></svg>Remind me to leave</span><span class="act">On my way</span></div><div class="wave"><svg class="track" viewBox="0 0 358 34" aria-hidden="true"><path d="M0 22 C 40 22, 60 14, 100 14 S 160 22, 200 22 S 260 14, 300 14 S 360 22, 390 22" transform="scale(0.92 1)" class="sea" vector-effect="non-scaling-stroke"/><g class="pier"><path d="M308 2H326" stroke-width="2"/><path d="M311 2V24" stroke-width="1.5"/><path d="M323 2V24" stroke-width="1.5"/></g><circle class="buoy" cx="208.73" cy="20.7" r="3.5"/><svg x="188.73" y="-2.53" width="40" height="20" ><use href="#mark"/></svg></svg></div></div>
+  <div class="rows num"><div class="r quiet"><b>4:35</b><span><span class="nw">departed</span><i>·</i><span class="nw">arrives 5:00</span></span></div><div class="r sel"><b>5:20</b><span><span class="nw">leave 4:51</span><i>·</i><span class="nw">arrives 5:45</span></span></div><div class="r"><b>6:05</b><span><span class="nw">leave 5:36</span><i>·</i><span class="nw">arrives 6:30</span></span></div><div class="r"><b>7:00</b><span><span class="nw">leave 6:31</span><i>·</i><span class="nw">arrives 7:25</span></span></div></div>
+  <div class="more">Full timetable</div>
+  <div class="foot num"><div>11–21 min walk from here + 3 min adjustment + 5 min margin</div><div>Demo timetable · © OpenStreetMap contributors</div></div>
+</div><figcaption><b>A · B — 4:50:20 PM</b><span>Heard: “Leave now. Leave here by 4:51 PM for the 5:20 PM ferry. Next option: leave at 5:36 PM.”</span></figcaption></figure>
+  <div class="textcell">
+    <h4>← Tap On my way here, and the words flip</h4>
+    <p>A fresh fix at 4:50:20 says 11–21 min. With your 3 min that's 24 min, so you'd be there by 5:14:20, inside 5:15: <span class="s">On track for the 5:20 ferry</span>.</p>
+    <div class="opt"><b>A</b><span><span class="s">Be there in 24 min</span> · <span class="s">On track for the 5:20 ferry</span> · <span class="s">Be there by 5:15 · 5:20 ferry</span> · <span class="s">Arrives 5:45</span></span>
+      <b>B</b><span><span class="s">You have 24 min</span> · the same three lines</span></div>
+    <p>With no usable fix there's no claim: the lines are <span class="s">Be there by 5:15 · 5:20 ferry</span> and <span class="s">If you miss it: 6:05 ferry · arrives 6:30</span>. Late and still at your desk? The main screen's <span class="s">Might make the 5:20 ferry if you leave now</span> note carries its own On my way (frame 5).</p>
+  </div>
+  <figure><div class="phone ws">
+  <div class="status num"><span>8:36</span><span>●●● ▮</span></div>
+  <div class="top"><div class="brand"><svg class="mk" aria-hidden="true"><use href="#mark"/></svg><span class="name">Woodstock</span><span class="by">by WhenBoat</span></div><div class="gear"><svg class="" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><use href="#gear"/></svg></div></div>
+  <div class="wsnear">Near you</div>
+  <div class="switch"><div class="seg on">Towards Oakland</div><div class="seg">Towards Alameda</div></div>
+  <div class="route">
+    <div class="line"><span class="dot from"></span><span class="dot to"></span></div>
+    <div class="stop">Alameda Landing</div>
+    <div class="ride">7 min ride</div>
+    <div class="stop">Jack London Square</div>
+  </div>
+  <div class="answer"><div class="head">Leave now</div><div class="detail num"><span class="nw">Leave here by 8:37</span><i>·</i><span class="nw">8:48 ferry</span></div><div class="next num"><span class="nw">After this one, none until 10:26</span></div><div class="acts"><span class="act"><svg class="" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><use href="#bell"/></svg>Remind me to leave</span><span class="act">On my way</span></div><div class="wave"><svg class="track" viewBox="0 0 358 34" aria-hidden="true"><path d="M0 22 C 40 22, 60 14, 100 14 S 160 22, 200 22 S 260 14, 300 14 S 360 22, 390 22" transform="scale(0.92 1)" class="sea" vector-effect="non-scaling-stroke"/><g class="pier"><path d="M308 2H326" stroke-width="2"/><path d="M311 2V24" stroke-width="1.5"/><path d="M323 2V24" stroke-width="1.5"/></g><circle class="buoy" cx="257.53" cy="14.65" r="3.5"/><svg x="237.53" y="-5.35" width="40" height="20" ><use href="#ws-boat"/></svg></svg></div></div>
+  <div class="rows num"><div class="r sel"><b>8:48</b><span><span class="nw">leave 8:37</span></span></div><div class="r"><b>10:26</b><span><span class="nw">leave 10:15</span></span></div><div class="r"><b>11:34</b><span><span class="nw">leave 11:23</span></span></div></div>
+  <div class="more">Full timetable <svg class="" width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><use href="#chev"/></svg></div>
+  <div class="foot num"><div>4–9 min walk from here + 2 min margin</div><div>Demo timetable · © OpenStreetMap contributors</div></div>
+</div><figcaption><b>Woodstock — 8:36:20 AM</b><span>Heard: “Leave now. Leave here by 8:37 AM for the 8:48 AM ferry. After this one, no boats until 10:26 AM.”</span></figcaption></figure>
+
+  <div class="moment"><h2>3 · On the way, ahead of the estimate (the green line)</h2>
+    <p>5:01 PM. You tapped On my way at 4:50. A fix says 3–6 min to go, and with your 3 min you're there by 5:10, before 5:15 (the 5:20 minus your 5 min margin). On the track: the boat is the timetable (now), the tick is be-there-by (the green line), the hollow buoy is you (when the estimate gets you there) and the pier is departure (the red line). There's no green or red: one accent, and the words say it.</p></div>
+  <figure><div class="phone wb">
+  <div class="status num"><span>5:01</span><span>●●● ▮</span></div>
+  <div class="top"><div class="brand"><svg class="mk" aria-hidden="true"><use href="#mark"/></svg><span>WhenBoat</span></div><div class="gear"><svg class="" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><use href="#gear"/></svg></div></div>
+  <div class="route">
+    <div class="line"><span class="dot from"></span><span class="dot to"></span></div>
+    <div class="stop"><small>On your way&nbsp;·&nbsp;From</small>San Francisco Ferry Building</div>
+    <div class="flip"><svg class="" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><use href="#flip"/></svg></div>
+    <div class="stop" style="grid-column:2"><small>To</small>Alameda Seaplane Lagoon Ferry Terminal</div>
+  </div>
+  <div class="answer"><div class="lead">Be there in</div><div class="big num">14<span>min</span></div><div class="claim num"><span class="nw">On track for the 5:20 ferry</span></div><div class="next num"><span class="nw">Be there by 5:15</span><i>·</i><span class="nw">5:20 ferry</span></div><div class="arr num">Arrives 5:45</div><div class="acts"><span class="act">Stop</span></div><div class="wave"><svg class="track" viewBox="0 0 358 34" aria-hidden="true"><path d="M0 22 C 40 22, 60 14, 100 14 S 160 22, 200 22 S 260 14, 300 14 S 360 22, 390 22" transform="scale(0.92 1)" class="sea" vector-effect="non-scaling-stroke"/><g class="pier"><path d="M308 2H326" stroke-width="2"/><path d="M311 2V24" stroke-width="1.5"/><path d="M323 2V24" stroke-width="1.5"/></g><path class="tick" d="M244.88 8.9V20.9"/><circle class="buoy" cx="203.75" cy="21.16" r="4.25"/><svg x="109.73" y="-6.37" width="40" height="20" ><use href="#mark"/></svg></svg></div></div>
+  <div class="rows num"><div class="r sel"><b>5:20</b><span><span class="nw">be there by 5:15</span><i>·</i><span class="nw">arrives 5:45</span></span></div><div class="r"><b>6:05</b><span><span class="nw">be there by 6:00</span><i>·</i><span class="nw">arrives 6:30</span></span></div><div class="r"><b>7:00</b><span><span class="nw">be there by 6:55</span><i>·</i><span class="nw">arrives 7:25</span></span></div></div>
+  <div class="more">Full timetable</div>
+  <div class="foot num"><div>3–6 min walk from here + 3 min adjustment + 5 min margin</div><div>Demo timetable · © OpenStreetMap contributors</div></div>
+</div><figcaption><b>A — 5:01 PM</b><span>Heard: “Be there in 14 minutes. On track for the 5:20 PM ferry. Be there by 5:15 PM. Arrives at 5:45 PM.”</span></figcaption></figure>
+  <figure><div class="phone wb">
+  <div class="status num"><span>5:01</span><span>●●● ▮</span></div>
+  <div class="top"><div class="brand"><svg class="mk" aria-hidden="true"><use href="#mark"/></svg><span>WhenBoat</span></div><div class="gear"><svg class="" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><use href="#gear"/></svg></div></div>
+  <div class="route">
+    <div class="line"><span class="dot from"></span><span class="dot to"></span></div>
+    <div class="stop"><small>On your way&nbsp;·&nbsp;From</small>San Francisco Ferry Building</div>
+    <div class="flip"><svg class="" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><use href="#flip"/></svg></div>
+    <div class="stop" style="grid-column:2"><small>To</small>Alameda Seaplane Lagoon Ferry Terminal</div>
+  </div>
+  <div class="answer"><div class="lead">You have</div><div class="big num">14<span>min</span></div><div class="claim num"><span class="nw">On track for the 5:20 ferry</span></div><div class="next num"><span class="nw">Be there by 5:15</span><i>·</i><span class="nw">5:20 ferry</span></div><div class="arr num">Arrives 5:45</div><div class="acts"><span class="act">Stop</span></div><div class="wave"><svg class="track" viewBox="0 0 358 34" aria-hidden="true"><path d="M0 22 C 40 22, 60 14, 100 14 S 160 22, 200 22 S 260 14, 300 14 S 360 22, 390 22" transform="scale(0.92 1)" class="sea" vector-effect="non-scaling-stroke"/><g class="pier"><path d="M308 2H326" stroke-width="2"/><path d="M311 2V24" stroke-width="1.5"/><path d="M323 2V24" stroke-width="1.5"/></g><path class="tick" d="M244.88 8.9V20.9"/><circle class="buoy" cx="203.75" cy="21.16" r="4.25"/><svg x="109.73" y="-6.37" width="40" height="20" ><use href="#mark"/></svg></svg></div></div>
+  <div class="rows num"><div class="r sel"><b>5:20</b><span><span class="nw">be there by 5:15</span><i>·</i><span class="nw">arrives 5:45</span></span></div><div class="r"><b>6:05</b><span><span class="nw">be there by 6:00</span><i>·</i><span class="nw">arrives 6:30</span></span></div><div class="r"><b>7:00</b><span><span class="nw">be there by 6:55</span><i>·</i><span class="nw">arrives 7:25</span></span></div></div>
+  <div class="more">Full timetable</div>
+  <div class="foot num"><div>3–6 min walk from here + 3 min adjustment + 5 min margin</div><div>Demo timetable · © OpenStreetMap contributors</div></div>
+</div><figcaption><b>B — 5:01 PM</b><span>Heard: “You have 14 minutes. On track for the 5:20 PM ferry. Be there by 5:15 PM. Arrives at 5:45 PM.”</span></figcaption></figure>
+  <div class="textcell one">
+    <h4>← Only the big row differs</h4>
+    <p>The lines are the Lock Screen's: <span class="s">On track for the 5:20 ferry</span> over <span class="s">Be there by 5:15 · 5:20 ferry</span>, and <span class="s">Arrives 5:45</span> for the person picking you up.</p>
+    <p>Rows on a trip say be-there-by, with the arrival. The marks are the Live Activity's boat bar, so the panel and the Lock Screen draw the same thing.</p>
+  </div>
+  <figure><div class="phone ws">
+  <div class="status num"><span>8:40</span><span>●●● ▮</span></div>
+  <div class="top"><div class="brand"><svg class="mk" aria-hidden="true"><use href="#mark"/></svg><span class="name">Woodstock</span><span class="by">by WhenBoat</span></div><div class="gear"><svg class="" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><use href="#gear"/></svg></div></div>
+  <div class="wsnear">&nbsp;</div>
+  <div class="switch"><div class="seg on">Towards Oakland</div><div class="seg">Towards Alameda</div></div>
+  <div class="route">
+    <div class="line"><span class="dot from"></span><span class="dot to"></span></div>
+    <div class="stop">Alameda Landing</div>
+    <div class="ride">7 min ride</div>
+    <div class="stop">Jack London Square</div>
+  </div>
+  <div class="answer"><div class="lead">Be there in</div><div class="big num">6<span>min</span></div><div class="claim num"><span class="nw">On track for the 8:48 ferry</span></div><div class="next num"><span class="nw">Then 10:26 ferry</span><i>·</i><span class="nw">arrives 10:33</span></div><div class="arr num">Arrives 8:55</div><div class="acts"><span class="act">Stop</span></div><div class="wave"><svg class="track" viewBox="0 0 358 34" aria-hidden="true"><path d="M0 22 C 40 22, 60 14, 100 14 S 160 22, 200 22 S 260 14, 300 14 S 360 22, 390 22" transform="scale(0.92 1)" class="sea" vector-effect="non-scaling-stroke"/><g class="pier"><path d="M308 2H326" stroke-width="2"/><path d="M311 2V24" stroke-width="1.5"/><path d="M323 2V24" stroke-width="1.5"/></g><path class="tick" d="M244.17 8.98V20.98"/><circle class="buoy" cx="202.34" cy="21.28" r="4.25"/><svg x="98.69" y="-4.52" width="40" height="20" ><use href="#ws-boat"/></svg></svg></div></div>
+  <div class="rows num"><div class="r sel"><b>8:48</b><span><span class="nw">be there by 8:46</span></span></div><div class="r"><b>10:26</b><span><span class="nw">be there by 10:24</span></span></div><div class="r"><b>11:34</b><span><span class="nw">be there by 11:32</span></span></div></div>
+  <div class="more">Full timetable <svg class="" width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><use href="#chev"/></svg></div>
+  <div class="foot num"><div>2–4 min walk from here + 2 min margin</div><div>Demo timetable · © OpenStreetMap contributors</div></div>
+</div><figcaption><b>Woodstock — 8:40 AM</b><span>Heard: “Be there in 6 minutes. On track for the 8:48 AM ferry. Be there by 8:46 AM. Arrives at 8:55 AM. Then the 10:26 AM ferry arrives at 10:33 AM.”</span><span>Only if the owner brings trips to Woodstock (live-activity.md decision 13). The next line says how long the break is.</span></figcaption></figure>
+
+  <div class="moment"><h2>4 · On the way, cutting it close: do I need to call her?</h2>
+    <p>5:07 PM. A fix says 4–6 min to go. With your 3 min that's 5:16, a minute past 5:15, so the claim is <span class="s">Might make the 5:20 ferry</span>. The second line is the answer to "do I need to call her?": if you miss it, the 6:05 arrives at 6:30.</p></div>
+  <figure><div class="phone wb">
+  <div class="status num"><span>5:07</span><span>●●● ▮</span></div>
+  <div class="top"><div class="brand"><svg class="mk" aria-hidden="true"><use href="#mark"/></svg><span>WhenBoat</span></div><div class="gear"><svg class="" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><use href="#gear"/></svg></div></div>
+  <div class="route">
+    <div class="line"><span class="dot from"></span><span class="dot to"></span></div>
+    <div class="stop"><small>On your way&nbsp;·&nbsp;From</small>San Francisco Ferry Building</div>
+    <div class="flip"><svg class="" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><use href="#flip"/></svg></div>
+    <div class="stop" style="grid-column:2"><small>To</small>Alameda Seaplane Lagoon Ferry Terminal</div>
+  </div>
+  <div class="answer"><div class="lead">Be there in</div><div class="big num">8<span>min</span></div><div class="claim num"><span class="nw">Might make the 5:20 ferry</span></div><div class="next num"><span class="nw">If you miss it: 6:05 ferry</span><i>·</i><span class="nw">arrives 6:30</span></div><div class="arr num">Arrives 5:45</div><div class="acts"><span class="act">Stop</span></div><div class="wave"><svg class="track" viewBox="0 0 358 34" aria-hidden="true"><path d="M0 22 C 40 22, 60 14, 100 14 S 160 22, 200 22 S 260 14, 300 14 S 360 22, 390 22" transform="scale(0.92 1)" class="sea" vector-effect="non-scaling-stroke"/><g class="pier"><path d="M308 2H326" stroke-width="2"/><path d="M311 2V24" stroke-width="1.5"/><path d="M323 2V24" stroke-width="1.5"/></g><path class="tick" d="M244.88 8.9V20.9"/><circle class="buoy" cx="253.1" cy="15.02" r="4.25"/><svg x="159.08" y="-1.27" width="40" height="20" ><use href="#mark"/></svg></svg></div></div>
+  <div class="rows num"><div class="r sel"><b>5:20</b><span><span class="nw">be there by 5:15</span><i>·</i><span class="nw">arrives 5:45</span></span></div><div class="r"><b>6:05</b><span><span class="nw">be there by 6:00</span><i>·</i><span class="nw">arrives 6:30</span></span></div><div class="r"><b>7:00</b><span><span class="nw">be there by 6:55</span><i>·</i><span class="nw">arrives 7:25</span></span></div></div>
+  <div class="more">Full timetable</div>
+  <div class="foot num"><div>4–6 min walk from here + 3 min adjustment + 5 min margin</div><div>Demo timetable · © OpenStreetMap contributors</div></div>
+</div><figcaption><b>A — 5:07 PM</b><span>Heard: “Be there in 8 minutes. Might make the 5:20 PM ferry. Be there by 5:15 PM. Arrives at 5:45 PM. If you miss it, the 6:05 PM ferry arrives at 6:30 PM.”</span></figcaption></figure>
+  <figure><div class="phone wb">
+  <div class="status num"><span>5:07</span><span>●●● ▮</span></div>
+  <div class="top"><div class="brand"><svg class="mk" aria-hidden="true"><use href="#mark"/></svg><span>WhenBoat</span></div><div class="gear"><svg class="" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><use href="#gear"/></svg></div></div>
+  <div class="route">
+    <div class="line"><span class="dot from"></span><span class="dot to"></span></div>
+    <div class="stop"><small>On your way&nbsp;·&nbsp;From</small>San Francisco Ferry Building</div>
+    <div class="flip"><svg class="" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><use href="#flip"/></svg></div>
+    <div class="stop" style="grid-column:2"><small>To</small>Alameda Seaplane Lagoon Ferry Terminal</div>
+  </div>
+  <div class="answer"><div class="lead">You have</div><div class="big num">8<span>min</span></div><div class="claim num"><span class="nw">Might make the 5:20 ferry</span></div><div class="next num"><span class="nw">If you miss it: 6:05 ferry</span><i>·</i><span class="nw">arrives 6:30</span></div><div class="arr num">Arrives 5:45</div><div class="acts"><span class="act">Stop</span></div><div class="wave"><svg class="track" viewBox="0 0 358 34" aria-hidden="true"><path d="M0 22 C 40 22, 60 14, 100 14 S 160 22, 200 22 S 260 14, 300 14 S 360 22, 390 22" transform="scale(0.92 1)" class="sea" vector-effect="non-scaling-stroke"/><g class="pier"><path d="M308 2H326" stroke-width="2"/><path d="M311 2V24" stroke-width="1.5"/><path d="M323 2V24" stroke-width="1.5"/></g><path class="tick" d="M244.88 8.9V20.9"/><circle class="buoy" cx="253.1" cy="15.02" r="4.25"/><svg x="159.08" y="-1.27" width="40" height="20" ><use href="#mark"/></svg></svg></div></div>
+  <div class="rows num"><div class="r sel"><b>5:20</b><span><span class="nw">be there by 5:15</span><i>·</i><span class="nw">arrives 5:45</span></span></div><div class="r"><b>6:05</b><span><span class="nw">be there by 6:00</span><i>·</i><span class="nw">arrives 6:30</span></span></div><div class="r"><b>7:00</b><span><span class="nw">be there by 6:55</span><i>·</i><span class="nw">arrives 7:25</span></span></div></div>
+  <div class="more">Full timetable</div>
+  <div class="foot num"><div>4–6 min walk from here + 3 min adjustment + 5 min margin</div><div>Demo timetable · © OpenStreetMap contributors</div></div>
+</div><figcaption><b>B — 5:07 PM</b><span>Heard: “You have 8 minutes. Might make the 5:20 PM ferry. Be there by 5:15 PM. Arrives at 5:45 PM. If you miss it, the 6:05 PM ferry arrives at 6:30 PM.”</span></figcaption></figure>
+  <div class="textcell">
+    <h4>← Two pickup times, and no promise</h4>
+    <p><span class="s">Arrives 5:45</span> is the boat you're aiming for; <span class="s">If you miss it: 6:05 ferry · arrives 6:30</span> is the fallback. WhenBoat never says how far behind you are: between the green line and the red line it doesn't know.</p>
+    <p>The +3 is for the office elevator, yet it still counts on the street: without it, this fix gets you there at 5:13, on track. One number per terminal keeps setup simple; whether it applies on the way is owner question 5.</p>
+  </div>
+
+  <div class="moment"><h2>5 · On the way, behind it (the red line): you'll miss this one</h2>
+    <p>5:10 PM: you were late, and the main screen said <span class="s">Might make the 5:20 ferry if you leave now</span>, so you tapped On my way on that note. At 5:15 you're still in the lobby: even at a run (10 km/h, 6 min) you'd reach the gate at 5:21, after the 5:20 leaves. WhenBoat says so and follows the 6:05, which arrives at 6:30: that's the time to pass on. Woodstock moves on without a note.</p></div>
+  <figure><div class="phone wb">
+  <div class="status num"><span>5:15</span><span>●●● ▮</span></div>
+  <div class="top"><div class="brand"><svg class="mk" aria-hidden="true"><use href="#mark"/></svg><span>WhenBoat</span></div><div class="gear"><svg class="" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><use href="#gear"/></svg></div></div>
+  <div class="route">
+    <div class="line"><span class="dot from"></span><span class="dot to"></span></div>
+    <div class="stop"><small>On your way&nbsp;·&nbsp;From</small>San Francisco Ferry Building</div>
+    <div class="flip"><svg class="" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><use href="#flip"/></svg></div>
+    <div class="stop" style="grid-column:2"><small>To</small>Alameda Seaplane Lagoon Ferry Terminal</div>
+  </div>
+  <div class="answer"><div class="lead">Be there in</div><div class="big num">45<span>min</span></div><div class="claim num"><span class="nw">On track for the 6:05 ferry</span></div><div class="note num"><svg class="ni" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><use href="#info"/></svg><span>Can't walk to the 5:20 ferry in time</span></div><div class="arr num">Arrives 6:30</div><div class="acts"><span class="act">Stop</span></div><div class="wave"><svg class="track" viewBox="0 0 358 34" aria-hidden="true"><path d="M0 22 C 40 22, 60 14, 100 14 S 160 22, 200 22 S 260 14, 300 14 S 360 22, 390 22" transform="scale(0.92 1)" class="sea" vector-effect="non-scaling-stroke"/><g class="pier"><path d="M308 2H326" stroke-width="2"/><path d="M311 2V24" stroke-width="1.5"/><path d="M323 2V24" stroke-width="1.5"/></g><path class="tick" d="M263.82 7.27V19.27"/><circle class="buoy" cx="170.65" cy="21.66" r="4.25"/><svg x="44.18" y="-7.67" width="40" height="20" ><use href="#mark"/></svg></svg></div></div>
+  <div class="rows num"><div class="r quiet"><b>5:20</b><span><span class="nw">can't walk there in time</span></span></div><div class="r sel"><b>6:05</b><span><span class="nw">be there by 6:00</span><i>·</i><span class="nw">arrives 6:30</span></span></div><div class="r"><b>7:00</b><span><span class="nw">be there by 6:55</span><i>·</i><span class="nw">arrives 7:25</span></span></div></div>
+  <div class="more">Full timetable</div>
+  <div class="foot num"><div>11–21 min walk from here + 3 min adjustment + 5 min margin</div><div>Demo timetable · © OpenStreetMap contributors</div></div>
+</div><figcaption><b>A — 5:15 PM</b><span>Heard: “Be there in 45 minutes. On track for the 6:05 PM ferry. Be there by 6:00 PM. Arrives at 6:30 PM. Can't walk to the 5:20 PM ferry in time.”</span></figcaption></figure>
+  <figure><div class="phone wb">
+  <div class="status num"><span>5:15</span><span>●●● ▮</span></div>
+  <div class="top"><div class="brand"><svg class="mk" aria-hidden="true"><use href="#mark"/></svg><span>WhenBoat</span></div><div class="gear"><svg class="" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><use href="#gear"/></svg></div></div>
+  <div class="route">
+    <div class="line"><span class="dot from"></span><span class="dot to"></span></div>
+    <div class="stop"><small>On your way&nbsp;·&nbsp;From</small>San Francisco Ferry Building</div>
+    <div class="flip"><svg class="" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><use href="#flip"/></svg></div>
+    <div class="stop" style="grid-column:2"><small>To</small>Alameda Seaplane Lagoon Ferry Terminal</div>
+  </div>
+  <div class="answer"><div class="lead">You have</div><div class="big num">45<span>min</span></div><div class="claim num"><span class="nw">On track for the 6:05 ferry</span></div><div class="note num"><svg class="ni" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><use href="#info"/></svg><span>Can't walk to the 5:20 ferry in time</span></div><div class="arr num">Arrives 6:30</div><div class="acts"><span class="act">Stop</span></div><div class="wave"><svg class="track" viewBox="0 0 358 34" aria-hidden="true"><path d="M0 22 C 40 22, 60 14, 100 14 S 160 22, 200 22 S 260 14, 300 14 S 360 22, 390 22" transform="scale(0.92 1)" class="sea" vector-effect="non-scaling-stroke"/><g class="pier"><path d="M308 2H326" stroke-width="2"/><path d="M311 2V24" stroke-width="1.5"/><path d="M323 2V24" stroke-width="1.5"/></g><path class="tick" d="M263.82 7.27V19.27"/><circle class="buoy" cx="170.65" cy="21.66" r="4.25"/><svg x="44.18" y="-7.67" width="40" height="20" ><use href="#mark"/></svg></svg></div></div>
+  <div class="rows num"><div class="r quiet"><b>5:20</b><span><span class="nw">can't walk there in time</span></span></div><div class="r sel"><b>6:05</b><span><span class="nw">be there by 6:00</span><i>·</i><span class="nw">arrives 6:30</span></span></div><div class="r"><b>7:00</b><span><span class="nw">be there by 6:55</span><i>·</i><span class="nw">arrives 7:25</span></span></div></div>
+  <div class="more">Full timetable</div>
+  <div class="foot num"><div>11–21 min walk from here + 3 min adjustment + 5 min margin</div><div>Demo timetable · © OpenStreetMap contributors</div></div>
+</div><figcaption><b>B — 5:15 PM</b><span>Heard: “You have 45 minutes. On track for the 6:05 PM ferry. Be there by 6:00 PM. Arrives at 6:30 PM. Can't walk to the 5:20 PM ferry in time.”</span></figcaption></figure>
+  <div class="textcell one">
+    <h4>← The note says why the boat changed</h4>
+    <p><span class="s">Can't walk to the 5:20 ferry in time</span> comes only from the running bound counted from the fix, never from the margin. A row the trip moved past keeps <span class="s">can't walk there in time</span>.</p>
+  </div>
+  <figure><div class="phone ws">
+  <div class="status num"><span>8:47</span><span>●●● ▮</span></div>
+  <div class="top"><div class="brand"><svg class="mk" aria-hidden="true"><use href="#mark"/></svg><span class="name">Woodstock</span><span class="by">by WhenBoat</span></div><div class="gear"><svg class="" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><use href="#gear"/></svg></div></div>
+  <div class="wsnear">&nbsp;</div>
+  <div class="switch"><div class="seg on">Towards Oakland</div><div class="seg">Towards Alameda</div></div>
+  <div class="route">
+    <div class="line"><span class="dot from"></span><span class="dot to"></span></div>
+    <div class="stop">Alameda Landing</div>
+    <div class="ride">7 min ride</div>
+    <div class="stop">Jack London Square</div>
+  </div>
+  <div class="answer"><div class="lead">Be there in</div><div class="big num sm">1<span>hr</span><em>36</em><span>min</span></div><div class="claim num"><span class="nw">On track for the 10:26 ferry</span></div><div class="next num"><span class="nw">Then 11:34 ferry</span><i>·</i><span class="nw">arrives 11:41</span></div><div class="arr num">Arrives 10:33</div><div class="acts"><span class="act">Stop</span></div><div class="wave"><svg class="track" viewBox="0 0 358 34" aria-hidden="true"><path d="M0 22 C 40 22, 60 14, 100 14 S 160 22, 200 22 S 260 14, 300 14 S 360 22, 390 22" transform="scale(0.92 1)" class="sea" vector-effect="non-scaling-stroke"/><g class="pier"><path d="M308 2H326" stroke-width="2"/><path d="M311 2V24" stroke-width="1.5"/><path d="M323 2V24" stroke-width="1.5"/></g><path class="tick" d="M281.55 7.08V19.08"/><circle class="buoy" cx="87.98" cy="14.03" r="4.25"/><svg x="46.1" y="-4.65" width="40" height="20" ><use href="#ws-boat"/></svg></svg></div></div>
+  <div class="rows num"><div class="r quiet"><b>8:48</b><span><span class="nw">can't walk there in time</span></span></div><div class="r sel"><b>10:26</b><span><span class="nw">be there by 10:24</span></span></div><div class="r"><b>11:34</b><span><span class="nw">be there by 11:32</span></span></div></div>
+  <div class="more">Full timetable <svg class="" width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><use href="#chev"/></svg></div>
+  <div class="foot num"><div>4–9 min walk from here + 2 min margin</div><div>Demo timetable · © OpenStreetMap contributors</div></div>
+</div><figcaption><b>Woodstock — 8:47 AM</b><span>Heard: “Be there in 1 hour 36 minutes. On track for the 10:26 AM ferry. Be there by 10:24 AM. Arrives at 10:33 AM. Then the 11:34 AM ferry arrives at 11:41 AM.”</span><span>Still 4–9 min from the dock: the 8:48 is out of reach, and the next is after the break.</span></figcaption></figure>
+</div>
+
+<div class="notes">
+  <h2>What this study found</h2>
+  <ol>
+    <li><b>One engine output.</b> The in-app panel draws live-activity.md's lines, arrival and boat bar, so the phone, the Lock Screen, the island and the watch say the same thing. Revision 1's third option and its <span class="s">5 min to spare</span> line are gone: live-activity.md's "Never shown" list forbids an ETA, and a padded estimate shouldn't read like a promise.</li>
+    <li><b>Whole minutes in the app.</b> Where the Lock Screen has an OS timer, the app needs words: a new <span class="s">minutesText</span> in the engine (an amendment to live-activity.md), with <span class="s">Be there by 8:05</span> from three hours, as <span class="s">Leave at</span> works today.</li>
+    <li><b>The arrival answers both questions.</b> <span class="s">Arrives 5:45</span> for the pickup, and <span class="s">If you miss it: 6:05 ferry · arrives 6:30</span> for "do I need to call her?". The departed row keeps the boat you're on until it arrives.</li>
+    <li><b>The marks follow the Live Activity.</b> On the way the tick is be-there-by and the hollow buoy is you. On Woodstock's long axis across the break (8:47) the buoy lands near the boat and the tick near the pier: the marks need a spacing rule, as the motion draft has for boats (44 pt).</li>
+    <li><b>Woodstock's <span class="s">NEAR YOU</span></b> sits above the switch when location picked the dock (owner question 6, recommended), so a remembered direction reads differently from a located one. During a trip it goes.</li>
+    <li><b>The elevator's +3 on the street</b> (frame 4) turns an on-track walk into <span class="s">Might make the 5:20 ferry</span>. Separate overhead and pace numbers are deferred; owner question 5.</li>
+    <li><b>New layout, study only:</b> the claim line (17 semibold ink), the arrival line (16, ink2), two text actions on one line (<span class="s">Remind me to leave</span> beside <span class="s">On my way</span>, then <span class="s">Stop</span> on the way), and 4 rows before you go (the main screen shows 3 today; plan-ahead's final shows 4), 3 on the way.</li>
+    <li><b>UNVERIFIED:</b> the bands and fixes are illustrative. The beta travel table gives <span class="s">noRoute</span> for walk lookups at the Bohol Circle dock, so Woodstock's from-here estimate there isn't real yet. Woodstock's arrival times are synthetic (a 7-minute ride), and its boarding lead of 4 min (motion draft) is proposed. Frames are 390 × 900 so the footnote shows; on a 390 × 844 phone it scrolls.</li>
+  </ol>
+</div>
+</div>
+</body>
+</html>

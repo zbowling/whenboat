@@ -31,6 +31,22 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
   fixtures; formatting-only edits are fine, semantic edits are not.
 - Never invent data. Expired / unverified / offline states must stay honest.
 - Preferences live only in localStorage. URLs carry `from`/`to` only.
+- Location (`Estimate from my location`, owner decision 2026-12-06;
+  `../docs/platforms/web.md` "From where you are"): the position, bands and
+  hold live only in `HereSession`'s memory (`here-session.ts`, `here.ts`),
+  never in storage, a cache, a cookie, the URL, the history, the console or
+  a request, and no request is made or chosen by position
+  (`test/location.test.ts` source check, `e2e/privacy.spec.ts`). Only the
+  Settings switch's tap and `Use my location` may raise the browser's
+  prompt (call `getCurrentPosition` synchronously in the tap); every other
+  fix needs the board visible and the Permissions API `granted`, read again
+  just before it asks. `render()` only reads the state; `here.settle()`
+  after drawing starts fixes; call `here.quiet()` before a render that
+  mustn't be a trigger (another tab's `storage` event, a notification
+  click). Screen readers hear the engine's spoken forms (`#foot-heard`,
+  the sheet caption, row buttons), never the shown `·`, `+` or `©`. All browser location goes through the `LocationProvider` in
+  `location.ts`. whenboat.com never asks (`geolocation=()`); the board's
+  `_headers` say `geolocation=(self)`.
 - No route counts in v1: `TELEMETRY_AVAILABLE` (`src/lib/config.ts`) is
   off, so the board never calls `/v1/telemetry`, keeps no once-a-day log
   and builds no Settings switch or copy about them (`test/client.test.ts`
@@ -63,7 +79,8 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
   also returns the spoken sentence, the footnote segments and the row
   status words (pinned by every scenario); `model.ts` takes the row words
   (`rowStatus`) and the footnote plan (`footnotePlan`) from it. It takes an
-  optional `here` (location), which the board never passes in v1;
+  optional `here` (location), which the board passes from page memory
+  while `Estimate from my location` is on;
   `travel.ts` is the travel table lookup, band labels and hold (pinned by
   `../service/fixtures/travel/cases.json`). Also
   `labels.ts` (`dateLine`, `alternativeLabel`, `rowDay`: a date with
@@ -83,7 +100,12 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
   `route.ts` (share links), `alert.ts` + `reminder-ui.ts` (foreground
   alert), `settings-ui.ts`, `telemetry.ts` (route counts, behind
   `TELEMETRY_AVAILABLE`: off in v1), `model.ts` (view model),
-  `advisories.ts` (the `/alerts` feed and device-only dismissals).
+  `advisories.ts` (the `/alerts` feed and device-only dismissals),
+  `location.ts` (the `LocationProvider` interface, the browser's
+  Geolocation API and the adapter to the engine's Fix), `here.ts` (the
+  immutable in-memory location state), `here-session.ts` (when a fix is
+  taken; the table; the re-fix timer), `travel-table.ts`
+  (`/data/sfbay-travel.deflate`, only with the switch on).
 - `src/lib/build/terminals.ts` — build-time route pickers.
 - `e2e/support/` — mock API + synthetic data derived from service fixtures.
 - `public/_headers` — CSP and security headers (`__API_ORIGIN__` is
@@ -121,7 +143,9 @@ A second Astro build in this product (`astro.site.config.mjs`, srcDir
   `../docs/screenshots/` (never copied into `web/`; a few are cut at build
   time by `site/scripts/crops.mjs` into the gitignored `site/assets/crops/`),
   drawn in CSS devices (`site/components/Device.astro`, `Shot.astro`: AVIF +
-  WebP, lazy, a dark capture for dark mode where there is one). The widgets
+  WebP, lazy, a dark capture for dark mode where there is one). The Mac's
+  window (`docs/screenshots/mac/`, the owner's capture) hangs from a drawn
+  menu bar (`kind="menubar"`: only the site's mark and the capture's clock). The widgets
   and the Live Activity sit on the page as themselves. Only the chosen
   design, never `docs/design/studies/`; no design page. The sources are
   pinned by hash in `site/e2e/screens.spec.ts`: after a recapture, re-check

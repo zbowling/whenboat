@@ -5,18 +5,23 @@ import SwiftUI
 /// starts or ends with the dot: on one line when it fits, otherwise broken at
 /// dots (a dot at a break isn't drawn) with as much as fits on each line, and
 /// when even one part is too wide, one part per line, wrapping. The text
-/// stays the engine's; `5:00 PM` and `15 min` never split across lines.
+/// stays the engine's; `5:00 PM` and `15 min` never split across lines. A
+/// part listed in `links` is a link (the footnote's `© OpenStreetMap
+/// contributors`).
 public struct DotSeparatedText: View {
     nonisolated public static let separator = " · "
     let text: String
     let parts: [String]
     let dot: Color?
+    let links: [String: URL]
 
-    /// `dot` colors the middle dot (the panel's detail uses `blue`).
-    public init(_ text: String, dot: Color? = nil) {
+    /// `dot` colors the middle dot (the panel's detail uses `blue`); `links`
+    /// maps a part's exact text to where it goes.
+    public init(_ text: String, dot: Color? = nil, links: [String: URL] = [:]) {
         self.text = text
         self.parts = text.components(separatedBy: Self.separator).map(Self.keepingTogether)
         self.dot = dot
+        self.links = links
     }
 
     /// No-break spaces inside `5:00 PM` and `15 min`, so they wrap as one word.
@@ -52,10 +57,11 @@ public struct DotSeparatedText: View {
 
     @ViewBuilder private var lines: some View {
         if parts.count < 2 {
-            Text(parts.first ?? "").fixedSize(horizontal: false, vertical: true)
+            piece(0).fixedSize(horizontal: false, vertical: true)
         } else {
-            // Engine strings have two or three parts; past four, one line or stacked.
-            let options = parts.count <= 4 ? Self.layouts(parts.count) : [[0..<parts.count], parts.indices.map { $0..<($0 + 1) }]
+            // Engine strings have two or three parts, the footnote up to six (a band
+            // label, the attribution and demo markers); past six, one line or stacked.
+            let options = parts.count <= 6 ? Self.layouts(parts.count) : [[0..<parts.count], parts.indices.map { $0..<($0 + 1) }]
             ViewThatFits(in: .horizontal) {
                 ForEach(Array(options.dropLast().enumerated()), id: \.offset) { _, lines in
                     VStack(alignment: .leading, spacing: 0) {
@@ -67,7 +73,7 @@ public struct DotSeparatedText: View {
                 // One part per line, each free to wrap.
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(parts.indices, id: \.self) { i in
-                        Text(parts[i]).fixedSize(horizontal: false, vertical: true)
+                        piece(i).fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
@@ -75,11 +81,21 @@ public struct DotSeparatedText: View {
     }
 
     private func text(_ line: Range<Int>) -> Text {
-        var out = Text(parts[line.lowerBound])
+        var out = piece(line.lowerBound)
         for i in line.dropFirst() {
             let mark = dot.map { Text("·").foregroundStyle($0) } ?? Text("·")
-            out = Text("\(out) \(mark) \(parts[i])")
+            out = Text("\(out) \(mark) \(piece(i))")
         }
         return out
+    }
+
+    /// One part: plain text, or a link when `links` names it.
+    private func piece(_ i: Int) -> Text {
+        guard parts.indices.contains(i) else { return Text("") }
+        let part = parts[i]
+        guard let url = links[part] else { return Text(part) }
+        var linked = AttributedString(part)
+        linked.link = url
+        return Text(linked)
     }
 }

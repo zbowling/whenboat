@@ -34,7 +34,8 @@ a separate store app, is at the end:
   >   guessed.
   > - Widgets, Lock Screen, Apple Watch complication and a Mac menu-bar
   >   clock.
-  > - No location access, no ads, no tracking.
+  > - Location is optional and never leaves your device. No ads, no
+  >   tracking.
   >
   > San Francisco Bay Ferry first. WhenBoat is independent and isn't
   > affiliated with or endorsed by any ferry operator. Check official
@@ -104,7 +105,39 @@ Analytics.
   - `RECEIVE_BOOT_COMPLETED`
   - `ACCESS_NETWORK_STATE`: background refreshes wait for a network.
   - `INTERNET`
-- No location permission.
+  - `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION`: optional, off by
+    default; asked only when the rider turns on Settings → From where you
+    are → `Estimate from my location`, never at launch. A one-shot fix while
+    the app is open estimates the walk or drive to the terminal from a
+    travel-time table bundled in the app; the position stays in memory on
+    the device and is never sent, saved or logged. No
+    `ACCESS_BACKGROUND_LOCATION`, no location foreground service, no Play
+    services location API (the platform `LocationManager`).
+- **Precise location declaration** (Play Console → App content; Google's
+  "Minimum Scope" policy for precise location, open from December 2026 and
+  mandatory from 2027-01-27; read through a fetch summary, so the exact
+  form wording, and whether it applies at targetSdk 36, are UNVERIFIED).
+  Draft answers for the owner:
+  - Why precise: the feature estimates a walk of a few hundred metres to a
+    specific ferry gate. Approximate location (about 3 km²) can't tell which
+    side of the water the rider is on, so it never gives an estimate; the
+    app keeps working with the rider's own minutes and says `Precise
+    Location is off` in Settings.
+  - Core or optional: optional; the app's core function (when to leave)
+    works without any location.
+  - Background: no.
+  - Data use: on device only, in memory; not collected, not shared (so
+    Data safety stays unchanged: local processing isn't disclosed, per the
+    form's own guidance; the permissions are listed separately on the
+    listing).
+  - Alternative considered: `ACCESS_COARSE_LOCATION` only (owner decision
+    12 in travel-time.md chose coarse + fine), and the location button at
+    targetSdk 37 (later).
+- Data safety: unchanged with location (see above). The one
+  location-derived value stored is an armed alert's minutes, on the device
+  and excluded from backup.
+- Reviewer note to add (owner copy): "Location is optional; deny it and the
+  app works with your own minutes."
 - The leave countdown notification is public on the Lock Screen (a leave
   time isn't private). It shows nothing beyond the route, the leave-by time
   and the ferry, all from the device.
@@ -179,7 +212,8 @@ still an open owner decision (engine strings say `ferry`); this draft says
   > - Home Screen and Lock Screen widgets. (Play: "A home screen widget.")
   > - Honest about data: days with no boats are said plainly, and expired
   >   or missing timetables are labelled, never guessed.
-  > - No account, no location access, no ads, no tracking.
+  > - No account, no ads, no tracking. Location is optional and never
+  >   leaves your phone.
   >
   > Named after the shuttle's small yellow boat. Woodstock by WhenBoat is
   > independent and isn't affiliated with or endorsed by San Francisco Bay
@@ -214,7 +248,9 @@ Use WhenBoat's answers unchanged:
   `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, `ACCESS_NETWORK_STATE`
   and `INTERNET`, plus `WAKE_LOCK` and `FOREGROUND_SERVICE` from the
   AndroidX libraries' manifests (WhenBoat's merged manifest has those two
-  as well). No location permission.
+  as well), and `ACCESS_COARSE_LOCATION` + `ACCESS_FINE_LOCATION` for the
+  optional `Estimate from my location` (the same justification and precise
+  location declaration as WhenBoat, with "dock" for "terminal").
 
 ### Reviewer notes (DRAFT, both stores)
 

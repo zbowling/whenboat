@@ -1,0 +1,173 @@
+// Travel-time table: format codes and every pipeline constant
+// (docs/domain/travel-time.md "The travel table" and "Precompute pipeline").
+// All tuning values are UNVERIFIED placeholders from the spec until real data
+// or an owner decision replaces them. Every constant here is hashed into the
+// table version, so changing one gives a new version.
+
+/**
+ * Bump when the precompute's output changes for the same inputs. Hashed into the version.
+ * 2: a `/nearest` hit counts as presence only where some profile can snap (ferry lines are not a network);
+ *    a lattice point that snaps onto network it can't route from makes its cell 254.
+ * 3: walk `hi` adds each gate's walk from where its `foot` tree starts to where riders board
+ *    (San Francisco's platforms past the gate entrances; elsewhere the stop itself).
+ */
+export const TRAVEL_VERSION = 3;
+
+/** The table format. Readers refuse any other value (no estimate); a format change bumps it. */
+export const TRAVEL_API_VERSION = 1;
+
+/** Cell codes shared by `lo` and `hi`. 0–253 are data. */
+export const MAX_DATA = 253;
+/** The cell has a network in some profile but no trustworthy value in this layer. Lookup turns the estimate off. */
+export const NO_ESTIMATE = 254;
+/** Nothing of the graph is in the cell (water or unmapped land). Lookup ignores it. */
+export const NO_NETWORK = 255;
+
+export type TravelMode = "walk" | "drive";
+
+/** A layer's grid: `rows × cols` cells of about `cellM` metres, centred on its access point. */
+export interface GridSpec {
+  cellM: number;
+  rows: number;
+  cols: number;
+}
+
+/** Walk: about 125 m cells over an 8 km square (±4 km), 4,096 cells. */
+export const WALK_GRID: GridSpec = { cellM: 125, rows: 64, cols: 64 };
+/** Drive: about 500 m cells over a 40 km square (±20 km), 6,400 cells. */
+export const DRIVE_GRID: GridSpec = { cellM: 500, rows: 80, cols: 80 };
+
+export const WALK = {
+  /** Path metres per table unit. */
+  unitM: 50,
+  /** `/spt` distance_limit, metres. */
+  distanceLimitM: 12_000,
+  /** A sample this close to the distance limit makes the cell 254. */
+  nearLimitM: 500,
+  /** Lower bound pad: half a 125 m cell's diagonal. */
+  loPadM: 90,
+  /** Upper bound pad: a full diagonal (a rider in one corner may cross the whole cell). */
+  hiPadM: 180,
+} as const;
+
+export const DRIVE = {
+  /** Minutes per table unit. */
+  unitMin: 1,
+  /** `/spt` time_limit, seconds (45 min of free flow is well beyond ±20 km). */
+  timeLimitS: 2_700,
+  /** A sample this close to the time limit makes the cell 254. */
+  nearLimitS: 300,
+  /** Reach bound: 0.7 × car_lo free flow (a late-night driver beating GraphHopper's speeds), in tenths. */
+  reachFactorTenths: 7,
+  /** Traffic factor on `car` time when the path averages at least `freewayKmh` (freeway-dominated), in tenths. */
+  freewayFactorTenths: 20,
+  /** Traffic factor on `car` time otherwise, in tenths. */
+  otherFactorTenths: 16,
+  freewayKmh: 55,
+  /** The ±1 min covering the drive from anywhere in the cell to a node. */
+  loSlackMin: 1,
+  hiSlackMin: 1,
+} as const;
+
+/** Tree edges are sampled at most this far apart (pillar points are missing from `/spt`). */
+export const SAMPLE_STEP_M = 25;
+/** The build fails if an access point's snap moves more than this. */
+export const SNAP_MAX_M = 25;
+/** Fill: a lattice this fine of `/route` requests in a cell with presence but no sample. */
+export const FILL_LATTICE_M = 25;
+/** Fill and validation drop a point whose `/route` snap moves more than this. */
+export const FILL_SNAP_MAX_M = 40;
+/** The snap check routes from the point to a point this far away and reads the first snapped waypoint. */
+export const SNAP_PROBE_M = 30;
+/**
+ * Not in the spec's text (owner to confirm): a sample also widens the values
+ * of every cell within this many metres of it. A point in a cell can snap to a
+ * path up to FILL_SNAP_MAX_M outside the cell, and validation compares the
+ * cell with the route from that snap, so the margin is the same 40 m.
+ */
+export const CELL_MARGIN_M = FILL_SNAP_MAX_M;
+/**
+ * Not in the spec's text (owner to confirm; UNVERIFIED tuning): the lattice
+ * spacing, metres, of `/route` requests in cells that already have a tree
+ * sample. The spec's 25 m lattice (FILL_LATTICE_M) still covers the cells the
+ * trees missed. `/spt` gives only tree edges, as straight chords between
+ * junctions, so a curving street, an edge no tree uses and a piece of the
+ * graph cut off from the rest are otherwise unseen; `/route` snaps to the real
+ * geometry of every edge and says when a point can't reach the access point.
+ * Drive uses a coarser lattice (16 points per 500 m cell).
+ */
+export const FILL_SAMPLED_LATTICE_M = { walk: 25, drive: 125 } as const;
+
+/** CI fails a table above this many deflated bytes (the spec's "200 KB", read as 200,000 bytes). */
+export const SIZE_BUDGET_BYTES = 200_000;
+
+/** Validation (`npm run travel -- validate`). */
+export const VALIDATION = {
+  /** Points per terminal and mode within `nearAccessM` of an access point or `nearBoundaryM` of a 254/255 boundary. */
+  nearPoints: 500,
+  /** Points per terminal and mode spread uniformly over the rest of the coverage. */
+  farPoints: 500,
+  nearAccessM: 1_500,
+  nearBoundaryM: 300,
+  /** Shares of graph-consistency points that must hold. */
+  targetHi: 0.999,
+  targetLo: 0.999,
+  targetReach: 1,
+  /** Owner ground truth needed before a table may ship. */
+  groundTruthWalks: 30,
+  groundTruthDrives: 10,
+  /** Landmarks are looked up at this accuracy and age 0. */
+  landmarkAccuracyM: 10,
+} as const;
+
+/**
+ * The lookup's own constants (docs/domain/travel-time.md "Constants"), used here
+ * only by validation and the landmark checks. The engines are pinned by
+ * fixtures/travel; these must equal them.
+ */
+export const LOOKUP = {
+  walk: { maxRadiusM: 300, maxSpread: 40, noNetPad: 4 },
+  drive: { maxRadiusM: 1_500, maxSpread: 45, noNetPad: 2 },
+} as const;
+
+/** ODbL: the table is treated as a Derivative Database of OpenStreetMap. */
+export const TRAVEL_LICENSE = { name: "ODbL-1.0", url: "https://opendatacommons.org/licenses/odbl/1-0/" } as const;
+export const TRAVEL_ATTRIBUTION = "© OpenStreetMap contributors";
+export const TRAVEL_ATTRIBUTION_URL = "https://www.openstreetmap.org/copyright";
+export const TRAVEL_NOTICE =
+  "Contains information from OpenStreetMap, which is made available here under the Open Database License (ODbL).";
+/** Added to the attribution and sidecar when any access point comes from the operator's GTFS. */
+export const GTFS_CREDIT = "Terminal locations: San Francisco Bay Ferry";
+/** Every credit a table may carry, in order: OpenStreetMap always first. */
+export const TRAVEL_CREDITS = [TRAVEL_ATTRIBUTION, GTFS_CREDIT] as const;
+
+/** The credits a table carries: OpenStreetMap, plus the operator when any access point is from its GTFS. */
+export const travelCredits = (gtfsPoints: boolean): string[] =>
+  gtfsPoints ? [TRAVEL_ATTRIBUTION, GTFS_CREDIT] : [TRAVEL_ATTRIBUTION];
+
+/**
+ * The table's own `attribution` string: the credits joined with "; ". It
+ * stays one string because every reader decodes it as one; the sidecar
+ * lists the same credits as an array.
+ */
+export const travelAttribution = (credits: readonly string[]): string => credits.join("; ");
+
+/** Every pipeline constant, as hashed into the version and recorded in the sidecar. */
+export const PIPELINE_CONSTANTS = {
+  TRAVEL_VERSION,
+  TRAVEL_API_VERSION,
+  WALK_GRID,
+  DRIVE_GRID,
+  WALK,
+  DRIVE,
+  SAMPLE_STEP_M,
+  SNAP_MAX_M,
+  FILL_LATTICE_M,
+  FILL_SNAP_MAX_M,
+  SNAP_PROBE_M,
+  CELL_MARGIN_M,
+  FILL_SAMPLED_LATTICE_M,
+  SIZE_BUDGET_BYTES,
+  VALIDATION,
+  LOOKUP,
+} as const;

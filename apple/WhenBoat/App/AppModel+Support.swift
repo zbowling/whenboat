@@ -42,6 +42,8 @@ extension AppModel {
         Diagnostics.injectDemoAdvisories(into: store, now: now, network: config.demoNetwork)
         Diagnostics.renameDemoTrip(in: store, now: now)
         #endif
+        // A Debug-injected location (`-WBFixedLocation`) turns `Estimate from my location` on.
+        if Self.debugFixedLocation != nil { s.estimateFromLocation = true }
         if config.fixedPair != nil {
             if s.accessMinutesByTerminal == nil {
                 s = DemoData.waterShuttleSettings(s)

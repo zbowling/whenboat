@@ -13,7 +13,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
 
-const val SETTINGS_SCHEMA_VERSION = 4
+const val SETTINGS_SCHEMA_VERSION = 5
 
 /** ISO Monday..Friday, the default commute days. */
 val WEEKDAYS: List<Int> = (DayOfWeek.MONDAY.value..DayOfWeek.FRIDAY.value).toList()
@@ -111,6 +111,18 @@ data class BrowseSettings(
     /** Assumed minutes to the terminal while browsing without a commute (10 + 5, as on Apple and the web). */
     val accessMinutes: Int = 10,
     val marginMinutes: Int = 5,
+    /**
+     * `Getting there when browsing` (Woodstock: `Getting there`): how a
+     * location estimate gets there, [AccessMode.Walk] or [AccessMode.Drive]
+     * only (since v5). Commutes use each window's own mode.
+     */
+    val mode: AccessMode = AccessMode.Walk,
+    /**
+     * `Parking and walk to the gate` for a drive estimate while browsing; null
+     * until the rider sets it, and then the terminal's usual value (the travel
+     * table's) applies (since v5).
+     */
+    val parkingMinutes: Int? = null,
 )
 
 @Serializable
@@ -140,6 +152,12 @@ data class AppSettings(
      * (since v3); WhenBoat doesn't set it, so it stays empty there.
      */
     val minutesToTerminal: Map<String, Int> = emptyMap(),
+    /**
+     * `Estimate from my location` (docs/domain/travel-time.md, "Opt-in and
+     * permissions"): off by default (since v5). Only the switch is stored:
+     * a position, a band or a hold never is. Reset turns it off.
+     */
+    val estimateFromLocation: Boolean = false,
 ) {
     val defaultCommute: CommuteSettings?
         get() = commutes.firstOrNull { it.id == defaultCommuteId } ?: commutes.firstOrNull()

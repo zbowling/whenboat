@@ -53,6 +53,7 @@ import dev.whenboat.core.engine.ReminderRequest
 import dev.whenboat.core.engine.ReminderResult
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.absoluteDate
+import dev.whenboat.core.engine.footnoteLine
 import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.planReminder
@@ -144,6 +145,17 @@ fun ReminderSheetContent(
                 "min",
                 { v -> onEdit { it.copy(accessMinutes = v) } },
             )
+            // Only when location set the default: the band label, the attribution (a link) and any demo marker.
+            if (st.caption.isNotEmpty()) {
+                FootnoteText(
+                    footnoteLine(st.caption, operator = null),
+                    footnoteSpoken(st.caption, operator = null),
+                    footnoteLinks(st.caption),
+                    style = WB.type.zoneNote,
+                    color = WB.colors.ink2,
+                    modifier = Modifier.padding(bottom = 10.dp),
+                )
+            }
             Hairline()
             Stepper(stringResource(R.string.boarding_margin), st.marginMinutes, "min", { v -> onEdit { it.copy(marginMinutes = v) } })
             if (armed) {

@@ -1,0 +1,5 @@
+{
+  "$comment": "Owner-timed trips (docs/domain/travel-time.md 'Validation'). Needed before the table ships: at least 30 walks and 10 drives, half of the drives at peak, covering every terminal and every landmark. start is [lat, lon] in degrees to 4 decimals, a public place you chose (a street corner); never read from a third-party map. minutes is door to gate for walks and door to the terminal's drive point (curb, before parking) for drives. pace 'normal' walks are checked against hi; 'fast' walks only against lo and reach. A failing entry fails the build unless exceptions holds its id with your reason.",
+  "entries": [],
+  "exceptions": []
+}

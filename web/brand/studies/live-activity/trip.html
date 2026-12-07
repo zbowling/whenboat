@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WhenBoat — Live Activity, countdown and On my way (study)</title>
+<style>
+  /* Study for docs/domain/live-activity.md (DRAFT 2026-12-06, revision 2, not approved).
+     Calm v3 "Sky panel" for WhenBoat, "Harbor night" for Woodstock, Helvetica only.
+     Every visible word is an engine string from that page (or a UI label: On my way, Stop,
+     Towards Oakland). Timers are drawn as they would read at one instant. Nothing here moves. */
+  body { margin: 0; padding: 28px 16px; background: #5f6b7a; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #fff; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.sub { margin: 0 0 24px; max-width: 980px; font-size: 14px; line-height: 1.45; opacity: .92; }
+  h2 { font-size: 15px; margin: 30px 0 10px; font-weight: 600; }
+  .row { display: flex; gap: 22px; flex-wrap: wrap; align-items: flex-start; }
+  figure { margin: 0; width: 360px; max-width: 100%; }
+  figcaption { font-size: 13px; line-height: 1.4; margin-top: 8px; }
+  figcaption b { display: block; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  .wb-light { --panel: #F3F8FE; --ink: #0B2545; --ink2: #5B6B82; --accent: #1B6CD8; --boat: var(--ink); --num: var(--ink); }
+  .wb-dark  { --panel: #0D2038; --ink: #EAF2FF; --ink2: #93A6C0; --accent: #6EAEFF; --boat: var(--ink); --num: var(--ink); }
+  .ws-dark  { --panel: #13243B; --ink: #F3EEE3; --ink2: #9DAABD; --accent: #5E8DCC; --boat: #FFC93C; --num: #FFC93C; --lead: var(--ink2); }
+
+  /* Lock Screen presentation: 360 wide, the system's rounded card. */
+  .lock { background: var(--panel); color: var(--ink); border-radius: 22px; overflow: hidden; padding-bottom: 6px; }
+  .lock .in { padding: 14px 20px 0; }
+  .route { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 500; color: var(--ink2); }
+  .btn { font-size: 13px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+  .ws-dark .btn { color: var(--ink); }
+  .demo { font-size: 12px; font-weight: 400; white-space: nowrap; }
+  .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; margin-top: 2px; }
+  .lead { display: flex; align-items: baseline; gap: 8px; }
+  .lead small { font-size: 17px; font-weight: 500; color: var(--lead, var(--accent)); }
+  .lead big { font-size: 44px; font-weight: 700; letter-spacing: -0.9px; color: var(--num); }
+  .lead big.words { font-size: 40px; letter-spacing: -0.8px; }
+  .arr { text-align: right; font-size: 13px; color: var(--ink2); line-height: 1.2; padding-bottom: 6px; }
+  .arr b { display: block; font-size: 20px; color: var(--ink); }
+  .claim { margin-top: 2px; font-size: 17px; font-weight: 700; }
+  .line { margin-top: 3px; font-size: 15px; font-weight: 500; }
+  .line i, .q i { font-style: normal; color: var(--accent); padding: 0 .2em; }
+  .ws-dark .line i, .ws-dark .q i { color: var(--ink2); }
+  .line .timer { font-weight: 700; }
+  .q { margin-top: 3px; font-size: 14px; color: var(--ink2); }
+  .bar { position: relative; margin: 8px 20px 0; }
+  .bar svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .blabel { text-align: right; font-size: 12px; font-weight: 500; color: var(--ink2); margin: -2px 20px 0; }
+
+  /* Dynamic Island. */
+  .island { background: #000; color: #fff; --panel: #000; --ink: #fff; --ink2: #93A6C0; --accent: #6EAEFF; --boat: #fff; --num: #fff; }
+  .compact { width: 250px; height: 37px; border-radius: 19px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; box-sizing: border-box; }
+  .compact .mark { width: 26px; height: 13px; color: #fff; }
+  .compact .t { font-weight: 700; font-size: 15px; }
+  .minimal { width: 37px; height: 37px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 700; }
+  .expanded { width: 360px; border-radius: 44px; padding: 16px 0 12px; box-sizing: border-box; }
+  .expanded .in { padding: 0 22px; }
+  .expanded .hd { display: flex; justify-content: space-between; font-size: 13px; }
+  .expanded .hd .l { color: #93A6C0; font-weight: 500; line-height: 1.3; }
+  .expanded .lead big { font-size: 34px; }
+
+  /* Watch Smart Stack (.small family, proposed). */
+  .watch { width: 184px; height: 92px; border-radius: 22px; background: #1c1c1e; color: #fff; padding: 10px 12px; box-sizing: border-box; }
+  .watch .mark { width: 24px; height: 12px; color: #fff; --accent: #6EAEFF; }
+  .watch .w1 { font-size: 12px; color: #6EAEFF; margin-top: 4px; }
+  .watch .w1 b { font-size: 20px; color: #fff; }
+  .watch .w2 { font-size: 12px; color: #93A6C0; margin-top: 1px; }
+
+  /* Android notification and status-bar chip (mock; the system draws these). */
+  .andr { background: #F2F2F5; color: #1B1B1F; border-radius: 26px; padding: 14px 18px 16px; --accent: #1B6CD8; --ink2: #5B6B82; --panel: #F2F2F5; --boat: #0B2545; }
+  .andr .hdr { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #45464F; }
+  .andr .hdr .mark { width: 18px; height: 9px; color: #0B2545; }
+  .andr .t1 { font-size: 15px; font-weight: 600; margin-top: 6px; }
+  .andr .t2 { font-size: 14px; color: #45464F; margin-top: 2px; }
+  .andr .bar { margin: 12px 0 0; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; background: #1B6CD8; color: #fff; border-radius: 14px; padding: 4px 10px; font-size: 13px; font-weight: 700; }
+  .chip .mark { width: 20px; height: 10px; color: #fff; --accent: #fff; }
+
+  .notes { margin-top: 34px; max-width: 980px; font-size: 14px; line-height: 1.5; }
+  .notes ul { padding-left: 18px; }
+  .notes code { font-family: inherit; font-weight: 600; }
+  [data-mark] { display: inline-block; }
+  [data-mark] svg { display: block; width: 100%; height: 100%; }
+  @media (max-width: 420px) { .expanded, .compact { transform: scale(.9); transform-origin: left top; } }
+</style>
+</head>
+<body>
+<template id="mark"><svg viewBox="0 30 100 50" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"/><path fill="currentColor" d="M42 32h11l5 8H47z"/><path fill="var(--accent)" d="M7 74h17l-2 3H5z"/></svg></template>
+
+<h1>Live Activity: the countdown and “On my way” (study)</h1>
+<p class="sub">For <code>docs/domain/live-activity.md</code> (draft, revision 2, 2026-12-06). One instant per frame, canonical example: the 5:20 SF → Alameda Seaplane (arrives 5:45), plan 15 + 5 min walk. Layer 1 needs no location; layer 2 adds a claim from the latest fix, and every claim expires with that fix. The bar is the timetable counting down toward the dock (pier = the boarding window, about 10 min, hedged), never the boat's position. Hollow buoy = you: your leave-by before leaving, the latest the estimate says you'll get there on the way. The tick is “be there by”.</p>
+
+<h2>Layer 1: the countdown (no location) — Lock Screen, WhenBoat (Sky panel, dark)</h2>
+<div class="row">
+  <figure>
+    <div class="lock wb-dark"><div class="in">
+      <div class="route"><span>San Francisco → Alameda Seaplane</span><span class="btn">On my way</span></div>
+      <div class="top"><div class="lead"><small>Leave in</small><big class="num">11:47</big></div><div class="arr num">Arrives<b>5:45</b></div></div>
+      <div class="line num">Leave by 5:00<i>·</i>5:20 ferry</div>
+      <div class="q num">Then 6:05 ferry · leave by 5:45</div>
+    </div><div class="bar" data-bar='{"fill":0.546,"pier":0.857,"buoy":0.714}'></div></div>
+    <figcaption><b>1 · Leave in (4:48 PM)</b>System timer to leave-by. The arrival time is for whoever picks you up; the next line answers “or the one after?”.</figcaption>
+  </figure>
+  <figure>
+    <div class="lock wb-dark"><div class="in">
+      <div class="route"><span>San Francisco → Alameda Seaplane</span><span class="btn">On my way</span></div>
+      <div class="top"><div class="lead"><big class="words">Leave now</big></div><div class="arr num">Arrives<b>5:45</b></div></div>
+      <div class="line num">Departs in <span class="timer">19:00</span></div>
+      <div class="q num">Leave by 5:00<i>·</i>5:20 ferry</div>
+    </div><div class="bar" data-bar='{"fill":0.729,"pier":0.857,"buoy":0.714}'></div></div>
+    <figcaption><b>2 · Leave now (5:01 PM)</b>From leave-by until last call (5:05: leaving now still reaches the boat by your own 15 min). The horn alert carries <code>On my way</code> too.</figcaption>
+  </figure>
+  <figure>
+    <div class="lock wb-dark"><div class="in">
+      <div class="route"><span>San Francisco → Alameda Seaplane</span><span class="btn">On my way</span></div>
+      <div class="top"><div class="lead"><small>Leave in</small><big class="num">39:00</big></div><div class="arr num">Arrives<b>6:30</b></div></div>
+      <div class="line num">Leave by 5:45<i>·</i>6:05 ferry</div>
+      <div class="q num">Past your leave time for the 5:20 ferry</div>
+    </div><div class="bar" data-bar='{"fill":0.157,"pier":0.857,"buoy":0.714}'></div></div>
+    <figcaption><b>3 · The next-boat switch (5:06 PM)</b>Nobody said “On my way” by last call, so it quietly follows the 6:05. “Tell her 6:30.” The 5:20 stays named until it leaves. Words never say “missed”.</figcaption>
+  </figure>
+</div>
+
+<h2>Layer 2: on the way (location, only during a trip you start)</h2>
+<div class="row">
+  <figure>
+    <div class="lock wb-dark"><div class="in">
+      <div class="route"><span>San Francisco → Alameda Seaplane</span><span class="btn">Stop</span></div>
+      <div class="top"><div class="lead"><small>Be there in</small><big class="num">12:00</big></div><div class="arr num">Arrives<b>5:45</b></div></div>
+      <div class="claim">On track for the 5:20 ferry</div>
+      <div class="q num">Be there by 5:15<i>·</i>5:20 ferry</div>
+    </div><div class="bar" data-bar='{"fill":0.15,"pier":0.5,"tick":0.75,"you":0.70}'></div></div>
+    <figcaption><b>4 · On track (5:03 PM)</b>A confident fix: even at the slow end of the estimate you're there by 5:14, before 5:15. Your buoy sits left of the tick (“above the green line”).</figcaption>
+  </figure>
+  <figure>
+    <div class="lock wb-dark"><div class="in">
+      <div class="route"><span>San Francisco → Alameda Seaplane</span><span class="btn">Stop</span></div>
+      <div class="top"><div class="lead"><small>Be there in</small><big class="num">2:00</big></div><div class="arr num">Arrives<b>5:45</b></div></div>
+      <div class="claim">Might make the 5:20 ferry</div>
+      <div class="q num">If you miss it: 6:05 ferry · arrives 6:30</div>
+    </div><div class="bar" data-bar='{"fill":0.65,"pier":0.5,"tick":0.75,"you":0.9}'></div><div class="blabel">Likely boarding</div></div>
+    <figcaption><b>5 · Cutting it close (5:13 PM)</b>Behind the estimate, not ruled out. The “do I call her?” line is right there.</figcaption>
+  </figure>
+  <figure>
+    <div class="lock wb-dark"><div class="in">
+      <div class="route"><span>San Francisco → Alameda Seaplane</span><span class="btn">Stop</span></div>
+      <div class="top"><div class="lead"><small>Be there in</small><big class="num">45:30</big></div><div class="arr num">Arrives<b>6:30</b></div></div>
+      <div class="claim">On track for the 6:05 ferry</div>
+      <div class="q num">Can't walk to the 5:20 ferry in time</div>
+    </div><div class="bar" data-bar='{"fill":0.223,"pier":0.846,"tick":0.923,"you":0.554}'></div></div>
+    <figcaption><b>6 · Can't make it → the next boat (5:14 PM)</b>Only from a confident fix at running pace. One alert: “Can't walk to the 5:20 PM ferry in time / Next: 6:05 PM ferry · arrives 6:30 PM”.</figcaption>
+  </figure>
+  <figure>
+    <div class="lock wb-dark"><div class="in">
+      <div class="route"><span>San Francisco → Alameda Seaplane</span><span class="btn">Stop</span></div>
+      <div class="top"><div class="lead"><small>Departs in</small><big class="num">12:00</big></div><div class="arr num">Arrives<b>5:45</b></div></div>
+      <div class="line num">Be there by 5:15<i>·</i>5:20 ferry</div>
+      <div class="q num">If you miss it: 6:05 ferry · arrives 6:30</div>
+    </div><div class="bar" data-bar='{"fill":0.4,"pier":0.5,"tick":0.75}'></div></div>
+    <figcaption><b>7 · Stale: the timetable countdown (5:08 PM)</b>No usable fix for 2 min (walk): the claim and your buoy go by themselves. It never keeps saying “on track”.</figcaption>
+  </figure>
+  <figure>
+    <div class="lock wb-dark"><div class="in">
+      <div class="route"><span>San Francisco → Alameda Seaplane</span><span class="btn">Stop</span></div>
+      <div class="top"><div class="lead"><small>Departs in</small><big class="num">8:00</big></div><div class="arr num">Arrives<b>5:45</b></div></div>
+      <div class="claim">You're at the terminal</div>
+      <div class="q num">5:20 ferry</div>
+    </div><div class="bar" data-bar='{"fill":0.6,"pier":0.5,"tick":0.75}'></div><div class="blabel">Likely boarding</div></div>
+    <figcaption><b>8 · Arrived (5:12 PM)</b>Location stops. “You're”, so it can't read as the boat.</figcaption>
+  </figure>
+  <figure>
+    <div class="lock wb-dark"><div class="in">
+      <div class="route"><span>San Francisco → Alameda Seaplane</span></div>
+      <div class="top"><div class="lead"><big class="words num">5:20 ferry</big></div><div class="arr num">Arrives<b>5:45</b></div></div>
+      <div class="q num">Then 6:05 ferry · arrives 6:30</div>
+    </div><div class="bar" data-bar='{"rest":true}'></div></div>
+    <figcaption><b>9 · Departed (5:20 PM, kept until 5:45)</b>Ended. The arrival stays for the ride. The “Then” line shows when the trip couldn't tell whether you made it (no location).</figcaption>
+  </figure>
+  <figure>
+    <div class="lock wb-light"><div class="in">
+      <div class="route"><span>San Francisco → Alameda Seaplane</span><span class="demo">Demo timetable</span></div>
+      <div class="top"><div class="lead"><big class="words" style="font-size:30px">No more boats today</big></div></div>
+      <div class="line num">Departs in <span class="timer">14:00</span></div>
+      <div class="q num">Next: tomorrow 7:10 AM ferry · leave by 6:50 AM</div>
+      <div class="q num">Past your leave time for the 8:10 ferry</div>
+    </div><div class="bar" data-bar='{"fill":0.8,"pier":0.857}'></div></div>
+    <figcaption><b>10 · Last boat, past last call (7:56 PM, light, demo)</b>No next boat: the main screen's own words. Ends when the 8:10 leaves.</figcaption>
+  </figure>
+</div>
+
+<h2>Dynamic Island and the watch</h2>
+<div class="row">
+  <figure style="width:auto">
+    <div class="island compact"><span class="mark" data-mark></span><span class="t num">12:00</span></div>
+    <figcaption><b>11 · Compact, on the way</b>The timer to “be there by”, then to departure. VoiceOver names which.</figcaption>
+  </figure>
+  <figure style="width:auto">
+    <div class="island compact"><span class="mark" data-mark></span><span class="t">Now</span></div>
+    <figcaption><b>12 · Compact, Leave now</b>Engine text, heard “Leave now”.</figcaption>
+  </figure>
+  <figure style="width:auto">
+    <div class="island minimal num">12:00</div>
+    <figcaption><b>13 · Minimal</b></figcaption>
+  </figure>
+  <figure>
+    <div class="island expanded"><div class="in">
+      <div class="hd"><div class="l">San Francisco →<br>Alameda Seaplane</div><div class="arr num" style="color:#93A6C0">Arrives<b style="color:#fff">5:45</b></div></div>
+      <div class="lead"><small>Be there in</small><big class="num">12:00</big></div>
+      <div class="claim">On track for the 5:20 ferry</div>
+      <div class="q num" style="display:flex;justify-content:space-between"><span>Be there by 5:15 · 5:20 ferry</span><span class="btn">Stop</span></div>
+    </div><div class="bar" data-bar='{"fill":0.15,"pier":0.5,"tick":0.75,"you":0.70}'></div></div>
+    <figcaption><b>14 · Expanded</b>Route and arrival on top, the timer, the claim, then the bar.</figcaption>
+  </figure>
+  <figure style="width:auto">
+    <div class="watch"><span class="mark" data-mark></span><div class="w1">Be there in <b class="num">12:00</b></div><div class="w2 num">5:20 ferry · On track</div></div>
+    <figcaption><b>15 · Watch, <code>.small</code> (proposed)</b>The short engine form; may lag the phone (updates can be reduced there).</figcaption>
+  </figure>
+</div>
+
+<h2>Woodstock (Harbor night): the next shuttle and the one after</h2>
+<div class="row">
+  <figure>
+    <div class="lock ws-dark"><div class="in">
+      <div class="route"><span>Towards Oakland</span><span class="btn">On my way</span></div>
+      <div class="top"><div class="lead"><small>Leave in</small><big class="num">6:00</big></div><div class="arr num">Arrives<b>5:33</b></div></div>
+      <div class="line num">Leave by 5:16<i>·</i>5:26 ferry</div>
+      <div class="q num">Then 5:48 ferry · leave by 5:38</div>
+    </div><div class="bar" data-bar='{"fill":0.75,"pier":0.9375,"buoy":0.844}'></div></div>
+    <figcaption><b>16 · Do I wrap up quickly? (5:10 PM)</b>Leave by 5:16 for this one, or by 5:38 for the next. Noun “ferry” until the owner decides.</figcaption>
+  </figure>
+  <figure>
+    <div class="lock ws-dark"><div class="in">
+      <div class="route"><span>Towards Oakland</span><span class="btn">Stop</span></div>
+      <div class="top"><div class="lead"><small>Be there in</small><big class="num">25:30</big></div><div class="arr num">Arrives<b>5:55</b></div></div>
+      <div class="claim">On track for the 5:48 ferry</div>
+      <div class="q num">Then 6:10 ferry · leave by 6:00</div>
+    </div><div class="bar" data-bar='{"fill":0.167,"pier":0.879,"tick":0.939,"you":0.697}'></div></div>
+    <figcaption><b>17 · Missed one, calmly (5:20 PM)</b>The 5:26 couldn't be reached: no “Can't walk” line, no alert. It simply follows the 5:48.</figcaption>
+  </figure>
+</div>
+
+<h2>Android (mock; the system draws these)</h2>
+<div class="row">
+  <figure>
+    <div class="andr">
+      <div class="hdr"><span class="mark" data-mark></span><span class="num">WhenBoat · Leave in · 11:47</span></div>
+      <div class="t1 num">Leave by 5:00 · 5:20 ferry</div>
+      <div class="t2 num">Arrives 5:45 · Then 6:05 ferry · leave by 5:45</div>
+      <div class="bar" data-prog='{"segs":[50,10,10],"points":[50,60],"at":38.2}'></div>
+    </div>
+    <figcaption><b>18 · Live Update, countdown (Android 16)</b>ProgressStyle: the boat is the tracker (moves on reposts), points at leave-by and boarding, the dock as the end icon, a chronometer in the header.</figcaption>
+  </figure>
+  <figure>
+    <div class="andr">
+      <div class="hdr"><span class="mark" data-mark></span><span class="num">WhenBoat · Be there in · 12:00</span></div>
+      <div class="t1 num">On track for the 5:20 ferry</div>
+      <div class="t2 num">Arrives 5:45</div>
+      <div class="bar" data-prog='{"segs":[15,5],"points":[10,14],"at":3}'></div>
+    </div>
+    <figcaption><b>19 · Trip notification</b>Private: a Lock Screen that hides sensitive content shows the timetable-only fallback instead.</figcaption>
+  </figure>
+  <figure style="width:auto">
+    <span class="chip"><span class="mark" data-mark></span><span class="num">11:47</span></span>
+    <figcaption><b>20 · Status-bar chip (16 QPR2)</b>The mark and the ticking timer; <code>Now</code> in the Leave now minute.</figcaption>
+  </figure>
+</div>
+
+<div class="notes">
+  <p><b>What this study doesn't settle:</b></p>
+  <ul>
+    <li>The words are drafts from <code>docs/domain/live-activity.md</code> “Text”, to be pinned in <code>service/fixtures/live/cases.json</code>. The on-the-way wording (<code>Be there in</code>) and the claims are owner decisions 2 and 3.</li>
+    <li>On iOS the bar's fill is the system's <code>ProgressView(timerInterval:)</code>; whether the boat can ride its head is probe P8. No green or red: one accent, words first (decision 4).</li>
+    <li>Sizes follow today's <code>CatchLockScreen</code> (route 14, timer 44); the 160 pt height with the largest text is probe P11. Not checked on a device.</li>
+  </ul>
+</div>
+
+<script>
+  const mark = document.getElementById('mark').innerHTML;
+  document.querySelectorAll('[data-mark]').forEach(el => { el.innerHTML = mark; });
+  const W = 320, H = 40, Y = (x) => 22 + 3.5 * Math.sin((x / 100) * 2 * Math.PI);
+  const wave = (x0, x1) => { let d = `M${x0} ${Y(x0).toFixed(1)}`; for (let x = x0 + 4; x <= x1; x += 4) d += ` L${x} ${Y(x).toFixed(1)}`; return d; };
+  const boat = (x) => `<svg x="${x - 20}" y="${Y(x) - 17}" width="40" height="20" viewBox="0 30 100 50" style="color:var(--boat)">${mark.replace(/<svg[^>]*>|<\/svg>/g, '')}</svg>`;
+  const buoy = (f) => `<circle cx="${f * W}" cy="${Y(f * W)}" r="3.6" fill="var(--panel)" stroke="var(--ink2)" stroke-width="1.75"/>`;
+  document.querySelectorAll('[data-bar]').forEach(el => {
+    const o = JSON.parse(el.dataset.bar);
+    let s = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">`;
+    if (o.rest) {
+      s += `<path d="${wave(0, W)}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" opacity=".7"/>` + boat(W - 72);
+      el.innerHTML = s + '</svg>'; return;
+    }
+    const fx = o.fill * W, px = o.pier * W;
+    s += `<path d="${wave(0, W)}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" opacity=".3"/>`;
+    s += `<path d="${wave(0, Math.max(4, Math.round(fx / 4) * 4))}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>`;
+    s += `<g stroke="var(--ink2)" stroke-width="1.6" stroke-linecap="round" fill="none"><path d="M${px} 13 H${W - 2}"/><path d="M${px + 3} 13 V31"/><path d="M${W - 5} 13 V31"/></g>`;
+    if (o.tick != null) s += `<path d="M${o.tick * W} 16 V38" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round"/>`;
+    if (o.buoy != null) s += buoy(o.buoy);
+    if (o.you != null) s += buoy(o.you);
+    s += boat(Math.max(20, fx));
+    el.innerHTML = s + '</svg>';
+  });
+  document.querySelectorAll('[data-prog]').forEach(el => {
+    const o = JSON.parse(el.dataset.prog), total = o.segs.reduce((a, b) => a + b, 0), L = 290, x = (m) => 6 + (m / total) * L;
+    let s = `<svg viewBox="0 0 320 30" aria-hidden="true">`, at = 0;
+    o.segs.forEach((m, i) => { const done = at + m <= o.at; s += `<rect x="${x(at) + (i ? 2 : 0)}" y="17" width="${(m / total) * L - (i ? 2 : 0)}" height="5" rx="2.5" fill="#1B6CD8" opacity="${done ? 1 : (at < o.at ? .75 : .3)}"/>`; at += m; });
+    o.points.forEach(p => { s += `<circle cx="${x(p)}" cy="19.5" r="4" fill="#F2F2F5" stroke="#5B6B82" stroke-width="1.6"/>`; });
+    s += `<g stroke="#5B6B82" stroke-width="1.6" stroke-linecap="round" fill="none"><path d="M302 10 H316"/><path d="M304 10 V27"/><path d="M314 10 V27"/></g>`;
+    s += `<svg x="${x(o.at) - 14}" y="6" width="28" height="14" viewBox="0 30 100 50" style="color:#0B2545">${mark.replace(/<svg[^>]*>|<\/svg>/g, '')}</svg>`;
+    el.innerHTML = s + '</svg>';
+  });
+</script>
+</body>
+</html>

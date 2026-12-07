@@ -220,6 +220,8 @@ fun WoodstockMainScreen(
                     style = WB.type.footnote,
                     color = WB.colors.ink2,
                     modifier = Modifier.padding(horizontal = gutter).padding(top = LINK_TO_FOOTER, bottom = 24.dp),
+                    spoken = ui.footerSpoken,
+                    links = ui.footerLinks,
                 )
             }
         }

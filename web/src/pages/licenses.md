@@ -27,6 +27,16 @@ Both sites are built with open-source tools that run only at build time and are 
 
 **The timetable built into this site and the apps.** So that WhenBoat can answer before it ever reaches the WhenBoat service, the website (`/data/sfbay-snapshot.deflate`) and each app carry a copy of San Francisco Bay Ferry's published timetable for the coming weeks. It is derived from the operator's feed (`https://gtfs.sanfranciscobayferry.com/gtfs.zip`) by the same importer as the WhenBoat service, without changing any times, and is rebuilt regularly. The same attribution and license apply. A small file next to it (`/data/sfbay-snapshot.json`) records the feed version, the dates it covers and a checksum of the source.
 
+<a id="travel"></a>**The OpenStreetMap travel-time table (`sfbay-travel`).** When you turn on travel time from where you are, the apps and the departure board (whenboat.app) estimate how long it takes to walk or drive from your position to the terminal, on your device, from a table of precomputed walking distances and driving times around each terminal. Your position never leaves your device. The table is built from [OpenStreetMap](https://www.openstreetmap.org/) road and path data (© OpenStreetMap contributors, [openstreetmap.org/copyright](https://www.openstreetmap.org/copyright)) with the open-source GraphHopper router, run on WhenBoat's own computer. It is a Derivative Database of OpenStreetMap and is made available under the [Open Database License 1.0 (ODbL 1.0)](https://opendatacommons.org/licenses/odbl/1-0/). Its terminal and gate locations come from San Francisco Bay Ferry's timetable feed ("Terminal locations: San Francisco Bay Ferry"; the feed's license is the one above).
+
+The whole table is available to anyone, free and unrestricted, under the same license:
+
+- [https://whenboat.com/data/sfbay-travel-table.json](https://whenboat.com/data/sfbay-travel-table.json): the table as plain JSON.
+- [https://whenboat.com/data/sfbay-travel.deflate](https://whenboat.com/data/sfbay-travel.deflate): the same table as the apps carry it (raw DEFLATE of that JSON).
+- [https://whenboat.com/data/sfbay-travel.json](https://whenboat.com/data/sfbay-travel.json): how it was made: the OpenStreetMap extract and its date, the router version and settings, every constant, where each terminal point came from, the checks it passed and the checksums of the two files above.
+
+The departure board (whenboat.app) serves the same three files under `/data/`, and whenboat.com serves them at whenboat.com/data/. Copies of the table ship inside WhenBoat for iPhone, iPad and Mac (the Mac app carries the file but doesn't use it), inside Woodstock by WhenBoat on iPhone and iPad, and inside the Android app (WhenBoat and Woodstock). The departure board reads its own copy only while **Estimate from my location** is on; the home page doesn't use it. [OWNER: publish the build script, GraphHopper configuration and custom models with the method (ODbL §4.6); open source is undecided.]
+
 Live predictions from 511 SF Bay are not used in this release.
 
 Demo and test builds use synthetic timetables that are marked as such on screen. They are not real schedules.
@@ -41,7 +51,7 @@ The ferry mark and app icon are drawn from the WhenBoat logo supplied by the pro
 
 ## The apps
 
-The WhenBoat apps don't keep a separate list: Settings links to this page (**Licenses & data sources** on iPhone, iPad and Mac, **Open-source licenses** on Android). The timetable, sound and mark described above ship in the apps too.
+The WhenBoat apps don't keep a separate list: Settings links to this page (**Licenses & data sources** on iPhone, iPad and Mac, **Open-source licenses** on Android). The timetable, travel-time table, sound and mark described above ship in the apps too.
 
 **The apps for iPhone, iPad, Mac and Apple Watch** use only Apple's own system frameworks and the system's Helvetica font. They contain no third-party code and no bundled fonts.
 

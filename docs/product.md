@@ -1,0 +1,328 @@
+# What WhenBoat is for
+
+> **Guidance, not a spec.** Why WhenBoat exists and what it's trying to get
+> right, in the owner's own words where possible: short quotes from their
+> voice message of 2026-12-06 and earlier direction
+> ([Appendix](#appendix-sources)). *Our reading* marks the agents'
+> inferences.
+>
+> Rules and strings live in [domain/](domain/leave-time.md) and the
+> [golden fixtures](../service/fixtures/README.md), and they decide what the
+> apps do. The exception is a later, dated owner decision recorded here that
+> a spec hasn't caught up with: don't defend or build on the stale rule.
+> Change it the normal way (spec, then fixtures, then every engine:
+> [AGENTS.md](../AGENTS.md) invariant 1); until that lands, the built
+> behavior stays. Raise any other conflict with the owner rather than
+> quietly "fixing" either side.
+
+## In one paragraph
+
+WhenBoat is for **ferry-first commuters**: people who want the boat to be
+their commute, and who plan around it "a little bit, but not too much".
+General transit apps don't serve them. WhenBoat starts from the ferry and
+answers the questions a rider asks around it: *how much longer can I stay?
+When do I leave? When will I get there? Am I still going to make it?* It
+answers at a glance and honestly, on the rider's own device, with no
+account and no signal needed, and it should feel **fun and animated, but
+calm**. It covers San Francisco Bay Ferry today, and Golden Gate Ferry
+next. **Woodstock by WhenBoat** uses the same engine for a different
+rhythm: a frequent little shuttle where you catch whichever boat comes
+next.
+
+## Before any user-visible change
+
+- **Name the core moment** ([§3](#3-the-core-moments)) it makes faster or
+  clearer. If there's none, ask why it's there. If it makes one slower (an
+  extra tap, a busier screen, another setting), it needs a strong reason.
+- **Check it for Woodstock too:** does it still read right for someone
+  catching whichever boat comes next?
+- **When unsure, pick the simpler option:** fewer settings, fewer words, no
+  new permission. Simple doesn't mean dull; fun motion is wanted
+  ([§4](#4-principles)).
+- **Bring choices to the owner** for product wording and anything in
+  [§5](#5-decisions-still-open): studies first, the owner picks, then
+  fixtures and code.
+- **Keep this page current.** When the owner changes the *why*, add a dated
+  line here. The *how* goes in the spec.
+
+## 1. The problem: ferry-first commuters
+
+The owner, on what's wrong today:
+
+- Transit apps "do not prefer the ferry because it doesn't come as
+  frequent."
+- They "don't consider you driving to the ferry terminal and parking ...
+  And then that's your commute."
+- They're all-or-nothing about buses: if "there's no good bus transfer, ...
+  it just never recommends the ferry."
+- So: "people want to be ferry first commuters, and that's the problem, is
+  there's no app for them, and that's what we're solving."
+
+**The rhythm.** A boat comes "every 30 minutes or every hour or whatever,
+depending on the ferry route": not often enough to just turn up, but you
+plan around it only "a little bit, but not too much because it does come
+frequently enough." WhenBoat lives in that gap.
+
+*Our reading:* WhenBoat assumes you're taking the boat; it doesn't compare
+modes or plan door to door. Driving and parking are first-class: the
+from-here estimate covers walking and driving, with drop-off and the park-and-walk to
+the gate (bike and other ways aren't estimated;
+[travel-time.md](domain/travel-time.md)). The value is in the time *around*
+the sailing: before you leave, on the way, and the evening before.
+
+## 2. Who it's for
+
+**WhenBoat: the commuter**, whose day has a boat at each end. They know the
+route; what they lack is the mental math done for them, right now.
+Occasional riders and visitors are welcome (the web board needs nothing
+installed). *Our reading:* when their needs pull apart, design for the
+commuter.
+
+**Woodstock by WhenBoat: the shuttle rider.** The Oakland–Alameda Water
+Shuttle comes "incredibly frequent" ("one basically every 30 minutes most of
+the time, except during the break"; the timetable is the source of truth,
+and [woodstock.md](design/woodstock.md) measures about 20–22 min), but "it
+doesn't come every day of the week" (no Monday service). So "it can't really be a commuter
+thing", and "you don't have to live by the timetable as much". Riders catch
+whichever boat comes next, and missing one is low-stakes
+([woodstock.md, "How riders use it"](design/woodstock.md#how-riders-use-it-owner-2026-12-06)).
+
+**Same engine, two mindsets.** What's right for the commuter (a "usual
+boat", a tense missed-boat moment) can be wrong for the shuttle rider, and
+the other way round. Check both.
+
+## 3. The core moments
+
+The moments the apps exist for, from the owner's own days.
+
+### At the office: "how much longer can I work?"
+
+The owner's routine: at the office, "wife wants to know when I'll be home."
+They could work 20, 40 or 60 more minutes, and want to glance at when to
+leave for each boat "so I can tell her when she could pick me up."
+
+So the rider needs the next few boats, each with **when to leave** and
+**when it arrives** on the other side. The arrival is part of the answer:
+it's the pickup time the rider passes on. (Owner direction, 2026-12-06;
+draft spec [commute-model.md](domain/commute-model.md).)
+
+### On the way: "did I leave too late? Do I need to call?"
+
+Once moving, the question isn't *when to leave* any more: "you're either
+beating or not beating that estimate", and "ideally, you just stay above the
+green line. You may fall below the red line there." If the rider won't make
+this boat, show the next one they can (the owner asked for that "in a fun
+way") and its arrival, the new time for the call. It has to be a glance:
+the Lock Screen or the Dynamic Island.
+
+The [live-activity draft](domain/live-activity.md) proposes three
+meanings, *on track*, *might make it* and *can't make it*; the words come
+from the engine and fixtures, not from this list. The wording, and whether
+to detect progress at all, are open ([§5](#5-decisions-still-open)).
+
+### In the evening: planning tomorrow
+
+Riders "live backward from the next boat" (owner, 2026-12-05). Late in the
+evening the question becomes when to leave tomorrow and when to set the
+alarm; one "first boat tomorrow" isn't enough. Through the day it's the
+smaller version: wrap up now, or keep going and catch the next one?
+([plan-ahead draft](design/studies/plan-ahead/spec-draft.md).)
+
+### Woodstock: "do I wrap up quickly?"
+
+"I'm shopping at Target and I want to walk over and catch the thing home. Do
+I wrap up quickly?" The rider needs the next shuttle and the one after, from
+where they are, in a relaxed tone. Miss this one and the next is simply
+there.
+
+## 4. Principles
+
+**A heads-up display for quick mental math.** The owner wants it to "give
+you that heads-up display so you can do that quick math in your head." The
+headline is the engine's answer for the next boat you can catch, chosen by
+fixed rules ([leave-time.md](domain/leave-time.md#choosing-the-answer)).
+Beyond it, lay the options out (leave time and arrival for each) and let
+the rider do the math. A highlight with a reason the rider can see, such as
+a connection ([connections.md](domain/connections.md), a draft), is fine;
+"best boat for you" logic outside the engine and fixtures isn't. The
+glanceable surfaces (widgets, Lock Screen, watch, Mac menu bar) matter as
+much as the app.
+
+**Fun and animated, but calm.** "I want this app to be fun and be animated."
+Fun is a goal in itself: "little fun animations in the app. Especially
+iOS/Mac", in and out, while loading and when boats leave, and a fun way to
+show "I won't make it for the next boat but I can make the one after it".
+Keep it gentle, and fully off under Reduce Motion. Calm is about layout: a
+busy design was rejected as "sooo busy… an AI slop poster" (2026-12-05),
+and the calm v3 "Sky panel" keeps one playful element in its static layout
+(the boat on the wave). That's layout restraint, not a cap on motion.
+Motion shows that the clock is live, never where the boat is. See
+[design/](design/README.md), [history.md](design/history.md) and the
+[motion spec draft](design/studies/motion/spec-draft.md) (not approved).
+
+**Dynamic, not hard-coded.** Firm (owner, 2026-12-06): no "name your
+commute" setting and no hard per-commute values ("I don't want the user
+just to like set all of their commutes as a hard value in the app"). The
+app works out the time to the terminal from where the rider is.
+
+Leaning, not decided: "maybe the setting is more to add a fudge factor to
+your typical commute": "add a minute, subtract a minute, based on your
+typical pace." Plus for the office elevator and security; minus for "it
+only takes me 10 minutes to walk to the ferry, but we're conservative and
+estimated 15." Treat it as working direction until the commute-model spec
+settles it. The minus side is open ([§5](#5-decisions-still-open)).
+
+- **Location stays opt-in and off by default**
+  ([travel-time.md](domain/travel-time.md#opt-in-and-permissions)). Every
+  moment in §3 must work with it off, denied or approximate. Don't gate a
+  feature on it or prompt for it at launch.
+- **Owner decisions (2026-12-06) not yet in an approved spec.** Don't build
+  on the old rule; behavior changes when the new spec and fixtures land.
+  - Pick the direction from location: "at work I see the work terminal, at
+    home my local terminal". Reverses travel-time.md's "Location still
+    never picks the direction" (draft spec
+    [commute-model.md](domain/commute-model.md)).
+  - Keep reading location on the device during a Live Activity trip the
+    rider starts, to say whether they'll make the boat. Reverses
+    travel-time.md's "one-shot fixes only" and "never in v1" for the Live
+    Activity, for that trip only ([live-activity.md](domain/live-activity.md),
+    a draft).
+  - Share a ferry as a link that opens without installing the app: "people
+    can share a link to ferry and the user can run it without doing a full
+    app install" (an iOS App Clip; the web board for everyone else; draft
+    spec [share-links.md](domain/share-links.md)).
+- **The web board asks too** (owner decision 2026-12-06): "the web version
+  should ask for location permissions and do the same things".
+  travel-time.md's platform table says yes for the web board
+  (whenboat.app), and it's built; whenboat.com stays location-free.
+- As of 2026-12-06, the opt-in location estimate (`Estimate from my
+  location`) is built in the apps on iPhone, iPad and Android phones and on
+  the web board; with it off, they use the rider's typed minutes. Commute
+  windows (morning to work, evening home) remain until the commute model
+  replaces them.
+
+**Honest and conservative.** When unsure, tell the rider to leave earlier;
+a late boat never buys time (invariant 4). A rider's own minus is the one
+open question ([§5](#5-decisions-still-open)). **Never imply live boat
+tracking**: the boat on screen is the timetable counting down. **Never
+promise a connection**: WhenBoat works it out from the timetable. Say "you
+can't make it" only when that's certain, and never present data that has
+run out as "no service".
+
+**On-device, private, offline-first.** No accounts or server-side
+profiles, location never leaves the device, and v1 sends no telemetry
+([privacy/inventory.md](privacy/inventory.md)). The apps answer from the
+first launch with no signal ([architecture.md](architecture.md)).
+
+**Keep v1 simple; decide scope creep on purpose.** "I do want to keep this
+simple for this initial release. And then we can decide what features make
+sense to scope creep into this." The same message ends "crunch on all this,
+and let's just do everything." They fit together: work every point here
+through as specs and studies (the commute model, the wording options) and
+add Golden Gate Ferry, while the scope creep the owner named
+([§6](#6-not-now-on-purpose)) stays out of v1. Ask before building any new
+big idea.
+
+## 5. Decisions still open
+
+The owner's open questions from 2026-12-06. **Present options; don't
+decide.** The owner wants to pick ("I'm debating").
+
+1. **The wording on the way.** Before you leave, the answer counts down to
+   the leave-by; once you're moving, "it's less about leave by time because
+   you are leaving." Maybe "our terminology needs to change and flip around
+   this a bit": "you have this many minutes to get to the ferry, you could
+   make it." On the motion concept's buoy (it marks the leave-by on the
+   boat's track): "that's why I like that buoy metaphor that you came up
+   with almost, but we just need to be clear." Don't change today's leave
+   wording on your own; bring studies with options, and strings go through
+   the fixtures once chosen.
+2. **Whether, and how, to detect progress.** "Should we detect you're
+   progressing or not?" The owner listed motion or health sensors, GPS, or
+   neither ("just go with simpler terminology"), and doubted the whole idea
+   in the same breath: "Or if that is just overcomplicating the whole
+   thing". Also: "I don't know if we should be like live tracking their
+   location." Working direction: GPS only, in a trip the rider starts
+   ([live-activity.md](domain/live-activity.md), a draft). Our
+   recommendation, not the owner's: no motion or health sensors in v1,
+   because they'd add a permission and a privacy story for a small gain.
+3. **How far a rider's minus may go.** Subtracting moves leave-by later
+   than the conservative estimate. That relaxes invariant 4 (by the rider's
+   own choice) and the approved rule that location only moves a leave-by
+   earlier ([leave-time.md](domain/leave-time.md#inputs)). It needs a floor
+   (for example, never below the estimate's lower bound), fixtures and the
+   owner's sign-off.
+4. **The no-location case.** With location off, denied or approximate, and
+   no named commutes, what does the estimate fall back to? The commute-model
+   spec should propose options.
+
+## 6. Not now, on purpose
+
+These came up and were put off. Don't build them without asking; "let's
+just do everything" didn't cover them ([§4](#4-principles)).
+
+- **Paid traffic data**, "someday in like maybe a V2 or V3", to catch
+  traffic or a school zone on the way to the terminal.
+- **Learned personal travel times**, and with them any background or
+  passive tracking: "that's background processing, really makes the app way
+  more complicated. So we keep it simple." Put off for complexity, not
+  ruled out. If it comes back, it stays on the device (invariant 5).
+- **Live boat positions.** "Not now" (2026-12-05): ship the timetable
+  first.
+
+## 7. Coverage
+
+- **San Francisco Bay Ferry, today:** every route in its published
+  timetable ([data-pipeline.md](data-pipeline.md)), including the
+  Oakland–Alameda Water Shuttle, which works in WhenBoat as well as in
+  Woodstock by WhenBoat.
+- **Golden Gate Ferry, next.** "We need to go get all the Golden Gate Ferry
+  times because we did the San Francisco Bay Ferry only in this whole thing.
+  And there's a whole other world of Golden Gate District ferries that we're
+  just not even picking up on in this app, and we should." Draft spec: the
+  Golden Gate Ferry plan (kept out of the repo until the operator's terms
+  are confirmed). Its data terms need the same check as SF Bay Ferry's
+  ([release/checklist.md](release/checklist.md)).
+  Until it ships, copy mustn't suggest WhenBoat covers every Bay Area ferry
+  ([marketing/pitch.md](marketing/pitch.md)).
+
+## 8. Where the specs live
+
+Read each page's status banner before relying on it. Link new pages here
+and in [README.md](README.md) when they land.
+
+| Spec | Covers |
+|---|---|
+| [domain/leave-time.md](domain/leave-time.md) | the rules and strings |
+| [domain/travel-time.md](domain/travel-time.md) | the estimate from where you are. Approved; three rules superseded by owner decisions of 2026-12-06 (direction from location, one-shot fixes, Live Activity never in v1), pending the commute-model spec and live-activity.md ([§4](#4-principles)) |
+| [domain/commute-model.md](domain/commute-model.md) | estimate plus pace, no named commutes, arrival times, direction from location. Draft spec |
+| [domain/live-activity.md](domain/live-activity.md) | the Lock Screen countdown and an "On my way" trip. Draft spec |
+| [domain/connections.md](domain/connections.md) | the shuttle-to-Oakland-ferry highlight. Draft spec |
+| [design/studies/motion/spec-draft.md](design/studies/motion/spec-draft.md) | boat-to-dock progress, the buoy |
+| [design/studies/plan-ahead/spec-draft.md](design/studies/plan-ahead/spec-draft.md) | keep going or wrap up; tomorrow |
+| Golden Gate Ferry plan (kept out of the repo until the operator's terms are confirmed) | Golden Gate Ferry data. Draft spec |
+| [domain/share-links.md](domain/share-links.md) | shared ferry links, the iOS App Clip, the web fallback. Draft spec |
+
+---
+
+## Appendix: sources
+
+The owner's direction of 2026-12-06 (a voice message and a follow-up the
+same day) is captured in the sections above, with short quotes. The raw
+transcript is kept privately, outside the repo.
+
+### Earlier direction not covered above
+
+One line each; the full context is in the linked pages.
+
+- **2026-12-05, design.** Wanted "crisp modern but slightly fun nautical".
+  The v2 studies were "more fun", but the owner hated the fonts, so UI type
+  stays Helvetica ([design/history.md](design/history.md)).
+- **2026-12-05, sound.** Synthesized horns sounded like a "90s synth
+  keyboard"; a real recording, "toot-toot", was chosen
+  ([web/brand/horn/PROVENANCE.md](../web/brand/horn/PROVENANCE.md)).
+- **2026-12-06, Live Activity.** The owner's request, verbatim, opens
+  [live-activity.md](domain/live-activity.md).
+- **2026-12-06, marketing.** The original pitch was "know when the next
+  boat is", with free apps. Positioning is now ferry-first commuters;
+  revision 2 of [marketing/pitch.md](marketing/pitch.md) is built around it.

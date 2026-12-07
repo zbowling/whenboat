@@ -53,6 +53,17 @@ public struct UserSettings: Codable, Hashable, Sendable {
     /// Nil in WhenBoat, which keeps minutes per commute direction and for
     /// browsing; nil is never encoded, so WhenBoat's stored settings don't change.
     public var accessMinutesByTerminal: [String: Int]?
+    /// `Estimate from my location` (docs/domain/travel-time.md): off until the
+    /// rider turns it on in Settings, the only place that asks for location.
+    /// Only the switch, the mode and the parking minutes are stored; the
+    /// position, band and hold live in memory (`HereController`).
+    public var estimateFromLocation: Bool = false
+    /// `Getting there when browsing` (Woodstock: `Getting there`): walk or
+    /// drive. A commute window uses its own way of getting there.
+    public var browseTravelMode: TravelMode = .walk
+    /// `Parking and walk to the gate` with drive; nil until the rider sets it
+    /// (the terminal's usual value from the travel table).
+    public var parkAndWalkMinutes: Int?
 
     public init() {}
 
@@ -78,6 +89,9 @@ public struct UserSettings: Codable, Hashable, Sendable {
         showInDock = try c.decodeIfPresent(Bool.self, forKey: .showInDock) ?? d.showInDock
         walkSamples = try c.decodeIfPresent([WalkSample].self, forKey: .walkSamples) ?? d.walkSamples
         accessMinutesByTerminal = try c.decodeIfPresent([String: Int].self, forKey: .accessMinutesByTerminal)
+        estimateFromLocation = try c.decodeIfPresent(Bool.self, forKey: .estimateFromLocation) ?? d.estimateFromLocation
+        browseTravelMode = (try? c.decodeIfPresent(TravelMode.self, forKey: .browseTravelMode)) ?? d.browseTravelMode
+        parkAndWalkMinutes = try c.decodeIfPresent(Int.self, forKey: .parkAndWalkMinutes)
     }
 
     public var defaultCommute: Commute? {

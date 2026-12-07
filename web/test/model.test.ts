@@ -1,39 +1,149 @@
 // The board's view model (src/lib/client/model.ts) on the golden scenarios:
-// its row words and footnote plan are the engine's strings, unchanged, and
-// its one timer wakes when a fresh estimate goes stale (review finding 5).
+// its row words and footnote are the engine's strings, unchanged (with and
+// without location), its rows' leave-bys follow the answer's basis, and its
+// one timer wakes when a fresh estimate goes stale (review finding 5).
 import { describe, expect, it } from "vitest";
-import { computeAnswer, footnotePlan, nextTextChange } from "../src/lib/engine/answer";
+import { computeAnswer, evaluate, footnotePlan, nextTextChange, rowStatus } from "../src/lib/engine/answer";
 import { parseInstant } from "../src/lib/engine/time";
-import { assumptions, nextChange, rowsFor } from "../src/lib/client/model";
+import type { Band, Here } from "../src/lib/engine/travel";
+import { assumptions, footnoteParts, nextChange, rowsFor } from "../src/lib/client/model";
 import type { Mode } from "../src/lib/client/prefs";
 import { loadJSON, scenarioIds } from "./fixtures";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
 type Json = any;
 
-/** The scenarios without location: the board has no location UI in v1. */
-const typed = scenarioIds()
-  .map((id) => loadJSON<Json>(`scenarios/${id}.json`))
-  .filter((sc) => sc.here === null);
+const all = scenarioIds().map((id) => loadJSON<Json>(`scenarios/${id}.json`));
+/** The scenarios without location. */
+const typed = all.filter((sc) => sc.here === null);
+
+const bandIn = (b: Json): Band | null => (b ? { ...b, observedAt: parseInstant(b.observedAt) } : null);
+const hereIn = (h: Json): Here | null =>
+  h
+    ? {
+        ...h,
+        band: bandIn(h.band),
+        other: bandIn(h.other),
+        held: h.held ? { ...h.held, band: bandIn(h.held.band) } : null,
+      }
+    : null;
 
 const answerFor = (sc: Json, clock: "h12" | "h24", now = parseInstant(sc.now)) =>
-  computeAnswer({ board: sc.board, now, plan: sc.plan, deviceTimeZone: sc.deviceTimeZone, clock });
+  computeAnswer({
+    board: sc.board,
+    now,
+    plan: sc.plan,
+    deviceTimeZone: sc.deviceTimeZone,
+    clock,
+    here: hereIn(sc.here),
+  });
 
 describe("the board's rows say the engine's words", () => {
-  for (const sc of typed) {
+  for (const sc of all) {
     for (const clock of ["h12", "h24"] as const) {
       it(`${sc.id} [${clock}]`, () => {
         const now = parseInstant(sc.now);
         const a = answerFor(sc, clock);
-        const inPort = rowsFor(sc.board, now, sc.plan, clock, a).filter((r) => r.kind !== "departed");
+        const inPort = rowsFor(sc.board, now, sc.plan, clock, a, hereIn(sc.here)).filter((r) => r.kind !== "departed");
         expect(inPort.map((r) => ({ sailingId: r.sailingId, status: r.label }))).toEqual(
           a.rows.map(({ sailingId, status }) => ({ sailingId, status })),
         );
+        // Heard as the engine says them (`leave by 5:00 PM`, `leave now, might make it`).
+        expect(inPort.map((r) => r.spoken.label)).toEqual(a.rows.map((r) => r.spoken));
+        // A row opens the reminder sheet when it's catchable, or when location says it might
+        // (or can't) still be made: the rider may know better, so it can still be armed.
+        expect(inPort.map((r) => r.canRemind)).toEqual(
+          a.rows.map((x) => inPort.find((r) => r.sailingId === x.sailingId)?.kind === "catchable" || x.reach !== null),
+        );
+        // The hand-written expectations, where the scenario pins them (every `here-*` one does).
         if (sc.expect.rows)
           expect(inPort.map((r) => r.label)).toEqual(sc.expect.rows[clock].map((r: Json) => r.status));
+        // A row's leave-by is the answer's: the answer's own row and its next option.
+        const byId = new Map(inPort.map((r) => [r.sailingId, r]));
+        if (a.primary && (a.state === "leave" || a.state === "leaveNow")) {
+          expect(byId.get(a.primary.sailingId)?.leaveBy).toBe(a.primary.leaveBy);
+          expect(byId.get(a.primary.sailingId)?.isAnswer).toBe(true);
+        }
+        if (a.next && byId.has(a.next.sailingId)) expect(byId.get(a.next.sailingId)?.leaveBy).toBe(a.next.leaveBy);
       });
     }
   }
+
+  it("without location, the words are rowStatus's on the typed plan (the whenboat.com clock's path)", () => {
+    for (const sc of typed) {
+      const now = parseInstant(sc.now);
+      for (const r of rowsFor(sc.board, now, sc.plan, "h12", null).filter((x) => x.kind !== "departed")) {
+        const s = sc.board.sailings.find((x: Json) => x.id === r.sailingId);
+        expect(r.label, `${sc.id} ${r.sailingId}`).toBe(
+          rowStatus(evaluate(s, now, sc.plan), now, sc.board, "h12").status,
+        );
+      }
+    }
+  });
+
+  it("with location, a reach row keeps its catchable neighbours on the from-here basis", () => {
+    const sc = all.find((x) => x.id === "here-tight")!;
+    const now = parseInstant(sc.now);
+    const a = answerFor(sc, "h12");
+    const rows = rowsFor(sc.board, now, sc.plan, "h12", a, hereIn(sc.here)).filter((r) => r.kind !== "departed");
+    // Basis 21 + 5: the 5:20 is missed (might make it), the 6:05 is the answer at 5:39.
+    expect(rows.slice(0, 2).map((r) => [r.dep, r.label, r.kind])).toEqual([
+      ["5:20", "leave now · might make it", "missed"],
+      ["6:05", "leave 5:39", "catchable"],
+    ]);
+    // Both open the sheet; a screen reader hears the departure's day period and the engine's spoken words.
+    expect(rows.slice(0, 2).map((r) => [r.canRemind, r.spoken])).toEqual([
+      [true, { dep: "5:20 PM", label: "leave now, might make it" }],
+      [true, { dep: "6:05 PM", label: "leave by 5:39 PM" }],
+    ]);
+  });
+
+  it("without a reach class, a missed row doesn't open the sheet (`past leave time`)", () => {
+    for (const sc of all)
+      for (const r of rowsFor(sc.board, parseInstant(sc.now), sc.plan, "h12", answerFor(sc, "h12"), hereIn(sc.here)))
+        if (r.kind === "missed" && r.label === "past leave time")
+          expect(r.canRemind, `${sc.id} ${r.sailingId}`).toBe(false);
+  });
+});
+
+describe("the board's footnote is the engine's segments", () => {
+  const OP = "San Francisco Bay Ferry";
+  for (const sc of all) {
+    for (const clock of ["h12", "h24"] as const) {
+      it(`${sc.id} [${clock}]`, () => {
+        const a = answerFor(sc, clock);
+        const pinned: Json[] = sc.expect.footnoteSegments[clock];
+        const at = pinned.findIndex((f) => f.kind === "operator");
+        const { lead, leadSpoken, after } = footnoteParts(a.footnote, OP);
+        // Before the operator: the engine's plan and `here` texts, then the web's `… timetable`.
+        expect(lead).toBe([...pinned.slice(0, at).map((f) => f.text), `${OP} timetable`].join(" · "));
+        // Heard: the pinned spoken forms (`12 to 30 minutes' walk from here, plus …`), joined with ". ".
+        const heard: Json[] = sc.expect.footnoteSpoken?.[clock] ?? pinned.map((f) => f.spoken);
+        expect(heard.length).toBe(pinned.length);
+        expect(leadSpoken).toBe([...heard.slice(0, at), `${OP} timetable`].join(". "));
+        // After it: the attribution (with its link) and demo markers, as pinned, with their spoken forms.
+        expect(after).toEqual(
+          pinned.slice(at + 1).map((f, i) => ({ text: f.text, spoken: heard[at + 1 + i], url: f.url })),
+        );
+        // Without location, the line is exactly today's.
+        if (sc.here === null) {
+          expect(after).toEqual([]);
+          expect(lead).toBe(
+            assumptions({
+              mode: sc.plan.mode ?? null,
+              plan: sc.plan,
+              operator: OP,
+              parkingMinutes: sc.plan.parkingMinutes,
+            }),
+          );
+        }
+      });
+    }
+  }
+  it("names no operator before a manifest names one", () => {
+    const sc = typed[0]!;
+    expect(footnoteParts(answerFor(sc, "h12").footnote, null).lead).toBe(footnotePlan(sc.plan).text);
+  });
 });
 
 describe("the board's footnote plan is the engine's", () => {

@@ -43,6 +43,10 @@ assets: ## Re-render icons, marks and copy the horn into every platform (from we
 bundle-timetable: ## Rebuild the timetable snapshot every app bundles, from the LIVE operator feed (network)
 	cd service && npm run bundle
 
+.PHONY: travel-table
+travel-table: ## Build the travel-time table from the owner's LOCAL GraphHopper into service/.data/travel (by hand, never CI): make travel-table ARGS='--terminal oakland'
+	cd service && npm run --silent travel -- build $(ARGS)
+
 .PHONY: advisory
 advisory: ## Post/edit/end/list a WhenBoat advisory banner: make advisory ARGS='list' (local unless ARGS has --env; docs/operations.md)
 	cd service && npm run --silent advisory -- $(ARGS)

@@ -59,6 +59,14 @@
           <span class="unit">min</span>
         </span>
       </div>
+      <!-- Only when an estimate from where you are set these minutes: the
+           engine's band label, the OpenStreetMap attribution, demo markers.
+           Screen readers hear the engine's spoken forms (the -heard span);
+           -shown is what it shows, aria-hidden but for the link. -->
+      <p class="help here-caption" id="r-here-caption" hidden>
+        <span class="vh" id="r-here-caption-heard"></span>
+        <span id="r-here-caption-shown"></span>
+      </p>
       <div class="field">
         <label for="r-margin">Boarding margin</label>
         <span>

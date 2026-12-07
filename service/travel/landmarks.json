@@ -1,0 +1,77 @@
+{
+  "$comment": "Owner-written landmarks (docs/domain/travel-time.md 'Validation'), two-sided, all UNVERIFIED until real data. CI looks each up on the committed table at accuracy 10 m and age 0 (tools/lib/travel-validate.ts checkLandmarks). point is [lat, lon] in integer microdegrees from OSM, a GTFS stop or your survey, never commercial imagery; null means not placed yet (listed as pending). expect: {off: reason|'any'}, {band: true}, {pathMetres: [min, max]} (walk: lo and hi of the band, in metres, inside the range), {hiMetresAtMost: n} (walk), {reachMinutes: [min, max]}. ownerToSet (optional) says why expect is still a placeholder the owner has to set: such a landmark is evaluated and listed as unset, neither passing nor failing, until you set expect and remove ownerToSet.",
+  "landmarks": [
+    {
+      "id": "bohol-to-jack-london-by-tube",
+      "terminal": "jack-london-water-shuttle",
+      "mode": "walk",
+      "point": [37791950, -122278450],
+      "source": "gtfs",
+      "ref": "stop 7216 (Alameda Bohol Circle Immigrant Park Dock)",
+      "expect": { "pathMetres": [2500, 3500] },
+      "why": "The walk goes through the Posey Tube, never the 650 m straight line across the estuary.",
+      "ownerToSet": "The 2,500–3,500 m range is the spec's placeholder. The local foot route is 3,735 m through the tube and the table gives 3,400–4,050 m (2026-12-06 full run), so the range can't hold as written; owner to set it."
+    },
+    {
+      "id": "treasure-island-to-sf",
+      "terminal": "sf-ferry-building",
+      "mode": "walk",
+      "point": [37823046, -122371824],
+      "source": "osm",
+      "ref": "nearest OSM way to the middle of Treasure Island (local /nearest, 2026-12-06)",
+      "expect": { "off": "noRoute" },
+      "why": "No walking route over the Bay Bridge's west span: the island is unreachable on foot within the limit."
+    },
+    {
+      "id": "mare-island-to-vallejo-by-causeway",
+      "terminal": "vallejo",
+      "mode": "drive",
+      "point": [38101270, -122269490],
+      "source": "gtfs",
+      "ref": "stop 7213 (Mare Island Ferry Terminal)",
+      "expect": { "reachMinutes": [3, 10] },
+      "why": "By the causeway, never the 0.7 km straight line across the strait.",
+      "ownerToSet": "The 3–10 min range is the spec's placeholder. The causeway drive is 5.6 min free flow (car_lo), and the spec's reach rule gives floor(0.7 × 5.6) − 1 = 2 min (2026-12-06 full run), so the range can't hold with the spec's own constants; owner to set it."
+    },
+    {
+      "id": "bay-farm-bridge-to-harbor-bay",
+      "terminal": "harbor-bay",
+      "mode": "walk",
+      "point": null,
+      "source": "osm",
+      "ref": "owner to place on main-island Alameda near the Bay Farm Island Bridge",
+      "expect": { "hiMetresAtMost": 2500 },
+      "why": "Over the bridge, not the Doolittle detour. Draft note: from the bridge's north end (OSM 'Bay Farm Island Bridge Pedestrian Sidewalk', 37.750664,-122.236408) the local foot route to GTFS stop 7206 is 3,214 m, so 2,500 m cannot hold there; owner to pick the point and the bound."
+    },
+    {
+      "id": "oyster-point-bay-trail",
+      "terminal": "south-san-francisco",
+      "mode": "walk",
+      "point": null,
+      "source": "survey",
+      "ref": "owner to place on the Bay Trail at Oyster Point and set the range to the trail distance ±300 m",
+      "expect": { "band": true },
+      "why": "A long waterfront path with few junctions must still give a band (edge sampling)."
+    },
+    {
+      "id": "port-of-oakland-fenced",
+      "terminal": "oakland",
+      "mode": "walk",
+      "point": null,
+      "source": "osm",
+      "ref": "owner to place inside the fenced Port of Oakland terminal land",
+      "expect": { "off": "any" },
+      "why": "Private, fenced land has no walking estimate."
+    },
+    {
+      "id": "same-side-docks",
+      "terminal": "jack-london-water-shuttle",
+      "mode": "walk",
+      "point": null,
+      "source": "survey",
+      "ref": "owner to add one entry per dock and terminal: a point 150 m inland on its own shore",
+      "expect": { "hiMetresAtMost": 500 },
+      "why": "Catches a gate snapped to the far shore (a mirrored table)."
+    }
+  ]
+}

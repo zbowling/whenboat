@@ -83,6 +83,26 @@ production also need the owner's Cloudflare login.
   operator alerts reach riders only after 511 is authorized (or a Swiftly
   agreement and key exist). Until then the only advisories are the ones you
   write with `npm run advisory` ([../domain/advisories.md](../domain/advisories.md)).
+- [ ] **Travel-time table: take it out of beta.** It shipped on 2026-12-06
+  with `npm run travel -- ship --owner-pending`: every automated check
+  passed, and your own checks are still open (the sidecar's `ownerPending`
+  lists them). To finish it:
+  - time at least 30 walks and 10 drives (half of the drives at peak),
+    covering every terminal, into `service/travel/ground-truth.json`;
+  - place the four unplaced landmarks, and set the two placeholder ranges
+    marked `ownerToSet`, in `service/travel/landmarks.json`;
+  - set the access minutes (drop-off, park and walk, approach and crossing
+    delays; all placeholders), and confirm the choices beyond the spec
+    listed in [../data-pipeline.md](../data-pipeline.md) "Travel-time
+    table" (among them San Francisco's gate walks);
+  - then run `npm run travel -- validate` and `npm run travel -- ship`
+    without the flag.
+
+  Also confirm the ODbL reading
+  ([../domain/travel-time.md](../domain/travel-time.md) "License and
+  attribution"), and publish the build script, GraphHopper configuration
+  and custom models with the method (ODbL §4.6; `/licenses#travel` has an
+  `[OWNER: …]` note for this).
 - [ ] **Horn sound.** Confirm the Pixabay Content License on the item's page
   (ID 103003) at publication.
 - [ ] **Logo.** Confirm ownership of, or the license for, the mark.
@@ -185,6 +205,14 @@ production also need the owner's Cloudflare login.
   ran only in workerd and against a memory store.
 
 ## Store listings (needs your approval to submit)
+
+- [ ] **Seller name, tax form:** owner-private, kept outside git (`.private/`).
+- [x] **TestFlight (2026-12-06).** Internal group "Team" (the owner) and an
+  external group "Public beta" in both apps. Build 1 of WhenBoat iOS and
+  macOS and Woodstock iOS is in Beta App Review. Public links, which work
+  once a build is approved: WhenBoat
+  https://testflight.apple.com/join/ZcWqUUXm, Woodstock
+  https://testflight.apple.com/join/QN61Fvu9.
 
 - [ ] **App Store Connect listing:** description, keywords and category
   from [store-worksheet.md](store-worksheet.md); privacy policy URL

@@ -8,14 +8,36 @@
 > They also approved downloading the operator GTFS ZIP for stop coordinates.
 > Tuning numbers stay UNVERIFIED until real data replaces them.
 >
-> **DRAFT, revision 2: not built.** Nothing in `service/fixtures/`, the
-> engines, the apps or the other docs has been changed for this. It
-> proposes changes to [leave-time.md](leave-time.md) ("Access estimates" and
-> notes rule 2), new golden fixtures, a new bundled data file and new
-> permissions. Once the owner approves: edit `service/fixtures/build.mjs`
-> first, run `make fixtures`, then make Swift, Kotlin and TypeScript pass
-> (AGENTS.md invariant 1). Every number marked UNVERIFIED is a placeholder
-> until real data or an owner decision replaces it.
+> **Built: fixtures, engines, the precompute, the table (shipped as a
+> beta on 2026-12-06), and the location UI in the apps and on the web
+> board, which read the beta table.** Revision 2, built in this order
+> (build order steps 2–6, then step 7 below):
+> - the `travel` fixtures (synthetic table, decode, lookups, labels, hold),
+>   the `here` answer scenarios and the `reminders` additions, which the
+>   TypeScript, Kotlin and Swift engines pass;
+> - the region config (`access`, `bridges` in `service/src/regions/sfbay.ts`)
+>   and the precompute, `npm run travel` (details and the full run in
+>   [data-pipeline.md](../data-pipeline.md) "Travel-time table");
+> - the table, version `tt-261205-b30d9b2a`, shipped with
+>   `npm run travel -- ship --owner-pending` to
+>   `apple/WhenBoat/Resources/Travel/`, `android/app/src/main/assets/travel/`
+>   and `web/public/data/` (whenboat.com `/data/` through `SHARED`), with
+>   `/licenses#travel` and `THIRD_PARTY_NOTICES.md`.
+>
+> It is a **beta**: every automated check passed (format, size, checksums,
+> ferry, snaps, gate walks, graph consistency at all 11 terminals and both
+> modes), but the owner's ground truth (30 walks, 10 drives) and six
+> landmarks (four unplaced, two placeholder ranges) are still open. The
+> sidecar's `ownerPending` names them, and CI accepts exactly that.
+> Step 7 is built on that beta table: the Apple and Android providers and
+> the `From where you are` Settings section in WhenBoat and Woodstock on
+> iPhone, iPad and Android phones, and the web board's section
+> (whenboat.app, owner decision 2026-12-06). Details and acceptance runs:
+> [apple.md](../platforms/apple.md#from-where-you-are-location-iphone-and-ipad),
+> [android.md](../platforms/android.md#from-where-you-are-location),
+> [web.md](../platforms/web.md#from-where-you-are-location) and
+> [testing.md](../testing.md). Every number marked UNVERIFIED is a
+> placeholder until real data or an owner decision replaces it.
 
 Revision 2 answers two reviews (invariants and accuracy). Every blocker and
 major point is fixed below. Where a fix was changed or narrowed, a
@@ -48,7 +70,7 @@ major point is fixed below. Where a fix was changed or narrowed, a
 - ODbL: the offer now reaches riders through `/licenses#travel`, and both
   websites serve a plain copy. The Mac app carries the file and says so.
 - Spoken strings are added, and every scenario has exact strings.
-- The real local GraphHopper build already on this Mac is recorded.
+- The real local GraphHopper build, on a local macOS arm64 machine, is recorded.
 
 ## Goal
 
@@ -133,7 +155,7 @@ lower and upper bounds, bundled as its own ODbL-licensed file.**
 
 - **Road and path network:** OpenStreetMap, from Geofabrik's Northern
   California extract.
-  - **Already on this Mac** in `service/.data/routing/osm/` (git-ignored):
+  - **Already on a local macOS arm64 machine** in `service/.data/routing/osm/` (git-ignored):
     - `norcal-latest.osm.pbf`, 658,210,209 bytes;
     - PBF data date **2026-12-05T21:22:02Z** (GraphHopper's
       `datareader.data.date`);
@@ -213,8 +235,27 @@ All coordinates above are placeholders.
   couldn't be relicensed under ODbL.
 - If any point comes from GTFS, add the operator's credit to the table's
   attribution and sidecar ("Terminal locations: San Francisco Bay Ferry";
-  ODC-By per the Mobility Database, UNVERIFIED).
+  ODC-By per the Mobility Database, UNVERIFIED). **Built:** the table's
+  `attribution` stays one string, because every reader decodes it as one:
+  the credits joined with "; " (`© OpenStreetMap contributors; Terminal
+  locations: San Francisco Bay Ferry`). The sidecar lists the same credits
+  as an array, and CI checks that the two agree.
 - Walking routes to each **gate**, so no separate gate walk is added.
+  **Built 2026-12-06 (owner to confirm):** where routing can't end at the
+  boat, the gap is added to the upper bound only. San Francisco's platform
+  stops (72011, 72013, 72012) sit on gangways OSM tags private, which the
+  `foot` profile never uses, so the walk routes to the feed's gate
+  entrances (`gatee`, `gatef`, `gateg`, `location_type` 2), and each gate's
+  `board` names its platform. For every gate, the precompute measures the
+  walk from where its `foot` tree starts to where riders board (the
+  platform, or the stop itself): the larger of the straight line and the
+  `foot_lo` route over the gangway plus both snap offsets, rounded up. That
+  walk is added to the gate's `hi`, never to `lo` or the reach:
+  `hi = ceil((max d_foot + board + 180 m) / 50)`. Built values: San
+  Francisco 65, 69 and 69 m; Bohol Circle 131 m (its `foot` snap is 22 m
+  from the stop, but the dock path runs about 130 m); Jack London 26 m;
+  Mare Island 3 m; the rest 1–2 m. The sidecar lists each as `checks.gateWalks`, and
+  validation checks `hi` against the route plus this walk.
 - Driving routes to one point. The drop-off and park-and-walk buffers
   cover the difference between a drop-off and parking.
 - Placeholders (minutes, all UNVERIFIED, owner to set):
@@ -361,7 +402,7 @@ meaning, so the first draft's ignore rule still holds for water.
 |---|---|
 | `apple/WhenBoat/Resources/Travel/` (`.deflate` + `.json`) | WhenBoat on iPhone and iPad. The WhenBoat target builds for iOS **and macOS** (`apple/project.yml`), so the **Mac app carries the file too**. It never reads it, and the notices and inventory say so. Excluding it from the macOS slice is optional later (UNVERIFIED that XcodeGen can filter resources by destination). The Woodstock target (iOS only) bundles the same folder, as it does `Timetable/`. Never the watch or the widget extensions. |
 | `android/app/src/main/assets/travel/` | Both flavors (WhenBoat and Woodstock) |
-| `web/public/data/` (`.deflate`, `.json` and `sfbay-travel-table.json`) | Served by whenboat.app. Copied to **whenboat.com `/data/`** by three new entries in `SHARED` (`web/astro.site.config.mjs`); without them nothing is copied. These are the plain, unrestricted public copies (ODbL §4.6, §4.7b). The board doesn't read them in v1. |
+| `web/public/data/` (`.deflate`, `.json` and `sfbay-travel-table.json`) | Served by whenboat.app. Copied to **whenboat.com `/data/`** by three new entries in `SHARED` (`web/astro.site.config.mjs`); without them nothing is copied. These are the plain, unrestricted public copies (ODbL §4.6, §4.7b). **Owner decision 2026-12-06:** the board reads its own `/data/sfbay-travel.deflate` (same origin, the same bytes for everyone), and only while `Estimate from my location` is on; the home page never does. |
 
 Every `.deflate` copy is byte-identical, and `sfbay-travel-table.json`
 equals its inflated content. Apps load the table lazily, only when the
@@ -413,7 +454,7 @@ switch is on, and keep it in memory.
 
 ## Precompute pipeline
 
-Run **by hand** on the owner's Mac, never in CI or a Worker. Its output is
+Run **by hand** on a local macOS arm64 machine, never in CI or a Worker. Its output is
 committed, like the bundled timetable. That extends the "no derived data in
 git" exception, which is an owner decision.
 
@@ -443,6 +484,24 @@ git" exception, which is an owner decision.
   `npm run travel -- validate`, plus `make travel-table`.
 - Jar, extract and graph cache stay under `service/.data/routing/`
   (git-ignored, never committed).
+- **Built 2026-12-06:** GraphHopper 11.1 refuses a custom model file named
+  like a built-in. So the realistic profiles are the built-in `foot.json`
+  and `car.json` plus the committed `no_private_foot.json` and
+  `no_private_car.json` (the private rules above) and `no_ferry.json`. Other
+  build notes and the full run are in
+  [data-pipeline.md](../data-pipeline.md) "Travel-time table".
+- **Built 2026-12-06, after the first full run** (owner to confirm; each is
+  listed in data-pipeline.md). Graph consistency missed the targets at 10
+  of 11 terminals with steps 7–10 as written. Four additions bring every
+  terminal and mode to 100%:
+  - a `/nearest` hit counts as presence only where some profile can snap,
+    so ferry lines no longer turn open water into 254;
+  - each cell's values also cover samples within 40 m of it (the snap limit);
+  - cells with tree samples also get a `/route` lattice (25 m walk, 125 m
+    drive, UNVERIFIED), which sees curving streets and edges outside the
+    tree;
+  - a point that snaps onto network it can't route from (a cut-off
+    component) makes its cell 254.
 
 Config sketch. The option syntax for `block_private` and `turn_costs` in
 11.1 is UNVERIFIED; the rest matches the local config that already runs.
@@ -655,6 +714,28 @@ truth and the landmarks test the graph against the world.
   size budget.
 - The notices test, the landmark checks, and the sidecar's ferry and snap
   flags.
+- **Built 2026-12-06 (owner to confirm): a beta ship mode.** The owner
+  wanted a v1 beta with location before the ground truth exists.
+  `npm run travel -- ship --owner-pending` ships a build whose validation
+  fails **only** because the owner's own checks are open: ground truth
+  incomplete, landmarks unplaced (`point: null`), or landmarks whose range
+  is still a placeholder (`ownerToSet` in `landmarks.json`; evaluated and
+  listed as `unset`, neither passing nor failing). Every automated check
+  must pass: the format, size, checksums, ferry and snap checks, a gate
+  walk for every gate, and graph consistency at every terminal and mode. No
+  timed trip may fail without the owner's exception, and no placed
+  landmark with a set range may fail. `ship` re-runs the landmark and
+  ground-truth lookups against the committed files, then records what is
+  open as `ownerPending` in the sidecar and in the committed provenance
+  (`service/travel/sfbay-travel.json`). The validation result itself stays
+  `passed: false`.
+- CI accepts that record and nothing else. `checkTravelDir` fails a build
+  whose validation failed without the record; whose record no longer
+  matches what is open; whose record stands next to a passed validation;
+  or that fails anything automated. On the committed copies, CI re-runs
+  the landmarks and timed trips. Any failure fails, and anything still
+  open must be one the record names. The owner can close items without
+  re-shipping. Re-running `validate` drops the record.
 
 ## Lookup: fix → band
 
@@ -906,7 +987,11 @@ basis = near AND held ≠ null ? held.basisMinutes : T          (held.basisMinut
 
 Here `held` means a hold whose key matches the current terminal, mode and
 `T`. A hold with any other key counts as none, both here and in the table
-above.
+above. So does any hold while `here` is off for `denied`, `approximate` or
+`notEstimated`, the switch-off case in [Off and fallbacks](#off-and-fallbacks):
+it stays in memory and applies again once location is back (pinned by
+`here-denied-ignores-hold`, `here-approximate-ignores-hold` and
+`sheet-denied-ignores-hold`).
 
 - The hold lives **in process memory across hide and show**. A quick
   reopen can't reset it, so GPS jitter (21 → 15 → 21 min) never moves a
@@ -1061,7 +1146,7 @@ remindTarget(board, plan, here, armed, now) = the first sailing s (in order) wit
 
 | Situation | Basis | Reach | Footnote "here" segment |
 |---|---|---|---|
-| Switch off; mode bike, transit or other; `denied`; `approximate` | `T` | none | none (as today) |
+| Switch off; mode bike, transit or other; `denied`; `approximate` | `T` (a hold in memory counts as none) | none | none (as today) |
 | Switch on, first fix still coming (`pending`, at most 15 s) | `T`, or the hold | none | none |
 | Attempt done, not usable, nothing held | `T` | none | `no estimate from here` (only when `near`) |
 | Usable band | the hold, when `near` | from `band.reach`, `cannot` only if confident | plan label, or the bare label when `T` wins and a reach class shows |
@@ -1125,13 +1210,10 @@ scenario `expect.text`, `expect.spoken`, `footnoteSegments` and
   - other states: headline, detail and next, with day periods and
     ` · ` → `, `; then the notes, which now carry rule 2 in `noMoreToday`.
   - parts are joined with `. ` and end with `.`.
-- Apple's `Engine.spokenSummary` today:
-  - hardcodes `Leave by` (`WhenBoatKit/Engine.swift`), so VoiceOver would
-    say "Leave by" while the screen says "Leave here by";
-  - uses the display headline at an hour or more.
-
-  It moves to the pinned function and takes the place word from the
-  engine's detail.
+- Apple's old `Engine.spokenSummary` hardcoded `Leave by` and used the
+  display headline at an hour or more. **Built (Swift):** it is gone;
+  WhenBoatKit's `Answer.spoken` is the pinned function, with the place word
+  (`here`, `work`) from the engine's own test.
 - The typed footnote and the row status words are composed per platform
   today. They **move into the engine first**, unchanged, with their spoken
   forms, as plan-ahead also proposes. The operator segment stays as each
@@ -1200,7 +1282,8 @@ scenario `expect.text`, `expect.spoken`, `footnoteSegments` and
 - **Woodstock.**
   - Same rules, strings and table; the table includes both docks.
   - `T` is the dock time (`accessMinutesByTerminal`, Android
-    `minutesToTerminal`), with `ownMinutes` true.
+    `minutesToTerminal`), with `ownMinutes` true, also before the rider
+    sets one (the default 10 on a fresh install).
   - Example (synthetic board):
     - Tue 17:00, Towards Oakland, dock 8 + 2 min, band 10–18;
     - `T` < lo, so the basis is 18;
@@ -1275,15 +1358,33 @@ Fixes are one-shot only, never continuous updates:
 - A pending fix is cancelled on hide.
 - Never from background refresh, WorkManager, App Intents, widgets,
   reminders or reconcile.
+- **Web board (owner decision 2026-12-06):** the same triggers, with no
+  pull to refresh. The page becoming visible is the show (its first render,
+  `visibilitychange` to visible, a `pageshow` from the back/forward cache).
+  A hidden page never starts a fix, and a result that arrives after a hide,
+  the switch going off or Reset is dropped (a generation counter: browsers
+  can't cancel `getCurrentPosition`). Never from another tab's `storage`
+  event (its switch, mode or parking) or a notification click: those
+  renders adopt the route without a fix, and the next show, tap or route
+  change made in this tab asks (a click that brings a hidden page forward
+  is a show). A sync, a poll or the alert timer never asks on its own; a
+  render they cause asks only if it puts a new from-terminal, mode or
+  parking on screen (as a commute window turning does), like the apps'
+  route trigger. Every automatic fix reads the grant again just before it
+  asks (a grant can lapse unseen while the page is hidden or frozen), and
+  the re-fix comes at least 15 s (the timeout) after the last fix arrived,
+  as on Apple, so a browser that dates its fixes in the past can't make
+  re-fixes run back to back. The web's typed-only surfaces: the alert's
+  notification, the tab title, share links and the whenboat.com clock.
 - Debug builds can count off-reasons in a debug overlay, for acceptance
   runs on simulators and real devices. Counts only, never fixes; never in
   release builds, never sent.
 
 | Platform | v1 | How |
 |---|---|---|
-| iPhone, iPad (WhenBoat, Woodstock) | yes | **Permission:** When In Use only. `NSLocationWhenInUseUsageDescription` in each target (draft: "WhenBoat uses your location on this device to estimate how long it takes you to get to the terminal. WhenBoat never sends or saves your location." Woodstock says "Woodstock" and "dock"). **Request:** `CLLocationManager.requestLocation()`, under `#if os(iOS)` in the app targets only, behind a protocol injected like `WBClock`. **Accuracy:** walk asks `kCLLocationAccuracyNearestTenMeters`, because waterfront Wi-Fi is sparse and a cell fix would be `rough` exactly where barriers matter; drive asks `kCLLocationAccuracyHundredMeters`; a `rough` result gets one retry at `kCLLocationAccuracyBest` (UNVERIFIED how often it's needed). WhenBoatKit gets plain numbers and never imports CoreLocation. No `NSLocationDefaultAccuracyReduced`, and no temporary full accuracy in v1. **Grant states:** "Allow Once" works for that visit, and when the grant lapses the toggle turns itself off (never re-prompt). Denied: the toggle stays on and shows the status row. After a restore on a new device the toggle comes back but the permission doesn't, so the status row shows. |
+| iPhone, iPad (WhenBoat, Woodstock) | yes | **Permission:** When In Use only. `NSLocationWhenInUseUsageDescription` in each target (draft: "WhenBoat uses your location on this device to estimate how long it takes you to get to the terminal. WhenBoat never sends or saves your location." Woodstock says "Woodstock" and "dock"). **Request:** `CLLocationManager.requestLocation()`, under `#if os(iOS)` in the app targets only, behind a protocol injected like `WBClock`. **Accuracy:** walk asks `kCLLocationAccuracyNearestTenMeters`, because waterfront Wi-Fi is sparse and a cell fix would be `rough` exactly where barriers matter; drive asks `kCLLocationAccuracyHundredMeters`; a `rough` result gets one retry at `kCLLocationAccuracyBest` (UNVERIFIED how often it's needed). WhenBoatKit gets plain numbers and never imports CoreLocation. No `NSLocationDefaultAccuracyReduced`, and no temporary full accuracy in v1. **Grant states:** "Allow Once" works for that visit, and when the grant lapses the toggle turns itself off (never re-prompt). Denied: the toggle stays on and shows the status row. After a restore on a new device the toggle comes back but the permission doesn't, so the status row shows. **Known limitation (built, v1):** an Allow Once grant that lapses while the app isn't running isn't noticed after the relaunch (iOS then reports "not determined" to a process that never saw the grant), so the toggle stays on with `Location is off for WhenBoat` (or Woodstock) instead of turning itself off; it never prompts. |
 | Android phones (both flavors) | yes | **Permission:** manifest `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION`, requested together from the toggle. Never `ACCESS_BACKGROUND_LOCATION`, and no location foreground service. `uses-feature` `android.hardware.location.gps` and `.network` with `required="false"`. **Request:** `LocationManagerCompat.getCurrentLocation` (androidx.core 1.18, already shipped), with no Play services. Provider: walk takes `fused` if present, else `gps`, else `network`; drive takes `fused`, else `network`, else `gps`. Whether fused quality can be set without Play services is UNVERIFIED. When location is off, send the rider to settings. "Only this time" works like Allow Once. **Play:** the precise-location declaration, per the "Minimum Scope" policy, opens in December 2026 and is mandatory from 2027-01-27. This was read through a fetch summary, so the wording, and whether it applies at targetSdk 36, are UNVERIFIED. The location button comes with targetSdk 37. |
-| Web board | no (engine and fixtures yes) | Later: `Permissions-Policy: geolocation=(self)` on whenboat.app only, `getCurrentPosition` from a tap with `{ enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }`. whenboat.com keeps `geolocation=()`. |
+| Web board (whenboat.app) | **yes (owner decision 2026-12-06)** | **Permission:** the browser's geolocation permission, on whenboat.app only (`Permissions-Policy: geolocation=(self)`); whenboat.com keeps `geolocation=()` and never asks. Secure contexts only: without `isSecureContext` and `navigator.geolocation` the section isn't shown. **Request:** `getCurrentPosition({ enableHighAccuracy: true, timeout: 15000, maximumAge: 0 })`, behind a provider interface with an injected clock (`web/src/lib/client/location.ts`). Only the switch's tap (and, in Settings, `Use my location`) may raise the browser's prompt: the call is made synchronously inside that tap. Every other fix (on show, at the re-fix time, a new route) is taken only while the Permissions API says `granted`, never on `prompt` or unknown. **Table:** the board's own `/data/sfbay-travel.deflate`, fetched only while the switch is on, kept in page memory and the browser's HTTP cache (a day). **Grant states:** browsers have no precise/approximate grant, so a coarse fix (iOS Precise Location off, desktop IP or Wi-Fi location) is `rough`: no `Precise Location is off` row, and `no estimate from here` near departure. Denied (also a policy block): the switch stays on with `Location is off for WhenBoat` and a web line instead of `Open Settings` (a page can't open site settings). `prompt` after a reload (Safari reports `prompt` until the page uses the API; Chrome's "Allow this time" and Firefox's temporary grant lapse to it) doesn't turn the switch off, because `prompt` doesn't prove a lapse: no automatic fix, the main screen stays typed, and Settings shows `Not using your location yet` with `Use my location` (draft copy, owner to confirm) whenever the grant isn't `granted` (`prompt`, unknown, a dismissed prompt, a temporary grant the browser still reports as `prompt`) and there's no usable band for the route on screen. A no from the browser while it reports `granted` (the device or the browser blocking location) shows `Location is off for WhenBoat` with the help line, never `Use my location`. **Switch:** saved as it's switched, as in the apps; the rest of the dialog waits for Save. **Open (owner decision, UNVERIFIED on real devices):** if Safari really reports `prompt` on every new visit, an iPhone rider gets no estimate on a visit until they open Settings and tap `Use my location`, since the main screen never nags; options are a one-tap affordance near departure or a Settings line saying the browser asks again each visit. **Memory:** a reload or a closed tab is process death; a hidden page never starts a fix and drops a pending one's result. |
 | Mac, Apple Watch, widgets, Lock Screen, Live Activity, complications, Quick Settings tile, menu bar, App Intents, Siri, Shortcuts, Control Center | never in v1 | Typed minutes. The Mac app carries the table file but never reads it. |
 
 Store labels:
@@ -1360,10 +1461,15 @@ Store labels:
   - **Permissions:** replace `Location | none` with:
     - iPhone and iPad, When In Use;
     - Android COARSE + FINE;
+    - the web board (whenboat.app): the browser's geolocation permission
+      (owner decision 2026-12-06);
     - why, and that it's asked only from the Settings toggle;
     - "never on Mac, watch, widgets, Lock Screen, Live Activity,
-      complications, the tile, the menu bar, intents or the websites; no
+      complications, the tile, the menu bar, intents or whenboat.com; no
       background location".
+  - **Network (web board, owner decision 2026-12-06):** `GET
+    /data/sfbay-travel.deflate` from whenboat.app itself, only while the
+    switch is on: the same file for everyone, never chosen by position.
   - **Embedded:** a new row for `sfbay-travel.deflate` + `.json` (OSM,
     ODbL). It ships in WhenBoat on iPhone, iPad **and Mac** (unread on
     Mac), in Woodstock, and in both Android flavors. The websites also
@@ -1574,6 +1680,9 @@ unless noted. `held` is given when it's not simply the band's candidate.
 | `here-band-expired` | 17:10 · BROWSE · held 21 (11–21 r6 @17:05), band expired at 17:07:00.001 | `Leave in 29 min` / `Leave here by 5:39 · 6:05 ferry` / `Next option: leave 6:34` / note `Past your leave time for the 5:20 ferry`; no reach rows | `11–21 min walk from where you were at 5:05 + 5 min margin` · `{operator}` · attribution | `Leave in 29 minutes. Leave here by 5:39 PM for the 6:05 PM ferry. Next option: leave at 6:34 PM. Past your leave time for the 5:20 PM ferry.` |
 | `here-off-segment` | 16:48 · EVENING · `off(outOfArea)`, no hold | `evening-12-min` text | `Walk 15 min + 5 min margin` · `no estimate from here` · `{operator}`; spoken `Walk 15 minutes, plus 5 minutes' margin` · `No estimate from here` · `{operator}` | as `here-commute-fits` |
 | `here-pending` | 16:48 · EVENING · `pending` | `evening-12-min` text | `Walk 15 min + 5 min margin` · `{operator}` | as `here-commute-fits` |
+| `here-off-denied`, `here-off-approximate`, `here-off-not-estimated` | 16:48 · EVENING · `off(denied)`, `off(approximate)`, `off(notEstimated)`, no hold (near) | `evening-12-min` text | `Walk 15 min + 5 min margin` · `{operator}` (never `no estimate from here`: the switch-off case) | as `here-commute-fits` |
+| `here-denied-ignores-hold`, `here-approximate-ignores-hold` | 16:40 · BROWSE · `off(denied)` or `off(approximate)`, held 21 (11–21 r6 @16:40, key matches) | the typed answer: `Leave in 25 min` / `Leave by 5:05 · 5:20 ferry` / `Next option: leave 5:50` | `10 min to the terminal + 5 min margin` · `{operator}` | `Leave in 25 minutes. Leave by 5:05 PM for the 5:20 PM ferry. Next option: leave at 5:50 PM.` |
+| `here-departs-today-by-estimate` | Mon 23:25 · BROWSE · board: 20:10, then Tue's service 00:05 with a fresh estimate 23:58 (observed 23:20) · 11–21 r6 @23:25, held 21 | `Leave in 7 min` / `Leave here by 11:32 · 12:05 ferry` / `Last boat of the day` / note `Estimated 11:58 departure · leave by 11:32` (it departs today by its effective departure, so it is `near`; by its scheduled departure or service date it would be tomorrow's and typed) | `11–21 min walk from here + 5 min margin` · `{operator}` · attribution | `Leave in 7 minutes. Leave here by 11:32 PM for the 12:05 AM ferry. Last boat of the day. Estimated 11:58 PM departure, leave by 11:32 PM.` |
 | `here-beyond-horizon` | 15:04:30 · BROWSE · 11–21 r6 @15:04:30 (4:35 departs after now + 90 min → not `near`, nothing held) | `Leave in 1 hr 15 min` / `Leave by 4:20 · 4:35 ferry` / `Next option: leave 5:05` | `10 min to the terminal + 5 min margin` · `{operator}` | `Leave in 1 hour 15 minutes. Leave by 4:20 PM for the 4:35 PM ferry. Next option: leave at 5:05 PM.` · nextChange **15:05:00.000** (the 4:35 comes near; the countdown would change at 15:05:00.001) |
 | `here-tomorrow-typed` | Mon 20:30 · BROWSE · 18–30 r10 @20:30, held 30 (key matches, but not `near`) | `No more boats today` / `Next: tomorrow 7:10 AM ferry · leave by 6:55 AM` / `Last boat today was 8:10` | `10 min to the terminal + 5 min margin` · `{operator}` | `No more boats today. Next: tomorrow 7:10 AM ferry, leave by 6:55 AM. Last boat today was 8:10 PM.` |
 | `here-no-more-today-note` | 22:20 · BROWSE · B0 with 20:10 moved to 22:35 · 36–60 r21 @22:20 | `No more boats today` / `Next: tomorrow 7:10 AM ferry · leave by 6:55 AM` / `Last boat today was 10:35` (existing next line, unchanged) / note `Can't walk to the 10:35 ferry in time` (22:41 > 22:35 + 5); 10:35 row `can't walk there in time` | `10 min to the terminal + 5 min margin` · `36–60 min walk from here` · `{operator}` · attribution | `No more boats today. Next: tomorrow 7:10 AM ferry, leave by 6:55 AM. Last boat today was 10:35 PM. Can't walk to the 10:35 PM ferry in time.` · nextChange 22:22:00.001 (band expiry) |
@@ -1605,6 +1714,7 @@ unless noted. `held` is given when it's not simply the band's candidate.
 | `sheet-beyond-horizon` | 16:30 · EVENING, held 38 · the 7:00 (departs after now + 90 min) | 15, caption `[]` |
 | `sheet-other-day` | 16:30 · EVENING, held 38 · Tue 7:10 | 15, caption `[]` |
 | `sheet-no-here-armed-lower` | 16:30 · EVENING, no here, armed 12 · the 5:20 | 12 (today's re-arm default, unchanged) |
+| `sheet-denied-ignores-hold` | 16:30 · EVENING, `off(denied)`, held 38 · the 5:20 | 15, caption `[]` (the hold counts as none) |
 | `remind-target-skips-tight` | 16:58 · BROWSE, held 21 | the 6:05, not the 5:20 (typed `T` 10 would pick the 5:20) |
 
 `reconcile` and `deliver` are unchanged and have no `here` input.
@@ -1650,7 +1760,8 @@ unless noted. `held` is given when it's not simply the band's candidate.
 8. **Privacy, store, licenses and site copy**, in the same change as step
    7.
 9. **Later:**
-   - the web board UI and bike;
+   - bike (the web board UI moved into v1: owner decision 2026-12-06,
+     see the platform table);
    - reminder notices;
    - refinement of cells that straddle a barrier;
    - off-peak drive bounds;
@@ -1725,7 +1836,9 @@ unless noted. `held` is given when it's not simply the band's candidate.
       `lastChance` state later.
 11. **Surfaces.**
     - v1 on iPhone, iPad and Android phones (both apps); the web board
-      later.
+      later. **Owner decision 2026-12-06:** the web board (whenboat.app)
+      too ("the web version should ask for location permissions and do the
+      same things"); whenboat.com never.
     - Never on Mac, watch, widgets, intents, Siri, Shortcuts or Control
       Center in v1.
     - Accept the known disagreement (`Leave here by` vs a typed widget or

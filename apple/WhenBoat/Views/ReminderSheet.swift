@@ -32,7 +32,10 @@ struct ReminderSheet: View {
                             value: WBTime.full(WBTime.parse(sailing.scheduledDeparture)!, s.board.timeZone, s.style) + " · "
                                 + WBTime.absoluteDate(sailing.serviceDate))
                     }
-                    Section("Your timing") {
+                    let sheetDefault = ReminderPlanner.sheetAccessMinutes(
+                        board: s.board, sailingId: sailingId, plan: s.plan, here: s.here, armedMinutes: armed?.accessMinutes,
+                        now: model.now, style: s.style)
+                    Section {
                         // Woodstock names the dock, as its settings do: `Time to Alameda Landing`.
                         Stepper(
                             labels[s.from.id].map { "Time to \($0): \(access) min" } ?? "Travel to the terminal: \(access) min",
@@ -41,6 +44,18 @@ struct ReminderSheet: View {
                         Picker("Sound", selection: $sound) {
                             Text("Boat horn").tag(ReminderSound.horn)
                             Text("Quiet").tag(ReminderSound.quiet)
+                        }
+                    } header: {
+                        Text("Your timing")
+                    } footer: {
+                        // Why the travel minutes start where they do, while they still do:
+                        // `22–38 min walk from here · © OpenStreetMap contributors`.
+                        if !sheetDefault.caption.isEmpty, access == sheetDefault.minutes {
+                            Footnote(
+                                Footnote.Content(
+                                    text: sheetDefault.caption.compactMap(\.text).joined(separator: DotSeparatedText.separator),
+                                    spoken: sheetDefault.caption.compactMap(\.spoken).joined(separator: ". "),
+                                    links: Footnote.links(sheetDefault.caption)))
                         }
                     }
                     Section {

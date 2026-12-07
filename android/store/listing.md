@@ -23,8 +23,10 @@ morning and evening windows.
 • WhenBoat shows the right direction for the time of day. Flip it any time.
 • Tell it how you get to the terminal: walking, biking, driving or transit. It
 can estimate a walk from the path distance you enter, or you can time your
-real walk with the built-in stopwatch. You always confirm the minutes. WhenBoat
-never uses your location.
+real walk with the built-in stopwatch. You always confirm the minutes.
+• Optional: turn on "Estimate from my location" and, while WhenBoat is open, it
+estimates your walk or drive to the terminal from where you are. Your location
+stays on your phone. WhenBoat never sends or saves it.
 
 **Catch this boat**
 • Pick any sailing and get one alert when it's time to leave, with a boat-horn
@@ -52,7 +54,8 @@ out of date.
 TalkBack, dark mode and high contrast, with 12- or 24-hour time.
 
 **Private by design**
-• No account, no ads, no tracking, no analytics. No location permission.
+• No account, no ads, no tracking, no analytics. Location is optional and never
+leaves your phone.
 
 Currently covers San Francisco Bay Ferry routes. Timetable data comes from the
 operator's published schedules. WhenBoat is an independent app and is not
@@ -72,4 +75,5 @@ for service changes.
   (`whenboat.telemetryAvailable=false`, docs/platforms/android.md
   "Telemetry"); if a later version turns the opt-in counter on, declare
   optional anonymous route counts (two terminal ids, region, app version,
-  platform) and describe the setting here. No location. No account.
+  platform) and describe the setting here. No location collected: the optional
+  estimate uses it on the device, in memory only. No account.

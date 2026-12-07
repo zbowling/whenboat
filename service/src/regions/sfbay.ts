@@ -70,4 +70,236 @@ export const sfbay: RegionConfig = {
     },
   ],
   replacements: {},
+  // Travel-time table destinations (docs/domain/travel-time.md "Access points").
+  // Gates are the operator's GTFS stops (the stop itself where a terminal has
+  // no parent station; San Francisco's gate entrances below), from gtfs.zip sha256
+  // 43f105a8…, stops.txt dated 2026-10-28. Drive points are where the local
+  // GraphHopper `car` profile snaps that stop onto OpenStreetMap (Geofabrik
+  // norcal, data date 2026-12-05). No point comes from commercial imagery. Every
+  // minute is an UNVERIFIED placeholder from the spec's table until the owner
+  // sets it (owner decision 5). pier-41 and pier-48 have no entry until
+  // something serves them.
+  access: {
+    "sf-ferry-building": {
+      // Riders board at the gates' platform stops (72011, 72013, 72012), but
+      // those sit on gangways OSM tags private, so `foot` can't route to them
+      // (it snaps them 31–57 m away). The walk routes to the feed's entrance
+      // nodes for the same gates (location_type 2, public side, snap ≤ 2 m),
+      // and `board` adds the 64–69 m entrance-to-platform walk (measured with
+      // foot_lo over the gangway) to each gate's hi, never to lo or the reach.
+      walk: [
+        {
+          e6: [37794760, -122392200],
+          name: "Gate E",
+          source: "gtfs",
+          ref: "entrance gatee (parent 7201)",
+          board: { e6: [37795106, -122391612], source: "gtfs", ref: "platform stop 72011 (Gate E)" },
+        },
+        {
+          e6: [37794380, -122391860],
+          name: "Gate F",
+          source: "gtfs",
+          ref: "entrance gatef (parent 7201)",
+          board: { e6: [37794760, -122391250], source: "gtfs", ref: "platform stop 72013 (Gate F)" },
+        },
+        {
+          e6: [37794020, -122391540],
+          name: "Gate G",
+          source: "gtfs",
+          ref: "entrance gateg (parent 7201)",
+          board: { e6: [37794390, -122390930], source: "gtfs", ref: "platform stop 72012 (Gate G)" },
+        },
+      ],
+      drive: { e6: [37794535, -122392109], source: "osm", ref: "car snap of GTFS parent station 7201 (26 m)" },
+      dropOffMinutes: 2,
+      parkAndWalkMinutes: 15,
+      // UNVERIFIED: owner to time the signal-dense Embarcadero approach.
+      approachDelayMinutes: 0,
+      crossingDelayMinutes: 0,
+      checked: "2026-12-06",
+    },
+    oakland: {
+      walk: [{ e6: [37795090, -122279760], source: "gtfs", ref: "stop 7209" }],
+      drive: { e6: [37795631, -122279426], source: "osm", ref: "car snap of GTFS stop 7209 onto Water Street (67 m)" },
+      dropOffMinutes: 2,
+      parkAndWalkMinutes: 10,
+      approachDelayMinutes: 0,
+      // UNVERIFIED: owner to check how long trains on Embarcadero West block the crossings (spec's format example: 2).
+      crossingDelayMinutes: 2,
+      checked: "2026-12-06",
+    },
+    "jack-london-water-shuttle": {
+      walk: [{ e6: [37794170, -122277730], source: "gtfs", ref: "stop 7215" }],
+      drive: { e6: [37794795, -122277327], source: "osm", ref: "car snap of GTFS stop 7215 onto Water Street (78 m)" },
+      dropOffMinutes: 2,
+      parkAndWalkMinutes: 10,
+      approachDelayMinutes: 0,
+      // UNVERIFIED: the same Embarcadero West tracks as oakland; owner to check.
+      crossingDelayMinutes: 2,
+      checked: "2026-12-06",
+    },
+    vallejo: {
+      walk: [{ e6: [38100120, -122262630], source: "gtfs", ref: "stop 7212" }],
+      drive: {
+        e6: [38100252, -122262359],
+        source: "osm",
+        ref: "car snap of GTFS stop 7212 onto Mare Island Way (28 m)",
+      },
+      dropOffMinutes: 2,
+      parkAndWalkMinutes: 10,
+      approachDelayMinutes: 0,
+      crossingDelayMinutes: 0,
+      checked: "2026-12-06",
+    },
+    "harbor-bay": {
+      walk: [{ e6: [37736600, -122256920], source: "gtfs", ref: "stop 7206" }],
+      drive: { e6: [37736716, -122256758], source: "osm", ref: "car snap of GTFS stop 7206 (19 m, unnamed way)" },
+      dropOffMinutes: 1,
+      parkAndWalkMinutes: 8,
+      approachDelayMinutes: 0,
+      crossingDelayMinutes: 0,
+      checked: "2026-12-06",
+    },
+    "main-street-alameda": {
+      walk: [{ e6: [37790760, -122293980], source: "gtfs", ref: "stop 7208" }],
+      drive: { e6: [37790558, -122293983], source: "osm", ref: "car snap of GTFS stop 7208 (23 m, unnamed way)" },
+      dropOffMinutes: 1,
+      parkAndWalkMinutes: 6,
+      approachDelayMinutes: 0,
+      crossingDelayMinutes: 0,
+      checked: "2026-12-06",
+    },
+    "alameda-seaplane": {
+      walk: [{ e6: [37777170, -122298320], source: "gtfs", ref: "stop 7207" }],
+      drive: { e6: [37777165, -122298224], source: "osm", ref: "car snap of GTFS stop 7207 onto Ferry Point (9 m)" },
+      dropOffMinutes: 1,
+      parkAndWalkMinutes: 6,
+      approachDelayMinutes: 0,
+      crossingDelayMinutes: 0,
+      checked: "2026-12-06",
+    },
+    "alameda-bohol-circle": {
+      walk: [{ e6: [37791950, -122278450], source: "gtfs", ref: "stop 7216" }],
+      drive: { e6: [37791312, -122278672], source: "osm", ref: "car snap of GTFS stop 7216, Alameda side (74 m)" },
+      dropOffMinutes: 1,
+      parkAndWalkMinutes: 6,
+      approachDelayMinutes: 0,
+      crossingDelayMinutes: 0,
+      checked: "2026-12-06",
+    },
+    richmond: {
+      walk: [{ e6: [37909510, -122359250], source: "gtfs", ref: "stop 7211" }],
+      drive: {
+        e6: [37909644, -122359253],
+        source: "osm",
+        ref: "car snap of GTFS stop 7211 onto Harbour Way South (15 m)",
+      },
+      dropOffMinutes: 1,
+      parkAndWalkMinutes: 6,
+      approachDelayMinutes: 0,
+      crossingDelayMinutes: 0,
+      checked: "2026-12-06",
+    },
+    "south-san-francisco": {
+      walk: [{ e6: [37662676, -122377245], source: "gtfs", ref: "stop 7205" }],
+      drive: { e6: [37662458, -122377282], source: "osm", ref: "car snap of GTFS stop 7205 (25 m, unnamed way)" },
+      dropOffMinutes: 1,
+      parkAndWalkMinutes: 5,
+      approachDelayMinutes: 0,
+      crossingDelayMinutes: 0,
+      checked: "2026-12-06",
+    },
+    "mare-island": {
+      walk: [{ e6: [38101270, -122269490], source: "gtfs", ref: "stop 7213" }],
+      drive: { e6: [38100973, -122269549], source: "osm", ref: "car snap of GTFS stop 7213, Mare Island side (33 m)" },
+      dropOffMinutes: 1,
+      parkAndWalkMinutes: 4,
+      approachDelayMinutes: 0,
+      crossingDelayMinutes: 0,
+      checked: "2026-12-06",
+    },
+  },
+  // One box per toll bridge, read from the OSM bridge=* ways a local `car`
+  // route across it follows (both directions): along the span, the middle 70%
+  // of the over-water stretch; across it, the stretch's full width plus 30 m.
+  // `/spt` gives only tower nodes, so a tree edge over a bridge is a straight
+  // chord; any chord from one side of a box to the other stays inside the
+  // stretch's convex hull and so crosses the box. A drive path whose edge
+  // touches a box makes the cell "no estimate" in v1 (owner decision 7). The
+  // Bay Bridge west span is cut at the SF shoreline (-122.3875) so the I-80
+  // viaduct over SoMa stays out.
+  bridges: [
+    {
+      name: "San Francisco–Oakland Bay Bridge (west span)",
+      box: [
+        [37791994, -122387841],
+        [37805877, -122366159],
+      ],
+      source: "osm",
+      ref: "I-80 bridge ways, SF anchorage to Yerba Buena Island",
+    },
+    {
+      name: "San Francisco–Oakland Bay Bridge (east span)",
+      box: [
+        [37810901, -122359961],
+        [37822459, -122333590],
+      ],
+      source: "osm",
+      ref: "I-80 bridge ways, Yerba Buena Island to Oakland",
+    },
+    {
+      name: "Richmond–San Rafael Bridge",
+      box: [
+        [37932002, -122467068],
+        [37942871, -122416359],
+      ],
+      source: "osm",
+      ref: "I-580 bridge ways",
+    },
+    {
+      name: "Carquinez Bridge",
+      box: [
+        [38054168, -122229776],
+        [38063874, -122224376],
+      ],
+      source: "osm",
+      ref: "I-80 bridge ways (both spans)",
+    },
+    {
+      name: "Benicia–Martinez Bridge",
+      box: [
+        [38035382, -122129735],
+        [38050277, -122116371],
+      ],
+      source: "osm",
+      ref: "I-680 bridge ways (both spans)",
+    },
+    {
+      name: "San Mateo–Hayward Bridge",
+      box: [
+        [37572631, -122251081],
+        [37617139, -122173039],
+      ],
+      source: "osm",
+      ref: "SR 92 bridge ways",
+    },
+    {
+      name: "Dumbarton Bridge",
+      box: [
+        [37497666, -122126802],
+        [37514402, -122111024],
+      ],
+      source: "osm",
+      ref: "SR 84 bridge ways",
+    },
+    {
+      name: "Golden Gate Bridge",
+      box: [
+        [37810998, -122479990],
+        [37825465, -122476129],
+      ],
+      source: "osm",
+      ref: "US 101 bridge ways",
+    },
+  ],
 };

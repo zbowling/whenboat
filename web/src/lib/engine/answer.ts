@@ -201,7 +201,11 @@ export interface HereBasis {
   typedPrimary: Evaluated | null;
   /** The typed primary departs today and within the 90-minute horizon. Only ever false without `here`. */
   near: boolean;
-  /** The hold whose key matches this route, mode and T, else null. */
+  /**
+   * The hold whose key matches this route, mode and T, else null. Also null
+   * while `here` is off for `denied`, `approximate` or `notEstimated`: the
+   * switch-off case, basis T ("Off and fallbacks").
+   */
   held: Held | null;
   /** Minutes for today's sailings: the hold while near, else T. Never below T. */
   basis: number;
@@ -224,7 +228,9 @@ export function hereBasis(board: DepartureBoard, now: number, plan: Plan, here: 
     departsOn(typedPrimary, today, tz) &&
     typedPrimary.effectiveDeparture <= now + HERE_HORIZON_MINUTES * 60_000;
   const key = { terminal: board.from.id, mode: here.mode, T };
-  const held = here.held && sameHoldKey(here.held.key, key) ? here.held : null;
+  // Off for a reason that isn't an attempt (denied, approximate, no table for the mode): as with the switch off.
+  const notInUse = here.status === "off" && here.offReason !== null && !NO_ESTIMATE_REASONS.has(here.offReason);
+  const held = here.held && !notInUse && sameHoldKey(here.held.key, key) ? here.held : null;
   const basis = near && held ? Math.max(T, held.basisMinutes) : T;
   const band = bandUsable(here.band, here.mode, now) ? here.band : null;
   const other = bandUsable(here.other, here.mode, now) ? here.other : null;

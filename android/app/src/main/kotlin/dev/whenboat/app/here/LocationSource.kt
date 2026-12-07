@@ -1,0 +1,246 @@
+// Where the rider is, once (docs/domain/travel-time.md, "Opt-in and
+// permissions" and "Lookup: fix → band", Input). A one-shot fix from the
+// platform LocationManager, never continuous updates, never in the background,
+// never from Play services. android.location.Location never leaves this file:
+// the adapter turns it into the engine's Fix (integer microdegrees, stamped
+// through the injected clock) and drops it.
+package dev.whenboat.app.here
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationManager
+import android.location.LocationRequest
+import android.os.Build
+import android.os.CancellationSignal
+import androidx.core.content.ContextCompat
+import androidx.core.location.LocationCompat
+import androidx.core.location.LocationManagerCompat
+import androidx.core.util.Consumer
+import dev.whenboat.core.engine.Fix
+import dev.whenboat.core.engine.TravelMode
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import java.time.Duration
+import java.time.Instant
+import java.util.concurrent.Executor
+import kotlin.coroutines.resume
+import kotlin.math.floor
+
+private const val FIX_TIMEOUT_SECONDS = 15L
+
+/** How long one fix may take; a pending one is cancelled on hide. */
+val FIX_TIMEOUT: Duration = Duration.ofSeconds(FIX_TIMEOUT_SECONDS)
+
+/** One-shot fixes, behind an interface so tests and the debug demo inject their own (never the OS in demo mode). */
+fun interface LocationSource {
+    /**
+     * One fix for [mode], or null when none came within [timeout] (or the
+     * platform has none). [now] is the clock provider, read when the fix
+     * arrives. Cancelling the caller cancels the request.
+     */
+    suspend fun currentFix(
+        mode: TravelMode,
+        now: () -> Instant,
+        timeout: Duration,
+    ): Fix?
+}
+
+/** Whether WhenBoat may use location now, read from the OS each time (never stored). */
+enum class LocationAccess {
+    /** Precise location granted, and the device's location is on. */
+    Precise,
+
+    /** Only approximate location: about 3 km², always `rough`, so no estimate (`Precise Location is off`). */
+    Approximate,
+
+    /** No location permission (`Location is off for WhenBoat`). */
+    Denied,
+
+    /** The device's location is off: the same status row, opening the device's location settings. */
+    DeviceOff,
+}
+
+fun interface LocationAccessCheck {
+    fun access(): LocationAccess
+}
+
+/** `floor(deg × 1e6 + 0.5)`: degrees to the engine's integer microdegrees. */
+internal fun toE6(degrees: Double): Long = floor(degrees * MICRO_DEGREES + HALF).toLong()
+
+private const val MICRO_DEGREES = 1e6
+private const val HALF = 0.5
+
+/**
+ * The adapter (travel-time.md "Input"): a platform reading → the engine's
+ * Fix, or null for `noFix` (no accuracy, or accuracy ≤ 0). [ageMillis] is the
+ * fix's age on the monotonic clock (`elapsedMillis() − location's elapsed
+ * realtime`), passed unclamped: a negative age gives a future `observedAt`,
+ * and the engine decides. [now] is the injected clock, so under the demo's
+ * pinned clock the age is still the real one.
+ */
+@Suppress("LongParameterList") // The platform reading's fields, kept apart from Location so it never leaves the adapter.
+internal fun fixOf(
+    latitude: Double,
+    longitude: Double,
+    accuracyMeters: Float?,
+    speedMps: Float?,
+    ageMillis: Long,
+    now: Instant,
+): Fix? {
+    val accuracy = accuracyMeters?.takeIf { it > 0f && it.isFinite() } ?: return null
+    return Fix(
+        latE6 = toE6(latitude),
+        lonE6 = toE6(longitude),
+        accuracyMeters = accuracy.toDouble(),
+        speedMps = speedMps?.takeIf { it.isFinite() }?.toDouble(),
+        observedAt = now.minusMillis(ageMillis),
+        injected = false,
+    )
+}
+
+/** The fused provider's name (LocationManager.FUSED_PROVIDER from API 31; present earlier on many devices). */
+internal const val FUSED_PROVIDER = "fused"
+
+/**
+ * Walk takes `fused` if present, else `gps`, else `network` (waterfront Wi-Fi
+ * is sparse, and a cell fix would be `rough` exactly where barriers matter);
+ * drive takes `fused`, else `network`, else `gps`. [usable] says whether a
+ * provider exists and is enabled.
+ */
+internal fun chooseProvider(
+    mode: TravelMode,
+    usable: (String) -> Boolean,
+): String? {
+    val order =
+        if (mode == TravelMode.Drive) {
+            listOf(FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
+        } else {
+            listOf(FUSED_PROVIDER, LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+        }
+    return order.firstOrNull(usable)
+}
+
+/** Reads the grant and the device switch: the Settings status rows and the engine's `denied` / `approximate`. */
+class AndroidLocationAccess(
+    private val context: Context,
+) : LocationAccessCheck {
+    private fun granted(permission: String) = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+
+    override fun access(): LocationAccess {
+        val fine = granted(Manifest.permission.ACCESS_FINE_LOCATION)
+        val coarse = granted(Manifest.permission.ACCESS_COARSE_LOCATION)
+        val lm = context.getSystemService(LocationManager::class.java)
+        return when {
+            !fine && !coarse -> LocationAccess.Denied
+            lm == null || !LocationManagerCompat.isLocationEnabled(lm) -> LocationAccess.DeviceOff
+            !fine -> LocationAccess.Approximate
+            else -> LocationAccess.Precise
+        }
+    }
+}
+
+/**
+ * The platform provider: `LocationManagerCompat.getCurrentLocation`, which is
+ * `LocationManager.getCurrentLocation` on API 30+ and, on API 29 (minSdk), a
+ * single update request (or a last location under 10 s old) with its own
+ * timeout. Ours is 15 s, and cancelling the coroutine cancels the request.
+ * [elapsedMillis] is the graph's monotonic clock; [Location] never leaves.
+ */
+class AndroidLocationSource(
+    private val context: Context,
+    private val elapsedMillis: () -> Long,
+) : LocationSource {
+    /** The consumer only resumes a continuation, so it runs wherever the platform calls it. */
+    private val direct = Executor { it.run() }
+
+    // Precise access is checked just before the call; a revoke in between is caught as a SecurityException.
+    override suspend fun currentFix(
+        mode: TravelMode,
+        now: () -> Instant,
+        timeout: Duration,
+    ): Fix? {
+        val lm =
+            context.getSystemService(LocationManager::class.java)?.takeIf {
+                AndroidLocationAccess(context).access() ==
+                    LocationAccess.Precise
+            }
+        val provider =
+            lm?.let { m ->
+                chooseProvider(mode) { p ->
+                    LocationManagerCompat.hasProvider(m, p) &&
+                        runCatching { m.isProviderEnabled(p) }.getOrDefault(false)
+                }
+            }
+        return if (lm == null ||
+            provider == null
+        ) {
+            null
+        } else {
+            withTimeoutOrNull(timeout.toMillis()) { request(lm, provider, mode, timeout, now) }
+        }
+    }
+
+    /**
+     * One getCurrentLocation call; the reading is converted where it arrives
+     * and dropped. From API 31 the request names its quality: high accuracy
+     * for a walk (waterfront Wi-Fi is sparse, and a coarse fix would be
+     * `rough` exactly where barriers matter), balanced for a drive. Before
+     * that, LocationManagerCompat: the platform call on API 30, one update
+     * request (or a last location under 10 s old) on API 29.
+     */
+    @SuppressLint("MissingPermission")
+    private suspend fun request(
+        lm: LocationManager,
+        provider: String,
+        mode: TravelMode,
+        timeout: Duration,
+        now: () -> Instant,
+    ): Fix? =
+        suspendCancellableCoroutine { cont ->
+            val signal = CancellationSignal()
+            cont.invokeOnCancellation { signal.cancel() }
+            val consumer =
+                Consumer<Location?> { location ->
+                    // Converted here and dropped: only the engine's Fix leaves.
+                    val fix =
+                        location?.let {
+                            fixOf(
+                                it.latitude,
+                                it.longitude,
+                                it.accuracy.takeIf { _ -> it.hasAccuracy() },
+                                it.speed.takeIf { _ -> it.hasSpeed() },
+                                elapsedMillis() - LocationCompat.getElapsedRealtimeMillis(it),
+                                now(),
+                            )
+                        }
+                    if (cont.isActive) cont.resume(fix)
+                }
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    val quality =
+                        if (mode ==
+                            TravelMode.Drive
+                        ) {
+                            LocationRequest.QUALITY_BALANCED_POWER_ACCURACY
+                        } else {
+                            LocationRequest.QUALITY_HIGH_ACCURACY
+                        }
+                    val request =
+                        LocationRequest
+                            .Builder(0)
+                            .setQuality(quality)
+                            .setDurationMillis(timeout.toMillis())
+                            .build()
+                    lm.getCurrentLocation(provider, request, signal, direct) { consumer.accept(it) }
+                } else {
+                    LocationManagerCompat.getCurrentLocation(lm, provider, signal, direct, consumer)
+                }
+            } catch (_: SecurityException) {
+                // Revoked between the check and the call: no fix. Nothing is logged.
+                if (cont.isActive) cont.resume(null)
+            }
+        }
+}

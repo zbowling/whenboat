@@ -97,9 +97,18 @@ class AppViewModel(
     val editing = MutableStateFlow<CommuteSettings?>(null)
     val editor = SettingsEditor(g, profile, scope) { browse.value = null }
     val sheets =
-        ReminderSheetController(g, profile, settings, reminders, scope) { from, to ->
-            recordRoute(from, to, TelemetrySource.Reminder)
-        }
+        ReminderSheetController(
+            g,
+            profile,
+            settings,
+            reminders,
+            scope,
+            onArmed = { from, to -> recordRoute(from, to, TelemetrySource.Reminder) },
+            hereFor = { from, to -> here.hereFor(from, to) },
+        )
+
+    /** The in-memory location state and the grant: the main screen and the reminder sheet only. */
+    private val hereInputs = combine(g.here.state, g.here.access) { st, access -> HereInputs(st, access) }
 
     val main: StateFlow<MainUiState?> =
         combine(
@@ -107,8 +116,8 @@ class AppViewModel(
             reminders,
             browse,
             clockTick,
-            advisories.state,
-        ) { (p, snap, s), r, b, _, adv ->
+            combine(advisories.state, hereInputs) { adv, located -> adv to located },
+        ) { (p, snap, s), r, b, _, (adv, located) ->
             val inputs =
                 UiInputs(
                     snap,
@@ -121,9 +130,13 @@ class AppViewModel(
                     gate.silencedSounds(),
                     gate.backgroundRestricted(),
                     adv,
+                    located,
                 )
             mainUiState(inputs, b)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Location: the switch, the grant, fixes while visible, the sheet's default (in memory only). */
+    val here = HereController(g, profile, settings, snapshot, main, editor, scope)
 
     init {
         // Where the rider was, if Android ended the process while the app was in the background.
@@ -134,7 +147,7 @@ class AppViewModel(
         }
         scope.launch {
             combine(nav.stack, sheets.state, editing) { stack, sheet, draft ->
-                SavedUi(stack, sheet?.let(SavedSheet::of), draft.takeIf { stack.any { it is Screen.EditCommute } })
+                SavedUi(stack, SavedSheet.kept(sheet), draft.takeIf { stack.any { it is Screen.EditCommute } })
             }.distinctUntilChanged().collect { saved[SAVED_UI] = it.encode() }
         }
         // One wake-up per text change, never a ticking loop. A clock change re-arms the wait.
@@ -184,6 +197,8 @@ class AppViewModel(
         // from Settings → Font size, redraw it now rather than at its next change.
         WidgetUpdater.updateAll(getApplication())
         coroutineScope {
+            // Location: a fix on show when there's no usable band, then one before each band expires.
+            launch { here.whileVisible(p) }
             // Advisories: as the view becomes visible (if the last try was ≥ 60 s ago), then every 5 minutes.
             launch { advisories.pollWhileVisible(p) }
             VisibleRefresh(
@@ -347,13 +362,13 @@ class AppViewModel(
         // A cold start: read the stores, not the screen's defaults.
         val s = p.settings.current()
         val r = p.reminderStore.current()
-        val id =
-            sailingId ?: mainUiState(
-                UiInputs(p.timetable.snapshot.value, s, r.armed, p.now(), ZoneId.systemDefault().id, g.clockFormat(s)),
-                null,
-            ).answer?.primary?.sailingId
+        val inputs = UiInputs(p.timetable.snapshot.value, s, r.armed, p.now(), ZoneId.systemDefault().id, g.clockFormat(s))
+        // With a hold in memory for this route: the first sailing catchable under the sheet's own default.
+        val choice = here.remindChoice(inputs, sailingId)
+        val typed = sailingId ?: mainUiState(inputs, null).answer?.primary?.sailingId
+        val id = choice.sailingId ?: typed
         val parts = id?.let(DeepLink::sailingParts) ?: return
-        sheets.open(parts.from, parts.to, parts.date, id, s, r.armed)
+        sheets.open(parts.from, parts.to, parts.date, id, s, r.armed, choice.here, chosenByLocation = id != typed)
         Shortcuts.reportUsed(getApplication(), Shortcuts.REMIND_NEXT)
     }
 

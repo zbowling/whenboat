@@ -1,0 +1,1100 @@
+# Motion and boat progress: spec draft
+
+> **DRAFT, revision 2, 2026-12-06. Nothing on this page is built or
+> approved.** It is the spec the motion studies illustrate, revised after
+> the taste, honesty and accessibility reviews of the first three studies
+> ([§16](#16-studies-compared)). Open decisions are listed under
+> [Owner questions](#14-owner-questions). If it's approved, it reverses some
+> v3 rules (see [§1](#1-ground-rules)), and the pages listed in
+> [§13](#13-docs-to-update-if-approved) change with it.
+
+The owner, verbatim:
+
+1. "ok I want little fun animations in the app. Especially iOS/Mac. This
+   should be fun. Animations in and out or when loading in or when the
+   boats leave, etc. I also want to estimate how close the boat is with
+   little markers. Like this almost should be a progress bar with how far
+   away the boat is and little dock icon on there and the boat should
+   gradually get closer. Boats usually start boarding ten minutes before
+   departure (not always) but typically always leave on time. Something to
+   show me if I won't make it for the next boat but I can make the one
+   after it in a fun way"
+2. "Yeah show a little status to it with the boat while it's likely
+   boarding"
+3. "some very slow waves moving with the boat bobbing up and down maybe,
+   but slowly. just let the users subtly know that this live"
+
+Woodstock guidance added the same day ([woodstock.md](../../woodstock.md),
+"How riders use it"): the track should make "boats keep coming" visible,
+there is no "usual" boat, and missing a boat is low-stakes.
+
+## In one paragraph
+
+The panel's wave becomes a **track**. Time runs left to right, the boat
+moves toward a small **pier** near the trailing edge, and its place is the
+timetable counting down, one step a minute, on the same frame as the
+number. A small **buoy** marks your leave-by: when the boat reaches it, the
+number says `Leave now`. The boat reaches the pier when boarding usually
+starts (10 minutes before departure, owner-stated, UNVERIFIED), waits there
+while a small `5:20 likely boarding` label sits at the berth, and sails off
+behind the pier at departure. A boat you're past your leave time for turns
+into an outline and carries on to the pier. The boat you can still catch
+fades in where the timetable puts it. While the answer is current, the wave
+drifts very slowly toward the pier and the boat bobs a little, so the
+screen looks awake. When it isn't current, everything goes still, and the
+words say why.
+
+## What changed in revision 2
+
+- The wave drifts **toward the pier**, not toward the stern
+  ([§7](#7-ambient-motion-the-clock-is-running)).
+- Boats still in port are the **rows' in-port set**, not rule 2's single
+  sailing. A boat leaves the track only by departing or by leaving the
+  board. The role `missed` is now `pastLeave`, with `noted` and `reach`
+  ([§2.3](#23-which-boats-are-on-the-track)).
+- **One solid boat**: the one the number is for. A `pastLeave` boat is an
+  `ink2` outline, never a faded fill or faded yellow. In Woodstock each
+  mark is a sailing, and the next sailing is never the vessel glyph
+  ([§2.4](#24-how-boats-are-drawn)).
+- The buoy is the salient marker (`ink`, 8 pt). The pier is quiet and drawn
+  over the boats. No glyph from the route line appears on the track
+  ([§3](#3-markers)).
+- The visible label **names the sailing** (`5:20 likely boarding`) and sits
+  at the berth. Its lane is **always reserved**, sized for the text size
+  ([§4](#4-the-boarding-status)).
+- `answer.spoken` is **unchanged**. The boarding sentence is a separate
+  pinned field read only by views that draw the track; Siri and the Mac
+  menu-bar label don't say it. The web gets it as hidden text
+  ([§4.6](#46-voiceover-talkback-and-the-web)).
+- 77075 has **no boarding phase** until the owner answers. Woodstock's
+  rule-2 note loses "usual" in the engine first. Realtime cases wait for
+  the owner ([§4.1](#41-when)).
+- No boat for another day under `No more boats today` / `No boats today`.
+  `Timetable coverage unknown` rests ([§5](#5-every-state)).
+- No x travel except minute steps and departures: new boats, the cold
+  launch and the foreground catch-up **fade in place**
+  ([§6](#6-the-switch-past-one-boat-onto-the-next), [§8](#8-entrances-and-exits)).
+- The ambient runs only while the shown answer is still valid. A **Wave
+  motion** switch is required on the web and in the apps
+  ([§7](#7-ambient-motion-the-clock-is-running)).
+- New exclusions: glows, nods, settle dips, water lifts, wakes, route-line
+  glyphs, progress semantics ([§12](#12-not-doing)).
+
+## 1. Ground rules
+
+- **Honesty.** There is no live boat position: no AVL, and 511 realtime is
+  off. Each boat on the track is **a sailing in the timetable, not a
+  vessel**. No visible or spoken word may suggest tracking: never `live`,
+  `arriving`, `approaching`, `on its way`, `at the dock` or `location`. The
+  one sentence that mentions tracking denies it (`Its place isn't tracked`,
+  [§4.6](#46-voiceover-talkback-and-the-web)). Phase and role names
+  (`approaching`, `boarding`, `atDock`, `departed`, `pastLeave`) are code
+  identifiers and are never shown.
+- **x moves only with the timetable.** A boat's horizontal place changes
+  only in whole-minute steps that land on the same frame as the number, or
+  at its departure. Entrances fade in place. Nothing crosses the track
+  faster than the timetable does.
+- **Ambient motion means "the clock is running".** It never means "the
+  boat's position is live". It runs at one constant speed everywhere, never
+  changes with how close a boat is, and runs only while the shown answer
+  is valid. It is decorative: it carries nothing a still screen lacks, and
+  stillness is never the only sign that something is off.
+- **Calm v3.** "Fun" here means gentle, purposeful motion. No bouncing UI,
+  confetti, sounds, wakes, glows or particles. One accent (`blue`; `sea` in
+  Woodstock), and no track marker uses it. The boat stays `ink` with its
+  `blue` speed dash in WhenBoat, and yellow (`boat`) only in Woodstock,
+  where yellow is on exactly one boat. No bird imagery in Woodstock, ever.
+- **Accessibility.** Every motion has a Reduce Motion equivalent: static
+  positions and immediate changes (200 ms cross-fades at most). Nothing is
+  carried by motion, color or opacity alone; shapes and the engine's words
+  carry it.
+- **Strings come from the engine.** This draft adds two answer strings, the
+  visible `5:20 likely boarding` and the spoken `The 5:20 PM ferry is
+  likely boarding`, plus the Wave motion setting's label and footer, all
+  pinned in `service/fixtures/` ([§10](#10-engine-outputs-and-fixtures)).
+- **Owner knowledge is a named constant, never a promise.** "Boarding
+  starts about 10 minutes before departure" is `BOARDING_LEAD_MINUTES =
+  10`, UNVERIFIED and owner-stated, and every word built on it is hedged
+  (`likely`).
+- **No per-second countdown.** Nothing ticks every second.
+- **Injected clock.** Every position, phase and validity check comes from
+  the engine or the clock provider. The ambient wave and bob run on the
+  platform's animation clock (frame timestamps), which never feeds a
+  decision. Screenshot tests freeze the ambient phase at 0.
+
+**What this reverses (if approved).** For the answer panel's foot on the
+app screens and the web board only:
+
+- README: "Nothing moves except a single 200 ms cross-fade … The boat never
+  bobs."
+- [tokens.md](../../tokens.md#the-wave-and-the-boat): the wave and boat are
+  "static", and the wave's "bottom is the panel's bottom" (the reserved
+  label lane now sits under the wave, [§4.4](#44-where-it-sits)).
+- [motion-accessibility.md](../../motion-accessibility.md): "a bobbing boat,
+  a moving wave" under **Never**.
+
+The other **Never** items stay: no splash screen, no per-second countdown,
+no animated loading skeletons. The boat on the wave is still the one
+playful element; the buoy and pier are quiet markers.
+
+## 2. The track
+
+```
+  parked          buoy (your leave-by)       berth      pier
+    │                     ◯                  ▐boat▌     ╥──╥   ── sails off behind →
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                               5:20 likely boarding        (reserved lane)
+ W min or more           leave-by            dep − B                departure
+ before the pier
+```
+
+### 2.1 Geometry
+
+All in points (dp on Android, CSS px on the web), inside the wave foot. The
+wave path, its 390 × 34 box, the 2 pt stroke and the boat's 40 × 20 size
+are unchanged from [tokens.md](../../tokens.md#the-wave-and-the-boat).
+
+| Name | Where | Why |
+|---|---|---|
+| `xDock` | The resting boat's center: trailing edge 52 pt from the panel's trailing edge, so **center = width − 72, on every platform**. Android's crest-following `boatEnd(width)` stays for the static v3 foot only; on the track the boat rides the wave wherever it is, so crest alignment isn't needed. | A docked boat looks like v3 today, and the three platforms draw the same picture at the same width. |
+| `xStart` | 42 pt: the boat's leading edge on the panel's 22 pt text inset | The parked boat lines up with the text. |
+| Track length | `xDock − xStart` | |
+| Bow | `xDock + 19` when docked (the mark's bow is at 97 of its 100-unit grid) | Places the pier. |
+| Off-stage right | center at width + 24 | Where a boat sails off to. |
+| Foot height | `28 + lines × label line height + 5`: 48 pt at the default size (14 pt more than v3's 34) | The reserved label lane ([§4.4](#44-where-it-sits)). |
+
+The track needs at least 240 pt of panel width. Below that (widgets, the
+watch) the foot stays the v3 static wave and boat.
+
+Track length and one minute's step at `W = 60`:
+
+| Panel | Width | `xDock` | Length | Per minute |
+|---|---|---|---|---|
+| 320 pt phone | 288 | 216 | 174 | 2.9 pt |
+| Mac popover (340) | 308 | 236 | 194 | 3.2 pt |
+| 390 pt phone | 358 | 286 | 244 | 4.1 pt |
+| 430 pt phone | 398 | 326 | 284 | 4.7 pt |
+| iPad, wide web (column 480) | 448 | 376 | 334 | 5.6 pt |
+
+### 2.2 From time to position
+
+Per sailing `s` on the track (engine rules, pinned in
+[§10](#10-engine-outputs-and-fixtures)):
+
+```
+T             = plan.accessMinutes + plan.marginMinutes       typed; never the location basis
+W             = max(60, ceil10(T + 20))                       windowMinutes
+B             = boardingLeadMinutes(s.routeId)                10; null for 77075 (question 3)
+dockAt        = effectiveDep(s) − (B ?? 0) min                when the boat reaches the pier
+boardingEnd   = effectiveDep(s)                               B ≠ null only; the label never outlasts it
+departsAt     = retainUntil(s)                                when it sails off: the rows' rule
+gridNow       = primary.leaveBy − 60 s × floor((primary.leaveBy − now) / 60 s)
+                                                              the headline's minute grid; `now` with no primary
+minutesToDock = min(W, max(0, floor((dockAt − gridNow) / 60 s)))
+progress      = 1 − minutesToDock / W                         0 = parked at xStart, 1 = at the pier
+x             = xDock − (minutesToDock / W) × (xDock − xStart)
+```
+
+With timetable data only (v1), `effectiveDep`, `boardingEnd`, `departsAt`
+and the scheduled departure are the same instant.
+
+- **Linear, in whole-minute steps.** The boat only moves when
+  `minutesToDock` drops, and each step glides over 1.2 s. A continuous
+  creep (about 0.07 pt/s) would be invisible, would lose the link with the
+  number, and would need fractional fixtures.
+- **Steps are never out of sync with the number.** Every boat's minutes are
+  counted on the headline's grid (`gridNow`), so all steps land on the frame
+  where `Leave in 12 min` becomes `Leave in 11 min`, even when an estimate
+  carries seconds. A step at its own second would look like a position
+  update. Pinned through a single `track.nextChange` per minute.
+- **Rounded toward the pier**, like `secondsLeft` rounds toward
+  `Leave now` (`gridNow ≥ now`). A boat never looks farther away than it is.
+  It can reach the pier up to a minute before its label appears; at the
+  pier without a label means "not yet boarding".
+- **The buoy property.** When `T ≥ B`, the primary boat is exactly N steps
+  before the buoy whenever the headline says `Leave in N min` (N under the
+  window), and it sits on the buoy for the whole `Leave now` minute,
+  because `dockAt − leaveBy` is a whole number of minutes, `T − B`. So
+  **every catchable boat is left of the buoy and every `pastLeave` boat is
+  right of it.**
+- **Why W grows for long trips.** With `W = 60` and a 70 min drive, the
+  buoy would sit at the very start and the boat wouldn't move until after
+  you should have left. `ceil10(T + 20)` keeps at least 20 track-minutes
+  before the buoy: T = 20 → 60, T = 45 → 70, T = 70 → 90. W uses the typed
+  T, so a location estimate never rescales the track; it only moves the
+  buoy. **When the location basis puts the buoy at W or beyond**
+  (`T_eff − B ≥ W`, for example typed 20 with a 75-minute drive band),
+  `leaveMarkMinutes` is null and no buoy is drawn, so a parked boat never
+  sits on a buoy under `Leave in 15 min`.
+- **Hours away.** While `minutesToDock` is capped at W the boat is
+  **parked** at `xStart`, still bobbing, and starts moving W minutes before
+  it reaches the pier. `Leave in 1 hr 15 min` and `Leave at 6:50` look
+  parked. That's honest: not close yet. (A compressed outer zone is an
+  alternative, [question 11](#14-owner-questions).)
+
+### 2.3 Which boats are on the track
+
+The engine lists the boats; roles come from the answer and the rows, so the
+track never disagrees with the words.
+
+| Role | Which sailings | When listed |
+|---|---|---|
+| `pastLeave` | **Every** usable sailing with `leaveBy < now < departsAt`: the same in-port set the rows show as `past leave time`, in departure order. `noted: true` on the one rule 2's note names (`answer.missed`); `reach` is its reach class (`tight`, `cannot` or null). | While in port, in every `countdown` state |
+| `primary` | `answer.primary` | In `leave` and `leaveNow` only, where it always departs today |
+| `next` | `answer.next` | In `leave` and `leaveNow`, only while its `minutesToDock < W` (never parked) |
+
+- **Exits (pinned).** A boat leaves the track only by **departing**
+  (`now ≥ departsAt`: it sails off) or by **leaving the board** (cancelled,
+  skips the stop, a route or direction change: it fades). A role change
+  (`primary` → `pastLeave`, the note moving on to a later sailing, `next`
+  → `primary`) never removes a boat. So when rule 2 starts naming the
+  17:35, the 17:20 stays at the pier under its label until it departs.
+- **Only today's water.** No boat is listed for another service day. Under
+  `No more boats today` and `No boats today` the track shows the pier and
+  the wave, plus any boat still in port.
+- Each boat's view identity is its **sailing id**, so a `primary` that
+  becomes `pastLeave` is the same boat changing its look, never a new one.
+
+### 2.4 How boats are drawn
+
+Drawing is layout, except the glyph-drop table, which is pinned so all
+three platforms draw the same boats.
+
+| Role | WhenBoat | Woodstock |
+|---|---|---|
+| `primary` | The mark, solid: `ink` with its `blue` dash | The mark, solid yellow (`boat`, ink outline in light). **The only yellow on the track.** |
+| `pastLeave` | The mark as an **outline**: `panel` fill, 1.5 pt `ink2` stroke, no dash. A confident `cannot` uses a dashed stroke ([question 14](#14-owner-questions)). | The same `ink2` outline, never faded yellow; or not drawn ([question 7](#14-owner-questions)) |
+| `next` | Not drawn ([question 17](#14-owner-questions)) | A **later-sailing mark**, never the vessel glyph: a small hull outline (about 24 × 8 pt, 1.5 pt `ink2`, no cabin, no fill); or not drawn ([question 7](#14-owner-questions)) |
+
+- **Each glyph is a sailing.** On the shuttle's one vessel, two glyphs are
+  two sailings of the same boat, never two boats.
+- The outline is told apart by **shape**, so it also works with
+  Differentiate Without Color. Measured against the panel: 5.1:1 (light)
+  and 6.6:1 (dark) in WhenBoat, 6.1:1 and 6.6:1 in Woodstock, and 9.0:1 and
+  11.9:1 with Increase Contrast. Nothing on the track is drawn at reduced
+  opacity.
+- **Overlap.** Priority is `primary`, then a `boarding` boat, then the
+  `noted` boat, then other `pastLeave` boats (latest first), then `next`. A
+  lower-priority glyph whose center would be within 44 pt of a
+  higher-priority one isn't drawn. **The label never depends on this**: it
+  sits at the berth and names its sailing, so a dropped boat never takes
+  its label. Pinned in `track/cases.json` `layout` at panel widths 288,
+  308, 358, 398 and 448.
+
+## 3. Markers
+
+Two glyphs are added, both hidden from assistive tech. Neither uses the
+accent.
+
+| Marker | Glyph | Where | Shown |
+|---|---|---|---|
+| **Your leave-by: the buoy** | **The salient marker**, because the leave-by is what the rider acts on: an 8 pt circle, 2 pt `ink` stroke, filled with `panel`, centered on the wave line. It rides the wave (its y follows the wave at its x, snapped to whole device pixels so it doesn't shimmer). It looks the same at `Leave now`: the headline carries that, and the boat is drawn over it. | `x` at `minutesToDock = leaveMarkMinutes` | `leave` and `leaveNow`, when `leaveMarkMinutes` isn't null. Hidden when it would sit within 24 pt of `xDock` (T ≤ B, or nearly), where the pier is the mark. |
+| **The pier** | **Quiet**: a 1.5 pt deck from `bow + 3` to `bow + 21` at y 2, and two 1.5 pt pilings at `bow + 6` and `bow + 18` from y 2 down to y 24, round-capped, `ink2`, no post above the deck. (y is in the wave box, 0 at its top. The wave spans y 14–22, so the pilings always reach the water.) It never moves. It is drawn **over** the boats, so a departing boat passes behind it and the silhouette stays clean. | Ahead of the docked boat's bow | In every `countdown` state; never in `rest` |
+| Berth | No glyph. It is where the boat waits, at `xDock`, and where the label sits. | `xDock` | — |
+| Departure | No glyph. The time is already in the detail line (`5:20 ferry`) and the label. | — | — |
+
+**No route-line glyph on the track.** No dotted connector, no second line
+under the wave, no filled dot, nothing in `blue` or `sea`. The buoy is a
+leave-by marker, not a stop, and isn't described as echoing the route's
+FROM dot.
+
+Rejected as busy or misleading: minute or 10-minute ticks, a leave-by time
+label under the buoy (it would repeat the detail line), a color change or a
+filled buoy at `Leave now`, a flag or person icon, a hairline tick for the
+leave-by (too faint, shimmers as it rides), and a glow or halo at the berth
+(a halo around a vehicle is how maps show a live location).
+
+## 4. The boarding status
+
+### 4.1 When
+
+```
+phase(s, now) = approaching  if now < dockAt
+                boarding     if dockAt ≤ now < boardingEnd, B ≠ null, and no fresh later estimate
+                atDock       if dockAt ≤ now < departsAt otherwise        (realtime only in practice)
+                departed     if now ≥ departsAt
+                null         for a sailing that isn't usable (cancelled, skips the stop, no boarding)
+```
+
+- Both edges are exact instants. At exactly `dep − 10 min` it's boarding;
+  at exactly the departure it's departed. Pinned.
+- **`BOARDING_LEAD_MINUTES`**, per route, in the engine:
+
+  | Route | B | Basis |
+  |---|---|---|
+  | every route by default (SF Bay Ferry) | 10 | OWNER-STATED 2026-12-06, "not always". UNVERIFIED. |
+  | `77075` Oakland Alameda Water Shuttle | **null** (no boarding phase) | Pending [question 3](#14-owner-questions). The boat reaches the pier at departure and sails straight on; no label, no sentence. |
+
+  If the owner adopts 4 minutes for 77075, mark it **DERIVED, UNVERIFIED**
+  (next to OWNER-STATED for the default) and record the evidence in the
+  fixtures README: in the bundled timetable the one boat is scheduled to
+  reach a dock 4 minutes before its next departure from it on 40 of 48
+  departures (Tue Dec 8, 2026) and 57 of 67 (Sat Dec 12), from a scripted
+  check of `sfbay-snapshot`. Arrival isn't boarding: riders get off first.
+- **Realtime (latent: off in v1).** Pending
+  [question 10](#14-owner-questions), and kept out of the fixtures until
+  it's answered. Draft default: a fresh **earlier** estimate (17:17 for a
+  17:20) moves `dockAt` to 17:07 and ends the label at 17:17, as reminder
+  reconcile rule 1 treats the boat as gone at its effective departure; the
+  boat stays at the pier without a label (`atDock`) until `retainUntil`,
+  when the rows drop it too. A fresh **later** estimate (17:28) shows no
+  label (the boat may not be there yet); the boat waits at the pier
+  (`atDock`) until 17:28. Delays never add time to anyone's leave-by.
+
+### 4.2 Which boat gets it
+
+At most one label. It goes to the first boat in this order whose phase is
+`boarding`: `primary`, the `noted` boat, other `pastLeave` boats, `next`.
+
+- With the canonical walk (15 + 5) the leave-by comes 10 minutes before
+  boarding, so the boarding boat is usually one you're past your leave time
+  for. The label then tells a rider who's already walking that the boat is
+  probably boarding. Whether to show it then is
+  [question 5](#14-owner-questions). The primary boards only when `T < B`
+  (a short walk, for example 3 + 2), or at the single instant `T = B`,
+  `now = leaveBy`.
+- **No label under `No more boats today` or `No boats today` without a
+  reach class.** The boat still in port stays on the track at the pier, but
+  `boarding` is null and nothing is spoken, so the summary never says
+  `Last boat today was 8:10 PM. The 8:10 PM ferry is likely boarding.`
+  With a reach class (`Might make the 10:35 ferry…`) the label shows as
+  usual. Pinned.
+
+### 4.3 Strings (engine)
+
+| Field | 12-hour | 24-hour |
+|---|---|---|
+| Visible label, `track.boarding.label` | `5:20 likely boarding` | `17:20 likely boarding` |
+| Spoken sentence, `track.boarding.spoken` | `The 5:20 PM ferry is likely boarding` | `The 17:20 ferry is likely boarding` |
+| Panel's spoken label, `track.panelSpoken` | `answer.spoken` with the sentence added after the notes and before the zone note | same |
+
+- The time is the boarding sailing's **scheduled** departure, written as
+  the notes write it (`the 5:20 ferry`). No day label is needed: a boarding
+  boat leaves within B minutes. Naming the sailing ties the label to its
+  boat even when it sits under the buoy, and matches what's spoken.
+- `track.panelSpoken` example: `Leave in 35 minutes. Leave work by 5:45 PM
+  for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual
+  leave time for the 5:20 PM ferry. The 5:20 PM ferry is likely boarding.`
+  It equals `answer.spoken` whenever `boarding` is null.
+- **`answer.spoken`, `text.notes` and `nextTextChange` don't change.** The
+  label isn't a note: it lives in the track.
+- Alternatives the owner may prefer ([question 4](#14-owner-questions)):
+  bare `Likely boarding`, `5:20 probably boarding`. Not `Boarding` or
+  `Boarding now` (unhedged).
+- Woodstock: no new expectation that contains "usual". Its rule-2 note
+  changes in the engine first ([question 8](#14-owner-questions)).
+
+### 4.4 Where it sits
+
+**At the berth, under the wave**, trailing-aligned to the docked boat's bow
+(`xDock + 19`), so it grows leftward and never reaches the pier or the
+panel's rounded corner.
+
+- Type: 12/15 Medium `ink2` (5.1:1 on the light panel), tabular figures,
+  as the engine gives it. It scales with Caption 1, capped at AX2 (as the
+  route label is), and wraps to two lines rather than truncate.
+- Its top is at y 28 in the foot: 6 pt below the lowest point the drifting
+  wave reaches (22), and clear of the buoy at a trough.
+- **The lane is always reserved**, in `countdown` and `rest` alike, so the
+  panel, the rows and their tap targets never move when a label comes or
+  goes. Its height follows the text size, never whether a label is
+  showing: `28 + lines × line height + 5`, where `lines` is 2 when the
+  widest possible label (`00:00 likely boarding`, tabular figures) can't
+  fit between the text inset (22) and the bow at that width and size, and
+  1 otherwise. Use `@ScaledMetric` on Apple, sp on Android and em on the
+  web. Check it at AX2 on a 320 pt screen.
+- The cost: the wave no longer meets the panel's bottom; there's one lane
+  of panel under it ([question 12](#14-owner-questions)).
+- It isn't placed above the wave beside the boat: a catchable boat coming
+  in behind would run into it whenever boats are less than about 45
+  minutes apart.
+
+### 4.5 How it enters and leaves
+
+| Moment | Motion | Reduce Motion |
+|---|---|---|
+| Boarding starts | The label fades in (300 ms, ease-out) with a 3 pt rise. The lane is already there. | Appears at once |
+| Departure | The label fades (200 ms, ease-in) as the boat starts to sail off | Goes at once |
+| Boat leaves the board (cancelled, route switch) | The label and the boat fade together (200 ms) | At once |
+
+### 4.6 VoiceOver, TalkBack and the web
+
+- **The whole foot** (wave, pier, buoy, boats, label) stays **hidden** from
+  assistive tech, as the wave is today. It never carries progress
+  semantics (no `role="progressbar"`, `<progress>`, `aria-valuenow`,
+  `accessibilityValue` or `ProgressBarRangeInfo`), never has a focusable
+  descendant, and the track is never its own element. A progress value
+  would add a number that isn't the engine's, would read like live
+  tracking, and would chatter every minute.
+- **Apple and Android.** The answer panel stays one element. Its label
+  becomes `track.panelSpoken`, so the boarding sentence is heard there,
+  after the notes and before the zone note. Its trait stays "updates
+  frequently". No announcement is posted when boarding starts or a boat
+  moves, which avoids chatter while walking.
+- **Other readers of `answer.spoken` don't change**, because it doesn't:
+  the Siri "When to leave" dialog (`apple/WhenBoat/Intents/WhenToLeaveIntent.swift`)
+  and the Mac menu-bar item's accessibility label
+  (`apple/WhenBoat/Mac/MenuBar.swift`). Neither draws the track, and
+  neither would refresh at boarding start or departure, so neither says
+  `likely boarding`. Adding it to either needs a per-surface decision and
+  fixture.
+- **The web board** doesn't read `answer.spoken` today: its answer section
+  is labelled by the headline, screen readers read the visible text, and
+  the `#live` region announces `{headline}. {detail}`
+  ([../../../platforms/web.md](../../../platforms/web.md)). So the board
+  adds `track.boarding.spoken` as a **visually hidden item in `#notes`**,
+  after the notes and before the zone note. It isn't put in `#live`, so
+  nothing is announced. An axe or Playwright check confirms the boarding
+  fixtures' accessible text contains the sentence.
+- **Disclosure.** Nothing on the track speaks, so one plain sentence,
+  identical everywhere, says what the boat is, in the Wave motion setting's
+  footer and on the help page: `The boat moves with the timetable. Its
+  place isn't tracked.` The hedge in the boarding sentence (`likely`) is the
+  only spoken claim about a boat.
+
+## 5. Every state
+
+`mode` is the engine's ([§10](#10-engine-outputs-and-fixtures)). "Ambient"
+is [§7](#7-ambient-motion-the-clock-is-running).
+
+| Engine state and situation | `mode` | Boats | Buoy | Pier | Label | Ambient |
+|---|---|---|---|---|---|---|
+| `leave`, far (`Leave in 1 hr 15 min`, `Leave at 6:50`) | countdown | `primary` parked at `xStart` | yes | yes | — | runs |
+| `leave`, soon (`Leave in 12 min`) | countdown | `primary` 12 steps before the buoy (with `T ≥ B`) | yes | yes | only if the primary is boarding (`T < B`) | runs |
+| `leaveNow` | countdown | `primary` on the buoy (drawn over it) | yes | yes | if boarding (`T ≤ B`) | runs |
+| Boats past your leave time still in port (`Past your usual leave time…`, `Might make…`, `Can't walk…`) | countdown | `pastLeave` outlines right of the buoy, carrying on to the pier; `primary` left of the buoy | yes | yes | the boarding one ([§4.2](#42-which-boat-gets-it)) | runs |
+| A boat departs | (event) | it sails off behind the pier ([§6](#6-the-switch-past-one-boat-onto-the-next)) | — | yes | leaves | runs |
+| `noMoreToday` | countdown | none, except a boat still in port (`pastLeave`, at or near the pier) | no | yes | only with a reach class | runs |
+| `noServiceToday` (`No boats today`; Woodstock's quiet Monday) | countdown | none | no | yes | — | runs |
+| `leave` or `leaveNow` with `Timetable coverage unknown` | **rest** | none; the v3 resting boat (`ink`, at `xDock`), which means nothing | no | no | — | **still** |
+| `expired` | rest | as above | no | no | — | **still** |
+| `unverified` (even with a `Next: …` detail) | rest | as above | no | no | — | **still** |
+| Getting the timetable…, an error, no data | — | no wave at all, as today ([components.md](../../components.md#empty-and-error-states)) | — | — | — | — |
+
+- **Stillness is never the only "not current" signal.** In `rest` the
+  headline (`Timetable expired`) or the note (`Timetable coverage unknown`)
+  says it, and the pier and buoy are gone, so a boat at `xDock` reads as
+  the brand mark on the wave, not a boat at a pier. Stillness also has
+  harmless causes (Low Power Mode, Reduce Motion, Wave motion off, the
+  panel off screen, heat), so it means nothing on its own.
+- Demo data behaves the same; the `Demo` marker stays in the footnote.
+- Increase Contrast changes only token values (and draws the wave at full
+  opacity, [§7](#7-ambient-motion-the-clock-is-running)), never this table.
+
+## 6. The switch: past one boat, onto the next
+
+Canonical plan (walk 15 + margin 5), the 5:20 and the 6:05, 390 pt phone:
+
+| Time | Words (engine, unchanged) | Track |
+|---|---|---|
+| 4:48 | `Leave in 12 min` | The 5:20 boat 12 steps (49 pt) before the buoy |
+| 4:59:35 | `Leave now` | The 5:20 boat on the buoy |
+| **5:00:00.001** | `Leave in 44 min` · `Past your usual leave time for the 5:20 ferry` | **The switch.** The panel text cross-fades (200 ms, as today). On the same frame the 5:20 boat **turns into an outline** (600 ms cross-fade) and carries on, now right of the buoy, and the 6:05 boat **fades in where the timetable puts it** (300 ms), 54 steps from the pier, near the left edge. |
+| 5:10:00 | the same; the panel's spoken label adds `The 5:20 PM ferry is likely boarding` | The outlined 5:20 has reached the pier; `5:20 likely boarding` fades in at the berth. Nothing below moves: the lane was already there. |
+| **5:20:00** | the note goes (`departsAt`) | **The sail-off.** The label fades, and the outlined boat sails off behind the pier and off the panel (2.4 s, accelerating, riding the wave, fading over the last 0.8 s). The 6:05 carries on alone. |
+
+- **The alternative** ([question 6](#14-owner-questions)): the 6:05 glides
+  in from off-stage left (1.2 s, decelerating). It's livelier at the moment
+  the owner asked to be "fun", but it moves the boat 54 track-minutes in
+  about a second, the only x motion that would be neither a minute step
+  nor a departure, and it reads as the boat travelling.
+- **Woodstock:** one solid yellow boat, the one the number is for. At the
+  switch the old `next` later-sailing mark cross-fades (300 ms) into the
+  solid boat in place, and the old `primary` becomes an outline (or fades
+  out, if Woodstock doesn't draw `pastLeave`). A new later-sailing mark
+  fades in if it's within the window. No warning tone, no drama.
+- **Reach classes** share the outline. A confident `Can't walk…` dashes it
+  ([question 14](#14-owner-questions)); `Might make it` and no reach class
+  differ only in words.
+- **Cancelled while on the track:** the boat fades out (200 ms) in place
+  and never sails off. The note `5:20 ferry cancelled` says why.
+- **Reduce Motion:** the text switches at once (as today), the 5:20 is an
+  outline at once, the 6:05 appears at its place, the label appears and
+  goes at once, and at departure the 5:20 is simply gone.
+
+## 7. Ambient motion: "the clock is running"
+
+This is the owner's "very slow waves … the boat bobbing up and down … but
+slowly". It means only that the screen is current and running.
+
+| Part | Value |
+|---|---|
+| **Wave drift** | The path is periodic every 200 of its 390 units. It slides **toward the bow and the pier** (rightward; leftward in right-to-left layouts), like a swell rolling into the harbor, one wavelength every **60 s**: about 3.1 pt/s on a 358 pt panel (2.5 on 288, 3.8 on 448). A docked boat then reads as rocking at rest, not under way. It's drawn from −200 to 590 units and clipped by the panel. Phase 0 is exactly the v3 path. |
+| **The boat rides the wave** | Each boat's y follows the line under it: `top = −9 + (waveYₜ(x) − wave₀(xDock)) + bob(t)`. So the docked boat at phase 0 is exactly the v3 pose, and as the wave passes a boat rises and falls up to 8 pt over 30 s, too slowly to notice as motion. |
+| **Bob** | ±1.5 pt (3 pt peak to peak), a 6 s sine. `pastLeave` boats run a quarter period behind, so two boats never move in lockstep. ([Question 18](#14-owner-questions): or ±1 pt with no tilt.) |
+| **Tilt** | 0.25 × the wave's local slope: at most about 2°, bow up on a rising slope. It's geometry, so it also holds when still. |
+| **Buoy** | Rides the wave (y only, snapped to device pixels), with no bob of its own. |
+| **Pier** | Never moves; the wave slides through the pilings. |
+| **Wave line** | `blue` at 70 % as v3 (2.84:1 on the light panel). It's decorative: the boats, the buoy and the words carry the meaning. Under Increase Contrast (and `prefers-contrast: more`) it's drawn at 100 % (7.1:1). |
+| **Frame rate** | At most **15 fps** for ambient-only frames. Up to 60 fps only while a step, sail-off or fade runs, then back to 15. Never above 60, even on ProMotion. 0 fps when nothing moves. |
+| **Region** | Only the foot redraws (about 358 × 48 pt). Nothing else on the screen is invalidated. |
+
+**When it runs.** All of these must hold:
+
+- the track's `mode` is `countdown` (not `rest`);
+- **the shown answer is still valid**: the clock provider's `now` is before
+  `validUntil + 2 s`, where `validUntil` is the earlier of the shown
+  answer's `nextTextChange` and `track.nextChange` (no limit when both are
+  null). If the update at that instant stalls (a suspended timer, a missed
+  wake, stale state on return), the motion settles instead of drifting
+  beside an out-of-date number;
+- **the foot itself is visible** (observe the foot, not the panel or the
+  page): app or scene active, window not occluded or minimized (Mac),
+  popover open (menu bar), no sheet or dialog over the main screen, foot not
+  scrolled away (at accessibility sizes it can leave while the panel's top
+  stays), tab visible (web);
+- not Low Power Mode (iOS and macOS `ProcessInfo.isLowPowerModeEnabled`;
+  Android `PowerManager.isPowerSaveMode`; the web has no dependable signal);
+- thermal state below `.serious` (Apple);
+- not Reduce Motion (iOS/macOS), not animator scale 0 (Android, the app's
+  `animationsDisabled()`), not `prefers-reduced-motion: reduce` (web,
+  **listening for changes**, so it stops while the page is open);
+- on Apple, **Auto-Play Animated Images** (Accessibility → Motion) is on
+  (SwiftUI `accessibilityPlayAnimatedImages`; API name UNVERIFIED, check it
+  on each OS version);
+- the rider hasn't turned off **Wave motion**. This switch is **required**,
+  on by default, on the web and in the apps: in Settings → Display on
+  Apple and Android, and in the board's settings dialog on the web
+  (reachable by keyboard, stored in this browser's prefs). On the web the
+  motion starts by itself, lasts more than 5 s and runs beside other
+  content (WCAG 2.2.2 Pause, Stop, Hide, Level A), and a system preference
+  isn't the page's own control. In the apps it spares Zoom users (at 5×
+  the drift and bob are five times larger) and riders distracted by motion
+  beside the number from turning off motion everywhere. Turning it off
+  gives the Reduce Motion pose for the ambient only; steps, sail-offs and
+  the number are unchanged. Label `Wave motion`; footer `The wave drifts
+  and the boat bobs while the times are current. The boat moves with the
+  timetable. Its place isn't tracked.` (engine strings,
+  [question 19](#14-owner-questions)).
+
+Android animator scales between 0 and 1 (or above 1) don't change the
+ambient: only 0 stops it. Compose steps and fades follow the scale as
+usual.
+
+**Settle and resume.** When the answer stops being current (it expires at
+midnight while open, new data makes it unverified, or `validUntil + 2 s`
+passes), the drift eases to a stop and the bob decays to nothing over
+1.2 s (ease-out). The wave stays at whatever phase it stopped at. The boats
+cross-fade (200 ms) to the v3 resting boat, and the pier and buoy fade out.
+Low Power Mode, leaving the screen, heat and the Wave motion switch use the
+same settle but keep the boats and markers. **Before resuming** (foreground,
+tab visible again, popover opened), re-evaluate the answer with the clock
+provider's `now` first, so the ambient never resumes beside a stale answer
+(background tabs throttle timers). Motion then eases in over 1.2 s. Reduce
+Motion never runs the ambient at all: phase 0, no bob.
+
+**No static stand-in** is needed under Reduce Motion or with Wave motion
+off: the ambient is decorative, the numbers and words carry the meaning,
+and the still wave is the v3 design.
+
+**The hand-off with steps.** The two never fight because they own
+different axes:
+
+- **x belongs to the timetable.** A minute step or a sail-off animates x
+  only, from the engine's positions, with the curves in §9.
+- **y and tilt belong to the water.** Every frame computes them from the
+  wave at the boat's current x and the ambient time, plus the bob.
+
+So a stepping or departing boat rides the waves on the way. With the
+ambient paused (Low Power), steps still run, with y from the frozen wave.
+With Reduce Motion there are no steps: x jumps, and y is the phase-0 wave.
+
+## 8. Entrances and exits
+
+| Moment | Motion | Reduce Motion |
+|---|---|---|
+| **Cold launch, or first data after `Getting the timetable…`** | The text appears at once (it's the answer; no splash, no skeleton). The wave **draws on** left to right (700 ms, ease-out). The boats, buoy and pier **fade in where they are** (400 ms, ease-out, starting at 300 ms). Done by about 700 ms. Nothing glides in: that would tell the story "the boat just travelled here". `countdown` only; in `rest` everything simply appears. | All in place at once |
+| **A boat appears** (the switch, `next` entering the window, new data) | Fades in where it is (300 ms) | Appears |
+| **Back to the foreground** | No entrance and no replays. The answer is re-evaluated first. If boats moved by one minute while away, the normal step runs; by more, they cross-fade to their current places (200 ms). A boat that departed while away is simply gone, with no sail-off. | Positions jump |
+| **Flip direction** (WhenBoat) | The text cross-fades (200 ms, as today). The boats, buoy and label cross-fade (200 ms) to the new route's. The wave keeps drifting and the pier stays: the sea is the same, the sailings change. The ↕︎ glyph turns 180° (300 ms ease-in-out). A flip is never shown as a departure. | Immediate; no rotation |
+| **Woodstock direction switch** | As above, minus the glyph. Still no sliding pill (owner decision, [woodstock.md](../../woodstock.md#direction-switch)). | Immediate |
+| **Route change** (route picker, commute edit) | As the flip, after the picker closes. The buoy cross-fades if `T` changed. | Immediate |
+| **Timetable sheet** | The platform's default sheet or screen transition, nothing custom. On iPad, Mac and the wide web it's a column and doesn't move. The ambient pauses while a sheet covers the main screen. | The platform's own reduced transition |
+| **Rows when a boat leaves** | At departure its main-screen row fades (200 ms), then the rows below close up (250 ms ease-in-out). A newly shown row fades in (200 ms). A row turning into `past leave time` cross-fades its middle text (200 ms). | Immediate |
+| **Reminder set (the bell)** | Only after the OS accepted the request: the filled bell cross-fades in (200 ms), then swings once about its top, 0° → 10° → −6° → 0° (450 ms, ease-out), as `Reminder set · 5:00 PM` cross-fades in. The row's bell only cross-fades. Removing a reminder cross-fades back to the outline bell, with no swing. The struck-through bell never swings. | Cross-fade only |
+| **Widgets, Lock Screen, Live Activity, Dynamic Island, watch, complications, Mac menu bar label, Android tile and live update, Siri snippet** | **Static.** These can't promise minute updates ([surfaces.md](../../surfaces.md)), so a boat position would go stale and mislead. They keep the v3 resting wave and boat exactly as today, and their spoken text stays `answer.spoken`. The Live Activity's system timer is unchanged. | — |
+
+## 9. Durations and curves
+
+In the spirit of [motion-accessibility.md](../../motion-accessibility.md):
+short, eased, one thing at a time, nothing faster than it needs to be. The
+drift is under 4 pt/s. A minute step moves 3–6 pt over 1.2 s. The fastest
+motion is the once-per-departure sail-off: about 96 pt in 2.4 s on a 390 pt
+phone (40 pt/s on average, faster near its end while it fades). Nothing
+else moves a boat across the track.
+
+| Motion | Duration | Curve | Reduce Motion |
+|---|---|---|---|
+| Answer text cross-fade (existing) | 200 ms | ease-in-out | immediate (as today) |
+| Boat minute step | 1200 ms | `cubic-bezier(.45, 0, .55, 1)` | jump |
+| Buoy move (a location estimate, a timing change) | 600 ms | ease-in-out | jump |
+| Boat becomes `pastLeave` (solid → outline) | 600 ms cross-fade | ease-in-out | immediate |
+| Boat appears (switch, entering the window) | 300 ms fade, in place | ease-out | appears |
+| Sail-off behind the pier | 2400 ms; fades over the last 800 ms | `cubic-bezier(.4, 0, 1, 1)` (accelerate) | disappears |
+| Boat leaves the board (cancelled, route switch) | 200 ms fade | ease-in-out | immediate |
+| Boarding label in | 300 ms fade + 3 pt rise | ease-out | immediate |
+| Boarding label out | 200 ms fade | ease-in | immediate |
+| Cold launch: wave draw-on / boats and markers | 700 / 400 (+300) ms | ease-out / ease-out | none |
+| Foreground catch-up (more than one minute) | 200 ms cross-fade | ease-in-out | jump |
+| Ambient settle / resume | 1200 ms | ease-out / ease-in | — (never runs) |
+| Bell swing | 450 ms | ease-out, damped | cross-fade only |
+| Flip glyph | 300 ms, 180° | ease-in-out | none |
+| Row leaves / rows close up | 200 + 250 ms | ease-in-out | immediate |
+| Wave drift | 60 s per wavelength, toward the pier, continuous | linear | off |
+| Bob | 6 s period, ±1.5 pt | sine | off |
+
+With Apple's **Prefer Cross-Fade Transitions**
+(`UIAccessibility.prefersCrossFadeTransitions`, under Reduce Motion), use
+200 ms cross-fades wherever this table says "immediate", "appears" or
+"disappears". The label lane never animates in any mode: it's always there.
+
+## 10. Engine outputs and fixtures
+
+All three engines (Swift `WhenBoatKit`, Kotlin `:core`, TypeScript
+`web/src/lib/engine`) gain the same pure function, so all three platforms
+agree on every boat, step, phase and string. **Edit
+`service/fixtures/build.mjs` first and hand-write every expectation
+(invariant 1).**
+
+### 10.1 What is engine, and what is layout
+
+| Engine, pinned | Layout, pinned in `track/cases.json` `layout` | Layout, not pinned |
+|---|---|---|
+| `mode`; `windowMinutes`; `leaveMarkMinutes`; each boat's `sailingId`, `role`, `noted`, `reach`, `phase`, `minutesToDock`, `dockAt`, `boardingEnd`, `departsAt`; `boarding` (sailing, label, spoken); `panelSpoken`; `nextChange`; `boatPhase()`; `boardingLeadMinutes()`; the `progress` and `leaveMark` fractions; the Wave motion strings | Which glyphs are drawn at a width (the 44 pt rule, the buoy's 24 pt rule), with the single `xDock = width − 72` | Points, glyph shapes, colors; the lane's height; every duration and curve; the ambient |
+
+### 10.2 Shape (TypeScript shown; Swift and Kotlin mirror it)
+
+```ts
+type TrackMode = "countdown" | "rest";     // rest ⇔ expired, unverified, or a leave answer with coverage null
+type BoatRole = "pastLeave" | "primary" | "next";
+type BoatPhase = "approaching" | "boarding" | "atDock" | "departed";
+
+interface TrackBoat {
+  sailingId: string;
+  role: BoatRole;
+  noted: boolean;                          // pastLeave only: the sailing rule 2's note names
+  reach: "tight" | "cannot" | null;        // pastLeave only: its reach class
+  phase: "approaching" | "boarding" | "atDock";   // a departed boat is never listed
+  minutesToDock: number;                   // whole minutes on the headline's grid, 0…windowMinutes
+  progress: number;                        // 1 − minutesToDock / windowMinutes
+  dockAt: string;                          // instant: effectiveDep − B (B null → effectiveDep)
+  boardingEnd: string | null;              // instant: effectiveDep; null when B is null
+  departsAt: string;                       // instant: retainUntil
+}
+
+interface Track {
+  mode: TrackMode;
+  windowMinutes: number;                   // W
+  leaveMarkMinutes: number | null;         // T_eff − (B ?? 0), clamped at 0; null when ≥ W or not leave/leaveNow
+  leaveMark: number | null;                // 1 − leaveMarkMinutes / W
+  boats: TrackBoat[];                      // pastLeave (departure order), primary, next; [] in rest
+  boarding: { sailingId: string; label: string; spoken: string } | null;
+  panelSpoken: string;                     // answer.spoken, plus boarding.spoken before the zone note
+  nextChange: string | null;               // null in rest
+}
+
+function track(answer: Answer, board: DepartureBoard, plan: Plan, now: Instant): Track;
+function boatPhase(s: Sailing, plan: Plan, now: Instant): BoatPhase | null;   // null when not usable
+function boardingLeadMinutes(routeId: string): number | null;                 // 10; "77075" → null (pending)
+```
+
+- `leaveMarkMinutes` comes from the primary: `(dockAt − leaveBy) / 60 s`,
+  which is `T_eff − B` and always whole. A location basis moves the buoy
+  without a separate rule, and hides it when it would be W or more.
+- **`track.nextChange`** is the earliest instant after `now` among:
+  - the headline's next minute boundary, while any boat on the track still
+    has steps to take (`gridNow`'s next value, the same `.001` shape as
+    `nextTextChange`; a parked boat enters the window on this grid);
+  - each on-track boat's `dockAt`, `boardingEnd` and `departsAt`;
+  - `answer.next`'s entry into the window, while it's outside.
+
+  Platforms re-evaluate the main screen at `min(nextTextChange,
+  track.nextChange)`, and the ambient's `validUntil` uses the same pair.
+  Widgets ignore it.
+- `answer.spoken`, `text`, `rows` and `nextTextChange` are unchanged.
+
+### 10.3 Prerequisite engine changes (before any track fixture)
+
+- **Woodstock's rule-2 note** drops "usual" (owner guidance in
+  [woodstock.md](../../woodstock.md#how-riders-use-it-owner-2026-12-06)):
+  when the plan's `accessTo` is `dock`, rule 2 uses the engine's existing
+  wording `Past your leave time for the 5:04 ferry`. Fixtures first;
+  wording is [question 8](#14-owner-questions).
+- **The realtime footnote** becomes engine footnote segments, pinned:
+  Apple's own `live estimates` / `estimates delayed`
+  (`apple/WhenBoat/Views/ClockScreen.swift`, `realtime()`) is renamed, for
+  example `operator estimates` / `estimates delayed`, so the word `live`
+  never sits under a moving boat ([question 9](#14-owner-questions)).
+  Latent while realtime is off, but it must land before the track ships
+  alongside realtime.
+
+### 10.4 Changes to existing fixtures
+
+- **Every scenario gains `expect.track`**, hand-written. In most it's one
+  parked or moving `primary`. For example, `evening-12-min` (4:48 PM, the
+  5:20, T = 20):
+
+  ```json
+  "track": {
+    "mode": "countdown", "windowMinutes": 60,
+    "leaveMarkMinutes": 10, "leaveMark": 0.8333,
+    "boats": [{ "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+                "role": "primary", "noted": false, "reach": null,
+                "phase": "approaching", "minutesToDock": 22, "progress": 0.6333,
+                "dockAt": "2026-12-07T17:10:00-08:00", "boardingEnd": "2026-12-07T17:20:00-08:00",
+                "departsAt": "2026-12-07T17:20:00-08:00" }],
+    "boarding": null,
+    "nextChange": "2026-12-07T16:48:00.001-08:00"
+  }
+  ```
+
+  Fractions are pinned to 4 decimals for readers; clients compare within
+  0.00005. The integers are authoritative. `panelSpoken` is pinned where
+  `boarding` isn't null; elsewhere the harness checks it equals `spoken`.
+- **`expect.spoken` changes nowhere.** Six timetable-only scenarios whose
+  noted sailing is boarding at `now` (B = 10) gain `track.boarding` and
+  `track.panelSpoken`: `here-band-expired` (17:10:00, the exact first
+  instant), `here-cannot`, `here-cannot-unconfident`, `here-tight-boundary`
+  (17:14:30), `here-commute-farther` and `here-typed-with-reach` (16:30,
+  the 4:35). Every `here-*` scenario pins `reach` and `noted`.
+- **Scenarios with a fresh estimate** (`here-cannot-delay-reopens`,
+  `early-departure-moves-deadline`, `evening-delay-keeps-leave-time`,
+  `missed-with-delay-estimate` and the other estimate cases) get their
+  `phase`, `boardingEnd` and `boarding` expectations only after
+  [question 10](#14-owner-questions).
+- **No boat for another day:** `no-more-boats-today`, `holiday-no-service`
+  and `shuttle-monday-no-boats-today` pin `boats: []`.
+- Worth reading as pinned examples of the buoy property:
+  `deadline-60-seconds` (`Leave in 1 min`, `minutesToDock` 11 against a buoy
+  at 10), `deadline-59-seconds`, `deadline-exact-second` and
+  `leave-now-25-seconds` (`Leave now`, 10: on the buoy),
+  `deadline-one-second-after` (`pastLeave` noted, 9, just past the buoy;
+  `primary` 54), and `hours-away` (parked at 60; `nextChange` 15:25:00.001).
+- `expired-coverage` and `unknown-coverage` (both `unverified`): `mode`
+  `rest`, no boats, `nextChange` null.
+
+### 10.5 New scenarios (canonical evening board, Dec 7, 2026, unless noted)
+
+| Id | now | Plan (T) | Key expectations |
+|---|---|---|---|
+| `boarding-starts` | 17:10:00 | walk 15 + 5 (20) | `pastLeave` 17:20 noted, `boarding`, 0; `primary` 18:05, 45; `boarding` = 17:20, `5:20 likely boarding`, `The 5:20 PM ferry is likely boarding`; `panelSpoken` ends `Past your usual leave time for the 5:20 PM ferry. The 5:20 PM ferry is likely boarding.`; `spoken` unchanged; `nextChange` 17:10:00.001 |
+| `boarding-one-second-before` | 17:09:59 | 20 | `pastLeave` `approaching`, 0 (at the pier, no label); `boarding` null; `track.nextChange` **17:10:00.000** (boarding starts), before the minute boundary at .001; `nextTextChange` unchanged |
+| `boarding-ends-at-departure` | 17:20:00 | 20 | the 5:20 isn't listed (`boatPhase` = `departed`, so the platforms sail it off); no note; `primary` 18:05, 35; `Leave in 25 min` |
+| `boarding-short-walk-primary` | 17:12:00 | 3 + 2 (5), browsing | `Leave in 3 min`; `primary` 17:20 `boarding`, 0; `leaveMarkMinutes` 0 (buoy hidden: the pier is the mark); `next` 18:05, 43; `panelSpoken` `Leave in 3 minutes. Leave by 5:15 PM for the 5:20 PM ferry. Next option: leave at 6:00 PM. The 5:20 PM ferry is likely boarding.` |
+| `boarding-leave-equals-boarding-start` | 17:10:00 | 8 + 2 (10), route FX | `leaveNow` (inclusive deadline) **and** `boarding` at the same instant; `panelSpoken` `Leave now. Leave by 5:10 PM for the 5:20 PM ferry. Next option: leave at 5:55 PM. The 5:20 PM ferry is likely boarding.` |
+| `track-long-trip-window` | 15:30:00 | drive 60 + 10 (70) | `windowMinutes` 90; `leaveMarkMinutes` 60; `pastLeave` 16:35 noted, 55 (right of the buoy); `primary` 17:20 parked at 90 (it enters at 15:40:00.001); `nextChange` 15:30:00.001 |
+| `track-long-trip-rule-2-moves-on` | 16:10:00.001 | 70 | the 17:20's leave-by has just passed: `pastLeave` 16:35 (noted **false**, `boarding`, 0) **stays**; `pastLeave` 17:20 noted, 59; `primary` 18:05 parked at 90; `boarding` = 16:35, `4:35 likely boarding` |
+| `track-close-headway` | 17:12:00 | 20; board adds a 17:35 | `pastLeave` 17:20 noted, `boarding`, 0; `primary` 17:35 (`Leave in 3 min`), 13. `layout`: 53 pt apart at 358 (both drawn); 38 pt at 288 (the boarding boat isn't drawn; its label stays at the berth) |
+| `track-close-headway-rule-2-moves-on` | 17:15:00.001 | as above | `primary` 18:05 (`Leave in 29 min`), 39; `pastLeave` 17:20 (noted **false**, `boarding`, 0) **stays**; `pastLeave` 17:35 noted, 9; `boarding` = 17:20 |
+| `track-close-headway-boarding` | 17:16:00 | as above | the same boats; `nextChange` 17:16:00.001 |
+| `track-last-boat-boarding-no-reach` | 20:00:00.001 | 20 | `noMoreToday`; `pastLeave` 20:10 (noted false, `answer.missed` null), `boarding`, 0; **`boarding` null**; no tomorrow boat; no buoy; `panelSpoken` = `spoken`; `nextChange` 20:10:00.000 |
+| `track-last-boat-in-port-no-reach` | 20:05:00 | 20 | as above; it sails off at 20:10 |
+| `track-here-buoy-beyond-window` | a `here-*` drive board | typed 20, a drive band putting `T_eff − B ≥ 60` | `leaveMarkMinutes` null; `primary` parked |
+| `track-leave-coverage-unknown` | a board with null coverage and a primary today | 20 | `leave` with `Timetable coverage unknown`; `mode` `rest`; `boats` []; `nextChange` null |
+| `track-shuttle-…` | — | Woodstock | **Not written yet.** Waits for [question 3](#14-owner-questions) and the rule-2 change (§10.3). No new Woodstock expectation may contain "usual". |
+| `boarding-with-later-estimate` | — | — | **Not written yet.** Waits for [question 10](#14-owner-questions). |
+
+### 10.6 New file: `service/fixtures/track/cases.json`
+
+- `phases`, for `boatPhase` at exact instants (timetable only for now):
+  - the 17:20, route FX: 17:09:59 approaching, 17:10:00 boarding, 17:19:59
+    boarding, 17:20:00 departed;
+  - route 77075 (B null), the 07:42: 07:41:59 approaching, 07:42:00
+    departed, never boarding;
+  - cancelled, or skips the stop: null;
+  - estimate cases after [question 10](#14-owner-questions).
+- `leads`: `FX` → 10, `11110` → 10, `77075` → null.
+- `windows`: T 0 → 60, 20 → 60, 40 → 60, 41 → 70, 45 → 70, 70 → 90.
+- `layout`: for `track-close-headway`, `track-close-headway-boarding`,
+  `boarding-short-walk-primary` and one Woodstock leave answer, at panel
+  widths 288, 308, 358, 398 and 448: the sailing ids drawn and whether the
+  buoy is drawn.
+- `strings`: the Wave motion label and footer
+  ([§7](#7-ambient-motion-the-clock-is-running)).
+- The fixtures README gains a row for `track/cases.json` and a must-know
+  line for `boarding-starts`, `track-close-headway-rule-2-moves-on` and
+  `track-last-boat-boarding-no-reach`.
+
+### 10.7 Constants (each engine, same names)
+
+```
+BOARDING_LEAD_MINUTES          = 10   // UNVERIFIED, OWNER-STATED 2026-12-06:
+                                      // "Boats usually start boarding ten minutes before departure (not always)"
+BOARDING_LEAD_MINUTES_BY_ROUTE = { "77075": null }   // no boarding phase until the owner answers question 3;
+                                                     // if 4 is adopted: DERIVED, UNVERIFIED (timetable turnaround)
+TRACK_MIN_WINDOW_MINUTES       = 60
+TRACK_LEAD_ROOM_MINUTES        = 20   // W = max(60, ceil10(T + 20))
+```
+
+## 11. Per-platform notes
+
+### Apple (iPhone, iPad, Mac window and menu-bar popover)
+
+- `WaveFoot` in `WhenBoatUI/Components.swift` becomes a track foot taking
+  the engine's `Track` and a motion policy. The static `WaveFoot` stays for
+  widgets, the Live Activity and the watch.
+- One `TimelineView(.animation(minimumInterval: 1.0 / 15, paused:
+  !needsFrames))` around a `Canvas`. `needsFrames` = ambient running, or a
+  step, sail-off or fade in flight. The Canvas draws, in order: the wave at
+  the ambient phase, the buoy, the boats (resolved symbols: `WhenBoatMark`
+  solid, outline and later-sailing variants through Canvas `symbols`), then
+  the pier over them.
+- **Every motion is a pure function of the timeline date.** A step is
+  stored as `(fromX, toX, start, duration, curve)` and evaluated in the
+  Canvas. This keeps previews and screenshot tests deterministic (freeze
+  the date, phase 0).
+- Identity per boat is the sailing id. No `matchedGeometryEffect`: boats
+  never move between containers.
+- The label and lane are a SwiftUI `Text` under the Canvas, so Dynamic
+  Type works; the lane's height is a `@ScaledMetric`. The foot keeps
+  `.accessibilityHidden(true)`. The panel's `accessibilityLabel` becomes
+  `track.panelSpoken`; the Siri intent and the menu-bar label keep
+  `answer.spoken`.
+- Signals: `@Environment(\.accessibilityReduceMotion)`,
+  `UIAccessibility.prefersCrossFadeTransitions`, Auto-Play Animated Images
+  (UNVERIFIED API name), `scenePhase`, `ProcessInfo.isLowPowerModeEnabled`
+  plus `NSProcessInfoPowerStateDidChange`, `ProcessInfo.thermalState`, the
+  foot's own visibility, and on Mac `NSWindow.occlusionState` and the
+  popover's open state. The Wave motion toggle lives in Settings → Display.
+- Bell swing: a `rotationEffect` keyframe animation anchored at `.top`. Not
+  `.symbolEffect(.bounce)` (no bouncing UI).
+
+### Android (Compose)
+
+- `WaveWithBoat` in `ui/Components.kt` becomes the track foot, using
+  `xDock = width − 72` (not `boatEnd`). The RemoteViews widget keeps the
+  static wave.
+- Ambient time: a `LaunchedEffect` loop on `withFrameNanos`, inside
+  `repeatOnLifecycle(Lifecycle.State.RESUMED)`, that writes the phase to a
+  `State` at most every 66 ms. The `Canvas` reads it in the draw phase
+  only, so ambient frames redraw without recomposing. Partial animator
+  scales don't affect it; 0 stops it.
+- Steps: one `Animatable` per boat inside `key(sailingId)`, with
+  `animateTo(x, tween(1200, easing = CubicBezierEasing(.45f, 0f, .55f,
+  1f)))`, or `snapTo` under the app's `animationsDisabled()`.
+- Low Power: `PowerManager.isPowerSaveMode`, watched with
+  `ACTION_POWER_SAVE_MODE_CHANGED`. Wave motion in Settings → Display.
+- The label is a `Text` (Arimo, `ink2`, sp-sized lane) under the Canvas.
+  The foot has no semantics and no `ProgressBarRangeInfo`. The panel's
+  content description becomes `track.panelSpoken`.
+- Out of scope: the Android 16 live update's `ProgressStyle`
+  ([question 23](#14-owner-questions)). If it's ever adopted, its content
+  description is built from the engine's words and pinned.
+
+### Web board (Astro, `index.astro`, `board.css`, `main.ts`)
+
+- `.sea` keeps the SVG. The wave path is drawn three wavelengths wide inside
+  a `<g>` translated by the ambient phase. Each boat is two nested
+  elements: the outer carries x (the timetable), the inner carries y and
+  tilt (the water). The pier is drawn after the boats.
+- Steps use the Web Animations API on the outer element
+  (`el.animate([{ transform }], { duration: 1200, easing:
+  "cubic-bezier(.45,0,.55,1)", fill: "forwards" })`).
+- The ambient is one `requestAnimationFrame` loop that skips frames until
+  66 ms have passed. It stops when `document.visibilityState` is hidden,
+  when an `IntersectionObserver` on **the foot element itself** says it's
+  off-screen, when a `<dialog>` is open, under `prefers-reduced-motion:
+  reduce` (with a `change` listener), when Wave motion is off, and when the
+  shown answer's `validUntil + 2 s` has passed. On `visibilitychange` back
+  to visible, recompute the answer before resuming.
+- **Wave motion** is a switch in the settings dialog
+  (`SettingsDialog.astro`): keyboard-reachable, on by default, stored in
+  the existing prefs. A Playwright check confirms that turning it off gives
+  0 ambient redraws.
+- `prefers-contrast: more` (with a `change` listener) uses the Increase
+  Contrast token values and the 100 % wave. Check the foot in
+  `forced-colors: active`.
+- The `.sea` block stays `aria-hidden="true"` with the label inside it.
+  `track.boarding.spoken` goes in `#notes` as a visually hidden item after
+  the notes and before the zone item, never in `#live`
+  ([§4.6](#46-voiceover-talkback-and-the-web)).
+- Load-in: the wave draw-on is a `stroke-dashoffset` animation on first
+  data; the boats and markers fade in place.
+
+## 12. Not doing
+
+Confetti, a splash, sounds on boarding or departure (the horn stays the
+alert's), wakes, spray, gulls (and never birds in Woodstock), clouds, sun or
+moon, a sliding pill on Woodstock's switch, a color change or filled buoy at
+`Leave now`, a bouncing buoy, per-minute tick marks, a per-second creep, a
+progress percentage or progress semantics, any motion on widgets, the watch
+or Siri, and any word that suggests the boat is being tracked. Also, from
+the reviews:
+
+- a glow or halo at the berth while boarding;
+- a settle dip when a boat reaches the pier, a "wave-off" nod when you're
+  past your leave time, or a lift of the water after a sail-off;
+- a glide in from off-stage (on launch, at the switch or on return);
+- a second line under the wave, a dotted connector, a filled dot, or any
+  other route-line glyph on the track;
+- a boat drawn at reduced opacity, and faded yellow in Woodstock;
+- more than one yellow boat in Woodstock, or the vessel glyph for a later
+  sailing;
+- a boat for another service day.
+
+## 13. Docs to update if approved
+
+- [README.md](../../README.md) "Rules that keep it calm", the **Nothing
+  moves** line.
+- [tokens.md](../../tokens.md#the-wave-and-the-boat): "It's static", the
+  wave's bottom on the panel's bottom (now one lane above it), the single
+  `xDock`, the buoy, the pier, the outline and later-sailing marks, the
+  100 % wave under Increase Contrast.
+- [motion-accessibility.md](../../motion-accessibility.md): the motion list,
+  the **Never** list (keep splash, per-second countdown and skeletons), the
+  ambient's run conditions and the Wave motion switch, "the ambient is
+  decorative", the no-progress-semantics rule, and the boarding sentence
+  under Screen readers.
+- [components.md](../../components.md): the answer panel's foot and the
+  Settings → Display switch.
+- [woodstock.md](../../woodstock.md): one yellow boat, the later-sailing
+  mark, B for 77075, the rule-2 wording, and its `live estimates` line.
+- [../../../domain/leave-time.md](../../../domain/leave-time.md): a "Boat
+  progress (track)" section, `track.panelSpoken`, Woodstock's rule-2
+  wording, and the realtime footnote segments.
+- [../../../platforms/apple.md](../../../platforms/apple.md): the
+  `live estimates` footnote (renamed and moved into the engine), the panel's
+  accessibility label.
+- [../../../platforms/web.md](../../../platforms/web.md): the hidden
+  boarding sentence, the Wave motion switch.
+- `service/fixtures/README.md`, the help page (the disclosure sentence), and
+  the platform notes in `docs/platforms/*.md` once built.
+
+## 14. Owner questions
+
+**Need your answer before building:**
+
+1. **Lift the v3 rules for the foot.** May the panel's foot move (a slowly
+   drifting wave, a gently bobbing boat, a boat stepping once a minute
+   toward a pier) while everything else keeps v3's single cross-fade, with
+   the wave sitting one label line above the panel's bottom?
+2. **Boarding lead, SF Bay Ferry.** Is "about 10 minutes before departure"
+   right on every route, or does it differ (short hops, the first boat of
+   the day)?
+3. **Boarding lead, water shuttle (77075).** No boarding status (this
+   draft), 4 minutes (the timetable's usual turnaround, our inference,
+   UNVERIFIED; arrival isn't boarding), or 10?
+4. **Wording.** Visible `5:20 likely boarding`, naming the sailing to match
+   the spoken `The 5:20 PM ferry is likely boarding` (this draft)? Or bare
+   `Likely boarding`, or `5:20 probably boarding`?
+5. **Whose boarding to show.** With the usual walk (15 + 5), the boat that's
+   likely boarding is one you're already past your leave time for. Show its
+   label then (this draft: you may already be walking), or only for the
+   boat you're catching, plus one you "might make"?
+6. **The switch.** When you can't make the next boat, the one after it
+   fades in where the timetable puts it (this draft), or glides in from the
+   left (livelier, but it reads as the boat travelling 50 minutes in a
+   second)?
+7. **Woodstock's boats.** Exactly one solid yellow boat, the one the number
+   is for (this draft). Should a sailing you're past leaving for show as an
+   `ink2` outline, or not at all? Should the next sailing show as a small
+   later-sailing mark, or not at all? Is it fine that each mark is a sailing
+   of the one vessel, never a second boat?
+8. **Woodstock's note.** Replace `Past your usual leave time for the 5:04
+   ferry` with the engine's existing `Past your leave time for the 5:04
+   ferry` (an engine change, pinned before any Woodstock track work)?
+9. **Realtime footnote.** Rename Apple's `live estimates` / `estimates
+   delayed` to `operator estimates` / `estimates delayed` and move it into
+   the engine? (Latent: realtime is off in v1.)
+10. **Known delays** (can wait; realtime is off). An earlier estimate ends
+    the label at the estimated departure (this draft, as reminders do). A
+    later estimate hides the label (this draft), or starts it at the
+    estimate minus the boarding lead?
+
+**Defaults the reviews settled (say if you disagree):**
+
+11. **The window**: 60 minutes, linear, the boat parked at the left when
+    further away, longer for long trips. (Alternative: a compressed outer
+    zone so far boats still creep.)
+12. **The label's lane is always reserved**, sized for the text size, so
+    the panel and rows never jump when boarding starts or ends.
+13. **The wave drifts toward the pier**, like a swell rolling in, one
+    wavelength a minute, so a docked boat looks at rest.
+14. **A boat you're past your leave time for is an outline** (shape, not
+    fading), dashed only for a confident `Can't walk…`. Or the same outline
+    for all three notes?
+15. **`No more boats today` / `No boats today`**: only the pier and the
+    drifting wave (plus a boat still in port), never tomorrow's boat.
+16. **`Timetable expired`, `Timetable unverified` and `Timetable coverage
+    unknown`**: everything still, with the v3 resting boat. Or no boat at
+    all?
+17. **WhenBoat draws** the boat you're catching and boats still in port,
+    but not the next one behind (Woodstock does).
+18. **The bob**: ±1.5 pt with a ≤ 2° tilt that follows the wave (this
+    draft), or study B's calmer ±1 pt with no tilt?
+19. **Wave motion switch**, on by default, on the web (WCAG) and in the
+    apps, labelled `Wave motion`, footer `The wave drifts and the boat bobs
+    while the times are current. The boat moves with the timetable. Its
+    place isn't tracked.`
+20. **Cold launch**: the wave draws on (700 ms) and the boats, buoy and pier
+    fade in where they are. Only on a cold launch.
+21. **The bell** swings once when a reminder is set.
+22. **Right-to-left**: mirror the track, so the boat moves right to left.
+23. **Live Activity, Dynamic Island, widgets, watch, menu-bar label, Siri
+    and Android's live update** stay static and never say `likely boarding`.
+24. **VoiceOver and TalkBack**: the track stays hidden and is never a
+    progress bar; only the boarding sentence is spoken.
+
+## 15. Frames the studies should show
+
+Each study page gets a **width switch** (390, 340 and 320 pt screens: panels
+of 358, 308 and 288) and derives its geometry from it. Below about 1300 px
+of viewport the phones stack (or the viewer picks one), and the scrubber
+thins out its tick labels, so the page never scrolls sideways on a phone.
+Every frame has its Reduce Motion still next to it, and every caption gives
+the measured contrast of each marker against its panel.
+
+1. Far away (parked) and `Leave in 12 min`.
+2. `Leave now`: the boat on the buoy.
+3. The switch at 5:00:00.001: the 5:20 turning into an outline past the
+   buoy, the 6:05 fading in.
+4. Boarding: `5:20 likely boarding` at the berth, in the reserved lane.
+5. The sail-off at 5:20, behind the pier.
+6. Woodstock through the same switch: one yellow boat, the later-sailing
+   mark, no label (pending question 3), no "usual" note (pending the engine
+   change).
+7. `No more boats today` (with and without a boat still in port), `No boats
+   today`, `Timetable expired` (still).
+8. Location frames: `here-tight`, `here-cannot` (dashed), and the buoy
+   beyond the window.
+9. `boarding-short-walk-primary` and `track-close-headway` at 320 pt.
+10. Increase Contrast light and dark; AX2 with the label and lane at
+    320 pt; Woodstock light.
+11. The ambient cycle (drift toward the pier and the bob) as a short loop,
+    its settle to still, and the Wave motion switch.
+
+## 16. Studies compared
+
+Three studies illustrate the first draft
+([web/brand/studies/motion/](../../../../web/brand/studies/motion/), stills
+here). The rankings are of those first versions; each page has since been
+revised (round 2) toward this revision, so check its header for what
+changed.
+
+| | A · Quiet tide | B · Harbor line | C · Little voyage |
+|---|---|---|---|
+| Idea | The calmest reading: the v3 foot plus quiet markers | A dotted "harbor line" under the wave carries the markers | The spec's geometry, with small flourishes |
+| Leave-by marker | 1 pt `ink2` hairline tick: too faint, shimmers | Blue ring on the dotted line, plus a filled dot for boarding | 7 pt `ink2` buoy on the wave, filled at `Leave now` |
+| Pier | Π, two pilings to the water (best) | Tall pier | Deck with a post (reads as a cross at 1x) |
+| Boat past leave time | 40 % fade | `ink2` outline (best) | 40 % fade |
+| The switch | Next boat fades in place | Glides in from off-stage | Glides in, plus a wave-off nod |
+| Extras rejected | Accent glow at the berth | Wake at departure; fixed 44 pt foot | Settle dips; water lift after sail-off |
+| Spoken sentence (web) | After the zone note | Hidden one-sentence summary, before the zone note | Before the zone note |
+
+| Lens | 1st | 2nd | 3rd | Why, in one line |
+|---|---|---|---|---|
+| Taste | C (trimmed) | A | B | C has the clearest glanceable marker and the most fun; B is the busiest |
+| Honesty | A | C | B | A's next boat never travels and its tick is neutral; B's dotted line reads as a route map with a position on it |
+| Accessibility | B | C | A | B tells the past-leave boat apart by shape and orders the sentence right; A's tick is the hardest to see and its glow drops the label below AA |
+
+**Verdict.** No study wins every lens. **Build from C** (best overall:
+first, second and second), trimmed of its nod, settle dips and water lift,
+with A's two-piling pier, B's outline for boats past your leave time, and
+A's fade-in-place at the switch unless the owner picks the glide
+([question 6](#14-owner-questions)). Keep C's foot-scoped visibility check;
+A watched the whole stage and B the panel, so both kept redrawing with the
+foot off screen. B's ±1 pt bob is the alternative in
+[question 18](#14-owner-questions). Every study also needed the changes
+that are now in this draft: the drift toward the pier, the always-reserved
+lane, fading in place on launch, one yellow boat in Woodstock, and the
+in-port set.

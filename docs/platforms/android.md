@@ -12,8 +12,8 @@ product flavor: see [Woodstock by WhenBoat](#woodstock-by-whenboat-the-woodstock
 
 | Module | Contents |
 |---|---|
-| `:core` (Kotlin/JVM) | Contract models (kotlinx.serialization, field-for-field with `service/contracts/openapi.yaml`); the leave-time engine: `computeAnswer`, `nextTextChange`, `chooseDirection`, `directionCaption`, `validateCommute`, `planReminder`, `walkEstimate`/`accessTotal`, `buildBoard`/`cachedRange` (per-pair date status), `reconcile` (an armed reminder against new data, re-keying a renamed trip), `deliver` (an alert the OS hands over, maybe late), `dateLine`/`alternativeLabel`/`rowDay` (empty timetable dates, offered sailings, another day's row), `selectAdvisories`/`pairRouteIds`/`advisoryDismissKey` (the advisory banner), plus `glanceText` (title and ferry) / `glanceNextChange` (widgets, tile, heads-up), `liveCountdownText`/`liveUpdateStartsAt` (the live countdown) and `spokenAnswer`/`spokenGlance` (TalkBack, every time with its day period). The answer also carries the main screen's row status (`Answer.rows`: words as shown and heard), the footnote's segments (`Answer.footnote`, with an operator placeholder each surface fills in through `footnoteLine`) and the spoken answer (`Answer.spoken`). Travel time from where you are (engine only; no location UI or permission yet): `travelBand` (fix → band from the travel table), `bandLabel`, `holdBasis`, `sheetAccessMinutes`/`remindTarget`, and `computeAnswer(…, here)`. Instants via `java.time`; display strings are built by hand so they match the web and Apple ports byte for byte. |
-| `:app` | Compose UI, data sync, reminders and the live countdown, widget, Quick Settings tile, app shortcuts, the route counter (off in v1: [Telemetry](#telemetry)). |
+| `:core` (Kotlin/JVM) | Contract models (kotlinx.serialization, field-for-field with `service/contracts/openapi.yaml`); the leave-time engine: `computeAnswer`, `nextTextChange`, `chooseDirection`, `directionCaption`, `validateCommute`, `planReminder`, `walkEstimate`/`accessTotal`, `buildBoard`/`cachedRange` (per-pair date status), `reconcile` (an armed reminder against new data, re-keying a renamed trip), `deliver` (an alert the OS hands over, maybe late), `dateLine`/`alternativeLabel`/`rowDay` (empty timetable dates, offered sailings, another day's row), `selectAdvisories`/`pairRouteIds`/`advisoryDismissKey` (the advisory banner), plus `glanceText` (title and ferry) / `glanceNextChange` (widgets, tile, heads-up), `liveCountdownText`/`liveUpdateStartsAt` (the live countdown) and `spokenAnswer`/`spokenGlance` (TalkBack, every time with its day period). The answer also carries the main screen's row status (`Answer.rows`: words as shown and heard), the footnote's segments (`Answer.footnote`, with an operator placeholder each surface fills in through `footnoteLine`) and the spoken answer (`Answer.spoken`). Travel time from where you are: `travelBand` (fix → band from the travel table), `bandLabel`, `holdBasis`, `nearDeparture`, `sheetAccessMinutes`/`remindTarget`, and `computeAnswer(…, here)`; `Fix`, `Band`, `Held` and `Here` print redacted ([From where you are](#from-where-you-are-location)). Instants via `java.time`; display strings are built by hand so they match the web and Apple ports byte for byte. |
+| `:app` | Compose UI, data sync, reminders and the live countdown, widget, Quick Settings tile, app shortcuts, location (`here/`: the one-shot provider, the bundled travel table, the in-memory session; [From where you are](#from-where-you-are-location)), the route counter (off in v1: [Telemetry](#telemetry)). |
 
 `AppGraph` wires everything by hand (no DI framework). A **profile** bundles a
 timetable source, a settings store, a reminder store, a clock and an advisory
@@ -677,7 +677,7 @@ cross-midnight or overlapping window can't be stored.
 ## Settings, persistence, backup
 
 - Settings live in a JSON DataStore (`datastore/settings.json`) with an
-  explicit `schemaVersion` (currently 4). `SettingsMigrations` upgrades one
+  explicit `schemaVersion` (currently 5). `SettingsMigrations` upgrades one
   version per step. The v1 → v2 step (one `commute` and a `use24Hour` flag
   become a list of commutes and a three-way clock preference) was written to
   exercise the migration path. v2 → v3 adds `minutesToTerminal` (empty):
@@ -685,6 +685,8 @@ cross-midnight or overlapping window can't be stored.
   counts opt-in: `telemetryEnabled` defaults off, and every earlier file's
   value becomes off (it was on unless the rider turned it off, so no stored
   "on" was a choice to share; a restored backup is migrated the same way).
+  v4 → v5 adds location: `estimateFromLocation` (off for every earlier file),
+  `browse.mode` (walk) and `browse.parkingMinutes` (unset). Never a position.
   Corrupt files fall back to defaults. A file
   from a newer build is read leniently. `SettingsMigrationTest` covers all of
   these against a real DataStore.
@@ -697,7 +699,10 @@ cross-midnight or overlapping window can't be stored.
 - **Backup** (`data_extraction_rules.xml` for 12+, `backup_rules.xml` for
   10–11) includes **only `settings.json`**: commutes, clock format, the
   route-count choice (off in v1) and reminder preferences (sound, heads-up); in Woodstock also the
-  remembered direction (`browse`) and the time to each dock. Excluded:
+  remembered direction (`browse`) and the time to each dock. With location,
+  only the switch, the browsing mode and the parking minutes (after a
+  restore the switch comes back but the grant doesn't, so Settings shows
+  `Location is off for WhenBoat`). Excluded:
   - the timetable cache, which is re-downloadable and dated;
   - armed reminders, which are alarms tied to this device and expire within
     hours, so restoring them elsewhere would ring for stale sailings;
@@ -866,6 +871,116 @@ TelemetryReporterTest (the reporter itself, for later).
   start/end and is RTL-safe. The 24-hour clock follows the system or a
   Settings override.
 
+## From where you are (location)
+
+Build-order step 7 of [travel-time.md](../domain/travel-time.md), in both
+flavors. The engine decides everything ([`:core`](#architecture), pinned by
+`service/fixtures/travel` and the `here-*` scenarios); the app only takes a
+fix, keeps the state in memory and passes `here` to `computeAnswer`.
+
+- **Settings, `From where you are`** (`ui/LocationSettings.kt`, after the
+  timing sections and before Leave alerts; Woodstock: after `Your timing`).
+  `Estimate from my location` is off by default and is the only thing that
+  raises the OS prompt (coarse + fine together, from
+  `MainActivity`'s `RequestMultiplePermissions`). Whatever the answer, the
+  switch stays on and the section says what's off, with `Open Settings`:
+  `Location is off for WhenBoat` (no grant: the app's system page; the
+  device's location off: the location settings) or `Precise Location is off`
+  (approximate only). Turning it on again asks again (Android 12+ offers the
+  upgrade to precise). With the switch on: `Getting there when browsing`
+  (Woodstock `Getting there`), Walk / Drive, and with Drive `Parking and walk
+  to the gate`, which shows the terminal's usual minutes from the table until
+  the rider sets it. The footer is the owner's copy (Woodstock: "Woodstock"
+  and "dock", no commutes sentence) with `About this data` → `/licenses#travel`.
+  The main screen never nags.
+- **The provider** (`here/LocationSource.kt`), behind `LocationSource` (tests
+  and the demo inject their own). Walk takes `fused`, else `gps`, else
+  `network`; drive `fused`, else `network`, else `gps`. API 31+:
+  `LocationManager.getCurrentLocation` with a `LocationRequest` of quality
+  `HIGH_ACCURACY` for a walk and `BALANCED_POWER_ACCURACY` for a drive (on the
+  emulator a balanced fused request never got the emulator's GPS fix, so the
+  walk asks for high accuracy, as Apple asks for 10 m). API 29–30:
+  `LocationManagerCompat.getCurrentLocation` (the platform call on 30, one
+  update request or a last location under 10 s old on 29). 15 s timeout;
+  cancelling the coroutine cancels the request. The adapter (`fixOf`) turns
+  the reading into the engine's `Fix` where it arrives: `floor(deg × 1e6 +
+  0.5)`, `noFix` without a positive accuracy, speed only with `hasSpeed()`,
+  and `observedAt = injected now − (elapsedMillis() − elapsedRealtimeMillis)`,
+  unclamped. `android.location.Location` never leaves that file.
+- **When a fix is taken** (`ui/HereController.kt`, only while the activity is
+  visible): the switch turned on (or a new grant, or a new route or mode),
+  the screen becoming visible with no usable band, and while visible at
+  `band.observedAt + maxAge − 45 s` (75 s walk, 45 s drive); a re-fix that
+  brings no new band ends that timer. None for a bike, transit or other
+  window (no table). One at a time; hiding cancels a pending one. Never from WorkManager, receivers, the
+  widget, the tile, shortcuts or reminders. Android has no pull to refresh,
+  so the spec's third trigger doesn't exist here. With no travel table no
+  request is made at all: near departure the footnote says `no estimate from
+  here` (`noTable`).
+- **In memory only** (`here/HereSession.kt`, `here/HereState.kt`): one session
+  per process in `AppGraph.here`, so a hold survives hide and show (and a
+  finished activity) but never process death. The state holds the latest fix,
+  its bands, the last usable band per terminal and mode (for `confident`)
+  and the hold; it and the engine's types print redacted. No
+  `SavedStateHandle`, `rememberSaveable`, `Bundle`, DataStore, file or log in
+  the location code (`HerePrivacyTest`). The reminder sheet's saved state
+  keeps the typed default, never a location-set one (`SavedSheet.of`), and a
+  sheet whose sailing `remindTarget` chose (the tile, `Remind me`) isn't
+  saved at all (`SavedSheet.kept`: process death closes it). The
+  switch off, Reset and a profile change drop everything; a fix that lands
+  afterwards is ignored. The only location-derived number stored is an armed
+  alert's minutes (`reminders.json`, excluded from backup), as the spec says.
+- **The model** (`ui/HereModel.kt`): `hereRoute` gives the route's mode (a
+  commute window's own; else the browsing mode), the parking a drive's band
+  takes (a window whose minutes include parking takes the table's), `T` and
+  `ownMinutes` from the plan, and `near` (`:core nearDeparture`). The route,
+  `T`, mode or `near` changing looks the fix in memory up again (no new
+  request), and holdBasis follows. `mainUiState` passes `here` only with the
+  switch on. Denied, the device's location off, approximate and a mode with
+  no table are basis `T` with no here segment ("Off and fallbacks"), so
+  `HereState.here` passes no hold for them: a hold already in memory (the
+  device's location turned off mid-visit) isn't applied, stays under its own
+  rules and applies again once location is back (`HereModelTest`). The
+  footnote's attribution segment is a link (`FootnoteText`, Woodstock's
+  `DotSeparatedText`) to openstreetmap.org/copyright. TalkBack reads one node
+  in the engine's spoken forms (`17 to 33 minutes' walk from here, plus 5
+  minutes' margin. … Copyright OpenStreetMap contributors`), joined by `. `
+  as on Apple, with the attribution a link and an action named `Copyright
+  OpenStreetMap contributors`; the same for the reminder sheet's caption and
+  the typed footnote (`Walk 15 minutes, plus 5 minutes' margin. …`). Rows the engine marks `leave now · might make
+  it` or `can't walk there in time` open the reminder sheet (the boat can
+  still be armed).
+- **Reminder sheet**: the travel stepper starts at `:core sheetAccessMinutes`
+  when the sheet is for the route the main screen shows, with the caption
+  (band label, attribution link, demo markers) under it; moving the stepper
+  makes the minutes the rider's and removes the caption. **Tile and `Remind
+  me`**: while a hold is in memory for that route, the sheet opens for
+  `:core remindTarget` (the first sailing catchable under the sheet's own
+  default), even though the tile names its typed sailing; otherwise typed,
+  as before (`HereReminderTest`).
+- **Typed only**: the widget, the tile's text, the live countdown, the
+  heads-up, shortcuts, notifications, WorkManager and route counts never
+  receive `here` (`HereTypedSurfacesTest`: with a hold in memory,
+  `widgetUiState`, `tileUiState` and Woodstock's widget equal the typed
+  ones, and none of their sources names the location code).
+- **The travel table** (`here/TravelTables.kt`): `assets/travel/sfbay-travel.deflate`
+  (raw DEFLATE of UTF-8 JSON, the snapshot's inflater, kotlinx `TravelTable`)
+  and its sidecar `sfbay-travel.json`, both written by the pipeline's ship
+  step (never by hand); both flavors read the same files. Read once on first
+  use while the switch is on and kept in memory. Unreadable, another
+  `apiVersion`, a SHA-256, size or version that doesn't match the sidecar, or
+  a synthetic table is no table (`noTable`): the estimate is off, never an
+  error (`BundledTravelTableTest`, which also decodes every layer of the
+  shipped file).
+- **Demo** (debug only): `whenboat.demo` uses `DemoTravel`, a synthetic table
+  around approximate terminal positions (`Demo travel times`), and an
+  injected fix (`Demo location`), never the OS. The fix defaults to about
+  1.4 km inland of San Francisco (Woodstock: about 730 m from Alameda
+  Landing); `--es whenboat.demo.location <latE6>,<lonE6>,<accuracy>` moves it
+  (kept in memory only): the old state goes and a visible screen takes a fix
+  there at once (`HereSession.moved`). The permission and the switch still
+  apply.
+
 ## Permissions
 
 | Permission | Why |
@@ -876,8 +991,13 @@ TelemetryReporterTest (the reporter itself, for later).
 | `SCHEDULE_EXACT_ALARM` | On-time alerts. Optional: denied means inexact, and the app says so. `USE_EXACT_ALARM` is not used. |
 | `RECEIVE_BOOT_COMPLETED` | Re-arm alerts, the widget refresh and the countdown after a reboot. |
 | `POST_PROMOTED_NOTIFICATIONS` | Android 16+: lets the leave countdown show as a Live Update (status-bar chip). A normal permission granted at install; riders can switch Live Updates off per app. |
+| `ACCESS_COARSE_LOCATION` + `ACCESS_FINE_LOCATION` | `Estimate from my location`, off by default: asked together, only from that Settings switch, never at launch. One-shot fixes while the app is visible. Precise location is needed for walking: approximate (about 3 km²) always fails the 300 m radius. Both flavors. |
 
-There's no location permission, no maps and no third-party SDKs.
+`uses-feature` `android.hardware.location.gps` and `.network` are
+`required="false"`. Never `ACCESS_BACKGROUND_LOCATION`, no location
+foreground service, no Play services, no maps and no third-party SDKs
+(`HerePrivacyTest` checks the manifests and the build file). The Play
+precise-location declaration: [store-worksheet.md](../release/store-worksheet.md).
 
 ## Platform differences
 
@@ -948,6 +1068,33 @@ There's no location permission, no maps and no third-party SDKs.
 - **Tile size.** Android 16 QPR2 adds a new tile as a small, icon-only tile;
   the label shows once the rider makes it large. Earlier versions always show
   the label and subtitle.
+- **Location grants.** Android can't tell a lapsed "Only this time" grant
+  from a denial, so where Apple turns the switch off when Allow Once lapses,
+  Android keeps it on and shows `Location is off for WhenBoat` with `Open
+  Settings` (turning the switch off and on asks again). A device with
+  location turned off shows the same row, which opens the location settings;
+  the engine gets `denied` either way. There is no pull to refresh, so no
+  fix on refresh. The fix is asked for while the activity is visible (any
+  screen), and the show event is the activity starting.
+- **The reminder sheet for a boat location says can't be made** opens with
+  the default from the hold, so its alert block says the leave time has
+  passed and offers the next boats; the rider can lower the stepper to arm
+  it. The spec's "cannot line" in the sheet isn't shown.
+- **Woodstock's unset dock time** (resolved 2026-12-06). A Woodstock dock
+  time is the rider's own (`ownMinutes` true) on both platforms, also on a
+  fresh install before any is set, as the spec's Woodstock interactions now
+  say: `RouteModel.browsePlan` no longer waits for the rider to set it, as
+  Apple's `ClockState` already did. A band that brackets the default 10
+  keeps the typed answer (`WoodstockHereTest`
+  `aFreshInstallsDefaultDockTimeIsTheRidersOwn`; Apple
+  `HereLocationTests.aFreshWoodstockDockTimeIsTheRidersOwn`).
+- **A hold with location off** (resolved 2026-12-06). Denied, the device's
+  location off and approximate give the typed answer even with a hold in
+  memory, as the spec's table says. Android's `HereState` passes no hold
+  there, and every engine now ignores one anyway (`Here.notInUse`; fixtures
+  `here-denied-ignores-hold`, `here-approximate-ignores-hold`,
+  `sheet-denied-ignores-hold`), so Apple, whose controller still passes it,
+  gives the typed answer too.
 
 ## Woodstock by WhenBoat (the `woodstock` flavor)
 
@@ -1148,6 +1295,74 @@ forced reruns of `:app:testDebugUnitTest` (197/197 each). The round-2
 re-key fixes were checked the other way: deriving the notification id from
 the new key, or always setting an alarm under it, fails ReminderRekeyTest;
 dropping the focus request fails AccessibilityTest.
+
+### From where you are (2026-12-06, macOS arm64, emulators 5562 and 5564, AVDs `whenboat-qa-1` and `whenboat-qa-2`, API 36)
+
+- `verify.sh android`: all six ok (spotless/ktlint + detekt, `:core:test`
+  583, WhenBoat unit + screenshots 284, Woodstock 73, Android Lint both
+  flavors with no warning in the new code, both debug APKs; last run 14:59,
+  after the review fixes). New tests: `RedactionTest` (core),
+  `LocationAdapterTest` (fixed clocks: normal, zero and negative ages, a
+  pinned demo clock; half-up microdegrees; no fix without a positive
+  accuracy; provider order), `AndroidLocationSourceTest` (Robolectric's
+  LocationManager on API 36, 30 and 29; nothing asked without a precise
+  grant), `HereSessionTest`, `HereModelTest`, `HereReminderTest` (also: the
+  screen becoming visible takes one fix, a bike window none),
+  `HereTypedSurfacesTest`, `HerePrivacyTest`, the v4 → v5 migration,
+  `WoodstockHereTest`. Goldens: new `here_*` (WhenBoat 9, Woodstock 4);
+  `settings.png` (both flavors) and Woodstock's `settings_dark.png`
+  re-recorded for the new section (WhenBoat's canvas grew to 2200 dp so
+  Reset and Debug still show). Every other golden unchanged.
+- Demo on emulator-5562, through the real permission dialogs: off (`Leave
+  in 24 min`, `Leave work by 5:00`), the switch → `Don't allow` → the status
+  row and the typed answer, `Approximate` → `Precise Location is off`, the
+  upgrade to precise → `Leave here by 4:42 · 5:20 ferry` with `17–33 min walk
+  from here + 5 min margin · Demo timetable · © OpenStreetMap contributors ·
+  Demo location · Demo travel times`; the sheet at 33 min with its caption,
+  armed; 5:10 PM from 2.2 km: `Can't walk to the 5:20 ferry in time` and the
+  row, which opens the sheet. Woodstock the same (`Location is off for
+  Woodstock`, `Getting there`, `Leave here by 5:05 · 5:26 ferry`, `can't walk
+  there in time` at 5:20 PM). Screenshots `docs/screenshots/android/location-*`
+  and `docs/screenshots/woodstock/android/location-*`.
+- Live, not demo, on emulator-5564 (Sun 1:12 PM, Oakland → San Francisco) with
+  the pipeline's real table from `service/.data/travel` added to a local copy
+  of the debug APK (re-signed with the debug key; nothing in the repo): `adb
+  emu geo fix -122.276543 37.812345`, the switch, `While using the app`,
+  Precise → one fused `HIGH_ACCURACY` request (dumpsys: registered, one
+  location delivered, unregistered) → `Leave here by 1:36 · 2:30 ferry`,
+  `Might make the 1:35 ferry if you leave now`, `21–49 min walk from here + 5
+  min margin · San Francisco Bay Ferry timetable · © OpenStreetMap
+  contributors` ([location-on-geo-fix.png](../screenshots/android/location-on-geo-fix.png)).
+  A first build with the compat call (balanced fused) got no fix in 15 s and
+  showed `no estimate from here`, which led to the high-accuracy request.
+  Then an alert armed at 49 min (`Boat horn set for 1:36 PM`), "Don't keep
+  activities" on, Home, `am kill`: the digits (decimal and E6) are in no file
+  under the app's data (`run-as`: settings, reminders, timetable, WorkManager,
+  shared prefs) and in no logcat line; `settings.json` holds only
+  `estimateFromLocation`, `browse.mode` and `browse.parkingMinutes`;
+  `reminders.json` the alert's `accessMinutes: 49`. Reopened after the kill,
+  the first screen is the typed answer (no hold came back) until a new fix.
+  The ship step then wrote the real table into `assets/travel`
+  (`tt-261205-b30d9b2a`, 13:17); with the standard debug APK, bundled table
+  and sidecar check, the same spot at 1:26 PM gave `Leave here by 1:36 · 2:30
+  ferry`, `Can't walk to the 1:35 ferry in time`, `21–49 min walk from here`.
+- Review fixes, on emulator-5566 (`whenboat-qa-3`, 2:50–2:59 PM, live
+  Oakland → San Francisco, the same geo fix): with a hold in memory
+  (`Leave here by 3:21 PM for the 4:15 PM ferry`), the device's location
+  turned off, Home and back gave the typed `Leave by 3:00 · 3:15 ferry` and
+  typed footnote; turned on again, the hold applied again. In the demo,
+  moving `whenboat.demo.location` while the screen stayed resumed took a fix
+  at once (`30–57 min walk from here`, `Leave here by 5:03 · 6:05 ferry`).
+  `uiautomator dump` shows the spoken footnote, sheet caption and Woodstock
+  footer (`21 to 49 minutes' walk from here, plus 5 minutes' margin. … Copyright
+  OpenStreetMap contributors`). Pre-existing, not changed: after process
+  death a saved reminder sheet is closed on a cold start, because
+  `MainActivity` closes a sheet whose day board isn't loaded yet, so the
+  saved-state rules are checked in `HereReminderTest`.
+  Not run: `bmgr` (the backup set is checked by `HerePrivacyTest` against the
+  rules: still only `settings.json`); the network log (the app makes no new
+  request; not captured); a real device; API 29–35 images (only the
+  Robolectric paths).
 
 ### Woodstock flavor (2026-12-06, macOS arm64, emulator `whenboat-qa-1` = emulator-5562, API 36)
 

@@ -1,19 +1,32 @@
 // The "Remind me to leave" sheet. Every figure it shows comes from the
 // engine's planReminder(); arming requires a click, which also unlocks audio
-// (unless the rider picked Quiet).
+// (unless the rider picked Quiet). Its travel minutes start at the engine's
+// sheetAccessMinutes(): today's default, moved earlier only by the main
+// screen's from-here hold (docs/domain/travel-time.md, "The reminder
+// sheet"), with the band label and attribution under them while they're the
+// default. Arming saves minutes only, never a position, band or hold.
 
 import { alternativeLabel } from "../engine/labels";
-import { alternativesAfter, type ReminderPlan, planReminder, sameSailing } from "../engine/reminder";
+import {
+  alternativesAfter,
+  type ReminderPlan,
+  planReminder,
+  sameSailing,
+  sheetAccessMinutes,
+} from "../engine/reminder";
 import { absoluteDate, fullTime, localDate } from "../engine/time";
-import type { Clock, DepartureBoard, TerminalRef } from "../engine/types";
+import type { Here } from "../engine/travel";
+import type { Clock, DepartureBoard, FootnoteSegment, Plan, TerminalRef } from "../engine/types";
 import { type ArmedAlert, alertFromPlan, primeAudio } from "./alert";
-import { $, bellIcon, h, setText, show } from "./dom";
+import { $, bellIcon, h, pieces, setText, show } from "./dom";
 import { keepDots, keepTimes } from "./model";
 import { LIMITS } from "./prefs";
 
 export interface SheetDeps {
   board(from: TerminalRef, to: TerminalRef, now: number): DepartureBoard;
-  plan(from: string, to: string): { accessMinutes: number; marginMinutes: number };
+  plan(from: string, to: string): Plan;
+  /** The main screen's in-memory `here`, only while it shows this route; null otherwise. */
+  here(from: string, to: string): Here | null;
   clock(): Clock;
   alert(): ArmedAlert | null;
   arm(a: ArmedAlert): void;
@@ -31,6 +44,11 @@ export function createReminderSheet(deps: SheetDeps) {
   const message = $("r-message");
   const block = $("r-block");
   const form = $("reminder-form", HTMLFormElement);
+  const hereCaption = $("r-here-caption");
+  const captionHeard = $("r-here-caption-heard");
+  const captionShown = $("r-here-caption-shown");
+  /** The minutes the sheet opened with: the caption shows only while the stepper still says them. */
+  let defaultMinutes: string | null = null;
   /**
    * The sheet's sailing. `serviceDate` and `scheduled` (its timetable
    * departure) are as last seen (on the board, or saved with the alert), kept
@@ -91,6 +109,29 @@ export function createReminderSheet(deps: SheetDeps) {
   function armedHere(): ArmedAlert | null {
     const a = deps.alert();
     return a?.state === "armed" && a.sailingId === ctx?.sailingId ? a : null;
+  }
+
+  /**
+   * The band label, `© OpenStreetMap contributors` (a link, opening in a new
+   * tab) and demo markers, while the band set the default. Screen readers
+   * hear the engine's spoken forms (`12 to 30 minutes' walk from here`,
+   * `Copyright OpenStreetMap contributors`).
+   */
+  function drawCaption(segments: FootnoteSegment[]) {
+    const drawn = pieces(
+      segments.flatMap((s) => (s.text ? [{ text: s.text, spoken: s.spoken ?? s.text, url: s.url }] : [])),
+    );
+    setText(captionHeard, drawn.heard);
+    captionShown.replaceChildren(...drawn.shown);
+    syncCaption();
+  }
+
+  /** Shown (and describing the minutes) only while the stepper still says the default it explains. */
+  function syncCaption() {
+    const on = captionShown.childNodes.length > 0 && access.value === defaultMinutes;
+    show(hereCaption, on);
+    if (on) access.setAttribute("aria-describedby", hereCaption.id);
+    else access.removeAttribute("aria-describedby");
   }
 
   function update() {
@@ -193,6 +234,8 @@ export function createReminderSheet(deps: SheetDeps) {
   for (const el of [access, margin, ...soundInputs()]) {
     el.addEventListener(el.type === "radio" ? "change" : "input", () => {
       setConfirm("");
+      // Once the rider changes the minutes, they're theirs: no band caption under them.
+      syncCaption();
       update();
     });
   }
@@ -219,7 +262,25 @@ export function createReminderSheet(deps: SheetDeps) {
       scheduled: mine ? Date.parse(mine.scheduledDeparture) : null,
     };
     const p = deps.plan(from.id, to.id);
-    access.value = String(same?.accessMinutes ?? p.accessMinutes);
+    const now = Date.now();
+    const board = deps.board(from, to, now);
+    const sailing = board.sailings.find((x) => x.id === sailingId);
+    // Today's default (the armed minutes when re-arming, else the plan's),
+    // raised only by the main screen's hold for a boat within 90 minutes today.
+    const start = sailing
+      ? sheetAccessMinutes({
+          board,
+          sailing,
+          plan: p,
+          here: deps.here(from.id, to.id),
+          armed: same ? { accessMinutes: same.accessMinutes } : null,
+          now,
+          clock: deps.clock(),
+        })
+      : { minutes: same?.accessMinutes ?? p.accessMinutes, caption: [] };
+    access.value = String(start.minutes);
+    defaultMinutes = access.value;
+    drawCaption(start.caption);
     margin.value = String(same?.marginMinutes ?? p.marginMinutes);
     const sound = same?.sound ?? "horn";
     for (const r of soundInputs()) r.checked = r.value === sound;

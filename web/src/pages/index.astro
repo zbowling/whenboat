@@ -229,10 +229,23 @@ const WAVE = "M0 22 C40 22 60 14 100 14 S160 22 200 22 S260 14 300 14 S360 22 39
            The status line is never `hidden`: an empty live region stays in
            the accessibility tree, so its first sentence is announced. -->
       <div class="foot" id="foot">
+        <!-- No whitespace between the parts: each joins with a no-break
+             space before its "·", so no wrapped line starts with one. After
+             the operator's timetable (and "Demo timetable"), #here-foot holds
+             the engine's OpenStreetMap attribution (a link) and demo markers
+             while an estimate from where you are is shown. Screen readers
+             hear #foot-heard, the engine's spoken segments ("12 to 30
+             minutes' walk from here, plus 5 minutes' margin. San Francisco
+             Bay Ferry timetable. Demo timetable"); #foot-shown is what the
+             line shows, aria-hidden but for the attribution link. -->
         <p data-needs-js>
-          <span id="assume"></span>
-          <span id="synthetic" hidden>
-            <span aria-hidden="true">{" · "}</span>Demo timetable
+          <span class="vh" id="foot-heard"></span>
+          <span id="foot-shown">
+            <span id="assume" aria-hidden="true"></span>
+            <span id="synthetic" aria-hidden="true" hidden>
+              <span>{"\u00a0· "}</span>Demo timetable
+            </span>
+            <span id="here-foot" hidden></span>
           </span>
         </p>
         <p class="status-line" id="net" role="status" data-needs-js></p>

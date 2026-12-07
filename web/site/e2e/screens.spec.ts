@@ -1,7 +1,8 @@
 // The home page's pictures: real screenshots of the built apps (imported from
 // docs/screenshots/, some cut at build time by site/scripts/crops.mjs, all
 // through Astro's image pipeline). The apps' screens sit inside drawn
-// devices; the widgets and the Live Activity sit on the page as themselves.
+// devices (the Mac's window under a drawn menu bar); the widgets and the
+// Live Activity sit on the page as themselves.
 // Every picture loads, is served from this origin in a modern format at a
 // set size, says what it shows, and there is no design history: no /design
 // page, no "early design" picture.
@@ -31,6 +32,8 @@ const SOURCES: Record<string, string> = {
   "watch/app.png": "bbc4385be9582f651d6a3e63b0c3b44bf316131948f18d482bd689980a930c34",
   "ios/reminder-3-armed.png": "094583ead362c66b00cbbd263995d3963ee3d3234f8c5f00676cdf31153d22f9",
   "woodstock/ios/main-dark.png": "1937f1aeaa384b138837ab663d51cf51bda949a25d8c1dfe3c2eff0613d8e7dc",
+  // The owner's capture (2026-12-06), cropped to the window: its alt text states the time and the rows.
+  "mac/menu-bar-popover.png": "dc8852b67054f96074f34a2b955558ef9ab342b5430b6b9601ddb25da6a87e5f",
 };
 
 test("the screenshots under the page are the ones its words describe", () => {
@@ -52,8 +55,8 @@ test("every picture loads, from this origin, sized and lazy, in a drawn device o
 }) => {
   await openSite(page);
   const imgs = await page.locator("main img").all();
-  // Two widgets and the Live Activity; Android, iPad and the watch; the alert; Woodstock.
-  expect(imgs.length).toBe(8);
+  // Two widgets and the Live Activity; Android, iPad and the watch; the Mac; the alert; Woodstock.
+  expect(imgs.length).toBe(9);
   for (const img of imgs) {
     const alt = (await img.getAttribute("alt")) ?? "";
     await img.scrollIntoViewIfNeeded();
@@ -87,8 +90,12 @@ test("each picture's alt text says what the screen shows", async ({ page }) => {
   }
   expect(new Set(alts).size).toBe(alts.length);
   // Synthetic data is labelled, and the alt text says so too. Woodstock's
-  // shot is on the real bundled timetable.
-  for (const alt of alts.filter((a) => !a.startsWith("Woodstock"))) expect(alt, alt).toContain("Demo timetable");
+  // and the Mac's shots are on the real bundled timetable, and say nothing of a demo.
+  const real = (a: string) => a.startsWith("Woodstock") || a.includes("Mac menu bar");
+  expect(alts.filter(real)).toHaveLength(2);
+  for (const alt of alts)
+    if (real(alt)) expect(alt, alt).not.toMatch(/demo/i);
+    else expect(alt, alt).toContain("Demo timetable");
   // The alert sheet shows no marker of its own, so its caption says it.
   const horn = page.locator("section[aria-labelledby=horn-h] figcaption");
   await expect(horn).toHaveText(/demo timetable/);
@@ -153,11 +160,12 @@ test("the drawn devices carry no product imagery: every device is CSS, every pic
 }) => {
   await openSite(page);
   const devices = page.locator(".device");
-  // The live clock's phone; Android, iPad and the watch in "Wherever you glance"; the alert; Woodstock.
-  await expect(devices).toHaveCount(6);
+  // The live clock's phone; Android, iPad, the watch and the Mac in "Wherever you glance"; the alert; Woodstock.
+  await expect(devices).toHaveCount(7);
   await expect(page.locator(".device.phone")).toHaveCount(4);
   await expect(page.locator(".device.tablet")).toHaveCount(1);
   await expect(page.locator(".device.watch")).toHaveCount(1);
+  await expect(page.locator(".device.menubar")).toHaveCount(1);
   // Frames are drawn: no background images, no SVG or picture of a device.
   for (const frame of await page.locator(".device .frame").all())
     expect(await frame.evaluate((el) => getComputedStyle(el).backgroundImage)).toBe("none");
@@ -169,5 +177,60 @@ test("the drawn devices carry no product imagery: every device is CSS, every pic
       el.textContent.replace(/\s+/g, " ").trim(),
     ]);
     expect(text.startsWith(`${lead} `), text).toBe(true);
+  }
+});
+
+test("the Mac's window hangs under WhenBoat's own mark in a drawn menu bar, in light and dark", async ({ page }) => {
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openSite(page);
+    const mac = page.getByTestId("mac");
+    await mac.scrollIntoViewIfNeeded();
+    const bar = mac.locator(".device.menubar > .bar");
+    // Drawn, and decoration only: the window's alt text says where it is. Nothing in it but the
+    // site's mark (the same SVG as the header's) and a plain clock: no other icons, no images.
+    await expect(bar).toHaveAttribute("aria-hidden", "true");
+    await expect(bar.locator("img, picture")).toHaveCount(0);
+    await expect(bar.locator("svg")).toHaveCount(1);
+    expect(await bar.locator(".mark").innerHTML()).toBe(await page.locator("header .mark").innerHTML());
+    await expect(bar.locator(".time")).toHaveText("Sun 12:35 PM");
+    await expect(bar).toHaveText("Sun 12:35 PM");
+    const look = await bar.evaluate((el) => {
+      const probe = document.createElement("i");
+      el.append(probe);
+      const color = (v: string) => {
+        probe.style.color = `var(${v})`;
+        return getComputedStyle(probe).color;
+      };
+      const out = {
+        bar: getComputedStyle(el).backgroundColor,
+        device: color("--device"),
+        ink: getComputedStyle(el).color,
+        barInk: color("--bar-ink"),
+        dash: getComputedStyle(el.querySelector(".mark svg path:last-child")!).fill,
+        image: getComputedStyle(el).backgroundImage,
+      };
+      probe.remove();
+      return out;
+    });
+    // The strip is the devices' color in both modes, its mark one color like a menu bar's icons.
+    expect(look.bar, scheme).toBe(look.device);
+    expect(look.ink, scheme).toBe(look.barInk);
+    expect(look.dash, scheme).toBe(look.ink);
+    expect(look.image, scheme).toBe("none");
+    // The window hangs just under the bar, centred under the highlighted mark.
+    const [b, extra, win] = await Promise.all([
+      bar.boundingBox(),
+      bar.locator(".extra").boundingBox(),
+      mac.locator(".frame img").boundingBox(),
+    ]);
+    if (!b || !extra || !win) throw new Error("the Mac's figure isn't laid out");
+    expect(win.y, scheme).toBeGreaterThan(b.y + b.height);
+    expect(win.y - (b.y + b.height), scheme).toBeLessThan(12);
+    expect(Math.abs(extra.x + extra.width / 2 - (win.x + win.width / 2)), scheme).toBeLessThan(2);
+    // The clock is inside the strip, at its right-hand end.
+    const time = await bar.locator(".time").boundingBox();
+    expect(time && time.x + time.width <= b.x + b.width && time.x > extra.x + extra.width, scheme).toBe(true);
+    await expect(mac.locator("figcaption")).toHaveText("On the Mac, in the menu bar.");
   }
 });

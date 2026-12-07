@@ -1,0 +1,184 @@
+import Foundation
+import Testing
+
+@testable import WhenBoatKit
+
+// Two Swift alignments with the Kotlin and TypeScript engines, and the source
+// checks of docs/domain/travel-time.md "In memory only: how it is enforced"
+// and "Interactions" (typed-only surfaces).
+
+@Suite("From where you are: engine alignment")
+struct HereAlignmentTests {
+    static var scenario: [String: Any] { Fixtures.json("scenarios/here-off-segment.json") }
+
+    static func hereSegments(_ reason: TravelOffReason, at now: Date? = nil, held: HereHold? = nil) -> [String?] {
+        let sc = scenario
+        let board = Fixtures.decode(DepartureBoard.self, sc["board"]!)
+        let plan = Fixtures.decode(Plan.self, sc["plan"]!)
+        var here = Fixtures.here(sc["here"])!
+        here.offReason = reason
+        here.held = held
+        let a = Engine.answer(
+            board: board, now: now ?? Fixtures.date(sc["now"])!, plan: plan, here: here, deviceTimeZone: "America/Los_Angeles",
+            style: .h12)
+        return a.footnote.filter { $0.kind == .here }.map(\.text)
+    }
+
+    /// `no estimate from here` only for an attempt that ran and gave nothing
+    /// (TypeScript `NO_ESTIMATE_REASONS`, Kotlin `saysNoEstimate`); `denied`,
+    /// `approximate` and `notEstimated` say nothing, as with location off.
+    @Test func noEstimateOnlyForTheListedReasons() {
+        let listed: [TravelOffReason] = [.noFix, .stale, .future, .moving, .rough, .outOfArea, .noNetwork, .noRoute, .barrier, .noTable]
+        for r in listed { #expect(Self.hereSegments(r) == ["no estimate from here"], "\(r)") }
+        for r in [TravelOffReason.denied, .approximate, .notEstimated] { #expect(Self.hereSegments(r).isEmpty, "\(r)") }
+        // Only near departure.
+        #expect(Self.hereSegments(.outOfArea, at: WBTime.parse("2026-12-07T14:00:00-08:00")).isEmpty)
+    }
+
+    /// `near`, the from-here basis and the reach class take the effective
+    /// departure's local date, as Kotlin and TypeScript: a just-after-midnight
+    /// boat with a fresh earlier estimate before midnight departs today.
+    @Test func departsTodayUsesTheEffectiveDeparture() throws {
+        let sc = Fixtures.json("scenarios/here-browse-farther.json")
+        var board = Fixtures.decode(DepartureBoard.self, sc["board"]!)
+        let plan = Fixtures.decode(Plan.self, sc["plan"]!)
+        let i = try #require(board.sailings.firstIndex { $0.tripId == "T2010" })
+        board.sailings[i].scheduledDeparture = "2026-12-08T00:05:00-08:00"
+        board.sailings[i].scheduledArrival = "2026-12-08T00:30:00-08:00"
+        board.sailings[i].predictedDeparture = "2026-12-07T23:58:00-08:00"
+        board.sailings[i].predictionObservedAt = "2026-12-07T23:25:00-08:00"
+        let now = try #require(WBTime.parse("2026-12-07T23:30:00-08:00"))
+        let band = TravelBand(loMinutes: 11, hiMinutes: 21, reachMinutes: 6, observedAt: now, confident: true)
+        let held = HereHold(
+            key: HereHoldKey(terminal: board.from.id, mode: .walk, typedMinutes: plan.accessMinutes), basisMinutes: 21, band: band)
+        let here = Here(mode: .walk, status: .band, band: band, held: held)
+        #expect(Engine.near(board: board, now: now, plan: plan))
+        let a = Engine.answer(board: board, now: now, plan: plan, here: here, deviceTimeZone: "America/Los_Angeles", style: .h12)
+        #expect(a.primary?.sailing.tripId == "T2010")
+        #expect(a.fromHere)
+        #expect(a.text.detail == "Leave here by 11:32 · 12:05 ferry")
+    }
+}
+
+@Suite("From where you are: source checks")
+struct HereSourceChecks {
+    /// apple/
+    static let apple = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent()
+
+    static func read(_ rel: String) throws -> String { try String(contentsOf: apple.appendingPathComponent(rel), encoding: .utf8) }
+
+    static func swiftFiles(under rel: String) -> [String] {
+        let root = apple.appendingPathComponent(rel)
+        guard let e = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil) else { return [] }
+        return e.compactMap { $0 as? URL }.filter {
+            $0.pathExtension == "swift" && !$0.path.contains("/build/") && !$0.path.contains("/.build/")
+        }
+        .map { String($0.path.dropFirst(apple.path.count + 1)) }.sorted()
+    }
+
+    /// Code with each line's `//` comment removed, so the checks read code only.
+    static func code(_ text: String) -> String {
+        text.split(separator: "\n", omittingEmptySubsequences: false).map { line -> Substring in
+            guard let r = line.range(of: "//") else { return line }
+            return line[..<r.lowerBound]
+        }.joined(separator: "\n")
+    }
+
+    /// `CLLocation` never leaves the adapter: CoreLocation is imported in one file.
+    @Test func coreLocationOnlyInTheAdapter() throws {
+        var importing: [String] = []
+        for dir in [
+            "WhenBoat", "Shared", "Woodstock", "WoodstockWidgets", "WhenBoatWidgets", "WhenBoatWatch", "WhenBoatWatchWidgets",
+            "WhenBoatKit/Sources",
+        ] {
+            for f in Self.swiftFiles(under: dir) where try Self.code(Self.read(f)).contains("import CoreLocation") { importing.append(f) }
+        }
+        #expect(importing == ["WhenBoat/Services/CoreLocationProvider.swift"])
+        let adapter = try Self.read("WhenBoat/Services/CoreLocationProvider.swift")
+        #expect(adapter.contains("#if os(iOS)"), "iPhone and iPad only")
+        for forbidden in [
+            "startUpdatingLocation", "requestAlwaysAuthorization", "allowsBackgroundLocationUpdates",
+            "startMonitoringSignificantLocationChanges", "requestTemporaryFullAccuracyAuthorization", "Date()",
+        ] {
+            #expect(!Self.code(adapter).contains(forbidden), "\(forbidden)")
+        }
+    }
+
+    /// No persistence or log path in the location code (travel-time.md "In memory only").
+    @Test func noPersistenceOrLogsInTheLocationCode() throws {
+        let files = [
+            "WhenBoatKit/Sources/WhenBoatKit/HereController.swift", "WhenBoatKit/Sources/WhenBoatKit/HereLocation.swift",
+            "WhenBoatKit/Sources/WhenBoatKit/Travel.swift", "WhenBoatKit/Sources/WhenBoatKit/TravelBundle.swift",
+            "WhenBoat/Services/CoreLocationProvider.swift", "WhenBoat/Views/HereSettingsSection.swift",
+        ]
+        let forbidden = [
+            "@SceneStorage", "@AppStorage", "NSUserActivity", "UserDefaults", "restorationIdentifier", "FileManager", "write(to",
+            "NSKeyedArchiver", "Keychain", "print(", "debugPrint(", "NSLog", "os_log", "Logger", "dump(", "assert", "precondition",
+            "fatalError", "URLSession", "WidgetCenter", "ActivityKit", "WCSession",
+        ]
+        for f in files {
+            let text = Self.code(try Self.read(f))
+            for word in forbidden { #expect(!text.contains(word), "\(f): \(word)") }
+        }
+    }
+
+    /// The typed-only surfaces never receive `here`: widgets, complications,
+    /// the watch, the Live Activity, the Mac menu bar, App Intents, Siri,
+    /// Shortcuts and controls plan from settings with typed minutes.
+    @Test func typedOnlySurfacesNeverTakeTheLocationState() throws {
+        let dirs = [
+            "Shared", "WhenBoatWidgets", "WhenBoatWatch", "WhenBoatWatchWidgets", "WoodstockWidgets", "WhenBoat/Intents", "WhenBoat/Mac",
+        ]
+        let words = ["located(", "HereController", "LocationProvider", "HereFix", "HereHold", "TravelBand", "TravelTable", ".location"]
+        let here = try NSRegularExpression(pattern: #"\bhere\s*:|\.here\b|\bHere\("#)
+        var checked = 0
+        for dir in dirs {
+            for f in Self.swiftFiles(under: dir) {
+                let text = Self.code(try Self.read(f))
+                for w in words { #expect(!text.contains(w), "\(f): \(w)") }
+                #expect(here.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) == nil, "\(f): here")
+                checked += 1
+            }
+        }
+        #expect(checked >= 15)
+        // Only the app model hands the main screen's state its `here`.
+        var callers: [String] = []
+        for dir in ["WhenBoat", "Woodstock", "Shared"] {
+            for f in Self.swiftFiles(under: dir) where Self.code(try Self.read(f)).contains("located(") { callers.append(f) }
+        }
+        #expect(callers == ["WhenBoat/App/AppModel+Location.swift"])
+    }
+
+    /// When In Use only, with the spec's purpose strings, in the two iPhone
+    /// and iPad apps; no other target asks, and none runs location in the background.
+    @Test func purposeStringsAndNoBackgroundLocation() throws {
+        func plist(_ rel: String) throws -> [String: Any] {
+            try PropertyListSerialization.propertyList(from: Data(contentsOf: Self.apple.appendingPathComponent(rel)), format: nil)
+                as! [String: Any]
+        }
+        let apps = [
+            (
+                "WhenBoat/Resources/Info.plist",
+                "WhenBoat uses your location on this device to estimate how long it takes you to get to the terminal. WhenBoat never sends or saves your location."
+            ),
+            (
+                "Woodstock/Resources/Info.plist",
+                "Woodstock uses your location on this device to estimate how long it takes you to get to the dock. Woodstock never sends or saves your location."
+            ),
+        ]
+        for (file, words) in apps {
+            let p = try plist(file)
+            #expect(p["NSLocationWhenInUseUsageDescription"] as? String == words, "\(file)")
+            #expect(p["NSLocationAlwaysAndWhenInUseUsageDescription"] == nil && p["NSLocationAlwaysUsageDescription"] == nil)
+            #expect(p["NSLocationDefaultAccuracyReduced"] == nil && p["NSLocationTemporaryUsageDescriptionDictionary"] == nil)
+            #expect(!((p["UIBackgroundModes"] as? [String]) ?? []).contains("location"), "\(file)")
+        }
+        for file in [
+            "WhenBoatWidgets/Info.plist", "WhenBoatWatch/Info.plist", "WhenBoatWatchWidgets/Info.plist", "WoodstockWidgets/Info.plist",
+        ] {
+            let p = try plist(file)
+            #expect(!p.keys.contains { $0.hasPrefix("NSLocation") }, "\(file)")
+        }
+    }
+}

@@ -9,11 +9,13 @@ import type { Clock, Plan } from "../engine/types";
 import { clearAll, type KV, readJSON, writeJSON } from "./storage";
 
 export const PREFS_KEY = "wb:prefs";
-export const PREFS_SCHEMA = 3;
+export const PREFS_SCHEMA = 4;
 
 export type ClockPref = "auto" | "h12" | "h24";
 export type Mode = "walk" | "bike" | "drive" | "transit";
 export const MODES: readonly Mode[] = ["walk", "bike", "drive", "transit"];
+/** `Getting there when browsing`: the two ways the travel table estimates. */
+export type BrowseMode = "walk" | "drive";
 
 /** One direction of a saved commute: how the rider gets to the boat. */
 export interface Leg {
@@ -51,9 +53,20 @@ export interface Prefs {
   schema: typeof PREFS_SCHEMA;
   commutes: SavedCommute[];
   defaultCommuteId: string | null;
-  /** Used for any pair that isn't a saved commute. No place label. */
-  browse: { accessMinutes: number; marginMinutes: number };
+  /**
+   * Used for any pair that isn't a saved commute. No place label. `mode` and
+   * `parkingMinutes` are `Getting there when browsing` and, for Drive, the
+   * rider's `Parking and walk to the gate` (null: the terminal's usual value
+   * from the travel table); only location reads them.
+   */
+  browse: { accessMinutes: number; marginMinutes: number; mode: BrowseMode; parkingMinutes: number | null };
   clock: ClockPref;
+  /**
+   * `Estimate from my location` (docs/domain/travel-time.md): off until the
+   * rider turns it on, and Reset leaves it off. Only the switch is stored:
+   * the position, bands and hold live in page memory (here.ts), never here.
+   */
+  estimateFromLocation: boolean;
   /**
    * "Share anonymous route counts", opt-in: false until the rider turns it
    * on. Read only in a build with route counts (TELEMETRY_AVAILABLE, false
@@ -96,9 +109,10 @@ export function defaultPrefs(): Prefs {
     schema: PREFS_SCHEMA,
     commutes: [],
     defaultCommuteId: null,
-    browse: { accessMinutes: 10, marginMinutes: 5 },
+    browse: { accessMinutes: 10, marginMinutes: 5, mode: "walk", parkingMinutes: null },
     clock: "auto",
     telemetry: false,
+    estimateFromLocation: false,
   };
 }
 
@@ -149,6 +163,14 @@ const MIGRATIONS: Record<number, (old: Raw) => Raw> = {
   // unless the rider turned them off, so no saved `true` was ever a choice to
   // share: every earlier value becomes off.
   2: (old) => ({ ...old, schema: 3, telemetry: false }),
+  // Location (owner decision 2026-12-06, the web board too): the switch,
+  // off; browsing walks, with the terminal's usual parking for a drive.
+  3: (old) => ({
+    ...old,
+    schema: 4,
+    estimateFromLocation: false,
+    browse: { ...(old.browse && typeof old.browse === "object" ? old.browse : {}), mode: "walk", parkingMinutes: null },
+  }),
 };
 
 export function migratePrefs(input: unknown): Prefs {
@@ -242,9 +264,16 @@ function sanitize(r: Raw): Prefs {
     browse: {
       accessMinutes: int(b.accessMinutes, LIMITS.access[0], LIMITS.access[1], d.browse.accessMinutes),
       marginMinutes: int(b.marginMinutes, LIMITS.margin[0], LIMITS.margin[1], d.browse.marginMinutes),
+      mode: b.mode === "drive" ? "drive" : "walk",
+      // Not set (or unreadable) stays null: the terminal's usual value applies.
+      parkingMinutes:
+        typeof b.parkingMinutes === "number" && Number.isFinite(b.parkingMinutes)
+          ? int(b.parkingMinutes, LIMITS.parking[0], LIMITS.parking[1], 0)
+          : null,
     },
     clock: r.clock === "h12" || r.clock === "h24" || r.clock === "auto" ? r.clock : d.clock,
     telemetry: typeof r.telemetry === "boolean" ? r.telemetry : d.telemetry,
+    estimateFromLocation: r.estimateFromLocation === true,
   };
 }
 
@@ -255,7 +284,8 @@ export const savePrefs = (kv: KV, p: Prefs): boolean => writeJSON(kv, PREFS_KEY,
  * "Reset WhenBoat on this device": removes every WhenBoat key (commutes,
  * preferences, the alert, saved timetables, an earlier build's once-a-day
  * route-count log) and returns the defaults. Route counts are opt-in, so the
- * defaults have them off: a reset never opts anyone in.
+ * defaults have them off: a reset never opts anyone in. The same goes for
+ * `Estimate from my location`: Reset turns it off and never back on.
  */
 export function resetPrefs(kv: KV): Prefs {
   clearAll(kv);
@@ -299,12 +329,27 @@ export function toEngineCommute(c: SavedCommute, timeZone: string): Commute {
 }
 
 export interface PlanChoice {
+  /**
+   * The engine's plan: the minutes, the place word, and for the footnote
+   * the commute window's mode and parking (null while browsing, which says
+   * `10 min to the terminal + …`); `ownMinutes` is true for a commute window
+   * (minutes the rider set for a known origin), false while browsing.
+   */
   plan: Plan;
   commute: SavedCommute | null;
   direction: Direction | null;
   mode: Mode | null;
   /** Drive only: minutes for parking and the walk to the gate included in plan.accessMinutes. */
   parkingMinutes: number | null;
+  /**
+   * How location estimates this plan (docs/domain/travel-time.md,
+   * "Interactions"): a commute window's own way of getting there (bike and
+   * transit have no table, so no estimate), else `Getting there when
+   * browsing`. `parking` is the rider's minutes for a drive's band, or null
+   * for the terminal's usual park-and-walk: a window whose minutes already
+   * include parking takes the table's, since the table's drive leaves it out.
+   */
+  travel: { mode: Mode; parking: number | null };
 }
 
 /** The plan for a terminal pair: a saved commute's leg if the pair is one, else browsing. */
@@ -317,19 +362,39 @@ export function planFor(p: Prefs, from: string, to: string): PlanChoice {
       c.home === from && c.work === to ? "morning" : c.work === from && c.home === to ? "evening" : null;
     if (!direction) continue;
     const leg = c[direction];
+    const parkingMinutes =
+      leg.mode === "drive" && leg.includesParkingAndWalk === false ? leg.parkingAndWalkMinutes : null;
     return {
-      plan: { accessMinutes: leg.accessMinutes, marginMinutes: leg.marginMinutes, placeLabel: leg.placeLabel || null },
+      plan: {
+        accessMinutes: leg.accessMinutes,
+        marginMinutes: leg.marginMinutes,
+        placeLabel: leg.placeLabel || null,
+        mode: leg.mode,
+        parkingMinutes,
+        ownMinutes: true,
+        accessTo: "terminal",
+      },
       commute: c,
       direction,
       mode: leg.mode,
-      parkingMinutes: leg.mode === "drive" && leg.includesParkingAndWalk === false ? leg.parkingAndWalkMinutes : null,
+      parkingMinutes,
+      travel: { mode: leg.mode, parking: parkingMinutes },
     };
   }
   return {
-    plan: { ...p.browse, placeLabel: null },
+    plan: {
+      accessMinutes: p.browse.accessMinutes,
+      marginMinutes: p.browse.marginMinutes,
+      placeLabel: null,
+      mode: null,
+      parkingMinutes: null,
+      ownMinutes: false,
+      accessTo: "terminal",
+    },
     commute: null,
     direction: null,
     mode: null,
     parkingMinutes: null,
+    travel: { mode: p.browse.mode, parking: p.browse.mode === "drive" ? p.browse.parkingMinutes : null },
   };
 }

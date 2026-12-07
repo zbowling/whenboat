@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { mockApi, tuesdayInSnapshot } from "./support/api";
 import { headline, openBoard } from "./support/board";
+import { answerFix, NEAR_GATE, serveTravelTable, stubGeolocation } from "./support/geo";
 import { COMMUTE_PREFS } from "./support/mock-data";
 
 const PAGES = ["/privacy", "/terms", "/licenses", "/support", "/apps", "/no-such-page"];
@@ -47,6 +48,62 @@ test("axe: settings with the Drive question and validation messages", async ({ p
   await expect(page.locator("#s-errors")).toBeFocused();
   expect(await seriousViolations(page)).toEqual([]);
 });
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`axe: From where you are (off, on, denied), the estimate on the board and the sheet's caption (${scheme})`, async ({
+    page,
+  }) => {
+    // Reduced motion: the answer moves to the 6:05 below, and axe shouldn't measure its 200 ms fade.
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await stubGeolocation(page, { state: "prompt" });
+    await serveTravelTable(page);
+    await openBoard(page, { path: "/?from=sf-ferry-building&to=alameda-seaplane" });
+    await page.locator("#open-settings").click();
+    await page.locator("#s-here").scrollIntoViewIfNeeded();
+    expect(await seriousViolations(page)).toEqual([]);
+    await page.getByRole("switch", { name: "Estimate from my location" }).check();
+    await answerFix(page, NEAR_GATE);
+    await expect(page.locator("#s-here-more")).toBeVisible();
+    expect(await seriousViolations(page)).toEqual([]);
+    await page.locator("#s-save").click();
+    await expect(page.locator("#detail")).toHaveText("Leave here by 5:30 · 6:05 ferry");
+    expect(await seriousViolations(page)).toEqual([]);
+    // Heard as the apps say it: the engine's spoken footnote (no "·", no "+", no "©"), the
+    // attribution link by its spoken name, and each row's spoken words in its button.
+    await expect(page.locator("#foot p").first()).toMatchAriaSnapshot(`
+      - paragraph:
+        - text: 12 to 30 minutes' walk from here, plus 5 minutes' margin. San Francisco Bay Ferry timetable. Demo timetable
+        - link "Copyright OpenStreetMap contributors"
+        - text: Demo travel times
+    `);
+    await expect(page.locator("#rows tbody tr").first().getByRole("button")).toHaveAccessibleName(
+      "5:20 PM ferry, leave now, might make it. Remind me to leave",
+    );
+    await page.locator("#remind-answer").click();
+    await expect(page.locator("#r-here-caption")).toBeVisible();
+    await expect(page.locator("#r-here-caption")).toMatchAriaSnapshot(`
+      - paragraph:
+        - text: 12 to 30 minutes' walk from here
+        - link "Copyright OpenStreetMap contributors"
+        - text: Demo travel times
+    `);
+    await expect(page.locator("#r-access")).toHaveAccessibleDescription(
+      /^12 to 30 minutes' walk from here\s*Copyright OpenStreetMap contributors\s*Demo travel times$/,
+    );
+    expect(await seriousViolations(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+    // Blocked: the status row and its help line.
+    await page.evaluate(() => window.__geo.setState("denied"));
+    await page.locator("#open-settings").click();
+    await expect(page.locator("#s-here-status-text")).toHaveText("Location is off for WhenBoat");
+    // Only the sentence is a live region; the help line (and any button) sit outside it.
+    await expect(page.getByRole("status").filter({ hasText: "Location is off" })).toHaveText(
+      "Location is off for WhenBoat",
+    );
+    await expect(page.locator("#s-here-status-text")).toHaveAttribute("role", "status");
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+}
 
 test("axe: board with no route chosen", async ({ page }) => {
   await openBoard(page);

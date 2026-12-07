@@ -137,7 +137,7 @@ extension Engine {
                 segments.append(FootnoteSegment(kind: .here, text: l.text, spoken: l.spoken))
                 bandLabel = true
                 location = true
-            } else if ctx.near, here.status == .off, ctx.held == nil {
+            } else if ctx.near, here.status == .off, here.offReason?.saysNoEstimate == true, ctx.held == nil {
                 segments.append(FootnoteSegment(kind: .here, text: "no estimate from here", spoken: "No estimate from here"))
                 location = true
             }
