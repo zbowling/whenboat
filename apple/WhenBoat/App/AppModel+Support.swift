@@ -1,6 +1,13 @@
 import Foundation
+import SwiftUI
 import UserNotifications
 import WhenBoatKit
+
+#if os(macOS)
+import AppKit
+#else
+import UIKit
+#endif
 
 // AppModel's helpers that need nothing of its state.
 extension AppModel {
@@ -8,6 +15,59 @@ extension AppModel {
         case timetable, settings, setup, route, notices
         case reminder(sailingId: String)
         var id: String { "\(self)" }
+    }
+
+    /// Debug only, `-WBTrackStill YES`: the track's ambient holds at phase 0
+    /// and nothing enters or glides, so screenshots of the track are exact.
+    static let stillTrack: Bool = {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "WBTrackStill")
+        #else
+        false
+        #endif
+    }()
+
+    /// What decides the answer panel's height: which lines its words have.
+    private struct AnswerShape: Hashable {
+        let state: AnswerState
+        let countdown: Bool
+        let next: Bool
+        let notes: [String]
+        let zoneNote: String?
+
+        init(_ a: Answer) {
+            state = a.state
+            countdown = a.text.headlineParts != nil
+            next = a.text.next != nil
+            notes = a.text.notes
+            zoneNote = a.text.zoneNote
+        }
+    }
+
+    /// Whether a new state on the same route changes the lines the panel
+    /// holds, so its height eases (200 ms) instead of jumping. Never for a
+    /// first answer, a flip or a route change (those keep their own
+    /// cross-fade), under Reduce Motion, or in still screenshots.
+    static func easesPanel(from old: ClockState?, to new: ClockState?) -> Bool {
+        guard let old, let new, !stillTrack, !reduceMotion else { return false }
+        guard old.from.id == new.from.id, old.to.id == new.to.id else { return false }
+        return AnswerShape(old.answer) != AnswerShape(new.answer)
+    }
+
+    /// The animation for a new state: when the words change shape (a note
+    /// comes at the switch and goes at the sail-off), the panel's height and
+    /// the rows follow over the text's 200 ms cross-fade, so the track never
+    /// jumps on the frame its boats change (motion spec §6). Nil otherwise.
+    static func panelEase(from old: ClockState?, to new: ClockState?) -> Animation? {
+        easesPanel(from: old, to: new) ? .easeInOut(duration: 0.2) : nil
+    }
+
+    private static var reduceMotion: Bool {
+        #if os(macOS)
+        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        #else
+        UIAccessibility.isReduceMotionEnabled
+        #endif
     }
 
     /// Installs the bundled snapshot when the cache is empty, or when the

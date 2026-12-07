@@ -9,7 +9,8 @@
 // when sharing was opt-out) becomes off, so nobody is opted in by an old
 // default or a restored backup. v5 adds location: the `Estimate from my
 // location` switch (off for every earlier file), the browsing mode (walk) and
-// the browsing parking minutes (unset); never a position.
+// the browsing parking minutes (unset); never a position. v6 adds the `Wave
+// motion` switch, on (the default) for every earlier file.
 // Each step upgrades one version; add a new step for every schema change and
 // a case to SettingsMigrationTest.
 package dev.whenboat.app.settings
@@ -32,7 +33,8 @@ import java.io.InputStream
 import java.io.OutputStream
 
 object SettingsMigrations {
-    private val steps: Map<Int, (JsonObject) -> JsonObject> = mapOf(1 to ::v1ToV2, 2 to ::v2ToV3, V3 to ::v3ToV4, V4 to ::v4ToV5)
+    private val steps: Map<Int, (JsonObject) -> JsonObject> =
+        mapOf(1 to ::v1ToV2, 2 to ::v2ToV3, V3 to ::v3ToV4, V4 to ::v4ToV5, V5 to ::v5ToV6)
 
     fun migrate(raw: JsonObject): JsonObject {
         var obj = raw
@@ -91,9 +93,14 @@ object SettingsMigrations {
         )
     }
 
+    /** v6: the `Wave motion` switch, on, as for a new install. */
+    private fun v5ToV6(v5: JsonObject): JsonObject =
+        JsonObject(v5 + mapOf("schemaVersion" to JsonPrimitive(V6), "waveMotion" to JsonPrimitive(true)))
+
     private const val V3 = 3
     private const val V4 = 4
     private const val V5 = 5
+    private const val V6 = 6
 }
 
 object SettingsSerializer : Serializer<AppSettings> {

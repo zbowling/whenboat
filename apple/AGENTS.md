@@ -24,6 +24,7 @@ make run-ios                         # demo mode at the screenshot instant in th
 apple/scripts/reminder-acceptance.sh # reminder grant + deny flows on fresh simulators, then the OS queue
 apple/scripts/woodstock-acceptance.sh # Woodstock's flows (switch, AX5, other-way alert, no shuttle, permission row, horn alert) on a fresh simulator
 apple/scripts/location-acceptance.sh # from where you are, both apps: demo screens, the real When In Use prompt and fix, the in-memory search
+apple/scripts/track-screenshots.sh   # boat progress (the track), both apps: key states on a new iPhone and iPad, light and dark
 ```
 
 Commit `WhenBoat.xcodeproj` exactly as XcodeGen writes it. Xcode, while it
@@ -121,6 +122,29 @@ its flows).
   the from-here travel table, lookup, band labels and hold
   ([docs/domain/travel-time.md](../docs/domain/travel-time.md)); its
   location types print redacted.
+- Boat progress (DRAFT spec,
+  [docs/design/studies/motion/spec-draft.md](../docs/design/studies/motion/spec-draft.md)):
+  `Track.swift` has `Engine.track` (which sailings are on the panel's track,
+  their whole minutes to the pier, `5:20 likely boarding`, the panel's
+  spoken label, `nextChange`), `Engine.boatPhase`,
+  `Engine.boardingLeadMinutes`, `Engine.trackLayout` and `TrackConstants`,
+  pinned by `service/fixtures/track/cases.json` (`TrackTests`). The app's
+  answer panel draws it (iPhone, iPad, the Mac window and menu-bar popover;
+  Woodstock's iPhone and iPad): `ClockPanel` passes `ClockState.track(now:)`
+  to `AnswerPanel(track:)`, whose foot is `TrackFoot` (WhenBoatUI:
+  `TrackScene` turns successive tracks into minute steps, fades in place and
+  sail-offs; `TrackDrawing` draws the owner's glyphs of 2026-12-06, the
+  plank pier to shore and the lamp buoy, with the pose rules of spec §3.1; `AmbientWave` and `AmbientConditions` decide the drift and bob;
+  one `TimelineView` + `Canvas`, paused when nothing moves, 15 fps ambient,
+  60 fps transitions). The panel speaks `track.panelSpoken`; the foot is
+  `accessibilityHidden` and never a progress bar. The model wakes at
+  `ClockState.nextRefresh(now:track:)`. Widgets, the Live Activity, the
+  watch, Siri and the menu-bar label keep the static `WaveFoot` and
+  `answer.spoken` (`TrackSourceChecks`). Settings → Display → `Wave motion`
+  (`UserSettings.waveMotion`). Motion never reads the injected clock for
+  timing (`FrameClock`); it only asks the injected clock whether the shown
+  answer is still valid. Debug `-WBTrackStill YES` freezes it for
+  screenshots (`apple/scripts/track-screenshots.sh`).
 - From where you are (iPhone and iPad, WhenBoat and Woodstock; never the
   Mac): opt-in `Estimate from my location` (`HereSettingsSection`, the only
   thing that asks, When In Use only, never background). CoreLocation only

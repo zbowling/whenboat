@@ -180,10 +180,18 @@ struct ClockAdvisory: View {
 
 /// The answer panel with `Remind me to leave` (or `Reminder set · 5:00 PM`)
 /// when there is a boat to leave for, and only then (never on a day with no
-/// boats), at the panel's side margins.
+/// boats), at the panel's side margins. Its foot is the track (boat
+/// progress): the engine's `Track` for this state, which the panel also
+/// speaks (`track.panelSpoken`).
 struct ClockPanel: View {
     @Environment(AppModel.self) private var model
     @Environment(\.presentSheet) private var present
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.inMenuBarPopover) private var inPopover
+    #if os(macOS)
+    /// The window holding this panel (the main window, or the menu-bar window) is on screen.
+    @State private var windowVisible = false
+    #endif
     let state: ClockState
     var narrow = false
     /// The gap between the words and the wave when the caller sets it
@@ -196,16 +204,44 @@ struct ClockPanel: View {
 
     var body: some View {
         let s = state
+        let track = trackInput(s)
         Group {
             if let p = s.answer.primary, s.answer.state == .leave || s.answer.state == .leaveNow {
-                AnswerPanel(answer: s.answer, style: s.style, narrow: narrow) {
+                AnswerPanel(answer: s.answer, style: s.style, narrow: narrow, track: track) {
                     remindAction(s, p.sailing).padding(.top, 4)
                 }
             } else {
-                AnswerPanel(answer: s.answer, style: s.style, narrow: narrow, footSpacing: waveGap)
+                AnswerPanel(answer: s.answer, style: s.style, narrow: narrow, footSpacing: waveGap, track: track)
             }
         }
         .padding(.horizontal, WB.Metric.panelMargin)
+        .environment(\.trackMotion, motion)
+        .environment(\.wbClock, model.config.clock)
+        #if os(macOS)
+        .background(WindowVisibility { windowVisible = $0 })
+        #endif
+    }
+
+    /// The engine's track for the state on screen, at the instant it was
+    /// computed (the model wakes at its `nextChange`).
+    private func trackInput(_ s: ClockState) -> TrackFootInput {
+        let t = s.track(now: model.now)
+        return TrackFootInput(
+            track: t, now: model.now, validUntil: s.shownUntil(t), routeKey: "\(s.from.id)>\(s.to.id)",
+            variant: WBVariant.current.track)
+    }
+
+    /// The ambient runs only while the panel shows: the scene active (on the
+    /// Mac, its window on screen) with no sheet over it. Sheets open on the
+    /// main window, so the menu-bar window only has to be open.
+    private var motion: TrackMotionContext {
+        #if os(macOS)
+        let showing = windowVisible
+        #else
+        let showing = phase == .active
+        #endif
+        let covered = !inPopover && model.presentedSheet != nil
+        return TrackMotionContext(waveMotion: model.settings.waveMotion, visible: showing && !covered, still: AppModel.stillTrack)
     }
 
     /// `Remind me to leave`, or `Reminder set · 5:00 PM` with a filled bell.

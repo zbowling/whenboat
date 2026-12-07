@@ -162,7 +162,8 @@ final class AppModel {
         let armed = scheduler.armed
         if armed != armedReminders { armedReminders = armed }
         store.invalidate()
-        state = mainState()
+        let next = mainState()
+        withAnimation(Self.panelEase(from: state, to: next)) { state = next }
         advisoryModel.update(state: state, now: now)
         confirmationsEnd = endStaleConfirmations()
         scheduleNextTick()
@@ -173,7 +174,7 @@ final class AppModel {
     private func scheduleNextTick() {
         tick?.cancel()
         guard config.fixedNow == nil else { return }
-        var wake = state?.nextRefresh(now: now) ?? now.addingTimeInterval(3600)
+        var wake = state.map { $0.nextRefresh(now: now, track: $0.track(now: now)) } ?? now.addingTimeInterval(3600)
         // An advisory starts, ends, or its cached list reaches 48 hours.
         if let change = advisories.nextChange, change < wake { wake = change }
         // A confirmation's boat leaves.
@@ -288,9 +289,8 @@ final class AppModel {
         recompute()
     }
 
-    /// Moves Live Activity timers onto the real clock while the app's clock is
-    /// pinned (`-WBFixedNow` screenshots); 0 otherwise.
-    var timerOffset: TimeInterval { config.fixedNow.map { WBClock.system.now().timeIntervalSince($0) } ?? 0 }
+    /// Moves Live Activity timers onto the real clock while the app's clock is pinned or offset; else 0.
+    var timerOffset: TimeInterval { config.timerOffset }
 
     /// The app left the screen: transient views end, the commute comes back.
     func movedToBackground() {

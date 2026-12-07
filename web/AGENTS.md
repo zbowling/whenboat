@@ -82,7 +82,11 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
   optional `here` (location), which the board passes from page memory
   while `Estimate from my location` is on;
   `travel.ts` is the travel table lookup, band labels and hold (pinned by
-  `../service/fixtures/travel/cases.json`). Also
+  `../service/fixtures/travel/cases.json`). `track.ts` is boat progress on
+  the answer panel's track (DRAFT spec
+  `docs/design/studies/motion/spec-draft.md`; pinned by
+  `../service/fixtures/track/cases.json` in `test/track.test.ts`; the board
+  doesn't draw it yet). Also
   `labels.ts` (`dateLine`, `alternativeLabel`, `rowDay`: a date with
   nothing to list, an offered sailing, the day under another day's row;
   pinned by `../service/fixtures/labels/cases.json`), `reminder.ts`

@@ -54,6 +54,11 @@ public struct MarkShape: Shape {
         case .dash: source = [MarkPaths.dash]
         case .all: source = [MarkPaths.boat, MarkPaths.funnel, MarkPaths.dash]
         }
+        return Self.path(of: source, in: rect)
+    }
+
+    /// SVG path data in the mark's 100-unit grid, mapped into `rect`.
+    static func path(of source: [String], in rect: CGRect) -> Path {
         var path = Path()
         for d in source { path.addPath(SVGPath.parse(d)) }
         let scale = min(rect.width / 100, rect.height / 50)
