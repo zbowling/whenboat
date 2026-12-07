@@ -266,14 +266,27 @@ export class HereSession {
    * the grant already given it takes none for a route no fix can help (a
    * bike, transit or other window, or a from-terminal the loaded table
    * doesn't list): the apps' toggle asks for the permission, never for a
-   * position it can't use.
+   * position it can't use. With the grant given and the table not loaded
+   * yet, the table is loaded first and the fix follows only if it lists the
+   * from-terminal.
    */
   useMyLocation(): void {
     if (!this.supported) return;
     this.#loopKey = null;
     this.#loopStopped = false;
     this.#tableFailed = false;
-    if (this.#access === "granted" && !this.#refused && this.#noUse()) return;
+    if (this.#access === "granted" && !this.#refused) {
+      if (this.#noUse()) return;
+      // The table isn't in memory yet (it loads only while the switch is on,
+      // so this is the ordinary first switch-on): whether the from-terminal is
+      // listed can't be known inside the tap. No prompt is needed, so the fix
+      // needn't be asked for synchronously: the table first, then a fix only
+      // if the terminal is in it.
+      if (this.#table === undefined) {
+        void this.#locate(false, null, true);
+        return;
+      }
+    }
     void this.#locate(true);
   }
 
@@ -356,9 +369,12 @@ export class HereSession {
    * automatic fix needs the table first, and the route's from-terminal in
    * it: without them it makes no request and the estimate is off (`noTable`). The route is read again when the fix
    * arrives, since the board may have moved on. `before` is the band a
-   * re-fix replaces: when it brings no new band the timer stops.
+   * re-fix replaces: when it brings no new band the timer stops. `byTap`:
+   * a tap's fix taken after the table (useMyLocation with the grant given):
+   * like an automatic one, except that the switch being saved as on isn't
+   * required (the tap is what is turning it on).
    */
-  #locate(tap: boolean, before: Band | null = null): Promise<void> {
+  #locate(tap: boolean, before: Band | null = null, byTap = false): Promise<void> {
     if (this.#pending) return this.#pending;
     const gen = this.#generation;
     // Synchronously inside the tap, before anything is awaited.
@@ -383,7 +399,7 @@ export class HereSession {
         const access = await this.#d.provider.access();
         if (gen !== this.#generation) return;
         this.#setAccess(access);
-        if (!(access === "granted" && this.#d.visible() && this.#d.enabled())) {
+        if (!(access === "granted" && this.#d.visible() && (byTap || this.#d.enabled()))) {
           this.#state = this.#state.stopped();
           return;
         }

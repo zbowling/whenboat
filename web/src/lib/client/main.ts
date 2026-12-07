@@ -486,7 +486,8 @@ export function boot() {
       const d = deliver({ reminder: savedReminder(prev), board, now, clock: clock() });
       const shown = applyDelivery(prev, d, now, c === "late");
       setAlert(shown);
-      if (d.action !== "show") sheet.alertChanged(shown, null, prev);
+      // The alert's own sheet, when open, stops saying it is set (shown, removed or over).
+      sheet.alertChanged(shown, null, prev);
       if (shown && (shown.state === "fired" || shown.state === "late")) {
         // A notification the browser shows now carries the delivery instant as its time.
         notifyIfGranted(shown, shown.title, shown.body, () => {
@@ -1413,6 +1414,10 @@ export function boot() {
   const sheet = createReminderSheet({
     board: boardFor,
     plan: (f, t) => planFor(prefs, f, t, resolveId).plan,
+    resolve: (id) => {
+      const now = resolveId(id);
+      return now === null ? null : ref(now);
+    },
     // Only the route the main screen shows may move the sheet's default earlier.
     here: (f, t) => (shownHere?.from === f && shownHere.to === t ? shownHere.here : null),
     clock,
