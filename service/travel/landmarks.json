@@ -72,6 +72,36 @@
       "ref": "owner to add one entry per dock and terminal: a point 150 m inland on its own shore",
       "expect": { "hiMetresAtMost": 500 },
       "why": "Catches a gate snapped to the far shore (a mirrored table)."
+    },
+    {
+      "id": "tiburon-to-angel-island-no-walk",
+      "terminal": "angel-island",
+      "mode": "walk",
+      "point": [37872732, -122455917],
+      "source": "gtfs",
+      "ref": "Golden Gate Ferry stop 43007 (Tiburon)",
+      "expect": { "off": "noRoute" },
+      "why": "Raccoon Strait has no bridge: the Tiburon shore is inside Angel Island's walk grid, and nothing there may get a walking estimate to the island."
+    },
+    {
+      "id": "angel-island-is-walk-only",
+      "terminal": "angel-island",
+      "mode": "drive",
+      "point": [37868518, -122434917],
+      "source": "gtfs",
+      "ref": "Golden Gate Ferry stop 43002 (Angel Island, Ayala Cove)",
+      "expect": { "off": "noRoute" },
+      "why": "No road reaches Angel Island, so its table is walk-only: Drive gives no estimate even at the dock."
+    },
+    {
+      "id": "larkspur-landing-to-larkspur",
+      "terminal": "larkspur",
+      "mode": "walk",
+      "point": null,
+      "source": "survey",
+      "ref": "owner to place at Larkspur Landing, across Sir Francis Drake Boulevard from the terminal, and set the range to the walk over the footbridge",
+      "expect": { "band": true },
+      "why": "The walk uses the footbridge over Sir Francis Drake Boulevard; a rider must not get a straight-line estimate across the road, or none at all."
     }
   ]
 }

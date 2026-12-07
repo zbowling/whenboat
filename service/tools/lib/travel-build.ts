@@ -26,6 +26,7 @@ import {
   FILL_SAMPLED_LATTICE_M,
   FILL_LATTICE_M,
   FILL_SNAP_MAX_M,
+  NO_ESTIMATE,
   PIPELINE_CONSTANTS,
   SNAP_MAX_M,
   SNAP_PROBE_M,
@@ -508,11 +509,17 @@ export async function gateWalk(
   };
 }
 
-/** Steps 3–10 for one terminal. Throws (fails the build) on a bad snap or any ferry edge. */
+/**
+ * Steps 3–10 for one terminal. Throws (fails the build) on a bad snap or any
+ * ferry edge. A terminal no road reaches (`drive: null`) is walk-only: no
+ * `car` request is made for it, and its drive layer, on the usual grid around
+ * the gates, is 254 ("no estimate") in every cell.
+ */
 export async function buildTerminal(ctx: BuildContext, slug: string, access: TerminalAccess): Promise<TerminalBuild> {
   if (access.walk.length === 0) throw new Error(`${slug}: no walk gates`);
   const walkCenter = meanE6(access.walk);
-  const driveCenter = access.drive.e6;
+  const drivePoint = access.drive;
+  const driveCenter = drivePoint ? drivePoint.e6 : walkCenter;
   const perKm = e6PerKm(
     Math.min(walkCenter[0], driveCenter[0]) - SCALE_SPAN_E6,
     Math.max(walkCenter[0], driveCenter[0]) + SCALE_SPAN_E6,
@@ -545,7 +552,7 @@ export async function buildTerminal(ctx: BuildContext, slug: string, access: Ter
   // Step 3: every access point with every profile it uses.
   const points: { mode: TravelMode; p: AccessPoint; i: number }[] = [
     ...access.walk.map((p, i) => ({ mode: "walk" as const, p, i })),
-    { mode: "drive", p: access.drive, i: 0 },
+    ...(drivePoint ? [{ mode: "drive" as const, p: drivePoint, i: 0 }] : []),
   ];
   const snapByKey = new Map<string, SnapRecord>();
   for (const { mode, p, i } of points)
@@ -590,24 +597,26 @@ export async function buildTerminal(ctx: BuildContext, slug: string, access: Ter
   const car = new CellStats(grids.drive, "drive", margin);
   const carLo = new CellStats(grids.drive, "drive", margin);
   const tracer = new BridgeTracer(ctx.bridges);
-  await tree(ctx, access.drive, "car", car, snapOf("drive", 0, "car"), tracer);
-  await tree(ctx, access.drive, "car_lo", carLo, snapOf("drive", 0, "car_lo"), null);
-  report.trees.push({
-    point: "drive",
-    profile: "car",
-    rows: car.rows,
-    samples: car.samples,
-    ferryRows: car.ferryRows,
-    bridgeRows: tracer.crossing,
-  });
-  report.trees.push({
-    point: "drive",
-    profile: "car_lo",
-    rows: carLo.rows,
-    samples: carLo.samples,
-    ferryRows: carLo.ferryRows,
-    bridgeRows: 0,
-  });
+  if (drivePoint) {
+    await tree(ctx, drivePoint, "car", car, snapOf("drive", 0, "car"), tracer);
+    await tree(ctx, drivePoint, "car_lo", carLo, snapOf("drive", 0, "car_lo"), null);
+    report.trees.push({
+      point: "drive",
+      profile: "car",
+      rows: car.rows,
+      samples: car.samples,
+      ferryRows: car.ferryRows,
+      bridgeRows: tracer.crossing,
+    });
+    report.trees.push({
+      point: "drive",
+      profile: "car_lo",
+      rows: carLo.rows,
+      samples: carLo.samples,
+      ferryRows: carLo.ferryRows,
+      bridgeRows: 0,
+    });
+  }
   const snapsAfterTrees = snaps.filter((s) => !s.ok);
   if (snapsAfterTrees.length > 0)
     throw new Error(
@@ -632,6 +641,7 @@ export async function buildTerminal(ctx: BuildContext, slug: string, access: Ter
   // Step 7: presence per mode.
   const masks = {} as Record<TravelMode, Uint8Array>;
   for (const mode of ["walk", "drive"] as const) {
+    if (mode === "drive" && !drivePoint) continue;
     const stats = mode === "walk" ? gates.flatMap((g) => [g.foot, g.footLo]) : [car, carLo];
     const p = await presence(ctx, grids[mode], stats);
     masks[mode] = p.presence;
@@ -649,8 +659,10 @@ export async function buildTerminal(ctx: BuildContext, slug: string, access: Ter
     await fill(ctx, grids.walk, WALK_GRID.cellM, masks.walk, g.foot, target, "foot", report.fill.walk);
     await fill(ctx, grids.walk, WALK_GRID.cellM, masks.walk, g.footLo, target, "foot_lo", report.fill.walk);
   }
-  await fill(ctx, grids.drive, DRIVE_GRID.cellM, masks.drive, car, driveCenter, "car", report.fill.drive);
-  await fill(ctx, grids.drive, DRIVE_GRID.cellM, masks.drive, carLo, driveCenter, "car_lo", report.fill.drive);
+  if (drivePoint) {
+    await fill(ctx, grids.drive, DRIVE_GRID.cellM, masks.drive, car, driveCenter, "car", report.fill.drive);
+    await fill(ctx, grids.drive, DRIVE_GRID.cellM, masks.drive, carLo, driveCenter, "car_lo", report.fill.drive);
+  }
   const fillFerry = all.reduce((n, s) => n + s.ferryRows, 0);
   if (fillFerry > 0) throw new Error(`${slug}: a fill route used a FERRY edge`);
   ctx.log(
@@ -659,7 +671,7 @@ export async function buildTerminal(ctx: BuildContext, slug: string, access: Ter
 
   // Steps 9–10: the cell rules.
   const walk = walkLayer(masks.walk, gates);
-  const drive = driveLayer(masks.drive, car, carLo);
+  const drive = drivePoint ? driveLayer(masks.drive, car, carLo) : noEstimateBytes(grids.drive);
   report.cells = { walk: layerSummary(walk), drive: layerSummary(drive) };
   const layer = (grid: Grid, pts: E6[], unit: number, bytes: LayerBytes): TravelLayer => ({
     pointsE6: pts,
@@ -684,7 +696,8 @@ export async function buildTerminal(ctx: BuildContext, slug: string, access: Ter
         WALK.unitM,
         walk,
       ),
-      drive: layer(grids.drive, [access.drive.e6], DRIVE.unitMin, drive),
+      // A walk-only terminal's drive layer still names one point (the format's rule): the grid's centre.
+      drive: layer(grids.drive, [driveCenter], DRIVE.unitMin, drive),
     },
     report,
     snaps,
@@ -721,6 +734,24 @@ export function assembleTable(
 /** Toll bridge boxes from the region config. */
 export const bridgeBoxes = (region: RegionConfig): BoxE6[] => (region.bridges ?? []).map((b) => b.box);
 
-/** Whether any access point (or boarding point) of these terminals came from the operator's GTFS. */
+/** Every access point of these terminals read from a GTFS feed (gates, drive points and boarding points). */
+const gtfsPointsOf = (access: readonly TerminalAccess[]): { feed?: string }[] =>
+  access.flatMap((a) =>
+    [...a.walk, ...(a.drive ? [a.drive] : []), ...a.walk.flatMap((g) => (g.board ? [g.board] : []))].filter(
+      (p) => p.source === "gtfs",
+    ),
+  );
+
+/** Whether any access point (or boarding point) of these terminals came from the region's first operator's GTFS. */
 export const usesGtfs = (access: readonly TerminalAccess[]): boolean =>
-  access.some((a) => [...a.walk, a.drive].some((p) => p.source === "gtfs" || p.board?.source === "gtfs"));
+  gtfsPointsOf(access).some((p) => p.feed === undefined);
+
+/** The other sources whose GTFS gave an access point (or boarding point), sorted. */
+export const gtfsFeeds = (access: readonly TerminalAccess[]): string[] =>
+  [...new Set(gtfsPointsOf(access).flatMap((p) => (p.feed === undefined ? [] : [p.feed])))].sort();
+
+/** A layer that gives no estimate anywhere (a walk-only terminal's drive layer). */
+export function noEstimateBytes(grid: Grid): LayerBytes {
+  const cells = grid.rows * grid.cols;
+  return { lo: new Uint8Array(cells).fill(NO_ESTIMATE), hi: new Uint8Array(cells).fill(NO_ESTIMATE) };
+}

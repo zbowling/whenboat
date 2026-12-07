@@ -484,11 +484,23 @@ Built in all three engines and the service's `/departures`; pinned by
    wrong gate could be too short). Such a pair is treated as a terminal
    with no table (`pairHere`): the typed plan answers and, near departure
    with the switch on, the footnote reads `no estimate from here`, the same
-   as Larkspur → San Francisco while Larkspur has no table (scenario
-   `here-off-no-table`), so both directions of one commute read alike. With
+   words as any terminal with no table (scenario `here-off-no-table`). With
    location denied, approximate or a mode with no table, nothing is said,
-   as everywhere. It lifts when the table holds a gate set per operator
-   (not built).
+   as everywhere.
+
+   **Since 2026-12-07 the table holds the data, and this rule is unchanged.**
+   The travel table now has Larkspur, Sausalito, Tiburon and Angel Island
+   (walk-only), so a pair **from** one of them is estimated like any other:
+   Larkspur → San Francisco gets a band. It also has Golden Gate Ferry's
+   own gates at the Ferry Building, as a second entry keyed
+   `sf-ferry-building@goldengateferry`
+   ([travel-time.md](travel-time.md#golden-gate-ferrys-terminals)). No
+   engine reads that entry yet, so San Francisco → Larkspur still reads
+   `no estimate from here`, and the two directions of that commute differ
+   until it does. Lifting it is an engine change, fixtures first: choose the
+   table entry by the pair's operator (the plain slug for the terminal's
+   first operator, `slug@source` for another), and keep `no estimate` for a
+   pair two operators run. **Not built.**
 
 **Carried-forward dates.** An operator that runs a set schedule can be
 published past the end of its feed's calendar by repeating its last weekly
