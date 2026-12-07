@@ -33,6 +33,7 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * Woodstock's track (DRAFT motion spec §2.4, §6): exactly one solid yellow
@@ -82,6 +83,23 @@ class WoodstockTrackScreenshotTest {
 
     @Test fun pastLeaveYoursAndLaterLight() = panel("track_past_leave_light", PAST, dark = false)
 
+    /**
+     * Tue 5:27 PM, a minute after the 5:26 sailed (spec §17.2): it lingers as
+     * a mirrored `ink2` outline, never yellow; the 5:48 is the yellow boat.
+     */
+    @Test fun theBoatThatLeftLingers() = panel("track_linger", LINGER, dark = true)
+
+    @Test fun theBoatThatLeftLingersLight() = panel("track_linger_light", LINGER, dark = false)
+
+    @Test
+    fun theLingeringBoatIsNeverOneOfTheBoats() {
+        val t = footTarget(assertNotNull(state(LINGER).track), 361f, TrackVariant.Woodstock)
+        val l = assertNotNull(t.linger)
+        assertTrue(t.boats.none { it.id == l.id })
+        assertEquals(1, t.boats.count { it.look == BoatLook.Solid })
+        assertNull(t.label)
+    }
+
     /** One yellow boat, the later mark for the next sailing, and no label: the shuttle has no boarding phase yet. */
     @Test
     fun oneYellowBoatAndNoLabel() {
@@ -122,6 +140,7 @@ class WoodstockTrackScreenshotTest {
     private companion object {
         const val PANEL = "panel"
         const val PAST = "2026-12-08T16:54:01-08:00"
+        const val LINGER = "2026-12-08T17:27:00-08:00"
         const val FRAME = 16L
         const val SWITCH_MS = 150L
     }

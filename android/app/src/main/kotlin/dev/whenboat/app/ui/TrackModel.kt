@@ -161,6 +161,8 @@ data class FootTarget(
     val at: Instant,
     /** `5:20 likely boarding`, at the berth; null when no boat is likely boarding. */
     val label: String?,
+    /** The boat that just left, lingering on its way out (spec §17.2); null when none is drawn. */
+    val linger: FootLinger? = null,
 )
 
 // ---- Poses (owner decision 2026-12-06, the glyph board's rules) ---------------------
@@ -234,15 +236,17 @@ fun footTarget(
             val dashed = b.role == BoatRole.PastLeave && b.reach == BoatReach.Cannot
             FootBoat(b.sailingId, at.x.toFloat(), look, dashed, b.departsAt, lag, b.minutesToDock)
         }
+    val buoyX = layout.buoyX?.toFloat()
     return FootTarget(
         countdown = true,
         boats = boats,
-        buoyX = layout.buoyX?.toFloat(),
+        buoyX = buoyX,
         xDock = xDock,
         scale = TrackScale(t.windowMinutes, t.leaveMarkMinutes),
         routeKey = ui.routeKey,
         at = ui.at,
         label = t.boarding?.label,
+        linger = footLinger(t, boats, buoyX, xDock),
     )
 }
 
@@ -273,6 +277,9 @@ fun restTarget(
  * How long after its departure a boat that just left still sails off; one gone
  * longer (back from the background) is simply gone. The same 10 s as Apple's
  * `TrackScene.sailOffWindow` (fixtures `motion.SAIL_OFF_WINDOW_SECONDS`).
+ * Since spec §17.2 a boat that left turns into the lingering outline instead
+ * ([FootTarget.linger]); the sail-off is left for one that can't linger (the
+ * next boat is already in at the berth).
  */
 val SAIL_OFF_WINDOW: Duration = Duration.ofSeconds(SAIL_OFF_SECONDS)
 

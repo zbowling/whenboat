@@ -226,7 +226,10 @@ branch `motion-track` for both flavors; not approved.
   toward off-stage, fading with the distance (`sailOffAlpha`: opacity 1 −
   distance / 12 dp, gone about 0.7 s in, so it never passes behind the pier;
   only within 10 s of
-  `departsAt`: a boat that left while away is simply gone); cancelled, another pair or the switch to
+  `departsAt`: a boat that left while away is simply gone). Since spec §17.2
+  the sail-off is only the fallback for a boat that can't linger (see
+  **Playful touches** below): a boat that departs normally cross-fades into
+  the lingering outline instead; cancelled, another pair or the switch to
   rest fade (200 ms). The label fades in (300 ms, 3 dp rise) and out
   (200 ms). A cold launch (the activity's first track, `TrackMotion.entered`,
   rememberSaveable) draws the wave on (700 ms) and fades the boats, buoy and
@@ -278,6 +281,87 @@ branch `motion-track` for both flavors; not approved.
   and `WAVE_MOTION_FOOTER` (`The wave drifts and the boat bobs while the
   times are current. The boat moves with the timetable. Its place isn't
   tracked.`). Woodstock gains a Display section holding only this switch.
+- **Playful touches** (spec §17, both flavors; `ui/TrackPlayful.kt` is the
+  pure half, its numbers checked against `track/cases.json`
+  `motion.playful`). Easter eggs: none changes an answer, a row or what the
+  track says about the timetable.
+  - **Tap a boat or the buoy.** A `pointerInput` on the foot (taps only, no
+    semantics): the tap lands on the nearest glyph whose 44 dp square holds
+    it (`tapped`; every drawn boat of `track.boats` and the buoy, never the
+    pier, the lingering boat, a boat fading away, or anything while the foot
+    rests). That glyph's `Wobble` runs for 2 s: its bob 2.5× faster with the
+    phase continuous (`bobOf`), a ±3° rock on a 0.8 s sine about the
+    waterline, 1.4 s held then 0.6 s eased out; another tap restarts the 2 s
+    from the current pose. Its x never changes. With Wave motion off or in
+    Battery Saver the tap still gets its 2 s, from rest; the buoy borrows a
+    bob for them. Frames run only while something wobbles.
+  - **Haptic:** `HapticFeedbackConstants.CONTEXT_CLICK` on the Compose view,
+    so it follows the system's touch-feedback setting.
+  - **Splash** (`ui/Splash.kt`): `res/raw/whenboat_splash.wav` (0.22 s; the
+    brand master `web/brand/splash/splash.wav`, original and synthesized,
+    copied by `make assets`) through a one-stream `SoundPool` as
+    `USAGE_ASSISTANCE_SONIFICATION` at volume 0.3, loaded off the main thread
+    when the screen starts and released with it. `SplashGate` (one per
+    process, on `AppGraph.elapsedMillis`) lets it play only when
+    `splashAllowed`: `Default sound` isn't `Quiet alert` (no new setting),
+    the ringer mode is normal (never on vibrate or silent), Do Not Disturb is
+    off, at least 1 s since the last splash, and at least 3 s since
+    `AndroidReminderPoster.postLeave` posted a leave alert. A tap that may not
+    splash still wobbles and taps. **The owner hasn't heard it yet**
+    (synthesized horns were rejected on 2026-12-05).
+  - **Remove animations:** no wobble; the haptic and the splash still answer
+    the tap.
+  - **TalkBack, Switch Access, keyboard:** nothing new. The foot has no click
+    action, no focus target and no label (`theFootIsNotAnAccessibilityElement`);
+    with TalkBack on, touches go to TalkBack, so the easter egg isn't there.
+  - **The boat that left lingers** (§17.2). `footTarget` adds
+    `FootTarget.linger` from the engine's `track.departing` (the latest):
+    drawn behind every boat as the mark's `ink2` outline on `panel`,
+    **mirrored** so its bow points away from the pier, never solid, never
+    yellow, never dashed, with no label and nothing spoken. At `departsAt`
+    the boat cross-fades into it in place over 0.6 s (no sail-off toward the
+    pier); it drifts out to open water, up to 12 dp across the 2 minutes and
+    never nearer than `TRACK_PASS_GAP` to the buoy (7 dp at 288 and 308 dp),
+    fades over its last 30 s and is gone at `lingerUntil`. Where it is and
+    how faded come from `lingerPose` on the clock provider
+    (`TrackMotion.now`, read each frame while it turns, then at 15 fps, or
+    4 fps with the ambient off), so back from the background it is wherever
+    the timetable puts it, with no replay. It isn't drawn when a drawn boat
+    is within `TRACK_OVERLAP` of anywhere on its way (the next boat in at
+    the berth), and it rests with the track once the answer is stale. Wave
+    motion off and Battery Saver stop only its bob. Remove animations: it
+    stands turned at its full drift, opaque, and is gone at once. It never
+    delays the next boat: the boats, buoy and label are exactly what they
+    are without it (`theBoatThatLeftLingersAndTheNextBoatIsNeverDelayed`).
+  - **Tests:** `TrackPlayfulTest` (the fixture's numbers; the envelope, a tap
+    restarts the wobble, the bob's continuity, the targets; `splashAllowed`
+    and `SplashGate`; the shipped sound is the brand master and ≤ 0.25 s; the
+    linger's window, drift direction, buoy clearance, turn, fade, gone at
+    `lingerUntil`, the Remove-animations pose, hidden beside a docked boat),
+    `TrackTapTest` (pixels on the test clock: a tapped boat and the buoy
+    wobble for 2 s and rest where they were, a second tap restarts it,
+    nothing moves under Remove animations while the haptic and the splash
+    still fire, open water, the pier, the resting foot and the lingering boat
+    aren't targets, the foot has no semantics; `SplashPlayer` on
+    Robolectric's SoundPool: the gain, `Quiet alert`, vibrate, silent, Do Not
+    Disturb, once a second, 3 s after an alert, not loaded, released),
+    `TrackScreenshotTest` (`track_linger_*.png`: the turn 0.3 s in and done
+    at 1.5 s, its Remove-animations twin, a minute out light and dark, half
+    faded with 15 s left, gone at 5:22, 320 dp) and
+    `WoodstockTrackScreenshotTest` (`track_linger*.png`: the outline, never
+    yellow, beside the yellow 5:48).
+  - **Looked at on a device** (2026-12-06, a throwaway API 36 emulator,
+    Pixel 7, headless with no audio, both debug APKs in demo mode): the boat
+    that left stands as the mirrored outline beside the pier a minute after
+    the 5:20 (WhenBoat, the row above says `departed · arrives 5:45`) and
+    after the 5:26 shuttle (Woodstock, never yellow);
+    `docs/screenshots/android/track-linger.png`,
+    `woodstock-track-linger.png`. Taps on the boat and the buoy were taken
+    without a crash. **Not seen or heard:** the demo clock is fixed, so the
+    turn, the drift and the fade were not watched running (the goldens and
+    `lingerPose` pin them); the wobble was not watched as motion; the haptic
+    and the splash (its level against the ringer volume, on a real speaker)
+    need a phone and the owner's ear.
 - **Tests:** `TrackModelTest` (the wave, drift, tilt, the targets, labels,
   the wake-up at boarding, the validity window, every run condition),
   `TrackMotionTest` (pixels drift only while current, still with Wave motion
@@ -291,8 +375,8 @@ branch `motion-track` for both flavors; not approved.
   light/dark and at 320 dp where the buoy is held 34 dp from the docked boat,
   the switch, boarding light/dark/24 h, AX2 at 320 dp, last boat in port, no
   more boats, expired; mid-motion frames on the test clock, each with its
-  Remove-animations twin; the sail-off 0.5 s in, fading before the pier, and
-  gone at 1.5 s) and `WoodstockTrackScreenshotTest` (one yellow boat,
+  Remove-animations twin; the departure's frames are the linger's, under
+  **Playful touches**) and `WoodstockTrackScreenshotTest` (one yellow boat,
   the outline and the later mark, no label; the switch 150 ms in).
   Screenshots freeze the ambient at phase 0: Compose tests cancel infinite
   animations.

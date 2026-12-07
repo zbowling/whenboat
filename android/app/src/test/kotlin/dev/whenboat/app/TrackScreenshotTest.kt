@@ -41,7 +41,8 @@ import org.robolectric.annotation.GraphicsMode
  * voyage", trimmed) at its key states, on the demo timetable with the demo
  * commute (walk 15 + 5). Stills freeze the ambient at phase 0, as Remove
  * animations does; the `_ms` frames are mid-motion on the test clock, and each
- * has its Remove-animations twin, which is already at the end state.
+ * has its Remove-animations twin, which is already at the end state. The
+ * `linger` frames are the boat that left (spec §17.2): a mirrored outline.
  * Goldens: app/src/test/screenshots/track_*.png.
  */
 @RunWith(AndroidJUnit4::class)
@@ -72,6 +73,7 @@ class TrackScreenshotTest {
         clock: ClockFormat = ClockFormat.H12,
         fontScale: Float = 1f,
         narrow: Boolean = false,
+        reduce: Boolean = true,
     ) {
         val s = state(at, browse, clock)
         compose.setContent {
@@ -86,7 +88,7 @@ class TrackScreenshotTest {
                             .testTag(PANEL),
                     ) {
                         val gutter = if (narrow) Space.gutterNarrow else Space.gutter
-                        AnswerPanel(s, narrow, gutter, reduceMotion = true, actions = MainActions())
+                        AnswerPanel(s, narrow, gutter, reduceMotion = reduce, actions = MainActions())
                     }
                 }
             }
@@ -148,6 +150,9 @@ class TrackScreenshotTest {
         val a = state(from)
         val b = state(to)
         var shown by mutableStateOf(a)
+        // The clock provider, for what is read from it (the lingering boat): it runs with the test clock.
+        var now = parseInstant(from)
+        val motion = TrackMotion(ambient = false, now = { now })
         compose.mainClock.autoAdvance = false
         compose.setContent {
             WhenBoatTheme(dark = false, highContrast = false) {
@@ -158,13 +163,16 @@ class TrackScreenshotTest {
                         .padding(vertical = 16.dp)
                         .testTag(PANEL),
                 ) {
-                    AnswerPanel(shown, false, Space.gutter, reduceMotion = reduce, actions = MainActions())
+                    AnswerPanel(shown, false, Space.gutter, reduceMotion = reduce, actions = MainActions(), motion = motion)
                 }
             }
         }
         compose.mainClock.advanceTimeBy(FRAME)
         shown = b
-        compose.mainClock.advanceTimeBy(ms)
+        now = parseInstant(to)
+        compose.mainClock.advanceTimeBy(FRAME)
+        now = parseInstant(to).plusMillis(ms)
+        compose.mainClock.advanceTimeBy(ms - FRAME)
         capture(name)
     }
 
@@ -174,15 +182,51 @@ class TrackScreenshotTest {
     @Test fun switchRemoveAnimations() =
         transition("track_switch_remove_animations", "2026-12-07T16:59:30-08:00", "2026-12-07T17:00:00.001-08:00", FRAME, true)
 
-    /** 5:20:00 PM, 0.5 s into the sail-off: the label going, the outlined 5:20 pulling away from the berth and fading before the pier. */
-    @Test fun sailOffMidway() = transition("track_sail_off_500ms", "2026-12-07T17:19:59-08:00", "2026-12-07T17:20:00-08:00", 500, false)
+    // ---- The boat that left lingers (spec §17.2) ----
 
-    /** A second later it is gone: it never passes behind the pier. */
-    @Test fun sailOffDone() = transition("track_sail_off_1500ms", "2026-12-07T17:19:59-08:00", "2026-12-07T17:20:00-08:00", 1500, false)
+    /**
+     * 5:20:00 PM, 0.3 s on: the label going, the outlined 5:20 half way
+     * through its cross-fade into the mirrored outline, in place at the berth.
+     */
+    @Test fun lingerTurnMidway() =
+        transition(
+            "track_linger_turn_300ms",
+            "2026-12-07T17:19:59-08:00",
+            "2026-12-07T17:20:00-08:00",
+            300,
+            false,
+        )
 
-    /** Remove animations: at departure the 5:20 is simply gone. */
-    @Test fun sailOffRemoveAnimations() =
-        transition("track_sail_off_remove_animations", "2026-12-07T17:19:59-08:00", "2026-12-07T17:20:00-08:00", FRAME, true)
+    /** 1.5 s on: turned, its bow away from the pier, an outline with no label; the 6:05 is the solid boat. */
+    @Test fun lingerTurned() =
+        transition(
+            "track_linger_turned_1500ms",
+            "2026-12-07T17:19:59-08:00",
+            "2026-12-07T17:20:00-08:00",
+            1500,
+            false,
+        )
+
+    /** Remove animations: at departure it stands turned at its full drift at once, with no cross-fade. */
+    @Test
+    fun lingerRemoveAnimations() =
+        transition("track_linger_remove_animations", "2026-12-07T17:19:59-08:00", "2026-12-07T17:20:00-08:00", FRAME, true)
+
+    /** 5:21: a minute out, half its drift from the berth, opaque. `Leave in 24 min` is for the 6:05, as without it. */
+    @Test fun lingerOneMinuteOut() = panel("track_linger_1min", "2026-12-07T17:21:00-08:00", reduce = false)
+
+    @Test fun lingerOneMinuteOutDark() = panel("track_linger_1min_dark", "2026-12-07T17:21:00-08:00", dark = true, reduce = false)
+
+    /** 5:21:45: 15 s left, half faded (the fade is its exit, the last 30 s). */
+    @Test fun lingerFading() = panel("track_linger_fading", "2026-12-07T17:21:45-08:00", reduce = false)
+
+    /** 5:22: gone. Only the 6:05, the buoy and the pier. */
+    @Test fun lingerGone() = panel("track_linger_gone", "2026-12-07T17:22:00-08:00", reduce = false)
+
+    /** The tightest case, a 320 dp phone: the buoy caps its drift at 7 dp, so it is never on the lamp. */
+    @Config(qualifiers = "w320dp-h852dp-xxhdpi")
+    @Test
+    fun lingerNarrow() = panel("track_linger_w320", "2026-12-07T17:21:00-08:00", narrow = true)
 
     /** 4:47 → 4:48: 0.6 s into a minute step, the boat half way (the glide lands with the number). */
     @Test fun minuteStepMidway() = transition("track_step_600ms", "2026-12-07T16:47:00-08:00", "2026-12-07T16:48:00-08:00", 600, false)

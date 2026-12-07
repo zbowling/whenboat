@@ -46,6 +46,7 @@ import dev.whenboat.app.settings.ClockPreference
 import dev.whenboat.app.settings.SettingsStore
 import dev.whenboat.app.settings.following
 import dev.whenboat.app.telemetry.TelemetryReporter
+import dev.whenboat.app.ui.SplashGate
 import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.model.TelemetrySource
@@ -149,6 +150,9 @@ class AppGraph(
 
     /** The monotonic clock (for timing a walk): unaffected by wall-clock changes. */
     fun elapsedMillis(): Long = SystemClock.elapsedRealtime()
+
+    /** The tap splash's rate limit and its quiet around a leave alert (motion spec §17.1). */
+    val splashGate = SplashGate(::elapsedMillis)
 
     // Lazy: even looking up filesDir touches the disk, and the graph is built on the main thread.
     private val rootDir by lazy { root ?: app.filesDir }
@@ -302,7 +306,7 @@ class AppGraph(
                 r,
                 AndroidAlarmScheduler(app, kind.key),
                 AndroidNotificationGate(app),
-                AndroidReminderPoster(app),
+                AndroidReminderPoster(app, splashGate::alertSounded),
                 clock,
             ),
         clock = clock,
