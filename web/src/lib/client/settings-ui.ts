@@ -228,7 +228,8 @@ export function createSettings(deps: SettingsDeps) {
   });
   const step = (by: number) => {
     const n = deps.prefs().bufferMinutes;
-    const next = Math.min(LIMITS.buffer[1], Math.max(LIMITS.buffer[0], n + by));
+    // + stops at the stepper's 30; − steps down by one from any stored value (a migrated 45 gives 44, as on the apps).
+    const next = by > 0 ? Math.max(n, Math.min(LIMITS.buffer[1], n + by)) : Math.max(LIMITS.buffer[0], n + by);
     if (next !== n) deps.set({ bufferMinutes: next });
     buffer.value = String(deps.prefs().bufferMinutes);
     showBuffer(deps.prefs().bufferMinutes);
