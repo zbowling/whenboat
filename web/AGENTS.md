@@ -20,6 +20,7 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
 - `../.agents/skills/whenboat-verify/scripts/verify.sh web` runs what CI
   runs: lint, check, `npm test`, build, `test:e2e` and the whenboat.com
   `test:site` (`FAST=1` skips the build and both Playwright runs).
+  `BOARD_PORT=…` and `SITE_PORT=…` move the two Playwright servers.
 
 ## Rules
 
@@ -94,6 +95,12 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
 - No inline scripts or styles (CSP is `'self'`); Astro is set to emit
   external files. No third-party runtime code, fonts or CDNs.
 - No per-second timers: recompute at `nextTextChange` (one setTimeout).
+  The track's `requestAnimationFrame` loop is the one exception: it never
+  feeds a decision, runs only while something moves, and stops under
+  Reduce Motion, in a hidden tab and with Wave motion off.
+- The track is SVG attributes and classes only (no `style=`, no
+  `el.style`), stays `aria-hidden`, and never rephrases the engine's
+  `likely boarding` strings.
 - Text via `textContent` only; DOM lookups via `$(id, Type)` in `dom.ts`.
 - Don't hand-edit `public/{favicon.svg,mark.svg,*.png,sounds/}` or
   `brand/` outputs; run `node brand/sync-assets.mjs`.
@@ -119,8 +126,11 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
   `../service/fixtures/travel/cases.json`). `track.ts` is boat progress on
   the answer panel's track (DRAFT spec
   `docs/design/studies/motion/spec-draft.md`; pinned by
-  `../service/fixtures/track/cases.json` in `test/track.test.ts`; the board
-  doesn't draw it yet). Also
+  `../service/fixtures/track/cases.json` in `test/track.test.ts`), drawn on
+  the panel's foot by `client/track-foot.ts` from the pure motion model
+  `client/track-motion.ts` (the apps' `TrackScene`, pinned to the fixtures'
+  `motion` in `test/track-motion.test.ts`; `../docs/platforms/web.md` "The
+  track"). Also
   `labels.ts` (`dateLine`, `alternativeLabel`, `rowDay`: a date with
   nothing to list, an offered sailing, the day under another day's row;
   pinned by `../service/fixtures/labels/cases.json`), `reminder.ts`

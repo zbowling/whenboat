@@ -8,6 +8,7 @@
 // switch and no words about route counts.
 import type { PickerTerminal } from "../lib/build/terminals";
 import { APP_VERSION, legalUrl, TELEMETRY_AVAILABLE } from "../lib/config";
+import { WAVE_MOTION_FOOTER, WAVE_MOTION_LABEL } from "../lib/engine/track";
 
 interface Props {
   terminals: PickerTerminal[];
@@ -328,6 +329,17 @@ const legs = [
           <input type="radio" name="s-clock" value="h24" /> 24-hour
         </label>
       </fieldset>
+      <!-- Wave motion (the motion spec §7; WCAG 2.2.2 Pause, Stop, Hide): the
+           page's own control for the track's drift and bob. The label and the
+           footer are the engine's strings. Like the location switch, it acts
+           and is saved at once. -->
+      <label class="choice">
+        <input type="checkbox" role="switch" id="s-wave-motion" aria-describedby="s-wave-motion-help" />{" "}
+        {WAVE_MOTION_LABEL}
+      </label>
+      <p class="help" id="s-wave-motion-help">
+        {WAVE_MOTION_FOOTER}
+      </p>
     </fieldset>
 
     {TELEMETRY_AVAILABLE && (
