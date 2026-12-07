@@ -61,7 +61,15 @@ final class FakeLocationProvider: LocationProvider {
 
 extension HereController {
     /// Waits for the attempt in flight, if any.
+    /// Waits for the attempt in flight, if any. Some tests leave a fix
+    /// pending on purpose, so this can't await the attempt itself; counting
+    /// yields alone lost the race once on a loaded CI runner, so it also
+    /// gives the scheduler a few short real pauses.
     func settle() async {
+        for _ in 0..<5 {
+            for _ in 0..<20 { await Task.yield() }
+            try? await Task.sleep(for: .milliseconds(2))
+        }
         for _ in 0..<20 { await Task.yield() }
     }
 }
