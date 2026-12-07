@@ -985,13 +985,15 @@ isn't in this build.
   the leave mark is within 24 pt of the berth, and never nearer than 34 pt
   to the docked boat; drawn **behind** the boats, the glyph board's order
   and the same as Android (`TrackScene.drawOrder`, pinned in
-  `track/cases.json` `motion`), so a boat past your leave time passes in
-  front of it, its `panel`-filled silhouette covering the towers and lamp
-  while the float shows under the keel; an outline boat has no speed
+  `track/cases.json` `motion`); the order only shows while a boat glides over
+  the buoy in its one step at the leave-by, since the layout never rests one
+  on it; an outline boat has no speed
   dash); the boats the engine lists, as
   `Engine.trackLayout` places and draws them at this width (the 44 pt
   rule; at `Leave now` the boat stops with its bow at the buoy, its center
-  23 pt before it): the one
+  23 pt before it; past the leave-by it hops the buoy and is never nearer
+  than 27 pt past it, `TrackConstants.passGap`, so boat and buoy sit side by
+  side): the one
   solid mark (WhenBoat `ink` with its `blue` dash; Woodstock yellow with
   its `ink` edge in light), boats past your leave time as a `panel`-filled
   1.5 pt `ink2` outline (dashed only for a confident `cannot`), and in
@@ -1085,8 +1087,8 @@ isn't in this build.
   timetable through the engine): curves, the wave, the ambient's speed,
   settle and bob, the run conditions, the lane, every scene transition
   above, the drawing's pixels (the deck, a piling, the bollard, the buoy's
-  float and lamp; the pier only on the track; a passing outline boat in
-  front of the buoy, with no speed dash) and the source checks.
+  float and lamp; the pier only on the track; an outline boat past your
+  leave time never on the buoy, and with no speed dash) and the source checks.
   `TrackSharedRulesTests` holds the rules both apps share to
   `track/cases.json` `motion` (draw order, sail-off window and fade, bob
   lag and scale) and the 2026-12-06 review fixes: a new width snaps with

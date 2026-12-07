@@ -139,7 +139,8 @@ public struct TrackScene: Sendable, Hashable {
 
     /// Back to front (fixtures `drawOrder`, the glyph board's rule): the wave
     /// up to the bow, the buoy, the boats, the pier, then the wave over the
-    /// pilings. A boat past your leave time passes in front of the buoy.
+    /// pilings. A boat past your leave time is drawn after the buoy, but the
+    /// layout never puts one on it (`TrackConstants.passGap`).
     public static let drawOrder: [TrackLayer] = [.wave, .buoy, .boats, .pier, .waveOverPilings]
     /// Back to front among the boats (fixtures `boatOrder`); a boat that is
     /// leaving draws with the `pastLeave` ones.

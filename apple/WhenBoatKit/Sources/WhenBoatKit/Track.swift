@@ -103,6 +103,9 @@ public enum TrackConstants {
     /// At Leave now the boat's center is this far before the buoy: its bow at
     /// the buoy, never on top of it (owner decision 2026-12-06).
     public static let leaveGap = 23.0
+    /// A boat past the leave mark is never nearer than this past the buoy:
+    /// side by side with it, its stern clear of the lamp, never on top of it.
+    public static let passGap = 27.0
     /// Below this panel width the foot stays the v3 static wave and boat.
     public static let minWidth = 240.0
 }
@@ -305,9 +308,11 @@ extension Engine {
         func x(_ minutes: Int) -> Double {
             guard let buoyX, let mark else { return lin(minutes) }
             let leaveX = buoyX - TrackConstants.leaveGap
+            // Past the mark a boat hops the buoy in its one step: it is never on it.
+            let passX = buoyX + TrackConstants.passGap
             return minutes >= mark
                 ? xStart + (window - Double(minutes)) / (window - Double(mark)) * (leaveX - xStart)
-                : xDock - Double(minutes) / Double(mark) * (xDock - leaveX)
+                : xDock - Double(minutes) / Double(mark) * (xDock - passX)
         }
         func rank(_ b: TrackBoat) -> Int {
             if b.role == .primary { return 0 }

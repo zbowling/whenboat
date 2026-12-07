@@ -222,8 +222,8 @@ and the scheduled departure are the same instant.
   (N under the window), and it sits there, **its bow at the buoy, never on
   top of it**, for the whole `Leave now` minute, because `dockAt − leaveBy`
   is a whole number of minutes, `T − B`. So **every catchable boat is left
-  of the buoy, and every `pastLeave` boat has started past it** (it passes
-  behind the buoy over its next steps). The places are in
+  of the buoy, and every `pastLeave` boat is past it**: it hops the buoy in
+  its one step at the leave-by and is never drawn on it. The places are in
   [§3.1](#31-poses-owner-decision-2026-12-06).
 - **Why W grows for long trips.** With `W = 60` and a 70 min drive, the
   buoy would sit at the very start and the boat wouldn't move until after
@@ -315,22 +315,35 @@ The first and third are layout, pinned in `track/cases.json` `layout`
    berth / 12 pt), gone after 12 pt.
 3. **The buoy is never nearer than 34 pt to the docked boat's center**
    (it matters at 320 pt, where ten minutes of track is 29 pt).
+4. **Boat and buoy sit side by side, never one on the other** (2026-12-06,
+   beta 2: the board's rule applied to every minute, after the outline of a
+   boat past your leave time was seen covering the buoy's lamp). Once the
+   leave-by passes, the boat hops the buoy in its one step and its center
+   is never nearer than 27 pt past the buoy's x (`TRACK_PASS_GAP`: its stern
+   clear of the lamp). No boat's center is ever between `leaveX` and
+   `passX`.
 
-How the two layout rules place everything (`lin(m) = xDock − (m / W) ×
+How the three layout rules place everything (`lin(m) = xDock − (m / W) ×
 (xDock − xStart)`, `M = leaveMarkMinutes`):
 
 ```
 buoy drawn   = M ≠ null and xDock − lin(M) ≥ 24 pt        unchanged from revision 2
 buoyX        = max(xStart + 23, min(lin(M), xDock − 34))
 leaveX       = buoyX − 23                                   the boat's center at Leave now
+passX        = buoyX + 27                                   the nearest a boat past the mark comes
 x(m), m ≥ M  = xStart + ((W − m) / (W − M)) × (leaveX − xStart)
-x(m), m < M  = xDock − (m / M) × (xDock − leaveX)
+x(m), m < M  = xDock − (m / M) × (xDock − passX)
 no buoy      : x(m) = lin(m)
 ```
 
 So a boat still takes **one step a minute**: even steps from the start to
-its `Leave now` place, then larger even steps from there to the pier (on a
-358 pt panel with `T = 20`: 3.6 pt, then 6.4 pt). The lower clamp only
+its `Leave now` place, one step over the buoy (50 pt and a little more: it
+glides across in front of the buoy during the switch's cross-fade and never
+rests on it), then even steps from there to the pier (on a 358 pt panel
+with `T = 20`: 3.6 pt, the hop, then 1.4 pt). Where the buoy is held 34 pt
+from the docked boat (panels of 288 and 308) a boat past your leave time
+has only 7 pt left to cover, so it waits just short of the berth; a boat at
+the pier outranks it there (the 44 pt rule) and it isn't drawn. The lower clamp only
 matters when a location basis puts the mark in the window's last minutes;
 the boat then waits at `xStart` with its bow at the buoy. **How the board's
 three poses become one rule for every minute is the builder's reading, not
@@ -350,16 +363,15 @@ Compose `Path`). Colors: dock `ink2`, buoy `ink`, halos and cut-outs
 one rule on both platforms): the wave up to the bow, the buoy, the boats,
 the dock, then the wave again from the bow on.** Among the boats, back to
 front: Woodstock's later-sailing marks, boats past your leave time (and any
-boat that is leaving), then the solid boat. So a boat past your leave time
-passes **in front of** the buoy, as in the studies: the outline's `panel`
-fill covers the buoy's towers and lamp while it passes, and the float shows
-under its keel. The outline's fill is the mark's whole silhouette (its
-windows are stroked, not cut through), so the buoy never shows through a
-window. The solid boat never overlaps the buoy (pose 1). Pinned in
-`track/cases.json` `motion.drawOrder` and `boatOrder`, which both apps'
-view tests read. (Review 2026-12-06: the builds had drifted, and for a while
-both drew the buoy in front. Whether the outline should instead hop past
-the buoy or hide near it is still [question 25 and 26](#14-owner-questions).)
+boat that is leaving), then the solid boat. The order only shows while a
+boat glides over the buoy in its one step at the leave-by: the outline's
+fill is the mark's whole silhouette (its windows are stroked, not cut
+through), so the buoy never shows through a window. At rest no boat
+overlaps the buoy (poses 1 and 4). Pinned in `track/cases.json`
+`motion.drawOrder` and `boatOrder`, which both apps' view tests read.
+(Review 2026-12-06: the builds had drifted, and for a while both drew the
+buoy in front. Beta 2: the outline hops past the buoy, one of the options of
+[question 25 and 26](#14-owner-questions); the owner hasn't seen it yet.)
 
 **Dock 1, plank pier to shore.** x = 0 at the docked boat's bow, y in the
 wave box. No fill; each stroke is first drawn in `panel` at its width
@@ -551,7 +563,7 @@ is [§7](#7-ambient-motion-the-clock-is-running).
 | `leave`, far (`Leave in 1 hr 15 min`, `Leave at 6:50`) | countdown | `primary` parked at `xStart` | yes | yes | — | runs |
 | `leave`, soon (`Leave in 12 min`) | countdown | `primary` 12 steps before the buoy (with `T ≥ B`) | yes | yes | only if the primary is boarding (`T < B`) | runs |
 | `leaveNow` | countdown | `primary` with its bow at the buoy, its center 23 pt before it ([§3.1](#31-poses-owner-decision-2026-12-06)) | yes | yes | if boarding (`T ≤ B`) | runs |
-| Boats past your leave time still in port (`Past your usual leave time…`, `Might make…`, `Can't walk…`) | countdown | `pastLeave` outlines passing behind the buoy and carrying on to the pier; `primary` left of the buoy | yes | yes | the boarding one ([§4.2](#42-which-boat-gets-it)) | runs |
+| Boats past your leave time still in port (`Past your usual leave time…`, `Might make…`, `Can't walk…`) | countdown | `pastLeave` outlines past the buoy (never on it), carrying on to the pier; `primary` left of the buoy | yes | yes | the boarding one ([§4.2](#42-which-boat-gets-it)) | runs |
 | A boat departs | (event) | it pulls away and fades out in its first 12 pt, before the pier ([§6](#6-the-switch-past-one-boat-onto-the-next)) | — | yes | leaves | runs |
 | `noMoreToday` | countdown | none, except a boat still in port (`pastLeave`, at or near the pier) | no | yes | only with a reach class | runs |
 | `noServiceToday` (`No boats today`; Woodstock's quiet Monday) | countdown | none | no | yes | — | runs |
@@ -578,7 +590,7 @@ Canonical plan (walk 15 + margin 5), the 5:20 and the 6:05, 390 pt phone:
 |---|---|---|
 | 4:48 | `Leave in 12 min` | The 5:20 boat 12 steps (43 pt) before its `Leave now` place |
 | 4:59:35 | `Leave now` | The 5:20 boat with its bow at the buoy |
-| **5:00:00.001** | `Leave in 44 min` · `Past your usual leave time for the 5:20 ferry` | **The switch.** The panel text cross-fades (200 ms, as today). On the same frame the 5:20 boat **turns into an outline** (600 ms cross-fade) and carries on, passing behind the buoy, and the 6:05 boat **fades in where the timetable puts it** (300 ms), 54 steps from the pier, near the left edge. |
+| **5:00:00.001** | `Leave in 44 min` · `Past your usual leave time for the 5:20 ferry` | **The switch.** The panel text cross-fades (200 ms, as today). On the same frame the 5:20 boat **turns into an outline** (600 ms cross-fade) and hops past the buoy in its one step, and the 6:05 boat **fades in where the timetable puts it** (300 ms), 54 steps from the pier, near the left edge. |
 | 5:10:00 | the same; the panel's spoken label adds `The 5:20 PM ferry is likely boarding` | The outlined 5:20 has reached the pier; `5:20 likely boarding` fades in at the berth. Nothing below moves: the lane was already there. |
 | **5:20:00** | the note goes (`departsAt`) | **The sail-off** (owner decision 2026-12-06). The label fades, and the outlined boat pulls away toward the pier on the 2.4 s accelerating curve, riding the wave, and **fades out over its first 12 pt past the berth** (about 0.7 s): it never passes behind the dock. The 6:05 carries on alone. |
 
@@ -899,7 +911,8 @@ function boardingLeadMinutes(routeId: string): number | null;                 //
 - `windows`: T 0 → 60, 20 → 60, 40 → 60, 41 → 70, 45 → 70, 70 → 90.
 - `layout`: for `track-close-headway`, `track-close-headway-boarding`,
   `track-close-headway-two-boats-near-the-pier`,
-  `boarding-short-walk-primary` and one Woodstock leave answer, at panel
+  `track-long-trip-rule-2-moves-on` (two boats past the buoy, nothing at the
+  pier), `boarding-short-walk-primary` and one Woodstock leave answer, at panel
   widths 288, 308, 358, 398 and 448: the sailing ids drawn, whether the
   buoy is drawn, and (owner decision 2026-12-06, the pose rules) `buoyX`
   and every listed boat's x, hand-computed to 2 decimals.
@@ -1205,7 +1218,9 @@ the reviews:
     past your leave time passing **in front of** the buoy (the glyph
     board's draw order: buoy, then boats) for about 7 of its last 10
     minutes. OK, or should the buoy fade while a boat passes it, or the
-    boat hop past it in one step?
+    boat hop past it in one step? **Beta 2 (2026-12-06): the build now hops
+    it past in one step** (pose 4 in §3.1, `TRACK_PASS_GAP` 27 pt), because
+    the outline hid the buoy's lamp. Still yours to confirm or change.
 
 26. **A boat past your leave time, tangled with the buoy** (review
     2026-12-06, against "calm"). With the default plans the leave mark is 10
@@ -1214,8 +1229,10 @@ the reviews:
     that is about a third of the time, and the foot then holds five things
     in about 330 pt: the later-sailing boat, the yellow boat, the outline
     over the buoy, and the pier (Tue 4:54:01 and 5:20:00; WhenBoat shows the
-    same clump at 5:00:01). **The build still ships this, the busiest
-    option; it needs your call before approval.** The calmer options: in
+    same clump at 5:00:01). **Beta 2 ships the hop (the second
+    option below), so the outline is never over the buoy; the clump of
+    glyphs is otherwise as described and still needs your call before
+    approval.** The calmer options: in
     Woodstock don't draw `pastLeave` boats at all (question 7); or the
     outline hops past the buoy in one step; or it isn't drawn while its
     center is within about 20 pt of the buoy (question 25). Whichever you

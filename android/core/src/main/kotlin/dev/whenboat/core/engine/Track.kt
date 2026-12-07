@@ -326,6 +326,12 @@ const val TRACK_BUOY_MIN_GAP = 34.0
 /** At Leave now the boat's center is this far before the buoy: its bow at the buoy, never on top of it (owner decision 2026-12-06). */
 const val TRACK_LEAVE_GAP = 23.0
 
+/**
+ * A boat past the leave mark is never nearer than this past the buoy: side by
+ * side with it, its stern clear of the lamp, never on top of it.
+ */
+const val TRACK_PASS_GAP = 27.0
+
 /** Below this panel width the foot stays the v3 static wave and boat. */
 const val TRACK_MIN_WIDTH = 240.0
 
@@ -362,8 +368,9 @@ private fun TrackBoat.rank(): DrawRank =
  * Positions at a panel [width] (dp). Without a buoy, x = xDock − (minutes / W)
  * × (xDock − xStart). With one, the buoy is never nearer than 34 dp to the
  * docked boat, the boat at the leave mark stops 23 dp before the buoy (its bow
- * at it), and the boats step evenly from xStart to there and from there to the
- * pier. Drawing priority: the primary, boarding boats, the noted boat, other
+ * at it), and the boats step evenly from xStart to there; past the mark a boat
+ * hops the buoy in its one step and steps evenly from 27 dp past it to the
+ * pier, so no boat is ever on the buoy. Drawing priority: the primary, boarding boats, the noted boat, other
  * pastLeave boats, the next (ties: latest departure first); a boat within
  * 44 dp of one already drawn isn't. WhenBoat never draws the next boat;
  * Woodstock draws it as a later-sailing mark. The label never depends on this.
@@ -389,12 +396,15 @@ fun trackLayout(
     // The boat's center when its bow is at the buoy, with the leave mark's minutes.
     val leave = buoyX?.let { mark to it - TRACK_LEAVE_GAP }
 
+    // Where a boat past the mark starts from: side by side with the buoy, past it.
+    val passX = buoyX?.let { it + TRACK_PASS_GAP }
+
     fun xOf(minutes: Int): Double {
         val (m, leaveX) = leave ?: return lin(minutes)
         return if (minutes >= m) {
             TRACK_X_START + (window - minutes).toDouble() / (window - m) * (leaveX - TRACK_X_START)
         } else {
-            xDock - minutes.toDouble() / m * (xDock - leaveX)
+            xDock - minutes.toDouble() / m * (xDock - passX!!)
         }
     }
     val drawnAt = mutableListOf<Double>()

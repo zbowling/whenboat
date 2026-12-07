@@ -282,6 +282,8 @@ export const TRACK_BUOY_CLEARANCE = 24;
 export const TRACK_BUOY_MIN_GAP = 34;
 /** At Leave now the boat's center is this far before the buoy: its bow at the buoy, never on top of it (owner decision 2026-12-06). */
 export const TRACK_LEAVE_GAP = 23;
+/** A boat past the leave mark is never nearer than this past the buoy: side by side with it, its stern clear of the lamp, never on top of it. */
+export const TRACK_PASS_GAP = 27;
 /** Below this panel width the foot stays the v3 static wave and boat. */
 export const TRACK_MIN_WIDTH = 240;
 
@@ -300,8 +302,9 @@ export interface TrackLayout {
  * Positions at a panel width (points, dp or CSS px). Without a buoy, x = xDock
  * − (minutes / W) × (xDock − xStart). With one, the buoy is never nearer than
  * 34 pt to the docked boat, the boat at the leave mark stops 23 pt before the
- * buoy (its bow at it), and the boats step evenly from xStart to there and
- * from there to the pier. Drawing priority: the primary, boarding boats, the noted
+ * buoy (its bow at it), and the boats step evenly from xStart to there; past
+ * the mark a boat hops the buoy in its one step and steps evenly from 27 pt
+ * past it to the pier, so no boat is ever on the buoy. Drawing priority: the primary, boarding boats, the noted
  * boat, other pastLeave boats, the next (ties: latest departure first); a boat
  * within 44 pt of one already drawn isn't. WhenBoat never draws the next boat;
  * Woodstock draws it as a later-sailing mark. The label never depends on this.
@@ -320,9 +323,10 @@ export function trackLayout(t: Track, width: number, variant: TrackVariant): Tra
   const xOf = (minutes: number) => {
     if (buoyX === null || mark === null) return lin(minutes);
     const leaveX = buoyX - TRACK_LEAVE_GAP;
+    const passX = buoyX + TRACK_PASS_GAP;
     return minutes >= mark
       ? xStart + ((W - minutes) / (W - mark)) * (leaveX - xStart)
-      : xDock - (minutes / mark) * (xDock - leaveX);
+      : xDock - (minutes / mark) * (xDock - passX);
   };
   const rank = (b: TrackBoat) =>
     b.role === "primary" ? 0 : b.phase === "boarding" ? 1 : b.noted ? 2 : b.role === "pastLeave" ? 3 : 4;

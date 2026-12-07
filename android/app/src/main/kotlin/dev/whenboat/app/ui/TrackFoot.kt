@@ -960,7 +960,8 @@ private fun DrawScope.drawTrack(
         clipRect(0f, -size.height, size.width, size.height * 2) {
             // Back to front in DRAW_ORDER (spec §3.2, the glyph board's rule, the same on Apple): the wave up
             // to the docked bow, the buoy, the boats, the pier, then the wave from the bow on, so the water
-            // runs over the pilings' feet. A boat past your leave time passes in front of the buoy.
+            // runs over the pilings' feet. A boat past your leave time is drawn after the buoy, but the layout
+            // never puts one on it (TRACK_PASS_GAP).
             val bowPx = (xDock + BOW).dp.toPx()
             val shown = size.width * a.reveal.value
             val waveColor = c.sea.copy(alpha = c.waveAlpha)

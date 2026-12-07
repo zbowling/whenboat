@@ -7118,7 +7118,7 @@ const track = {
   // engine computes them; they are pinned here so Apple and Android draw and move the same way.
   motion: {
     description:
-      "What the two apps' track views share (spec §2.4, §3.2, §7, §8, §9): view rules, not engine outputs. The web board draws no track, so only the Apple and Android views read this. drawOrder is back to front (OWNER DECISION 2026-12-06, the glyph board's rule): the wave up to the docked boat's bow, the buoy, the boats, the pier, then the wave again from the bow on, over the pilings' feet. So a boat past your leave time passes in front of the buoy. boatOrder is back to front among the boats. An outline boat (pastLeave) has no speed dash. A boat that leaves the track within SAIL_OFF_WINDOW_SECONDS of its departsAt sails off, fading over SAIL_OFF_FADE_POINTS past the berth; one gone longer (back from the background) is simply gone. Every boat bobs ±BOB_POINTS × BOB_SCALE[role] over BOB_PERIOD_SECONDS, BOB_LAG_SECONDS[role] behind the primary; the later-sailing mark is drawn at LATER_MARK_SCALE and bobs by as much less. A new panel width puts everything in its place at once. The cold launch's draw-on is kept for the first track that counts down: a first frame in rest (loading, expired) doesn't spend it.",
+      "What the two apps' track views share (spec §2.4, §3.2, §7, §8, §9): view rules, not engine outputs. The web board draws no track, so only the Apple and Android views read this. drawOrder is back to front (OWNER DECISION 2026-12-06, the glyph board's rule): the wave up to the docked boat's bow, the buoy, the boats, the pier, then the wave again from the bow on, over the pilings' feet. Boats are still drawn after the buoy, but none is ever drawn over it: the layout keeps every boat's center TRACK_LEAVE_GAP before the buoy or TRACK_PASS_GAP past it (layout, below). boatOrder is back to front among the boats. An outline boat (pastLeave) has no speed dash. A boat that leaves the track within SAIL_OFF_WINDOW_SECONDS of its departsAt sails off, fading over SAIL_OFF_FADE_POINTS past the berth; one gone longer (back from the background) is simply gone. Every boat bobs ±BOB_POINTS × BOB_SCALE[role] over BOB_PERIOD_SECONDS, BOB_LAG_SECONDS[role] behind the primary; the later-sailing mark is drawn at LATER_MARK_SCALE and bobs by as much less. A new panel width puts everything in its place at once. The cold launch's draw-on is kept for the first track that counts down: a first frame in rest (loading, expired) doesn't spend it.",
     SAIL_OFF_WINDOW_SECONDS: 10,
     SAIL_OFF_FADE_POINTS: 12,
     BOB_POINTS: 1.5,
@@ -7132,8 +7132,8 @@ const track = {
   },
   layout: {
     description:
-      "trackLayout(track, width, variant): where the glyphs are and which are drawn at a panel width. xDock = width − 72 (the resting boat's center), xStart = 42, lin(m) = xDock − (m / W) × (xDock − xStart). The buoy is drawn when leaveMarkMinutes (M) isn't null and lin(M) is at least 24 pt from xDock. OWNER DECISION 2026-12-06 (the glyph board's pose rules): the buoy is never nearer than 34 pt to the docked boat's center, and at Leave now the boat stops with its bow at the buoy, its center 23 pt before it, never on top of it. So, with a buoy: buoyX = max(xStart + 23, min(lin(M), xDock − 34)); leaveX = buoyX − 23 is the boat's center at minutesToDock = M; a boat at m ≥ M is at xStart + ((W − m) / (W − M)) × (leaveX − xStart), and a boat at m < M is at xDock − (m / M) × (xDock − leaveX): one step a minute on each side of the buoy, larger steps after it. Without a buoy, x = lin(m). Boats are considered in priority order: the primary, then boats whose phase is boarding, then the noted boat, then other pastLeave boats, then the next (ties: latest departure first). A boat is drawn unless its center is less than 44 pt from one already drawn. WhenBoat never draws the next boat (owner question 17); Woodstock draws it as a later-sailing mark (question 7). `drawn` lists sailing ids in the track's order; `buoyX` is the buoy's center or null; `xs` is every listed boat's center in the track's order, drawn or not. Points are pinned to 2 decimals; compare within 0.005. Computed on the case's h12 track.",
-    constants: { TRACK_DOCK_INSET: 72, TRACK_X_START: 42, TRACK_OVERLAP: 44, TRACK_BUOY_CLEARANCE: 24, TRACK_BUOY_MIN_GAP: 34, TRACK_LEAVE_GAP: 23, TRACK_MIN_WIDTH: 240 },
+      "trackLayout(track, width, variant): where the glyphs are and which are drawn at a panel width. xDock = width − 72 (the resting boat's center), xStart = 42, lin(m) = xDock − (m / W) × (xDock − xStart). The buoy is drawn when leaveMarkMinutes (M) isn't null and lin(M) is at least 24 pt from xDock. OWNER DECISION 2026-12-06 (the glyph board's pose rules): the buoy is never nearer than 34 pt to the docked boat's center, and at Leave now the boat stops with its bow at the buoy, its center 23 pt before it, never on top of it. Boat and buoy sit side by side, never one on the other (2026-12-06, the same board's rule applied to every minute: the outline of a boat past your leave time used to cover the buoy's lamp for most of its last minutes): once the leave-by passes, the boat hops past the buoy in its one step and is never nearer than TRACK_PASS_GAP = 27 pt past it (its stern clear of the lamp). So, with a buoy: buoyX = max(xStart + 23, min(lin(M), xDock − 34)); leaveX = buoyX − 23 is the boat's center at minutesToDock = M; passX = buoyX + 27; a boat at m ≥ M is at xStart + ((W − m) / (W − M)) × (leaveX − xStart), and a boat at m < M is at xDock − (m / M) × (xDock − passX): one step a minute on each side of the buoy, and no drawn boat's center is ever between leaveX and passX. Without a buoy, x = lin(m). Boats are considered in priority order: the primary, then boats whose phase is boarding, then the noted boat, then other pastLeave boats, then the next (ties: latest departure first). A boat is drawn unless its center is less than 44 pt from one already drawn. WhenBoat never draws the next boat (owner question 17); Woodstock draws it as a later-sailing mark (question 7). `drawn` lists sailing ids in the track's order; `buoyX` is the buoy's center or null; `xs` is every listed boat's center in the track's order, drawn or not. Points are pinned to 2 decimals; compare within 0.005. Computed on the case's h12 track.",
+    constants: { TRACK_DOCK_INSET: 72, TRACK_X_START: 42, TRACK_OVERLAP: 44, TRACK_BUOY_CLEARANCE: 24, TRACK_BUOY_MIN_GAP: 34, TRACK_LEAVE_GAP: 23, TRACK_PASS_GAP: 27, TRACK_MIN_WIDTH: 240 },
     cases: [
       {
         case: "track-close-headway",
@@ -7150,25 +7150,37 @@ const track = {
       {
         case: "track-close-headway-boarding",
         variant: "whenboat",
-        note: "The noted 5:35 is past the buoy, 9 of the 10 steps from the pier: steps of (xDock − leaveX) / 10 = 5.7, 5.7, 6.37, 7.03 and 7.87 pt, so it is 51.3, 51.3, 57.3, 63.3 and 70.8 pt from the boarding 5:20 (drawn at every width). The 6:05 (39) is 29 steps before leaveX.",
+        note: "The noted 5:35 is past the buoy, 9 of the 10 steps from the pier. passX = buoyX + 27 is 7, 7, 13.67, 20.33 and 28.67 pt from xDock, so its steps are 0.7, 0.7, 1.37, 2.03 and 2.87 pt and it is 6.3, 6.3, 12.3, 18.3 and 25.8 pt from the boarding 5:20: not drawn at any width (the boarding boat outranks it), and never on the buoy. The 6:05 (39) is 29 steps before leaveX.",
         widths: [
-          { width: 288, drawn: [T1720, T1735, T1805], buoy: true, buoyX: 182, xs: [216, 164.7, 91.14] },
-          { width: 308, drawn: [T1720, T1735, T1805], buoy: true, buoyX: 202, xs: [236, 184.7, 99.54] },
-          { width: 358, drawn: [T1720, T1735, T1805], buoy: true, buoyX: 245.33, xs: [286, 228.7, 117.74] },
-          { width: 398, drawn: [T1720, T1735, T1805], buoy: true, buoyX: 278.67, xs: [326, 262.7, 131.74] },
-          { width: 448, drawn: [T1720, T1735, T1805], buoy: true, buoyX: 320.33, xs: [376, 305.2, 149.24] },
+          { width: 288, drawn: [T1720, T1805], buoy: true, buoyX: 182, xs: [216, 209.7, 91.14] },
+          { width: 308, drawn: [T1720, T1805], buoy: true, buoyX: 202, xs: [236, 229.7, 99.54] },
+          { width: 358, drawn: [T1720, T1805], buoy: true, buoyX: 245.33, xs: [286, 273.7, 117.74] },
+          { width: 398, drawn: [T1720, T1805], buoy: true, buoyX: 278.67, xs: [326, 307.7, 131.74] },
+          { width: 448, drawn: [T1720, T1805], buoy: true, buoyX: 320.33, xs: [376, 350.2, 149.24] },
         ],
       },
       {
         case: "track-close-headway-two-boats-near-the-pier",
         variant: "whenboat",
-        note: "Two minutes later the noted 5:35 is 7 steps from the boarding 5:20: 39.9 pt at 288 and 308 (not drawn: the boarding boat outranks it), 44.57 at 358, 49.23 at 398 and 55.07 at 448 (drawn).",
+        note: "Two minutes later the noted 5:35 is 7 steps from the boarding 5:20: 0.7 × (xDock − passX) = 4.9, 4.9, 9.57, 14.23 and 20.07 pt, so it is not drawn at any width (the boarding boat outranks it).",
         widths: [
-          { width: 288, drawn: [T1720, T1805], buoy: true, buoyX: 182, xs: [216, 176.1, 95.82] },
-          { width: 308, drawn: [T1720, T1805], buoy: true, buoyX: 202, xs: [236, 196.1, 105.02] },
-          { width: 358, drawn: [T1720, T1735, T1805], buoy: true, buoyX: 245.33, xs: [286, 241.43, 124.95] },
-          { width: 398, drawn: [T1720, T1735, T1805], buoy: true, buoyX: 278.67, xs: [326, 276.77, 140.29] },
-          { width: 448, drawn: [T1720, T1735, T1805], buoy: true, buoyX: 320.33, xs: [376, 320.93, 159.45] },
+          { width: 288, drawn: [T1720, T1805], buoy: true, buoyX: 182, xs: [216, 211.1, 95.82] },
+          { width: 308, drawn: [T1720, T1805], buoy: true, buoyX: 202, xs: [236, 231.1, 105.02] },
+          { width: 358, drawn: [T1720, T1805], buoy: true, buoyX: 245.33, xs: [286, 276.43, 124.95] },
+          { width: 398, drawn: [T1720, T1805], buoy: true, buoyX: 278.67, xs: [326, 311.77, 140.29] },
+          { width: 448, drawn: [T1720, T1805], buoy: true, buoyX: 320.33, xs: [376, 355.93, 159.45] },
+        ],
+      },
+      {
+        case: "track-long-trip-rule-2-moves-on",
+        variant: "whenboat",
+        note: "W 90, M 60, nothing at the pier: lin(60) = xDock − (2 / 3) × (xDock − 42), so the buoy is at 100, 106.67, 123.33, 136.67 and 153.33 and passX is 27 pt past it. The noted 5:20 (59) took its one step past the buoy a minute ago: it is (1 / 60) × (xDock − passX) = 1.48, 1.71, 2.26, 2.71 and 3.26 pt past passX, so 28.48 pt or more from the buoy, side by side with it. The 4:35 (14) is 45 steps on, 66.75 pt or more from the 5:20; both are drawn at every width. The 6:05 is parked at xStart (90).",
+        widths: [
+          { width: 288, drawn: [T1635, T1720, T1805], buoy: true, buoyX: 100, xs: [195.23, 128.48, 42] },
+          { width: 308, drawn: [T1635, T1720, T1805], buoy: true, buoyX: 106.67, xs: [212.12, 135.37, 42] },
+          { width: 358, drawn: [T1635, T1720, T1805], buoy: true, buoyX: 123.33, xs: [254.34, 152.59, 42] },
+          { width: 398, drawn: [T1635, T1720, T1805], buoy: true, buoyX: 136.67, xs: [288.12, 166.37, 42] },
+          { width: 448, drawn: [T1635, T1720, T1805], buoy: true, buoyX: 153.33, xs: [330.34, 183.59, 42] },
         ],
       },
       {
