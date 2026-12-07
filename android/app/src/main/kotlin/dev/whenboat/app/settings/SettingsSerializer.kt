@@ -10,7 +10,11 @@
 // default or a restored backup. v5 adds location: the `Estimate from my
 // location` switch (off for every earlier file), the browsing mode (walk) and
 // the browsing parking minutes (unset); never a position. v6 adds the `Wave
-// motion` switch, on (the default) for every earlier file.
+// motion` switch, on (the default) for every earlier file. v7 is the commute
+// model (docs/domain/commute-model.md section 8): `tripFromCommutes` turns the
+// commutes, browse settings and dock times into the pace, the buffer, typed
+// times, a seed and seeded trips; the old keys stay as they were for one
+// release, so an older build still reads its own settings.
 // Each step upgrades one version; add a new step for every schema change and
 // a case to SettingsMigrationTest.
 package dev.whenboat.app.settings
@@ -34,7 +38,7 @@ import java.io.OutputStream
 
 object SettingsMigrations {
     private val steps: Map<Int, (JsonObject) -> JsonObject> =
-        mapOf(1 to ::v1ToV2, 2 to ::v2ToV3, V3 to ::v3ToV4, V4 to ::v4ToV5, V5 to ::v5ToV6)
+        mapOf(1 to ::v1ToV2, 2 to ::v2ToV3, V3 to ::v3ToV4, V4 to ::v4ToV5, V5 to ::v5ToV6, V6 to ::v6ToV7)
 
     fun migrate(raw: JsonObject): JsonObject {
         var obj = raw
@@ -97,14 +101,41 @@ object SettingsMigrations {
     private fun v5ToV6(v5: JsonObject): JsonObject =
         JsonObject(v5 + mapOf("schemaVersion" to JsonPrimitive(V6), "waveMotion" to JsonPrimitive(true)))
 
+    /**
+     * v7: the commute model. The typed model reads the v6 object (its keys
+     * are unchanged), [tripFromCommutes] works out the new keys, and they are
+     * added beside the old ones: nothing is removed, so a downgrade keeps
+     * working and upgrading again migrates again from the same content.
+     */
+    private fun v6ToV7(v6: JsonObject): JsonObject {
+        val legacy = StoreJson.decodeFromJsonElement(AppSettings.serializer(), v6)
+        val migrated = StoreJson.encodeToJsonElement(AppSettings.serializer(), tripFromCommutes(legacy)).jsonObject
+        return JsonObject(v6 + migrated.filterKeys { it in TRIP_KEYS } + mapOf("schemaVersion" to JsonPrimitive(V7)))
+    }
+
+    private val TRIP_KEYS =
+        setOf(
+            "tripModel",
+            "useLocation",
+            "pace",
+            "bufferMinutes",
+            "gettingThere",
+            "gettingThereAsked",
+            "terminals",
+            "carriedMinutes",
+            "seed",
+            "carryOver",
+        )
+
     private const val V3 = 3
     private const val V4 = 4
     private const val V5 = 5
     private const val V6 = 6
+    private const val V7 = 7
 }
 
 object SettingsSerializer : Serializer<AppSettings> {
-    override val defaultValue = AppSettings()
+    override val defaultValue = AppSettings.fresh()
 
     override suspend fun readFrom(input: InputStream): AppSettings {
         val text = input.readBytes().decodeToString()
