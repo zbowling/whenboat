@@ -1125,6 +1125,161 @@ the answer, a row's status, a reminder or a notification.
   `src/testWoodstock/screenshots/timetable_connections_{tue,tue_dark,fri_dark}.png`).
   Every earlier golden is unchanged.
 
+## The commute model (trips, pace, memory)
+
+Built 2026-12-07 from [docs/domain/commute-model.md](../domain/commute-model.md)
+(phase B, Android). Verified by unit and Roborazzi tests only: **not yet run
+on a device or an emulator**, so the permission prompt, TalkBack's
+announcement, the real location provider, widgets on a launcher and an
+upgrade over an installed build are all unverified.
+
+**Two models side by side.** `AppSettings.tripModel` decides. Every stored
+file is the commute model (schema v7; a new install is
+`AppSettings.fresh()`), so that is what riders run. `AppSettings()` built in
+code is still the commute-era shape: the commute editor, `chooseDirection`,
+the heads-up planner and their tests remain until the cleanup step the spec
+plans. Tests that exercise that path through the app set `tripModel = false`
+and say so.
+
+| Piece | Where |
+|---|---|
+| Which trip shows (`chooseTrip`, `settlePick`, `pickTrip`, `tripAnnouncement`), the ask, the look after 10 s | `ui/TripController.kt` |
+| The route and plan for a surface (the engine's trip on the main screen, the decision's leg on a widget) | `ui/TripsInputs.kt` (`tripRoute`, `tripPlan`, `tripSide`) |
+| The timetable as `chooseTrip` reads it (catalog, boards, last departures) | `trips/TripWorld.kt` |
+| Nearest terminal and its hold, the gate, pace bands, the paced hold, `chooseMode`, the paced plan | `here/HereState.kt` (`located`, `tripLookedUp`, `travel`), in memory only |
+| One location path: the same `HereSession` and `HereController` take every fix | `here/HereSession.kt` (`nearAttempt`), `ui/HereController.kt` |
+| The device file and the decision | `trips/TripStore.kt`, under `noBackupFilesDir` |
+| Migration v6 → v7 | `settings/TripMigration.kt`, `SettingsSerializer.v6ToV7`, `AppGraph.settleTrips` |
+| The ask, `Finding your terminal…`, the terminal list | `ui/TripSetup.kt` |
+| `Your timing`, the location switch, `Trips WhenBoat remembers` | `ui/TripSettings.kt` (both products) |
+
+**The trip.** The main screen shows the engine's trip and its caption
+(`NEAR YOU`, `YOUR CHOICE`, `YOUR WAY BACK`, `DEMO LOCATION`, or none: then
+the label is `FROM` alone). It is chosen again on a show, a newly held
+terminal, a pick, a remembered trip or new settings, never on a clock tick.
+The first frame of a visit waits up to 1 s for the first fix. The flip
+button, the picker, Woodstock's switch and a board link are all picks
+(`pickTrip`); `Closest to me` in the picker clears one (it is always in the
+list: with location off it reads `Location is off`, and choosing it turns the
+switch on, which asks). A widget's own tap is not a pick: its link carries
+`auto=1` (`DeepLink.boardLink(auto = true)`), and the app then shows its own
+choice. A change of trip is announced once per visit
+(`View.announceForAccessibility`). The hint `Not your trip? Tap to change.`
+shows only under a trip the app picked (`tripHint`): never under a pick, the
+terminal chosen at setup or a migrated commute.
+
+**The confirming fix.** `HereController.confirm` takes one more one-shot fix
+20 s after a fix that left a terminal waiting in `nearHold` (two terminals
+close together: west Alameda, Woodstock's two docks) or a band that is
+precise but not yet agreeing, and one further if that one is still
+unsettled; then it stops (`CONFIRM_TRIES = 2`). While a terminal waits the
+setup screen says `Finding your terminal…` (`noTripSetup`). The list with
+`You're a long way from the ferry` shows only when a fix actually said so
+(`HereState.far`: `far` or `outOfArea`); a fix that settled nothing gives
+`Couldn't find you`. The demo's pinned clock takes no confirming fix. The
+second fix for a precise band and the bound of two are Android's reading of
+the spec, not pinned by a fixture.
+
+**At the gate.** The gate result lasts as long as its fix is current
+(`NearTuning.MAX_AGE_SECONDS`, 120 s, from `HereState.trip.atAt`).
+`PacedPlan.atUntil` carries that instant and `gateAnswer` adds it to
+`hereChanges`, so the screen goes back to the usual time when it passes;
+`tripBandTime` counts the re-fix from the gate fix when the gate cell holds
+no band. A rider who walked away and reopened the app where no fix arrives
+never still reads `You're at the terminal`. At the gate each row's words are
+its arrival (`arrives 5:45`), in Woodstock too.
+
+**Travel.** `Plan.paced` carries what the commute model decided
+(`PacedPlan`): the usual time `T` (`usualMinutes`), near departure the paced
+basis (`paceHold` → `paceBasis`, today's rows through `rowBasis`), at FROM's
+gate the `atTerminal` answer (`Departs in 8 min`), and beyond the walk table
+the drive figure as a floor. The buffer is `Plan.marginMinutes`. The line
+allowance is added where the travel is a drive (a drive band, a learned
+drive time, a typed time with `Getting there` set to Drive, or a typed time
+that came from a commute's drive leg: `TerminalTime.drove`). Parking is
+the travel table's own value: there is no parking setting. A widget uses the
+longer of its decision leg's minutes and the usual time now, so a decision
+written before the rider chose a longer time never shortens it.
+
+**Engine composition not pinned by fixtures.** `PacedPlan`, `gateAnswer`,
+`pacedFootnote`, `pacedSheetAccess`, `paceBand` and `tripDecision` in `:core`
+compose pinned phase A functions, but the scenario fixtures for them (the
+spec's fixture plans E, C `decision` and H) do not exist yet. Treat their
+exact strings and edge cases as unverified until they do.
+
+**Surfaces without location.** Widgets, the tile, shortcuts and the full
+timetable never read the in-memory state. They follow the decision
+(`tripDecision`: at most four legs, each with its usual minutes) written by
+the app after every look, pick, settings change and data change, else the
+seed. With neither, the widget says `Pick your terminal` rather than answer
+for another route (copy not in the spec). The routine heads-up is not
+scheduled or fired with the commute model. The static `Evening commute` and
+`Morning commute` shortcuts still exist and now only open the main screen.
+
+**Stored.** Settings (backed up): `useLocation`, `pace`, `bufferMinutes`,
+`gettingThere`, `gettingThereAsked`, `terminals` (each with `typedMinutes`,
+`ownTime` and `drove`), `carriedMinutes`, `seed`, `carryOver`, beside
+the untouched commute-era keys. `drove` and `carriedMinutes` are not in the
+spec's stored shape: Android added them so migration never moves a leave-by
+later (below). Device file (never backed up, never sent):
+when setup was shown, the trip memory, the pick, the hint's visit count; and
+the decision in its own file. Neither holds a coordinate, an accuracy, a
+distance or a fix time (`TripStoreTest`). `Forget my trips` empties the
+memory, the pick and the decision; Reset removes both files.
+
+**Migration.** A v6 file becomes v7 with the new keys added and nothing
+removed, so a downgrade keeps working and upgrading again migrates again.
+The default commute becomes the seed and two seeded trips (written to the
+device file at the next start, dated the day before); each leg's minutes
+become that terminal's usual time, the longest when several commutes leave
+from one terminal, with `drove` set when that leg was a drive (so the
+boarding line stays although `Getting there` becomes `auto` for a rider with
+a walk leg and a drive leg). The buffer is the largest margin the rider had
+anywhere: every commute's legs and the browse margin. A browse time the
+rider had changed from the default fills both ends of the browsed pair and
+is kept as `carriedMinutes` for every terminal with no time of its own
+(`AppSettings.typedTime`). These are conservative readings where the spec
+says less or differs (the spec: the default commute's larger margin, and
+"terminals not set yet"), open until the spec says which. A
+rider who had `Estimate from my location` on is not asked again; anyone else
+sees the ask once. A rider who had the heads-up on, or more than one
+commute, gets one note. Not done: the `heads_up` notification channel is not
+deleted, and the browsed pair is not seeded as a pick when a commute exists.
+
+**Settings.** With location off (the wish or the grant), `Your timing` is
+three rows: `Arrive early`, `Time to …` for the terminal on screen (one row
+with its value; tapping it opens the choices) and the switch. `Your pace`
+and `Getting there` show only with location on and precise. The switch
+reads on only then too; refused, it reads off above `Location is off for
+WhenBoat`. `Arrive early` stacks above its stepper at accessibility text
+sizes and is one TalkBack stop named `Arrive early at the terminal`
+(`None` at 0). `Trips WhenBoat remembers` is grouped under day headings
+(`Today`, `Sunday, December 6`), every word a string resource, each row one
+spoken sentence with `to` for the arrow. The ask keeps `Use my location`
+pinned at the bottom at 200% text.
+
+**Woodstock.** A new install is seeded with `Towards Oakland` (`tripSeed`),
+so no dock list ever shows; the ask, the switch and the two docks' times are
+in dock words (`app/src/woodstock/res/values/strings.xml`; the privacy
+footer's dock wording is Android's adaptation of the spec's text, owner
+copy to confirm).
+
+**Tests.** `TripModelTest` (the trip and travel per situation),
+`TripMigrationTest` (every stored shape, both directions), `TripStoreTest`,
+`TripAppTest` (the real graph: ask, pick, forget, a migrated rider, a
+restored backup, the sheet's default, a widget tap), `TripReviewTest` (the
+review's regressions: the stale gate, the confirming fix, migration never
+later, the widget's link and minutes, the hint), `TripScreenshotTest`
+(`app/src/test/screenshots/trip_*.png`, with 200% text at 320 dp) and
+Woodstock's `WoodstockTripTest`
+(`app/src/testWoodstock/screenshots/trip_*.png`).
+
+**Not built** (owner decisions or follow-ups): the per-stop picker with
+`Near you` / `All terminals` groups and stop hints; launcher shortcuts
+repointed as picks; the widget's empty-state copy; the wording of
+`Remind me to leave` while standing at the terminal; deleting the
+`heads_up` channel; removing the commute-era path.
+
 ## Commute setup
 
 The caption above the route comes from `:core directionCaption`:
