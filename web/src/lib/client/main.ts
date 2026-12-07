@@ -19,7 +19,8 @@ import {
   pairRouteIds,
   selectAdvisories,
 } from "../engine/advisory";
-import { computeAnswer } from "../engine/answer";
+import { computeAnswer, nextTextChange } from "../engine/answer";
+import { track } from "../engine/track";
 import { CONNECTIONS_NOTE } from "../engine/connections";
 import { chooseDirection, type DirectionChoice } from "../engine/direction";
 import { alternativeLabel, dateLine } from "../engine/labels";
@@ -102,6 +103,7 @@ import {
   saveOverride,
   shareUrl,
 } from "./route";
+import { createTrackFoot } from "./track-foot";
 import { createSettings } from "./settings-ui";
 import { loadTravelTable, travelPath } from "./travel-table";
 import { cacheCoversToday, loadSnapshot, type Snapshot, snapshotPath, snapshotVersion, withSnapshot } from "./snapshot";
@@ -144,6 +146,9 @@ export function boot() {
   const toSel = $("to", HTMLSelectElement);
   const flipBtn = $("flip", HTMLButtonElement);
   const horn = $("horn", HTMLAudioElement);
+
+  // The answer panel's foot: the track (docs/design/studies/motion/spec-draft.md).
+  const foot = createTrackFoot($("sea"), { now: () => Date.now(), waveMotion: () => prefs.waveMotion });
 
   // ---------- location (page memory only; docs/domain/travel-time.md) ----------
   const here = new HereSession({
@@ -671,7 +676,14 @@ export function boot() {
     lastHeadline = text;
   }
 
-  function drawAnswer(answer: Answer, board: DepartureBoard, extraNotes: string[]) {
+  /**
+   * `boardingSpoken` is the track's boarding sentence (`The 5:20 PM ferry is
+   * likely boarding`), or null: the track itself is decorative, so screen
+   * readers get the engine's sentence as a visually hidden note, after the
+   * notes and before the zone note, where `track.panelSpoken` puts it. Never
+   * in `#live`: nothing is announced when boarding starts.
+   */
+  function drawAnswer(answer: Answer, board: DepartureBoard, extraNotes: string[], boardingSpoken: string | null) {
     drawHeadline(answer.text.headline);
     const detail = $("detail");
     if (detail.dataset.text !== answer.text.detail) {
@@ -685,6 +697,7 @@ export function boot() {
     setText($("next"), answer.text.next ?? "");
 
     const notes = [...answer.text.notes.map((t) => ({ t, c: "" })), ...extraNotes.map((t) => ({ t, c: "notice" }))];
+    if (boardingSpoken !== null) notes.push({ t: boardingSpoken, c: "vh" });
     if (answer.text.zoneNote) notes.push({ t: answer.text.zoneNote, c: "zone" });
     // Operator alerts (board.alerts) reach riders only through the advisory
     // banner above the panel, so nothing is shown twice.
@@ -694,8 +707,8 @@ export function boot() {
       // Notes carry a leading ⓘ in blue; the zone note is a quiet line.
       ul.replaceChildren(
         ...notes.map((n) =>
-          n.c === "zone"
-            ? h("li", { class: "zone" }, n.t)
+          n.c === "zone" || n.c === "vh"
+            ? h("li", { class: n.c }, n.t)
             : h("li", { class: n.c || null }, infoIcon(), h("span", {}, n.t)),
         ),
       );
@@ -1285,6 +1298,7 @@ export function boot() {
     show($("synthetic"), false);
     drawFootAfter([]);
     $("share", HTMLButtonElement).disabled = true;
+    foot.update(null, null);
   }
 
   /**
@@ -1367,7 +1381,13 @@ export function boot() {
     const fromT = terms.get(route.from);
     if (fromT?.destinations.length && !fromT.destinations.includes(route.to))
       extra.push(`No direct ferry from ${from.shortName} to ${to.shortName} in the current timetable.`);
-    drawAnswer(answer, board, extra);
+    // Boat progress on the panel's foot, from the same answer, board, plan, fix and instant.
+    const progress = track({ answer, board, plan: pc.plan, now, clock: ck, here: located });
+    drawAnswer(answer, board, extra, progress.boarding?.spoken ?? null);
+    foot.update(
+      { track: progress, now, routeKey: `${route.from}|${route.to}`, variant: "whenboat" },
+      Math.min(nextTextChange(answer, now), progress.nextChange ?? Infinity),
+    );
     replaceRows(
       $("rows-body"),
       // The boat you're on, if any, one quiet row above the upcoming ones.
@@ -1387,7 +1407,8 @@ export function boot() {
     drawTimetable(board, rows, now, lines);
     drawFoot(board, answer, now);
     maybeTelemetry(route, board.timeZone, now);
-    targets.push(nextChange(answer, rows, now, board.timeZone));
+    // The track's own instants too: boarding starts, a boat docks or sails off.
+    targets.push(nextChange(answer, rows, now, board.timeZone), progress.nextChange);
     schedule(now, targets);
     // Only now, after drawing: a fix for a new trigger, and the one re-fix timer.
     here.settle();
@@ -1475,6 +1496,11 @@ export function boot() {
     // The timetable that answers today (the bundled one's, when that's all there
     // is), never a newer version the manifest names whose day files didn't arrive.
     timetable: () => timetableAbout(scheduleInUse(cacheView(), localDate(Date.now(), tz()))),
+    waveMotion: (on) => {
+      prefs = { ...prefs, waveMotion: on };
+      savePrefs(kv, prefs);
+      foot.refresh();
+    },
     location: {
       supported: here.supported,
       // The switch acts and is saved at once, as in the apps (the rest of the
@@ -1640,6 +1666,8 @@ export function boot() {
       clearTimeout(advTimer);
       here.hidden(); // a pending fix's answer is dropped; no re-fix timer while hidden
     }
+    // After the render: the wave resumes beside a fresh answer, and settles while hidden.
+    foot.refresh();
   });
   addEventListener("focus", () => {
     render();

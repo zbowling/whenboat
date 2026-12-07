@@ -5,7 +5,9 @@
 > (TypeScript `track.ts`, Swift `Track.swift`, Kotlin `Track.kt`), pinned
 > by `service/fixtures/track/cases.json`; see
 > [§10.8](#108-engine-as-built). **Apple (iPhone, iPad, Mac) and Android draw
-the track, in WhenBoat and Woodstock; the web board doesn't yet.** It is the spec the motion studies illustrate, revised after
+the track, in WhenBoat and Woodstock, and so does the web board
+(whenboat.app, [platforms/web.md](../../../platforms/web.md), "The track");
+whenboat.com's hero clock doesn't yet.** It is the spec the motion studies illustrate, revised after
 > the taste, honesty and accessibility reviews of the first three studies
 > ([§16](#16-studies-compared)). Open decisions are listed under
 > [Owner questions](#14-owner-questions). If it's approved, it reverses some
@@ -550,7 +552,10 @@ panel's rounded corner.
 - **Disclosure.** Nothing on the track speaks, so one plain sentence,
   identical everywhere, says what the boat is, in the Wave motion setting's
   footer and on the help page: `The boat moves with the timetable. Its
-  place isn't tracked.` The hedge in the boarding sentence (`likely`) is the
+  place isn't tracked.` (The footer is built everywhere the track is. The
+  help page, `web/src/pages/support.md`, doesn't carry the sentence yet:
+  it is final public text, so the wording there is the owner's to
+  approve.) The hedge in the boarding sentence (`likely`) is the
   only spoken claim about a boat.
 
 ## 5. Every state
@@ -918,9 +923,10 @@ function boardingLeadMinutes(routeId: string): number | null;                 //
   and every listed boat's x, hand-computed to 2 decimals.
 - `strings`: the Wave motion label and footer
   ([§7](#7-ambient-motion-the-clock-is-running)).
-- `motion`: the view rules the two apps share. They aren't engine outputs
-  (no engine computes them, and the web board draws no track); they are
-  pinned so Apple and Android draw and move the same way: `drawOrder`
+- `motion`: the view rules the three track views share. They aren't
+  engine outputs (no engine computes them); they are pinned so Apple,
+  Android and the web board's foot draw and move the same way
+  (`web/test/track-motion.test.ts` reads them too): `drawOrder`
   (wave, buoy, boats, pier, wave over the pilings) and `boatOrder`
   ([§3.2](#32-glyph-paths-owner-decision-2026-12-06)),
   `OUTLINE_SPEED_DASH` false ([§2.4](#24-how-boats-are-drawn)),
@@ -1059,33 +1065,47 @@ choice:
 
 ### Web board (Astro, `index.astro`, `board.css`, `main.ts`)
 
-- `.sea` keeps the SVG. The wave path is drawn three wavelengths wide inside
-  a `<g>` translated by the ambient phase. Each boat is two nested
-  elements: the outer carries x (the timetable), the inner carries y and
-  tilt (the water). The pier is drawn after the boats.
-- Steps use the Web Animations API on the outer element
-  (`el.animate([{ transform }], { duration: 1200, easing:
-  "cubic-bezier(.45,0,.55,1)", fill: "forwards" })`).
-- The ambient is one `requestAnimationFrame` loop that skips frames until
-  66 ms have passed. It stops when `document.visibilityState` is hidden,
-  when an `IntersectionObserver` on **the foot element itself** says it's
+As built 2026-12-06; the detail is in
+[../../../platforms/web.md](../../../platforms/web.md), "The track".
+
+- `.sea` (`#sea`) keeps one inline SVG. `src/lib/client/track-motion.ts` is
+  the motion model, pure and DOM-free (the apps' `TrackScene` and
+  `AmbientWave` ported, checked against the fixtures' `motion` block);
+  `src/lib/client/track-foot.ts` draws each frame by **setting SVG
+  attributes only** (the page's CSP is `'self'`, so no inline styles and no
+  Web Animations API keyframes). Each boat is one `<g>` whose `transform`
+  carries both x (the timetable) and y and tilt (the water). Back to front:
+  the wave up to the docked boat's bow, the buoy, the boats, the pier, then
+  the wave again from the bow on.
+- **One `requestAnimationFrame` loop** runs everything: the minute step (a
+  1.2 s tween, `cubic-bezier(.45, 0, .55, 1)`, computed in the model), the
+  fades, the sail-off and the ambient. Ambient-only frames are skipped
+  until 66 ms have passed; a step, fade or sail-off draws every frame; when
+  nothing moves there are no frames at all.
+- The ambient stops when `document.visibilityState` is hidden, when an
+  `IntersectionObserver` on **the foot element itself** says it's
   off-screen, when a `<dialog>` is open, under `prefers-reduced-motion:
   reduce` (with a `change` listener), when Wave motion is off, and when the
-  shown answer's `validUntil + 2 s` has passed. On `visibilitychange` back
-  to visible, recompute the answer before resuming.
+  shown answer is no longer current (2 s past the earlier of its
+  `nextTextChange` and the track's `nextChange`). On `visibilitychange`
+  back to visible, the board recomputes the answer before the foot resumes.
 - **Wave motion** is a switch in the settings dialog
   (`SettingsDialog.astro`): keyboard-reachable, on by default, stored in
   the existing prefs. A Playwright check confirms that turning it off gives
   0 ambient redraws.
-- `prefers-contrast: more` (with a `change` listener) uses the Increase
-  Contrast token values and the 100 % wave. Check the foot in
-  `forced-colors: active`.
+- `prefers-contrast: more` draws the wave at 100 % (CSS); `forced-colors:
+  active` uses `CanvasText` and `Canvas`.
 - The `.sea` block stays `aria-hidden="true"` with the label inside it.
   `track.boarding.spoken` goes in `#notes` as a visually hidden item after
   the notes and before the zone item, never in `#live`
-  ([§4.6](#46-voiceover-talkback-and-the-web)).
-- Load-in: the wave draw-on is a `stroke-dashoffset` animation on first
-  data; the boats and markers fade in place.
+  ([§4.6](#46-voiceover-talkback-and-the-web)). The hidden item takes no
+  room, and the list keeps no gap when it is the only item, so nothing
+  moves when boarding starts.
+- Load-in: the wave draw-on is a **clip rectangle that widens** over 700 ms
+  on the first track that counts down; the boats and markers fade in place.
+- Not built or not verified: the help page's disclosure sentence
+  ([§4.6](#46-voiceover-talkback-and-the-web)), whenboat.com's hero clock,
+  right-to-left beyond a mirrored drawing, and any browser but Chromium.
 
 ## 12. Not doing
 

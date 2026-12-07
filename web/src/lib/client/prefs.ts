@@ -9,7 +9,7 @@ import type { Clock, Plan } from "../engine/types";
 import { clearAll, type KV, readJSON, writeJSON } from "./storage";
 
 export const PREFS_KEY = "wb:prefs";
-export const PREFS_SCHEMA = 4;
+export const PREFS_SCHEMA = 5;
 
 export type ClockPref = "auto" | "h12" | "h24";
 export type Mode = "walk" | "bike" | "drive" | "transit";
@@ -68,6 +68,12 @@ export interface Prefs {
    */
   estimateFromLocation: boolean;
   /**
+   * `Wave motion` (the motion spec §7): the track's slow drift and bob, on
+   * until the rider turns it off. Off gives the still wave; the boat still
+   * steps with the timetable.
+   */
+  waveMotion: boolean;
+  /**
    * "Share anonymous route counts", opt-in: false until the rider turns it
    * on. Read only in a build with route counts (TELEMETRY_AVAILABLE, false
    * in v1, which has no switch), and ignored when GPC is on.
@@ -113,6 +119,7 @@ export function defaultPrefs(): Prefs {
     clock: "auto",
     telemetry: false,
     estimateFromLocation: false,
+    waveMotion: true,
   };
 }
 
@@ -171,6 +178,8 @@ const MIGRATIONS: Record<number, (old: Raw) => Raw> = {
     estimateFromLocation: false,
     browse: { ...(old.browse && typeof old.browse === "object" ? old.browse : {}), mode: "walk", parkingMinutes: null },
   }),
+  // The track's Wave motion switch: on, as it is for a new rider.
+  4: (old) => ({ ...old, schema: 5, waveMotion: true }),
 };
 
 export function migratePrefs(input: unknown): Prefs {
@@ -274,6 +283,7 @@ function sanitize(r: Raw): Prefs {
     clock: r.clock === "h12" || r.clock === "h24" || r.clock === "auto" ? r.clock : d.clock,
     telemetry: typeof r.telemetry === "boolean" ? r.telemetry : d.telemetry,
     estimateFromLocation: r.estimateFromLocation === true,
+    waveMotion: r.waveMotion !== false,
   };
 }
 

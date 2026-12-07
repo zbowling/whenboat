@@ -294,6 +294,13 @@
   display: none;
 }
 
+/* The boarding sentence for screen readers (li.vh) takes no room: with no
+   note to see, the list keeps no gap either, so nothing moves when boarding
+   starts or the boat leaves. It stays in the accessibility tree. */
+.notes:not(:has(li:not(.vh))) {
+  margin-top: 0;
+}
+
 .notes li {
   display: flex;
   gap: 8px;
@@ -352,44 +359,194 @@
   font-size: inherit;
 }
 
-/* ---------- the wave and the boat: static, never bobbing ---------- */
+/* ---------- the track: the wave, the boats, the buoy and the pier ----------
+   docs/design/studies/motion/spec-draft.md, drawn by track-foot.ts as one
+   inline SVG (attributes only: the CSP allows no inline styles). The foot is
+   the 28 px above the label, the boarding label's lane (always reserved, one
+   or two lines, in rem so it follows the text size up to the AX2 cap) and
+   5 px under it, so nothing below moves when a label comes or goes. */
 .sea {
+  --t-track: min(0.75rem, 22px); /* 12 / 15, as Caption 1 */
+  --t-track-line: calc(var(--t-track) * 1.25);
+
   position: relative;
-  height: 34px;
+  height: calc(28px + var(--t-track-line) + 5px);
   margin: 15px -22px 0;
 }
 
-.wave {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 34px;
-  overflow: visible;
+.sea[data-lines="2"] {
+  height: calc(28px + 2 * var(--t-track-line) + 5px);
 }
 
-.wave path {
+/* 26 px of drawing room above the wave box, for a boat on a crest. */
+.track {
+  position: absolute;
+  inset: -26px 0 0;
+  width: 100%;
+  height: calc(100% + 26px);
+  pointer-events: none;
+}
+
+[dir="rtl"] .track {
+  transform: scaleX(-1);
+}
+
+.t-wave {
   fill: none;
   stroke: var(--blue);
   stroke-opacity: 0.7;
   stroke-width: 2;
   stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
 }
 
-/* The owner's mark, 40 × 20, hull on the crest, 52 from the trailing edge. */
-.boat {
+/* The lamp buoy (your leave-by): solid ink over a 1 px panel halo. */
+.t-buoy {
+  fill: var(--ink);
+  stroke: var(--panel);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+/* The one solid boat: the mark, ink with its blue speed dash. */
+.t-hull {
+  fill: var(--ink);
+  fill-rule: evenodd;
+}
+
+.t-dash {
+  fill: var(--blue);
+}
+
+/* A boat past your leave time (and a later sailing): an outline, told apart by shape. */
+.t-fill {
+  fill: var(--panel);
+}
+
+.t-edge {
+  fill: none;
+  stroke: var(--ink2);
+  stroke-linejoin: round;
+}
+
+/* The plank pier to shore: quiet, each stroke over a panel halo 1.5 px wider. */
+.t-pier {
+  fill: none;
+  stroke-linejoin: round;
+}
+
+.t-ink {
+  stroke: var(--ink2);
+}
+
+.t-halo {
+  stroke: var(--panel);
+}
+
+.t-deck {
+  stroke-width: 3.25;
+  stroke-linecap: round;
+}
+
+.t-bollard {
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+.t-piles {
+  stroke-width: 2.5;
+}
+
+.t-halo .t-deck {
+  stroke-width: 4.75;
+}
+
+.t-halo .t-bollard {
+  stroke-width: 5;
+}
+
+.t-halo .t-piles {
+  stroke-width: 4;
+}
+
+/* `5:20 likely boarding`: at the berth, under the wave, ending at the docked
+   boat's bow (72 − 19 from the trailing edge); it wraps rather than truncate. */
+.track-label,
+.track-measure {
   position: absolute;
-  top: -9px;
-  inset-inline-end: 52px;
-  width: 40px;
-  height: 20px;
-  color: var(--ink);
+  top: 28px;
+  inset-inline: 22px 53px;
+  visibility: hidden;
+  color: var(--ink2);
+  font-size: var(--t-track);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  text-align: end;
 }
 
-.boat svg {
-  display: block;
-  width: 40px;
-  height: 20px;
+.track-label {
+  opacity: 0;
+  transform: translateY(3px);
+  transition:
+    opacity 200ms ease-in,
+    transform 0s 200ms,
+    visibility 0s 200ms;
+}
+
+.track-label.on {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 300ms ease-out,
+    transform 300ms ease-out;
+}
+
+/* Only measured: the widest label, to choose one line or two. */
+.track-measure {
+  inset-inline: auto 0;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track-label,
+  .track-label.on {
+    transition: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .t-wave {
+    stroke-opacity: 1;
+  }
+}
+
+@media (forced-colors: active) {
+  .t-wave,
+  .t-ink,
+  .t-edge {
+    stroke: CanvasText;
+  }
+
+  .t-hull,
+  .t-dash {
+    fill: CanvasText;
+  }
+
+  .t-buoy {
+    fill: CanvasText;
+    stroke: Canvas;
+  }
+
+  .t-fill {
+    fill: Canvas;
+  }
+
+  .t-halo {
+    stroke: Canvas;
+  }
 }
 
 /* No data yet (or none at all): no wave, just the words, and no empty
