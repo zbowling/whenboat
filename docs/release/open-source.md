@@ -201,8 +201,11 @@ unverified.**
   study slices `web/brand/studies/marketing/demo-data.json` and the inline
   JSON in `a-quiet-billboard.html`, `b-app-first.html` and
   `c-every-surface.html`. History: commits `a8a156e` and `17c1e2e`.
-- What: the sidecars and `web/src/pages/terms.md:45` say "ODC-By; owner to
-  verify". A public repo adds a source-code redistribution channel that
+- What: the snapshot sidecars and `web/src/pages/terms.md` say the
+  Mobility Database lists the feed as ODC-By (the sidecars' own "owner to
+  verify" note was reworded on 2026-12-06, since they are published at
+  `/data/` and linked from `/licenses`; the license itself is still
+  unconfirmed on the operator's site). A public repo adds a source-code redistribution channel that
   can't be taken back. If the terms don't allow redistribution, this
   becomes a high-severity problem that needs a history rewrite. Lead: the
   untracked `docs/data/golden-gate-ferry.md` (around lines 184 and 1609)
@@ -212,8 +215,8 @@ unverified.**
   fine.
 - Scope: WT, IDX, HIST, GH (inside the debug-APK artifacts).
 - Fix (gate): open the operator's developer page in a browser and save a
-  dated copy outside the repo. Then replace "owner to verify" with the
-  confirmed wording and attribution in `THIRD_PARTY_NOTICES.md`,
+  dated copy outside the repo. Then replace the "Mobility Database lists"
+  wording with the confirmed wording and attribution in `THIRD_PARTY_NOTICES.md`,
   `web/src/pages/terms.md` and the bundle tool that writes the sidecar
   `license` string, and carve the paths out in NOTICE/REUSE.toml. If it
   can't be confirmed, stop committing the snapshot, build it in CI

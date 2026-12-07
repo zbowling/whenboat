@@ -140,3 +140,75 @@ test("Settings with a terminal retired for good: Save keeps the commute as saved
   await expect(headline(page)).toHaveText("Leave in 12 min");
   await expect(detail(page)).toHaveText("Leave work by 5:00 · 5:20 ferry");
 });
+
+// Review 2026-12-06 (#3, low): About read the manifest's version, also when
+// none of that version's day files had arrived and the cached one answered.
+test("Settings → About names the timetable that answers, not a new one whose day files 404", async ({ page }) => {
+  const { api } = await openBoard(page, { prefs: COMMUTE_PREFS });
+  const about = page.locator("#s-timetable");
+  await page.locator("#open-settings").click();
+  await expect(about).toHaveText("Timetable: Demo (synthetic) · version sb-fx-0001 · verified through Sun Feb 28");
+  await page.locator("#s-save").click();
+  api.set({ version: "sb-fx-0002", missingDays: true });
+  await syncNow(page);
+  await expect(page.locator("#board")).toHaveAttribute("data-net", "error");
+  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await page.locator("#open-settings").click();
+  await expect(about).toHaveText("Timetable: Demo (synthetic) · version sb-fx-0001 · verified through Sun Feb 28");
+  await page.locator("#s-save").click();
+  // Its day files arrive: now it answers, and About says so.
+  api.set({ version: "sb-fx-0002" });
+  await syncNow(page);
+  await expect(page.locator("#board")).toHaveAttribute("data-net", "online");
+  await page.locator("#open-settings").click();
+  await expect(about).toHaveText("Timetable: Demo (synthetic) · version sb-fx-0002 · verified through Sun Feb 28");
+});
+
+// Review 2026-12-06 (low): the picker's face was blank for a terminal retired with no replacement.
+test("Settings with a terminal retired for good: its picker shows the terminal's name, never a blank", async ({
+  page,
+}) => {
+  await openBoard(page, {
+    prefs: COMMUTE_PREFS,
+    mock: { version: "sb-fx-0002", renameTerminal: { ...LAGOON, replaced: false } },
+  });
+  await expect(headline(page)).toHaveText("Choose your route");
+  await page.locator("#open-settings").click();
+  const face = page.locator('[data-face-for="s-home"]');
+  await expect(face).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
+  await expect(page.locator('[data-face-for="s-work"]')).toHaveText("San Francisco Ferry Building");
+  // It can be kept, not chosen again.
+  const former = page.locator("#s-home option[data-former]");
+  await expect(former).toHaveCount(1);
+  await expect(former).toBeDisabled();
+  await page.locator("#s-save").click();
+  await expect(page.locator("#settings")).toBeHidden();
+  expect(await savedCommutes(page)).toMatchObject([{ home: LAGOON.from, work: "sf-ferry-building" }]);
+  // Picking another terminal drops it from the list (third review 2026-12-06: it used to stay).
+  await page.locator("#open-settings").click();
+  await expect(former).toHaveCount(1);
+  await page.locator("#s-home").selectOption("oakland");
+  await expect(former).toHaveCount(0);
+  await expect(face).toHaveText("Oakland Ferry Terminal");
+});
+
+// Third review 2026-12-06: with no catalog left that knows the id (the kept one
+// pruned), there was no name to show and the face was blank again.
+test("Settings with a saved terminal no catalog knows: its picker shows the saved id, never a blank", async ({
+  page,
+}) => {
+  const prefs = {
+    ...COMMUTE_PREFS,
+    commutes: COMMUTE_PREFS.commutes.map((c) => ({ ...c, home: "old-pier-9" })),
+  };
+  await openBoard(page, { prefs });
+  await expect(headline(page)).toHaveText("Choose your route");
+  await page.locator("#open-settings").click();
+  await expect(page.locator('[data-face-for="s-home"]')).toHaveText("old-pier-9");
+  const former = page.locator("#s-home option[data-former]");
+  await expect(former).toHaveCount(1);
+  await expect(former).toBeDisabled();
+  await page.locator("#s-save").click();
+  await expect(page.locator("#settings")).toBeHidden();
+  expect(await savedCommutes(page)).toMatchObject([{ home: "old-pier-9", work: "sf-ferry-building" }]);
+});

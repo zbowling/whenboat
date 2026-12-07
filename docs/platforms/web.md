@@ -77,6 +77,10 @@ Keys (all prefixed `wb:` so Reset can remove exactly ours):
   version. A new manifest version triggers downloads of today..+7 for that
   version; the old version's files keep answering until the new version has
   today's file, then they are pruned. Days before yesterday are always pruned.
+- **A full quota never loses a catalog** (`setCatalog` returns false and
+  replaces nothing when the copy it keeps, or the new catalog, can't be
+  written): the old catalog stays the latest while its day files answer,
+  `catalogOf` has none for the new version, and the sync fails and retries.
 - **The terminal catalog goes with the timetable that answers**
   (`DataCache.activeCatalog`, review finding 3, 2026-12-06). The board reads
   the catalog published with the version `boardFromCache` reads (the
@@ -389,13 +393,22 @@ reach class, the reminder sheet or an alert.
   with `·`. That happens in the timetable's 280 px column at 720–834 px
   (`leave 5:00` / `arrives 5:45`), and on a phone for `leave now · might
   make it · arrives 5:45` or `… arrives 12:10 tomorrow`. At 200 % zoom the
-  arrival can still wrap inside itself rather than scroll sideways.
+  arrival can still wrap inside itself rather than scroll sideways; its
+  own text starts where the words do (`.arr` is padded by the gutter and
+  the dot hangs back into it), so a second line (`arrives` / `5:45`)
+  starts at the row's edge, never under the clipped gutter (review
+  2026-12-06, section B: it read `arrives` / `45`; `e2e/layout.spec.ts`).
+  The selected row emphasises its words only: its arrival keeps `ink2`
+  at regular weight like every other row's, as in the apps.
 - **What a screen reader gets** (Chromium's accessibility tree,
   2026-12-06): a row button says `5:20 PM ferry, leave by 5:00 PM, arrives
   at 5:45 PM. Remind me to leave` (`…, arrives at 5:45 PM, reminder set
   for 4:58 PM. Edit or remove` once set); a row with no button reads its
   time, the shown words and a visually hidden `, arrives at 5:45 PM` (the
-  departed row: `5:20`, `departed, arrives at 5:45 PM`). The shown `·`
+  departed row: `5:20`, `departed, arrives at 5:45 PM`), in the order
+  shown: the words, the arrival straight after them, then `est. 5:28`,
+  then in the timetable the connection's heard line from its own hidden
+  span (never `past leave time est. 5:28, arrives at 5:45 PM`). The shown `·`
   and the time without a day period are never heard. Real screen readers
   are UNVERIFIED.
 
@@ -446,9 +459,11 @@ window's own minutes, mode and parking (`planFor(…, resolveId)`; review
 finding 1, 2026-12-06): a renamed terminal keeps `Leave work by 5:00`,
 never the browsing default's `Leave by 5:05`. Prefs keep the saved ids
 until the rider saves Settings, whose terminal pickers show the renamed
-terminal and save its new id; a terminal gone with no replacement has no
-option, so Save keeps the saved id rather than a blank that would drop the
-commute. A commute that the answering timetable can't place shows `Choose
+terminal and save its new id; a terminal gone with no replacement gets an
+option of its own, by its former name (the saved id itself when no
+catalog the page still has knows the terminal), selected and disabled (the
+picker's face reads the name, never blank), so Save keeps the saved id and
+the commute; picking another terminal removes that option. A commute that the answering timetable can't place shows `Choose
 your route` but stays the view, so a later timetable that has the terminal
 again brings it back without a reload.
 
@@ -476,7 +491,10 @@ section on the web: its one alert is set from the board. About names the
 timetable this browser has, as the apps' About does:
 `Timetable: San Francisco Bay Ferry · version sb-2026-12-04-dbd47722 ·
 verified through Sun Feb 28` (`timetableAbout()`; `Demo (synthetic)` for
-synthetic data), filled when the dialog opens. `/support` asks riders for
+synthetic data), filled when the dialog opens. It names the timetable that
+answers today (`scheduleInUse` in `cache.ts`, the version `boardFromCache`
+reads), so a new version whose day files haven't arrived isn't named until
+it answers. `/support` asks riders for
 that version when they report a wrong sailing. The board itself never
 shows a version id.
 
@@ -498,6 +516,30 @@ asserts no request, navigation, copied link or telemetry body contains them.
   the sailing, editable access and margin, the alert time and the engine's
   summary (`planReminder`), and says **"While this page is open — for alerts
   when the page is closed, use the WhenBoat app."**
+- **An open sheet stays live** (review 2026-12-06, S1): every `render()`
+  redraws it (`sheet.update()`) from the same clock, data and in-memory fix
+  as the board, so the alert time that passes turns into `Time to leave
+  now`, and a fix that lands under it brings the cannot line, without
+  reopening. The sheet also keeps one timeout of its own, at the alert time
+  of the minutes typed in it, the one instant the board's timer may not
+  wake for; it is cleared when the sheet closes. The steppers are the
+  rider's and are never rewritten by a redraw. When a redraw disables
+  `Set leave alert` while it has the focus, the focus moves to the first
+  offered boat's button, or to Close when none is offered, never to the
+  page behind the dialog. When the sheet's own alert sounds (or is removed)
+  while it is open, the `Boat horn set for 5:00 PM` line is cleared, so it
+  never sits under `Time to leave now` (third review 2026-12-06).
+- **The alert's terminals are saved ids like any other**: before each
+  reconcile they are read through `resolveId`, so a new timetable that
+  renames a terminal keeps the alert on its boat under the new id
+  (reconcile then re-keys the sailing by its day and departure), never
+  `That sailing is no longer in the timetable`. A terminal retired with no
+  replacement stays as saved. An open sheet does the same with the
+  terminals it was opened on, before every redraw (`SheetDeps.resolve`), and
+  then finds its boat by day and departure, with or without an alert: a
+  rename that lands while the sheet is open leaves it on its boat, still
+  armable (third review 2026-12-06; `e2e/alert.spec.ts` "renames the
+  terminal under an open sheet").
 - The sheet follows the design's reminder sheet: `Route and ferry`
   (From, To, Ferry), `Your timing` (minutes, margin, and a Sound choice:
   Boat horn / Quiet), the alert block on `panel` (`ALERT AT`, `5:00 PM` at
@@ -659,7 +701,17 @@ picks a route or a direction.
   at `band.observedAt + maxAge − 45 s` (75 s walk, 45 s drive) until a
   re-fix brings no new band, and never sooner than 15 s (the timeout)
   after the last fix arrived (`REFIX_MIN_DELAY_MS`, as Apple floors it).
-  One at a time. Every automatic fix reads the grant again just before it
+  One at a time. An automatic fix is asked for only when it can be used:
+  never for a from-terminal the loaded table doesn't list (`noTable`, as
+  on Android; review 2026-12-06, #7). A tap with the grant already
+  `granted` takes none either for such a terminal or for a bike, transit
+  or other window. The table loads only while the switch is on, so on the
+  ordinary first switch-on it isn't in memory yet: that tap loads the
+  table first and takes its fix only if the table lists the terminal (no
+  prompt is needed with the grant given, so the fix needn't be asked for
+  inside the tap). While the grant isn't `granted` the tap still makes
+  its one call, because a fix is the only way a browser can be asked for
+  the grant. Every automatic fix reads the grant again just before it
   asks, so a grant that lapsed while the page was hidden or frozen (no
   `change` event) never raises the prompt. A hidden page never starts
   one; a result after a hide, the switch off or Reset is dropped (a
@@ -899,10 +951,11 @@ holds all of them:
   each redirected to its apex if wanted (a Redirect Rule, status 301,
   preserving path and query). The earlier plan, a whenboat.app →
   whenboat.com redirect, is withdrawn: don't create it.
-- **Other clients:** Android's verified app links stay on whenboat.com
-  (`/board`, `/sailing/{id}`; `whenboat.webHost` in
-  `android/gradle.properties`, whose comment now says whenboat.app is the
-  board and not an app-link host). The Apple apps claim no universal links;
+- **Other clients:** Android claims no verified app links in v1 (its
+  manifest's `/board` and `/sailing/{id}` claim on whenboat.com was removed
+  on 2026-12-06: no host serves those paths or `assetlinks.json`;
+  `whenboat.webHost` in `android/gradle.properties` is only the legal
+  pages' host). The Apple apps claim no universal links;
   the comment in `apple/Config/Base.xcconfig` still describes the
   withdrawn redirect. Share links from the web board use whenboat.app,
   which no app claims, so they open the board in the browser.

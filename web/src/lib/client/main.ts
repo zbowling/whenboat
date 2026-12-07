@@ -56,7 +56,7 @@ import {
   pruneDismissed,
 } from "./advisories";
 import { apiUrl, getJSON } from "./api";
-import { ALERTS_CACHE_KEY, boardFromCache, type CacheView, DataCache, DEFAULT_TIME_ZONE } from "./cache";
+import { ALERTS_CACHE_KEY, boardFromCache, type CacheView, DataCache, DEFAULT_TIME_ZONE, scheduleInUse } from "./cache";
 import type { Manifest, TerminalCatalog } from "./contract";
 import { $, bellIcon, closeIcon, h, infoIcon, noServiceIcon, pieces, setText, show } from "./dom";
 import { HereSession } from "./here-session";
@@ -195,8 +195,8 @@ export function boot() {
    */
   const resolveId = (id: string): string | null =>
     resolveSaved(id, (x) => terms.has(x), retired, cache.catalog?.body.retired ?? [], terms.keys());
-  /** A terminal's short name from any catalog this page knows, for one the active catalog no longer lists. */
-  const formerShortName = (id: string): string | null => {
+  /** A terminal's names from any catalog this page knows, for one the active catalog no longer lists. */
+  const former = (id: string): { name: string; shortName: string } | null => {
     const lists = [
       cache.catalog?.body.terminals,
       ...[...cache.versions().keys()].map((v) => cache.catalogOf(v)?.body.terminals),
@@ -205,7 +205,7 @@ export function boot() {
     ];
     for (const l of lists) {
       const t = l?.find((x) => x.id === id);
-      if (t) return t.shortName;
+      if (t) return { name: t.name, shortName: t.shortName };
     }
     return null;
   };
@@ -436,6 +436,23 @@ export function boot() {
   }
 
   /**
+   * The alert's terminals as the active catalog names them (`resolveId`,
+   * like every other saved id): a new timetable that renames a terminal
+   * keeps the alert on its boat, under the new id, where reconcile then
+   * finds the sailing by its day and departure and re-keys it silently.
+   * Without this the board for the old id is empty and the alert is removed
+   * as "no longer in the timetable". A terminal retired for good stays as
+   * saved (its sailings really are gone).
+   */
+  function followTerminals() {
+    if (!alert) return;
+    const from = resolveId(alert.from.id);
+    const to = resolveId(alert.to.id);
+    if (!from || !to || from === to || (from === alert.from.id && to === alert.to.id)) return;
+    setAlert({ ...alert, from: ref(from), to: ref(to) });
+  }
+
+  /**
    * Reconcile, then deliver. Every render follows new data (a sync, a
    * realtime poll, the cache on load) or a timer, so the alert is reconciled
    * with the board the data now gives for its own pair, with its saved
@@ -452,6 +469,7 @@ export function boot() {
    * alert instant, or the moment its boat goes.
    */
   function runAlert(now: number): number | null {
+    followTerminals();
     const board = isLive(alert) ? boardFor(alert.from, alert.to, now) : null;
     if (isLive(alert)) {
       const prev = alert;
@@ -470,7 +488,8 @@ export function boot() {
       const d = deliver({ reminder: savedReminder(prev), board, now, clock: clock() });
       const shown = applyDelivery(prev, d, now, c === "late");
       setAlert(shown);
-      if (d.action !== "show") sheet.alertChanged(shown, null, prev);
+      // The alert's own sheet, when open, stops saying it is set (shown, removed or over).
+      sheet.alertChanged(shown, null, prev);
       if (shown && (shown.state === "fired" || shown.state === "late")) {
         // A notification the browser shows now carries the delivery instant as its time.
         notifyIfGranted(shown, shown.title, shown.body, () => {
@@ -773,10 +792,9 @@ export function boot() {
     // layout). Where the row is too narrow it wraps whole to a second line and its
     // dot is clipped there (board.css "the arrival"). The shown one is aria-hidden:
     // it's heard in the engine's spoken form (`arrives at 5:45 PM`), in the
-    // button's label or, in a row without one, from a hidden span with the
-    // connection's heard line after it.
+    // button's label or, in a row without one, from a hidden span straight
+    // after the words; the connection's heard line has its own, last.
     const arr = r.arrival !== null && r.spoken.arrival !== null ? r.spoken.arrival : null;
-    const heard = [arr ? `, ${arr}` : "", conn ? `. ${conn.spoken}` : ""].join("");
     const words = arr
       ? h(
           "span",
@@ -798,9 +816,12 @@ export function boot() {
       "td",
       { class: "l" },
       words,
+      // Heard in the order shown, as in a button's label: the row words, the
+      // arrival straight after them, then the estimate, then the connection
+      // (never `past leave time est. 5:28, arrives at 5:45 PM`).
+      arr && !button ? h("span", { class: "vh" }, `, ${arr}`) : null,
       r.estimate ? h("span", { class: "sub" }, r.estimate) : null,
-      // Heard after the row words, as in a button's label.
-      heard && !button ? h("span", { class: "vh" }, heard) : null,
+      conn && !button ? h("span", { class: "vh" }, `. ${conn.spoken}`) : null,
     );
     const tdB = h("td", { class: "b" });
     if (button) {
@@ -1266,7 +1287,18 @@ export function boot() {
     $("share", HTMLButtonElement).disabled = true;
   }
 
+  /**
+   * Draws the board, then an open reminder sheet from the same clock, data
+   * and fix (travel-time.md, "The reminder sheet": the cannot line is
+   * "worked out from the live clock and fix, never once when the sheet
+   * opens"). The sheet reads `shownHere`, so it follows the board.
+   */
   function render() {
+    draw();
+    if (sheet.isOpen()) sheet.update();
+  }
+
+  function draw() {
     const now = Date.now();
     clearTimeout(renderTimer);
     boardEl.dataset.net = net;
@@ -1388,6 +1420,10 @@ export function boot() {
   const sheet = createReminderSheet({
     board: boardFor,
     plan: (f, t) => planFor(prefs, f, t, resolveId).plan,
+    resolve: (id) => {
+      const now = resolveId(id);
+      return now === null ? null : ref(now);
+    },
     // Only the route the main screen shows may move the sheet's default earlier.
     here: (f, t) => (shownHere?.from === f && shownHere.to === t ? shownHere.here : null),
     clock,
@@ -1425,7 +1461,8 @@ export function boot() {
     },
     terminals: () => [...terms.values()],
     resolve: resolveId,
-    formerShortName,
+    formerShortName: (id) => former(id)?.shortName ?? null,
+    formerName: (id) => former(id)?.name ?? null,
     suggest: () => {
       const r = current(Date.now()).route;
       if (!r) return null;
@@ -1435,8 +1472,9 @@ export function boot() {
     },
     systemClock: sysClock,
     gpc,
-    // The manifest the board reads (the bundled timetable's, when that's all there is).
-    timetable: () => timetableAbout(cacheView().manifest?.schedule ?? null),
+    // The timetable that answers today (the bundled one's, when that's all there
+    // is), never a newer version the manifest names whose day files didn't arrive.
+    timetable: () => timetableAbout(scheduleInUse(cacheView(), localDate(Date.now(), tz()))),
     location: {
       supported: here.supported,
       // The switch acts and is saved at once, as in the apps (the rest of the

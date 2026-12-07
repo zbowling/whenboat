@@ -54,6 +54,31 @@ struct ArrivalRowTests {
         #expect(Self.model(try #require(h24.departedRow(now: now))).words == "departed · arrives 17:00")
     }
 
+    /// Review 2026-12-06 b: a row's `Reminder set for …` says when the alert
+    /// sounds. The 5:20's leave-by is 5:00 with the plan's minutes; armed
+    /// from the sheet with 25 minutes, its alert is at 4:50, and the row said
+    /// `Reminder set for 5:00 PM` (the panel's button already said 4:50).
+    @Test func anArmedRowSaysWhenItsAlertSounds() throws {
+        let now = DemoData.screenshotInstant
+        let (state, dir) = try Self.demoState(at: now)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let first = try #require(state.rows(limit: 1, armed: [], now: now).first)
+        #expect(first.spokenLeaveBy == "5:00 PM" && first.armedAt == nil)
+        let alert = WBTime.parse("2026-12-07T16:50:00-08:00")!
+        let rows = state.rows(limit: 3, armed: [first.reminderKey], alerts: [first.reminderKey: alert], now: now)
+        #expect(rows.map(\.armedAt) == ["4:50 PM", nil, nil])
+        #expect(rows[0].spokenLeaveBy == "5:00 PM", "the leave-by is still the plan's")
+        // Armed, with no alert time known (a widget's keys only): the leave-by, as before.
+        #expect(state.rows(limit: 1, armed: [first.reminderKey], now: now)[0].armedAt == "5:00 PM")
+        // The app's rows read the alert's time.
+        let clock = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Views/ClockScreen.swift"))
+        let built = HereSourceChecks.code(try HereSourceChecks.read("WhenBoatKit/Sources/WhenBoatUI/Rows.swift"))
+        #expect(built.contains("armedAt: armed ? armedAt ?? spokenLeaveBy : nil"))
+        #expect(clock.contains("alerts: model.armedAlerts"))
+        #expect(
+            HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Views/TimetableView.swift")).contains("alerts: model.armedAlerts"))
+    }
+
     /// The boat you're on: the 4:35 left at 4:35 and arrives at 5:00, so at
     /// 4:48 it reads `departed · arrives 5:00` above the rows, with no
     /// reminder; at 5:00 it is gone.
@@ -119,8 +144,10 @@ struct ArrivalRowTests {
         #expect(mentioning == ["WhenBoat/Views/ClockScreen.swift", "WhenBoat/Views/TimetableView.swift"])
         let clock = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Views/ClockScreen.swift"))
         #expect(clock.contains("#if WOODSTOCK\n    static let showsArrivals = false"), "Woodstock's rows leave arrivals out")
-        #expect(clock.contains("let arrivals = arrivals && Self.showsArrivals"))
-        #expect(clock.contains("arrival: arrivals ? arrival : nil"))
+        #expect(clock.contains("arrivals: arrivals && Self.showsArrivals"))
+        let rows = HereSourceChecks.code(try HereSourceChecks.read("WhenBoatKit/Sources/WhenBoatUI/Rows.swift"))
+        #expect(rows.contains("arrival: arrivals ? arrival : nil"))
+        #expect(rows.contains("spokenArrival: arrivals ? spokenArrival : nil"))
         // The Siri/Shortcuts snippet is a glanceable surface: its rows leave arrivals out.
         let snippet = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Intents/Snippets.swift"))
         #expect(snippet.contains("SailingRow($0.model(arrivals: false))"))

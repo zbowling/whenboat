@@ -353,7 +353,7 @@ struct ClockFooter: View {
             if let d = SailingRowData.departed(s, now: model.now) {
                 SailingRow(d.model).accessibilityIdentifier("departed-row")
             }
-            ForEach(s.rows(limit: rowsLimit, armed: model.armedKeys, now: model.now)) { r in
+            ForEach(s.rows(limit: rowsLimit, armed: model.armedKeys, alerts: model.armedAlerts, now: model.now)) { r in
                 Button {
                     show(.reminder(sailingId: r.sailing.id))
                 } label: {
@@ -378,7 +378,11 @@ extension SailingRowData {
     static let showsArrivals = true
     #endif
 
-    /// The boat you're on as a row (`ClockState.departedRow`), or nil (always in Woodstock).
+    /// The boat you're on above the main rows (`ClockState.departedRow`), or
+    /// nil: always nil in Woodstock, whose main screen has no such row. The
+    /// full timetable lists it in both apps (`TimetableView`), because its
+    /// connection line is a timetable fact (docs/domain/connections.md,
+    /// "Departed rows").
     static func departed(_ s: ClockState, now: Date) -> Self? { showsArrivals ? s.departedRow(now: now) : nil }
 
     /// The row as the main screen shows it: the engine's day under the time
@@ -392,18 +396,10 @@ extension SailingRowData {
     /// The row with `day` (nil: no day) under its time. The timetable passes
     /// one only when the boat departs on another date than its section's,
     /// and its connection line (`Connections.timetable`), if any; nothing else
-    /// ever passes one (docs/domain/connections.md, Where it shows).
+    /// ever passes one (docs/domain/connections.md, Where it shows). Built
+    /// by the kit (`rowModel`), with arrivals only where this app shows them.
     func model(day: String?, connection: ConnectionRow? = nil, arrivals: Bool = true) -> SailingRowModel {
-        let arrivals = arrivals && Self.showsArrivals
-        var row = self
-        row.day = day
-        return SailingRowModel(
-            id: id, departure: departure, day: day, leaveBy: leaveBy, status: status, statusText: statusText, spokenStatus: spokenStatus,
-            struck: sailing.status == .cancelled || sailing.status == .skipped,
-            selected: selected, armed: armed, spokenDeparture: spokenDeparture, spokenDay: row.spokenDay,
-            spokenLeaveBy: spokenLeaveBy, armedAt: armed ? spokenLeaveBy : nil, connection: connection?.label,
-            spokenConnection: connection?.spoken, arrival: arrivals ? arrival : nil,
-            spokenArrival: arrivals ? spokenArrival : nil)
+        rowModel(day: day, connection: connection, arrivals: arrivals && Self.showsArrivals)
     }
 }
 

@@ -94,6 +94,79 @@ class ReminderRekeyTest {
             assertTrue(scheduler.alarms.isEmpty())
         }
 
+    /**
+     * Third review 2026-12-06: the board for the reminder's pair as the timetable
+     * names it now (TimetableSnapshot.boardFor follows `retired[].replacedBy`).
+     * The trip keeps its id; its sailing id, and the board's terminals, carry
+     * the terminal's new id.
+     */
+    private fun terminalRenamed(
+        old: String,
+        new: String,
+    ) = board.copy(
+        from = if (board.from.id == old) board.from.copy(id = new) else board.from,
+        to = if (board.to.id == old) board.to.copy(id = new) else board.to,
+        sailings = board.sailings.map { it.copy(id = it.id.replace(old, new)) },
+    )
+
+    @Test
+    fun aRenamedDestinationMovesTheRemindersPairAndKeepsItsAlarm() =
+        runTest {
+            arm()
+            val calls = scheduler.scheduleCalls
+            val lagoon = terminalRenamed("alameda-seaplane", "alameda-seaplane-lagoon")
+            assertIs<ReconcileAction.Kept>(manager.reconcile({ lagoon }, ClockFormat.H12).single())
+            val r = store.current().reminders.single()
+            // The key names the origin, which didn't change: the same alarm, untouched.
+            assertEquals(key, r.key)
+            assertEquals("fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane-lagoon", r.sailingId)
+            assertEquals("sf-ferry-building" to "alameda-seaplane-lagoon", r.fromId to r.toId)
+            assertEquals(mapOf(key to (parseInstant("2026-12-07T17:00:00-08:00") to true)), scheduler.alarms)
+            assertEquals(calls, scheduler.scheduleCalls)
+            assertTrue(poster.notices.isEmpty() && store.current().notices.isEmpty())
+            // The same data again changes nothing, and the alert sounds once at 5:00.
+            assertIs<ReconcileAction.Kept>(manager.reconcile({ lagoon }, ClockFormat.H12).single())
+            assertEquals(r, store.current().reminders.single())
+            clock.set(parseInstant("2026-12-07T17:00:00-08:00"))
+            manager.onAlarm(key, { lagoon }, ClockFormat.H12)
+            assertEquals(1, poster.leaves.size)
+        }
+
+    @Test
+    fun aRenamedOriginReKeysTheReminderAndItsAlarm() =
+        runTest {
+            arm()
+            val downtown = terminalRenamed("sf-ferry-building", "sf-downtown")
+            val moved = "sfbay|2026-12-07|T1720|sf-downtown"
+            assertIs<ReconcileAction.Kept>(manager.reconcile({ downtown }, ClockFormat.H12).single())
+            val r = store.current().reminders.single()
+            assertEquals(moved, r.key)
+            assertEquals("fx:2026-12-07:T1720:sf-downtown:alameda-seaplane", r.sailingId)
+            assertEquals("sf-downtown" to "alameda-seaplane", r.fromId to r.toId)
+            assertEquals(parseInstant("2026-12-07T17:00:00-08:00").toEpochMilli(), r.fireAt)
+            // One alarm, under the key the row for that boat now has.
+            assertEquals(mapOf(moved to (parseInstant("2026-12-07T17:00:00-08:00") to true)), scheduler.alarms)
+            assertTrue(poster.notices.isEmpty() && store.current().notices.isEmpty())
+            // New data still reaches it: a cancellation removes it, with the engine's words.
+            val cancelled =
+                downtown.copy(
+                    sailings =
+                        downtown.sailings.map {
+                            if (it.id ==
+                                r.sailingId
+                            ) {
+                                it.copy(status = SailingStatus.Cancelled)
+                            } else {
+                                it
+                            }
+                        },
+                )
+            assertIs<ReconcileAction.Removed>(manager.reconcile({ cancelled }, ClockFormat.H12).single())
+            assertTrue(store.current().reminders.isEmpty() && scheduler.alarms.isEmpty())
+            val notice = store.current().notices.single()
+            assertEquals("sf-downtown" to "alameda-seaplane", notice.fromId to notice.toId)
+        }
+
     private val newKey = "sfbay|2026-12-07|T1720N|sf-ferry-building"
     private val newSailing = "fx:2026-12-07:T1720N:sf-ferry-building:alameda-seaplane"
 

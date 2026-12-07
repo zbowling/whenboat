@@ -286,7 +286,12 @@ describe("owner-pending (beta) builds", () => {
       unplaced: ["unplaced"],
       unset: [{ id: "placeholder", problem: "reach 2 min outside 3–10" }],
     });
-    expect(rec.note).toMatch(/Beta.*--owner-pending.*pending the owner/);
+    // The note is published (whenboat.com/data, linked from /licenses): what is
+    // and isn't done, in a reader's words, with no build command or to-do in it.
+    expect(rec.note).toMatch(
+      /^Beta\. Every automated check passed\. The field checks are not complete: .*passed: false/,
+    );
+    expect(rec.note).not.toMatch(/owner|npm run|--/i);
   });
 
   it("still fail on any other damage", () => {
@@ -557,6 +562,11 @@ describe.skipIf(!shipped)("the committed travel table", () => {
     const open = [...r.pending, ...r.unset.map((u) => u.id)];
     const recorded = rec ? [...rec.landmarks.unplaced, ...rec.landmarks.unset.map((u) => u.id)] : [];
     expect(open.filter((id) => !recorded.includes(id))).toEqual([]);
+  });
+
+  it("carries the pipeline's own note, word for word, in every committed copy", () => {
+    const rec = sidecar().ownerPending;
+    if (rec) expect(rec.note).toBe(ownerPendingRecord(sidecar().validation!).note);
   });
 
   it("holds every timed trip, and is complete unless recorded as pending the owner", () => {

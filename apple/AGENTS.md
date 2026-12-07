@@ -51,6 +51,22 @@ its flows).
   (Debug: `-WBDemoFresh YES` starts demo mode with nothing left armed).
 - Demo mode uses its own settings suite and cache directory (phone and
   watch), so it never touches real data, and never talks to the paired watch.
+- Saved terminal ids are read through the catalog's `retired[].replacedBy`
+  (`UserSettings.following`, applied in `ClockState.make`): compare a
+  commute's terminals with a state's only after following
+  (`AppModel.followedSettings`), and never write the followed ids back
+  except when the rider saves the commute.
+  An armed reminder's terminals are followed too, in reconcile and at
+  delivery (`ReminderPlanner.reconcile(_:following:…)`), which re-keys it
+  under the ids the timetable uses now; `AppModel.show(from:to:)` follows
+  a tapped alert's pair.
+- No App Transport Security exception in any Info.plist or in
+  `project.yml` (a build-setting value arrives as a string, which ATS
+  doesn't read as false; `ProjectConfigTests`).
+- `SavedReminders` judges "already due" on the injected clock
+  (`AppConfig.current.clock`), never on a `now` captured before an await.
+- Woodstock's `Full timetable` lists the boat you're on (no arrival, with
+  its connection line); its main screen doesn't.
 - The timetable cache is excluded from backups; settings and reminders are
   backed up.
 - `SnapshotStore` keeps each timetable version in `versions/<generation>/`
@@ -93,9 +109,12 @@ its flows).
   `TrackedText.swift`): `.tracking(-…)` also takes the amount off the last
   glyph, SwiftUI clips a text to its frame, and the `8` of `Leave in 18 min`
   lost its right edge (Woodstock build 1). SwiftLint's `negative_tracking`
-  refuses it (the system timer is the one exemption: it takes the width it
-  is offered); `TrackedTextTests` renders every last digit at every number
-  size, cut at the frame's right edge, and expects the same pixels.
+  refuses it (the system timer, `Text.leaveTimer`, is the one exemption: it
+  can't be attributed, and its -0.02 em stays within a tabular digit's side
+  bearing); `TrackedTextTests` renders every last digit at every number
+  size, each headline word ending a wrapped line, and the timer, cut at the
+  frame's right edge, and expects the same pixels. A glyph before a space
+  or line break keeps its advance too (the space takes the amount).
 - Widgets and complications show the absolute leave-by time. Only the app,
   the watch app and the Live Activity's system timer count down.
 - `Shared/App/` is compiled into the app and the widget extension (config,
@@ -125,7 +144,12 @@ its flows).
   scheduler, each App Intent's, delivery, reconcile) goes through
   `SavedReminders` (WhenBoatKit), whose edit record is in the same App
   Group defaults, never per scheduler; `ReminderQueueTests` fails if
-  anything else writes `ArmedReminder.defaultsKey`.
+  anything else writes `ArmedReminder.defaultsKey`. The list has no
+  setter: change it only through the store's locked operations (`put`,
+  `remove`, `rekey`, `restore`, `finishReconcile`), never read then write.
+  Save first, then place the OS request (`SavedReminders.arm`), and after
+  an awaited placement read the saved copy again (`settle`);
+  `SavedRemindersTests` covers each overlap.
 - The spoken answer (`Answer.spoken`), the footnote (`Answer.footnote`;
   each surface puts its own timetable and realtime words at the `operator`
   placeholder) and the row words (`Engine.rows`, via `ClockState.rows`)

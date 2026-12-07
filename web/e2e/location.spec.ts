@@ -601,6 +601,33 @@ test("a drive commute with its own parking: the band adds the rider's parking, n
   await expect(detail(page)).toHaveText("Leave work by 5:30 · 6:05 ferry");
 });
 
+// Review 2026-12-06 (S1): the sheet read the fix once, when it opened.
+test("a fix that arrives while the reminder sheet is open: the sheet says the boat can't be reached, without reopening", async ({
+  page,
+}) => {
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page);
+  // Browsing with 0 + 0 min (a rider at the gate): at 5:15 the 5:20 is still `leave 5:20`.
+  const prefs = locationPrefs({ commute: false });
+  await openBoard(page, {
+    path: LINK,
+    prefs: { ...prefs, browse: { ...prefs.browse, accessMinutes: 0, marginMinutes: 0 } },
+    at: "2026-12-07T17:15:00-08:00",
+  });
+  const row = page.locator("#rows [data-sailing-row]").first();
+  await row.getByRole("button").click();
+  const sheet = page.locator("#reminder");
+  await expect(sheet.locator("#r-sailing")).toContainText("5:20 PM");
+  await expect(sheet.locator("#r-fire-time")).toHaveText("5:20 PM");
+  await expect(sheet.locator("#r-message")).toBeEmpty();
+  // The fix lands under the open sheet: 5:15 + 7 min reach > 5:20, confident.
+  await answerFix(page, NEAR_GATE);
+  expect((await rowTexts(page))[0]).toBe("5:20 can't walk there in time");
+  // The stepper is the rider's (still 0, so still armable); the explanation is the live one.
+  await expect(sheet.locator("#r-message p")).toHaveText(["Can't walk to the 5:20 PM ferry in time"]);
+  await expect(sheet.locator("#r-fire-time")).toHaveText("5:20 PM");
+});
+
 test("a bike window has no estimate: the board never asks for a fix, on load or on a show", async ({ page }) => {
   await stubGeolocation(page, { state: "granted" });
   const table = await serveTravelTable(page);

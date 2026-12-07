@@ -23,7 +23,7 @@ identify the source of schedule data.
 
 | Font | Used in | License | Where the license ships |
 |---|---|---|---|
-| Arimo (variable, `Arimo[wght].ttf` from `github.com/google/fonts`, `ofl/arimo/`). The font's own copyright record: Copyright 2020 The Arimo Project Authors (https://github.com/googlefonts/arimo) | Android app, every text role (Helvetica/Arial metrics; Helvetica can't be bundled): `android/app/src/main/res/font/arimo_variable.ttf` | SIL Open Font License 1.1 | `android/app/src/main/assets/licenses/arimo-OFL.txt`, in the APK |
+| Arimo (variable, `Arimo[wght].ttf` from `github.com/google/fonts`, `ofl/arimo/`). The font's own copyright record: Copyright 2020 The Arimo Project Authors (https://github.com/googlefonts/arimo) | Android app, every text role (Helvetica/Arial metrics; Helvetica can't be bundled): `android/app/src/main/res/font/arimo_variable.ttf` | SIL Open Font License 1.1 | `android/app/src/main/assets/licenses/arimo-OFL.txt`, in the APK and shown in Settings → Open-source licenses |
 
 The Apple apps and the web use the system Helvetica (or the platform's
 fallback) and bundle no font.
@@ -53,9 +53,12 @@ information to riders, and each app's Settings links to it (Apple: Licenses
 & data sources; Android: Open-source licenses). Woodstock by WhenBoat, the
 water-shuttle variant built from the same code, ships the same components
 and links to the same page. `/licenses` names the Android app's Apache-2.0
-components and Arimo (OFL 1.1). **Open before release:** whether that link
-is enough, or the apps should show the license texts in the app. Apache-2.0
-asks that recipients get a copy of the license, and Arimo's OFL text
-(`assets/licenses/arimo-OFL.txt`) ships in the APK but is never shown. Also,
+components and Arimo (OFL 1.1). The Android apps also show the license texts
+themselves: Settings → Open-source licenses reads the Apache License 2.0
+(`assets/licenses/apache-2.0.txt`) and Arimo's OFL
+(`assets/licenses/arimo-OFL.txt`) from the APK, offline, and links to the
+page for everything else (`android/.../ui/LicenseEntry.kt`, `LicensesTest`).
+**Open before release:** whether the Apple apps, which contain no
+third-party code, need more than the link. Also,
 `/licenses` doesn't name Woodstock yet. Both are listed in
 [docs/release/checklist.md](docs/release/checklist.md).

@@ -7,22 +7,33 @@ import Testing
 // pending alerts (ReminderQueue, ReminderPlanner.merge).
 
 /// The OS queue, in memory: pending requests by identifier, in the order
-/// the OS received them. `refuse` makes the next `add` throw.
+/// the OS received them. `refuse` makes every `add` throw.
 final class FakeAlertQueue: AlertQueue, @unchecked Sendable {
     struct Refused: Error {}
     private let lock = NSLock()
     private var requests: [String: (ArmedReminder, AlertTrigger)] = [:]
     var refuse = false
 
+    /// Runs once the OS holds a request, before `add` returns: what another
+    /// writer does while this one awaits the OS.
+    var afterAdd: (@Sendable (ArmedReminder) async -> Void)?
+
     func add(_ reminder: ArmedReminder, trigger: AlertTrigger) async throws {
+        try place(reminder, trigger)
+        if let afterAdd { await afterAdd(reminder) }
+    }
+    /// The request alone, with no `afterAdd` (the other writer's own).
+    func place(_ reminder: ArmedReminder, _ trigger: AlertTrigger? = nil) throws {
         try lock.withLock {
             if refuse { throw Refused() }
-            requests[reminder.key] = (reminder, trigger)
+            requests[reminder.key] = (reminder, trigger ?? .at(reminder.fireAt, zone: reminder.timeZone))
         }
     }
     func remove(_ identifiers: [String]) { lock.withLock { for id in identifiers { requests[id] = nil } } }
     func pending() async -> Set<String> { lock.withLock { Set(requests.keys) } }
     func request(_ key: String) -> ArmedReminder? { lock.withLock { requests[key]?.0 } }
+    /// How the pending request under `key` fires.
+    func trigger(_ key: String) -> AlertTrigger? { lock.withLock { requests[key]?.1 } }
 }
 
 @Suite("Reminder scheduling and the OS queue")
@@ -214,7 +225,7 @@ struct ReminderQueueTests {
         let now = WBTime.parse("2026-12-07T16:00:00-08:00")!
         var placed: [ArmedReminder] = []
         let ordered = ReconcileMerge(armed: m.armed, withdraw: m.withdraw, resubmit: [b540, a450], mergedAt: m.mergedAt)
-        await app.resubmit(ordered, now: now) { r in
+        await app.resubmit(ordered, clock: .fixed(now)) { r in
             placed.append(r)
             if r.key == b.key {
                 try? await queue.add(a445, trigger: .at(a445.fireAt, zone: Self.zone))
@@ -237,10 +248,10 @@ struct ReminderQueueTests {
         app.put(a)
         let m = ReconcileMerge(armed: [a], withdraw: [], resubmit: [a], mergedAt: app.version)
         var placed: [ArmedReminder] = []
-        await app.resubmit(m, now: WBTime.parse("2026-12-07T16:00:00-08:00")!) { placed.append($0) }
+        await app.resubmit(m, clock: .fixed(WBTime.parse("2026-12-07T16:00:00-08:00")!)) { placed.append($0) }
         #expect(placed == [a])
         placed = []
-        await app.resubmit(m, now: WBTime.parse("2026-12-07T17:00:00-08:00")!) { placed.append($0) }
+        await app.resubmit(m, clock: .fixed(WBTime.parse("2026-12-07T17:00:00-08:00")!)) { placed.append($0) }
         #expect(placed.isEmpty, "already due")
     }
 

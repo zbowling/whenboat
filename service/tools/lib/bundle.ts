@@ -30,7 +30,8 @@ export const BUNDLE_DESTINATIONS = [
   "web/public/data",
 ] as const;
 
-export const LICENSE_NOTE = "SF Bay Ferry GTFS — Mobility Database lists ODC-By; owner to verify; attribution required";
+export const LICENSE_NOTE =
+  "San Francisco Bay Ferry GTFS feed. The Mobility Database lists its license as Open Data Commons Attribution (ODC-By). Attribution required.";
 
 export const bundleFileName = (region: string): string => `${region}-snapshot.deflate`;
 export const sidecarFileName = (region: string): string => `${region}-snapshot.json`;

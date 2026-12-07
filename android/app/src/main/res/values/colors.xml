@@ -25,4 +25,7 @@
 
     <!-- Notification accent (setColor): WhenBoat's blue; Woodstock's sea. -->
     <color name="notification_accent">@color/blue</color>
+    <!-- Fully transparent, but not 0: TextView ignores a shadow whose colour is 0, and the big
+         number's shadow is there only to widen TextView's own clip (layout/widget_small.xml). -->
+    <color name="widget_big_no_shadow">#00FFFFFF</color>
 </resources>

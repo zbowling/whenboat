@@ -3645,7 +3645,7 @@
   },
   "ownerPending": {
     "mode": "owner-pending",
-    "note": "Beta: shipped before the owner's ground truth and landmarks are complete (npm run travel -- ship --owner-pending). Every automated check passed. Ground truth and the landmarks listed here are pending the owner; the validation result above stays as it is (passed: false) until they are done.",
+    "note": "Beta. Every automated check passed. The field checks are not complete: the timed walks and drives (groundTruth) and the landmark checks listed here have not all been done, so the validation result above stays passed: false until they are.",
     "groundTruth": {
       "walks": 0,
       "drives": 0,

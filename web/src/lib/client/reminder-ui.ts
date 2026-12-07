@@ -28,6 +28,11 @@ import { LIMITS } from "./prefs";
 export interface SheetDeps {
   board(from: TerminalRef, to: TerminalRef, now: number): DepartureBoard;
   plan(from: string, to: string): Plan;
+  /**
+   * A terminal id as the timetable that answers now names it (main.ts
+   * `resolveId`, like every saved id), or null when it is gone for good.
+   */
+  resolve(id: string): TerminalRef | null;
   /** The main screen's in-memory `here`, only while it shows this route; null otherwise. */
   here(from: string, to: string): Here | null;
   clock(): Clock;
@@ -50,6 +55,8 @@ export function createReminderSheet(deps: SheetDeps) {
   const hereCaption = $("r-here-caption");
   const captionHeard = $("r-here-caption-heard");
   const captionShown = $("r-here-caption-shown");
+  /** The sheet's one timer: its own alert time (see update). */
+  let wake = 0;
   /** The minutes the sheet opened with: the caption shows only while the stepper still says them. */
   let defaultMinutes: string | null = null;
   /**
@@ -87,6 +94,16 @@ export function createReminderSheet(deps: SheetDeps) {
     sound: "horn" | "quiet" = "horn",
   ): { board: DepartureBoard; plan: ReminderPlan } | null {
     if (!ctx) return null;
+    // A new timetable may have renamed a terminal while the sheet is open:
+    // the sheet follows it, as the stored alert does (main.ts followTerminals),
+    // and `follow` then finds the boat by its day and departure. A terminal
+    // gone for good stays as opened (its sailings really are gone).
+    const from = deps.resolve(ctx.from.id);
+    const to = deps.resolve(ctx.to.id);
+    if (from && to && from.id !== to.id) {
+      ctx.from = from;
+      ctx.to = to;
+    }
     const board = deps.board(ctx.from, ctx.to, now);
     follow(ctx, board);
     const plan = planReminder({ board, sailingId: ctx.sailingId, now, plan: minutesNow(), sound, clock: deps.clock() });
@@ -137,7 +154,14 @@ export function createReminderSheet(deps: SheetDeps) {
     else access.removeAttribute("aria-describedby");
   }
 
+  /**
+   * Redraws the sheet from the clock, the data and the main screen's fix as
+   * they are now. The board's render calls it while the sheet is open; the
+   * sheet's own timer covers the one instant the board doesn't wake for,
+   * the alert time of the minutes typed here (then `Time to leave now`).
+   */
   function update() {
+    clearTimeout(wake);
     const now = Date.now();
     const r = compute(now);
     const c = ctx;
@@ -152,7 +176,10 @@ export function createReminderSheet(deps: SheetDeps) {
       setText($("r-sailing"), `${fullTime(dep, board.timeZone, ck)} · ${absoluteDate(localDate(dep, board.timeZone))}`);
     } else setText($("r-sailing"), "—");
 
-    message.replaceChildren();
+    // The message area (a status region with the offered boats' buttons) is
+    // rebuilt only when what it says changes: a redraw with the same words
+    // must not announce them again or take the focus off a button.
+    const said: HTMLElement[] = [];
     // The main screen's row says this boat can't be reached in time (travel-time.md,
     // "Interactions"): the sheet keeps saying so, whatever the stepper says.
     const cannot = sheetCannotLine({
@@ -164,6 +191,9 @@ export function createReminderSheet(deps: SheetDeps) {
       clock: ck,
     });
     const fireAt = plan.result === "armed" ? plan.fireAt : null;
+    // One timeout, at the instant the words change (never a ticking timer).
+    if (fireAt !== null && fireAt > now && dlg.open)
+      wake = window.setTimeout(update, Math.min(fireAt - now, 2_000_000_000));
     show(block, fireAt !== null);
     if (fireAt !== null) {
       setText($("r-fire-time"), fullTime(fireAt, board.timeZone, ck));
@@ -171,12 +201,12 @@ export function createReminderSheet(deps: SheetDeps) {
       // or with a lone "PM".
       setText($("r-summary"), keepTimes(keepDots(plan.text.summary ?? "")));
       // The rider's own minutes (a taxi) arm it; the explanation stays.
-      if (cannot) message.append(h("p", {}, cannot));
+      if (cannot) said.push(h("p", {}, cannot));
     } else {
       setText($("r-fire-time"), "");
       setText($("r-summary"), "");
       // Past its leave time: the cannot line instead of `Time to leave now`.
-      message.append(h("p", {}, plan.result === "tooLate" && cannot ? cannot : (plan.text.message ?? "")));
+      said.push(h("p", {}, plan.result === "tooLate" && cannot ? cannot : (plan.text.message ?? "")));
       // A sailing gone from the timetable has nothing for planReminder to
       // anchor to; the boats after its last-known departure are the ones the
       // alert notice offers (reconcile's alternatives), so the sheet offers them too.
@@ -196,11 +226,25 @@ export function createReminderSheet(deps: SheetDeps) {
           const b = h("button", { type: "button", class: "textbtn", "data-alt": id }, label);
           ul.append(h("li", {}, b));
         }
-        message.append(ul);
+        said.push(ul);
       }
     }
+    const key = said
+      .map((n) =>
+        [n.textContent, ...[...n.querySelectorAll<HTMLElement>("[data-alt]")].map((b) => b.dataset.alt)].join("|"),
+      )
+      .join("\n");
+    if (message.dataset.said !== key) {
+      message.replaceChildren(...said);
+      message.dataset.said = key;
+    }
     const here = armedHere();
+    // Disabling the focused button would drop the focus to <body> inside the
+    // modal dialog: it moves to the first offered boat, else to Close.
+    const focused = document.activeElement === armBtn;
     armBtn.disabled = plan.result !== "armed";
+    if (focused && armBtn.disabled)
+      (message.querySelector<HTMLElement>("[data-alt]") ?? dlg.querySelector<HTMLElement>("[data-close]"))?.focus();
     setText(armBtn, here ? "Update leave alert" : "Set leave alert");
     show(cancelBtn, here !== null);
   }
@@ -264,7 +308,10 @@ export function createReminderSheet(deps: SheetDeps) {
       dlg.close();
     });
   }
-  dlg.addEventListener("close", () => (ctx = null));
+  dlg.addEventListener("close", () => {
+    clearTimeout(wake);
+    ctx = null;
+  });
 
   function open(from: TerminalRef, to: TerminalRef, sailingId: string) {
     const existing = deps.alert();
@@ -301,8 +348,8 @@ export function createReminderSheet(deps: SheetDeps) {
     const sound = same?.sound ?? "horn";
     for (const r of soundInputs()) r.checked = r.value === sound;
     setConfirm("");
-    update();
     if (!dlg.open) dlg.showModal();
+    update();
   }
 
   /**
@@ -310,8 +357,10 @@ export function createReminderSheet(deps: SheetDeps) {
    * moved it earlier or removed it, or it was delivered). A sheet on the
    * alert's sailing follows a renamed trip silently: a re-key alone changes
    * nothing the rider sees. On that alert's sailing, the outcome line
-   * follows: the new confirmation after a move, nothing after a removal (the
-   * message area then shows the engine's words). Elsewhere it only refreshes.
+   * follows: the new confirmation after a move, nothing after a removal or
+   * once it has sounded (the message area then shows the engine's words;
+   * `Boat horn set for 5:00 PM` under `Time to leave now` would contradict
+   * them). Elsewhere it only refreshes.
    */
   function alertChanged(a: ArmedAlert | null, confirmation: string | null, prev: ArmedAlert | null = null) {
     if (!dlg.open || !ctx) return;

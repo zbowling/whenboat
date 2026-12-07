@@ -29,10 +29,9 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
 
         val web = prop("whenboat.webHost")
-        manifestPlaceholders["webHost"] = web
         buildConfigField("String", "PRIVACY_URL", "\"https://$web/privacy\"")
         buildConfigField("String", "TERMS_URL", "\"https://$web/terms\"")
         buildConfigField("String", "LICENSES_URL", "\"https://$web/licenses\"")
@@ -115,7 +114,7 @@ android {
     }
 
     packaging {
-        resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/versions/9/previous-compilation-data.bin")
+        resources.excludes += setOf("/META-INF/versions/9/previous-compilation-data.bin")
     }
 }
 

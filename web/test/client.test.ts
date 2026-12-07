@@ -25,7 +25,14 @@ import {
 } from "../src/lib/client/alert";
 import { deliver, reconcile } from "../src/lib/engine/reminder";
 import { loadJSON } from "./fixtures";
-import { boardFromCache, cachedRange, chooseVersion, DataCache, wantedDates } from "../src/lib/client/cache";
+import {
+  boardFromCache,
+  cachedRange,
+  chooseVersion,
+  DataCache,
+  scheduleInUse,
+  wantedDates,
+} from "../src/lib/client/cache";
 import {
   assumptions,
   caption,
@@ -335,6 +342,75 @@ describe("offline cache", () => {
     const other = { manifest: m, versions: new Map([["other", [today]]]) };
     expect(cache.activeCatalog(other, today, bundled)?.scheduleVersion).toBe("new");
     expect(new DataCache(new MemoryKV()).activeCatalog(other, today, bundled)?.scheduleVersion).toBe("snap");
+  });
+  it("setCatalog on a full quota: the catalog it would replace is never lost while its day files answer", () => {
+    // Review 2026-12-06 (#3, low): the copy kept for the old version failed to
+    // write, the new catalog replaced the old one anyway, and the old version's
+    // day files (still answering) were read with the new version's terminal ids.
+    const cat = (v: string, ids: string[]) => ({
+      apiVersion: 1,
+      region: "sfbay",
+      scheduleVersion: v,
+      terminals: ids.map((id) => ({ id, name: id, shortName: id })),
+      retired: [],
+    });
+    class FullFor extends MemoryKV {
+      full: string | null = null;
+      override setItem(k: string, v: string) {
+        if (this.full !== null && k.startsWith(this.full)) throw new DOMException("full", "QuotaExceededError");
+        super.setItem(k, v);
+      }
+    }
+    const today = "2026-12-07";
+    const kv = new FullFor();
+    const cache = new DataCache(kv);
+    expect(cache.setCatalog(cat("old", ["a-old"]), null, 0)).toBe(true);
+    cache.putDay("old", today, dayFile(today, { version: "old" })!);
+    // No room for the kept copy: the latest stays the old one, and the caller is told.
+    kv.full = "wb:cache:terminals:";
+    expect(cache.setCatalog(cat("new", ["a-new"]), null, 1)).toBe(false);
+    expect(cache.catalogOf("old")?.body.terminals[0]?.id).toBe("a-old");
+    expect(cache.catalogOf("new")).toBeNull();
+    const view = { manifest: manifest({ version: "new" }), versions: cache.versions() };
+    expect(cache.activeCatalog(view, today, null)?.scheduleVersion).toBe("old");
+    // No room for the new catalog itself: the same.
+    kv.full = "wb:cache:terminals";
+    expect(cache.setCatalog(cat("new", ["a-new"]), null, 2)).toBe(false);
+    expect(cache.catalogOf("old")?.body.terminals[0]?.id).toBe("a-old");
+    // Room again: the new one is the latest and the old one is kept beside its day files.
+    kv.full = null;
+    expect(cache.setCatalog(cat("new", ["a-new"]), null, 3)).toBe(true);
+    expect(cache.catalogOf("new")?.body.terminals[0]?.id).toBe("a-new");
+    expect(cache.catalogOf("old")?.body.terminals[0]?.id).toBe("a-old");
+  });
+  it("scheduleInUse: Settings → About names the timetable that answers, not a newer one whose day files failed", () => {
+    // Review 2026-12-06 (#3, low): the manifest names sb-fx-0002, none of its day
+    // files arrived, and sb-fx-0001 answers. About said "version sb-fx-0002".
+    const cache = new DataCache(new MemoryKV());
+    const today = "2026-12-07";
+    cache.setManifest(manifest(), null, 0);
+    cache.putDay("sb-fx-0001", today, dayFile(today)!);
+    const view = (m: ReturnType<typeof manifest> | null) => ({
+      manifest: m,
+      versions: cache.versions(),
+      getDay: (v: string, d: string) => cache.getDay(v, d),
+      realtime: null,
+    });
+    expect(timetableAbout(scheduleInUse(view(manifest()), today))).toBe(
+      "Timetable: Demo (synthetic) · version sb-fx-0001 · verified through Sun Feb 28",
+    );
+    const newer = manifest({ version: "sb-fx-0002", coverage: { start: "2026-11-02", end: "2027-04-01" } });
+    expect(timetableAbout(scheduleInUse(view(newer), today))).toBe(
+      "Timetable: Demo (synthetic) · version sb-fx-0001 · verified through Sun Feb 28",
+    );
+    // Once the new version has today, it answers, and About says so.
+    cache.putDay("sb-fx-0002", today, dayFile(today, { version: "sb-fx-0002" })!);
+    expect(timetableAbout(scheduleInUse(view(newer), today))).toBe(
+      "Timetable: Demo (synthetic) · version sb-fx-0002 · verified through Wed Mar 31",
+    );
+    // Nothing saved at all.
+    const none = { manifest: null, versions: new Map<string, string[]>(), getDay: () => null, realtime: null };
+    expect(timetableAbout(scheduleInUse(none, today))).toBe("Timetable: none saved in this browser yet.");
   });
   it("wantedDates is today..+7, plus yesterday after midnight", () => {
     expect(wantedDates(parseInstant(T0), "America/Los_Angeles")).toHaveLength(8);

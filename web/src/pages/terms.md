@@ -1,15 +1,15 @@
 ---
 layout: ../layouts/Legal.astro
 title: Terms
-description: Terms for the WhenBoat website, apps and public API, including data licenses and the Android end-user license.
+description: Terms for the WhenBoat website, the WhenBoat and Woodstock by WhenBoat apps and the public API, including data licenses and the Android end-user license.
 lastUpdated: "December 6, 2026"
 ---
 
-These terms cover the WhenBoat website (whenboat.com), the web departure board (whenboat.app), the WhenBoat apps, and the WhenBoat public API. They are offered by Zac Bowling ("we"). By using WhenBoat you agree to them.
+These terms cover the WhenBoat website (whenboat.com), the web departure board (whenboat.app), the WhenBoat apps, Woodstock by WhenBoat (the Oakland Alameda Water Shuttle app for iPhone, iPad and Android, built from the same code), and the WhenBoat public API. In these terms "WhenBoat" includes Woodstock by WhenBoat. They are offered by Zac Bowling ("we"). By using WhenBoat you agree to them.
 
 ## WhenBoat is independent
 
-WhenBoat is an independent project. It is **not affiliated with, endorsed by or operated by** San Francisco Bay Ferry, the San Francisco Bay Area Water Emergency Transportation Authority (WETA), the Metropolitan Transportation Commission (MTC) or 511 SF Bay. Operator and agency names are used only to identify the source of timetable data.
+WhenBoat is an independent project. It is **not affiliated with, endorsed by or operated by** San Francisco Bay Ferry, the San Francisco Bay Area Water Emergency Transportation Authority (WETA), the Metropolitan Transportation Commission (MTC) or 511 SF Bay. Operator and agency names are used only to identify the source of timetable data. Woodstock by WhenBoat takes its name from the water shuttle's boat; it is just as independent of the Oakland Alameda Water Shuttle and of everyone who runs or funds it.
 
 ## Schedules can be wrong
 
@@ -48,7 +48,7 @@ Upstream terms apply to the data WhenBoat redistributes:
 
 ## Android end-user license
 
-This section applies to the WhenBoat app for Android, however you obtained it.
+This section applies to the WhenBoat and Woodstock by WhenBoat apps for Android, however you obtained them. "The app" below means whichever of them you use.
 
 1. **License.** We grant you a personal, non-exclusive, non-transferable, revocable license to install and use the app on Android devices you own or control, for your own use.
 2. **Restrictions.** You may not sell, rent or sublicense the app; remove notices; or reverse engineer it except where the law allows you to despite this restriction. Open-source components are licensed under their own terms (Settings → Open-source licenses), and nothing here limits your rights under those licenses.
@@ -59,7 +59,7 @@ This section applies to the WhenBoat app for Android, however you obtained it.
 
 ## Apple apps
 
-The WhenBoat apps for iPhone, iPad, Mac and Apple Watch are licensed under Apple's [Licensed Application End User License Agreement](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/) (the Standard EULA). The "Schedules can be wrong" section above describes how the app's data works.
+The WhenBoat apps for iPhone, iPad, Mac and Apple Watch, and Woodstock by WhenBoat for iPhone and iPad, are licensed under Apple's [Licensed Application End User License Agreement](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/) (the Standard EULA). The "Schedules can be wrong" section above describes how the app's data works.
 
 ## Changes
 

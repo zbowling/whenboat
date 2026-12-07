@@ -33,6 +33,8 @@ export interface SettingsDeps {
   resolve(id: string): string | null;
   /** A terminal's short name from any catalog the page knows: one gone for good still reads as a name. */
   formerShortName(id: string): string | null;
+  /** The same, its full name (what a terminal picker shows). */
+  formerName(id: string): string | null;
   /** Suggested pair for "Add a commute": the route on screen. */
   suggest(): { home: string; work: string } | null;
   systemClock: Clock;
@@ -103,6 +105,25 @@ export function createSettings(deps: SettingsDeps) {
     if (sel.dataset.ids === ids) return;
     sel.replaceChildren(...deps.terminals().map((t) => h("option", { value: t.id }, t.name)));
     sel.dataset.ids = ids;
+  }
+
+  /**
+   * Selects a commute's saved terminal. One the catalog no longer lists
+   * (retired with no replacement) has no option, and the picker's face
+   * would be blank: it gets its own option, by its former name (the saved
+   * id when no catalog the page has knows it any more), selected and
+   * disabled (it can be kept, as readEditor does, but not chosen again),
+   * and gone as soon as another terminal is picked or another commute is
+   * shown.
+   */
+  function selectTerminal(sel: HTMLSelectElement, saved: string) {
+    sel.querySelector("option[data-former]")?.remove();
+    const id = current(saved);
+    if (!deps.terminals().some((t) => t.id === id)) {
+      const name = deps.formerName(saved) ?? deps.formerShortName(saved) ?? saved;
+      sel.prepend(h("option", { value: saved, disabled: true, "data-former": "" }, name));
+    }
+    sel.value = id;
   }
 
   function fillPicker() {
@@ -178,8 +199,8 @@ export function createSettings(deps: SettingsDeps) {
     if (!c) return;
     fillTerminalSelect(home);
     fillTerminalSelect(work);
-    home.value = current(c.home);
-    work.value = current(c.work);
+    selectTerminal(home, c.home);
+    selectTerminal(work, c.work);
     for (const box of form.querySelectorAll<HTMLInputElement>('input[name="s-day"]'))
       box.checked = c.days.includes(Number(box.value));
     for (const key of ["morning", "evening"] as const) {
@@ -321,6 +342,12 @@ export function createSettings(deps: SettingsDeps) {
     showEditor();
   });
 
+  // Another terminal picked: the former one's option (selectTerminal) goes.
+  for (const sel of [home, work])
+    sel.addEventListener("change", () => {
+      const former = sel.querySelector<HTMLOptionElement>("option[data-former]");
+      if (former && !former.selected) former.remove();
+    });
   form.addEventListener("change", syncFaces);
 
   editor.addEventListener("change", () => {

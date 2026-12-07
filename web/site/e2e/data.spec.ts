@@ -27,3 +27,33 @@ test("whenboat.com/data/ serves the travel-time table's three files, as the ODbL
     "https://whenboat.com/data/sfbay-travel.json",
   ]);
 });
+
+// Review 2026-12-06 (section E): /licenses links these two files, so they are
+// public statements. They say what is known and what isn't, in words for a
+// reader, never the project's own to-do notes ("owner to verify", "pending
+// the owner", a build command). What they record stays as it is: the
+// travel table's field checks are not done, and its `validation.passed` says so.
+test("the public provenance files say what is known in plain words, and keep what isn't done", async ({ request }) => {
+  const snapshot = await request.get("/data/sfbay-snapshot.json");
+  expect(snapshot.status()).toBe(200);
+  const snap = (await snapshot.json()) as { license: string; attribution: string[] };
+  expect(snap.license).toBe(
+    "San Francisco Bay Ferry GTFS feed. The Mobility Database lists its license as Open Data Commons Attribution (ODC-By). Attribution required.",
+  );
+  expect(snap.attribution).toEqual(["Timetable data from San Francisco Bay Ferry."]);
+  const travel = await request.get("/data/sfbay-travel.json");
+  const text = await travel.text();
+  for (const body of [await snapshot.text(), text])
+    expect(body).not.toMatch(/owner to verify|pending the owner|npm run/i);
+  const t = JSON.parse(text) as {
+    validation: { passed: boolean; groundTruth: { walks: number; drives: number; passed: boolean } };
+    ownerPending?: { note: string; groundTruth: { needWalks: number; needDrives: number } };
+  };
+  // Not falsified: the timed walks and drives haven't been done, and the file says so.
+  expect(t.validation.passed).toBe(false);
+  expect(t.validation.groundTruth).toMatchObject({ walks: 0, drives: 0, passed: false });
+  expect(t.ownerPending?.groundTruth).toMatchObject({ needWalks: 30, needDrives: 10 });
+  expect(t.ownerPending?.note).toBe(
+    "Beta. Every automated check passed. The field checks are not complete: the timed walks and drives (groundTruth) and the landmark checks listed here have not all been done, so the validation result above stays passed: false until they are.",
+  );
+});

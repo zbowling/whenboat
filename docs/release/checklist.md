@@ -184,9 +184,14 @@ production also need the owner's Cloudflare login.
   says so) and `POST_PROMOTED_NOTIFICATIONS` (Android 16 Live Updates, the
   leave countdown). Woodstock declares the exact-alarm use too, but not
   `POST_PROMOTED_NOTIFICATIONS`: its manifest removes it.
-- [ ] **Which web host owns the verified app links** (`whenboat.webHost`,
-  currently `whenboat.com`), and publish its `/.well-known/assetlinks.json`
-  with the upload and app-signing certificate fingerprints. Woodstock
+- [ ] **Verified app links (App Links), when share links ship.** v1 claims
+  none: the manifest has no `autoVerify` filter, because no host serves
+  `/.well-known/assetlinks.json` or the paths it used to claim. To bring
+  them back ([share-links.md](../domain/share-links.md#app-links-recommended)):
+  decide the link host (whenboat.app is recommended), publish its
+  `assetlinks.json` with the upload and app-signing certificate
+  fingerprints, then add the filter. `service/test/unit/config.test.ts`
+  refuses the filter until that file is in the web sources. Woodstock
   claims no links, so it needs no entry there.
 
 ## Cloudflare: account, zones and routes
@@ -271,7 +276,7 @@ Record each result in [../testing.md](../testing.md).
   remote R2 under your login. Only `--env local` and the directory store
   have been exercised.
 - [ ] **Release builds against `https://api.whenboat.com`** once it is
-  deployed, and App Links on `whenboat.com`.
+  deployed. (Android claims no App Links in v1.)
 
 ## Policy decisions
 
@@ -406,19 +411,33 @@ On hardware (record each in [../testing.md](../testing.md)):
   on the emulator only).
 - [ ] The Lock Screen inline accessory (no test places it), Android 10–11
   widget sizing, and a release build of each app on a device.
+- [ ] The widgets' big number on Android 10–14: on an API 29–34 emulator or
+  phone, place the small and the medium widget and look at `4:05` and
+  `10:45` at font scale 1.0 and at the largest font size. Every digit must
+  be whole at both edges (these versions put half the tracking outside the
+  first and last glyph; the fix widens TextView's clip with a transparent
+  8 px shadow, which is modelled in `WidgetNumberClipTest` but has never
+  been seen on such a runtime; `docs/platforms/android.md`). Record the
+  device, API level and result here.
+- [ ] Owner decision, all three platforms: the full timetable's times have
+  no day period (`7:10, 8:40, 4:35, 5:20 …`), so a full-day list doesn't
+  show where morning ends (screen readers do hear AM/PM). Accept it, or add
+  an engine-provided cue (an AM/PM divider, or a day period on the first
+  row after noon), defined in `service/fixtures/build.mjs` first. Nothing
+  platform-only (third review 2026-12-06).
 
 ## Engineering blockers found while compiling this list
 
 Not owner inputs, but they block a release:
 
-- [ ] **In-app third-party notices.** `/licenses` now names the Android
-  app's Apache-2.0 components and Arimo (OFL 1.1), and both apps' Settings
-  link to it. Still open: whether a link is enough, or the apps should
-  show the license texts themselves. Apache-2.0 asks that recipients get a
-  copy of the license, and the OFL text ships in the APK
-  (`assets/licenses/arimo-OFL.txt`) but is never shown. `/licenses` also
-  speaks only of "the WhenBoat apps", so it needs to name Woodstock (see
-  the identity item above). Decide with your legal review.
+- [ ] **In-app third-party notices.** `/licenses` names the Android
+  app's Apache-2.0 components and Arimo (OFL 1.1). The Android apps now
+  show both license texts in Settings → Open-source licenses, from the APK
+  (`assets/licenses/`), and link to the page from there. Still open:
+  `/licenses` says Android's row links to the page (it now opens the texts
+  first), and whether the Apple apps (no third-party code) need more than
+  their link. `/licenses` also has to name Woodstock (see the identity item
+  above). Decide with your legal review.
 - [ ] **Stale screenshots** listed in [../testing.md](../testing.md#screenshots).
 - [ ] **Fixture gaps** that only some implementations check today belong
   in `service/fixtures/build.mjs` so every client runs them. The reconcile

@@ -67,9 +67,6 @@ targets:
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true
-        NSAppTransportSecurity:
-          # Development only: the local Worker runs on http://localhost:8787.
-          NSAllowsLocalNetworking: true
         # Background app refresh (AppModel.backgroundRefresh): data, reminder reconcile, widgets.
         BGTaskSchedulerPermittedIdentifiers: [$(PRODUCT_BUNDLE_IDENTIFIER).refresh]
         UIBackgroundModes: [fetch]
@@ -151,8 +148,6 @@ targets:
         WKCompanionAppBundleIdentifier: $(WB_BUNDLE_PREFIX).app
         WBAPIBase: $(WB_API_BASE)
         WBAppGroup: $(WB_WATCH_APP_GROUP)
-        NSAppTransportSecurity:
-          NSAllowsLocalNetworking: true
     entitlements:
       path: WhenBoatWatch/WhenBoatWatch.entitlements
       properties:
@@ -254,9 +249,6 @@ targets:
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true
-        NSAppTransportSecurity:
-          # Development only: the local Worker runs on http://localhost:8787.
-          NSAllowsLocalNetworking: true
         # Background app refresh (AppModel.backgroundRefresh): data, reminder reconcile, widgets.
         BGTaskSchedulerPermittedIdentifiers: [$(PRODUCT_BUNDLE_IDENTIFIER).refresh]
         UIBackgroundModes: [fetch]

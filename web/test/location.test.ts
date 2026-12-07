@@ -622,6 +622,95 @@ describe("the location session: when a fix is taken", () => {
     expect(h.answer().text.detail).toBe("Leave by 5:05 · 5:20 ferry");
   });
 
+  it("a from-terminal the table doesn't list: `noTable`, and no fix is asked for (as on Android)", async () => {
+    // Review 2026-12-06 (#7): the board asked for a fix it could look nothing up with.
+    const full = syntheticTable();
+    const h = harness({ table: { ...full, terminals: {} } });
+    h.session.start();
+    await flush();
+    h.draw();
+    await flush();
+    h.session.shown();
+    h.draw();
+    await flush();
+    expect(h.provider.calls).toBe(0);
+    expect(h.here).toMatchObject({ status: "off", offReason: "noTable" });
+    expect(h.answer().text.detail).toBe("Leave by 5:05 · 5:20 ferry");
+    // A tap can't raise a prompt here (the grant is given), so it has nothing to ask for either.
+    h.session.useMyLocation();
+    await flush();
+    expect(h.provider.calls).toBe(0);
+  });
+
+  it("the first switch-on, grant given, table not loaded yet: the table first, and no fix for a terminal it doesn't list", async () => {
+    // Third review 2026-12-06: the table loads only while the switch is on, so the
+    // ordinary first switch-on still took one fix it could look nothing up with.
+    const full = syntheticTable();
+    const h = harness({ table: { ...full, terminals: {} } });
+    h.enabled = false;
+    h.session.start();
+    await flush();
+    h.draw();
+    await flush();
+    expect(h.tableLoads).toBe(0);
+    h.session.toggle(true);
+    h.enabled = true;
+    await flush();
+    expect(h.tableLoads).toBe(1);
+    expect(h.provider.calls).toBe(0);
+    h.draw();
+    expect(h.here).toMatchObject({ status: "off", offReason: "noTable" });
+
+    // A terminal the table lists: the same tap takes its fix once the table is in.
+    const listed = harness();
+    listed.enabled = false;
+    listed.session.start();
+    await flush();
+    listed.draw();
+    await flush();
+    listed.session.toggle(true);
+    expect(listed.provider.calls).toBe(0);
+    listed.enabled = true;
+    await flush();
+    expect(listed.tableLoads).toBe(1);
+    expect(listed.provider.calls).toBe(1);
+
+    // While the grant isn't given the tap still asks at once: only a fix raises the prompt.
+    const prompt = harness({ access: "prompt", table: { ...full, terminals: {} } });
+    prompt.enabled = false;
+    prompt.session.start();
+    await flush();
+    prompt.draw();
+    prompt.session.toggle(true);
+    expect(prompt.provider.calls).toBe(1);
+  });
+
+  it("the switch's tap with a bike route on screen: no fix while the grant is given; the browser's prompt otherwise", async () => {
+    // Review 2026-12-06 (#7). A browser has no way to ask for the grant but a
+    // fix, so the tap still makes its one call until the grant is `granted`.
+    const granted = harness({ mode: "bike", access: "granted" });
+    granted.session.start();
+    await flush();
+    granted.draw();
+    granted.session.toggle(true);
+    await flush();
+    expect(granted.provider.calls).toBe(0);
+    for (const access of ["prompt", "unknown"] as const) {
+      const h = harness({ mode: "bike", access });
+      h.session.start();
+      await flush();
+      h.draw();
+      h.session.toggle(true);
+      expect(h.provider.calls).toBe(1);
+    }
+    // A route that is estimated asks as before, grant or no grant.
+    const walk = harness({ access: "granted" });
+    walk.session.start();
+    await flush();
+    walk.session.toggle(true);
+    expect(walk.provider.calls).toBe(1);
+  });
+
   it("bike and transit have no table: no `here`, no request", async () => {
     for (const mode of ["bike", "transit"]) {
       const h = harness({ mode });
