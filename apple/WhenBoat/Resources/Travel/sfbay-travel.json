@@ -1,7 +1,7 @@
 {
   "apiVersion": 1,
   "region": "sfbay",
-  "version": "tt-261205-2e3f0133",
+  "version": "tt-261205-3fe2c72e",
   "file": "sfbay-travel.deflate",
   "plainFile": "sfbay-travel-table.json",
   "format": "raw DEFLATE (RFC 1951, no zlib or gzip header) of UTF-8 JSON {apiVersion, region, version, synthetic, license, attribution, attributionUrl, notice, terminals}; inflate, then parse the JSON. Layer lo/hi are base64 byte arrays, one byte per cell, index = row × cols + col, row 0 southernmost; 0–253 data, 254 no estimate, 255 no network. The plain copy is the same JSON, inflated.",
@@ -43,12 +43,12 @@
   ],
   "files": {
     "deflate": {
-      "sha256": "dac8cf021e7a6a515a3380bbc7db03dcd35d1a762cd042789cdfa6d276ec2270",
-      "bytes": 123444
+      "sha256": "e843daa82f8b35469ca3a3b356f3669a0d9daa44fea6cdf6c188c774c72d0fe8",
+      "bytes": 123511
     },
     "table": {
-      "sha256": "71f64e00bbcab2d9e3750e04b0f96b22fa4c224919952a2b1045bfa7536febe5",
-      "bytes": 455319
+      "sha256": "3ecb271d3203f55a98b03830a1b077143a313b2b94de41ff74fe087d1289e5d1",
+      "bytes": 455390
     }
   },
   "provenance": {
@@ -109,11 +109,11 @@
     "script": {
       "src/lib/travel/aggregate.ts": "1bac44e7d541ac15c7b5d759ece95e426bbdfc99669261c8184c28b00157a03f",
       "src/lib/travel/constants.ts": "54cbf1d9895a5f892d3a49a521edac5f660085a8ee461e8d297cddf82bc1dfed",
-      "src/lib/travel/format.ts": "b51156115e4729d302f9ceaf9d36155bf2ac96270d8f74750af25cccea20d30f",
+      "src/lib/travel/format.ts": "f7bbb782d088f3997bf2eb9e91e199170fa2b2a55e9097fa1af87c24b3970eb8",
       "src/lib/travel/grid.ts": "042920a4c497669f95ec2b12514b0e1148952c91aae6af90c2ca5a3e32a3e039",
       "src/lib/travel/lookup.ts": "1c740fcb347636e77ef68e627690fdf25ac31e15e9ed27c8c7d955ff043ea460",
       "src/lib/travel/spt.ts": "3edb3ffa49e37efac5e424d4ce0712cf580cac5c21d21f6aaf575393b863fb64",
-      "tools/lib/travel-build.ts": "7633f2bc17295dcc75bb5ab216ce60ef6c5ced1692caca72309ce547f0bbcdef",
+      "tools/lib/travel-build.ts": "12733b6b6101ec944220fc2f34ad1ac5b782cfde83928438af8bdd5cd88a6b1a",
       "tools/lib/travel-files.ts": "8673f03f7c49ac035fca818fb3fa2b907d8144bc1966770972cc64c8dbf8838f",
       "tools/lib/travel-gh.ts": "cbbb5898a264ef7379f3f01b2b861a5bc978c0af54ce33cad3f520417596d719",
       "tools/lib/travel-validate.ts": "49dd98401d7b80cb8eb1b0216a85afa1c528eb1ec3b03652950c2523d9c73d59",
@@ -232,9 +232,23 @@
           "ref": "car snap of GTFS stop 7207 onto Ferry Point (9 m)"
         },
         "dropOffMinutes": 1,
-        "parkAndWalkMinutes": 6,
+        "parkAndWalkMinutes": 12,
         "approachDelayMinutes": 0,
         "crossingDelayMinutes": 0,
+        "line": [
+          {
+            "minutes": 8,
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "from": "06:00",
+            "to": "09:30"
+          }
+        ],
         "checked": "2026-12-06"
       },
       "angel-island": {
@@ -2255,7 +2269,7 @@
     "calls": {
       "info": 2,
       "spt": 68,
-      "route": 11943318,
+      "route": 11943728,
       "nearest": 82137
     }
   },
@@ -4435,13 +4449,13 @@
         "terminal": "alameda-bohol-circle",
         "mode": "walk",
         "points": 1000,
-        "dropped": 79,
+        "dropped": 94,
         "off": {
-          "noNetwork": 244,
-          "noRoute": 47,
-          "barrier": 14
+          "noRoute": 48,
+          "noNetwork": 230,
+          "barrier": 11
         },
-        "compared": 616,
+        "compared": 617,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -4454,13 +4468,13 @@
         "terminal": "alameda-bohol-circle",
         "mode": "drive",
         "points": 1000,
-        "dropped": 180,
+        "dropped": 184,
         "off": {
-          "barrier": 39,
-          "noRoute": 322,
-          "noNetwork": 261
+          "noRoute": 304,
+          "noNetwork": 248,
+          "barrier": 42
         },
-        "compared": 198,
+        "compared": 222,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -4473,13 +4487,13 @@
         "terminal": "alameda-seaplane",
         "mode": "walk",
         "points": 1000,
-        "dropped": 57,
+        "dropped": 59,
         "off": {
-          "noNetwork": 517,
-          "noRoute": 55,
-          "barrier": 6
+          "noNetwork": 523,
+          "noRoute": 41,
+          "barrier": 5
         },
-        "compared": 365,
+        "compared": 372,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -4492,13 +4506,13 @@
         "terminal": "alameda-seaplane",
         "mode": "drive",
         "points": 1000,
-        "dropped": 202,
+        "dropped": 205,
         "off": {
-          "noRoute": 320,
-          "noNetwork": 276,
-          "barrier": 33
+          "noRoute": 294,
+          "barrier": 35,
+          "noNetwork": 265
         },
-        "compared": 169,
+        "compared": 201,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -4511,124 +4525,11 @@
         "terminal": "angel-island",
         "mode": "walk",
         "points": 1000,
-        "dropped": 55,
+        "dropped": 41,
         "off": {
-          "noNetwork": 779,
-          "noRoute": 94,
-          "barrier": 4
-        },
-        "compared": 68,
-        "hiRate": 1,
-        "loRate": 1,
-        "reachRate": 1,
-        "passed": true,
-        "failures": [],
-        "hiWithSnapRate": 1,
-        "hiWithSnapMisses": []
-      },
-      {
-        "terminal": "harbor-bay",
-        "mode": "walk",
-        "points": 1000,
-        "dropped": 60,
-        "off": {
-          "noNetwork": 626,
-          "noRoute": 37
-        },
-        "compared": 277,
-        "hiRate": 1,
-        "loRate": 1,
-        "reachRate": 1,
-        "passed": true,
-        "failures": [],
-        "hiWithSnapRate": 1,
-        "hiWithSnapMisses": []
-      },
-      {
-        "terminal": "harbor-bay",
-        "mode": "drive",
-        "points": 1000,
-        "dropped": 188,
-        "off": {
-          "noRoute": 270,
-          "barrier": 67,
-          "noNetwork": 268
-        },
-        "compared": 207,
-        "hiRate": 1,
-        "loRate": 1,
-        "reachRate": 1,
-        "passed": true,
-        "failures": [],
-        "hiWithSnapRate": 1,
-        "hiWithSnapMisses": []
-      },
-      {
-        "terminal": "jack-london-water-shuttle",
-        "mode": "walk",
-        "points": 1000,
-        "dropped": 78,
-        "off": {
-          "noNetwork": 207,
-          "noRoute": 63,
-          "barrier": 13
-        },
-        "compared": 639,
-        "hiRate": 1,
-        "loRate": 1,
-        "reachRate": 1,
-        "passed": true,
-        "failures": [],
-        "hiWithSnapRate": 1,
-        "hiWithSnapMisses": []
-      },
-      {
-        "terminal": "jack-london-water-shuttle",
-        "mode": "drive",
-        "points": 1000,
-        "dropped": 214,
-        "off": {
-          "noNetwork": 267,
-          "barrier": 45,
-          "noRoute": 259
-        },
-        "compared": 215,
-        "hiRate": 1,
-        "loRate": 1,
-        "reachRate": 1,
-        "passed": true,
-        "failures": [],
-        "hiWithSnapRate": 1,
-        "hiWithSnapMisses": []
-      },
-      {
-        "terminal": "larkspur",
-        "mode": "walk",
-        "points": 1000,
-        "dropped": 108,
-        "off": {
-          "noNetwork": 365,
-          "noRoute": 38,
-          "barrier": 5
-        },
-        "compared": 484,
-        "hiRate": 1,
-        "loRate": 1,
-        "reachRate": 1,
-        "passed": true,
-        "failures": [],
-        "hiWithSnapRate": 1,
-        "hiWithSnapMisses": []
-      },
-      {
-        "terminal": "larkspur",
-        "mode": "drive",
-        "points": 1000,
-        "dropped": 165,
-        "off": {
-          "noRoute": 352,
-          "barrier": 41,
-          "noNetwork": 349
+          "noNetwork": 774,
+          "barrier": 3,
+          "noRoute": 89
         },
         "compared": 93,
         "hiRate": 1,
@@ -4640,16 +4541,16 @@
         "hiWithSnapMisses": []
       },
       {
-        "terminal": "main-street-alameda",
+        "terminal": "harbor-bay",
         "mode": "walk",
         "points": 1000,
-        "dropped": 81,
+        "dropped": 56,
         "off": {
-          "noNetwork": 375,
-          "noRoute": 68,
-          "barrier": 4
+          "noRoute": 47,
+          "noNetwork": 633,
+          "barrier": 3
         },
-        "compared": 472,
+        "compared": 261,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -4659,16 +4560,54 @@
         "hiWithSnapMisses": []
       },
       {
-        "terminal": "main-street-alameda",
+        "terminal": "harbor-bay",
+        "mode": "drive",
+        "points": 1000,
+        "dropped": 195,
+        "off": {
+          "noNetwork": 256,
+          "barrier": 70,
+          "noRoute": 290
+        },
+        "compared": 189,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "jack-london-water-shuttle",
+        "mode": "walk",
+        "points": 1000,
+        "dropped": 105,
+        "off": {
+          "noRoute": 53,
+          "noNetwork": 209,
+          "barrier": 9
+        },
+        "compared": 624,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "jack-london-water-shuttle",
         "mode": "drive",
         "points": 1000,
         "dropped": 182,
         "off": {
-          "noRoute": 293,
-          "barrier": 54,
-          "noNetwork": 248
+          "noNetwork": 255,
+          "noRoute": 283,
+          "barrier": 35
         },
-        "compared": 223,
+        "compared": 245,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -4678,16 +4617,73 @@
         "hiWithSnapMisses": []
       },
       {
-        "terminal": "mare-island",
+        "terminal": "larkspur",
         "mode": "walk",
         "points": 1000,
-        "dropped": 69,
+        "dropped": 104,
         "off": {
-          "noNetwork": 543,
-          "noRoute": 24,
+          "noNetwork": 363,
+          "noRoute": 34,
+          "barrier": 5
+        },
+        "compared": 494,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "larkspur",
+        "mode": "drive",
+        "points": 1000,
+        "dropped": 191,
+        "off": {
+          "noRoute": 315,
+          "noNetwork": 368,
+          "barrier": 40
+        },
+        "compared": 86,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "main-street-alameda",
+        "mode": "walk",
+        "points": 1000,
+        "dropped": 72,
+        "off": {
+          "noNetwork": 395,
+          "noRoute": 75,
           "barrier": 8
         },
-        "compared": 356,
+        "compared": 450,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "main-street-alameda",
+        "mode": "drive",
+        "points": 1000,
+        "dropped": 186,
+        "off": {
+          "noNetwork": 256,
+          "noRoute": 314,
+          "barrier": 51
+        },
+        "compared": 193,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -4698,34 +4694,15 @@
       },
       {
         "terminal": "mare-island",
-        "mode": "drive",
-        "points": 1000,
-        "dropped": 181,
-        "off": {
-          "noRoute": 338,
-          "noNetwork": 316,
-          "barrier": 57
-        },
-        "compared": 108,
-        "hiRate": 1,
-        "loRate": 1,
-        "reachRate": 1,
-        "passed": true,
-        "failures": [],
-        "hiWithSnapRate": 1,
-        "hiWithSnapMisses": []
-      },
-      {
-        "terminal": "oakland",
         "mode": "walk",
         "points": 1000,
-        "dropped": 83,
+        "dropped": 76,
         "off": {
-          "noNetwork": 225,
-          "noRoute": 52,
-          "barrier": 12
+          "noNetwork": 544,
+          "noRoute": 25,
+          "barrier": 5
         },
-        "compared": 628,
+        "compared": 350,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -4735,54 +4712,92 @@
         "hiWithSnapMisses": []
       },
       {
-        "terminal": "oakland",
-        "mode": "drive",
-        "points": 1000,
-        "dropped": 229,
-        "off": {
-          "noNetwork": 248,
-          "noRoute": 293,
-          "barrier": 20
-        },
-        "compared": 210,
-        "hiRate": 1,
-        "loRate": 1,
-        "reachRate": 1,
-        "passed": true,
-        "failures": [],
-        "hiWithSnapRate": 1,
-        "hiWithSnapMisses": []
-      },
-      {
-        "terminal": "richmond",
-        "mode": "walk",
-        "points": 1000,
-        "dropped": 63,
-        "off": {
-          "noNetwork": 518,
-          "noRoute": 50,
-          "barrier": 12
-        },
-        "compared": 357,
-        "hiRate": 1,
-        "loRate": 1,
-        "reachRate": 1,
-        "passed": true,
-        "failures": [],
-        "hiWithSnapRate": 1,
-        "hiWithSnapMisses": []
-      },
-      {
-        "terminal": "richmond",
+        "terminal": "mare-island",
         "mode": "drive",
         "points": 1000,
         "dropped": 194,
         "off": {
-          "noRoute": 326,
-          "noNetwork": 282,
-          "barrier": 39
+          "barrier": 49,
+          "noRoute": 308,
+          "noNetwork": 358
         },
-        "compared": 159,
+        "compared": 91,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "oakland",
+        "mode": "walk",
+        "points": 1000,
+        "dropped": 100,
+        "off": {
+          "noNetwork": 223,
+          "noRoute": 34,
+          "barrier": 11
+        },
+        "compared": 632,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "oakland",
+        "mode": "drive",
+        "points": 1000,
+        "dropped": 209,
+        "off": {
+          "noRoute": 305,
+          "noNetwork": 238,
+          "barrier": 23
+        },
+        "compared": 225,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "richmond",
+        "mode": "walk",
+        "points": 1000,
+        "dropped": 71,
+        "off": {
+          "noNetwork": 477,
+          "barrier": 12,
+          "noRoute": 66
+        },
+        "compared": 374,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "richmond",
+        "mode": "drive",
+        "points": 1000,
+        "dropped": 170,
+        "off": {
+          "noNetwork": 255,
+          "noRoute": 364,
+          "barrier": 45
+        },
+        "compared": 166,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -4795,13 +4810,13 @@
         "terminal": "sausalito",
         "mode": "walk",
         "points": 1000,
-        "dropped": 62,
+        "dropped": 76,
         "off": {
-          "noNetwork": 642,
-          "noRoute": 145,
-          "barrier": 1
+          "noRoute": 144,
+          "noNetwork": 620,
+          "barrier": 2
         },
-        "compared": 150,
+        "compared": 158,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -4814,13 +4829,13 @@
         "terminal": "sausalito",
         "mode": "drive",
         "points": 1000,
-        "dropped": 173,
+        "dropped": 166,
         "off": {
-          "noRoute": 356,
-          "noNetwork": 362,
-          "barrier": 25
+          "noRoute": 377,
+          "noNetwork": 337,
+          "barrier": 31
         },
-        "compared": 84,
+        "compared": 89,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -4833,12 +4848,12 @@
         "terminal": "sf-ferry-building",
         "mode": "walk",
         "points": 1000,
-        "dropped": 31,
+        "dropped": 38,
         "off": {
-          "noNetwork": 532,
-          "noRoute": 56
+          "noNetwork": 520,
+          "noRoute": 54
         },
-        "compared": 381,
+        "compared": 388,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -4851,12 +4866,12 @@
         "terminal": "sf-ferry-building",
         "mode": "drive",
         "points": 1000,
-        "dropped": 158,
+        "dropped": 175,
         "off": {
-          "noNetwork": 397,
-          "noRoute": 275
+          "noNetwork": 360,
+          "noRoute": 316
         },
-        "compared": 170,
+        "compared": 149,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -4869,12 +4884,12 @@
         "terminal": "sf-ferry-building@goldengateferry",
         "mode": "walk",
         "points": 1000,
-        "dropped": 24,
+        "dropped": 27,
         "off": {
-          "noNetwork": 558,
-          "noRoute": 53
+          "noNetwork": 518,
+          "noRoute": 58
         },
-        "compared": 365,
+        "compared": 397,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -4887,12 +4902,12 @@
         "terminal": "sf-ferry-building@goldengateferry",
         "mode": "drive",
         "points": 1000,
-        "dropped": 178,
+        "dropped": 157,
         "off": {
-          "noRoute": 318,
-          "noNetwork": 343
+          "noNetwork": 368,
+          "noRoute": 300
         },
-        "compared": 161,
+        "compared": 175,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -4905,13 +4920,13 @@
         "terminal": "south-san-francisco",
         "mode": "walk",
         "points": 1000,
-        "dropped": 57,
+        "dropped": 61,
         "off": {
-          "noNetwork": 623,
-          "barrier": 17,
-          "noRoute": 32
+          "noNetwork": 608,
+          "noRoute": 30,
+          "barrier": 16
         },
-        "compared": 271,
+        "compared": 285,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -4922,91 +4937,91 @@
       },
       {
         "terminal": "south-san-francisco",
+        "mode": "drive",
+        "points": 1000,
+        "dropped": 199,
+        "off": {
+          "noNetwork": 422,
+          "noRoute": 197,
+          "barrier": 10
+        },
+        "compared": 172,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "tiburon",
+        "mode": "walk",
+        "points": 1000,
+        "dropped": 72,
+        "off": {
+          "noNetwork": 620,
+          "noRoute": 101,
+          "barrier": 3
+        },
+        "compared": 204,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "tiburon",
+        "mode": "drive",
+        "points": 1000,
+        "dropped": 170,
+        "off": {
+          "noRoute": 423,
+          "noNetwork": 304,
+          "barrier": 29
+        },
+        "compared": 74,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "vallejo",
+        "mode": "walk",
+        "points": 1000,
+        "dropped": 75,
+        "off": {
+          "noNetwork": 468,
+          "barrier": 4,
+          "noRoute": 17
+        },
+        "compared": 436,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "vallejo",
         "mode": "drive",
         "points": 1000,
         "dropped": 183,
         "off": {
-          "noRoute": 224,
-          "noNetwork": 380,
-          "barrier": 17
+          "noNetwork": 329,
+          "noRoute": 336,
+          "barrier": 41
         },
-        "compared": 196,
-        "hiRate": 1,
-        "loRate": 1,
-        "reachRate": 1,
-        "passed": true,
-        "failures": [],
-        "hiWithSnapRate": 1,
-        "hiWithSnapMisses": []
-      },
-      {
-        "terminal": "tiburon",
-        "mode": "walk",
-        "points": 1000,
-        "dropped": 93,
-        "off": {
-          "noNetwork": 613,
-          "noRoute": 105,
-          "barrier": 1
-        },
-        "compared": 188,
-        "hiRate": 1,
-        "loRate": 1,
-        "reachRate": 1,
-        "passed": true,
-        "failures": [],
-        "hiWithSnapRate": 1,
-        "hiWithSnapMisses": []
-      },
-      {
-        "terminal": "tiburon",
-        "mode": "drive",
-        "points": 1000,
-        "dropped": 160,
-        "off": {
-          "noRoute": 365,
-          "noNetwork": 349,
-          "barrier": 24
-        },
-        "compared": 102,
-        "hiRate": 1,
-        "loRate": 1,
-        "reachRate": 1,
-        "passed": true,
-        "failures": [],
-        "hiWithSnapRate": 1,
-        "hiWithSnapMisses": []
-      },
-      {
-        "terminal": "vallejo",
-        "mode": "walk",
-        "points": 1000,
-        "dropped": 91,
-        "off": {
-          "noNetwork": 515,
-          "noRoute": 25,
-          "barrier": 2
-        },
-        "compared": 367,
-        "hiRate": 1,
-        "loRate": 1,
-        "reachRate": 1,
-        "passed": true,
-        "failures": [],
-        "hiWithSnapRate": 1,
-        "hiWithSnapMisses": []
-      },
-      {
-        "terminal": "vallejo",
-        "mode": "drive",
-        "points": 1000,
-        "dropped": 202,
-        "off": {
-          "noNetwork": 312,
-          "barrier": 51,
-          "noRoute": 337
-        },
-        "compared": 98,
+        "compared": 111,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,

@@ -29,10 +29,10 @@ const config = Object.fromEntries(Object.entries(sfbay.access ?? {}).map(([id, a
  * travel-time.md, "What is built, and what ships later"). The apps read the
  * table, so nothing here reaches their riders before that. Empty this once
  * the table is re-shipped: the last test below fails until it is.
+ *
+ * Empty since the 2026-12-07 re-ship (Seaplane's 12 and its line).
  */
-const SHIPPED_BEFORE_RESHIP: Record<string, Numbers> = {
-  "alameda-seaplane": { parkAndWalkMinutes: 6 },
-};
+const SHIPPED_BEFORE_RESHIP: Record<string, Numbers> = {};
 
 describe("the driver defaults", () => {
   it("are Seaplane's 12 min parking and its 8 min weekday-morning line, and no other terminal's line", () => {
@@ -41,6 +41,23 @@ describe("the driver defaults", () => {
       line: [{ minutes: 8, days: [1, 2, 3, 4, 5], from: "06:00", to: "09:30" }],
     });
     for (const [id, a] of Object.entries(config)) if (id !== "alameda-seaplane") expect(a.line, id).toBeUndefined();
+  });
+
+  // Golden Gate Ferry (on since 2026-12-07): a plan's line is its from-terminal's (`planLine` looks the
+  // plain slug up), so a Golden Gate pair has none as long as none of the terminals it leaves from lists
+  // one. Its own placeholder parking minutes are untouched by the driver defaults.
+  it("give no Golden Gate Ferry pair a line, and leave its placeholder parking as it was", () => {
+    const goldenGate = {
+      "sf-ferry-building@goldengateferry": 15,
+      larkspur: 10,
+      sausalito: 8,
+      tiburon: 6,
+      "angel-island": 0,
+    };
+    for (const [id, parkAndWalkMinutes] of Object.entries(goldenGate))
+      expect(config[id], id).toEqual({ parkAndWalkMinutes });
+    // The Ferry Building's plain entry is what every reader finds for a pair leaving San Francisco, either operator's.
+    expect(config["sf-ferry-building"]).toEqual({ parkAndWalkMinutes: 15 });
   });
 
   it("are bundled with the web board exactly as the region config has them", () => {

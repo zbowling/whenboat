@@ -1144,10 +1144,10 @@ every word (`:core` `lineMinutes`, `planLine`, `footnotePlan`,
 `sheetAccessMinutes`); the app only puts the terminal's numbers on the plan.
 WhenBoat only: a Woodstock dock plan never carries a line.
 
-**Riders see nothing yet.** The bundled table
-(`assets/travel/sfbay-travel.deflate`) still says 6 min at Alameda Seaplane
-and has no `line`, so every plan is the typed one until the table is
-re-shipped from the new region config. Everything below is checked against
+**The bundled table carries them since 2026-12-07.**
+`assets/travel/sfbay-travel.deflate` was re-shipped from the new region
+config (12 min at Alameda Seaplane and its `line`), so riders get them
+with the next release. Everything below is checked against
 the debug demo's synthetic table, whose Seaplane carries the same numbers
 (12 min parking, 8 min line on weekday departures 6:00 to 9:30).
 
@@ -1208,7 +1208,7 @@ the debug demo's synthetic table, whose Seaplane carries the same numbers
   spec's "no control").
 - **Settings, `From where you are`.** `Parking and walk to the gate` already
   starts at the table's value for the terminal browsed from, so Seaplane
-  reads 12 once the table is re-shipped. No sentence about the line there,
+  reads 12 (the table re-shipped 2026-12-07). No sentence about the line there,
   on any platform: the footnote names it.
 - **Not done here.** A saved commute keeps its own parking (owner question
   D3: recommended, never rewrite a saved number), so the rider of the real

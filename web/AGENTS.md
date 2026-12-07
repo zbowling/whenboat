@@ -104,8 +104,9 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
   `src/data/sfbay-driver-defaults.json` must match
   `../service/src/regions/sfbay.ts` (the service's
   `test/unit/driver-defaults.test.ts`); it is why a typed drive has the
-  line with the location switch off, and it must not deploy before the
-  travel table is re-shipped with the same numbers. A commute's parking
+  line with the location switch off, and it must not deploy ahead of the
+  apps' release (the travel table was re-shipped with the same numbers on
+  2026-12-07). A commute's parking
   field starts at the terminal's usual minutes only at a terminal with
   approved driver defaults (one that lists a line; never under 5; 5
   everywhere else) and a typed or saved number is never rewritten.

@@ -1364,9 +1364,9 @@ App Intents, Siri, Shortcuts or controls.
 
 Built 2026-12-07 on the engine's rule
 ([travel-time.md](../domain/travel-time.md#driver-defaults-owner-decision-2026-12-07-provisional),
-provisional). Riders see a change only once the travel table is re-shipped
-with Seaplane's 12 and its `line`: the table bundled today has neither, and
-every reader takes that as "no allowance".
+provisional). The travel table was re-shipped on 2026-12-07 with
+Seaplane's 12 and its `line`, so riders see the change with the next
+release; a table without them reads as "no allowance".
 
 - **Where the numbers live.** `DriverDefaults` (WhenBoatKit): each
   terminal's usual `parkAndWalkMinutes` and its boarding-line windows,
@@ -1425,7 +1425,7 @@ every reader takes that as "no allowance".
   while that parking is above 0.
 - **Settings.** `Parking and walk to the gate` (From where you are, with
   Drive) already starts at the table's value for the terminal on screen,
-  so it reads 12 at Seaplane once the table ships. Its footer is the
+  so it reads 12 at Seaplane (the table re-shipped 2026-12-07). Its footer is the
   owner's copy and is unchanged: the line has no control and no sentence
   of its own (owner question D1/D3 in the spec).
 - **Not covered.** A terminal renamed after the table was built has no
