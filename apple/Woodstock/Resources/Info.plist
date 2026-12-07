@@ -29,7 +29,7 @@
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.travel</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Woodstock uses your location on this device to estimate how long it takes you to get to the dock. Woodstock never sends or saves your location.</string>
+	<string>Woodstock uses your location on this device to tell which dock you're closer to and when you need to leave. Your location never leaves this device.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
