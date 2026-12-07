@@ -15,6 +15,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import dev.whenboat.app.MainActivity
 import dev.whenboat.app.R
+import dev.whenboat.app.Variant
 import dev.whenboat.app.ui.DeepLink
 import dev.whenboat.core.engine.ReminderSound
 import java.time.Duration
@@ -146,7 +147,26 @@ class AndroidReminderPoster(
     private val context: Context,
     /** A leave alert was just posted (the tap splash keeps quiet around it). */
     private val onLeavePosted: () -> Unit = {},
+    /** The profile key its alerts belong to (`live` or `demo`). */
+    private val profile: String = "live",
 ) : ReminderPoster {
+    private fun lookAgain(r: ArmedReminder): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            r.notificationId,
+            Intent(context, ReminderReceiver::class.java)
+                .setAction(ReminderReceiver.ACTION_LIVE_UPDATE)
+                .setData(
+                    Uri
+                        .Builder()
+                        .scheme("whenboat-horn")
+                        .authority(profile)
+                        .appendPath(r.key)
+                        .build(),
+                ).putExtra(ReminderReceiver.EXTRA_PROFILE, profile),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
     private fun allowed(): Boolean = AndroidNotificationGate(context).notificationsAllowed()
 
     private fun openSailing(r: ArmedReminder): PendingIntent =
@@ -180,7 +200,18 @@ class AndroidReminderPoster(
                 .setShowWhen(true)
                 .setAutoCancel(true)
                 .setContentIntent(openSailing(reminder))
-                .build()
+                // Dismissed, the countdown comes back following the boat the engine names (owner decision 16).
+                .setDeleteIntent(lookAgain(reminder))
+                .apply {
+                    // `On my way` (WhenBoat): an explicit, immutable intent to the app's own non-exported alias.
+                    if (Variant.current == Variant.WhenBoat) {
+                        addAction(
+                            R.drawable.ic_stat_whenboat,
+                            context.getString(R.string.on_my_way),
+                            LiveUpdate.onMyWayIntent(context, profile, reminder.notificationId, reminder.key),
+                        )
+                    }
+                }.build()
         notify(reminder, n)
         onLeavePosted()
     }

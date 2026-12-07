@@ -1,0 +1,650 @@
+// "On my way" (docs/domain/live-activity.md, layer 2, owner decision
+// 2026-12-06): a trip the rider started, for one dated sailing, shown the
+// whole time by one notification. Without location it says `You have` to
+// be-there-by, then `Departs in`. With location (WhenBoat only, the switch
+// on, a precise grant, walk or drive, exact alarms allowed) each fix gives
+// one claim: `On track for`, `Might make`, `Can't walk to … in time` (after
+// two precise fixes that agree, with one alert per trip) or `You're at the
+// terminal`. Every word is :core liveContent's.
+//
+// The trip lives in this process's memory: its follow, the bands and the
+// pending "can't" are never written anywhere, logged or sent, and nothing
+// restores a trip with location after the process ends (the plain countdown
+// comes back). A trip started without location is noted in the countdown's
+// session (only the instant On my way was tapped) so a look after a process
+// death still shows it. Location runs only inside TripService (a `location`
+// foreground service), started from the visible app, and stops at the gate.
+package dev.whenboat.app.live
+
+import android.app.AlarmManager
+import android.app.Notification
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
+import dev.whenboat.app.AppGraph
+import dev.whenboat.app.Profile
+import dev.whenboat.app.ProfileKind
+import dev.whenboat.app.R
+import dev.whenboat.app.Variant
+import dev.whenboat.app.here.FIX_TIMEOUT
+import dev.whenboat.app.here.LocationAccess
+import dev.whenboat.app.here.LocationUpdates
+import dev.whenboat.app.reminders.AndroidNotificationGate
+import dev.whenboat.app.reminders.Channels
+import dev.whenboat.app.reminders.LiveNotification
+import dev.whenboat.app.reminders.LivePost
+import dev.whenboat.app.reminders.LiveSession
+import dev.whenboat.app.reminders.LiveStart
+import dev.whenboat.app.reminders.LiveUpdate
+import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.settings.currentPair
+import dev.whenboat.core.engine.Band
+import dev.whenboat.core.engine.Fix
+import dev.whenboat.core.engine.HereStatus
+import dev.whenboat.core.engine.LiveAlert
+import dev.whenboat.core.engine.LiveBand
+import dev.whenboat.core.engine.LiveContent
+import dev.whenboat.core.engine.LiveFollow
+import dev.whenboat.core.engine.LiveHere
+import dev.whenboat.core.engine.LiveMemory
+import dev.whenboat.core.engine.LiveStatus
+import dev.whenboat.core.engine.LiveTrip
+import dev.whenboat.core.engine.OffReason
+import dev.whenboat.core.engine.TravelDemo
+import dev.whenboat.core.engine.TravelLookup
+import dev.whenboat.core.engine.TravelMode
+import dev.whenboat.core.engine.TravelTuning
+import dev.whenboat.core.engine.liveContent
+import dev.whenboat.core.engine.paceBand
+import dev.whenboat.core.engine.travelBand
+import dev.whenboat.core.model.TravelTable
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.time.Duration
+import java.time.Instant
+
+/** The engine evaluates at most once every 20 s (the `agrees` spacing). */
+private const val EVALUATE_SPACING_MILLIS = 20_000L
+
+@Suppress("TooManyFunctions", "LargeClass") // One entry point per event a trip answers, as the page lists them.
+class LiveTrips(
+    private val app: Context,
+    private val graph: AppGraph,
+    /** The platform's continuous fixes for the live profile; the demo never reaches the OS. */
+    private val updates: LocationUpdates,
+) {
+    /** What runs, in memory only. */
+    private data class Running(
+        val profile: String,
+        val session: LiveSession,
+        val mode: TravelMode,
+        val follow: LiveFollow,
+        val memory: LiveMemory = LiveMemory(),
+        val here: LiveHere? = null,
+        /** The last band found for each end (`agrees` reads it). */
+        val previous: Band? = null,
+        val previousOther: Band? = null,
+        val lastEvaluated: Long? = null,
+        /** What the notification shows now (compared without the compact timer's start). */
+        val shown: Any? = null,
+        val notification: Notification? = null,
+        /** Location runs (the service and its updates). */
+        val locating: Boolean = false,
+        /** The trip ever had location: then nothing of it is written down. */
+        val everLocated: Boolean = false,
+        val departure: Instant? = null,
+    ) {
+        override fun toString(): String = "Running(redacted)"
+    }
+
+    private val lock = Mutex()
+    private var running: Running? = null
+    private var stopUpdates: AutoCloseable? = null
+    private var demoFixes: Job? = null
+
+    /** A trip owns the live notification now. */
+    val active: Boolean get() = running != null
+
+    /** The notification the location service must show the moment it starts; null when no trip wants one. */
+    fun foregroundNotification(): Notification? = running?.takeIf { it.locating }?.notification
+
+    /**
+     * On my way: the reminder sheet's button ([start]), or the countdown's or
+     * the leave alert's notification action ([reminderKey], or neither for the
+     * countdown). Only ever called from the visible app: a URL, a widget, the
+     * tile, a worker or a receiver never starts one (LiveTripSourceTest).
+     */
+    @Suppress("CyclomaticComplexMethod", "ReturnCount") // Which countdown or alert the trip starts from, as the page lists them.
+    suspend fun start(
+        p: Profile,
+        start: LiveStart? = null,
+        reminderKey: String? = null,
+    ): Boolean {
+        if (Variant.current != Variant.WhenBoat) return false
+        val now = p.now()
+        val existing = p.live.current()?.takeIf { it.dismissAt == null && !it.onTrip }
+        val session =
+            when {
+                start != null && existing?.picked == start.sailingId -> {
+                    existing.copy(accessMinutes = start.accessMinutes, marginMinutes = start.marginMinutes, mode = start.mode.wire)
+                }
+
+                start != null -> {
+                    LiveUpdate.linkSession(start)
+                }
+
+                reminderKey != null && existing?.reminderKey == reminderKey -> {
+                    existing
+                }
+
+                reminderKey != null -> {
+                    p.reminderStore
+                        .current()
+                        .reminders
+                        .firstOrNull { it.key == reminderKey }
+                        ?.let(LiveUpdate::alertSession)
+                }
+
+                else -> {
+                    existing
+                }
+            } ?: return false
+        val s = p.settingsNow()
+        val mode = TravelMode.of(session.mode) ?: TravelMode.Walk
+        val locate = canLocate(p, s, mode)
+        val follow = session.liveFollow(trip = null).copy(trip = LiveTrip(now, located = locate))
+        LiveUpdate.cancelCountdown(app, session.notificationId)
+        val noted = session.copy(onTrip = true, tripStartedAt = if (locate) null else now.toEpochMilli())
+        p.live.set(noted)
+        lock.withLock {
+            close()
+            running =
+                Running(
+                    profile = p.kind.key,
+                    session = noted,
+                    mode = mode,
+                    follow = follow,
+                    here = if (locate) LiveHere(mode, HereStatus.Pending) else null,
+                    locating = locate,
+                    everLocated = locate,
+                )
+            look(p, now)
+        }
+        if (locate) startLocation(p, mode)
+        return true
+    }
+
+    /** A data change, an alarm or the app opening: the trip (if any) looks again. True when a trip owns the notification. */
+    suspend fun refresh(p: Profile): Boolean =
+        lock.withLock {
+            val r = running
+            if (r != null) return@withLock r.profile == p.kind.key && look(p, p.now()).let { true }
+            val session = p.live.current()?.takeIf { it.onTrip } ?: return@withLock false
+            val startedAt = session.tripStartedAt
+            if (startedAt == null) {
+                // A trip with location is never restored after its process ended: the countdown comes back.
+                cancelNotification()
+                p.live.set(session.copy(onTrip = false))
+                return@withLock false
+            }
+            running =
+                Running(
+                    profile = p.kind.key,
+                    session = session,
+                    mode = TravelMode.of(session.mode) ?: TravelMode.Walk,
+                    follow = session.liveFollow(),
+                )
+            look(p, p.now())
+            true
+        }
+
+    /** An alarm, the screen coming on, a channel or app block change: the gate, then the content. */
+    suspend fun tick() {
+        val p = profileOf(running) ?: return
+        lock.withLock {
+            val r = running ?: return@withLock
+            if (r.locating) gate(p, r, p.now())?.let { applyGate(p, it) }
+            if (running != null) look(p, p.now())
+        }
+    }
+
+    /** One fix from the trip's location (TripService or the demo): the gate first, then at most one evaluation per 20 s. */
+    suspend fun onFix(fix: Fix?) {
+        val p = profileOf(running) ?: return
+        lock.withLock {
+            val r = running?.takeIf { it.locating } ?: return@withLock
+            val now = p.now()
+            gate(p, r, now)?.let { stop ->
+                applyGate(p, stop)
+                if (running != null) look(p, now)
+                return@withLock
+            }
+            if (fix == null) return@withLock
+            val elapsed = graph.elapsedMillis()
+            if (r.lastEvaluated != null && elapsed - r.lastEvaluated < EVALUATE_SPACING_MILLIS) return@withLock
+            running = withBands(p, r, fix, now).copy(lastEvaluated = elapsed)
+            look(p, now)
+        }
+    }
+
+    /** `Stop` (the notification's action) or the rider swiping it away: location stops and the trip ends. */
+    suspend fun stop() {
+        val p = profileOf(running)
+        lock.withLock {
+            val r = running ?: return@withLock
+            close()
+            TripService.finish(keepNotification = false)
+            cancelNotification()
+            running = null
+            p?.let { endSession(it, r) }
+        }
+    }
+
+    /** The location service couldn't start (Android refused it): the trip carries on without location. */
+    suspend fun foregroundRefused() {
+        val p = profileOf(running) ?: return
+        lock.withLock {
+            if (running?.locating != true) return@withLock
+            withoutLocation()
+            look(p, p.now())
+        }
+    }
+
+    /** Reset, or leaving the demo: no trip survives its data. */
+    suspend fun clear() {
+        lock.withLock {
+            close()
+            TripService.finish(keepNotification = false)
+            cancelNotification()
+            running = null
+        }
+    }
+
+    // ── Location ──
+
+    private fun locationOn(s: AppSettings): Boolean = if (s.tripModel) s.useLocation else s.estimateFromLocation
+
+    /** With location only when every condition of the gate already holds (else a trip without location). */
+    private fun canLocate(
+        p: Profile,
+        s: AppSettings,
+        mode: TravelMode,
+    ): Boolean =
+        mode.estimated &&
+            locationOn(s) &&
+            graph.here.refreshAccess() == LocationAccess.Precise &&
+            exactAllowed() &&
+            AndroidNotificationGate(app).notificationsAllowed() &&
+            (p.kind == ProfileKind.Live || p.kind == ProfileKind.Demo)
+
+    private fun exactAllowed(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S || app.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+
+    /** The live profile: the location service, then the platform's updates once it's in the foreground. The demo: injected fixes. */
+    private fun startLocation(
+        p: Profile,
+        mode: TravelMode,
+    ) {
+        if (p.kind == ProfileKind.Demo) {
+            demoFixes =
+                graph.scope.launch {
+                    val source = graph.locationSource(p)
+                    while (isActive && running?.locating == true) {
+                        onFix(source.currentFix(mode, p::now, FIX_TIMEOUT))
+                        delay(EVALUATE_SPACING_MILLIS)
+                    }
+                }
+            return
+        }
+        try {
+            ContextCompat.startForegroundService(app, Intent(app, TripService::class.java))
+        } catch (_: IllegalStateException) {
+            graph.scope.launch { foregroundRefused() }
+        }
+    }
+
+    /** The service is in the foreground: the updates start now (never before, never without it). */
+    fun foregroundStarted() {
+        val r = running?.takeIf { it.locating } ?: return
+        val p = profileOf(r) ?: return
+        stopUpdates?.close()
+        stopUpdates = updates.start(r.mode, p::now) { fix -> graph.scope.launch { onFix(fix) } }
+        if (stopUpdates == null) graph.scope.launch { foregroundRefused() }
+    }
+
+    private fun close() {
+        stopUpdates?.close()
+        stopUpdates = null
+        demoFixes?.cancel()
+        demoFixes = null
+    }
+
+    /** Location stops; the notification stays (DETACH) and the trip goes on without it. */
+    private fun withoutLocation() {
+        close()
+        TripService.finish(keepNotification = true)
+        running =
+            running?.let { r ->
+                r.copy(locating = false, here = null, follow = r.follow.copy(trip = r.follow.trip?.copy(located = false)))
+            }
+    }
+
+    private suspend fun gate(
+        p: Profile,
+        r: Running,
+        now: Instant,
+    ): GateStop? {
+        val nm = app.getSystemService(NotificationManager::class.java)
+        val trip = r.follow.trip ?: return GateStop.NotLocated
+        return tripGate(
+            GateInputs(
+                notificationPosted = nm.activeNotifications.any { it.tag == null && it.id == NOTIFICATION_ID },
+                channelBlocked = nm.getNotificationChannel(Channels.ON_MY_WAY)?.importance == NotificationManager.IMPORTANCE_NONE,
+                notificationsEnabled = AndroidNotificationGate(app).notificationsAllowed(),
+                located = trip.located && r.locating,
+                stopped = trip.stopped != null,
+                now = now,
+                departure = r.departure ?: Instant.MAX,
+                startedAt = trip.startedAt,
+                switchOn = locationOn(p.settings.current()),
+                precise = graph.here.refreshAccess() == LocationAccess.Precise,
+                exactAlarms = exactAllowed(),
+            ),
+        )
+    }
+
+    private suspend fun applyGate(
+        p: Profile,
+        stop: GateStop,
+    ) {
+        val r = running ?: return
+        if (stop.endsTrip) {
+            close()
+            TripService.finish(keepNotification = false)
+            cancelNotification()
+            running = null
+            endSession(p, r)
+        } else {
+            withoutLocation()
+        }
+    }
+
+    /** travelBand for each end of the trip, with the three outputs the claim reads (paceBand). */
+    private suspend fun withBands(
+        p: Profile,
+        r: Running,
+        fix: Fix,
+        now: Instant,
+    ): Running {
+        val table = graph.travelTable(p).table()
+        val parking =
+            p.settings
+                .current()
+                .browse.parkingMinutes
+        val (from, to) =
+            p.timetable.snapshot.value
+                .currentPair(r.session.fromId, r.session.toId)
+        val main = band(table, from, r.mode, fix, now, parking, r.previous)
+        val other = band(table, to, r.mode, fix, now, parking, r.previousOther)
+        val here =
+            LiveHere(
+                mode = r.mode,
+                status = if (main.live != null) HereStatus.Band else HereStatus.Off,
+                offReason = main.off,
+                band = main.live,
+                other = other.live,
+                demo = main.demo,
+            )
+        return r.copy(here = here, previous = main.found ?: r.previous, previousOther = other.found ?: r.previousOther)
+    }
+
+    private class Looked(
+        val live: LiveBand?,
+        val found: Band?,
+        val off: OffReason?,
+        val demo: TravelDemo,
+    )
+
+    @Suppress("LongParameterList") // travelBand's inputs.
+    private fun band(
+        table: TravelTable?,
+        terminal: String,
+        mode: TravelMode,
+        fix: Fix,
+        now: Instant,
+        parking: Int?,
+        previous: Band?,
+    ): Looked =
+        when (val l = travelBand(table, terminal, mode, fix, now, parking, previous)) {
+            is TravelLookup.Off -> {
+                Looked(null, null, l.reason, TravelDemo(table = table?.synthetic == true, location = fix.injected))
+            }
+
+            is TravelLookup.Found -> {
+                val b = l.band
+                val paced = paceBand(table, terminal, mode, fix, parking, previous, b)
+                Looked(
+                    LiveBand(
+                        loMinutes = b.loMinutes,
+                        hiMinutes = b.hiMinutes,
+                        reachMinutes = b.reachMinutes,
+                        floorMinutes = paced?.floorMinutes ?: minOf(b.hiMinutes, b.loMinutes + TravelTuning.AGE_PAD_MINUTES),
+                        observedAt = b.observedAt,
+                        confident = b.confident,
+                        precise = paced?.precise == true,
+                        agrees = paced?.agrees == true,
+                    ),
+                    b,
+                    null,
+                    l.demo,
+                )
+            }
+        }
+
+    // ── The content ──
+
+    /** The engine at [now] with the trip's follow, memory and bands; then the notification, the next look and location. */
+    @Suppress("LongMethod", "CyclomaticComplexMethod", "ReturnCount")
+    private suspend fun look(
+        p: Profile,
+        now: Instant,
+    ) {
+        val r = running ?: return
+        val s = p.settingsNow()
+        val snapshot = p.timetable.snapshot.value
+        val settings = LiveUpdate.settings(r.session.accessMinutes, r.session.marginMinutes, r.mode, s, graph.clockFormat(s))
+        val board = LiveUpdate.board(snapshot, r.session.fromId, r.session.toId, r.follow.sailingId, now)
+        val alert =
+            p.reminderStore.current().reminders.firstOrNull { it.sailingId == r.follow.sailingId }?.let {
+                LiveAlert(it.sailingId, Instant.ofEpochMilli(it.fireAt), it.accessMinutes, it.marginMinutes)
+            }
+        val result = liveContent(board, r.follow, now, settings, alert, r.here, r.memory)
+        val content = result.content
+        when {
+            result.status == LiveStatus.Keep || (content == null && result.status == LiveStatus.Show) -> {
+                return
+            }
+
+            content == null -> {
+                // Gone after departure, or a late look past the end: it ends at once.
+                close()
+                TripService.finish(keepNotification = false)
+                cancelNotification()
+                running = null
+                endSession(p, r)
+                return
+            }
+
+            result.status == LiveStatus.End -> {
+                close()
+                TripService.finish(keepNotification = true)
+                val dismissAt = content.face.dismissAt ?: now
+                if (now < dismissAt) post(p, r, content, final = true, now) else cancelNotification()
+                running = null
+                p.live.set(r.session.copy(onTrip = false, tripStartedAt = null, dismissAt = dismissAt.toEpochMilli()))
+                return
+            }
+        }
+        var next = r.copy(follow = result.follow, memory = result.memory, departure = content.face.departure)
+        if (content.stopLocation && next.locating) {
+            running = next
+            withoutLocationKeepingClaims()
+            next = running!!
+        }
+        val key = shownKey(content, now)
+        if (key != next.shown || content.alert != null) {
+            val (post, n) = post(p, next, content, final = false, now)
+            next = next.copy(shown = key, notification = n)
+            scheduleLook(
+                p,
+                listOfNotNull(post.alarmAt, content.face.departure.takeIf { it > now }).minOrNull(),
+                post.exact || next.locating,
+            )
+        }
+        running = next
+        // Only a trip that never had location is written down: the instant On my way was tapped and the timetable's rolls.
+        if (!next.everLocated) {
+            p.live.set(
+                next.session.with(next.follow).copy(
+                    onTrip = true,
+                    tripStartedAt =
+                        next.follow.trip
+                            ?.startedAt
+                            ?.toEpochMilli(),
+                ),
+            )
+        }
+    }
+
+    /** The engine stopped location (arrived, the last boat's "can't", the cap): the last band still backs its claim until it expires. */
+    private fun withoutLocationKeepingClaims() {
+        close()
+        TripService.finish(keepNotification = true)
+        running = running?.copy(locating = false)
+    }
+
+    /** What the rider sees; the compact timer's start is the post instant, and the bar moves in whole minutes. */
+    private fun shownKey(
+        content: LiveContent,
+        now: Instant,
+    ): Any {
+        fun strip(f: dev.whenboat.core.engine.LiveFace?) =
+            f?.copy(compact = f.compact?.let { c -> c.copy(timer = c.timer?.copy(start = Instant.EPOCH)) })
+        return listOf(strip(content.face), strip(content.fallback), LiveNotification.bar(content.face, now)?.progress)
+    }
+
+    private fun post(
+        p: Profile,
+        r: Running,
+        content: LiveContent,
+        final: Boolean,
+        now: Instant,
+    ): Pair<LivePost, Notification> {
+        val post = LiveNotification.decide(content, exactAllowed() || p.clockFrozen, final)
+        val wall = graph.wallTime(p)
+        val open = LiveUpdate.openSailing(app, NOTIFICATION_ID, post.face.sailingId)
+        // The Lock Screen that hides sensitive content shows only the fallback: no claim, no arrival.
+        val public =
+            content.fallback?.takeIf { !final }?.let { f ->
+                LiveNotification.build(app, Channels.ON_MY_WAY, LiveNotification.parts(f, now, final = false), now, wall, open, null)
+            }
+        Channels.ensure(app)
+        val n =
+            LiveNotification.build(
+                context = app,
+                channel = Channels.ON_MY_WAY,
+                parts = LiveNotification.parts(post.face, now, final),
+                now = now,
+                wallTime = wall,
+                contentIntent = open,
+                deleteIntent = intent(ACTION_STOP, "dismissed"),
+                actions = if (final) emptyList() else listOf(stopAction()),
+                private = true,
+                publicVersion = public,
+                alert = content.alert != null,
+                foreground = r.locating && !final,
+            )
+        try {
+            NotificationManagerCompat.from(app).notify(NOTIFICATION_ID, n)
+        } catch (_: SecurityException) {
+            // Notifications withdrawn: the gate ends the trip at its next look.
+        }
+        return post to n
+    }
+
+    private fun stopAction(): NotificationCompat.Action =
+        NotificationCompat.Action.Builder(R.drawable.ic_stat_whenboat, app.getString(R.string.stop), intent(ACTION_STOP, "stop")).build()
+
+    private fun intent(
+        action: String,
+        path: String,
+    ): PendingIntent =
+        PendingIntent.getBroadcast(
+            app,
+            NOTIFICATION_ID,
+            Intent(app, TripReceiver::class.java).setAction(action).setData("whenboat-trip://$path".toUri()),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
+    /**
+     * The next look: band expiry, `staleAt`, `nextChangeAt` and `P` use an
+     * exact, allow-while-idle, waking alarm on the monotonic clock (the
+     * location service may be asleep in Doze); without exact alarms, a trip
+     * without location gets an inexact one (it posts only the fallback).
+     */
+    private fun scheduleLook(
+        p: Profile,
+        at: Instant?,
+        exact: Boolean,
+    ) {
+        val am = app.getSystemService(AlarmManager::class.java)
+        val pi = intent(ACTION_LOOK, "look")
+        if (at == null || p.clockFrozen) {
+            am.cancel(pi)
+            return
+        }
+        val trigger = graph.elapsedMillis() + Duration.between(p.now(), at).toMillis().coerceAtLeast(0)
+        try {
+            if (exact && exactAllowed()) {
+                am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, trigger, pi)
+            } else {
+                am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, trigger, pi)
+            }
+        } catch (_: SecurityException) {
+            am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, trigger, pi)
+        }
+    }
+
+    private fun cancelNotification() {
+        app.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
+        app.getSystemService(AlarmManager::class.java).cancel(intent(ACTION_LOOK, "look"))
+    }
+
+    /** The trip ended or was stopped: the countdown for that boat doesn't come back. */
+    private suspend fun endSession(
+        p: Profile,
+        r: Running,
+    ) {
+        val until = r.departure ?: p.now()
+        p.live.set(r.session.copy(onTrip = false, tripStartedAt = null, dismissAt = maxOf(until, p.now()).toEpochMilli()))
+    }
+
+    private fun profileOf(r: Running?): Profile? = r?.let { graph.profileFor(it.profile) }
+
+    companion object {
+        /** The trip's own notification id (the location service posts with a null tag, like the horn). */
+        const val NOTIFICATION_ID = 0x0B0A7
+        const val ACTION_STOP = "dev.whenboat.app.action.TRIP_STOP"
+        const val ACTION_LOOK = "dev.whenboat.app.action.TRIP_LOOK"
+    }
+}

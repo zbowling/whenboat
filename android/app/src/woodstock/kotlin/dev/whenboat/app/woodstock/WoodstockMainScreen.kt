@@ -74,6 +74,7 @@ import dev.whenboat.app.ui.AnswerPanel
 import dev.whenboat.app.ui.DotSeparatedText
 import dev.whenboat.app.ui.EmptyPanel
 import dev.whenboat.app.ui.MainActions
+import dev.whenboat.app.ui.MainUiState
 import dev.whenboat.app.ui.Mark
 import dev.whenboat.app.ui.Notice
 import dev.whenboat.app.ui.ReturnFocus
@@ -81,6 +82,7 @@ import dev.whenboat.app.ui.RouteRail
 import dev.whenboat.app.ui.Rows
 import dev.whenboat.app.ui.SHORT_WINDOW
 import dev.whenboat.app.ui.Screen
+import dev.whenboat.app.ui.TextLink
 import dev.whenboat.app.ui.TrackMotion
 import dev.whenboat.app.ui.WhenBoatIcons
 import dev.whenboat.app.ui.noServiceToday
@@ -191,6 +193,7 @@ fun WoodstockMainScreen(
                             Spacer(Modifier.height(Space.bannerToPanel))
                         }
                         AnswerPanel(state, narrow, gutter, reduceMotion, actions, quietWithoutService = true, motion = motion)
+                        LockScreenLink(state, gutter, actions.onShowOnLockScreen)
                         Spacer(Modifier.height(ROUTE_TO_PANEL))
                         RouteBlock(ui, gutter)
                     } else {
@@ -204,6 +207,7 @@ fun WoodstockMainScreen(
                             Spacer(Modifier.height(ROUTE_TO_PANEL))
                         }
                         AnswerPanel(state, narrow, gutter, reduceMotion, actions, quietWithoutService = true, motion = motion)
+                        LockScreenLink(state, gutter, actions.onShowOnLockScreen)
                     }
                     state.notices.forEach { n -> Notice(n, gutter, actions) }
                     // A day with no boats shows no rows (the study's Monday; owner decision 2026-12-06):
@@ -230,6 +234,21 @@ fun WoodstockMainScreen(
             }
         }
     }
+}
+
+/**
+ * `Show on Lock Screen` under the answer (docs/domain/live-activity.md,
+ * "Woodstock: the next shuttle", decision 13a): the countdown for the next
+ * shuttle and the one after, in notifications. Not on a day with no service.
+ */
+@Composable
+private fun LockScreenLink(
+    state: MainUiState,
+    gutter: Dp,
+    onShow: () -> Unit,
+) {
+    if (state.noServiceToday || state.answer?.primary == null) return
+    TextLink(stringResource(R.string.show_on_lock_screen), onShow, Modifier.padding(horizontal = gutter).padding(top = 4.dp))
 }
 
 /** The mark, `Woodstock` and `by WhenBoat` (one heading for TalkBack), the settings gear trailing. */

@@ -27,19 +27,26 @@ import dev.whenboat.app.data.TimetableSource
 import dev.whenboat.app.data.WhenBoatApi
 import dev.whenboat.app.here.AndroidLocationAccess
 import dev.whenboat.app.here.AndroidLocationSource
+import dev.whenboat.app.here.AndroidLocationUpdates
 import dev.whenboat.app.here.BundledTravelTable
 import dev.whenboat.app.here.HereSession
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.here.LocationAccessCheck
 import dev.whenboat.app.here.LocationSource
+import dev.whenboat.app.here.LocationUpdates
 import dev.whenboat.app.here.TravelTableSource
+import dev.whenboat.app.live.LiveTrips
 import dev.whenboat.app.reminders.AndroidAlarmScheduler
 import dev.whenboat.app.reminders.AndroidNotificationGate
 import dev.whenboat.app.reminders.AndroidReminderPoster
 import dev.whenboat.app.reminders.BoardLookup
 import dev.whenboat.app.reminders.Channels
 import dev.whenboat.app.reminders.DataStoreReminderStore
+import dev.whenboat.app.reminders.FileLiveSessionStore
 import dev.whenboat.app.reminders.HeadsUp
+import dev.whenboat.app.reminders.InMemoryLiveSessionStore
+import dev.whenboat.app.reminders.LiveSessionStore
+import dev.whenboat.app.reminders.LiveStart
 import dev.whenboat.app.reminders.LiveUpdate
 import dev.whenboat.app.reminders.ReminderManager
 import dev.whenboat.app.reminders.ReminderStore
@@ -107,6 +114,8 @@ class Profile(
      * for profiles built in tests without one.
      */
     val trips: TripStore = TripStore(File("/dev/null/trips.json"), File("/dev/null/trip-decision.json")),
+    /** The live countdown's one session (reminders/LiveSession.kt): a file under noBackupFilesDir, or memory in tests. */
+    val live: LiveSessionStore = InMemoryLiveSessionStore(),
 ) {
     /**
      * True for the demo's clock, pinned or running: it isn't the device's, so no alarm, widget update or
@@ -170,6 +179,8 @@ class AppGraph(
     private val liveLocationSource: LocationSource? = null,
     /** The live profile's travel table (tests pass one); the bundled asset by default. */
     private val liveTravelTable: TravelTableSource? = null,
+    /** A trip's continuous fixes for the live profile (tests pass a fake); the platform LocationManager by default. */
+    private val liveLocationUpdates: LocationUpdates? = null,
 ) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + StorageErrors)
 
@@ -196,6 +207,8 @@ class AppGraph(
     private val liveTrips by lazy { TripStore(File(deviceDir, "trips.json"), File(deviceDir, "trip-decision.json")) }
     private val demoTrips by lazy { TripStore(File(deviceDir, "demo-trips.json"), File(deviceDir, "demo-trip-decision.json")) }
     private val demoReminderStore by lazy { DataStoreReminderStore.create(File(storeDir, "demo-reminders.json"), scope) }
+    private val liveSession by lazy { FileLiveSessionStore(File(deviceDir, "live-countdown.json")) }
+    private val demoSession by lazy { FileLiveSessionStore(File(deviceDir, "demo-live-countdown.json")) }
 
     val liveTimetable by lazy {
         TimetableRepository(
@@ -421,6 +434,7 @@ class AppGraph(
         clockRunning: Boolean = false,
     ) = Profile(
         trips = if (kind == ProfileKind.Demo) demoTrips else liveTrips,
+        live = if (kind == ProfileKind.Demo) demoSession else liveSession,
         kind = kind,
         timetable = t,
         settings = s,
@@ -430,7 +444,7 @@ class AppGraph(
                 r,
                 AndroidAlarmScheduler(app, kind.key),
                 AndroidNotificationGate(app),
-                AndroidReminderPoster(app, splashGate::alertSounded),
+                AndroidReminderPoster(app, splashGate::alertSounded, kind.key),
                 clock,
             ),
         clock = clock,
@@ -487,11 +501,18 @@ class AppGraph(
                 }
             }
         }
+        forgetLive(config)
         // Location belongs to the data it was looked up for: a demo band never answers live data.
         here.clear()
         here.forgetTable()
         state.value = next
         afterDataChange(next)
+    }
+
+    /** A trip and the demo's countdown, like location, belong to the data they were started on. */
+    private suspend fun forgetLive(config: DemoConfig?) {
+        onTheWay.clear()
+        if (config == null) demoSession.set(null)
     }
 
     /** Profile for an alarm or receiver that names one. */
@@ -587,18 +608,43 @@ class AppGraph(
     }
 
     /**
-     * The live countdown follows [p]'s armed reminders (only for the profile on
-     * screen). The demo's clock is pinned while the chronometer runs on the
-     * device clock, so its target is shifted onto the device clock, read
-     * through the live profile's clock provider.
+     * The live countdown and an On my way trip (docs/domain/live-activity.md;
+     * only for the profile on screen). A running trip owns the notification;
+     * otherwise the countdown follows its session and [p]'s armed reminders.
      */
     suspend fun refreshLiveUpdate(p: Profile = current) {
-        // The live countdown is a WhenBoat surface (not in Woodstock v1).
-        if (p !== current || !Variant.current.commuteSurfaces) return
+        if (p !== current) return
         p.timetable.load()
-        LiveUpdate.refresh(app, p, clockFormat(p.settings.current())) { at ->
-            if (p.clockFrozen) live.now().plus(Duration.between(p.now(), at)) else at
-        }
+        if (onTheWay.refresh(p)) return
+        LiveUpdate.refresh(app, p, clockFormat(p.settings.current()), wallTime(p))
+    }
+
+    /**
+     * The demo's clock is pinned while chronometers and alarms run on the
+     * device clock, so its instants are shifted onto the device clock, read
+     * through the live profile's clock provider.
+     */
+    fun wallTime(p: Profile): (Instant) -> Instant = { at -> if (p.clockFrozen) live.now().plus(Duration.between(p.now(), at)) else at }
+
+    /** On my way (docs/domain/live-activity.md, layer 2): the trip, with location when every condition holds. */
+    val onTheWay: LiveTrips by lazy { LiveTrips(app, this, liveLocationUpdates ?: AndroidLocationUpdates(app, ::elapsedMillis)) }
+
+    /** `Show on Lock Screen`: the countdown with no alert (owner decision 16; Woodstock's next shuttle, 13a). */
+    suspend fun showOnLockScreen(start: LiveStart) {
+        val p = current
+        p.timetable.load()
+        LiveUpdate.showOnLockScreen(app, p, start, clockFormat(p.settings.current()), wallTime(p))
+    }
+
+    /** `Remove from Lock Screen`, or the rider swiped the countdown away. */
+    suspend fun endLiveUpdate(p: Profile = current) {
+        LiveUpdate.end(app, p)
+    }
+
+    /** The rider removed the alert with [key]: its countdown goes with it, and the next alert's may start. */
+    suspend fun reminderRemoved(key: String) {
+        LiveUpdate.reminderRemoved(app, current, key)
+        refreshLiveUpdate()
     }
 
     /** A one-off reminder replaces the routine heads-up for the same sailing and starts its countdown. */
@@ -623,7 +669,9 @@ class AppGraph(
         liveAdvisories.clear()
         clearRouteCounts()
         HeadsUp.cancel(app)
+        onTheWay.clear()
         LiveUpdate.cancelAll(app)
+        liveSession.set(null)
         installBundledTimetable()
         afterDataChange(live)
         SyncWorker.syncSoon(app)

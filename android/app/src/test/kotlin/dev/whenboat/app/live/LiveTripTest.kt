@@ -1,0 +1,201 @@
+package dev.whenboat.app.live
+
+import android.Manifest
+import android.app.AlarmManager
+import android.app.Application
+import android.app.Notification
+import android.app.NotificationManager
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.whenboat.app.AppGraph
+import dev.whenboat.app.Demo
+import dev.whenboat.app.FakeService
+import dev.whenboat.app.ProfileKind
+import dev.whenboat.app.data.DemoConfig
+import dev.whenboat.app.here.LocationAccess
+import dev.whenboat.app.here.LocationAccessCheck
+import dev.whenboat.app.reminders.Channels
+import dev.whenboat.app.reminders.LiveStart
+import dev.whenboat.app.reminders.LiveUpdate
+import dev.whenboat.core.engine.TravelMode
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowAlarmManager
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/**
+ * On my way end to end on the debug demo (docs/domain/live-activity.md, layer
+ * 2): the trip takes the countdown's place with its own notification, says
+ * `You have`, carries `Stop`, hides its claim from a Lock Screen that hides
+ * sensitive content, and with location (the demo's injected fix, never the
+ * OS) shows the engine's claim. A plain Application, as for every test that
+ * reads posted notifications.
+ */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [36], application = Application::class)
+class LiveTripTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    private val app: Application = ApplicationProvider.getApplicationContext()
+    private val nm = app.getSystemService(NotificationManager::class.java)
+    private val graphs = mutableListOf<AppGraph>()
+    private val start = LiveStart(Demo.reminder.fromId, Demo.reminder.toId, Demo.reminder.sailingId, 15, 5, TravelMode.Walk)
+
+    @Before
+    fun setUp() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        nm.cancelAll()
+    }
+
+    @After
+    fun tearDown() {
+        runBlocking {
+            graphs.forEach { g ->
+                g.onTheWay.clear()
+                val job = g.scope.coroutineContext[Job]!!
+                g.scope.cancel()
+                job.join()
+            }
+        }
+    }
+
+    private fun demo(locationOn: Boolean): AppGraph {
+        val g = AppGraph(app, tmp.newFolder(), FakeService(), locationAccess = LocationAccessCheck { LocationAccess.Precise })
+        graphs += g
+        runBlocking {
+            g.setDemo(DemoConfig(fixedNow = Demo.now))
+            assertEquals(ProfileKind.Demo, g.current.kind)
+            g.current.settings.update { it.copy(useLocation = locationOn, estimateFromLocation = locationOn, gettingThere = "walk") }
+        }
+        return g
+    }
+
+    private fun shown(): List<android.service.notification.StatusBarNotification> = nm.activeNotifications.toList()
+
+    private fun Notification.title() = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+
+    private fun Notification.sub() = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString().orEmpty()
+
+    @Test
+    fun onMyWayTakesTheCountdownsPlaceAndStopEndsIt() =
+        runBlocking {
+            val g = demo(locationOn = false)
+            g.showOnLockScreen(start)
+            assertEquals(Channels.COUNTDOWN, shown().single().notification.channelId)
+
+            // From the countdown's own action (no reminder): a trip without location (the switch is off).
+            assertTrue(g.onTheWay.start(g.current))
+            val trip = shown().single()
+            assertEquals(LiveTrips.NOTIFICATION_ID, trip.id)
+            assertEquals(Channels.ON_MY_WAY, trip.notification.channelId)
+            assertEquals("Be there by 5:15 · 5:20 ferry", trip.notification.title())
+            assertTrue(trip.notification.sub().endsWith("You have"), trip.notification.sub())
+            assertEquals(
+                "Stop",
+                trip.notification.actions
+                    .single()
+                    .title
+                    .toString(),
+            )
+            // A Lock Screen that hides sensitive content shows the fallback: no `You have`, no arrival, no claim.
+            assertEquals(Notification.VISIBILITY_PRIVATE, trip.notification.visibility)
+            val public = assertNotNull(trip.notification.publicVersion)
+            assertTrue(public.sub().endsWith("Departs in"), public.sub())
+            assertTrue(trip.notification.flags and Notification.FLAG_ONGOING_EVENT != 0)
+
+            // A look keeps the trip (the countdown doesn't come back over it).
+            g.refreshLiveUpdate()
+            assertEquals(LiveTrips.NOTIFICATION_ID, shown().single().id)
+
+            // Stop: it ends, and the countdown for that boat doesn't come back.
+            g.onTheWay.stop()
+            assertTrue(shown().isEmpty())
+            g.refreshLiveUpdate()
+            assertTrue(shown().isEmpty())
+            assertTrue(!LiveUpdate.shows(g.current, Demo.reminder.sailingId))
+        }
+
+    /** A trip without location is noted (only when On my way was tapped), so a look after a process death still shows it. */
+    @Test
+    fun aTripWithoutLocationComesBackAfterTheProcessEnds() =
+        runBlocking {
+            val g = demo(locationOn = false)
+            assertTrue(g.onTheWay.start(g.current, start))
+            val noted = assertNotNull(g.current.live.current())
+            assertTrue(noted.onTrip)
+            assertEquals(Demo.now.toEpochMilli(), noted.tripStartedAt)
+            // The process ends: memory goes; the notification and the session file stay.
+            val root = tmp.newFolder()
+            g.onTheWay.clear()
+            val again = AppGraph(app, root, FakeService(), locationAccess = LocationAccessCheck { LocationAccess.Precise })
+            graphs += again
+            assertEquals(ProfileKind.Demo, again.current.kind)
+            again.current.live.set(noted)
+            assertTrue(again.onTheWay.refresh(again.current))
+            val trip = shown().single()
+            assertEquals(LiveTrips.NOTIFICATION_ID, trip.id)
+            assertEquals("Be there by 5:15 · 5:20 ferry", trip.notification.title())
+        }
+
+    /** A trip with location is never restored: after its process ends, the countdown comes back. */
+    @Test
+    fun aTripWithLocationIsNeverRestored() =
+        runBlocking {
+            val g = demo(locationOn = true)
+            assertTrue(g.onTheWay.start(g.current, start))
+            val noted = assertNotNull(g.current.live.current())
+            assertTrue(noted.onTrip)
+            assertEquals(null, noted.tripStartedAt, "nothing of a trip with location is written down")
+            g.onTheWay.clear()
+            val again = AppGraph(app, tmp.newFolder(), FakeService())
+            graphs += again
+            again.current.live.set(noted)
+            assertTrue(!again.onTheWay.refresh(again.current))
+            assertTrue(
+                !again.current.live
+                    .current()!!
+                    .onTrip,
+            )
+        }
+
+    @Test
+    fun withLocationTheClaimShowsAndTheDemoIsMarked() =
+        runBlocking {
+            val g = demo(locationOn = true)
+            assertTrue(g.onTheWay.start(g.current, start))
+            // The demo's injected fix (never the OS) is looked up in the demo's travel table.
+            val until = System.currentTimeMillis() + 10_000
+            var title: String? = null
+            val claims = listOf("On track for", "Might make", "Can't")
+            while (System.currentTimeMillis() < until) {
+                title = shown().singleOrNull()?.notification?.title()
+                if (title != null && claims.any { title.startsWith(it) }) {
+                    break
+                }
+                Thread.sleep(50)
+            }
+            val n = shown().single().notification
+            assertTrue(title!!.startsWith("On track for the 5:20 ferry") || title.startsWith("Might make the 5:20 ferry"), title)
+            assertTrue("Demo location" in n.sub() && "Demo travel times" in n.sub(), n.sub())
+            // The claim never reaches the public version.
+            val public = assertNotNull(n.publicVersion)
+            assertTrue(public.title()!!.startsWith("Be there by"), public.title())
+            // Its look is an exact, waking alarm on the monotonic clock... except on the demo's pinned clock, which has none.
+            val am = shadowOf(app.getSystemService(AlarmManager::class.java))
+            assertTrue(am.scheduledAlarms.none { it.type == AlarmManager.ELAPSED_REALTIME_WAKEUP })
+            g.onTheWay.stop()
+            assertTrue(shown().isEmpty())
+        }
+}

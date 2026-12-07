@@ -80,7 +80,12 @@
     <string name="channel_leave_quiet">Leave alerts (quiet)</string>
     <string name="channel_leave_quiet_desc">The same alerts without sound, and notices when a chosen boat is cancelled.</string>
     <string name="channel_countdown">Leave countdown</string>
-    <string name="channel_countdown_desc">While a leave alert is set, the time left until you leave. Starts up to 3 hours before and ends when the boat leaves.</string>
+    <string name="channel_countdown_desc">The time left until you leave for a boat you chose: with a leave alert (from up to 3 hours before) or Show on Lock Screen. Ends when the boat leaves.</string>
+    <string name="channel_on_my_way">On my way</string>
+    <string name="channel_on_my_way_desc">After you tap On my way: the time you have to get to the terminal, and one alert if you can no longer make your boat.</string>
+    <string name="on_my_way">On my way</string>
+    <string name="show_on_lock_screen">Show on Lock Screen</string>
+    <string name="remove_from_lock_screen">Remove from Lock Screen</string>
     <string name="channel_heads_up">Heads-up</string>
     <string name="channel_heads_up_desc">Optional quiet heads-up inside your commute windows.</string>
 

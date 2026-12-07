@@ -19,8 +19,11 @@ object Channels {
     const val LEAVE_QUIET = "leave_alerts_quiet"
     const val HEADS_UP = "heads_up"
 
-    /** The ongoing countdown while a leave alert is set (Android 16 Live Update where allowed). */
+    /** The ongoing countdown (Android 16 Live Update where allowed): a leave alert's, or `Show on Lock Screen`'s. */
     const val COUNTDOWN = "leave_countdown"
+
+    /** An On my way trip (WhenBoat): silent reposts, and one alert per trip when the boat can't be reached. */
+    const val ON_MY_WAY = "on_my_way"
 
     fun forSound(sound: ReminderSound) = if (sound == ReminderSound.Horn) LEAVE_HORN else LEAVE_QUIET
 
@@ -64,21 +67,16 @@ object Channels {
                 },
             )
         }
-        // The countdown and the commute heads-up are WhenBoat surfaces: Woodstock never
-        // creates their channels, so its notification settings list only its alerts.
+        ensureCountdown(context, nm)
+        // The commute heads-up and On my way are WhenBoat surfaces: Woodstock never
+        // creates their channels, so its notification settings list only its own.
         if (!Variant.current.commuteSurfaces) return
-        if (nm.getNotificationChannel(COUNTDOWN) == null) {
-            // Silent and not a heads-up; DEFAULT (not LOW or MIN) so the countdown keeps
-            // its status-bar icon and stays eligible for promotion to a Live Update.
+        if (nm.getNotificationChannel(ON_MY_WAY) == null) {
+            // HIGH so the one "can't" alert of a trip is heard; every other post is silent and alerts once.
             nm.createNotificationChannel(
-                NotificationChannel(
-                    COUNTDOWN,
-                    context.getString(R.string.channel_countdown),
-                    NotificationManager.IMPORTANCE_DEFAULT,
-                ).apply {
-                    description = context.getString(R.string.channel_countdown_desc)
-                    setSound(null, null)
-                    enableVibration(false)
+                NotificationChannel(ON_MY_WAY, context.getString(R.string.channel_on_my_way), NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = context.getString(R.string.channel_on_my_way_desc)
+                    enableVibration(true)
                     setShowBadge(false)
                 },
             )
@@ -92,6 +90,26 @@ object Channels {
                 },
             )
         }
+    }
+
+    /**
+     * Silent and not a heads-up; DEFAULT (not LOW or MIN) so the countdown keeps
+     * its status-bar icon and stays eligible for promotion to a Live Update.
+     * Both products: Woodstock's `Show on Lock Screen` (decision 13a) uses it too.
+     */
+    private fun ensureCountdown(
+        context: Context,
+        nm: NotificationManager,
+    ) {
+        if (nm.getNotificationChannel(COUNTDOWN) != null) return
+        nm.createNotificationChannel(
+            NotificationChannel(COUNTDOWN, context.getString(R.string.channel_countdown), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = context.getString(R.string.channel_countdown_desc)
+                setSound(null, null)
+                enableVibration(false)
+                setShowBadge(false)
+            },
+        )
     }
 
     fun channelSettingsIntent(

@@ -32,6 +32,7 @@ import dev.whenboat.app.ui.AdvisoryActions
 import dev.whenboat.app.ui.AdvisoryListContent
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.CommuteEditor
+import dev.whenboat.app.ui.LiveOffer
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainScreen
 import dev.whenboat.app.ui.ReminderSheetContent
@@ -299,6 +300,7 @@ class ScreenshotTest {
     private fun sheet(
         name: String,
         dark: Boolean,
+        live: LiveOffer? = null,
     ) = screen(name, dark) {
         val snap = Demo.snapshot()
         val board = snap.dayBoard("sf-ferry-building", "alameda-seaplane", "2026-12-07", Demo.now)!!
@@ -322,7 +324,7 @@ class ScreenshotTest {
                     ),
             )
         Box(Modifier.fillMaxSize().background(WB.colors.bg).padding(top = 24.dp)) {
-            ReminderSheetContent(SheetView(st, board, Demo.now, ClockFormat.H12, Demo.reminder, emptyList()), {}, {}, {}, {})
+            ReminderSheetContent(SheetView(st, board, Demo.now, ClockFormat.H12, Demo.reminder, emptyList(), live = live), {}, {}, {}, {})
         }
     }
 
@@ -363,6 +365,11 @@ class ScreenshotTest {
     @Test fun reminderSheet() = sheet("reminder_sheet", dark = false)
 
     @Test fun reminderSheetDark() = sheet("reminder_sheet_dark", dark = true)
+
+    /** The countdown on its own (owner decision 16) and On my way, under the alert's controls (docs/domain/live-activity.md). */
+    @Config(qualifiers = "w393dp-h1100dp-xxhdpi")
+    @Test
+    fun reminderSheetLive() = sheet("reminder_sheet_live", dark = false, live = LiveOffer(showing = false, onMyWay = true))
 
     private fun widget(
         name: String,

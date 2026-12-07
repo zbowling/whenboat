@@ -25,6 +25,8 @@ data class MainActions(
     val onDirection: (BrowseRoute) -> Unit = {},
     /** The commute model's `Not walking?`: the rider drives. */
     val onNotWalking: () -> Unit = {},
+    /** Woodstock's `Show on Lock Screen` under the answer: the countdown for the next shuttle (decision 13a). */
+    val onShowOnLockScreen: () -> Unit = {},
 )
 
 /** What an advisory banner or `Notices for this route` can do. */
@@ -70,6 +72,15 @@ data class SheetView(
      * comes and goes with it. Location-derived, so never saved.
      */
     val cannotLine: String? = null,
+    /** `Show on Lock Screen` / `Remove from Lock Screen` and `On my way`, when offered (null: neither). */
+    val live: LiveOffer? = null,
+)
+
+/** The sheet's live actions: the countdown with no alert, and On my way (WhenBoat). */
+data class LiveSheetActions(
+    val onShow: () -> Unit = {},
+    val onRemove: () -> Unit = {},
+    val onMyWay: () -> Unit = {},
 )
 
 /** `From where you are` besides the settings: the grant now, and the usual parking for the terminal the rider browses from. */

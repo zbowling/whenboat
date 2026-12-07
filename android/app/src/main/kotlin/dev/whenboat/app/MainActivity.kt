@@ -56,6 +56,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.here.LocationAccess
+import dev.whenboat.app.reminders.LiveUpdate
+import dev.whenboat.app.reminders.ReminderReceiver
 import dev.whenboat.app.shortcuts.Shortcuts
 import dev.whenboat.app.trips.tripPairs
 import dev.whenboat.app.ui.AdvisoryActions
@@ -64,6 +66,7 @@ import dev.whenboat.app.ui.AdvisoryUi
 import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.CommuteEditor
+import dev.whenboat.app.ui.LiveSheetActions
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.ReminderDelivery
 import dev.whenboat.app.ui.ReminderSheet
@@ -131,6 +134,12 @@ class MainActivity : ComponentActivity() {
         fresh: Boolean,
     ) {
         if (!fresh) return
+        // On my way from a notification action: only this non-exported alias, which no other app can
+        // name, starts a trip. A link (ACTION_VIEW) only ever navigates.
+        if (intent.component?.className == LiveUpdate.ON_MY_WAY) {
+            vm.onMyWay(intent.getStringExtra(ReminderReceiver.EXTRA_PROFILE), intent.getStringExtra(LiveUpdate.EXTRA_REMINDER))
+            return
+        }
         lifecycleScope.launch {
             applyDemoExtras(intent)
             // A deep link, a shortcut, the tile, or the assistant's OPEN_APP_FEATURE `feature` extra.
@@ -217,6 +226,24 @@ private fun Root(vm: AppViewModel) {
     BackHandler(enabled = stack.size > 1) { vm.nav.pop() }
 
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.sheets.arm() }
+    // `Show on Lock Screen` and `On my way` post a notification too: the same ask first, then the action whatever the answer.
+    var afterAsk by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val liveNotificationPermission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+            afterAsk?.invoke()
+            afterAsk = null
+        }
+    val withNotifications = { action: () -> Unit ->
+        val needs =
+            Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (needs) {
+            afterAsk = action
+            liveNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            action()
+        }
+    }
     val requestAndArm = {
         val needs =
             Build.VERSION.SDK_INT >= 33 &&
@@ -337,6 +364,7 @@ private fun Root(vm: AppViewModel) {
                             onDismissNotice = vm.sheets::dismissNotice,
                             onDirection = { vm.setBrowse(it) },
                             onNotWalking = { vm.trips.gettingThere(GettingThere.Drive) },
+                            onShowOnLockScreen = { withNotifications(vm::showNextOnLockScreen) },
                         ),
                     returnedFrom = returnedFrom,
                     onFocusReturned = vm.nav::focusReturned,
@@ -486,6 +514,8 @@ private fun Root(vm: AppViewModel) {
             val existing = reminders.armed.firstOrNull { it.sailingId == st.sailingId }
             // Again on every recompute of the main screen (a tick, a fix): the row's words, live.
             val cannot = remember(main, clockTick, st, settings) { vm.sheets.cannotLine(st) }
+            val onLockScreen by vm.sheets.onLockScreen.collectAsStateWithLifecycle()
+            val live = remember(main, clockTick, st, settings, onLockScreen) { vm.sheets.liveOffer(st) }
             ReminderSheet(
                 view =
                     SheetView(
@@ -501,12 +531,19 @@ private fun Root(vm: AppViewModel) {
                         fromLabel = variantStopLabel(board.from),
                         toLabel = variantStopLabel(board.to),
                         cannotLine = cannot,
+                        live = live,
                     ),
                 onDismiss = { vm.sheets.close() },
                 onEdit = vm.sheets::edit,
                 onArm = requestAndArm,
                 onRemove = vm.sheets::remove,
                 onPickAlternative = { id -> vm.sheets.open(st.fromId, st.toId, id.split(":")[1], id) },
+                live =
+                    LiveSheetActions(
+                        onShow = { withNotifications(vm.sheets::showOnLockScreen) },
+                        onRemove = vm.sheets::removeFromLockScreen,
+                        onMyWay = { withNotifications(vm.sheets::onMyWay) },
+                    ),
             )
         }
     }

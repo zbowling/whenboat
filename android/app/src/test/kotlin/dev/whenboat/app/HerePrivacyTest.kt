@@ -101,7 +101,21 @@ class HerePrivacyTest {
         assertTrue("ACCESS_COARSE_LOCATION" in permissions)
         assertTrue("ACCESS_FINE_LOCATION" in permissions)
         assertTrue("ACCESS_BACKGROUND_LOCATION" !in text)
-        assertTrue("foregroundServiceType" !in text, "no location foreground service")
+        // Owner decision 2026-12-06 (docs/domain/live-activity.md "Layer 2"): exactly one `location`
+        // foreground service, the On my way trip's, not exported, and Woodstock's manifest removes it.
+        val shared = File(main, "AndroidManifest.xml").readText().replace(Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL), "")
+        val services = Regex("""<service\s[^>]*foregroundServiceType="([^"]+)"[^>]*>""").findAll(shared).toList()
+        assertEquals(listOf("location"), services.map { it.groupValues[1] }, "one location foreground service")
+        assertTrue(""".live.TripService"""" in services.single().value && """android:exported="false"""" in services.single().value)
+        val woodstock = File(src, "woodstock/AndroidManifest.xml").readText()
+        assertTrue(
+            Regex("""android:name="\.live\.TripService"\s+tools:node="remove"""").containsMatchIn(woodstock),
+            "no trip service in Woodstock",
+        )
+        assertTrue(
+            Regex("""android\.permission\.FOREGROUND_SERVICE_LOCATION"\s+tools:node="remove"""").containsMatchIn(woodstock),
+            "no location service permission in Woodstock",
+        )
         assertTrue("com.google.android.gms" !in text, "no Play services")
         // Location is optional hardware.
         assertTrue(Regex("""android\.hardware\.location\.gps"\s+android:required="false"""").containsMatchIn(text))
