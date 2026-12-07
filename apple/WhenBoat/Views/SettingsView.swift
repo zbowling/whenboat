@@ -123,14 +123,16 @@ struct SettingsView: View {
                     Link("Licenses & data sources", destination: model.config.site("licenses"))
                     Link("Support", destination: model.config.site("support"))
                     if let m = model.store.manifest {
-                        LabeledContent("Timetable", value: m.schedule.synthetic ? "Demo (synthetic)" : m.schedule.source.name)
-                        if let ranges = m.schedule.operators, !m.schedule.synthetic {
-                            // Each operator's own last date: one can run out before another.
-                            ForEach(ranges, id: \.id) { op in
-                                LabeledContent(op.name, value: "through \(WBTime.absoluteDate(WBTime.addDays(op.coverage.end, -1)))")
+                        // With several operators, each one's own last date in the engine's
+                        // words (one can run out before another); the joined source name isn't shown.
+                        let ranges = Labels.operatorRanges(operators: m.schedule.operators, synthetic: m.schedule.synthetic)
+                        if ranges.isEmpty {
+                            LabeledContent("Timetable", value: m.schedule.synthetic ? "Demo (synthetic)" : m.schedule.source.name)
+                            if let c = m.schedule.coverage {
+                                LabeledContent("Verified through", value: WBTime.absoluteDate(WBTime.addDays(c.end, -1)))
                             }
-                        } else if let c = m.schedule.coverage {
-                            LabeledContent("Verified through", value: WBTime.absoluteDate(WBTime.addDays(c.end, -1)))
+                        } else {
+                            ForEach(ranges, id: \.self) { Text($0) }
                         }
                         LabeledContent("Version", value: m.schedule.version)
                         ForEach(m.operators, id: \.id) { op in Text(op.attribution).font(.wbZone).foregroundStyle(WB.ink2) }

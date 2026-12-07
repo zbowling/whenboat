@@ -20,6 +20,16 @@ public enum Labels {
         return "\(sorted.dropLast().joined(separator: ", ")) and \(last) \(what)s"
     }
 
+    /// Settings → About's line per operator, in the schedule's order: `Golden
+    /// Gate Ferry through Sun Jan 10` (the operator's own last date). Empty
+    /// unless the schedule is real data listing more than one operator: About
+    /// then keeps its single `Verified through` row. Pinned by
+    /// `operators/cases.json` `operatorRanges`.
+    public static func operatorRanges(operators: [ScheduleOperator]?, synthetic: Bool) -> [String] {
+        guard !synthetic, let operators, operators.count > 1 else { return [] }
+        return operators.map { "\($0.name) through \(WBTime.absoluteDate(WBTime.addDays($0.coverage.end, -1)))" }
+    }
+
     /// The footnote's operator segment for a board: its operators' names (the
     /// source's when it lists none), and `usual schedule` when `date` (the
     /// answer's primary sailing's service date, or today) is carried forward.
