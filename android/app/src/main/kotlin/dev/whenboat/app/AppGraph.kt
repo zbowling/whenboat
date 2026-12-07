@@ -53,9 +53,11 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -85,6 +87,20 @@ class Profile(
 ) {
     /** True for the demo's pinned clock: nothing should wait for time to pass. */
     val clockFrozen: Boolean get() = kind == ProfileKind.Demo
+
+    /**
+     * The saved settings with every terminal id as the timetable that answers
+     * now names it (settings/RetiredTerminals.kt). Read-time only and never
+     * saved back, as on Apple and the web: the stored ids stay as the rider
+     * saved them, so a timetable from before the rename (a rollback, or
+     * ingest that lags the APK) still finds the commute under the id it
+     * knows. Every surface reads settings through this or [settingsData];
+     * [settings] itself is for writes and for what no timetable touches.
+     */
+    suspend fun settingsNow(): AppSettings = settings.current().following(timetable.snapshot.value)
+
+    /** [settingsNow] as a flow: again whenever the settings or the timetable change. */
+    val settingsData: Flow<AppSettings> = combine(settings.data, timetable.snapshot) { s, snapshot -> s.following(snapshot) }
 
     fun now(): Instant = clock.instant()
 }
@@ -349,6 +365,7 @@ class AppGraph(
 
     fun boardLookup(p: Profile): BoardLookup =
         { r ->
+            // For the reminder's pair as the timetable names it now (a renamed terminal).
             p.timetable.snapshot.value
                 .boardFor(r, p.now())
         }
@@ -410,25 +427,11 @@ class AppGraph(
         current.timetable.load()
     }
 
-    /**
-     * [p]'s settings, with a terminal the feed renamed followed to its new id
-     * and saved (settings/RetiredTerminals.kt), so the rider's commute, pair
-     * and minutes stay theirs on every surface. Nothing is written unless a
-     * saved id is one the catalog retired. The write runs off the caller's
-     * thread: DataStore runs an update in its caller's context, and a caller
-     * on a busy main thread would hold every later settings write behind it.
-     */
-    private suspend fun followRenamedTerminals(p: Profile): AppSettings {
-        val snapshot = p.timetable.snapshot.value
-        val saved = p.settings.current()
-        if (saved.following(snapshot) === saved) return saved
-        return withContext(Dispatchers.Default) { p.settings.update { it.following(snapshot) } }
-    }
-
     /** Every data or settings change funnels here: reminders, widget, heads-up, countdown. */
     suspend fun afterDataChange(p: Profile = current) {
         p.timetable.load()
-        val s = followRenamedTerminals(p)
+        // Renamed terminals are followed as the settings are read, never written back.
+        val s = p.settingsNow()
         p.reminders.reconcile(boardLookup(p), clockFormat(s))
         if (p === current) {
             WidgetUpdater.updateAll(app)

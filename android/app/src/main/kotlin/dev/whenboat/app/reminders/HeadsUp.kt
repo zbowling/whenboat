@@ -165,7 +165,7 @@ object HeadsUp {
         profile: Profile,
     ) {
         val g = context.graph
-        val s = profile.settings.current()
+        val s = profile.settingsNow()
         val commuteSettings = s.defaultCommute
         val snapshot = profile.timetable.snapshot.value
         if (s.headsUp && commuteSettings != null) {

@@ -4,7 +4,8 @@
 // renamed terminal silently dropped the saved commute to the browsing
 // defaults (docs/domain/commute-model.md: "Per-terminal settings must follow
 // replacedBy on all three"). The same rule as the web's `resolveRetired`
-// (web/src/lib/client/route.ts).
+// (web/src/lib/client/route.ts), applied as the settings are read and never
+// saved, like Apple's `UserSettings.following`.
 package dev.whenboat.app.settings
 
 import dev.whenboat.app.data.TimetableSnapshot
@@ -46,12 +47,35 @@ fun TimetableSnapshot.currentId(id: String): String {
 }
 
 /**
+ * A saved pair as this timetable's catalog names it ([currentId] on each
+ * end), or the pair as saved when both ends would become the same terminal.
+ */
+fun TimetableSnapshot.currentPair(
+    from: String,
+    to: String,
+): Pair<String, String> {
+    val a = currentId(from)
+    val b = currentId(to)
+    return if (a == b) from to to else a to b
+}
+
+/**
  * These settings with every saved terminal id as [snapshot]'s catalog now
  * names it: each commute's two terminals, the browsed pair, and the rider's
  * minutes to a terminal (which move to the new id unless the rider already
  * set that one). A commute or pair whose two ends would become the same
  * terminal (two docks merged into one) is left as it was. Returns this same
- * object when nothing changes, so saving it is free.
+ * object when nothing changes.
+ *
+ * Applied wherever settings are read (`Profile.settingsNow`, `settingsData`),
+ * never written back. It used to be saved, which only goes forward: Android
+ * accepts an older service version (BundledTimetable.kt `bundleAction`: a
+ * rollback, or ingest that lags the APK), and once a catalog from before the
+ * rename answered, the rewritten commute held an id that catalog neither
+ * knew nor retired, and the main screen fell to BROWSING for good (third
+ * review 2026-12-06). Read-time, the saved id is still the one the older
+ * catalog knows. The rider's own Save in the commute editor stores the ids
+ * shown, as on Apple and the web.
  */
 fun AppSettings.following(snapshot: TimetableSnapshot): AppSettings {
     if (snapshot.catalog?.retired.isNullOrEmpty()) return this

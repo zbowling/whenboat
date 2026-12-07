@@ -407,6 +407,20 @@ On hardware (record each in [../testing.md](../testing.md)):
   on the emulator only).
 - [ ] The Lock Screen inline accessory (no test places it), Android 10–11
   widget sizing, and a release build of each app on a device.
+- [ ] The widgets' big number on Android 10–14: on an API 29–34 emulator or
+  phone, place the small and the medium widget and look at `4:05` and
+  `10:45` at font scale 1.0 and at the largest font size. Every digit must
+  be whole at both edges (these versions put half the tracking outside the
+  first and last glyph; the fix widens TextView's clip with a transparent
+  8 px shadow, which is modelled in `WidgetNumberClipTest` but has never
+  been seen on such a runtime; `docs/platforms/android.md`). Record the
+  device, API level and result here.
+- [ ] Owner decision, all three platforms: the full timetable's times have
+  no day period (`7:10, 8:40, 4:35, 5:20 …`), so a full-day list doesn't
+  show where morning ends (screen readers do hear AM/PM). Accept it, or add
+  an engine-provided cue (an AM/PM divider, or a day period on the first
+  row after noon), defined in `service/fixtures/build.mjs` first. Nothing
+  platform-only (third review 2026-12-06).
 
 ## Engineering blockers found while compiling this list
 
