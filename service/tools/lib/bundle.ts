@@ -41,7 +41,7 @@ export const LICENSE_NOTE =
 export const LICENSE_NOTES: Record<string, string> = {
   sfbayferry: LICENSE_NOTE,
   goldengateferry:
-    "Golden Gate Ferry GTFS feed (Golden Gate Bridge, Highway and Transportation District), ferry routes only. The District publishes no license for it. Attribution given.",
+    "Golden Gate Ferry GTFS feed (Golden Gate Bridge, Highway and Transportation District), ferry routes only. Attribution given.",
 };
 
 /** The sidecar's `license`: one note per source the snapshot holds, in the region's order. */
