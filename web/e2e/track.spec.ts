@@ -1,0 +1,382 @@
+// The answer panel's track (docs/design/studies/motion/spec-draft.md), at the
+// fixed clock: the boat's place in minute steps, the buoy and the pier, the
+// outline past your leave time, `5:20 likely boarding`, the sail-off, the
+// ambient's run conditions and the Wave motion switch. Places are asserted
+// under Reduce Motion (phase 0, no bob, nothing in flight); motion with the
+// fake clock run forward. Canonical evening: walk 15 + 5, the 5:20 and the
+// 6:05, a 390 px screen (a 358 px panel: xDock 286, the buoy at 245.33).
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+import { headline, openBoard } from "./support/board";
+import { COMMUTE_PREFS } from "./support/mock-data";
+
+const sea = (page: Page) => page.locator("#sea");
+const boats = (page: Page) => page.locator("#sea .t-boat");
+const num = async (page: Page, selector: string, name: string) =>
+  Number(await page.locator(selector).first().getAttribute(name));
+/** x of a translate(x y) transform. */
+const tx = async (page: Page, selector: string) =>
+  Number(/translate\((-?[\d.]+)/.exec((await page.locator(selector).first().getAttribute("transform")) ?? "")?.[1]);
+const boatX = (page: Page, look: string) => num(page, `#sea .t-boat[data-look="${look}"]`, "data-x");
+const still = (page: Page) => page.emulateMedia({ reducedMotion: "reduce" });
+const answerHeight = (page: Page) => page.locator("#answer").evaluate((el) => el.getBoundingClientRect().height);
+
+test("Leave in 12 min: one solid boat 12 steps before the buoy, the pier ahead, nothing spoken about it", async ({
+  page,
+}) => {
+  await still(page);
+  const { problems } = await openBoard(page, { prefs: COMMUTE_PREFS });
+  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(sea(page)).toHaveAttribute("data-track", "countdown");
+  await expect(boats(page)).toHaveCount(1);
+  await expect(boats(page)).toHaveAttribute("data-look", "solid");
+  // 22 minutes from the pier, W 60, the leave mark at 10: 42 + (38 / 50) × (222.33 − 42).
+  expect(await boatX(page, "solid")).toBeCloseTo(179.05, 1);
+  expect(await tx(page, "#sea .t-buoy")).toBeCloseTo(245.33, 1);
+  await expect(page.locator("#sea .t-pier")).toHaveAttribute("opacity", "1");
+  // The pier starts at the docked boat's bow: xDock + 19.
+  expect(await tx(page, "#sea .t-pier > g")).toBe(305);
+  await expect(page.locator("#sea .track-label")).toBeHidden();
+  // Decorative: hidden from assistive tech, never a progress bar, nothing focusable.
+  await expect(sea(page)).toHaveAttribute("aria-hidden", "true");
+  await expect(page.locator("#sea :is([role], progress, [aria-valuenow], [tabindex], a, button)")).toHaveCount(0);
+  await expect(page.locator("#notes li.vh")).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test("Leave now: the boat stops with its bow at the buoy, never on it", async ({ page }) => {
+  await still(page);
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T16:59:35-08:00" });
+  await expect(headline(page)).toHaveText("Leave now");
+  const buoy = await tx(page, "#sea .t-buoy");
+  expect(await boatX(page, "solid")).toBeCloseTo(buoy - 23, 1);
+});
+
+test("the switch: the 5:20 turns into an outline past the buoy, the 6:05 is where the timetable puts it", async ({
+  page,
+}) => {
+  await still(page);
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T17:00:00.001-08:00" });
+  await expect(headline(page)).toHaveText("Leave in 44 min");
+  await expect(boats(page)).toHaveCount(2);
+  const buoy = await tx(page, "#sea .t-buoy");
+  // TRACK_PASS_GAP: every minute to the pier, the outline's center is 27 px or more past the buoy.
+  for (let minute = 0; minute < 10; minute++) {
+    const outline = await boatX(page, "outline");
+    expect(outline - buoy).toBeGreaterThanOrEqual(27 - 0.01);
+    expect(await boatX(page, "solid")).toBeLessThanOrEqual(buoy - 23 + 0.01);
+    if (minute < 9) await page.clock.runFor(60_000);
+  }
+  // No dash on the outline: this isn't a confident "can't walk there in time".
+  await expect(page.locator("#sea .t-outline").first()).toHaveAttribute("stroke-dasharray", "none");
+  // The outline is drawn behind the solid boat, and both after the buoy and before the pier.
+  expect(await boats(page).evaluateAll((els) => els.map((el) => el.getAttribute("data-look")))).toEqual([
+    "outline",
+    "solid",
+  ]);
+});
+
+test("likely boarding: the label at the berth, the sentence for screen readers, and nothing announced", async ({
+  page,
+}) => {
+  await still(page);
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T17:09:59-08:00" });
+  const before = await answerHeight(page);
+  await expect(page.locator("#sea .track-label")).toBeHidden();
+  await page.locator("#live").evaluate((el) => (el.textContent = ""));
+  await page.clock.runFor(1000);
+  const label = page.locator("#sea .track-label").first();
+  await expect(label).toBeVisible();
+  await expect(label).toHaveText("5:20 likely boarding");
+  // The lane was already there: nothing below moved.
+  expect(await answerHeight(page)).toBe(before);
+  // It ends at the docked boat's bow (305 of the 358 px panel) and clears the wave (y 28 of the foot).
+  const box = await label.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const s = el.parentElement!.getBoundingClientRect();
+    return { right: r.right - s.left, top: r.top - s.top, bottom: s.bottom - r.bottom };
+  });
+  expect(box.right).toBeCloseTo(305, 0);
+  expect(box.top).toBeCloseTo(28, 0);
+  expect(box.bottom).toBeCloseTo(5, 0);
+  // The docked outline is at the berth.
+  expect(await boatX(page, "outline")).toBeCloseTo(286, 1);
+  // Screen readers: the engine's sentence, after the notes; the shown label is aria-hidden.
+  await expect(page.locator("#notes li")).toHaveText([
+    "Past your usual leave time for the 5:20 ferry",
+    "The 5:20 PM ferry is likely boarding",
+  ]);
+  await expect(page.locator("#notes li.vh")).toHaveText("The 5:20 PM ferry is likely boarding");
+  await expect(page.locator("#live")).toHaveText("");
+  await page.clock.resume();
+  const results = await new AxeBuilder({ page }).include("#answer").analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test("the sail-off: at departure the boat pulls away and fades before the pier; the label goes", async ({ page }) => {
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T17:19:59-08:00" });
+  await page.clock.runFor(500);
+  await expect(page.locator("#sea .track-label")).toBeVisible();
+  await expect(boats(page)).toHaveCount(2);
+  await page.clock.runFor(700); // 17:20:00.2
+  // Under way: past the berth, fading, never as far as the pier's deck (bow + 3 = 308, its own bow 19 ahead).
+  const leaving = page.locator('#sea .t-boat[data-look="outline"]');
+  await expect(leaving).toHaveCount(1);
+  const x = Number(await leaving.getAttribute("data-x"));
+  expect(x).toBeGreaterThan(286);
+  expect(x).toBeLessThan(298);
+  expect(Number(await leaving.getAttribute("opacity"))).toBeLessThan(1);
+  await page.clock.runFor(1500);
+  await expect(boats(page)).toHaveCount(1);
+  await expect(boats(page)).toHaveAttribute("data-look", "solid");
+  await expect(page.locator("#sea .track-label")).toBeHidden();
+  await expect(page.locator("#notes li.vh")).toHaveCount(0);
+  // The note left with the boat; the foot itself is the same 48 px.
+  expect(await sea(page).evaluate((el) => el.getBoundingClientRect().height)).toBe(48);
+});
+
+test("a minute step glides for 1.2 s with the number; Reduce Motion jumps", async ({ page }) => {
+  await openBoard(page, { prefs: COMMUTE_PREFS });
+  await page.clock.runFor(3000); // 16:48:03: the entrance is over, and the boat is one step in
+  await expect(headline(page)).toHaveText("Leave in 11 min");
+  const from = await boatX(page, "solid");
+  expect(from).toBeCloseTo(182.66, 1);
+  await page.clock.runFor(57_401); // 16:49:00.401: the next step, a third of the way through
+  await expect(headline(page)).toHaveText("Leave in 10 min");
+  const mid = await boatX(page, "solid");
+  expect(mid).toBeGreaterThan(from);
+  expect(mid).toBeLessThan(from + 3.6);
+  await page.clock.runFor(1000);
+  expect(await boatX(page, "solid")).toBeCloseTo(from + 3.61, 1);
+
+  await still(page);
+  await page.clock.runFor(58_600); // 16:50:00.001: the step after
+  await expect(headline(page)).toHaveText("Leave in 9 min");
+  expect(await boatX(page, "solid")).toBeCloseTo(from + 7.21, 1);
+});
+
+test("the ambient drifts and bobs only while it should; the Wave motion switch stops it", async ({ page }) => {
+  await openBoard(page, { prefs: COMMUTE_PREFS });
+  const phase = () => tx(page, "#sea .t-wave");
+  await expect(sea(page)).toHaveAttribute("data-ambient", "run");
+  await page.clock.runFor(5000);
+  const drifted = await phase();
+  // One wavelength a minute toward the pier: about 3 px/s on this panel, eased in over 1.2 s.
+  expect(drifted).toBeGreaterThan(10);
+  expect(drifted).toBeLessThan(16);
+  // The boat rides the water: it isn't at the still pose's y.
+  const y = () =>
+    boats(page)
+      .first()
+      .evaluate((el) => el.getAttribute("transform"));
+  const moving = await y();
+  await page.clock.runFor(1500);
+  expect(await y()).not.toBe(moving);
+
+  // A dialog over the board: it settles where it is (1.2 s), and resumes when the dialog closes.
+  await page.locator("#open-settings").click();
+  await expect(sea(page)).toHaveAttribute("data-ambient", "still");
+  await page.clock.runFor(2000);
+  const settled = await phase();
+  await page.clock.runFor(3000);
+  expect(await phase()).toBe(settled);
+
+  // The switch: the engine's label and disclosure, on by default, saved at once, the still wave at once.
+  const toggle = page.getByRole("switch", { name: "Wave motion" });
+  await expect(toggle).toBeChecked();
+  await expect(page.locator("#s-wave-motion-help")).toHaveText(
+    "The wave drifts and the boat bobs while the times are current. The boat moves with the timetable. Its place isn't tracked.",
+  );
+  await toggle.focus();
+  await page.keyboard.press("Space");
+  await expect(toggle).not.toBeChecked();
+  await expect(sea(page)).toHaveAttribute("data-ambient", "off");
+  expect(await phase()).toBe(0);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("wb:prefs") ?? "{}").waveMotion)).toBe(false);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#settings")).toBeHidden();
+  // Off: no ambient redraws at all, but the boat still steps with the timetable.
+  const x0 = await boatX(page, "solid");
+  await page.evaluate(() => {
+    const w = window as unknown as { waveRedraws: number };
+    w.waveRedraws = 0;
+    new MutationObserver((list) => (w.waveRedraws += list.length)).observe(document.querySelector("#sea .t-wave")!, {
+      attributes: true,
+    });
+  });
+  await page.clock.runFor(60_000);
+  expect(await page.evaluate(() => (window as unknown as { waveRedraws: number }).waveRedraws)).toBe(0);
+  expect(await boatX(page, "solid")).toBeCloseTo(x0 + 3.61, 1);
+
+  // It stays off after a reload, and comes back on from the switch.
+  await page.reload();
+  await expect(sea(page)).toHaveAttribute("data-ambient", "off");
+  await page.locator("#open-settings").click();
+  await page.getByRole("switch", { name: "Wave motion" }).check();
+  await page.keyboard.press("Escape");
+  await expect(sea(page)).toHaveAttribute("data-ambient", "run");
+});
+
+test("the ambient pauses in a hidden tab and under prefers-reduced-motion, listening for changes", async ({ page }) => {
+  await openBoard(page, { prefs: COMMUTE_PREFS });
+  await expect(sea(page)).toHaveAttribute("data-ambient", "run");
+  const hide = (state: string) =>
+    page.evaluate((s) => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => s });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, state);
+  await hide("hidden");
+  await expect(sea(page)).toHaveAttribute("data-ambient", "still");
+  await hide("visible");
+  await expect(sea(page)).toHaveAttribute("data-ambient", "run");
+
+  await page.clock.runFor(4000);
+  await still(page);
+  await expect(sea(page)).toHaveAttribute("data-ambient", "off");
+  // The Reduce Motion pose: the v3 wave, the boat at its place with no bob or drift.
+  expect(await tx(page, "#sea .t-wave")).toBe(0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(sea(page)).toHaveAttribute("data-ambient", "run");
+});
+
+test("not current: Timetable expired rests, with the v3 boat, no pier or buoy, and nothing moving", async ({
+  page,
+}) => {
+  await openBoard(page, { prefs: COMMUTE_PREFS, mock: { coverage: { start: "2026-11-02", end: "2026-12-07" } } });
+  await expect(headline(page)).toHaveText("Timetable expired");
+  await expect(sea(page)).toHaveAttribute("data-track", "rest");
+  await expect(sea(page)).toHaveAttribute("data-ambient", "still");
+  await page.clock.runFor(2000);
+  await expect(boats(page)).toHaveCount(1);
+  await expect(boats(page)).toHaveAttribute("data-boat", "rest");
+  expect(await boatX(page, "solid")).toBe(286);
+  await expect(page.locator("#sea .t-buoy")).toHaveCount(0);
+  await expect(page.locator("#sea .t-pier")).toHaveAttribute("opacity", "0");
+  const phase = await tx(page, "#sea .t-wave");
+  await page.clock.runFor(5000);
+  expect(await tx(page, "#sea .t-wave")).toBe(phase);
+  // The lane is reserved at rest too: the foot is the same 48 px.
+  expect(await sea(page).evaluate((el) => el.getBoundingClientRect().height)).toBe(48);
+});
+
+test("the foot never shifts the layout: the lane is reserved in every state and at every width", async ({ page }) => {
+  await still(page);
+  await openBoard(page, { prefs: COMMUTE_PREFS });
+  const footTop = () => page.locator("#upcoming-title").evaluate((el) => el.getBoundingClientRect().top);
+  expect(await sea(page).evaluate((el) => el.getBoundingClientRect().height)).toBe(48);
+  await expect(sea(page)).toHaveAttribute("data-lines", "1");
+  // 320 px: the widest label still fits on one line; the track is drawn (a 288 px panel).
+  await page.setViewportSize({ width: 320, height: 800 });
+  await expect(sea(page)).toHaveAttribute("data-lines", "1");
+  await expect.poll(() => tx(page, "#sea .t-pier > g")).toBe(235);
+  // A new width puts everything in its place at once: the buoy 34 px before the docked boat.
+  expect(await tx(page, "#sea .t-buoy")).toBeCloseTo(216 - 34, 1);
+  // Large text: the lane grows with it (and wraps to two lines when it must), never the label's arrival.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 22 } });
+  await page.reload();
+  await expect(sea(page)).toHaveAttribute("data-lines", "2");
+  await page.clock.runFor(22 * 60_000 - 500); // 17:09:59.5: the note about the 5:20 is up, boarding hasn't started
+  await expect(page.locator("#sea .track-label")).toBeHidden();
+  const top = await footTop();
+  await page.clock.runFor(1000); // 17:10:00.5: boarding
+  await expect(page.locator("#sea .track-label")).toBeVisible();
+  const label = await page
+    .locator("#sea .track-label")
+    .first()
+    .evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const s = el.parentElement!.getBoundingClientRect();
+      return { left: r.left - s.left, right: r.right - s.left, bottom: s.bottom - r.bottom };
+    });
+  expect(label.left).toBeGreaterThanOrEqual(22);
+  expect(label.right).toBeLessThanOrEqual(235.5);
+  expect(label.bottom).toBeGreaterThanOrEqual(4.5);
+  // The label came into a lane that was already there: nothing below the panel moved.
+  expect(top).toBeGreaterThan(0);
+  expect(await footTop()).toBe(top);
+  // No sideways scroll at 320 px.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+// A short walk (3 + 2): the 5:20 is still the boat you're catching when it starts boarding, so the
+// answer has no note to see and the hidden boarding sentence is the list's only item
+// (fixtures boarding-short-walk-primary, boarding-leave-equals-boarding-start).
+const SHORT_WALK_PREFS = {
+  ...COMMUTE_PREFS,
+  commutes: COMMUTE_PREFS.commutes.map((c) => ({
+    ...c,
+    evening: { ...c.evening, accessMinutes: 3, marginMinutes: 2 },
+  })),
+};
+
+for (const size of [
+  { name: "390 px", width: 390, large: false },
+  { name: "320 px", width: 320, large: false },
+  { name: "320 px with large text", width: 320, large: true },
+]) {
+  test(`a short walk, ${size.name}: boarding starts and the boat leaves with no note to see, and nothing moves`, async ({
+    page,
+  }) => {
+    await still(page);
+    await page.setViewportSize({ width: size.width, height: 800 });
+    if (size.large) {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 22 } });
+    }
+    await openBoard(page, { prefs: SHORT_WALK_PREFS, at: "2026-12-07T17:09:59-08:00" });
+    const place = async () => ({
+      answer: await answerHeight(page),
+      rows: await page.locator("#upcoming-title").evaluate((el) => el.getBoundingClientRect().top),
+    });
+    await expect(headline(page)).toHaveText("Leave in 5 min");
+    await expect(sea(page)).toHaveAttribute("data-lines", size.large ? "2" : "1");
+    await expect(page.locator("#notes li")).toHaveCount(0);
+    await expect(page.locator("#sea .track-label")).toBeHidden();
+    const before = await place();
+
+    await page.clock.runFor(1000); // 17:10:00: boarding, and the boat is still yours
+    await expect(page.locator("#sea .track-label").first()).toHaveText("5:20 likely boarding");
+    await expect(page.locator("#notes li")).toHaveText(["The 5:20 PM ferry is likely boarding"]);
+    await expect(page.locator("#notes li")).toHaveClass("vh");
+    expect(await place()).toEqual(before);
+    // The sentence is still there for screen readers: hidden by clipping, not by display.
+    expect(await page.locator("#notes").evaluate((el) => getComputedStyle(el).display)).not.toBe("none");
+
+    await page.clock.runFor(4 * 60_000 + 59_000); // 17:14:59: the last minute it's yours
+    // (`Leave now` is a shorter headline, so the panel's height is its own; the list still adds nothing.)
+    await expect(headline(page)).toHaveText("Leave now");
+    await expect(page.locator("#notes li")).toHaveClass("vh");
+    expect(await page.locator("#notes").evaluate((el) => el.getBoundingClientRect().height)).toBe(0);
+    expect(await page.locator("#notes").evaluate((el) => getComputedStyle(el).marginTop)).toBe("0px");
+
+    // 17:20:02: it has sailed. (From 5:15 it was a boat past your leave time, with a note to see;
+    // that note went with it, and the panel is as it was before boarding.)
+    await page.clock.runFor(5 * 60_000 + 3000);
+    await expect(headline(page)).toHaveText("Leave in 39 min");
+    await expect(page.locator("#sea .track-label")).toBeHidden();
+    await expect(page.locator("#notes li")).toHaveCount(0);
+    expect(await place()).toEqual(before);
+  });
+}
+
+test("a device in another zone: the notes, then the boarding sentence, then the zone note", async ({ browser }) => {
+  // Fixture boarding-before-the-zone-note: the order track.panelSpoken reads them in.
+  const page = await browser.newPage({
+    locale: "en-US",
+    timezoneId: "America/New_York",
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "reduce",
+  });
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T17:10:00-08:00" });
+  await expect(headline(page)).toHaveText("Leave in 35 min");
+  await expect(page.locator("#sea .track-label").first()).toHaveText("5:20 likely boarding");
+  await expect(page.locator("#notes li")).toHaveText([
+    "Past your usual leave time for the 5:20 ferry",
+    "The 5:20 PM ferry is likely boarding",
+    "Times in Pacific Time",
+  ]);
+  await expect(page.locator("#notes li")).toHaveClass(["", "vh", "zone"]);
+  await expect(sea(page)).toHaveAttribute("aria-hidden", "true");
+  await page.close();
+});

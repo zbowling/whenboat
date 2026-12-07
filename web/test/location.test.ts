@@ -30,9 +30,9 @@ const SEA = "alameda-seaplane";
 
 // ---------- preferences ----------
 
-describe("location preferences (wb:prefs schema 4)", () => {
+describe("location preferences (wb:prefs schema 4, read by schema 5)", () => {
   it("default off: the switch, walking, the terminal's usual parking", () => {
-    expect(PREFS_SCHEMA).toBe(4);
+    expect(PREFS_SCHEMA).toBe(5);
     expect(defaultPrefs()).toMatchObject({
       estimateFromLocation: false,
       browse: { accessMinutes: 10, marginMinutes: 5, mode: "walk", parkingMinutes: null },
@@ -40,7 +40,7 @@ describe("location preferences (wb:prefs schema 4)", () => {
   });
   it("schema 3 → 4 adds them, off, and keeps the browsing minutes", () => {
     const p = migratePrefs({ schema: 3, browse: { accessMinutes: 12, marginMinutes: 4 }, estimateFromLocation: true });
-    expect(p.schema).toBe(4);
+    expect(p.schema).toBe(PREFS_SCHEMA);
     expect(p.estimateFromLocation).toBe(false);
     expect(p.browse).toEqual({ accessMinutes: 12, marginMinutes: 4, mode: "walk", parkingMinutes: null });
     // Every earlier schema arrives the same way.
@@ -48,6 +48,21 @@ describe("location preferences (wb:prefs schema 4)", () => {
       estimateFromLocation: false,
       browse: { mode: "walk", parkingMinutes: null },
     });
+  });
+  it("schema 4 → 5 adds Wave motion, on; only a stored false turns it off, and Reset turns it back on", () => {
+    expect(defaultPrefs().waveMotion).toBe(true);
+    expect(migratePrefs({ schema: 4, estimateFromLocation: true })).toMatchObject({
+      schema: 5,
+      waveMotion: true,
+      estimateFromLocation: true,
+    });
+    expect(migratePrefs(COMMUTE_PREFS).waveMotion).toBe(true);
+    expect(migratePrefs({ schema: 5, waveMotion: false }).waveMotion).toBe(false);
+    expect(migratePrefs({ schema: 5, waveMotion: "no" }).waveMotion).toBe(true);
+    const kv = new MemoryKV();
+    savePrefs(kv, { ...defaultPrefs(), waveMotion: false });
+    expect(JSON.parse(kv.getItem("wb:prefs")!).waveMotion).toBe(false);
+    expect(resetPrefs(kv).waveMotion).toBe(true);
   });
   it("sanitizes what it can't read", () => {
     const p = migratePrefs({
@@ -69,7 +84,16 @@ describe("location preferences (wb:prefs schema 4)", () => {
     const saved = JSON.parse(kv.getItem("wb:prefs")!);
     expect(saved).toMatchObject({ estimateFromLocation: true, browse: { mode: "drive", parkingMinutes: 7 } });
     expect(Object.keys(saved).sort()).toEqual(
-      ["browse", "clock", "commutes", "defaultCommuteId", "estimateFromLocation", "schema", "telemetry"].sort(),
+      [
+        "browse",
+        "clock",
+        "commutes",
+        "defaultCommuteId",
+        "estimateFromLocation",
+        "schema",
+        "telemetry",
+        "waveMotion",
+      ].sort(),
     );
     expect(resetPrefs(kv).estimateFromLocation).toBe(false);
     expect(kv.getItem("wb:prefs")).toBeNull();

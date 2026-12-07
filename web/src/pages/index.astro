@@ -3,7 +3,6 @@ import Base from "../layouts/Base.astro";
 import SettingsDialog from "../components/SettingsDialog.astro";
 import ReminderSheet from "../components/ReminderSheet.astro";
 import NoticesSheet from "../components/NoticesSheet.astro";
-import Mark from "../components/Mark.astro";
 import { loadTerminals, OPERATOR_URL } from "../lib/build/terminals";
 import { OPERATOR_ATTRIBUTION } from "../lib/config";
 import "../styles/board.css";
@@ -11,8 +10,6 @@ import "../styles/sheet.css";
 
 const { terminals } = await loadTerminals();
 const choose = "Choose a terminal";
-// The one playful element: a single wave line (docs/design/tokens.md).
-const WAVE = "M0 22 C40 22 60 14 100 14 S160 22 200 22 S260 14 300 14 S360 22 390 22";
 ---
 
 <Base
@@ -162,14 +159,8 @@ const WAVE = "M0 22 C40 22 60 14 100 14 S160 22 200 22 S260 14 300 14 S360 22 39
             <p class="armed-line" id="armed-line" tabindex="-1" hidden></p>
           </div>
         </div>
-        <div class="sea" aria-hidden="true">
-          <svg class="wave" viewBox="0 0 390 34" preserveAspectRatio="none" focusable="false">
-            <path d={WAVE}></path>
-          </svg>
-          <span class="boat">
-            <Mark />
-          </span>
-        </div>
+        <!-- The track (track-foot.ts draws it): decorative, never a progress bar. -->
+        <div class="sea" id="sea" aria-hidden="true"></div>
       </section>
 
       <noscript>

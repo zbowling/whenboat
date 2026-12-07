@@ -412,6 +412,109 @@ reach class, the reminder sheet or an alert.
   and the time without a day period are never heard. Real screen readers
   are UNVERIFIED.
 
+### The track (boat progress on the panel's foot)
+
+Built 2026-12-06 on the DRAFT motion spec
+([../design/studies/motion/spec-draft.md](../design/studies/motion/spec-draft.md),
+not approved; its open owner questions apply here too). The panel's foot
+draws the same track as the apps, from the same engine `track()` and
+`trackLayout()` (`src/lib/engine/track.ts`, pinned by
+`service/fixtures/track/cases.json`): the wave, the lamp buoy (your
+leave-by), the boats the engine lists, the plank pier to shore, and the
+boarding label's lane.
+
+- **Where the code is.** `src/lib/client/track-motion.ts` is the motion
+  model, pure and DOM-free: the apps' `TrackScene` and `AmbientWave` ported
+  (tweens, the minute step, the sail-off, fades in place, the ambient's
+  phase and bob, the lane's line count). Its shared view rules are the
+  fixtures' `motion` block, checked in `test/track-motion.test.ts`.
+  `src/lib/client/track-foot.ts` draws a frame into one inline SVG inside
+  `#sea` by setting attributes only (no inline styles: the CSP is `'self'`)
+  and owns the frame loop. Colors and stroke widths are classes in
+  `board.css` on the tokens. The mark's paths are read from the generated
+  `public/mark.svg`; the buoy's and the pier's paths are the spec's §3.2.
+- **What is drawn.** Back to front: the wave up to the docked boat's bow,
+  the buoy, the boats, the pier, then the wave again from the bow on (over
+  the pilings' feet). One solid boat (the one the number is for); a boat
+  past your leave time is a complete outline (`panel` fill, 1.5 px `ink2`
+  stroke, no speed dash; dashed for a confident `can't walk there in
+  time`). The later-sailing mark (the whole boat at 70 %, outline only) is
+  built too, but the board is the WhenBoat variant, which never draws the
+  `next` boat. The buoy is never covered: the engine's layout keeps every
+  boat 23 px before it or 27 px past it (`TRACK_LEAVE_GAP`,
+  `TRACK_PASS_GAP`). Below a 240 px panel, in `rest` (expired, unverified,
+  coverage unknown) and with no route, the foot is the v3 wave and resting
+  boat with no pier or buoy.
+- **x belongs to the timetable.** `main.ts` computes the track with the
+  answer (same board, plan, fix and instant), adds `track.nextChange` to
+  the one render timer, and hands it to the foot. A boat moves only by a
+  whole-minute step (a 1.2 s glide, `cubic-bezier(.45, 0, .55, 1)`, on the
+  render where the number changes) or by sailing off at its departure
+  (fading out over its first 12 px past the berth, never behind the pier).
+  Everything else fades in place: a new boat (300 ms), solid to outline
+  (600 ms), a route flip (200 ms), more than one minute at once (200 ms
+  cross-fade). First data draws the wave on (700 ms) and fades the boats
+  and markers in where they are; a first frame at rest doesn't spend it. A
+  new panel width puts everything in its place at once.
+- **The label.** `5:20 likely boarding` (the engine's `track.boarding.label`)
+  sits under the wave, ending at the docked boat's bow, 12/15 medium `ink2`
+  with tabular figures, in rem up to a 22 px cap. Its lane is always
+  reserved: `.sea` is `28px + lines × line height + 5px` (48 px by default)
+  in every state, and `lines` is 2 only when the widest label
+  (`00:00 likely boarding`, measured) can't fit, so nothing below the panel
+  moves when a label comes or goes (`e2e/track.spec.ts`).
+- **Ambient.** The wave drifts toward the pier one wavelength a minute and
+  each boat bobs ±1.5 px over 6 s, riding the wave. One
+  `requestAnimationFrame` loop, at most 15 fps for ambient-only frames and
+  every frame while a step, fade or sail-off runs; no frames at all when
+  nothing moves. It runs only while the track counts down, the shown answer
+  is current (`Date.now()` before the earlier of `nextTextChange` and
+  `track.nextChange`, plus 2 s; past that with no new answer the foot rests),
+  the tab is visible, the foot itself is on screen
+  (`IntersectionObserver`), no `<dialog>` is open, and neither
+  `prefers-reduced-motion: reduce` (listened to) nor the Wave motion switch
+  says no. Paused, it settles over 1.2 s where it is; under Reduce Motion or
+  with the switch off it is the still v3 wave, and under Reduce Motion
+  positions jump and changes are immediate. On `visibilitychange` the board
+  re-renders first, then the foot resumes.
+- **Wave motion** (Settings → Display): a native checkbox announced as a
+  switch, on by default, with the engine's label and footer (`The wave
+  drifts and the boat bobs while the times are current. The boat moves with
+  the timetable. Its place isn't tracked.`). It is the page's own pause
+  control (WCAG 2.2.2). Like the location switch it acts and is saved at
+  once (`wb:prefs` `waveMotion`); the boat still steps with the timetable.
+- **Screen readers.** `#sea` is `aria-hidden` with the label inside it, has
+  no focusable descendant and never carries progress semantics. The
+  engine's `track.boarding.spoken` (`The 5:20 PM ferry is likely boarding`)
+  is a visually hidden item in `#notes`, after the notes and before the
+  zone note, where `track.panelSpoken` puts it; it is never put in `#live`,
+  so nothing is announced when boarding starts. The item is clipped, not
+  `display: none`, and takes no room: when it is the list's only item
+  (a short walk, where the boat you're catching is the one boarding) the
+  list keeps no top margin either (`.notes:not(:has(li:not(.vh)))`), so
+  the panel is the same height before, during and after boarding.
+- `prefers-contrast: more` draws the wave at 100 %; `forced-colors: active`
+  uses `CanvasText` and `Canvas`.
+- **Not built (follow-ups for the owner):**
+  - The track on whenboat.com's hero clock. It doesn't share the board's
+    panel code, so it keeps the static wave and boat; the two public
+    surfaces differ until it is ported.
+  - The disclosure sentence on `/support` (spec §4.6 asks for `The boat
+    moves with the timetable. Its place isn't tracked.` on the help page).
+    Today it is only in the Wave motion footer. `/support` is final public
+    text shared with whenboat.com, so the wording there waits for the
+    owner.
+- **UNVERIFIED:**
+  - Safari and Firefox. Every track test runs in Chromium only. The
+    no-gap rule above needs `:has()` (Safari 15.4+, Firefox 121+, Chrome
+    105+); a browser without it keeps the old 8 px gap while the hidden
+    sentence is the only note, and nothing else changes.
+  - Right-to-left. `[dir="rtl"] .track` mirrors the whole drawing with
+    `scaleX(-1)`, which also flips the boat glyph (its bow then points at
+    the pier on the left, which may be what is wanted, but nobody has
+    looked) and the label's place is untested. The board ships no RTL
+    language yet.
+
 ### Recompute scheduling
 
 No per-second ticking. After each render the script sets a single
@@ -419,7 +522,8 @@ No per-second ticking. After each render the script sets a single
 terminal-local midnight, the countdown's next minute boundary, the 3-hour
 boundary while the headline is absolute, or the deadline), any shown row's
 leave-by or departure, a departed boat's timetable arrival (the boat
-you're on leaves the rows then), the armed alert's `fireAt`, the commute's next window
+you're on leaves the rows then), the track's `nextChange` (boarding starts,
+a boat reaches the pier or sails off), the armed alert's `fireAt`, the commute's next window
 end, and local midnight. `visibilitychange` and `focus` re-run it immediately, which
 also catches deadlines that passed while the tab was throttled. When the
 answer moves to a different sailing it fades in once over 200 ms (none
@@ -429,7 +533,7 @@ trip id doesn't fade or re-announce the answer.
 
 ## Preferences and URLs
 
-`wb:prefs` (schema 4, migrated and sanitized on every load,
+`wb:prefs` (schema 5, migrated and sanitized on every load,
 `src/lib/client/prefs.ts`): saved commutes (home/work terminals, days,
 morning and evening windows, and per direction the typed minutes, margin,
 mode, place label, and for Drive the answer to "Does that include parking
@@ -447,7 +551,8 @@ no earlier "on" (the old default) counts as opting in. Schema 4
 (2026-12-06) adds location: `estimateFromLocation` (off), and on `browse`
 the `Getting there when browsing` mode (`walk`, or `drive`) and the drive's
 `parkingMinutes` (null until the rider sets one: the terminal's usual
-value from the travel table applies). Never a position.
+value from the travel table applies). Never a position. Schema 5
+(2026-12-06) adds `waveMotion` (on): the track's Wave motion switch.
 
 A saved commute's terminals are read through the catalog's
 `retired[].replacedBy` (`resolveSaved`: forward through the active
@@ -906,8 +1011,8 @@ against `wrangler dev` so these headers are exercised.
 
 | Asset | Raw | gzip | brotli |
 |---|---|---|---|
-| Board JS (one module, our code + engine, no third-party code; remeasured 2026-12-06 with location and its spoken footnote, `scripts/size.mjs`) | 96.2 KB | **32.9 KB** | 29.2 KB |
-| CSS (board page loads two files; remeasured 2026-12-06) | 18.7 KB | 5.4 KB | 4.6 KB |
+| Board JS (one module, our code + engine, no third-party code; remeasured 2026-12-06 with the track, `scripts/size.mjs`. The track added 17.6 KB raw, 7.1 KB gzip: the engine's `track.ts`, the motion model and the SVG foot) | 123.1 KB | **43.0 KB** | 37.9 KB |
+| CSS (all three files; the board page loads two; remeasured 2026-12-06 with the track, +0.4 KB gzip) | 22.3 KB | 6.5 KB | 5.6 KB |
 | `index.html` | 26.3 KB | 6.0 KB | — |
 | Bundled timetable (fallback only, never on a normal load) | 7.1 MB inflated | 309 KB as shipped | — |
 
@@ -962,6 +1067,26 @@ holds all of them:
 
 ## Tests
 
+- The track: `test/track-motion.test.ts` (the motion model against the
+  fixtures' `motion` rules: the minute step, the switch, the sail-off's
+  12 px fade and 10 s window, the draw-on, a stale answer resting, a new
+  width, the ambient's conditions, phase and settle, the lane's lines) and
+  `e2e/track.spec.ts` at the fixed clock (`Leave in 12 min`, `Leave now`
+  with the bow at the buoy, the switch and the ten minutes after it with
+  the buoy never covered, `5:20 likely boarding` with its hidden sentence,
+  an empty `#live` and axe, the sail-off, a minute step's glide and Reduce
+  Motion's jump, the ambient's drift, a dialog, a hidden tab,
+  `prefers-reduced-motion` changing while open, the Wave motion switch with
+  0 wave redraws when off, `Timetable expired` at rest, the reserved
+  lane at 390 and 320 px and at large text with the heading below the
+  panel in the same place before and after the label arrives, a short
+  walk at 390 px, 320 px and 320 px with large text where the hidden
+  sentence is the only note and neither the panel's height nor the rows
+  move from before boarding to after the boat has left, and a device in
+  another zone with the items in `panelSpoken`'s order: notes, boarding
+  sentence, zone note). Chromium only; the motion
+  itself was looked at in stills, not in a real Safari or Firefox
+  (UNVERIFIED).
 - Vitest: the shared golden fixtures (engine: scenarios with
   `expect.nextChange`, `spoken`, `footnoteSegments`, `footnoteSpoken` and
   `rows` (with each row's `arrival` and `arrivalSpoken`) and `departed`,

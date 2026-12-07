@@ -42,6 +42,8 @@ export interface SettingsDeps {
   gpc: boolean;
   /** About: which timetable this browser has (`timetableAbout()`), read when the dialog opens. */
   timetable(): string;
+  /** The Wave motion switch's tap: saved at once, and the track follows at once. */
+  waveMotion(on: boolean): void;
   /** From where you are: the in-memory location session (here-session.ts). */
   location: {
     /** The browser has the Geolocation API in a secure context; without it there's no section. */
@@ -83,6 +85,7 @@ export function createSettings(deps: SettingsDeps) {
   const hereUse = $("s-here-use", HTMLButtonElement);
   const parkingField = $("s-here-parking-field");
   const parking = $("s-here-parking", HTMLInputElement);
+  const waveMotion = $("s-wave-motion", HTMLInputElement);
   const modeInputs = () => [...form.querySelectorAll<HTMLInputElement>('input[name="s-here-mode"]')];
   let draft: Prefs = deps.prefs();
   let selected: string | null = null;
@@ -313,6 +316,12 @@ export function createSettings(deps: SettingsDeps) {
     draft.estimateFromLocation = hereOn.checked;
     showHere();
   });
+  // The page's own pause control for the track's drift and bob: it acts and is
+  // saved at once (as in the apps), so Cancel or Escape doesn't undo it.
+  waveMotion.addEventListener("change", () => {
+    draft.waveMotion = waveMotion.checked;
+    deps.waveMotion(waveMotion.checked);
+  });
   hereUse.addEventListener("click", () => {
     deps.location.useMyLocation();
     showHere();
@@ -416,6 +425,7 @@ export function createSettings(deps: SettingsDeps) {
     for (const r of form.querySelectorAll<HTMLInputElement>('input[name="s-clock"]'))
       r.checked = r.value === draft.clock;
     setText($("s-clock-auto"), deps.systemClock === "h24" ? "24-hour" : "12-hour");
+    waveMotion.checked = draft.waveMotion;
     if (shareRoutes) {
       shareRoutes.checked = draft.telemetry;
       show($("s-gpc"), deps.gpc);

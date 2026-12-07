@@ -99,7 +99,7 @@ test("first visit with the API down: the timetable built into the site answers",
   await expect(page.locator("#net")).toContainText(`Can’t reach WhenBoat. Using the timetable built into this site on`);
   // Riders get the day it was built, never an internal version id.
   await expect(page.locator("body")).not.toContainText(sidecar.version);
-  await expect(page.locator(".sea .boat")).toBeVisible();
+  await expect(page.locator(".sea .t-boat").first()).toBeVisible();
   // It's read, not stored: nothing bundled lands in localStorage.
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("wb:cache:day")))).toEqual([]);
   expect(snapshotHits).toHaveLength(1);
