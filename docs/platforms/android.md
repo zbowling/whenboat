@@ -1149,22 +1149,33 @@ and say so.
 | Nearest terminal and its hold, the gate, pace bands, the paced hold, `chooseMode`, the paced plan | `here/HereState.kt` (`located`, `tripLookedUp`, `travel`), in memory only |
 | One location path: the same `HereSession` and `HereController` take every fix | `here/HereSession.kt` (`nearAttempt`), `ui/HereController.kt` |
 | The device file and the decision | `trips/TripStore.kt`, under `noBackupFilesDir` |
-| Migration v6 → v7 | `settings/TripMigration.kt`, `SettingsSerializer.v6ToV7`, `AppGraph.settleTrips` |
+| Migration v6 → v7 | `:core` `engine/Migration.kt` (`tripFromCommutes`, pinned by migration/cases.json), `settings/TripMigration.kt` (the mapping), `SettingsSerializer.v6ToV7`, `AppGraph.settleTrips` |
+| The line, each row's travel, the next fix | `:core` `engine/CommuteRules.kt` (`usualTakesLine`, `rowTravel`, `refixAt`, pinned by pace/cases.json) |
 | The ask, `Finding your terminal…`, the terminal list | `ui/TripSetup.kt` |
 | `Your timing`, the location switch, `Trips WhenBoat remembers` | `ui/TripSettings.kt` (both products) |
 
 **The trip.** The main screen shows the engine's trip and its caption
 (`NEAR YOU`, `YOUR CHOICE`, `YOUR WAY BACK`, `DEMO LOCATION`, or none: then
 the label is `FROM` alone). It is chosen again on a show, a newly held
-terminal, a pick, a remembered trip or new settings, never on a clock tick.
-The first frame of a visit waits up to 1 s for the first fix. The flip
-button, the picker, Woodstock's switch and a board link are all picks
-(`pickTrip`); `Closest to me` in the picker clears one (it is always in the
-list: with location off it reads `Location is off`, and choosing it turns the
-switch on, which asks). A widget's own tap is not a pick: its link carries
-`auto=1` (`DeepLink.boardLink(auto = true)`), and the app then shows its own
-choice. A change of trip is announced once per visit
-(`View.announceForAccessibility`). The hint `Not your trip? Tap to change.`
+terminal, a pick, a remembered trip, new settings or a new timetable
+version, never on a clock tick or a realtime poll. A pick is renewed once
+per visit, on the visit's first choice that shows it while visible; a lapsed
+one is erased and never renewed. The first frame of a visit waits up to 1 s
+for the first fix. The flip button, the picker, Woodstock's switch, a board
+link and a tapped alert (`openSailing`) are all picks (`pickTrip`); a pick
+replaces this visit's automatic look. `Closest to me` in the picker clears
+one; its value is the located terminal's name, `Not found yet` or `Location
+is off`. With location off choosing it turns the switch on, which asks;
+after a refusal Android won't ask again (no rationale) so it opens the
+app's settings page; with location on it takes a fix. A widget's own tap is
+not a pick: its link carries `auto=1` (`DeepLink.boardLink(auto = true)`),
+and the app then shows its own choice. The tile and `Remind me` read the
+decision unless the main screen is on screen. Only the located terminal
+alone turning the trip within a visit is announced, once
+(`View.announceForAccessibility`). Automatic looks are never `picked`;
+their `near` is the held terminal, else the first candidate. Woodstock
+locates only between its two docks (`nearerEnd`), and finding a terminal
+always asks for the walk's accuracy. The hint `Not your trip? Tap to change.`
 shows only under a trip the app picked (`tripHint`): never under a pick, the
 terminal chosen at setup or a migrated commute.
 
@@ -1172,7 +1183,8 @@ terminal chosen at setup or a migrated commute.
 20 s after a fix that left a terminal waiting in `nearHold` (two terminals
 close together: west Alameda, Woodstock's two docks) or a band that is
 precise but not yet agreeing, and one further if that one is still
-unsettled; then it stops (`CONFIRM_TRIES = 2`). While a terminal waits the
+unsettled; then it stops (`CONFIRM_TRIES = 2`). It runs after every fix,
+the re-fixes included, two per trigger. While a terminal waits the
 setup screen says `Finding your terminal…` (`noTripSetup`). The list with
 `You're a long way from the ferry` shows only when a fix actually said so
 (`HereState.far`: `far` or `outOfArea`); a fix that settled nothing gives
@@ -1184,8 +1196,8 @@ the spec, not pinned by a fixture.
 (`NearTuning.MAX_AGE_SECONDS`, 120 s, from `HereState.trip.atAt`).
 `PacedPlan.atUntil` carries that instant and `gateAnswer` adds it to
 `hereChanges`, so the screen goes back to the usual time when it passes;
-`tripBandTime` counts the re-fix from the gate fix when the gate cell holds
-no band. A rider who walked away and reopened the app where no fix arrives
+the re-fix follows `refixAt` (`HereState.tripRefixAt`), which counts from
+the gate fix when the gate cell holds no band. A rider who walked away and reopened the app where no fix arrives
 never still reads `You're at the terminal`. At the gate each row's words are
 its arrival (`arrives 5:45`), in Woodstock too.
 
@@ -1193,18 +1205,22 @@ its arrival (`arrives 5:45`), in Woodstock too.
 (`PacedPlan`): the usual time `T` (`usualMinutes`), near departure the paced
 basis (`paceHold` → `paceBasis`, today's rows through `rowBasis`), at FROM's
 gate the `atTerminal` answer (`Departs in 8 min`), and beyond the walk table
-the drive figure as a floor. The buffer is `Plan.marginMinutes`. The line
-allowance is added where the travel is a drive (a drive band, a learned
-drive time, a typed time with `Getting there` set to Drive, or a typed time
-that came from a commute's drive leg: `TerminalTime.drove`). Parking is
+the drive figure as a floor (every one of today's boats; the reminder sheet
+defaults to it too). The buffer is `Plan.marginMinutes`. The line: the usual
+time takes it by `usualTakesLine` (a learned drive time, `drove`, or a typed
+or default time under `Drive` or `Walk or drive`, never for an own-way
+terminal), kept in `PacedPlan.usualDrive`; each row takes its own by
+`rowTravel` (rows on `T` the usual time's, rows on the basis the band's mode
+or the drive floor's). Parking is
 the travel table's own value: there is no parking setting. A widget uses the
 longer of its decision leg's minutes and the usual time now, so a decision
 written before the rider chose a longer time never shortens it.
 
 **Engine composition not pinned by fixtures.** `PacedPlan`, `gateAnswer`,
 `pacedFootnote`, `pacedSheetAccess`, `paceBand` and `tripDecision` in `:core`
-compose pinned phase A functions, but the scenario fixtures for them (the
-spec's fixture plans E, C `decision` and H) do not exist yet. Treat their
+compose pinned functions, but the scenario fixtures for them (the spec's
+fixture plans E and C `decision`) do not exist yet (`CommuteParityTest`
+covers the sheet's drive floor). Treat their
 exact strings and edge cases as unverified until they do.
 
 **Surfaces without location.** Widgets, the tile, shortcuts and the full
@@ -1216,12 +1232,11 @@ for another route (copy not in the spec). The routine heads-up is not
 scheduled or fired with the commute model. The static `Evening commute` and
 `Morning commute` shortcuts still exist and now only open the main screen.
 
-**Stored.** Settings (backed up): `useLocation`, `pace`, `bufferMinutes`,
-`gettingThere`, `gettingThereAsked`, `terminals` (each with `typedMinutes`,
-`ownTime` and `drove`), `carriedMinutes`, `seed`, `carryOver`, beside
-the untouched commute-era keys. `drove` and `carriedMinutes` are not in the
-spec's stored shape: Android added them so migration never moves a leave-by
-later (below). Device file (never backed up, never sent):
+**Stored.** Settings (backed up): `useLocation` (mirrored into the legacy
+`estimateFromLocation`), `pace`, `bufferMinutes`, `gettingThere`,
+`gettingThereAsked`, `terminals` (each with `typedMinutes`, `ownTime` and
+`drove`), `carriedMinutes`, `seed`, `carryOver`, beside the untouched
+commute-era keys. Device file (never backed up, never sent):
 when setup was shown, the trip memory, the pick, the hint's visit count; and
 the decision in its own file. Neither holds a coordinate, an accuracy, a
 distance or a fix time (`TripStoreTest`). `Forget my trips` empties the
@@ -1238,23 +1253,33 @@ a walk leg and a drive leg). The buffer is the largest margin the rider had
 anywhere: every commute's legs and the browse margin. A browse time the
 rider had changed from the default fills both ends of the browsed pair and
 is kept as `carriedMinutes` for every terminal with no time of its own
-(`AppSettings.typedTime`). These are conservative readings where the spec
-says less or differs (the spec: the default commute's larger margin, and
-"terminals not set yet"), open until the spec says which. A
+(`AppSettings.typedTime`). A browsed pair beside a commute is one picked
+entry at noon. All of this is core's `tripFromCommutes`, pinned by
+migration/cases.json with Apple and the web. A
 rider who had `Estimate from my location` on is not asked again; anyone else
 sees the ask once. A rider who had the heads-up on, or more than one
 commute, gets one note. Not done: the `heads_up` notification channel is not
-deleted, and the browsed pair is not seeded as a pick when a commute exists.
+deleted.
+
+**The terminal list** (`Where do you catch the boat?`) writes the seed (no
+caption, no lapse), not a pick, so it never comes back; the ask, `Finding…`
+and the list stand in only on the first run (`TripController.firstRun`).
+After it, a visit with no trip shows the default pair.
 
 **Settings.** With location off (the wish or the grant), `Your timing` is
-three rows: `Arrive early`, `Time to …` for the terminal on screen (one row
-with its value; tapping it opens the choices) and the switch. `Your pace`
+three rows: `Time to …` for the terminal on screen (one row with its value;
+tapping it opens the choices), `Arrive early` and the switch, with no
+`From where you are` header. A terminal reached the rider's own way keeps
+its row with location on, with `Use WhenBoat's estimate`. A stored buffer
+above 30 shows as stored; − steps down by one. `Your pace`
 and `Getting there` show only with location on and precise. The switch
 reads on only then too; refused, it reads off above `Location is off for
 WhenBoat`. `Arrive early` stacks above its stepper at accessibility text
 sizes and is one TalkBack stop named `Arrive early at the terminal`
 (`None` at 0). `Trips WhenBoat remembers` is grouped under day headings
-(`Today`, `Sunday, December 6`), every word a string resource, each row one
+(`Today`, `Yesterday`, `Friday, December 4`), with the live pick first under
+`Your choice now` (`pickRow`), full terminal names, one source label
+(picked, guessed, seeded), every word a string resource, each row one
 spoken sentence with `to` for the arrow. The ask keeps `Use my location`
 pinned at the bottom at 200% text.
 

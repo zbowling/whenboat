@@ -254,9 +254,12 @@ settings (backed up like today's settings)
   bufferMinutes      = 0…30
   gettingThere       = "walk" | "auto" | "drive" | "other"
   gettingThereAsked  = boolean                             the rider has answered `Not walking?` once
-  terminals          = { [terminalId]: { typedMinutes, ownTime } }
+  terminals          = { [terminalId]: { typedMinutes, ownTime, drove } }
                        typedMinutes: a time the rider chose, or one carried over by migration
                        ownTime: true when the rider gets to this terminal their own way (bike, bus); never an estimate there
+                       drove: true when a migrated drive leg left from it: its typed time keeps the boarding line (usualLine)
+  carriedMinutes     = number | null                       a browse time a migrated rider had changed from 10: every terminal
+                                                           with no time of its own reads it as its typed time
   legacy (passthrough, one release): commutes, defaultCommuteId, the heads-up flag, the old margins
 
 device file (one file, this device only, never backed up or synced)
@@ -718,7 +721,7 @@ settlePick(pick, located, now) → pick | null              on every show and ev
 grace  = now < setAt + 15 min                             (PICK_GRACE: nearHold's own lifetime; UNVERIFIED tuning)
 moved  = located.terminal ≠ null AND located.confirmed
          AND located.terminal ≠ pick.from AND located.terminal ∉ pick.at         (after settlePick)
-live   ⇔ now < lastShownAt + 2 h                         (KEEP_HOURS; every visit that shows it renews lastShownAt)
+live   ⇔ now < lastShownAt + 2 h                         (KEEP_HOURS; a visit renews lastShownAt once, when it first shows it)
          AND (grace OR NOT moved)
 ```
 
@@ -935,7 +938,13 @@ never in the background), with these changes:
   there**. With `Bike, bus or another way` only `nearestTerminal` runs, so
   those fixes are taken on show and pull to refresh only.
 - **A confirming fix** 20 s after a fix whose band is precise but not yet
-  agreeing, or whose terminal is waiting in `nearHold`.
+  agreeing, or whose terminal is waiting in `nearHold`: after any fix, at
+  most two per trigger (a show, a tap, a re-fix).
+- **The refresh** is pinned as `refixAt` (pace/cases.json): 45 s before the
+  band the answer uses expires (beyond the walk table, the drive band whose
+  floor it uses), and 75 s after a gate fix when the gate cell has no band,
+  so `You're at the terminal` holds while the rider stands there. With
+  `Bike, bus or another way` only the gate is refreshed.
 - **The first frame.** When the switch is on and nothing is held, the
   route and the answer are drawn after the first fix or 1 s, whichever
   comes first (UNVERIFIED tuning); until then the screen shows rule 4's
@@ -1964,11 +1973,12 @@ schema 2 → 3, Android v5 → v6, the web's prefs 4 → 5).
 | each leg's typed minutes (drive: parking included) | `terminals[id].typedMinutes`: that terminal's usual time until the rider has an estimate from there |
 | a leg by bike, transit or another way | the same, and `terminals[id].ownTime = true`: no estimate for that terminal until the rider clears it (`Use WhenBoat's estimate` on its row) |
 | the legs' modes | `gettingThere`: `walk` or `drive` when every walk or drive leg agrees, else `auto` (a rider with a drive leg has already said they drive). `gettingThereAsked` is true whenever a walk or drive leg exists. |
-| the margins (commute legs, browse, Woodstock) | `bufferMinutes` = the largest of the default commute's two, else the browse margin. **A rider who already has a margin keeps it; only new installs start at 0** (recommended; owner question 5). |
+| the margins (commute legs, browse, Woodstock) | `bufferMinutes` = the largest margin anywhere: every commute leg and the browse margin (every route that wasn't a commute used it). **A rider who already has a margin keeps it; only new installs start at 0** (recommended; owner question 5). Pinned 2026-12-07 (Cross-platform parity). |
 | `Estimate from my location` on | `useLocation` on, and setup counts as shown on this device (`askedAt` in the device file): no ask |
 | `Estimate from my location` off | the ask is shown once, on the first launch after the update |
-| other commutes | their typed minutes fill terminals not set yet; the commutes themselves are dropped and listed |
-| the browse pair and its minutes | if it differs from the seed, one seeded picked entry for it; its minutes fill a terminal not set yet |
+| other commutes | their legs write their terminals too: a terminal two legs leave from keeps the **longest** time (a tie keeps the seed commute's), with `drove` when any leg from it drove; the commutes themselves are dropped and listed |
+| the browse pair and its minutes | with a seed commute and a pair that is neither of its directions: one seeded picked entry at 12:00 (it never becomes the first trip). With no commute: the seed alone, **no** entry, so the screen doesn't change until the first look. A browse time changed from 10 fills both ends when not set and is kept as `carriedMinutes` (none with Woodstock's dock times) |
+| `Getting there when browsing` = Drive, no walk or drive leg, location on | `gettingThere` drive, asked (the rider had said they drive) |
 | Woodstock's per-dock minutes and remembered direction | `terminals[id].typedMinutes`; the seed is the remembered direction |
 | place labels (`home`, `work`, the web's free text) | dropped and listed ([Footnote](#footnote-engine-strings)) |
 | per-terminal parking minutes | dropped; the table's value applies (owner question 6) |
@@ -2486,6 +2496,18 @@ and 5. `glance` is unchanged.
 | `woodstock-dock-times` | `minutesToTerminal` {bohol 8, jls 6}, margin 2, remembered jls | terminals {bohol: 8, jls: 6}; buffer 2; seed jls → bohol |
 | `idempotent` | a migrated blob | unchanged |
 
+**Built 2026-12-07** in `service/fixtures/commute-migration.mjs` with these
+readings (Cross-platform parity): the longest time per terminal and `drove`
+ORed (`second-commute-longer-at-shared-terminal`,
+`drive-leg-beside-walk-leg-keeps-drove`, `tie-keeps-the-seed-commute`), the
+largest margin anywhere (`second-commute-larger-margin`,
+`zero-margins-browse-default`), a carried browse time (`browse-time-carried`,
+`commute-with-other-browsed-pair`), no entry for a browse-only rider, the
+browse mode (`browse-drive-with-location`), windows across midnight. Retired
+ids are followed on read, not by this function, so `retired-terminal` isn't
+a case; `idempotent` is each platform's own test. The dropped list's words
+are each platform's copy.
+
 #### I. Platform tests to rewrite (build order step 6)
 
 Apple `AppLogicTests` (`migratesV1SingleCommuteToV2List`,
@@ -2730,6 +2752,136 @@ kept in backed-up preferences.
   `surfaces.md`, `docs/design/accessibility.md` if there is one by then
   (this page's [Accessibility](#accessibility) table); `docs/architecture.md`; `docs/testing.md`; the READMEs and
   AGENTS files; `.agents/skills/whenboat-feature/references/platform-map.md`.
+
+## Cross-platform parity (2026-12-07)
+
+A review of the three builds against each other found where Apple, Android
+and the web board disagreed. Where the spec decides, all three now follow
+it. Where it was silent, the most conservative and least surprising reading
+was picked, built on all three and listed under the owner questions below.
+
+**Pinned by shared fixtures** (TypeScript, Swift and Kotlin run each case):
+
+- `migration/cases.json` (plan H): `tripFromCommutes` from one neutral
+  shape. Each terminal keeps the longest time any leg had, with `drove` when
+  any leg drove. The buffer is the largest margin anywhere. A changed browse
+  time is carried (`carriedMinutes`). A browse-only rider gets the seed and
+  no entry; a commuter's other browsed pair is one picked entry at 12:00.
+  `Getting there when browsing` = Drive with location on counts. Windows are
+  read across midnight. Entries are dated the day before.
+- `pace/cases.json` `usualLine`: a typed or default time takes the boarding
+  line under `Drive` or `Walk or drive`, or when `drove`; never for an
+  own-way terminal unless `drove`; a learned time by its own mode.
+- `pace/cases.json` `rowTravel`: rows on `T` (other days, past the horizon)
+  keep the usual time's own line; rows on the basis take the basis's (the
+  band's mode; true for the drive floor). The drive floor applies to every
+  one of today's boats, at any hour, not only near departure.
+- `pace/cases.json` `refixAt`: when the next fix is due (see When fixes are
+  taken).
+
+**Made the same on each platform** (platform tests, no shared fixture):
+
+- The reminder sheet beyond the walk table defaults to the drive floor plus
+  the line for every boat today, as the rows do.
+- A manual pick is renewed once per visit, on the visit's first draw that
+  shows it, and only while visible. A lapsed pick is erased and never comes
+  back.
+- While the screen stays visible the trip is chosen again only on a show, a
+  tap, a newly held terminal, a change in memory, the seed or the switch, or
+  a new timetable version. Never on a clock tick or a realtime poll. Only
+  the located terminal alone turning the trip within a visit is announced,
+  at most once; a new timetable is never announced.
+- A tapped alert or Live Activity is a pick, even of the trip already shown.
+- The fallback list's tap writes the seed (no caption, no lapse), not a
+  pick. The ask, `Finding…` and the list show on the first run only.
+- Automatic looks are never `picked`. Only the rider's own act (a pick, a
+  flip, an alert) is. `near` is the held terminal, else the first candidate.
+  A pick replaces this visit's automatic entry.
+- The tile, the shortcut and `Remind me` read the decision unless the main
+  screen is on screen.
+- Woodstock locates only between its two docks (`nearerEnd`).
+- Finding the terminal asks for the walk's accuracy whatever the trip's
+  mode. Confirming fixes follow any fix, two per trigger.
+- `Use my location` reads on only with the wish AND a precise grant
+  (`setup`'s `granted`); approximate reads off with `Precise Location is
+  off`, and the usual time keeps a typed time. On the web, a grant that
+  lapsed to `prompt` across a show is no location; a dismissed prompt is not
+  a refusal.
+- Don't Allow keeps the wish, so Settings shows `Location is off for
+  WhenBoat` with `Open Settings`.
+- `Closest to me` takes a fix when location is on. After a refusal it opens
+  the app's settings page (the web shows its one line, as it can't open
+  browser settings). Its value is the located terminal's name, `Not found
+  yet` or `Location is off`.
+- Apple gives up `Finding your terminal…` when the attempt ends with no fix,
+  not on a separate timer. A fix that lands while the first run's list shows
+  still moves to the main screen.
+- Settings with location off: Time to the terminal, Arrive early, Use my
+  location. An own-way terminal keeps its row and `Use WhenBoat's estimate`.
+  A stored buffer above 30 shows as stored, − steps down by one, + stops at
+  30. Any `Getting there` choice in Settings sets `gettingThereAsked`.
+- Remembered trips: the live pick is listed first under `Your choice now`,
+  in the words `your choice at 8:02 AM · picked near … · kept for 2 hours
+  after you last look`, and `Forget my trips` is on while a pick or an entry
+  exists. Full terminal names. Headings `Today`, `Yesterday`, else `Friday,
+  December 4`. One source label, picked > guessed > seeded. `around` only
+  for a single time. 1440 reads as 12:00 AM.
+- A widget's minutes are the longer of the decision leg's and the usual time
+  now. The commute model's footnote has one number: no band range and no
+  `no estimate from here` beside it.
+- Apple keeps the migration's seeded entries pending until a timetable time
+  zone exists.
+- The legacy `estimateFromLocation` mirrors `useLocation` on every change,
+  so a downgrade shows the rider's last choice.
+
+**Still deliberately different, or not built yet:**
+
+- The web board has no fallback list and no blocking `Finding…`: it shows
+  `Choose your route` with no trip and a line under the route while a fix
+  runs. The apps show the region's default pair after the first run.
+- Apple and the web draw rule 4's trip at once. Android waits up to 1 s for
+  the first fix. Apple and Android post the trip announcement at once, even
+  with a sheet open. The web holds it while a dialog is open and combines it
+  with the headline.
+- `Not your trip? Tap to change.` is built on Android and the web, not on
+  Apple (owner question 3).
+- Widgets with no decision yet: Apple builds from the pending migration,
+  else the seed or default pair. Android shows the seed, else `Pick your
+  terminal`. The spec says `Open WhenBoat`.
+- Android's `Morning commute` / `Evening commute` shortcuts still just open
+  the app.
+- Opening the timetable and setting an alert don't record a look at once on
+  Android, and opening the timetable doesn't on the web.
+- `Remind me to leave` still shows at the gate on Android and the web; Apple
+  hides it.
+- The migration note's words, and Woodstock's name in its memory footer,
+  differ by platform.
+- The `Finding…` cap is 55 s on Apple. Android's two confirming tries bound
+  it at about 85 s.
+
+**Owner questions from this pass** (the built reading first):
+
+- A. The line on a typed or default time under `Walk or drive`: built yes
+  (conservative). The two apps had it only under `Drive`.
+- B. Migration buffer: the largest margin anywhere, browse included. It
+  moves a 0/0 commuter 5 minutes earlier. The alternative is the default
+  commute's margins only.
+- C. A browsed pair beside a commute: one picked entry at noon. A
+  browse-only rider: the seed and no entry. The spec table had one entry for
+  both.
+- D. A browse time is carried to every terminal. But a commute terminal
+  keeps its own shorter time, so that pair can leave up to the difference
+  later. Should the browse time also be a floor there?
+- E. The re-fix at a gate with no band, and its cap. Also `Bike, bus or
+  another way` at the gate.
+- F. Whether `Finding…` blocks a rider who already has a trip, and one cap
+  for all three. Also which pair a no-trip later visit shows (and whether
+  the web gets a region default pair).
+- G. The widget with no decision (`Open WhenBoat`, or the migrated or seeded
+  decision).
+- H. Re-showing a still-live pick no longer counts as picking it again.
+- I. `Remind me to leave` at the gate, the shortcuts, the hint, the privacy
+  footer with location off, and the migration note's copy.
 
 ## Owner questions
 
