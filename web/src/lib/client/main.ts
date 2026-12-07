@@ -22,7 +22,8 @@ import {
 import { computeAnswer } from "../engine/answer";
 import { CONNECTIONS_NOTE } from "../engine/connections";
 import { chooseDirection, type DirectionChoice } from "../engine/direction";
-import { alternativeLabel, dateLine } from "../engine/labels";
+import { locationApplies, operatorAlerts } from "../engine/board";
+import { alternativeLabel, dateLine, operatorLine } from "../engine/labels";
 import { alternativesAfter, deliver, planReminder, reconcile } from "../engine/reminder";
 import { clockTime, fullTime, localDate } from "../engine/time";
 import type { Here } from "../engine/travel";
@@ -112,6 +113,8 @@ import { claimRouteEvent, forgetRouteLog, routeBatch, sendTelemetry, telemetryAl
 interface Term extends TerminalRef {
   url: string | null;
   destinations: string[];
+  operator?: string;
+  operators?: string[];
 }
 type View = { kind: "commute"; id: string } | { kind: "browse"; route: Route; viaLink: boolean } | { kind: "none" };
 
@@ -182,6 +185,8 @@ export function boot() {
           shortName: t.shortName,
           url: t.url ?? null,
           destinations: t.destinations ?? [],
+          ...(t.operator !== undefined ? { operator: t.operator } : {}),
+          ...(t.operators ? { operators: t.operators } : {}),
         }))
       : buildTerms;
     terms = new Map(list.map((t) => [t.id, t]));
@@ -309,8 +314,10 @@ export function boot() {
     });
     return snapshotTried;
   }
+  // The catalog's entries, when it has them: they name the pair's operators
+  // (a saved alert keeps plain references).
   const boardFor = (from: TerminalRef, to: TerminalRef, now: number) =>
-    boardFromCache(cacheView(), from, to, now, REGION);
+    boardFromCache(cacheView(), terms.get(from.id) ?? from, terms.get(to.id) ?? to, now, REGION);
 
   let syncing: Promise<void> | null = null;
   // Which files to ask for, what each answer means and when to sync again
@@ -896,7 +903,20 @@ export function boot() {
     // Screen readers hear the engine's spoken segments (#foot-heard); the
     // shown words are aria-hidden, except the attribution link, which is
     // named by its spoken words.
-    const foot = footnoteParts(answer.footnote, operators?.[0]?.name ?? null);
+    // The operator's words are the engine's: the pair's operator, `usual
+    // schedule` on a carried-forward date. Synthetic data keeps the manifest's
+    // first operator before its static `Demo timetable` marker, as this board
+    // always has (the e2e mocks are synthetic), and so does a board with no
+    // day file at all.
+    const footDate = answer.primary?.sailing.serviceDate ?? localDate(now, board.timeZone);
+    const first = operators?.[0]?.name;
+    const words =
+      board.schedule.synthetic || board.schedule.version === "none"
+        ? first
+          ? `${first} timetable`
+          : null
+        : operatorLine(board, footDate);
+    const foot = footnoteParts(answer.footnote, words);
     // A no-break space keeps each "·" off the start of a wrapped line (layout only).
     setText($("assume"), keepDots(foot.lead));
     show($("synthetic"), board.schedule.synthetic);
@@ -1079,12 +1099,24 @@ export function boot() {
   function selectFor(route: Route | null, now: number): AdvisorySelection {
     if (!route) return NO_ADVISORIES;
     const feed = advisoryFeed(cache.alerts, REGION);
+    // Operator alerts belong to the operator with realtime: off on a pair
+    // that has none, and labelled with that operator's name.
+    const theirs =
+      terms.has(route.from) && terms.has(route.to)
+        ? operatorAlerts(boardFor(ref(route.from), ref(route.to), now))
+        : { show: true, name: null };
     return selectAdvisories({
       now,
       timeZone: tz(),
       clock: clock(),
-      operatorName: operatorName(cacheView().manifest),
-      view: { region: REGION, from: route.from, to: route.to, routeIds: routeIdsFor(route) },
+      operatorName: theirs.name ?? operatorName(cacheView().manifest),
+      view: {
+        region: REGION,
+        from: route.from,
+        to: route.to,
+        routeIds: routeIdsFor(route),
+        operatorAlerts: theirs.show,
+      },
       fetchedAt: feed.fetchedAt,
       alerts: feed.alerts,
       dismissed: loadDismissed(kv),
@@ -1358,7 +1390,11 @@ export function boot() {
     // A commute saved under a terminal's old id is found under its new one.
     const pc = planFor(prefs, route.from, route.to, resolveId);
     // With the switch on: the engine's `here` from page memory (no request, no fix here).
-    const located = here.forRoute({ board, now, plan: pc.plan, travel: pc.travel });
+    // Only for a pair whose boats leave from the gates the travel table
+    // holds; otherwise the typed plan answers, and nothing is said.
+    const located = locationApplies(terms.get(from.id) ?? from, terms.get(to.id) ?? to)
+      ? here.forRoute({ board, now, plan: pc.plan, travel: pc.travel })
+      : here.forRoute(null);
     shownHere = located ? { from: route.from, to: route.to, here: located } : null;
     const answer = computeAnswer({ board, now, plan: pc.plan, deviceTimeZone: deviceTz, clock: ck, here: located });
     const rows = rowsFor(board, now, pc.plan, ck, answer, located);

@@ -13,7 +13,9 @@
 
 import { computeAnswer } from "../../src/lib/engine/answer";
 import { absoluteDate, fullTime, isoWeekday, localDate, zonedInstant } from "../../src/lib/engine/time";
-import type { DepartureBoard, Plan, TerminalRef } from "../../src/lib/engine/types";
+import type { DepartureBoard, Plan } from "../../src/lib/engine/types";
+import type { PairTerminal } from "../../src/lib/engine/board";
+import { operatorLine } from "../../src/lib/engine/labels";
 import { boardFromCache, type CacheView } from "../../src/lib/client/cache";
 import { withSnapshot, type Snapshot } from "../../src/lib/client/snapshot";
 import {
@@ -48,8 +50,7 @@ export const LIMITS = { access: { min: 0, max: 120 }, margin: { min: 0, max: 30 
 
 export interface Timetable {
   timeZone: string;
-  operator: string | null;
-  terminals: Map<string, TerminalRef & { destinations: string[] }>;
+  terminals: Map<string, PairTerminal & { destinations: string[] }>;
   cache: CacheView;
 }
 
@@ -59,12 +60,18 @@ export function timetable(snapshot: Snapshot): Timetable {
   const terminals = new Map(
     snapshot.terminals.terminals.map((t) => [
       t.id,
-      { id: t.id, name: t.name, shortName: t.shortName, destinations: t.destinations ?? [] },
+      {
+        id: t.id,
+        name: t.name,
+        shortName: t.shortName,
+        destinations: t.destinations ?? [],
+        ...(t.operator !== undefined ? { operator: t.operator } : {}),
+        ...(t.operators ? { operators: t.operators } : {}),
+      },
     ]),
   );
   return {
     timeZone: snapshot.manifest.timeZone,
-    operator: snapshot.manifest.operators[0]?.name ?? null,
     terminals,
     cache: withSnapshot(empty, snapshot),
   };
@@ -109,9 +116,9 @@ export const step = (s: ClockState, key: "access" | "margin", delta: number): Cl
 
 // ─── Board + answer ───
 
-function ref(tt: Timetable, id: string): TerminalRef {
-  const t = tt.terminals.get(id);
-  return { id, name: t?.name ?? id, shortName: t?.shortName ?? id };
+/** The catalog's entry (it names the pair's operators), or a bare reference for an unknown id. */
+function ref(tt: Timetable, id: string): PairTerminal {
+  return tt.terminals.get(id) ?? { id, name: id, shortName: id };
 }
 
 export function boardAt(tt: Timetable, s: ClockState, now: number): DepartureBoard {
@@ -165,12 +172,12 @@ function compute(tt: Timetable, s: ClockState, now: number, deviceTimeZone: stri
   const board = boardAt(tt, s, now);
   const plan = planOf(s);
   const answer = computeAnswer({ board, now, plan, deviceTimeZone, clock: "h12" });
-  return { answer, plan, rows: rowsFor(board, now, plan, "h12", answer) };
+  return { answer, board, plan, rows: rowsFor(board, now, plan, "h12", answer) };
 }
 
 export function clockView(tt: Timetable, s: ClockState, now: number, deviceTimeZone: string): ClockView {
   const tz = tt.timeZone;
-  const { answer, plan, rows: all } = compute(tt, s, now, deviceTimeZone);
+  const { answer, board, plan, rows: all } = compute(tt, s, now, deviceTimeZone);
   const { headline, detail, next, notes, zoneNote } = answer.text;
   const layout = headlineLayout(headline);
   return {
@@ -190,7 +197,12 @@ export function clockView(tt: Timetable, s: ClockState, now: number, deviceTimeZ
       label: r.label,
       tone: r.isAnswer ? "answer" : r.kind === "catchable" ? "catchable" : "off",
     })),
-    foot: assumptions({ mode: null, plan, operator: tt.operator }),
+    foot: assumptions({
+      mode: null,
+      plan,
+      // The pair's operator, from the engine; `Demo timetable` never shows here (the bundle is real data).
+      operator: operatorLine(board, answer.primary?.sailing.serviceDate ?? localDate(now, tz)),
+    }),
     clock: `${absoluteDate(localDate(now, tz)).split(" ")[0] ?? ""} ${fullTime(now, tz, "h12")}`,
     zone: zoneNote ? shortZone(tz, now) : null,
     sailingKey: `${s.from}>${s.to}|${answer.primary?.sailingId ?? answer.state}`,

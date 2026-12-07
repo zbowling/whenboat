@@ -9,13 +9,13 @@ These terms cover the WhenBoat website (whenboat.com), the web departure board (
 
 ## WhenBoat is independent
 
-WhenBoat is an independent project. It is **not affiliated with, endorsed by or operated by** San Francisco Bay Ferry, the San Francisco Bay Area Water Emergency Transportation Authority (WETA), the Metropolitan Transportation Commission (MTC) or 511 SF Bay. Operator and agency names are used only to identify the source of timetable data. Woodstock by WhenBoat takes its name from the water shuttle's boat; it is just as independent of the Oakland Alameda Water Shuttle and of everyone who runs or funds it.
+WhenBoat is an independent project. It is **not affiliated with, endorsed by or operated by** San Francisco Bay Ferry, the San Francisco Bay Area Water Emergency Transportation Authority (WETA), Golden Gate Ferry, the Golden Gate Bridge, Highway and Transportation District, the Metropolitan Transportation Commission (MTC) or 511 SF Bay. Operator and agency names are used only to identify the source of timetable data. Woodstock by WhenBoat takes its name from the water shuttle's boat; it is just as independent of the Oakland Alameda Water Shuttle and of everyone who runs or funds it.
 
 ## Schedules can be wrong
 
 WhenBoat computes leave times from published timetables and, where available, live updates. Timetables change, boats run late, sailings are cancelled, and data can be wrong, late or incomplete. A missing live update is not a sign that a boat is on time.
 
-- Always check official sources and operator service notices before you travel, especially for the last boat of the day, holidays and bad weather. See [San Francisco Bay Ferry](https://sanfranciscobayferry.com/).
+- Always check official sources and operator service notices before you travel, especially for the last boat of the day, holidays and bad weather. See [San Francisco Bay Ferry](https://sanfranciscobayferry.com/) and, for Larkspur, Sausalito, Tiburon and Angel Island, [Golden Gate Ferry](https://www.goldengate.org/ferry/).
 - Leave times depend on the access time and margin you enter. They are estimates, not promises.
 - When WhenBoat can't verify a timetable, it says so ("Timetable expired", "Timetable unverified") rather than guessing.
 - Reminders on the web board work only while the page is open.
@@ -35,7 +35,8 @@ The WhenBoat API (`api.whenboat.com`) serves read-only timetable data. No key is
 - Use it for any lawful purpose, including in your own apps, subject to the data licenses below.
 - Respect the `Cache-Control` and `ETag` headers, and don't poll realtime faster than the `realtime.pollSeconds` value in the manifest.
 - Don't overload or disrupt the service. We may rate-limit, block abusive traffic, change the API with notice in the manifest's `apiVersion`, or discontinue it.
-- Keep the attribution required by the data license ("Timetable data from San Francisco Bay Ferry") wherever you display the data.
+- Keep each operator's attribution, as the manifest's `operators` gives it ("Timetable data from San Francisco Bay Ferry."), wherever you display its data.
+- Golden Gate Ferry's timetable has no published license. Where the API carries it, WhenBoat does not offer it for reuse: ask the operator.
 - The API comes with no warranty and no uptime commitment.
 - Data marked `synthetic: true` is demo data and must never be presented as a real timetable. Production never serves it.
 
@@ -44,6 +45,7 @@ The WhenBoat API (`api.whenboat.com`) serves read-only timetable data. No key is
 Upstream terms apply to the data WhenBoat redistributes:
 
 - **San Francisco Bay Ferry timetable (GTFS)**: reported by the [Mobility Database](https://mobilitydatabase.org/) as licensed under the [Open Data Commons Attribution License](https://opendatacommons.org/licenses/by/) (ODC-By). Attribution: "Timetable data from San Francisco Bay Ferry."
+- **Golden Gate Ferry timetable (GTFS)**: published by the Golden Gate Bridge, Highway and Transportation District with no license. WhenBoat uses only its ferry routes and credits it: "Timetable data from Golden Gate Ferry." It is not licensed for reuse by others.
 - **511 SF Bay realtime data**: redistribution requires MTC's written authorization. Realtime from 511 is **not enabled in this release**.
 
 ## Android end-user license

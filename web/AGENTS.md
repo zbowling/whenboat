@@ -217,3 +217,17 @@ A second Astro build in this product (`astro.site.config.mjs`, srcDir
   the board correctly reads "Leave in 11 min" (the count floors).
 - axe needs real timers: call `page.clock.resume()` before analyzing.
 - Headless Chromium reports `Notification.permission` as "denied"; tests stub it.
+
+## Several operators
+
+One region can hold several operators' boats (Golden Gate Ferry beside San
+Francisco Bay Ferry). The rules are the engine's, pinned by
+`service/fixtures/operators/cases.json`
+([leave-time.md](../docs/domain/leave-time.md#several-operators)): the board
+builder takes the catalog's terminals (their `operators` and `destinations`)
+and the manifest's `schedule.operators`; the footnote's operator words are
+`operatorLine` (`Golden Gate Ferry timetable`, `… usual schedule` on a
+carried-forward date); operator alerts show only on a pair with a realtime
+operator (`operatorAlerts`); a location estimate is used only to the gates
+the travel table holds (`locationApplies`). UI code never names an operator
+itself.

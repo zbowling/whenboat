@@ -462,7 +462,7 @@ describe("board view model at 16:48 (the design studies)", () => {
     ]);
   });
   it("footnote and caption", () => {
-    expect(assumptions({ mode: pc.mode, plan: pc.plan, operator: "San Francisco Bay Ferry" })).toBe(
+    expect(assumptions({ mode: pc.mode, plan: pc.plan, operator: "San Francisco Bay Ferry timetable" })).toBe(
       "Walk 15 min + 5 min margin · San Francisco Bay Ferry timetable",
     );
     expect(
@@ -608,7 +608,7 @@ describe("board view model at 16:48 (the design studies)", () => {
     expect(statusLine(board, ok, now, "h12")).toBeNull();
     expect(statusLine(board, { ...ok, realtimeSupported: true }, now, "h12")).toBeNull();
     expect(
-      assumptions({ mode: "walk", plan: pc.plan, operator: "San Francisco Bay Ferry", parkingMinutes: null }),
+      assumptions({ mode: "walk", plan: pc.plan, operator: "San Francisco Bay Ferry timetable", parkingMinutes: null }),
     ).toMatch(/ · San Francisco Bay Ferry timetable$/);
   });
   it("Settings → About names the timetable version, as in the apps", () => {

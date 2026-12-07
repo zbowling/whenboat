@@ -30,6 +30,17 @@ export interface Sailing {
 
 export type DateStatus = "service" | "noService" | "notCovered" | "unknown";
 
+/** One operator's part of a schedule version (multi-operator versions, or carried-forward dates). */
+export interface ScheduleOperator {
+  id: string;
+  name: string;
+  /** Service dates this operator's sailings are published for, `[start, end)`. */
+  coverage: { start: ISODate; end: ISODate };
+  /** First date repeating the operator's standing weekly pattern instead of its feed's calendar, or null. */
+  carriedForwardFrom: ISODate | null;
+  realtime: boolean;
+}
+
 export interface DepartureBoard {
   apiVersion: number;
   region: string;
@@ -42,13 +53,16 @@ export interface DepartureBoard {
     synthetic: boolean;
     source: { id: string; name: string; feedVersion: string | null; url: string | null };
     coverage: { start: ISODate; end: ISODate } | null; // end is exclusive
+    /** In a day file: every operator. On a board: the pair's operators. Absent: one operator, `source`. */
+    operators?: ScheduleOperator[];
   };
   realtime: {
     status: "none" | "fresh" | "stale" | "unavailable";
     observedAt: ISODateTime | null;
     fetchedAt: ISODateTime | null;
   };
-  dates: { date: ISODate; status: DateStatus }[];
+  /** `carriedForward`: the date's sailings for this pair repeat a standing weekly pattern. */
+  dates: { date: ISODate; status: DateStatus; carriedForward?: true }[];
   sailings: Sailing[];
   alerts: Alert[];
 }
