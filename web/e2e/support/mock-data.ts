@@ -8,7 +8,11 @@
 // - one extra Seaplane trip "A8" SF 18:05 → Alameda Seaplane 18:30, giving
 //   the 5:20 / 6:05 / 7:00 rows;
 // - a synthetic Oakland Alameda Water Shuttle (route 77075, Alameda Bohol
-//   Circle ↔ Jack London) for the advisory banner, every 30 minutes.
+//   Circle ↔ Jack London) for the advisory banner, every 30 minutes;
+// - two synthetic Oakland → South San Francisco ferries, 17:40 and 18:10, so
+//   the shuttle's timetable has connections (docs/domain/connections.md):
+//   the 5:15 is for the 5:30 to San Francisco (the fixture's A3) and the 5:40
+//   to South San Francisco, the 5:45 for the 6:10 to South San Francisco.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -80,6 +84,26 @@ const SHUTTLE: DayTrip[] = ["16:45", "17:15", "17:45", "18:15", "17:00", "17:30"
   };
 });
 
+/** Oakland → South San Francisco at 17:40 and 18:10, arriving 40 minutes later. */
+const SOUTH_SF: DayTrip[] = [
+  ["S1", "17:40", "18:20"],
+  ["S2", "18:10", "18:50"],
+].map(([tripId, dep, arr]) => ({
+  tripId: tripId!,
+  routeId: "SSF",
+  stops: [
+    ["oakland", "7209", dep!],
+    ["south-san-francisco", "7205", arr!],
+  ].map(([terminal, stopId, at]) => ({
+    terminal: terminal!,
+    stopId: stopId!,
+    arrival: `2026-12-07T${at}:00-08:00`,
+    departure: `2026-12-07T${at}:00-08:00`,
+    pickup: "normal" as const,
+    dropOff: "normal" as const,
+  })),
+}));
+
 export interface MockOptions {
   /** Feed coverage in the manifest and day files. Default: the fixture's. */
   coverage?: Coverage | null;
@@ -89,6 +113,8 @@ export interface MockOptions {
   realtimeAt?: string;
   /** With `realtime: "fixture"`: the 17:20 (trip A1) estimated at this instant instead of 17:28, or cancelled. */
   a1?: { predicted?: string; cancelled?: boolean };
+  /** With `realtime: "fixture"`: these trips cancelled on Monday 2026-12-07 too (e.g. "A3", "S1", "W2"). */
+  cancel?: string[];
   /** Trip ids a new timetable leaves out of every day file (pair it with a new `version`). */
   drop?: string[];
   /** Trip ids a new timetable renames, old → new, at the same times (pair it with a new `version`). */
@@ -152,7 +178,7 @@ export function manifest(o: MockOptions = {}): Manifest {
 }
 
 function trips(): DayTrip[] {
-  return [...BASE_DAY.trips, EXTRA, ...SHUTTLE];
+  return [...BASE_DAY.trips, EXTRA, ...SHUTTLE, ...SOUTH_SF];
 }
 
 export function catalog(o: MockOptions = {}): TerminalCatalog {
@@ -215,6 +241,8 @@ export function realtime(o: MockOptions = {}): RealtimeDoc {
           },
         ],
   });
+  for (const tripId of o.cancel ?? [])
+    doc.trips.push({ serviceDate: "2026-12-07", tripId, status: "cancelled", observedAt: at, stops: [] });
   return doc;
 }
 

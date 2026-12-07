@@ -298,6 +298,73 @@ test("advisory banner, desktop", async ({ page }) => {
   await shot(page, "advisory-desktop");
 });
 
+// Shuttle-to-ferry connections (docs/domain/connections.md): the engine's
+// line under a connecting row of the water shuttle's full timetable, and
+// the note once above the first day. Synthetic data first (the 5:15 is for
+// the 5:30 to San Francisco and the 5:40 to South San Francisco), then the
+// real timetable built into the site on a Tuesday and a Friday.
+const CONNECTIONS_NOTE = "WhenBoat's connections, from the timetable. Not guaranteed.";
+
+/** The timetable's heading down to the end of its first day, from a full-page capture. */
+async function firstDayShot(page: Page, name: string) {
+  const top = (await page.locator("#tt-title").boundingBox())!;
+  const day = (await page.locator("#tt-days .tt-day").first().boundingBox())!;
+  const y = await page.evaluate(() => scrollY);
+  const width = page.viewportSize()!.width;
+  await page.screenshot({
+    path: `${OUT}${name}.png`,
+    fullPage: true,
+    clip: { x: 0, y: top.y + y - 24, width, height: day.y + day.height - top.y + 48 },
+  });
+}
+
+async function shuttleTimetable(page: Page, scheme: "light" | "dark" = "light") {
+  await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+  await openBoard(page, { path: SHUTTLE });
+  await expect(page.locator("#tt-conn-note")).toHaveText(CONNECTIONS_NOTE);
+}
+
+for (const scheme of ["light", "dark"] as const)
+  test(`connections: the water shuttle's timetable (${scheme})`, async ({ page }) => {
+    await page.setViewportSize(MOBILE);
+    await shuttleTimetable(page, scheme);
+    await page.locator("#more").click();
+    await expect(page.locator("#timetable")).toBeInViewport();
+    await shot(page, `connections-${scheme}`);
+  });
+
+test("connections: large text", async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 28, fixed: 22 } });
+  await shuttleTimetable(page);
+  await firstDayShot(page, "connections-large-text");
+});
+
+test("connections: desktop", async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await shuttleTimetable(page);
+  await shot(page, "connections-desktop");
+});
+
+// The bundled real timetable: the API is down, so the board answers from it.
+for (const [date, name] of [
+  ["2026-12-08", "connections-tuesday"],
+  ["2026-12-11", "connections-friday"],
+] as const)
+  test(`connections: the real timetable on ${name.slice(12)}`, async ({ page }) => {
+    await page.setViewportSize(MOBILE);
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    await page.clock.install({ time: new Date(`${date}T06:00:00-08:00`) });
+    const api = await mockApi(page);
+    api.setOffline(true);
+    await page.goto(SHUTTLE);
+    await expect(page.locator("#board")).toHaveAttribute("data-state", "ready");
+    await page.clock.pauseAt(new Date(`${date}T06:00:30-08:00`));
+    await expect(page.locator("#tt-conn-note")).toHaveText(CONNECTIONS_NOTE);
+    await firstDayShot(page, name);
+  });
+
 test("legal pages", async ({ page }) => {
   await page.setViewportSize(MOBILE);
   await page.emulateMedia({ colorScheme: "light" });

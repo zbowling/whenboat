@@ -558,8 +558,11 @@ button.adv-header:hover {
   margin-top: 14px;
 }
 
+/* A row's button is stretched over the row (.row-btn::after): a main-screen
+   row, or in the full timetable the sailing's own row group, which holds
+   its row and, when it has one, its connection line. */
 .rows tr,
-.tt tr {
+.tt tbody {
   position: relative;
 }
 
@@ -607,6 +610,34 @@ button.adv-header:hover {
 .tt tr.struck td.t {
   text-decoration: line-through;
   text-decoration-thickness: 1.5px;
+}
+
+/* A connecting sailing in the full timetable (docs/domain/connections.md,
+   "How it looks"): the engine's line under the row, spanning the time and
+   the row words up to the bell column, in rowDay's small ink2. The rule
+   moves under the line, so the two read as one row. No glyph, no colour:
+   the quietest text in the row. */
+.tt .conn-row tr:first-child td {
+  height: 38px;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.tt tr.conn td {
+  height: auto;
+  padding: 2px 0 12px;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--ink2);
+  vertical-align: top;
+}
+
+/* No width of its own: the line wraps inside the columns the rows set,
+   and never widens the time column. */
+.conn-text {
+  display: block;
+  contain: inline-size;
+  text-wrap: pretty; /* no lone last word ("Francisco") */
 }
 
 .sub {
@@ -726,6 +757,14 @@ button.adv-header:hover {
 .tt-sub {
   margin-top: 4px;
   font-size: var(--t-stop);
+  color: var(--ink2);
+}
+
+/* The engine's connections note: once, above the first day. */
+.tt-conn-note {
+  margin-top: 10px;
+  font-size: 0.75rem; /* 12: one line on a 390 px phone */
+  line-height: 1.35;
   color: var(--ink2);
 }
 

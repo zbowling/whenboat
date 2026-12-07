@@ -97,7 +97,10 @@ geometry live in `ui/theme/WhenBoatTheme.kt`. The widget's colour resources
   status is per pair, so the water shuttle's Monday says `No boats tomorrow`
   while the region runs boats. The advisory banner, when one applies, sits
   above the list. It recomputes when a leave-by passes, a boat leaves or a
-  banner changes, on return and on clock changes.
+  banner changes, on return and on clock changes. For the water shuttle
+  towards Oakland a row can carry WhenBoat's connection line (`For the 8:00
+  ferry to San Francisco`), with the note once above the list:
+  [Connections](#connections-full-timetable).
 - **Reminder sheet:** grouped sections (Route and ferry, Your timing with
   steppers and the sound), the `panel` alert block (`ALERT AT`, `5:00 PM`, the
   engine summary), the outcome line (note size, so it doesn't compete with
@@ -663,6 +666,81 @@ min` under it.
 - The main screen and the timetable also redraw at the selection's
   `nextChange` (a period starting or ending, the 48 h cut-off).
 
+## Connections (full timetable)
+
+Built 2026-12-06 from [docs/domain/connections.md](../domain/connections.md)
+with the spec's defaults (T 7, M 25, San Francisco and South San Francisco,
+towards Alameda off, Q5). Display only, like an advisory: it never changes
+the answer, a row's status, a reminder or a notification.
+
+- **Where:** only the full timetable, for the pair a rule shows
+  (`alameda-bohol-circle` → `jack-london-water-shuttle`): Woodstock's `Full
+  timetable` Towards Oakland and WhenBoat's timetable for the same pair. Both
+  are the shared `TimetableScreen`, so it's one code path. Never on the main
+  screen's answer or rows, the widget, the tile, the live countdown, the
+  heads-up, notifications or the reminder sheet: only `TimetableModel` calls
+  `:core connections`. Towards Alameda has no rule in v1, so no labels and no
+  note.
+- **The rule:** `data/ConnectionRules.kt`, read through
+  `TimetableSnapshot.connectionRules`. Until the terminal catalog publishes
+  `connections` (the spec's Build order step 3: service, catalog field,
+  OpenAPI), the rule is built in and is exactly the fixtures' `config`, which
+  ConnectionsTest pins. When the catalog carries it, only
+  `connectionRules` changes, to read `catalog.connections`.
+- **Model** (`ui/TimetableModel.kt`): for each date section, `connectionsOn`
+  builds the ferry boards (`oakland` → each of the rule's terminals) from the
+  same cached day files as the shuttle's (offline, per date), and calls `:core
+  connections` on the whole day's shuttle board, departed boats included, as
+  the rule needs. Rows then get the engine's `label` verbatim
+  (`TimetableRowUi.connection`). Boards are built with the snapshot's realtime
+  document, so a cancellation or a breaking estimate removes a label, and
+  nothing adds one. Nothing depends on the clock: labels change only with the
+  data, which already recomputes the screen. `connectionsNote` is `:core
+  CONNECTIONS_NOTE` when any listed row has a label.
+- **Look** (`ui/TimetableScreen.kt`): one extra line under the row, from the
+  time's leading edge to the bell column (`end = rowTrailingColumn`), in
+  rowDay's 12 sp `footnote` style and `ink2`, 2 dp under the row's first line,
+  under the rowDay or estimate when the row has one. No glyph (Q15 is open),
+  no colour, never Woodstock's yellow. A row without a label is laid out
+  exactly as before (its goldens are unchanged). Visible times have no day
+  period, as the engine gives them. Two-ferry labels take two lines on a
+  phone; a place name is kept whole when it wraps (`keepPhrasesTogether`, no-break
+  spaces at render time only: `… and the 8:05 to` / `South San Francisco`,
+  never `South` / `San Francisco`). At 200 % text the line wraps under the
+  row and nothing truncates. The note is a 12 sp `ink2` line under the
+  subtitle (and the `Demo` marker), below any advisory banner, before the
+  first section header; the list's scroll-to-date counts it.
+- **TalkBack:** the heard line is part of the row's one node, after the time
+  and status and before the reminder, so a day of labels adds no swipes and
+  the visible line is never its own stop: `7:42 AM ferry, leave by 7:32 AM.
+  For the 8:00 AM ferry to San Francisco and the 8:05 AM to South San
+  Francisco. Reminder set for 7:32 AM.` A row without a connection reads as
+  before (`8:04 AM ferry, leave by 7:54 AM`). The note is plain text read
+  before the first section header. Recorded on the emulator (uiautomator
+  content descriptions, which TalkBack reads; the image has no TalkBack, so
+  not heard aloud): see [Connections on the
+  emulator](#connections-2026-12-06-macos-arm64-emulator-5580-avd-whenboat-conn-surface-api-36).
+- **Demo:** the debug demos have no Oakland ferries (Woodstock's synthetic
+  shuttle week, WhenBoat's evening scenario), so demo mode shows no labels
+  and no note. The real bundled timetable does, offline.
+- **Tests:** `ConnectionsTest` (WhenBoat flavor, JVM: the rule equals the
+  fixtures' `config`; every row on Tue to Thu, Fri, Sat and Sun equals the
+  connections fixture's `operator` expectations in both clocks, through the
+  app's own day files and boards; 11 of 24, 15 of 34 and 14 of 34 labelled;
+  the note only towards Oakland; towards Alameda off although a `fromFerry`
+  rule would label those boards; Monday; labels don't depend on now; the
+  spoken order; a cancelled ferry, a cancelled shuttle and a late shuttle
+  only remove; the main screen never carries a label or the note).
+  `ConnectionTimetable` (test helper) builds the week as day files from the
+  fixture's `operator` cases. `ConnectionScreenshotTest` (WhenBoat, Robolectric:
+  the row node and the note's position, and goldens
+  `src/test/screenshots/timetable_connections_{tue,tue_dark,fri,24h,font_200,narrow_360}.png`).
+  `WoodstockConnectionsTest` (Woodstock: dock-label subtitle, labels, the
+  spec's TalkBack sentence word for word with the study's 8 + 2 timing,
+  Towards Alameda off, main screen and widget never labelled, goldens
+  `src/testWoodstock/screenshots/timetable_connections_{tue,tue_dark,fri_dark}.png`).
+  Every earlier golden is unchanged.
+
 ## Commute setup
 
 The caption above the route comes from `:core directionCaption`:
@@ -827,8 +905,12 @@ TelemetryReporterTest (the reporter itself, for later).
   show Alameda Seaplane Lagoon Ferry Terminal to San Francisco Ferry
   Building"). Rows read "5:20 PM ferry, leave by 5:00 PM, reminder set for
   5:00 PM" (or "…for about 5:00 PM", "…, but notifications are off", "…, but
-  battery use is restricted"). Timetable section headers are headings. Icon
-  buttons are labelled Settings, Switch direction, Dismiss.
+  battery use is restricted"). A timetable row with a connection says it
+  between its status and its reminder, in the same node: "7:42 AM ferry,
+  leave by 7:32 AM. For the 8:00 AM ferry to San Francisco and the 8:05 AM
+  to South San Francisco. Reminder set for 7:32 AM."
+  ([Connections](#connections-full-timetable)). Timetable section headers are
+  headings. Icon buttons are labelled Settings, Switch direction, Dismiss.
 - Heard, every time has its day period: the answer's notes and lines (`Past
   your usual leave time for the 5:00 PM ferry`, `Last boat today was 10:35
   PM`) come from `:core spokenAnswer`, and the widget and tile from `:core
@@ -1224,6 +1306,12 @@ the ferry, from the timetable on this device.` (WhenBoat's Apple wording).
 Advisories never show there. A tap opens Woodstock (`woodstock://board…`,
 explicit).
 
+**Connections.** `Full timetable` Towards Oakland carries WhenBoat's
+connection lines and the note, from the shared timetable
+([Connections](#connections-full-timetable)): `ink2`, never yellow, no glyph,
+place names from the catalog (never the dock labels). Towards Alameda has
+none in v1. Never on the main screen or the widget.
+
 **Not in Woodstock v1 on Android:** live countdown / Live Update (and its
 channel), the commute heads-up (and its channel), app shortcuts, the Quick
 Settings tile, the ride line (no engine string yet), live boat position.
@@ -1295,6 +1383,47 @@ forced reruns of `:app:testDebugUnitTest` (197/197 each). The round-2
 re-key fixes were checked the other way: deriving the notification id from
 the new key, or always setting an alarm under it, fails ReminderRekeyTest;
 dropping the focus request fails AccessibilityTest.
+
+### Connections (2026-12-06, macOS arm64, emulator-5580, AVD `whenboat-conn-surface`, API 36)
+
+`verify.sh android`: spotless/ktlint + detekt, `:core:test` (973), WhenBoat
+unit + screenshots (303), Woodstock unit + screenshots (82), Android Lint
+(both flavors), both debug APKs: all ok. The new goldens are
+`src/test/screenshots/timetable_connections_*.png` (6) and
+`src/testWoodstock/screenshots/timetable_connections_*.png` (3); every earlier
+golden verifies unchanged.
+
+On a fresh API 36 emulator (own AVD, America/Los_Angeles, Sun 2026-12-06
+17:47), both debug APKs, the live profile on the **real bundled timetable**
+(`sb-2026-12-04-e226a46c`, not the demo), 12-hour clock, browse defaults
+(10 + 5):
+
+- WhenBoat, `whenboat://board?from=alameda-bohol-circle&to=jack-london-water-shuttle`:
+  the main screen's rows read `6:12 PM ferry, leave by 5:57 PM`, with no
+  label. `Full timetable`: the note under the subtitle, before `TODAY · SUN
+  DEC 6`; Sunday's 6:12 → `For the 6:35 ferry to San Francisco`, 7:32 → 7:55,
+  8:38 → 9:10 (the operator-sat-sun expectations). Scrolled to Tuesday: the 13
+  connections on 11 shuttles of operator-tue-thu, 7:42 and 8:48 on two lines
+  with `South San Francisco` whole (11 of 24 rows). Friday: 15 of 34 rows,
+  the shuttles of operator-friday, 3:50 → `For the 4:20 ferry to South San
+  Francisco`, 9:36 PM → 10:05.
+- Row descriptions as uiautomator reports them (TalkBack reads these; this
+  image has no TalkBack, so not heard aloud): `6:12 PM ferry, leave by 5:57
+  PM. For the 6:35 PM ferry to San Francisco.`, `7:42 AM ferry, leave by 7:27
+  AM. For the 8:00 AM ferry to San Francisco and the 8:05 AM to South San
+  Francisco.`, `8:04 AM ferry, leave by 7:49 AM`, `11:34 AM ferry, leave by
+  11:19 AM. For the 12:00 PM ferry to San Francisco.`. The visible line is
+  never its own node; the note is one plain-text node before the first
+  header.
+- Woodstock in night mode (Harbor night): `Full timetable` Towards Oakland,
+  `Alameda Landing → Jack London Square`, the same labels and note in `ink2`,
+  no yellow, no glyph; the main screen's rows carry none. Towards Alameda:
+  158 rows over the scrolled days, no `For`/`After` line and no note. The
+  Woodstock demo (`--ez whenboat.demo true`, Tue 5:04 PM) shows none either: it
+  has no Oakland ferries.
+- Not checked on a device: 24-hour clock and 200 % text (JVM goldens only), a
+  reminder on a labelled row (JVM: the spec's sentence word for word), and
+  realtime removal (JVM only; realtime is off in production).
 
 ### From where you are (2026-12-06, macOS arm64, emulators 5562 and 5564, AVDs `whenboat-qa-1` and `whenboat-qa-2`, API 36)
 

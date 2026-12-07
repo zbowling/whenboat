@@ -11,3 +11,11 @@ fun String.keepTimesTogether(): String = replace(TIME_AND_PERIOD, "$1$NBSP$2")
 
 /** Times kept whole, and a middle dot kept with the part before it: `… alert at 5:00 PM`. */
 fun String.forWrapping(): String = keepTimesTogether().replace(" · ", "$NBSP· ")
+
+/**
+ * Each of [phrases] (place names) kept on one line: `South San Francisco`
+ * never splits into `South` / `San Francisco`. Longest first, so a name
+ * inside another (`San Francisco`) doesn't break the longer one up.
+ */
+fun String.keepPhrasesTogether(phrases: Collection<String>): String =
+    phrases.sortedByDescending { it.length }.fold(this) { s, p -> s.replace(p, p.replace(" ", NBSP)) }

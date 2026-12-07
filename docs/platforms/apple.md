@@ -232,6 +232,11 @@ margin; the footer and widgets say `Demo timetable`.
 at Alameda Landing. Debug `-WBDemoNetwork bay` installs WhenBoat's demo bay
 instead, which has no shuttle (the empty state's UI test).
 
+**Connections.** The `Full timetable` towards Oakland names the ferry a
+shuttle is for (`For the 6:30 ferry to San Francisco`) with the note above
+the list; towards Alameda has none in v1. Never on the main screen's rows,
+the widgets or alerts. See [Connections](#connections-shuttle-to-ferry).
+
 **Not built (blocked):** the ride line (`7 min ride`) has no engine string
 yet; it needs a ride label pinned in `service/fixtures` first
 (docs/design/woodstock.md, "Ride line"). Not in v1: watch, Mac, Live
@@ -517,6 +522,83 @@ on Sat`, `No verified timetable for Thu yet`. A `service` date always has
 rows (status is per pair), and today's boats that have all left are the
 rows' own departed handling, not a line. The reminder sheet names offered
 sailings with `Labels.alternative` (`Use the 6:05 PM ferry`).
+
+### Connections (shuttle to ferry)
+
+Built 2026-12-06 from [../domain/connections.md](../domain/connections.md)
+with its defaults, for the full timetable only: Woodstock's `Full
+timetable` (the iPhone sheet and the iPad's right-hand column) and
+WhenBoat's timetable when the pair is the water shuttle towards Oakland
+(Alameda Bohol Circle → Jack London Water Shuttle: the iPhone sheet, the
+iPad's and the Mac window's right-hand column; the Mac is built but not yet
+looked at). Both apps draw it with the same `TimetableView` and `SailingRow`.
+
+- **The rule.** `Connections.rules` (WhenBoatKit `TimetableConnections.swift`)
+  is exactly the fixtures' `config` (pinned by `theRulesAreTheFixturesConfig`):
+  towards Oakland only, T 7, M 25, San Francisco and South San Francisco.
+  Towards Alameda is off in v1 (Q5), so Jack London → Alameda Landing has no
+  lines and no note. The terminal catalog doesn't publish `connections` yet
+  (Build order step 3), so the apps don't read it; when it does, the catalog's
+  rules replace this copy. The web and Android keep the same copy.
+- **The boards.** `Connections.timetable(shown:store:style:now:)` builds the
+  ferry boards (`oakland` → each ferry terminal) from the same cached day
+  files and realtime document as the shown board, over the same window (the
+  day before today and 8 more), and calls the engine's `Connections.rows`.
+  It all works offline; nothing about the rider is read or sent. A missing
+  board (the catalog lacks the terminal, or the demo network, which has no
+  ferries) gives that terminal no labels. `AppModel.recompute` keeps the
+  result in `AppModel.connections` (sailing id → row), so a new day file,
+  realtime document or status change updates the lines; nothing in them
+  depends on the clock. Only `TimetableView` reads it: the unit test
+  `onlyTheTimetableShowsConnections` fails if any other app, widget, watch,
+  intent, menu bar or Live Activity source mentions connections, or if the
+  main screen's rows pass one.
+- **The line.** One line under the row, below the time, its day and the
+  leave-by, from the time's leading edge to the bell column (`SailingRow`'s
+  `connection`), in `wbFootnote` `ink2`, the size of the day under the time.
+  It wraps and never truncates: the two-ferry form takes two lines on an
+  iPhone, and at AX5 a one-ferry line takes two under the stacked time and
+  leave-by. A row without a line is drawn exactly as before (the WhenBoat demo
+  timetable and main screen, and Woodstock's main screen, recaptured on the
+  new build, are pixel-identical to their goldens below the status bar). No
+  glyph (owner question Q15 is open) and no accent: Woodstock never shows it
+  in yellow. The engine's strings verbatim: `For the 6:30 ferry to San
+  Francisco`, `For the 8:00 ferry to San Francisco and the 8:05 to South San
+  Francisco`, `For the 18:30 ferry to San Francisco` in 24-hour time.
+- **The note.** `Connections.note`, `WhenBoat's connections, from the
+  timetable. Not guaranteed.`, is the list's first row (under the subtitle,
+  `Demo timetable` and any advisory banner, before the first section header)
+  whenever a listed row has a line. It scrolls with the list, so at the
+  largest text sizes it doesn't hold the screen.
+- **VoiceOver.** The line is part of the row's one accessibility element,
+  after the time and leave-by and before the reminder, as sentences
+  (`SailingRowModel.spokenLabel`; a row without a line reads as before, with
+  commas). The labels as XCUITest reads the row buttons on the real bundled
+  timetable at Tue 5:04 PM, 8 min to the dock + 2 min margin (`WoodstockFlowTests`):
+  `6:10 PM ferry, leave by 6:00 PM. For the 6:30 PM ferry to San Francisco`;
+  Wednesday's `7:42 AM ferry, leave by 7:32 AM. For the 8:00 AM ferry to San
+  Francisco and the 8:05 AM to South San Francisco`. With an alert set, the
+  reminder comes last: `… the 8:05 AM to South San Francisco. Reminder set for
+  7:32 AM` (unit test `theRowIsOneElementWithTheConnectionInItsPlace`). The
+  button keeps its hint, `Remind me to leave for this ferry`. The note is plain text, read
+  once before the first header. VoiceOver itself, on a device, is not
+  checked yet.
+- **Not shown** on the answer panel, the main screen's rows, widgets, the
+  Lock Screen, the Live Activity, the watch, complications, the Mac menu bar,
+  App Intents, notifications, the reminder sheet or confirmations. A reminder
+  for a shuttle with a line is a reminder for that shuttle only.
+
+Tests: `TimetableConnectionTests` (WhenBoatKit: the rules, the boards asked
+for, the four operator cases through the glue, a missing ferry board, no
+other pair, the real bundled timetable's first ordinary Tuesday, the row's
+spoken label and its height), the engine's own `ConnectionTests`,
+`WoodstockFlowTests` (`testFullTimetableNamesTheFerryAShuttleIsFor`,
+`testFridayFollowsFridaysFerries`, `testFullTimetableAtTheLargestTextSize`)
+and `WhenBoatUITests/TimetableConnectionTests` (the shuttle pair on iPhone
+and iPad; Jack London → Alameda Landing and Oakland → San Francisco have
+none). Real data keeps its cache between UI test runs, and a first launch
+installs the bundle from the day before, so the Friday test opens on
+Tuesday first.
 
 ## Advisories (owner-written banners)
 
@@ -1225,6 +1307,35 @@ ferry in time`, the last boat's 5 minutes of slack spent), `location-off`,
 `location-denied` (`Location is off for Woodstock`). Seen by eye against
 the calm checklist: no new panel line or color, the band label replaces
 the plan words in the footnote, the only new link is the attribution.
+
+### Connections (`woodstock/ios/timetable*`, `ios/` and `ipad/timetable-shuttle-connections*`)
+
+2026-12-06, a new iPhone 17 and a new iPad Pro 13" (M5) simulator (iOS
+27.2), status bar pinned, the **real bundled timetable** (not demo), 12-hour
+unless noted. Woodstock with `-WBDockMinutes 8 -WBMarginMinutes 2 -WBWay
+outbound -WBOpen timetable`: `timetable` (recaptured: Tue 5:04 PM, the note
+under the subtitle, `For the 6:30 ferry to San Francisco` under the 6:10 and
+`For the 7:35 …` under the 7:08, then Wednesday's 7:20, 7:42 (two ferries,
+two lines), 8:26 and 8:48), `timetable-connections-dark` (Harbor night dark:
+the lines in `ink2`, never yellow), `timetable-connections-24h` (`For the
+18:30 ferry to San Francisco`), `timetable-connections-friday` (Fri 7:00 AM:
+the 9:24 has no line, the 9:46 is for the 10:05, then 10:08 → 10:35, 10:30
+→ 10:55, 11:06 → 11:30, 11:28 → 12:00, as the spec's Friday table),
+`timetable-connections-largest-text` (AX5, scrolled to the 6:10 by
+`testFullTimetableAtTheLargestTextSize`: the line wraps to two lines under
+the stacked leave-by; the note scrolled away), and
+`timetable-towards-alameda-no-connections` (no note, no line).
+`ipad-light` and `ipad-dark` are recaptured with the same lines in the
+right-hand column (the iPad status bar pinned with `--time
+"2020-12-08T17:04:00.000-08:00"` alone, after the battery and network flags,
+so it reads `Tue Dec 8`). WhenBoat, opened as a tapped alert would
+(`-WBOpenURL "whenboat://sailing/x?from=alameda-bohol-circle&to=jack-london-water-shuttle"`,
+10 min to the terminal + 5 min margin while browsing):
+`ios/timetable-shuttle-connections` and `-dark` (the Sky panel's sheet), and
+`ipad/timetable-shuttle-connections` (the two columns after `Done`: the
+answer panel has no line, the right-hand timetable has them). Seen by eye
+against the calm checklist: no new color, glyph or surface, one quiet line
+in the row's smallest type, the note once.
 
 ### Woodstock (`docs/screenshots/woodstock/ios/`)
 

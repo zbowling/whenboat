@@ -4715,6 +4715,1215 @@ travel.hold = {
 };
 
 // ---------------------------------------------------------------------------
+// Connections: the water shuttle and the Oakland ferry
+// (docs/domain/connections.md). connections(shown, ferries, rule, clock) gives
+// every sailing on the shuttle pair's board the ferries it's for, one visible
+// label and one heard label; full timetables show them. Display only: nothing
+// here changes an answer, a row's status, a reminder or a notification, and no
+// case has a `now`. Every expectation below is written by hand from that page,
+// the operator's published marks and its list of differences (D1–D28).
+// Boards are synthetic (fixture-1, PST −08:00). "Shuttle 8:26 (8:33)" leaves
+// Alameda Landing at 8:26 and reaches Jack London at 8:33; a ferry's time is
+// its departure, and towards Alameda "arriving" is its arrival at Oakland.
+// ---------------------------------------------------------------------------
+const SSF = { id: "south-san-francisco", name: "South San Francisco Ferry Terminal", shortName: "South San Francisco" };
+const CN_WED = "2026-12-09";
+const CN_FRI = "2026-12-11";
+const CN_SAT = SAT12;
+// The rules as the terminal catalog publishes them: these six fields only.
+const TO_FERRY = {
+  kind: "toFerry",
+  shown: { from: BOHOL.id, to: JLWS.id },
+  hub: OAK.id,
+  ferryTerminals: [SF.id, SSF.id],
+  transferMinutes: 7,
+  maxWaitMinutes: 25,
+};
+// Towards Alameda is WhenBoat's own rule and off in v1 (owner question Q5), so
+// it isn't in `config`. The engines pass its cases all the same.
+const FROM_FERRY = {
+  kind: "fromFerry",
+  shown: { from: JLWS.id, to: BOHOL.id },
+  hub: OAK.id,
+  ferryTerminals: [SF.id, SSF.id],
+  transferMinutes: 9,
+  maxWaitMinutes: 25,
+};
+const CONNECTIONS_NOTE = "WhenBoat's connections, from the timetable. Not guaranteed.";
+const tripTime = (hhmm) => hhmm.slice(0, 5).replace(":", "");
+// A board whose dates are `service` (a plain date) or as given, on `version`.
+function cnBoard(from, to, dates, sailings, version = "fixture-1") {
+  const b = board({ from, to, dates: dates.map((d) => (typeof d === "string" ? { date: d, status: "service" } : d)), sailings });
+  return { ...b, schedule: { ...b.schedule, version } };
+}
+const shownOut = (dates, sailings, version) => cnBoard(BOHOL, JLWS, dates, sailings, version);
+const shownBack = (dates, sailings, version) => cnBoard(JLWS, BOHOL, dates, sailings, version);
+const oakTo = (to, dates, sailings, version) => cnBoard(OAK, to, dates, sailings, version);
+const toOak = (from, dates, sailings, version) => cnBoard(from, OAK, dates, sailings, version);
+// A shuttle sailing, 7 minutes long unless `arrival` is given. `on` is the
+// local date it leaves when that isn't its service date (GTFS 24:10).
+function cnShuttle(from, to, serviceDate, hhmm, extra = {}) {
+  const dep = at(extra.on ?? serviceDate, hhmm);
+  return sailing(from, to, serviceDate, extra.trip ?? `S${tripTime(hhmm)}`, dep, { arrival: addMinutes(dep, 7), ...extra });
+}
+const cnOut = (serviceDate, hhmm, extra) => cnShuttle(BOHOL, JLWS, serviceDate, hhmm, extra);
+const cnBack = (serviceDate, hhmm, extra) => cnShuttle(JLWS, BOHOL, serviceDate, hhmm, extra);
+// A ferry leaving Oakland for `to` (towards Oakland: the onward boat).
+const cnFerry = (to, serviceDate, hhmm, extra = {}) => sailing(OAK, to, serviceDate, extra.trip ?? `F${tripTime(hhmm)}`, at(extra.on ?? serviceDate, hhmm), extra);
+// A ferry from `from` reaching Oakland at `arr` (towards Alameda: the feeder).
+function cnInbound(from, serviceDate, hhmm, arr, extra = {}) {
+  const arrival = at(extra.arrOn ?? extra.on ?? serviceDate, arr);
+  return sailing(from, OAK, serviceDate, extra.trip ?? `F${tripTime(hhmm)}`, at(extra.on ?? serviceDate, hhmm), { ...extra, arrival });
+}
+const est = (date, predicted, observed) => ({ predicted: at(date, predicted), observed: observed === null ? null : at(date, observed) });
+// One connection: the ferry, its terminal, and its time written by hand as
+// shown in 12 h, as shown in 24 h (which is also how 24 h hears it), and as
+// heard in 12 h.
+const via = (ferry, terminal, h12, h24, heard12) => ({ ferry, terminal, h12, h24, heard12 });
+const PLACE = { "sf-ferry-building": "San Francisco", "south-san-francisco": "South San Francisco" };
+// The label forms, pinned literally in `labels`: `For the {t} ferry to
+// {place}` (+ ` and the {t} to {place}`) towards Oakland, `After the {t} ferry
+// from {place}` (+ ` and the {t} from {place}`) towards Alameda.
+function cnText(kind, list, key) {
+  const [lead, prep] = kind === "toFerry" ? ["For", "to"] : ["After", "from"];
+  return list.map((c, i) => (i === 0 ? `${lead} the ${c[key]} ferry ${prep} ${PLACE[c.terminal]}` : ` and the ${c[key]} ${prep} ${PLACE[c.terminal]}`)).join("");
+}
+function cnRow(kind, shuttle, list, clock) {
+  if (list.length === 0) return { sailingId: shuttle.id, connections: [], label: null, spoken: null };
+  return {
+    sailingId: shuttle.id,
+    connections: list.map((c) => ({ sailingId: c.ferry.id, terminal: c.terminal, departure: c.ferry.scheduledDeparture })),
+    label: cnText(kind, list, clock),
+    spoken: cnText(kind, list, clock === "h12" ? "heard12" : "h24"),
+  };
+}
+// rows: every sailing on `shown`, in board order, as [shuttle, [via…]].
+const cnExpect = (kind, rows) => ({
+  h12: rows.map(([s, list = []]) => cnRow(kind, s, list, "h12")),
+  h24: rows.map(([s, list = []]) => cnRow(kind, s, list, "h24")),
+});
+const cnCases = [];
+function cnCase(id, note, rule, shown, ferries, rows) {
+  if (JSON.stringify(rows.map(([s]) => s.id)) !== JSON.stringify(shown.sailings.map((s) => s.id))) throw new Error(`connections ${id}: expect must list every sailing on shown, in board order`);
+  cnCases.push({ id, note, rule, shown, ferries, expect: cnExpect(rule.kind, rows) });
+}
+
+// --- Towards Oakland (T 7, M 25): pairing reads the timetable ---------------
+{
+  const s = cnOut(TUE, "08:26");
+  const f = cnFerry(SF, TUE, "08:40");
+  cnCase(
+    "minimum-transfer-exactly",
+    "Tue. Shuttle 8:26 (8:33:00). SF: 8:40:00. The gap is 7:00, exactly T, so it connects. A real operator `*` mark.",
+    TO_FERRY,
+    shownOut([TUE], [s]),
+    [oakTo(SF, [TUE], [f])],
+    [[s, [via(f, SF.id, "8:40", "08:40", "8:40 AM")]]],
+  );
+}
+{
+  const s = cnOut(TUE, "08:26", { arrival: at(TUE, "08:33:01") });
+  cnCase(
+    "minimum-transfer-one-second-short",
+    "Tue. Shuttle 8:26 arriving 8:33:01. SF: 8:40, 9:10. 6:59 to the 8:40 is short, and the 9:10 (36:59) is over M: none.",
+    TO_FERRY,
+    shownOut([TUE], [s]),
+    [oakTo(SF, [TUE], [cnFerry(SF, TUE, "08:40"), cnFerry(SF, TUE, "09:10")])],
+    [[s]],
+  );
+}
+{
+  const s = cnOut(TUE, "13:52");
+  cnCase(
+    "operator-six-minute-transfer",
+    "Tue. Shuttle 13:52 (13:59). SF: 14:05. 6 minutes is under T: none. The operator marks it `*` (D5).",
+    TO_FERRY,
+    shownOut([TUE], [s]),
+    [oakTo(SF, [TUE], [cnFerry(SF, TUE, "14:05")])],
+    [[s]],
+  );
+}
+{
+  const s = cnOut(CN_SAT, "20:38");
+  const f = cnFerry(SF, CN_SAT, "21:10");
+  cnCase(
+    "maximum-wait-exactly",
+    "Sat. Shuttle 20:38 (20:45:00). SF: 21:10:00. The wait is 25:00, exactly M, so it connects. A real `*` mark.",
+    TO_FERRY,
+    shownOut([CN_SAT], [s]),
+    [oakTo(SF, [CN_SAT], [f])],
+    [[s, [via(f, SF.id, "9:10", "21:10", "9:10 PM")]]],
+  );
+}
+{
+  const s = cnOut(CN_SAT, "20:38", { arrival: at(CN_SAT, "20:44:59") });
+  cnCase(
+    "maximum-wait-one-second-over",
+    "Sat. Shuttle 20:38 arriving 20:44:59. SF: 21:10. 25:01 is over M: none.",
+    TO_FERRY,
+    shownOut([CN_SAT], [s]),
+    [oakTo(SF, [CN_SAT], [cnFerry(SF, CN_SAT, "21:10")])],
+    [[s]],
+  );
+}
+{
+  const a = cnOut(CN_SAT, "09:38");
+  const b = cnOut(CN_SAT, "09:46");
+  const f = cnFerry(SF, CN_SAT, "10:05");
+  cnCase(
+    "latest-shuttle-wins",
+    "Sat. Shuttles 9:38 (9:45, synthetic) and 9:46 (9:53). SF: 10:05. One shuttle per ferry, the latest that makes it: 9:46 → 10:05 (12). The 9:38 gets nothing, although its 20 is within M. The same clause rules out the real 9:24 (D7).",
+    TO_FERRY,
+    shownOut([CN_SAT], [a, b]),
+    [oakTo(SF, [CN_SAT], [f])],
+    [[a], [b, [via(f, SF.id, "10:05", "10:05", "10:05 AM")]]],
+  );
+}
+{
+  const a = cnOut(CN_SAT, "09:46", { trip: "S0946A" });
+  const b = cnOut(CN_SAT, "09:46", { trip: "S0946B" });
+  const f = cnFerry(SF, CN_SAT, "10:05");
+  cnCase(
+    "same-arrival-tie-break",
+    "Sat. Shuttles S0946A and S0946B, both 9:46 (9:53). SF: 10:05. Shuttles order by (arrival, id), so S0946B is the last and connects. S0946A: none.",
+    TO_FERRY,
+    shownOut([CN_SAT], [a, b]),
+    [oakTo(SF, [CN_SAT], [f])],
+    [[a], [b, [via(f, SF.id, "10:05", "10:05", "10:05 AM")]]],
+  );
+}
+{
+  const s = cnOut(TUE, "08:48");
+  const f = cnFerry(SF, TUE, "09:10");
+  cnCase(
+    "earliest-ferry-is-named",
+    "Tue. Shuttle 8:48 (8:55). SF: 9:10, 9:15. The first ferry it makes is named: 8:48 → 9:10 only. The 9:15 gets no shuttle.",
+    TO_FERRY,
+    shownOut([TUE], [s]),
+    [oakTo(SF, [TUE], [f, cnFerry(SF, TUE, "09:15")])],
+    [[s, [via(f, SF.id, "9:10", "09:10", "9:10 AM")]]],
+  );
+}
+{
+  const s = cnOut(TUE, "08:48");
+  const a = cnFerry(SF, TUE, "09:10", { trip: "F0910A" });
+  const b = cnFerry(SF, TUE, "09:10", { trip: "F0910B" });
+  cnCase(
+    "same-departure-ferry-tie-break",
+    "Tue. Shuttle 8:48 (8:55). SF: F0910A and F0910B, both 9:10. Ferries order by (departure, id): 8:48 → F0910A.",
+    TO_FERRY,
+    shownOut([TUE], [s]),
+    [oakTo(SF, [TUE], [a, b])],
+    [[s, [via(a, SF.id, "9:10", "09:10", "9:10 AM")]]],
+  );
+}
+{
+  const s = cnOut(TUE, "08:48");
+  const sf = cnFerry(SF, TUE, "09:10");
+  const ssf = cnFerry(SSF, TUE, "09:05");
+  cnCase(
+    "two-destinations",
+    "Tue. Shuttle 8:48 (8:55). SF: 9:10. SSF: 9:05. Each destination is matched on its own, and the connections follow the rule's terminal order (San Francisco first), not the order the boards come in. A real `*` and `^`.",
+    TO_FERRY,
+    shownOut([TUE], [s]),
+    [oakTo(SSF, [TUE], [ssf]), oakTo(SF, [TUE], [sf])],
+    [[s, [via(sf, SF.id, "9:10", "09:10", "9:10 AM"), via(ssf, SSF.id, "9:05", "09:05", "9:05 AM")]]],
+  );
+}
+{
+  const s = cnOut(TUE, "07:42");
+  const sf = cnFerry(SF, TUE, "08:00");
+  const ssf = cnFerry(SSF, TUE, "08:05");
+  cnCase(
+    "ferry-waits-at-oakland",
+    "Tue. Shuttle 7:42 (7:49). SF: 8:00. SSF: 8:05, a trip that reaches Oakland at 7:55 and waits; the board carries only its 8:05 departure. The gap uses the departure: SF 8:00 (11), SSF 8:05 (16). Its 7:55 arrival would give 6, under T. A real `*` and `^`.",
+    TO_FERRY,
+    shownOut([TUE], [s]),
+    [oakTo(SF, [TUE], [sf]), oakTo(SSF, [TUE], [ssf])],
+    [[s, [via(sf, SF.id, "8:00", "08:00", "8:00 AM"), via(ssf, SSF.id, "8:05", "08:05", "8:05 AM")]]],
+  );
+}
+for (const [id, mut, why] of [
+  ["ferry-no-boarding-is-not-a-candidate", { boarding: "none" }, "`boarding: none`"],
+  ["ferry-no-drop-off-is-not-a-candidate", { alighting: "none" }, "`alighting: none` (no drop-off at San Francisco)"],
+]) {
+  const s = cnOut(TUE, "13:52");
+  const f = cnFerry(SF, TUE, "14:20");
+  cnCase(
+    id,
+    `Tue. Shuttle 13:52 (13:59). SF: 14:10 with ${why}, 14:20. The 14:10 isn't a candidate: 13:52 → 14:20 (21).`,
+    TO_FERRY,
+    shownOut([TUE], [s]),
+    [oakTo(SF, [TUE], [cnFerry(SF, TUE, "14:10", mut), f])],
+    [[s, [via(f, SF.id, "2:20", "14:20", "2:20 PM")]]],
+  );
+}
+for (const [id, mut, why] of [
+  ["shuttle-no-drop-off-is-not-a-candidate", { alighting: "none" }, "`alighting: none` at Jack London"],
+  ["shuttle-no-boarding-is-not-a-candidate", { boarding: "none" }, "`boarding: none` at Alameda Landing"],
+]) {
+  const a = cnOut(TUE, "11:30");
+  const b = cnOut(TUE, "11:34", mut);
+  const f = cnFerry(SF, TUE, "12:00");
+  cnCase(
+    id,
+    `Tue. Shuttles 11:30 (11:37), and 11:34 (11:41) with ${why}. SF: 12:00. 11:30 → 12:00 (23). The 11:34 gets nothing, and it doesn't take the 12:00 from the 11:30.`,
+    TO_FERRY,
+    shownOut([TUE], [a, b]),
+    [oakTo(SF, [TUE], [f])],
+    [[a, [via(f, SF.id, "12:00", "12:00", "12:00 PM")]], [b]],
+  );
+}
+{
+  const s = cnOut(TUE, "11:34");
+  cnCase(
+    "unlisted-terminal-is-ignored",
+    "Tue. Shuttle 11:34 (11:41). Ferries: only an Oakland → Main Street Alameda board, with 12:00. Main Street Alameda isn't one of the rule's ferry terminals: none.",
+    TO_FERRY,
+    shownOut([TUE], [s]),
+    [oakTo(MSA, [TUE], [cnFerry(MSA, TUE, "12:00")])],
+    [[s]],
+  );
+}
+
+// --- Towards Oakland: realtime can only remove ------------------------------
+{
+  const s = cnOut(TUE, "11:34");
+  cnCase(
+    "cancelled-ferry-never-moves",
+    "Tue. Shuttle 11:34 (11:41). SF: 12:00 `cancelled`, 12:05. The pair goes and nothing takes its place: the 11:34 never moves to the 12:05 (24, within M).",
+    TO_FERRY,
+    shownOut([TUE], [s]),
+    [oakTo(SF, [TUE], [cnFerry(SF, TUE, "12:00", { status: "cancelled" }), cnFerry(SF, TUE, "12:05")])],
+    [[s]],
+  );
+}
+{
+  const s = cnOut(TUE, "11:34");
+  const f = cnFerry(SF, TUE, "12:00");
+  cnCase(
+    "cancelled-ferry-never-moves-control",
+    "cancelled-ferry-never-moves without the cancellation: 11:34 → 12:00 (19).",
+    TO_FERRY,
+    shownOut([TUE], [s]),
+    [oakTo(SF, [TUE], [f, cnFerry(SF, TUE, "12:05")])],
+    [[s, [via(f, SF.id, "12:00", "12:00", "12:00 PM")]]],
+  );
+}
+{
+  const a = cnOut(TUE, "11:30");
+  const b = cnOut(TUE, "11:34", { status: "cancelled" });
+  cnCase(
+    "cancelled-shuttle-never-promotes",
+    "Tue. Shuttles 11:30 (11:37), and 11:34 (11:41) `cancelled`. SF: 12:00. None for either: the 11:30 (23) isn't promoted.",
+    TO_FERRY,
+    shownOut([TUE], [a, b]),
+    [oakTo(SF, [TUE], [cnFerry(SF, TUE, "12:00")])],
+    [[a], [b]],
+  );
+}
+{
+  const s = cnOut(TUE, "08:26");
+  cnCase(
+    "skipped-ferry",
+    "As minimum-transfer-exactly, with the 8:40 ferry `skipped`: none.",
+    TO_FERRY,
+    shownOut([TUE], [s]),
+    [oakTo(SF, [TUE], [cnFerry(SF, TUE, "08:40", { status: "skipped" })])],
+    [[s]],
+  );
+}
+{
+  const s = cnOut(TUE, "08:26", { status: "skipped" });
+  cnCase(
+    "skipped-shuttle",
+    "As minimum-transfer-exactly, with the 8:26 shuttle `skipped`: none.",
+    TO_FERRY,
+    shownOut([TUE], [s]),
+    [oakTo(SF, [TUE], [cnFerry(SF, TUE, "08:40")])],
+    [[s]],
+  );
+}
+{
+  const s = cnOut(TUE, "08:48");
+  const ssf = cnFerry(SSF, TUE, "09:05");
+  cnCase(
+    "one-destination-cancelled",
+    "As two-destinations, with the SF 9:10 `cancelled`. The other destination's connection on the same row stays: [SSF 9:05].",
+    TO_FERRY,
+    shownOut([TUE], [s]),
+    [oakTo(SSF, [TUE], [ssf]), oakTo(SF, [TUE], [cnFerry(SF, TUE, "09:10", { status: "cancelled" })])],
+    [[s, [via(ssf, SSF.id, "9:05", "09:05", "9:05 AM")]]],
+  );
+}
+for (const [id, predicted, observed, connects, note] of [
+  ["shuttle-delay-breaks-it", "11:47", "11:40", false, "Shuttle predicted 11:47 (observed 11:40): 13 min late, it reaches Jack London at 11:54, 6 min before the 12:00: none."],
+  ["shuttle-delay-exactly-fits", "11:46", "11:40", true, "Shuttle predicted 11:46:00: 12 min late, it reaches Jack London at 11:53, exactly 7:00 before the 12:00. It connects, and the label stays `12:00`."],
+  ["shuttle-delay-one-second-over", "11:46:01", "11:40", false, "Shuttle predicted 11:46:01: 6:59: none."],
+  ["stale-shuttle-delay-still-breaks-it", "11:47", "10:00", false, "As shuttle-delay-breaks-it, observed 10:00. Freshness never matters here: none."],
+  ["stale-shuttle-delay-still-breaks-it-observed-null", "11:47", null, false, "As shuttle-delay-breaks-it, with predictionObservedAt null: none."],
+]) {
+  const s = cnOut(TUE, "11:34", est(TUE, predicted, observed));
+  const f = cnFerry(SF, TUE, "12:00");
+  cnCase(
+    id,
+    `Tue. Shuttle 11:34 (11:41). SF: 12:00. ${note}`,
+    TO_FERRY,
+    shownOut([TUE], [s]),
+    [oakTo(SF, [TUE], [f])],
+    [[s, connects ? [via(f, SF.id, "12:00", "12:00", "12:00 PM")] : []]],
+  );
+}
+for (const [id, predicted, observed, connects, note] of [
+  ["ferry-early-estimate-breaks-it", "11:47", "11:40", false, "SF 12:00 predicted 11:47 (observed 11:40): 13 min early, 6 min after the shuttle arrives: none."],
+  ["ferry-early-estimate-exactly-fits", "11:48", "11:40", true, "SF 12:00 predicted 11:48:00: 7:00 after the shuttle arrives. It connects, and `departure` and the label stay 12:00."],
+  ["stale-ferry-early-estimate-still-removes", "11:47", "10:00", false, "As ferry-early-estimate-breaks-it, observed 10:00. Freshness never matters here: none."],
+  ["stale-ferry-early-estimate-still-removes-observed-null", "11:47", null, false, "As ferry-early-estimate-breaks-it, with predictionObservedAt null: none."],
+  ["ferry-delay-keeps-the-timetable-time", "12:10", "11:55", true, "SF 12:00 predicted 12:10 (observed 11:55): a late onward boat is ignored. It connects, and `departure` and the label stay 12:00."],
+]) {
+  const s = cnOut(TUE, "11:34");
+  const f = cnFerry(SF, TUE, "12:00", est(TUE, predicted, observed));
+  cnCase(
+    id,
+    `Tue. Shuttle 11:34 (11:41). ${note}`,
+    TO_FERRY,
+    shownOut([TUE], [s]),
+    [oakTo(SF, [TUE], [f])],
+    [[s, connects ? [via(f, SF.id, "12:00", "12:00", "12:00 PM")] : []]],
+  );
+}
+{
+  const a = cnOut(TUE, "17:48");
+  const b = cnOut(TUE, "18:10");
+  const f = cnFerry(SF, TUE, "18:30");
+  cnCase(
+    "ferry-delay-never-creates-one",
+    "Tue. Shuttles 17:48 (17:55) and 18:10 (18:17). SF: 18:00 predicted 18:10 (observed 17:50), and 18:30. The 17:48 is 5 min short of the 18:00 in the timetable, and a late ferry never makes a connection: 17:48 none. 18:10 → 18:30 (13). Real times.",
+    TO_FERRY,
+    shownOut([TUE], [a, b]),
+    [oakTo(SF, [TUE], [cnFerry(SF, TUE, "18:00", est(TUE, "18:10", "17:50")), f])],
+    [[a], [b, [via(f, SF.id, "6:30", "18:30", "6:30 PM")]]],
+  );
+}
+{
+  const s = cnOut(TUE, "17:48", est(TUE, "17:46", "17:44"));
+  cnCase(
+    "shuttle-early-estimate-never-creates-one",
+    "Tue. Shuttle 17:48 (17:55), predicted 17:46 (observed 17:44). SF: 18:00. The timetable gap is 5, and an early feeder is ignored: none.",
+    TO_FERRY,
+    shownOut([TUE], [s]),
+    [oakTo(SF, [TUE], [cnFerry(SF, TUE, "18:00")])],
+    [[s]],
+  );
+}
+{
+  const s = cnOut(TUE, "11:34", est(TUE, "11:50", "11:45"));
+  cnCase(
+    "ferry-delay-never-rescues",
+    "Tue. Shuttle 11:34 (11:41), predicted 11:50 (observed 11:45). SF: 12:00, predicted 12:10 (observed 11:45). The shuttle reaches Jack London at 11:57, and the ferry's delay is ignored: 3 min, not 13: none.",
+    TO_FERRY,
+    shownOut([TUE], [s]),
+    [oakTo(SF, [TUE], [cnFerry(SF, TUE, "12:00", est(TUE, "12:10", "11:45"))])],
+    [[s]],
+  );
+}
+{
+  const s = cnOut(TUE, "11:34", est(TUE, "11:30", "11:25"));
+  cnCase(
+    "early-shuttle-never-rescues",
+    "Tue. Shuttle 11:34 (11:41), predicted 11:30 (observed 11:25). SF: 12:00, predicted 11:46 (observed 11:40). The shuttle's early estimate is ignored and the ferry's counts: 5 min, not 9: none.",
+    TO_FERRY,
+    shownOut([TUE], [s]),
+    [oakTo(SF, [TUE], [cnFerry(SF, TUE, "12:00", est(TUE, "11:46", "11:40"))])],
+    [[s]],
+  );
+}
+
+// --- Towards Oakland: dates, versions and boards ----------------------------
+{
+  const s = cnOut(TUE, "11:34");
+  cnCase(
+    "no-ferry-that-day",
+    "Tue. Shuttle 11:34 (11:41). SF: Tue `noService`, no sailings: none, and no message.",
+    TO_FERRY,
+    shownOut([TUE], [s]),
+    [oakTo(SF, [{ date: TUE, status: "noService" }], [])],
+    [[s]],
+  );
+  cnCase(
+    "ferry-date-not-covered",
+    "Tue. Shuttle 11:34 (11:41). SF: Tue `notCovered`, with a 12:00 sailing on Tue's service date. Unverified isn't no-service, and gives no label: none.",
+    TO_FERRY,
+    shownOut([TUE], [s]),
+    [oakTo(SF, [{ date: TUE, status: "notCovered" }], [cnFerry(SF, TUE, "12:00")])],
+    [[s]],
+  );
+}
+{
+  const s = cnOut(CN_WED, "11:34");
+  cnCase(
+    "ferry-date-unknown",
+    "Wed. Shuttle 11:34 (11:41) on Wed. SF: Wed `unknown`, with 12:00 on Wed's service date: none.",
+    TO_FERRY,
+    shownOut([CN_WED], [s]),
+    [oakTo(SF, [{ date: CN_WED, status: "unknown" }], [cnFerry(SF, CN_WED, "12:00")])],
+    [[s]],
+  );
+}
+{
+  const s = cnOut(TUE, "08:26");
+  cnCase(
+    "schedule-versions-differ",
+    "As minimum-transfer-exactly, with the SF board on version fixture-2: none.",
+    TO_FERRY,
+    shownOut([TUE], [s]),
+    [oakTo(SF, [TUE], [cnFerry(SF, TUE, "08:40")], "fixture-2")],
+    [[s]],
+  );
+}
+{
+  const s = cnOut(TUE, "08:48");
+  const ssf = cnFerry(SSF, TUE, "09:05");
+  cnCase(
+    "missing-ferry-board",
+    "As two-destinations, with no SF board: [SSF 9:05].",
+    TO_FERRY,
+    shownOut([TUE], [s]),
+    [oakTo(SSF, [TUE], [ssf])],
+    [[s, [via(ssf, SSF.id, "9:05", "09:05", "9:05 AM")]]],
+  );
+}
+{
+  const s = cnOut(CN_SAT, "20:38");
+  const f = cnFerry(SF, CN_SAT, "21:10");
+  const rows = [[s, [via(f, SF.id, "9:10", "21:10", "9:10 PM")]]];
+  cnCase(
+    "weekend-south-sf-no-service-keeps-sf",
+    "Sat. Shuttle 20:38 (20:45). SF: 21:10. SSF: Sat `noService`, no sailings. Weekends have San Francisco labels only: [SF 21:10].",
+    TO_FERRY,
+    shownOut([CN_SAT], [s]),
+    [oakTo(SF, [CN_SAT], [f]), oakTo(SSF, [{ date: CN_SAT, status: "noService" }], [])],
+    rows,
+  );
+  cnCase(
+    "weekend-south-sf-no-board-keeps-sf",
+    "As weekend-south-sf-no-service-keeps-sf, with no SSF board at all: the same.",
+    TO_FERRY,
+    shownOut([CN_SAT], [s]),
+    [oakTo(SF, [CN_SAT], [f])],
+    rows,
+  );
+}
+{
+  const a = cnOut(TUE, "07:42");
+  const b = cnOut(TUE, "08:48");
+  const f800 = cnFerry(SF, TUE, "08:00");
+  const f910 = cnFerry(SF, TUE, "09:10");
+  const ssfs = [cnFerry(SSF, TUE, "08:05"), cnFerry(SSF, TUE, "09:05")];
+  const rows = [
+    [a, [via(f800, SF.id, "8:00", "08:00", "8:00 AM")]],
+    [b, [via(f910, SF.id, "9:10", "09:10", "9:10 AM")]],
+  ];
+  for (const [id, ssfBoards, note] of [
+    ["south-sf-unverified-keeps-sf", [oakTo(SSF, [{ date: TUE, status: "notCovered" }], ssfs)], "SSF: Tue `notCovered`, with 8:05 and 9:05."],
+    ["south-sf-other-version-keeps-sf", [oakTo(SSF, [TUE], ssfs, "fixture-2")], "SSF: Tue `service`, with 8:05 and 9:05, but on version fixture-2."],
+    ["south-sf-missing-keeps-sf", [], "No SSF board."],
+  ]) {
+    cnCase(
+      id,
+      `Tue. Shuttles 7:42 (7:49) and 8:48 (8:55). SF: 8:00, 9:10. ${note} The gate is per terminal, so only South San Francisco's labels go: 7:42 → [SF 8:00]; 8:48 → [SF 9:10].`,
+      TO_FERRY,
+      shownOut([TUE], [a, b]),
+      [oakTo(SF, [TUE], [f800, f910]), ...ssfBoards],
+      rows,
+    );
+  }
+}
+{
+  const s = cnOut(TUE, "11:34");
+  cnCase(
+    "shown-date-not-service",
+    "Tue. Shuttle 11:34 (11:41), with the shown board's Tue `notCovered` (a day file in hand). SF: 12:00. A shown date that isn't `service` gets no labels: none.",
+    TO_FERRY,
+    shownOut([{ date: TUE, status: "notCovered" }], [s]),
+    [oakTo(SF, [TUE], [cnFerry(SF, TUE, "12:00")])],
+    [[s]],
+  );
+}
+cnCase(
+  "monday-no-shuttle",
+  "Mon. Shown: Mon `noService`, no sailings. SF: 7:35, 8:00. No rows, so no labels and no message: [].",
+  TO_FERRY,
+  shownOut([{ date: MON, status: "noService" }], []),
+  [oakTo(SF, [MON], [cnFerry(SF, MON, "07:35"), cnFerry(SF, MON, "08:00")])],
+  [],
+);
+{
+  const f1 = cnOut(CN_FRI, "11:28");
+  const f2 = cnOut(CN_FRI, "11:50");
+  const s1 = cnOut(CN_SAT, "11:28");
+  const s2 = cnOut(CN_SAT, "11:50");
+  const fri1200 = cnFerry(SF, CN_FRI, "12:00");
+  const sat1215 = cnFerry(SF, CN_SAT, "12:15");
+  cnCase(
+    "friday-uses-fridays-ferries",
+    "Shown: Fri and Sat both `service`, each with 11:28 (11:35) and 11:50 (11:57). SF: Fri and Sat both `service`; Fri 12:00 and 12:55, Sat 12:15. Each date stands alone. Fri: 11:28 → 12:00 (25); 11:50 none (3 min to the 12:00, 58 to the 12:55). Sat: 11:28 none (40); 11:50 → 12:15 (18). Pairing Saturday's ferries on Friday, or Friday's on Saturday, flips both.",
+    TO_FERRY,
+    shownOut([CN_FRI, CN_SAT], [f1, f2, s1, s2]),
+    [oakTo(SF, [CN_FRI, CN_SAT], [fri1200, cnFerry(SF, CN_FRI, "12:55"), sat1215])],
+    [[f1, [via(fri1200, SF.id, "12:00", "12:00", "12:00 PM")]], [f2], [s1], [s2, [via(sat1215, SF.id, "12:15", "12:15", "12:15 PM")]]],
+  );
+}
+{
+  const s = cnOut(TUE, "23:40");
+  cnCase(
+    "never-across-a-service-date",
+    "Tue and Wed `service` on both boards. Shown: 23:40 (23:47) on Tue's service date. SF: 00:05 Wed on Wed's service date. A ferry on Wednesday's service date never pairs with a Tuesday shuttle: none.",
+    TO_FERRY,
+    shownOut([TUE, CN_WED], [s]),
+    [oakTo(SF, [TUE, CN_WED], [cnFerry(SF, CN_WED, "00:05")])],
+    [[s]],
+  );
+  cnCase(
+    "never-across-a-local-date",
+    "As never-across-a-service-date, with the ferry on Tue's service date (GTFS 24:05, 00:05 Wed). It leaves on another local date than the shuttle: none.",
+    TO_FERRY,
+    shownOut([TUE, CN_WED], [s]),
+    [oakTo(SF, [TUE, CN_WED], [cnFerry(SF, TUE, "00:05", { on: CN_WED, trip: "F2405" })])],
+    [[s]],
+  );
+}
+{
+  const s = cnOut(TUE, "00:10", { on: CN_WED, trip: "S2410" });
+  const f = cnFerry(SF, TUE, "00:30", { on: CN_WED, trip: "F2430" });
+  cnCase(
+    "after-midnight-same-local-date",
+    "Tue's service date. Shown: GTFS 24:10 (00:10 Wed, arriving 00:17). SF: GTFS 24:30 (00:30 Wed), Tue's service date. Both leave on Wednesday, so they pair (13).",
+    TO_FERRY,
+    shownOut([TUE], [s]),
+    [oakTo(SF, [TUE], [f])],
+    [[s, [via(f, SF.id, "12:30", "00:30", "12:30 AM")]]],
+  );
+}
+{
+  const s = cnBack(TUE, "08:26");
+  cnCase(
+    "shown-pair-is-not-the-rule",
+    "Tue. The toFerry rule (shown Alameda Landing → Jack London) with a Jack London → Alameda Landing board: shuttle 8:26 (8:33). SF: 8:40. By the times alone it would pair (7:00, exactly T), but the shown pair isn't the rule's `shown`: none.",
+    TO_FERRY,
+    shownBack([TUE], [s]),
+    [oakTo(SF, [TUE], [cnFerry(SF, TUE, "08:40")])],
+    [[s]],
+  );
+}
+
+// --- Towards Alameda (T 9, M 25): WhenBoat's own rule, off in v1 (Q5) -------
+{
+  const f = cnInbound(SF, CN_SAT, "11:30", "12:05");
+  const s = cnBack(CN_SAT, "12:14");
+  cnCase(
+    "from-ferry-minimum-exactly",
+    "Sat. SF: 11:30 arriving 12:05:00. Shuttle 12:14:00. The gap is 9:00, exactly T, so it connects.",
+    FROM_FERRY,
+    shownBack([CN_SAT], [s]),
+    [toOak(SF, [CN_SAT], [f])],
+    [[s, [via(f, SF.id, "11:30", "11:30", "11:30 AM")]]],
+  );
+}
+{
+  const a = cnBack(CN_SAT, "12:14");
+  const b = cnBack(CN_SAT, "12:37");
+  cnCase(
+    "from-ferry-one-second-short",
+    "Sat. SF: 11:30 arriving 12:05:01. Shuttles 12:14 and 12:37. The 12:14 is 8:59, and the 12:37 is 31:59, over M: none.",
+    FROM_FERRY,
+    shownBack([CN_SAT], [a, b]),
+    [toOak(SF, [CN_SAT], [cnInbound(SF, CN_SAT, "11:30", "12:05:01")])],
+    [[a], [b]],
+  );
+}
+{
+  const f = cnInbound(SF, TUE, "16:25", "16:50");
+  const s = cnBack(TUE, "17:15");
+  cnCase(
+    "from-ferry-maximum-wait-exactly",
+    "Tue. SF: 16:25 arriving 16:50:00. Shuttle 17:15:00. The wait is 25:00, exactly M: 17:15 ← 16:25. Real times.",
+    FROM_FERRY,
+    shownBack([TUE], [s]),
+    [toOak(SF, [TUE], [f])],
+    [[s, [via(f, SF.id, "4:25", "16:25", "4:25 PM")]]],
+  );
+}
+{
+  const s = cnBack(TUE, "17:15");
+  cnCase(
+    "from-ferry-maximum-wait-one-second-over",
+    "Tue. SF: 16:25 arriving 16:49:59. Shuttle 17:15. 25:01 is over M: none.",
+    FROM_FERRY,
+    shownBack([TUE], [s]),
+    [toOak(SF, [TUE], [cnInbound(SF, TUE, "16:25", "16:49:59")])],
+    [[s]],
+  );
+}
+{
+  const f = cnInbound(SF, CN_SAT, "09:20", "09:55");
+  const a = cnBack(CN_SAT, "10:05");
+  const b = cnBack(CN_SAT, "10:19");
+  cnCase(
+    "from-ferry-first-shuttle-wins",
+    "Sat. SF: 9:20 arriving 9:55. Shuttles 10:05 (synthetic) and 10:19. One shuttle per ferry, the first it makes: 10:05 ← 9:20 (10). 10:19: none.",
+    FROM_FERRY,
+    shownBack([CN_SAT], [a, b]),
+    [toOak(SF, [CN_SAT], [f])],
+    [[a, [via(f, SF.id, "9:20", "09:20", "9:20 AM")]], [b]],
+  );
+}
+{
+  const f = cnInbound(SF, CN_SAT, "09:20", "09:55");
+  const a = cnBack(CN_SAT, "10:19", { trip: "S1019A" });
+  const b = cnBack(CN_SAT, "10:19", { trip: "S1019B" });
+  cnCase(
+    "from-ferry-same-departure-tie-break",
+    "Sat. SF: 9:20 arriving 9:55. Shuttles S1019A and S1019B, both 10:19. Shuttles order by (departure, id), so S1019A is the first: S1019A ← 9:20. S1019B: none.",
+    FROM_FERRY,
+    shownBack([CN_SAT], [a, b]),
+    [toOak(SF, [CN_SAT], [f])],
+    [[a, [via(f, SF.id, "9:20", "09:20", "9:20 AM")]], [b]],
+  );
+}
+{
+  const f1125 = cnInbound(SF, TUE, "11:25", "11:50");
+  const f1140 = cnInbound(SF, TUE, "11:40", "12:05");
+  const a = cnBack(TUE, "11:55");
+  const b = cnBack(TUE, "12:15");
+  cnCase(
+    "from-ferry-latest-ferry-is-named",
+    "Tue. SF: 11:25 arriving 11:50, and 11:40 arriving 12:05. Shuttles 11:55 and 12:15. The last ferry in time is named: 12:15 ← 11:40 (10). 11:55: none (5 min). The 11:25 gets no shuttle.",
+    FROM_FERRY,
+    shownBack([TUE], [a, b]),
+    [toOak(SF, [TUE], [f1125, f1140])],
+    [[a], [b, [via(f1140, SF.id, "11:40", "11:40", "11:40 AM")]]],
+  );
+}
+{
+  const f = cnInbound(SSF, TUE, "17:30", "18:10");
+  const s = cnBack(TUE, "18:21");
+  cnCase(
+    "from-ferry-waits-at-oakland",
+    "Tue. Ferries: a South San Francisco → Oakland board, with 17:30 arriving 18:10 (the trip leaves Oakland at 18:20; the board carries the 18:10 arrival). Shuttle 18:21. The gap uses the arrival: 18:21 ← SSF 17:30 (11). The 18:20 departure would give 1. Real times.",
+    FROM_FERRY,
+    shownBack([TUE], [s]),
+    [toOak(SSF, [TUE], [f])],
+    [[s, [via(f, SSF.id, "5:30", "17:30", "5:30 PM")]]],
+  );
+}
+{
+  const sf = cnInbound(SF, TUE, "16:25", "16:50");
+  const ssf = cnInbound(SSF, TUE, "16:20", "17:00");
+  const s = cnBack(TUE, "17:15");
+  cnCase(
+    "from-ferry-two-origins",
+    "Tue. SF: 16:25 arriving 16:50. SSF: 16:20 arriving 17:00. Shuttle 17:15: [SF 16:25 (25), SSF 16:20 (15)], in the rule's terminal order. Real times.",
+    FROM_FERRY,
+    shownBack([TUE], [s]),
+    [toOak(SSF, [TUE], [ssf]), toOak(SF, [TUE], [sf])],
+    [[s, [via(sf, SF.id, "4:25", "16:25", "4:25 PM"), via(ssf, SSF.id, "4:20", "16:20", "4:20 PM")]]],
+  );
+}
+{
+  const f = cnInbound(SF, CN_SAT, "09:20", "09:55", { trip: "OA1-A+OA1-B" });
+  const s = cnBack(CN_SAT, "10:19");
+  cnCase(
+    "from-ferry-through-trip",
+    "Sat. SF: OA1-A+OA1-B, 9:20 arriving 9:55 (a stay-aboard through trip). Shuttle 10:19: 10:19 ← 9:20 (24).",
+    FROM_FERRY,
+    shownBack([CN_SAT], [s]),
+    [toOak(SF, [CN_SAT], [f])],
+    [[s, [via(f, SF.id, "9:20", "09:20", "9:20 AM")]]],
+  );
+}
+for (const [id, mut, why] of [
+  ["from-ferry-ferry-not-usable", { boarding: "none" }, "`boarding: none` at San Francisco"],
+  ["from-ferry-ferry-no-drop-off", { alighting: "none" }, "`alighting: none` at Oakland"],
+]) {
+  const f = cnInbound(SF, CN_SAT, "11:20", "11:55");
+  const s = cnBack(CN_SAT, "12:15");
+  cnCase(
+    id,
+    `Sat. SF: 11:20 arriving 11:55, and 11:30 arriving 12:05 with ${why}. Shuttle 12:15. The 11:30 isn't a candidate: 12:15 ← 11:20 (20).`,
+    FROM_FERRY,
+    shownBack([CN_SAT], [s]),
+    [toOak(SF, [CN_SAT], [f, cnInbound(SF, CN_SAT, "11:30", "12:05", mut)])],
+    [[s, [via(f, SF.id, "11:20", "11:20", "11:20 AM")]]],
+  );
+}
+{
+  const f = cnInbound(SF, CN_SAT, "11:30", "12:05");
+  const a = cnBack(CN_SAT, "12:15", { boarding: "none" });
+  const b = cnBack(CN_SAT, "12:25");
+  cnCase(
+    "from-ferry-shuttle-not-usable",
+    "Sat. SF: 11:30 arriving 12:05. Shuttles 12:15 with `boarding: none` at Jack London, and 12:25. 12:25 ← 11:30 (20). The 12:15 doesn't take it.",
+    FROM_FERRY,
+    shownBack([CN_SAT], [a, b]),
+    [toOak(SF, [CN_SAT], [f])],
+    [[a], [b, [via(f, SF.id, "11:30", "11:30", "11:30 AM")]]],
+  );
+}
+for (const [id, predicted, observed, connects, note] of [
+  ["from-ferry-delay-breaks-it", "11:32", "11:31", false, "SF 11:30 predicted 11:32 (observed 11:31): it reaches Oakland at 12:07, 8 min before the shuttle: none."],
+  ["from-ferry-delay-exactly-fits", "11:31", "11:31", true, "SF 11:30 predicted 11:31:00: it reaches Oakland at 12:06, exactly 9:00 before the shuttle. It connects, and the label stays 11:30."],
+  ["from-ferry-delay-one-second-over", "11:31:01", "11:31", false, "SF 11:30 predicted 11:31:01: 8:59: none."],
+  ["from-ferry-stale-delay-still-breaks-it", "11:32", "10:00", false, "As from-ferry-delay-breaks-it, observed 10:00: none."],
+  ["from-ferry-stale-delay-still-breaks-it-observed-null", "11:32", null, false, "As from-ferry-delay-breaks-it, with predictionObservedAt null: none."],
+]) {
+  const f = cnInbound(SF, CN_SAT, "11:30", "12:05", est(CN_SAT, predicted, observed));
+  const s = cnBack(CN_SAT, "12:15");
+  cnCase(
+    id,
+    `Sat. SF: 11:30 arriving 12:05. Shuttle 12:15. ${note}`,
+    FROM_FERRY,
+    shownBack([CN_SAT], [s]),
+    [toOak(SF, [CN_SAT], [f])],
+    [[s, connects ? [via(f, SF.id, "11:30", "11:30", "11:30 AM")] : []]],
+  );
+}
+for (const [id, observed, note] of [
+  ["from-ferry-shuttle-early-estimate-breaks-it", "12:10", "Shuttle 12:15 predicted 12:13 (observed 12:10): it leaves 8 min after the ferry arrives: none."],
+  ["from-ferry-shuttle-early-estimate-stale", "10:00", "As from-ferry-shuttle-early-estimate-breaks-it, observed 10:00: none."],
+  ["from-ferry-shuttle-early-estimate-observed-null", null, "As from-ferry-shuttle-early-estimate-breaks-it, with predictionObservedAt null: none."],
+]) {
+  const s = cnBack(CN_SAT, "12:15", est(CN_SAT, "12:13", observed));
+  cnCase(
+    id,
+    `Sat. SF: 11:30 arriving 12:05. ${note}`,
+    FROM_FERRY,
+    shownBack([CN_SAT], [s]),
+    [toOak(SF, [CN_SAT], [cnInbound(SF, CN_SAT, "11:30", "12:05")])],
+    [[s]],
+  );
+}
+{
+  const s = cnBack(CN_FRI, "16:01", est(CN_FRI, "16:06", "15:57"));
+  cnCase(
+    "from-ferry-shuttle-delay-never-creates-one",
+    "Fri. SF: 15:30 arriving 15:55. Shuttle 16:01, predicted 16:06 (observed 15:57). The timetable gap is 6, and a late onward shuttle is ignored: none. Real times.",
+    FROM_FERRY,
+    shownBack([CN_FRI], [s]),
+    [toOak(SF, [CN_FRI], [cnInbound(SF, CN_FRI, "15:30", "15:55")])],
+    [[s]],
+  );
+}
+{
+  const s = cnBack(CN_SAT, "12:15", est(CN_SAT, "12:22", "12:10"));
+  cnCase(
+    "from-ferry-shuttle-delay-never-rescues",
+    "Sat. SF: 11:30 arriving 12:05, predicted 11:34 (observed 11:33). Shuttle 12:15, predicted 12:22 (observed 12:10). The ferry reaches Oakland at 12:09, and the shuttle's delay is ignored: 6 min, not 13: none.",
+    FROM_FERRY,
+    shownBack([CN_SAT], [s]),
+    [toOak(SF, [CN_SAT], [cnInbound(SF, CN_SAT, "11:30", "12:05", est(CN_SAT, "11:34", "11:33"))])],
+    [[s]],
+  );
+}
+{
+  const s = cnBack(CN_SAT, "12:15", est(CN_SAT, "12:12", "12:05"));
+  cnCase(
+    "from-ferry-early-ferry-never-rescues",
+    "Sat. SF: 11:30 arriving 12:05, predicted 11:27 (observed 11:25). Shuttle 12:15, predicted 12:12 (observed 12:05). The ferry's early estimate is ignored and the shuttle's counts: 7 min, not 10: none.",
+    FROM_FERRY,
+    shownBack([CN_SAT], [s]),
+    [toOak(SF, [CN_SAT], [cnInbound(SF, CN_SAT, "11:30", "12:05", est(CN_SAT, "11:27", "11:25"))])],
+    [[s]],
+  );
+}
+{
+  const s = cnBack(CN_SAT, "12:14");
+  cnCase(
+    "from-ferry-cancelled-ferry",
+    "As from-ferry-minimum-exactly, with the ferry `cancelled`: none.",
+    FROM_FERRY,
+    shownBack([CN_SAT], [s]),
+    [toOak(SF, [CN_SAT], [cnInbound(SF, CN_SAT, "11:30", "12:05", { status: "cancelled" })])],
+    [[s]],
+  );
+}
+{
+  const a = cnBack(CN_SAT, "12:15", { status: "cancelled" });
+  const b = cnBack(CN_SAT, "12:25");
+  cnCase(
+    "from-ferry-cancelled-shuttle-never-promotes",
+    "Sat. SF: 11:30 arriving 12:05. Shuttles 12:15 `cancelled`, and 12:25. None for either: the 12:25 (20) isn't promoted.",
+    FROM_FERRY,
+    shownBack([CN_SAT], [a, b]),
+    [toOak(SF, [CN_SAT], [cnInbound(SF, CN_SAT, "11:30", "12:05")])],
+    [[a], [b]],
+  );
+}
+{
+  const ssf = cnInbound(SSF, TUE, "16:20", "17:00");
+  const s = cnBack(TUE, "17:15");
+  cnCase(
+    "from-ferry-one-origin-cancelled",
+    "As from-ferry-two-origins, with the SF 16:25 `cancelled`: [SSF 16:20].",
+    FROM_FERRY,
+    shownBack([TUE], [s]),
+    [toOak(SSF, [TUE], [ssf]), toOak(SF, [TUE], [cnInbound(SF, TUE, "16:25", "16:50", { status: "cancelled" })])],
+    [[s, [via(ssf, SSF.id, "4:20", "16:20", "4:20 PM")]]],
+  );
+}
+{
+  const s = cnBack(CN_SAT, "12:14");
+  cnCase(
+    "from-ferry-versions-differ",
+    "As from-ferry-minimum-exactly, with the SF board on version fixture-2: none.",
+    FROM_FERRY,
+    shownBack([CN_SAT], [s]),
+    [toOak(SF, [CN_SAT], [cnInbound(SF, CN_SAT, "11:30", "12:05")], "fixture-2")],
+    [[s]],
+  );
+  cnCase(
+    "from-ferry-date-not-covered",
+    "As from-ferry-minimum-exactly, with the SF board's Sat `notCovered` (its 11:30 sailing still there): none.",
+    FROM_FERRY,
+    shownBack([CN_SAT], [s]),
+    [toOak(SF, [{ date: CN_SAT, status: "notCovered" }], [cnInbound(SF, CN_SAT, "11:30", "12:05")])],
+    [[s]],
+  );
+}
+{
+  const s = cnBack(CN_WED, "00:05");
+  cnCase(
+    "from-ferry-never-across-a-service-date",
+    "Tue and Wed `service` on both boards. SF: 23:30 arriving 23:55, Tue's service date. Shuttle 00:05 Wed, Wed's service date: none.",
+    FROM_FERRY,
+    shownBack([TUE, CN_WED], [s]),
+    [toOak(SF, [TUE, CN_WED], [cnInbound(SF, TUE, "23:30", "23:55")])],
+    [[s]],
+  );
+}
+{
+  const s = cnBack(TUE, "00:30", { on: CN_WED, trip: "S2430" });
+  cnCase(
+    "from-ferry-never-across-a-local-date",
+    "Tue and Wed `service` on both boards. SF: 23:50 arriving GTFS 24:15 (00:15 Wed), Tue's service date. Shuttle GTFS 24:30 (00:30 Wed), Tue's service date. The ferry leaves on Tuesday and the shuttle on Wednesday: none.",
+    FROM_FERRY,
+    shownBack([TUE, CN_WED], [s]),
+    [toOak(SF, [TUE, CN_WED], [cnInbound(SF, TUE, "23:50", "00:15", { arrOn: CN_WED })])],
+    [[s]],
+  );
+}
+
+// --- Operator validation: the real timetable's shape (connections.md
+// "Against the operator's marks"). Real times copied by hand from the feed
+// and the operator's page; `connected` and the D-entries are hand-reasoned.
+// Every other shuttle has no connection. Times in marks and differences are
+// 24-hour H:MM, the shuttle's departure from Alameda Landing.
+const TUE_THU_OUT = ["07:20", "07:42", "08:04", "08:26", "08:48", "10:26", "11:34", "11:56", "12:32", "12:54", "13:16", "13:52", "14:14", "14:50", "15:12", "15:34", "16:42", "17:04", "17:26", "17:48", "18:10", "18:32", "19:08", "19:30"];
+const FRI_SUN_OUT = ["07:20", "07:42", "08:04", "08:26", "08:48", "09:24", "09:46", "10:08", "10:30", "11:06", "11:28", "11:50", "12:26", "12:48", "13:10", "13:46", "14:08", "14:30", "14:52", "15:14", "15:50", "16:12", "16:48", "17:10", "17:50", "18:12", "18:34", "18:56", "19:32", "19:54", "20:16", "20:38", "21:14", "21:36"];
+const WEEKDAY_SF = ["06:30", "07:35", "08:00", "08:40", "09:10", "10:05", "10:35", "10:55", "11:30", "12:00", "12:55", "14:05", "15:10", "16:00", "16:55", "18:00", "18:30", "19:35", "22:05"];
+const WEEKDAY_SSF = ["07:05", "08:05", "09:05", "16:20"];
+const WEEKEND_SF = ["08:50", "10:05", "10:55", "11:20", "12:15", "13:35", "14:30", "14:55", "15:15", "16:15", "17:15", "17:45", "18:35", "19:55", "21:10"];
+const OP_STAR = ["8:26", "9:24", "10:30", "11:06", "11:50", "13:10", "14:08", "14:52", "15:50", "18:12", "19:32", "20:38"];
+const diff = (id, dayType, shuttle, terminal, operator, whenboat, reason, note) => ({ id, dayType, shuttle, terminal, operator, whenboat, reason, ...(note ? { note } : {}) });
+// connected: { shuttle "HH:MM": [[terminal, ferry "HH:MM" (also its 24 h text), 12 h text, 12 h heard], …] }.
+function opCase({ id, note, dayType, date, out, shownStatus = "service", sf, ssf, ssfStatus = "service", marks, differences, connected }) {
+  const shuttles = out.map((t) => cnOut(date, t));
+  const ferryLists = { [SF.id]: sf.map((t) => cnFerry(SF, date, t)), [SSF.id]: ssf.map((t) => cnFerry(SSF, date, t)) };
+  for (const t of Object.keys(connected)) if (!out.includes(t)) throw new Error(`connections ${id}: no shuttle at ${t}`);
+  const rows = shuttles.map((s, i) => [
+    s,
+    (connected[out[i]] ?? []).map(([terminal, hhmm, h12, heard]) => {
+      const ferry = ferryLists[terminal].find((f) => f.tripId === `F${tripTime(hhmm)}`);
+      if (!ferry) throw new Error(`connections ${id}: no ${terminal} ferry at ${hhmm}`);
+      return via(ferry, terminal, h12, hhmm, heard);
+    }),
+  ]);
+  return {
+    id,
+    note,
+    dayType,
+    rule: TO_FERRY,
+    shown: shownOut([{ date, status: shownStatus }], shuttles),
+    ferries: [oakTo(SF, [date], ferryLists[SF.id]), oakTo(SSF, [{ date, status: ssfStatus }], ferryLists[SSF.id])],
+    marks,
+    differences,
+    expect: cnExpect("toFerry", rows),
+  };
+}
+const opSF = (hhmm, h12, heard) => [SF.id, hhmm, h12, heard];
+const opSSF = (hhmm, h12, heard) => [SSF.id, hhmm, h12, heard];
+const operatorCases = [
+  opCase({
+    id: "operator-tue-thu",
+    note: "Tue (Wed and Thu are the same). The Tue–Thu shuttle table and the weekday ferries. 13 connections on 11 shuttles; 10 of the operator's 13 marks.",
+    dayType: "tueThu",
+    date: TUE,
+    out: TUE_THU_OUT,
+    sf: WEEKDAY_SF,
+    ssf: WEEKDAY_SSF,
+    marks: {
+      "sf-ferry-building": ["7:20", "7:42", "8:26", "8:48", "11:34", "12:32", "13:52", "14:50", "15:34", "16:42", "18:32"],
+      "south-san-francisco": ["7:42", "8:48"],
+    },
+    differences: [
+      diff("D1", "tueThu", "18:32", SF.id, "*", null, "staleEvening"),
+      diff("D2", "tueThu", "18:10", SF.id, null, "18:30", "staleEvening"),
+      diff("D3", "tueThu", "19:08", SF.id, null, "19:35", "maxWait", "possibly also staleEvening"),
+      diff("D4", "tueThu", "10:26", SF.id, null, "10:55", "maxWait"),
+      diff("D5", "tueThu", "13:52", SF.id, "*", null, "minTransfer"),
+      diff("D6", "tueThu", "16:42", SF.id, "*", null, "minTransfer"),
+    ],
+    connected: {
+      "07:20": [opSF("07:35", "7:35", "7:35 AM")],
+      "07:42": [opSF("08:00", "8:00", "8:00 AM"), opSSF("08:05", "8:05", "8:05 AM")],
+      "08:26": [opSF("08:40", "8:40", "8:40 AM")],
+      "08:48": [opSF("09:10", "9:10", "9:10 AM"), opSSF("09:05", "9:05", "9:05 AM")],
+      "10:26": [opSF("10:55", "10:55", "10:55 AM")],
+      "11:34": [opSF("12:00", "12:00", "12:00 PM")],
+      "12:32": [opSF("12:55", "12:55", "12:55 PM")],
+      "14:50": [opSF("15:10", "3:10", "3:10 PM")],
+      "15:34": [opSF("16:00", "4:00", "4:00 PM")],
+      "18:10": [opSF("18:30", "6:30", "6:30 PM")],
+      "19:08": [opSF("19:35", "7:35", "7:35 PM")],
+    },
+  }),
+  opCase({
+    id: "operator-sat-sun",
+    note: "Sat (Sun is identical). The Fri–Sun shuttle table and the weekend ferries; no ferries to South San Francisco. 14 connections; 11 of the operator's 12 marks (the `^` is Fridays only).",
+    dayType: "satSun",
+    date: CN_SAT,
+    out: FRI_SUN_OUT,
+    sf: WEEKEND_SF,
+    ssf: [],
+    ssfStatus: "noService",
+    marks: { "sf-ferry-building": OP_STAR, "south-san-francisco": [] },
+    differences: [
+      diff("D7", "satSun", "9:24", SF.id, "*", null, "earlierShuttle"),
+      diff("D8", "satSun", "9:46", SF.id, null, "10:05", "earlierShuttle"),
+      diff("D9", "satSun", "14:30", SF.id, null, "14:55", "unmarkedFerry"),
+      diff("D10", "satSun", "16:48", SF.id, null, "17:15", "unmarkedFerry"),
+    ],
+    connected: {
+      "08:26": [opSF("08:50", "8:50", "8:50 AM")],
+      "09:46": [opSF("10:05", "10:05", "10:05 AM")],
+      "10:30": [opSF("10:55", "10:55", "10:55 AM")],
+      "11:06": [opSF("11:20", "11:20", "11:20 AM")],
+      "11:50": [opSF("12:15", "12:15", "12:15 PM")],
+      "13:10": [opSF("13:35", "1:35", "1:35 PM")],
+      "14:08": [opSF("14:30", "2:30", "2:30 PM")],
+      "14:30": [opSF("14:55", "2:55", "2:55 PM")],
+      "14:52": [opSF("15:15", "3:15", "3:15 PM")],
+      "15:50": [opSF("16:15", "4:15", "4:15 PM")],
+      "16:48": [opSF("17:15", "5:15", "5:15 PM")],
+      "18:12": [opSF("18:35", "6:35", "6:35 PM")],
+      "19:32": [opSF("19:55", "7:55", "7:55 PM")],
+      "20:38": [opSF("21:10", "9:10", "9:10 PM")],
+    },
+  }),
+  opCase({
+    id: "operator-friday",
+    note: "Fri. The Fri–Sun shuttle table with the weekday ferries (as Tue). 17 connections on 15 shuttles; 6 of the operator's 13 marks, and 16 of the 34 rows differ from the printed schedule.",
+    dayType: "fri",
+    date: CN_FRI,
+    out: FRI_SUN_OUT,
+    sf: WEEKDAY_SF,
+    ssf: WEEKDAY_SSF,
+    marks: { "sf-ferry-building": OP_STAR, "south-san-francisco": ["8:48"] },
+    differences: [
+      diff("D11", "fri", "9:24", SF.id, "*", null, "earlierShuttle"),
+      diff("D12", "fri", "11:50", SF.id, "*", null, "fridayFerries"),
+      diff("D13", "fri", "13:10", SF.id, "*", null, "fridayFerries"),
+      diff("D14", "fri", "14:08", SF.id, "*", null, "fridayFerries"),
+      diff("D15", "fri", "15:50", SF.id, "*", null, "fridayFerries"),
+      diff("D16", "fri", "19:32", SF.id, "*", null, "fridayFerries"),
+      diff("D17", "fri", "20:38", SF.id, "*", null, "fridayFerries"),
+      diff("D18", "fri", "7:20", SF.id, null, "7:35", "fridayFerries"),
+      diff("D19", "fri", "7:42", SF.id, null, "8:00", "fridayFerries"),
+      diff("D20", "fri", "8:48", SF.id, null, "9:10", "fridayFerries"),
+      diff("D21", "fri", "9:46", SF.id, null, "10:05", "earlierShuttle"),
+      diff("D22", "fri", "10:08", SF.id, null, "10:35", "fridayFerries"),
+      diff("D23", "fri", "11:28", SF.id, null, "12:00", "fridayFerries"),
+      diff("D24", "fri", "12:26", SF.id, null, "12:55", "fridayFerries"),
+      diff("D25", "fri", "13:46", SF.id, null, "14:05", "fridayFerries"),
+      diff("D26", "fri", "21:36", SF.id, null, "22:05", "fridayFerries"),
+      diff("D27", "fri", "7:42", SSF.id, null, "8:05", "fridayFerries"),
+      diff("D28", "fri", "15:50", SSF.id, null, "16:20", "fridayFerries"),
+    ],
+    connected: {
+      "07:20": [opSF("07:35", "7:35", "7:35 AM")],
+      "07:42": [opSF("08:00", "8:00", "8:00 AM"), opSSF("08:05", "8:05", "8:05 AM")],
+      "08:26": [opSF("08:40", "8:40", "8:40 AM")],
+      "08:48": [opSF("09:10", "9:10", "9:10 AM"), opSSF("09:05", "9:05", "9:05 AM")],
+      "09:46": [opSF("10:05", "10:05", "10:05 AM")],
+      "10:08": [opSF("10:35", "10:35", "10:35 AM")],
+      "10:30": [opSF("10:55", "10:55", "10:55 AM")],
+      "11:06": [opSF("11:30", "11:30", "11:30 AM")],
+      "11:28": [opSF("12:00", "12:00", "12:00 PM")],
+      "12:26": [opSF("12:55", "12:55", "12:55 PM")],
+      "13:46": [opSF("14:05", "2:05", "2:05 PM")],
+      "14:52": [opSF("15:10", "3:10", "3:10 PM")],
+      "15:50": [opSSF("16:20", "4:20", "4:20 PM")],
+      "18:12": [opSF("18:30", "6:30", "6:30 PM")],
+      "21:36": [opSF("22:05", "10:05", "10:05 PM")],
+    },
+  }),
+  opCase({
+    id: "operator-monday",
+    note: "Mon. The shuttle doesn't run (Mon `noService`, no sailings); the weekday ferries do. No rows: [].",
+    dayType: "mon",
+    date: MON,
+    out: [],
+    shownStatus: "noService",
+    sf: WEEKDAY_SF,
+    ssf: WEEKDAY_SSF,
+    marks: { "sf-ferry-building": [], "south-san-francisco": [] },
+    differences: [],
+    connected: {},
+  }),
+];
+// make fixtures fails unless each operator case's expectation and its
+// D-entries agree (connections.md "Operator validation"): E − P is exactly
+// the entries with `operator: null`, P − E exactly those with `whenboat:
+// null`, every `whenboat` names the ferry in `expect`, and every dayType
+// matches the case.
+const hm = (iso) => `${Number(iso.slice(11, 13))}:${iso.slice(14, 16)}`;
+const seenD = new Set();
+for (const c of operatorCases) {
+  const at24 = new Map(c.shown.sailings.map((s) => [s.id, hm(s.scheduledDeparture)]));
+  const E = new Map();
+  for (const r of c.expect.h12) for (const x of r.connections) E.set(`${at24.get(r.sailingId)}|${x.terminal}`, hm(x.departure));
+  const P = new Set(Object.entries(c.marks).flatMap(([t, list]) => list.map((s) => `${s}|${t}`)));
+  const key = (d) => `${d.shuttle}|${d.terminal}`;
+  const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+  if (!same([...E.keys()].filter((k) => !P.has(k)), c.differences.filter((d) => d.operator === null).map(key))) throw new Error(`connections ${c.id}: E − P doesn't match the entries with operator null`);
+  if (!same([...P].filter((k) => !E.has(k)), c.differences.filter((d) => d.whenboat === null).map(key))) throw new Error(`connections ${c.id}: P − E doesn't match the entries with whenboat null`);
+  for (const d of c.differences) {
+    if (d.dayType !== c.dayType) throw new Error(`connections ${c.id}: ${d.id} is for ${d.dayType}`);
+    if ((d.operator === null) === (d.whenboat === null)) throw new Error(`connections ${c.id}: ${d.id} must set exactly one of operator and whenboat`);
+    if (d.whenboat !== null && E.get(key(d)) !== d.whenboat) throw new Error(`connections ${c.id}: ${d.id} names ${d.whenboat}, expect has ${E.get(key(d))}`);
+    if (seenD.has(d.id)) throw new Error(`connections: ${d.id} twice`);
+    seenD.add(d.id);
+  }
+}
+if (seenD.size !== 28) throw new Error(`connections: ${seenD.size} of the 28 differences listed`);
+
+const connections = {
+  description:
+    "Shuttle-to-ferry connections (docs/domain/connections.md). connections(shown, ferries, rule, clock) → one row for every sailing on `shown`, in board order: { sailingId, connections: [{ sailingId (the ferry's), terminal, departure (the ferry's scheduledDeparture as given; compare it as an instant) }], label, spoken }, label and spoken null when connections is empty. Display only: the timetable shows it; it never changes an answer, a row's status, a reminder or a notification. No case has a `now`: nothing depends on the clock.",
+  rules: {
+    gate: "For each ferry terminal t in the rule's ferryTerminals (in that order) and each service date D of shown's sailings: t's board is the first in `ferries` from `hub` to t (toFerry) or from t to `hub` (fromFerry); other boards are ignored. t gives nothing on D unless shown's status for D is `service`, t's board exists with status `service` for D, and both boards have the same schedule.version. A shown board whose pair isn't the rule's `shown` gets no connections.",
+    pairing:
+      "Pairing reads the timetable only (status and estimates ignored). Candidates on D: sailings with that serviceDate, boarding ≠ none and alighting ≠ none, and the instants the rule reads. A pair also needs both scheduled departures on the same local date in shown's timeZone. toFerry: shuttles by (scheduledArrival, id), ferries by (scheduledDeparture, id), gap = F.scheduledDeparture − S.scheduledArrival; S names the first F with gap ≥ T; it connects if that gap ≤ M and no later shuttle has gap ≥ T to the same F. fromFerry: shuttles by (scheduledDeparture, id), ferries by (scheduledArrival, id), gap = S.scheduledDeparture − F.scheduledArrival; S names the last F with gap ≥ T; it connects if that gap ≤ M and no earlier shuttle has gap ≥ T to the same F. T and M are whole minutes, both bounds inclusive, compared as instants.",
+    realtime:
+      "Realtime can only remove a pair, never add or move one, and freshness doesn't matter (any estimate, stale or with predictionObservedAt null, counts). A pair goes if S or F is cancelled or skipped. delay(x) = max(0, predictedDeparture − scheduledDeparture), early(x) = max(0, scheduledDeparture − predictedDeparture), 0 without an estimate. toFerry: it goes if (F.scheduledDeparture − early(F)) − (S.scheduledArrival + delay(S)) < T. fromFerry: it goes if (S.scheduledDeparture − early(S)) − (F.scheduledArrival + delay(F)) < T. The label keeps the ferry's scheduled departure.",
+    text: "label and spoken: the ferry's scheduled departure in shown's timeZone (visible without a day period, `8:00` / `08:00`; heard with one, `8:00 AM` / `08:00`) and the ferry terminal's catalog shortName from the ferry board's `to` (toFerry) or `from` (fromFerry). toFerry: `For the {t} ferry to {place}`, then ` and the {t} to {place}` for a second; fromFerry: `After the {t} ferry from {place}`, then ` and the {t} from {place}`. Connections are in the rule's ferryTerminals order.",
+  },
+  config: {
+    description:
+      "The connection rules as the terminal catalog publishes them (`connections`): kind, shown, hub, ferryTerminals, transferMinutes, maxWaitMinutes, and nothing else. v1 holds the toFerry rule only: towards Alameda is off unless the owner opts in (connections.md Q5). The fromFerry cases below pin its rule (T 9, M 25) all the same.",
+    connections: [TO_FERRY],
+  },
+  cases: cnCases,
+  operator: {
+    description:
+      "Validation against the operator's published marks on the real timetable's shape (real times on synthetic boards, no estimates). marks: the operator's marks as published, by ferry terminal, as shuttle departures from Alameda Landing (24-hour H:MM). differences: the D-entries for the case, { id, dayType, shuttle, terminal, operator (`*`, `^` or null), whenboat (the ferry WhenBoat names, H:MM, or null), reason (minTransfer, staleEvening, maxWait, earlierShuttle, unmarkedFerry, fridayFerries) }. build.mjs fails unless E − P is exactly the entries with operator null, P − E exactly those with whenboat null, and every whenboat names the ferry in expect (E: the (shuttle, terminal) pairs in expect; P: those in marks). expect is as in `cases`. The marks are a validation set only: they never ship as data.",
+    cases: operatorCases,
+  },
+  labels: {
+    description:
+      "connectionText(kind, ferries, timeZone, clock): the row's one visible and one heard string for its connections in order (ferries: [{ place, departure }], place being the terminal's catalog shortName), null and null for none. The note shows once at the top of a timetable list that has any connection; it is the same in 12 h and 24 h, visible and heard.",
+    note: CONNECTIONS_NOTE,
+    cases: [
+      {
+        id: "towards-oakland-one-ferry",
+        kind: "toFerry",
+        timeZone: PT,
+        ferries: [{ place: "San Francisco", departure: at(TUE, "07:35") }],
+        expect: {
+          h12: { label: "For the 7:35 ferry to San Francisco", spoken: "For the 7:35 AM ferry to San Francisco" },
+          h24: { label: "For the 07:35 ferry to San Francisco", spoken: "For the 07:35 ferry to San Francisco" },
+        },
+      },
+      {
+        id: "towards-oakland-south-san-francisco",
+        kind: "toFerry",
+        timeZone: PT,
+        ferries: [{ place: "South San Francisco", departure: at(TUE, "16:20") }],
+        expect: {
+          h12: { label: "For the 4:20 ferry to South San Francisco", spoken: "For the 4:20 PM ferry to South San Francisco" },
+          h24: { label: "For the 16:20 ferry to South San Francisco", spoken: "For the 16:20 ferry to South San Francisco" },
+        },
+      },
+      {
+        id: "towards-oakland-two-ferries",
+        kind: "toFerry",
+        timeZone: PT,
+        ferries: [
+          { place: "San Francisco", departure: at(TUE, "08:00") },
+          { place: "South San Francisco", departure: at(TUE, "08:05") },
+        ],
+        expect: {
+          h12: {
+            label: "For the 8:00 ferry to San Francisco and the 8:05 to South San Francisco",
+            spoken: "For the 8:00 AM ferry to San Francisco and the 8:05 AM to South San Francisco",
+          },
+          h24: {
+            label: "For the 08:00 ferry to San Francisco and the 08:05 to South San Francisco",
+            spoken: "For the 08:00 ferry to San Francisco and the 08:05 to South San Francisco",
+          },
+        },
+      },
+      {
+        id: "towards-alameda-one-ferry",
+        kind: "fromFerry",
+        timeZone: PT,
+        ferries: [{ place: "San Francisco", departure: at(CN_SAT, "09:20") }],
+        expect: {
+          h12: { label: "After the 9:20 ferry from San Francisco", spoken: "After the 9:20 AM ferry from San Francisco" },
+          h24: { label: "After the 09:20 ferry from San Francisco", spoken: "After the 09:20 ferry from San Francisco" },
+        },
+      },
+      {
+        id: "towards-alameda-two-ferries",
+        kind: "fromFerry",
+        timeZone: PT,
+        ferries: [
+          { place: "San Francisco", departure: at(TUE, "16:25") },
+          { place: "South San Francisco", departure: at(TUE, "16:20") },
+        ],
+        expect: {
+          h12: {
+            label: "After the 4:25 ferry from San Francisco and the 4:20 from South San Francisco",
+            spoken: "After the 4:25 PM ferry from San Francisco and the 4:20 PM from South San Francisco",
+          },
+          h24: {
+            label: "After the 16:25 ferry from San Francisco and the 16:20 from South San Francisco",
+            spoken: "After the 16:25 ferry from San Francisco and the 16:20 from South San Francisco",
+          },
+        },
+      },
+      {
+        id: "after-midnight",
+        kind: "toFerry",
+        timeZone: PT,
+        ferries: [{ place: "San Francisco", departure: at(CN_WED, "00:30") }],
+        expect: {
+          h12: { label: "For the 12:30 ferry to San Francisco", spoken: "For the 12:30 AM ferry to San Francisco" },
+          h24: { label: "For the 00:30 ferry to San Francisco", spoken: "For the 00:30 ferry to San Francisco" },
+        },
+      },
+      {
+        id: "no-connections",
+        kind: "toFerry",
+        timeZone: PT,
+        ferries: [],
+        expect: { h12: { label: null, spoken: null }, h24: { label: null, spoken: null } },
+      },
+    ],
+  },
+};
+
+// ---------------------------------------------------------------------------
 function emit(rel, value) {
   const path = join(here, rel);
   const text = JSON.stringify(value, null, 2) + "\n";
@@ -4775,6 +5984,7 @@ emit("labels/cases.json", labels);
 emit("glance/cases.json", glance);
 emit("stay-aboard/cases.json", stayAboard);
 emit("travel/cases.json", travel);
+emit("connections/cases.json", connections);
 
 if (CHECK && drift) { console.error(`${drift} fixture file(s) differ from build.mjs. Run: node service/fixtures/build.mjs`); process.exit(1); }
-console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard/travel`);
+console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard/travel/connections`);

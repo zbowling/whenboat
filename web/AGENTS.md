@@ -54,6 +54,14 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
   they come back they are opt-in only (`Prefs.telemetry` defaults off;
   `wb:prefs` schema 3 turned every earlier value off), and the privacy
   policy, the inventory and the store answers change first.
+- Connections (`../docs/domain/connections.md`, the water shuttle towards
+  Oakland): the engine's line and note go in the full timetable only
+  (`timetableConnections` in `model.ts`). The rules are `CONNECTION_RULES`
+  in `src/lib/config.ts` until the catalog publishes them, pinned to the
+  fixtures' `config`. They never appear on `#rows`, the answer, the
+  reminder sheet or an alert. The shown line is `aria-hidden`; it is heard
+  in the row button's label, or from a `.vh` span in a row with no button
+  (`../docs/platforms/web.md` "Connections in the timetable").
 - Every network call the board makes has a row in
   `../docs/privacy/inventory.md`; `e2e/privacy.spec.ts` fails on any that
   doesn't. Rider pages (`/support`) quote only what the board shows.
@@ -91,7 +99,9 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
   `sheetAccessMinutes` and `remindTarget`; `sameSailing` for an
   open sheet, checked by `test/engine.test.ts`) and `advisory.ts` (which
   advisory banner a view shows; pinned by
-  `../service/fixtures/advisories/cases.json`).
+  `../service/fixtures/advisories/cases.json`) and `connections.ts`
+  (`connections`, `connectionText`, `CONNECTIONS_NOTE`; pinned by
+  `../service/fixtures/connections/cases.json`).
 - `src/lib/client/` — board runtime: `main.ts` (orchestration, scheduler),
   `sync.ts` (the timetable sync: which day files to ask for, what a 404
   means, retry backoff and `Retry-After`; `test/sync.test.ts`),

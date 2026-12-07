@@ -49,6 +49,11 @@ final class AppModel {
         }
     }
     private(set) var state: ClockState?
+    /// The full timetable's connection lines for `state`'s board by sailing id
+    /// (`Connections.timetable`, docs/domain/connections.md; the shuttle towards
+    /// Oakland only), recomputed with the state, so any data change updates
+    /// them; nothing in them depends on the clock. Only `TimetableView` reads them.
+    private(set) var connections: [String: ConnectionRow] = [:]
     private(set) var now: Date
     private(set) var syncing = false
     var notice: String?
@@ -163,6 +168,8 @@ final class AppModel {
         if armed != armedReminders { armedReminders = armed }
         store.invalidate()
         state = mainState()
+        let lines = state.map { Connections.timetable(shown: $0.board, store: store, style: $0.style, now: now) } ?? [:]
+        if lines != connections { connections = lines }
         advisoryModel.update(state: state, now: now)
         confirmationsEnd = endStaleConfirmations()
         scheduleNextTick()
@@ -416,13 +423,6 @@ final class AppModel {
             transientRoute = .init(from: from, to: to)
         }
         recompute()
-    }
-
-    /// A tapped alert or heads-up: that sailing in the timetable, nothing persisted.
-    func openSailing(_ id: String, from: String?, to: String?) {
-        if let from, let to { show(from: from, to: to) }
-        focusedSailingId = id
-        presentedSheet = .timetable
     }
 
     /// The routine heads-up asks for permission when it is turned on.

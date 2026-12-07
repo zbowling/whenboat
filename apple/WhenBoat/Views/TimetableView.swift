@@ -4,7 +4,11 @@ import WhenBoatUI
 
 /// The full timetable for the current pair, one section per service date,
 /// with `Demo timetable` under the subtitle for synthetic data. A sheet on
-/// iPhone; the right-hand column on iPad and the Mac window.
+/// iPhone; the right-hand column on iPad and the Mac window. For the water
+/// shuttle towards Oakland (Woodstock's `Full timetable`, and WhenBoat's when
+/// the pair is the shuttle), a row that connects with a ferry carries the
+/// engine's line (`For the 8:40 ferry to San Francisco`), and the engine's
+/// note is the list's first row (docs/domain/connections.md).
 struct TimetableView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -62,6 +66,8 @@ struct TimetableView: View {
 
     private func list(_ s: ClockState) -> some View {
         let rows = s.rows(limit: nil, armed: model.armedKeys, now: model.now)
+        // The rows' connection lines by sailing id (only the shuttle towards Oakland has any).
+        let connections = model.connections
         let today = WBTime.localDate(model.now, s.board.timeZone)
         // Each date in order: its rows, or the engine's one line when it has
         // nothing to list (`No boats tomorrow`, `No verified timetable for Thu yet`).
@@ -73,6 +79,21 @@ struct TimetableView: View {
         let inset = EdgeInsets(top: 0, leading: WB.Metric.gutter, bottom: 0, trailing: WB.Metric.gutter)
         return ScrollViewReader { proxy in
             List {
+                // The engine's note, once at the top of the list (under the
+                // subtitle and any advisory, before the first section header)
+                // whenever a listed row has a connection: whose reading it is,
+                // and that it isn't a promise. It scrolls with the list, so at
+                // the largest text sizes it doesn't hold the screen.
+                if rows.contains(where: { connections[$0.id] != nil }) {
+                    Text(Connections.note)
+                        .font(.wbFootnote).foregroundStyle(WB.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 4)
+                        .listRowInsets(inset)
+                        .listRowBackground(WB.bg)
+                        .listRowSeparator(.hidden)
+                        .accessibilityIdentifier("timetable-connections-note")
+                }
                 ForEach(dates, id: \.self) { date in
                     Section {
                         if let line = lines[date], !rows.contains(where: { $0.serviceDate == date }) {
@@ -90,7 +111,10 @@ struct TimetableView: View {
                             } label: {
                                 // The section is the service date: a boat leaving on
                                 // another day (a GTFS 24:30 trip) says which.
-                                SailingRow(r.model(day: r.departureDate == date ? nil : WBTime.dayLabel(r.departureDate, today: today)))
+                                SailingRow(
+                                    r.model(
+                                        day: r.departureDate == date ? nil : WBTime.dayLabel(r.departureDate, today: today),
+                                        connection: connections[r.id]))
                             }
                             .buttonStyle(.plain)
                             .id(r.sailing.id)
