@@ -1998,6 +1998,18 @@
         "boarding": null,
         "nextChange": null
       }
+    },
+    {
+      "scenario": "one-operator-lapsed-feed-date-stays-verified",
+      "expect": {
+        "mode": "rest",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": null,
+        "leaveMark": null,
+        "boats": [],
+        "boarding": null,
+        "nextChange": null
+      }
     }
   ],
   "pending": [

@@ -78,6 +78,7 @@
     "arrival-order-differs",
     "second-operator-larkspur-17-min",
     "carried-forward-date-answers-as-usual",
-    "one-operator-lapsed-timetable-expired"
+    "one-operator-lapsed-timetable-expired",
+    "one-operator-lapsed-feed-date-stays-verified"
   ]
 }

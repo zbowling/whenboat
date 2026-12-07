@@ -220,9 +220,13 @@ public enum Engine {
             case .noMoreToday, .noServiceToday:
                 return noBoatsText(ctx, t, state: state, primary: primary, missed: missed)
             case .expired:
+                // A last date that was carried forward from a weekly pattern was never in
+                // the operator's feed: it isn't called "Verified" (leave-time.md, "Several operators").
                 let end = WBTime.addDays(board.schedule.coverage!.end, -1)
+                let carried = (board.schedule.operators ?? []).contains { ($0.carriedForwardFrom).map { $0 <= end } ?? false }
                 return (
-                    "Timetable expired", "Verified timetable ended \(WBTime.absoluteDate(end))", "Check the operator for current times", []
+                    "Timetable expired", "\(carried ? "Timetable" : "Verified timetable") ended \(WBTime.absoluteDate(end))",
+                    "Check the operator for current times", []
                 )
             case .unverified:
                 return ("Timetable unverified", primary.map { nextDetail(ctx, $0) } ?? "Coverage unknown · check the operator", nil, [])

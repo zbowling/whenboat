@@ -430,8 +430,19 @@ internal class AnswerContext(
         return Lines(headline, detail, next, listOfNotNull(missed?.let { missedNote(it) }), missed)
     }
 
-    fun expired(end: String) =
-        Lines("Timetable expired", "Verified timetable ended ${absoluteDate(addDays(end, -1))}", "Check the operator for current times")
+    /**
+     * A last date that was carried forward from a weekly pattern was never in
+     * the operator's feed: it isn't called "Verified" (leave-time.md, "Several operators").
+     */
+    fun expired(end: String): Lines {
+        val last = addDays(end, -1)
+        val carried = board.schedule.operators.orEmpty().any { o -> o.carriedForwardFrom?.let { it <= last } ?: false }
+        return Lines(
+            "Timetable expired",
+            "${if (carried) "Timetable" else "Verified timetable"} ended ${absoluteDate(last)}",
+            "Check the operator for current times",
+        )
+    }
 
     fun unverified() = Lines("Timetable unverified", primary?.let(::nextDetail) ?: "Coverage unknown · check the operator", null)
 

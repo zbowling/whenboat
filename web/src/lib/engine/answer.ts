@@ -437,11 +437,17 @@ export function computeAnswer(args: {
       }
       return { detail: primary ? nextDetail(primary, today, tz, clock) : noBoatsAhead(board, today), next };
     }
-    if (state === "expired")
+    if (state === "expired") {
+      // The last date was carried forward from a weekly pattern and never in
+      // the operator's feed: it isn't called "Verified" (leave-time.md,
+      // "Several operators").
+      const last = addDays(coverage!.end, -1);
+      const carried = (board.schedule.operators ?? []).some((o) => o.carriedForwardFrom != null && o.carriedForwardFrom <= last);
       return {
-        detail: `Verified timetable ended ${absoluteDate(addDays(coverage!.end, -1))}`,
+        detail: `${carried ? "Timetable" : "Verified timetable"} ended ${absoluteDate(last)}`,
         next: "Check the operator for current times",
       };
+    }
     return {
       detail: primary ? nextDetail(primary, today, tz, clock) : "Coverage unknown · check the operator",
       next: null,

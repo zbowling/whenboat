@@ -491,9 +491,14 @@ marks the date `carriedForward: true` when a pair operator is listed. The
 answer, the rows and reminders are **unchanged**: the boats are shown as
 usual, never as "expired" and never with a warning. The only difference is
 the footnote's words (next), which stop claiming the feed's timetable.
-**Owner question (default built):** is `usual schedule` the right quiet
-word, and should the full timetable's date header carry it too? Today only
-the main screen's footnote does.
+
+**When a carried-forward timetable runs out** the detail reads `Timetable
+ended Sun Jan 10`, without "Verified": the last date was repeated from the
+weekly pattern and was never in the operator's feed. The rule: the board's
+last date (`coverage.end` − 1) is on or after some pair operator's
+`carriedForwardFrom`. Otherwise it reads `Verified timetable ended …`, as it
+always has. Scenarios `one-operator-lapsed-timetable-expired` and
+`one-operator-lapsed-feed-date-stays-verified`.
 
 **Operator words** (`operatorWords`, `operatorLine`; labels in the same
 fixture file). `operatorLine(board, date)` is the footnote's operator
@@ -521,9 +526,10 @@ everywhere.
 
 1. Carried-forward dates: `usual schedule` in the footnote and nothing
    else. Should the full timetable's date header or the row say it too?
-2. A lapsed operator reads `Verified timetable ended Sun Jan 10`, where
-   Jan 10 is the last *carried* date, checked against the operator's
-   printed card, not its feed. Keep "Verified", or say `Timetable ended`?
+2. A lapsed operator whose last date was carried forward reads `Timetable
+   ended Sun Jan 10` (built, the conservative default). Is that the final
+   wording, or should it give the last date from the operator's own feed
+   (`Verified timetable ended Sat Dec 12`)?
 3. A pair two operators run, when one has lapsed: `notCovered` for the
    whole pair (built), or the other operator's boats alone?
 4. San Francisco → Larkspur, Sausalito, Tiburon and Angel Island get no
