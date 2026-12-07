@@ -249,9 +249,16 @@ redistribution permission:
 
 ## Playful touches (easter eggs)
 
-Low priority, added 2026-12-06. The owner wants to "humanize" the app with
-small, optional delights on the track. None of them carries information, so
-none may change what the track says about the timetable.
+Added 2026-12-06; the owner asked for these sooner rather than later. The
+owner wants to "humanize" the app with small, optional delights on the
+track. None of them carries information, so none may change what the track
+says about the timetable.
+
+**Specified** in the motion spec's
+[§17](design/studies/motion/spec-draft.md#17-playful-touches-owner-request-2026-12-06).
+The engine half of the lingering boat (`track.departing`, a 2 minute window,
+proposed) is built and pinned in all three engines. The views, the haptic
+and the splash sound (and its synthesized asset) are not built yet.
 
 - **Tap the boat:** it bobs faster for a moment and rocks a little side to
   side, then settles.
@@ -262,11 +269,12 @@ none may change what the track says about the timetable.
   from the dock, stays for a minute or three as it heads out, then slowly
   fades. Today it sails off behind the pier at departure.
 
-To settle when this is picked up: how the linger stays honest (the boat
-has left; nothing may suggest it can still be caught), haptics, Reduce
-Motion (no wobble, no linger animation), VoiceOver and TalkBack (the taps
-are decorative and not announced), and the same behaviour on iPhone, Mac,
-Android and the web board.
+Settled in §17: how the linger stays honest (a mirrored outline with no
+label, heading away from the pier, never one of the track's boats),
+haptics, Reduce Motion (no wobble, no linger animation), VoiceOver and
+TalkBack (decorative, not announced, not focusable). Still for the owner:
+whether 2 minutes is right, which way the boat heads, and how the splash
+sounds.
 
 ## Languages
 

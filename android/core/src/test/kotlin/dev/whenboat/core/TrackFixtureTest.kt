@@ -4,6 +4,7 @@ import dev.whenboat.core.engine.BOARDING_LEAD_MINUTES
 import dev.whenboat.core.engine.BOARDING_LEAD_MINUTES_BY_ROUTE
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.TRACK_LEAD_ROOM_MINUTES
+import dev.whenboat.core.engine.TRACK_LINGER_MINUTES
 import dev.whenboat.core.engine.TRACK_MIN_WINDOW_MINUTES
 import dev.whenboat.core.engine.Track
 import dev.whenboat.core.engine.TrackVariant
@@ -82,6 +83,16 @@ class TrackFixtureTest {
             assertEquals(w["boardingEnd"].str?.let(::parseInstant), b.boardingEnd, "$at boardingEnd")
             assertEquals(parseInstant(w["departsAt"].str!!), b.departsAt, "$at departsAt")
         }
+        val departing = e["departing"]!!.jsonArray.map { it.jsonObject }
+        assertEquals(departing.map { it["sailingId"].str }, t.departing.map { it.sailingId }, "$id departing")
+        departing.zip(t.departing).forEach { (w, d) ->
+            val at = "$id departing ${d.sailingId}"
+            assertEquals(parseInstant(w["departedAt"].str!!), d.departedAt, "$at departedAt")
+            assertEquals(parseInstant(w["lingerUntil"].str!!), d.lingerUntil, "$at lingerUntil")
+            // A lingering boat has left: it is never one of the boats, and never the one the label names.
+            assertTrue(t.boats.none { it.sailingId == d.sailingId }, "$at is also a boat")
+            assertTrue(t.boarding?.sailingId != d.sailingId, "$at is labelled")
+        }
         val boarding = e["boarding"] as? JsonObject
         assertEquals(boarding?.get("sailingId").str, t.boarding?.sailingId, "$id boarding")
         assertEquals(
@@ -117,6 +128,7 @@ class TrackFixtureTest {
         )
         assertEquals(c["TRACK_MIN_WINDOW_MINUTES"]!!.jsonPrimitive.int, TRACK_MIN_WINDOW_MINUTES)
         assertEquals(c["TRACK_LEAD_ROOM_MINUTES"]!!.jsonPrimitive.int, TRACK_LEAD_ROOM_MINUTES)
+        assertEquals(c["TRACK_LINGER_MINUTES"]!!.jsonPrimitive.int, TRACK_LINGER_MINUTES)
         val s = doc["strings"]!!.jsonObject
         assertEquals(s["waveMotionLabel"].str, WAVE_MOTION_LABEL)
         assertEquals(s["waveMotionFooter"].str, WAVE_MOTION_FOOTER)
@@ -183,6 +195,7 @@ class TrackFixtureTest {
         val t = track(a, board.copy(sailings = emptyList()), plan, now, ClockFormat.H12, Fixtures.here(sc["here"]))
         assertEquals("countdown", t.mode.name.lowercase())
         assertEquals(emptyList(), t.boats)
+        assertEquals(emptyList(), t.departing)
         assertNull(t.leaveMarkMinutes)
         assertNull(t.leaveMark)
         assertNull(t.boarding)

@@ -10,6 +10,7 @@ import {
   type Track,
   trackLayout,
   TRACK_LEAD_ROOM_MINUTES,
+  TRACK_LINGER_MINUTES,
   TRACK_MIN_WINDOW_MINUTES,
   trackWindowMinutes,
   WAVE_MOTION_FOOTER,
@@ -59,6 +60,19 @@ function expectTrack(t: Track, e: Json, clock: Clock, spoken: string) {
     })),
   );
   t.boats.forEach((b, i) => expect(Math.abs(b.progress - e.boats[i].progress)).toBeLessThan(0.00005));
+  expect(t.departing).toEqual(
+    e.departing.map((d: Json) => ({
+      sailingId: d.sailingId,
+      departedAt: inst(d.departedAt),
+      lingerUntil: inst(d.lingerUntil),
+    })),
+  );
+  // A lingering boat has left: it is never one of the boats, and never the one the label names.
+  for (const d of t.departing) {
+    expect(t.boats.some((b) => b.sailingId === d.sailingId)).toBe(false);
+    expect(t.boarding?.sailingId).not.toBe(d.sailingId);
+    expect(d.lingerUntil - d.departedAt).toBe(TRACK_LINGER_MINUTES * 60_000);
+  }
   expect(t.boarding).toEqual(
     e.boarding && { sailingId: e.boarding.sailingId, label: e.boarding.label[clock], spoken: e.boarding.spoken[clock] },
   );
@@ -72,6 +86,7 @@ describe("track constants and strings", () => {
     expect(BOARDING_LEAD_MINUTES_BY_ROUTE).toEqual(doc.constants.BOARDING_LEAD_MINUTES_BY_ROUTE);
     expect(TRACK_MIN_WINDOW_MINUTES).toBe(doc.constants.TRACK_MIN_WINDOW_MINUTES);
     expect(TRACK_LEAD_ROOM_MINUTES).toBe(doc.constants.TRACK_LEAD_ROOM_MINUTES);
+    expect(TRACK_LINGER_MINUTES).toBe(doc.constants.TRACK_LINGER_MINUTES);
     expect(WAVE_MOTION_LABEL).toBe(doc.strings.waveMotionLabel);
     expect(WAVE_MOTION_FOOTER).toBe(doc.strings.waveMotionFooter);
   });
@@ -126,6 +141,7 @@ describe("an answer and a board that disagree", () => {
     const t = track({ answer, board: empty, plan: c.plan, now, clock: "h12", here: hereIn(c.here) });
     expect(t.mode).toBe("countdown");
     expect(t.boats).toEqual([]);
+    expect(t.departing).toEqual([]);
     expect(t.leaveMarkMinutes).toBeNull();
     expect(t.leaveMark).toBeNull();
     expect(t.boarding).toBeNull();

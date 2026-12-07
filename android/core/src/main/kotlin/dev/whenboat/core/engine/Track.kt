@@ -27,6 +27,14 @@ const val TRACK_MIN_WINDOW_MINUTES = 60
 /** At least this many track-minutes before the buoy: W = max(60, ceil10(T + 20)). */
 const val TRACK_LEAD_ROOM_MINUTES = 20
 
+/**
+ * A departed boat lingers on the track this long after its departsAt (spec
+ * §17.2). PROPOSED 2026-12-06 from the owner's "there for a minute or 3 after
+ * departure time"; not yet confirmed. It is a look only: a lingering boat has
+ * left and can't be caught.
+ */
+const val TRACK_LINGER_MINUTES = 2
+
 /** The Wave motion setting's label (Settings → Display). */
 const val WAVE_MOTION_LABEL = "Wave motion"
 
@@ -64,6 +72,15 @@ data class TrackBoat(
     val departsAt: Instant,
 )
 
+/** A boat that has left, on its way out: drawn turned away as an outline, with no label, then gone. */
+data class TrackDeparting(
+    val sailingId: String,
+    /** Its departsAt (retainUntil): the instant it left the boats. */
+    val departedAt: Instant,
+    /** departedAt + [TRACK_LINGER_MINUTES]; exclusive. */
+    val lingerUntil: Instant,
+)
+
 data class TrackBoarding(
     val sailingId: String,
     /** `5:20 likely boarding` / `17:20 likely boarding`. */
@@ -85,10 +102,13 @@ data class Track(
     val panelSpoken: String,
     /** The earliest instant after now at which the track changes; null in rest or when nothing will. */
     val nextChange: Instant?,
+    /** Usable sailings with departsAt ≤ now < lingerUntil, in departure order; empty in rest. Never in boats, labelled or spoken. */
+    val departing: List<TrackDeparting> = emptyList(),
 )
 
 private const val MINUTE_MS = 60_000L
 private const val WINDOW_STEP = 10
+private val LINGER: Duration = Duration.ofMinutes(TRACK_LINGER_MINUTES.toLong())
 
 /** B for a route: 10, or null for a route with no boarding phase (77075). */
 fun boardingLeadMinutes(routeId: String): Int? =
@@ -253,11 +273,18 @@ private class TrackBuilder(
         )
     }
 
+    /** The lingering departed boats: a timetable fact, and never part of the answer. */
+    val departing: List<TrackDeparting> =
+        loc.all
+            .filter { it.usable && it.retainUntil <= now && now < it.retainUntil.plus(LINGER) }
+            .sortedWith(catchableOrder)
+            .map { TrackDeparting(it.sailing.id, it.retainUntil, it.retainUntil.plus(LINGER)) }
+
     val nextChange: Instant? =
         run {
             val entry = next?.let { timing(it).dockAt }?.takeIf { grid.minutes(it) >= window }?.let(grid::stepAt)
             val listed = boats.flatMap { listOfNotNull(grid.stepAt(it.dockAt), it.dockAt, it.boardingEnd, it.departsAt) }
-            (listed + listOfNotNull(entry)).filter { it > now }.minOrNull()
+            (listed + listOfNotNull(entry) + departing.map { it.lingerUntil }).filter { it > now }.minOrNull()
         }
 }
 
@@ -301,6 +328,7 @@ fun track(
         boarding = boarding,
         panelSpoken = boarding?.let { withSentence(answer, it.spoken) } ?: answer.spoken,
         nextChange = b.nextChange,
+        departing = b.departing,
     )
 }
 

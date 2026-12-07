@@ -11,6 +11,9 @@ the track, in WhenBoat and Woodstock; the web board doesn't yet.** It is the spe
 > [Owner questions](#14-owner-questions). If it's approved, it reverses some
 > v3 rules (see [§1](#1-ground-rules)), and the pages listed in
 > [§13](#13-docs-to-update-if-approved) change with it.
+> **Added 2026-12-06:** [§17](#17-playful-touches-owner-request-2026-12-06),
+> playful touches (tap the boat or buoy, a splash, a departed boat that
+> lingers). Its engine half (`track.departing`) is built; no view is.
 
 The owner, verbatim:
 
@@ -763,7 +766,7 @@ agree on every boat, step, phase and string. **Edit
 
 | Engine, pinned | Layout, pinned in `track/cases.json` `layout` | Layout, not pinned |
 |---|---|---|
-| `mode`; `windowMinutes`; `leaveMarkMinutes`; each boat's `sailingId`, `role`, `noted`, `reach`, `phase`, `minutesToDock`, `dockAt`, `boardingEnd`, `departsAt`; `boarding` (sailing, label, spoken); `panelSpoken`; `nextChange`; `boatPhase()`; `boardingLeadMinutes()`; the `progress` and `leaveMark` fractions; the Wave motion strings | Which glyphs are drawn at a width (the 44 pt rule, the buoy's 24 pt rule), the buoy's x and every boat's x (the 34 pt and 23 pt pose rules, [§3.1](#31-poses-owner-decision-2026-12-06)), with the single `xDock = width − 72` | Glyph shapes, colors; the lane's height; every duration and curve; the ambient |
+| `mode`; `windowMinutes`; `leaveMarkMinutes`; each boat's `sailingId`, `role`, `noted`, `reach`, `phase`, `minutesToDock`, `dockAt`, `boardingEnd`, `departsAt`; `departing` (sailing, `departedAt`, `lingerUntil`: [§17.2](#172-the-lingering-departed-boat)); `boarding` (sailing, label, spoken); `panelSpoken`; `nextChange`; `boatPhase()`; `boardingLeadMinutes()`; the `progress` and `leaveMark` fractions; the Wave motion strings | Which glyphs are drawn at a width (the 44 pt rule, the buoy's 24 pt rule), the buoy's x and every boat's x (the 34 pt and 23 pt pose rules, [§3.1](#31-poses-owner-decision-2026-12-06)), with the single `xDock = width − 72` | Glyph shapes, colors; the lane's height; every duration and curve; the ambient |
 
 ### 10.2 Shape (TypeScript shown; Swift and Kotlin mirror it)
 
@@ -791,6 +794,7 @@ interface Track {
   leaveMarkMinutes: number | null;         // T_eff − (B ?? 0), clamped at 0; null when ≥ W or not leave/leaveNow
   leaveMark: number | null;                // 1 − leaveMarkMinutes / W
   boats: TrackBoat[];                      // pastLeave (departure order), primary, next; [] in rest
+  departing: { sailingId: string; departedAt: string; lingerUntil: string }[];   // §17.2; [] in rest
   boarding: { sailingId: string; label: string; spoken: string } | null;
   panelSpoken: string;                     // answer.spoken, plus boarding.spoken before the zone note
   nextChange: string | null;               // null in rest
@@ -809,7 +813,8 @@ function boardingLeadMinutes(routeId: string): number | null;                 //
     has steps to take (`gridNow`'s next value, the same `.001` shape as
     `nextTextChange`; a parked boat enters the window on this grid);
   - each on-track boat's `dockAt`, `boardingEnd` and `departsAt`;
-  - `answer.next`'s entry into the window, while it's outside.
+  - `answer.next`'s entry into the window, while it's outside;
+  - each `departing` boat's `lingerUntil` ([§17.2](#172-the-lingering-departed-boat)).
 
   Platforms re-evaluate the main screen at `min(nextTextChange,
   track.nextChange)`, and the ambient's `validUntil` uses the same pair.
@@ -942,6 +947,7 @@ BOARDING_LEAD_MINUTES_BY_ROUTE = { "77075": null }   // no boarding phase until 
                                                      // if 4 is adopted: DERIVED, UNVERIFIED (timetable turnaround)
 TRACK_MIN_WINDOW_MINUTES       = 60
 TRACK_LEAD_ROOM_MINUTES        = 20   // W = max(60, ceil10(T + 20))
+TRACK_LINGER_MINUTES           = 2    // PROPOSED 2026-12-06 from the owner's "a minute or 3"; not confirmed (§17.2)
 ```
 
 ### 10.8 Engine as built
@@ -1305,3 +1311,102 @@ foot off screen. B's ±1 pt bob is the alternative in
 that are now in this draft: the drift toward the pier, the always-reserved
 lane, fading in place on launch, one yellow boat in Woodstock, and the
 in-port set.
+
+## 17. Playful touches (owner request 2026-12-06)
+
+The owner, verbatim: "Let's make the boat a little more playful. When I
+touch it it should bob up and down faster. Same with the buoy. Also have it
+rock back and forth a little too. Little fun Easter Eggs ... I want to
+humanize this app. Maybe a little subtle splash sound when you do. Maybe the
+boat turns away from the dock and is there for a minute or 3 after departure
+time and then slowly fades away if you miss the boat departure time."
+
+**Status.** The engine half of [§17.2](#172-the-lingering-departed-boat)
+(`track.departing`) is built and pinned in all three engines. **No view
+draws any of this yet**, and the splash asset doesn't exist yet. The view
+numbers are in `track/cases.json` `motion.playful`; no test reads them
+until a view does. The linger window and every number here are the
+builder's proposals, not the owner's words.
+
+These are easter eggs. None carries information, none changes what the
+track says about the timetable, and a rider who never finds them misses
+nothing. They reverse three earlier lines, for these cases only: "no
+sounds" ([§1](#1-ground-rules)), "a bouncing buoy" ([§12](#12-not-doing))
+and the sail-off of [§6](#6-the-switch-past-one-boat-onto-the-next) and
+[§3.1](#31-poses-owner-decision-2026-12-06) pose 2.
+
+### 17.1 Tap the boat or the buoy
+
+| Rule | Value |
+|---|---|
+| **What responds** | Every drawn boat in `track.boats` (solid, outline, Woodstock's later-sailing mark) and the buoy. Not the pier, not the lingering boat (§17.2), not the v3 resting boat, and nothing while the track is `rest` or still: where nothing may move, nothing does. App screens only; never widgets, the watch or the Live Activity. |
+| **The wobble** | For `TAP_HOLD_SECONDS` = 1.4 s the glyph's bob runs `TAP_BOB_RATE` = 2.5× faster (a 2.4 s period instead of 6 s; the same ±1.5 pt, scaled by `BOB_SCALE`) and it rocks ±`TAP_ROCK_DEGREES` = 3° about its waterline center, a sine of `TAP_ROCK_PERIOD_SECONDS` = 0.8 s, added to the wave's tilt. Then both ease back over `TAP_EASE_SECONDS` = 0.6 s (ease-out): 2 s in all. The bob's phase is continuous (the rate is integrated), so nothing jumps at the start or the end. The buoy, which has no bob of its own, borrows the boat's for those 2 s. |
+| **Only the tapped glyph** | Its x never changes: x belongs to the timetable ([§7](#7-ambient-motion-the-clock-is-running)). A minute step or cross-fade in flight carries on underneath. |
+| **Repeat taps** | Restart the 2 s from the current pose. Nothing queues and nothing grows: ten taps look like one long wobble. |
+| **With the ambient off** | Wave motion off, Low Power Mode, heat: the tap still gets its 2 s (the bob fades in and out with the same envelope). It is the rider's own gesture and it ends by itself. |
+| **Hit target** | `TAP_TARGET_POINTS` = 44 pt square, centered on the glyph (the boat is 40 × 20, the buoy 11 × 18), clipped to the wave foot. It sits **under** every control: a button, link or row whose frame it overlaps always wins, and it never extends above the foot into the panel's text or buttons. Where two targets overlap, the nearer center wins. A tap that hits nothing does nothing, as today. |
+| **Haptic** | One light tap per tap, where the device has one: iOS `UIImpactFeedbackGenerator(style: .light)`, Android `HapticFeedbackConstants.CONTEXT_CLICK` (so it follows the system's touch-feedback setting). None on Mac, iPad without a haptic engine, or the web. |
+| **Splash sound** | Very quiet and short: at most 0.25 s, played at `SPLASH_GAIN` = 0.3 of the asset's level. At most one every `SPLASH_MIN_INTERVAL_SECONDS` = 1 s (a faster tap still wobbles and taps, silently). It follows the **silent switch and ringer mode** (iOS: an `.ambient` audio session, which also mixes under the rider's music without ducking it; Android: `USAGE_ASSISTANCE_SONIFICATION`, and only when the ringer mode is normal, never on vibrate or silent or in Do Not Disturb), and the app's existing sound setting: with **Default sound** set to **Quiet** there is no splash. No new setting. It never plays within `SPLASH_ALERT_QUIET_SECONDS` = 3 s of a leave alert sounding in the foreground, and never on the web board or the Mac menu-bar popover. |
+| **The asset** | **Original, synthesized, never a download.** A small script (`web/brand/splash/synth.py`, Python standard library only, a fixed seed) writes `splash.wav` (44.1 kHz mono 16-bit): a 0.22 s burst of white noise, band-passed (high-pass 400 Hz, a low-pass falling from 6 kHz to 1.5 kHz), 4 ms attack, exponential decay (τ 50 ms), peak −12 dBFS. Committed with a `PROVENANCE.md` beside it, as [web/brand/horn/](../../../../web/brand/horn/PROVENANCE.md) does, and copied to the platforms by `make assets`. **Not written yet.** The owner rejected synthesized horns as fake (2026-12-05), so the owner should hear this one before it ships; a licensed recording with its provenance is the fallback. |
+| **Reduce Motion, Remove animations, `prefers-reduced-motion`** | **No wobble.** The haptic and the splash still play: they aren't motion, each follows its own system switch, and the tap still gets an answer. |
+| **Screen readers** | Decorative. The track stays hidden from assistive tech: the targets are not accessibility elements, not focusable (keyboard, Switch Control, TalkBack), have no label, hint or action, and nothing is announced. With VoiceOver or TalkBack on, touches go to the screen reader, so the easter egg simply isn't there. |
+
+### 17.2 The lingering departed boat
+
+Today a boat sails off at `departsAt` and is gone in 0.7 s. Instead, for
+`TRACK_LINGER_MINUTES` after it, the boat that left is still drawn on its
+way out. The owner said "a minute or 3": **2 minutes is proposed**, one
+named constant in each engine.
+
+**Engine (built, pinned).** The linger is a timetable fact, so it is in
+`track()`, not in a view timer:
+
+```ts
+interface TrackDeparting { sailingId: string; departedAt: number; lingerUntil: number }
+interface Track { /* … */ departing: TrackDeparting[] }
+```
+
+- `departing` is every **usable** sailing with `departsAt ≤ now <
+  lingerUntil`, in departure order; `departedAt = departsAt`
+  (`retainUntil`), `lingerUntil = departedAt + TRACK_LINGER_MINUTES`.
+  `[]` in `rest`. A cancelled sailing never sailed, so it never lingers.
+- A lingering boat is **never in `boats`** (a departed boat is still never
+  listed there), never takes the boarding label, and is never in
+  `panelSpoken`. It has no phase, no minutes and no reach class.
+- **It never delays the next boat.** The answer, the primary, the buoy and
+  every step are exactly what they were without it: the next boat is the
+  primary from the instant of departure (`boarding-ends-at-departure`).
+- `nextChange` also counts each `lingerUntil`
+  (`linger-last-millisecond`: 5:22:00.000, a millisecond before the
+  headline's minute).
+- It agrees with the rows: while it lingers, the rows' `departed` boat is
+  the last of `departing` (build.mjs checks this, and that no lingering boat
+  is also a row still in port).
+
+**View (not built).** How it stays honest: the boat has left, and nothing
+may suggest it can still be caught.
+
+| Rule | Value |
+|---|---|
+| **Shape** | An **outline, never solid** (never yellow in Woodstock), **mirrored** so its bow points away from the pier, with no speed dash. Shape, not opacity, says "gone": it is the only boat facing away from the dock. |
+| **Words** | None. No label, no time, no boarding status, nothing spoken. The rows already say `departed · arrives 5:45`. |
+| **At `departedAt`** | The boarding label fades (200 ms) and the boat cross-fades into the mirrored outline in place over `LINGER_TURN_SECONDS` = 0.6 s. No flip animation, no spin. |
+| **Where it goes** | Out to open water, the way it now faces: its center drifts from `xDock` up to `LINGER_DRIFT_POINTS` = 12 pt away from the pier across the whole window (linear, 0.1 pt/s), read from the injected clock, riding the wave and bobbing like any outline boat. Never nearer than `TRACK_PASS_GAP` to the buoy (at 288 and 308 pt that caps the drift at 7 pt). **It never passes behind or beyond the pier** (the owner's pose 2 stands: the deck runs to shore). |
+| **How it ends** | It fades out over the last `LINGER_FADE_SECONDS` = 30 s (linear) and is gone at `lingerUntil`. A fade is an exit, not a state: outside it, no boat is ever drawn at reduced opacity ([§12](#12-not-doing)). |
+| **Priority** | The lowest. At most one is drawn (the latest departure), behind every listed boat, and not at all when its center is within `TRACK_OVERLAP` of a drawn boat (`linger-beside-the-next-boat-in`). It is not tappable. |
+| **Back from the background** | It is wherever the clock puts it, with no replay of the turn; after `lingerUntil` it is simply not there. This replaces the 10 s `SAIL_OFF_WINDOW_SECONDS` rule once built. |
+| **Wave motion off, Low Power Mode** | The linger stays (it follows the timetable, like a step); only its bob stops. |
+| **Reduce Motion** | No turn, no drift, no fade: the mirrored outline stands still at its full drift offset and is gone at once at `lingerUntil` (a 200 ms cross-fade with Prefer Cross-Fade Transitions). |
+| **Screen readers** | Hidden, like the rest of the track. |
+
+Fixtures: the scenario `departed-lingers-on-the-track` (with its rows) and
+the cases `linger-one-second-before-departure`,
+`boarding-ends-at-departure` (the instant of departure),
+`linger-one-minute-after`, `linger-last-millisecond`, `linger-ends`,
+`linger-after`, `linger-beside-the-next-boat-in`, `linger-last-boat`,
+`linger-never-for-a-cancelled-sailing`, `linger-rests-with-the-track` and
+`linger-woodstock`.
+
+**For the owner:** is 2 minutes right; should the boat head out to open
+water (as written) rather than past the pier; and does the synthesized
+splash pass by ear.

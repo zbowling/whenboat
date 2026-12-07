@@ -44,6 +44,15 @@ private enum TrackFixture {
             #expect(Fixtures.millis(b.boardingEnd) == Fixtures.millis(Fixtures.date(w["boardingEnd"])), "\(b.sailingId)")
             #expect(Fixtures.millis(b.departsAt) == Fixtures.millis(Fixtures.date(w["departsAt"])), "\(b.sailingId)")
         }
+        let departing = e["departing"] as! [[String: Any]]
+        #expect(t.departing.map(\.sailingId) == departing.map { $0["sailingId"] as! String })
+        for (d, w) in zip(t.departing, departing) {
+            #expect(Fixtures.millis(d.departedAt) == Fixtures.millis(Fixtures.date(w["departedAt"])), "\(d.sailingId)")
+            #expect(Fixtures.millis(d.lingerUntil) == Fixtures.millis(Fixtures.date(w["lingerUntil"])), "\(d.sailingId)")
+            // A lingering boat has left: it is never one of the boats, and never the one the label names.
+            #expect(!t.boats.contains { $0.sailingId == d.sailingId }, "\(d.sailingId)")
+            #expect(t.boarding?.sailingId != d.sailingId, "\(d.sailingId)")
+        }
         let boarding = e["boarding"] as? [String: Any]
         #expect(t.boarding?.sailingId == boarding?["sailingId"] as? String)
         #expect(t.boarding?.label == (boarding?["label"] as? [String: String])?[style.rawValue])
@@ -69,6 +78,7 @@ struct TrackTests {
         for (route, lead) in byRoute { #expect(TrackConstants.boardingLeadMinutesByRoute[route]! == lead as? Int) }
         #expect(TrackConstants.minWindowMinutes == c["TRACK_MIN_WINDOW_MINUTES"] as! Int)
         #expect(TrackConstants.leadRoomMinutes == c["TRACK_LEAD_ROOM_MINUTES"] as! Int)
+        #expect(TrackConstants.lingerMinutes == c["TRACK_LINGER_MINUTES"] as! Int)
         let s = TrackFixture.doc["strings"] as! [String: String]
         #expect(TrackConstants.waveMotionLabel == s["waveMotionLabel"])
         #expect(TrackConstants.waveMotionFooter == s["waveMotionFooter"])
@@ -130,7 +140,7 @@ struct TrackTests {
         board.sailings = []
         let t = Engine.track(
             answer: a, board: board, plan: Fixtures.decode(Plan.self, sc["plan"]!), here: Fixtures.here(sc["here"]), now: now, style: .h12)
-        #expect(t.mode == .countdown && t.boats.isEmpty)
+        #expect(t.mode == .countdown && t.boats.isEmpty && t.departing.isEmpty)
         #expect(t.leaveMarkMinutes == nil && t.leaveMark == nil && t.boarding == nil)
         #expect(t.panelSpoken == a.spoken && t.nextChange == nil)
     }
