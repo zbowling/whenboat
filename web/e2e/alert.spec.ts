@@ -255,7 +255,8 @@ test("tapping the notification shows that sailing without persisting the route",
   await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
   await expect(page.locator("#from-name")).toHaveText("San Francisco Ferry Building");
   expect(await page.evaluate(() => localStorage.getItem("wb:route"))).toBe(savedRoute);
-  await expect(page.locator("#back-to-commute")).toBeVisible();
+  // Opening an alert's sailing is a pick: it wins until it lapses, and the stored last trip is untouched.
+  await expect(page.locator("#caption-text")).toHaveText("YOUR CHOICE");
 });
 
 test("Quiet: the alert shows at 5:00 PM without the horn, and never unlocks audio", async ({ page }) => {
@@ -310,7 +311,7 @@ test("reconcile: an earlier estimate moves the 5:00 alert to 4:57; it sounds at 
   // Live updates: the 5:20 is expected to leave at 5:17 (seen 16:45). The board says 4:57 …
   const early = { realtime: "fixture", realtimeAt: at("16:45:00"), a1: { predicted: at("17:17:00") } } as const;
   await deliver(page, api, early);
-  await expect(detail(page)).toHaveText("Leave work by 4:57 · 5:20 ferry");
+  await expect(detail(page)).toHaveText("Leave by 4:57 · 5:20 ferry");
   // … and so does the alert, confirmed once the timer holds it.
   await expect(page.locator("#remind-answer")).toHaveText("Reminder set · 4:57 PM");
   await expect(page.locator("#live")).toHaveText("Boat horn set for 4:57 PM");
@@ -327,7 +328,7 @@ test("reconcile: an earlier estimate moves the 5:00 alert to 4:57; it sounds at 
 
   // The estimate goes stale at 4:55 and the answer says 5:00 again; the alert stays at 4:57.
   await page.clock.runFor("00:11:59"); // 16:56:59
-  await expect(detail(page)).toHaveText("Leave work by 5:00 · 5:20 ferry");
+  await expect(detail(page)).toHaveText("Leave by 5:00 · 5:20 ferry");
   await expect(page.locator("#remind-answer")).toHaveText("Reminder set · 4:57 PM");
   await expect(page.locator("#alert-banner")).toBeHidden();
   expect([await audible(page), await sounded(page)]).toEqual([0, 0]);

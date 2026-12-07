@@ -4,16 +4,17 @@ import { COMMUTE_PREFS } from "./support/mock-data";
 
 const LINK = "/?from=sf-ferry-building&to=alameda-seaplane";
 
-test("commute: the three levels of attention with the saved place label", async ({ page }) => {
+test("a migrated commute: the three levels of attention, with the rider's own minutes", async ({ page }) => {
   const { problems } = await openBoard(page, { prefs: COMMUTE_PREFS });
   await expect(headline(page)).toHaveText("Leave in 12 min");
-  await expect(detail(page)).toHaveText("Leave work by 5:00 · 5:20 ferry");
+  await expect(detail(page)).toHaveText("Leave by 5:00 · 5:20 ferry");
   await expect(next(page)).toHaveText("Next option: leave 5:45");
-  await expect(page.locator("#caption-text")).toHaveText("EVENING · AUTOMATIC");
-  // Calm v3: the lead, the figure, the wave and the boat; the caption sits on the FROM label.
+  // Nothing picked and nothing located: no caption (commute-model.md, "Captions").
+  await expect(page.locator("#caption-text")).toHaveText("");
+  // Calm v3: the lead, the figure, the wave and the boat.
   await expect(page.locator("#headline .lead")).toHaveText("Leave in");
   await expect(page.locator("#headline .figure")).toHaveText("12 min");
-  await expect(page.locator(".route .stop").first().locator(".lbl")).toHaveText("EVENING · AUTOMATIC · From");
+  await expect(page.locator(".route .stop").first().locator(".lbl")).toHaveText(/^from$/i, { useInnerText: true });
   await expect(page.locator("#answer .sea .t-boat")).toBeVisible();
   await expect(page.locator("#remind-answer")).toHaveText("Remind me to leave");
   await expect(page.locator("#from-name")).toHaveText("San Francisco Ferry Building");
@@ -27,9 +28,11 @@ test("commute: the three levels of attention with the saved place label", async 
   // One footnote line, as in the design (the status line only when degraded).
   // The operator's words are the engine's: demo data reads "Demo timetable" alone, as in the apps,
   // and never credits an operator for times that aren't its own.
-  await expect(page.locator("#foot-shown")).toHaveText("Walk 15 min + 5 min margin · Demo timetable");
+  await expect(page.locator("#foot-shown")).toHaveText("15 min to the terminal + 5 min early · Demo timetable");
   // Screen readers hear the engine's spoken plan, then the demo marker, as sentences.
-  await expect(page.locator("#foot-heard")).toHaveText("Walk 15 minutes, plus 5 minutes' margin. Demo timetable");
+  await expect(page.locator("#foot-heard")).toHaveText(
+    "15 minutes to the terminal, plus 5 minutes early. Demo timetable",
+  );
   await expect(page.locator("#net")).toHaveText("");
   await expect(page.locator("#foot")).not.toContainText("Timetable data");
   // The operator's attribution is in the site footer, worded once.
@@ -67,7 +70,7 @@ test("/support quotes only what the board shows: the footnote's source, the vers
 }) => {
   await openBoard(page, { prefs: COMMUTE_PREFS });
   // A route without live updates: the footnote names the timetable, and no status line.
-  await expect(page.locator("#assume")).toHaveText("Walk 15 min + 5 min margin · Demo timetable");
+  await expect(page.locator("#assume")).toHaveText("15 min to the terminal + 5 min early · Demo timetable");
   await expect(page.locator("#net")).toHaveText("");
   await page.locator("#open-settings").click();
   const about = page.locator("#s-timetable");
@@ -90,12 +93,13 @@ test("/support quotes only what the board shows: the footnote's source, the vers
   expect(text).not.toContain("Timetable times only.");
 });
 
-test("browsing a shared link says 'Leave by' with the browsing plan", async ({ page }) => {
+test("a shared link says 'Leave by' with the default time to the terminal", async ({ page }) => {
   await openBoard(page, { path: LINK });
-  await expect(headline(page)).toHaveText("Leave in 17 min");
-  await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
-  await expect(page.locator("#caption-text")).toHaveText("BROWSING");
-  await expect(page.locator("#assume")).toHaveText("10 min to the terminal + 5 min margin · Demo timetable");
+  // A new visitor: the default 10 minutes and no buffer. A link is a pick.
+  await expect(headline(page)).toHaveText("Leave in 22 min");
+  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  await expect(page.locator("#caption-text")).toHaveText("YOUR CHOICE");
+  await expect(page.locator("#assume")).toHaveText("10 min to the terminal · Demo timetable");
 });
 
 test("recomputes only at minute boundaries and fades once when the sailing changes", async ({ page }) => {
@@ -112,7 +116,7 @@ test("recomputes only at minute boundaries and fades once when the sailing chang
   await expect(headline(page)).toHaveText("Leave now");
   await page.clock.runFor(1);
   await expect(headline(page)).toHaveText("Leave in 44 min");
-  await expect(detail(page)).toHaveText("Leave work by 5:45 · 6:05 ferry");
+  await expect(detail(page)).toHaveText("Leave by 5:45 · 6:05 ferry");
   await expect(page.locator("#notes")).toContainText("Past your usual leave time for the 5:20 ferry");
   await expect(page.locator("#answer")).toHaveClass(/fade/);
 });
@@ -191,22 +195,25 @@ test("reduced motion: no fade animation", async ({ page }) => {
   expect(await page.locator("#answer .answer-text").evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
 });
 
-test("direction flip: commute override until the window ends, then back", async ({ page }) => {
+test("direction flip: a pick, `YOUR CHOICE`, and one more tap flips back", async ({ page }) => {
   await openBoard(page, { prefs: COMMUTE_PREFS });
   await page.locator("#flip").click();
   await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
-  await expect(page.locator("#caption-text")).toHaveText("MORNING · UNTIL 7:30");
+  await expect(page.locator("#caption-text")).toHaveText("YOUR CHOICE");
   await expect(headline(page)).toHaveText("No more boats today");
+  // The migrated morning leg: 12 minutes typed for Alameda Seaplane, and the 5-minute buffer.
   await expect(detail(page)).toHaveText("Next: Wed 7:00 AM ferry · leave by 6:43 AM");
   await expect(next(page)).toHaveText("Last boat today was 7:00");
   await page.locator("#flip").click();
-  await expect(page.locator("#caption-text")).toHaveText("EVENING · AUTOMATIC");
+  await expect(page.locator("#caption-text")).toHaveText("YOUR CHOICE");
+  await expect(page.locator("#from-name")).toHaveText("San Francisco Ferry Building");
   await expect(headline(page)).toHaveText("Leave in 12 min");
 });
 
-test("a commute outside its window says so in the caption", async ({ page }) => {
-  await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T21:00:00-08:00" });
-  await expect(page.locator("#caption-text")).toHaveText("MORNING · OUTSIDE COMMUTE HOURS");
+test("a migrated commute late in the evening shows tomorrow's first trip, with no caption", async ({ page }) => {
+  // After the last boat home (and 8 PM): the way out again (commute-model.md, "Without a located terminal").
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T23:00:00-08:00" });
+  await expect(page.locator("#caption-text")).toHaveText("");
   await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
 });
 
@@ -223,7 +230,7 @@ test("route pickers change the route and offer only direct destinations", async 
   await openBoard(page, { path: LINK });
   await page.locator("#to").selectOption("oakland");
   await expect(page.locator("#to-name")).toHaveText("Oakland Ferry Terminal");
-  await expect(detail(page)).toHaveText("Leave by 5:50 · 6:05 ferry");
+  await expect(detail(page)).toHaveText("Leave by 5:55 · 6:05 ferry");
   const toOptions = await page.locator("#to option:not([disabled])").allTextContents();
   expect(toOptions.sort()).toEqual([
     "Alameda Seaplane Lagoon Ferry Terminal",
@@ -330,21 +337,21 @@ test("24-hour clock from the locale, and as a setting", async ({ browser }) => {
   });
   const page = await ctx.newPage();
   await openBoard(page, { prefs: COMMUTE_PREFS });
-  await expect(detail(page)).toHaveText("Leave work by 17:00 · 17:20 ferry");
+  await expect(detail(page)).toHaveText("Leave by 17:00 · 17:20 ferry");
   await expect(next(page)).toHaveText("Next option: leave 17:45");
   expect((await rowTexts(page))[0]).toBe("17:20 leave 17:00 · arrives 17:45");
   await ctx.close();
 
   const page2 = await browser.newPage({ locale: "en-US", timezoneId: "America/Los_Angeles" });
   await openBoard(page2, { prefs: { ...COMMUTE_PREFS, clock: "h24" } });
-  await expect(detail(page2)).toHaveText("Leave work by 17:00 · 17:20 ferry");
+  await expect(detail(page2)).toHaveText("Leave by 17:00 · 17:20 ferry");
   await page2.close();
 });
 
 test("a device in another zone sees operator time, labelled", async ({ browser }) => {
   const page = await browser.newPage({ locale: "en-US", timezoneId: "America/New_York" });
   await openBoard(page, { prefs: COMMUTE_PREFS });
-  await expect(detail(page)).toHaveText("Leave work by 5:00 · 5:20 ferry");
+  await expect(detail(page)).toHaveText("Leave by 5:00 · 5:20 ferry");
   await expect(page.locator("#notes")).toContainText("Times in Pacific Time");
   await page.close();
 });

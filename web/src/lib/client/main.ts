@@ -6,10 +6,16 @@
 // for today, the timetable bundled with the site (snapshot.ts) answers
 // instead. Advisories (GET /alerts) are
 // fetched on their own schedule, with or without realtime, and shown as one
-// banner above the answer panel; they never change the answer. With
-// `Estimate from my location` on, the in-memory location session
-// (here-session.ts) adds the engine's `here` to the answer, the rows and the
-// footnote; it never changes a request, a stored value or a URL.
+// banner above the answer panel; they never change the answer.
+//
+// Which trip is on screen is the engine's `chooseTrip`
+// (docs/domain/commute-model.md): a manual pick always wins, then the
+// terminal the rider is closest to, then what this browser remembers and the
+// time of day. With `Use my location` on, the in-memory location session
+// (here-session.ts) gives the closest terminal and the engine's `here` for
+// the answer, the rows and the footnote. It never changes a request or a
+// URL; the only things it leaves behind are the trip memory and the pick
+// (trips.ts), in this browser.
 
 import {
   ADVISORY_LABELS,
@@ -22,13 +28,30 @@ import {
 import { computeAnswer, nextTextChange } from "../engine/answer";
 import { track } from "../engine/track";
 import { CONNECTIONS_NOTE } from "../engine/connections";
-import { chooseDirection, type DirectionChoice } from "../engine/direction";
+import { commutePlan, tripBoard } from "../engine/commute";
 import { locationApplies, operatorAlerts } from "../engine/board";
+import type { Located } from "../engine/near";
+import { PACE, paceEffect, type Usual, usualMinutes } from "../engine/pace";
+import {
+  chooseTrip,
+  type ChooseTripInput,
+  type Entry,
+  forgetTrips,
+  type Look,
+  pickTrip,
+  recordLook,
+  settlePick,
+  tripAnnouncement,
+  type TripBoard,
+  type TripCatalog,
+  type TripChoice,
+  type TripPick,
+} from "../engine/trip";
 import { alternativeLabel, dateLine, operatorLine } from "../engine/labels";
 import { alternativesAfter, deliver, planReminder, reconcile } from "../engine/reminder";
-import { clockTime, fullTime, localDate } from "../engine/time";
-import { type Here, pairHere } from "../engine/travel";
-import type { Answer, DepartureBoard, TerminalRef } from "../engine/types";
+import { fullTime, localDate, parseInstant } from "../engine/time";
+import type { Here } from "../engine/travel";
+import type { Answer, DepartureBoard, Plan, TerminalRef } from "../engine/types";
 import { API_BASE, APP_VERSION, CONNECTION_RULES, OPERATOR_ATTRIBUTION, OPERATOR_FALLBACK, REGION } from "../config";
 import {
   alertFromPlan,
@@ -62,10 +85,9 @@ import { ALERTS_CACHE_KEY, boardFromCache, type CacheView, DataCache, DEFAULT_TI
 import type { Manifest, TerminalCatalog } from "./contract";
 import { $, bellIcon, closeIcon, h, infoIcon, noServiceIcon, pieces, setText, show } from "./dom";
 import { lineFor } from "./driver-defaults";
-import { HereSession } from "./here-session";
+import { HereSession, type TripHere } from "./here-session";
 import { browserLocation } from "./location";
 import {
-  caption,
   type ConnectionLine,
   dateOptions,
   type FootPart,
@@ -85,27 +107,20 @@ import {
   upcoming,
 } from "./model";
 import {
-  loadPrefs,
-  planFor,
+  loadMigrated,
   type Prefs,
+  prefsFromOtherTab,
+  PREFS_KEY,
+  prefsFirst,
   resetPrefs,
   resolveClock,
   savePrefs,
   systemClock,
-  toEngineCommute,
+  type TerminalTime,
+  terminalSide,
 } from "./prefs";
 import { createReminderSheet } from "./reminder-ui";
-import {
-  byName,
-  loadLastRoute,
-  loadOverride,
-  parseShareParams,
-  resolveSaved,
-  type Route,
-  saveLastRoute,
-  saveOverride,
-  shareUrl,
-} from "./route";
+import { byName, loadLastRoute, parseShareParams, resolveSaved, type Route, saveLastRoute, shareUrl } from "./route";
 import { createTrackFoot } from "./track-foot";
 import { createSettings } from "./settings-ui";
 import { loadTravelTable, travelPath } from "./travel-table";
@@ -113,6 +128,27 @@ import { cacheCoversToday, loadSnapshot, type Snapshot, snapshotPath, snapshotVe
 import { openStorage } from "./storage";
 import { type Net, TimetableSync } from "./sync";
 import { claimRouteEvent, forgetRouteLog, routeBatch, sendTelemetry, telemetryAllowed } from "./telemetry";
+import {
+  applyMigration,
+  ASKED_KEY,
+  dayHeading,
+  entryWords,
+  forgetDevice,
+  HINT_KEY,
+  hintShows,
+  loadAsked,
+  loadHint,
+  loadPick,
+  loadTrips,
+  PICK_KEY,
+  pickWords,
+  saveAsked,
+  saveHint,
+  savePick,
+  saveTrips,
+  type TripHint,
+  TRIPS_KEY,
+} from "./trips";
 
 interface Term extends TerminalRef {
   url: string | null;
@@ -120,7 +156,10 @@ interface Term extends TerminalRef {
   operator?: string;
   operators?: string[];
 }
-type View = { kind: "commute"; id: string } | { kind: "browse"; route: Route; viaLink: boolean } | { kind: "none" };
+/** The FROM picker's first row: back to automatic (and, with location not in use, the one tap that asks). */
+const CLOSEST = "__closest";
+/** A look is recorded once the screen has shown one trip this long (commute-model.md, "Trip memory"). */
+export const LOOK_AFTER_MS = 10_000;
 
 /**
  * How long a sync may take before the timetable built into the site answers
@@ -133,10 +172,36 @@ const SNAPSHOT_GRACE_MS = 2_000;
 const BASE_TITLE = document.title;
 
 export function boot() {
-  const kv = openStorage();
-  forgetRouteLog(kv); // no route counts in this build (TELEMETRY_AVAILABLE)
-  const cache = new DataCache(kv);
-  let prefs: Prefs = loadPrefs(kv);
+  const store = openStorage();
+  forgetRouteLog(store); // no route counts in this build (TELEMETRY_AVAILABLE)
+  const cache = new DataCache(store);
+  // Preferences, through every migration. The step to the commute model reads
+  // the last trip and the feed's retired ids, and has a device side (the
+  // seeded trips, the record of the ask): done once, here, before anything
+  // draws. A new visitor's preferences are written with the first thing of
+  // theirs that is stored (`prefsFirst`), so "a last trip and no preferences"
+  // keeps meaning a rider of the build before this one.
+  const bootNow = Date.now();
+  const migrated = loadMigrated(store, {
+    lastRoute: loadLastRoute(store),
+    replacedBy: Object.fromEntries(
+      (cache.catalog?.body.retired ?? []).flatMap((r) => (r.replacedBy ? [[r.id, r.replacedBy]] : [])),
+    ),
+    today: localDate(bootNow, cache.manifest?.body.timeZone ?? DEFAULT_TIME_ZONE),
+  });
+  let prefs: Prefs = migrated.prefs;
+  if (migrated.trip) {
+    savePrefs(store, prefs);
+    applyMigration(store, migrated.trip, bootNow);
+  }
+  const kv = prefsFirst(store, () => prefs);
+  // The device file (trips.ts): this browser only.
+  let trips: Entry[] = loadTrips(kv);
+  let pick: TripPick | null = loadPick(kv);
+  let askedAt: number | null = loadAsked(kv);
+  /** `Not your trip? Tap to change.`: its count, and the visit (`showSeq`) last counted. */
+  let hint: TripHint = loadHint(kv);
+  let hintVisit = -1;
   const sysClock = systemClock();
   const clock = () => resolveClock(prefs.clock, sysClock);
   const deviceTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -160,7 +225,8 @@ export function boot() {
     provider: browserLocation(() => Date.now()),
     loadTable: () => loadTravelTable(travelPath(REGION), REGION),
     now: () => Date.now(),
-    enabled: () => prefs.estimateFromLocation,
+    // The rider's wish and the record of having been asked here: a restored wish alone never takes a fix.
+    enabled: () => prefs.useLocation && askedAt !== null,
     visible: () => document.visibilityState === "visible",
     changed: () => {
       render();
@@ -169,6 +235,8 @@ export function boot() {
   });
   /** The main screen's `here` and its route, as last drawn: only then can it set the reminder sheet's default. */
   let shownHere: { from: string; to: string; here: Here } | null = null;
+  /** The trip as last drawn: its plan (the reminder sheet's default for that pair) and what location gave it. */
+  let shownTrip: { from: string; to: string; plan: Plan; trip: TripHere } | null = null;
 
   // ---------- terminals ----------
   const buildTerms: Term[] = [...fromSel.options]
@@ -227,59 +295,137 @@ export function boot() {
     return { id: t.id, name: t.name, shortName: t.shortName };
   };
 
-  // ---------- which route ----------
-  function initialView(): View {
-    const link = parseShareParams(location.search, (id) => resolveId(id) !== null);
-    const linkFrom = link && resolveId(link.from);
-    const linkTo = link && resolveId(link.to);
-    if (linkFrom && linkTo) return { kind: "browse", route: { from: linkFrom, to: linkTo }, viaLink: true };
-    if (prefs.defaultCommuteId && prefs.commutes.some((c) => c.id === prefs.defaultCommuteId))
-      return { kind: "commute", id: prefs.defaultCommuteId };
-    const last = loadLastRoute(kv);
-    return last ? { kind: "browse", route: last, viaLink: false } : { kind: "none" };
+  // ---------- which trip (the engine's chooseTrip) ----------
+  /** The page was opened from a share link: only then does the address bar follow the rider's picks. */
+  let viaLink = false;
+  /** Bumped by a show (load, the page coming back) and by a rider's tap: the two moments a clock rule may turn the trip. */
+  let showSeq = 0;
+  let tapSeq = 0;
+  let chosen: { key: string; choice: TripChoice; show: number; tap: number } | null = null;
+  /** At most one spoken `Now showing …` per visit, and it waits while a dialog is open. */
+  let announced = false;
+  let pendingSay: { from: string; to: string; text: string } | null = null;
+  /** This draw's `Now showing …`, until it is written to `#live` (with the answer, when the answer is said too). */
+  let liveTrip: string | null = null;
+  /** Stored terminal ids resolved to the catalog that answers now; an id it can't place is dropped for this draw. */
+  const resolvedTrips = (): Entry[] =>
+    trips.flatMap((e) => {
+      const from = resolveId(e.from);
+      const to = resolveId(e.to);
+      return from && to && from !== to ? [{ ...e, from, to, near: e.near ? resolveId(e.near) : null }] : [];
+    });
+  const resolvedPair = (r: Route | null): Route | null => {
+    const from = r && resolveId(r.from);
+    const to = r && resolveId(r.to);
+    return from && to && from !== to ? { from, to } : null;
+  };
+  const destinationsOf = (t: Term): string[] =>
+    t.destinations.length ? t.destinations.filter((d) => terms.has(d)) : [...terms.keys()].filter((id) => id !== t.id);
+  function catalog(): TripCatalog {
+    return {
+      terminals: [...terms.values()].map((t) => ({ id: t.id, name: t.name, shortName: t.shortName })),
+      pairs: [...terms.values()].flatMap((t) => destinationsOf(t).map((to) => ({ from: t.id, to }))),
+      replacedBy: Object.fromEntries(retired.flatMap((r) => (r.replacedBy ? [[r.id, r.replacedBy]] : []))),
+    };
   }
-  let view: View = initialView();
-
-  function current(now: number): { route: Route | null; choice: DirectionChoice | null } {
-    if (view.kind === "commute") {
-      const id = view.id;
-      const c = prefs.commutes.find((x) => x.id === id);
-      const home = c && resolveId(c.home);
-      const work = c && resolveId(c.work);
-      if (c && home && work && home !== work) {
-        const ov = loadOverride(kv);
-        const choice = chooseDirection(
-          toEngineCommute({ ...c, home, work }, tz()),
-          now,
-          ov?.commuteId === c.id ? { direction: ov.direction, setAt: ov.setAt } : null,
-        );
-        return { route: { from: choice.from, to: choice.to }, choice };
-      }
-      // A commute this timetable can't place (a terminal retired with no
-      // replacement) asks the rider to choose, but stays the view: a later
-      // timetable that has it again shows it without a reload. A deleted one goes.
-      if (c) return { route: null, choice: null };
-      view = { kind: "none" };
+  /** What the timetable in hand is, for the memo of the pairs' summaries: its versions and their dates. */
+  const dataKey = () =>
+    [...cacheView().versions].map(([v, d]) => `${v}:${d.length}:${d[0] ?? ""}`).join(";") + `|${terms.size}`;
+  let boardsMemo: { key: string; boards: TripBoard[] } | null = null;
+  /** Each pair's sailings and last departure per service date, from the saved timetable (realtime never moves a trip). */
+  function tripBoards(now: number): TripBoard[] {
+    const key = `${dataKey()}|${localDate(now, tz())}`;
+    if (boardsMemo?.key !== key) {
+      boardsMemo = {
+        key,
+        boards: hasData() ? catalog().pairs.map((p) => tripBoard(boardFor(ref(p.from), ref(p.to), now))) : [],
+      };
     }
-    if (view.kind === "browse") {
-      const from = resolveId(view.route.from);
-      const to = resolveId(view.route.to);
-      if (from && to && from !== to) return { route: { from, to }, choice: null };
-    }
-    return { route: null, choice: null };
+    return boardsMemo.boards;
   }
+  const chooseInput = (now: number, located: Located | null): ChooseTripInput => ({
+    catalog: catalog(),
+    boards: tripBoards(now),
+    timeZone: tz(),
+    now,
+    trip: null,
+    pick,
+    located,
+    memory: resolvedTrips(),
+    seed: resolvedPair(loadLastRoute(kv)),
+  });
 
   /**
-   * Show a route. `persist` remembers it as the last route; a notification
-   * tap shows the alert's sailing without persisting browsing mode, so the
-   * next visit still opens on the commute.
+   * The trip on screen. `settlePick` runs first, on every draw (a lapsed
+   * pick is erased, not only ignored). `chooseTrip` runs again only when the
+   * page is shown, the rider taps, the located terminal changes or a new
+   * timetable arrives: nothing changes under the rider's thumb, and a rule
+   * that turns with the clock applies the next time the page is shown.
    */
-  function setRoute(route: Route, persist = true) {
-    const viaLink = view.kind === "browse" && view.viaLink;
-    view = { kind: "browse", route, viaLink };
+  function current(now: number): { route: Route | null; choice: TripChoice | null } {
+    const located = here.where();
+    const settled = settlePick(pick, located, now);
+    if (settled !== pick) {
+      pick = settled;
+      savePick(kv, pick);
+    }
+    const key = [showSeq, tapSeq, dataKey(), located ? JSON.stringify(located) : ""].join("|");
+    if (chosen?.key !== key) {
+      const previous = chosen;
+      const choice = chooseTrip(chooseInput(now, located));
+      // Every visit that shows a pick renews it.
+      if (choice.source === "pick" && pick && pick.lastShownAt !== now) {
+        pick = { ...pick, lastShownAt: now };
+        savePick(kv, pick);
+      }
+      // Location alone moved the trip: said once, politely; focus stays where it is.
+      if (previous?.show === showSeq && previous.tap === tapSeq && !announced) {
+        const text = tripAnnouncement(previous.choice, choice, catalog());
+        if (text && choice.from && choice.to) {
+          announced = true;
+          pendingSay = { from: choice.from, to: choice.to, text };
+        }
+      }
+      chosen = { key, choice, show: showSeq, tap: tapSeq };
+    }
+    const c = chosen.choice;
+    return {
+      route: c.from && c.to && terms.has(c.from) && terms.has(c.to) ? { from: c.from, to: c.to } : null,
+      choice: c,
+    };
+  }
+
+  /** A look the rider's own action asks to be recorded at once, as a pick when the action chose the trip. */
+  let actNow: { picked: boolean } | null = null;
+  /** The unpicked entry this visit created, which a pick made in the same visit replaces. */
+  let visitAuto: { near: string | null; from: string; to: string } | null = null;
+  let look: { key: string; since: number; recorded: boolean } | null = null;
+
+  /**
+   * The rider chose a trip: a flip, a terminal picked, a shared link, an
+   * alert's sailing opened. Always a pick, also when it is the trip already
+   * shown. Null is `Closest to me`: back to automatic. `persist` remembers it
+   * as the last trip; a notification tap shows the alert's sailing without
+   * doing so.
+   */
+  function pickRoute(route: Route | null, persist = true) {
+    const now = Date.now();
+    const r = pickTrip(chooseInput(now, here.where()), route);
+    pick = r.pick;
+    savePick(kv, pick);
+    tapSeq++;
+    pendingSay = null;
+    // The rider has used the picker: the hint has done its job and never returns.
+    if (!hint.done) {
+      hint = { ...hint, done: true };
+      saveHint(kv, hint);
+    }
+    if (!route) return;
+    closestTapped = false;
+    actNow = { picked: true };
     if (persist) saveLastRoute(kv, route);
     // Only a page opened from a share link keeps its URL in step; otherwise
-    // the address bar stays "/" so a saved commute never leaks into a URL.
+    // the address bar stays "/" so a trip location chose never reaches a URL.
     if (viaLink) history.replaceState(null, "", shareUrl(location.origin, route));
   }
 
@@ -527,7 +673,7 @@ export function boot() {
     window.focus();
     const now = Date.now();
     const shown = current(now).route;
-    if (shown?.from !== a.from.id || shown.to !== a.to.id) setRoute({ from: a.from.id, to: a.to.id }, false);
+    if (shown?.from !== a.from.id || shown.to !== a.to.id) pickRoute({ from: a.from.id, to: a.to.id }, false);
     selectedDate = a.serviceDate;
     // Not a location trigger (a hidden page brought forward is a show anyway).
     here.quiet();
@@ -624,9 +770,9 @@ export function boot() {
   let selectedDate: string | null = null;
   const sentThisSession = new Set<string>();
 
-  function syncPickers(route: Route | null) {
+  function syncPickers(route: Route | null, choice: TripChoice | null) {
     const order = byName([...terms.values()]);
-    fillSelect(fromSel, order, route?.from ?? fromSel.value);
+    fillFrom(order, route?.from ?? fromSel.value);
     const from = terms.get(route?.from ?? fromSel.value);
     const dests = from?.destinations.length
       ? order.filter((t) => from.destinations.includes(t.id) || t.id === route?.to)
@@ -646,17 +792,50 @@ export function boot() {
       setText($(`${nameId}-text`), cut > 0 ? name.slice(0, cut) : "");
       setText($(`${nameId}-last`), cut > 0 ? name.slice(cut + 1) : name);
     }
+    // The caption is part of the stop: a screen reader hears it lead the picker's name (`Near you. From`).
+    const spoken = route ? (choice?.spokenCaption ?? null) : null;
+    if (spoken) fromSel.setAttribute("aria-label", `${spoken}. From`);
+    else fromSel.removeAttribute("aria-label");
     flipBtn.disabled = !route;
+  }
+
+  const option = (t: Term) => h("option", { value: t.id, "data-short": t.shortName }, t.name);
+
+  /**
+   * The FROM picker: `Closest to me` first (where the browser has
+   * location), then, while location has candidates, `Near you` and `All
+   * terminals`. Names only: never minutes or a distance beside a terminal.
+   */
+  function fillFrom(list: Term[], value: string) {
+    const loc = here.where();
+    const near = (loc ? (loc.terminal ? [loc.terminal] : loc.candidates) : [])
+      .map((id) => terms.get(id))
+      .filter((t): t is Term => t !== undefined);
+    const ids = `${here.supported ? "c" : ""}|${near.map((t) => t.id).join(",")}|${list.map((t) => t.id).join("|")}`;
+    if (fromSel.dataset.ids !== ids) {
+      const first = [
+        h("option", { value: "", disabled: true }, "Choose a terminal"),
+        ...(here.supported ? [h("option", { value: CLOSEST }, "Closest to me")] : []),
+      ];
+      fromSel.replaceChildren(
+        ...first,
+        ...(near.length
+          ? [
+              h("optgroup", { label: "Near you" }, ...near.map(option)),
+              h("optgroup", { label: "All terminals" }, ...list.filter((t) => !near.includes(t)).map(option)),
+            ]
+          : list.map(option)),
+      );
+      fromSel.dataset.ids = ids;
+    }
+    fromSel.value = list.some((t) => t.id === value) ? value : "";
   }
 
   function fillSelect(sel: HTMLSelectElement, list: Term[], value: string) {
     const ids = list.map((t) => t.id).join("|");
     if (sel.dataset.ids !== ids) {
       const placeholder = h("option", { value: "", disabled: true }, "Choose a terminal");
-      sel.replaceChildren(
-        placeholder,
-        ...list.map((t) => h("option", { value: t.id, "data-short": t.shortName }, t.name)),
-      );
+      sel.replaceChildren(placeholder, ...list.map(option));
       sel.dataset.ids = ids;
     }
     sel.value = list.some((t) => t.id === value) ? value : "";
@@ -781,7 +960,11 @@ export function boot() {
       box.classList.remove("fade");
       box.getBoundingClientRect(); // restart the animation
       box.classList.add("fade");
-      setText($("live"), [answer.text.headline, answer.text.detail].join(". "));
+      // A trip location just changed is said first, in the same sentence: two writes in one draw
+      // would leave a polite region reading only the second, and the rider would never hear the new trip.
+      const said = [answer.text.headline, answer.text.detail].join(". ");
+      setText($("live"), liveTrip ? `${liveTrip} ${said}` : said);
+      liveTrip = null;
     }
     lastPrimary = id;
   }
@@ -1326,6 +1509,8 @@ export function boot() {
     setText($("foot-heard"), "");
     drawFootAfter([]);
     $("share", HTMLButtonElement).disabled = true;
+    // No route, nothing to share: the calm first screen shows no greyed action.
+    show($("share"), false);
     foot.update(null, null);
   }
 
@@ -1340,43 +1525,52 @@ export function boot() {
     if (sheet.isOpen()) sheet.update();
   }
 
+  /**
+   * One draw, and then the `Now showing …` it owes, if the answer didn't
+   * already say it with its own words (drawAnswer): `#live` is written once.
+   */
   function draw() {
+    liveTrip = null;
+    drawBoard();
+    // drawBoard may set it (say) and drawAnswer may have spent it.
+    const owed = liveTrip as string | null;
+    if (owed) setText($("live"), owed);
+    liveTrip = null;
+  }
+
+  function drawBoard() {
     const now = Date.now();
     clearTimeout(renderTimer);
     boardEl.dataset.net = net;
     loadTerms(now);
     const { route, choice } = current(now);
-    syncPickers(route);
+    syncPickers(route, choice);
     const ck = clock();
-    // The engine's caption verbatim; a no-break space keeps each "·" off the start of a line.
-    setText($("caption-text"), route ? keepDots(caption(view.kind === "commute" ? choice : null, tz(), ck)) : "");
-    const defaultId = prefs.defaultCommuteId;
-    show(
-      $("back-to-commute"),
-      view.kind !== "commute" && !!defaultId && prefs.commutes.some((c) => c.id === defaultId),
-    );
+    // The engine's caption verbatim (`NEAR YOU`, `YOUR CHOICE`, `YOUR WAY BACK`), or none.
+    setText($("caption-text"), route ? (choice?.caption ?? "") : "");
+    drawHint(route, choice);
+    liveTrip = say(route);
 
     const alertWake = runAlert(now);
     drawBanner(now);
     // The advisory banner never feeds the answer: it is drawn beside it.
     const advisories = selectFor(route, now);
     drawAdvisory(advisories);
-    const targets: (number | null | undefined)[] = [
-      alertWake,
-      choice?.nextAutoChange,
-      choice?.overrideExpiresAt,
-      advisories.nextChange,
-    ];
+    // A rule that turns the trip with the clock (`choice.nextChange`) waits for the next show: no timer for it.
+    const targets: (number | null | undefined)[] = [alertWake, advisories.nextChange];
 
     if (!route) {
       drawNoRoute();
       shownHere = null;
+      shownTrip = null;
       here.forRoute(null);
+      drawLocation(null);
       here.settle();
       schedule(now, targets);
       return;
     }
     $("share", HTMLButtonElement).disabled = false;
+    show($("share"), true);
     if (!hasData() && net === "loading") {
       // First visit, nothing saved yet: no wave, no skeleton, just the words.
       boardEl.dataset.state = "loading";
@@ -1385,7 +1579,9 @@ export function boot() {
       $("detail").dataset.text = "";
       show($("status"), false);
       shownHere = null;
+      shownTrip = null;
       here.forRoute(null);
+      drawLocation(null);
       here.settle();
       schedule(now, targets);
       return;
@@ -1397,17 +1593,28 @@ export function boot() {
     const from = ref(route.from);
     const to = ref(route.to);
     const board = boardFor(from, to, now);
-    // A commute saved under a terminal's old id is found under its new one.
-    const pc = planFor(prefs, route.from, route.to, resolveId, planLine);
-    // With the switch on: the engine's `here` from page memory (no request, no fix here).
-    // A pair whose boats leave from other gates than the travel table holds
-    // has no table (`pairHere`): the typed plan answers and, near departure,
-    // the footnote reads `no estimate from here`, as for any such terminal.
-    const located = pairHere(
-      here.forRoute({ board, now, plan: pc.plan, travel: pc.travel }),
-      locationApplies(terms.get(from.id) ?? from, terms.get(to.id) ?? to),
-    );
+    // The trip's plan: the usual time to this terminal and the buffer, and
+    // with the switch on the engine's `here` and the commute model's basis
+    // from page memory (no request, no fix here). A pair whose boats leave
+    // from other gates than the travel table holds has no estimate, as a
+    // terminal the rider reaches their own way.
+    const trip = here.forRoute({
+      board,
+      now,
+      usual: usualFor(route.from),
+      pace: prefs.pace,
+      bufferMinutes: prefs.bufferMinutes,
+      setting: settingFor(route.from),
+      drove: timeFor(route.from)?.drove === true,
+      asked: prefs.gettingThereAsked,
+      line: planLine(route.from),
+      applies: locationApplies(terms.get(from.id) ?? from, terms.get(to.id) ?? to),
+    });
+    if (!trip) return;
+    const pc = { plan: trip.plan };
+    const located = trip.here;
     shownHere = located ? { from: route.from, to: route.to, here: located } : null;
+    shownTrip = { from: route.from, to: route.to, plan: trip.plan, trip };
     const answer = computeAnswer({ board, now, plan: pc.plan, deviceTimeZone: deviceTz, clock: ck, here: located });
     const rows = rowsFor(board, now, pc.plan, ck, answer, located);
 
@@ -1440,9 +1647,14 @@ export function boot() {
     );
     drawTimetable(board, rows, now, lines);
     drawFoot(board, answer, now);
+    drawLocation(trip);
     maybeTelemetry(route, board.timeZone, now);
     // The track's own instants too: boarding starts, a boat docks or sails off.
     targets.push(nextChange(answer, rows, now, board.timeZone), progress.nextChange);
+    // An at-the-terminal answer from a fix at the gate lasts as long as that fix is fresh.
+    targets.push(trip.atTerminalUntil);
+    // And the moment this trip has been on screen long enough to be remembered.
+    targets.push(noteLook(now, route, choice, answer, trip));
     schedule(now, targets);
     // Only now, after drawing: a fix for a new trigger, and the one re-fix timer.
     here.settle();
@@ -1467,7 +1679,8 @@ export function boot() {
     if (!claimRouteEvent(kv, date, route.from, route.to)) return;
     sendTelemetry(
       apiUrl(API_BASE, "/v1/telemetry"),
-      routeBatch(REGION, route.from, route.to, view.kind === "commute" ? "commute" : "browse", APP_VERSION),
+      // Never whether location chose the trip.
+      routeBatch(REGION, route.from, route.to, "browse", APP_VERSION),
     );
   }
 
@@ -1477,23 +1690,190 @@ export function boot() {
    * switch off, beside the travel table's once it is loaded.
    */
   const planLine = (from: string) => lineFor(from, tz(), here.planLine(from, tz()));
-  /**
-   * The terminal the rider browses from, for Settings' usual parking: the
-   * route on screen when browsing, else the last route browsed, else the
-   * first terminal the pickers offer (so a commuter can see and set it too).
-   */
-  function browseFrom(): string | null {
-    const shown = view.kind === "browse" ? current(Date.now()).route : null;
-    const last = loadLastRoute(kv);
-    return (
-      shown?.from ?? (last ? resolveId(last.from) : null) ?? [...fromSel.options].find((o) => o.value)?.value ?? null
+  // ---------- the usual time, the trip memory and the location ask ----------
+  /** Each terminal's own time under the id the catalog uses now. */
+  const terminalTimes = () =>
+    Object.fromEntries(
+      Object.entries(prefs.terminals).flatMap(([id, t]) => {
+        const now = resolveId(id);
+        return now ? [[now, t] as const] : [];
+      }),
     );
+  /** The typed time, `Getting there` and the line for a trip from `from` (prefs.ts `terminalSide`), under today's ids. */
+  const sideFor = (from: string) => terminalSide({ ...prefs, terminals: terminalTimes() }, from);
+  /** A terminal's own time, else the browse time carried over for every terminal without one. */
+  const timeFor = (id: string): TerminalTime | undefined => sideFor(id).time;
+  /** The time to a terminal when there is no estimate from here: typed, the default 10, or learned (pace.ts). */
+  const usualFor = (from: string): Usual =>
+    usualMinutes({
+      terminal: from,
+      settings: {
+        locationOn: here.granted(),
+        gettingThere: prefs.gettingThere,
+        terminals: { ...terminalTimes(), [from]: timeFor(from) },
+      },
+      memory: resolvedTrips(),
+      pace: prefs.pace,
+    });
+  /** `Getting there`, or `other` for a terminal the rider reaches their own way. */
+  const settingFor = (from: string): string => sideFor(from).setting;
+  /** A typed time takes the boarding line when the rider drives, or when it was a migrated drive. */
+  const drivesFrom = (from: string): boolean => sideFor(from).drives;
+
+  /**
+   * Records a look at the trip on screen (commute-model.md, "Trip
+   * memory"): once it has been shown for 10 seconds, or at once when the
+   * rider acts on it. Returns when to look again, or null.
+   */
+  function noteLook(now: number, route: Route, choice: TripChoice | null, answer: Answer, trip: TripHere) {
+    const key = `${route.from}>${route.to}`;
+    if (look?.key !== key) look = { key, since: now, recorded: false };
+    if (document.visibilityState !== "visible" || !hasData()) return null;
+    if (look.recorded && !actNow) return null;
+    if (!actNow && now < look.since + LOOK_AFTER_MS) return look.since + LOOK_AFTER_MS;
+    const loc = here.where();
+    const near = loc ? (loc.terminal ?? loc.candidates[0] ?? null) : null;
+    const picked = choice?.source === "pick" || actNow?.picked === true;
+    const boat = answer.primary?.sailing;
+    const seen: Look = {
+      near,
+      from: route.from,
+      to: route.to,
+      picked,
+      guessed: !picked && choice?.guessed === true,
+      boatAt: boat ? parseInstant(boat.scheduledDeparture) : null,
+      est: trip.est,
+      replaces: picked ? visitAuto : null,
+    };
+    trips = recordLook(trips, seen, now, tz());
+    saveTrips(kv, trips);
+    visitAuto = picked ? null : { near, from: route.from, to: route.to };
+    look.recorded = true;
+    actNow = null;
+    return null;
+  }
+
+  /**
+   * The polite `Now showing …` this draw owes, or null: it waits while a
+   * dialog is open, and is dropped once it is no longer true. draw() writes it.
+   */
+  function say(route: Route | null): string | null {
+    if (!pendingSay || document.querySelector("dialog[open]")) return null;
+    const { from, to, text } = pendingSay;
+    pendingSay = null;
+    return route?.from === from && route.to === to ? text : null;
+  }
+
+  const askCard = $("ask");
+  const useAction = $("use-location", HTMLButtonElement);
+  const locNote = $("loc-note");
+  const movedNote = $("moved-note");
+  const notWalking = $("not-walking", HTMLButtonElement);
+  /** The rider tapped `Use my location` this visit: only then may a line say what came of it. */
+  let tapped = false;
+  /** The rider chose `Closest to me` and hasn't picked a terminal since: a browser's no gets one line. */
+  let closestTapped = false;
+
+  /**
+   * The web board's ask (commute-model.md, "The web board"): the card, once
+   * per browser, on a first visit with no shared link; otherwise one quiet
+   * `Use my location` action while the rider hasn't been asked here, or has
+   * said yes and the browser hasn't a grant to show for it. After `Not now`,
+   * or the browser's no, nothing asks again: Settings keeps the switch.
+   */
+  function drawLocation(trip: TripHere | null) {
+    const st = here.status();
+    const denied = st.access === "denied" || st.refused;
+    const card = here.supported && askedAt === null && !viaLink;
+    const action =
+      here.supported &&
+      !card &&
+      !denied &&
+      !st.attempting &&
+      (askedAt === null || (prefs.useLocation && st.access !== "granted"));
+    show(askCard, card);
+    show(useAction, action);
+    // What came of the rider's own tap, in the fallback's words. Never on its own, never about a refusal.
+    let note = "";
+    // `Closest to me` can't work while the browser blocks location for the site: say so, once, in Settings' words.
+    if (closestTapped && denied) note = "Location is off for WhenBoat";
+    else if (tapped && prefs.useLocation && !denied) {
+      // Also while a terminal waits for its confirming fix: the first fix between close terminals settles nothing.
+      if ((st.attempting && !here.where()) || (st.confirming && here.closest() === null))
+        note = "Finding your terminal…";
+      else if (st.failed === "noFix")
+        note = "Couldn’t find you just now. Pick a terminal and WhenBoat will try again next time.";
+      else if (st.failed === "fix" && st.far && !here.where())
+        note = "You’re a long way from the ferry right now. Pick the terminal you’ll use.";
+    }
+    setText(locNote, note);
+    show(movedNote, prefs.moved !== null && !card);
+    show(notWalking, trip?.askMode === true);
+  }
+
+  /**
+   * `Not your trip? Tap to change.` under a trip the board picked itself
+   * (trips.ts `hintShows`). A visit it shows on is counted once, at that
+   * moment: a visit with no automatic trip writes nothing.
+   */
+  function drawHint(route: Route | null, choice: TripChoice | null) {
+    // A visit already counted keeps it to its end, even when that count reached the limit.
+    const counted = hintVisit === showSeq;
+    const on =
+      route !== null &&
+      !(here.supported && askedAt === null && !viaLink) &&
+      hintShows({
+        source: choice?.source ?? null,
+        memory: trips,
+        hint: counted ? { ...hint, visits: hint.visits - 1 } : hint,
+      });
+    show($("trip-hint"), on);
+    if (on && !counted) {
+      hintVisit = showSeq;
+      hint = { ...hint, visits: hint.visits + 1 };
+      saveHint(kv, hint);
+    }
+  }
+
+  /** `Use my location`, from the card, the quiet action or `Closest to me`: the one tap that may raise the browser's prompt. */
+  function useLocationTap() {
+    const now = Date.now();
+    tapped = true;
+    if (askedAt === null) {
+      askedAt = now;
+      saveAsked(kv, now);
+    }
+    if (!prefs.useLocation) {
+      prefs = { ...prefs, useLocation: true };
+      savePrefs(kv, prefs);
+    }
+    // Synchronously inside the tap: the browser may ask only now.
+    here.toggle(true);
+    render();
   }
 
   // ---------- dialogs ----------
   const sheet = createReminderSheet({
     board: boardFor,
-    plan: (f, t) => planFor(prefs, f, t, resolveId, planLine).plan,
+    // The plan as the board drew it for the trip on screen; for any other pair, its usual time and the buffer.
+    plan: (f, t) =>
+      shownTrip?.from === f && shownTrip.to === t
+        ? shownTrip.plan
+        : commutePlan({
+            from: f,
+            usual: usualFor(f),
+            pace: prefs.pace,
+            bufferMinutes: prefs.bufferMinutes,
+            accessTo: "terminal",
+            line: planLine(f),
+            mode: "none",
+            near: false,
+            held: null,
+            hereBand: null,
+            beyondWalkDrive: null,
+            atTerminal: null,
+            drives: drivesFrom(f),
+          }),
     resolve: (id) => {
       const now = resolveId(id);
       return now === null ? null : ref(now);
@@ -1504,6 +1884,9 @@ export function boot() {
     alert: () => alert,
     arm: (a) => {
       setAlert(a);
+      // An alert the rider sets on the trip on screen is a look that counts as a pick.
+      const r = current(Date.now()).route;
+      if (r?.from === a.from.id && r.to === a.to.id) actNow = { picked: true };
       render();
     },
     cancel: () => {
@@ -1513,76 +1896,142 @@ export function boot() {
     horn,
   });
 
+  /** Saved at once, as every control in Settings is; the board follows. */
+  function setPrefs(patch: Partial<Prefs>) {
+    prefs = { ...prefs, ...patch };
+    savePrefs(kv, prefs);
+    // A new way of getting there, pace or time is the rider's own change: the trip is read again.
+    tapSeq++;
+    foot.refresh();
+    render();
+  }
+  const shortName = (id: string) => {
+    const now = resolveId(id) ?? id;
+    return terms.get(now)?.shortName ?? former(id)?.shortName ?? id;
+  };
+
   const settings = createSettings({
     prefs: () => prefs,
-    save: (p) => {
-      const hadDefault = prefs.defaultCommuteId;
-      prefs = p;
-      savePrefs(kv, p);
-      if (
-        p.defaultCommuteId &&
-        (view.kind !== "browse" || !view.viaLink) &&
-        (view.kind !== "commute" || hadDefault !== p.defaultCommuteId)
-      ) {
-        view = { kind: "commute", id: p.defaultCommuteId };
-      }
-      render();
-    },
+    set: setPrefs,
     reset: () => {
       here.clear();
       resetPrefs(kv);
       location.replace(location.pathname);
-    },
-    terminals: () => [...terms.values()],
-    resolve: resolveId,
-    formerShortName: (id) => former(id)?.shortName ?? null,
-    formerName: (id) => former(id)?.name ?? null,
-    suggest: () => {
-      const r = current(Date.now()).route;
-      if (!r) return null;
-      // Evening views run work → home; morning views home → work.
-      const evening = Number(clockTime(Date.now(), tz(), "h24").slice(0, 2)) >= 12;
-      return evening ? { home: r.to, work: r.from } : { home: r.from, work: r.to };
     },
     systemClock: sysClock,
     gpc,
     // The timetable that answers today (the bundled one's, when that's all there
     // is), never a newer version the manifest names whose day files didn't arrive.
     timetable: () => timetableAbout(scheduleInUse(cacheView(), localDate(Date.now(), tz()))),
-    waveMotion: (on) => {
-      prefs = { ...prefs, waveMotion: on };
-      savePrefs(kv, prefs);
-      foot.refresh();
+    // The terminal on screen, for `Time to the terminal`: one row, named by it.
+    terminal: () => {
+      const r = current(Date.now()).route;
+      const t = r && terms.get(r.from);
+      if (!t) return null;
+      const own = timeFor(t.id);
+      return {
+        id: t.id,
+        name: t.name,
+        minutes: own?.typedMinutes ?? PACE.defaultMinutes,
+        ownTime: own?.ownTime === true,
+      };
+    },
+    name: shortName,
+    setTerminal: (id, time) => {
+      const clear = time.typedMinutes === null && !time.ownTime;
+      // A migrated drive keeps its boarding line when the rider picks another time (as on Android).
+      const drove = terminalTimes()[id]?.drove === true;
+      const terminals = Object.fromEntries([
+        ...Object.entries(terminalTimes()).filter(([t]) => t !== id),
+        ...(clear ? [] : [[id, drove ? { ...time, drove: true } : time] as const]),
+      ]);
+      setPrefs({ terminals });
+    },
+    // What a pace does to the estimate in hand (the engine's words), or null with none.
+    paceEffect: (pace) => {
+      const band = shownTrip?.trip.est;
+      return band ? paceEffect({ hiMinutes: band.hi, floorMinutes: band.floor }, pace) : null;
+    },
+    memory: () => {
+      const ck = clock();
+      const today = localDate(Date.now(), tz());
+      const days = new Map<string, ReturnType<typeof entryWords>[]>();
+      // The newest day first, and within a day the latest look first.
+      for (const e of [...trips].sort((a, b) => (a.date === b.date ? b.lastAt - a.lastAt : a.date < b.date ? 1 : -1))) {
+        const list = days.get(e.date) ?? [];
+        list.push(entryWords(e, shortName, tz(), ck));
+        days.set(e.date, list);
+      }
+      return {
+        pick: pick ? pickWords(pick, shortName, tz(), ck) : null,
+        days: [...days].map(([date, entries]) => ({ heading: dayHeading(date, today, tz()), entries })),
+      };
+    },
+    forget: () => {
+      trips = forgetTrips();
+      pick = null;
+      visitAuto = null;
+      forgetDevice(kv);
+      tapSeq++;
+      render();
     },
     location: {
       supported: here.supported,
-      // The switch acts and is saved at once, as in the apps (the rest of the
-      // dialog waits for Save): on asks inside this tap; off forgets at once.
+      // The switch reads on only with the rider's wish, the ask answered here and no refusal from the browser.
+      on: () => prefs.useLocation && askedAt !== null,
+      // The switch acts at once: on asks inside this tap; off forgets what is in memory at once (the trip memory stays).
       toggle: (on) => {
-        here.toggle(on);
-        prefs = { ...prefs, estimateFromLocation: on };
+        if (on) {
+          useLocationTap();
+          return;
+        }
+        tapped = false;
+        here.toggle(false);
+        prefs = { ...prefs, useLocation: false };
         savePrefs(kv, prefs);
+        tapSeq++;
         render();
       },
-      useMyLocation: () => {
-        here.useMyLocation();
-      },
+      useMyLocation: useLocationTap,
       status: () => here.status(),
-      usualParking: () => here.usualParking(browseFrom()),
+      granted: () => here.granted(),
     },
   });
 
   // ---------- events ----------
   function onPick(which: "from" | "to") {
     const { route } = current(Date.now());
+    if (which === "from" && fromSel.value === CLOSEST) {
+      // Back to automatic; with location not in use, this tap is the one that asks.
+      pickRoute(null);
+      closestTapped = true;
+      const st = here.status();
+      if (st.access === "denied" || st.refused) {
+        // The browser has said no for this site: no fix can come, so nothing is asked and the wish
+        // isn't stored; the one line under the route says where location is off.
+        render();
+        return;
+      }
+      if (here.granted()) {
+        here.useMyLocation();
+        render();
+      } else useLocationTap();
+      return;
+    }
     let from = fromSel.value;
     let to = toSel.value;
     if (route && from === to) {
       if (which === "from") to = route.from;
       else from = route.to;
     }
-    if (from && to && from !== to) setRoute({ from, to });
-    else if (view.kind === "commute") view = { kind: "none" };
+    // A new FROM with no boat to the old TO: the engine's likely destination from there.
+    const fromT = terms.get(from);
+    if (which === "from" && fromT && to && !destinationsOf(fromT).includes(to)) to = "";
+    if (from && to && from !== to) pickRoute({ from, to });
+    else if (which === "from" && fromT) {
+      const first = destinationsOf(fromT)[0];
+      if (first) pickRoute({ from, to: first });
+    }
     render();
   }
   fromSel.addEventListener("change", () => {
@@ -1593,22 +2042,47 @@ export function boot() {
   });
 
   flipBtn.addEventListener("click", () => {
-    const now = Date.now();
-    const { route, choice } = current(now);
-    if (view.kind === "commute" && choice) {
-      saveOverride(kv, {
-        commuteId: view.id,
-        direction: choice.direction === "morning" ? "evening" : "morning",
-        setAt: now,
-      });
-    } else if (route) setRoute({ from: route.to, to: route.from });
+    const { route } = current(Date.now());
+    if (route) pickRoute({ from: route.to, to: route.from });
     render();
   });
 
-  $("back-to-commute").addEventListener("click", () => {
-    if (prefs.defaultCommuteId) view = { kind: "commute", id: prefs.defaultCommuteId };
+  // The ask: either button records that this browser was asked, and focus goes to the route.
+  $("ask-use").addEventListener("click", () => {
+    useLocationTap();
+    fromSel.focus();
+  });
+  $("ask-not-now").addEventListener("click", () => {
+    askedAt = Date.now();
+    saveAsked(kv, askedAt);
+    // A restored wish with no grant: `Not now` turns it off, so the switch and the stored wish agree.
+    if (prefs.useLocation) {
+      prefs = { ...prefs, useLocation: false };
+      savePrefs(kv, prefs);
+    }
+    render();
+    fromSel.focus();
+  });
+  useAction.addEventListener("click", () => {
+    useLocationTap();
+    fromSel.focus();
+  });
+  notWalking.addEventListener("click", () => {
+    settings.open("getting-there");
+  });
+  $("moved-open").addEventListener("click", () => {
+    settings.open("moved");
+  });
+  // Opening the timetable is the rider acting on the trip: the look is recorded at once.
+  $("more").addEventListener("click", () => {
+    actNow ??= { picked: false };
     render();
   });
+  // A dialog closing may let the held announcement through.
+  for (const d of document.querySelectorAll("dialog"))
+    d.addEventListener("close", () => {
+      render();
+    });
 
   const openSheetFor = (sailingId: string, from?: TerminalRef, to?: TerminalRef) => {
     const r = current(Date.now()).route;
@@ -1700,6 +2174,10 @@ export function boot() {
 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
+      // A show is a new visit: the clock's rules may turn the trip, and one announcement may be said again.
+      showSeq++;
+      announced = false;
+      if (look) look = { ...look, since: Date.now(), recorded: false };
       here.shown(); // a show: the hold's 15-minute rule, then a fix if one is due
       render(); // also catches an alert deadline that passed while hidden
       if (timetable.fullDue()) void sync();
@@ -1718,6 +2196,8 @@ export function boot() {
   });
   addEventListener("pageshow", (e) => {
     if (!e.persisted) return;
+    showSeq++;
+    announced = false;
     here.shown();
     render();
     void sync();
@@ -1732,17 +2212,31 @@ export function boot() {
     render();
   });
   addEventListener("storage", (e) => {
-    if (e.key === "wb:prefs") {
-      prefs = loadPrefs(kv);
+    if (e.key === PREFS_KEY || e.key === ASKED_KEY) {
+      prefs = prefsFromOtherTab(kv, prefs);
+      askedAt = loadAsked(kv);
       // Switched off (or Reset) in another tab: drop everything here too.
-      if (!prefs.estimateFromLocation) here.clear();
-    } else if (e.key === "wb:alert") alert = loadAlert(kv);
+      if (!prefs.useLocation || askedAt === null) here.clear();
+    } else if (e.key === TRIPS_KEY) trips = loadTrips(kv);
+    else if (e.key === PICK_KEY) pick = loadPick(kv);
+    else if (e.key === HINT_KEY) hint = loadHint(kv);
+    else if (e.key === "wb:alert") alert = loadAlert(kv);
     else if (e.key !== DISMISSED_KEY && e.key !== ALERTS_CACHE_KEY) return;
     // Another tab's change is never a location trigger: this tab takes no fix
     // for it (the next show, tap or route change made here does).
     here.quiet();
     render();
   });
+
+  // A shared link, or a plain `?from&to`, is a pick.
+  {
+    const link = parseShareParams(location.search, (id) => resolveId(id) !== null);
+    const linked = resolvedPair(link);
+    if (linked) {
+      viaLink = true;
+      pickRoute(linked);
+    }
+  }
 
   here.start();
   render();

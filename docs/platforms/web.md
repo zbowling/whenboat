@@ -10,12 +10,12 @@ Commands: [`web/README.md`](../../web/README.md).
 
 ## Pages
 
-| Path | Source | Notes |
-|---|---|---|
-| `/` | `src/pages/index.astro` | Board. Route pickers and `<noscript>` are in the static HTML. |
+| Path                                          | Source                                   | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| --------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                                           | `src/pages/index.astro`                  | Board. Route pickers and `<noscript>` are in the static HTML.                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `/privacy`, `/terms`, `/licenses`, `/support` | `src/pages/*.md` + `layouts/Legal.astro` | Final public text: no draft note and no `[OWNER: …]` placeholders (`e2e/a11y.spec.ts`, `site/e2e/pages.spec.ts`); the questions still open for the owner are in [release/checklist.md](../release/checklist.md). "Last updated" comes from each page's front matter. One source: whenboat.com renders the same Markdown (`web/site/content.config.ts`). In production the board links to `https://whenboat.com/<page>`, and this build's own copies name that URL as canonical. |
-| `/apps` | `src/pages/apps.astro` | Store links from `src/data/store-links.json` (owner-configurable, null today: "not yet available on the …"). |
-| 404 | `src/pages/404.astro` | Served by `not_found_handling: "404-page"`. |
+| `/apps`                                       | `src/pages/apps.astro`                   | Store links from `src/data/store-links.json` (owner-configurable, null today: "not yet available on the …").                                                                                                                                                                                                                                                                                                                                                                    |
+| 404                                           | `src/pages/404.astro`                    | Served by `not_found_handling: "404-page"`.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 ## How the board works
 
@@ -30,7 +30,7 @@ static HTML (pickers, "Getting the timetable…", noscript)
         └─ one setTimeout at the next instant the screen can change
    * only when nothing cached covers today and the API failed or hasn't
      answered within 2 s
-   ** only with `Estimate from my location` on (see "From where you are")
+   ** only with `Use my location` on (see "From where you are")
 ```
 
 1. **First paint.** The HTML already holds the route pickers (fetched from
@@ -50,7 +50,7 @@ static HTML (pickers, "Getting the timetable…", noscript)
    with no boats today says `No boats today`, never `No more boats today`.
    The engine's `computeAnswer` produces every rider-facing string,
    including the row status words (`rowStatus`) and the footnote's plan
-   (`footnotePlan`, `Walk 15 min + 5 min margin`); UI code only lays them
+   (`10 min to the terminal + 5 min early`); UI code only lays them
    out and adds captions and the operator's `… timetable` segment. The
    answer also carries the engine's spoken sentence (`spoken`), footnote
    segments and row statuses, pinned by every scenario. The board draws
@@ -62,16 +62,16 @@ static HTML (pickers, "Getting the timetable…", noscript)
 
 Keys (all prefixed `wb:` so Reset can remove exactly ours):
 
-| Key | Content |
-|---|---|
-| `wb:cache:schema` | Cache format version. A mismatch drops every `wb:cache:*` key. |
-| `wb:cache:manifest` | Manifest body, ETag, saved-at. |
-| `wb:cache:terminals` | The latest terminal catalog (refetched when its `scheduleVersion` differs from the manifest's, or daily). |
-| `wb:cache:terminals:{version}` | A catalog a newer one replaced, kept while its version's day files are cached (see below). |
-| `wb:cache:day:{version}:{date}` | Immutable day files, keyed by schedule version. |
-| `wb:cache:realtime` | Latest realtime document, used at any age (see below). |
-| `wb:cache:alerts` | Latest `GET /alerts` body (advisories and operator alerts), ETag, and when a 200 or 304 last confirmed it (see [Advisory banner](#advisory-banner)). |
-| `wb:advisories:dismissed` | Dismissed advisory keys (`{region}\|{source}\|{id}\|{hash}`), oldest first, at most 50. Never sent anywhere. |
+| Key                             | Content                                                                                                                                              |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `wb:cache:schema`               | Cache format version. A mismatch drops every `wb:cache:*` key.                                                                                       |
+| `wb:cache:manifest`             | Manifest body, ETag, saved-at.                                                                                                                       |
+| `wb:cache:terminals`            | The latest terminal catalog (refetched when its `scheduleVersion` differs from the manifest's, or daily).                                            |
+| `wb:cache:terminals:{version}`  | A catalog a newer one replaced, kept while its version's day files are cached (see below).                                                           |
+| `wb:cache:day:{version}:{date}` | Immutable day files, keyed by schedule version.                                                                                                      |
+| `wb:cache:realtime`             | Latest realtime document, used at any age (see below).                                                                                               |
+| `wb:cache:alerts`               | Latest `GET /alerts` body (advisories and operator alerts), ETag, and when a 200 or 304 last confirmed it (see [Advisory banner](#advisory-banner)). |
+| `wb:advisories:dismissed`       | Dismissed advisory keys (`{region}\|{source}\|{id}\|{hash}`), oldest first, at most 50. Never sent anywhere.                                         |
 
 - **Invalidation is by schedule version.** Day files never change within a
   version. A new manifest version triggers downloads of today..+7 for that
@@ -88,7 +88,7 @@ Keys (all prefixed `wb:` so Reset can remove exactly ours):
   before every render. So a new catalog that renames or retires a terminal
   waits, like its day files, until its version has today's file: a new
   timetable whose day files 404 never turns `Leave in 12 min` into `Choose
-  your route` (or into `No boats today` for day files that don't know the
+your route` (or into `No boats today` for day files that don't know the
   new id). The replaced catalog is kept under `wb:cache:terminals:{version}`
   while that version's day files are cached and pruned with them. A
   version's day files are stored only beside its own catalog: when GET
@@ -127,7 +127,7 @@ exactly what `/v1` serves for that schedule version. A sidecar,
 `sfbay-snapshot.json`, records version, coverage, feed provenance and the
 file's SHA-256.
 
-- **When.** Only when no cached version has a day file for today *and*
+- **When.** Only when no cached version has a day file for today _and_
   either a sync failed (`net` is `error` or `offline`; a 404 for a day
   file the manifest covers is a failure, see [Network](#network)) or the
   sync in flight hasn't finished within `SNAPSHOT_GRACE_MS` (2 s). So a first visit
@@ -152,7 +152,7 @@ file's SHA-256.
   catalog fill in only when the cache has none. Nothing from it is written
   to localStorage.
 - **Honest labels.** The status line says `Can't reach WhenBoat. Using the
-  timetable built into this site on Sat Dec 5.` (`Offline.` when offline,
+timetable built into this site on Sat Dec 5.` (`Offline.` when offline,
   `WhenBoat's timetable is incomplete.` when the API answered but day files
   its manifest covers 404'd, nothing before "Using" while the first sync is
   still trying). Internal
@@ -213,7 +213,7 @@ file's SHA-256.
   checks every quote on it against the board and Settings).
 - Every call the board makes is listed in `docs/privacy/inventory.md`,
   including the same-origin `GET /data/sfbay-snapshot.deflate` and, only
-  with `Estimate from my location` on, `GET /data/sfbay-travel.deflate`;
+  with `Use my location` on, `GET /data/sfbay-travel.deflate`;
   `e2e/privacy.spec.ts` fails on any request the inventory doesn't name.
   No request is made or chosen because of the rider's position: every
   request covers the whole region (see "From where you are").
@@ -319,7 +319,7 @@ answer, a row's words, the reminder sheet, an alert or a notification.
     stretched hit area and focus ring cover both lines. Clicking the line
     opens that sailing's reminder sheet.
 - **The note.** `#tt-conn-note` holds `WhenBoat's connections, from the
-  timetable. Not guaranteed.` (`CONNECTIONS_NOTE`) in 12 px `ink2`, shown
+timetable. Not guaranteed.` (`CONNECTIONS_NOTE`) in 12 px `ink2`, shown
   once. It sits under the subtitle and the timetable's banner copy, before
   the first day, whenever a listed day (today and the next week) has a
   line.
@@ -329,18 +329,18 @@ answer, a row's words, the reminder sheet, an alert or a notification.
 - **What a screen reader gets,** as recorded from Chromium's accessibility
   tree (2026-12-06, `e2e/connections.spec.ts`):
   - **A row with a button:** `5:15 PM ferry, leave by 5:00 PM, arrives at
-    5:22 PM. For the 5:30 PM ferry to San Francisco and the 5:40 PM to
-    South San Francisco. Remind me to leave`. When a reminder is set: `….
-    Reminder set for 5:00 PM. Edit or remove`. That's the row words and
+5:22 PM. For the 5:30 PM ferry to San Francisco and the 5:40 PM to
+South San Francisco. Remind me to leave`. When a reminder is set: `….
+Reminder set for 5:00 PM. Edit or remove`. That's the row words and
     the arrival ([Arrivals](#arrivals-on-the-rows-and-the-timetable)), then
     the connection, then the reminder state, in the spec's order. The same
     sailing on the main screen keeps `5:15 PM ferry, leave by 5:00 PM,
-    arrives at 5:22 PM. Remind me to leave`.
+arrives at 5:22 PM. Remind me to leave`.
   - **A row with no button** (past leave time, or departed): the shown line
     is `aria-hidden`, and a visually hidden `, arrives at 5:22 PM. For the
-    5:30 PM ferry …` follows the row words in the same cell. The row reads
+5:30 PM ferry …` follows the row words in the same cell. The row reads
     `5:15 past leave time, arrives at 5:22 PM. For the 5:30 PM ferry to San
-    Francisco and the 5:40 PM to South San Francisco`.
+Francisco and the 5:40 PM to South San Francisco`.
   - The note is a paragraph, read before the first day's heading. A
     connection is never a focus stop of its own.
   - Real screen readers (VoiceOver, NVDA, TalkBack on Chrome) are
@@ -356,11 +356,11 @@ reach class, the reminder sheet or an alert.
 
 - **The words are the engine's.** A row the answer words takes its
   `RowStatus.arrival` / `arrivalSpoken` (`arrives 5:45`, h24 `arrives
-  17:45`, `arrives 12:10 tomorrow`, heard `arrives at 5:45 PM`); any other
+17:45`, `arrives 12:10 tomorrow`, heard `arrives at 5:45 PM`); any other
   row (another day) asks `arrivalLabel(…, "row")`; a departed row takes
   the answer's `departed` when it is the boat you're on, else has none. `rowsFor` (`model.ts`) carries them as `RowVM.arrival` and
   `spoken.arrival`. There's none on `cancelled`, `skips this stop`, `no
-  boarding here`, `no drop-off at …` or `can't walk there in time` (the
+boarding here`, `no drop-off at …` or `can't walk there in time` (the
   engine returns null), and estimates never move it (`est. 5:28` stays
   under the words; the arrival stays `arrives 5:45`).
 - **Where.** The main rows (`#rows`) and every full-timetable row the
@@ -383,7 +383,7 @@ reach class, the reminder sheet or an alert.
   `refreshAt`, so `nextTextChange`), so it leaves the
   screen at 5:45:00 by the timetable. A later boat that arrives first is
   not marked (owner question 9).
-- **The join is layout** (the spec doesn't pin it): the words, ` · `, the
+- **The join is layout** (the spec doesn't pin it): the words, `·`, the
   arrival, in the row's own ink and size, no glyph or colour. The row
   words cell holds `.lw > .lw-in` (a wrapping flex line) with the words and
   the `aria-hidden` arrival as two pieces. The dot sits in a 0.85 em gutter
@@ -392,7 +392,7 @@ reach class, the reminder sheet or an alert.
   the next line whole, and its dot is clipped off: no line starts or ends
   with `·`. That happens in the timetable's 280 px column at 720–834 px
   (`leave 5:00` / `arrives 5:45`), and on a phone for `leave now · might
-  make it · arrives 5:45` or `… arrives 12:10 tomorrow`. At 200 % zoom the
+make it · arrives 5:45` or `… arrives 12:10 tomorrow`. At 200 % zoom the
   arrival can still wrap inside itself rather than scroll sideways; its
   own text starts where the words do (`.arr` is padded by the gutter and
   the dot hangs back into it), so a second line (`arrives` / `5:45`)
@@ -402,8 +402,8 @@ reach class, the reminder sheet or an alert.
   at regular weight like every other row's, as in the apps.
 - **What a screen reader gets** (Chromium's accessibility tree,
   2026-12-06): a row button says `5:20 PM ferry, leave by 5:00 PM, arrives
-  at 5:45 PM. Remind me to leave` (`…, arrives at 5:45 PM, reminder set
-  for 4:58 PM. Edit or remove` once set); a row with no button reads its
+at 5:45 PM. Remind me to leave` (`…, arrives at 5:45 PM, reminder set
+for 4:58 PM. Edit or remove` once set); a row with no button reads its
   time, the shown words and a visually hidden `, arrives at 5:45 PM` (the
   departed row: `5:20`, `departed, arrives at 5:45 PM`), in the order
   shown: the words, the arrival straight after them, then `est. 5:28`,
@@ -439,7 +439,7 @@ boarding label's lane.
   the pilings' feet). One solid boat (the one the number is for); a boat
   past your leave time is a complete outline (`panel` fill, 1.5 px `ink2`
   stroke, no speed dash; dashed for a confident `can't walk there in
-  time`). The later-sailing mark (the whole boat at 70 %, outline only) is
+time`). The later-sailing mark (the whole boat at 70 %, outline only) is
   built too, but the board is the WhenBoat variant, which never draws the
   `next` boat. The buoy is never covered: the engine's layout keeps every
   boat 23 px before it or 27 px past it (`TRACK_LEAVE_GAP`,
@@ -496,8 +496,8 @@ boarding label's lane.
   re-renders first, then the foot resumes.
 - **Wave motion** (Settings → Display): a native checkbox announced as a
   switch, on by default, with the engine's label and footer (`The wave
-  drifts and the boat bobs while the times are current. The boat moves with
-  the timetable. Its place isn't tracked.`). It is the page's own pause
+drifts and the boat bobs while the times are current. The boat moves with
+the timetable. Its place isn't tracked.`). It is the page's own pause
   control (WCAG 2.2.2). Like the location switch it acts and is saved at
   once (`wb:prefs` `waveMotion`); the boat still steps with the timetable.
 - **Screen readers.** `#sea` is `aria-hidden` with the label inside it, has
@@ -517,7 +517,7 @@ boarding label's lane.
     panel code, so it keeps the static wave and boat; the two public
     surfaces differ until it is ported.
   - The disclosure sentence on `/support` (spec §4.6 asks for `The boat
-    moves with the timetable. Its place isn't tracked.` on the help page).
+moves with the timetable. Its place isn't tracked.` on the help page).
     Today it is only in the Wave motion footer. `/support` is final public
     text shared with whenboat.com, so the wording there waits for the
     owner.
@@ -550,90 +550,143 @@ trip id doesn't fade or re-announce the answer.
 
 ## Preferences and URLs
 
-`wb:prefs` (schema 5, migrated and sanitized on every load,
-`src/lib/client/prefs.ts`): saved commutes (home/work terminals, days,
-morning and evening windows, and per direction the typed minutes, margin,
-mode, place label, and for Drive the answer to "Does that include parking
-and walking to the gate?" plus the extra minutes when it doesn't), the
-default commute, browsing access/margin, clock (`auto` from
-`Intl.DateTimeFormat(…, {hour}).resolvedOptions().hourCycle`, or forced
-12/24 h) and the route-count choice (`telemetry`: opt-in, so off; v1 has
-no switch for it). Each leg stores `accessMinutes`, the
-engine's `accessTotal()` of those parts, recomputed on every load so it
-can't drift; the footnote names the parking part (`Drive 15 min + 8 min
-parking + 5 min margin`). Schema 1 legs migrate with their minutes as the
-typed minutes and the parking question unanswered. Schema 3 (2026-12-06)
-turns every earlier `telemetry` value off: route counts became opt-in, so
-no earlier "on" (the old default) counts as opting in. Schema 4
-(2026-12-06) adds location: `estimateFromLocation` (off), and on `browse`
-the `Getting there when browsing` mode (`walk`, or `drive`) and the drive's
-`parkingMinutes` (null until the rider sets one: the terminal's usual
-value from the travel table applies). Never a position. A commute leg's
-own parking starts at its terminal's usual minutes
-([Driver defaults](#driver-defaults-parking-and-the-boarding-line)); the
-boarding line is never stored. Schema 5
-(2026-12-06) adds `waveMotion` (on): the track's Wave motion switch.
+The board follows the commute model
+([domain/commute-model.md](../domain/commute-model.md)): no saved commutes,
+no windows, no place names. The engine picks the trip (`chooseTrip`), and
+Settings holds a pace, a buffer and a time to each terminal. Built
+2026-12-07; **not yet checked on a real phone or with a real rider's stored
+data** (see [Not verified yet](#not-verified-yet)).
 
-A saved commute's terminals are read through the catalog's
-`retired[].replacedBy` (`resolveSaved`: forward through the active
-catalog's list; an id newer than the active catalog, saved after a rename
-while the bundled timetable answers, back through the newest cached
-catalog's list to the one active id it renames, never to one of two merged
-docks), for the route and for the
-window's own minutes, mode and parking (`planFor(…, resolveId)`; review
-finding 1, 2026-12-06): a renamed terminal keeps `Leave work by 5:00`,
-never the browsing default's `Leave by 5:05`. Prefs keep the saved ids
-until the rider saves Settings, whose terminal pickers show the renamed
-terminal and save its new id; a terminal gone with no replacement gets an
-option of its own, by its former name (the saved id itself when no
-catalog the page still has knows the terminal), selected and disabled (the
-picker's face reads the name, never blank), so Save keeps the saved id and
-the commute; picking another terminal removes that option. A commute that the answering timetable can't place shows `Choose
-your route` but stays the view, so a later timetable that has the terminal
-again brings it back without a reload.
+**What is stored** (this browser's localStorage only; never in a URL, a
+request or the console):
 
-Direction is chosen by the engine's `chooseDirection`; a manual flip lasts
-until the next window end. The caption above the route is the engine's
-`directionCaption`: `EVENING · AUTOMATIC`, `MORNING · UNTIL 7:30` (`UNTIL
-19:30` in 24-hour time), `EVENING · OUTSIDE COMMUTE HOURS`; `BROWSING` only
-for a route the rider picked without a commute. The caption is drawn with
-a no-break space before each `·` (`keepDots`) and no whitespace before the
-`· FROM` that follows it, so a wrapped line never starts with a dot.
-Settings is a `<dialog>`; Reset removes every `wb:` key and writes nothing
-back (`resetPrefs`). Route counts are opt-in, so the defaults it leaves
-have them off.
+| Key                   | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Module            |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `wb:prefs` (schema 6) | `useLocation` (the rider's wish, never the browser's grant), `pace` (a step id from the engine's `PACES`), `bufferMinutes` (`Arrive early`, the stepper 0–30, default 0; a migrated margin up to 60 is kept, never clamped down), `gettingThere` (`walk`, `auto`, `drive`, `other`), `gettingThereAsked`, `terminals` (per terminal: `typedMinutes`, `ownTime`, and `drove` for a migrated drive leg, which keeps the boarding line), `carriedMinutes` (a browse time the rider had changed, for every terminal with no time of its own), `moved` (what the migration didn't carry, until the rider has read it), `clock`, `waveMotion`, `telemetry` (off; v1 has no switch). For one release also the old `commutes`, `defaultCommuteId` and `browse`, untouched and unused, so a rollback still reads them. | `client/prefs.ts` |
+| `wb:trips`            | The trip memory: the engine's entries (`date`, `near`, `from`, `to`, `firstAt`, `lastAt`, `boatAt`, `picked`, `guessed`, `est`, `seeded`), at most 120, pruned by the engine at 8 weeks.                                                                                                                                                                                                                                                                                                                                                                         | `client/trips.ts` |
+| `wb:pick`             | The manual pick (`from`, `to`, `setAt`, `lastShownAt`, `at`), erased when it lapses (2 hours after it was last shown).                                                                                                                                                                                                                                                                                                                                                                                                                                           | `client/trips.ts` |
+| `wb:hint`             | `Not your trip? Tap to change.`: the visits it has shown on and whether the rider has used the picker (two numbers; nothing about a trip). | `client/trips.ts` |
+| `wb:asked`            | When this browser was asked for location (the card or a tap).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `client/trips.ts` |
+| `wb:route`            | The last trip shown.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `client/route.ts` |
 
-The Saved commute, Home terminal and Work terminal pickers are native
-`<select>`s laid over a face (`.pick-face`) that shows the chosen option's
-full text and wraps, so a terminal name is never cut off
-(`Alameda Seaplane Lagoon Ferry Terminal` at 390 px and at large text). The
-select keeps the label, the keyboard and the native picker.
+Every read is tolerant: a value this build can't read is dropped field by
+field or entry by entry, never thrown on. Reset removes every `wb:` key and
+writes nothing back (`resetPrefs`); nothing is written at load either. The
+preferences are first saved when the rider does something that is stored
+(`prefsFirst` saves them just before the first other rider key), so "a last
+trip and no preferences" keeps meaning a rider of the build before.
 
-Settings sections follow the design's order: Commutes (and Other routes),
-From where you are (location; only where the browser has the Geolocation
-API in a secure context), Display (clock), Privacy, About, Reset. There is no separate Leave alerts
-section on the web: its one alert is set from the board. About names the
-timetable this browser has, as the apps' About does:
+**Migration from saved commutes** (`loadMigrated` → the engine's
+`tripFromCommutes`, then `applyMigration`; `test/commute-migration.test.ts`
+runs every stored shape, schemas 0 to 5, and the spec's table H by hand).
+It runs once, for stored preferences at schema 5 or lower, or for a browser
+that has rider keys and no preferences:
+
+- The rule: no route's leave-by moves later on the day of the update
+  (`test/commute-migration.test.ts` "before and after", the reviewers'
+  mixed shape route by route). The same readings as Android's
+  `TripMigration.kt`.
+- Each terminal's time is the longest minutes any commute leg leaving
+  from it had (`ownTime` for a bike or transit leg, so it stays the
+  rider's until `Use WhenBoat's estimate`; `drove` when a drive leg left
+  from it, so its typed time keeps the boarding line). A browse time the
+  rider changed from 10 fills the browsed pair's two ends and is carried
+  (`carriedMinutes`) to every terminal with no time of its own.
+- `Arrive early` is the largest margin the rider had anywhere: every
+  commute leg and the browsing margin (5, the old default, for an old
+  rider with nothing set). A new visitor gets 0. A margin above the
+  stepper's 30 is kept as it is.
+- `Getting there` comes from every commute's legs' modes; `Use my location` from
+  `estimateFromLocation`, and with it the ask counts as answered.
+- The trip memory is seeded with one entry per leg of the default commute
+  (dated yesterday, marked `seeded`, shown as `from your old commute`), only
+  when no memory exists yet, so a second migration after a rollback never
+  overwrites real trips. The last trip becomes the leg for the time of day.
+- `wb:override` (the old manual flip) is deleted.
+- What isn't carried over (commute windows, commute days, place names,
+  parking minutes) is listed once: a line under the route (`#moved-note`,
+  shown after the ask has been answered) and the note at the top of `Your
+timing`, until the rider taps OK.
+
+Saved terminal ids are read through the catalog's `retired[].replacedBy`
+(`resolveId`) everywhere: the trip memory, the pick, the per-terminal times,
+the armed alert.
+
+**The trip on screen** (`main.ts`, "which trip"): `settlePick` runs on every
+draw (a lapsed pick is erased, not only ignored), then `chooseTrip` with the
+memory, the pick, the last trip and the located terminal. It runs again
+only when the page is shown, the rider taps, the located terminal changes
+or the data changes, never on a timer tick. The caption above the route is
+the engine's (`NEAR YOU`, `YOUR WAY BACK`, `YOUR USUAL`, `YOUR CHOICE`,
+`DEMO LOCATION` for a synthetic table), heard as a prefix of the From
+picker's name (`Near you. From`); a change the rider didn't make is said
+once in `#live` with the engine's `tripAnnouncement`, in the same write as
+the answer's own words when the answer moves too (`Now showing … to …. Leave
+in 12 min. …`), so a polite region never drops it. Under a trip the board
+picked itself (located, or from real remembered trips) one quiet line,
+`Not your trip? Tap to change.` (`#trip-hint`, `aria-hidden`), shows on at
+most three visits and goes for good at the rider's first pick (`wb:hint`).
+A flip, either picker,
+a share link and a notification click are picks: the pick is stored and
+recorded in the memory at once and always wins until it lapses. `Closest to
+me`, the first option of the From picker where location is available, drops
+the pick and goes back to automatic; while the browser blocks location for
+the site it asks nothing, leaves the switch as it was, and says `Location is
+off for WhenBoat` under the route. The address bar never carries a trip
+the engine chose. Each look is recorded with the engine's `recordLook`
+(times rounded as the engine rounds them).
+
+**Settings** is a `<dialog>` in which every control acts and is saved at
+once; `Done` and Escape only close (no Save, no Cancel, nothing to
+validate). `Your timing`:
+
+- the migration note, while there is one;
+- `Your pace` (the engine's three steps and their lines), only with
+  location on; the help line shows the estimate in hand before and after
+  (`From here now: 30 min → 38 min.`, heard from `#s-pace-heard`);
+- `Arrive early`: a stepper, 44 px − and + around a box that also takes a
+  typed number (0–30; an empty box changes nothing, a larger number is held
+  at 30; heard `None` at 0). A migrated buffer above 30 is shown and kept
+  until the rider changes it;
+- `Getting there` (Walk, Walk or drive, Drive, Bike, bus or another way),
+  only with location on. WhenBoat never assumes a car: a new rider walks;
+- `Time to <terminal>` for the terminal on screen (5 to 60 minutes from a
+  short list), shown when no estimate is in use: location off, `another
+way`, or a terminal with the rider's own time, which also offers `Use
+WhenBoat's estimate`;
+- `Use my location` and its status rows ([below](#from-where-you-are-location)),
+  with one line under it while location is off (`Your location stays in
+  this browser.`) and the whole of what location does once it is in use;
+- `Trips WhenBoat remembers`: every stored field of every entry in words,
+  newest first under day headings, the pick while one is stored, the
+  retention line, and `Forget my trips` (asks once, then erases `wb:trips`
+  and `wb:pick`). It works with location off.
+
+Then Display (clock, Wave motion), Privacy, About, Reset. There is no
+separate Leave alerts section on the web: its one alert is set from the
+board. About names the timetable this browser has, as the apps' About does:
 `Timetable: San Francisco Bay Ferry · version sb-2026-12-04-dbd47722 ·
 verified through Sun Feb 28` (`timetableAbout()`; `Demo (synthetic)` for
 synthetic data), filled when the dialog opens. It names the timetable that
 answers today (`scheduleInUse` in `cache.ts`, the version `boardFromCache`
 reads), so a new version whose day files haven't arrived isn't named until
-it answers. `/support` asks riders for
-that version when they report a wrong sailing. The board itself never
-shows a version id.
+it answers. `/support` asks riders for that version when they report a
+wrong sailing. The board itself never shows a version id.
 
-Saving is blocked while any commute fails the engine's `validateCommute`.
-The dialog switches to that commute, lists the engine's messages in order
-(`Pick at least one day`, `Home and work need different terminals`, the
-same-day window rules, then the window order), and moves focus to the list;
-the list updates as the rider edits and disappears once it's empty.
-Unchecking every day stays empty instead of silently keeping the old days.
+**The leave-by.** Every plan is the engine's `commutePlan` (`commute.ts`):
+the usual time to the terminal (typed, else learned from the memory's
+estimates, else 10 minutes), the pace, the buffer, the terminal's boarding
+line and the location state. The footnote is the engine's
+(`10 min to the terminal + 5 min early`, `30 min walk from here`, `38 min
+walk from here at your pace + 5 min early`, `23 min drive from here + 8 min
+line`). An estimate only ever moves a leave-by earlier than the usual time
+would for a boat near departure; a rider standing at the gate gets the
+boat's own time with the engine's at-the-terminal words.
 
 Share links are exactly `/?from=<slug>&to=<slug>`. Preferences never enter
 a URL; the address bar is only rewritten when the page was opened from a
-share link. An e2e test sets a distinctive place label and minutes, then
-asserts no request, navigation, copied link or telemetry body contains them.
+share link. An e2e test sets distinctive minutes, then asserts no request,
+navigation, copied link or telemetry body contains them.
 
 ## Foreground alert ("Remind me to leave")
 
@@ -644,7 +697,7 @@ asserts no request, navigation, copied link or telemetry body contains them.
 - **An open sheet stays live** (review 2026-12-06, S1): every `render()`
   redraws it (`sheet.update()`) from the same clock, data and in-memory fix
   as the board, so the alert time that passes turns into `Time to leave
-  now`, and a fix that lands under it brings the cannot line, without
+now`, and a fix that lands under it brings the cannot line, without
   reopening. The sheet also keeps one timeout of its own, at the alert time
   of the minutes typed in it, the one instant the board's timer may not
   wake for; it is cleared when the sheet closes. The steppers are the
@@ -682,7 +735,7 @@ asserts no request, navigation, copied link or telemetry body contains them.
   the page is open); the armed row shows a filled blue bell. An alert on
   another sailing or route (changing the viewed route keeps it) gets one
   quiet line, `Alert at 5:00 PM for the 5:20 PM ferry from San Francisco to
-  Alameda Seaplane.`, with `Edit alert`. Tapping the row (or the action)
+Alameda Seaplane.`, with `Edit alert`. Tapping the row (or the action)
   edits or removes it. The sheet's Ferry row reads `5:20 PM · Mon Dec 7`,
   and the engine's summary is drawn with no-break spaces before each `·`
   and inside `5:00 PM` (layout only).
@@ -703,17 +756,17 @@ asserts no request, navigation, copied link or telemetry body contains them.
   The notice and the tab title end when the boat goes (see Reconcile).
 - More than 2 min late, with the boat still in port: the same notice, the
   same words (`Time to leave for the ferry` / `Leave now for the 5:20 PM
-  ferry from …`), the same tab title and notification, but no horn, and one
+ferry from …`), the same tab title and notification, but no horn, and one
   line that says why: `This page was in the background or closed when this
-  alert was due, so no horn played.` (none for a Quiet alert). It offers no
+alert was due, so no horn played.` (none for a Quiet alert). It offers no
   other boats and never names the planned 5:00: it is stamped with the
   delivery instant (`handledAt`; a system notification is created then, so
   the browser shows that time). It ends when the boat goes
   (`mobile-alert-late.png`). A page opened after that shows nothing for it.
 - A sailing that realtime cancels, that now skips the stop, or that a new
   timetable drops turns into the engine's removal message (`The 7:00 PM
-  ferry was cancelled, so its reminder was removed.`, `That sailing is no
-  longer in the timetable`) with up to two later boats
+ferry was cancelled, so its reminder was removed.`, `That sailing is no
+longer in the timetable`) with up to two later boats
   (`mobile-alert-removed.png`).
   Each offered boat is the engine's `alternativeLabel`, named by the day it
   departs (`Use the 6:05 PM ferry`, `Use the 5:20 PM ferry on Wed`): one tap
@@ -742,7 +795,7 @@ asserts no request, navigation, copied link or telemetry body contains them.
     boat;
   - a fresh earlier estimate moves it earlier (`5:00` → `4:57`): the timer
     holds the new instant, the answer's action reads `Reminder set ·
-    4:57 PM` and the live region announces `Boat horn set for 4:57 PM` once;
+4:57 PM` and the live region announces `Boat horn set for 4:57 PM` once;
   - a deadline pulled into the past while the alert is still ahead sounds
     it now, once;
   - never later: a delay, an estimate that goes stale or disappears, or the
@@ -770,133 +823,114 @@ asserts no request, navigation, copied link or telemetry body contains them.
 
 ## From where you are (location)
 
-Owner decision 2026-12-06: "the web version should ask for location
-permissions and do the same things". The board does what the apps do under
-[domain/travel-time.md](../domain/travel-time.md), with the same engine
-(`src/lib/engine/travel.ts`, `computeAnswer`'s `here`,
-`sheetAccessMinutes`), the same strings and the same Settings words.
-whenboat.com never asks (`Permissions-Policy: geolocation=()` there).
-Auto-direction and "on the way" progress (`commute-model.md`,
-`live-activity.md`) come later in lockstep with the apps; nothing here
-picks a route or a direction.
+Owner direction for the commute model: "We should just ask for location."
+The board asks once, falls back quietly when the answer is no, and uses the
+same engine as the apps (`near.ts`, `pace.ts`, `trip.ts`, `travel.ts`,
+`commute.ts`). whenboat.com never asks (`Permissions-Policy:
+geolocation=()` there). "On the way" progress (`live-activity.md`) is not
+built on the web.
 
+- **The ask.** A first visit with no route in the address shows one card
+  under the route (`#ask`, a region named `Use your location`): `Where are
+you leaving from?`, the spec's line, `Your location stays in this
+browser.`, `Use my location` and `Not now`. It takes no focus, announces
+  nothing and raises no prompt by itself; the board works at once under
+  it. Either button records `wb:asked` and the card never returns. A visit
+  from a share link shows no card, only a quiet `Use my location` action
+  after the flip in the tab order (`#use-location`), until the rider has
+  been asked. A migrated rider whose location was off sees the card once.
+- **Fallbacks.** Refused: no comment, nothing asks again, the usual time
+  stays; Settings shows `Location is off for WhenBoat` with the help line.
+  A long way from every terminal, or outside the table: after the rider's
+  own tap only, one line under the route (`#loc-note`, a status), `You're a
+long way from the ferry right now. Pick the terminal you'll use.`, and
+  the board as it was. While a tap's fix is pending, and while a terminal
+  waits for its confirming fix (between close terminals the first fix
+  settles nothing for 20 s), it reads `Finding your terminal…`. An
+  automatic fix never writes a line.
+- **The closest terminal.** `here.where()` gives the engine's `nearHold`
+  result. Two terminals that are close keep the earlier answer until a
+  second fix agrees: the session takes one confirming fix 20.5 s after the
+  first (`CONFIRM_FIX_MS`). The located terminal feeds `chooseTrip`; at the
+  gate the answer is the boat's own time (`answer.atTerminal`).
 - **Modules.** `location.ts` is the only door to the browser: a
   `LocationProvider` interface (the grant from the Permissions API, a
   one-shot `getCurrentPosition` with `{ enableHighAccuracy: true, timeout:
-  15000, maximumAge: 0 }`, never `watchPosition`) and the adapter `toFix`
-  (`floor(deg × 1e6 + 0.5)`; `observedAt = now − (now − timestamp)` through
-  the injected clock, unclamped; no accuracy is `noFix`; unknown speed is
-  null). `here.ts` is the immutable in-memory state (a port of Android's
-  `HereState`: the latest fix, its lookups per terminal, mode and parking
-  for both route ends, the previous bands for `confident`, the hold).
-  `here-session.ts` owns it with the provider, the table and the one
-  re-fix timer. `travel-table.ts` fetches and shape-checks the table.
-  Tests inject `test/fake-location.ts`.
-- **Settings.** `From where you are`, after Other routes and before Display:
-  `Estimate from my location` (a native checkbox with `role="switch"`:
-  Settings are platform-native forms with no custom chrome), then with it
-  on `Getting there when browsing` (Walk, Drive) and for Drive `Parking
-  and walk to the gate` (the table's `parkAndWalkMinutes` until the rider
-  sets one, for the terminal the rider browses from: the browsing route on
-  screen, else the last route browsed, else the first terminal the
-  pickers offer, so a commuter sees it too), and the apps' footer with
-  `About this data` → `/licenses#travel` (a new tab, so the board and its
-  memory stay open). Status rows (only the sentence is a `role="status"`
-  live region; the help line and the button sit outside it):
-  `Location is off for WhenBoat` when the browser blocks the site, or
-  answers no while it reports the grant `granted` (the device or the
-  browser blocking location), with a help line instead of `Open
-  Settings`, `Allow location for this site in your browser's site
-  settings, and check that your device lets your browser use location.`;
+15000, maximumAge: 0 }`, never `watchPosition`) and the adapter `toFix`.
+  `here.ts` is the immutable in-memory state (the latest fix, its lookups,
+  the travel hold, the near hold). `here-session.ts` owns it with the
+  provider, the table and the one timer. `travel-table.ts` fetches and
+  shape-checks the table. Tests inject `test/fake-location.ts`.
+- **Settings.** `Use my location` is a native checkbox with
+  `role="switch"`, acting at once: on asks inside the tap; off drops
+  everything in memory and keeps the remembered trips. The stored value is
+  the rider's wish; while the browser says no the switch reads off. Status
+  rows (only the sentence is a live region): `Location is off for WhenBoat`
+  when the browser blocks the site or answers no while it reports the
+  grant, with `Allow location for this site in your browser's site
+settings, and check that your device lets your browser use location.`;
   and `Not using your location yet` with `Use my location` whenever the
-  grant isn't `granted` (`prompt`, unknown, a dismissed prompt, a
-  temporary grant still reported as `prompt`) and there's no usable band
-  for the route on screen, so a rider is never left on an old fix or a
-  hold with no way back but the switch (both web lines are draft copy,
-  owner to confirm). No `Precise Location is off` row: browsers have no
-  such grant (below). The switch acts and is saved at once, as in the
-  apps: on asks inside the tap; off drops everything in memory; Cancel or
-  Escape doesn't undo it. The rest of the dialog waits for Save.
-- **When a fix is taken.** The switch's tap and `Use my location`: the only
-  calls that may raise the browser's prompt, made synchronously in the
-  tap. Otherwise only while the board is visible, the switch is on and the
-  Permissions API says `granted`: on a show (the first render,
-  `visibilitychange` to visible, a `pageshow` from the back/forward cache)
-  or a new from-terminal, mode or parking when there's no usable band; and
-  at `band.observedAt + maxAge − 45 s` (75 s walk, 45 s drive) until a
-  re-fix brings no new band, and never sooner than 15 s (the timeout)
-  after the last fix arrived (`REFIX_MIN_DELAY_MS`, as Apple floors it).
-  One at a time. An automatic fix is asked for only when it can be used:
-  never for a from-terminal the loaded table doesn't list (`noTable`, as
-  on Android; review 2026-12-06, #7). A tap with the grant already
-  `granted` takes none either for such a terminal or for a bike, transit
-  or other window. The table loads only while the switch is on, so on the
-  ordinary first switch-on it isn't in memory yet: that tap loads the
-  table first and takes its fix only if the table lists the terminal (no
-  prompt is needed with the grant given, so the fix needn't be asked for
-  inside the tap). While the grant isn't `granted` the tap still makes
-  its one call, because a fix is the only way a browser can be asked for
-  the grant. Every automatic fix reads the grant again just before it
-  asks, so a grant that lapsed while the page was hidden or frozen (no
-  `change` event) never raises the prompt. A hidden page never starts
-  one; a result after a hide, the switch off or Reset is dropped (a
-  generation counter: browsers can't cancel `getCurrentPosition`). Never
-  from another tab's `storage` event or a notification click: main.ts
-  calls `here.quiet()` before those renders, which adopt the route
-  without asking. A sync, a poll or the alert timer never asks on its
-  own; a render they cause asks only if it puts a new from-terminal, mode
-  or parking on screen (a commute window turning), like the apps' route
-  trigger. render() itself never asks (it reads the state; the session
-  settles after drawing). A grant that turns `granted` while the board is
-  visible (the browser's site settings, or a prompt answered in another
-  tab) counts as a new trigger. Bike and transit commute windows have no
-  table: no `here`, no fix after the tap.
+  grant isn't `granted` and there is neither a usable band nor a fresh fix,
+  so a rider is never left on a held number with no way back but the
+  switch. The footer is the spec's Settings footer, ending at `…sends your
+location nowhere.`, then `Turning this off keeps the trips it remembers.
+Travel times come from OpenStreetMap data.` and `About this data` →
+  `/licenses#travel` in a new tab.
+- **When a fix is taken.** A tap (`Use my location` on the card, the quiet
+  action, the Settings switch or button, `Closest to me`) is the only call
+  that may raise the browser's prompt, made synchronously in the tap.
+  Otherwise only while the board is visible, the switch is on, the ask has
+  been answered and the Permissions API says `granted`: on a show (first
+  render, `visibilitychange`, a `pageshow` from the back/forward cache), on
+  a new from-terminal or way of getting there with no usable band, the
+  confirming fix, and the re-fix 45 s before a band expires (never sooner
+  than 15 s after the last answer). One at a time. A fix is taken whatever
+  the way of getting there (the closest terminal still matters for
+  `another way`), but never when the loaded table lists no terminals. The
+  grant is read again just before every automatic fix; a hidden page never
+  starts one; a result after a hide, the switch off or Reset is dropped.
+  `render()` never asks; `here.settle()` after drawing does;
+  `here.quiet()` before a render that mustn't be a trigger (another tab's
+  `storage` event, a notification click).
 - **The table.** `/data/sfbay-travel.deflate` from the board's own origin,
-  fetched when the board loads with the switch on or at the tap, never per
-  terminal or by position; kept in page memory (and the browser's HTTP
-  cache, a day). `parseTravelTable` checks every terminal's numbers and
-  decodes and size-checks every layer, so a malformed table is no table;
-  a lookup that still throws is `noTable` too (`HereState.lookedUp`),
-  never a board that stops drawing. An automatic attempt without it asks
-  the browser nothing
-  and says `noTable` (`no estimate from here` near departure); a failed
-  load is retried on the next trigger, never by a render. `pier-41` and
-  `pier-48` have no entry: no estimate from there.
-- **The board.** `computeAnswer` gets `here`; `rowsFor` takes the answer's
-  row words and, for today's sailings, the from-here basis (so a row never
-  says `leave 5:00` beside `Leave here by 4:54`); the footnote is the
-  engine's segments (`footnoteParts`): the plan or band label, `no
-  estimate from here`, the engine's operator words (`San Francisco Bay
-  Ferry timetable`, or `Demo timetable` alone for demo data), then `© OpenStreetMap contributors` linked to
-  openstreetmap.org/copyright and `Demo travel times` for a synthetic
-  table (`#here-foot`). Each `·` keeps a no-break space before it, so a
-  wrapped line never starts with one. Screen readers hear `#foot-heard`
-  instead (above); `#foot-shown` is the line as shown. A row the rider
-  might still make (`leave now · might make it`) or can't walk or drive to
-  in time also opens the reminder sheet, as on Apple and Android: the
-  rider may know better (a taxi), so their own minutes can still arm it.
-  A `might make it` boat's sheet shows the engine's `Time to leave now`
-  with the boats after it. A `can't walk there in time` boat's sheet keeps
-  the explanation instead, as the spec says ("Interactions": the cannot
-  line): `Can't walk to the 5:20 PM ferry in time` (the engine's
-  `sheetCannotLine`, rule 2's words with the sheet's day periods), the
-  boats after it, and the same line under the alert block if the rider's
-  own minutes arm it (review finding S1, 2026-12-06).
-- **Reminder sheet.** The travel minutes start at `sheetAccessMinutes`,
-  with the main screen's `here` only when it shows the sheet's route; the
-  caption under them (`12–30 min walk from here · © OpenStreetMap
-  contributors · Demo travel times`, heard in the engine's spoken forms)
-  shows while they are still the default, and comes back if the rider sets
-  them back to it (as on Apple; Android drops it after the first change).
-  Arming saves minutes only.
-- **In memory only.** The fix, bands and hold live in the session's
+  fetched when the board loads with location in use or at the tap, never
+  per terminal or by position; kept in page memory (and the browser's HTTP
+  cache, a day). A malformed table is no table. Without it no fix is
+  asked for and the usual time stays.
+- **The board.** One number, the one the leave time used: `30 min walk
+from here`, `… at your pace`, `… from where you were at 4:48` while a
+  hold outlives its band (released when the board is shown again more than
+  15 minutes later), then the buffer and the line, the operator words, and
+  `© OpenStreetMap contributors` linked to openstreetmap.org/copyright
+  (plus `Demo travel times` for a synthetic table). The engine's reach
+  words stay: `leave now · might make it`, `can't walk there in time`
+  (which still opens the sheet, with the cannot line and the next boats),
+  and `past leave time` with no reach words for a rider standing at
+  another terminal. A coarse fix, a timeout or a missing table gives no
+  estimate and no comment: the usual time and its footnote. `Not walking?`
+  (heard as `Not walking? Change how you get there.`) shows once beside a
+  long walk estimate for a rider who has never chosen a way of getting
+  there; it opens Settings on the four choices.
+- **Reminder sheet.** The travel minutes start at the engine's
+  `sheetAccessMinutes` for the plan on screen (the estimate and the line
+  when one is in use), with the estimate's caption under them while they
+  are still the default. Beyond the walk table (the drive figure as a
+  floor under the usual time, no `here`) the sheet takes the same floor
+  and line as the board's rows for today's boats, so `Remind me` never
+  arms an alert later than the board's own leave-by. An at-the-terminal
+  answer from a fix at the gate is redrawn the moment that fix stops being
+  fresh (`TripHere.atTerminalUntil`), with or without a band. Arming saves minutes only (`accessMinutes`,
+  `marginMinutes` = the buffer), so reminders, the alert timer and the
+  notification work from the new leave-by with no other change.
+- **In memory only.** The fix, bands and holds live in the session's
   private fields; `HereState` and `HereSession` print `Here(redacted)` and
-  `HereSession(redacted)` (`String`, templates, `JSON.stringify`). Never in
-  localStorage, sessionStorage, IndexedDB, the Cache API, a cookie, the
-  URL, the history, the console or a request; `test/location.test.ts` has
-  a source check for those APIs. A reload or a closed tab is process death.
-  There is no service worker (below); if one is ever added it must never
-  cache anything location-derived.
+  `HereSession(redacted)`. Never in localStorage, sessionStorage,
+  IndexedDB, the Cache API, a cookie, the URL, the history, the console or
+  a request; `test/location.test.ts` has a source check for those APIs.
+  What is derived from location and kept is exactly what the memory list
+  shows: the trip, the terminal the rider was nearest (`near`, the pick's
+  `at`) and the estimate's minutes and mode (`est`). A reload or a closed
+  tab is process death.
 - **Typed-only surfaces on the web:** the alert's notification and banner,
   the tab title, share links and the whenboat.com clock. `reconcile` and
   `deliver` never see location.
@@ -915,8 +949,8 @@ fields at the terminal's number.
   `test/unit/driver-defaults.test.ts` (which also checks the shipped travel
   table against the same config); read by `client/driver-defaults.ts`.
   The travel table carries the same numbers, but it is fetched only while
-  `Estimate from my location` is on, and the real trip was a typed commute
-  with the switch off. So the bundle is the web's answer to owner question
+  `Use my location` is on, and the real trip was a typed time with the
+  switch off. So the bundle is the web's answer to owner question
   D5 until the owner settles it: no request, the same bytes for everyone,
   nothing about the rider. Today it is Alameda Seaplane 12 min parking and
   8 min for the line on weekday departures 6:00–9:30; no other terminal has
@@ -925,47 +959,32 @@ fields at the terminal's number.
   spec's merge checklist: the table was re-shipped 2026-12-07, and the
   three platforms go out together); until then web and apps would
   disagree.
-- **The plan.** `planFor(…, resolveId, planLine)` puts
-  `lineFor(from, zone, table's)` on every plan from a terminal with windows
+- **The plan.** Every plan is the engine's `commutePlan`, which `main.ts`
+  gives `lineFor(from, zone, table's)` for a terminal with windows
   (the bundled ones, with the loaded table's `planLine` beside them: the
   engine takes the largest, so a differing pair resolves to the earlier
   leave-by). A plan from any other terminal has no `line` key. The answer,
   the rows, the track, the sheet and the timer all get that one plan.
 - **The footnote** is the engine's plan segment, verbatim:
-  `Drive 3 min + 12 min parking + 8 min line + 5 min margin`, heard from
-  `#foot-heard` as `…, plus 8 minutes for the line, plus 5 minutes'
-  margin`; from a drive band `6–23 min drive from here + 8 min line + 5 min
-  margin`. Rows show their own leave-by, so the 7:00 and a midday boat can
+  `15 min to the terminal + 8 min line + 5 min early`, heard from
+  `#foot-heard` with `plus 8 minutes for the line`; from a drive estimate
+  `23 min drive from here + 8 min line`. Rows show their own leave-by, so the 7:00 and a midday boat can
   differ in one list, on other days too.
 - **The reminder sheet** takes the engine's `sheetAccessMinutes` with that
   plan: the default is the typed minutes and the line once (15 + 8 = 23), or
   the band's and the line; armed minutes are never topped up. No new
   caption and no control.
-- **A commute's `Parking and walk to the gate`** (Drive, `No, add
-  minutes`) starts at the usual minutes of the terminal that leg's boats
-  leave from (home in the morning, work in the evening) **only where the
-  driver defaults are approved** (`commuteUsual`: a terminal that lists a
-  line, so Alameda Seaplane alone), never under the 5 it started at
-  everywhere before (`parkingDefault`). Every other terminal keeps 5
-  (owner question D3). It follows the terminal pickers until the rider
-  types a number; a typed or saved number is never rewritten. Two quiet
-  help lines, the same words in both apps (**draft copy**, owner to
-  confirm), only at such a terminal:
-  - `WhenBoat’s usual for Alameda Seaplane is 12 min.` only while the
-    rider's own number is under it;
-  - `Busy boats from Alameda Seaplane get 8 min more for the boarding line.`
-    only while that leg adds parking above 0 (the largest window's
-    minutes). `Yes` (the rider's own door-to-gate total) hides it, as the
-    engine then adds none.
-- **Settings, `From where you are`.** The Drive stepper still starts at
-  the loaded table's `parkAndWalkMinutes` (the number the band really
-  uses), so Seaplane shows 12 (the table re-shipped 2026-12-07). No
-  sentence about the line there, on any platform: the footnote names it.
+- **No parking control.** The commute model has no parking field: a
+  drive estimate uses the loaded table's `parkAndWalkMinutes` for the
+  terminal, and a driver's usual time takes the line as well
+  (`commutePlan`'s `usualDrives`: `Getting there` is Drive or Walk or
+  drive). `commuteUsual` and `parkingDefault` in `client/driver-defaults.ts`
+  are no longer used by any screen (kept for the grace release).
 - **Not on the web:** a control for the line (none anywhere), and the
   whenboat.com clock, which only browses on the generic minutes.
-- **The board's drive *band*** at Seaplane adds the re-shipped table's
-  12 min of parking (it was 6 until 2026-12-07); the line and the commute
-  editor's 12 come from the bundle.
+- **The board's drive estimate** at Seaplane adds the re-shipped table's
+  12 min of parking (it was 6 until 2026-12-07); the line comes from the
+  bundle.
 
 ## Telemetry
 
@@ -1021,14 +1040,14 @@ answers change before that build ships; see
 - **The answer's live region still says the screen's words.** It
   announces `{headline}. {detail}` with the times as shown. Apple and
   Android speak the engine's `spokenAnswer` (`Leave in 12 minutes. Leave
-  work by 5:00 PM for the 5:20 PM ferry. …`); the engine computes the same
+work by 5:00 PM for the 5:20 PM ferry. …`); the engine computes the same
   sentence here (`answer.spoken`), and the live region doesn't use it yet.
   Everything else is heard as the apps say it (2026-12-06): a row's button
   is `5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM. Remind me to
-  leave` (the engine's row `spoken` and `arrivalSpoken`, with day periods); the footnote's `#foot-heard` and the
+leave` (the engine's row `spoken` and `arrivalSpoken`, with day periods); the footnote's `#foot-heard` and the
   reminder sheet's caption read the engine's spoken segments (`12 to 30
-  minutes' walk from here, plus 5 minutes' margin. San Francisco Bay Ferry
-  timetable`), with the shown words aria-hidden and the
+minutes' walk from here, plus 5 minutes' margin. San Francisco Bay Ferry
+timetable`), with the shown words aria-hidden and the
   attribution link named `Copyright OpenStreetMap contributors`. The
   rows' table cells keep the shown words (`leave now · might make it`).
 - **Location (owner decision 2026-12-06), how the web differs from the
@@ -1036,7 +1055,7 @@ answers change before that build ships; see
   - **No precise/approximate grant.** iOS Safari with Precise Location
     off, Chrome on Android with approximate only, and desktops on IP or
     Wi-Fi location all report a large accuracy: `rough`, so `no estimate
-    from here` near departure, and no `Precise Location is off` row.
+from here` near departure, and no `Precise Location is off` row.
   - **`prompt` doesn't turn the switch off.** The apps turn the switch off
     when an Allow Once grant lapses. On the web `prompt` doesn't prove a
     lapse (Safari reports `prompt` until a page has used the API, so after
@@ -1054,7 +1073,7 @@ answers change before that build ships; see
     `enableHighAccuracy` every time and doesn't retry (a browser has no
     finer level to ask for).
   - **Links open a new tab.** The OpenStreetMap attribution and `About
-    this data` open in a new tab: leaving the board would be process death
+this data` open in a new tab: leaving the board would be process death
     for its fix and hold (unless the back/forward cache restores the page)
     and would lose an unsaved Settings draft. The apps open the browser and
     keep their memory.
@@ -1072,7 +1091,7 @@ answers change before that build ships; see
 
 - **Offline here means "keeps working after load"**: the open page answers
   from localStorage when the network drops, and a reload with the API down
-  still answers. A reload with the *site* unreachable needs a service worker;
+  still answers. A reload with the _site_ unreachable needs a service worker;
   we left it out because a stale cached app shell is a real risk for a
   timing tool, and the native apps cover the fully offline case.
 - **Web push** needs a push service, stored subscriptions and server-side
@@ -1095,12 +1114,12 @@ against `wrangler dev` so these headers are exercised.
 
 ## Size and first paint (measured, production build)
 
-| Asset | Raw | gzip | brotli |
-|---|---|---|---|
-| Board JS (one module, our code + engine, no third-party code; remeasured 2026-12-06 with the track, `scripts/size.mjs`. The track added 17.6 KB raw, 7.1 KB gzip: the engine's `track.ts`, the motion model and the SVG foot) | 123.1 KB | **43.0 KB** | 37.9 KB |
-| CSS (all three files; the board page loads two; remeasured 2026-12-06 with the track, +0.4 KB gzip) | 22.3 KB | 6.5 KB | 5.6 KB |
-| `index.html` | 26.3 KB | 6.0 KB | — |
-| Bundled timetable (fallback only, never on a normal load) | 7.1 MB inflated | 309 KB as shipped | — |
+| Asset                                                                                                                                                                                                                         | Raw             | gzip              | brotli  |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ----------------- | ------- |
+| Board JS (one module, our code + engine, no third-party code; remeasured 2026-12-06 with the track, `scripts/size.mjs`. The track added 17.6 KB raw, 7.1 KB gzip: the engine's `track.ts`, the motion model and the SVG foot) | 123.1 KB        | **43.0 KB**       | 37.9 KB |
+| CSS (all three files; the board page loads two; remeasured 2026-12-06 with the track, +0.4 KB gzip)                                                                                                                           | 22.3 KB         | 6.5 KB            | 5.6 KB  |
+| `index.html`                                                                                                                                                                                                                  | 26.3 KB         | 6.0 KB            | —       |
+| Bundled timetable (fallback only, never on a normal load)                                                                                                                                                                     | 7.1 MB inflated | 309 KB as shipped | —       |
 
 The script is a deferred module; CSS is the only render-blocking resource.
 Legal pages ship no JavaScript. `npm run size` reprints the numbers and CI
@@ -1112,12 +1131,12 @@ Owner decision (2026-12-06): **the board is whenboat.app; the marketing page
 and the legal and support pages are whenboat.com.** `src/data/domains.json`
 holds all of them:
 
-| Key | Value | Used for |
-|---|---|---|
-| `board` | `https://whenboat.app` | This app's canonical URL (`astro.config.mjs` `site`; `PUBLIC_SITE_URL` overrides) and its Worker route |
-| `site` | `https://whenboat.com` | The marketing site (`web/site`, `astro.site.config.mjs`, `wrangler.site.jsonc`), which hosts `/privacy`, `/terms`, `/licenses`, `/support` |
-| `apiBase` | `https://api.whenboat.com` | Production API (`PUBLIC_API_BASE` overrides) |
-| `devApiBase` | `http://localhost:8787` | `npm run dev` |
+| Key          | Value                      | Used for                                                                                                                                   |
+| ------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `board`      | `https://whenboat.app`     | This app's canonical URL (`astro.config.mjs` `site`; `PUBLIC_SITE_URL` overrides) and its Worker route                                     |
+| `site`       | `https://whenboat.com`     | The marketing site (`web/site`, `astro.site.config.mjs`, `wrangler.site.jsonc`), which hosts `/privacy`, `/terms`, `/licenses`, `/support` |
+| `apiBase`    | `https://api.whenboat.com` | Production API (`PUBLIC_API_BASE` overrides)                                                                                               |
+| `devApiBase` | `http://localhost:8787`    | `npm run dev`                                                                                                                              |
 
 - **Legal and support links.** In production builds the board's footer,
   Settings (Privacy, Licenses, Support) and `/apps` link to
@@ -1152,6 +1171,50 @@ holds all of them:
   which no app claims, so they open the board in the browser.
 
 ## Tests
+
+**Commute model (2026-12-07).** The entries below that name saved commutes,
+commute windows, `planFor`, the parking stepper, `Save`/`Cancel` or the
+`+ 5 min margin` footnote describe the build before; the specs they name
+were rewritten for the model and now check what this paragraph lists. All
+of it runs in headless Chromium and Node only (not on a real device).
+
+- Unit (`npm test`): `test/commute-answer.test.ts` (the leave-by from the
+  usual time, an estimate, the pace, the buffer and the line, worked by
+  hand from the spec's situations; never later than the usual time's near
+  departure; at the gate), `test/commute-migration.test.ts` (the storage
+  round trip; migration from every stored shape, schemas 0 to 5, junk and
+  missing keys; the spec's table H by hand; the device side, a second
+  migration after a rollback, and `prefsFirst`), `test/trips.test.ts` (the
+  memory, the pick and the ask: tolerant reads, the cap, the list's words
+  for every field), `test/trip-screen.test.ts` (the trip on screen for the
+  spec's situations table: nothing stored, the last trip, the way back, a
+  habit, a pick and its lapse, a located terminal), plus the engine's own
+  `commute-near`, `commute-pace` and `commute-trip` fixture tests.
+  `test/client.test.ts`, `test/driver-defaults.test.ts` and
+  `test/location.test.ts` were updated (the session's confirming fix, a fix
+  for `another way`, the status's `fresh`).
+- `e2e/commute.spec.ts`: the ask card (no focus, no prompt, nothing
+  stored until a tap); `Use my location` at a terminal (`NEAR YOU`, the
+  gate); a long walk and `Not walking?`; far from every terminal; refused;
+  `Not now`; a share link; the way back in the evening; a pick and
+  `Closest to me`; the pace and the buffer in Settings; the memory list
+  and `Forget my trips`; a migrated commute (the same answer, the ask
+  once, the note). With `CM_DEMO_DIR` set it also saves a picture of each
+  situation (`CM_DEMO_VIEW`, `CM_DEMO_SCHEME`).
+- `e2e/settings.spec.ts`: every control acts and is saved at once; `Arrive
+early`'s limits; `Your timing` with location off and on; a terminal the
+  rider reached by bike keeps its own time until `Use WhenBoat's estimate`.
+- `e2e/location.spec.ts`: the switch (off until asked, the tap's one call
+  and its options, denied, `prompt` after a reload, no Permissions API, a
+  device block), one number from a fix, farther away and at another
+  terminal, `might make it` and `can't walk there in time` with their
+  sheets, a drive estimate and the boarding line, coarse and timed-out
+  fixes and a missing table (the usual time, no comment), a hidden page,
+  the confirming fix and the hold's release, the sheet's default and
+  caption, off/on/Reset, and the real Geolocation API (granted, blocked).
+- `npm run screenshots`: `mobile-ask`, `mobile-settings-timing` and
+  `mobile-settings-trips` are new; `mobile-settings-errors` and
+  `mobile-settings-drive` are gone with the commute editor.
 
 - The track: `test/track-motion.test.ts` (the motion model against the
   fixtures' `motion` rules: the minute step, the switch, the lingering
@@ -1268,7 +1331,7 @@ holds all of them:
   nothing; a new from-terminal, mode or parking; hidden never asks and
   drops a pending answer; off and Reset drop a late answer; denied is
   typed with no hold; a timeout and a coarse fix give `no estimate from
-  here`; no table asks nothing and isn't reloaded by renders; bike and
+here`; no table asks nothing and isn't reloaded by renders; bike and
   transit give no `here`; the hold across hide and show and its 15-minute
   release; a show reads the grant again before it asks (a grant that
   lapsed with no `change` event never prompts); another tab's switch or
@@ -1311,16 +1374,16 @@ holds all of them:
   whose minutes fit is unchanged; farther away `Leave here by 5:01`;
   `Can't walk to the 5:20 ferry in time`; the other-end rule; driving
   with the usual parking; coarse, timeout and no-table `no estimate from
-  here`; denied and its row; `prompt` after a reload and `Use my
-  location`; hide and show; the 75 s re-fix, the band expiring to `from
-  where you were at 4:48` and the hold released 15 min on; the reminder
+here`; denied and its row; `prompt` after a reload and `Use my
+location`; hide and show; the 75 s re-fix, the band expiring to `from
+where you were at 4:48` and the hold released 15 min on; the reminder
   sheet's 30 min and caption (and today's default for the 7:00); off and
   Reset; the switch saved as it's switched (Cancel and Escape keep it,
   the rest of the dialog waits for Save); a `can't walk there in time` row
   opens the sheet with `Can't walk to the 5:20 PM ferry in time` (never
   `Time to leave now`), the next boats, and the rider's own minutes still
   arm it with the line kept; a `might make it` row opens it with `Time to
-  leave now`; both with their spoken names; a grant still reported as
+leave now`; both with their spoken names; a grant still reported as
   `prompt` after the fix, and a browser
   with no Permissions API, offer `Use my location` once the band is gone
   and never re-fix on their own; a no while the grant reads `granted`
@@ -1382,17 +1445,17 @@ holds all of them:
     no broken word;
   - 28 px text;
   - axe on the timetable, light and dark.
-  The mock adds two synthetic Oakland → South San Francisco ferries (17:40,
-  18:10) and a `cancel` realtime option.
+    The mock adds two synthetic Oakland → South San Francisco ferries (17:40,
+    18:10) and a `cancel` realtime option.
 - `test/snapshot.test.ts`: the committed `public/data/sfbay-snapshot.deflate`
   inflates through `DecompressionStream("deflate-raw")`, matches its sidecar
   (SHA-256, sizes), is real and contiguous, answers an ordinary weekday on
   its own, reads expired after its coverage, and sits under the cache.
 - `e2e/board.spec.ts` "arrivals": the 5:20 at 17:19 is `past leave time ·
-  arrives 5:45` (heard `, arrives at 5:45 PM`, the shown arrival
+arrives 5:45` (heard `, arrives at 5:45 PM`, the shown arrival
   `aria-hidden`); at 17:20:01 `5:20 departed · arrives 5:45` sits above the
   next three with no button and the cell heard `departed, arrives at 5:45
-  PM`, the panel never says `arrives`; still there at 17:44:59.999, gone at
+PM`, the panel never says `arrives`; still there at 17:44:59.999, gone at
   17:45:00 by the board's own timer. The realtime test keeps `arrives 5:45`
   under an `est. 5:28` estimate; the location tests have no arrival on
   `can't walk there in time`.
@@ -1400,7 +1463,7 @@ holds all of them:
   and 1024 px (timetable column ≥ 280 px; "Timetable", day headers and every
   "leave 5:00" on one line; an arrival beside its words or whole on the next
   line with its dot clipped, never split; the main rows' `leave 5:00 ·
-  arrives 5:45` on one line), the arrival join at 390 and 320 px with
+arrives 5:45` on one line), the arrival join at 390 and 320 px with
   location's longest row (`leave now · might make it` / `arrives 17:45`), 200 % zoom at 195 CSS px (the unit stays with
   its number and fits the panel; no word of a stop name or the headline is
   broken; the caption never starts a line with "·"; the chevron stays with
@@ -1464,7 +1527,7 @@ holds all of them:
   per-pair status (Oakland → Alameda Seaplane:
   `No boats today`, a `No boats …` line on every date) and
   the timetable's date lines (`No boats tomorrow`, `No verified timetable
-  for Thu yet`),
+for Thu yet`),
   the bundled timetable (answers a first visit with the API down; never
   fetched while the API works; with it blocked too, the honest "nodata"
   panel and Try again), day files the manifest covers answered with 404
@@ -1479,7 +1542,7 @@ holds all of them:
   Alameda Seaplane keeps the commute's `Leave work by 5:00` and the
   sheet's 15 min; a new catalog whose day files 404, renaming or retiring
   it, leaves `Leave in 12 min` from the cached timetable, never `No boats
-  today` or `Choose your route`, and the previous timetable back changes
+today` or `Choose your route`, and the previous timetable back changes
   nothing; a complete timetable without it says `Choose your route`, and
   the next one that has it again brings the commute back without a
   reload; Settings shows the renamed terminal and Save stores its new id,
@@ -1555,9 +1618,9 @@ follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
   after its section's date. A sailing whose leave time just passed
   stays on top as `past leave time` while it's still in port.
 - **Footnote.** One line, as in the design and on Android: `Walk 15 min +
-  5 min margin · San Francisco Bay Ferry timetable` (the operator's words
+5 min margin · San Francisco Bay Ferry timetable` (the operator's words
   are the engine's `operatorLine` for the pair; demo data reads `Demo
-  timetable` in their place). A second `ink2` line, the status
+timetable` in their place). A second `ink2` line, the status
   line (`#net`, `role="status"`), appears only when something is degraded:
   `Offline. Using the timetable saved 4:47.`, `Can't reach WhenBoat. …`,
   `WhenBoat's timetable is incomplete. …` (the API answered, covered day
@@ -1574,7 +1637,7 @@ follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
   action.
 - **Attribution.** The operator's attribution sits in the site footer
   (`#source`, filled from the manifest): `Timetable data from San Francisco
-  Bay Ferry` linked to the operator, its license when the service names
+Bay Ferry` linked to the operator, its license when the service names
   one, then `Always check the operator for service notices.` The static
   HTML says exactly the same before any manifest is known, so it's worded
   once. `/licenses` carries it too.
@@ -1590,7 +1653,7 @@ follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
   ([Connections in the timetable](#connections-in-the-timetable)). It sits in the right column
   from `45em` (720 px at the default text size) and below the footnote on
   phones, reached by "Full timetable". The columns are `minmax(0, 480px)
-  minmax(17.5rem, 1fr)`: the timetable never gets less than 280 px, so the
+minmax(17.5rem, 1fr)`: the timetable never gets less than 280 px, so the
   left column gives way first. From `60em` (960 px) the gap is calm v3's
   `clamp(48px, 8vw, 104px)`, unchanged (102 px at 1280, 104 from 1300).
   From 720 to 960 px it is `clamp(32px, 6vw, 104px)` (43 px at 720): with
@@ -1615,10 +1678,34 @@ follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
 
 ## Not verified yet
 
-- Driver defaults: the commute editor's two help lines are draft copy; the
-  numbers are provisional; where the line lives (owner question D5) and the
-  editor default (D3: Seaplane only until the owner says more) are built
-  pending an owner answer.
+- **The commute model on the board (built 2026-12-07) is UNVERIFIED beyond
+  headless Chromium:** no real phone, no real browser prompt, no real
+  rider's stored preferences. In particular: the migration against a real
+  browser's `wb:prefs` from the deployed build; the ask card and the
+  confirming fix (two real fixes 20 s apart) on iOS Safari and Chrome for
+  Android; `Closest to me` in the native picker on each; a screen reader's
+  reading of the caption prefix and the trip announcement.
+- **Spec gaps the board fills with a conservative reading** (owner or spec
+  to settle; none changes a fixture): plan E's answer scenarios and plan
+  H's `tripFromCommutes` aren't pinned by shared fixtures yet, so the web
+  engine's `commute.ts` is checked by hand-worked tests only; the at-gate
+  state is a flag on the answer (`atTerminal`); a driver's usual time takes
+  the boarding line; migrated margins become one buffer (the largest of
+  every leg's and the browse margin), each terminal keeps its longest
+  time, and a changed browse time is carried to every other terminal;
+  seeded entries carry no `near`; the fallback lines show only after the
+  rider's own tap; a footnote tap that opens `Getting there` isn't built; the web has no approximate-location grant
+  to tell apart; "the region's default pair" isn't defined, so a new
+  visitor with nothing stored still sees `Choose your route`.
+- `docs/privacy/inventory.md` doesn't list `wb:trips`, `wb:pick`,
+  `wb:asked` and `wb:hint` yet, and the privacy page's new text
+  (`web/src/pages/privacy.md`, "Trips WhenBoat remembers") is a draft from
+  the spec's outline for the owner to confirm, written for all platforms
+  on the spec's word.
+
+- Driver defaults: the numbers are provisional, and where the line lives
+  (owner question D5) is built pending an owner answer. The commute
+  editor and its help lines are gone with the commute model.
 
 - Against the live service dev server (`npm run demo:seed && npm run dev`);
   tests use a contract-shaped mock aligned with `service/src/api/app.ts`.
@@ -1656,6 +1743,6 @@ follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
 - **Owner decision pending on that check:** if Safari does report
   `prompt` on every new visit, an iPhone or Mac Safari rider gets no
   estimate on a visit until they open Settings and tap `Use my location`
-  (the main screen never nags). Options: a quiet one-tap affordance near
-  departure (`no estimate from here` as a button that asks inside the
-  tap), or a Settings line saying the browser asks again on each visit.
+  (the main screen never nags). Options: a quiet one-tap affordance on the
+  board (as a share-link visit already has before the ask), or a Settings
+  line saying the browser asks again on each visit.

@@ -133,9 +133,49 @@ const choose = "Choose a terminal";
             </svg>
           </button>
         </div>
-        <button type="button" class="textbtn" id="back-to-commute" hidden>
-          Show my commute
+        <!-- The ask (docs/domain/commute-model.md, "The web board"): one
+             card, once per browser, on a first visit with no shared link. It
+             sits under the route and never covers the answer; it never takes
+             focus on load and nothing is announced on load. Either button
+             closes it for good. Shown by main.ts, never without the
+             Geolocation API. -->
+        <section class="ask" id="ask" aria-label="Use your location" hidden>
+          <h2 class="ask-h">Where are you leaving from?</h2>
+          <p>WhenBoat can find your closest terminal and work out when you need to leave, from wherever you are.</p>
+          <p class="ask-promise">Your location stays in this browser.</p>
+          <div class="ask-actions">
+            <button type="button" class="btn-primary" id="ask-use" aria-describedby="ask-use-hint">
+              Use my location
+            </button>
+            <button type="button" class="textbtn quiet" id="ask-not-now">
+              Not now
+            </button>
+            <span class="vh" id="ask-use-hint">
+              Asks for your location.
+            </span>
+          </div>
+        </section>
+        <!-- The quiet action, where there is no card: the one tap that may
+             ask. And what came of a tap, in a polite status line that is
+             never `hidden` (an empty live region stays in the accessibility
+             tree). -->
+        <button type="button" class="textbtn quiet route-action" id="use-location" hidden>
+          Use my location
         </button>
+        <!-- Under a trip the board picked itself, a few times: the stops are
+             the one-tap way to change it. Hidden from assistive tech: the
+             stops' own names already say it. -->
+        <p class="route-note" id="trip-hint" aria-hidden="true" hidden>
+          Not your trip? Tap to change.
+        </p>
+        <p class="route-note" id="loc-note" role="status"></p>
+        <!-- Once, for a rider whose saved commutes moved (Settings says what changed). -->
+        <p class="route-note moved-note" id="moved-note" hidden>
+          Your saved commutes have moved: WhenBoat now picks your trip.{" "}
+          <button type="button" class="textbtn inline" id="moved-open" aria-haspopup="dialog">
+            See what changed
+          </button>
+        </p>
       </div>
 
       <!-- One advisory banner (WhenBoat advisory or operator alert) for the
@@ -244,6 +284,18 @@ const choose = "Choose a terminal";
             <span id="assume" aria-hidden="true"></span>
             <span id="here-foot" hidden></span>
           </span>
+          <!-- While WhenBoat is assuming a long walk and hasn't been told
+               otherwise: its own element, read after the footnote. -->
+          <button
+            type="button"
+            class="textbtn inline"
+            id="not-walking"
+            aria-label="Not walking? Change how you get there."
+            aria-haspopup="dialog"
+            hidden
+          >
+            Not walking?
+          </button>
         </p>
         <p class="status-line" id="net" role="status" data-needs-js></p>
         <p data-needs-js>
@@ -287,7 +339,7 @@ const choose = "Choose a terminal";
     Always check the operator for service notices.
   </p>
 
-  <SettingsDialog terminals={terminals} />
+  <SettingsDialog />
   <ReminderSheet />
   <NoticesSheet />
 

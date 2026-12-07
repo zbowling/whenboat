@@ -16,6 +16,7 @@ import {
   missedNote,
 } from "./answer";
 import { alternativeLabel } from "./labels";
+import { travelFootnote } from "./pace";
 import { fullTime, localDate, parseInstant } from "./time";
 import { HERE_HORIZON_MINUTES, type Here } from "./travel";
 import type { Clock, DepartureBoard, FootnoteSegment, Plan, Sailing } from "./types";
@@ -394,7 +395,8 @@ export function sheetAccessMinutes(args: {
   const { board, sailing, plan, here, armed, now, clock } = args;
   const tz = board.timeZone;
   const hb = hereBasis(board, now, plan, here);
-  const e = evaluate(sailing, now, plan);
+  // A commute plan's usual time takes the line when the rider drives (commute.ts `usualDrives`).
+  const e = evaluate(sailing, now, plan, plan.commute?.usualDrives ?? false);
   // The line allowance is part of the default, once: armed minutes already carry whatever the rider kept.
   const base = armed?.accessMinutes ?? hb.T + e.lineMinutes;
   const B =
@@ -406,8 +408,38 @@ export function sheetAccessMinutes(args: {
     e.effectiveDeparture <= now + HERE_HORIZON_MINUTES * 60_000
       ? hb.held.basisMinutes + lineMinutes(plan, e.scheduled, hb.fromDriveBand)
       : null;
+  // The commute model's basis above T that no band set (beyond the walk table: the drive figure as a
+  // floor under the usual time). The board's rows use it for every boat today, with or without `here`,
+  // so the sheet's default never leaves later than the answer's own leave-by.
+  const c = plan.commute;
+  const floor =
+    c &&
+    !c.fromBand &&
+    !hb.atGate &&
+    c.basisMinutes > hb.T &&
+    localDate(e.effectiveDeparture, tz) === localDate(now, tz)
+      ? c.basisMinutes + lineMinutes(plan, e.scheduled, c.basisDrives)
+      : null;
+  if (c && floor !== null && floor > base && (B === null || !here || floor >= B)) {
+    const said = travelFootnote({
+      basis: c.footnote,
+      bufferMinutes: 0,
+      accessTo: plan.accessTo ?? "terminal",
+      timeZone: tz,
+      clock,
+      lineMinutes: floor - c.basisMinutes,
+    });
+    return {
+      minutes: floor,
+      caption: said ? [{ kind: "here", text: said.text, url: null, spoken: said.spoken }, attributionSegment()] : [],
+    };
+  }
   if (B === null || !here || B <= base) return { minutes: base, caption: [] };
-  const { label } = heldLabel(hb, here, tz, clock);
+  // The commute model names the held estimate as the footnote does: one number, at the rider's pace.
+  const paced = plan.commute?.heldFootnote
+    ? travelFootnote({ basis: plan.commute.heldFootnote, bufferMinutes: 0, accessTo: "terminal", timeZone: tz, clock })
+    : null;
+  const label = paced ?? heldLabel(hb, here, tz, clock).label;
   return {
     minutes: B,
     caption: [
@@ -461,7 +493,7 @@ export function remindTarget(args: {
 }): { sailingId: string; minutes: number } | null {
   const { board, plan, here, armed, now, clock } = args;
   const ordered = board.sailings
-    .map((s) => evaluate(s, now, plan))
+    .map((s) => evaluate(s, now, plan, plan.commute?.usualDrives ?? false))
     .filter((e) => e.usable)
     .sort(
       (a, b) =>

@@ -45,7 +45,7 @@ test("mobile dark", async ({ page }) => {
 test("mobile 24-hour", async ({ page }) => {
   await page.setViewportSize(MOBILE);
   await board(page, { prefs: { ...COMMUTE_PREFS, clock: "h24" } });
-  await expect(page.locator("#detail")).toHaveText("Leave work by 17:00 · 17:20 ferry");
+  await expect(page.locator("#detail")).toHaveText("Leave by 17:00 · 17:20 ferry");
   await shot(page, "mobile-24h");
 });
 
@@ -154,20 +154,31 @@ test("reminder sheet armed, and the bell on the row", async ({ page }) => {
   await shot(page, "mobile-armed-bell");
 });
 
-test("settings: the Drive question, and Save blocked by validation", async ({ page }) => {
+test("settings: Your timing with location on (the pace, Arrive early, Getting there)", async ({ page }) => {
+  await located(page);
+  await page.locator("#open-settings").click();
+  await page.getByRole("radio", { name: "I need a few more minutes" }).check();
+  await expect(page.locator("#s-pace-help")).toContainText("From here now: 30 min → 38 min.");
+  await shot(page, "mobile-settings-timing");
+});
+
+test("settings: Trips WhenBoat remembers", async ({ page }) => {
   await page.setViewportSize(MOBILE);
   await board(page);
   await page.locator("#open-settings").click();
-  await page.locator("#s-evening-mode").selectOption("drive");
-  await page.locator('[data-leg="evening"]').getByLabel("No, add minutes").check();
-  await page.locator("#s-evening-end").fill("15:00");
-  await page.locator("#s-save").click();
-  await expect(page.locator("#s-errors li")).toHaveText([
-    "The evening window must end after it starts, on the same day",
-  ]);
-  await shot(page, "mobile-settings-errors");
-  await page.locator('[data-leg="evening"] [data-f="total"]').scrollIntoViewIfNeeded();
-  await shot(page, "mobile-settings-drive");
+  await page.locator("#s-trips summary").click();
+  await expect(page.locator("#s-trips-list .trip").first()).toBeVisible();
+  await page.locator("#s-trips").scrollIntoViewIfNeeded();
+  await shot(page, "mobile-settings-trips");
+});
+
+test("first visit: the ask for location, under the route", async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await stubGeolocation(page, { state: "prompt" });
+  await openBoard(page);
+  await expect(page.getByRole("region", { name: "Use your location" })).toBeVisible();
+  await shot(page, "mobile-ask");
 });
 
 test("a fired alert: the notice under the panel", async ({ page }) => {
@@ -233,11 +244,12 @@ test("a reminder sheet on a sailing a new timetable dropped: the notice's offers
   await shot(page, "mobile-reminder-gone");
 });
 
-test("settings: terminal pickers show whole names", async ({ page }) => {
+test("settings: the time row names its terminal whole", async ({ page }) => {
   await page.setViewportSize(MOBILE);
   await board(page);
   await page.locator("#open-settings").click();
-  await page.locator("#s-work").scrollIntoViewIfNeeded();
+  await expect(page.getByLabel("Time to San Francisco Ferry Building")).toHaveValue("15");
+  await page.locator("#s-time").scrollIntoViewIfNeeded();
   await shot(page, "mobile-settings-terminals");
 });
 
@@ -266,7 +278,8 @@ async function advisory(page: Page, scheme: "light" | "dark" = "light") {
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
   await openBoard(page, { path: SHUTTLE, mock: { advisories: [WOODSTOCK_OUT, HOLIDAY_WEEK] } });
   await expect(page.locator("#advisory .adv-header")).toHaveText(WOODSTOCK_OUT.header);
-  await expect(headline(page)).toHaveText("Leave in 12 min");
+  // A new visitor: 10 min to the terminal, no buffer; the 5:15 leaves at 5:05.
+  await expect(headline(page)).toHaveText("Leave in 17 min");
 }
 
 test("advisory banner, light", async ({ page }) => {
@@ -404,11 +417,10 @@ test("location: settings, off", async ({ page }) => {
   await shot(page, "mobile-location-settings-off");
 });
 
-test("location: settings, on (driving, with the terminal's usual parking)", async ({ page }) => {
+test("location: settings, on (driving)", async ({ page }) => {
   await located(page);
   await page.locator("#open-settings").click();
-  await page.getByRole("radio", { name: "Drive" }).check();
-  await expect(page.locator("#s-here-parking")).toHaveValue("10");
+  await page.getByRole("radio", { name: "Drive", exact: true }).check();
   await page.locator("#s-here").scrollIntoViewIfNeeded();
   await shot(page, "mobile-location-settings-on");
 });

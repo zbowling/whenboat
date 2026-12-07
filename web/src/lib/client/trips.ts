@@ -1,0 +1,225 @@
+// The device file of the commute model (docs/domain/commute-model.md,
+// "Stored shape" and "Trip memory"): the trip memory (`wb:trips`), the manual
+// pick (`wb:pick`), the record of having asked for location (`wb:asked`)
+// and how often the `Not your trip?` hint has shown (`wb:hint`). This browser's localStorage only: never sent, never in a
+// URL, never logged. Every read is tolerant: a value this build can't read
+// is dropped entry by entry, never thrown on.
+//
+// Also the words `Trips WhenBoat remembers` shows for an entry (UI labels,
+// owner copy): every stored field, in words, so nothing is kept that the
+// list doesn't show.
+
+import type { MigratedTrip } from "../engine/commute";
+import { fullTime, zonedInstant } from "../engine/time";
+import type { TravelMode } from "../engine/travel";
+import type { Entry, TripPick } from "../engine/trip";
+import { TRIP } from "../engine/trip";
+import type { Clock } from "../engine/types";
+import { saveLastRoute } from "./route";
+import { isRecord, type KV, readJSON, writeJSON } from "./storage";
+
+export const TRIPS_KEY = "wb:trips";
+export const PICK_KEY = "wb:pick";
+export const ASKED_KEY = "wb:asked";
+export const HINT_KEY = "wb:hint";
+/** The hint shows on at most this many visits (commute-model.md, "The one-tap override"). */
+export const HINT_VISITS = 3;
+/** The build before the commute model's manual flip: deleted by migration (a pick is `wb:pick`). */
+const OVERRIDE_KEY = "wb:override";
+
+const SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const slug = (x: unknown): x is string => typeof x === "string" && SLUG.test(x);
+const minuteOfDay = (x: unknown): x is number => typeof x === "number" && Number.isInteger(x) && x >= 0 && x <= 1440;
+const whole = (x: unknown, hi: number): x is number =>
+  typeof x === "number" && Number.isInteger(x) && x >= 0 && x <= hi;
+
+function entry(x: unknown): Entry | null {
+  if (!isRecord(x)) return null;
+  if (typeof x.date !== "string" || !DATE.test(x.date) || !slug(x.from) || !slug(x.to) || x.from === x.to) return null;
+  if (!minuteOfDay(x.firstAt) || !minuteOfDay(x.lastAt)) return null;
+  const e = x.est;
+  const mode: TravelMode | null = isRecord(e)
+    ? e.mode === "walk"
+      ? "walk"
+      : e.mode === "drive"
+        ? "drive"
+        : null
+    : null;
+  const est =
+    isRecord(e) && mode && whole(e.hi, 600) && whole(e.floor, 600) ? { mode, hi: e.hi, floor: e.floor } : null;
+  return {
+    date: x.date,
+    near: slug(x.near) ? x.near : null,
+    from: x.from,
+    to: x.to,
+    firstAt: Math.min(x.firstAt, x.lastAt),
+    lastAt: Math.max(x.firstAt, x.lastAt),
+    boatAt: minuteOfDay(x.boatAt) ? x.boatAt : null,
+    picked: x.picked === true,
+    guessed: x.guessed === true && x.picked !== true,
+    est,
+    seeded: x.seeded === true,
+  };
+}
+
+/** The trip memory, the most recently recorded last. */
+export function loadTrips(kv: KV): Entry[] {
+  const raw = readJSON(kv, TRIPS_KEY);
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map(entry)
+    .filter((e): e is Entry => e !== null)
+    .slice(-TRIP.memoryMaxEntries);
+}
+export const saveTrips = (kv: KV, trips: readonly Entry[]): boolean => writeJSON(kv, TRIPS_KEY, trips);
+
+export function loadPick(kv: KV): TripPick | null {
+  const x = readJSON(kv, PICK_KEY);
+  if (!isRecord(x) || !slug(x.from) || !slug(x.to) || x.from === x.to) return null;
+  if (typeof x.setAt !== "number" || typeof x.lastShownAt !== "number") return null;
+  if (!Number.isFinite(x.setAt) || !Number.isFinite(x.lastShownAt)) return null;
+  const at = Array.isArray(x.at) ? x.at.filter(slug).slice(0, 8) : [];
+  return { from: x.from, to: x.to, setAt: x.setAt, lastShownAt: x.lastShownAt, at };
+}
+/** Null erases the stored pick: a lapsed pick leaves nothing behind. */
+export const savePick = (kv: KV, pick: TripPick | null): boolean =>
+  pick ? writeJSON(kv, PICK_KEY, pick) : (kv.removeItem(PICK_KEY), true);
+
+/** When this browser was asked for location (the card, or a tap on `Use my location`), or null. */
+export function loadAsked(kv: KV): number | null {
+  const x = readJSON(kv, ASKED_KEY);
+  return isRecord(x) && typeof x.askedAt === "number" && Number.isFinite(x.askedAt) ? x.askedAt : null;
+}
+export const saveAsked = (kv: KV, askedAt: number): boolean => writeJSON(kv, ASKED_KEY, { askedAt });
+
+/**
+ * `Not your trip? Tap to change.`: the visits it has shown on, and whether
+ * the rider has used the route picker since (then it never returns). Two
+ * numbers, nothing about a trip.
+ */
+export interface TripHint {
+  visits: number;
+  done: boolean;
+}
+export function loadHint(kv: KV): TripHint {
+  const x = readJSON(kv, HINT_KEY);
+  const visits = isRecord(x) && typeof x.visits === "number" && Number.isFinite(x.visits) ? x.visits : 0;
+  return { visits: Math.max(0, Math.min(HINT_VISITS, Math.floor(visits))), done: isRecord(x) && x.done === true };
+}
+export const saveHint = (kv: KV, hint: TripHint): boolean => writeJSON(kv, HINT_KEY, hint);
+
+/**
+ * Whether the hint shows under a trip: only one the board picked itself, by
+ * location or from what it learned (never the rider's own pick, nor a
+ * seed or the last trip alone), until the third visit it showed on or the
+ * rider's first use of the picker. As on Android (`tripHint`).
+ */
+export function hintShows(args: {
+  source: string | null;
+  memory: readonly Pick<Entry, "seeded">[];
+  hint: TripHint;
+}): boolean {
+  const { source, memory, hint } = args;
+  const appPicked = source !== null && source !== "pick" && (source === "near" || memory.some((e) => !e.seeded));
+  return appPicked && !hint.done && hint.visits < HINT_VISITS;
+}
+
+/** `Forget my trips`: the memory and the pick (the web board has no decision file). */
+export function forgetDevice(kv: KV): void {
+  kv.removeItem(TRIPS_KEY);
+  kv.removeItem(PICK_KEY);
+}
+
+/**
+ * The device side of the move from saved commutes (`tripFromCommutes`):
+ * the seeded entries, only into a memory that doesn't exist yet (a second
+ * migration after a rollback never overwrites real trips); the ask counts as
+ * shown when location was already on; the seed becomes the last trip; and
+ * the old flip is deleted.
+ */
+export function applyMigration(kv: KV, trip: MigratedTrip, now: number): void {
+  if (kv.getItem(TRIPS_KEY) === null && trip.seedEntries.length) saveTrips(kv, trip.seedEntries);
+  if (trip.setupShown && loadAsked(kv) === null) saveAsked(kv, now);
+  if (trip.seed) saveLastRoute(kv, trip.seed);
+  kv.removeItem(OVERRIDE_KEY);
+}
+
+// ─── The list's words (UI labels, owner copy) ───
+
+export interface EntryWords {
+  /** `Alameda Seaplane Lagoon → San Francisco` */
+  title: string;
+  /** `around 6:45 AM · boat around 7:15 AM · nearest Alameda Seaplane Lagoon · 12 min walk away · you picked this` */
+  detail: string;
+  /** One sentence for a screen reader: `… to …, around 6:45 AM, …, 12 minute walk away, you picked this.` */
+  spoken: string;
+}
+
+/**
+ * One remembered trip in words: every field the entry holds, each part only
+ * when the entry has it. `name` gives a terminal's short name (a retired id
+ * resolves to its replacement, or reads as stored).
+ */
+export function entryWords(e: Entry, name: (id: string) => string, timeZone: string, clock: Clock): EntryWords {
+  const at = (minutes: number) =>
+    fullTime(zonedInstant(e.date, Math.floor(minutes / 60) % 24, minutes % 60, timeZone), timeZone, clock);
+  const parts: string[] = [];
+  const said: string[] = [];
+  if (e.firstAt === e.lastAt) {
+    parts.push(`around ${at(e.firstAt)}`);
+    said.push(`around ${at(e.firstAt)}`);
+  } else {
+    // `6:45 to 7:30 AM`: the first time drops its AM/PM when both share it.
+    const a = at(e.firstAt);
+    const b = at(e.lastAt);
+    const suffix = / (AM|PM)$/.exec(b)?.[0] ?? "";
+    const first = suffix && a.endsWith(suffix) ? a.slice(0, -suffix.length) : a;
+    parts.push(`${first} to ${b}`);
+    said.push(`${first} to ${b}`);
+  }
+  if (e.boatAt !== null) {
+    parts.push(`boat around ${at(e.boatAt)}`);
+    said.push(`boat around ${at(e.boatAt)}`);
+  }
+  if (e.near !== null) {
+    parts.push(`nearest ${name(e.near)}`);
+    said.push(`nearest ${name(e.near)}`);
+  }
+  if (e.est) {
+    // The estimate as it was kept, in the page's words (commute-model.md, "Trip memory"): its minutes and the
+    // way of getting there. Its floor isn't shown: beside the minutes it read as arithmetic.
+    parts.push(`${e.est.hi} min ${e.est.mode} away`);
+    said.push(`${e.est.hi} minute ${e.est.mode} away`);
+  }
+  const how = e.picked ? "you picked this" : e.guessed ? "WhenBoat’s guess" : e.seeded ? "from your old commute" : null;
+  if (how) {
+    parts.push(how);
+    said.push(how);
+  }
+  return {
+    title: `${name(e.from)} → ${name(e.to)}`,
+    detail: parts.join(" · "),
+    spoken: `${name(e.from)} to ${name(e.to)}, ${said.join(", ")}.`,
+  };
+}
+
+/** A day's heading in the list: `Today`, `Yesterday`, else `Friday, December 4`. */
+export function dayHeading(date: string, today: string, timeZone: string): string {
+  if (date === today) return "Today";
+  const noon = zonedInstant(date, 12, 0, timeZone);
+  const yesterday = zonedInstant(today, 12, 0, timeZone) - 86_400_000;
+  if (Math.abs(noon - yesterday) < 3_600_000 * 2) return "Yesterday";
+  return new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone }).format(noon);
+}
+
+/** The pick in words, while one is stored: it is device data like the memory, and the list names it. */
+export function pickWords(pick: TripPick, name: (id: string) => string, timeZone: string, clock: Clock): EntryWords {
+  const at = pick.at.length ? ` · picked near ${pick.at.map(name).join(" or ")}` : "";
+  const when = fullTime(pick.setAt, timeZone, clock);
+  return {
+    title: `${name(pick.from)} → ${name(pick.to)}`,
+    detail: `your choice at ${when}${at} · kept for ${TRIP.keepHours} hours after you last look`,
+    spoken: `${name(pick.from)} to ${name(pick.to)}, your choice at ${when}${pick.at.length ? `, picked near ${pick.at.map(name).join(" or ")}` : ""}, kept for ${TRIP.keepHours} hours after you last look.`,
+  };
+}

@@ -98,7 +98,56 @@ export interface PlanLine {
   windows: LineWindow[];
 }
 
+/**
+ * The footnote's travel segment as pace.ts `travelFootnote` takes it
+ * (docs/domain/commute-model.md, "Footnote"). Structural, so this file
+ * imports nothing.
+ */
+export type PlanFootnote =
+  | {
+      kind: "band";
+      mode: "walk" | "drive";
+      band: { hiMinutes: number; floorMinutes: number };
+      pace: string;
+      from: number | null;
+    }
+  | { kind: "usual"; minutes: number; source: "typed" | "default" | "learned"; mode: "walk" | "drive" | null }
+  | { kind: "driveFloor"; minutes: number }
+  | { kind: "atTerminal" };
+
+/**
+ * The commute model's part of a plan (docs/domain/commute-model.md section
+ * 3), worked out by the platform with the pace functions (`commutePlan` in
+ * commute.ts) and applied by the answer engine. With it, `accessMinutes` is
+ * the usual time `T` and `marginMinutes` the buffer (`Arrive early`).
+ *
+ * NOT PINNED BY SCENARIOS YET (fixture plan E is still to be written): the
+ * web's tests check it against the worked examples in commute-model.md.
+ */
+export interface PlanCommute {
+  /** Minutes for today's sailings (pace.ts `paceBasis`, or the beyond-the-walk-table basis); `accessMinutes` when the usual time answers. May be below it only from a firm, current fix. */
+  basisMinutes: number;
+  /** The basis is from the band: `Leave here by`, rule 2's from-here wording. */
+  fromBand: boolean;
+  /** A leave-by on `basisMinutes` comes from a drive estimate (its minutes include parking): it takes the line allowance. */
+  basisDrives: boolean;
+  /** The same for a leave-by on the usual time (learned from drive estimates). */
+  usualDrives: boolean;
+  /** The footnote when the answer's sailing uses `basisMinutes`. */
+  footnote: PlanFootnote;
+  /** The footnote when it uses the usual time (another day's boat). */
+  usualFootnote: PlanFootnote;
+  /** The held estimate as the reminder sheet's caption names it, or null. */
+  heldFootnote: PlanFootnote | null;
+  /** The rider is at the trip's from-terminal (pace.ts `atFrom`): the at-the-terminal answer. */
+  atFrom: boolean;
+  /** Standing at another tabled terminal: no reach classes. */
+  suppressReach: boolean;
+}
+
 export interface Plan {
+  /** With `commute`: the usual time to the from-terminal. */
+  commute?: PlanCommute | null;
   accessMinutes: number;
   marginMinutes: number;
   placeLabel: string | null;
@@ -164,6 +213,13 @@ export interface Answer {
   missed: { sailingId: string; sailing: Sailing } | null;
   estimate: "none" | "fresh" | "stale";
   text: AnswerText;
+  /**
+   * The at-the-terminal answer (commute-model.md "At the terminal"): `Departs
+   * in 8 min` / `You're at the terminal · 5:20 ferry`. The state stays
+   * `leave` or `leaveNow` (`Departing now`), with the leave-by at the
+   * departure, so every surface that keys on the state keeps working.
+   */
+  atTerminal?: boolean;
   /** One sentence for screen readers: the answer with day periods (`spokenAnswer`). */
   spoken: string;
   /** The footnote's segments, from the engine (the operator segment is a placeholder). */

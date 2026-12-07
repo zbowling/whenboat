@@ -198,6 +198,75 @@ export async function serveTravelTable(
   return hits;
 }
 
+const nearFixtures = JSON.parse(
+  readFileSync(new URL("../../../service/fixtures/near/cases.json", import.meta.url), "utf8"),
+) as { tables: { direction: { terminals: Record<string, unknown> } & Record<string, unknown> } };
+
+/** The near fixtures' `at-the-north-gate` fix: on the n-dock gate (`atTerminal` and `nearestTerminal` both say n-dock). */
+export const AT_GATE = { kind: "fix", latitude: 37.7895, longitude: -122.293, accuracy: 15 } as const;
+/** The near fixtures' `nearest-out-of-area` fix: New York, outside every layer of the table. */
+export const OUT_OF_AREA = { kind: "fix", latitude: 40.7128, longitude: -74.006, accuracy: 15 } as const;
+
+/**
+ * The near fixtures' `direction` table (service/fixtures/near/cases.json)
+ * with `n-dock` as `north` (San Francisco by default) and `s-dock` as
+ * `south` (Alameda Seaplane by default). `synthetic: false` serves it
+ * without the demo flag, so the caption reads `NEAR YOU` as it would from
+ * the real table (the default keeps `DEMO LOCATION`, invariant 6).
+ */
+export async function serveNearTable(
+  page: Page,
+  o: { north?: string; south?: string; synthetic?: boolean } = {},
+): Promise<void> {
+  const t = nearFixtures.tables.direction;
+  const table = {
+    ...t,
+    synthetic: o.synthetic ?? true,
+    terminals: {
+      [o.north ?? "sf-ferry-building"]: t.terminals["n-dock"],
+      [o.south ?? "alameda-seaplane"]: t.terminals["s-dock"],
+    },
+  };
+  const body = deflateRawSync(Buffer.from(JSON.stringify(table), "utf8"));
+  await page.route(`**${TRAVEL_PATH}`, (route: Route) =>
+    route.fulfill({ status: 200, contentType: "application/octet-stream", body }),
+  );
+}
+
+/** Seeds WhenBoat's own localStorage keys before the page loads (each only if not already set). */
+export async function seedStorage(page: Page, values: Record<string, unknown>) {
+  await page.addInitScript((v) => {
+    for (const [k, x] of Object.entries(v)) if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify(x));
+  }, values);
+}
+
+/**
+ * Preferences of the commute model (schema 6) with `Use my location` on and
+ * the ask already answered in this browser (`wb:asked`), as `seedStorage`
+ * values. `on: false` is a rider who said `Not now`.
+ */
+export function tripStorage(o: { on?: boolean; prefs?: object; trips?: object[]; route?: object } = {}) {
+  return {
+    "wb:prefs": {
+      schema: 6,
+      useLocation: o.on ?? true,
+      pace: "usual",
+      bufferMinutes: 0,
+      gettingThere: "walk",
+      gettingThereAsked: false,
+      terminals: {},
+      moved: null,
+      clock: "auto",
+      telemetry: false,
+      waveMotion: true,
+      ...o.prefs,
+    },
+    "wb:asked": { askedAt: Date.parse("2026-12-01T09:00:00-08:00") },
+    ...(o.trips ? { "wb:trips": o.trips } : {}),
+    ...(o.route ? { "wb:route": o.route } : {}),
+  };
+}
+
 /**
  * Preferences with `Estimate from my location` on (schema 4): the mock's
  * commute (home Alameda Seaplane, work San Francisco; evening walk 15 + 5,

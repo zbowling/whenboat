@@ -1,8 +1,9 @@
 // A new timetable that renames or retires a terminal (the catalog's
 // `retired[].replacedBy`, docs/domain/commute-model.md and share-links.md):
-// the board follows the replacement for everything the rider saved, keeps
-// each catalog with the timetable that answers, and never drops a saved
-// commute for good because one timetable couldn't place it.
+// the board follows the replacement for everything the rider stored (their
+// time to each terminal, the remembered trips, the last trip), keeps each
+// catalog with the timetable that answers, and never drops any of it for
+// good because one timetable couldn't place it.
 import { expect, type Page, test } from "@playwright/test";
 import { detail, headline, openBoard, rowTexts } from "./support/board";
 import { COMMUTE_PREFS } from "./support/mock-data";
@@ -13,22 +14,21 @@ const LAGOON = { from: "alameda-seaplane", to: "alameda-seaplane-lagoon" };
 /** The page's own "back online": a full sync now, as after a dropped connection. */
 const syncNow = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event("online")));
 
-test("a renamed terminal: the saved commute keeps its own minutes, never the browsing default", async ({ page }) => {
+test("a renamed terminal: the migrated commute keeps its own minutes, never the default", async ({ page }) => {
   const { problems } = await openBoard(page, {
     prefs: COMMUTE_PREFS,
     mock: { version: "sb-fx-0002", renameTerminal: LAGOON },
   });
-  await expect(page.locator("#caption-text")).toHaveText("EVENING · AUTOMATIC");
   await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
-  // The evening leg's walk 15 + 5, as before the rename: leave by 5:00, not the browsing 10 + 5's 5:05.
+  // The evening leg's 15 + 5, as before the rename: leave by 5:00, not the default 10's 5:10.
   await expect(headline(page)).toHaveText("Leave in 12 min");
-  await expect(detail(page)).toHaveText("Leave work by 5:00 · 5:20 ferry");
+  await expect(detail(page)).toHaveText("Leave by 5:00 · 5:20 ferry");
   expect(await rowTexts(page)).toEqual([
     "5:20 leave 5:00 · arrives 5:45",
     "6:05 leave 5:45 · arrives 6:30",
     "7:00 leave 6:40 · arrives 7:25",
   ]);
-  await expect(page.locator("#assume")).toHaveText("Walk 15 min + 5 min margin · Demo timetable");
+  await expect(page.locator("#assume")).toHaveText("15 min to the terminal + 5 min early · Demo timetable");
   // The reminder sheet starts at the commute's minutes too.
   await page.locator("#remind-answer").click();
   await expect(page.locator("#reminder #r-access")).toHaveValue("15");
@@ -47,7 +47,7 @@ for (const replaced of [true, false]) {
     await syncNow(page);
     await expect(page.locator("#board")).toHaveAttribute("data-net", "error");
     await expect(headline(page)).toHaveText("Leave in 12 min");
-    await expect(detail(page)).toHaveText("Leave work by 5:00 · 5:20 ferry");
+    await expect(detail(page)).toHaveText("Leave by 5:00 · 5:20 ferry");
     expect(await rowTexts(page)).toEqual([
       "5:20 leave 5:00 · arrives 5:45",
       "6:05 leave 5:45 · arrives 6:30",
@@ -58,7 +58,7 @@ for (const replaced of [true, false]) {
     await syncNow(page);
     await expect(page.locator("#board")).toHaveAttribute("data-net", "online");
     await expect(headline(page)).toHaveText("Leave in 12 min");
-    await expect(detail(page)).toHaveText("Leave work by 5:00 · 5:20 ferry");
+    await expect(detail(page)).toHaveText("Leave by 5:00 · 5:20 ferry");
     expect(problems).toEqual([]);
   });
 }
@@ -73,7 +73,7 @@ test("a new timetable that renames the commute's terminal, whose catalog fails t
   await syncNow(page);
   await expect(page.locator("#board")).toHaveAttribute("data-net", "error");
   await expect(headline(page)).toHaveText("Leave in 12 min");
-  await expect(detail(page)).toHaveText("Leave work by 5:00 · 5:20 ferry");
+  await expect(detail(page)).toHaveText("Leave by 5:00 · 5:20 ferry");
   // The catalog loads: the new timetable answers with its own names.
   api.set({ version: "sb-fx-0002", renameTerminal: LAGOON });
   await syncNow(page);
@@ -97,31 +97,38 @@ test("a commute whose terminal one timetable retires comes back, without a reloa
   api.set({ version: "sb-fx-0003" });
   await syncNow(page);
   await expect(headline(page)).toHaveText("Leave in 12 min");
-  await expect(detail(page)).toHaveText("Leave work by 5:00 · 5:20 ferry");
-  await expect(page.locator("#caption-text")).toHaveText("EVENING · AUTOMATIC");
+  await expect(detail(page)).toHaveText("Leave by 5:00 · 5:20 ferry");
+  await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
 });
 
-const savedCommutes = async (page: Page) =>
-  (JSON.parse((await page.evaluate(() => localStorage.getItem("wb:prefs"))) ?? "{}") as { commutes?: object[] })
-    .commutes ?? [];
+const stored = async (page: Page) =>
+  JSON.parse((await page.evaluate(() => localStorage.getItem("wb:prefs"))) ?? "{}") as {
+    commutes?: object[];
+    terminals?: Record<string, { typedMinutes: number | null }>;
+  };
 
-test("Settings after a rename: the commute shows its new terminal, and Save keeps it, under the new id", async ({
+test("Settings after a rename: the time row and the trips list name the terminal as it is now, with its own minutes", async ({
   page,
 }) => {
   await openBoard(page, { prefs: COMMUTE_PREFS, mock: { version: "sb-fx-0002", renameTerminal: LAGOON } });
+  // The way out leaves from the renamed terminal: its migrated 12 minutes, never the default 10.
+  await page.locator("#flip").click();
+  await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
+  await expect(detail(page)).toHaveText("Next: Wed 7:00 AM ferry · leave by 6:43 AM");
   await page.locator("#open-settings").click();
-  await expect(page.locator("#s-home")).toHaveValue(LAGOON.to);
-  await expect(page.locator("#s-commute option:checked")).toHaveText("Alameda Seaplane ⇄ San Francisco");
-  await page.locator("#s-save").click();
-  await expect(page.locator("#settings")).toBeHidden();
-  await expect(headline(page)).toHaveText("Leave in 12 min");
-  await expect(detail(page)).toHaveText("Leave work by 5:00 · 5:20 ferry");
-  expect(await savedCommutes(page)).toMatchObject([
-    { home: LAGOON.to, work: "sf-ferry-building", evening: { accessMinutes: 15, marginMinutes: 5 } },
-  ]);
+  await expect(page.locator("#s-time-label")).toHaveText("Time to Alameda Seaplane Lagoon Ferry Terminal");
+  await expect(page.locator("#s-time-select")).toHaveValue("12");
+  // A new choice is kept for the terminal, and the board uses it at once.
+  await page.locator("#s-time-select").selectOption("20");
+  await page.locator("#s-trips summary").click();
+  await expect(page.locator("#s-trips-list")).not.toContainText("alameda-seaplane");
+  await page.locator("#s-done").click();
+  await expect(detail(page)).toHaveText("Next: Wed 7:00 AM ferry · leave by 6:35 AM");
+  const times = Object.values((await stored(page)).terminals ?? {}).map((t) => t.typedMinutes);
+  expect(times.sort()).toEqual([15, 20]);
 });
 
-test("Settings with a terminal retired for good: Save keeps the commute as saved, so a later timetable brings it back", async ({
+test("a terminal retired for good: a change in Settings drops nothing, so a later timetable brings the trip back", async ({
   page,
 }) => {
   const { api } = await openBoard(page, {
@@ -130,15 +137,25 @@ test("Settings with a terminal retired for good: Save keeps the commute as saved
   });
   await expect(headline(page)).toHaveText("Choose your route");
   await page.locator("#open-settings").click();
-  // A readable name for the gone terminal, never its id.
-  await expect(page.locator("#s-commute option:checked")).toHaveText("Alameda Seaplane ⇄ San Francisco");
-  await page.locator("#s-save").click();
+  // The remembered trips still name the gone terminal, readably.
+  await page.locator("#s-trips summary").click();
+  await expect(page.locator("#s-trips-list li")).toHaveCount(2);
+  await expect(page.locator("#s-trips-list .trip-title").first()).toContainText("Alameda Seaplane");
+  await page.getByLabel("Arrive early at the terminal, minutes").fill("6");
+  await page.getByLabel("Arrive early at the terminal, minutes").fill("5");
+  await page.locator("#s-done").click();
   await expect(page.locator("#settings")).toBeHidden();
-  expect(await savedCommutes(page)).toMatchObject([{ home: LAGOON.from, work: "sf-ferry-building" }]);
+  const kept = await stored(page);
+  expect(kept.terminals).toMatchObject({
+    [LAGOON.from]: { typedMinutes: 12 },
+    "sf-ferry-building": { typedMinutes: 15 },
+  });
+  // The commute itself stays stored for one release (a rolled-back build reads it).
+  expect(kept.commutes).toMatchObject([{ home: LAGOON.from, work: "sf-ferry-building" }]);
   api.set({ version: "sb-fx-0003" });
   await syncNow(page);
   await expect(headline(page)).toHaveText("Leave in 12 min");
-  await expect(detail(page)).toHaveText("Leave work by 5:00 · 5:20 ferry");
+  await expect(detail(page)).toHaveText("Leave by 5:00 · 5:20 ferry");
 });
 
 // Review 2026-12-06 (#3, low): About read the manifest's version, also when
@@ -148,14 +165,14 @@ test("Settings → About names the timetable that answers, not a new one whose d
   const about = page.locator("#s-timetable");
   await page.locator("#open-settings").click();
   await expect(about).toHaveText("Timetable: Demo (synthetic) · version sb-fx-0001 · verified through Sun Feb 28");
-  await page.locator("#s-save").click();
+  await page.locator("#s-done").click();
   api.set({ version: "sb-fx-0002", missingDays: true });
   await syncNow(page);
   await expect(page.locator("#board")).toHaveAttribute("data-net", "error");
   await expect(headline(page)).toHaveText("Leave in 12 min");
   await page.locator("#open-settings").click();
   await expect(about).toHaveText("Timetable: Demo (synthetic) · version sb-fx-0001 · verified through Sun Feb 28");
-  await page.locator("#s-save").click();
+  await page.locator("#s-done").click();
   // Its day files arrive: now it answers, and About says so.
   api.set({ version: "sb-fx-0002" });
   await syncNow(page);
@@ -164,37 +181,8 @@ test("Settings → About names the timetable that answers, not a new one whose d
   await expect(about).toHaveText("Timetable: Demo (synthetic) · version sb-fx-0002 · verified through Sun Feb 28");
 });
 
-// Review 2026-12-06 (low): the picker's face was blank for a terminal retired with no replacement.
-test("Settings with a terminal retired for good: its picker shows the terminal's name, never a blank", async ({
-  page,
-}) => {
-  await openBoard(page, {
-    prefs: COMMUTE_PREFS,
-    mock: { version: "sb-fx-0002", renameTerminal: { ...LAGOON, replaced: false } },
-  });
-  await expect(headline(page)).toHaveText("Choose your route");
-  await page.locator("#open-settings").click();
-  const face = page.locator('[data-face-for="s-home"]');
-  await expect(face).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
-  await expect(page.locator('[data-face-for="s-work"]')).toHaveText("San Francisco Ferry Building");
-  // It can be kept, not chosen again.
-  const former = page.locator("#s-home option[data-former]");
-  await expect(former).toHaveCount(1);
-  await expect(former).toBeDisabled();
-  await page.locator("#s-save").click();
-  await expect(page.locator("#settings")).toBeHidden();
-  expect(await savedCommutes(page)).toMatchObject([{ home: LAGOON.from, work: "sf-ferry-building" }]);
-  // Picking another terminal drops it from the list (third review 2026-12-06: it used to stay).
-  await page.locator("#open-settings").click();
-  await expect(former).toHaveCount(1);
-  await page.locator("#s-home").selectOption("oakland");
-  await expect(former).toHaveCount(0);
-  await expect(face).toHaveText("Oakland Ferry Terminal");
-});
-
-// Third review 2026-12-06: with no catalog left that knows the id (the kept one
-// pruned), there was no name to show and the face was blank again.
-test("Settings with a saved terminal no catalog knows: its picker shows the saved id, never a blank", async ({
+// Review 2026-12-06 (low): a blank where a terminal's name should be, for one no catalog knows.
+test("a stored terminal no catalog knows: the trips list shows the stored id, never a blank, and nothing is dropped", async ({
   page,
 }) => {
   const prefs = {
@@ -204,11 +192,11 @@ test("Settings with a saved terminal no catalog knows: its picker shows the save
   await openBoard(page, { prefs });
   await expect(headline(page)).toHaveText("Choose your route");
   await page.locator("#open-settings").click();
-  await expect(page.locator('[data-face-for="s-home"]')).toHaveText("old-pier-9");
-  const former = page.locator("#s-home option[data-former]");
-  await expect(former).toHaveCount(1);
-  await expect(former).toBeDisabled();
-  await page.locator("#s-save").click();
-  await expect(page.locator("#settings")).toBeHidden();
-  expect(await savedCommutes(page)).toMatchObject([{ home: "old-pier-9", work: "sf-ferry-building" }]);
+  await page.locator("#s-trips summary").click();
+  await expect(page.locator("#s-trips-list .trip-title")).toHaveText([
+    /^San\sFrancisco\s→\sold-pier-9$/,
+    /^old-pier-9\s→\sSan\sFrancisco$/,
+  ]);
+  await page.locator("#s-done").click();
+  expect((await stored(page)).terminals).toMatchObject({ "old-pier-9": { typedMinutes: 12 } });
 });

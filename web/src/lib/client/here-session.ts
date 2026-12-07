@@ -27,9 +27,12 @@
 // switch is on.
 
 import { hereBasis } from "../engine/answer";
-import { type Band, type Here, planLine, TRAVEL_LIMITS, type TravelTable } from "../engine/travel";
+import { commutePlan } from "../engine/commute";
+import { type Located, type NearOff, nearestTerminal } from "../engine/near";
+import { lookEstimate, type Usual } from "../engine/pace";
+import { type Here, planLine, TRAVEL_LIMITS, type TravelMode, type TravelTable } from "../engine/travel";
 import type { DepartureBoard, Plan, PlanLine } from "../engine/types";
-import { estimated, HereState, type HereRoute } from "./here";
+import { HereState, type HereRoute } from "./here";
 import { type Access, FIX_OPTIONS, type FixResult, type LocationProvider } from "./location";
 
 /** A new fix is asked for this long before the band expires: with the 15 s timeout it lands in time. */
@@ -40,6 +43,50 @@ export const REFIX_BEFORE_EXPIRY_MS = 45_000;
  * the past can't make the re-fixes run back to back.
  */
 export const REFIX_MIN_DELAY_MS = FIX_OPTIONS.timeout ?? 15_000;
+/**
+ * A confirming fix (commute-model.md, "A confirming fix"): one more one-shot
+ * fix this long after a fix whose terminal waits in `nearHold` or whose
+ * precise band doesn't agree yet, while the board is visible. A little over
+ * the 20 s two fixes must be apart.
+ */
+export const CONFIRM_FIX_MS = 20_500;
+/** At most this many confirming fixes per trigger (a show, a tap, a new trip), so fixes that never settle don't run on. */
+export const CONFIRM_FIX_MAX = 2;
+
+/** What the board is drawing a trip with. */
+export interface TripView {
+  board: DepartureBoard;
+  now: number;
+  /** pace.ts `usualMinutes` for the from-terminal. */
+  usual: Usual;
+  pace: string;
+  bufferMinutes: number;
+  /** `Getting there`, or `other` for a terminal the rider reaches their own way. */
+  setting: string;
+  /** The from-terminal's typed time was a migrated drive (prefs.ts `TerminalTime.drove`): it keeps the boarding line. */
+  drove?: boolean;
+  asked: boolean;
+  line: PlanLine | null;
+  /** False for a pair whose boats leave from gates the travel table doesn't hold (board.ts `locationApplies`). */
+  applies: boolean;
+}
+
+/** What the board gets back: the plan and `here` for the answer, and what a look at this trip would record. */
+export interface TripHere {
+  plan: Plan;
+  here: Here | null;
+  mode: TravelMode | "none";
+  askMode: boolean;
+  /** The estimate a look gives the trip memory (pace.ts `lookEstimate`): minutes and a mode, never a position. */
+  est: { mode: TravelMode; hi: number; floor: number } | null;
+  /**
+   * The answer is at the terminal because the fix is at the gate (near.ts
+   * `atTerminal`): the instant that fix is no longer fresh, when the board
+   * must redraw (commute-model.md: `nextChange` includes the expiry of
+   * whatever made `atFrom` true). Null otherwise.
+   */
+  atTerminalUntil?: number | null;
+}
 
 export interface HereDeps {
   provider: LocationProvider;
@@ -63,8 +110,20 @@ export interface HereStatus {
   attempting: boolean;
   /** A fix is in memory. */
   located: boolean;
+  /** That fix still says where the rider is (two minutes). */
+  fresh: boolean;
   /** A usable band to the from-terminal of the route on screen (not just a hold, not an expired band). */
   usable: boolean;
+  /** How the last attempt ended: a fix, none in 15 s, the browser's no, or nothing tried yet. */
+  failed: "fix" | "noFix" | "denied" | null;
+  /** The last fix is a long way from every terminal, or outside the table. */
+  far: boolean;
+  /**
+   * A terminal waits for its confirming fix (between close terminals the
+   * first fix only starts `nearHold`'s 20 s), and that fix is still to come:
+   * the board keeps saying `Finding your terminal…`.
+   */
+  confirming: boolean;
 }
 
 /** `near` needs a `here`; any one will do (it depends only on the typed answer). */
@@ -101,8 +160,13 @@ export class HereSession {
   #quiet = false;
   /** When the last fix (or no) arrived: the re-fix waits at least REFIX_MIN_DELAY_MS after it. */
   #arrivedAt = Number.NEGATIVE_INFINITY;
+  /** Confirming fixes taken since the last trigger. */
+  #confirms = 0;
   #timer: ReturnType<typeof setTimeout> | undefined;
   #notifyQueued = false;
+  #lastFix: "fix" | "noFix" | "denied" | null = null;
+  /** Why the last fix named no terminal (near.ts), for the line a rider's own tap may get; never stored. */
+  #lastOff: NearOff | null = null;
 
   constructor(deps: HereDeps) {
     this.#d = deps;
@@ -153,39 +217,98 @@ export class HereSession {
     return this.#refused ? "denied" : this.#access;
   }
 
+  /** The switch is on, the browser has the API and hasn't said no. */
+  #inUse(): boolean {
+    return this.supported && this.#d.enabled() && this.#effectiveAccess() !== "denied";
+  }
+
   /**
-   * The route the board is drawing and the engine's `here` for it. Pure
-   * apart from the in-memory lookup and hold (no request, no fix): null
-   * without the switch, without the Geolocation API, without a route, or for
-   * a mode with no table.
+   * What `chooseTrip` is given (near.ts `located`): the terminal the rider
+   * is plainly closest to, or the candidates, as `nearHold` holds them. Null
+   * with the switch off, without the grant, and before the first fix.
    */
-  forRoute(
-    view: {
-      board: DepartureBoard;
-      now: number;
-      plan: Plan;
-      travel: { mode: string; parking: number | null };
-    } | null,
-  ): Here | null {
-    if (!view || !this.supported || !this.#d.enabled()) {
+  where(): Located | null {
+    return this.#inUse() ? this.#state.where(this.#effectiveAccess()) : null;
+  }
+
+  /** Location is in use: the switch, the API and the browser's grant. */
+  granted(): boolean {
+    return this.supported && this.#d.enabled() && this.#effectiveAccess() === "granted";
+  }
+
+  /** The located terminal's id, for the picker's `Closest to me` row. */
+  closest(): string | null {
+    return this.#inUse() ? this.#state.closest(this.#effectiveAccess()) : null;
+  }
+
+  /**
+   * The trip the board is drawing: its plan (the usual time, the buffer and
+   * the commute model's basis, `commutePlan`) and the engine's `here`. Pure
+   * apart from the in-memory lookup and hold (no request, no fix). Without
+   * the switch, the API or the grant it is the usual-time plan and no
+   * `here`.
+   */
+  forRoute(view: TripView | null): TripHere | null {
+    if (!view) {
       this.#route = null;
       return null;
     }
-    const { board, now, plan, travel } = view;
+    const { board, now, usual } = view;
+    const base = {
+      from: board.from.id,
+      usual,
+      pace: view.pace,
+      bufferMinutes: view.bufferMinutes,
+      accessTo: "terminal" as const,
+      line: view.line,
+      drives: view.setting === "drive" || view.setting === "auto" || view.drove === true,
+    };
+    const offPlan = () =>
+      commutePlan({
+        ...base,
+        mode: "none",
+        near: false,
+        held: null,
+        hereBand: null,
+        beyondWalkDrive: null,
+        atTerminal: null,
+      });
+    if (!this.supported || !this.#d.enabled()) {
+      this.#route = null;
+      return { plan: offPlan(), here: null, mode: "none", askMode: false, est: null };
+    }
+    const typed = offPlan();
     const route: HereRoute = {
       from: board.from.id,
       to: board.to.id,
-      mode: travel.mode,
-      T: plan.accessMinutes,
-      ownMinutes: plan.ownMinutes ?? false,
-      parking: travel.mode === "drive" ? travel.parking : null,
-      near: hereBasis(board, now, plan, PROBE).near,
+      // A pair with no table to its gates has no estimate, as a terminal reached another way.
+      setting: view.applies ? view.setting : "other",
+      asked: view.asked,
+      T: usual.minutes,
+      pace: view.pace,
+      near: hereBasis(board, now, { ...typed, commute: null }, PROBE).near,
     };
     this.#route = route;
     // Lookups wait for the table, so a fix is never looked up as `noTable` while it loads.
-    if (this.#table !== undefined || !estimated(route.mode))
-      this.#state = this.#state.lookedUp(this.#table ?? null, route, now);
-    return this.#state.here(route, this.#effectiveAccess(), now);
+    if (this.#table !== undefined) this.#state = this.#state.lookedUp(this.#table, route, now);
+    const v = this.#state.view(route, this.#effectiveAccess(), now);
+    const plan = commutePlan({
+      ...base,
+      mode: v.mode,
+      near: route.near,
+      held: v.held,
+      hereBand: v.hereBand,
+      beyondWalkDrive: v.beyondWalkDrive,
+      atTerminal: v.atTerminal,
+    });
+    return {
+      plan,
+      here: v.here,
+      mode: v.mode,
+      askMode: v.askMode,
+      est: lookEstimate({ atFrom: plan.commute?.atFrom === true, mode: v.mode, band: v.hereBand }),
+      atTerminalUntil: plan.commute?.atFrom === true && v.atTerminal === board.from.id ? v.atTerminalUntil : null,
+    };
   }
 
   /**
@@ -203,11 +326,15 @@ export class HereSession {
     }
     if (this.#table === undefined && !this.#tableFailed) void this.#ensureTable();
     const r = this.#route;
-    const key = r && estimated(r.mode) && this.#access === "granted" ? `${r.from}|${r.mode}|${r.parking}` : null;
+    // A fix is taken whenever the switch is on, whatever the way of getting there, and with no trip on screen yet.
+    const key = this.#access === "granted" ? (r ? `${r.from}|${r.setting}` : "|") : null;
     if (key !== this.#loopKey) {
       this.#loopKey = key;
       this.#loopStopped = false;
-      if (!quiet && r && key && !this.#state.usableBand(r, this.#d.now())) {
+      this.#confirms = 0;
+      const now = this.#d.now();
+      const has = r && r.setting !== "other" ? this.#state.usableBand(r, now) !== null : this.#state.fresh(now);
+      if (!quiet && key && !has) {
         this.#tableFailed = false;
         void this.#locate(false);
       }
@@ -228,21 +355,36 @@ export class HereSession {
   #schedule() {
     clearTimeout(this.#timer);
     const r = this.#route;
-    if (!r || !this.#loopKey || this.#loopStopped || this.#pending || !estimated(r.mode)) return;
+    if (!this.#loopKey || this.#pending) return;
     const now = this.#d.now();
-    const band = this.#state.usableBand(r, now);
-    if (!band) return;
-    const due = Math.max(
-      band.observedAt + TRAVEL_LIMITS[r.mode].maxAgeSeconds * 1000 - REFIX_BEFORE_EXPIRY_MS,
-      this.#arrivedAt + REFIX_MIN_DELAY_MS,
-    );
+    const dues: { at: number; confirm: boolean }[] = [];
+    // One more fix 20 s after one that is waiting for its second.
+    const observed = this.#state.observedAt;
+    if (observed !== null && this.#confirms < CONFIRM_FIX_MAX && this.#state.wantsConfirm(r, now))
+      dues.push({ at: Math.max(observed, this.#arrivedAt) + CONFIRM_FIX_MS, confirm: true });
+    const u = r && !this.#loopStopped ? this.#state.usableBand(r, now) : null;
+    if (u)
+      dues.push({
+        at: Math.max(
+          u.band.observedAt + TRAVEL_LIMITS[u.mode].maxAgeSeconds * 1000 - REFIX_BEFORE_EXPIRY_MS,
+          this.#arrivedAt + REFIX_MIN_DELAY_MS,
+        ),
+        confirm: false,
+      });
+    const due = dues.sort((a, b) => a.at - b.at)[0];
+    if (!due) return;
     this.#timer = setTimeout(
       () => {
         if (!this.#d.visible() || !this.#d.enabled() || this.#access !== "granted") return;
+        if (due.confirm) {
+          this.#confirms++;
+          void this.#locate(false);
+          return;
+        }
         const before = this.#route ? this.#state.usableBand(this.#route, this.#d.now()) : null;
-        void this.#locate(false, before);
+        void this.#locate(false, before?.band.observedAt ?? null);
       },
-      Math.max(0, due - now),
+      Math.max(0, due.at - now),
     );
   }
 
@@ -274,34 +416,25 @@ export class HereSession {
     if (!this.supported) return;
     this.#loopKey = null;
     this.#loopStopped = false;
+    this.#confirms = 0;
     this.#tableFailed = false;
-    if (this.#access === "granted" && !this.#refused) {
-      if (this.#noUse()) return;
-      // The table isn't in memory yet (it loads only while the switch is on,
-      // so this is the ordinary first switch-on): whether the from-terminal is
-      // listed can't be known inside the tap. No prompt is needed, so the fix
-      // needn't be asked for synchronously: the table first, then a fix only
-      // if the terminal is in it.
-      if (this.#table === undefined) {
-        void this.#locate(false, null, true);
-        return;
-      }
+    // The grant is given and the loaded table lists no terminal: no prompt to raise, and nothing a fix could tell.
+    if (this.#access === "granted" && !this.#refused && this.#table && Object.keys(this.#table.terminals).length === 0)
+      return;
+    // With the grant given no prompt is needed, so the fix needn't be asked
+    // for synchronously: the table first (it loads only while the switch is
+    // on), then the fix.
+    if (this.#access === "granted" && !this.#refused && this.#table === undefined) {
+      void this.#locate(false, null, true);
+      return;
     }
     void this.#locate(true);
-  }
-
-  /** The route on screen can't use a fix: a mode with no table, or a from-terminal the loaded table doesn't list. */
-  #noUse(): boolean {
-    const r = this.#route;
-    if (!r) return false;
-    return !estimated(r.mode) || (this.#table != null && !(r.from in this.#table.terminals));
   }
 
   /** The board became visible (a show): the hold's 15-minute rule, the grant again, and a fresh trigger. */
   shown(): void {
     if (!this.supported) return;
-    const r = this.#route;
-    if (r) this.#state = this.#state.shown(r, this.#d.now());
+    this.#state = this.#state.shown(this.#d.now());
     this.#loopKey = null;
     this.#quiet = false;
     this.#tableFailed = false;
@@ -320,6 +453,8 @@ export class HereSession {
     this.#drop();
     this.#state = HereState.EMPTY;
     this.#refused = false;
+    this.#lastFix = null;
+    this.#lastOff = null;
     this.#notify();
   }
 
@@ -338,7 +473,16 @@ export class HereSession {
       refused: this.#refused,
       attempting: this.#state.attempting,
       located: this.#state.located,
+      fresh: this.#state.fresh(this.#d.now()),
       usable: r !== null && this.#state.usableBand(r, this.#d.now()) !== null,
+      failed: this.#lastFix,
+      far: this.#lastOff === "far" || this.#lastOff === "outOfArea",
+      confirming:
+        this.#loopKey !== null &&
+        this.#confirms < CONFIRM_FIX_MAX &&
+        this.#access === "granted" &&
+        !this.#refused &&
+        this.#state.waitingForTerminal(this.#d.now()),
     };
   }
 
@@ -383,7 +527,7 @@ export class HereSession {
    * like an automatic one, except that the switch being saved as on isn't
    * required (the tap is what is turning it on).
    */
-  #locate(tap: boolean, before: Band | null = null, byTap = false): Promise<void> {
+  #locate(tap: boolean, before: number | null = null, byTap = false): Promise<void> {
     if (this.#pending) return this.#pending;
     const gen = this.#generation;
     // Synchronously inside the tap, before anything is awaited.
@@ -393,9 +537,8 @@ export class HereSession {
     const run = async () => {
       const table = await this.#ensureTable();
       if (gen !== this.#generation) return;
-      // Nor without the route's from-terminal in it (as on Android): nothing could be looked up.
-      const from = this.#route?.from;
-      if (!asked && (!table || (from !== undefined && !(from in table.terminals)))) {
+      // The closest terminal needs only the table, whatever trip is on screen.
+      if (!asked && (!table || Object.keys(table.terminals).length === 0)) {
         this.#state = this.#state.failed("noTable");
         return;
       }
@@ -417,6 +560,7 @@ export class HereSession {
       if (gen !== this.#generation) return;
       const now = this.#d.now();
       this.#arrivedAt = now;
+      this.#lastFix = result.kind;
       if (result.kind === "denied") {
         this.#refused = true;
         this.#state = this.#state.stopped();
@@ -427,13 +571,17 @@ export class HereSession {
         this.#state = this.#state.failed("noTable");
       } else {
         this.#refused = false;
-        const r = this.#route;
-        this.#state = this.#state.locatedAt(result.fix, table, r && estimated(r.mode) ? r : null, now);
+        this.#state = this.#state.locatedAt(result.fix, table, this.#route, now);
+        try {
+          this.#lastOff = nearestTerminal({ table, fix: result.fix, grant: "precise", now }).off;
+        } catch {
+          this.#lastOff = null;
+        }
       }
-      if (before) {
+      if (before !== null) {
         const r = this.#route;
         const after = r ? this.#state.usableBand(r, now) : null;
-        if (!after || after.observedAt === before.observedAt) this.#loopStopped = true;
+        if (!after || after.band.observedAt === before) this.#loopStopped = true;
       }
       // A fix (or a no) is news about the grant: Safari reports it only once a page has asked.
       this.refreshAccess();

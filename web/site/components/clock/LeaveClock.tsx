@@ -173,7 +173,7 @@ export function LeaveClock(props: LeaveClockProps) {
                 </span>
                 <div className="stop">
                   <label className="lbl" htmlFor="wb-from">
-                    {view.caption} · From
+                    {view.caption ? `${view.caption} · From` : "From"}
                   </label>
                   <Name text={nameOf(routes.origins, state.from)} />
                   <select

@@ -193,20 +193,32 @@ test("no request carries a position or changes with it, nothing keeps it, and a 
   const stored = await kept(distinct.page);
   expect(JSON.stringify(stored)).not.toMatch(DIGITS);
   expect(stored.local.find((x) => x.startsWith("wb:alert="))).toMatch(/"accessMinutes":\d+/);
-  // (The timetable cache has its own `observedAt`s; the preferences and the alert have none.)
-  const ours = stored.local.filter((x) => x.startsWith("wb:prefs=") || x.startsWith("wb:alert="));
-  expect(ours).toHaveLength(2);
-  expect(ours.join("\n")).not.toMatch(/observedAt|"band"|"held"|"fix"|latE6|lonE6|accuracy/);
+  // (The timetable cache has its own `observedAt`s.) Everything else the board stored: the settings,
+  // the alert and the device file of the commute model, which holds terminals, rounded times and the
+  // estimate's minutes, never a position, a band, a hold or a fix; and the hint's two numbers.
+  const ours = stored.local.filter((x) => x.startsWith("wb:") && !x.startsWith("wb:cache:"));
+  expect(ours.map((x) => x.split("=")[0]).sort()).toEqual([
+    "wb:alert",
+    "wb:asked",
+    "wb:hint",
+    "wb:pick",
+    "wb:prefs",
+    "wb:route",
+    "wb:trips",
+  ]);
+  expect(ours.join("\n")).not.toMatch(/observedAt|"band"|"held"|"fix"|latE6|lonE6|accuracy|latitude|longitude|speed/);
   expect(distinct.logs.join("\n")).not.toMatch(DIGITS);
 
   // A reload is process death: no hold or band comes back. This visit's fix times out, so a
-  // restored hold would show `from where you were at …`; instead the footnote says there's no estimate.
+  // restored hold would show `from where you were at …` and a restored band `from here`; instead
+  // the footnote is the usual time's (here learned from the minutes the trip memory kept).
   const page = distinct.page;
   await page.addInitScript(() => window.__geo.queue.push({ kind: "error", code: 3 }));
   await page.reload();
   await expect(page.locator("#board")).toHaveAttribute("data-state", "ready");
-  await expect(page.locator("#foot p").first()).toContainText("no estimate from here");
-  await expect(page.locator("#foot p").first()).not.toContainText("where you were");
+  await expect(page.locator("#foot-shown")).toContainText("Your usual");
+  await expect(page.locator("#foot-shown")).not.toContainText("from here");
+  await expect(page.locator("#foot-shown")).not.toContainText("where you were");
   expect(JSON.stringify(await kept(page))).not.toMatch(DIGITS);
   for (const v of [distinct, elsewhere, off]) await v.page.close();
 });
