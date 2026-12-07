@@ -320,22 +320,8 @@ async function departures(d: Data, r: RegionConfig, q: BoardQuery): Promise<Payl
   if (!from) throw notFound(`unknown terminal "${fromId}"`);
   if (!to) throw notFound(`unknown terminal "${toId}"`);
   const coverage = p.current.coverage;
-  // With several operators the pointer's coverage is the union. A pair is
-  // covered only on dates every operator serving both ends covers, so an
-  // operator whose timetable has run out reads "not covered" on its own pairs,
-  // never "no boats", while the other operators' pairs keep their answers.
-  const pairOperators = (from.operators ?? [from.operator]).filter((o) => (to.operators ?? [to.operator]).includes(o));
-  let pairCoverage = coverage;
-  if (coverage && p.current.operators && pairOperators.length > 0) {
-    let s = coverage.start;
-    let e = coverage.end;
-    for (const id of pairOperators) {
-      const c = p.current.operators.find((o) => o.id === id)?.coverage ?? { start: s, end: s };
-      if (c.start > s) s = c.start;
-      if (c.end < e) e = c.end;
-    }
-    pairCoverage = { start: s, end: e > s ? e : s };
-  }
+  // With several operators the pointer's coverage is the union; buildBoard
+  // narrows it to the pair's (lib/board.ts, fixtures/operators).
   // Rides an operator doesn't sell though its GTFS allows them (region config).
   const unsold = new Set(
     r.sources.filter((s) => s.restrictedPairs?.some((x) => x.from === from.id && x.to === to.id)).map((s) => s.id),
@@ -351,7 +337,7 @@ async function departures(d: Data, r: RegionConfig, q: BoardQuery): Promise<Payl
   }
   const days: Record<string, DayFile | undefined> = {};
   const wanted = Array.from({ length: n }, (_, i) => addDays(start, i)).filter(
-    (x) => pairCoverage && x >= pairCoverage.start && x < pairCoverage.end,
+    (x) => coverage && x >= coverage.start && x < coverage.end,
   );
   await Promise.all(
     wanted.map(async (x) => {
@@ -362,34 +348,22 @@ async function departures(d: Data, r: RegionConfig, q: BoardQuery): Promise<Payl
           : day;
     }),
   );
-  // Realtime belongs to an operator. A pair served only by operators without
-  // any gets none: no "fresh" borrowed from another operator's feed, and none
-  // of that operator's alerts. Only a version that lists operators can tell.
-  const ops = p.current.operators;
-  const noRealtime =
-    ops !== undefined &&
-    pairOperators.length > 0 &&
-    pairOperators.every((id) => ops.find((o) => o.id === id)?.realtime === false);
-  const rt = noRealtime ? null : await d.json<RealtimeDoc>(keys.realtime(r.id));
-  const ref = (t: typeof from) => ({ id: t.id, name: t.name, shortName: t.shortName });
+  // Realtime belongs to an operator: buildBoard ignores the document for a
+  // pair served only by operators without any, and marks carried-forward dates.
+  const rt = await d.json<RealtimeDoc>(keys.realtime(r.id));
   const board = buildBoard({
     region: r.id,
     timeZone: r.timeZone,
-    from: ref(from),
-    to: ref(to),
-    feedCoverage: pairCoverage,
-    cached: pairCoverage,
+    from,
+    to,
+    feedCoverage: coverage,
+    operators: p.current.operators ?? null,
+    cached: coverage,
     days,
     window: { start, days: n },
     realtime: rt,
     now: d.deps.now(),
   });
-  // Mark the dates whose sailings for this pair repeat a standing weekly
-  // pattern instead of coming from the operator's feed calendar.
-  for (const entry of board.dates) {
-    if (entry.status !== "service" && entry.status !== "noService") continue;
-    if (days[entry.date]?.carriedForward?.some((id) => pairOperators.includes(id))) entry.carriedForward = true;
-  }
   // generatedAt is excluded from the validator so unchanged boards revalidate with 304.
   const body = JSON.stringify(board);
   return { body, etag: await etagFor(JSON.stringify({ ...board, generatedAt: null })), cacheControl: CACHE.departures };

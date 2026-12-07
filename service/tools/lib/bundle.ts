@@ -33,6 +33,29 @@ export const BUNDLE_DESTINATIONS = [
 export const LICENSE_NOTE =
   "San Francisco Bay Ferry GTFS feed. The Mobility Database lists its license as Open Data Commons Attribution (ODC-By). Attribution required.";
 
+/**
+ * What the sidecar says about each bundled source's terms, by source id. A
+ * source without an entry can't be bundled: someone has to write down what
+ * its data may be used for first.
+ */
+export const LICENSE_NOTES: Record<string, string> = {
+  sfbayferry: LICENSE_NOTE,
+  goldengateferry:
+    "Golden Gate Ferry GTFS feed (Golden Gate Bridge, Highway and Transportation District), ferry routes only. The District publishes no license for it. Attribution given.",
+};
+
+/** The sidecar's `license`: one note per source the snapshot holds, in the region's order. */
+export function licenseNote(region: RegionConfig, snapshot: Snapshot): string {
+  return region.sources
+    .filter((s) => snapshot.meta.sources.some((m) => m.id === s.id))
+    .map((s) => {
+      const note = LICENSE_NOTES[s.id];
+      if (note === undefined) throw new Error(`no license note for source ${s.id} (tools/lib/bundle.ts LICENSE_NOTES)`);
+      return note;
+    })
+    .join(" ");
+}
+
 export const bundleFileName = (region: string): string => `${region}-snapshot.deflate`;
 export const sidecarFileName = (region: string): string => `${region}-snapshot.json`;
 
@@ -72,6 +95,12 @@ export interface BundleOptions {
   now: number;
   /** Tests only: bundle a synthetic fixture feed. The CLI never sets this. */
   allowSynthetic?: boolean;
+  /**
+   * The deployment whose view of the region was imported (default
+   * `production`, what the apps ship). The manifest must credit the same
+   * sources the snapshot holds.
+   */
+  environment?: string;
 }
 
 async function apiGet<T>(deps: ApiDeps, path: string): Promise<T> {
@@ -101,7 +130,7 @@ export async function bundleSnapshot(
     cache: null,
     telemetry: null,
     // Production refuses synthetic data at the API too.
-    env: { REGIONS: region.id, ...(allowSynthetic ? {} : { ENVIRONMENT: "production" }) },
+    env: { REGIONS: region.id, ...(allowSynthetic ? {} : { ENVIRONMENT: opts.environment ?? "production" }) },
     now: () => opts.now,
     waitUntil: () => undefined,
     geo: null,
@@ -208,6 +237,6 @@ export async function sidecarFor(
     attribution: region.sources
       .filter((s) => snapshot.meta.sources.some((m) => m.id === s.id))
       .map((s) => s.attribution),
-    license: LICENSE_NOTE,
+    license: licenseNote(region, snapshot),
   };
 }

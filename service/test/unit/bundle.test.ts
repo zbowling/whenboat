@@ -17,6 +17,7 @@ import { importFeeds } from "../../src/lib/gtfs/import.ts";
 import { sha256Hex } from "../../src/lib/hash.ts";
 import { addDays, isoWeekday, localDate, parseInstant } from "../../src/lib/time.ts";
 import type { DepartureBoard, TerminalRef } from "../../src/lib/types.ts";
+import { regionById } from "../../src/regions/index.ts";
 import { sfbay } from "../../src/regions/sfbay.ts";
 import {
   BUNDLE_DESTINATIONS,
@@ -26,6 +27,7 @@ import {
   decodeBundle,
   encodeBundle,
   LICENSE_NOTE,
+  LICENSE_NOTES,
   sidecarFileName,
   type BundleSidecar,
   type SnapshotBundle,
@@ -138,6 +140,48 @@ describe("bundle round trip (synthetic demo feed)", () => {
       }),
     ).toThrow(/refusing to bundle synthetic/);
     expect(existsSync(join(out, bundleFileName("sfbay")))).toBe(false);
+  });
+});
+
+describe("what a bundle may hold", () => {
+  it("every configured source has a license note, none a note to ourselves", () => {
+    for (const s of sfbay.sources) {
+      expect(LICENSE_NOTES[s.id], s.id).toBeDefined();
+      expect(LICENSE_NOTES[s.id], s.id).not.toMatch(/owner|verify|to-?do/i);
+    }
+  });
+
+  it("the CLI bundles another deployment's sources only into --out, never the apps' copies", () => {
+    let message = "";
+    try {
+      execFileSync(
+        process.execPath,
+        [join(SERVICE_ROOT, "tools/bundle-snapshot.ts"), "--env", "development", "--quiet"],
+        {
+          stdio: "pipe",
+        },
+      );
+    } catch (e) {
+      message = String((e as { stderr?: Buffer }).stderr ?? "");
+    }
+    expect(message).toMatch(/--env development needs --out/);
+  });
+
+  // The leak guard: the apps ship what production serves, nothing more.
+  it("the committed snapshot holds only sources production sees", () => {
+    const allowed = new Set(regionById("sfbay", "production")?.sources.map((x) => x.id));
+    const bundle = decodeBundle(
+      new Uint8Array(readFileSync(join(REPO, BUNDLE_DESTINATIONS[0], bundleFileName("sfbay")))),
+    );
+    expect(bundle.manifest.operators.map((o) => o.id).filter((id) => !allowed.has(id))).toEqual([]);
+    const strangers = new Set<string>();
+    for (const day of Object.values(bundle.days))
+      for (const trip of day.trips)
+        if (trip.operator !== undefined && !allowed.has(trip.operator)) strangers.add(trip.operator);
+    for (const t of bundle.terminals.terminals)
+      for (const o of t.operators ?? []) if (!allowed.has(o)) strangers.add(o);
+    expect([...strangers]).toEqual([]);
+    if (!allowed.has("goldengateferry")) expect(JSON.stringify(bundle)).not.toContain('"gg:');
   });
 });
 
