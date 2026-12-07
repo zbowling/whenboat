@@ -1,565 +1,364 @@
-# The commute model: your route, the direction and your time to the terminal
+# The commute model: where you are, where you're going and your time to the terminal
 
-> **Owner decision 2026-12-06 (settings, supersedes section 3's per-terminal
-> minute adjustment):** the "Your timing" settings become two things, in
-> friendly words.
-> 1. **A pace choice** that scales the time WhenBoat works out, as a
->    percentage of the travel time, not minutes. It must read as "how fast
->    you get to the terminal". The owner's examples: "I usually need a few
->    more minutes (be conservative)" and "I'm fast (I'm a fast runner or
->    will ignore red lights)", "or something fun". Exact labels, the number
->    of steps and the percentages are to be proposed for the owner to pick.
-> 2. **An explicit buffer** below it: extra minutes to arrive early
->    ("because maybe the line gets long"). **Default 0.**
+> **DRAFT, revision 3, 2026-12-06. Nothing on this page is approved to
+> build**, except the parts of [section 4](#4-the-office-glance-leave-and-arrive-for-each-boat)
+> marked **Built**. It is one spec written around the owner's decisions of
+> 2026-12-06 ([below](#the-owners-direction)). Choices marked **(recommended)** wait for the owner under
+> [Owner questions](#owner-questions). Every tuning number is UNVERIFIED
+> until fixtures pin it and real use confirms it. The geometry numbers come
+> from research run on the beta travel table `tt-261205-b30d9b2a` and are
+> UNVERIFIED in the field.
 >
-> **Location (owner, same day): "We should just ask for location."** The
-> app asks for location as part of setup (one clear ask with the reason),
-> rather than hiding it behind a Settings switch with typed minutes as the
-> normal path. This reverses travel-time.md's "off by default, the toggle
-> is the only thing that prompts". If the rider declines, the app still
-> works on a plain default time to the terminal, changeable in Settings,
-> and never nags.
->
-> **Be automatically smart (owner, same day):** "Just be automatically
-> smart and try to do the right thing every time." With location:
-> - pick the **closest terminal** as where you're leaving from, across all
->   terminals and not only the two ends of one saved route (this moves
->   "several routes, location choosing the route" from Deferred into scope);
-> - **assume the likely destination** for that terminal;
-> - **remember earlier trips on the device** and assume the return journey
->   later the same day (out in the morning from A to B means B to A in the
->   evening).
-> A manual pick always wins and is one tap. What is remembered is terminal
-> pairs and times only, never coordinates, on the device only. The typed
-> screen is only the fallback for a rider who refuses location.
->
-> The typed "Time to {terminal}: 10 min" steppers go away as the main
-> control. Still to settle in the revision: what a rider without location
-> sets (a typed time is the only basis there), how the faster choice is
-> floored so it stays conservative, and that the default margin changes
-> from today's 5 minutes (2 in Woodstock) to 0.
->
-> **Owner decision 2026-12-06 (wording):** on the way the headline is
-> option A, `You have 14 min` (owner: "A: You have 14 min"), with one line
-> under it such as `On track · 5 min to spare` or the `Can't walk to the
-> 5:20 ferry in time` note and the next boat. This settles owner question
-> 10 and live-activity.md's wording decisions 2 and 3 together; B
-> (`Be there by`) and C (`5 min to spare`) are not built. On the track the
-> buoy is "be there by" (the green line) and the pier is departure (the
-> red line), the same on the app screen and the Lock Screen.
->
-> **DRAFT, revision 2, 2026-12-06. Nothing on this page is built or
-> approved.** It turns the owner's direction of 2026-12-06 into a spec to
-> build from, fixtures first ([Fixture plan](#fixtures-servicefixturesbuildmjs-first-by-hand)).
-> It replaces the planned `auto-direction.md`: automatic direction is
-> [section 2](#2-direction) here. Choices marked **(recommended)** wait for
-> the owner under [Owner questions](#owner-questions). Every tuning number
-> is UNVERIFIED until fixtures pin it and real use confirms it. Numbers from
-> the geometry research were run on the beta travel table
-> `tt-261205-b30d9b2a` and are UNVERIFIED in the field.
->
-> Revision 2 answers a review of revision 1 (3 blockers, 29 major and 23
-> minor points). Every blocker and major point is fixed; the few that were
-> narrowed or rejected say why under [Review notes](#review-notes). The
-> biggest changes:
-> - an **unset adjustment keeps travel-time.md's approved rule** (location
->   never makes a leave-by later than the typed one), so migrated riders'
->   answers don't move until they opt in;
-> - more time than your usual time needs a **firm** band (a ≤ 30 m fix that
->   agrees with one at least 20 s older), only **while it's current**, and
->   never below a floor that keeps the fix-age pad and your parking;
-> - **at the terminal** the boat in front of you is the answer;
-> - close pairs (Woodstock) need **two picks** before location shows a dock;
-> - on the way, the app draws **live-activity.md's `liveContent`**, so the
->   phone and the Lock Screen say the same words;
-> - the migration **dual-writes** the old keys, never reuses a key with a
->   new shape, and is pinned by fixtures;
-> - the build order is **additive**, one platform at a time.
+> The study the owner picks from is
+> [`web/brand/studies/setup/index.html`](../../web/brand/studies/setup/index.html)
+> (the ask, the auto-picked screen at home and at work, the one-tap
+> override, the three pace label sets with the buffer, the screen with
+> location off, the ask and Settings at the largest text size, the first
+> long walk, and the web board's ask).
 
 Rules on this page follow [leave-time.md](leave-time.md) and
 [travel-time.md](travel-time.md): instants, the injected clock, the board's
 time zone, engine strings pinned by [`service/fixtures/`](../../service/fixtures/README.md).
 If prose and fixtures disagree, the fixtures win.
 
-The owner, 2026-12-06:
+## The owner's direction
+
+All 2026-12-06, in order:
 
 1. "i want the apps to auto pick the correct direction towards based on the
    current GPS based on which terminal I'm closest too. so if I'm at work I
    see the ferry terminal and if I'm at home I see my local terminal."
-2. Later the same day (summarised from a voice note): no "name your
-   commute" setting, because it "needs to be a little bit more dynamic".
-   The app estimates the time to the terminal from where you are, and the
-   setting becomes a personal adjustment of a minute or a few, plus for
-   what the estimate can't see (the office elevator, security), minus when
-   the conservative estimate is too long ("it only takes me 10 minutes to
-   walk to the ferry, but we're conservative and estimated 15"). At the
-   office he wants to glance at the next boats, with when to leave for each
-   and when he'd arrive, "so I can tell her when she could pick me up". On
-   the way the words may flip: "you have this many minutes to get to the
-   ferry", ahead of or behind the estimate. "Keep this simple for this
-   initial release."
+2. No "name your commute" setting, because it "needs to be a little bit
+   more dynamic". The app estimates the time to the terminal from where you
+   are. At the office he wants to glance at the next boats, with when to
+   leave for each and when he'd arrive, "so I can tell her when she could
+   pick me up". On the way the words may flip: "you have this many minutes
+   to get to the ferry". "Keep this simple for this initial release."
+3. **Settings are two things, in friendly words.** A **pace** choice that
+   scales the time WhenBoat works out, as a percentage, not minutes, and
+   that reads as "how fast you get to the terminal": "I usually need a few
+   more minutes (be conservative)", "I'm fast (I'm a fast runner or will
+   ignore red lights)", "or something fun". And below it an explicit
+   **buffer**: extra minutes to arrive early ("because maybe the line gets
+   long"), **default 0**. No typed-minute steppers as the normal control.
+4. **"We should just ask for location."** One clear ask with the reason, as
+   part of setup. The typed screen is only the fallback for a rider who
+   refuses, and the app never nags.
+5. **"Just be automatically smart and try to do the right thing every
+   time."** Pick the **closest terminal** across all terminals, assume the
+   **likely destination**, **remember earlier trips on the device**
+   (terminal pairs and times only, never coordinates) and assume the return
+   journey later the same day. A manual pick always wins and is one tap.
+6. **On the way the headline is `You have 14 min`**, with one line under it
+   such as `On track · 5 min to spare`, or the `Can't walk to the 5:20
+   ferry in time` note and the next boat. On the track the buoy is "be
+   there by" (the green line) and the pier is departure (the red line), the
+   same on the app screen and the Lock Screen.
 
 ## In one paragraph
 
-A rider sets up **one route**: their home terminal and the other end. There
-are no names, days or windows. Each terminal has a way of getting there, a
-usual time (used whenever there's no estimate) and an optional
-**adjustment**. With location on, the app shows the route from the end the
-rider is **plainly nearer** (a pure rule over the bundled travel table, held
-in memory, two picks before a close pair changes), and at a terminal it
-shows the boats leaving from right there. Without a decision it falls back
-to time of day: from home before noon, towards home from noon until the last
-boat home has left (and at least until 8 PM). A flip wins for the visit and,
-below location, until time of day would change. Once the rider sets an
-adjustment, the leave-by comes from the estimate from here plus the
-adjustment, floored so it keeps every pad; until then location only ever
-moves a leave-by earlier, as approved. Every row also shows when the boat
-**arrives** (`leave 5:00 · arrives 5:45`). On the way (a trip the rider
-starts), the app shows the same words as the Live Activity (`On track for
-the 5:20 ferry`, `Arrives 5:45`). Nothing about where the rider is is stored
-or sent.
+WhenBoat asks for location once, in setup, and says why. With it, every
+time the main screen appears the app shows the trip it thinks you want:
+**from** the terminal you're plainly closest to, **to** where you usually
+go from there (or back where you came from today), with a leave time worked
+out from where you are. One tap changes it and the app learns from the
+change. Settings has two friendly controls: **your pace**, which scales
+WhenBoat's estimate and can never drop below a physically possible floor,
+and **arrive early**, a buffer in minutes that starts at 0. The app keeps a
+small **trip memory** on the device (which terminals, roughly when, which
+terminal you were nearest and about how many minutes away; never
+coordinates), which is also what lets widgets, the watch and a rider with
+location off see the right direction. A rider who refuses location
+picks a terminal once and gets a plain time to the terminal instead. Every
+row also shows when the boat **arrives**. On the way, the headline is `You
+have 14 min`.
 
-## The v1 cut, by use case
+## What v1 is
 
-The owner asked to "keep this simple for this initial release". v1 is four
-pieces, each tied to one of the owner's use cases, built in this order:
+The owner asked to "keep this simple for this initial release". Five
+pieces:
 
-| | Piece | Use case it serves | Depends on |
+| | Piece | The rider's moment | Depends on |
 |---|---|---|---|
-| a | **Arrival** on every row, and the boat you're on until it arrives ([section 4](#4-the-office-glance-leave-and-arrive-for-each-boat)) | "so I can tell her when she could pick me up" | nothing; ships first |
-| b | **Your route**, the **location-picked direction** (and "at the terminal"), and the **adjustment** ([sections 1–3](#1-the-rider-model)) | the original request; "it only takes me 10 minutes"; the office elevator | travel-time.md's table and location UI |
-| c | **On the way**, only through live-activity.md's one engine function ([section 5](#5-on-the-way)) | "did I leave too late? Do I need to call her?" | live-activity.md |
-| d | **The break line** (`After this one, none until 10:26`) ([section 6](#6-woodstock-do-i-wrap-up-quickly)) | Woodstock: "do I wrap up quickly?" | nothing |
+| a | **Arrival** on every row, and the boat you're on until it arrives ([section 4](#4-the-office-glance-leave-and-arrive-for-each-boat)) | "so I can tell her when she could pick me up" | **built** (engines and rows) |
+| b | **The ask, and the trip picked for you**: closest terminal, likely destination, trip memory, one-tap override ([sections 1](#1-setting-up) and [2](#2-which-trip-choosetrip)) | "at work I see the ferry terminal and at home my local terminal" | travel-time.md's table and location code |
+| c | **Pace and buffer** ([section 3](#3-travel-time-the-estimate-your-pace-and-the-buffer)) | "it only takes me 10 minutes"; "maybe the line gets long" | b |
+| d | **On the way**: `You have 14 min` ([section 5](#5-on-the-way)) | "did I leave too late? Do I need to call her?" | live-activity.md |
+| e | **The break line** (`After this one, none until 10:26`) ([section 6](#6-woodstock-do-i-wrap-up-quickly)) | Woodstock: "do I wrap up quickly?" | nothing |
 
-Moved out of this page, to where they belong:
+### The first slice, and what waits
 
-- the in-app track's marks on the way: the in-app panel draws live-activity.md's
-  `progress`, exactly as its Lock Screen bar does (its owner decision 4);
-- on-the-way wording options: one joint question with live-activity.md
-  ([owner question 10](#owner-questions));
-- arrivals inside plan-ahead's block, its captions and its composition
-  rules: amendments to the plan-ahead draft ([Docs to amend](#docs-to-amend-at-build-time));
-- engine tuning (the nearer rule, hysteresis, thresholds): settled by
-  fixtures and probes, not owner questions ([Tuning](#tuning-settled-by-fixtures-and-probes)).
+The page describes the whole design so that its parts agree. It doesn't
+all ship at once. **The first slice is four things: the ask, the closest
+terminal with the way back, the pace and the buffer.** It is complete
+without the rest.
 
-## What changes, in one table
-
-| # | Change | Where |
-|---|---|---|
-| 1 | Commutes (name, days, two windows, per-window minutes) become **your route** (a home terminal and the other end) and settings **per terminal** | settings, migration |
-| 2 | Location picks the direction: the route's nearer end is FROM, and a terminal the rider stands at decides at once (two picks on a close pair) | engine (`atTerminal`, `nearerEnd`, `endHold`, `chooseRouteDirection`) |
-| 3 | Without location: time of day, split at noon and at the last homeward departure (at least 8 PM) | engine |
-| 4 | A manual flip wins for the visit, then stays below location until time of day would change | engine |
-| 5 | A set adjustment: basis = estimate + adjustment, floored with every pad; below your usual time only from a firm, current band | engine (`holdCandidate`, `holdBasis`) |
-| 6 | At the terminal: `Departs in 8 min` / `You're at the terminal · 5:20 ferry` | engine (new answer state `atTerminal`) |
-| 7 | Rows and the timetable show `arrives 5:45`; the boat you're on stays as `departed · arrives 5:45` until it arrives | engine (`arrivalLabel`, rows) |
-| 8 | A primary followed by a break says `After this one, none until 10:26` | engine (`breakAfter`, `text.next`) |
-| 9 | On the way, the in-app panel draws live-activity.md's `liveContent`; a main-screen `On my way` in WhenBoat | engine (live-activity.md), platforms |
-| 10 | The routine heads-up is retired | platforms |
-
-## Owner decisions this page applies (owner decision 2026-12-06)
-
-Every doc changed by this page carries the label **"owner decision
-2026-12-06"**. Each reversal is kept as narrow as it can be.
-
-| Approved rule today | Where | Now |
-|---|---|---|
-| "Location never picks the direction" / "never flips the direction and never changes captions or `inWindow`" | travel-time.md "Other end" and "Interactions: Commutes" | Location picks the FROM end of **your route** and of Woodstock's pair, in memory only. Never for a browsed pair, never during a trip, never on the web board in v1. |
-| "Location **never makes a leave-by later than the typed one**" | travel-time.md "Goal", "The basis and the hold", "Why this is conservative", decision 8 | Unchanged while a terminal's adjustment is **unset** (every migrated terminal). Once the rider sets one, a **firm, current** band may give a leave-by later than the usual time, for sailings within the 90-minute horizon, never below the floor. At the terminal the answer has no leave-by (`Departs in 8 min`). |
-| The hold: "within a visit a sailing's leave-by only moves earlier" | travel-time.md "The basis and the hold" | Two pinned exceptions: the first band-based value replaces the typed fallback, and a firm band **plainly closer** than the held one replaces it (all riders). |
-| The other-end rule: reach classes suppressed at the route's other terminal | travel-time.md "Per sailing" | Generalised to **any other terminal** the rider stands at, and at the FROM terminal itself the answer becomes "at the terminal". |
-| "Commute: home and work terminals, ISO days, morning and evening windows" | leave-time.md "Direction" | No windows or days. One route with a home end. |
-| The routine heads-up (one per window, in window) | leave-time.md "Direction"; `HeadsUp.swift`, `HeadsUp.kt` | Retired in v1 ([Routine heads-up](#routine-heads-up-retired-in-v1)). |
-| Woodstock: the remembered direction is what shows | woodstock.md "Direction switch" | Still remembered from taps; location shows the dock you're plainly nearer, in memory, with a small `NEAR YOU` (owner question 6). |
-
-Everything else in travel-time.md stays as approved: the table, the lookup
-(it gains three output fields), the constants, reach classes and "can't",
-the horizon, the hold's lifetime, the reminder sheet's rule, the
-typed-only surfaces, and what is stored.
-
-## 1. The rider model
-
-### What the rider sets up
-
-WhenBoat Settings, `Your route` (replaces `Commutes`). Labels are UI labels
-(owner copy):
-
-| Setting | Stored | Default | Used for |
-|---|---|---|---|
-| `Home terminal` | `route.home` (terminal id) | none | time-of-day fallback, the place word `home`, plan-ahead's "from home" |
-| `Other end` | `route.other` (terminal id) | none | the route's other end; place word `work` |
-| per terminal: `Getting there` | `terminals[id].mode`: `walk`, `drive`, `bike`, `transit`, `other` | `walk` | which travel table, the footnote's mode word |
-| per terminal: `Usual time` (label owner copy, for example `Without location`) | `terminals[id].usualMinutes` (drive: parking included) | 10 | `T`: every surface and moment with no estimate ([Without a band](#without-a-band-your-usual-time)) |
-| per drive terminal: `Parking and walk to the gate` | `terminals[id].parkingMinutes` (the part of `usualMinutes` that is parking), null = the table's | null | the footnote's parking segment, the band's parking and the floor. One number: travel-time.md's global row stays only as the browse default |
-| per terminal: `Faster or slower` (the adjustment) | `terminals[id].adjustMinutes`: null (**not set**) or −15…+30 (UNVERIFIED range; the engine clamps) | **null** | with location on, `walk` and `drive` only ([The adjustment](#the-adjustment)) |
-| `Margin` | `routeMarginMinutes` | 5 | your route's leave-bys and "be there by" on the way |
-| `Estimate from my location` | the existing switch | off | estimates and the direction (rename: owner question 12) |
-
-- A rider who never opens the per-terminal rows gets walk, 10 min, no
-  adjustment and 5 min margin: today's browsing default.
-- **Per-terminal entries apply to every route from that terminal**, your
-  route and browsed pairs alike: its mode, usual time, parking and
-  adjustment. Never its margin or place word: a browsed pair keeps today's
-  browse margin and `Leave by` (owner question 13). A terminal without an
-  entry uses the browse settings, as today (`10 min to the terminal + 5 min
-  margin`). Woodstock's dock times are exactly such entries.
-- `ownMinutes` (travel-time.md's plan flag) now means "the FROM terminal
-  has its own entry".
-- **How the two numbers read** (the review found them confusing):
-  - `Usual time` says what it's for: its footer names the surfaces that use
-    it (no location, widgets, the watch, Siri, other days, an armed alert).
-  - The adjustment row shows its effect when a band is held, from the same
-    engine numbers: `From here now: 21 min → 12 min` (floored: `21 min →
-    14 min, at least 14 min walk`). Without a band, one plain sentence: "Adds
-    to WhenBoat's estimate from where you are. Faster: take minutes off.
-    Slower, or an elevator: add them." (owner copy; written for pace, the
-    common case).
-  - The band footnote, and the reminder sheet's band caption, open that
-    stepper (`Faster or slower than this?`, a UI label).
-  - Until the rider sets it, the row reads `Not set` and its footer says
-    WhenBoat never gives less time than the usual time.
-- Validation (engine, pinned): `Pick two different terminals` when home and
-  the other end are the same. The pickers offer only pairs with service.
-
-### Getting started
-
-- **No route set** (a fresh install): exactly today's browsing (the
-  persisted browse pair, `BROWSING`, 10 + 5). The route block offers `Make
-  this my route` (UI label, owner copy), which asks which end is home.
-- `Make this my route` ends with **one** choice, never a main-screen nag
-  (owner copy):
-  - `Use my location`: turns the switch on (the When In Use prompt comes
-    from this tap) and sets both route terminals' adjustment to 0 where
-    unset, so the estimate leads;
-  - `Set how I get there`: opens the two terminal rows (way of getting
-    there and usual time); the adjustment stays unset.
-- `Make this my route` is an **explicit open** of the direction on screen
-  ([precedence](#precedence)), so setting the route after noon doesn't flip
-  the screen (`make-route-after-noon-keeps-shown`).
-
-### Home
-
-Home stays, as a mark on one end and nothing more. It drives:
-
-- the time-of-day fallback ([Time of day](#time-of-day-no-location));
-- the place words: from the home terminal `Leave home by …`, from the other
-  end `Leave work by …`, from a band `Leave here by …`. A web rider's custom
-  place label is kept per end (`route.homeLabel`, `route.otherLabel`;
-  empty means `Leave by`, as today);
-- plan-ahead's block header (`Tomorrow morning · from home`).
-
-There is no `work` setting. `work` is only the default place word for the
-other end.
-
-### One route in v1
-
-- v1 has exactly one route. Another pair is browsed, as today, and `Back to
-  your route` returns to it (UI label).
-- Several routes, with location choosing among them, are
-  [deferred](#deferred). The single route is what makes "the nearer end"
-  well defined.
-
-### Stored shape (new keys only)
-
-A changed shape never reuses an old key: an older build decoding a new
-shape under an old key throws, and both apps then start over (Apple
-`SettingsCodec.decode` returns `UserSettings()`; Android's
-`ReplaceFileCorruptionHandler { AppSettings() }` rewrites the file with
-defaults). New keys are decoded tolerantly (`try?` on Apple, as
-`browseTravelMode` already is; optional with defaults on Android and the
-web).
-
-```
-route              = { region, operatorId | null, home, other, homeLabel | null, otherLabel | null } | null
-terminals          = { [terminalId]: { mode, usualMinutes, parkingMinutes | null, adjustMinutes | null,
-                                       walk: { samplesSeconds[], pathMeters | null, paceKmh | null } | null } }
-routeMarginMinutes = whole minutes
-manualPick         = { from, setAt, until | null } | null          (the stored flip; never the old override keys)
-legacy (passthrough, one release): commutes, defaultCommuteId, the heads-up flag
-```
-
-`region` and `operatorId` carry Apple's `Route.region` and Android's
-`CommuteSettings.region`/`operatorId`, which Golden Gate Ferry will need.
-
-### Migration from commutes
-
-A pure engine function, `routeFromCommutes(legacy) → { route, terminals,
-routeMarginMinutes, dropped, notes }`, pinned by fixtures
-([fixture C](#c-direction-and-migration-new-files)), so Apple, Android and
-the web board migrate identically. Its input is one platform-neutral shape,
-`LegacyCommuteSettings`: every commute with both legs (typed minutes, the
-parking split, place label, margin, mode, walk helpers), the default id
-(absent on Apple and Android, nullable on the web), the browse settings,
-Woodstock's per-dock minutes, Apple's direction-tagged walk samples, the
-heads-up flag and the feed's retired ids. No time zone.
-
-Each platform calls it from its settings migration, numbered **on top of
-travel-time.md's** steps (Android's v5 and the web's `PREFS_SCHEMA` 4, in
-the repo since the location estimate of 2026-12-06): Apple schema 2 → 3,
-Android v5 → v6, the web's prefs 4 → 5.
-
-| Today | Becomes |
+| In the first slice | Waits for a later slice |
 |---|---|
-| the default commute (Apple and Android: `defaultCommuteId`, else the first) | `route`: `home` = `commute.home`, `other` = `commute.work`, `region`, `operatorId` |
-| web `defaultCommuteId = null` (commutes saved, none default) | no route (the board keeps showing the last route); terminals still migrate |
-| morning leg: mode, total minutes, parking split | `terminals[home]`: `mode`, `usualMinutes` = the total (Android `WindowSettings.totalAccessMinutes`), `parkingMinutes` = the parking part when the leg stored one (Android `includesParkingAndWalk = false` with `parkingAndWalkMinutes`; web `parkingAndWalkMinutes`), else null. So the footnote keeps ` + 7 min parking` and the band keeps the rider's parking |
-| evening leg | `terminals[other]`, the same way |
-| the two legs' margins | `routeMarginMinutes` = the larger (no route leave-by gets later) |
-| `placeLabel` per leg (web: free text, up to 24 characters) | `route.homeLabel`, `route.otherLabel` |
-| adjustment | **null** for every terminal (not set: the approved rule keeps applying) |
-| Android `walkSamplesSeconds`, `walkPathMeters`, `walkPaceKmh` (per leg) | `terminals[id].walk` for that leg's terminal |
-| Apple `walkSamples` (tagged by `Direction`, not by commute) | the home or other terminal's `walk` **only when there is exactly one commute**; otherwise dropped and listed |
-| other commutes, in list order | each leg fills `terminals[id]` for a terminal not set yet (the default commute first), so a second commute's 25-minute drive to Oakland still applies when that pair is browsed |
-| Woodstock `accessMinutesByTerminal` (Apple), `minutesToTerminal` (Android) | `terminals[id]`: `usualMinutes`, mode from `browseTravelMode`, adjustment null |
-| a terminal id the feed retired (`retired[].replacedBy`) | followed to its replacement, here and whenever per-terminal settings are read (the web already does this with `resolveRetired`) |
-| commute `name`, `days`, window `start`/`end` | not read; kept in the legacy passthrough (below) and listed as dropped |
-| `directionOverride` (Apple), `overrides` (Android), `wb:override` (web) | **deleted** by the migration; the new flip is `manualPick` |
-| the heads-up flag (`routineHeadsUp`, `headsUp`) | kept stored but unused for one release; a rider who had it on gets a one-time note |
-| `browseRoute`, `browsing`, browse minutes, mode, margin, parking; web `wb:route` | unchanged |
+| The ask and the fallback ([section 1](#1-setting-up)), with their [accessibility](#accessibility) | The first-time hint line, if the owner wants it at all (question 3) |
+| The closest terminal, the way back the same day, what you last chose from here, and the one-tap pick ([section 2](#2-which-trip-choosetrip)) | The after-midnight carry in the time-of-day rule |
+| The pace, in three steps ([Pace](#pace)) | Set C's five stops |
+| The buffer ([The buffer](#the-buffer)) | |
+| `Getting there`: `Walk` (the default) and `Walk or drive` ([Getting there](#getting-there)) | `Drive` on its own |
+| The usual time: typed, 10, or learned once five days exist ([Without an estimate](#without-an-estimate-your-usual-time)) | A list of typed times for terminals other than the one on screen |
+| Migration, including a leg by bike or bus ([section 8](#8-migration-from-todays-commutes)) | |
+| Arrival (**built**) and the break line, which needs nothing else | On the way ([section 5](#5-on-the-way)) |
+| Widgets and the watch on the decision | The web board's ask card, if the owner picks it (question 14); location on the Mac |
 
-What riders see change after migration, with location **off**:
+The approved rules this page reverses, and what an earlier draft proposed
+that is no longer built, are listed once, in
+[the appendix](#approved-rules-this-page-reverses).
 
-- **The direction rule changes**, because the windows are gone. With the
-  default windows (morning ends 10:00, evening ends 19:30), the app showed
-  EVENING from 10:00 to 11:59 and now shows MORNING; from 19:30 until the
-  last boat home (20:10 on board B0) it showed MORNING and now shows
-  EVENING. A rider with a late morning window (for example 11:00–14:00)
-  now sees towards home at 13:00. Owner question 1: accept it with a
-  one-time note (recommended), or derive a hidden split from the old windows
-  (pinned at the old boundaries either way: `migrated-old-window-boundaries`).
-- A smaller route margin rises to the larger one.
-- **Browsed pairs from a route terminal** now use that terminal's usual
-  time, mode and parking (the rider's own number for that terminal), not
-  the browse minutes: browsing Seaplane → Oakland with a 5-minute walk to
-  Seaplane and browse 10 + 8 goes from 10 + 8 to 5 + 8 (the browse margin
-  stays). Pinned (`migration-browse-from-route-terminal`); owner question 13.
-- Riders with several commutes keep one route. Few can have more: the first
-  TestFlight builds went to Beta App Review on 2026-12-06 ([release
-  checklist](../release/checklist.md)), but the **web board** has been
-  public since 2026-12-06 and allows up to 8 commutes, so the note applies
-  there too.
+## 1. Setting up
 
-With location **on**, a migrated rider's estimates follow the approved rule:
-every terminal's adjustment is unset, so no leave-by is later than the typed
-one (`commute-own-minutes-fit` still gives 15). What does change for every
-rider with location on: the direction, the answer at the terminal (which has
-no leave-by), a firm band plainly closer than the held one replacing it (never
-below `T` while unset), and no reach classes at another terminal.
+### The first run
 
-**Dual write and downgrades.** All three stores rewrite the whole object
-from their typed model, so a key the model doesn't know disappears at the
-first save. "Old keys stay for one release" therefore needs code:
+One screen, before the main screen is ever drawn, in the app's own design
+(v3 Sky panel; Harbor night in Woodstock). No carousel, no account, no
+notification prompt (alerts ask when the rider first sets one, as today).
+UI labels are owner copy, not engine strings:
 
-- Each model keeps `commutes` and `defaultCommuteId` as a **legacy
-  passthrough** for at least one release. On every save, the default (or
-  first) commute is rewritten from the route: its ends, each leg's mode,
-  minutes, parking split, margin and place label. Its name, days and
-  windows stay as migrated; other commutes are untouched. A route made
-  fresh writes a one-element commute with today's default windows.
-- The migration is triggered by **content**, not only by the schema
-  number: "no `route` AND a legacy commute present" migrates, and running
-  it twice changes nothing. So downgrade → save → upgrade migrates again
-  even though an old Apple build re-encodes `schemaVersion: 3`.
-- A web tab opened before a deploy (or a `wrangler rollback`) reloads
-  prefs through the old `sanitize` on its `storage` event and drops the
-  route keys, but keeps `commutes`, so the redeployed step migrates again.
-- A later step ([build order](#9-build-order) step 9) deletes the legacy
-  keys after the grace release.
-- Tests on each platform, both directions: a new build reading old shapes
-  (including an old-shape override), and the previous build's decoder
-  reading a new blob, with every other setting intact. Extend Android's
-  `aNewerFileKeepsWhatThisBuildUnderstands`, the web's "a newer schema is
-  read best-effort", and add an Apple schema-2 decoder test on a schema-3
-  blob. Plus a whole-chain test (v1 → current) and a test that every
-  version from 1 to current has a step (a missing Android step calls
-  `error(...)`, which becomes a `CorruptionException` and wipes the file;
-  a missing web step returns `defaultPrefs()`).
-
-**References the OS holds** (outside the settings blob, so the migration
-can't reach them):
-
-| Reference | Today | v1 |
+| Part | WhenBoat | Woodstock |
 |---|---|---|
-| Apple `WhenToLeaveIntent` `@Parameter commute: CommuteEntity?`, resolved by `CommuteQuery` | a commute id in saved Shortcuts | kept one release, deprecated: any id (stale included) resolves to your route; then removed |
-| App Shortcuts phrase "Flip my commute in WhenBoat"; `SwitchDirectionIntent` "until the current commute window ends" | commute words | new phrases and description (owner copy); the old phrase kept one release where the platform allows (UNVERIFIED) |
-| Android static shortcuts `morning` / `evening` → `whenboat://commute/{morning,evening}`, with Assistant `OPEN_APP_FEATURE` names | pinned copies are disabled if the ids go | **ids and links kept**, redefined as manual picks "from home" / "towards home"; only the labels change |
-| Android widget link `whenboat://board?from&to&commute=<id>` (`isAutomaticCommuteRoute`); Apple widget link `whenboat://commute` | open the automatic commute | open **your route**, not a manual pick, so location still decides; the new widget link carries `route=1` |
-| a plain `board?from&to` or share link naming your route's pair | browse | a manual pick of that direction (an explicit open) |
+| Headline | `Where are you leaving from?` | `Which side are you on?` |
+| Reason | `WhenBoat can find your closest terminal and work out when you need to leave, from wherever you are.` | `Woodstock can tell which dock you're closer to and when you need to leave.` |
+| Promise | `Your location stays on this phone.` (`iPad`, `device` on Android) | the same |
+| Primary button | `Use my location` | the same |
+| Quiet text button | `Pick a terminal myself` | `I'll pick` |
 
-Covered by `DeepLinkTest`, `ShortcutsTest` and an intent test with a stale
-commute id.
+- `Use my location` raises the OS prompt (When In Use only, with the
+  purpose string in [Permission strings](#permission-strings)). The button
+  is the only thing in setup that can raise it.
+- `Pick a terminal myself` goes to [the fallback](#the-fallback-pick-a-terminal)
+  and never raises a prompt.
+- The screen is shown once per install. `askedAt` is kept **on the device
+  only**, in the same file as the trip memory, never in the backed-up
+  settings. So a restore to a new phone or a reinstall shows the ask again,
+  once: the OS permission doesn't come back with a backup, and neither does
+  the record of having asked.
+- **The switch shows what's true.** `useLocation` is the rider's wish and
+  is backed up; the OS grant isn't. `Use my location` reads on only when
+  both hold. A restored `useLocation: true` with no grant behaves as
+  location off (rule 4 and the usual time) until the rider answers the ask
+  or turns the switch on.
+- What a screen reader hears and how the screen lays out at the largest
+  text size: [Accessibility](#accessibility).
 
-### Routine heads-up: retired in v1
+### What each answer does
 
-The routine heads-up (`HeadsUpPlanner`, `HeadsUp.kt`) fires ten minutes
-before the first catchable boat once a commute window opens, on commute
-days, only in window. Without windows and days it has nothing to plan from.
+| The rider's answer | What happens next | Later |
+|---|---|---|
+| **Allow While Using App** (Android: While using the app), precise | One fix (up to 15 s, the panel reads `Finding your terminal…`, a UI label). The main screen appears with the closest terminal and its likely destination, `NEAR YOU`. No other setup step. | Fixes as in [When fixes are taken](#when-fixes-are-taken). |
+| **Allow Once** (Android: Only this time) | Exactly the same for this visit. What the rider looked at goes into the trip memory like any other visit. | When the grant lapses the app does **not** ask again on its own. The next visit shows what [memory and time of day](#without-a-located-terminal) pick, and the picker's `Closest to me` row asks again when the rider taps it. |
+| **Don't Allow**, Location Services off, or restricted | [The fallback](#the-fallback-pick-a-terminal), with no comment about the refusal. | Never asked again. Settings shows `Use my location: Off` with `Open Settings`; the picker's `Closest to me` row opens the same place. |
+| **Precise Location off** (iOS), **Approximate** (Android) | The fallback, with one line above the list: `Your location is set to approximate, so WhenBoat can't tell which terminal is closest.` and `Open Settings`. | An approximate fix never picks a terminal and never gives an estimate (as travel-time.md). If the rider turns Precise on, the next visit picks for them. |
+| Allowed, but **no fix in 15 s** (indoors) | The fallback with `Couldn't find you just now. Pick a terminal and WhenBoat will try again next time.` | The next visit takes a fix as usual. |
+| Allowed, and the rider is **far from every terminal** or outside the table | The fallback with `You're a long way from the ferry right now. Pick the terminal you'll use.` | Location stays on; it decides once the rider is in the area. |
+| The rider dismisses the prompt without choosing (Android back, web) | As Don't Allow, except `Closest to me` can still ask. | |
+| **A restore to a new phone, or a reinstall** (settings come back, `askedAt` and the grant don't) | The ask, once, exactly as on a first run. Until it's answered the app uses the restored settings with no location: the restored typed times, pace and buffer. | `Use my location` answers as any row above. `Pick a terminal myself` turns the restored `useLocation` off, so the switch and the stored wish agree. |
 
-- **v1 (recommended): retire it.** It was off by default, so every stored
-  `true` was the rider's choice: they get a one-time note. One-off leave
-  alerts (`Remind me to leave`) are unchanged and cover a chosen boat.
-- **A shim for one release:**
-  - Apple: keep the `routine|` identifier prefix as a constant (today it
-    lives on `HeadsUpPlanner`, which goes; `ReminderScheduler.deliver` and
-    `removeAll` use it too) and remove pending `routine|` requests at
-    launch, on scene activation and in background refresh. Pending requests
-    are planned up to two days ahead (`lookaheadDays = 2`), so a rider who
-    updates and doesn't open the app would otherwise still get them.
-  - Android: the heads-up is one `AlarmManager` alarm
-    (`setAndAllowWhileIdle`, requestCode 1, action
-    `dev.whenboat.app.action.HEADS_UP`, data `whenboat-headsup://live|demo`),
-    not scheduled work. Cancel it with an identical `PendingIntent` from
-    `SystemEventsReceiver` (`MY_PACKAGE_REPLACED`) and at app start, keep
-    `ACTION_HEADS_UP` as a no-op, and `deleteNotificationChannel("heads_up")`
-    (Channels.kt today says "never deleted": amend it).
-  - Both: keep handling taps on heads-ups already delivered (Apple's
-    `sailingId` userInfo, Android's sailing link).
-  - Replace `HeadsUpTest` with a test that the cleanup cancels everything.
-- The alternative (keep it with hidden windows) keeps the settings the owner
-  asked to remove. A replacement, "every weekday, alert me for the 5:20", is
-  [deferred](#deferred).
-- `web/src/pages/apps.astro` still advertises "Commute notifications …
-  inside your morning and evening windows": change it in the same release.
+The main screen **never** shows a location banner, badge or prompt. The
+only places that mention location after setup are Settings and the
+picker's `Closest to me` row.
 
-## 2. Direction
+### The fallback: pick a terminal
+
+One list, in the app's design:
+
+- Title `Where do you catch the boat?` (Woodstock has no list: its fallback
+  is the main screen with `Towards Oakland` selected, as today.)
+- Every terminal with service, by name. One tap picks it.
+- The destination is filled in for the rider ([Likely destination](#likely-destination))
+  and the main screen opens. Changing the destination is the same one-tap
+  picker as everywhere else.
+- The time to the terminal starts at the plain default, `10 min to the
+  terminal`, and is changed in Settings ([Without an
+  estimate](#without-an-estimate-your-usual-time)). Setup never asks for
+  minutes.
+- One line under the list, `ink2`: `You can change this any time by tapping
+  the route.` (UI label, owner copy.)
+
+### The one-tap override
+
+- **Flip** (the round button, one tap): swaps FROM and TO.
+- **Tap a stop** (FROM or TO): a picker sheet opens on that stop. One tap
+  picks and closes. UI labels, owner copy:
+
+  | Part | Label |
+  |---|---|
+  | Title | `Leaving from` on FROM, `Going to` on TO |
+  | First row (FROM only) | `Closest to me`, with the located terminal's name under it when there is one |
+  | First section, only while location has candidates | `Near you`: `nearestTerminal`'s terminal or its candidates, in its order |
+  | The rest | `All terminals`, by name in the catalog's order; on TO, only terminals with service from FROM |
+
+  **Rows are names only.** The picker never shows minutes, a distance or a
+  way of getting there beside a terminal: that would be a second set of
+  numbers derived from location, with no rule for firmness or pace behind
+  them. The time to a terminal is shown in one place, the footnote of the
+  trip on screen.
+- The first time the app picks a trip for a rider, one quiet line sits
+  under the route: `Not your trip? Tap to change.` (UI label, `ink2`). It
+  goes after the rider's first pick or the third visit, whichever comes
+  first, and never returns (recommended; owner question 3).
+- A pick wins at once, shows `YOUR CHOICE`, and is remembered
+  ([A manual pick](#a-manual-pick)).
+
+### Settings
+
+`Your timing` (replaces `Commutes` and the browse steppers). Labels are UI
+labels, owner copy:
+
+| Setting | Stored | Default | Notes |
+|---|---|---|---|
+| `Your pace` | `pace`: one of the steps in [Pace](#pace) | the middle step (100%) | Shown while location is on. Its footer shows the effect on the estimate in hand: `From here now: 21 min → 17 min`. |
+| `Arrive early` | `bufferMinutes`, 0…30 | **0** | A stepper in whole minutes. Footer: `Extra minutes at the terminal, in case the line gets long.` |
+| `Getting there` | `gettingThere`: `walk`, `auto`, `drive`, `other` | `walk` | Shown while location is on. `Walk`, `Walk or drive` (walks when it's close, drives when it's far), `Drive`, `Bike, bus or another way` ([Getting there](#getting-there)). WhenBoat never assumes a car. `Bike, bus or another way` has no estimate and uses a typed time. |
+| `Time to the terminal` | `terminals[id].typedMinutes` | 10 | **Only shown when there's no estimate to use**: location off, or `Bike, bus or another way`. **One row, for the terminal on screen** (its name is the row's label). A short list of choices (5, 10, 15, 20, 30, 45, 60 min), not a stepper. Other terminals get their own time when the rider is leaving from them. |
+| `Use my location` | `useLocation` | on after `Use my location` in setup, else off | The switch; it reads on only with the OS grant ([The first run](#the-first-run)). Turning it on is a rider tap, so it may raise the OS prompt. Status rows `Location is off for WhenBoat` and `Precise Location is off`, each with `Open Settings`, as today. |
+| `Trips WhenBoat remembers` | the [trip memory](#trip-memory) | empty | Opens the list: everything the memory holds, in words, with `Forget my trips`. |
+
+A rider who never opens Settings gets: location as answered in setup, the
+middle pace, no buffer, a walk.
+
+**With location off, Settings is three rows**: `Time to the terminal` (one
+row), `Arrive early`, and `Use my location` with `Trips WhenBoat
+remembers`. No pace (there's nothing to scale) and no `Getting there`
+(there's no table to choose). That's the whole of the typed-minute controls
+the owner wanted gone: one number, from a list.
+
+### Stored shape
+
+A changed shape never reuses an old key (an older build decoding a new
+shape under an old key throws, and both apps then start over). New keys are
+decoded tolerantly.
+
+```
+settings (backed up like today's settings)
+  useLocation        = boolean                             the rider's wish; the OS grant is never stored
+  pace               = "quick" | "usual" | "unhurried"     (step ids, not labels; a 5-step set adds "brisk" and "easy")
+  bufferMinutes      = 0…30
+  gettingThere       = "walk" | "auto" | "drive" | "other"
+  gettingThereAsked  = boolean                             the rider has answered `Not walking?` once
+  terminals          = { [terminalId]: { typedMinutes, ownTime } }
+                       typedMinutes: a time the rider chose, or one carried over by migration
+                       ownTime: true when the rider gets to this terminal their own way (bike, bus); never an estimate there
+  legacy (passthrough, one release): commutes, defaultCommuteId, the heads-up flag, the old margins
+
+device file (one file, this device only, never backed up or synced)
+  setup              = { askedAt: instant | null }         see The first run
+  trips              = Entry[]                             see Trip memory
+  pick               = { from, to, setAt, lastShownAt, at: terminalId[] } | null      see A manual pick
+
+decision (its own file, outside backups; shown by widgets and sent to the rider's own watch; rebuilt from the two above)
+  decision           = { madeAt, timeline: [{ at, from, to, minutes, mode }] }      see Widgets, the watch and the Mac
+```
+
+## 2. Which trip: `chooseTrip`
+
+One pure engine function decides the trip on screen: FROM and TO.
 
 ### Precedence
 
-The direction is one pure engine function, `chooseRouteDirection(input)`.
-The first rule that applies wins:
+The first rule that applies wins.
 
-1. **Trip.** While a trip is active ([live-activity.md](live-activity.md)),
-   the route runs from the trip's terminal. Location never changes the
-   direction during a trip.
-2. **Manual, this visit.** A flip, a Woodstock tap, or an explicit open of a
-   direction (the route picker, a share link or plain `board?from&to` naming
-   your route's pair, a notification for a sailing, Android's `morning` /
-   `evening` shortcuts, `Make this my route`), made during this visit.
-3. **Located.** The end from `atTerminal` / `nearerEnd` through `endHold`
-   (in memory). Your route and Woodstock's pair only.
-4. **Manual, an earlier visit,** until its `until`. So with location off,
-   or where location can't decide (a home between two terminals), a flip
-   lasts until time of day would change, as today's lasted until the window
-   end; a real relocation still wins.
-5. **Fallback.** Your route: time of day. Woodstock: the remembered
-   direction (taps only), else `Towards Oakland`.
-
-A widget tap, `whenboat://commute` and `board?…&commute=…` open **your
-route** and are not manual picks. A browsed pair never goes through this
-function: it shows as picked, with `BROWSING`, and its flip swaps it as
-today (owner question 13).
-
-### The function
+1. **A trip in progress** ([section 5](#5-on-the-way)). The trip's
+   terminals stay until it ends. Location never changes them.
+2. **A manual pick that's still live** ([A manual pick](#a-manual-pick)).
+3. **A located terminal** `N` ([Closest terminal](#closest-terminal-nearestterminal),
+   held by [`nearHold`](#hysteresis-nearhold)). FROM and TO come from the
+   first of:
+   - **return:** today's memory has a trip that ended at `N` (`X → N`).
+     Show `N → X`, for the most recent such trip.
+   - **habit:** memory has trips looked at while near `N`. Show the pair
+     with the highest score ([Likely destination](#likely-destination)).
+     FROM is usually `N` itself, but a rider who always overrides to the
+     next terminal along gets that one.
+   - **default:** `N →` its default destination.
+4. **No located terminal** (location off, denied, approximate, no fix, on
+   the water, far away): [memory and time of day](#without-a-located-terminal).
 
 ```
-chooseRouteDirection({
-  ends:           [first, second]            your route: [home, other]; Woodstock: [alameda-bohol-circle, jack-london-water-shuttle]
-  home:           terminal id | null         null for Woodstock
-  remembered:     terminal id | null         Woodstock's remembered FROM (taps only); null for your route
+chooseTrip({
+  catalog:    terminals and the pairs with service (from the bundled timetable)
+  boards:     what Likely destination and the time-of-day rule need (sailing counts, last departures)
   timeZone, now
-  homeward:       { today: Homeward, previous: Homeward } | null       null for Woodstock
-                  Homeward = { at: instant } | "none" | "unknown"      lastHomewardDeparture for today's and yesterday's service dates
-  visitStartedAt: instant | null             when the main screen last became visible; null on surfaces with no visit
-  trip:           { from } | null
-  manual:         { from, setAt, until | null } | null
-  located:        { end, confirmed, demo: { table, location } } | null     endHold's end, when its pair is this route's
+  trip:       { from, to } | null
+  pick:       { from, to, setAt, lastShownAt, at } | null      after settlePick
+  located:    { terminal, candidates[], confirmed, demo } | null      nearHold's output
+  memory:     Entry[]
+  seed:       { from, to } | null          the fallback's pick or the migrated commute, until memory has entries
 }) → {
   from, to,
-  source:          trip | manual | located | timeOfDay | remembered
-  caption, spokenCaption                     engine strings (null for none)
-  timeOfDay:       terminal id | null        what time of day alone would pick (your route only)
-  manualExpiresAt: instant | null
-  nextChange:      instant | null            the next instant the time-of-day fallback or a manual pick may change
+  source:     trip | pick | near | return | usual | recent | timeOfDay
+  caption, spokenCaption                   engine strings (null for none)
+  nextChange: instant | null               the next instant a rule that needs no location may change the answer
 }
 ```
 
 - Pure, with the injected `now`. Operator time zone throughout, so a phone
-  in New York still splits at noon Pacific. Noon, midnight and `until` come
-  from terminal-local **dates**, never "+ 24 h" (pinned across both DST
-  changes).
-- `to` is the other end. `from` is always one of `ends`; a `located.end`,
-  `manual.from` or `trip.from` that isn't one of them is ignored.
-- The platform runs it **before** it resolves the route, so the travel band
+  in New York still splits at noon Pacific. Day boundaries come from
+  terminal-local **dates**, never "+ 24 h" (pinned across both DST changes).
+- The platform runs it **before** it resolves the board, so the travel band
   is looked up to the chosen FROM terminal.
+- **Nothing changes under the rider's thumb.** While the main screen stays
+  visible, the trip on it changes only when the rider taps, when a trip
+  starts, or when `nearHold` confirms a different terminal. Rules that turn
+  with the clock (return, time of day) apply the next time the screen is
+  shown. After a tap, location changes nothing for 15 minutes
+  ([A manual pick](#a-manual-pick)). When the trip does change on its own,
+  a screen reader says so once and focus stays where it was
+  ([Accessibility](#accessibility)).
 - The old `chooseDirection(commute, now, override)` stays beside it until
-  the cleanup step ([build order](#9-build-order)).
+  the cleanup step ([build order](#10-build-order)).
 
-### Time of day (no location)
+### Closest terminal: `nearestTerminal`
 
-For your route:
-
-```
-lastHomewardDeparture(board(other → home), serviceDate) → Homeward
-  "unknown"  the date's status is notCovered or unknown (expired, not yet synced): missing data is never "no boat"
-  "none"     the date's status is noService, or service with zero usable homeward sailings
-  { at }     the latest scheduledDeparture among sailings with that serviceDate whose boarding and alighting aren't none
-             (status and predictions are ignored, so realtime never moves the direction; a stay-aboard
-             through trip and an after-midnight trip on that service date count)
-
-noon         = 12:00 on today's terminal-local date                         (UNVERIFIED tuning)
-eveningFloor = 20:00 on today's terminal-local date                         (UNVERIFIED tuning; owner question 3)
-H            = homeward.today = "unknown" → the next terminal-local midnight
-               homeward.today = "none"    → noon                            (towards home never applies today)
-               { at }                     → max(at, eveningFloor)            (no midnight cap)
-carry        = homeward.previous = { at } AND now < at ? at : none          (yesterday's service date's last boat, after midnight)
-towardsHome  = (noon ≤ now < H) OR carry ≠ none
-timeOfDay    = towardsHome ? other : home                                   (as the FROM terminal)
-nextChange   = the first of carry, noon, H, tomorrow's noon that is after now
-```
-
-- At midday at the office, and through a late evening of work, the screen
-  shows the trip home. After the last boat home has left (and from 8 PM),
-  it shows tomorrow morning's trip from home.
-- **After midnight**, the last boat home of yesterday's service date still
-  shows: a Friday-service through trip SF 00:05 (GTFS 24:05) → Main Street
-  Alameda 00:40 keeps `EVENING` until 00:05:00.000, on the screen and on
-  every typed surface (`homeward-after-midnight-carries`).
-- **An early last boat** (a holiday timetable ending at 3:00 PM) keeps the
-  evening view until 8 PM, where `No more boats today · Last boat today was
-  3:00 PM` is the stranded signal (`early-last-boat-keeps-evening`).
-- **Missing data** (today `notCovered` or `unknown`) shows towards home from
-  noon to midnight, never "no boat today" (`homeward-not-covered`).
-- At 9 AM at the office without location, the screen and every widget show
-  `MORNING` from home until noon: the noon split is what typed-only surfaces
-  can do (owner question 3).
-- This replaces today's `autoDirection` (evening when `morning.end ≤ t <
-  evening.end`) and plan-ahead's draft evening hold, which this generalises
-  (the same "until the last evening boat" idea, with departure instead of
-  leave-by so it needs no minutes).
-
-### A manual pick
+"Closest" means **plainly quicker to reach** by the travel table, not the
+shortest straight line: across an estuary the nearest dock by line can be
+an hour's walk away. The rule runs the researched two-terminal comparison,
+[`nearerEnd`](#which-of-two-is-nearer-nearerend), over every pair of
+tabled terminals.
 
 ```
-until   (set at flip time) = timeOfDay's nextChange at setAt     your route
-                           = null                                Woodstock
-live    ⇔ until = null OR now < until
-thisVisit ⇔ live AND (visitStartedAt = null OR visitStartedAt ≤ setAt + 15 min)
+nearestTerminal(table, fix, grant, now) → Nearest
+
+Nearest = { terminal: id | null, candidates: id[], via, off, close, precise, observedAt, demo }
+
+off (terminal null, candidates empty), in this order, as nearerEnd's gates:
+  noTable, denied, approximate, noFix, future, stale, moving, rough, outOfArea, onWater
+
+at = atTerminal(table, fix, now)
+  at ≠ null                      → terminal at, candidates [at], via at
+
+beats(e, o) = nearerEnd(table, e, o, fix, grant, now).end = e
+unbeaten    = terminals e for which no o has beats(o, e), and which the fix is not `far` from
+              (inside e's drive grid, or within 20,000 m by the line step's measure)
+
+unbeaten is empty               → off far
+exactly one, and it beats every other terminal that isn't far
+                                → terminal e, candidates [e], via nearerEnd's step against its closest rival
+otherwise                       → terminal null, off ambiguous,
+                                  candidates = unbeaten, ordered by the smaller walk hiMax (then drive hiMax, then id), at most 3
+close   = the fix is inside the walk grids of two or more candidates
 ```
 
-- **This visit** beats location (precedence 2); an **earlier visit** sits
-  below location but above time of day (precedence 4). A quick hide and show
-  within 15 minutes of the pick (`HOLD_KEEP_MINUTES`, as travel-time's hold)
-  is still this visit.
-- **Flipping back** to what would show without a manual pick clears it.
-- `flipDirection(input, { from }) → { manual, store, remember }` is pure,
-  and covers an explicit open too:
-  - `manual` = `{ from, setAt: now, until }`, or null when the flip returns
-    to the non-manual direction;
-  - `store` (your route) is true only when the new `from` differs from
-    `timeOfDay`. After **every** flip the platform sets `manualPick :=
-    store ? manual : null`. So `store: false` always means "no stored flip":
-    either the flip was cleared, or it lives in memory only because storing
-    it would record which end location had picked;
-  - `remember` (Woodstock) is the tapped FROM, written to the remembered
-    direction as today. It records a tap, never a position.
-- `manualPick` carries `setAt`, so after a relaunch the app can tell it's
-  from an earlier visit. Widgets, the watch and intents read it until its
-  `until`; when it expires, the app clears it.
-- Caption: `YOUR CHOICE`. There's no time in it.
+- **Ambiguous is normal** between terminals a short way apart (the three
+  around the Oakland estuary, Alameda Seaplane and Main Street Alameda from
+  the middle of the island). The app still shows a trip then: see
+  [Ambiguous, on the boat, far away](#ambiguous-on-the-boat-far-away).
+- **Approximate location never picks a terminal**, by grant, not by the
+  reported accuracy.
+- 55 pair comparisons per fix on 11 terminals; all integer arithmetic over
+  the table already in memory. UNVERIFIED on the slowest supported phone.
+- The research measured `nearerEnd` on the 12 pairs with service. Running
+  it over all 55 pairs, and how often a rider at home or at work gets one
+  terminal rather than `ambiguous`, is UNVERIFIED: **re-run the research
+  grid for `nearestTerminal` before build** ([build order](#10-build-order)
+  step 2).
 
 ### At a terminal: `atTerminal`
 
-The beta table has 254 (no estimate) at the gate cells of five of its eleven
+The building block under `nearestTerminal`. The beta table has 254 (no estimate) at the gate cells of five of its eleven
 terminals (walk: Bohol Circle, Main Street Alameda, Mare Island, Oakland;
 drive: Harbor Bay), so "at the terminal" can't rest on bands alone. A pure,
 cell-free test, run on every fix:
@@ -574,18 +373,22 @@ atTerminal(table, fix, now) → terminal id | null
 - At ≤ 30 m that's within about 160 m of a gate. Its effect on the
   research's measured pick rates is UNVERIFIED: re-run the research grid
   with it before build.
-- At the route's FROM terminal it feeds "at the terminal" in the answer
-  ([section 3](#at-the-terminal)); at a route end it decides the direction;
-  at **any other** terminal it makes the direction undecided and suppresses
-  reach classes ([Other terminals](#other-terminals)).
+- It's `nearestTerminal`'s first step: a rider at a gate is at that
+  terminal. At the FROM terminal it feeds "at the terminal" in the answer
+  ([section 3](#at-the-terminal)); at any other terminal while a pick or a
+  trip keeps FROM, it suppresses reach classes
+  ([Other terminals](#other-terminals)).
 
-### From location: `nearerEnd`
+
+### Which of two is nearer: `nearerEnd`
+
+The pair rule `nearestTerminal` runs over every pair.
 
 The geometry research compared five rules over 1.76 million land fixes on
 the beta table and recommends this one (`FINAL`): 0 disagreements with the
 walk table, 90.1% of land fixes inside the walk grids decided over all 12
 pairs, and abstention where the answer is genuinely unclear (UNVERIFIED in
-the field). Revision 2 adds the grant, the terminal step (0), the
+the field). On top of `FINAL` it has the grant, the terminal step (0), the
 one-sided bridge step (b′) and the `far` precedence.
 
 ```
@@ -689,130 +492,330 @@ unknown, the open-water gate leaves only near-shore fixes (SF→Vallejo 8 of
 on both platforms is UNVERIFIED. The research simulated only "30 m reported,
 3× worse" jumps (0 wrong first picks for Woodstock, 10 of 2,806 for Main
 Street–Oakland); bigger jumps are UNVERIFIED, which is why close pairs need
-two picks (below).
+two fixes ([Hysteresis](#hysteresis-nearhold)).
 
-### Hysteresis: `endHold`
 
-One-shot fixes jitter. Without a hold, the research saw the screen change in
-up to 22.7% of visits on close pairs; with the hold, 0–0.47%. Revision 2
-adds the close-pair wait, per-visit confirmation and the demo split.
+### Hysteresis: `nearHold`
+
+One-shot fixes jitter. Without a hold, the research saw the screen change
+in up to 22.7% of visits on close pairs; with the hold, 0–0.47% (measured
+for pairs; UNVERIFIED for `nearestTerminal`).
 
 ```
-EndHold = { pair: {a, b} (unordered), end: id | null, lastAt, confirmed, challenger: { end, at } | null,
-            demo: { table, location } }
-          end = null with a challenger means a close-pair pick waiting for its second
+NearHold = { terminal: id | null, candidates: id[], lastAt, confirmed, challenger: { terminal, at } | null, demo }
+           terminal = null with a challenger means a close pick waiting for its second
 
-endHold(held, call) → EndHold | null          call = { event: "show", now } | { event: "pick", pair, result: NearerEnd }
-  current = held when held.pair is call's pair, else null
+nearHold(held, call) → NearHold | null       call = { event: "show", now } | { event: "fix", result: Nearest }
 ```
 
 | held | event | condition | new held |
 |---|---|---|---|
-| any | show | `now > current.lastAt + 15 min`, or the end is null | none |
+| any | show | `now > lastAt + 15 min`, or the terminal is null | none |
 | any | show | otherwise | `confirmed := false`, `challenger := null` |
-| any | pick | `result.end = null` and `off` says nothing about where you are (`noFix`, `future`, `stale`, `moving`, `rough`, `approximate`, `denied`, `noTable`) | unchanged, challenger included |
-| any | pick | `result.end = null`, `off` about where you are (`outOfArea`, `onWater`, `walkTie`, `lineClose`, `far`, `atOther`) | end kept, `challenger := null` |
-| any | pick | `result.close` and not `result.precise` | unchanged (an imprecise close-pair pick counts for nothing) |
-| none | pick e | not close | `{ e, lastAt: obs, confirmed: true }` (applies at once) |
-| none | pick e | close | `{ end: null, challenger: { e, obs } }` (waits) |
-| end null, challenger c | pick e | `e = c.end` and `obs ≥ c.at + 20 s` | `{ e, lastAt: obs, confirmed: true }` |
-| end null, challenger c | pick e | otherwise | challenger `{ e, obs }` (the same end too soon: unchanged) |
-| end x | pick x | | `lastAt = max(lastAt, obs)`, `confirmed: true`, `challenger := null` |
-| end x, not confirmed | pick e ≠ x | not close | `{ e, lastAt: obs, confirmed: true }` (a carried end gives way at once) |
-| end x, not confirmed | pick e ≠ x | close | `{ end: null, challenger: { e, obs } }` (the carried end is dropped; the new one waits) |
-| end x, confirmed | pick e ≠ x | no challenger for e | challenger `{ e, obs }` |
-| end x, confirmed | pick e ≠ x | challenger for e, `obs < c.at + 20 s` | unchanged (the same or a too-close fix counts once) |
-| end x, confirmed | pick e ≠ x | challenger for e, `obs ≥ c.at + 20 s` | `{ e, lastAt: obs, confirmed: true }` (switch) |
+| any | fix | `off` says nothing about where you are (`noFix`, `future`, `stale`, `moving`, `rough`, `approximate`, `denied`, `noTable`) | unchanged, challenger included |
+| any | fix | `off` is about where you are (`outOfArea`, `onWater`, `far`) | terminal kept, `challenger := null` |
+| any | fix | `ambiguous` | terminal kept when it's one of the candidates, else none; `candidates` := the result's; `challenger := null` |
+| any | fix | `result.close` and not `result.precise` | unchanged (an imprecise close fix counts for nothing) |
+| none | fix e | not close | `{ e, lastAt: obs, confirmed: true }` (applies at once) |
+| none | fix e | close | `{ terminal: null, challenger: { e, obs } }` (waits) |
+| null, challenger c | fix e | `e = c.terminal` and `obs ≥ c.at + 20 s` | `{ e, lastAt: obs, confirmed: true }` |
+| null, challenger c | fix e | otherwise | challenger `{ e, obs }` (the same terminal too soon: unchanged) |
+| x | fix x | | `lastAt = max(lastAt, obs)`, `confirmed: true`, `challenger := null` |
+| x, not confirmed | fix e ≠ x | not close | `{ e, lastAt: obs, confirmed: true }` (a carried terminal gives way at once) |
+| x, not confirmed | fix e ≠ x | close | `{ terminal: null, challenger: { e, obs } }` |
+| x, confirmed | fix e ≠ x | no challenger for e, or `obs < c.at + 20 s` | challenger `{ e, obs }` kept or set (the same or a too-close fix counts once) |
+| x, confirmed | fix e ≠ x | challenger for e, `obs ≥ c.at + 20 s` | `{ e, lastAt: obs, confirmed: true }` (switch) |
 
-- `demo` is taken from the latest pick that has an end, on every such pick,
-  so a demo hold confirmed by a real fix shows no demo marker.
-- **Cross-bay pairs** keep "the first pick of a visit applies at once": the
-  ends are at least 8.6 km apart and the line needs 2×.
-- **Close pairs** (`close`: inside both walk grids) need two precise picks
-  of the same end at least 20 s apart before location shows a dock, and
-  again to switch. A Wi-Fi fix at the water's edge can be confidently
-  wrong: a rider at the Jack London dock with a fix reported at 20 m on the
-  Alameda shore (the estuary is about 300 m wide) would otherwise see
-  `Towards Oakland` for a boat from the far side.
-- **A new visit** marks the held end unconfirmed. The first decisive pick of
-  the new visit confirms it or replaces it (two picks on a close pair), and
-  a `none` keeps it. So a rider who rode from Jack London to Alameda Landing
-  and reopens at 14:14 sees the Bohol dock after that fix, not after 75 s.
+- **Far-apart terminals:** the first decisive fix of a visit applies at
+  once.
+- **Close terminals** (`close`: the fix is inside two candidates' walk
+  grids, as at Woodstock's docks) need two precise fixes agreeing at least
+  20 s apart before location shows one, and again to switch. A Wi-Fi fix at
+  the water's edge can be confidently wrong.
+- **A new visit** marks the held terminal unconfirmed; the first decisive
+  fix confirms or replaces it.
+- **A confirming fix.** When a fix is waiting, the platform takes one more
+  one-shot fix 20 s later while the main screen is visible, so a switch
+  takes about 20 s, not the 75 s refresh.
 - In memory only, with the travel hold's lifetime: dropped by a show more
   than 15 minutes after its last confirming fix, the switch going off,
-  Reset, a change of pair, and process death. Never restored.
-- `located` for `chooseRouteDirection` is `{ end, confirmed, demo }` when
-  `end ≠ null`, else null.
-- **A confirming fix.** When a pick is waiting (a close-pair first pick or a
-  challenger), the platform takes one more one-shot fix 20 s later while the
-  main screen is visible, so a switch takes about 20 s, not the 75 s
-  refresh. Still When In Use, still one-shot.
+  Reset and process death. Never restored. (What the rider looked at is
+  what goes to the trip memory, not this hold.)
+- `located` for `chooseTrip` is `{ terminal, candidates, confirmed, demo }`
+  when there's a terminal or a non-empty candidate list, else null.
 
-### Woodstock's switch
+### Likely destination
 
-- The switch's selected half is `chooseRouteDirection`'s `from`
-  (`alameda-bohol-circle` is `Towards Oakland`).
-- With location on and a good fix, it shows the dock you're plainly nearer:
-  shopping near Alameda Landing **outdoors** shows `Towards Oakland`.
-  Indoors in a large store the fix may be too coarse (the research decides
-  84–89% of fixes within 1 km only at 5–65 m; indoor accuracy in a big store
-  is UNVERIFIED), and then the switch shows the remembered direction,
-  which is usually the trip out. Acceptance probe below.
-- A small `NEAR YOU` label beside the switch when location picked the dock
-  and confirmed it this visit (recommended, owner question 6), so a
-  remembered pick reads differently from a located one. `DEMO LOCATION`
-  for a demo fix or table.
-- A tap wins for the visit and is remembered, as today. Widgets keep
-  following the remembered direction (taps only).
-- This also settles Android Woodstock's in-memory `browse`, which today
-  survives backgrounding: a tap is now a manual pick with the visit rule.
+```
+weight(entry) = picked ? 3 : guessed ? 0 : 1                                       (UNVERIFIED tuning)
+score(pair)   = Σ weight over the entries (56 days) with near = N and that (from, to)
 
-### Showing a located direction (what must never persist)
+near N (rule 3):
+  return   the most recent entry of today's date with to = N        → N → that entry's from
+  habit    newHabit: a pair picked near N on 2 or more of the last 14 dates   → that pair (the most recently picked, if two qualify)
+           else the pair with the highest score, when that score is above 0;
+           ties → the pair looked at most recently, then catalog order
+  default  N → defaultDestination(N)
 
-A located FROM is shown **only through an in-memory route override**, never
-by writing the route:
+defaultDestination(catalog, boards, N, now)
+  = the destination with the most usable sailings from N on today's service date;
+    no service from N today → on its next service date; ties → the catalog's order
+```
 
-- Woodstock: `FixedPair.showing` (in memory), **never** `FixedPair.choosing`,
-  which writes `settings.browseRoute` and `browseAccessMinutes` (App Group,
-  iCloud and device backup) and would take the remembered dock's minutes as
-  `T`. Android Woodstock: the same, never `setBrowse`.
-- WhenBoat: a `transientRoute`-style override in the view model.
-- Forbidden sinks for a located pair (the persistence source check scans
-  for them, not only the `here` packages): `browseRoute`,
-  `browseAccessMinutes`, `manualPick`, the web's `wb:route` and
-  `history.replaceState(shareUrl)`, Android `SavedUi`, `SavedSheet` and
-  `Screen.Timetable(from, to)` in `SavedStateHandle`, `NSUserActivity` /
-  Handoff, Siri and Shortcuts donations, `Shortcuts.reportUsed`, recent-route
-  lists and Spotlight.
-- Android's `chosenByLocation` now means "**the direction or the sailing**
-  was chosen by location": a sheet or `Screen.Timetable` opened on a located
-  direction is dropped from `SavedUi` like a location-chosen sailing.
-- Tests: after a located hold, settings and `SavedUi` are byte-identical to
-  before (Apple, Android); the web board never runs `nearerEnd` in v1.
+- **Return comes first** because today beats habit: a rider who usually
+  goes San Francisco → Alameda but came in from Vallejo this morning sees
+  San Francisco → Vallejo tonight.
+- **Habit is keyed by where the rider was, not by FROM**, so "from home I
+  take Main Street, not the Seaplane Lagoon" is learned from one pick.
+- **Default** is a guess for a first visit at a hub (the Ferry Building has
+  many destinations). One tap fixes it, and the pick outweighs the guess
+  from then on, because a pick replaces the look it corrected
+  ([Trip memory](#trip-memory)).
+- **A guess teaches nothing.** A look at a trip the app showed by
+  `default`, which the rider didn't pick, is recorded as `guessed` and
+  scores 0. It still counts for today's way back; it just never makes the
+  app surer of its own guess. A rider who glances at a wrong default five
+  times and closes the app hasn't agreed with it.
+- **One pick against a long habit doesn't overturn it; two do.** After 20
+  mornings of Seaplane → San Francisco, one morning's pick of Main Street
+  (an errand) scores 3 against 20, and tomorrow is Seaplane again. Picking
+  Main Street on a second day within two weeks is a new habit, and it wins
+  outright from then on, whatever the old score. So a real change costs two
+  taps on two days, never "many repeated picks", and a one-off costs none.
+- **With little history, one pick is enough**: 3 beats two looks.
+- Woodstock has two docks, so its destination is always the other one.
 
-### When fixes are taken
+### Without a located terminal
 
-travel-time.md's moments are unchanged (the toggle tap, the main screen
-becoming visible, pull to refresh, the refresh before a band expires),
-with these changes:
+Location off, denied, approximate, no fix, on the water, moving or far
+away. The same rule runs on every surface that has no location (widgets,
+the watch, the Mac, Siri), through the [decision](#widgets-the-watch-and-the-mac).
 
-- A fix is taken whenever the switch is on and the shown route is your
-  route or Woodstock's pair, **whatever the terminal's mode**. With `bike`,
-  `transit` or `other`, only `atTerminal` and `nearerEnd` run, so those fixes
-  are taken on show and pull to refresh only, never on the 75 s refresh.
-  (Apple already takes a fix on show in a bike window; Android doesn't. This
-  makes both the same.)
-- **A confirming fix** 20 s after a fix whose band is precise but not yet
-  agreeing and would lower the basis, or whose pick is waiting (above).
-- **The first frame.** When the switch is on and no end is held, the route
-  block is drawn after the first fix or 1 s, whichever comes first
-  (UNVERIFIED tuning), so a quick glance doesn't read the wrong direction
-  and then watch it cross-fade.
-- A browsed pair takes fixes only for its band, as today.
+```
+L         = the entry of today's date with the latest lastAt (none when there's no entry today)
+keepUntil = max(L.lastAt + 2 h, L.boatAt)                             (KEEP_HOURS = 2, UNVERIFIED; boatAt null → L.lastAt + 2 h)
+            boatAt = the departure of the boat the rider was shown at that look (Trip memory)
 
-Order on each fix: `atTerminal` and `nearerEnd` → `endHold` →
-`chooseRouteDirection` → resolve the route → `travelBand` to FROM (and
-`other`) → `holdBasis` → the answer.
+recent     L exists AND now < keepUntil                               → L's pair
+return     L exists AND no earlier entry today is L reversed          → L reversed
+timeOfDay  otherwise:
+  first        = the highest-scoring pair among entries (56 days) first looked at before noon;
+                 none → the reverse of the highest-scoring pair among the rest;
+                 no entries at all → show the seed as it is, at any hour (nothing below applies)
+  back         = first reversed
+  lastBack     = lastDeparture(board(back), today)                    unknown | none | { at }
+  noon         = 12:00 on today's terminal-local date
+  eveningFloor = 20:00 on today's terminal-local date
+  H            = lastBack unknown → the next terminal-local midnight
+                 lastBack none    → noon                              (the way back never applies today)
+                 { at }           → max(at, eveningFloor)
+  carry        = yesterday's lastBack = { at } AND now < at ? at : none      (a boat after midnight)
+  show back when (noon ≤ now < H) OR carry ≠ none; else first
+```
+
+- **Recent** keeps the trip the rider just looked at for two hours, which
+  covers the walk, the wait and most rides: on the boat with no fix, the
+  screen still shows the trip they're on.
+- **It never turns before the boat they were shown has left.** A rider who
+  checks at 6:30 for the 9:00 boat is still at home at 8:30; the widget
+  keeps showing the way out until 9:00. The rule needs no location: the
+  memory keeps that boat's departure time, which is timetable data.
+- **Return** is the owner's "out in the morning from A to B means B to A in
+  the evening". It turns two hours after the rider last looked at the way
+  out (or when that boat leaves, if later), so at the office at 10:00 the
+  widget already shows the boats home.
+- **Time of day** (noon, the last boat back, at least 8 PM, the
+  after-midnight carry) uses a learned first trip instead of a home
+  setting. It's what a rider who only ever uses the widget gets.
+- `lastDeparture(board, serviceDate)` is `unknown` when the date's status
+  is `notCovered` or `unknown` (missing data is never "no boat": the way
+  back then stays until midnight); `none` for `noService` or a service day
+  with no usable sailing on the pair; else `{ at }`, the latest
+  `scheduledDeparture` among that service date's sailings whose boarding
+  and alighting aren't `none`. Status and predictions are ignored, so
+  realtime never moves the direction; a stay-aboard through trip and an
+  after-midnight trip on that service date count.
+- After the last boat back has left (and from 8 PM), the screen shows
+  tomorrow's first trip, which is where plan-ahead's block goes.
+- `nextChange` is the first of `keepUntil`, `carry`, `noon`, `H` and
+  tomorrow's noon that is after `now`.
+
+### A manual pick
+
+```
+pick   = { from, to, setAt, lastShownAt, at: terminalId[] }
+         at = where the rider was when they picked: nearHold's terminal;
+              else its candidates (a pick made while `ambiguous`);
+              else [] (not known yet)
+
+settlePick(pick, located, now) → pick                     on every fix, before chooseTrip
+  located.terminal is null, or not confirmed    → unchanged
+  at is empty                                   → at := [located.terminal]      the first confirmed terminal after the pick
+  at has several AND located.terminal ∈ at      → at := [located.terminal]
+  otherwise                                     → unchanged
+
+grace  = now < setAt + 15 min                             (PICK_GRACE: nearHold's own lifetime; UNVERIFIED tuning)
+moved  = located.terminal ≠ null AND located.confirmed
+         AND located.terminal ≠ pick.from AND located.terminal ∉ pick.at         (after settlePick)
+live   ⇔ now < lastShownAt + 2 h                         (KEEP_HOURS; every visit that shows it renews lastShownAt)
+         AND (grace OR NOT moved)
+```
+
+- A flip, a pick in the sheet, a tap on Woodstock's switch, and an explicit
+  open of a pair (a share link or a plain `board?from&to`, a notification
+  for a sailing, a Shortcut that names a trip) are all picks.
+- **It wins at once and stays for this trip**: while the rider keeps
+  coming back to it, and until WhenBoat sees them **at a different terminal
+  from the one they were at when they picked**. So a pick made at home is
+  gone by the time the rider opens the app at the office, and the return
+  rule takes over with the pair they picked.
+- **"Where they were" is often not known at the tap.** `nearHold` has no
+  terminal during the first frame's second, during the first fix (up to
+  15 s), during the 20 s wait for a second fix between close terminals
+  (every Woodstock visit), and while the result is `ambiguous`. A rider is
+  quickest exactly then. So the pick doesn't guess: an unknown `at` is
+  filled by the first confirmed terminal after the pick, and a pick made
+  while ambiguous keeps every candidate until one of them is confirmed.
+  Example: at Jack London Square the rider taps the switch within 20 s of
+  opening Woodstock. The confirming fix then says Jack London Square. That
+  becomes where they were when they picked, and the pick stays.
+- **For 15 minutes after a tap, location never ends a pick**, whatever the
+  fixes say. Nothing changes under the rider's thumb.
+- **The cost of filling in later.** A rider who picks at home with no fix
+  at all, and next opens the app at the office inside two hours, has `at`
+  filled with the office terminal, so the pick stays for that glance. It's
+  wrong once, `Closest to me` is one tap, and it lapses two hours after
+  it's last shown. The other choice (end the pick at the first confirmed
+  terminal) flips the screen at home, which is the failure this rule
+  exists to prevent. UNVERIFIED how often either happens.
+- **It teaches.** A pick is a memory entry with `picked: true` (score 3),
+  and it replaces the look recorded earlier in the same visit.
+- **Getting back to automatic** is one tap: `Closest to me` in the picker
+  clears the pick. Picking the trip the app would show anyway clears it
+  too.
+- `pick` is stored with the trip memory, so widgets and a relaunch honour
+  it until it stops being live.
+- Caption: `YOUR CHOICE`.
+
+`pickTrip(input, { from, to }) → { pick | null, entry }` is pure and pinned:
+it returns the stored pick with its `at` (null when the pick equals what
+`chooseTrip` gives without it) and the memory entry to record. `settlePick`
+is pure and pinned too; the platform stores the pick it returns.
+
+### Ambiguous, on the boat, far away
+
+| Situation | What `nearestTerminal` says | What the screen shows |
+|---|---|---|
+| Between two or three terminals, with history | `ambiguous`, candidates | Rule 3 with "near `N`" read as "near any candidate": return, then habit over entries whose `near` or `from` is a candidate. Caption `NEAR YOU` once confirmed. |
+| Between terminals, no history | `ambiguous`, candidates | The first candidate (the quickest to reach) → its default destination. The picker lists the other candidates first, under `Near you`. |
+| At a gate | a terminal, via `at` | That terminal, and the answer is [at the terminal](#at-the-terminal). |
+| On the boat, speed reported | `moving` | Nothing changes: a held terminal stays, else rule 4's `recent` shows the trip the rider last looked at. The `departed · arrives 5:45` row is their boat. |
+| On the boat, speed unknown | `onWater` | The same. |
+| In a car or on a train | `moving` | The same; the next fix at rest decides. |
+| Just off the boat, at the far terminal | that terminal | The way back (`return`). It's the wrong moment for it, but harmless and one glance away from right. |
+| Far from every terminal, inside the table | usually a terminal (a long drive) | That terminal with the drive estimate. |
+| Outside the table, or more than 20 km from all | `outOfArea`, `far` | Rule 4, with the usual time. No message on the main screen. |
+| A jumped fix across the water | a close terminal, once | Nothing: `nearHold` waits for a second agreeing fix. |
+| Standing at a terminal while a pick shows another | `at` ≠ FROM | The pick stays (`YOUR CHOICE`); reach classes are suppressed ([Other terminals](#other-terminals)). |
+
+### Trip memory
+
+What "remember earlier trips" means, exactly.
+
+```
+Entry = {
+  date:     the terminal-local date                       (YYYY-MM-DD)
+  near:     terminal id | null                            nearHold's terminal (or first candidate) when the rider looked
+  from, to: terminal ids
+  firstAt, lastAt: minutes of the day, rounded down to 15
+  boatAt:   minutes of the day, rounded up to 15 | null   the departure of the boat shown at the last look, when it leaves today
+  picked:   boolean                                       the rider chose this pair
+  guessed:  boolean                                       every look was at the app's `default` guess, and the rider didn't pick
+  est:      { mode, hi, floor } | null                    the largest estimate used for it that day (minutes; see section 3)
+  seeded:   boolean                                       written by migration, not by a visit
+}
+
+recordLook(memory, look, now) → memory
+  look = { near, from, to, picked, guessed, boatAt, est }
+  one entry per (date, near, from, to): firstAt = the earliest, lastAt = the latest, boatAt = the last look's,
+  picked = any, guessed = all, est = the one with the largest hi
+  a picked look replaces the unpicked entry this visit created
+  then prune: entries older than 56 days go; at most 120 entries, the oldest first        (UNVERIFIED tuning)
+```
+
+- **When a look is recorded:** when the main screen has shown one trip for
+  10 seconds, or at once when the rider acts on it (a pick, a flip, an
+  alert, `On my way`, opening the timetable). A trip that flashed by and
+  was corrected teaches nothing.
+- **What's in it, in full:** the two terminals of the trip; the terminal
+  the rider was nearest (`near`); a date; two times rounded to 15 minutes;
+  the departure time of the boat they were shown, rounded to 15 minutes;
+  whether the rider chose the trip or the app guessed it; and the
+  estimate's minutes with its way of getting there (`est`). **Never**
+  coordinates, accuracy, a distance in metres, the fix's own time, a speed
+  or a sailing id.
+- **What that adds up to, said plainly.** `near` and `est` together say
+  roughly how far the rider was from a terminal: a ring around it, to the
+  minute, on a day, to a quarter of an hour. That is not where they are,
+  but it is derived from it, and it is **more than the owner's "terminal
+  pairs and times only"**. The copy and the list below say so, and whether
+  to keep them is owner question 4.
+- **The stricter alternative (owner question 4): pairs and times only.**
+  `near` and `est` go. Then habit is keyed by FROM, so "from home I take
+  Main Street, not the Seaplane Lagoon" isn't learned: the app shows the
+  closest terminal each morning and the rider picks again. And the usual
+  time is the typed time or 10, so a located rider's widgets, watch and
+  later rows show `10 min to the terminal` while the app says `21 min walk
+  from here`: later than the app's own answer, which is against invariant
+  4. Even then the trip itself may have been chosen by location, so the
+  copy still can't say WhenBoat saves nothing that came from it.
+- **Where it lives:** one small file on the device, outside every backup
+  and sync: Apple's Application Support with `isExcludedFromBackup`, never
+  iCloud key-value or CloudKit; Android's `noBackupFilesDir`, excluded in
+  the data-extraction rules; the web board's `localStorage` (`wb:trips`),
+  this browser only. A new phone starts with an empty memory.
+- **How long:** 56 days, at most 120 entries. A seeded entry also goes as
+  soon as the rider has 5 real ones.
+- **Who can read it:** the app only. Widgets and the watch get the
+  [decision](#widgets-the-watch-and-the-mac), never the memory.
+- **Forgetting:** `Trips WhenBoat remembers` → `Forget my trips` empties
+  the memory, the pick and the decision. Reset does that and everything
+  else. Turning `Use my location` off keeps the memory (it's also how a
+  rider without location gets the way back), and its footer says so.
+- **It works with location off**, from picks and looks alone (`near` is
+  null, `est` is null).
+- **The list shows all of it.** `Trips WhenBoat remembers` prints every
+  field in words, one row per entry: `Alameda Seaplane Lagoon → San
+  Francisco`, then `around 6:45 AM · boat around 7:15 AM · nearest Alameda
+  Seaplane Lagoon · 12 min walk away`. The parts, in order, each only when
+  the entry has it: the time (`around 6:45 AM`, or `6:45 to 7:30 AM` when
+  `firstAt` and `lastAt` differ); `boat around 7:15 AM` (`boatAt`);
+  `nearest …` (`near`); `12 min walk away` (`est`); then one of `you picked
+  this` (`picked`), `WhenBoat's guess` (`guessed`) or `from your old
+  commute` (`seeded`). UI labels, owner copy. Nothing is stored that the
+  list doesn't show.
+- Logs and crash reports never print an entry (the type is redacted like
+  `HereFix`).
+
+Privacy copy (owner copy; the three places it appears):
+
+- Setup, the promise line: `Your location stays on this phone.` It's true
+  as written: coordinates never leave the phone and are never saved.
+- The Settings footer under `Use my location`: `WhenBoat uses your
+  location on this device while it's open, to find your closest terminal
+  and work out when you need to leave. To guess your next trip it
+  remembers which terminals you travel between, roughly when, which
+  terminal you were nearest and about how many minutes away you were. It
+  keeps no coordinates and sends your location nowhere. The trip it picks
+  is shown on your widgets and your Apple Watch.` (Android and the web
+  board end at `…on your widgets.` and `…nowhere.`)
+- The memory list's footer: `Kept on this phone for 8 weeks. Not in your
+  backups. Never sent to WhenBoat or anyone else. The next trip WhenBoat
+  picks from these is shown on your widgets and your Apple Watch.`
+- **Words the copy may not use:** `never saves where you are`, `never saves
+  your location` and `nothing leaves this phone`. The first two are untrue
+  once `near` and `est` are kept; the third is untrue for a rider with a
+  watch.
 
 ### Captions (engine strings)
 
@@ -821,53 +824,131 @@ Above the route, joined with `FROM` by the existing layout
 
 | Source | Caption | Spoken (lead of the route element) |
 |---|---|---|
-| located, confirmed this visit | `NEAR YOU` | `Near you` |
-| located, carried from an earlier visit (not yet confirmed) | none (the route reads `FROM` alone) | none |
-| located, from an injected fix or a synthetic table | `DEMO LOCATION` | `Demo location` |
-| manual (either visit) | `YOUR CHOICE` | `Your choice` |
-| trip | `ON YOUR WAY` | `On your way` |
-| time of day, from home | `MORNING` | `Morning` |
-| time of day, towards home | `EVENING` | `Evening` |
-| browsed pair (unchanged constant) | `BROWSING` | `Browsing` |
-| Woodstock | `NEAR YOU` / `DEMO LOCATION` beside the switch when located and confirmed (owner question 6), else none | the same |
+| `near`, confirmed this visit | `NEAR YOU` | `Near you` |
+| `near`, carried from an earlier visit (not yet confirmed) | none (`FROM` alone) | none |
+| `near`, from an injected fix or a synthetic table | `DEMO LOCATION` | `Demo location` |
+| `pick` | `YOUR CHOICE` | `Your choice` |
+| `trip` | `ON YOUR WAY` | `On your way` |
+| `return` (no location) | `YOUR WAY BACK` | `Your way back` |
+| `recent`, `usual`, `timeOfDay` | none | none |
+| Woodstock | `NEAR YOU` / `DEMO LOCATION` beside the switch when located and confirmed, else none | the same |
 
 - Same in h12 and h24: no times.
-- Removed: `· AUTOMATIC`, `· UNTIL 7:30`, `· OUTSIDE COMMUTE HOURS`, and
-  all five `validateCommute` messages.
-- `NEAR YOU` shows whenever location decided and confirmed, even when time
-  of day agrees, so the rider can tell location is working. It's never
-  shown for an end the rider isn't plainly nearer now.
+- Removed: `MORNING`, `EVENING`, `BROWSING`, `· AUTOMATIC`, `· UNTIL 7:30`,
+  `· OUTSIDE COMMUTE HOURS`, and all five `validateCommute` messages.
+- `NEAR YOU` shows only when location decided and confirmed this visit. A
+  located `return` still reads `NEAR YOU`: where the rider is explains the
+  screen better than why TO was chosen.
 
-## 3. Travel time: WhenBoat's estimate plus your adjustment
+### When fixes are taken
 
-### The adjustment
+travel-time.md's moments are unchanged (the main screen becoming visible,
+pull to refresh, the refresh before a band expires; one-shot, When In Use,
+never in the background), with these changes:
 
-**One signed number per terminal**, in whole minutes, keyed by the FROM
-terminal. It's the simplest choice that solves both examples in the
-owner's direction:
+- **The setup button and the picker's `Closest to me`** take a fix, as the
+  toggle tap does today.
+- A fix is taken whenever the switch is on, **whatever the way of getting
+  there**. With `Bike, bus or another way` only `nearestTerminal` runs, so
+  those fixes are taken on show and pull to refresh only.
+- **A confirming fix** 20 s after a fix whose band is precise but not yet
+  agreeing, or whose terminal is waiting in `nearHold`.
+- **The first frame.** When the switch is on and nothing is held, the
+  route and the answer are drawn after the first fix or 1 s, whichever
+  comes first (UNVERIFIED tuning); until then the screen shows rule 4's
+  trip without a caption, so a quick glance never reads a blank screen.
+- Never from a widget, the watch, an intent, background refresh or a
+  reminder.
 
-- a rider whose office is near the SF terminal: `+3` on the SF terminal
-  (elevator, security);
-- "I'm faster than your 15": `−5` on whichever terminal that walk goes to.
+Order on each fix: `nearestTerminal` → `nearHold` → `settlePick` →
+`chooseTrip` → resolve the board → `travelBand` to FROM → `holdBasis` → the
+answer → after 10 s, `recordLook` and the decision.
 
-One global number would add the office elevator at home. Per mode isn't
-needed for either example. Per terminal also matches Woodstock's per-dock
-times. Separate "overhead" and "pace" numbers are [deferred](#deferred):
-one number mixes them, so the elevator's +3 still counts on the street
-during a trip (owner question 5 has the example).
+## 3. Travel time: the estimate, your pace and the buffer
 
-**Unset is not zero.** `adjustMinutes` is null until the rider sets it,
-and every migrated terminal starts null:
+```
+leave by = departure − travel − buffer
+travel   = with an estimate: the estimate from where you are, scaled by your pace, never below the floor
+           without one:      your usual time to that terminal
+```
 
-- **null**: the approved rule. Location never makes the leave-by later than
-  the usual time (`T` stays a floor). A rider who typed 15 because of the
-  elevator keeps 15.
-- **any number, 0 included**: estimate first. The basis is the estimate
-  plus the adjustment, and a firm band may go below `T`.
-- `Use my location` in [Getting started](#getting-started) sets 0 for both
-  route terminals; otherwise only the rider's own edit sets it.
-- The engine clamps a set value to −15…+30 (UNVERIFIED range), so a bad
-  stored value can't erase the floor's meaning.
+### Pace
+
+**One choice for the whole app**, stored as a step id. It scales the
+estimate's upper bound (`band.hi`, travel-time.md):
+
+```
+paced(b) = max(b.floorMinutes, ceilDiv(b.hi × percent, 100))          always rounded up
+```
+
+Three label sets for the owner to pick from (owner question 1). The study
+page draws each one in Settings. **The steps and percentages are
+recommended as shown; the labels are the choice.**
+
+**Set A, plain (recommended).** Three steps.
+
+| Step id | Label | Line under it | Percent |
+|---|---|---|---|
+| `quick` | `I'm quick` | `I walk fast and don't hang about.` | 80% |
+| `usual` | `About right` | `WhenBoat's estimate suits me.` | 100% (default) |
+| `unhurried` | `I need a few more minutes` | `Stairs, bags, kids or a slow elevator.` | 125% |
+
+**Set B, nautical.** The same three steps.
+
+| Step id | Label | Line under it | Percent |
+|---|---|---|---|
+| `quick` | `Full steam ahead` | `I'm fast. Red lights are a suggestion.` | 80% |
+| `usual` | `Steady as she goes` | `WhenBoat's estimate suits me.` | 100% (default) |
+| `unhurried` | `Slow boat` | `I usually need a few more minutes.` | 125% |
+
+**Set C, a five-stop slider.** Finer, with the owner's own words at the
+ends and only three labels printed.
+
+| Step id | Label at the stop | Percent |
+|---|---|---|
+| `quick` | `I'm fast` (left end) | 70% |
+| `brisk` | (no label) | 85% |
+| `usual` | `About right` (middle) | 100% (default) |
+| `easy` | (no label) | 115% |
+| `unhurried` | `I need a few more minutes` (right end) | 135% |
+
+Set C's two unlabelled stops still need names, because a screen reader has
+to say where the slider is: `A bit quicker` (`brisk`) and `A bit slower`
+(`easy`), heard but not printed ([Accessibility](#accessibility)).
+
+- Under any set, the section's header is `Your pace` and its footer says
+  what it does, with the estimate in hand when there is one: `How fast you
+  get to the terminal. From here now: 21 min → 17 min.` When the floor
+  wins: `From here now: 15 min → at least 14 min.` With no estimate in
+  hand: `How fast you get to the terminal. WhenBoat scales its estimate
+  from where you are.`
+- **Why three steps (recommended):** it's a personality, not a number to
+  tune, and each step moves a 20-minute walk by 4 or 5 minutes, enough to
+  notice. Five stops give the rider something to fiddle with, which the
+  owner's "no typed minutes" was getting away from.
+- **Why 80% and 125%:** the estimate's upper bound is slow on purpose
+  (travel-time.md), so 80% is a brisk walk and the floor still guards the
+  bottom. The owner's own example, "it only takes me 10 minutes … we
+  estimated 15", is 67%: Set A gives 12, Set C's `I'm fast` gives 11, and
+  the floor for that band is 10. 125% turns 15 into 19 and 21 into 27:
+  "a few more minutes".
+- Set B's `Red lights are a suggestion` is the owner's joke. It's a joke
+  about breaking the law in App Review's hands; Set A says the same thing
+  safely (owner question 1).
+- The pace applies to walk and drive estimates alike. It never applies to
+  a typed time, which is already the rider's own number, so the pace
+  section is hidden when there's no estimate to scale.
+
+Worked example: the office, band 11–21 walk, floor 14, firm; the 5:20 and
+6:05 ferries; Mon 4:48 PM; buffer 0.
+
+| Pace | `paced` | Headline | Detail | Next |
+|---|---|---|---|---|
+| `quick` 80% | max(14, 17) = 17 | `Leave in 15 min` | `Leave here by 5:03 · 5:20 ferry` | `Next option: leave 5:48` |
+| `usual` 100% | 21 | `Leave in 11 min` | `Leave here by 4:59 · 5:20 ferry` | `Next option: leave 5:44` |
+| `unhurried` 125% | 27 | `Leave in 5 min` | `Leave here by 4:53 · 5:20 ferry` | `Next option: leave 5:38` |
+| `usual`, buffer 5 | 21 + 5 | `Leave in 6 min` | `Leave here by 4:54 · 5:20 ferry` | `Next option: leave 5:39` |
+| Set C `quick` 70% | max(14, 15) = 15 | `Leave in 17 min` | `Leave here by 5:05 · 5:20 ferry` | `Next option: leave 5:50` |
 
 ### The floor
 
@@ -879,109 +960,186 @@ walk:   floorMinutes = min(hi, lo + agePad + crossingDelayMinutes)
 drive:  floorMinutes = min(hi, reach + parking + agePad + approachDelayMinutes)
 ```
 
-The floor is everything the adjustment can't speak to: the fix's age, the
-crossing delay and, for drive, the rider's own parking (drop-off is only in
-`lo`, and `lo` alone has no parking). The adjustment only shortens the moving
-part. Walk `lo` is 6 km/h over the shortest path from the accuracy disc.
+The floor is everything a fast rider can't beat: the fix's age, the
+crossing delay and, for a drive, parking. Walk `lo` is 6 km/h over the
+shortest path from the accuracy disc, so the floor is a run, not a wish.
+**However quick the pace, `paced` is never below it.**
 
-| Case | Band | Old floor (`lo`) | Floor |
-|---|---|---|---|
-| walk, about 200 m from the gate, accuracy 10 m | 2–7 | 2 | 5 (a 200–250 m walk is about 3 min at 5 km/h) |
-| walk from the office | 11–21 | 11 | 14 |
-| "15, really 10" (estimate 15, real walk 10) | 7–15 | 7 | 10 |
-| drive from a Park Street Alameda sample point, accuracy 20 m, parking 6 | 5–21 (reach 4) | 5 | 13 |
+| Case | Band | Floor | `quick` 80% | Set C 70% |
+|---|---|---|---|---|
+| walk, about 200 m from the gate | 2–7 | 5 | 6 | 5 |
+| walk from the office | 11–21 | 14 | 17 | 15 |
+| "15, really 10" | 7–15 | 10 | 12 | 11 |
+| a short band where the floor wins | 11–15 | 14 | 14 (not 12) | 14 (not 11) |
+| drive, parking 6 | 5–21 (reach 4) | 13 | 17 | 15 |
 
 `travelBand` also exposes `precise` (accuracy ≤ 30 m) and `agrees` (an
 agreeing previous band at least 20 s older, reach ±2), which it already
 computes for `confident`.
 
-### The candidate
+### Getting there
 
 ```
-T          = the FROM terminal's usual time (its entry, else the browse minutes; drive includes parking)
-ownMinutes = the FROM terminal has its own entry
-adj        = the FROM terminal's adjustment: null, or clamp(adjustMinutes, −15, +30)     (walk and drive; null otherwise)
-firm(b)    = b.precise AND b.agrees                     (a ≤ 30 m fix that agrees with one at least 20 s older)
-raw(b)     = adj = null ? b.hi : max(b.floorMinutes, b.hi + adj)
+gettingThere = walk (the default) | auto | drive | other
 
-holdCandidate(b, T, adj, ownMinutes) → { minutes, source }
-  adj = null:   minutes = (ownMinutes AND b.lo ≤ T ≤ b.hi) ? T : max(T, b.hi)        (travel-time.md's rule, unchanged)
-                source  = minutes > T ? band : T
-  adj ≠ null:   minutes = firm(b) ? raw(b) : max(T, raw(b))
-                source  = firm(b) OR raw(b) > T ? band : T                        (an unfirm tie goes to T, as basis > T does today)
+mode(setting, walkBand, driveBand):
+  walk   → walk when the walk band is usable; else none
+  auto   → walk when the walk band is usable and its hi ≤ 25 min        (AUTO_WALK_MAX, UNVERIFIED tuning)
+           else drive when the drive band is usable
+           else walk when the walk band is usable
+  drive  → drive when the drive band is usable; else none
+  other  → none (the typed time)
+
+beyond the walk table (setting = walk, no usable walk band, a usable drive band):
+  no estimate; the basis is max(usual(FROM), paced(driveBand))          the drive figure can only add time here
+
+askMode = setting = walk AND NOT gettingThereAsked AND a drive band is usable
+          AND (the walk band is usable with hi > 25 min, OR there is no usable walk band)
 ```
 
-- `firm` replaces travel-time's `confident` for going below `T`.
-  `confident` was designed for "can't": `agrees` alone makes a band
-  confident, so two consistently wrong Wi-Fi fixes would give more time. A
-  multipath jump in a downtown canyon that reports itself at 20 m is precise
-  but alone, so it never gives more time either (`jump-first-fix-no-more-time`).
-- Reach classes (`tight`, `cannot`) and their notes don't change and
-  **never** use the adjustment: "can't" stays on the table's running bound.
+| Setting | Label | Line under it |
+|---|---|---|
+| `walk` | `Walk` | none |
+| `auto` | `Walk or drive` | `Walk when it's close, drive when it's far.` |
+| `drive` | `Drive` | none |
+| `other` | `Bike, bus or another way` | `You choose the time.` |
 
-### The hold
+- **WhenBoat never assumes a car.** Every new rider starts at `Walk`. The
+  walk estimate is the longest one the table has, so a rider on foot, on a
+  bike or on a bus is never shown a leave time that only a driver could
+  keep (invariant 4: round toward `Leave now`). A drive estimate is used
+  only after the rider has said they drive: `Walk or drive` or `Drive`.
+- **The first time it's a long walk, the app offers the question, quietly.**
+  While `askMode` holds, the footnote is followed by one text action, `Not
+  walking?` (UI label): `38 min walk from here · Not walking?`. It opens
+  the four `Getting there` choices. One tap on `Walk or drive` and the
+  answer becomes the drive estimate at once, here and from then on. Any
+  choice there, `Walk` included, sets `gettingThereAsked` and the action
+  never comes back. No sheet opens by itself, and nothing covers the
+  answer.
+- **Until the rider answers, everything is the walk's.** The leave time,
+  the rows and the reach classes use the walk table, so `Can't walk to the
+  7:15 ferry in time` is true for the rider the app is assuming.
+- **Beyond the walk table** (a fix the walk grid doesn't cover) there is no
+  walk estimate. The basis is the usual time, raised to the drive estimate
+  when that is longer: here the drive figure can only add time, never
+  remove it. Footnote `at least 18 min to the terminal`, with `Not
+  walking?`.
+- The footnote always names what was assumed (`21 min walk from here`,
+  `18 min drive from here`), and tapping it opens `Getting there`.
+- Within a visit the mode doesn't flip back and forth: the travel hold's
+  key includes the mode, and `auto` keeps the visit's first mode for a
+  terminal until the terminal changes.
+- A drive uses the table's parking and walk to the gate for that terminal.
+  The rider's own parking stepper (travel-time.md) goes: the buffer covers
+  it (recommended; owner question 6).
 
-`holdBasis` (travel-time.md) keeps its lifetime and its idempotence. Its key
-gains `adjust`, and the held value gains its `source`:
+### Without an estimate: your usual time
+
+Every one of these has no estimate from here:
+
+- location off, denied, approximate, still pending, or off for a reason
+  (`stale`, `rough`, `moving`, `outOfArea`, `noRoute`, …);
+- `Bike, bus or another way`;
+- other days, and today beyond the 90-minute horizon;
+- widgets, the Lock Screen, the watch, the Mac and its menu bar, Siri and
+  App Intents, Control Center, the Android tile, and the Live Activity
+  before a trip;
+- an armed alert's saved minutes.
 
 ```
-key  = { terminal, mode, T, adjust }
+typed(X)   = terminals[X].typedMinutes, else none        chosen by the rider in Settings, or carried over by migration
+base(X)    = typed(X), else 10                           (10 is today's default)
+dates(X)   = the most recent dates in memory, at most 5, that have an est from X in a mode the setting can give
+             (walk: walk · auto: walk or drive · drive: drive)
+learned(X) = paced over the largest est.hi among dates(X), with that entry's floor and mode
+
+usual(X) = base(X)                        when terminals[X].ownTime, or gettingThere = other    the rider's own way there
+           base(X)                        when useLocation is off and typed(X) exists          the rider chose a number
+           base(X)                        when dates(X) is empty
+           max(base(X), learned(X))       when dates(X) has 1 to 4 dates                       an estimate may only add time
+           learned(X)                     when dates(X) has 5 dates                            now it replaces the typed or default time
+```
+
+- **Learned, not asked.** A rider with location never types a time: their
+  usual time to a terminal is the longest estimate WhenBoat used for them
+  from there on their last five days, at their current pace.
+- **It never shortens a time until five days agree.** One or two dates
+  prove nothing: a single glance made halfway to the terminal (`hi` 6)
+  would otherwise become the time that widgets, the watch, rows beyond 90
+  minutes and other days use. So until five dates exist, a learned time can
+  only **raise** the typed or default one. With five, the longest of them
+  replaces it, which may be shorter than what the rider once typed.
+- **A located rider with a typed time and no estimate yet** (a migrated
+  rider on the day of the update) keeps the typed time: `usual` is
+  `base`, never 10. It stays their time until an estimate is longer, or
+  until five days replace it.
+- **A terminal the rider reaches their own way** (`ownTime`, from a
+  migrated bike or bus leg, or `Bike, bus or another way`) never uses an
+  estimate: its typed time is the usual time, at every pace.
+- **With location off and nothing typed**, five dates of earlier estimates
+  still give the usual time (the rider's own history is better than 10);
+  the `Time to the terminal` row shows that number, and choosing one
+  replaces it.
+- It's stored as the estimate's `hi`, `floor` and mode, so a change of pace
+  applies to it at once.
+- A typed time is in whole minutes from the short list. It's shown only
+  where it's used.
+- The footnote follows the source: `Your usual 21 min walk` only when the
+  value is `learned`; a typed or default value keeps `15 min to the
+  terminal`.
+
+### The candidate, the hold and the basis
+
+`holdBasis` (travel-time.md) keeps its lifetime and its idempotence. Its
+candidate uses the pace, its `T` is the usual time, its key gains the pace
+and its held value gains a `source`.
+
+```
+T        = usual(FROM)
+firm(b)  = b.precise AND b.agrees                     (a ≤ 30 m fix that agrees with one at least 20 s older)
+
+holdCandidate(b, T, pace) → { minutes, source }
+  minutes = firm(b) ? paced(b) : max(T, paced(b))
+  source  = firm(b) OR paced(b) > T ? band : T        (an unfirm tie goes to T)
+
+key  = { terminal, mode, T, pace }
 held = { key, minutes, source: band | T, band }
 
-lookup, near, band b usable:
+fix, near departure, band b usable:
   1. none held                                   → { cand(b), b }
-  2. firm(b) AND b.hi < held.band.lo             → { cand(b), b }      plainly closer than the held band allows (all riders)
-  3. held.source = T AND cand(b).source = band   → { cand(b), b }      the typed fallback gives way to the first band-based value
+  2. firm(b) AND b.hi < held.band.lo             → { cand(b), b }      plainly closer than the held band allows
+  3. held.source = T AND cand(b).source = band   → { cand(b), b }      the usual time gives way to the first band-based value
   4. held.source = band:
-       v = adj = null ? cand(b).minutes : raw(b)                       an unfirm band is compared on its own value, never raised through T
+       v = paced(b)                              an unfirm band is compared on its own value, never raised through T
        v > held.minutes → { v, band, b };  v = held.minutes → the held band renews to b;  else unchanged
   5. otherwise                                   → unchanged
-lookup, not near or no usable band               → unchanged
-show:  now > held.band.observedAt + 15 min      → none; otherwise unchanged                     (as approved)
-```
+fix, not near or no usable band                  → unchanged
+show:  now > held.band.observedAt + 15 min      → none; otherwise unchanged
 
-- Rule 2 answers "did I leave too late?" on the main screen: walking from
-  the office, the held 24 would otherwise say `Past your leave time` to a
-  rider who is on time. Jitter (21 → 15 → 21) has overlapping bands and
-  stays held. A single jumped fix can't trigger it (it isn't firm).
-- Rule 3 is what makes the "15, really 10" example work at a desk: a first
-  indoor fix at 45 m holds `T` (15), and the firm band 75 s (or, with the
-  confirming fix, 20 s) later replaces it with 10
-  (`unconfident-then-firm-same-visit`).
-- With `adj = null`, rules 1, 4 and 5 are exactly today's, and rules 2 and 3
-  never go below `T`.
-
-### The basis
-
-```
 nowFirm      = here.band usable AND firm(here.band)
 basis        = near AND held ? (held.minutes ≥ T OR nowFirm ? held.minutes : T) : T
-rowBasis(s)  = basis < T AND s.effectiveDep > now + 90 min ? T : basis       (per sailing; other days use T, as approved)
+rowBasis(s)  = basis < T AND s.effectiveDep > now + 90 min ? T : basis
 fromBand     = near AND held AND held.source = band AND (held.minutes ≥ T OR nowFirm)
 ```
 
-- **More time than `T` needs a firm band that is current.** A held value
-  below `T` counts only while the current band is usable and firm. On a
-  show, while the first fix is pending (up to 15 s), after a failed fix
-  (`noFix` indoors), and when the band expires (walk 120 s, drive 90 s), the
-  basis is `T`. A held value at or above `T` keeps the approved 15-minute
-  life. So a reading taken at a café 300 m from the gate never lowers the
-  leave-by after the rider has walked back to the office
-  (`here-below-T-band-expired`).
+- **More time than the usual time needs a firm fix that is current.** One
+  fix alone, however precise it says it is, never gives more time than
+  `T`, and agreement alone never does either. While the first fix is
+  pending, after a failed fix, and when the band expires (walk 120 s,
+  drive 90 s), the basis is `T`.
+- **A first-ever visit has no usual time**, so `T` is 10 and the first
+  fix shows `max(10, paced)` until the confirming fix 20 s later.
+- **Rule 2** answers "did I leave too late?" on the main screen: walking
+  from the office, the held value would otherwise say `Past your leave
+  time` to a rider who is on time.
 - **Per sailing:** a below-`T` basis applies only to sailings within the
-  90-minute horizon; later ones today use `T`. A reading at one spot
-  doesn't set leave-bys for boats hours away.
-- **`fromBand` replaces every `basis > T` test** (they no longer work once
-  the basis can be lower):
-  - the place word `here` (`answer.ts` `fromHere`);
-  - `evaluateAll`'s choice to evaluate with the located plan (`answer.ts`);
-  - rule 2's `Past your leave time` vs `Past your usual leave time`
-    (`answer.ts`);
-  - the footnote's band label and the reminder sheet's caption;
-  - `hereBasis`'s clamp `Math.max(T, held.basisMinutes)` (removed; the
-    rules above decide);
-  - the platforms' copies: `web/src/lib/client/model.ts` (`hb.basis >
-    hb.T`), Apple `Reminders.swift`, Kotlin `Here.kt`.
+  90-minute horizon; later ones today, and other days, use `T`.
+- **`fromBand` replaces every `basis > T` test** in the engines and the
+  platforms (the place word `here`, which plan to evaluate with, rule 2's
+  wording, the footnote's form, the reminder sheet's caption).
+- Reach classes (`tight`, `cannot`) and their notes **never** use the
+  pace: "can't" stays on the table's running bound.
 
 ### At the terminal
 
@@ -991,17 +1149,15 @@ atFrom  = (here.band usable AND here.band.confident AND (mode = walk ? here.band
 ```
 
 With `atFrom` and a usable sailing today departing after `now`, the answer
-is the new state **`atTerminal`**:
+is the state **`atTerminal`**:
 
 - `primary` = the first usable sailing today with `effectiveDep > now`;
   `next` = the one after it on the same service date. Basis 0 for today's
-  rows; no adjustment; the travel hold is ignored for that terminal (kept in
-  memory); no reach classes (everything still in port is in the answer);
-  the place word is never `home` or `work`.
-- The margin isn't applied at the gate (recommended; boarding-close times
-  are UNVERIFIED; owner question 7).
-- Text (engine strings, owner copy, reusing live-activity.md's drafted
-  words):
+  rows; no pace; the travel hold is ignored for that terminal (kept in
+  memory); no reach classes (everything still in port is in the answer).
+- **The buffer isn't applied at the gate** (recommended; boarding-close
+  times are UNVERIFIED; owner question 7).
+- Text (engine strings, owner copy):
 
   | | h12 | h24 | Spoken |
   |---|---|---|---|
@@ -1009,118 +1165,92 @@ is the new state **`atTerminal`**:
   | detail | `You're at the terminal · 5:20 ferry` (Woodstock `You're at the dock · 5:20 ferry`) | `… 17:20 ferry` | `You're at the terminal for the 5:20 PM ferry.` |
   | next | `Then 6:05 ferry · arrives 6:30`, else `Last boat of the day` | `Then 18:05 ferry · arrives 18:30` | `Then the 6:05 PM ferry arrives at 6:30 PM.` |
   | rows | the arrival only (`arrives 5:45`); no leave-by | | `arrives at 5:45 PM` |
-  | footnote | no plan segment; the operator and demo segments as usual | | |
+  | footnote | no travel segment; the operator and demo segments as usual | | |
 
-- It fixes three cases the review found: the boat boarding in front of the
-  rider dropping out of the headline (at the gate the band is still 0–11 or
-  0–12, so a 6:15 boat at 6:00 read as not catchable); the office basis held
-  while walking to the gate (`Leave in 37 min` for the 6:05 while the 5:20
-  boards); and the 254 gates, where `NEAR YOU · FROM Oakland` sat over the
-  house-to-terminal usual time.
 - `nextChange`: the headline's minute boundaries, the primary's departure,
   and the band's expiry when `atFrom` came from a band.
 
 ### Other terminals
 
-travel-time.md's other-end rule, generalised: when `here.atTerminal` is a
-tabled terminal other than FROM (the route's other end, or any terminal the
-same boats may call at), **reach classes are suppressed**, and rule 2 uses
-its non-reach wording. The direction treats it as undecided (`atOther`), and
-it's never labelled `NEAR YOU`. Example: route Main Street Alameda ↔ SF,
-standing at the Oakland gate, the walk band to Main Street through the tube
-is 44–83 (measured), which would otherwise say `Can't walk to the 6:05
-ferry in time` for a boat that calls where the rider stands (stop order
-UNVERIFIED).
+When `here.atTerminal` is a tabled terminal other than FROM (a pick shows
+another terminal, or the same boats call where the rider stands), **reach
+classes are suppressed**, and rule 2 uses its non-reach wording. Example: a
+pick of Main Street Alameda → San Francisco while standing at the Oakland
+gate: the walk band to Main Street through the tube is 44–83 (measured),
+which would otherwise say `Can't walk to the 6:05 ferry in time` for a boat
+that calls where the rider stands (stop order UNVERIFIED).
+
+### The buffer
+
+One number for the app, `bufferMinutes`, default 0. It's added to every
+leave-by, never scaled by the pace and never changed by location. On the
+way it's what makes "be there by" earlier than departure. At the terminal
+it isn't applied. It replaces every margin: the commute margins, the browse
+margin and Woodstock's.
 
 ### Bounds and invariant 4
 
 Invariant 4 says round toward "Leave now" and never let a delay add time.
-This change keeps every rounding rule and adds these bounds:
+This page keeps every rounding rule and adds these bounds:
 
-1. **An unset adjustment keeps the approved rule.** Until the rider sets it,
-   location never makes a leave-by later than the typed one (travel-time.md,
-   as approved); a plainly-closer band can lower a held basis, but never
-   below `T`. Every migrated terminal starts unset. At the terminal the
-   answer has no leave-by: it says the rider is there.
-2. **The floor keeps every pad.** However negative the adjustment, the basis
-   never drops below `floorMinutes`. Examples: walk 11–21 with −15 → 14, not
-   6; drive 5–21 with 6 min parking and −15 → 13, not 6.
-3. **Below `T` only from a firm, current band, within 90 minutes.** One fix
-   alone, however precise it reports itself, never gives more time than `T`;
-   agreement alone never does either.
-4. **Within a visit, a band-based basis only rises, with two pinned
-   exceptions**: the first band-based value of a visit replaces the typed
-   fallback (`pending → band`, or an unfirm first fix followed by a firm
-   one), and a firm band plainly closer than the held one replaces it. Both
-   can move today's leave-bys later, and so can the instant `near` turns on
-   over an existing hold; all three are pinned scenarios.
-5. **At the terminal** the basis is 0 only while the rider is shown to be at
-   the gate (a confident band at the gate, or a ≤ 30 m fix within about
-   160 m), and the screen says so in words.
-6. The reminder sheet never defaults below `T`; `reconcile` never moves an
+1. **The floor keeps every pad.** However quick the pace, the basis never
+   drops below `floorMinutes`.
+2. **The pace rounds up**, and so does every division.
+3. **More time than the usual time only from a firm, current fix, within
+   90 minutes.**
+4. **The usual time is the longest of five days**, never the latest, and
+   it never replaces a typed or default time until five days exist. Before
+   that it can only add time.
+5. **Within a visit, a band-based basis only rises, with two pinned
+   exceptions**: the first band-based value replaces the usual time, and a
+   firm band plainly closer than the held one replaces it.
+6. **At the terminal** the basis is 0 only while the rider is shown to be
+   at the gate, and the screen says so in words.
+7. The reminder sheet never defaults below `T`; `reconcile` never moves an
    armed alert later; delays never add time; other days use `T`.
-
-A negative adjustment is the rider's own statement, like typing a smaller
-usual time today. Everything else stays conservative: the upper bound is
-rounded up and padded (cell diagonal, fix age, crossing delay, worst gate),
-the floor keeps the fix-age pad, the crossing or approach delay and the
-rider's parking, the horizon is 90 minutes, and typed-only surfaces use `T`.
-
-### Without a band: your usual time
-
-The typed number stays, one per terminal, because every one of these has no
-estimate:
-
-- location off, denied, approximate, still pending, or off for a reason
-  (`stale`, `rough`, `moving`, `outOfArea`, `noRoute`, …);
-- a held value below `T` whose band is no longer current and firm;
-- `bike`, `transit` and `other` (no table);
-- other days, today beyond the 90-minute horizon, and (below `T`) any
-  sailing beyond it;
-- widgets, Lock Screen, watch, Mac and menu bar, Siri and App Intents,
-  Control Center, the Android tile, and the Live Activity before a trip;
-- an armed alert's saved minutes.
-
-The adjustment never applies to `T`: the usual time is already the rider's
-own number. (The web board has location: see [section 7](#7-interactions).)
-
-### Margin
-
-One margin for your route (WhenBoat; browsed pairs keep the browse margin;
-Woodstock keeps its own). It's added to every leave-by, never adjusted by
-location, and on the way it's what makes "be there by" earlier than
-departure. Migration takes the larger of the two windows' margins. At the
-terminal it isn't applied (owner question 7).
+8. **A drive estimate needs the rider's word.** Until they've chosen `Walk
+   or drive` or `Drive`, the estimate is the walk, or the usual time with
+   the drive figure only as a floor under it.
+9. **A buffer of 0 is the owner's choice**, and it's safe only because
+   everything above it is padded: the upper bound is rounded up and padded
+   (cell diagonal, fix age, crossing delay, worst gate). With the `quick`
+   pace and no buffer, a rider is trusting the floor. That's the rider's
+   own statement, like typing a smaller time today.
 
 ### Footnote (engine strings)
 
+One number, the one the leave time used. (travel-time.md's `11–21 min walk
+from here` range goes: a percentage of a range reads as arithmetic.)
+
 | Basis | h12 display | Spoken |
 |---|---|---|
-| band, adjustment unset or 0 (unchanged) | `11–21 min walk from here + 5 min margin` | `11 to 21 minutes' walk from here, plus 5 minutes' margin` |
-| band, adjustment +3 | `11–21 min walk from here + 3 min adjustment + 5 min margin` | `11 to 21 minutes' walk from here, plus 3 minutes' adjustment, plus 5 minutes' margin` |
-| band, adjustment −5 | `11–21 min walk from here − 5 min adjustment + 5 min margin` | `…, minus 5 minutes' adjustment, plus 5 minutes' margin` |
-| band, the floor won (11–21, setting −15) | `at least 14 min walk from here + 5 min margin` | `at least 14 minutes' walk from here, plus 5 minutes' margin` |
-| held band | `11–21 min walk from where you were at 4:40 + 3 min adjustment + 5 min margin` (h24 `16:40`) | `… from where you were at 4:40 PM, plus 3 minutes' adjustment, …` |
-| drive | `11–21 min drive from here + 3 min adjustment + 5 min margin`; floored `at least 13 min drive from here + 5 min margin` | the same pattern |
-| a terminal with its own usual time | `Walk 15 min + 5 min margin`, `Drive 18 min + 7 min parking + 5 min margin` (unchanged form) | unchanged |
-| a terminal with none | `10 min to the terminal + 5 min margin` (unchanged) | unchanged |
-| at the terminal | no plan segment | |
+| estimate, middle pace | `21 min walk from here` | `21 minutes' walk from here` |
+| estimate, another pace | `17 min walk from here at your pace` | `17 minutes' walk from here at your pace` |
+| the floor won | `at least 14 min walk from here` | `at least 14 minutes' walk from here` |
+| a held estimate | `21 min walk from where you were at 4:40` (h24 `16:40`) | `… from where you were at 4:40 PM` |
+| drive | `18 min drive from here`, `at least 13 min drive from here` | the same pattern |
+| the usual time, when it is learned from estimates | `Your usual 21 min walk` | `Your usual 21 minutes' walk` |
+| beyond the walk table, the drive figure as a floor | `at least 18 min to the terminal` | `at least 18 minutes to the terminal` |
+| a typed time | `15 min to the terminal` (Woodstock `to the dock`) | `15 minutes to the terminal` |
+| the default | `10 min to the terminal` (unchanged) | unchanged |
+| with a buffer | any of the above, then ` + 5 min early` | `…, plus 5 minutes early` |
+| at the terminal | no travel segment | |
 
-- The adjustment shown is the setting. When the floor wins, the plan segment
-  says `at least {floor} min …` instead of showing an adjustment the rider
-  didn't type. A 0 adjustment is left out.
-- The minus sign is U+2212 (`−`); the band's dash stays U+2013 (`–`).
-  `1 min adjustment` is heard `1 minute's adjustment`.
+- A buffer of 0 is left out. `1 min early` is heard `1 minute early`.
+- The place word: `Leave here by 4:59` when `fromBand`, else `Leave by
+  5:00`. `home` and `work` go with the commute settings (owner question 8).
 - Attribution and demo segments are as travel-time.md.
+- `Not walking?` follows the footnote while `askMode` holds
+  ([Getting there](#getting-there)). It's a UI label and a separate
+  control, never part of the engine string.
 
 ### The reminder sheet
 
-travel-time.md's rule is **kept exactly**: `B` applies only when `B > T`,
-and `minutes = B ≠ none ? max(base, B) : base`. An alert is a future
-commitment: `reconcile` never sees location, and the rider may move. So a
-held basis below `T` never lowers the sheet's default (`sheet-closer-keeps-T`
-stays; new `sheet-below-T-hold-keeps-T`). The row can say `leave 5:08` while
-the sheet defaults to `T`; the rider can step it down, as their own choice.
+travel-time.md's rule is **kept exactly**: the estimate applies only when
+it's above `T`. An alert is a future commitment: `reconcile` never sees
+location, and the rider may move. So a held basis below `T` never lowers
+the sheet's default. The sheet's own steppers stay: they set one alert, not
+a setting.
 
 ## 4. The office glance: leave and arrive for each boat
 
@@ -1167,10 +1297,10 @@ arrivalLabel(sailing, now, timeZone, clock, style) → { text, spoken } | null  
 - **Where else:** the timetable's lines. Not in the panel (except below),
   the spoken answer, glanceable surfaces, notifications or the reminder
   sheet in v1. Woodstock rows leave it out by layout: its 7-minute ride
-  makes it redundant (owner question 9).
+  makes it redundant (owner question 11).
 - **A later boat that arrives first** (a direct boat overtaking one via
   Oakland; whether the real feed has any is UNVERIFIED) shows both arrivals,
-  pinned (`arrival-order-differs`). Marking it is owner question 9; it never
+  pinned (`arrival-order-differs`). Marking it is owner question 11; it never
   changes the answer.
 
 ### The boat you're on
@@ -1206,14 +1336,14 @@ row: the departure time, status `departed`, arrival appended:  `5:20  departed �
   leave-by, no reach class, no reminder, never "live" or a position. Sitting
   down at 5:22 to text a pickup time, the rider sees `5:20 departed · arrives
   5:45` without opening the timetable.
-- It needs no location. If location or time of day has already turned the
-  screen around, the row is about the shown pair only.
+- It needs no location. If the trip on screen has already turned
+  around, the row is about the shown pair only.
 - Woodstock leaves it out by layout, as it does the arrival (a 7-minute
   ride). That rule is for the Woodstock apps only: on whenboat.app the
   water-shuttle pair is an ordinary pair and shows arrivals and the
   departed row like any other (`4:45 departed · arrives 4:52`), since the
   board has no Woodstock layout.
-- Engine strings, owner copy (owner question 9).
+- Engine strings, owner copy (owner question 11).
 
 ### Row strings
 
@@ -1222,7 +1352,7 @@ pinned: status, ` · `, arrival.
 
 Board B0 (SF → Alameda Seaplane, Mon Dec 7: 16:35→17:00, 17:20→17:45,
 18:05→18:30, 19:00→19:25, 20:10→20:35; Tue 07:10→07:35, 08:40→09:05),
-Mon 16:48, your route from SF, usual time 15 walk, margin 5, no location:
+Mon 16:48, from SF, a typed time of 15 min and a buffer of 5, no location:
 
 | Departure | Status · arrival (h12) | h24 | Spoken (status, arrival) |
 |---|---|---|---|
@@ -1233,11 +1363,12 @@ Mon 16:48, your route from SF, usual time 15 walk, margin 5, no location:
 | `8:10` | `leave 7:50 · arrives 8:35` | `leave 19:50 · arrives 20:35` | `leave by 7:50 PM`, `arrives at 8:35 PM` |
 | `7:10` (`tomorrow` under it) | `leave 6:50 · arrives 7:35` | `leave 06:50 · arrives 07:35` | `leave by 6:50 AM`, `arrives at 7:35 AM` |
 
-The same rows at the office with location (band 11–21, firm, adjustment
-+3, so basis 24): `leave 4:51 · arrives 5:45`, `leave 5:36 · arrives 6:30`,
-`leave 6:31 · arrives 7:25`, `leave 7:41 · arrives 8:35`; tomorrow's row
-keeps `leave 6:50` (other days use `T`). The panel reads `Leave in 3 min` /
-`Leave here by 4:51 · 5:20 ferry` / `Next option: leave 5:36`.
+The same rows at the office with location (band 11–21, firm, the middle
+pace, buffer 0, usual time 21): `leave 4:59 · arrives 5:45`, `leave 5:44 ·
+arrives 6:30`; the 7:00 and 8:10 are beyond the 90-minute horizon and use
+the usual time, `leave 6:39 · arrives 7:25` and `leave 7:49 · arrives
+8:35`; tomorrow's row says `leave 6:49`. The panel reads `Leave in 11 min`
+/ `Leave here by 4:59 · 5:20 ferry` / `Next option: leave 5:44`.
 
 Other forms:
 
@@ -1250,6 +1381,7 @@ Other forms:
 | cannot | `can't walk there in time` (no arrival) | the same | `can't walk there in time` |
 | at the terminal | `arrives 5:45` | `arrives 17:45` | `arrives at 5:45 PM` |
 
+
 ### With plan-ahead
 
 Plan-ahead is a separate draft; these are amendments to it, pinned there
@@ -1258,22 +1390,22 @@ once it's approved:
 - **Late evening.** When its block replaces tonight's rows (2 or fewer boats
   left), tonight's arrivals would be on no line of the main screen, at the
   moment a pickup time matters most. Then the panel carries them: detail
-  `Leave work by 8:45 · 9:05 ferry · arrives 9:30`, and the keep-going or
-  break line `After this one, none until 10:35 · arrives 11:00` (board
+  `Leave by 8:45 · 9:05 ferry · arrives 9:30`, and the keep-going or break
+  line `After this one, none until 10:35 · arrives 11:00` (board
   `break-late-evening` with B0's 25-minute ride assumed, UNVERIFIED). Only
   when the block replaces the rows; pinned with plan-ahead's fixtures.
 - Block rows carry the arrival too: `6:00 leave 5:43 · arrives 6:20`, heard
   `Tuesday 6:00 AM ferry, leave by 5:43 AM, arrives at 6:20 AM`.
-- "Which trip" for the block: with your route showing **towards home**, the
-  block is tomorrow's trip **from home** with the home terminal's usual
-  time; otherwise the shown pair. This replaces its commute evening →
-  morning rule one for one.
-- **At home in the evening with location** (located at the home end while
-  time of day says towards home), the block shows tomorrow's trip from
-  home whatever the count, because the headline is tonight's outbound boat.
-- Its evening hold is superseded by `homeward` above; its captions
-  (`TONIGHT`, `TOMORROW MORNING`) replace `EVENING` / `MORNING` for the
-  time-of-day source only, if the owner picks them there.
+- "Which trip" for the block: tomorrow's **first trip**
+  ([Without a located terminal](#without-a-located-terminal)) with that
+  terminal's usual time, when the trip on screen is its reverse; otherwise
+  the trip on screen. This replaces its commute evening → morning rule one
+  for one.
+- **At home in the evening with location** (located at the first trip's
+  FROM terminal after noon), the block shows tomorrow's first trip whatever
+  the count, because the headline is tonight's outbound boat.
+- Its evening hold is superseded by the time-of-day rule here (the 8 PM
+  floor and the after-midnight carry).
 - Its gap note and this page's break line share one rule, `breakAfter`, on
   **service dates** ([section 6](#6-woodstock-do-i-wrap-up-quickly)).
 
@@ -1282,119 +1414,81 @@ once it's approved:
 ### When it applies
 
 Only during a **trip**: the rider taps `On my way`
-([live-activity.md](live-activity.md)). Before that, the panel is today's
-leave answer (`Leave in 12 min`), with the hold rules above, which keep an
-on-time walker from reading `Past your leave time` once a firm band shows
+([live-activity.md](live-activity.md)). Before that, the panel is the leave
+answer (`Leave in 12 min`), with the hold rules above, which keep an
+on-time walker from reading `Past your leave time` once a firm fix shows
 them plainly closer.
 
 - **Entry points:** live-activity.md's (the reminder sheet, the alert's
   action, the activity's button), plus a **main-screen `On my way`** in
-  WhenBoat (recommended) under the answer whenever a trip could run (the
-  target departs today within 90 minutes, before its departure).
+  WhenBoat under the answer whenever a trip could run (the target departs
+  today within 90 minutes, before its departure).
 - **Its target** is pinned in the answer as `onMyWayTarget`: the rule-2
-  sailing when its reach class is `tight` (location says it might still be
-  made), else the primary. When the rule-2 note is `tight`, the button sits
-  on that note (`Might make the 5:20 ferry if you leave now` · `On my way`),
-  so the tap is where the question is. Without a reach class the rule-2
-  boat can't be judged, so the target is the primary
+  sailing when its reach class is `tight`, else the primary
   (`on-my-way-targets-rule-2`, `on-my-way-targets-primary`).
-- On Android, and on iPad without location trips, the in-app panel works
-  the same while the app is visible, with the screen's own fixes.
-  Background updates follow live-activity.md.
+- A trip pins FROM and TO ([precedence](#precedence) rule 1), and a trip
+  that runs is recorded in the trip memory like a pick.
 - Automatic detection ("you seem to be walking to the terminal") is
   [deferred](#deferred).
 
-### One engine output for both surfaces
+### The words (owner decision 2026-12-06)
 
-The in-app panel on a trip draws **live-activity.md's `liveContent`**,
-pinned once in its `live/cases.json`. This page adds no on-the-way engine
-function and no `trip/cases.json`:
+The headline is **`You have 14 min`**: the time until "be there by". One
+line under it says how the rider is doing. This settles live-activity.md's
+wording decisions 2 and 3; `Be there in 14 min` and a spare-only headline
+are not built.
 
-| Panel part | From `liveContent` |
-|---|---|
-| big row | `headline` when there is one; else the timer as whole-minute text, `minutesText` (an amendment there, below) |
-| line 1, line 2 | `lines[0]`, `lines[1]` (the claim line, the caption, the next line or the note, in the engine's order) |
-| arrival | `arrival.line` (`Arrives 5:45`) |
-| the track | `progress` (the boat, the be-there-by tick, the hollow "you" buoy), exactly as the Lock Screen's boat bar (its owner decision 4) |
-| spoken | `minutesText.spoken` + `. ` + `spoken` |
+```
+beThereBy = departure − buffer
+have      = beThereBy − now                                  (live-activity.md's timer)
+need      = paced(band) when a band is usable, else none      (the same pace and floor as the main screen)
+spare     = whole minutes of (have − need), rounded down
+claim     = live-activity.md's, in its order: arrived, cannot, onTrack, close, else none
+```
 
-- **Claims are live-activity.md's, verbatim:** the enum `arrived`,
-  `cannot`, `onTrack`, `close` (else `none`), evaluated in that order, with
-  its strings (`You're at the terminal`, `Can't walk to the 5:20 ferry in
-  time`, `On track for the 5:20 ferry`, `Might make the 5:20 ferry`).
-- **The adjustment on the way:** `hiA = max(band.floorMinutes, band.hi +
-  A)`, with `A = adjustMinutes ?? 0`, the same floor as the main screen (an
-  amendment: live-activity.md has `max(band.lo, …)`). `T` never includes the
-  adjustment, and the trip adds it to the band only (an amendment to its
-  "What this page assumes", which says `plan.accessMinutes` is "adjustment
-  included").
-- **No spare-minutes figure.** live-activity.md's "Never shown" list
-  forbids an ETA or a pace, and `5 min to spare` from a padded upper bound
-  reads like a promise. The claim says ahead or behind; the arrival and
-  `If you miss it: 6:05 ferry · arrives 6:30` answer "do I need to call
-  her?".
-- **`minutesText`** (amendment to `liveContent`, pinned in `live/cases.json`):
-  the timer's lead and the main screen's minute forms, for surfaces that draw
-  text instead of an OS timer.
+| | h12 | h24 | Spoken |
+|---|---|---|---|
+| headline | `You have 14 min` (`You have 1 hr 5 min`; from 3 h `Be there by 8:05`; under a minute `You have under a minute`) | the same, `Be there by 20:05` | `You have 14 minutes.` |
+| Lock Screen lead | `You have` before the OS timer (`You have 14:00`) | | |
+| line, `onTrack` | `On track · 5 min to spare`; with `spare` 0, `On track` | | `On track, with 5 minutes to spare.` |
+| line, `close` | `Might make the 5:20 ferry` | `… 17:20 ferry` | live-activity.md's |
+| line, `cannot` | `Can't walk to the 5:20 ferry in time` (drive: `Can't drive to …`) | | live-activity.md's |
+| line, `arrived` | `You're at the terminal` | | live-activity.md's |
+| line, no claim | `For the 5:20 ferry`; with a buffer of 5, `Be there by 5:15 · 5:20 ferry` | `For the 17:20 ferry` | `For the 5:20 PM ferry.` |
+| second line, `close` | `If you miss it: 6:05 ferry · arrives 6:30` | | |
+| second line, `cannot` (the trip has moved to the next boat, and the headline counts to it) | `6:05 ferry instead · arrives 6:30` | `18:05 ferry instead · arrives 18:30` | `The 6:05 PM ferry instead, arriving at 6:30 PM.` |
+| arrival | `Arrives 5:45` | `Arrives 17:45` | `Arrives at 5:45 PM` |
 
-  | Timer | Under a minute | Under 60 min | Under 3 h | From 3 h |
-  |---|---|---|---|---|
-  | `Be there in` → beThereBy | `Be there now` | `Be there in 14 min` | `Be there in 1 hr 5 min`, `Be there in 2 hr` | `Be there by 8:05` |
-  | `Departs in` → departure | `Departing now` | `Departs in 3 min` | `Departs in 1 hr 5 min` | `Departs at 8:10` |
+- **The spare figure is new**, and amends live-activity.md's "Never shown"
+  list (which forbids a pace or an ETA). It's safe to show because `need` is the padded upper bound at
+  the rider's pace, so the real spare time is at least what's printed. It
+  never counts up between fixes: it's recomputed only when a fix lands, and
+  hidden (`On track`) when the band isn't usable.
+- **One engine output for both surfaces.** The in-app panel on a trip draws
+  live-activity.md's `liveContent` (headline or `minutesText`, `lines[0]`,
+  `lines[1]`, `arrival.line`, `progress`), pinned once in its
+  `live/cases.json`. This page adds no on-the-way engine function.
+- **The track:** the buoy is "be there by" and the pier is departure, the
+  same on the app screen and the Lock Screen (the motion draft's green and
+  red lines). With a buffer of 0 the buoy sits at the pier.
+- **Rows on a trip:** `be there by 6:05 · arrives 6:30`; the followed row
+  is selected.
+- **The pace on the way** is the main screen's: `hiA = paced(band)` (an
+  amendment: live-activity.md has `max(band.lo, …)` and an adjustment).
 
-  Spoken `Be there in 14 minutes`, `Be there by 8:05 PM`. Pinned at 179
-  and 180 minutes (`minutes-text-179`, `minutes-text-180`). With owner
-  question 10's option B, the lead is `You have` (`You have 14 min`, `You
-  have 2 hr 59 min`, from 3 h `Be there by 8:05`).
-- **Rows on a trip:** `be there by 6:00 · arrives 6:30` (heard `be there by
-  6:00 PM, arrives at 6:30 PM`); the followed row is selected; a sailing
-  the trip moved past keeps its row status (`can't walk there in time`).
-- **Footnote on a trip:** the band forms of [section 3](#footnote-engine-strings)
-  while a band is usable, else the typed plan segment.
+Example: board B0, a trip for the 5:20, buffer 0, middle pace:
 
-Example: board B0, a trip for the 5:20 (be there by 5:15), margin 5,
-adjustment +3:
-
-| Moment | Big row | Line 1 | Line 2 | Arrival |
+| Moment | Headline | Line | Second line | Arrival |
 |---|---|---|---|---|
-| 17:01, band 3–6 firm @17:01 (there by 17:10) | `Be there in 14 min` | `On track for the 5:20 ferry` | `Be there by 5:15 · 5:20 ferry` | `Arrives 5:45` |
-| 17:07, band 4–6 r3 @17:07 (there by 17:16) | `Be there in 8 min` | `Might make the 5:20 ferry` | `If you miss it: 6:05 ferry · arrives 6:30` | `Arrives 5:45` |
-| 17:15, band 11–21 r6 @17:15 (the trip moves to the 6:05) | `Be there in 45 min` | `On track for the 6:05 ferry` | `Can't walk to the 5:20 ferry in time` | `Arrives 6:30` |
-| no usable band | `Be there in 14 min` | `Be there by 5:15 · 5:20 ferry` | `If you miss it: 6:05 ferry · arrives 6:30` | `Arrives 5:45` |
+| 5:06, band 5–9 firm | `You have 14 min` | `On track · 5 min to spare` | | `Arrives 5:45` |
+| 5:13, band 4–6 | `You have 7 min` | `On track · 1 min to spare` | | `Arrives 5:45` |
+| 5:15, band 4–6, reach 3 | `You have 5 min` | `Might make the 5:20 ferry` | `If you miss it: 6:05 ferry · arrives 6:30` | `Arrives 5:45` |
+| 5:15, band 11–21 (the trip moves to the 6:05) | `You have 50 min` | `Can't walk to the 5:20 ferry in time` | `6:05 ferry instead · arrives 6:30` | `Arrives 6:30` |
+| no usable band | `You have 14 min` | `For the 5:20 ferry` | | `Arrives 5:45` |
 
-At 17:07 the elevator's +3 still counts on the street: without it, 17:13 is
-on track. That's owner question 5's "applied on the way" choice, pinned by
-live-activity.md's `trip-adjust-slower` and a new `trip-adjust-elevator`
-(+3, band 4–6 r3 @17:07 → `close`).
-
-### Progress from GPS only
-
-As live-activity.md ["Why GPS only"](live-activity.md#why-gps-only): no
-motion, step or health sensors in v1 (another permission and prompt, steps
-say "walking" but not "towards which terminal", a push towards background
-sensing, not pure, and Android activity recognition usually means Google
-Play services).
-
-### The wording: one joint question
-
-live-activity.md's open decisions 2 and 3 and this page's former question
-11 are one question (owner question 10): **one** wording for the Lock
-Screen and the in-app panel.
-
-- **A (recommended):** `Be there in 14 min` in the app, `Be there in 14:00`
-  on the Lock Screen (live-activity.md's recommendation). The lead reads
-  naturally before an OS timer.
-- **B:** `You have 14 min` / `You have 14:00`: the owner's own words ("you
-  have this many minutes to get to the ferry"), but odd before a ticking
-  `mm:ss`.
-- Both use live-activity.md's claims. A spare-minutes figure (`On track · 5
-  min to spare`) would amend its "Never shown" list; not recommended.
-
-The study page, [`web/brand/studies/words/index.html`](../../web/brand/studies/words/index.html)
-(render it to `index-all.png` with `web/brand/studies/shoot-file.mjs`;
-the render isn't committed), draws A and B side by side with the same
-lines, the arrival and the track, in five moments: before you go, leave
-now, on track, might make it, and can't make it.
+Progress comes from GPS only, as live-activity.md ["Why GPS
+only"](live-activity.md#why-gps-only): no motion, step or health sensors in
+v1.
 
 ## 6. Woodstock: "do I wrap up quickly?"
 
@@ -1403,17 +1497,35 @@ Do I wrap up quickly?" The shuttle comes often, except across its break and
 on Mondays, so the answer is "how long do I have, and is there one soon
 after?".
 
-- **Direction:** location picks the dock you're plainly nearer when the fix
-  is good enough ([Woodstock's switch](#woodstocks-switch)), after two picks
-  on this close pair, with a small `NEAR YOU`. Indoors the switch may show
-  the remembered direction (UNVERIFIED how often; acceptance probe).
-- **How long you have:** the headline from here, with your dock's
-  adjustment once set: `Leave in 7 min`, `Leave here by 8:37 · 8:48 ferry`.
+- **Setup:** the same one ask, in Harbor night ([The first run](#the-first-run)).
+  A rider who says no gets the main screen with `Towards Oakland`, as today.
+- **Direction:** the same `chooseTrip`, over its two docks. With a good fix
+  the switch shows the dock the rider is plainly nearer (two agreeing fixes
+  on this close pair), with a small `NEAR YOU`. Without one, the trip they
+  last looked at for two hours (or until its boat has left), then the way
+  back, then time of day.
+  Indoors in a large store the fix may be too coarse (UNVERIFIED how often;
+  acceptance probe), and then the way back is what makes the switch right.
+- **A tap on the switch** is a pick: it wins at once, and it's remembered.
+  A tap made before the second fix lands stays put when that fix arrives
+  ([A manual pick](#a-manual-pick)).
+- **Showing a direction never writes `settings.browseRoute`.** The switch's
+  selected half is `chooseTrip`'s FROM; `FixedPair.choosing` and Android's
+  `setBrowse` are for a rider's tap only.
+- **How long you have:** `Leave in 9 min`, `Leave here by 8:39 · 8:48
+  ferry`, at the rider's pace.
 - **At the dock:** `Departs in 8 min` / `You're at the dock · 8:48 ferry`.
-- **The one after:** the next line (`Next option: leave …`, or plan-ahead's
-  keep-going line if it lands) and the rows.
-- **The break (new, both apps):** when the primary is followed by a break,
-  the next line says so:
+- **Settings:** `Your timing` is the same `Your pace` and `Arrive early`.
+  The buffer starts at 0 (today's margin is 2; a rider who has one keeps
+  it). Without location, `Time to the dock` per dock, default 10 (today's
+  8 + 2, so nobody's leave time moves later; UNVERIFIED).
+- **Widgets** follow the [decision](#widgets-the-watch-and-the-mac), so
+  they turn around for the way back. (Today they follow the last tap.)
+- **On the way:** not in v1 (live-activity.md's decision 13b), so
+  Woodstock's main screen has no `On my way` button. If it lands, it uses
+  [section 5](#5-on-the-way)'s words.
+- **The break (both apps):** when the primary is followed by a break, the
+  next line says so:
 
   | | h12 | h24 | Spoken |
   |---|---|---|---|
@@ -1433,136 +1545,366 @@ after?".
   last boat, not a break before Tuesday's 06:00). It replaces either next
   line (today's or plan-ahead's) when it applies. A row that isn't usable
   inside the gap (`no drop-off at …`) doesn't end the break; its wording is
-  owner question 11. If plan-ahead lands, its row note (`then none until
-  10:26`) uses this rule, on service dates.
+  owner question 12.
 
 Example (synthetic shuttle board, Tue, Towards Oakland: 8:26, 8:48, then
-10:26, 11:34; a 7-minute ride), 8:30, dock usual time 8, margin 2, band 4–9
-firm:
+10:26, 11:34; a 7-minute ride), 8:30, buffer 0, band 4–9 firm, floor 7,
+usual time 9:
 
-| | Adjustment set (0) | Adjustment unset |
-|---|---|---|
-| basis | floor 7, raw 9 → 9 (band) | own time fits 4–9 → 8 (T) |
-| headline | `Leave in 7 min` | `Leave in 8 min` |
-| detail | `Leave here by 8:37 · 8:48 ferry` | `Leave by 8:38 · 8:48 ferry` |
-| next | `After this one, none until 10:26` | the same |
-| rows | `8:48 leave 8:37`, `10:26 leave 10:15`, `11:34 leave 11:23` | `leave 8:38`, `10:16`, `11:24` |
-| footnote | `4–9 min walk from here + 2 min margin` | `8 min to the dock + 2 min margin` |
-| spoken | `Leave in 7 minutes. Leave here by 8:37 AM for the 8:48 AM ferry. After this one, no boats until 10:26 AM.` | `Leave in 8 minutes. Leave by 8:38 AM for the 8:48 AM ferry. After this one, no boats until 10:26 AM.` |
-
-At 10:10 with the 10:26 as primary, `gapAfter` is 68 after a 98-minute gap,
-so there's no break: `Next option: leave 11:23`.
-
-- **On the way** (only if live-activity.md's **decision 13** brings trips to
-  Woodstock): the same `liveContent` panel, with the target always the next
-  catchable shuttle, no `Can't …` note, and live-activity.md's Woodstock
-  next line in the arrival form (`On track for the 8:48 ferry` / `Then 10:26
-  ferry · arrives 10:33`), which answers "do I hurry?" across the break.
-- **Settings:** `Your timing` gains `Faster or slower` per dock, shown with
-  location on.
-- **Widgets** keep the remembered direction. A widget with the next shuttle
-  in both directions (no location, and no disagreement) is
-  [deferred](#deferred).
-
-## 7. Interactions
-
-| Surface | Direction | Minutes | New here |
+| | With location, middle pace | With location, `quick` | Location off |
 |---|---|---|---|
-| Main screen (iPhone, iPad, Android phones) | `chooseRouteDirection` with `located` | basis from here + adjustment (section 3), at the terminal 0, else `T` | captions, arrival and departed row, at the terminal, break line, on-the-way panel, `On my way` |
-| Widgets, Lock Screen (WhenBoat) | time of day + `manualPick` (`visitStartedAt` null, `located` null) | `T` | the direction rule; `nextChange` replaces `nextAutoChange` in timelines; link opens your route |
-| Woodstock widgets | the remembered direction (taps only) | `T` | none |
-| Apple Watch, complications | as widgets (WatchBridge pushes the route, terminals and `manualPick`) | `T` | none |
-| Mac app and menu bar | time of day + manual (no location on the Mac) | `T` | arrival on rows |
-| Siri, App Intents, Control Center, Shortcuts, Android tile | as widgets | `T` | deprecated `CommuteEntity` resolves to your route; new phrases |
-| Live Activity / Android live countdown | before a trip: the alert's sailing; during a trip: pinned to the trip | alert's saved minutes; the trip's `hiA` | the in-app panel draws the same `liveContent` |
-| **Web board (whenboat.app)** | time of day + manual (its own `wb:` storage; `visitStartedAt` = page shown). **No `nearerEnd` on the web in v1** (owner question 13) | with the switch on: basis from here + adjustment, else `T` (the same engine; travel-time.md's web rules, owner decision 2026-12-06) | arrival on rows; the migration (prefs 4 → 5) |
-| Reminders | never touched by a direction change (keyed by sailing and origin) | sheet default as travel-time.md | none |
+| travel | 9 | max(7, 8) = 8 | 10 (the default) |
+| headline | `Leave in 9 min` | `Leave in 10 min` | `Leave in 8 min` |
+| detail | `Leave here by 8:39 · 8:48 ferry` | `Leave here by 8:40 · 8:48 ferry` | `Leave by 8:38 · 8:48 ferry` |
+| next | `After this one, none until 10:26` | the same | the same |
+| rows | `8:48 leave 8:39`, `10:26 leave 10:17`, `11:34 leave 11:25` | `leave 8:40`, `10:18`, `11:26` | `leave 8:38`, `10:16`, `11:24` |
+| footnote | `9 min walk from here` | `8 min walk from here at your pace` | `10 min to the dock` |
+| spoken | `Leave in 9 minutes. Leave here by 8:39 AM for the 8:48 AM ferry. After this one, no boats until 10:26 AM.` | | `Leave in 8 minutes. Leave by 8:38 AM for the 8:48 AM ferry. After this one, no boats until 10:26 AM.` |
 
-### Known disagreement
+(The 10:26 and 11:34 rows are beyond the 90-minute horizon, so they use
+the usual time: 9 at the middle pace, 8 at `quick`.) At 10:10 with the
+10:26 as primary, `gapAfter` is 68 after a 98-minute gap, so there's no
+break: `Next option: leave 11:25`.
 
-Typed-only surfaces can't hold the in-memory state. The caption or the
-place word is the explanation, as `Leave here by` is today:
+## 7. Every other surface
 
-- **Direction, morning at work.** At 9:00 at the office the app says `NEAR
-  YOU · FROM San Francisco` while a widget says `MORNING` from home until
-  noon (owner question 3).
-- **Minutes.** The app says `Leave here by 4:54` (or `5:03` with an
-  adjustment) while the widget says `Leave by 5:00` (the usual time).
-- **Woodstock.** The app can show `Towards Alameda` while its widget shows
-  the remembered `Towards Oakland`.
-- **Driving to the home terminal in the afternoon.** A moving phone never
-  decides, so once the 15-minute end hold lapses the screen falls back to
-  time of day (`EVENING · FROM San Francisco` at 13:10 in the car). A flip
-  fixes it. An end hold that survives a show while every fix since is
-  `moving`, and a Siri answer that reads a running trip's claim, are
-  [deferred](#deferred).
+### Widgets, the watch and the Mac
+
+None of them has location. They **follow what the app last decided**,
+through one small stored value:
+
+```
+decision = { madeAt, timeline: [{ at, from, to, minutes, mode }] }          at most 4 legs
+
+built by the app: chooseTrip with located = null at madeAt, then again at each nextChange
+minutes = usual(from)                    never a live estimate: an estimate is about where the rider was a minute ago
+a surface shows the last leg whose `at` ≤ now; the last leg stays until the app decides again
+```
+
+- **Written** whenever a look is recorded, a pick is made or cleared,
+  memory is forgotten, the pace or a typed time changes, and by background
+  refresh (which never takes a fix: the rule needs only the memory and the
+  clock).
+- **Because a look is in the memory before the decision is built**, the
+  first leg is the trip on the app's screen (rule 4's `recent`), even when
+  location chose it. Two hours later, or when the boat the rider was shown
+  has left if that's later, the widget turns to the way back on its own.
+- **What it holds, said plainly.** Terminal ids, minutes and a mode: the
+  trip the app would show. That trip may be one location chose, and the
+  minutes may come from estimates made where the rider stood. No
+  coordinates, no distance, no fix time.
+- **Where it's stored: outside every backup.** Not in UserDefaults:
+  `docs/privacy/inventory.md` records that App Group UserDefaults are in
+  iCloud and device backups and can't be excluded key by key.
+  - Apple: one file in the App Group container, marked
+    `isExcludedFromBackup`, read by the widgets, the Lock Screen, Control
+    Center and intents.
+  - Android: one DataStore file under `noBackupFilesDir`, outside Auto
+    Backup and device transfer, read by the widget and the tile.
+  - The web board has no widgets and writes no decision.
+- **The watch.** The decision is sent through `WatchBridge` to the rider's
+  own paired Apple Watch, and to nothing else. The watch keeps it in a file
+  excluded from backup too (whether a watch backup made through the phone
+  honours that flag is UNVERIFIED: acceptance). This is the one thing
+  derived from location that leaves the phone, so the copy names the watch
+  ([Trip memory](#trip-memory)) and never says "nothing leaves this
+  phone". The memory behind the decision is never sent to the watch.
+- **The buffer, the pace and the clock style** travel with settings, as
+  today.
+- **No decision yet** (a widget added before the app was ever opened): the
+  existing "Open WhenBoat" empty state.
+- **The Mac app** has no location in v1. Its setup is the
+  [fallback](#the-fallback-pick-a-terminal) with no ask; it keeps its own
+  memory from picks and looks, and its menu bar and widgets follow its own
+  decision.
+- **iPad** is the iPhone flow (it has location).
+- **Timelines** use the legs' `at` instants where they used
+  `nextAutoChange`.
+
+Known disagreement, and why it's acceptable: the app can say `Leave here by
+4:59` (an estimate from here) while the widget says `Leave by 4:59` or a
+little earlier (the usual time, which is the longest of five days and
+never below the typed or default time until five days exist, so it's
+normally the same as the app's or earlier). The place word `here` explains
+the difference.
+
+### The web board (whenboat.app)
+
+The owner's decision (2026-12-06, recorded in
+[product.md §4](../product.md#4-principles)): **"the web version should ask
+for location permissions and do the same things"**.
+
+- **The board works the moment it loads**, for a visitor with a shared
+  link as much as anyone. It opens on the shared or last trip, else the
+  region's default pair. Nothing ever covers the answer, and no browser
+  prompt appears without a tap (travel-time.md's web rule).
+- **The ask (recommended: a card, once).** On a first visit with no shared
+  link, one card sits under the route and above the answer: the headline
+  `Where are you leaving from?`, the reason, a `Use my location` button and
+  a quiet `Not now`. It is the apps' ask in the board's own layout. It's
+  shown once per browser (`wb:asked`) and goes after either button. This is
+  the reading of the owner's line that keeps the board usable at once.
+- **With a shared link, or after the card:** no card. One quiet text action
+  under the route, `Use my location`, stays until the rider uses it or
+  dismisses it; Settings keeps the switch.
+- **The alternative** (owner question 14): no card at all, only the quiet
+  action. It is quieter, but it doesn't ask, which is what the owner said
+  the web version should do.
+- Denied, or dismissed: the card and the action go, and Settings keeps the
+  switch. The board never asks again on its own.
+- With a grant, the board runs the same engine: `nearestTerminal`,
+  `nearHold`, `chooseTrip`, the pace and the buffer (TypeScript is the
+  reference implementation).
+- **Safari reports `prompt` on every visit** (travel-time.md, UNVERIFIED on
+  real devices). Then the board shows rule 4's trip and the quiet action
+  stays as the one tap; the card isn't shown again, and nothing asks on
+  its own.
+- **Trip memory** is `localStorage` `wb:trips`; the pick is `wb:pick`; the
+  record of having asked is `wb:asked`.
+  Settings has the same `Trips WhenBoat remembers` and `Forget my trips`.
+- **The URL never carries an auto-picked trip.** `history.replaceState`
+  writes a pair only for a pick or a shared link, as today; a located trip
+  leaves the address bar alone, so copying the URL never shares where the
+  rider is.
+- A shared link or `board?from&to` is a pick.
+- whenboat.com never asks for location (unchanged).
 
 ### Other features
 
-- **Live Activity.** A trip pins the direction to its terminal; location
-  never changes it during a trip. Starting a trip from a located direction
-  puts that terminal on the Lock Screen: an explicit tap, as live-activity.md
-  already accepts for the trip line.
+- **Reminders.** Never touched by a change of trip (keyed by sailing and
+  origin). An alert the rider sets is a look that counts as a pick.
+- **Siri, App Intents, Shortcuts, the Android tile and static shortcuts.**
+  They read the decision. The deprecated `CommuteEntity` resolves any id to
+  the decision's current leg for one release. Android's `morning` /
+  `evening` shortcut ids and links are kept and redefined as picks of the
+  first trip and its reverse; only the labels change.
 - **Connections** ([connections.md](connections.md)). Display only and
-  unchanged. They never read `here`; when location picks Woodstock's
-  direction, the labels follow the shown direction exactly as for a tap.
-  Woodstock rows show connections, not arrivals.
-- **Plan-ahead.** Composes as in [section 4](#with-plan-ahead).
+  unchanged.
 - **Advisories.** Banners only, unchanged; location never changes them.
-- **Golden Gate Ferry** (a separate spec). The route model is
-  region-agnostic (`route.region`, `operatorId`). Until the travel table has
-  its terminals, `nearerEnd` returns `noTable` there and the direction
-  falls back to time of day.
-- **Demo.** Demo mode never calls an OS location API. A debug-only injected
-  fix labels the caption `DEMO LOCATION` and the footnote as travel-time.md
-  says (invariant 6).
+- **Golden Gate Ferry** (a separate spec). Until the travel table has its
+  terminals, `nearestTerminal` can't return them, and those riders get
+  rule 4 and typed times.
+- **Demo.** Demo mode never calls an OS location API and skips the ask. A
+  debug-only injected fix labels the caption `DEMO LOCATION` (invariant 6).
 
 ### Privacy
 
-- **In memory only:** the fix, bands, the travel hold, the `atTerminal`
-  result, `NearerEnd`, `EndHold` (the located end and its challenger),
-  `visitStartedAt` and an unstored manual pick. Process death drops them;
+- **In memory only, as today:** the fix, bands, the travel hold, the
+  `atTerminal` result, `Nearest` and `NearHold`. Process death drops them;
   nothing restores them.
-- **Stored, backed up like settings:** your route (ends, region, labels),
-  per terminal mode, usual time, parking and adjustment, the margin, the
-  switch, `manualPick` only when it differs from time of day, and
-  Woodstock's remembered direction from taps. All typed or tapped; none
-  derived from location.
-- **Stored by an explicit tap:** an alert or a trip the rider arms keeps its
-  origin terminal and its minutes (App Group, DataStore, Live Activity
-  attributes), even when location had picked that direction or the minutes
-  came from a band, as travel-time.md already accepts for the minutes.
-- **Never** holds the located end or anything derived from it: settings,
-  the App Group, DataStore, widget timelines, watch payloads, backups,
-  logs, crash breadcrumbs, URLs and share links, `SavedStateHandle`,
-  `NSUserActivity`, Siri or Shortcuts donations, `Shortcuts.reportUsed`,
-  recent-route lists, Spotlight, web storage (`wb:route`, prefs) and
-  `history.replaceState`, and telemetry. The sinks are listed under
-  [Showing a located direction](#showing-a-located-direction-what-must-never-persist).
-- **Redacted types:** `NearerEnd`, `EndHold` and the `atTerminal` result
-  print `…(redacted)`, like `HereFix`. A `DirectionChoice` whose source is
-  `located` is never logged.
-- **Telemetry** (off in v1; if it returns): the route count counts the
-  **unordered** pair, never the shown direction. That's a contract change
-  (`service/contracts/openapi.yaml` and `service/src/api/telemetry.ts` take
-  `source: commute` with an ordered from/to), deferred until telemetry
-  comes back.
-- **Purpose strings and the Settings footer:** one combined draft with
-  live-activity.md, referenced from both specs (owner copy):
-  - purpose string: "WhenBoat uses your location on this device to show
-    boats from the terminal you're nearer, to estimate how long it takes you
-    to get there and, after you tap On my way, whether you'll make your
-    boat. WhenBoat never sends or saves your location." Woodstock: "dock",
-    "shuttle" or "boat" per its noun decision;
-  - Settings footer: "WhenBoat uses your location on this device while it's
-    open, and during a trip you start with On my way, to show your route
-    from the end you're nearer and estimate how long it takes you to get
-    there. Picking the direction needs Precise Location. WhenBoat never
-    sends or saves your location."
-- The App Store label, privacy manifests and Play Data safety are
-  unchanged: the processing stays on the device.
+- **Stored on the device, never backed up or synced:** the
+  [trip memory](#trip-memory), the pick (with the terminal the rider was at
+  when they picked) and when setup was shown. One file.
+- **Stored with settings (backed up as today):** the pace, the buffer,
+  `Getting there` and whether the rider has answered `Not walking?`, the
+  switch (the rider's wish, never the OS grant) and typed times.
+- **Stored for widgets and the watch, outside backups:** the
+  [decision](#widgets-the-watch-and-the-mac). It is sent to the rider's own
+  paired watch and nowhere else.
+- **Stored by an explicit tap, as today:** an alert or a trip keeps its
+  origin terminal and its minutes.
+- **Never stored, logged or sent:** coordinates, accuracy, a distance, a
+  speed, a fix's time, a band. No log line, crash breadcrumb, URL, share
+  link, `NSUserActivity`, Siri donation, Spotlight entry or telemetry field
+  carries a located terminal either: the device file and the decision are
+  the only two places one may be written, and the persistence source check
+  allows exactly those two sinks.
+- **What is derived from location and kept, in one list**, so the promise
+  can be checked against it:
 
-## 8. Engine API and fixture plan
+  | Kept | Where | Leaves the phone? |
+  |---|---|---|
+  | The trip location chose (`from`, `to`) | the device file; the decision | to the rider's own watch, in the decision |
+  | The terminal the rider was nearest (`near`; the pick's `at`) | the device file | no |
+  | The estimate's minutes and mode (`est`) | the device file | no |
+  | The usual time worked out from those (`minutes`) | the decision | to the rider's own watch, in the decision |
+
+  Each row is shown to the rider in `Trips WhenBoat remembers` or on the
+  widget itself, and `Forget my trips` empties all of them.
+- **What this changes in the promise.** Today's "WhenBoat never sends or
+  saves your location" becomes "your location stays on this phone, and
+  WhenBoat keeps no coordinates". It does now save which terminals the
+  rider travels between, roughly when, which terminal they were nearest and
+  about how many minutes away; and it shows the next trip on their widgets
+  and their own watch. That's the owner's decision to make; the copy has to
+  say it plainly wherever the promise is made (owner question 4). "Never
+  saves where you are" and "nothing leaves this phone" are not used.
+- **Telemetry** (off in v1; if it returns): the route count counts the
+  **unordered** pair and never whether location chose it.
+- The App Store privacy label, the privacy manifests and Play Data safety
+  are unchanged: everything stays on the device.
+
+### Permission strings
+
+Drafts (owner copy). Each replaces today's string in the same release as
+the platform code.
+
+| Where | Today | Draft |
+|---|---|---|
+| iOS `NSLocationWhenInUseUsageDescription`, WhenBoat (`apple/project.yml`) | "WhenBoat uses your location on this device to estimate how long it takes you to get to the terminal. WhenBoat never sends or saves your location." | "WhenBoat uses your location on this device to find your closest terminal and work out when you need to leave. Your location never leaves this device." |
+| the same, Woodstock | "… to the dock. Woodstock never sends or saves your location." | "Woodstock uses your location on this device to tell which dock you're closer to and when you need to leave. Your location never leaves this device." |
+| Android rationale and `here_footer` | "WhenBoat uses your location on this device, only while it's open, to estimate how long it takes you to get to the terminal. WhenBoat never sends or saves your location. Commutes use each window's own way of getting there. …" | the Settings footer in [Trip memory](#trip-memory), then "Travel times come from OpenStreetMap data." |
+| Android `here_toggle`, the web switch | `Estimate from my location` | `Use my location` |
+| Android Play "precise location" declaration | to estimate the time to the terminal | adds: to find the closest terminal |
+| the web board's Settings line | as the apps | as the apps, with "this browser" for "this phone" |
+
+### Accessibility
+
+Every new surface, for VoiceOver, TalkBack and a web screen reader alike.
+Spoken strings in `code` are engine strings where the visible text is an
+engine string, and owner copy otherwise. The study draws the ask and
+Settings at the largest text size (frames 4a and 4b).
+
+**Rules for all of them**
+
+- **Text size.** Every label scales with Dynamic Type (to AX5), Android
+  font scale (to 200%) and browser zoom (to 200% at a 320 px width, with no
+  sideways scrolling). Nothing truncates and nothing is clipped: text
+  wraps, rows grow, and each screen scrolls. At accessibility sizes a row
+  with a value or a control on its right **stacks**: the label on its own
+  lines, the value, stepper or switch under it.
+- **Targets.** Every control is at least 44 × 44 pt (48 × 48 dp on
+  Android), including the quiet text buttons, which look small: `Pick a
+  terminal myself`, `I'll pick`, `Not walking?`, `Not now`, `Open
+  Settings`, `Forget my trips`, `Done`, and the web board's `Use my
+  location` action. Two targets are never closer than 8 pt.
+- **Names match the words.** A control's accessible name starts with its
+  visible label, so Voice Control and Voice Access work by saying what's
+  on screen.
+- **Not by colour alone.** A selected pace or terminal has a check mark and
+  the selected state, not only a weight or a colour. `ink2` text on the
+  panel and on the background meets 4.5:1 in both designs (UNVERIFIED:
+  measure at build, with Increase Contrast and Bold Text on).
+- **Reduce Motion** (and Android's "Remove animations", the web's
+  `prefers-reduced-motion`). The ask's boat sits still on its wave. A trip
+  that changes on its own swaps without a slide or a flip. `Finding your
+  terminal…` shows the text and the system's own progress indicator, no
+  moving boat.
+- **When the trip changes on its own, say it once and never move focus.**
+  This is the one new thing a screen-reader user can't see happen.
+
+  | What happened | What is heard | Focus |
+  |---|---|---|
+  | The first frame drew rule 4's trip, then the first fix replaced it within the visit | one polite announcement, `tripAnnouncement`: `Now showing Alameda Seaplane Lagoon to San Francisco Ferry Building, near you.` | stays where it is |
+  | `nearHold` confirmed a different terminal (about 20 s into a visit) | the same announcement, once | stays where it is |
+  | The first fix agreed with what was already drawn | nothing; only the caption gains `Near you`, read when the route is next focused | stays |
+  | The rider picked, flipped, or closed the picker | no announcement: the rider did it. Focus returns to the stop they tapped, which reads the new route | the tapped stop |
+  | A clock rule turned the trip (the way back, noon) | nothing: it only applies the next time the screen is shown, and a new screen is read from the top | the top |
+
+  At most one location announcement per visit; a second change in the same
+  visit updates the screen silently. An announcement never interrupts
+  speech (polite: `UIAccessibility` `.announcement` queued, Android
+  `announceForAccessibility` or a polite live region, the web's
+  `aria-live="polite"`), and it waits while a sheet is open, then is
+  dropped if it's no longer true. `tripAnnouncement(previous, next)` is an
+  engine string, pinned in `trip/cases.json`; it is null when FROM and TO
+  are unchanged.
+
+**Per surface**
+
+| Surface | Element | Name, role and value | Notes |
+|---|---|---|---|
+| **The ask** | headline | `Where are you leaving from?`, a heading; focus starts here | The reason and the promise are read next, in order, as one paragraph each. |
+| | `Use my location` | button; hint `Asks for your location.` | The OS prompt takes focus; when it closes, focus goes to `Finding your terminal…`. |
+| | `Pick a terminal myself` / `I'll pick` | button | Reached after the primary button in every reading order. |
+| | the wave and the boat | hidden from assistive technology | Decoration. |
+| | **largest text** | the headline, reason and promise scroll in one column; **`Use my location` stays pinned at the bottom**, growing to two lines; the quiet button is the last thing in the column; the wave is dropped to make room | Frame 4a. Owner question 16. |
+| **`Finding your terminal…`** | status | announced once when it appears; not repeated while it waits | When the main screen appears it is a new screen: focus goes to the route, which reads the caption, FROM and TO. After 15 s with no fix the fallback's line is read first. |
+| **The fallback list** | title | `Where do you catch the boat?`, a heading | |
+| | the line above the list (approximate, no fix, far away) | static text, read before the list | `Open Settings` is a button after it. |
+| | each terminal | button, its name; `1 of 9` position from the platform's list semantics | One activation picks it and opens the main screen. |
+| | the footer line | static text | |
+| **The route** | FROM and TO stops | button; name `From Alameda Seaplane Lagoon Ferry Terminal`, led by the caption's spoken form (`Near you.`); hint `Changes where you're leaving from.` (TO: `Changes where you're going.`) | The caption is part of the stop, never a separate focus stop. |
+| | the flip button | button, `Swap direction` | |
+| | the hint `Not your trip? Tap to change.` | hidden: the stops' hints already say it | Never a focus stop. |
+| | `Not walking?` | button, `Not walking? Change how you get there.` | Read after the footnote, as its own element. |
+| **The picker sheet** | title | `Leaving from` or `Going to`, a heading; focus starts on the selected row | The sheet traps focus. Escape, the back gesture or `Done` closes it without a pick; focus returns to the stop that opened it. |
+| | `Closest to me` | button; value the located terminal's name, else `Not found yet`, else `Location is off`; selected when no pick is live | Activating it with location off or lapsed asks, as a tap does. |
+| | `Near you`, `All terminals` | headings | So a rotor or heading navigation jumps between them. |
+| | each terminal | button, its name; selected state on the current one | Names only: there are no minutes to read. |
+| **`Your pace`, sets A and B** | the three options | a radio group named `Your pace`; each option's name is its label, its hint the line under it; one is selected | Arrow keys and swipes move between options as a group. |
+| | the footer | static text; **re-announced, politely, when a choice changes it**: `From here now: 21 minutes, now 17 minutes.` | The arrow is read as `now`, never as "right arrow". With the floor: `at least 14 minutes`. |
+| **`Your pace`, set C** | the slider | an adjustable (`UISlider` semantics, Android `SeekBar` with `stateDescription`, the web's `role="slider"` with `aria-valuetext`); name `Your pace`; five steps | **Value text is the step's name and its effect, never a number alone**: `I'm fast. From here now: 15 minutes.`, `A bit quicker. …`, `About right. …`, `A bit slower. …`, `I need a few more minutes. …`. Swipe up and down (or arrow keys) move one step; the value is read after each. |
+| **`Arrive early`** | the stepper | an adjustable; name `Arrive early at the terminal`; value `5 minutes` (`None` at 0, `1 minute`); one step is one minute; it stops at 0 and 30 and says so | On Android the − and + are also buttons named `One minute less` and `One minute more`. The footer is read after the control. |
+| **`Getting there`** | the row | button; name `Getting there`, value `Walk` | Opens a radio group of the four choices; `Walk or drive`'s hint is its line. |
+| **`Time to the terminal`** | the row | button; name `Time to San Francisco Ferry Building`, value `10 minutes` | Opens a radio group: `5 minutes` … `60 minutes`; one is selected. |
+| **`Use my location`** | the switch | a switch; value on or off; the status row under it (`Location is off for WhenBoat`) is part of its value | `Open Settings` is a separate button. |
+| **`Trips WhenBoat remembers`** | each day | a heading (`Today`, `Friday, December 4`) | |
+| | each entry | one element: `Alameda Seaplane Lagoon to San Francisco, around 6:45 AM, boat around 7:15 AM, nearest Alameda Seaplane Lagoon, 12 minute walk away, you picked this.` | The arrow is read as `to`. Not a button. |
+| | `Forget my trips` | button, marked destructive; it asks once, `Forget every trip?` with `Forget` and `Cancel` | After it, the empty state `No trips remembered.` is announced. |
+| **The web board's ask card** | the card | a region named `Use your location`; its heading, text, `Use my location` and `Not now` in that order | It never takes focus on load, and nothing is announced on load. After either button, focus goes to the route. |
+| **Woodstock** | the switch | the existing two-option control; `Near you` is part of the selected half's name | The ask is the same screen with its own words. |
+
+Acceptance for all of this is in [build order](#10-build-order) step 10,
+and the platform tests are in fixture plan I.
+
+## 8. Migration from today's commutes
+
+A pure engine function, `tripFromCommutes(legacy) → { settings, seedEntries,
+seed, dropped, notes }`, pinned by fixtures, so Apple, Android and the web
+board migrate identically. Its input is one platform-neutral shape,
+`LegacyCommuteSettings`: every commute with both legs (typed minutes, the
+parking split, margin, mode, window times), the default id, the browse
+settings, Woodstock's per-dock minutes and remembered direction, the
+heads-up flag, the location switch and the feed's retired ids. Each platform calls it from
+its settings migration, numbered on top of travel-time.md's steps (Apple
+schema 2 → 3, Android v5 → v6, the web's prefs 4 → 5).
+
+| Today | Becomes |
+|---|---|
+| the default commute (else the first) | `seed` = home → work, and two **seeded memory entries**: home → work at the middle of its morning window, work → home at the middle of its evening window. So the first trip, the way back and the widgets are right from the first launch, by the same rules as everyone else. |
+| the web's `defaultCommuteId = null` | no seed; the board keeps showing the last trip |
+| each leg's typed minutes (drive: parking included) | `terminals[id].typedMinutes`: that terminal's usual time until the rider has an estimate from there |
+| a leg by bike, transit or another way | the same, and `terminals[id].ownTime = true`: no estimate for that terminal until the rider clears it (`Use WhenBoat's estimate` on its row) |
+| the legs' modes | `gettingThere`: `walk` or `drive` when every walk or drive leg agrees, else `auto` (a rider with a drive leg has already said they drive). `gettingThereAsked` is true whenever a walk or drive leg exists. |
+| the margins (commute legs, browse, Woodstock) | `bufferMinutes` = the largest of the default commute's two, else the browse margin. **A rider who already has a margin keeps it; only new installs start at 0** (recommended; owner question 5). |
+| `Estimate from my location` on | `useLocation` on, and setup counts as shown on this device (`askedAt` in the device file): no ask |
+| `Estimate from my location` off | the ask is shown once, on the first launch after the update |
+| other commutes | their typed minutes fill terminals not set yet; the commutes themselves are dropped and listed |
+| the browse pair and its minutes | if it differs from the seed, one seeded picked entry for it; its minutes fill a terminal not set yet |
+| Woodstock's per-dock minutes and remembered direction | `terminals[id].typedMinutes`; the seed is the remembered direction |
+| place labels (`home`, `work`, the web's free text) | dropped and listed ([Footnote](#footnote-engine-strings)) |
+| per-terminal parking minutes | dropped; the table's value applies (owner question 6) |
+| Apple walk samples, Android walk helpers | dropped and listed (the estimate replaces timing your walk) |
+| commute `name`, `days`, window times | not read after seeding; kept in the legacy passthrough and listed |
+| `directionOverride` (Apple), `overrides` (Android), `wb:override` (web) | deleted; a pick is `pick` |
+| the heads-up flag | kept stored but unused for one release; a rider who had it on gets a one-time note |
+| a terminal id the feed retired | followed to its replacement, here and whenever a stored terminal id is read (settings, memory, pick, decision) |
+
+What a migrated rider sees change:
+
+- **With location already on:** the app starts picking the terminal. Their
+  typed times remain the usual time (`T`). Until five days of estimates
+  exist, an estimate can only make the usual time longer, never shorter;
+  with five, the longest of them replaces the typed time. So no leave time
+  jumps later on the day of the update, or on any of the next four days
+  ([Without an estimate](#without-an-estimate-your-usual-time)).
+- **With location off:** one ask. If they say no, the screen is what it
+  was, with their own minutes, and the direction now follows the seeded
+  memory (noon and the last boat back, instead of their window times).
+- **The buffer** is their old margin, so nothing moves later.
+- **The footnote** changes form (`15 min to the terminal + 5 min early`
+  for `Walk 15 min + 5 min margin`).
+- **Riders with several commutes** keep their typed times; the second
+  commute is one tap in the picker and is learned from then on.
+- **The routine heads-up is retired**: it needs windows and days, which
+  are gone. It was off by default, so every stored `true`
+  was the rider's choice: they get a one-time note. Pending requests are
+  removed at launch on Apple (`routine|` identifiers), and the alarm and
+  the `heads_up` channel are removed on Android. One-off leave alerts are
+  unchanged. `web/src/pages/apps.astro` stops advertising it in the same
+  release.
+
+**Dual write and downgrades.** All three stores rewrite the whole object
+from their typed model, so a key the model doesn't know disappears at the
+first save. Each model therefore keeps
+`commutes` and `defaultCommuteId` as a legacy passthrough for one release;
+the migration is triggered by content ("no `setup` AND a legacy commute
+present"), so downgrade → save → upgrade migrates again; a later step
+deletes the legacy keys. Tests on each platform, both directions, plus a
+whole-chain test and a test that every version has a step.
+
+## 9. Engine API and fixture plan
 
 ### API (all three engines; TypeScript is the reference)
 
@@ -1571,55 +1913,42 @@ existing fixture keeps passing while platforms move one at a time.
 
 | Function | TypeScript (`web/src/lib/engine`) | Swift (`WhenBoatKit`) | Kotlin (`android/core` `engine`) |
 |---|---|---|---|
-| at a terminal | `atTerminal({ table, fix, now }): string \| null` in `travel.ts` | `TravelEngine.atTerminal(table:fix:now:)` | `atTerminal(table, fix, now)` |
-| nearer end | `nearerEnd({ table, a, b, fix, grant, now }): NearerEnd` | `TravelEngine.nearerEnd(table:a:b:fix:grant:now:)` | `nearerEnd(table, a, b, fix, grant, now)` |
-| hysteresis | `endHold(held, call): EndHold \| null` | `EndHold.next(_:_:) -> EndHold?` | `endHold(held, call): EndHold?` |
+| at a terminal | `atTerminal({ table, fix, now })` in `travel.ts` | `TravelEngine.atTerminal(table:fix:now:)` | `atTerminal(table, fix, now)` |
+| which of two | `nearerEnd({ table, a, b, fix, grant, now })` | `TravelEngine.nearerEnd(…)` | `nearerEnd(…)` |
+| closest | `nearestTerminal({ table, fix, grant, now }): Nearest` | `TravelEngine.nearestTerminal(…)` | `nearestTerminal(…)` |
+| hysteresis | `nearHold(held, call): NearHold \| null` | `NearHold.next(_:_:)` | `nearHold(held, call)` |
 | band floor | `travelBand` gains `floorMinutes`, `precise`, `agrees` | the same | the same |
-| basis candidate | `holdCandidate(band, T, adjust, ownMinutes): { minutes, source }`; `HoldKey` gains `adjust`, `Held` gains `source` (both optional, defaulting to today's) | `TravelEngine.holdCandidate(band:usual:adjust:ownMinutes:)` | `holdCandidate(band, usual, adjust, ownMinutes)` |
-| direction | `chooseRouteDirection(input): DirectionChoice` in `direction.ts` | `DirectionChooser.chooseRoute(_:)` in `Direction.swift` | `chooseRouteDirection(input)` in `Direction.kt` |
-| flip | `flipDirection(input, { from }): DirectionFlip` | `DirectionChooser.flip(_:from:)` | `flipDirection(input, from)` |
-| last homeward | `lastHomewardDeparture(board, serviceDate): Homeward` | `DirectionChooser.lastHomewardDeparture(_:serviceDate:)` | `lastHomewardDeparture(board, serviceDate)` |
-| validation | `validateRoute({ home, other }): string[]` | `RouteSetup.validate(home:other:)` | `validateRoute(home, other)` |
-| migration | `routeFromCommutes(legacy): MigratedRoute` | `RouteSetup.migrate(_:)` | `routeFromCommutes(legacy)` |
-| arrival | `arrivalLabel(sailing, now, timeZone, clock, style)` in `labels.ts`; `RowStatus.arrival`, `arrivalSpoken` | `Labels.arrival(_:now:timeZone:clock:style:)` | `arrivalLabel(sailing, now, timeZone, clock, style)` in `Labels.kt` |
-| departed row | `departedRow(board, now, clock)` in `answer.ts`; the answer's `departed: RowStatus \| null` (`status: departed`; beside `rows`, not in them) | `Engine.departedRow(board:now:style:)`, `RowStatus.Kind.departed` | `departedRow(board, now, clock)`, `Answer.departed`, `RowKind.Departed` |
-| break | `breakAfter(board, sailing): boolean`; the answer's `text.next` | `Engine.breakAfter(_:_:)` | `breakAfter(board, sailing)` |
-| at the terminal | the answer's new state `atTerminal`; `here` gains `atTerminal` | the same | the same |
-| On my way | the answer's `onMyWayTarget: sailingId \| null` | the same | the same |
-| on the way | live-activity.md's `liveContent`, plus `minutesText` | `LiveContent.make` | `liveContent` |
-
-Shapes, shared:
-
-```
-NearerEnd       = { end: string | null, via: "at" | "walk" | "drive" | "bridge" | "line" | null,
-                    off: noTable | denied | approximate | noFix | future | stale | moving | atOther | rough | outOfArea
-                         | onWater | walkTie | lineClose | far | null,
-                    close: boolean, precise: boolean, observedAt: instant | null, demo: { table, location } }
-EndHold         = { pair: [a, b], end: string | null, lastAt, confirmed: boolean, challenger: { end, at } | null, demo: { table, location } }
-EndHoldCall     = { event: "pick", pair: [a, b], result: NearerEnd } | { event: "show", now }
-Band            gains floorMinutes, precise, agrees
-here            gains atTerminal: string | null
-DirectionChoice = { from, to, source, caption, spokenCaption, timeOfDay, manualExpiresAt, nextChange }
-DirectionFlip   = { manual: { from, setAt, until } | null, store: boolean, remember: string | null }
-Homeward        = { at: instant } | "none" | "unknown"
-Plan            gains adjustMinutes (null when unset); placeLabel from the route's end; ownMinutes = the terminal has an entry
-MigratedRoute   = { route, terminals, routeMarginMinutes, dropped: string[], notes: ("multipleCommutes" | "headsUpRetired" | "windowsRetired")[] }
-```
+| pace | `pacedMinutes(band, pace): number`; `PACES` (step id → percent) | `Pace.minutes(_:band:)` | `pacedMinutes(band, pace)` |
+| mode | `chooseMode(setting, walkBand, driveBand)`; the answer's `here.askMode` | `TravelEngine.chooseMode(…)` | `chooseMode(…)` |
+| usual time | `usualMinutes(terminal, settings, memory, pace)` | `TripMemory.usualMinutes(…)` | `usualMinutes(…)` |
+| basis candidate | `holdCandidate(band, T, pace)`; `HoldKey` gains `pace`, `Held` gains `source` | `TravelEngine.holdCandidate(…)` | `holdCandidate(…)` |
+| the trip | `chooseTrip(input): TripChoice` in `trip.ts` | `TripChooser.choose(_:)` in `Trip.swift` | `chooseTrip(input)` in `Trip.kt` |
+| a pick | `pickTrip(input, { from, to })`; `settlePick(pick, located, now)` | `TripChooser.pick(_:from:to:)`; `TripChooser.settle(_:located:now:)` | `pickTrip(input, from, to)`; `settlePick(…)` |
+| a change, spoken | `tripAnnouncement(previous, next)` | `TripChooser.announcement(from:to:)` | `tripAnnouncement(previous, next)` |
+| memory | `recordLook(memory, look, now)`, `forgetTrips()` | `TripMemory.record(_:now:)` | `recordLook(…)` |
+| default destination | `defaultDestination(catalog, boards, terminal, now)` | `TripChooser.defaultDestination(…)` | `defaultDestination(…)` |
+| last departure | `lastDeparture(board, serviceDate)` | `TripChooser.lastDeparture(…)` | `lastDeparture(…)` |
+| decision | `tripDecision(input): Decision` | `TripChooser.decision(_:)` | `tripDecision(input)` |
+| migration | `tripFromCommutes(legacy)` | `TripSetup.migrate(_:)` | `tripFromCommutes(legacy)` |
+| arrival (**built**) | `arrivalLabel(…)`, `RowStatus.arrival`, `arrivalSpoken` | `Labels.arrival(…)` | `arrivalLabel(…)` |
+| departed row (**built**) | `departedRow(board, now, clock)`, the answer's `departed` | `Engine.departedRow(…)` | `departedRow(…)` |
+| break | `breakAfter(board, sailing)`; the answer's `text.next` | `Engine.breakAfter(_:_:)` | `breakAfter(board, sailing)` |
+| at the terminal | the answer's state `atTerminal`; `here` gains `atTerminal` | the same | the same |
+| On my way | the answer's `onMyWayTarget` | the same | the same |
+| on the way | live-activity.md's `liveContent`, with the `You have` forms and `spare` | `LiveContent.make` | `liveContent` |
 
 Removed **at the cleanup step only**: `autoDirection`, `nextAutoChange`,
 `inWindow`, `validateCommute`, the old `chooseDirection(commute, now,
-override)` and `directionCaption`, and `HeadsUpPlanner` / `HeadsUp.kt`'s
-planner.
+override)` and `directionCaption`, and the heads-up planners.
 
 ### Fixtures (`service/fixtures/build.mjs` first, by hand)
 
 Expectations are written from the rules above, never from an engine or the
 research scripts. TypeScript, Swift and Kotlin pass every file. PT
 throughout; `MON` = 2026-12-07. **Additive:** new keys and files sit beside
-the old; existing cases keep their expected values (see the per-file
-"unchanged" lists).
+the old; existing cases keep their expected values.
 
-#### A. `travel/cases.json`: `tables.direction`, `atTerminal`, `nearerEnd`, `endHold`
+#### A. `travel/cases.json`: `tables.direction`, `atTerminal`, `nearerEnd`, `nearestTerminal`, `nearHold`
 
 A new synthetic table, so `tables.synthetic` and its cases stay
 byte-identical:
@@ -1691,149 +2020,258 @@ now unless stated; checked against the scratch implementation
 | `demo-flags` | the n gate with `injected: true` | `demo { table: true, location: true }` |
 | `no-table` | a terminal not in the table; `apiVersion` 2 | none `noTable` |
 
-`endHold` sequences (pair n|s is close; n|x is cross-bay):
+`nearestTerminal` cases, on the same table (all five terminals compete;
+coordinates are written with the table in `build.mjs` and checked against a
+scratch implementation before they're pinned, as the `nearerEnd` cases
+were):
 
-1. `cross-bay-first-pick-applies`: none + pick n (n|x) @16:40:00 → n,
-   lastAt 16:40:00, confirmed.
-2. `close-pair-first-pick-waits`: none + pick n (precise) @16:40:00 → end
-   null, challenger n @16:40:00; + pick n @16:40:19.999 → unchanged; + pick
-   n @16:40:20.000 → n, confirmed.
-3. `close-pair-imprecise-ignored`: none + pick n at 45 m → none.
-4. `none-keeps`: n + `lineClose` @16:41:15 → n, challenger null.
-5. `no-position-keeps-challenger`: n, challenger s @16:41:15; + `stale`
-   @16:41:30 → unchanged; + s @16:41:35 → s.
-6. `one-opposite-waits`: n + s @16:41:15 → n, challenger s @16:41:15.
-7. `second-opposite-switches`: + s @16:42:30 → s, lastAt 16:42:30.
-8. `spacing-boundary`: challenger s @16:41:15; s @16:41:34.999 → unchanged;
-   s @16:41:35.000 → s.
-9. `position-none-resets-challenger`: n; s @16:41:15; `lineClose`
-   @16:42:30; s @16:43:45 → n, challenger s @16:43:45.
-10. `same-fix-twice-counts-once`: s @16:41:15 twice → challenger only.
-11. `show-keeps-then-drops`: lastAt 16:40; show @16:55:00.000 → kept,
-    confirmed false; @16:55:00.001 → none.
-12. `new-visit-pick-replaces`: n|x held n @16:40; show @16:50; pick x
-    @16:50 → x at once. n|s held n @16:40; show @16:50; pick s @16:50 → end
-    null, challenger s; pick s @16:50:20 → s.
-13. `carried-confirmed-by-pick`: held n; show; pick n → confirmed true.
-14. `confirming-pick-renews`: n @16:40, n @16:50; show @17:05:00.000 → kept.
-15. `demo-real-confirm-clears`: pick n injected (demo location true) →
-    held demo location true; pick n real @16:41:15 → demo location false.
-16. `other-pair-is-none`: held n|s; pick for n|x → a new hold for n|x.
-17. `idempotent`: any call twice → the same hold.
+| id | fix | expect |
+|---|---|---|
+| `nearest-at-gate` | the n gate, 15 m | `n-dock`, candidates [`n-dock`], via at |
+| `nearest-inland` | `north-inland`'s fix | `n-dock` (it beats all four others) |
+| `nearest-cross-bay` | the x gate, 40 m | `x-far`, via line, not close |
+| `nearest-ambiguous-pair` | the tube's mouth (`walk-tie-stops`' fix) | null `ambiguous`, candidates [`n-dock`, `s-dock`] in walk-hiMax order, close |
+| `nearest-ambiguous-keeps-three` | a fix no terminal wins, four unbeaten | candidates capped at 3, the quickest first |
+| `nearest-third-terminal-spoils` | a fix where n beats s but `p-port` ties n | null `ambiguous`, candidates [`n-dock`, `p-port`] |
+| `nearest-on-water`, `nearest-moving`, `nearest-stale`, `nearest-rough` | as the `nearerEnd` gates | null with that `off`, candidates empty |
+| `nearest-approximate`, `nearest-denied` | the n gate, by grant | null `approximate`; null `denied` |
+| `nearest-far` | 20,001 m from the only terminal whose drive grid holds the fix | null `far` |
+| `nearest-out-of-area` | `far-city`'s fix | null `outOfArea`, with no overflow |
+| `nearest-demo` | the n gate, `injected: true` | `n-dock`, `demo { table: true, location: true }` |
+| `nearest-no-table` | `apiVersion` 2 | null `noTable` |
 
-#### B. `travel/cases.json`: the floor, the candidate and the hold
+`nearHold` sequences (n and s are close; x is far from both):
+
+1. `far-first-fix-applies`: none + fix x @16:40:00 → x, confirmed.
+2. `close-first-fix-waits`: none + fix n (precise, close) @16:40:00 →
+   terminal null, challenger n; + n @16:40:19.999 → unchanged; + n
+   @16:40:20.000 → n, confirmed.
+3. `close-imprecise-ignored`: none + fix n at 45 m, close → none.
+4. `ambiguous-keeps-a-candidate`: n + `ambiguous` [n, s] → n, candidates
+   [n, s], challenger null.
+5. `ambiguous-drops-a-stranger`: x + `ambiguous` [n, s] → none, candidates
+   [n, s].
+6. `no-position-keeps-challenger`: n, challenger s; + `stale` → unchanged;
+   + s 20 s after the challenger → s.
+7. `one-opposite-waits`: n + s @16:41:15 → n, challenger s @16:41:15.
+   `second-opposite-switches`: + s @16:42:30 → s, lastAt 16:42:30.
+   `spacing-boundary`: challenger s @16:41:15; s @16:41:34.999 →
+   unchanged; s @16:41:35.000 → s. `same-fix-twice-counts-once`: s
+   @16:41:15 twice → challenger only.
+8. `on-water-resets-challenger`: n; s; `onWater`; s → n, challenger s.
+9. `show-keeps-then-drops`: lastAt 16:40; show @16:55:00.000 → kept,
+   confirmed false; @16:55:00.001 → none.
+10. `new-visit-far-replaces`: held n; show; fix x → x at once.
+11. `new-visit-close-waits`: held n; show; fix s → null, challenger s; s
+    20 s later → s.
+12. `carried-confirmed-by-fix`: held n; show; fix n → confirmed true.
+    `confirming-fix-renews`: n @16:40, n @16:50; show @17:05:00.000 → kept.
+    `demo-real-confirm-clears`: fix n injected → held demo location true;
+    fix n real @16:41:15 → demo location false. `idempotent`: any call
+    twice → the same hold.
+
+#### B. `travel/cases.json`: the floor, the pace, the usual time and the hold
 
 `lookup`: every band gains `floorMinutes`, `precise` and `agrees`
 (expectation additions; every existing value unchanged). New:
-`walk-floor-keeps-pads` (a lookup giving lo 2, hi 7 → floor 5) and
+`walk-floor-keeps-pads` (lo 2, hi 7 → floor 5) and
 `drive-floor-includes-parking` (the existing `drive-rider-parking`, parking
 5: floor = min(18, reach 4 + 5 + 3 + 1) = 13).
 
-`hold`: every existing sequence keeps its values. Its inputs and
-expectations gain `adjust: null` in the key and `source` in the held value
-(band exactly when the value is above `T`), and its bands the three fields
-above. That includes `changed-terminal-drops-the-hold` (browse `T` 10,
-confident 2–6 → 10, `source: T`) and `commute-own-minutes-fit` (15, `T`).
-New sequences (bands `lo–hi`, floor, firm unless stated):
+`pace` (`pacedMinutes`; percentages 80, 100, 125, and 70, 85, 115, 135 for
+the five-stop set, whichever the owner picks):
 
-| id | T · adj · steps | held after each step |
+| id | band (floor) | pace → minutes |
 |---|---|---|
-| `owner-ten-not-fifteen` | 15 · −5 · 7–15 floor 10 | 10 band |
-| `office-elevator` | 15 · +3 · 11–21 floor 14 | 24 band |
-| `floor-keeps-pads` | 15 · −5 · 8–15 floor 11 | 11 band |
-| `adjust-clamped` | 15 · −40 (clamped −15) · 11–21 floor 14 | 14 band |
-| `unset-adjust-keeps-T-floor` | 15 · null · 7–15, own minutes | 15 T |
-| `set-zero-adjust-uses-band` | 15 · 0 · 7–12 floor 10 | 12 band |
-| `not-firm-never-more-time` | 15 · −5 · 7–15 floor 10, precise, no agreeing previous | 15 T |
-| `agrees-alone-never-more-time` | 15 · −5 · 7–15 floor 10, at 45 m, agreeing | 15 T |
-| `unconfident-farther` | 15 · 0 · 22–38 floor 25, not firm | 38 band |
-| `closer-firm` | 15 · 0 · 2–6 floor 5 | 6 band |
-| `unconfident-tie-is-T` | 15 · 0 · 8–15 floor 11, not firm | 15 T |
-| `firm-tie-is-band` | 15 · 0 · 8–15 floor 11 | 15 band |
-| `unconfident-then-firm-same-visit` | 15 · −5 · 16:48 7–15 floor 10 at 45 m; 16:49:15 the same band, firm; 16:50:30 6–14 floor 9 at 45 m | 15 T; 10 band; 10 band (compared on raw 9, never raised through T) |
-| `jump-first-fix-no-more-time` | 20 · −5 · 16:48 5–21 floor 8, 20 m, no previous; 16:48:20 9–27 floor 12, agreeing | 20 T; 22 band |
-| `rises-only` | 15 · +3 · 24 held; 8–15 floor 11 overlapping | 24 band |
-| `moved-closer-drops-the-hold` | 15 · +3 · 16:45 11–21 floor 14; 16:56 4–8 floor 7 (8 < 11) | 24 band; 11 band |
-| `moved-closer-unset` | 10 · null · 16:45 11–21; 16:56 2–6 | 21 band; 10 T |
-| `below-T-hold-then-office` | 20 · −10 · 16:45 1–17 floor 4; show 16:58; 16:58:10 9–27 floor 12, not firm | 7 band; 7 band; 17 band |
-| `changed-adjustment-drops` | key `{terminal, mode, T, adjust}` changes | a new hold |
+| `pace-office` | 11–21 (14) | 80 → 17 · 100 → 21 · 125 → 27 · 70 → 15 · 85 → 18 · 115 → 25 · 135 → 29 |
+| `pace-ten-not-fifteen` | 7–15 (10) | 80 → 12 · 70 → 11 · 125 → 19 |
+| `pace-floor-wins` | 11–15 (14) | 80 → 14 · 70 → 14 · 100 → 15 |
+| `pace-near-the-gate` | 2–7 (5) | 80 → 6 · 70 → 5 · 125 → 9 |
+| `pace-drive-keeps-parking` | 5–21, reach 4, parking 6 (13) | 80 → 17 · 70 → 15 |
+| `pace-rounds-up` | 0–1 (1); 6–10 (8) | 80 → 1; 80 → 8 · 125 → 13 |
+| `pace-unknown-step` | any, a step id this build doesn't know | 100% |
 
-#### C. `direction/` and migration: new files
+`mode` (`chooseMode`, with `askMode`; `gettingThereAsked` false unless
+stated):
 
-`direction/route-cases.json` (new; `direction/cases.json` stays until the
-cleanup). The fixture route: home `alameda-seaplane`, other
-`sf-ferry-building`; B0's homeward last departure Mon 20:10; eveningFloor
-20:00.
-
-| id | now · input | expect (from · source · caption · nextChange) |
+| id | setting · bands | expect (mode · askMode) |
 |---|---|---|
-| `morning-by-time` | Mon 08:00 | seaplane · timeOfDay · `MORNING` · Mon 12:00 |
-| `just-before-noon` | 11:59:59.999 | seaplane · `MORNING` · 12:00 |
-| `noon-inclusive` | 12:00:00.000 | sf · timeOfDay · `EVENING` · 20:10 |
-| `last-homeward-exclusive` | 20:09:59.999; 20:10:00.000 | sf `EVENING`; seaplane `MORNING`, nextChange Tue 12:00 |
-| `early-last-boat-keeps-evening` | holiday, last homeward 15:00; 15:00:00.001; 19:59:59.999; 20:00:00.000 | sf `EVENING` (nextChange 20:00); sf; seaplane |
-| `homeward-no-service` | Sat Dec 12 15:00, today `none` | seaplane `MORNING` · Sun 12:00 |
-| `homeward-not-covered` | Mon 15:00, today `unknown`; Tue 00:00, yesterday `unknown` | sf `EVENING` · Tue 00:00; seaplane `MORNING` |
-| `homeward-after-midnight-carries` | Fri's last homeward Sat 00:05 (a through trip); Fri 23:59:59.999; Sat 00:00:00.000; Sat 00:05:00.000 | sf `EVENING` · Sat 00:05; sf `EVENING` · Sat 00:05; seaplane `MORNING` · Sat 12:00 |
-| `operator-time-zone` | `2026-12-07T15:00:00-05:00` | sf `EVENING` |
-| `dst-spring-forward` | Sat 2027-03-13 21:00 PST, after the last homeward | seaplane · nextChange Sun 2027-03-14 12:00 PDT (19:00Z, not 13:00 PDT) |
-| `dst-fall-back` | Sat 2026-10-31 21:00 PDT | seaplane · nextChange Sun 2026-11-01 12:00 PST (20:00Z, not 11:00 PST) |
-| `migrated-old-window-boundaries` | 10:30; 19:45 (old windows 06:30–10:00 and 16:00–19:30) | seaplane `MORNING` (was EVENING); sf `EVENING` (was MORNING) |
-| `located-at-office-early` | 08:00, located sf confirmed | sf · located · `NEAR YOU` · timeOfDay seaplane |
-| `located-agrees` | 17:00, located sf confirmed | sf · located · `NEAR YOU` |
-| `located-carried` | 17:00, located sf, not confirmed | sf · located · caption null |
-| `located-demo` | 08:00, located sf, demo location; demo table | `DEMO LOCATION`; `DEMO LOCATION` |
-| `manual-this-visit-beats-located` | 17:00, located sf, manual {seaplane, 16:58, until 20:10}, visit 16:57 | seaplane · manual · `YOUR CHOICE` · manualExpiresAt 20:10 |
-| `manual-visit-boundary` | as above, visit 17:13:00.000; 17:13:00.001 | manual; sf located |
-| `earlier-manual-beats-time-of-day` | located null, manual {seaplane, 16:58, until 20:10}, visit 17:30 | seaplane · manual · `YOUR CHOICE` (the location-off case) |
-| `manual-until-exclusive` | located null, the same manual; 20:09:59.999; 20:10:00.000 | manual; timeOfDay `MORNING` |
-| `trip-pins` | 08:00, trip sf, located seaplane, manual seaplane | sf · trip · `ON YOUR WAY` |
-| `woodstock-remembered` | ends [bohol, jls], remembered jls | jls · remembered · caption null |
-| `woodstock-first-launch` | remembered null | bohol · remembered |
-| `woodstock-located` | remembered bohol, located jls confirmed | jls · located · `NEAR YOU` |
-| `woodstock-tap-this-visit` | manual {bohol, 17:00, null}, visit 16:59, located jls | bohol · manual |
-| `woodstock-tap-next-visit` | the same, visit 17:15:00.001 | jls · located |
-| `woodstock-tap-earlier-visit-no-location` | the same, located null | bohol · manual |
+| `mode-default-short-walk` | walk · walk hi 25, drive usable | walk · false |
+| `mode-default-long-walk-never-drives` | walk · walk hi 26, drive 9–18 | **walk** · true |
+| `mode-default-long-walk-asked` | the same, `gettingThereAsked` true | walk · false |
+| `mode-default-long-walk-no-drive` | walk · walk hi 62, no drive band | walk · false (there's nothing to offer) |
+| `mode-default-beyond-walk-table` | walk · no walk band, drive 9–18 | none · true |
+| `mode-auto-boundary` | auto · walk hi 25; walk hi 26, drive usable | walk; drive · false |
+| `mode-auto-long-walk-no-drive` | auto · walk hi 26, no drive band | walk |
+| `mode-auto-no-walk` | auto · no walk band, drive usable; neither | drive; none |
+| `mode-drive` | drive · both usable; no drive band | drive; none |
+| `mode-other` | other · both usable | none · false |
 
-`flip` (each also pins `manualPick := store ? manual : null`):
-
-| id | before | expect |
-|---|---|---|
-| `flip-against-time-stores` | 08:00, time of day (seaplane) | manual {sf, 08:00, until 12:00}, store true |
-| `flip-against-located-memory-only` | 08:00, located sf | manual {seaplane, 08:00, until 12:00}, store false |
-| `flip-back-clears` | manual seaplane over located sf | manual null, store false |
-| `flip-dst` | Sat 2027-03-13 21:00, time of day seaplane | manual {sf, …, until Sun 2027-03-14 12:00 PDT}, store true |
-| `make-route-after-noon-keeps-shown` | Mon 13:00, an explicit open of seaplane → sf (time of day says sf) | manual {seaplane, 13:00, until 20:10}, store true; the screen stays on seaplane |
-| `woodstock-flip-remembers` | located jls | manual {bohol, now, null}, store false, remember bohol |
-
-`lastHomeward`: B0 Mon → 20:10; the 20:10 cancelled in realtime → 20:10;
-the 20:10 with no drop-off at home → 19:00; a Mon-service sailing departing
-Tue 00:30 → Tue 00:30; a stay-aboard through trip Fri 24:05 → Sat 00:05;
-today `noService` → `none`; `service` with zero homeward trips → `none`;
-`notCovered` → `unknown`; only tomorrow's → `none`.
-
-`validation`: same terminal → `["Pick two different terminals"]`;
-different → `[]`.
-
-`migration/cases.json` (new): `routeFromCommutes(LegacyCommuteSettings)`:
+`usual` (`usualMinutes`):
 
 | id | input | expect |
 |---|---|---|
-| `single-commute` | the fixture commute (morning bike 12 + 5 `home`, evening walk 18 + 5 `work`) | route seaplane → sf; terminals {seaplane: bike 12, sf: walk 18}, adjust null; margin 5; dropped name, days, windows |
-| `margins-take-the-larger` | margins 2 and 5 | 5 |
-| `drive-parking-split` | evening drive 18 with 7 parking (not included) | sf: usualMinutes 25, parkingMinutes 7 |
-| `drive-parking-included` | drive 14 that includes parking | usualMinutes 14, parkingMinutes null |
-| `web-custom-label` | evening label `the office` | otherLabel `the office` |
-| `second-commute-fills-terminals` | default seaplane ⇄ sf; second oakland ⇄ sf drive 25 | oakland: drive 25; sf from the default |
-| `migration-browse-from-route-terminal` | browse 10 + 8; morning walk 5 | seaplane: walk 5 (browsed pairs from Seaplane use it); browse margin 8 kept |
-| `web-no-default` | two commutes, `defaultCommuteId: null` | route null; terminals from both, in list order |
-| `apple-samples-one-commute`, `apple-samples-two-commutes` | direction-tagged samples | moved to the terminals; dropped and listed |
-| `heads-up-on` | heads-up true | notes `headsUpRetired` (the flag stays stored) |
-| `retired-terminal` | morning home retired, `replacedBy` seaplane2 | route home seaplane2, its entry under seaplane2 |
-| `woodstock-dock-times` | `minutesToTerminal` {bohol 8, jls 6}, browse mode walk | terminals {bohol: walk 8, jls: walk 6} |
-| `idempotent` | a migrated blob with a route | unchanged |
+| `usual-default` | nothing typed, no memory | 10 |
+| `usual-typed` | typed 15, location off, memory with estimates on 5 dates | 15 |
+| `usual-located-typed-no-estimate` | typed 25 from migration, location on, no estimate from there yet | 25 (never 10) |
+| `usual-one-low-date-keeps-typed` | typed 15 from migration, location on, one date (`hi` 6: a glance halfway there) | **15** |
+| `usual-one-low-date-keeps-default` | nothing typed, one date (`hi` 6) | **10** |
+| `usual-one-high-date-raises` | typed 15, one date (`hi` 21) | 21 (an estimate may only add time) |
+| `usual-four-dates-still-max` | typed 25, four dates, largest `hi` 21 | 25 |
+| `usual-five-dates-replace` | typed 25, five dates, largest `hi` 21 with floor 14 | middle pace 21; `quick` 17 |
+| `usual-longest-of-five` | nothing typed; walk `hi` on six dates, newest first: 20, 19, 6, 18, 21, 30 | middle pace 21 (the sixth date is out); `quick` 17 with that entry's floor 14 |
+| `usual-own-time` | `ownTime: true`, typed 12, estimates on 5 dates | 12, at every pace |
+| `usual-mode-other` | `gettingThere` other, typed 20, estimates on 5 dates | 20 |
+| `usual-location-off-nothing-typed` | location off, nothing typed, five dates, largest `hi` 21 | 21 |
+| `usual-wrong-mode-ignored` | setting walk; five dates, all with a drive `est` | 10 (no date counts) |
+| `usual-other-terminal` | estimates only from another terminal | 10 |
 
-#### D. `labels/cases.json` `arrivals`
+`hold`: every existing sequence keeps its values; its inputs gain `pace:
+"usual"` in the key and `source` in the held value. New sequences (bands
+`lo–hi`, floor, firm unless stated):
+
+| id | T · pace · steps | held after each step |
+|---|---|---|
+| `office-quick` | 21 · quick · 11–21 floor 14 | 17 band |
+| `office-usual` | 21 · usual · 11–21 floor 14 | 21 band (a firm tie is the band) |
+| `office-unhurried` | 21 · unhurried · 11–21 floor 14 | 27 band |
+| `owner-ten-not-fifteen` | 15 · quick · 7–15 floor 10 | 12 band |
+| `floor-keeps-pads` | 15 · quick · 11–15 floor 14 | 14 band |
+| `not-firm-never-more-time` | 15 · quick · 7–15 floor 10, precise, no agreeing previous | 15 T |
+| `agrees-alone-never-more-time` | 15 · quick · 7–15 floor 10, at 45 m, agreeing | 15 T |
+| `unfirm-farther` | 15 · usual · 22–38 floor 25, not firm | 38 band |
+| `unfirm-tie-is-T` | 15 · usual · 8–15 floor 11, not firm | 15 T |
+| `first-visit-default-T` | 10 · usual · 16:48 11–21 not firm; 16:48:20 the same band, firm | 21 band; 21 band |
+| `unfirm-then-firm-same-visit` | 15 · quick · 16:48 7–15 floor 10 at 45 m; 16:49:15 the same band, firm; 16:50:30 6–14 floor 9 at 45 m | 15 T; 12 band; 12 band (compared on its own 12) |
+| `jump-first-fix-no-more-time` | 20 · quick · 16:48 5–21 floor 8, 20 m, no previous; 16:48:20 9–27 floor 12, agreeing | 20 T; 22 band |
+| `rises-only` | 15 · usual · held 21 band (11–21); 8–15 floor 11, overlapping | 21 band |
+| `moved-closer-drops-the-hold` | 21 · usual · 16:45 11–21 floor 14; 16:56 4–8 floor 7 (8 < 11) | 21 band; 8 band |
+| `changed-pace-drops` | the key's pace changes | a new hold |
+
+#### C. `trip/cases.json` (new)
+
+The fixture world: terminals `alameda-seaplane` (S), `sf-ferry-building`
+(F), `main-street-alameda` (M), `vallejo` (V). From S the only destination
+is F; from F the most sailings on `MON` go to V, then S, then M. Board F →
+S is B0 (last departure Mon 20:10). Memory times are already rounded.
+
+`chooseTrip`:
+
+| id | now · input | expect (from → to · source · caption · nextChange) |
+|---|---|---|
+| `first-run-located` | Mon 08:00, located S confirmed, memory empty | S → F · near · `NEAR YOU` |
+| `first-run-located-hub` | Mon 17:00, located F confirmed, memory empty | F → V · near · `NEAR YOU` (the default destination) |
+| `located-habit` | located F; memory near F: F → S on 3 dates | F → S · near |
+| `located-pick-outweighs-looks` | located S; memory near S: S → F twice (2), M → F picked once (3) | M → F · near |
+| `located-habit-tie-most-recent` | near F: F → S and F → M, one each, F → M later | F → M |
+| `located-guess-scores-nothing` | near F: F → V `guessed` on 4 dates; F → S looked at once, not guessed | F → S · near |
+| `located-only-guesses-is-default` | near F: F → V `guessed` on 4 dates, nothing else | F → V · near (the default, not a habit: the score is 0) |
+| `located-one-pick-against-long-habit` | near S: S → F looked at on 20 dates; M → F picked on one | S → F · near |
+| `located-two-picks-are-a-new-habit` | the same, M → F picked on Dec 3 and Dec 4 | M → F · near |
+| `located-two-picks-too-far-apart` | the same, the two picks 15 dates apart | S → F · near |
+| `located-pick-back` | near S: Thu M → F picked, Fri S → F picked, Mon S → F looked at (the study's frame 1f) | S → F · near (4 against 3) |
+| `located-return-beats-habit` | Mon 17:00, located F; today S → F 07:30; near F habit F → V on 5 dates | F → S · near |
+| `located-return-most-recent` | today S → F 07:30 and V → F 12:00; located F | F → V |
+| `located-carried` | located F, not confirmed | F → S · near · caption null |
+| `located-demo` | located S, demo location | `DEMO LOCATION` |
+| `ambiguous-habit` | located null, candidates [S, M]; memory near M: M → F twice | M → F · near · `NEAR YOU` |
+| `ambiguous-no-history` | candidates [S, M], memory empty | S → F · near |
+| `pick-beats-located` | Mon 17:00, located F; pick F → M set 16:58, at [F] | F → M · pick · `YOUR CHOICE` |
+| `pick-ends-at-another-terminal` | pick M → F set 07:40 at [S] (and its entry); 08:30 located F confirmed | F → M · near (the return of the picked trip) |
+| `pick-before-first-fix-stays` | pick M → F set 07:40:05 at [] (no fix yet); 07:40:20 located S confirmed | M → F · pick · `YOUR CHOICE`; the pick's `at` is now [S] |
+| `pick-before-fix-then-elsewhere` | the same, then 08:30 located F confirmed | F → M · near (it ended at a different terminal from S) |
+| `pick-while-ambiguous-stays` | pick M → F set 07:40 at [S, M] (candidates); 07:41 located S confirmed | M → F · pick; `at` is now [S] |
+| `pick-ambiguous-other-candidate` | the same pick at [S, M]; 07:50 located M confirmed | M → F · pick; `at` is now [M] |
+| `pick-ambiguous-then-elsewhere` | the same pick at [S, M]; 08:30 located F confirmed | F → M · near |
+| `pick-grace-boundary` | pick M → F set 07:40:00.000 at [S]; located V confirmed at 07:54:59.999; at 07:55:00.000 | M → F · pick (location never ends a pick for 15 minutes); V → F · near (V's default) |
+| `pick-never-located-filled-later` | pick M → F set 07:40 at [], no fix that visit; 08:30 located F confirmed | M → F · pick; `at` is now [F] (the documented cost) |
+| `pick-keeps-at-its-own-from` | the same pick; located M confirmed | M → F · pick |
+| `pick-unconfirmed-terminal-keeps` | the same pick; located F, not confirmed | M → F · pick |
+| `pick-expiry-boundary` | located null; pick M → F lastShownAt 07:40; 09:39:59.999; 09:40:00.000 | pick; F → M · return · `YOUR WAY BACK` |
+| `trip-pins` | trip F → S; located S; pick S → F | F → S · trip · `ON YOUR WAY` |
+| `recent` | located null; today S → F lastAt 07:30; Mon 08:10 | S → F · recent · caption null · 09:30 |
+| `return-boundary` | the same; 09:29:59.999; 09:30:00.000 | recent; F → S · return · `YOUR WAY BACK` · 20:10 |
+| `return-waits-for-the-boat` | located null; today S → F lastAt 06:30, `boatAt` 09:00; 08:30; 08:59:59.999; 09:00:00.000 | S → F · recent · nextChange 09:00 (still at home, two hours after the look); recent; F → S · return |
+| `return-boat-already-gone` | today S → F lastAt 07:30, `boatAt` 07:45; 09:29:59.999; 09:30:00.000 | recent; return (the two hours are the later of the two) |
+| `return-no-boat-today` | today S → F lastAt 21:30, `boatAt` null (the boat shown was tomorrow's) | `keepUntil` 23:30 |
+| `return-ends-after-last-boat` | the same; 20:09:59.999; 20:10:00.000 | return; S → F · timeOfDay · Tue 12:00 |
+| `return-early-last-boat` | a holiday F → S ending 15:00; 15:00:00.001; 20:00:00.000 | return (until the 8 PM floor); S → F |
+| `both-directions-today` | today S → F 07:30 and F → S 16:45; 19:00 | F → S · timeOfDay · 20:10 |
+| `on-the-boat-no-fix` | today F → S lastAt 17:15; 17:30, located null (`moving`) | F → S · recent |
+| `time-of-day-morning` | Tue 08:00, no entry today, memory mornings S → F | S → F · timeOfDay · Tue 12:00 |
+| `noon-inclusive` | Tue 11:59:59.999; 12:00:00.000 | S → F; F → S |
+| `first-from-evening-only` | memory holds only F → S at 17:00 (set up in the evening); Tue 08:00 | S → F · timeOfDay |
+| `seed-only` | memory empty, seed S → F; Mon 08:00; 13:00 | S → F · timeOfDay at both (a seed alone never turns) |
+| `last-back-exclusive` | Mon, memory mornings S → F, no entry today; 20:09:59.999; 20:10:00.000 | F → S (nextChange 20:10); S → F (nextChange Tue 12:00) |
+| `early-last-boat-keeps-evening` | a holiday, last F → S 15:00, no entry today; 15:00:00.001; 19:59:59.999; 20:00:00.000 | F → S (nextChange 20:00); F → S; S → F |
+| `no-service-back` | Sat Dec 12 15:00, F → S `none` today | S → F · timeOfDay · Sun 12:00 |
+| `not-covered` | Mon 15:00, F → S `unknown` today; Tue 00:00, yesterday `unknown` | F → S · Tue 00:00; S → F |
+| `after-midnight-carries` | Fri's last F → S departs Sat 00:05 (a through trip); Fri 23:59:59.999; Sat 00:00:00.000; Sat 00:05:00.000 | F → S · Sat 00:05; F → S · Sat 00:05; S → F · Sat 12:00 |
+| `operator-time-zone` | `2026-12-07T15:00:00-05:00` (noon Pacific) | F → S |
+| `dst-spring-forward` | Sat 2027-03-13 21:00 PST, after the last boat back | S → F · nextChange Sun 2027-03-14 12:00 PDT (19:00Z) |
+| `dst-fall-back` | Sat 2026-10-31 21:00 PDT | S → F · nextChange Sun 2026-11-01 12:00 PST (20:00Z) |
+| `far-uses-memory` | located null (`far`), today's entries as `recent` | as `recent` |
+| `woodstock-located` | catalog of the two docks; located jls confirmed | jls → bohol · near · `NEAR YOU` |
+| `woodstock-return` | today bohol → jls 13:00; 15:00, located null | jls → bohol · return |
+| `woodstock-tap` | pick bohol → jls set 17:00 at [jls]; located jls confirmed | bohol → jls · pick |
+| `woodstock-tap-before-second-fix` | 17:00:00 show, the first jls fix waits in `nearHold` (terminal null, no candidates); pick bohol → jls set 17:00:08 at []; 17:00:20 located jls confirmed | bohol → jls · pick · `YOUR CHOICE`; `at` is now [jls] |
+| `woodstock-tap-then-other-dock` | the same; 17:30 located bohol confirmed | bohol → jls · pick (bohol is the pick's own FROM) |
+| `woodstock-first-launch` | nothing | bohol → jls · timeOfDay (the seed) |
+
+`tripAnnouncement`: S → F then F → S near F → `Now showing San Francisco
+Ferry Building to Alameda Seaplane Lagoon, near you.`; the same pair →
+null; no previous trip (the first draw) → null; a change with no located
+terminal → `Now showing … to ….` without `near you`; Woodstock's two docks
+by their dock names. Spoken only: there is no visible form.
+
+`settlePick`: unknown `at` and a confirmed terminal → [it]; unknown `at`
+and an unconfirmed terminal → unchanged; several and a confirmed member →
+[it]; several and a confirmed stranger → unchanged; one already → unchanged;
+`located` null → unchanged; idempotent.
+
+`pickTrip`: `pick-records-entry` (a picked entry with `near`);
+`pick-records-where` (`at` is `nearHold`'s terminal; its candidates when
+ambiguous; [] when it has neither);
+`pick-same-as-auto-clears` (picking what `chooseTrip` gives → pick null,
+the entry still recorded as picked); `pick-replaces-this-visits-look`;
+`closest-to-me-clears`; `flip-is-a-pick`.
+
+`recordLook`: the same (date, near, from, to) twice → one entry, `firstAt`
+the earliest, `lastAt` the latest; 07:44 → 07:30; `est` keeps the larger
+`hi`; a different `near` → a second entry; 57 days old → pruned, 56 kept;
+121 entries → the oldest goes; seeded entries go when 5 real ones exist;
+a look with `est: null` never clears a stored `est`; `guessed` stays true
+only while every look was a guess (a guessed look then a pick → `guessed`
+false, `picked` true); `boatAt` is the last look's, 08:50 → 09:00, and
+null when the boat shown leaves on another date.
+
+`defaultDestination`: the most sailings today; a tie → catalog order; no
+service from the terminal today → its next service date; a terminal with
+one destination.
+
+`lastDeparture`: B0 Mon → 20:10; the 20:10 cancelled in realtime → 20:10;
+the 20:10 with no drop-off at the far end → 19:00; a Mon-service sailing
+departing Tue 00:30 → Tue 00:30; a stay-aboard through trip Fri 24:05 →
+Sat 00:05; today `noService` → `none`; `service` with zero sailings on the
+pair → `none`; `notCovered` → `unknown`; only tomorrow's → `none`.
+
+`decision` (`tripDecision`): Mon 07:40 after a look S → F (`boatAt`
+08:00) with `est.hi` 12 on that one date and nothing typed, usual time at F
+21 from five dates → `[{07:40, S → F, 12, walk}, {09:30, F → S, 21, walk},
+{20:10, S → F, 12, walk}, {Tue 12:00, F → S, 21, walk}]` (12 is `max(10,
+12)`); `decision-low-first-estimate`, the same with `est.hi` 6 → the S → F
+legs carry **10**, mode none; `decision-keeps-migrated-typed`, typed 15 at
+S and one date with `hi` 6 → 15; `decision-waits-for-the-boat`, a look at
+06:30 with `boatAt` 09:00 → the second leg starts at 09:00, not 08:30; a
+live pick → the pick first, then the legs after it expires; empty memory
+and a seed → the seed's time-of-day legs with 10; `Forget my trips` → the
+seed or nothing.
+
+Entries in the `chooseTrip` cases above have a `boatAt` at or before
+`lastAt + 2 h` unless a case says otherwise, so their boundaries are the
+two-hour ones.
+
+#### D. `labels/cases.json` `arrivals` (built)
 
 B0's 17:20 (`arrives 5:45`, h24 `arrives 17:45`, spoken `arrives at 5:45
 PM`; line style `Arrives 5:45`, `Arrives at 5:45 PM`); a 23:45 → 00:10 boat
@@ -1850,465 +2288,503 @@ later stop's arrival; the stay-aboard Saturday SF → Oakland boat arrives
 
 #### E. Scenarios
 
-Every scenario's `rows` gain `arrival` and `arrivalSpoken` (null where the
-rules say), and a departed row where one applies. **Every existing `here-*`
-scenario keeps its expected values**: their inputs gain
-`plan.adjustMinutes: null`, `held.key.adjust: null`, `held.source` (band
-exactly when `basisMinutes > T`), the band fields above and
-`here.atTerminal: null`. That includes the held values `build.mjs`
-precomputes (`evening15` holds 15 with `source: T`; `here-browse-closer`
-holds 10 with `source: T`).
+Every scenario's `rows` gain `arrival` and `arrivalSpoken` (built). Every
+existing `here-*` scenario keeps its expected values: their inputs gain
+`pace: "usual"`, `bufferMinutes` (their old margin), `held.source` and the
+band fields; **their footnotes change form** (the one change to existing
+expectations, made by hand in `build.mjs`).
 
-New (board B0, margin 5, firm bands unless stated):
+New (board B0, buffer 0, firm bands unless stated):
 
 | id | input | expect |
 |---|---|---|
-| `here-adjust-elevator` | 16:48, T 15, +3, 11–21 r6, held 24 | `Leave in 3 min` / `Leave here by 4:51 · 5:20 ferry` / `Next option: leave 5:36`; footnote `11–21 min walk from here + 3 min adjustment + 5 min margin` |
-| `here-adjust-back-to-usual` | 16:48, T 15, −6, 11–21, held 15 band | `Leave in 12 min` / `Leave here by 5:00 · 5:20 ferry` / `Next option: leave 5:45`; footnote `… − 6 min adjustment + 5 min margin` |
-| `here-adjust-floor` | 16:48, T 15, −15, 11–21 floor 14, held 14 | `Leave in 13 min` / `Leave here by 5:01 · 5:20 ferry` / `Next option: leave 5:46`; footnote `at least 14 min walk from here + 5 min margin` |
-| `here-not-firm-keeps-usual` | 16:48, T 15, −5, 7–15 precise, not agreeing, held 15 T | exactly `evening-12-min`, footnote `Walk 15 min + 5 min margin` |
-| `margin-zero-negative-adjust` | 16:48, T 10, −5, margin 0, 2–7 floor 5, held 5 | `Leave in 27 min` / `Leave here by 5:15 · 5:20 ferry` (basis 5, not 2) |
-| `here-firm-after-pending` | 16:48:20, T 15, 0, 7–10 floor 10, held 10 | `Leave in 16 min` / `Leave here by 5:05 · 5:20 ferry` / `Next option: leave 5:50` (`here-pending` at 16:48 said `Leave work by 5:00`: later on purpose) |
-| `here-below-T-band-usable` | 16:46:30, T 20, −10, 1–17 floor 4 @16:45, held 7 | `Leave in 21 min` / `Leave here by 5:08 · 5:20 ferry` / `Next option: leave 5:53`; footnote `1–17 min walk from here − 10 min adjustment + 5 min margin` |
-| `here-below-T-band-expired` | 16:58, pending, the same hold and band | basis 20: `Leave in 42 min` / `Leave work by 5:40 · 6:05 ferry` / note `Past your usual leave time for the 5:20 ferry`; typed footnote |
-| `here-below-T-keeps-the-5-20` | 17:02, T 15, −5, 7–15 floor 10 @17:02, held 10 | `Leave in 3 min` / `Leave here by 5:05 · 5:20 ferry` / `Next option: leave 5:50` |
-| `here-below-T-rule-2` | 17:08, T 15, −5, 7–15 r4 floor 10 @17:08, held 10 | `Leave in 42 min` / `Leave here by 5:50 · 6:05 ferry`; note `Might make the 5:20 ferry if you leave now`; row `leave now · might make it · arrives 5:45` |
-| `here-below-T-beyond-horizon` | 16:48, held 10 below T 15 | rows within 90 min use 10; the 8:10 row (after 18:18) says `leave 7:50` (T), not `7:55` |
-| `here-horizon-instant` | a hold of 10 below T 15 from earlier; 15:04:59.999; 15:05:00.000 (the 4:35 comes near) | typed `Leave work by 4:15 · 4:35 ferry`; `Leave here by 4:20 · 4:35 ferry` |
-| `here-moved-closer-keeps-the-5-20` | 16:56, T 15, +3, 4–8 r2 floor 7, held 11 (after `moved-closer-drops-the-hold`) | `Leave in 8 min` / `Leave here by 5:04 · 5:20 ferry` / `Next option: leave 5:49` |
+| `here-pace-quick` | 16:48, T 21, quick, 11–21 floor 14, held 17 | `Leave in 15 min` / `Leave here by 5:03 · 5:20 ferry` / `Next option: leave 5:48`; footnote `17 min walk from here at your pace` |
+| `here-pace-usual` | the same, usual, held 21 | `Leave in 11 min` / `Leave here by 4:59 · 5:20 ferry` / `Next option: leave 5:44`; footnote `21 min walk from here` |
+| `here-pace-unhurried` | the same, unhurried, held 27 | `Leave in 5 min` / `Leave here by 4:53 · 5:20 ferry` / `Next option: leave 5:38`; footnote `27 min walk from here at your pace` |
+| `here-pace-floor` | 16:48, T 15, quick, 11–15 floor 14, held 14 | `Leave in 18 min` / `Leave here by 5:06 · 5:20 ferry`; footnote `at least 14 min walk from here` |
+| `here-buffer-five` | `here-pace-usual` with buffer 5 | `Leave in 6 min` / `Leave here by 4:54 · 5:20 ferry`; footnote `21 min walk from here + 5 min early` |
+| `here-not-firm-keeps-usual` | 16:48, T 15 (learned from five dates), quick, 7–15 precise, not agreeing, held 15 T | `Leave in 17 min` / `Leave by 5:05 · 5:20 ferry`; footnote `Your usual 15 min walk` |
+| `here-not-firm-keeps-typed` | the same with T 15 typed (migrated) | the same times; footnote `15 min to the terminal` |
+| `here-first-visit` | 16:48, T 10 (no memory), usual, 11–21 not firm, held 21 band | as `here-pace-usual` |
+| `here-below-T-band-expired` | 16:58, T 21, quick, the band expired, held 17 | basis 21: `Leave in 46 min` / `Leave by 5:44 · 6:05 ferry`; note `Past your usual leave time for the 5:20 ferry` |
+| `here-below-T-beyond-horizon` | 16:48, held 17 below T 21 | the 5:20 and 6:05 rows use 17; the 7:00 and 8:10 rows (after 6:18) say `leave 6:39` and `leave 7:49` |
+| `usual-time-typed` | 16:48, location off, typed 15, buffer 5 | exactly today's `evening-12-min` times: `Leave in 12 min` / `Leave by 5:00 · 5:20 ferry`; footnote `15 min to the terminal + 5 min early` |
+| `usual-time-default` | location off, nothing typed, buffer 0 | `Leave in 22 min` / `Leave by 5:10 · 5:20 ferry`; footnote `10 min to the terminal` |
+| `usual-time-learned` | no band, T 21 from memory | `Leave by 4:59 · 5:20 ferry`; footnote `Your usual 21 min walk` |
+| `here-drive-auto` | walk band 40–62, drive 9–18 floor 13, setting `auto`, usual | mode drive; footnote `18 min drive from here`; `askMode` false |
+| `here-long-walk-never-assumes-a-car` | 06:20, board S → F 07:15, 08:00, 08:45; setting `walk` (the default), walk band 24–38 floor 27 firm, drive 5–11, T 10 | mode walk: `Leave in 17 min` / `Leave here by 6:37 · 7:15 ferry` / `Next option: leave 7:22`; rows `leave 6:37`, `leave 7:22`, `leave 8:07`; footnote `38 min walk from here`; `askMode` true |
+| `here-long-walk-cannot` | the same at 06:58 (even the running bound, 24, misses the 7:15) | the 7:15 is `can't walk there in time`; note `Can't walk to the 7:15 ferry in time`; `askMode` true |
+| `here-long-walk-answered-drive` | `here-long-walk-never-assumes-a-car` with setting `auto` | mode drive: footnote `11 min drive from here`; `askMode` false |
+| `here-beyond-walk-table` | setting `walk`, no walk band, drive 9–18, T 10 | no estimate; basis 18; `Leave by`, not `Leave here by`; footnote `at least 18 min to the terminal`; `askMode` true |
+| `here-beyond-walk-table-typed-longer` | the same with T 25 typed | basis 25; footnote `25 min to the terminal` |
 | `here-at-gate` | 17:12, at the SF gate, 0–12 r0 confident | state `atTerminal`: `Departs in 8 min` / `You're at the terminal · 5:20 ferry` / `Then 6:05 ferry · arrives 6:30`; rows arrival only |
 | `here-at-gate-254` | the same with band off `noRoute` and `here.atTerminal` = sf | the same |
 | `here-at-gate-with-held-office-basis` | as `here-at-gate`, held 27 from 16:50 | the same (the hold is ignored) |
-| `here-at-other-terminal-no-cannot` | 17:15, route from SF, `here.atTerminal` = oakland, a confident band whose reach would say `cannot` | no reach class; rule 2's non-reach wording |
-| `on-my-way-targets-rule-2` | 17:06, T 15, +3, 5–9 r3 @17:06, held 12 | `onMyWayTarget` = the 17:20; note `Might make the 5:20 ferry if you leave now` |
-| `on-my-way-targets-primary` | `evening-12-min` | `onMyWayTarget` = the 17:20 (the primary) |
-| `break-late-evening` | board SF → Seaplane 20:10, 21:05, 22:35; 20:40; T 15 | `Leave in 5 min` / `Leave work by 8:45 · 9:05 ferry` / `After this one, none until 10:35` (h24 `22:35`); spoken `… After this one, no boats until 10:35 PM.` |
+| `here-at-other-terminal-no-cannot` | 17:15, a pick from SF, `here.atTerminal` = oakland, a confident band whose reach would say `cannot` | no reach class; rule 2's non-reach wording |
+| `here-at-gate-ignores-buffer` | `here-at-gate` with buffer 10 | the same |
+| `on-my-way-targets-rule-2` | 17:13, T 15, usual, 5–9 r3 @17:13, held 9 (leave-by 5:11 has passed) | `onMyWayTarget` = the 17:20; note `Might make the 5:20 ferry if you leave now` |
+| `on-my-way-targets-primary` | `usual-time-typed` | `onMyWayTarget` = the 17:20 (the primary) |
+| `break-late-evening` | board SF → Seaplane 20:10, 21:05, 22:35; 20:40; typed 15, buffer 5 | `Leave in 5 min` / `Leave by 8:45 · 9:05 ferry` / `After this one, none until 10:35` (h24 `22:35`) |
 | `break-first-of-day` | first sailing 05:00, next 07:00 | next `After this one, none until 7:00` |
 | `break-boundaries` | gapAfter 60 vs 59; gapAfter = gapBefore + 30 vs + 29 | break; none; break; none |
 | `break-after-midnight-is-last-boat` | 00:10 Tue, primary the Mon-service 00:30, next the Tue-service 06:00 | `Last boat of the day` |
 | `break-earlier-estimate` | the next 10:26 estimated 10:20, fresh | `After this one, none until 10:20` |
-| `break-with-unusable-row` | 8:48, a 9:30 with no drop-off, 10:26 | `After this one, none until 10:26` (wording: owner question 11) |
+| `break-with-unusable-row` | 8:48, a 9:30 with no drop-off, 10:26 | `After this one, none until 10:26` (wording: owner question 12) |
 | `arrival-order-differs` | a later direct boat arrives before an earlier one via Oakland | both arrivals on their rows; the answer unchanged |
-| `woodstock-break` | section 6, adjustment 0 | as section 6 |
-| `woodstock-break-unset` | section 6, adjustment unset | as section 6 |
-| `woodstock-no-break` | 10:10, primary 10:26 | `Next option: leave 11:23` |
+| `woodstock-break` | section 6, middle pace; `quick`; location off | as section 6's table |
+| `woodstock-no-break` | 10:10, primary 10:26 | `Next option: leave 11:25` |
 
 #### F. `reminders/cases.json` `sheet`
 
 `sheet-closer-keeps-T` is **unchanged**. New: `sheet-below-T-hold-keeps-T`
-(held 7 below T 20 → 20, no caption) and `sheet-rearm-closer-keeps-armed`
-(armed 15, held 6 → 15). The rest are unchanged.
+(held 17 below T 21 → 21, no caption) and `sheet-rearm-closer-keeps-armed`
+(armed 21, held 8 → 21). The sheet's default buffer is `bufferMinutes`.
 
 #### G. `live/cases.json` (live-activity.md's file; amendments there)
 
-`minutes-text-179` and `minutes-text-180` (`Be there in 2 hr 59 min`, `Be
-there by 8:05`); `trip-adjust-elevator` (+3, band 4–6 r3 @17:07 → `close`);
-`trip-floor-keeps-pads` (the floor in `hiA`: −15 on 11–21 floor 14 → 14,
-not 11); the row and line arrival family (`Arrives at 5:45 PM`). `glance`
-is unchanged: no arrival, captions or location there.
+The `You have` forms: `you-have-14` (`You have 14 min`, lead `You have`),
+`you-have-under-a-minute`, `you-have-179` (`You have 2 hr 59 min`) and
+`you-have-180` (`Be there by 8:05`); `spare-5` (have 14, band 5–9 → `On
+track · 5 min to spare`), `spare-0` (`On track`), `spare-hidden-without-band`,
+`spare-uses-pace` (band 5–9, unhurried → need 12, `On track · 2 min to
+spare`), `spare-floor` (quick on 11–15 floor 14 → need 14); `cannot-moves`
+(`Can't walk to the 5:20 ferry in time` / `6:05 ferry instead · arrives
+6:30`, the headline counting to the 6:05); `no-claim-line` with buffer 0
+and 5. `glance` is unchanged.
 
-#### H. Platform tests to rewrite (step 6)
+#### H. `migration/cases.json` (new): `tripFromCommutes`
 
-Apple `AppLogicTests` (`migratesV1SingleCommuteToV2List` asserts
-`routineHeadsUp`; `roundTripsSettings` uses `directionOverride`); Android
-`SettingsMigrationTest` (`v1MigratesToCurrent`;
-`dataStoreMigratesAV1FileOnDiskAndRewritesIt` sets `headsUp = true`),
-`HeadsUpTest.kt`, `DeepLinkTest.kt`, `ShortcutsTest`, the typed-surface
-tests and the screenshot `settings.png`; the web's `test/client.test.ts`
-and `e2e/settings.spec.ts` ("an invalid commute can't be saved"). Plus the
-downgrade, whole-chain, every-step and byte-identical tests above.
+| id | input | expect |
+|---|---|---|
+| `single-commute` | the fixture commute (morning bike 12 + 5, 06:30–10:00; evening walk 18 + 5, 16:00–19:30), location off | seed S → F; seeded entries S → F at 08:15 and F → S at 17:45; terminals {S: 12, ownTime true; F: 18}; `gettingThere` walk; buffer 5; setup not shown; dropped name, days, windows, labels |
+| `location-already-on` | the same with the switch on | `useLocation` true, setup shown |
+| `margins-take-the-larger` | margins 2 and 5 | buffer 5 |
+| `no-commute-browse-only` | browse pair F → V, 10 + 5 | seed F → V, one seeded entry, buffer 5, terminals {} |
+| `drive-parking-included` | evening drive 18 + 7 parking | F: 25; `gettingThere` drive |
+| `mixed-modes-are-auto` | morning drive, evening walk | `gettingThere` auto |
+| `second-commute-fills-terminals` | default S ⇄ F; second oakland ⇄ F drive 25 | oakland: 25; F from the default; the second commute listed as dropped |
+| `web-no-default` | two commutes, `defaultCommuteId: null` | seed null; terminals from both |
+| `heads-up-on` | heads-up true | notes `headsUpRetired` |
+| `retired-terminal` | morning home retired, `replacedBy` seaplane2 | the seed, the entries and the typed time under seaplane2 |
+| `woodstock-dock-times` | `minutesToTerminal` {bohol 8, jls 6}, margin 2, remembered jls | terminals {bohol: 8, jls: 6}; buffer 2; seed jls → bohol |
+| `idempotent` | a migrated blob | unchanged |
 
-## 9. Build order
+#### I. Platform tests to rewrite (build order step 6)
+
+Apple `AppLogicTests` (`migratesV1SingleCommuteToV2List`,
+`roundTripsSettings`); Android `SettingsMigrationTest`, `HeadsUpTest.kt`,
+`DeepLinkTest.kt`, `ShortcutsTest`, the typed-surface tests and the
+screenshot `settings.png`; the web's `test/client.test.ts` and
+`e2e/settings.spec.ts`. New on each platform:
+
+- the ask is shown once and never again after any answer; no OS prompt
+  without a rider tap;
+- **a restore:** settings with `useLocation: true` and an empty device
+  file → the ask is shown once; the switch reads off until it's answered;
+  `Pick a terminal myself` writes `useLocation: false`;
+- the device file and the decision file are outside the backup set (Apple:
+  both carry `isExcludedFromBackup`; Android: both are under
+  `noBackupFilesDir` and absent from the extraction rules' includes), and
+  neither is written to UserDefaults or the backed-up DataStore;
+- `Forget my trips` empties the memory, the pick and the decision, on the
+  watch too;
+- a located visit changes nothing in settings (byte identical) and writes
+  only the two allowed sinks; widgets and the watch read only the
+  decision; the watch receives the decision and never the memory;
+- a pick made before the first fix survives the fix that follows (the
+  platform calls `settlePick` and stores its result);
+- `Trips WhenBoat remembers` prints every stored field of an entry (a test
+  that fails when a field is added to `Entry` without a word for it);
+- **accessibility** ([Accessibility](#accessibility)): each new control's
+  name, role and value (XCUITest and Compose semantics assertions; axe on
+  the web board, with the slider's `aria-valuetext`); a trip that changes
+  on its own posts exactly one announcement and leaves focus where it was;
+  a rider's own pick posts none; the ask, the fallback, the picker and
+  Settings at the largest text size (AX5, font scale 2.0, 200% zoom at
+  320 px) with no truncated or clipped label and the primary button on
+  screen; every new target at least 44 pt or 48 dp; Reduce Motion;
+- downgrade, whole-chain and every-step migration tests.
+
+## 10. Build order
 
 Additive: every step can ship on its own, and every existing fixture passes
 after each step.
 
-1. **Owner decisions** ([below](#owner-questions)), and the joint wording
-   pick from the study page.
-2. **Commit travel-time.md's own schema steps** (Android v5, the web's
-   `PREFS_SCHEMA` 4) before this page's are numbered on top of them, and add
-   the "every version has a step" tests.
-3. **Arrival** (independent, display only): fixtures D, the row fields and
-   the departed row in E, the three engines, then rows and the timetable on
-   every platform and the web board. It can ship before everything else.
-4. **Fixtures A, B, C, E, F as new keys and files** in `build.mjs`, then
-   `make fixtures`. Old files and expectations stay. Amend leave-time.md and
-   travel-time.md in the same change.
-5. **Engines:** TypeScript, Kotlin, Swift pass every file, old and new. The
-   new names sit beside the old ones.
-6. **Platforms, one at a time, the web board first** (it's the reference and
-   deploys on its own), then Android, then Apple. Each platform's release
-   carries the code that uses `held.source = band` (fixtures B, E and F
-   take effect there and nowhere earlier):
-   - the settings keys, the migration (`routeFromCommutes`), dual write and
-     the content trigger, the `Your route` editor replacing the commute
-     editor, `Getting started`, Woodstock's `Faster or slower`;
-   - the main screen: fixes whatever the mode, the confirming fix,
-     `atTerminal`, `nearerEnd` and `endHold` in `HereController` /
-     `HereState`, `visitStartedAt`, `chooseRouteDirection` before route
-     resolution, the in-memory route override, captions, the flip and
-     `manualPick`, at the terminal, the break line;
+1. **Owner decisions** ([below](#owner-questions)), from the study page:
+   the pace label set first, because its step ids are stored.
+2. **Re-run the geometry research for `nearestTerminal`** over all 55
+   pairs (how often one terminal wins at the places riders actually are,
+   wrong picks, the 254 gate cells), and fix what it finds before any
+   fixture is written.
+3. **Arrival** is built (engines and rows). Finish it on any surface that
+   lacks it.
+4. **Fixtures A, B, C, E, F, H as new keys and files** in `build.mjs`, then
+   `make fixtures`. Amend leave-time.md and travel-time.md in the same
+   change ([Docs to amend](#docs-to-amend-at-build-time)).
+5. **Engines:** TypeScript, Kotlin, Swift pass every file, old and new.
+6. **Platforms, [the first slice](#the-first-slice-and-what-waits) only,
+   one at a time, the web board first** (it's the reference and deploys on
+   its own), then Android, then Apple. What waits ships afterwards, each
+   piece as its own change with its fixtures:
+   - settings keys, the migration, dual write, the device file and the
+     decision file outside backups;
+   - the ask screen and the fallback picker; the picker sheet and `Closest
+     to me`; `Not walking?`;
+   - the main screen: `nearestTerminal` and `nearHold` in the location
+     controller, `chooseTrip` before board resolution, captions, the pick,
+     at the terminal, the break line, the 10-second look;
+   - Settings: `Your pace`, `Arrive early`, `Getting there`, `Time to
+     the terminal`, `Use my location`, `Trips WhenBoat remembers`;
+   - accessibility for each of those, built with the screen and not after
+     it ([Accessibility](#accessibility));
+   - widgets, watch, intents, tile and Mac on the decision;
    - the heads-up shim;
-   - widgets, watch, intents, tile and Mac on the new rule (typed only),
-     with the typed-only test extended: a located hold in the app model never
-     changes their direction; the OS-held references;
-   - redaction, the persistence source check extended to the forbidden
-     sinks, and the byte-identical tests;
-   - the platform tests in fixture H.
-7. **Privacy, purpose strings, store, review and site copy**, in the same
-   release as step 6 on each platform ([Docs to amend](#docs-to-amend-at-build-time)).
-8. **On the way,** with live-activity.md's trip: fixture G, the in-app panel
-   from `liveContent`, the main-screen `On my way`.
-9. **Cleanup,** after the grace release: delete the old fixtures and
-   engine functions, the legacy keys (a migration step that removes
-   `commutes`, `defaultCommuteId` and the heads-up flag), the heads-up shim
-   and `CommuteEntity`.
+   - redaction, the persistence source check, and the tests in fixture I.
+7. **Privacy page, permission strings, store, review and site copy**, in
+   the same release as step 6 on each platform.
+8. **On the way,** with live-activity.md's trip: fixture G, the `You have`
+   panel, the main-screen `On my way`.
+9. **Cleanup,** after the grace release: the old fixtures and engine
+   functions, the legacy keys, the heads-up shim and `CommuteEntity`.
 10. **Acceptance** (simulator, emulator and the web recipes of
     `whenboat-verify`):
-    - `xcrun simctl location … set` and `adb emu geo fix` at each end of a
-      cross-bay route, at both Woodstock docks, at a dock gate (at the
-      terminal), and at the Oakland gate for a Main Street route (another
-      terminal);
-    - a generic inland point 500–800 m from the Bohol Circle dock at 30, 65
-      and 150 m (simulator, emulator, and a device indoors in a large store);
-    - a fix on the water; a close-pair jump (two fixes on opposite shores);
-    - an injected fix showing `DEMO LOCATION`;
-    - process death (no located end comes back);
-    - the in-memory checks of travel-time.md (logs, containers, backups,
-      network) and the byte-identical settings check;
-    - a TestFlight downgrade and re-upgrade, and a watch on the previous
-      build receiving the new settings blob.
+    - a fresh install answered each way: Allow While Using, Allow Once
+      (then relaunch), Don't Allow, Precise off, Location Services off, no
+      fix; then confirm no second prompt ever appears unasked;
+    - `xcrun simctl location … set` and `adb emu geo fix` at a home and a
+      work terminal on the same day (the return), at a hub with no history,
+      between Seaplane and Main Street (ambiguous), at both Woodstock
+      docks, at a gate, on the water, and far away;
+    - a pick at home, then a fix at work (the pick ends; the return uses
+      it); **a pick tapped in the first second, before any fix** (it stays
+      when the fix lands), and a tap on Woodstock's switch inside the 20 s
+      wait (it stays);
+    - **a restore:** back up, erase, restore (or `simctl` with a copied
+      settings blob and no device file): the ask appears once;
+    - a first fix a 40-minute walk from the terminal: the walk estimate and
+      `Not walking?`, never a drive; then `Walk or drive`;
+    - a look at 6:30 for a 9:00 boat with location off: the widget still
+      shows the way out at 8:35 and turns at 9:00;
+    - each pace on the same fix; the floor; a buffer;
+    - process death (no located terminal comes back; the memory and the
+      decision do);
+    - the device file and the decision file are absent from an iCloud and
+      an Android backup, and from a backup of the watch; logs and
+      containers hold no coordinates;
+    - **with VoiceOver and with TalkBack:** the ask, each answer, the
+      fallback, the picker, every Settings control and the memory list,
+      start to finish without sight of the screen; a located change 20 s
+      into a visit is announced once and focus doesn't move; the set C
+      slider says its step's name at every stop;
+    - **at the largest text size** on each platform (AX5; font scale 2.0;
+      the web at 200% and 320 px): every new screen, compared with frames
+      4a and 4b; Reduce Motion on; Voice Control by spoken label;
+    - widgets and the watch after a located visit, and two hours later;
+    - a TestFlight downgrade and re-upgrade.
+
+## Docs to amend at build time
+
+Each with the label "owner decision 2026-12-06".
+
+### Approved rules this page reverses
+
+Every doc changed by this page carries the label **"owner decision
+2026-12-06"**. Each reversal is kept as narrow as it can be.
+
+| Approved rule today | Where | Now |
+|---|---|---|
+| Location is "off by default. The toggle is the only thing that can raise an OS prompt" | travel-time.md "Opt-in and permissions"; product.md §4 | Setup asks once, with the reason ([The first run](#the-first-run)). Never again on its own. |
+| "Location never picks the direction" | travel-time.md "Other end", "Interactions: Commutes" | Location picks the FROM terminal across all terminals, and memory picks TO. Never during a trip, never over a manual pick. |
+| "Location **never makes a leave-by later than the typed one**" | travel-time.md "Goal", "The basis and the hold", decision 8 | There's no typed time for a rider with location. The estimate, scaled by the pace, is the basis; it gives more time than the rider's usual time only from a **firm, current** fix, for boats within 90 minutes, never below the floor. |
+| A located result is in memory only; nothing derived from location is stored | travel-time.md "In memory only" | The **trip memory** stores terminal ids (the trip's and the one the rider was nearest), 15-minute times and the estimate's minutes, on the device, outside backups ([Trip memory](#trip-memory)); the decision, outside backups, goes to widgets and the rider's own watch. Coordinates, accuracy, distances and fix times are still never stored. |
+| Margin: default 5 min (Woodstock 2) | leave-time.md "Inputs"; woodstock.md | Renamed the **buffer** (`Arrive early`), default **0**. A rider who already has a margin keeps their number. |
+| "Commute: home and work terminals, ISO days, morning and evening windows" | leave-time.md "Direction" | No commutes, windows, days, home or work. One function, `chooseTrip`. |
+| Per-window typed minutes; browse minutes | leave-time.md "Inputs" | A typed time only for a rider without location, or who gets there by bike, bus or another way, or (for a migrated rider) until five days of estimates replace it ([Without an estimate](#without-an-estimate-your-usual-time)). |
+| The routine heads-up (one per window) | leave-time.md "Direction"; `HeadsUp.swift`, `HeadsUp.kt` | Retired in v1 ([Migration](#8-migration-from-todays-commutes)). |
+| Woodstock: the remembered direction is what shows; margin 2 | woodstock.md "Direction switch" | The same `chooseTrip` over its two docks; buffer default 0. |
+| On the way: `Be there in 14 min` (an earlier draft's recommendation) | live-activity.md wording decisions 2 and 3 | `You have 14 min`, with one line under it ([section 5](#5-on-the-way)). |
+
+
+Everything else in travel-time.md stays as approved: the table, the lookup
+(it gains three output fields), the constants, reach classes and "can't",
+the 90-minute horizon, the hold's lifetime, one-shot fixes while the app is
+open, and the reminder sheet's rule.
+
+### Not built, from an earlier draft
+
+So nobody builds them from the git history: `Your route` with a home
+terminal and an other end; per-terminal `Usual time` and `Faster or slower`
+steppers; the "unset adjustment" rule; `Make this my route`; the `BROWSING`
+state (every pair is now just a trip the rider picked); the `MORNING` /
+`EVENING` captions; the rule that a located terminal is never stored; an
+`Automatic` way of getting there that drove whenever the walk was long; a
+learned usual time that replaced a typed one after a single day; a decision
+kept in backed-up preferences.
+
+### The docs
+
+- **[travel-time.md](travel-time.md):**
+  - Header, "Goal" and decision 8: "never makes a leave-by later than the
+    typed one" becomes the firm, current, within-90-minutes rule over the
+    usual time.
+  - "Opt-in and permissions": setup asks once; the switch is `Use my
+    location`; `Getting there when browsing` becomes `Getting there`,
+    which starts at `Walk` and gains `Walk or drive`; the parking stepper
+    goes (owner question 6); the footer is
+    this page's; the grant table gains what each answer does in setup, and
+    its Allow Once rule changes from "the toggle turns itself off" to "the
+    switch stays on, and nothing asks until `Closest to me`".
+  - "When a fix is taken": the setup button and `Closest to me`; any way
+    of getting there; the confirming fix; the first frame.
+  - "Lookup": `floorMinutes`, `precise`, `agrees` on the band.
+  - "The basis and the hold": the candidate with the pace, the key,
+    `source`, rules 2–4, the below-`T` current rule, the per-row horizon,
+    `fromBand` replacing `basis > T`; `T` is the usual time.
+  - "Per sailing" and "Other end": generalised to `atTerminal`; "Location
+    still never picks the direction" reversed.
+  - "The footnote" and "Text": one number, `at your pace`, `at least`, `Your
+    usual`, ` + 5 min early`; the range form goes.
+  - "Interactions: Commutes" goes; "Why this is conservative" gains this
+    page's bounds.
+  - "In memory only" and "Privacy doc changes": the two allowed sinks (the
+    device file and the decision file, both outside backups); what's still
+    never stored.
+  - The web section: the ask card or the quiet `Use my location` action
+    under the route (owner question 14); `wb:trips`, `wb:asked`; the URL
+    rule.
+  - Fixture plan B and C: the shape changes. Owner decisions 8 and 16:
+    superseded.
+  - The 254 gate cells (walk four, Harbor Bay drive).
+- **[leave-time.md](leave-time.md):** "Inputs" (no commute; `pace`,
+  `bufferMinutes`, the usual time; `margin` renamed); "Text" (footnote
+  forms; `Leave by` / `Leave here by`); the answer state `atTerminal`; the
+  break next line; `onMyWayTarget`; "Direction" replaced by a summary of
+  section 2 and `trip/cases.json`; "Widgets" (`nextAutoChange` becomes the
+  decision's legs).
+- **[live-activity.md](live-activity.md):** wording decisions 2 and 3
+  settled (`You have`); the spare figure and the "Never shown" list; `hiA =
+  paced(band)`; `plan.accessMinutes` is the usual time; the buffer replaces
+  the margin in `beThereBy`; the buoy and pier; a trip pins FROM and TO and
+  is recorded in the memory.
+- **[woodstock.md](../design/woodstock.md):** the ask screen; "Direction
+  switch" (`chooseTrip`, `NEAR YOU`, the way back); Settings `Your timing`;
+  the footer forms; the buffer default; widgets follow the decision; the
+  break line; at the dock.
+- **Privacy page (`web/src/pages/privacy.md`) and `docs/privacy/inventory.md`:**
+  - The summary line and "No location unless you turn it on": WhenBoat asks
+    once when you set it up, and only if you tap `Use my location`.
+  - "Your location (optional)": what it's used for now (the closest
+    terminal as well as the time to it); when it asks (setup, the switch,
+    `Closest to me`); Allow Once.
+  - **A new section, "Trips WhenBoat remembers":** what's kept (the two
+    terminals, the terminal you were nearest, the day, times rounded to 15
+    minutes including the boat you were shown, the estimate's minutes and
+    way of getting there), for how long (8 weeks), where (this device,
+    outside backups), what it's for, that it works with location off too,
+    and how to forget it.
+  - "Preferences" and "Backups": the pace, the buffer, `Getting there` and
+    typed times are backed up; the trip memory, the pick and when setup was
+    shown aren't; the decision isn't backed up either, and is shown on
+    widgets and sent to the rider's own Apple Watch.
+  - `docs/privacy/inventory.md`: two new rows (the device file; the
+    decision file), each with its Apple, Android and web store and "not
+    backed up"; the watch row gains the decision.
+  - Every "never sends or saves your location" becomes "your location stays
+    on your device, and WhenBoat keeps no coordinates" with a link to the
+    new section. Never "never saves where you are".
+  - The Woodstock paragraph: the same, for docks.
+  - `docs/privacy/telemetry.md`: the unordered pair (a deferred contract
+    change).
+- **Permission strings:** the table in [section 7](#permission-strings):
+  `apple/project.yml` (both targets), Android `strings.xml` (`here_toggle`,
+  `here_footer`, the rationale) in both flavors, the web board's Settings
+  copy.
+- **Plan-ahead draft:** [section 4](#with-plan-ahead)'s amendments.
+- **[product.md](../product.md):** §4 "Location stays opt-in and off by
+  default" and "don't prompt for it at launch" (reversed by the owner);
+  §5's open decisions 3 and 4 (settled here once approved).
+- **Store, review and site copy** (same release as each platform):
+  `android/store/listing.md`, `docs/release/store-worksheet.md` ("Set up
+  your commute once …", "You always confirm the minutes", the reviewer
+  notes), `docs/release/checklist.md`, `web/src/pages/apps.astro`,
+  `web/site/pages/index.astro` ("There's no account and no location").
+- **Elsewhere:** `docs/platforms/apple.md`, `android.md`, `web.md`;
+  `docs/design/components.md` (the ask screen, the picker sheet, Settings),
+  `surfaces.md`, `docs/design/accessibility.md` if there is one by then
+  (this page's [Accessibility](#accessibility) table); `docs/architecture.md`; `docs/testing.md`; the READMEs and
+  AGENTS files; `.agents/skills/whenboat-feature/references/platform-map.md`.
+
+## Owner questions
+
+Only what changes what a rider sees. The study page shows 1 to 6, 9, 14
+and 16.
+
+1. **Pace.** Which label set: A plain (recommended), B nautical, or C the
+   five-stop slider? Three steps at 80 / 100 / 125% (recommended)? And is
+   Set B's `Red lights are a suggestion` a line you want in the app? If C:
+   its two unlabelled stops are heard as `A bit quicker` and `A bit
+   slower`.
+2. **The ask.** `Where are you leaving from?` with `Use my location` and
+   `Pick a terminal myself`, shown once, and once to existing riders who
+   have location off (recommended)? After Allow Once lapses, wait for the
+   rider to tap `Closest to me` rather than asking at the next launch
+   (recommended)?
+3. **The hint.** One quiet line, `Not your trip? Tap to change.`, until the
+   first pick or the third visit (recommended), or nothing?
+4. **Trip memory, and what the promise says.** You said "terminal pairs
+   and times only". The draft keeps three more things, because they are
+   what make the app right, and it says so in the copy and shows them in
+   the list (frame 1f):
+   - **the terminal you were nearest** when you looked (so "from home I
+     take Main Street" is learned);
+   - **the estimate's minutes** from where you stood (so widgets, the
+     watch and later rows use your real time instead of 10 minutes, which
+     would be later than the app's own answer);
+   - the departure time of the boat you were shown (timetable data).
+
+   The first two together are a rough ring around a terminal. Keep them and
+   say so (recommended), or keep pairs and times only and accept what that
+   costs ([Trip memory](#trip-memory))? Separately: **the next trip and its
+   minutes go to your widgets and your own Apple Watch**, outside backups.
+   Is `It keeps no coordinates and sends your location nowhere. The trip it
+   picks is shown on your widgets and your Apple Watch.` the promise you
+   want? "Never saves your location", "never saves where you are" and
+   "nothing leaves this phone" can't stay under either choice. Kept for 8
+   weeks, with `Forget my trips`.
+5. **The buffer.** `Arrive early`, default 0, and shown as ` + 5 min early`
+   in the footnote. Riders who already have a margin keep it
+   (recommended), or does everyone go to 0?
+6. **Getting there, and never assuming a car.** New riders start at
+   `Walk`. The first time the walk is over 25 minutes the answer still uses
+   the walk, and one quiet `Not walking?` beside the footnote opens `Walk
+   or drive`, `Drive` and `Bike, bus or another way` (recommended; frame
+   4c). Or: the first time it's a long walk, show a one-time `Walking or
+   driving?` choice in the panel before any answer. Not recommended: an
+   automatic mode that drives whenever the walk is long, which gives a
+   rider on foot or on a bus a leave time only a car could keep. Is 25
+   minutes the right line for `Walk or drive`? And the drive parking
+   stepper goes, with the table's value and the buffer covering it
+   (recommended)?
+7. **At the terminal.** `Departs in 8 min` / `You're at the terminal · 5:20
+   ferry`, with no buffer at the gate (recommended)?
+8. **Words.** `Leave by` and `Leave here by` only, with `home` and `work`
+   retired (recommended, since there's no home setting to hang them on).
+   Captions `NEAR YOU`, `YOUR CHOICE`, `YOUR WAY BACK`, `ON YOUR WAY`. The
+   footnote as one number (`17 min walk from here at your pace`, `at least
+   14 min walk from here`, `Your usual 21 min walk`).
+9. **Location off.** `Time to the terminal` as one row with a short list
+   of choices, default 10, only shown when there's no estimate
+   (recommended)? The way back two hours after the rider last looked, and
+   never before the boat they were shown has left; noon and the last boat
+   back (at least 8 PM) for a rider who only uses the widget
+   (recommended)?
+10. **On the way.** `You have 14 min` and `On track · 5 min to spare` are
+    decided. Under a minute: `You have under a minute` (recommended)? When
+    the trip moves on: `Can't walk to the 5:20 ferry in time` / `6:05 ferry
+    instead · arrives 6:30` (recommended)?
+11. **Arrival** (built). Not on Woodstock rows (the ride is 7 minutes);
+    mark a later boat that arrives first, or not (recommended: not)?
+12. **The break line.** `After this one, none until 10:26` (recommended),
+    or `After this one, none you can take until 10:26` when a row you can't
+    use sits in the gap?
+13. **The routine heads-up.** Retire it with a one-time note to riders who
+    had it on (recommended)?
+14. **The web board.** You said "the web version should ask for location
+    permissions and do the same things". The board can't put a screen in
+    front of a shared link, so: a one-time ask card under the route on a
+    first visit with no shared link, and a quiet `Use my location` action
+    otherwise (recommended; frame 4d)? Or only the quiet action, which is
+    calmer but doesn't really ask?
+15. **Widgets and the watch** follow the app's last decision, which
+    includes a trip location chose (recommended). The alternative is
+    widgets that never reflect location, which is today's "wrong until
+    noon" at the office.
+16. **The largest text size.** On the ask, `Use my location` stays pinned
+    at the bottom and the rest scrolls, with the wave dropped to make room
+    (recommended; frame 4a). In Settings, a row's value or control moves
+    under its label (frame 4b). And when the trip changes on its own a
+    screen reader says `Now showing … to …, near you.` once
+    ([Accessibility](#accessibility)): are those the words?
+17. **How quickly a habit changes.** One pick against a long habit changes
+    nothing tomorrow; the same pick on a second day within two weeks wins
+    from then on (recommended). Or the last pick from here always wins,
+    which is simpler to explain and wrong the morning after every errand.
+
+## Deferred
+
+- Learning the rider's own walking speed (the pace is a choice, not a
+  measurement).
+- A noon that's learned from the rider's own times.
+- Separate paces for walking and driving, or per terminal.
+- A direction rule for approximate location.
+- Detecting "on the way" without a tap; detecting a ride from the fixes.
+- Estimated arrival from realtime.
+- Arrivals on widgets, the Lock Screen (outside a Live Activity), the watch
+  and notifications.
+- A replacement for the routine heads-up ("every weekday, the 5:20").
+- A held terminal that survives a show while every fix since is `moving`.
+- A Siri answer that reads a running trip's claim.
+- Location on the Mac.
+- Syncing the trip memory between a rider's devices.
+- Paid traffic data and school zones; motion, step or health sensors.
 
 ## Known issues found
 
 - **254 at dock gates (travel-time.md's table).** Walk lookups at the Bohol
   Circle, Main Street Alameda, Mare Island and Oakland gates give `noRoute`
   at every accuracy, and Harbor Bay's **drive** cell at its own gate is 254
-  too (measured): five of the eleven tabled terminals. So the from-here
-  estimate is off exactly at those docks (UNVERIFIED whether intended).
-  `atTerminal` and `nearerEnd` still decide there. **Ask the travel-time
-  owner to fix the 254 gate cells before auto direction ships.**
-- **Apple and Android differ on fixes in bike windows.** Apple takes one on
+  too (measured): five of the eleven tabled terminals. `atTerminal` still
+  decides there, but the estimate is off exactly at those docks. **Fix the
+  254 gate cells before this ships.**
+- **`nearerEnd` was researched for pairs with service**, not for all 55
+  pairs ([build order](#10-build-order) step 2).
+- **Apple and Android differ on fixes for a bike leg.** Apple takes one on
   show, Android doesn't. This page makes it intended on both.
 - **Android Woodstock's in-memory `browse` survives backgrounding.** The
-  visit rule replaces it.
-- **All three follow feed retirements** as settings are read, never by
-  rewriting them (the web's `resolveRetired`/`resolveSaved`; Android's
-  `settings/RetiredTerminals.kt` through `Profile.settingsNow`; Apple's
-  `UserSettings.following`), and an armed reminder's terminals too (the
-  web's `followTerminals`, Android's `boardFor`, Apple's
-  `ReminderPlanner.reconcile(_:following:…)`), so its alert keeps tracking
-  the boat and its bell shows on the row under the new id. Only the web
-  resolves backwards (an id newer than the catalog that answers). There is
-  still no shared fixture for the rule (forward, 4 hops, gone, merge,
-  backward): each client has its own tests of the same cases. Per-terminal settings must follow `replacedBy` on all three,
-  or a replaced terminal silently loses the rider's usual time.
-
-## Deferred
-
-- Several routes, with location choosing the route as well as the end.
-- Learning the rider's own travel times (background processing).
-- Paid traffic data and school zones.
-- Motion, step or health sensors for progress.
-- Detecting "on the way" without a tap (an automatic trip).
-- Estimated arrival from realtime (shifting by a fresh departure estimate).
-- Arrivals on widgets, the Lock Screen (outside a Live Activity), the watch
-  and notifications.
-- A replacement for the routine heads-up ("every weekday, the 5:20").
-- Location picking the direction of a browsed pair.
-- Location-picked direction on the web board (owner question 13).
-- A direction rule for approximate location on cross-bay pairs (the 2× line
-  test can't pass at 1–3 km accuracy, so lifting the cap isn't enough).
-- An end hold that survives a show while every fix since is `moving`
-  (driving to the home terminal), pinned in `endHold` fixtures if adopted.
-- A Siri answer that reads a running trip's claim (no location in the
-  intent): for live-activity.md's Later list.
-- Separate "overhead" and "pace" adjustments, or per mode.
-- A Woodstock widget with the next shuttle in both directions.
-- Renaming the place word `work`.
-
-## Owner questions
-
-Only what changes what a rider sees. Tuning is settled by fixtures and
-probes ([below](#tuning-settled-by-fixtures-and-probes)).
-
-1. **The model.** One route (home terminal and the other end), settings
-   per terminal (way of getting there, usual time, parking for drive,
-   adjustment) and one route margin (recommended). Migrated riders: a
-   one-time note covering a dropped second commute, the retired heads-up and
-   the new time-of-day split (recommended), or derive a hidden split from
-   their old windows?
-2. **Routine heads-up.** Retire it in v1 with a one-time note to riders who
-   had it on (recommended), or keep it on hidden windows?
-3. **Time of day without location.** From home before noon; towards home
-   from noon until the last homeward boat leaves, and at least until 8 PM
-   (recommended). Note: at 9 AM at work, widgets and the watch show the
-   trip from home until noon.
-4. **Manual flip.** It wins for the visit (until shown again more than 15
-   minutes later), then stays below location until time of day would change
-   (recommended)?
-5. **Adjustment.** Per terminal, −15…+30, unset until the rider sets it
-   (an unset terminal keeps the usual time as a floor), floored so it keeps
-   the fix-age pad and parking, applied on the way too (recommended)? On the
-   way the office elevator's +3 still counts on the street: at 5:07 with a
-   4–6 band it says `Might make the 5:20 ferry`, where without it the rider
-   is on track. And: `Make this my route` ends with `Use my location` (which
-   sets the adjustment to 0, estimate first) or `Set how I get there`
-   (recommended)?
-6. **More time than your usual time.** Only from a firm fix (precise and
-   agreeing, about 20 s apart), only while it's current, and only for boats
-   within 90 minutes; the reminder sheet keeps your usual time
-   (recommended)? And Woodstock: a small `NEAR YOU` beside the switch when
-   location picked the dock (recommended), or none?
-7. **At the terminal.** `Departs in 8 min` / `You're at the terminal · 5:20
-   ferry`, with every boat still in port in the answer and no margin at the
-   gate (recommended), or keep the margin?
-8. **Close pairs.** Woodstock waits for two fixes (about 20 s) before
-   showing the dock you're nearer (recommended), rather than showing the
-   first fix at once?
-9. **Arrival.** On rows and the timetable (recommended); the boat you're on
-   as `departed · arrives 5:45` until it arrives (recommended); not on
-   widgets in v1; timetable times only; not on Woodstock rows (the ride is 7
-   minutes). Mark a later boat that arrives first, or not (recommended: not)?
-10. **On the way** (joint with live-activity.md's decisions 2 and 3): A `Be
-    there in 14 min` / `Be there in 14:00` (recommended) or B `You have 14
-    min` / `You have 14:00`, with live-activity.md's claims and no spare
-    figure; and a main-screen `On my way` that follows the boat you might
-    still make (recommended)?
-11. **The break line.** `After this one, none until 10:26` (recommended),
-    or `After this one, none you can take until 10:26` when a row you can't
-    use sits in the gap?
-12. **Copy:** rename `Estimate from my location` to `Use my location`
-    (recommended, since it now also picks the direction); the combined
-    purpose strings and Settings footer; `Your route`, `Other end`, `Usual
-    time` (or `Without location`), `Faster or slower`, `Not set`, `Make this
-    my route`, `Use my location`, `Set how I get there`, `Back to your
-    route`; `NEAR YOU`, `YOUR CHOICE`, `ON YOUR WAY`, `MORNING`, `EVENING`,
-    `DEMO LOCATION`; `departed`, `at least 14 min walk`, `You're at the
-    terminal`, `Departs in`.
-13. **Browsing and the web.** Location never flips a browsed pair
-    (recommended); a terminal's own usual time also applies when browsing
-    from it (recommended); the web board keeps time-of-day direction in v1,
-    with estimates (recommended)?
+  pick's two-hour rule replaces it.
+- **Allow Once after a relaunch** reads as "not determined" on iOS
+  (travel-time.md's known limitation). Under this page that's simply the
+  no-location path until the rider taps `Closest to me`.
+- **All three clients follow feed retirements** as settings are read. The
+  memory, the pick and the decision must do the same, or a replaced
+  terminal silently loses the rider's history.
 
 ## Tuning settled by fixtures and probes
 
 Not owner questions; each is pinned by a fixture and checked by a probe or
 the research grid (all UNVERIFIED):
 
-- the nearer rule (`FINAL` with the terminal and bridge steps; the
-  research's stricter other-end and looser `hi < hi` variants rejected);
-- hysteresis (two picks 20 s apart, applied while visible, the confirming
-  fix);
+- the nearer rule and `nearestTerminal`'s candidate cap of 3;
+- hysteresis (two fixes 20 s apart, the confirming fix);
 - `atTerminal`: 30 m and 100 m; the bridge step: 30 min and 150 m;
-- noon, the 8 PM evening floor, the 15-minute visit;
-- the first frame's 1 s;
-- the adjustment range −15…+30;
+- the two-hour keep, noon, the 8 PM floor, the 15-minute hold;
+- memory: 56 days, 120 entries, the 10-second look, 15-minute rounding,
+  the pick's weight of 3, a guess's weight of 0, a new habit's two picks in
+  14 dates, the usual time's five dates;
+- a pick: the 15 minutes in which location can't end it;
+- `Walk or drive`'s 25 minutes; the first frame's 1 s;
 - the break's 60 and +30 minutes.
-
-## Docs to amend at build time
-
-Each with the label "owner decision 2026-12-06":
-
-- **[leave-time.md](leave-time.md):**
-  - "Inputs": the plan's `placeLabel` comes from the route's end, the plan
-    gains `adjustMinutes`, `ownMinutes` means "the terminal has an entry".
-  - "Text": the footnote forms per terminal, the floor form.
-  - Row status: the arrival, the departed row.
-  - Answer states: `atTerminal`.
-  - Choosing the answer: the break next line; `onMyWayTarget`.
-  - "Direction": replaced by a summary of section 2 and
-    `direction/route-cases.json`.
-  - "Access estimates": "Location only ever moves a leave-by earlier"
-    becomes the unset/set rule.
-  - "Widgets": `nextAutoChange` becomes `DirectionChoice.nextChange`.
-- **[travel-time.md](travel-time.md):**
-  - Header, "Goal" and decision 8: "never makes a leave-by later than the
-    typed one" holds while the adjustment is unset.
-  - "Lookup": `floorMinutes`, `precise`, `agrees` on the band.
-  - "The basis and the hold": the candidate, the key, `source`, rules 2–4,
-    the below-`T` current rule, the per-row horizon, `fromBand` replacing
-    `basis > T` everywhere.
-  - "Per sailing" and "Other end": generalised to `atTerminal`; "Location
-    still never picks the direction" reversed for your route and Woodstock.
-  - "Choosing the answer": the rule-2 wording uses `fromBand`.
-  - "Interactions: Commutes" becomes "Your route".
-  - "Why this is conservative" and "Off and fallbacks".
-  - "The reminder sheet": unchanged, and says so.
-  - "When a fix is taken": any mode on your route and Woodstock, the
-    confirming fix, the first frame.
-  - The Settings footer (the combined draft) and the per-terminal `Parking
-    and walk to the gate`.
-  - "In memory only": `atTerminal`, `NearerEnd`, `EndHold`; the persistence
-    source check's sinks.
-  - Fixture plan B and C: the shape changes.
-  - Owner decisions 8 and 16: superseded where set adjustments apply.
-  - The 254 gate cells (walk four, Harbor Bay drive).
-- **[woodstock.md](../design/woodstock.md):**
-  - "Direction switch": location picks the dock (two picks), `NEAR YOU`, a
-    tap wins for the visit and is remembered, `FixedPair.showing` only.
-  - "What's identical and what differs".
-  - Settings `Your timing`: `Faster or slower`.
-  - The footer's adjustment and floor segments.
-  - States: the break line, at the dock.
-- **[live-activity.md](live-activity.md)** (not edited by this page):
-  - "What this page assumes": `plan.accessMinutes` is `T` and never includes
-    the adjustment; `adjustMinutes` (null → 0 on a trip) is added to the
-    band only.
-  - "Claims": `hiA = max(band.floorMinutes, band.hi + A)` (owner decision
-    20's floor).
-  - `liveContent` gains `minutesText`; the in-app on-the-way panel draws
-    `liveContent` (owner decisions 2 and 3 merged with this page's into one
-    question).
-  - "Starting a trip": the main-screen `On my way` in WhenBoat and its
-    target.
-  - Text: the arrival's day rule and the shared family.
-  - A trip pins the direction.
-  - `arrived` may also use `atTerminal` at the FROM terminal (254 gates).
-  - Later: a Siri answer that reads a running trip's claim.
-  - The combined purpose strings and Settings footer.
-- **Plan-ahead draft** (`docs/design/studies/plan-ahead/spec-draft.md`):
-  - "Which trip" uses your route; at home in the evening with location, the
-    block is tomorrow's from home whatever the count.
-  - The evening hold is superseded by `homeward` (the 8 PM floor and the
-    after-midnight carry).
-  - Captions for the time-of-day source only.
-  - Block rows, and the panel when the block replaces tonight's rows,
-    carry the arrival.
-  - Its gap note uses `breakAfter` on service dates.
-- **Motion draft:** none (the in-app track on the way is live-activity.md's
-  bar).
-- **Privacy:**
-  - `docs/privacy/inventory.md`: the Stored rows (route, terminals,
-    `manualPick`), location now picks the direction, the in-memory list,
-    alert and trip origins stored by an explicit tap.
-  - `docs/privacy/telemetry.md`: the unordered pair (a deferred contract
-    change).
-  - `web/src/pages/privacy.md`.
-  - The purpose strings: both `Info.plist`s, `project.yml`, and Android
-    `here_footer`.
-- **Store, review and site copy** (same release as each platform):
-  - `android/store/listing.md` and `docs/release/store-worksheet.md` ("Set
-    up your commute once … your days, and your morning and evening windows";
-    "You always confirm the minutes", which a firm band now contradicts once
-    the adjustment is set);
-  - the reviewer notes in `docs/release/store-worksheet.md` ("tap the gear →
-    \"Set up my commute\"") and `docs/release/checklist.md`;
-  - `web/src/pages/apps.astro` (the commute notifications) and
-    `web/site/pages/index.astro` ("points to work in the morning and home
-    in the evening, on its own"; "There's no account and no location").
-- **Elsewhere:**
-  - `docs/platforms/apple.md`, `android.md` and `web.md`: the route editor,
-    the heads-up removed, the direction, the OS-held references.
-  - `docs/design/surfaces.md` (the "Evening commute" / "Morning commute"
-    shortcuts; the deep link opens the commute), `docs/design/components.md`,
-    `docs/architecture.md`, `docs/testing.md` ("11 direction cases… 5
-    commute validations" and the acceptance rows).
-  - `README.md`, `android/README.md`, `apple/AGENTS.md`, `android/AGENTS.md`.
-  - `.agents/skills/whenboat-feature/SKILL.md` and its
-    `references/platform-map.md` (`CommuteSetupView`, `CommuteEditor`).
-  - The `docs/README.md` index.
-  - connections.md needs no change.
-
-## Review notes
-
-Revision 2 fixes every point of the review. Where a fix was chosen between
-two suggestions, narrowed, or rejected, this says why:
-
-- **The walk floor.** Two points suggested different floors: `ceilDiv(hiC,
-  2) + agePad + crossingDelay` (6 km/h over the disc's longest path) and
-  `min(hi, lo + agePad + crossingDelay)` (6 km/h over the shortest path).
-  This page takes the second: it keeps the same pads, the drive floor is
-  identical in both, and only the second lets the "15, really 10" example
-  (an estimate of 15, a real walk of 10) give 10. With a firm band (≤ 30 m) the
-  two differ by about one or two minutes (UNVERIFIED).
-- **`firm` instead of `precise AND (NOT barrierDominated OR agrees)`.** One
-  point proposed that; another proposed `precise AND agrees` with a
-  confirming fix. The stricter one covers both: agreement alone never
-  qualifies, and a single jumped fix never does either.
-- **Movement needs `firm`, not `confident`.** The suggestion said
-  "confident". Movement gives more time than the hold, so it takes the same
-  test as going below `T`.
-- **Folding drive parking into the adjustment: rejected.** The floor needs
-  the rider's own parking. Instead there's one parking number per drive
-  terminal, used by the usual time, the band and the floor, so there's no
-  second parking setting.
-- **`On my way`'s target: narrowed.** "The earliest sailing whose class
-  isn't `cannot`" would, without a band, follow a rule-2 boat nobody can
-  judge. The target is the rule-2 sailing only when it's `tight`.
-- **The break line on WhenBoat: kept.** One review point would move it out
-  of v1 (its motivation is Woodstock's break). It's one engine rule; limiting
-  it to Woodstock would need a variant flag in the answer, which is more
-  code, and `break-late-evening` shows WhenBoat benefits too.
-- **Migrated windows: recommended "accept with a note"** rather than a
-  derived hidden split, which would bring back a hidden version of the
-  setting the owner asked to remove. Both are in owner question 1, and the
-  old boundaries are pinned either way.
-- **Browsed pairs: "apply the terminal's entry and state the change"**
-  rather than "browse minutes until edited", because that keeps a second
-  commute's minutes working when its pair is browsed. Pinned, and in owner
-  question 13.
-- **The web board and `nearerEnd`: not in v1.** The other suggestion (gate
-  estimates on "FROM is the nearer end") needs `nearerEnd` on the web anyway;
-  the web keeps travel-time.md's approved web rules, including its
-  other-end rule.
-- **Spare minutes and `spareSec`.** Dropped with the spare figure, so no
-  definition is needed; the `≥ 180 min` form is defined through
-  `minutesText`.
-- **The departed row** answers two points (the boat you're on, and texting
-  from the boat); both suggested it or a deferral, and it's small, so it's
-  in v1 under owner question 9.
-- **Deferred rather than built:** the end hold surviving a show while
-  moving, a Siri answer from a running trip, and the two-direction Woodstock
-  widget. Each is listed under Deferred, as the review allowed.
-- **Wording options B and C** of revision 1 are gone from this page; one
-  joint question remains, and the study page was redrawn to match.
-- **A flip with location off: precedence, not a `locationOn` input.** The
-  review suggested passing `locationOn` into the direction function. Ranking
-  an earlier visit's flip below location and above time of day gives the
-  same result with location off (the flip lasts until `until`), and also
-  covers a home where location can't decide, with one fewer input.
-- **The below-`T` expiry is pinned in scenarios, not hold sequences.** The
-  review named two `hold` sequences for it. The rule lives in the basis (a
-  held value below `T` counts only while the current band is firm), not in
-  `holdBasis`, so `here-below-T-band-usable` and `here-below-T-band-expired`
-  pin it, and `below-T-hold-then-office` pins what the hold does meanwhile.
-- **The `line-cap` case and the scratch implementation disagreed** (the
-  scratch never returned `far`). The precedence is now stated, and the
-  revised scratch (`nearer2.mjs`) returns `far` at 20,001 m.
 
 ## Sources
 
-- Repo (read 2026-12-06; line numbers drift while other agents edit):
-  - `AGENTS.md`; this folder's `leave-time.md`, `travel-time.md`,
-    `live-activity.md` (revision 3) and `connections.md`;
-  - `docs/design/woodstock.md`;
-  - `docs/design/studies/plan-ahead/spec-draft.md` and
-    `docs/design/studies/motion/spec-draft.md`;
-  - `docs/release/checklist.md`;
-  - `web/src/lib/engine/{direction,travel,board,types,labels,answer}.ts`,
-    `web/src/lib/client/{model,prefs,route,here-session,settings-ui,main}.ts`;
-  - `apple/WhenBoatKit/Sources/WhenBoatKit/{Direction,Settings,HeadsUp,FixedPair,ClockState}.swift`;
-  - `android/app/src/main/kotlin/dev/whenboat/app/settings/{AppSettings,SettingsSerializer,SettingsStore}.kt`,
-    `ui/{AppViewModel,Navigation,ReminderSheetController}.kt`,
-    `res/xml/shortcuts.xml`;
-  - `service/fixtures/build.mjs` (direction, travel, hold sequences,
-    `here-*` scenarios, `baseBoard`) and the generated `travel`,
-    `reminders`, `boards` and scenario files.
-- The two research passes behind section 2:
-  - the code paths: direction engines, how each app chooses and shows the
-    direction, the location code, and the state that must not be touched;
-  - the geometry, with scratch scripts (not in the repo)
-    (`auto-direction/rules.mjs` `FINAL` and its one-sided option,
-    `grid.mjs`, `sims.mjs`, and summaries) run on the beta table
-    `tt-261205-b30d9b2a` and the snapshot `sb-2026-12-04-e226a46c`;
-    adversarial points (`commute-model/adversarial*.mjs`) for the café,
-    FiDi, Park Street, Alameda Landing and Oakland-gate cases.
-- The fixture plan's `atTerminal` and `nearerEnd` cases were checked against
-  a scratch implementation of the revised rule (`commute-model/nearer2.mjs`;
-  revision 1's `nearer.mjs` and `dirtable.mjs` are superseded);
-  `build.mjs` expectations are still to be written by hand.
-- Platform permission facts for sensors (Core Motion's
-  `NSMotionUsageDescription`, Android `ACTIVITY_RECOGNITION`) are from the
-  platform documentation as generally known, not re-read for this draft
-  (UNVERIFIED for iOS 27 and Android 36 specifics).
+- The earlier draft of this page (git history: `783fb98`), whose geometry
+  research, hold rules, arrival rules and migration mechanics are kept.
+- A review of this draft (2026-12-06) found the manual-pick, usual-time,
+  privacy, getting-there and accessibility gaps that the current text
+  closes; its fixtures are in plan B, C, E and I.
+- The owner's decisions of 2026-12-06 ([above](#the-owners-direction)),
+  from this page's former header notes.
+- Repo (read 2026-12-06): `AGENTS.md`, `docs/product.md`, this folder's
+  `leave-time.md`, `travel-time.md`, `live-activity.md`;
+  `docs/design/README.md`, `tokens.md`, `woodstock.md`;
+  `web/src/pages/privacy.md`; `apple/project.yml` and Android `strings.xml`
+  (the permission strings); `web/public/data/sfbay-travel-table.json` (the
+  eleven tabled terminals); `web/brand/studies/words/index.html` (the
+  frames the setup study reuses).
+- Worked numbers on this page (the pace tables, the examples in sections 3,
+  5 and 6, the fixture expectations) were derived by hand from the rules
+  here. No engine implements them yet, and `build.mjs` expectations are
+  still to be written by hand.
+- Platform permission behaviour (what iOS reports after Allow Once, Android
+  "Only this time", Safari's `prompt`) is as travel-time.md records it,
+  UNVERIFIED for iOS 27 and Android 36 specifics.

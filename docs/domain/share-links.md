@@ -696,7 +696,7 @@ The block's text is one engine line. The block may lay it out by its
 - **Woodstock** passes its tone and labels. Drafts in its relaxed tone,
   which names the next boat: `That shared boat has left · next 4:00 PM`,
   `The 3:30 PM boat is cancelled · next 4:00 PM`. Its arrival follows
-  [commute-model.md owner question 10](commute-model.md#arrival) (Woodstock
+  [commute-model.md owner question 11](commute-model.md#arrival) (Woodstock
   rows leave the 7-minute ride's arrival out by layout).
 - **The shared row is always visible.** With `found`, the shared sailing is
   pinned after the next rows (`rowsLimit: 3`) with its day label, even when
@@ -1739,8 +1739,8 @@ The service passes nothing: it serves no link.
      per install at the next foreground after an alert is set?
 8. **Time to the terminal in the clip.** An inline ± on the assumption line
    under the headline (recommended): kept with the route in the App Group,
-   it is the FROM terminal's browse time in [commute-model.md
-   §3](commute-model.md#3-travel-time-whenboats-estimate-plus-your-adjustment),
+   it is the FROM terminal's typed time in [commute-model.md
+   §3](commute-model.md#without-an-estimate-your-usual-time),
    and it prefills the reminder sheet's steppers so the headline and the
    alert agree. Or the browsing default only, with the sheet's steppers
    changing the alert alone.
