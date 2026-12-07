@@ -105,6 +105,12 @@ const SOUTH_SF: DayTrip[] = [
 }));
 
 export interface MockOptions {
+  /**
+   * Serve this whole timetable instead of the synthetic one: its manifest,
+   * catalog and day files (support/two-operators.ts). The other options
+   * that shape the timetable are then unused.
+   */
+  world?: { manifest: Manifest; catalog: TerminalCatalog; day(date: string): DayFile | null };
   /** Feed coverage in the manifest and day files. Default: the fixture's. */
   coverage?: Coverage | null;
   version?: string;
@@ -163,6 +169,7 @@ export const OPERATOR = {
 };
 
 export function manifest(o: MockOptions = {}): Manifest {
+  if (o.world) return o.world.manifest;
   const s = schedule(o);
   return {
     apiVersion: 1,
@@ -191,6 +198,7 @@ function trips(): DayTrip[] {
 }
 
 export function catalog(o: MockOptions = {}): TerminalCatalog {
+  if (o.world) return o.world.catalog;
   const dest = new Map<string, Set<string>>();
   for (const t of trips())
     for (let i = 0; i < t.stops.length; i++)
@@ -230,6 +238,7 @@ function renameStops(trips: DayTrip[], o: MockOptions): DayTrip[] {
 
 /** The day file for `date`, or null when outside coverage (→ 404 not_covered). */
 export function dayFile(date: string, o: MockOptions = {}): DayFile | null {
+  if (o.world) return o.world.day(date);
   const s = schedule(o);
   if (!s.coverage || date < s.coverage.start || date >= s.coverage.end) return null;
   if (date === NO_SERVICE_DAY.date) return { ...NO_SERVICE_DAY, schedule: s };

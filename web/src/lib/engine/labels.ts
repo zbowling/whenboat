@@ -4,8 +4,8 @@
 // (docs/domain/leave-time.md, "Timetable lines and alternatives"). Swift and
 // Kotlin build the same text.
 
-import { clockTime, dayLabel, fullTime, localDate, parseInstant } from "./time";
-import type { Clock, DateStatus, DepartureBoard, Sailing } from "./types";
+import { absoluteDate, addDays, clockTime, dayLabel, fullTime, localDate, parseInstant } from "./time";
+import type { Clock, DateStatus, DepartureBoard, Sailing, ScheduleOperator } from "./types";
 
 /**
  * The one line under a timetable date with nothing to list, from the
@@ -97,6 +97,22 @@ export function operatorWords(names: readonly string[], synthetic: boolean, carr
   if (sorted.length === 0) return what.charAt(0).toUpperCase() + what.slice(1);
   if (sorted.length === 1) return `${sorted[0]} ${what}`;
   return `${sorted.slice(0, -1).join(", ")} and ${sorted[sorted.length - 1]} ${what}s`;
+}
+
+/**
+ * Settings → About's line per operator, in the schedule's order: `Golden
+ * Gate Ferry through Sun Jan 10` (the operator's own last date). Empty
+ * unless the schedule is real data listing more than one operator: About
+ * then keeps its single `verified through` line. Pinned by
+ * service/fixtures/operators/cases.json `operatorRanges`.
+ */
+export function operatorRanges(schedule: {
+  synthetic: boolean;
+  operators?: Pick<ScheduleOperator, "name" | "coverage">[] | null;
+}): string[] {
+  const listed = schedule.operators ?? [];
+  if (schedule.synthetic || listed.length < 2) return [];
+  return listed.map((o) => `${o.name} through ${absoluteDate(addDays(o.coverage.end, -1))}`);
 }
 
 /**

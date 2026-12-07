@@ -6,7 +6,7 @@
 import { estimateExpiry, evaluate, footnotePlan, hereBasis, nextTextChange, rowStatus } from "../engine/answer";
 import { type ConnectionRule, connections } from "../engine/connections";
 import { BROWSING_CAPTION, directionCaption, type DirectionChoice } from "../engine/direction";
-import { arrivalLabel, rowDay } from "../engine/labels";
+import { arrivalLabel, operatorRanges, rowDay } from "../engine/labels";
 import { absoluteDate, addDays, clockTime, dayLabel, fullTime, localDate, zonedInstant } from "../engine/time";
 import type { Here } from "../engine/travel";
 import type { Answer, Clock, DateStatus, DepartureBoard, FootnoteSegment, Plan } from "../engine/types";
@@ -375,11 +375,9 @@ export interface ScheduleInfo {
  */
 export function timetableAbout(schedule: ScheduleInfo | null): string {
   if (!schedule) return "Timetable: none saved in this browser yet.";
-  if (!schedule.synthetic && schedule.operators && schedule.operators.length > 1) {
-    // Each operator's own last date: one can run out before another.
-    const each = schedule.operators.map((o) => `${o.name} through ${absoluteDate(addDays(o.coverage.end, -1))}`);
-    return `Timetable: ${each.join(" · ")} · version ${schedule.version}`;
-  }
+  // Each operator's own last date (the engine's words): one can run out before another.
+  const each = operatorRanges(schedule);
+  if (each.length) return `Timetable: ${each.join(" · ")} · version ${schedule.version}`;
   const name = schedule.synthetic ? "Demo (synthetic)" : schedule.source.name;
   const through = schedule.coverage ? ` · verified through ${absoluteDate(addDays(schedule.coverage.end, -1))}` : "";
   return `Timetable: ${name} · version ${schedule.version}${through}`;

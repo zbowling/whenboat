@@ -741,8 +741,8 @@ picks a route or a direction.
   row words and, for today's sailings, the from-here basis (so a row never
   says `leave 5:00` beside `Leave here by 4:54`); the footnote is the
   engine's segments (`footnoteParts`): the plan or band label, `no
-  estimate from here`, the web's `San Francisco Bay Ferry timetable` and
-  `Demo timetable`, then `© OpenStreetMap contributors` linked to
+  estimate from here`, the engine's operator words (`San Francisco Bay
+  Ferry timetable`, or `Demo timetable` alone for demo data), then `© OpenStreetMap contributors` linked to
   openstreetmap.org/copyright and `Demo travel times` for a synthetic
   table (`#here-foot`). Each `·` keeps a no-break space before it, so a
   wrapped line never starts with one. Screen readers hear `#foot-heard`
@@ -837,7 +837,7 @@ answers change before that build ships; see
   leave` (the engine's row `spoken` and `arrivalSpoken`, with day periods); the footnote's `#foot-heard` and the
   reminder sheet's caption read the engine's spoken segments (`12 to 30
   minutes' walk from here, plus 5 minutes' margin. San Francisco Bay Ferry
-  timetable. Demo timetable`), with the shown words aria-hidden and the
+  timetable`), with the shown words aria-hidden and the
   attribution link named `Copyright OpenStreetMap contributors`. The
   rows' table cells keep the shown words (`leave now · might make it`).
 - **Location (owner decision 2026-12-06), how the web differs from the
@@ -1325,8 +1325,9 @@ follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
   after its section's date. A sailing whose leave time just passed
   stays on top as `past leave time` while it's still in port.
 - **Footnote.** One line, as in the design and on Android: `Walk 15 min +
-  5 min margin · San Francisco Bay Ferry timetable · Demo timetable` (the
-  operator name comes from the manifest). A second `ink2` line, the status
+  5 min margin · San Francisco Bay Ferry timetable` (the operator's words
+  are the engine's `operatorLine` for the pair; demo data reads `Demo
+  timetable` in their place). A second `ink2` line, the status
   line (`#net`, `role="status"`), appears only when something is degraded:
   `Offline. Using the timetable saved 4:47.`, `Can't reach WhenBoat. …`,
   `WhenBoat's timetable is incomplete. …` (the API answered, covered day
