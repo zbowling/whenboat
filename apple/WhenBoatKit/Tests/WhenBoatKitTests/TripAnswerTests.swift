@@ -1,0 +1,242 @@
+import Foundation
+import Testing
+
+@testable import WhenBoatKit
+
+// The commute model's answer on Apple: the usual time, the buffer, the pace,
+// the line allowance, at the terminal, and the estimate from where the rider
+// is (`TripWiringTests` has the storage and the surfaces).
+
+@Suite("Commute model: the answer with the usual time, the buffer and the pace")
+struct TripAnswerTests {
+    static func state(
+        _ s: UserSettings, from: String = TripWiring.home, to: String = TripWiring.work, now: Date = TripWiring.morning
+    ) throws -> ClockState {
+        let usual = s.usualTime(terminal: from, memory: [], locationOn: false)
+        return try #require(
+            ClockState.make(
+                settings: s, store: TripWiring.store(now: now), now: now, deviceTimeZone: TripWiring.zone,
+                leg: TripLeg(at: now, from: from, to: to, minutes: usual.minutes, mode: usual.mode)))
+    }
+
+    static func footnote(_ s: ClockState) -> String { s.answer.footnote.compactMap(\.text).joined(separator: " · ") }
+
+    /// The footnote is the engine's: the time to the terminal, then the buffer only when there is one.
+    @Test func theFootnoteSaysTheTimeAndTheBuffer() throws {
+        var s = DemoData.tripSettings(UserSettings())
+        #expect(Self.footnote(try Self.state(s)).hasPrefix("12 min to the terminal + 5 min early"))
+        s.bufferMinutes = 0
+        let plain = Self.footnote(try Self.state(s))
+        #expect(plain.hasPrefix("12 min to the terminal") && !plain.contains("early"))
+        #expect(Self.footnote(try Self.state(UserSettings())).hasPrefix("10 min to the terminal"))
+    }
+
+    /// The buffer and the typed time each move the leave-by earlier, minute for minute.
+    @Test func theBufferAndTheTimeMoveTheLeaveByEarlier() throws {
+        var s = UserSettings()
+        s.terminals = [TripWiring.home: TerminalTime(typedMinutes: 12)]
+        let early7 = WBTime.parse("2026-12-07T07:30:00-08:00")!
+        let base = try #require(try Self.state(s, now: early7).answer.primary)
+        s.bufferMinutes = 5
+        let early = try #require(try Self.state(s, now: early7).answer.primary)
+        #expect(early.sailing.id == base.sailing.id)
+        #expect(early.leaveBy == base.leaveBy.addingTimeInterval(-300))
+        #expect(base.leaveBy == base.departure.addingTimeInterval(-12 * 60))
+    }
+
+    /// A boarding line is only ever an allowance: with it the leave-by is
+    /// never later than without, for every boat of the day, for a driver.
+    @Test func aLineNeverMakesALeaveByLater() throws {
+        var s = DemoData.tripSettings(UserSettings())
+        s.gettingThere = GettingThere.drive.rawValue
+        s.terminals[TripWiring.home] = TerminalTime(typedMinutes: 12)
+        let with = try Self.state(s)
+        #expect(with.plan.trip?.line == true)
+        var none = with.plan
+        none.line = nil
+        none.trip?.line = false
+        for sailing in with.board.sailings {
+            let a = Engine.evaluate(sailing, now: TripWiring.morning, plan: with.plan)
+            let b = Engine.evaluate(sailing, now: TripWiring.morning, plan: none)
+            #expect(a.leaveBy <= b.leaveBy, "\(sailing.id)")
+        }
+        // A walker, a terminal reached the rider's own way and a dock never take the line.
+        s.gettingThere = GettingThere.walk.rawValue
+        #expect(try Self.state(s).plan.trip?.line == false)
+        s.gettingThere = GettingThere.drive.rawValue
+        s.terminals[TripWiring.home] = TerminalTime(typedMinutes: 12, ownTime: true)
+        #expect(try Self.state(s).plan.trip?.line == false)
+        // A migrated commute keeps the line exactly where it had it: on the
+        // leg that drove, whatever `Getting there` became (`auto` for a mixed
+        // commute), and never on the leg that walked.
+        s.gettingThere = GettingThere.auto.rawValue
+        s.terminals[TripWiring.home] = TerminalTime(typedMinutes: 12, drove: true)
+        #expect(try Self.state(s).plan.trip?.line == true)
+        s.terminals[TripWiring.home] = TerminalTime(typedMinutes: 12)
+        #expect(try Self.state(s).plan.trip?.line == false)
+    }
+
+    /// At the terminal: the boat's departure, with no leave time to count down.
+    @Test func atTheTerminalTheAnswerIsTheDeparture() throws {
+        let typed = try Self.state(DemoData.tripSettings(UserSettings()))
+        let here = TripHere(
+            here: nil, mode: .walk, held: nil, hereBand: nil, driveFloor: nil, atFrom: true, suppressReach: true, askMode: false, est: nil)
+        let at = typed.tripLocated(here, now: TripWiring.morning, deviceTimeZone: TripWiring.zone)
+        #expect(at.answer.state == .atTerminal)
+        #expect(at.answer.text.headline.hasPrefix("Departs"))
+        #expect(at.answer.text.detail.contains("You're at the terminal"))
+        #expect(at.answer.spoken.contains("at the terminal"))
+        // No estimate in hand changes nothing.
+        #expect(
+            typed.tripLocated(nil, now: TripWiring.morning, deviceTimeZone: TripWiring.zone).answer.text.headline
+                == typed.answer.text.headline)
+    }
+
+    /// A slower pace is never a later leave-by, and no pace changes a time the rider typed.
+    @Test func paceNeverTouchesATypedTime() throws {
+        var s = DemoData.tripSettings(UserSettings())
+        var seen: [Date] = []
+        for step in Pace.steps {
+            s.pace = step.id
+            seen.append(try #require(try Self.state(s).answer.primary).leaveBy)
+        }
+        #expect(Set(seen).count == 1)
+    }
+}
+
+@Suite("Commute model: the estimate from where the rider is")
+@MainActor
+struct TripHereTests {
+    /// The main screen's order: the fix, the terminal, the estimate to FROM, the answer.
+    static func located(
+        _ screen: DemoScreen, _ settings: UserSettings, north metres: Int
+    ) async throws -> (typed: ClockState, here: ClockState, found: TripHere?) {
+        let fake = FakeLocationProvider(.granted(precise: true))
+        fake.fixes = [screen.fix(north: metres), screen.fix(north: metres), screen.fix(north: metres)]
+        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
+        c.findsTerminal = true
+        c.setEnabled(true)
+        c.show()
+        await c.settle()
+        let usual = settings.usualTime(terminal: TripWiring.work, memory: [], locationOn: true)
+        let typed = try #require(
+            ClockState.make(
+                settings: settings, store: screen.store, now: screen.now, deviceTimeZone: DemoData.zone,
+                leg: TripLeg(at: screen.now, from: TripWiring.work, to: TripWiring.home, minutes: usual.minutes, mode: usual.mode),
+                usual: usual))
+        let found = c.tripHere(
+            from: TripWiring.work, to: TripWiring.home, usualMinutes: usual.minutes, settings: settings,
+            near: Engine.near(board: typed.board, now: screen.now, plan: typed.plan), now: screen.now)
+        return (typed, typed.tripLocated(found, now: screen.now, deviceTimeZone: DemoData.zone), found)
+    }
+
+    static var settings: UserSettings {
+        var s = UserSettings()
+        s.clock = .h12
+        s.useLocation = true
+        s.seed = TripPair(from: TripWiring.work, to: TripWiring.home)
+        return s
+    }
+
+    /// Far from the terminal the walk from here is longer than the default
+    /// 10 minutes: the leave-by moves earlier, never later, at every pace,
+    /// and a slower pace is never later than a quicker one.
+    @Test func aLongWalkMovesTheLeaveByEarlierAtEveryPace() async throws {
+        let screen = DemoScreen(at: "2026-12-07T16:20:00-08:00")
+        var byPace: [String: Date] = [:]
+        for step in Pace.steps {
+            var s = Self.settings
+            s.pace = step.id
+            let r = try await Self.located(screen, s, north: 1600)
+            let typed = try #require(r.typed.answer.primary)
+            let here = try #require(r.here.answer.primary)
+            #expect(r.found?.hereBand != nil, "an estimate from here at \(step.id)")
+            if here.sailing.id == typed.sailing.id { #expect(here.leaveBy <= typed.leaveBy, "\(step.id)") }
+            #expect(here.departure >= typed.departure, "\(step.id): never an earlier boat than the usual time allows")
+            byPace[step.id] = Engine.evaluateAll(board: r.here.board, now: screen.now, plan: r.here.plan, here: r.here.here).map(\.leaveBy)
+                .min()
+            #expect(r.here.answer.footnote.contains { ($0.text ?? "").contains("walk from here") }, "\(step.id)")
+        }
+        let quick = try #require(byPace["quick"])
+        let usual = try #require(byPace["usual"])
+        let slow = try #require(byPace["unhurried"])
+        #expect(slow <= usual && usual <= quick)
+    }
+
+    /// The first long walk offers `Not walking?` once; any answer ends it.
+    @Test func aLongWalkOffersNotWalkingUntilAnswered() async throws {
+        let screen = DemoScreen(at: "2026-12-07T16:20:00-08:00")
+        var s = Self.settings
+        let first = try await Self.located(screen, s, north: 1600)
+        #expect(first.found?.askMode == true)
+        s.gettingThereAsked = true
+        #expect(try await Self.located(screen, s, north: 1600).found?.askMode == false)
+    }
+
+    /// At the terminal the controller says so, and the answer is the departure.
+    @Test func atTheTerminalTheControllerSaysSo() async throws {
+        let screen = DemoScreen(at: "2026-12-07T16:48:00-08:00")
+        let r = try await Self.located(screen, Self.settings, north: 0)
+        #expect(r.found?.atFrom == true)
+        #expect(r.here.answer.state == .atTerminal)
+    }
+
+    /// The gate is read at the moment of the answer: once the fix that put
+    /// the rider there is stale (120 s), the answer is a leave time again,
+    /// and the answer says when that happens.
+    @Test func atTheTerminalLapsesWithItsFix() async throws {
+        let screen = DemoScreen(at: "2026-12-07T16:48:00-08:00")
+        let r = try await Self.located(screen, Self.settings, north: 0)
+        let until = try #require(r.found?.gateUntil)
+        #expect(until == screen.now.addingTimeInterval(Double(NearConstants.maxAgeSeconds) + 0.001))
+        #expect(r.here.answer.changes.contains(until), "the screen is worked out again when the gate goes stale")
+        // The same controller, no new fix, two minutes and a bit later: no longer at the terminal.
+        let fake = FakeLocationProvider(.granted(precise: true))
+        fake.fixes = [screen.fix(north: 0)]
+        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
+        c.findsTerminal = true
+        c.setEnabled(true)
+        c.show()
+        await c.settle()
+        let later = until.addingTimeInterval(1)
+        let found = c.tripHere(
+            from: TripWiring.work, to: TripWiring.home, usualMinutes: 10, settings: Self.settings,
+            near: true, now: later)
+        #expect(found?.atFrom == false && found?.suppressReach == false && found?.gateUntil == nil)
+    }
+
+    /// `Finding your terminal…` says "a long way" only when a fix said so: a
+    /// close pair still waiting for its confirming fix is "couldn't find you".
+    @Test func aWaitingFixIsNeverALongWay() async throws {
+        let screen = DemoScreen(at: "2026-12-07T16:48:00-08:00")
+        let fake = FakeLocationProvider(.granted(precise: true))
+        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
+        c.findsTerminal = true
+        c.setEnabled(true)
+        c.show()
+        await c.settle()
+        c.fix = screen.fix(north: 0)
+        c.failed = false
+        c.nearHold = NearHold(
+            terminal: nil, candidates: [], lastAt: nil, confirmed: false,
+            challenger: .init(terminal: TripWiring.work, at: screen.now), demo: TravelDemo(table: true, location: false))
+        #expect(c.findOutcome == .noFix)
+        c.nearHold = nil
+        for (off, outcome) in [(NearOff.far, FindOutcome.far), (.outOfArea, .far), (.onWater, .noFix), (.stale, .noFix)] {
+            c.lastNearest = Nearest(
+                terminal: nil, candidates: [], via: nil, off: off, close: false, precise: true, observedAt: screen.now,
+                demo: TravelDemo(table: true, location: false))
+            #expect(c.findOutcome == outcome, "\(off)")
+        }
+    }
+
+    /// A terminal the rider reaches their own way never takes an estimate.
+    @Test func ownTimeNeverTakesAnEstimate() async throws {
+        let screen = DemoScreen(at: "2026-12-07T16:20:00-08:00")
+        var s = Self.settings
+        s.terminals[TripWiring.work] = TerminalTime(typedMinutes: 15, ownTime: true)
+        let r = try await Self.located(screen, s, north: 1600)
+        #expect(r.found?.hereBand == nil)
+        #expect(r.here.answer.primary?.leaveBy == r.typed.answer.primary?.leaveBy)
+    }
+}

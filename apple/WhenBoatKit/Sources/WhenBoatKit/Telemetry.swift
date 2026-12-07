@@ -39,6 +39,9 @@ public actor Telemetry {
     /// earlier build may have left some).
     public static let markerPrefix = "whenboat.telemetry.sent."
 
+    /// The two terminals of a pair in one fixed order, whichever way it was travelled.
+    static func unordered(_ a: String, _ b: String) -> (String, String) { a <= b ? (a, b) : (b, a) }
+
     /// Removes every once-a-day marker from `defaults`.
     public static func removeMarkers(from defaults: UserDefaults) {
         for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(markerPrefix) {
@@ -48,15 +51,19 @@ public actor Telemetry {
 
     /// Counts the route once today, only when this build has route counts
     /// (`available`) and the rider turned them on (`enabled`, from
-    /// `UserSettings.shareRouteCounts`).
-    public func routeUsed(region: String, from: String, to: String, source: String, today: String, enabled: Bool) async {
+    /// `UserSettings.shareRouteCounts`). The pair is unordered (the two
+    /// terminals in a fixed order) and carries no source, so a count never
+    /// says which way the rider went or whether location chose the trip
+    /// (commute-model.md, Privacy).
+    public func routeUsed(region: String, between a: String, and b: String, today: String, enabled: Bool) async {
         guard available, enabled else { return }
+        let (from, to) = Self.unordered(a, b)
         let key = "\(Self.markerPrefix)\(region).\(from).\(to)"
         guard defaults.string(forKey: key) != today else { return }
         defaults.set(today, forKey: key)
         let body: [String: Any] = [
             "schema": 1, "platform": platform, "appVersion": appVersion,
-            "events": [["type": "route", "region": region, "from": from, "to": to, "source": source]],
+            "events": [["type": "route", "region": region, "from": from, "to": to]],
         ]
         var req = URLRequest(url: baseURL.appendingPathComponent("v1/telemetry"))
         req.httpMethod = "POST"

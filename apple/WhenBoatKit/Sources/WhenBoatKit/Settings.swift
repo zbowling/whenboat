@@ -3,7 +3,7 @@ import Foundation
 /// Everything the rider chose. Lives only on the device (App Group defaults so
 /// widgets and the watch bridge can read it). Never sent to a server.
 public struct UserSettings: Codable, Hashable, Sendable {
-    public static let currentSchema = 2
+    public static let currentSchema = 3
 
     public enum ClockPreference: String, Codable, Sendable, CaseIterable { case system, h12, h24 }
 
@@ -83,6 +83,34 @@ public struct UserSettings: Codable, Hashable, Sendable {
     /// main screen. Nil until an app with a table has run; nil is never encoded.
     public var driverDefaults: DriverDefaults?
 
+    // MARK: The commute model (docs/domain/commute-model.md "Stored shape")
+    // New keys, decoded tolerantly; a changed shape never reuses an old key.
+    // `commutes`, `defaultCommuteId`, `routineHeadsUp` and the old margins
+    // above stay as a legacy passthrough for one release.
+
+    /// `Use my location`: the rider's wish. The OS grant is never stored, so
+    /// the switch reads on only with both (`TripChooser.setupState`).
+    public var useLocation: Bool = false
+    /// `Your pace`: a step id of `Pace.steps` (not a label).
+    public var pace: String = TripDefaults.pace
+    /// `Arrive early`, whole minutes. 0 on a new install; a migrated rider
+    /// keeps their old margin, whatever it was.
+    public var bufferMinutes: Int = PaceConstants.bufferDefaultMinutes
+    /// `Getting there`: `walk`, `auto`, `drive` or `other` (`GettingThere`).
+    public var gettingThere: String = GettingThere.walk.rawValue
+    /// The rider has answered `Not walking?` once.
+    public var gettingThereAsked: Bool = false
+    /// A time the rider chose for a terminal (or one migration carried
+    /// over), and whether they get there their own way.
+    public var terminals: [String: TerminalTime] = [:]
+    /// The fallback's pick or the migrated commute: the trip until the
+    /// memory has entries. Terminal ids the rider chose; never from location.
+    public var seed: TripPair?
+    /// What the 2 → 3 migration still owes the device file (the seeded
+    /// memory entries, whether setup counts as shown) and the rider (the
+    /// notes). Cleared once the app has applied it; nil is never encoded.
+    public var pendingTripMigration: TripSetup.Pending?
+
     public init() {}
 
     /// Tolerant decoding: a missing key keeps its default, so adding a field
@@ -113,6 +141,14 @@ public struct UserSettings: Codable, Hashable, Sendable {
         waveMotion = try c.decodeIfPresent(Bool.self, forKey: .waveMotion) ?? d.waveMotion
         // Damaged or from a newer format: none, never the loss of the rider's settings.
         driverDefaults = try? c.decodeIfPresent(DriverDefaults.self, forKey: .driverDefaults)
+        useLocation = (try? c.decodeIfPresent(Bool.self, forKey: .useLocation)) ?? d.useLocation
+        pace = (try? c.decodeIfPresent(String.self, forKey: .pace)) ?? d.pace
+        bufferMinutes = max(0, (try? c.decodeIfPresent(Int.self, forKey: .bufferMinutes)) ?? d.bufferMinutes)
+        gettingThere = (try? c.decodeIfPresent(String.self, forKey: .gettingThere)) ?? d.gettingThere
+        gettingThereAsked = (try? c.decodeIfPresent(Bool.self, forKey: .gettingThereAsked)) ?? d.gettingThereAsked
+        terminals = (try? c.decodeIfPresent([String: TerminalTime].self, forKey: .terminals)) ?? d.terminals
+        seed = try? c.decodeIfPresent(TripPair.self, forKey: .seed)
+        pendingTripMigration = try? c.decodeIfPresent(TripSetup.Pending.self, forKey: .pendingTripMigration)
     }
 
     public var defaultCommute: Commute? {
@@ -139,6 +175,18 @@ public struct UserSettings: Codable, Hashable, Sendable {
             return c
         }
         s.browseRoute = browseRoute.following(catalog)
+        // The commute model's ids too: a typed time and the seed follow the rename.
+        var times: [String: TerminalTime] = [:]
+        for (id, time) in terminals.sorted(by: { $0.key < $1.key }) {
+            let now = catalog.resolved(id) ?? id
+            if times[now] == nil || now == id { times[now] = time }
+        }
+        s.terminals = times
+        if let seed {
+            let from = catalog.resolved(seed.from) ?? seed.from
+            let to = catalog.resolved(seed.to) ?? seed.to
+            if from != to { s.seed = TripPair(from: from, to: to) }
+        }
         return s
     }
 
@@ -176,16 +224,59 @@ public enum SettingsCodec {
 
     public static func encode(_ s: UserSettings) -> Data { (try? JSONEncoder.wb.encode(s)) ?? Data() }
 
-    /// v1 (pre-release) stored a single `commute` object; v2 stores `commutes` + `defaultCommuteId`.
+    /// The schema steps, oldest first; `migrate` runs every one from the
+    /// stored version up (a test checks that each version has a step).
+    static let steps: [Int: @Sendable ([String: Any]) -> [String: Any]] = [1: toV2, 2: toV3]
+
     static func migrate(_ input: [String: Any]) -> [String: Any] {
         var raw = input
-        let version = raw["schemaVersion"] as? Int ?? 1
-        if version < 2 {
-            if let single = raw.removeValue(forKey: "commute") as? [String: Any] {
-                raw["commutes"] = [single]
-                raw["defaultCommuteId"] = single["id"]
-            }
-            raw["schemaVersion"] = 2
+        var version = raw["schemaVersion"] as? Int ?? 1
+        while version < UserSettings.currentSchema, let step = steps[version] {
+            raw = step(raw)
+            version += 1
+            raw["schemaVersion"] = version
+        }
+        return raw
+    }
+
+    /// v1 (pre-release) stored a single `commute` object; v2 stores `commutes` + `defaultCommuteId`.
+    static func toV2(_ input: [String: Any]) -> [String: Any] {
+        var raw = input
+        if let single = raw.removeValue(forKey: "commute") as? [String: Any] {
+            raw["commutes"] = [single]
+            raw["defaultCommuteId"] = single["id"]
+        }
+        return raw
+    }
+
+    /// v3 is the commute model (docs/domain/commute-model.md section 8): the
+    /// saved commutes, browse settings and Woodstock dock times become the
+    /// seed, the typed times, the buffer and the way of getting there
+    /// (`TripSetup.migrate`). Triggered by the stored version, so a blob an
+    /// older build saved again (it writes its own version and drops the new
+    /// keys) migrates again from the legacy keys, which every build keeps.
+    static func toV3(_ input: [String: Any]) -> [String: Any] {
+        var raw = input
+        raw["schemaVersion"] = 2
+        guard let data = try? JSONSerialization.data(withJSONObject: raw),
+            let legacy = try? JSONDecoder.wb.decode(UserSettings.self, from: data)
+        else { return input }
+        let result = TripSetup.migrate(LegacyCommuteSettings(legacy))
+        raw["useLocation"] = result.useLocation
+        raw["bufferMinutes"] = result.bufferMinutes
+        raw["gettingThere"] = result.gettingThere
+        raw["gettingThereAsked"] = result.gettingThereAsked
+        raw["terminals"] = result.terminals.mapValues { t -> [String: Any] in
+            var o: [String: Any] = ["ownTime": t.ownTime]
+            if let m = t.typedMinutes { o["typedMinutes"] = m }
+            if t.drove { o["drove"] = true }
+            return o
+        }
+        if let seed = result.seed { raw["seed"] = ["from": seed.from, "to": seed.to] } else { raw.removeValue(forKey: "seed") }
+        // A pick is `pick` now (the device file); the old override is deleted.
+        raw.removeValue(forKey: "directionOverride")
+        if let pending = try? JSONSerialization.jsonObject(with: JSONEncoder.wb.encode(result.pending)) {
+            raw["pendingTripMigration"] = pending
         }
         return raw
     }

@@ -108,9 +108,10 @@ struct HereSourceChecks {
     /// No persistence or log path in the location code (travel-time.md "In memory only").
     @Test func noPersistenceOrLogsInTheLocationCode() throws {
         let files = [
-            "WhenBoatKit/Sources/WhenBoatKit/HereController.swift", "WhenBoatKit/Sources/WhenBoatKit/HereLocation.swift",
+            "WhenBoatKit/Sources/WhenBoatKit/HereController.swift", "WhenBoatKit/Sources/WhenBoatKit/HereController+Trip.swift",
+            "WhenBoatKit/Sources/WhenBoatKit/HereLocation.swift",
             "WhenBoatKit/Sources/WhenBoatKit/Travel.swift", "WhenBoatKit/Sources/WhenBoatKit/TravelBundle.swift",
-            "WhenBoat/Services/CoreLocationProvider.swift", "WhenBoat/Views/HereSettingsSection.swift",
+            "WhenBoat/Services/CoreLocationProvider.swift", "WhenBoat/Views/TimingSettingsSection.swift",
         ]
         let forbidden = [
             "@SceneStorage", "@AppStorage", "NSUserActivity", "UserDefaults", "restorationIdentifier", "FileManager", "write(to",
@@ -130,7 +131,10 @@ struct HereSourceChecks {
         let dirs = [
             "Shared", "WhenBoatWidgets", "WhenBoatWatch", "WhenBoatWatchWidgets", "WoodstockWidgets", "WhenBoat/Intents", "WhenBoat/Mac",
         ]
-        let words = ["located(", "HereController", "LocationProvider", "HereFix", "HereHold", "TravelBand", "TravelTable", ".location"]
+        let words = [
+            "located(", "tripLocated(", "tripHere", "HereController", "LocationProvider", "HereFix", "HereHold", "TravelBand",
+            "TravelTable", ".location",
+        ]
         let here = try NSRegularExpression(pattern: #"\bhere\s*:|\.here\b|\bHere\("#)
         var checked = 0
         for dir in dirs {
@@ -145,9 +149,10 @@ struct HereSourceChecks {
         // Only the app model hands the main screen's state its `here`.
         var callers: [String] = []
         for dir in ["WhenBoat", "Woodstock", "Shared"] {
-            for f in Self.swiftFiles(under: dir) where Self.code(try Self.read(f)).contains("located(") { callers.append(f) }
+            for f in Self.swiftFiles(under: dir) where Self.code(try Self.read(f)).contains("ocated(") { callers.append(f) }
         }
-        #expect(callers == ["WhenBoat/App/AppModel+Location.swift"])
+        // The commute model: `tripLocated` in the app model's trip file, nowhere else.
+        #expect(callers == ["WhenBoat/App/AppModel+Trip.swift"])
     }
 
     /// When In Use only, with the spec's purpose strings, in the two iPhone
@@ -160,11 +165,11 @@ struct HereSourceChecks {
         let apps = [
             (
                 "WhenBoat/Resources/Info.plist",
-                "WhenBoat uses your location on this device to estimate how long it takes you to get to the terminal. WhenBoat never sends or saves your location."
+                "WhenBoat uses your location on this device to find your closest terminal and work out when you need to leave. Your location never leaves this device."
             ),
             (
                 "Woodstock/Resources/Info.plist",
-                "Woodstock uses your location on this device to estimate how long it takes you to get to the dock. Woodstock never sends or saves your location."
+                "Woodstock uses your location on this device to tell which dock you're closer to and when you need to leave. Your location never leaves this device."
             ),
         ]
         for (file, words) in apps {

@@ -33,27 +33,27 @@ public final class HereController {
     /// The switch's own OS prompt is up.
     public private(set) var asking = false
 
-    @ObservationIgnored private let provider: (any LocationProvider)?
-    @ObservationIgnored private let clock: WBClock
-    @ObservationIgnored private let loadTable: () -> TravelTable?
-    @ObservationIgnored private var tableLoaded = false
-    @ObservationIgnored private var table: TravelTable?
+    @ObservationIgnored let provider: (any LocationProvider)?
+    @ObservationIgnored let clock: WBClock
+    @ObservationIgnored let loadTable: () -> TravelTable?
+    @ObservationIgnored var tableLoaded = false
+    @ObservationIgnored var table: TravelTable?
     /// The latest fix (in memory only).
-    @ObservationIgnored private var fix: HereFix?
+    @ObservationIgnored var fix: HereFix?
     /// A fix request is in flight.
     @ObservationIgnored private(set) var pending = false
     /// The last attempt gave no fix.
-    @ObservationIgnored private var failed = false
-    @ObservationIgnored private var attempt: Task<Void, Never>?
-    @ObservationIgnored private var refix: Task<Void, Never>?
+    @ObservationIgnored var failed = false
+    @ObservationIgnored var attempt: Task<Void, Never>?
+    @ObservationIgnored var refix: Task<Void, Never>?
     /// Each terminal and mode's lookup of the latest fix, and the band before it (`previous`, for `confident`).
-    @ObservationIgnored private var lookups: [LookupKey: LookupEntry] = [:]
+    @ObservationIgnored var lookups: [LookupKey: LookupEntry] = [:]
     /// The hold (travel-time.md "The basis and the hold"): across hide and
     /// show, never across process death.
     @ObservationIgnored private(set) var held: HereHold?
-    @ObservationIgnored private var visible = false
+    @ObservationIgnored var visible = false
     /// This process has seen a grant: a later "not determined" is a lapsed Allow Once.
-    @ObservationIgnored private var sawGrant = false
+    @ObservationIgnored var sawGrant = false
     /// What the main screen last showed (`here(for:)`): its from-terminal, way
     /// of getting there (it picks the accuracy and the re-fix time) and a
     /// drive's parking. Nil while it shows a commute window that bikes, takes
@@ -61,9 +61,22 @@ public final class HereController {
     /// waits (code review 2026-12-06 finding 7). Before the screen's first
     /// state it is not known (`routeKnown`), and nothing is asked: a show then
     /// would otherwise ask for a walk's fix for a commute that bikes.
-    @ObservationIgnored private var route: Route?
+    @ObservationIgnored var route: Route?
     /// `here(for:)` has seen the screen's first state.
-    @ObservationIgnored private var routeKnown = false
+    @ObservationIgnored var routeKnown = false
+    // The commute model (docs/domain/commute-model.md): the closest terminal
+    // and the pace hold, in memory only like the fix they come from.
+    /// True for the commute model: a fix is taken whenever the switch is on,
+    /// whatever the trip, and each one runs `nearestTerminal` and `nearHold`.
+    @ObservationIgnored public var findsTerminal = false
+    /// A single-route companion's two docks (`nearerEnd`), else nil (`nearestTerminal`).
+    @ObservationIgnored public var onlyBetween: FixedPair?
+    @ObservationIgnored var nearHold: NearHold?
+    @ObservationIgnored var lastNearest: Nearest?
+    @ObservationIgnored var atTerminalId: String?
+    @ObservationIgnored var paceHold: PaceHold?
+    @ObservationIgnored var confirms = 0
+    @ObservationIgnored var confirming = false
     /// Something the answer reads changed (a fix landed or failed, the OS's
     /// answer): the app recomputes.
     @ObservationIgnored public var onChange: (() -> Void)?
@@ -71,21 +84,21 @@ public final class HereController {
     /// switch off. It never prompts again by itself.
     @ObservationIgnored public var onLapse: (() -> Void)?
 
-    private struct LookupKey: Hashable {
+    struct LookupKey: Hashable {
         var terminal: String
         var mode: TravelMode
         var parking: Int?
     }
 
     /// What the main screen estimates for (travel-time.md "Interactions").
-    private struct Route: Hashable {
+    struct Route: Hashable {
         var terminal: String
         var mode: TravelMode
         /// A drive's parking and walk to the gate: the rider's minutes, or nil for the table's.
         var parking: Int?
     }
 
-    private struct LookupEntry {
+    struct LookupEntry {
         var fix: HereFix
         var result: TravelLookup
         var previous: TravelBand?
@@ -165,6 +178,11 @@ public final class HereController {
         if let h = held {
             held = Travel.holdBasis(h, band: nil, key: h.key, ownMinutes: false, near: false, now: clock.now(), event: .show)
         }
+        if findsTerminal {
+            nearHold = NearHold.next(nearHold, .show(now: clock.now()))
+            if let h = paceHold { paceHold = PaceHold.next(h, .show(key: h.key, now: clock.now())) }
+            confirms = 0
+        }
         if hasUsableBand {
             scheduleRefix()
         } else {
@@ -243,7 +261,7 @@ public final class HereController {
     /// (`Plan.parkingMinutes`; minutes that include parking take the table's);
     /// otherwise, browsing and Woodstock, `Getting there (when browsing)` and
     /// the rider's parking. Nil for bike, transit and other.
-    private static func route(for state: ClockState, settings: UserSettings) -> Route? {
+    static func route(for state: ClockState, settings: UserSettings) -> Route? {
         if let commuteMode = state.plan.mode {
             guard let m = TravelMode(commuteMode) else { return nil }
             return Route(terminal: state.from.id, mode: m, parking: m == .drive ? state.plan.parkingMinutes : nil)
@@ -257,21 +275,22 @@ public final class HereController {
     /// no re-fix waits), and a new one with an estimate gets a fix when no
     /// band to it is usable, else its re-fix. The screen's first route is
     /// the first anything is asked for (a show before it asks nothing).
-    private func follow(_ new: Route?) {
+    func follow(_ new: Route?) {
         let first = !routeKnown
         routeKnown = true
         guard first || new != route else { return }
         route = new
         guard available, enabled, visible else { return }
         guard new != nil else {
-            stopAsking()
+            // Finding the closest terminal goes on whatever the trip.
+            if !findsTerminal { stopAsking() }
             return
         }
         // After this recompute: asking reports a change, which recomputes.
         Task { @MainActor [weak self] in self?.routeChanged() }
     }
 
-    private func routeChanged() {
+    func routeChanged() {
         guard visible, enabled, route != nil else { return }
         if hasUsableBand {
             scheduleRefix()
@@ -281,7 +300,7 @@ public final class HereController {
     }
 
     /// No estimate for the route on screen: nothing pending, nothing waiting.
-    private func stopAsking() {
+    func stopAsking() {
         refix?.cancel()
         refix = nil
         guard attempt != nil else { return }
@@ -291,7 +310,7 @@ public final class HereController {
         pending = false
     }
 
-    private func currentTable() -> TravelTable? {
+    func currentTable() -> TravelTable? {
         if !tableLoaded {
             tableLoaded = true
             table = loadTable()
@@ -303,7 +322,7 @@ public final class HereController {
     /// `previous`, and with it `confident`, stays put between recomputes); a
     /// band past its age reads `stale`, and a fix from the future is looked
     /// up again as time catches up.
-    private func lookup(_ table: TravelTable, terminal: String, mode: TravelMode, parking: Int?, fix: HereFix, now: Date) -> TravelLookup {
+    func lookup(_ table: TravelTable, terminal: String, mode: TravelMode, parking: Int?, fix: HereFix, now: Date) -> TravelLookup {
         let key = LookupKey(terminal: terminal, mode: mode, parking: parking)
         let result: TravelLookup
         if let e = lookups[key], e.fix == fix, e.result.offReason != .future {
@@ -324,12 +343,12 @@ public final class HereController {
     /// precise enough and inside the table's area (a rough, stale, future or
     /// out-of-area reading gives none). Before the screen's first state, a
     /// fresh fix that isn't rough for the mode.
-    private var hasUsableBand: Bool {
+    var hasUsableBand: Bool {
         guard let route, let fix, let table = currentTable() else { return false }
         return lookup(table, terminal: route.terminal, mode: route.mode, parking: route.parking, fix: fix, now: clock.now()).band != nil
     }
 
-    private func readPermission() {
+    func readPermission() {
         guard let provider else { return }
         let p = provider.permission
         if case .granted = p { sawGrant = true }
@@ -351,7 +370,7 @@ public final class HereController {
         }
     }
 
-    private func permissionChanged() {
+    func permissionChanged() {
         readPermission()
         if enabled, visible, !hasUsableBand { requestFix() }
         onChange?()
@@ -364,13 +383,13 @@ public final class HereController {
     /// `HereSession.attempt`; it used to ask at every show and pull to
     /// refresh; review 2026-12-06 b, finding 7). A `rough` fix gets one retry
     /// at the best accuracy.
-    private func requestFix() {
-        guard let provider, enabled, visible, attempt == nil, permission == .granted(precise: true), let route,
-            currentTable()?.terminals[route.terminal] != nil
-        else {
-            return
+    func requestFix() {
+        guard let provider, enabled, visible, attempt == nil, permission == .granted(precise: true) else { return }
+        if !findsTerminal {
+            guard let route, currentTable()?.terminals[route.terminal] != nil else { return }
         }
-        let mode = route.mode
+        // Finding the terminal wants the walk's accuracy.
+        let mode = findsTerminal ? TravelMode.walk : route?.mode ?? .walk
         pending = true
         refix?.cancel()
         refix = nil
@@ -386,11 +405,12 @@ public final class HereController {
         onChange?()
     }
 
-    private func landed(_ got: HereFix?) {
+    func landed(_ got: HereFix?) {
         pending = false
         if let got {
             fix = got
             failed = false
+            if findsTerminal { locate(got) }
         } else {
             // An older fix stays until its band expires.
             failed = true
@@ -403,9 +423,24 @@ public final class HereController {
     /// at `band.observedAt + maxAge − 45 s` (never sooner than the timeout, so
     /// fixes that arrive old can't loop). No band, no re-fix: the next show,
     /// pull to refresh or new route asks again.
-    private func scheduleRefix() {
+    func scheduleRefix() {
         refix?.cancel()
         refix = nil
+        confirming = false
+        if findsTerminal, visible, enabled, !failed, fix != nil, needsConfirm, confirms < Self.maxConfirms {
+            // A confirming fix 20 s after one whose terminal is waiting in
+            // `nearHold`, or whose band is precise but not yet agreeing.
+            confirms += 1
+            confirming = true
+            refix = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(NearConstants.holdConfirmSeconds))
+                guard !Task.isCancelled, let self else { return }
+                self.refix = nil
+                self.confirming = false
+                self.requestFix()
+            }
+            return
+        }
         guard visible, enabled, !failed, let fix, let mode = route?.mode, hasUsableBand else { return }
         let due = fix.observedAt.addingTimeInterval(Double(TravelConstants.layer(mode).maxAgeSeconds - Self.refixLeadSeconds))
         let delay = max(due.timeIntervalSince(clock.now()), Double(Self.fixTimeout.components.seconds))
@@ -425,7 +460,7 @@ public final class HereController {
         (2 * fix.accuracyMeters).rounded(.up) > Double(TravelConstants.layer(mode).maxRadiusMeters)
     }
 
-    private func forget() {
+    func forget() {
         attempt?.cancel()
         attempt = nil
         refix?.cancel()
@@ -436,42 +471,13 @@ public final class HereController {
         fix = nil
         lookups = [:]
         held = nil
+        nearHold = nil
+        lastNearest = nil
+        atTerminalId = nil
+        paceHold = nil
+        confirms = 0
+        confirming = false
     }
 }
 
-extension HereController: CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
-    nonisolated public var description: String { "HereController(redacted)" }
-    nonisolated public var debugDescription: String { description }
-    nonisolated public var customMirror: Mirror { Mirror(self, children: [], displayStyle: .class) }
-}
-
-extension TravelMode {
-    /// The commute window's way of getting there with this name.
-    public var accessMode: AccessMode { self == .walk ? .walk : .drive }
-}
-
-extension Engine {
-    /// `near` (travel-time.md "Near departure"): the typed answer's boat
-    /// departs today and within the 90 min horizon. A from-here basis, and a
-    /// new or raised hold, apply only then.
-    public static func near(board: DepartureBoard, now: Date, plan: Plan) -> Bool {
-        Context(board: board, now: now, plan: plan, here: Here(mode: .walk, status: .pending), style: .h24).near
-    }
-}
-
-extension ClockState {
-    /// This state with the main screen's in-memory location state (`here`):
-    /// the answer, its next change and the rows. Only the iPhone and iPad
-    /// app's main screen calls it. Every other surface (widgets, complications,
-    /// the watch, the Mac menu bar, App Intents, Siri, Shortcuts, the Live
-    /// Activity) plans from settings with typed minutes through `make`, which
-    /// takes no `here`.
-    public func located(_ here: Here?, now: Date, deviceTimeZone: String = TimeZone.current.identifier) -> Self {
-        guard let here else { return self }
-        var s = self
-        s.here = here
-        s.answer = Engine.answer(board: board, now: now, plan: plan, here: here, deviceTimeZone: deviceTimeZone, style: style)
-        s.nextChange = Engine.nextTextChange(s.answer, now: now)
-        return s
-    }
-}
+// MARK: The commute model

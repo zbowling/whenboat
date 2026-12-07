@@ -171,6 +171,17 @@ public enum WBTime {
         return "\(weekdays[isoWeekday(date) - 1]) \(months[m - 1]) \(d)"
     }
 
+    static let longWeekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+    static let longMonths = [
+        "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December",
+    ]
+
+    /// `Friday, December 4`: a heading a screen reader reads in full.
+    public static func longDate(_ date: String) -> String {
+        let (_, m, d) = ymd(date)
+        return "\(longWeekdays[isoWeekday(date) - 1]), \(longMonths[m - 1]) \(d)"
+    }
+
     /// `Pacific Time`.
     public static func zoneName(_ zone: String) -> String {
         TimeZone(identifier: zone)?.localizedName(for: .generic, locale: Locale(identifier: "en_US")) ?? zone
