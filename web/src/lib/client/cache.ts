@@ -15,9 +15,9 @@
 // board reads the catalog of the version that answers (activeCatalog), so a
 // terminal id always means what those day files mean by it.
 
-import { buildBoard, type DayFile, type RealtimeDoc } from "../engine/board";
+import { buildBoard, type DayFile, pairOperators, type PairTerminal, type RealtimeDoc } from "../engine/board";
 import { addDays, localDate, localParts } from "../engine/time";
-import type { DepartureBoard, TerminalRef } from "../engine/types";
+import type { DepartureBoard } from "../engine/types";
 import type { AlertsDoc, Coverage, Manifest, TerminalCatalog } from "./contract";
 import { isRecord, type KV, keysWithPrefix, readJSON, writeJSON } from "./storage";
 
@@ -292,8 +292,9 @@ export interface CacheView {
 /** Board for one pair from whatever is cached. Never invents data. */
 export function boardFromCache(
   c: CacheView,
-  from: TerminalRef,
-  to: TerminalRef,
+  /** The catalog's entries when in hand (their `operator`, `operators` and `destinations` decide the pair's rules). */
+  from: PairTerminal,
+  to: PairTerminal,
   now: number,
   region: string,
 ): DepartureBoard {
@@ -313,15 +314,39 @@ export function boardFromCache(
     c.manifest !== null && version === c.manifest.schedule.version
       ? c.manifest.schedule.coverage
       : (anyDay?.schedule.coverage ?? null);
+  // Each operator's own range comes from the same place as the feed coverage.
+  const operators =
+    c.manifest !== null && version === c.manifest.schedule.version
+      ? (c.manifest.schedule.operators ?? null)
+      : (anyDay?.schedule.operators ?? null);
   const cached = cachedRange(cachedDates, windowDates, feedCoverage?.end ?? null, today);
   // The latest realtime document is used at any age, like the native apps:
   // buildBoard recomputes freshness from its observedAt (older than 10 min is
   // "stale", so its estimates never move a leave time), and its trips only
   // join sailings on their own service dates.
   const rt = c.realtime?.body.region === region ? c.realtime.body : null;
-  const board = buildBoard({ region, timeZone, from, to, feedCoverage, cached, days, window, realtime: rt, now });
-  // No day file at all: keep the manifest's schedule identity for the footnote.
-  if (board.schedule.version === "none" && c.manifest)
+  const board = buildBoard({
+    region,
+    timeZone,
+    from,
+    to,
+    feedCoverage,
+    operators,
+    cached,
+    days,
+    window,
+    realtime: rt,
+    now,
+  });
+  // No day file at all: keep the manifest's schedule identity for the
+  // footnote, with the pair's operators only (in pair order), as buildBoard
+  // gives them. A board never credits an operator that doesn't run the pair.
+  if (board.schedule.version === "none" && c.manifest) {
+    const listed = c.manifest.schedule.operators;
+    const pair = pairOperators(from, to);
+    const mine = listed && pair ? pair.flatMap((id) => listed.filter((o) => o.id === id)) : (listed ?? undefined);
     board.schedule = { ...c.manifest.schedule, coverage: board.schedule.coverage };
+    if (mine) board.schedule.operators = mine;
+  }
   return board;
 }

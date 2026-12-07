@@ -115,7 +115,7 @@ const json = async (value: unknown, cacheControl: string): Promise<Payload> => {
 const objectEtag = (etag: string) => `"${etag.replace(/"/g, "")}"`;
 
 function region(id: string, deps: ApiDeps): RegionConfig {
-  const r = regionById(id.toLowerCase());
+  const r = regionById(id.toLowerCase(), deps.env.ENVIRONMENT);
   const enabled = enabledRegions(deps.env.REGIONS).map((x) => x.id);
   if (!r || !enabled.includes(r.id)) throw notFound(`unknown region "${id}"`);
   return r;
@@ -132,23 +132,37 @@ async function health(d: Data): Promise<Payload> {
   const now = d.deps.now();
   const entries: Health["regions"] = [];
   const states: ("ok" | "degraded" | "unavailable")[] = [];
-  for (const r of enabledRegions(d.deps.env.REGIONS)) {
+  for (const r of enabledRegions(d.deps.env.REGIONS, d.deps.env.ENVIRONMENT)) {
     const p = await d.pointer(r.id);
     const ingest = await d.json<IngestStatus>(keys.ingestStatus(r.id));
     const rt = await d.json<RealtimeDoc>(keys.realtime(r.id));
     const today = localDate(now, r.timeZone);
     const end = p?.current.coverage?.end ?? null;
     const realtime = rt ? statusAt(rt, now) : "none";
+    // With several operators `end` is the union's: the region is unavailable only
+    // when every operator has run out, and degraded as soon as one is about to.
+    const operators = p?.current.operators?.map((o) => ({
+      id: o.id,
+      coverageEnd: o.coverage.end,
+      carriedForwardFrom: o.carriedForwardFrom,
+    }));
     let state: (typeof states)[number] = "ok";
     if (!p || !end || end <= today) state = "unavailable";
     else if (
       (ingest?.consecutiveFailures ?? 0) > 0 ||
       daysBetween(today, end) <= COVERAGE_WARNING_DAYS ||
+      (operators ?? []).some((o) => daysBetween(today, o.coverageEnd) <= COVERAGE_WARNING_DAYS) ||
       realtime === "unavailable"
     )
       state = "degraded";
     states.push(state);
-    entries.push({ id: r.id, scheduleVersion: p?.current.version ?? null, coverageEnd: end, realtime });
+    entries.push({
+      id: r.id,
+      scheduleVersion: p?.current.version ?? null,
+      coverageEnd: end,
+      realtime,
+      ...(operators ? { operators } : {}),
+    });
   }
   const status = states.every((s) => s === "unavailable")
     ? "unavailable"
@@ -185,13 +199,21 @@ async function manifest(d: Data, r: RegionConfig): Promise<Payload> {
       observedAt: view.observedAt,
       ...(rt ? { pollSeconds: r.realtime.pollSeconds } : {}),
     },
-    operators: r.sources.map((s) => ({
-      id: s.id,
-      name: s.name,
-      url: s.url,
-      attribution: s.attribution,
-      license: s.license?.verified ? { name: s.license.name, url: s.license.url } : null,
-    })),
+    // The operators the published version holds, never the ones the config
+    // could hold: a source that is configured but not yet published is not credited.
+    operators: r.sources
+      .filter((s) => meta.sources.some((m) => m.id === s.id))
+      .map((s) => {
+        const o = meta.schedule.operators?.find((x) => x.id === s.id);
+        return {
+          id: s.id,
+          name: s.name,
+          url: s.url,
+          attribution: s.attribution,
+          license: s.license?.verified ? { name: s.license.name, url: s.license.url } : null,
+          ...(o ? { coverage: o.coverage, carriedForwardFrom: o.carriedForwardFrom, realtime: o.realtime } : {}),
+        };
+      }),
     links: {
       terminals: `/v1/regions/${r.id}/terminals`,
       day: `/v1/regions/${r.id}/versions/${p.current.version}/days/{date}`,
@@ -298,6 +320,12 @@ async function departures(d: Data, r: RegionConfig, q: BoardQuery): Promise<Payl
   if (!from) throw notFound(`unknown terminal "${fromId}"`);
   if (!to) throw notFound(`unknown terminal "${toId}"`);
   const coverage = p.current.coverage;
+  // With several operators the pointer's coverage is the union; buildBoard
+  // narrows it to the pair's (lib/board.ts, fixtures/operators).
+  // Rides an operator doesn't sell though its GTFS allows them (region config).
+  const unsold = new Set(
+    r.sources.filter((s) => s.restrictedPairs?.some((x) => x.from === from.id && x.to === to.id)).map((s) => s.id),
+  );
   const start = q.date;
   const n = q.days;
   if (coverage && (start < addDays(coverage.start, -P.MAX_DAYS) || start >= addDays(coverage.end, P.MAX_DAYS))) {
@@ -312,16 +340,24 @@ async function departures(d: Data, r: RegionConfig, q: BoardQuery): Promise<Payl
     (x) => coverage && x >= coverage.start && x < coverage.end,
   );
   await Promise.all(
-    wanted.map(async (x) => (days[x] = (await d.json<DayFile>(keys.day(r.id, p.current.version, x))) ?? undefined)),
+    wanted.map(async (x) => {
+      const day = (await d.json<DayFile>(keys.day(r.id, p.current.version, x))) ?? undefined;
+      days[x] =
+        day && unsold.size > 0
+          ? { ...day, trips: day.trips.filter((t) => !unsold.has(t.operator ?? day.schedule.source.id)) }
+          : day;
+    }),
   );
+  // Realtime belongs to an operator: buildBoard ignores the document for a
+  // pair served only by operators without any, and marks carried-forward dates.
   const rt = await d.json<RealtimeDoc>(keys.realtime(r.id));
-  const ref = (t: typeof from) => ({ id: t.id, name: t.name, shortName: t.shortName });
   const board = buildBoard({
     region: r.id,
     timeZone: r.timeZone,
-    from: ref(from),
-    to: ref(to),
+    from,
+    to,
     feedCoverage: coverage,
+    operators: p.current.operators ?? null,
     cached: coverage,
     days,
     window: { start, days: n },

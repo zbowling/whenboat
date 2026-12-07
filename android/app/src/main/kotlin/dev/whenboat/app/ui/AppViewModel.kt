@@ -252,11 +252,6 @@ class AppViewModel(
                 id = "c" + UUID.randomUUID().toString().take(COMMUTE_ID_LENGTH),
                 name = "",
                 region = snap.region,
-                operatorId =
-                    snap.manifest
-                        ?.operators
-                        ?.firstOrNull()
-                        ?.id,
                 home = home?.id.orEmpty(),
                 work = home?.destinations?.firstOrNull().orEmpty(),
             )

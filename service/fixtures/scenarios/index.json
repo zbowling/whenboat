@@ -58,6 +58,7 @@
     "here-held",
     "here-band-expired",
     "here-off-segment",
+    "here-off-no-table",
     "here-pending",
     "here-off-denied",
     "here-off-approximate",
@@ -76,6 +77,10 @@
     "here-demo-both",
     "departed-lingers-on-the-track",
     "departed-shows-until-arrival",
-    "arrival-order-differs"
+    "arrival-order-differs",
+    "second-operator-larkspur-17-min",
+    "carried-forward-date-answers-as-usual",
+    "one-operator-lapsed-timetable-expired",
+    "one-operator-lapsed-feed-date-stays-verified"
   ]
 }

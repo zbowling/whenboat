@@ -1,0 +1,135 @@
+{
+  "id": "one-operator-lapsed-feed-date-stays-verified",
+  "title": "Mon 2026-12-14: the first operator's timetable ended Sat Dec 12, a date from its own feed (nothing carried forward), while the second operator's boats run on. Its pair says Timetable expired with the Verified date, as a single-operator board does",
+  "now": "2026-12-14T08:00:00-08:00",
+  "deviceTimeZone": "America/Los_Angeles",
+  "plan": {
+    "accessMinutes": 15,
+    "marginMinutes": 5,
+    "placeLabel": "work",
+    "mode": "walk",
+    "parkingMinutes": null,
+    "ownMinutes": true,
+    "accessTo": "terminal"
+  },
+  "here": null,
+  "board": {
+    "apiVersion": 1,
+    "region": "sfbay",
+    "timeZone": "America/Los_Angeles",
+    "from": {
+      "id": "sf-ferry-building",
+      "name": "San Francisco Ferry Building",
+      "shortName": "San Francisco"
+    },
+    "to": {
+      "id": "oakland",
+      "name": "Oakland Ferry Terminal",
+      "shortName": "Oakland"
+    },
+    "generatedAt": "2026-12-14T08:00:00-08:00",
+    "schedule": {
+      "version": "sfbay-fx-0003",
+      "synthetic": true,
+      "source": {
+        "id": "sfbay",
+        "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+        "feedVersion": "fixture-1",
+        "url": null
+      },
+      "coverage": {
+        "start": "2026-12-14",
+        "end": "2026-12-13"
+      },
+      "operators": [
+        {
+          "id": "sfbayferry",
+          "name": "WhenBoat fixture ferries A (synthetic)",
+          "coverage": {
+            "start": "2026-11-02",
+            "end": "2026-12-13"
+          },
+          "carriedForwardFrom": null,
+          "realtime": true
+        }
+      ]
+    },
+    "realtime": {
+      "status": "none",
+      "observedAt": null,
+      "fetchedAt": null
+    },
+    "dates": [
+      {
+        "date": "2026-12-14",
+        "status": "notCovered"
+      }
+    ],
+    "sailings": [],
+    "alerts": []
+  },
+  "expect": {
+    "state": "expired",
+    "primary": null,
+    "next": null,
+    "missed": null,
+    "estimate": "none",
+    "text": {
+      "h12": {
+        "notes": [],
+        "zoneNote": null,
+        "next": "Check the operator for current times",
+        "headline": "Timetable expired",
+        "detail": "Verified timetable ended Sat Dec 12"
+      },
+      "h24": {
+        "notes": [],
+        "zoneNote": null,
+        "next": "Check the operator for current times",
+        "headline": "Timetable expired",
+        "detail": "Verified timetable ended Sat Dec 12"
+      }
+    },
+    "nextChange": "2026-12-15T00:00:00.000-08:00",
+    "spoken": {
+      "h12": "Timetable expired. Verified timetable ended Sat Dec 12. Check the operator for current times.",
+      "h24": "Timetable expired. Verified timetable ended Sat Dec 12. Check the operator for current times."
+    },
+    "footnoteSegments": {
+      "h12": [
+        {
+          "kind": "plan",
+          "text": "Walk 15 min + 5 min margin",
+          "url": null
+        },
+        {
+          "kind": "operator",
+          "text": null,
+          "url": null
+        }
+      ],
+      "h24": [
+        {
+          "kind": "plan",
+          "text": "Walk 15 min + 5 min margin",
+          "url": null
+        },
+        {
+          "kind": "operator",
+          "text": null,
+          "url": null
+        }
+      ]
+    },
+    "footnoteSpoken": {
+      "h12": [
+        "Walk 15 minutes, plus 5 minutes' margin",
+        null
+      ],
+      "h24": [
+        "Walk 15 minutes, plus 5 minutes' margin",
+        null
+      ]
+    }
+  }
+}

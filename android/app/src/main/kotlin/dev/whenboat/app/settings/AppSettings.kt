@@ -97,6 +97,11 @@ data class CommuteSettings(
     val id: String,
     val name: String,
     val region: String = "sfbay",
+    /**
+     * Unused. Earlier builds stored the region's first operator here; it stays so
+     * their saved commutes read back unchanged. A commute's operators are its
+     * terminals' (`pairOperators`), never a stored choice.
+     */
     val operatorId: String? = null,
     val home: String,
     val work: String,

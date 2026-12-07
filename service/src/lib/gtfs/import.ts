@@ -2,16 +2,18 @@
 // catalog, one DayFile per covered service date). Pure: no I/O, runs in
 // Workers and Node. Any validation error rejects the whole import.
 
-import type { RegionConfig, SourceConfig } from "../../regions/types.ts";
+import type { RegionConfig, SourceConfig, StandingHoliday } from "../../regions/types.ts";
 import { sha256Hex } from "../hash.ts";
+import { usHolidaysBetween } from "../holidays.ts";
 import { stableStringify } from "../json.ts";
 import { throughTripId } from "../through.ts";
-import { addDays, daysBetween, formatInstant, localDate, offsetMinutes, zonedInstant } from "../time.ts";
+import { addDays, daysBetween, formatInstant, isoWeekday, localDate, offsetMinutes, zonedInstant } from "../time.ts";
 import type {
   Coverage,
   DayFile,
   DayTrip,
   ScheduleInfo,
+  ScheduleOperator,
   ScheduleSource,
   SourceProvenance,
   StopAccess,
@@ -20,15 +22,40 @@ import type {
   VersionMeta,
 } from "../types.ts";
 import { parseFeed, TABLES, WANTED_TABLES, type Feed, type Stop, type Trip } from "./feed.ts";
+import { filterByRouteType } from "./filter.ts";
 import { ImportError, Issues } from "./issues.ts";
-import { dateRange, serviceCalendar } from "./services.ts";
+import { dateRange, serviceCalendar, STANDING_MIN_RUN_DAYS, type ServiceCalendar } from "./services.ts";
 import { validateFeed } from "./validate.ts";
 import { DEFAULT_UNZIP_LIMITS, unzipTables, ZipError, type UnzipLimits } from "./zip.ts";
 
 /** Bump whenever identical input would produce different output; it is part of the version hash. */
 // 2: day-file stops carry stopSequence (exact realtime joins for trips that revisit a stop).
 // 3: stay-aboard through trips at configured junctions (the junction list is in the hash).
-export const IMPORTER_VERSION = "3";
+// 4: several operators in one region: per-operator coverage with the union as the region's, a
+//    per-source id prefix (the first operator's ids stay bare), the route-type filter, restricted
+//    pairs, coverage from calendar.txt when there is no feed_info, standing schedules carried past
+//    the feed's calendar, and coverage caps. A single-operator snapshot's shape is unchanged.
+//    Stamped only on a snapshot that uses any of it (see `usesOperatorOptions`): a single source
+//    with none of those options is still importer 3, hash input and output byte for byte, so SF Bay
+//    Ferry's published version id did not change when this was added.
+export const IMPORTER_VERSION = "4";
+/** What a single source that uses none of importer 4's options is stamped with, and hashed as. */
+export const LEGACY_IMPORTER_VERSION = "3";
+
+/**
+ * Whether a source uses anything importer 4 added. Such a source (and every
+ * source of a multi-operator import) gets the newer hash input and coverage
+ * rules; any other single source is imported exactly as importer 3 did.
+ */
+export function usesOperatorOptions(cfg: SourceConfig): boolean {
+  return (
+    (cfg.idPrefix ?? "") !== "" ||
+    cfg.routeTypes !== undefined ||
+    (cfg.restrictedPairs?.length ?? 0) > 0 ||
+    cfg.standingSchedule !== undefined ||
+    (cfg.coverageCaps?.length ?? 0) > 0
+  );
+}
 /** Longest coverage published per version; longer feeds are windowed from a month before now. */
 export const MAX_COVERAGE_DAYS = 400;
 
@@ -44,7 +71,7 @@ export interface ImportOptions {
   region: RegionConfig;
   sources: SourceInput[];
   now: number;
-  /** Demo/fixture data. Also forced on when feed_info's publisher says "synthetic". */
+  /** Demo/fixture data. Also forced on when feed_info's publisher or an agency_name says "synthetic". */
   synthetic?: boolean;
   limits?: UnzipLimits;
 }
@@ -63,7 +90,12 @@ interface ParsedSource {
   feed: Feed;
   files: Map<string, string>;
   sha256: string;
+  /** The dates this source's trips are published for. */
   coverage: Coverage;
+  /** First date served from the standing weekly pattern rather than the feed's calendar; null when none is. */
+  carriedFrom: string | null;
+  calendar: ServiceCalendar;
+  holidays: ReadonlyMap<string, StandingHoliday["runs"]>;
 }
 
 interface StopTemplate {
@@ -81,6 +113,8 @@ interface TripTemplate {
   key: string;
   tripId: string;
   routeId: string;
+  /** Source id. */
+  operator: string;
   headsign: string | null;
   firstDep: number;
   stops: StopTemplate[];
@@ -90,9 +124,10 @@ interface TerminalAcc {
   id: string;
   name: string;
   shortName: string;
-  operator: string;
-  url: string | null;
+  /** Each source's own page for the terminal, by source id. */
+  urls: Map<string, string | null>;
   wheelchair: boolean | null;
+  operators: Set<string>;
   stopIds: Set<string>;
   destinations: Set<string>;
 }
@@ -134,14 +169,34 @@ function parseSource(
     }
     throw e;
   }
+  // Other modes go before anything is parsed, validated or hashed.
+  if (input.config.routeTypes) files = filterByRouteType(files, input.config.routeTypes);
   const feed = parseFeed(files, issues);
   validateFeed(feed, region.timeZone, issues);
   return { feed, files };
 }
 
-function sourceCoverage(feed: Feed, issues: Issues): Coverage | null {
-  const span = serviceCalendar(feed).span;
+/**
+ * The dates one source is published for (docs/data-pipeline.md "Coverage").
+ * From feed_info when it gives both dates. Otherwise, for a source with a
+ * route filter or a standing schedule, from calendar.txt alone: a
+ * calendar_dates addition outside those rows is dropped, so an event special
+ * can't stretch coverage over weeks the feed says nothing about. Every other
+ * source keeps importer 3's rule, the span of all its service dates. A source
+ * with a standing schedule is then carried to its `through` date, and a
+ * coverage cap ends it early.
+ */
+function sourceCoverage(
+  feed: Feed,
+  cfg: SourceConfig,
+  issues: Issues,
+): Pick<ParsedSource, "coverage" | "carriedFrom" | "calendar" | "holidays"> | null {
+  const plain = serviceCalendar(feed);
+  const span = plain.span;
   const info = feed.feedInfo;
+  const calendarOnly = cfg.routeTypes !== undefined || cfg.standingSchedule !== undefined;
+  let start: string;
+  let end: string;
   if (info?.start && info.end) {
     if (info.end < info.start) {
       issues.error("bad_date", "feed_info.txt", "feed_end_date is before feed_start_date");
@@ -151,13 +206,72 @@ function sourceCoverage(feed: Feed, issues: Issues): Coverage | null {
       issues.warn(
         `feed_info ends ${info.end} but the last scheduled service date is ${span.last}; later dates publish as noService`,
       );
-    return { start: info.start, end: addDays(info.end, 1) };
-  }
-  if (!span) {
+    start = info.start;
+    end = addDays(info.end, 1);
+  } else if (calendarOnly && plain.rules) {
+    start = plain.rules.first;
+    end = addDays(plain.rules.last, 1);
+    for (const e of feed.calendarDates)
+      if (e.added && (e.date < start || e.date >= end))
+        issues.warn(
+          `calendar_dates.txt adds service ${e.serviceId} on ${e.date}, outside calendar.txt's ${start}..${plain.rules.last}; ` +
+            `dropped, since an added date can't extend coverage`,
+        );
+  } else if (span) {
+    start = span.first;
+    end = addDays(span.last, 1);
+  } else {
     issues.error("no_service", "calendar.txt", "no service dates in calendar.txt or calendar_dates.txt");
     return null;
   }
-  return { start: span.first, end: addDays(span.last, 1) };
+
+  const standing = cfg.standingSchedule;
+  const holidays = new Map((standing?.holidays ?? []).map((h) => [h.date, h.runs] as const));
+  let carriedFrom: string | null = null;
+  if (standing && plain.rules && addDays(standing.through, 1) > end) {
+    // Carrying starts only where the feed has nothing left to say: after
+    // feed_info's end and after the last calendar.txt date, whichever is
+    // later. Up to there the feed's own calendar and exceptions decide, even
+    // past a feed_info that ends early.
+    const afterCalendar = addDays(plain.rules.last, 1);
+    carriedFrom = afterCalendar > end ? afterCalendar : end;
+    end = addDays(standing.through, 1);
+  }
+  for (const cap of cfg.coverageCaps ?? []) {
+    if (cap.before <= start || cap.before >= end) continue;
+    end = cap.before;
+    issues.warn(`coverage capped before ${cap.before} (announced change the feed doesn't hold: ${cap.notice})`);
+  }
+  if (carriedFrom !== null && carriedFrom >= end) carriedFrom = null;
+  if (carriedFrom !== null && plain.rules) {
+    const through = addDays(end, -1);
+    const list = (rows: { serviceId: string; start: string; end: string }[]) =>
+      rows.map((r) => `${r.serviceId} (${r.start}..${r.end})`).join(", ");
+    issues.warn(
+      plain.standing.carried.length > 0
+        ? `carried forward ${carriedFrom}..${through}: calendar.txt service(s) ${list(plain.standing.carried)}`
+        : `carried forward ${carriedFrom}..${through}: no calendar.txt service qualifies, so those dates have no sailings`,
+    );
+    if (plain.standing.skipped.length > 0)
+      issues.warn(
+        `not carried forward: calendar.txt service(s) ${list(plain.standing.skipped)} run in the feed's last week ` +
+          `(to ${plain.rules.last}) but not through its last ${STANDING_MIN_RUN_DAYS} days, so they read as an event or a special week`,
+      );
+    // A weekday holiday the config says nothing about would repeat the plain
+    // weekday pattern. Only a warning: the owner's holiday list decides.
+    for (const h of usHolidaysBetween(carriedFrom, through))
+      if (isoWeekday(h.date) <= 5 && !holidays.has(h.date))
+        issues.warn(
+          `carried forward ${h.date} is ${h.name}, which the region config's holiday list doesn't mention; ` +
+            `it repeats the ordinary weekday pattern`,
+        );
+  }
+  return {
+    coverage: { start, end },
+    carriedFrom,
+    calendar: carriedFrom === null ? plain : serviceCalendar(feed, { from: carriedFrom, holidays }),
+    holidays,
+  };
 }
 
 /**
@@ -231,6 +345,7 @@ function stayAboardTemplates(
             key: tripId,
             tripId,
             routeId: a.tpl.routeId,
+            operator: a.tpl.operator,
             headsign: null,
             // Sorted by its own first departure (the boarding stop's), not A's.
             firstDep: on.dep,
@@ -246,6 +361,15 @@ function stayAboardTemplates(
   return out;
 }
 
+/** The label a synthetic feed gives itself; a synthetic schedule never carries a real operator's name. */
+function syntheticLabel(p: ParsedSource): string {
+  return (
+    p.feed.feedInfo?.publisher ??
+    p.feed.agencies.find((a) => /synthetic/i.test(a.name))?.name ??
+    `${p.input.config.name} (synthetic)`
+  );
+}
+
 export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
   const { region, now } = opts;
   if (opts.sources.length === 0) throw new Error("importFeeds needs at least one source");
@@ -253,29 +377,38 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
   const issues = new Issues();
   const parsed: ParsedSource[] = [];
 
+  // Id namespaces: one per source, and no source's ids may read as another's.
+  const prefixes = opts.sources.map((s) => s.config.idPrefix ?? "");
+  for (const [i, input] of opts.sources.entries()) {
+    if (prefixes.indexOf(prefixes[i] ?? "") !== i)
+      issues.error(
+        "config",
+        "(region config)",
+        `source ${input.config.id} shares the id prefix "${prefixes[i] ?? ""}" with another source; give it its own idPrefix`,
+      );
+  }
+
   for (const input of opts.sources) {
     const sIssues = multi ? new Issues(`[${input.config.id}] `) : issues;
     const p = parseSource(input, region, sIssues, opts.limits ?? DEFAULT_UNZIP_LIMITS);
-    const coverage = p ? sourceCoverage(p.feed, sIssues) : null;
+    const coverage = p ? sourceCoverage(p.feed, input.config, sIssues) : null;
     if (multi) {
       for (const e of sIssues.errors) issues.error(e.code, e.file, e.message, e.row);
       issues.errorCount += sIssues.errorCount - sIssues.errors.length;
       for (const w of sIssues.warnings) issues.warn(w);
     }
     if (p && coverage)
-      parsed.push({ input, feed: p.feed, files: p.files, sha256: await sha256Hex(input.bytes), coverage });
+      parsed.push({ input, feed: p.feed, files: p.files, sha256: await sha256Hex(input.bytes), ...coverage });
   }
   if (issues.errorCount > 0) throw new ImportError(issues.errors, issues.errorCount);
 
-  // Region coverage: dates every source vouches for.
+  // Region coverage: the union, every date at least one operator vouches for
+  // (or that lies between two operators' dates). Each operator keeps its own
+  // range, so a short feed from one never cuts another's.
   let coverage: Coverage = {
-    start: parsed.map((p) => p.coverage.start).reduce((a, b) => (a > b ? a : b)),
-    end: parsed.map((p) => p.coverage.end).reduce((a, b) => (a < b ? a : b)),
+    start: parsed.map((p) => p.coverage.start).reduce((a, b) => (a < b ? a : b)),
+    end: parsed.map((p) => p.coverage.end).reduce((a, b) => (a > b ? a : b)),
   };
-  if (coverage.start >= coverage.end)
-    throw new ImportError([
-      { code: "no_coverage", file: "feed_info.txt", message: "sources share no common coverage dates" },
-    ]);
   const today = localDate(now, region.timeZone);
   if (daysBetween(coverage.start, coverage.end) > MAX_COVERAGE_DAYS) {
     const anchor = addDays(today, -7).slice(0, 8) + "01";
@@ -283,13 +416,42 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
     const end = addDays(start, MAX_COVERAGE_DAYS);
     coverage = { start, end: end < coverage.end ? end : coverage.end };
     issues.warn(`coverage windowed to ${coverage.start}..${coverage.end} (max ${MAX_COVERAGE_DAYS} days)`);
+    for (const p of parsed) {
+      const s = p.coverage.start > coverage.start ? p.coverage.start : coverage.start;
+      const e = p.coverage.end < coverage.end ? p.coverage.end : coverage.end;
+      // A source wholly outside the window keeps an empty range at its edge.
+      p.coverage = s < e ? { start: s, end: e } : { start: s, end: s };
+    }
+  }
+  for (const p of parsed) {
+    const id = p.input.config.id;
+    if (p.coverage.end <= today)
+      issues.warn(`${id}: coverage ended ${p.coverage.end}; its sailings read "timetable expired" until a newer feed`);
+    else if (multi && p.coverage.end < coverage.end)
+      issues.warn(`${id}: coverage ends ${p.coverage.end}, before the region's ${coverage.end}`);
+    if (p.carriedFrom !== null && p.carriedFrom < p.coverage.end)
+      issues.warn(
+        `${id}: the feed's own dates end ${addDays(p.carriedFrom, -1)}; ${p.carriedFrom}..${addDays(p.coverage.end, -1)} ` +
+          `repeat its standing weekly pattern (carried forward, holidays from the region config)`,
+      );
   }
 
-  const synthetic = opts.synthetic === true || parsed.some((p) => /synthetic/i.test(p.feed.feedInfo?.publisher ?? ""));
+  const synthetic =
+    opts.synthetic === true ||
+    parsed.some(
+      (p) =>
+        /synthetic/i.test(p.feed.feedInfo?.publisher ?? "") || p.feed.agencies.some((a) => /synthetic/i.test(a.name)),
+    );
 
+  // A single source that uses none of importer 4's options is hashed, and
+  // stamped, exactly as importer 3 did: its version id must not change because
+  // another operator became possible (every client would download the same
+  // timetable again). Pinned in test/unit/import.test.ts.
+  const legacy = !multi && parsed.every((p) => !usesOperatorOptions(p.input.config));
+  const importer = legacy ? LEGACY_IMPORTER_VERSION : IMPORTER_VERSION;
   const contentSha256 = await sha256Hex(
     stableStringify({
-      importer: IMPORTER_VERSION,
+      importer,
       region: region.id,
       timeZone: region.timeZone,
       synthetic,
@@ -299,6 +461,22 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
         prefix: p.input.config.versionPrefix,
         terminals: p.input.config.terminals,
         stayAboard: p.input.config.stayAboard ?? null,
+        ...(legacy
+          ? {}
+          : {
+              idPrefix: p.input.config.idPrefix ?? "",
+              routeTypes: p.input.config.routeTypes ?? null,
+              restrictedPairs: (p.input.config.restrictedPairs ?? []).map((r) => [r.from, r.to]),
+              standing: p.input.config.standingSchedule
+                ? {
+                    through: p.input.config.standingSchedule.through,
+                    holidays: p.input.config.standingSchedule.holidays.map((h) => [h.date, h.runs]),
+                  }
+                : null,
+              caps: (p.input.config.coverageCaps ?? []).map((c) => c.before),
+              coverage: p.coverage,
+              carriedFrom: p.carriedFrom,
+            }),
         tables: TABLES.map((t) => [t, p.files.get(t) ?? null]),
       })),
     }),
@@ -308,35 +486,68 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
     ? versionId(single.input.config.versionPrefix, single.feed.feedInfo?.version ?? null, contentSha256)
     : versionId(region.id, null, contentSha256);
 
+  const nameOf = (p: ParsedSource) => (synthetic ? syntheticLabel(p) : p.input.config.name);
   const source: ScheduleSource = single
     ? {
         id: single.input.config.id,
-        name: synthetic
-          ? (single.feed.feedInfo?.publisher ?? `${single.input.config.name} (synthetic)`)
-          : single.input.config.name,
+        name: nameOf(single),
         feedVersion: single.feed.feedInfo?.version ?? null,
         url: synthetic ? null : single.input.url,
       }
     : {
         id: region.id,
-        name: parsed.map((p) => p.input.config.name).join(" + "),
+        name: [...new Set(parsed.map(nameOf))].join(" + "),
         feedVersion: parsed.map((p) => p.feed.feedInfo?.version ?? "?").join("+"),
         url: null,
       };
-  const schedule: ScheduleInfo = { version, synthetic, source, coverage };
+  // Per-operator ranges are published only when they say more than
+  // `coverage`: with several operators, or when dates are carried forward.
+  const carried = parsed.some((p) => p.carriedFrom !== null && p.carriedFrom < p.coverage.end);
+  const operators: ScheduleOperator[] = parsed.map((p) => ({
+    id: p.input.config.id,
+    name: nameOf(p),
+    coverage: p.coverage,
+    carriedForwardFrom: p.carriedFrom !== null && p.carriedFrom < p.coverage.end ? p.carriedFrom : null,
+    realtime: p.input.config.realtime !== null,
+  }));
+  const schedule: ScheduleInfo = {
+    version,
+    synthetic,
+    source,
+    coverage,
+    ...(multi || carried ? { operators } : {}),
+  };
 
   // Terminals and per-trip templates.
   const terminals = new Map<string, TerminalAcc>();
   const slugOwner = new Map<string, string>();
   const templatesByService = new Map<string, TripTemplate[]>();
-  const calendars: { cal: ReturnType<typeof serviceCalendar>; ns: string }[] = [];
+  const allTemplates = new Map<string, TripTemplate[]>();
+  const tripOwner = new Map<string, string>();
+  const restricted = new Set<string>();
 
-  for (const p of parsed) {
+  for (const [n, p] of parsed.entries()) {
     const cfg = p.input.config;
-    const ns = multi ? `${cfg.id}:` : "";
+    const ns = cfg.idPrefix ?? "";
     const sIssues = multi ? new Issues(`[${cfg.id}] `) : issues;
     const slugByStop = new Map<string, string>();
     const warned = new Set<string>();
+    for (const r of cfg.restrictedPairs ?? []) restricted.add(`${cfg.id}\u0000${r.from}\u0000${r.to}`);
+
+    // An id of this source must not start with another source's prefix: it
+    // would read as that operator's (realtime joins, advisories, reminders).
+    const foreign = parsed.flatMap((q, m) => {
+      const other = q.input.config.idPrefix ?? "";
+      return m !== n && other !== "" ? [other] : [];
+    });
+    const guard = (kind: string, id: string): void => {
+      const hit = foreign.find((f) => (ns + id).startsWith(f));
+      if (hit !== undefined)
+        sIssues.error("id_prefix", "(feed)", `${kind} id ${id} starts with another source's id prefix "${hit}"`);
+    };
+    for (const id of p.feed.trips.keys()) guard("trip", id);
+    for (const id of p.feed.routes.keys()) guard("route", id);
+    for (const id of p.feed.stops.keys()) guard("stop", id);
 
     const terminalFor = (stopId: string): string => {
       const cached = slugByStop.get(stopId);
@@ -365,26 +576,39 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
           id: slug,
           name: mapping?.name ?? (station.name || slug),
           shortName: mapping?.shortName ?? (station.name || slug),
-          operator: cfg.id,
-          url: mapping?.url ?? station.url,
+          urls: new Map(),
           wheelchair: station.wheelchair,
+          operators: new Set(),
           stopIds: new Set(),
           destinations: new Set(),
         };
         terminals.set(slug, t);
       }
+      if (!t.urls.has(cfg.id)) t.urls.set(cfg.id, mapping?.url ?? station.url);
       t.wheelchair ??= stop.wheelchair;
       slugByStop.set(stopId, slug);
       return slug;
     };
 
     const tplByTrip = new Map<string, TripTemplate>();
+    const mine: TripTemplate[] = [];
+    allTemplates.set(cfg.id, mine);
+    // Regular services: those with a calendar.txt row (all of them in a feed without one).
+    const regular = new Set((p.feed.calendar ?? []).map((r) => r.serviceId));
+    const add = (serviceId: string, tpl: TripTemplate): void => {
+      const k = `${cfg.id}\u0000${serviceId}`;
+      let list = templatesByService.get(k);
+      if (!list) templatesByService.set(k, (list = []));
+      list.push(tpl);
+      if (regular.size === 0 || regular.has(serviceId)) mine.push(tpl);
+    };
     for (const trip of p.feed.trips.values()) {
       const sts = p.feed.stopTimes.get(trip.id) ?? [];
       const tpl: TripTemplate = {
         key: ns + trip.id,
         tripId: ns + trip.id,
         routeId: ns + trip.routeId,
+        operator: cfg.id,
         headsign: trip.headsign,
         firstDep: sts[0]?.dep ?? 0,
         stops: sts.map((st) => ({
@@ -397,32 +621,54 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
           dropOff: st.dropOff,
         })),
       };
+      const owner = tripOwner.get(tpl.tripId);
+      if (owner !== undefined && owner !== cfg.id)
+        sIssues.error("id_prefix", "trips.txt", `trip id ${tpl.tripId} is also published by source ${owner}`);
+      tripOwner.set(tpl.tripId, cfg.id);
       tplByTrip.set(trip.id, tpl);
-      const k = ns + trip.serviceId;
-      let list = templatesByService.get(k);
-      if (!list) templatesByService.set(k, (list = []));
-      list.push(tpl);
+      add(trip.serviceId, tpl);
     }
-    for (const [serviceId, tpl] of stayAboardTemplates(p.feed, cfg, tplByTrip, sIssues)) {
-      let list = templatesByService.get(ns + serviceId);
-      if (!list) templatesByService.set(ns + serviceId, (list = []));
-      list.push(tpl);
+    for (const [serviceId, tpl] of stayAboardTemplates(p.feed, cfg, tplByTrip, sIssues)) add(serviceId, tpl);
+    if (multi) {
+      for (const e of sIssues.errors) issues.error(e.code, e.file, e.message, e.row);
+      for (const w of sIssues.warnings) issues.warn(w);
     }
-    calendars.push({ cal: serviceCalendar(p.feed), ns });
-    if (multi) for (const w of sIssues.warnings) issues.warn(w);
   }
-  for (const list of templatesByService.values())
-    list.sort((a, b) => a.firstDep - b.firstDep || (a.tripId < b.tripId ? -1 : a.tripId > b.tripId ? 1 : 0));
+  if (issues.errorCount > 0) throw new ImportError(issues.errors, issues.errorCount);
+  const byDeparture = (a: TripTemplate, b: TripTemplate) =>
+    a.firstDep - b.firstDep || (a.tripId < b.tripId ? -1 : a.tripId > b.tripId ? 1 : 0);
+  for (const list of templatesByService.values()) list.sort(byDeparture);
 
-  // Day files.
+  // Day files: one per date of the union. A date gets an operator's trips
+  // only inside that operator's own coverage.
   const days: DayFile[] = [];
   const usedTemplates = new Set<TripTemplate>();
+  const usedSources = new Set<string>();
   let futureService = false;
   for (const date of dateRange(coverage.start, coverage.end)) {
     const active: TripTemplate[] = [];
-    for (const { cal, ns } of calendars)
-      for (const sid of cal.active(date)) active.push(...(templatesByService.get(ns + sid) ?? []));
-    active.sort((a, b) => a.firstDep - b.firstDep || (a.tripId < b.tripId ? -1 : a.tripId > b.tripId ? 1 : 0));
+    const carriedForward: string[] = [];
+    for (const p of parsed) {
+      const cfg = p.input.config;
+      if (date < p.coverage.start || date >= p.coverage.end) continue;
+      const isCarried = p.carriedFrom !== null && date >= p.carriedFrom;
+      if (isCarried) carriedForward.push(cfg.id);
+      let count = 0;
+      for (const sid of p.calendar.active(date)) {
+        const list = templatesByService.get(`${cfg.id}\u0000${sid}`) ?? [];
+        active.push(...list);
+        count += list.length;
+      }
+      if (count > 0) usedSources.add(cfg.id);
+      // The feed is the truth on its own dates; say so when the config's holiday list disagrees.
+      const holiday = isCarried ? undefined : p.holidays.get(date);
+      if (holiday === "none" && count > 0)
+        issues.warn(
+          `${cfg.id}: the feed runs ${count} trip(s) on ${date}, which the region config lists as a no-service holiday; ` +
+            `the feed is published as is`,
+        );
+    }
+    active.sort(byDeparture);
 
     // GTFS times count from "noon minus 12h" on the service date, which is
     // midnight except on DST change days.
@@ -437,6 +683,7 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
       return {
         tripId: t.tripId,
         routeId: t.routeId,
+        ...(multi ? { operator: t.operator } : {}),
         headsign: t.headsign,
         stops: t.stops.map((s) => {
           const arrival = fmt(s.arr);
@@ -461,6 +708,7 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
       status: trips.length > 0 ? "service" : "noService",
       timeZone: region.timeZone,
       schedule,
+      ...(carriedForward.length > 0 ? { carriedForward } : {}),
       trips,
     });
   }
@@ -474,33 +722,55 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
     ]);
   }
 
+  // An operator with no published trip at all (its coverage has lapsed) keeps
+  // its terminals: expired data is not a retired terminal. Its feed's regular
+  // trips stand in for the catalog only.
+  const forCatalog = new Set(usedTemplates);
+  for (const p of parsed) {
+    const id = p.input.config.id;
+    if (usedSources.has(id)) continue;
+    issues.warn(`${id}: no sailing is published; its terminals stay in the catalog from the feed's trips`);
+    for (const t of allTemplates.get(id) ?? []) forCatalog.add(t);
+  }
+
   // Terminals actually served by a published trip; destinations need a legal board and alight.
   const served = new Set<string>();
-  for (const t of usedTemplates) {
+  for (const t of forCatalog) {
     for (const [i, a] of t.stops.entries()) {
       const acc = terminals.get(a.terminal);
       if (!acc) continue;
       served.add(a.terminal);
       acc.stopIds.add(a.stopId);
+      acc.operators.add(t.operator);
       if (a.pickup === "none") continue;
       for (const b of t.stops.slice(i + 1)) {
-        if (b.dropOff !== "none" && b.terminal !== a.terminal) acc.destinations.add(b.terminal);
+        if (b.dropOff === "none" || b.terminal === a.terminal) continue;
+        if (restricted.has(`${t.operator}\u0000${a.terminal}\u0000${b.terminal}`)) continue;
+        acc.destinations.add(b.terminal);
       }
     }
   }
+  const order = parsed.map((p) => p.input.config.id);
   const catalogTerminals: Terminal[] = [...terminals.values()]
     .filter((t) => served.has(t.id))
     .sort((a, b) => (a.id < b.id ? -1 : 1))
-    .map((t) => ({
-      id: t.id,
-      name: t.name,
-      shortName: t.shortName,
-      operator: t.operator,
-      url: t.url,
-      wheelchairBoarding: t.wheelchair,
-      destinations: [...t.destinations].sort(),
-      upstream: { stopIds: [...t.stopIds].sort() },
-    }));
+    .map((t) => {
+      const ops = order.filter((id) => t.operators.has(id));
+      return {
+        id: t.id,
+        name: t.name,
+        shortName: t.shortName,
+        operator: ops[0] ?? order[0] ?? "",
+        ...(multi ? { operators: ops } : {}),
+        // A shared terminal keeps its first operator's page, as `operator` names
+        // its first operator: the link clients already show must not go away
+        // because a second operator calls there too.
+        url: t.urls.get(ops[0] ?? "") ?? null,
+        wheelchairBoarding: t.wheelchair,
+        destinations: [...t.destinations].sort(),
+        upstream: { stopIds: [...t.stopIds].sort() },
+      };
+    });
 
   const sources: SourceProvenance[] = parsed.map((p) => ({
     id: p.input.config.id,
@@ -519,7 +789,7 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
     region: region.id,
     version,
     synthetic,
-    importer: IMPORTER_VERSION,
+    importer,
     contentSha256,
     schedule,
     sources,

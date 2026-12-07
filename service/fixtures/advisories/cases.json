@@ -3197,6 +3197,89 @@
         "list": [],
         "nextChange": null
       }
+    },
+    {
+      "id": "operator-alerts-stay-off-another-operators-pair",
+      "note": "San Francisco → Larkspur is run by an operator without realtime (view.operatorAlerts false). The other operator's alerts, one naming nothing and one naming the Ferry Building, don't show; the WhenBoat advisory for the Ferry Building does, alone.",
+      "now": "2026-12-07T10:00:00-08:00",
+      "fetchedAt": "2026-12-07T09:55:00-08:00",
+      "view": {
+        "region": "sfbay",
+        "from": "sf-ferry-building",
+        "to": "larkspur",
+        "routeIds": [
+          "gg:FXLS",
+          "gg:FXTR"
+        ],
+        "operatorAlerts": false
+      },
+      "alerts": [
+        {
+          "id": "op-holiday",
+          "header": "Holiday schedule on all routes",
+          "description": null,
+          "url": null,
+          "effect": "MODIFIED_SERVICE",
+          "activePeriods": [],
+          "routes": [],
+          "terminals": [],
+          "source": "operator"
+        },
+        {
+          "id": "op-gate-e",
+          "header": "Gate E elevator out of service",
+          "description": null,
+          "url": null,
+          "effect": "ACCESSIBILITY_ISSUE",
+          "activePeriods": [],
+          "routes": [],
+          "terminals": [
+            "sf-ferry-building"
+          ],
+          "source": "operator"
+        },
+        {
+          "routes": [],
+          "terminals": [
+            "sf-ferry-building"
+          ],
+          "description": null,
+          "url": null,
+          "id": "wb-sf-gate-b",
+          "header": "Gate B at the Ferry Building is closed. Board at Gate E.",
+          "effect": "OTHER_EFFECT",
+          "activePeriods": [
+            {
+              "start": "2026-12-07T06:00:00-08:00",
+              "end": "2026-12-07T22:00:00-08:00"
+            }
+          ],
+          "updatedAt": "2026-12-07T06:05:00-08:00",
+          "source": "whenboat"
+        }
+      ],
+      "dismissed": [],
+      "expect": {
+        "banner": "wb-sf-gate-b",
+        "more": 0,
+        "moreLabel": null,
+        "list": [
+          {
+            "source": "whenboat",
+            "id": "wb-sf-gate-b",
+            "glyph": "info",
+            "header": "Gate B at the Ferry Building is closed. Board at Gate E.",
+            "description": null,
+            "url": null,
+            "attribution": {
+              "h12": "WhenBoat advisory · updated 6:05 AM",
+              "h24": "WhenBoat advisory · updated 06:05"
+            },
+            "dismissKey": "sfbay|whenboat|wb-sf-gate-b|c60aa2e1"
+          }
+        ],
+        "nextChange": "2026-12-07T22:00:00-08:00"
+      }
     }
   ],
   "serve": {

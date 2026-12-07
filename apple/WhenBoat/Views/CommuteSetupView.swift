@@ -25,9 +25,6 @@ struct CommuteSetupView: View {
 
     var body: some View {
         Form {
-            Section("Operator") {
-                Text(model.store.manifest?.operators.first?.name ?? "San Francisco Bay Ferry")
-            }
             Section {
                 TerminalPicker(title: "Near home", selection: $home, terminals: terminals)
                 TerminalPicker(

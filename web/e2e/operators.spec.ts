@@ -1,0 +1,171 @@
+// Two operators in one region, on real (non-synthetic) data: the board as it
+// reads once Golden Gate Ferry is on (docs/domain/leave-time.md "Several
+// operators"). The data is support/two-operators.ts, the shared fixture's
+// "standing" world. The engine's rules are pinned by test/operators.test.ts;
+// this checks what a rider sees and hears.
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+import { detail, headline, openBoard, rowTexts } from "./support/board";
+import { answerFix, locationPrefs, NEAR_GATE, serveTravelTable, stubGeolocation } from "./support/geo";
+import { JAN11, MON, MON14, twoOperatorCatalog, twoOperatorDay, twoOperatorManifest } from "./support/two-operators";
+
+const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
+const OAKLAND = "/?from=sf-ferry-building&to=oakland";
+const open = (page: Page, path: string, at: string) => openBoard(page, { path, at, mock: { world } });
+/**
+ * San Francisco → Larkspur, chosen in the picker once the live catalog is in:
+ * the static page's own terminal list (src/data/sfbay-terminals.json) gains
+ * the second operator's terminals in the change that turns it on.
+ */
+async function openLarkspur(page: Page, at: string) {
+  const opened = await open(page, OAKLAND, at);
+  await page.locator("#to").selectOption("larkspur");
+  await expect(page.locator("#to-name")).toHaveText("Larkspur Ferry Terminal");
+  return opened;
+}
+const foot = (page: Page) => page.locator("#foot-shown");
+const heard = (page: Page) => page.locator("#foot-heard");
+/** No sideways scroll, and the footnote inside the page. */
+async function fits(page: Page) {
+  const { scroll, client, right } = await page.evaluate(() => ({
+    scroll: document.documentElement.scrollWidth,
+    client: document.documentElement.clientWidth,
+    right: document.getElementById("foot-shown")!.getBoundingClientRect().right,
+  }));
+  expect(scroll).toBeLessThanOrEqual(client);
+  expect(right).toBeLessThanOrEqual(client);
+}
+
+test("the second operator's pair: its own timetable in the footnote, both operators credited", async ({ page }) => {
+  const { problems } = await openLarkspur(page, `${MON}T16:51:00-08:00`);
+  await expect(page.locator("#to-name")).toHaveText("Larkspur Ferry Terminal");
+  // 10 min to the terminal + 5 min margin: the 5:28 means leaving by 5:13.
+  await expect(headline(page)).toHaveText("Leave in 22 min");
+  await expect(detail(page)).toHaveText("Leave by 5:13 · 5:28 ferry");
+  // In departure order, whichever arrives first.
+  expect((await rowTexts(page)).map((r) => r.slice(0, 4))).toEqual(["5:28", "5:38", "6:03"]);
+  // Whose times these are: the pair's operator only, and never a demo marker on real data.
+  await expect(foot(page)).toHaveText("10 min to the terminal + 5 min margin · Golden Gate Ferry timetable");
+  await expect(heard(page)).toHaveText(
+    "10 minutes to the terminal, plus 5 minutes' margin. Golden Gate Ferry timetable",
+  );
+  await expect(page.locator("#foot")).not.toContainText("San Francisco Bay Ferry");
+  // This operator has no live updates: nothing claims any, and nothing warns.
+  await expect(page.locator("#net")).toHaveText("");
+  // The site footer credits every operator in the manifest, each linked to its own site.
+  const source = page.locator("#source");
+  await expect(source).toHaveText(
+    "Timetable data from San Francisco Bay Ferry. Timetable data from Golden Gate Ferry. Always check the operator for service notices.",
+  );
+  await expect(source.getByRole("link", { name: "Timetable data from Golden Gate Ferry" })).toHaveAttribute(
+    "href",
+    "https://www.goldengate.org/ferry/",
+  );
+  await expect(source.getByRole("link", { name: "Timetable data from San Francisco Bay Ferry" })).toHaveAttribute(
+    "href",
+    "https://sanfranciscobayferry.com",
+  );
+  // Settings → About: the same credits, and each operator's own last date (the engine's words).
+  await page.locator("#open-settings").click();
+  await expect(page.locator("#s-credit")).toHaveText(
+    "Timetable data from San Francisco Bay Ferry. Timetable data from Golden Gate Ferry.",
+  );
+  await expect(page.locator("#s-timetable")).toHaveText(
+    "Timetable: San Francisco Bay Ferry through Sun Feb 28 · Golden Gate Ferry through Sun Jan 10 · version sfbay-fx-0002",
+  );
+  await page.keyboard.press("Escape");
+  expect(problems).toEqual([]);
+});
+
+test("estimate from my location: the second operator's gates have no estimate, and the footnote says so", async ({
+  page,
+}) => {
+  // The travel table holds the first operator's gates at the shared terminal,
+  // so this pair has no table (`pairHere`): the typed plan answers, a fix near
+  // those gates is never used, and near departure the footnote says so.
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page);
+  await openBoard(page, {
+    path: OAKLAND,
+    at: `${MON}T16:51:00-08:00`,
+    mock: { world },
+    prefs: locationPrefs({ commute: false }),
+  });
+  await answerFix(page, NEAR_GATE);
+  await page.locator("#to").selectOption("larkspur");
+  await expect(page.locator("#to-name")).toHaveText("Larkspur Ferry Terminal");
+  await expect(headline(page)).toHaveText("Leave in 22 min");
+  await expect(detail(page)).toHaveText("Leave by 5:13 · 5:28 ferry");
+  await expect(foot(page)).toHaveText(
+    "10 min to the terminal + 5 min margin · no estimate from here · Golden Gate Ferry timetable",
+  );
+  await expect(heard(page)).toHaveText(
+    "10 minutes to the terminal, plus 5 minutes' margin. No estimate from here. Golden Gate Ferry timetable",
+  );
+});
+
+test("the shared terminal's picker offers both operators' destinations, and each pair names its own", async ({
+  page,
+}) => {
+  await open(page, OAKLAND, `${MON}T16:51:00-08:00`);
+  await expect(foot(page)).toHaveText("10 min to the terminal + 5 min margin · San Francisco Bay Ferry timetable");
+  const offered = await page
+    .locator("#to option:not([disabled]):not([hidden])")
+    .evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
+  for (const id of [
+    "alameda-seaplane",
+    "angel-island",
+    "larkspur",
+    "main-street-alameda",
+    "oakland",
+    "sausalito",
+    "tiburon",
+  ])
+    expect(offered).toContain(id);
+  await page.locator("#to").selectOption("larkspur");
+  await expect(page.locator("#to-name")).toHaveText("Larkspur Ferry Terminal");
+  await expect(foot(page)).toHaveText("10 min to the terminal + 5 min margin · Golden Gate Ferry timetable");
+});
+
+test("a carried-forward date: the boats as usual, 'usual schedule' in the footnote, and it fits at 320 px", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openLarkspur(page, `${MON14}T16:51:00-08:00`);
+  // The same answer as any Monday: no warning, no "expired".
+  await expect(headline(page)).toHaveText("Leave in 22 min");
+  await expect(detail(page)).toHaveText("Leave by 5:13 · 5:28 ferry");
+  await expect(page.locator("#net")).toHaveText("");
+  await expect(foot(page)).toHaveText("10 min to the terminal + 5 min margin · Golden Gate Ferry usual schedule");
+  await expect(heard(page)).toHaveText(
+    "10 minutes to the terminal, plus 5 minutes' margin. Golden Gate Ferry usual schedule",
+  );
+  await fits(page);
+  await page.screenshot({ path: info.outputPath("operators-carried-320.png") });
+  // axe schedules its work with timers; let the paused fake clock run.
+  await page.clock.resume();
+  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+  // The other operator's pair on the same day is from its feed.
+  await open(page, OAKLAND, `${MON14}T09:00:00-08:00`);
+  await expect(foot(page)).toHaveText("10 min to the terminal + 5 min margin · San Francisco Bay Ferry timetable");
+});
+
+test("one operator's timetable ran out: its pair says so, the other operator's boats still answer", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await openLarkspur(page, `${JAN11}T08:00:00-08:00`);
+  // Never "No boats today", and not "Verified": the last date was carried forward.
+  await expect(headline(page)).toHaveText("Timetable expired");
+  await expect(detail(page)).toHaveText("Timetable ended Sun Jan 10");
+  await expect(page.locator("#next")).toHaveText("Check the operator for current times");
+  await expect(foot(page)).toContainText("Golden Gate Ferry timetable");
+  await expect(foot(page)).not.toContainText("San Francisco Bay Ferry");
+  await fits(page);
+  await open(page, OAKLAND, `${JAN11}T08:00:00-08:00`);
+  await expect(headline(page)).toHaveText(/^Leave (in|at) /);
+  expect((await rowTexts(page))[0]).toMatch(/^10:30/);
+  await expect(foot(page)).toHaveText("10 min to the terminal + 5 min margin · San Francisco Bay Ferry timetable");
+});

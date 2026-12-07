@@ -412,8 +412,9 @@ extension SailingRowData {
 
 /// The engine's footnote (`Walk 15 min + 5 min margin`, …) with this
 /// platform's own segments where the engine leaves its `operator`
-/// placeholder: `San Francisco Bay Ferry timetable`, or `Demo timetable`
-/// (the visible synthetic marker) for demo data, and the realtime word.
+/// placeholder: the engine's operator words (`San Francisco Bay Ferry
+/// timetable`, `Golden Gate Ferry usual schedule`, or `Demo timetable`, the
+/// visible synthetic marker), and the realtime word.
 /// Broken only at a dot; heard as the engine's spoken segments. A segment
 /// with a link (`© OpenStreetMap contributors` with any band label) opens
 /// it, and VoiceOver offers it as an action.
@@ -454,8 +455,7 @@ struct Footnote: View {
 
     /// WhenBoat's: the operator's timetable (or `Demo timetable`) and the realtime word.
     nonisolated static func content(_ state: ClockState) -> Content {
-        content(
-            state, operatorWords: [state.synthetic ? "Demo timetable" : "\(state.board.schedule.source.name) timetable", realtime(state)])
+        content(state, operatorWords: [state.operatorLine, realtime(state)])
     }
 
     /// The engine's segments, `operatorWords` at its placeholder: shown

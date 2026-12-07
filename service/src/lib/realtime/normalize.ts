@@ -22,7 +22,7 @@ export interface NormalizeContext {
   days: Record<string, DayFile | undefined>;
   /** Upstream stop id (platform, parent or standalone) → terminal slug. */
   stopTerminals: Map<string, string>;
-  /** Prefix applied to upstream ids in day files (multi-operator regions). */
+  /** The source's id prefix in day files (`SourceConfig.idPrefix`; "" for a region's first operator). */
   ns: string;
   now: number;
 }

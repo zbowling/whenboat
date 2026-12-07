@@ -223,3 +223,22 @@ fun remindTarget(
             val leaveBy = e.effectiveDeparture.minus(Duration.ofMinutes((minutes + plan.marginMinutes).toLong()))
             RemindTarget(e.sailing, minutes).takeIf { leaveBy >= now }
         }
+
+/**
+ * The location state a pair's answer takes, where [applies] is
+ * `locationApplies(from, to)`. Unchanged when it applies, with the switch off
+ * (null) or off for a reason that says nothing. Otherwise the pair has no
+ * table to its gates: off for [OffReason.NoTable], with no band, other end or
+ * hold, so near departure it reads `no estimate from here` like any terminal
+ * without a table, and a band to another operator's gates is never used.
+ * Pinned by operators/cases.json `pairHere`.
+ */
+fun pairHere(
+    here: Here?,
+    applies: Boolean,
+): Here? =
+    if (applies || here == null || here.notInUse) {
+        here
+    } else {
+        Here(here.mode, HereStatus.Off, OffReason.NoTable, demo = here.demo)
+    }

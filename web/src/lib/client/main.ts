@@ -23,10 +23,11 @@ import { computeAnswer, nextTextChange } from "../engine/answer";
 import { track } from "../engine/track";
 import { CONNECTIONS_NOTE } from "../engine/connections";
 import { chooseDirection, type DirectionChoice } from "../engine/direction";
-import { alternativeLabel, dateLine } from "../engine/labels";
+import { locationApplies, operatorAlerts } from "../engine/board";
+import { alternativeLabel, dateLine, operatorLine } from "../engine/labels";
 import { alternativesAfter, deliver, planReminder, reconcile } from "../engine/reminder";
 import { clockTime, fullTime, localDate } from "../engine/time";
-import type { Here } from "../engine/travel";
+import { type Here, pairHere } from "../engine/travel";
 import type { Answer, DepartureBoard, TerminalRef } from "../engine/types";
 import { API_BASE, APP_VERSION, CONNECTION_RULES, OPERATOR_ATTRIBUTION, OPERATOR_FALLBACK, REGION } from "../config";
 import {
@@ -114,6 +115,8 @@ import { claimRouteEvent, forgetRouteLog, routeBatch, sendTelemetry, telemetryAl
 interface Term extends TerminalRef {
   url: string | null;
   destinations: string[];
+  operator?: string;
+  operators?: string[];
 }
 type View = { kind: "commute"; id: string } | { kind: "browse"; route: Route; viaLink: boolean } | { kind: "none" };
 
@@ -187,6 +190,8 @@ export function boot() {
           shortName: t.shortName,
           url: t.url ?? null,
           destinations: t.destinations ?? [],
+          ...(t.operator !== undefined ? { operator: t.operator } : {}),
+          ...(t.operators ? { operators: t.operators } : {}),
         }))
       : buildTerms;
     terms = new Map(list.map((t) => [t.id, t]));
@@ -314,8 +319,10 @@ export function boot() {
     });
     return snapshotTried;
   }
+  // The catalog's entries, when it has them: they name the pair's operators
+  // (a saved alert keeps plain references).
   const boardFor = (from: TerminalRef, to: TerminalRef, now: number) =>
-    boardFromCache(cacheView(), from, to, now, REGION);
+    boardFromCache(cacheView(), terms.get(from.id) ?? from, terms.get(to.id) ?? to, now, REGION);
 
   let syncing: Promise<void> | null = null;
   // Which files to ask for, what each answer means and when to sync again
@@ -903,21 +910,22 @@ export function boot() {
     const operators = m?.operators.length ? m.operators : null;
     // The one footnote line (docs/design/README.md): the engine's segments
     // (the plan, or with location the band label or `no estimate from
-    // here`), the operator's timetable, "Demo timetable" for synthetic
-    // data, then with a band label the OpenStreetMap attribution and the
-    // location's demo markers.
+    // here`), the operator's words, then with a band label the
+    // OpenStreetMap attribution and the location's demo markers.
     // Screen readers hear the engine's spoken segments (#foot-heard); the
     // shown words are aria-hidden, except the attribution link, which is
     // named by its spoken words.
-    const foot = footnoteParts(answer.footnote, operators?.[0]?.name ?? null);
+    // The operator's words are the engine's on every board (`operatorLine`):
+    // the pair's operator, `usual schedule` on a carried-forward date, and
+    // `Demo timetable` alone for synthetic data, as in the apps. Only a
+    // board with no timetable at all (no day file and no manifest) has none.
+    const footDate = answer.primary?.sailing.serviceDate ?? localDate(now, board.timeZone);
+    const words = board.schedule.version === "none" ? null : operatorLine(board, footDate);
+    const foot = footnoteParts(answer.footnote, words);
     // A no-break space keeps each "·" off the start of a wrapped line (layout only).
     setText($("assume"), keepDots(foot.lead));
-    show($("synthetic"), board.schedule.synthetic);
     const after = drawFootAfter(foot.after);
-    setText(
-      $("foot-heard"),
-      [foot.leadSpoken, board.schedule.synthetic ? "Demo timetable" : "", after].filter(Boolean).join(". "),
-    );
+    setText($("foot-heard"), [foot.leadSpoken, after].filter(Boolean).join(". "));
     drawSource(operators);
     // Where the timetable came from, only when something is degraded
     // (offline, unreachable, the built-in timetable, delayed live updates).
@@ -981,6 +989,13 @@ export function boot() {
       parts.push(".");
     }
     parts.push(" Always check the operator for service notices.");
+    // Settings → About credits the same operators, in the same words.
+    setText(
+      $("s-credit"),
+      (operators ?? [{ attribution: OPERATOR_ATTRIBUTION }])
+        .map((op) => op.attribution.replace(/\.?\s*$/, "."))
+        .join(" "),
+    );
     const key = parts.map((p) => (typeof p === "string" ? p : (p as HTMLElement).outerHTML)).join("");
     if (src.dataset.text !== key) {
       src.replaceChildren(...parts);
@@ -1092,12 +1107,24 @@ export function boot() {
   function selectFor(route: Route | null, now: number): AdvisorySelection {
     if (!route) return NO_ADVISORIES;
     const feed = advisoryFeed(cache.alerts, REGION);
+    // Operator alerts belong to the operator with realtime: off on a pair
+    // that has none, and labelled with that operator's name.
+    const theirs =
+      terms.has(route.from) && terms.has(route.to)
+        ? operatorAlerts(boardFor(ref(route.from), ref(route.to), now))
+        : { show: true, name: null };
     return selectAdvisories({
       now,
       timeZone: tz(),
       clock: clock(),
-      operatorName: operatorName(cacheView().manifest),
-      view: { region: REGION, from: route.from, to: route.to, routeIds: routeIdsFor(route) },
+      operatorName: theirs.name ?? operatorName(cacheView().manifest),
+      view: {
+        region: REGION,
+        from: route.from,
+        to: route.to,
+        routeIds: routeIdsFor(route),
+        operatorAlerts: theirs.show,
+      },
       fetchedAt: feed.fetchedAt,
       alerts: feed.alerts,
       dismissed: loadDismissed(kv),
@@ -1295,7 +1322,6 @@ export function boot() {
     drawConnectionsNote(false);
     setText($("assume"), "");
     setText($("foot-heard"), "");
-    show($("synthetic"), false);
     drawFootAfter([]);
     $("share", HTMLButtonElement).disabled = true;
     foot.update(null, null);
@@ -1372,7 +1398,13 @@ export function boot() {
     // A commute saved under a terminal's old id is found under its new one.
     const pc = planFor(prefs, route.from, route.to, resolveId);
     // With the switch on: the engine's `here` from page memory (no request, no fix here).
-    const located = here.forRoute({ board, now, plan: pc.plan, travel: pc.travel });
+    // A pair whose boats leave from other gates than the travel table holds
+    // has no table (`pairHere`): the typed plan answers and, near departure,
+    // the footnote reads `no estimate from here`, as for any such terminal.
+    const located = pairHere(
+      here.forRoute({ board, now, plan: pc.plan, travel: pc.travel }),
+      locationApplies(terms.get(from.id) ?? from, terms.get(to.id) ?? to),
+    );
     shownHere = located ? { from: route.from, to: route.to, here: located } : null;
     const answer = computeAnswer({ board, now, plan: pc.plan, deviceTimeZone: deviceTz, clock: ck, here: located });
     const rows = rowsFor(board, now, pc.plan, ck, answer, located);

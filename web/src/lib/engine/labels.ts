@@ -4,8 +4,8 @@
 // (docs/domain/leave-time.md, "Timetable lines and alternatives"). Swift and
 // Kotlin build the same text.
 
-import { clockTime, dayLabel, fullTime, localDate, parseInstant } from "./time";
-import type { Clock, DateStatus, Sailing } from "./types";
+import { absoluteDate, addDays, clockTime, dayLabel, fullTime, localDate, parseInstant } from "./time";
+import type { Clock, DateStatus, DepartureBoard, Sailing, ScheduleOperator } from "./types";
 
 /**
  * The one line under a timetable date with nothing to list, from the
@@ -81,4 +81,47 @@ export function arrivalLabel(
     text: `${word} ${clockTime(t, timeZone, clock)}${day}`,
     spoken: `${word} at ${fullTime(t, timeZone, clock)}${day}`,
   };
+}
+
+/**
+ * The footnote's operator words, heard as written (docs/domain/leave-time.md
+ * "Several operators"): `Demo timetable` for synthetic data; else the names
+ * sorted by code unit, `{A} timetable`, `{A} and {B} timetables`; `usual
+ * schedule(s)` for a carried-forward date. Pinned by
+ * service/fixtures/operators/cases.json `operatorWords`.
+ */
+export function operatorWords(names: readonly string[], synthetic: boolean, carriedForward: boolean): string {
+  if (synthetic) return "Demo timetable";
+  const sorted = [...names].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const what = carriedForward ? "usual schedule" : "timetable";
+  if (sorted.length === 0) return what.charAt(0).toUpperCase() + what.slice(1);
+  if (sorted.length === 1) return `${sorted[0]} ${what}`;
+  return `${sorted.slice(0, -1).join(", ")} and ${sorted[sorted.length - 1]} ${what}s`;
+}
+
+/**
+ * Settings → About's line per operator, in the schedule's order: `Golden
+ * Gate Ferry through Sun Jan 10` (the operator's own last date). Empty
+ * unless the schedule is real data listing more than one operator: About
+ * then keeps its single `verified through` line. Pinned by
+ * service/fixtures/operators/cases.json `operatorRanges`.
+ */
+export function operatorRanges(schedule: {
+  synthetic: boolean;
+  operators?: Pick<ScheduleOperator, "name" | "coverage">[] | null;
+}): string[] {
+  const listed = schedule.operators ?? [];
+  if (schedule.synthetic || listed.length < 2) return [];
+  return listed.map((o) => `${o.name} through ${absoluteDate(addDays(o.coverage.end, -1))}`);
+}
+
+/**
+ * The footnote's operator segment for a board: its operators' names (the
+ * source's when it lists none), and `usual schedule` when `date` (the
+ * answer's primary sailing's service date, or today) is carried forward.
+ */
+export function operatorLine(board: DepartureBoard, date: string): string {
+  const names = board.schedule.operators?.map((o) => o.name) ?? [board.schedule.source.name];
+  const carried = board.dates.some((d) => d.date === date && d.carriedForward === true);
+  return operatorWords(names, board.schedule.synthetic, carried);
 }

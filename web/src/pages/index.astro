@@ -3,12 +3,14 @@ import Base from "../layouts/Base.astro";
 import SettingsDialog from "../components/SettingsDialog.astro";
 import ReminderSheet from "../components/ReminderSheet.astro";
 import NoticesSheet from "../components/NoticesSheet.astro";
-import { loadTerminals, OPERATOR_URL } from "../lib/build/terminals";
-import { OPERATOR_ATTRIBUTION } from "../lib/config";
+import { loadTerminals } from "../lib/build/terminals";
+import { bundledOperators } from "../lib/build/operators";
 import "../styles/board.css";
 import "../styles/sheet.css";
 
 const { terminals } = await loadTerminals();
+// Before a manifest is known: the operators of the timetable built into this site.
+const operators = bundledOperators();
 const choose = "Choose a terminal";
 ---
 
@@ -170,7 +172,14 @@ const choose = "Choose a terminal";
             timetable it downloads, so nothing can be shown with scripting turned off.
           </p>
           <p>
-            Check the official schedules instead: <a href={OPERATOR_URL}>San Francisco Bay Ferry</a>.
+            Check the official schedules instead:{" "}
+            {operators.map((op, i) => (
+              <>
+                {i > 0 ? (i === operators.length - 1 ? " and " : ", ") : ""}
+                <a href={op.url}>{op.name}</a>
+              </>
+            ))}
+            .
           </p>
         </div>
       </noscript>
@@ -222,20 +231,17 @@ const choose = "Choose a terminal";
       <div class="foot" id="foot">
         <!-- No whitespace between the parts: each joins with a no-break
              space before its "·", so no wrapped line starts with one. After
-             the operator's timetable (and "Demo timetable"), #here-foot holds
+             the operator's words ("Demo timetable" for demo data), #here-foot holds
              the engine's OpenStreetMap attribution (a link) and demo markers
              while an estimate from where you are is shown. Screen readers
              hear #foot-heard, the engine's spoken segments ("12 to 30
              minutes' walk from here, plus 5 minutes' margin. San Francisco
-             Bay Ferry timetable. Demo timetable"); #foot-shown is what the
+             Bay Ferry timetable"); #foot-shown is what the
              line shows, aria-hidden but for the attribution link. -->
         <p data-needs-js>
           <span class="vh" id="foot-heard"></span>
           <span id="foot-shown">
             <span id="assume" aria-hidden="true"></span>
-            <span id="synthetic" aria-hidden="true" hidden>
-              <span>{"\u00a0· "}</span>Demo timetable
-            </span>
             <span id="here-foot" hidden></span>
           </span>
         </p>
@@ -270,10 +276,15 @@ const choose = "Choose a terminal";
   </audio>
 
   <p slot="footer-note" class="source" id="source">
-    <a href={OPERATOR_URL} rel="noreferrer">
-      {OPERATOR_ATTRIBUTION.replace(/\.$/, "")}
-    </a>
-    . Always check the operator for service notices.
+    {operators.map((op) => (
+      <>
+        <a href={op.url} rel="noreferrer">
+          {op.credit}
+        </a>
+        {". "}
+      </>
+    ))}
+    Always check the operator for service notices.
   </p>
 
   <SettingsDialog terminals={terminals} />

@@ -1,0 +1,244 @@
+import Foundation
+import Testing
+
+@testable import WhenBoatKit
+
+/// Two operators in one region, as the screens read it: `ClockState` (what
+/// the clock, the Mac menu bar, the watch and each widget timeline entry
+/// draw) and the Live Activity's `CatchGlance`, built from a store that holds
+/// the shared fixture's "standing" world (`operators/cases.json`) as real
+/// data: the operators' real names, `synthetic: false`. San Francisco Bay
+/// Ferry covers the winter; Golden Gate Ferry's feed ends Sat 2026-12-12, its
+/// standing schedule is carried forward to Sun 2027-01-10, and it has lapsed
+/// from Mon 2027-01-11. The engine's rules are pinned by
+/// `OperatorsFixtureTests`; every time here is made up.
+@Suite("Two operators: what the screens read")
+struct TwoOperatorStateTests {
+    static let mon = "2026-12-07"
+    static let mon14 = "2026-12-14"
+    static let jan10 = "2027-01-10"
+    static let jan11 = "2027-01-11"
+    static let zone = "America/Los_Angeles"
+
+    struct World {
+        var terminals: [Terminal]
+        var operators: [ScheduleOperator]
+        var days: [String: DayFile]
+        var schedule: ScheduleInfo
+    }
+
+    static let world: World = {
+        let text = String(bytes: Fixtures.data("operators/cases.json"), encoding: .utf8)!
+            .replacingOccurrences(of: "WhenBoat fixture ferries A (synthetic)", with: "San Francisco Bay Ferry")
+            .replacingOccurrences(of: "WhenBoat fixture ferries B (synthetic)", with: "Golden Gate Ferry")
+            .replacingOccurrences(
+                of: "WhenBoat golden fixture (synthetic, not a real timetable)", with: "San Francisco Bay Ferry + Golden Gate Ferry"
+            )
+            .replacingOccurrences(of: "\"synthetic\": true", with: "\"synthetic\": false")
+        let doc = try! JSONSerialization.jsonObject(with: Data(text.utf8)) as! [String: Any]
+        let standing = (doc["worlds"] as! [String: Any])["standing"] as! [String: Any]
+        let days = Fixtures.decode([String: DayFile].self, standing["days"]!)
+        return World(
+            terminals: Fixtures.decode([Terminal].self, standing["terminals"]!),
+            operators: Fixtures.decode([ScheduleOperator].self, standing["operators"]!),
+            days: days, schedule: days[mon]!.schedule)
+    }()
+
+    /// The world's day file for `date`: its own, or the same weekday pattern
+    /// in the same part of the season.
+    static func day(_ date: String) -> DayFile {
+        let w = world
+        if let own = w.days[date] { return own }
+        let weekday = Calendar(identifier: .gregorian).component(.weekday, from: WBTime.parse("\(date)T12:00:00-08:00")!)
+        let weekend = weekday == 1 || weekday == 7
+        let template: DayFile
+        if date >= jan11 {
+            template = w.days[jan11]!
+        } else if date >= "2026-12-13" {
+            template = w.days[weekend ? jan10 : mon14]!
+        } else {
+            var fromFeed = w.days[weekend ? jan10 : mon]!
+            fromFeed.carriedForward = nil
+            template = fromFeed
+        }
+        let moved = String(bytes: try! JSONEncoder().encode(template), encoding: .utf8)!
+            .replacingOccurrences(of: "\(template.date)T", with: "\(date)T")
+        var file = try! JSONDecoder().decode(DayFile.self, from: Data(moved.utf8))
+        file.date = date
+        return file
+    }
+
+    /// A store holding the manifest, the catalog and the day files from the day before `now` for nine days.
+    private func store(now: Date) throws -> (SnapshotStore, URL) {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("wb-two-ops-\(UUID().uuidString)")
+        let store = SnapshotStore(directory: dir)
+        let w = Self.world
+        let start = WBTime.addDays(WBTime.localDate(now, Self.zone), -1)
+        let end = WBTime.addDays(start, 9)
+        let manifest = Manifest(
+            apiVersion: 1, region: "sfbay", name: "San Francisco Bay", timeZone: Self.zone,
+            schedule: .init(
+                version: w.schedule.version, synthetic: false, coverage: w.schedule.coverage, publishedAt: nil, source: w.schedule.source,
+                operators: w.operators),
+            realtime: .init(supported: false, status: .none, observedAt: nil, pollSeconds: nil),
+            operators: [
+                .init(
+                    id: "sfbayferry", name: "San Francisco Bay Ferry", url: "https://sanfranciscobayferry.com",
+                    attribution: "Timetable data from San Francisco Bay Ferry."),
+                .init(
+                    id: "goldengateferry", name: "Golden Gate Ferry", url: "https://www.goldengate.org/ferry/",
+                    attribution: "Timetable data from Golden Gate Ferry."),
+            ],
+            links: .init(terminals: "", day: "", realtime: ""))
+        let staging = try store.stage(version: w.schedule.version)
+        try staging.write(
+            TerminalCatalog(apiVersion: 1, region: "sfbay", scheduleVersion: w.schedule.version, terminals: w.terminals, retired: []),
+            to: "terminals.json")
+        var d = start
+        while d < end {
+            try staging.write(Self.day(d), to: "days/\(d).json")
+            d = WBTime.addDays(d, 1)
+        }
+        try staging.write(manifest, to: "manifest.json")
+        try store.commit(staging) {
+            $0 = SnapshotStore.State()
+            $0.cached = Coverage(start: start, end: end)
+            $0.lastSync = now
+        }
+        return (store, dir)
+    }
+
+    private func state(_ instant: String, to: String) throws -> ClockState {
+        let now = try #require(WBTime.parse(instant))
+        let (store, dir) = try store(now: now)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var s = UserSettings()
+        s.browsing = true
+        s.browseRoute = .init(region: "sfbay", from: "sf-ferry-building", to: to)
+        s.clock = .h12
+        return try #require(ClockState.make(settings: s, store: store, now: now, deviceTimeZone: Self.zone))
+    }
+
+    /// `Estimate from my location` on at 4:51, as the app's main screen does it
+    /// (`AppModel.mainState`): the travel table holds the first operator's
+    /// gates, so the second operator's pair has no table and says so.
+    @Test func theSecondOperatorsGatesHaveNoEstimateAndSaySo() throws {
+        let at = "\(Self.mon)T16:51:00-08:00"
+        let now = try #require(WBTime.parse(at))
+        let s = try state(at, to: "larkspur")
+        let terminals = Self.world.terminals
+        let from = try #require(terminals.first { $0.id == s.from.id })
+        let to = try #require(terminals.first { $0.id == s.to.id })
+        let applies = BoardBuilder.locationApplies(.init(from), .init(to))
+        #expect(!applies)
+        // A first fix still coming, a band to the other gates: both are "no table" here.
+        let located = s.located(Here.forPair(Here(mode: .walk, status: .pending), applies: applies), now: now, deviceTimeZone: Self.zone)
+        #expect(located.answer.text.headline == "Leave in 22 min")
+        #expect(located.answer.text.detail == "Leave by 5:13 · 5:28 ferry")
+        #expect(
+            located.footnote(operatorWords: [located.operatorLine]) == [
+                "10 min to the terminal + 5 min margin", "no estimate from here", "Golden Gate Ferry timetable",
+            ])
+        // Location denied says nothing, as on any pair.
+        let denied = s.located(
+            Here.forPair(Here(mode: .walk, status: .off, offReason: .denied), applies: applies), now: now, deviceTimeZone: Self.zone)
+        #expect(
+            denied.footnote(operatorWords: [denied.operatorLine]) == [
+                "10 min to the terminal + 5 min margin", "Golden Gate Ferry timetable",
+            ])
+    }
+
+    @Test func theSecondOperatorsPairNamesItsOwnTimetable() throws {
+        let s = try state("\(Self.mon)T16:51:00-08:00", to: "larkspur")
+        #expect(!s.synthetic)
+        #expect(s.to.name == "Larkspur Ferry Terminal")
+        // 10 min to the terminal + 5 min margin: the 5:28 means leaving by 5:13.
+        #expect(s.answer.text.headline == "Leave in 22 min")
+        #expect(s.answer.text.detail == "Leave by 5:13 · 5:28 ferry")
+        // In departure order, whichever arrives first.
+        #expect(s.rows(limit: 3, armed: [], now: WBTime.parse("\(Self.mon)T16:51:00-08:00")!).map(\.departure) == ["5:28", "5:38", "6:03"])
+        #expect(s.operatorLine == "Golden Gate Ferry timetable")
+        #expect(s.footnote(operatorWords: [s.operatorLine]) == ["10 min to the terminal + 5 min margin", "Golden Gate Ferry timetable"])
+        #expect(
+            s.footnoteSpoken(operatorWords: [s.operatorLine]) == [
+                "10 minutes to the terminal, plus 5 minutes' margin", "Golden Gate Ferry timetable",
+            ])
+        // This operator has no realtime: the board never borrows the other's.
+        #expect(s.board.realtime.status == .none)
+        #expect(s.board.schedule.operators?.map(\.id) == ["goldengateferry"])
+    }
+
+    @Test func theFirstOperatorsPairFromTheSharedTerminalNamesItsOwn() throws {
+        let s = try state("\(Self.mon)T16:51:00-08:00", to: "oakland")
+        #expect(s.operatorLine == "San Francisco Bay Ferry timetable")
+        #expect(s.board.schedule.operators?.map(\.id) == ["sfbayferry"])
+    }
+
+    /// The shared terminal's picker: both operators' destinations, from the catalog.
+    @Test func theSharedTerminalOffersBothOperatorsDestinations() throws {
+        let sf = try #require(Self.world.terminals.first { $0.id == "sf-ferry-building" })
+        #expect(sf.operators == ["sfbayferry", "goldengateferry"])
+        #expect(Set(sf.destinations).isSuperset(of: ["larkspur", "sausalito", "tiburon", "angel-island", "oakland", "alameda-seaplane"]))
+    }
+
+    @Test func aCarriedForwardDateAnswersAsUsualAndSaysUsualSchedule() throws {
+        let s = try state("\(Self.mon14)T16:51:00-08:00", to: "larkspur")
+        #expect(s.answer.state == .leave)
+        #expect(s.answer.text.headline == "Leave in 22 min")
+        #expect(s.answer.text.detail == "Leave by 5:13 · 5:28 ferry")
+        #expect(s.operatorLine == "Golden Gate Ferry usual schedule")
+        #expect(
+            s.footnote(operatorWords: [s.operatorLine]) == ["10 min to the terminal + 5 min margin", "Golden Gate Ferry usual schedule"])
+        // The other operator's pair on the same day is from its feed.
+        #expect(try state("\(Self.mon14)T09:00:00-08:00", to: "oakland").operatorLine == "San Francisco Bay Ferry timetable")
+    }
+
+    @Test func aLapsedOperatorSaysExpiredWhileTheOtherStillAnswers() throws {
+        let lapsed = try state("\(Self.jan11)T08:00:00-08:00", to: "larkspur")
+        #expect(lapsed.answer.state == .expired)
+        #expect(lapsed.answer.text.headline == "Timetable expired")
+        // The last date was carried forward: not called "Verified".
+        #expect(lapsed.answer.text.detail == "Timetable ended Sun Jan 10")
+        #expect(lapsed.answer.text.next == "Check the operator for current times")
+        #expect(lapsed.compactTitle(now: WBTime.parse("\(Self.jan11)T08:00:00-08:00")!) == "Timetable expired")
+        #expect(lapsed.operatorLine == "Golden Gate Ferry timetable")
+        let running = try state("\(Self.jan11)T08:00:00-08:00", to: "oakland")
+        #expect(running.answer.state == .leave)
+        #expect(running.answer.primary?.sailing.tripId == "X11")
+        #expect(running.operatorLine == "San Francisco Bay Ferry timetable")
+    }
+
+    /// What a widget timeline's entries read through the evening (each entry is
+    /// a `ClockState` at its instant, `LeaveTimeline.entries`): the same
+    /// operator words on every entry, the answer stepping through the boats.
+    @Test func widgetEntriesKeepTheOperatorsWordsThroughTheEvening() throws {
+        let entries = try ["16:51", "17:14", "17:30", "18:00"].map { try state("\(Self.mon14)T\($0):00-08:00", to: "larkspur") }
+        #expect(entries.map(\.operatorLine) == Array(repeating: "Golden Gate Ferry usual schedule", count: 4))
+        // After the last boat's leave time the answer is tomorrow's first boat, a carried-forward date too.
+        #expect(
+            entries.map { $0.answer.primary?.sailing.tripId } == ["gg:toLark-1728", "gg:retro-1738", "gg:toLark-1803", "gg:toLark-1728"])
+        #expect(entries.last?.answer.primary?.sailing.serviceDate == "2026-12-15")
+        #expect(entries.map(\.synthetic) == Array(repeating: false, count: 4))
+    }
+
+    /// The Live Activity for a Golden Gate boat: the engine's words, no demo marker.
+    @Test func theLiveActivityReadsTheSecondOperatorsBoat() throws {
+        let now = try #require(WBTime.parse("\(Self.mon)T16:51:00-08:00"))
+        let s = try state("\(Self.mon)T16:51:00-08:00", to: "larkspur")
+        let id = try #require(s.answer.primary?.sailing.id)
+        let g = try #require(
+            CatchGlance.make(
+                board: s.board, sailingId: id, plan: Plan(accessMinutes: 10, marginMinutes: 5, placeLabel: nil), now: now, style: .h12))
+        #expect(g.route == "San Francisco → Larkspur")
+        #expect(g.line == "Leave by 5:13 · 5:28 ferry")
+        #expect(!g.synthetic)
+    }
+
+    /// Settings → About: each operator's own last date, in the engine's words.
+    @Test func aboutListsEachOperatorsLastDate() {
+        #expect(
+            Labels.operatorRanges(operators: Self.world.operators, synthetic: false) == [
+                "San Francisco Bay Ferry through Sun Feb 28", "Golden Gate Ferry through Sun Jan 10",
+            ])
+    }
+}

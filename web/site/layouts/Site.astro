@@ -2,7 +2,7 @@
 // whenboat.com's page shell: header, main, footer. Helvetica only, the
 // shared tokens, no web fonts, no third-party anything.
 import Mark from "../../src/components/Mark.astro";
-import { OPERATOR_ATTRIBUTION, OPERATOR_FALLBACK } from "../../src/lib/config";
+import { bundledOperators } from "../../src/lib/build/operators";
 import "../styles/site.css";
 import { BOARD_URL } from "../lib/clock";
 import { SHOW_OSS, SOURCE_URL } from "../lib/flags";
@@ -25,9 +25,10 @@ const footer = [
   { href: "/support", label: "Support" },
   ...(SHOW_OSS && SOURCE_URL ? [{ href: SOURCE_URL, label: "Source code" }] : []),
 ];
-// The operator credit is the board's own words (OPERATOR_ATTRIBUTION, the
-// service manifest's), linked to the operator as the board's footer links it.
-const credit = OPERATOR_ATTRIBUTION.replace(/\.$/, "");
+// The operator credits are the board's own words (the manifest's), one per
+// operator of the timetable built into this site, each linked to its operator
+// as the board's footer links it.
+const operators = bundledOperators();
 ---
 
 <!doctype html>
@@ -88,11 +89,18 @@ const credit = OPERATOR_ATTRIBUTION.replace(/\.$/, "");
         </div>
         <div class="lg:col-span-6 lg:col-start-7">
           <p class="max-w-[40rem] text-[14px] leading-[1.55] text-ink2">
-            WhenBoat is independent. It isn't affiliated with or endorsed by San Francisco Bay Ferry, WETA, MTC or 511.
-            <a class="link" href={OPERATOR_FALLBACK.url} rel="noreferrer">
-              {credit}
-            </a>
-            . Check operator notices before you travel.
+            WhenBoat is independent. It isn't affiliated with or endorsed by San Francisco Bay Ferry, WETA, Golden Gate
+            Ferry, the Golden Gate Bridge, Highway and Transportation District, MTC or 511.
+            {operators.map((op) => (
+              <>
+                {" "}
+                <a class="link" href={op.url} rel="noreferrer">
+                  {op.credit}
+                </a>
+                .
+              </>
+            ))}{" "}
+            Check operator notices before you travel.
           </p>
           <nav aria-label="Footer" class="mt-5">
             <ul class="m-0 flex list-none flex-wrap gap-x-6 gap-y-2 p-0 text-[14px]">
