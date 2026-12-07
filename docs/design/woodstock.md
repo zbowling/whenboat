@@ -575,6 +575,16 @@ tomorrow in the evening, an open owner decision for both apps). Don't add
 them through shared code either. Gate WhenBoat-only surfaces off in the
 Woodstock target and flavor.
 
+The next shuttle's Live Activity and Android live update (live-activity.md
+decision 13a, "Woodstock: the next shuttle") are built in the shared code
+but **off**: `LiveFeatures.woodstockCountdown` (WhenBoatKit) and
+`LiveFeatures.WOODSTOCK_COUNTDOWN` (Android) are false, the Woodstock
+target has no `NSSupportsLiveActivities`, the flavor manifest removes
+`POST_PROMOTED_NOTIFICATIONS`, and neither app offers `Show on Lock Screen`
+(`testShowOnLockScreenIsOffInWoodstock`, `woodstocksCountdownIsOffUntilApproved`
+on both). Turning it on is the owner's decision 13a below; On my way trips
+with location stay Later (13b).
+
 ## Pending owner decisions
 
 These are noted here and not decided:
@@ -593,6 +603,17 @@ These are noted here and not decided:
   still UNVERIFIED (`docs/operations.md`, GTFS license).
 - **Dock labels in engine strings** (notification bodies) would need an
   engine change; today they keep the data's short names.
+- **The next shuttle on the Lock Screen** (live-activity.md decision 13a,
+  recommended "once WhenBoat's is proven on a device"): built, off. If
+  approved: flip both `LiveFeatures` switches, add `NSSupportsLiveActivities`
+  back to the Woodstock target and `POST_PROMOTED_NOTIFICATIONS` back to the
+  flavor, update this page's [Not in v1](#not-in-v1) and Surfaces rows and
+  `docs/privacy/inventory.md`'s Woodstock rows, and record the Woodstock
+  states in both screenshot runs. Already the same on both platforms:
+  alerts never start it (only `Show on Lock Screen` under the answer).
+  Still different, to align before turning it on: Android's link doesn't
+  turn into `Remove from Lock Screen`, has no 8-hour limit and is hidden on
+  a day with no service; iOS's toggles and stops at 8 hours.
 - Follow-ups not in v1: a medium widget showing both directions at once,
   and a per-widget direction.
 

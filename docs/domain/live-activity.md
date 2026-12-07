@@ -19,15 +19,27 @@
 > both clocks in TypeScript (`web/src/lib/engine/live.ts`, the reference),
 > Kotlin (`:core` `Live.kt`) and Swift (WhenBoatKit `LiveContent.make`,
 > `Live*.swift`), and each also reproduces `glance/cases.json` `live`'s
-> line and route. No app or UI code uses it yet.
+> line and route.
 >
-> **DRAFT, 2026-12-06, revision 4. Nothing on this page is built or
-> approved.** It answers the owner's request with the narrowest change,
+> **Apps built (2026-12-07), on every (recommended) option:** the iPhone
+> Live Activity and Dynamic Island and the Android live countdown and trip
+> notification draw `liveContent`, with On my way (layer 2, WhenBoat only)
+> on both, and the review fixes under [Built: one rule on both
+> platforms](#built-one-rule-on-both-platforms). Woodstock's next shuttle
+> (13a) is built but **off** until the owner decides. Seen running: unit
+> tests, Robolectric renders and iOS simulator screenshots in demo mode
+> (scripted trips, never OS location). **Not seen:** anything on a physical
+> device, real background location, every probe under [Probes still to
+> run](#probes-still-to-run).
+>
+> **Revision 4 of the spec, 2026-12-06; the decisions below are still the
+> owner's.** It answers the owner's request with the narrowest change,
 > folds in the owner's later direction from the same day, and lists every
-> consequence. Choices marked **(recommended)** wait for the owner under
-> [Open owner decisions](#open-owner-decisions). Anything marked UNVERIFIED
-> was not checked. Rules that change an approved spec carry the label
-> **owner decision 2026-12-06** and apply to an **active trip only**.
+> consequence. Choices marked **(recommended)** are what's built and wait
+> for the owner's yes under [Open owner decisions](#open-owner-decisions).
+> Anything marked UNVERIFIED was not checked. Rules that change an approved
+> spec carry the label **owner decision 2026-12-06** and apply to an
+> **active trip only**.
 >
 > Revision 2 split the first draft's single "trip claim" into two layers,
 > framed the way there as time to get there, and added the arrival time,
@@ -1141,7 +1153,7 @@ updating it by id. The horn alert keeps its own (null tag, reminder id).
 | `ProgressStyle` segments | countdown `start → leaveBy → boardingFrom`; trip `start → beThereBy → P`; boundaries sorted, marks strictly inside, minutes as lengths (≤ 10 segments) |
 | points (≤ 4, strictly inside) | the marks (`leaveBy`, `beThereBy`, Woodstock's `next`) |
 | progress, tracker icon | minutes from `start` to the post time; countdown: the mark as the tracker; trip: no tracker (on a trip the boat isn't a moving thing) |
-| end icon | the dock glyph |
+| end icon | the dock glyph (not made yet: the countdown ends at the existing dot, and a trip at the mark, the boat parked at the dock; a dock glyph needs `make assets`) |
 | `setTimeoutAfter` | `endAt`, or `dismissAt` for ended content |
 | ongoing, promoted | yes, except final content (non-ongoing, not promoted, no chip) |
 | actions | `On my way` before a trip (first action in `leaveNow`), `Stop` during one (UI labels), each an explicit, immutable `PendingIntent` |
@@ -1202,8 +1214,11 @@ Woodstock riders "catch whichever one comes next" and decide on the spot
 the Live Activity, Dynamic Island and Android live update, so it is its
 own owner decision, split in two:
 
-- **13a, the countdown (recommended for v1).** Started from the main
-  screen: `Show on Lock Screen` under the answer (the next shuttle).
+- **13a, the countdown (recommended for v1; built 2026-12-07 but off until
+  the owner approves it, `LiveFeatures`, so Woodstock still follows
+  [woodstock.md "Not in v1"](../design/woodstock.md#not-in-v1)).** Started
+  from the main screen: `Show on Lock Screen` under the answer (the next
+  shuttle); its alerts never start it, on both platforms.
   Reminders stay secondary. It always shows **the next shuttle and the one
   after**: `Leave in 6:00` · `Arrives 5:33` · `Leave by 5:16 · 5:26 ferry`
   · `Then 5:48 ferry · leave by 5:38`.
@@ -1264,11 +1279,18 @@ renew `staleAt`. When the rider stops moving, iOS pauses updates, the
 claim expires on its own, and the fallback shows.
 
 **Android.** Chronometers tick by themselves; `setTimeoutAfter` removes
-the notification at `endAt` even if the app never runs.
+the notification at `endAt` even if the app never runs. Android has no OS
+stale switch, so the app makes its own: a look that keeps the last post
+(`status` keep: no board, or one that doesn't verify the date) reposts the
+posted face's fallback once that face's `staleAt` has come. After a process
+death the fallback isn't known, so the countdown is withdrawn until a
+verified board brings it back (never a rosier face).
 
-- **Boundaries are exact.** Every `staleAt` is scheduled with
-  `setExact(RTC)` (non-waking: it fires as soon as the device is awake,
-  which is when someone can look), and so is `nextChangeAt`. During a
+- **Boundaries are exact.** Every look at a posted face's `staleAt` is
+  `setExactAndAllowWhileIdle(RTC_WAKEUP)` (built 2026-12-07; the draft's
+  non-waking `RTC` would leave `Leave now` for a boat the rider can no
+  longer reach on screen in Doze or on Always On, and a chronometer runs
+  negative past its target); other looks stay non-waking. During a
   trip, band expiry and `P` use `setExactAndAllowWhileIdle(ELAPSED_REALTIME_WAKEUP)`,
   and the service also re-evaluates on `SCREEN_ON`. The app already
   declares `SCHEDULE_EXACT_ALARM`. Today's inexact `set(RTC)` may deliver
@@ -1770,6 +1792,77 @@ unchanged.
 8. **Woodstock 13a** on both.
 9. **Docs, privacy, store** in the same change as steps 5 and 7.
 
+## Built: one rule on both platforms
+
+Review of the built apps, 2026-12-07. Where iOS and Android did something
+different, both now do the same, built on the reading that never claims
+more than the evidence supports. Each is pinned by a test on each platform
+(WhenBoatKit `LiveActivityRunTests`, `HereChecksTests`; Android
+`LiveTripTest`, `LiveTripModeTest`, `LiveNotificationTest`).
+
+- **A stopped trip keeps its band.** When the engine stops location
+  (`arrived`, a last-boat `cannot`), the source stops but the last band and
+  the memory stay with the trip (`LiveTripSession` on iOS, `Running` on
+  Android), so a data refresh or opening the app keeps saying `Can't walk
+  to the 8:10 ferry in time` (or `You're at the terminal`) until that band
+  expires, never `Be there by 8:05` for a boat it just said can't be made.
+- **A gate stop un-locates the trip.** When the gate stops location (the
+  switch, the precise grant, Live Activities, departure, the cap), the trip
+  is posted with `trip.located = false` and no band, so its claims go at
+  once and a later launch never resumes location without a tap.
+- **The floor is the followed boat's alert.** After a next-boat switch the
+  new boat's own armed alert sets its floor (`LiveActivityRun.alert(_:sailingId:)`).
+- **Which way a trip reads location for**, from the settings at the tap,
+  for every entry point (the sheet, the countdown's and the horn's On my
+  way): `walk` and `drive` as set; `auto` the mode the main screen chose,
+  only while it shows that pair; `other` or a terminal with its own time, a
+  trip without location. A drive rider's trip from a notification is never
+  a walk (a false "can't" is the costly error). Owner decision 23.
+- **A drive trip's parking** is the rider's `Parking and walk to the gate`
+  (else the table's), as the main screen plans; the **pace** is the
+  rider's current one at every evaluation.
+- **On my way only when offered.** Every entry point evaluates the engine
+  first and refuses (the plain countdown stays) when `offers.onMyWay` is
+  false: a boat that won't sail (Pinned 22) or beyond the 90-minute horizon.
+- **During a trip the sheet offers only `Stop`** (no On my way, Show or
+  Remove). `Show on Lock Screen` is offered only while the alert can still
+  be armed (before leave-by), on both.
+- **Removing a leave alert** ends that boat's countdown, whichever started
+  it (iOS shares one activity per boat), and never a trip. Owner decision 22.
+- **An ended or removed countdown** blocks only its own boat's alert from
+  starting it again, never a different alert's (Android; iOS keys
+  activities by boat already).
+- **Android, the stale switch:** a kept post switches to its fallback at its
+  `staleAt` ([Keeping it current](#keeping-it-current-without-push)); looks
+  at `staleAt` wake the device.
+- **Android, the words:** under a headline both lines show (`Last boat of
+  the day`, `8:10 ferry cancelled`), except a timed line the header
+  already counts; no chronometer without words to lead it.
+- **iOS, the words:** the expanded Dynamic Island draws the tags (`Demo
+  timetable`, `Times in Pacific Time`) too; a tag never truncates (the
+  route does first, and two or more tags get their own line); minimal
+  shows `DEMO`, and VoiceOver hears the tags with the compact timer.
+- **iOS, larger text:** the Lock Screen and the expanded island scale with
+  Dynamic Type (capped at xxLarge); at xLarge the bar goes, at xxLarge
+  `lines[1]` too unless it's the `Next:` line after a `cannot`. The fit in
+  160 pt at each size is UNVERIFIED on a device (probe P11).
+- **iOS, Reduce Motion:** the still bar is drawn at the instant of the last
+  update (`LiveActivityState.postedAt`), so `Leave now` never shows an
+  empty bar.
+- **iOS, the buttons:** a 44 pt tap area around the same capsule (whether
+  the Lock Screen honors the larger area is UNVERIFIED on a device).
+
+**Platform differences kept on purpose** (the platforms can't do the same):
+
+| | iOS | Android |
+|---|---|---|
+| When a countdown starts | at arming, for a boat within 8 hours (the OS limit) | 3 hours before leave-by |
+| How many at once | one per boat (two alerts, two activities) | one countdown, the soonest alert's; `Show on Lock Screen` on another boat replaces it |
+| `On my way` on the Lock Screen | opens the reminder sheet (a URL never starts location) | starts the trip at once (an explicit, immutable intent to the visible app) |
+| `Stop` on the Lock Screen | on a trip with location | on every trip |
+| The bar's boat | the fill moves by itself | moves only when the notification is reposted (at most once a minute on a trip, at `nextChangeAt` otherwise) |
+| `Leave now` text | in its slots | the two lines may wrap under the headline; whether the expanded template keeps the bar then is UNVERIFIED on a device |
+
 ## Later
 
 Not in v1 (the owner: "keep this simple for this initial release"):
@@ -1798,7 +1891,9 @@ Not in v1 (the owner: "keep this simple for this initial release"):
 
 1. **Approve trips with location** under "owner decision 2026-12-06",
    WhenBoat only, active trip only, including background location
-   (recommended).
+   (recommended). **Built** on iPhone and Android, with the privacy docs
+   updated to match (`docs/privacy/inventory.md`, `web/src/pages/privacy.md`,
+   travel-time.md); none of it may ship without this yes and decision 24.
 2. **On-the-way wording and its timer.** `Be there in 12:00` (revision 3)
    reads like a navigation ETA ("you'll be there in 12 minutes"), the
    opposite of the owner's "you have this many minutes to get there", so
@@ -1853,8 +1948,11 @@ Not in v1 (the owner: "keep this simple for this initial release"):
     (recommended), a newer fix can move it back (recommended), one alert
     per trip with the default sound (recommended), or silent, or none.
 13. **Woodstock:** 13a the countdown with the next shuttle and the one
-    after (recommended once WhenBoat's is proven on a device); 13b trips
-    with location (Later). The noun (`ferry` / `shuttle`).
+    after (recommended once WhenBoat's is proven on a device; **built,
+    off** behind `LiveFeatures` on both, so Woodstock follows woodstock.md
+    "Not in v1" until the owner says yes; what turning it on takes is in
+    [woodstock.md "Pending owner decisions"](../design/woodstock.md#pending-owner-decisions));
+    13b trips with location (Later). The noun (`ferry` / `shuttle`).
 14. **iPad:** layer 1 yes, trips with location no (recommended).
 15. **After departure,** keep `5:20 ferry · Arrives 5:45` until the
     arrival time (recommended) or end at once.
@@ -1889,6 +1987,19 @@ Not in v1 (the owner: "keep this simple for this initial release"):
 21. **A last-boat "can't"** stops location and keeps the arrival hidden
     after its fix expires (recommended), or keeps location running to
     departure so the claim can be renewed or withdrawn.
+22. **Removing a leave alert** ends that boat's countdown, whichever
+    started it, and never a trip (recommended, built on both); or it ends
+    only a countdown the alert itself started (iOS would then need to tell
+    the two apart in one activity).
+23. **`Walk or drive` (`auto`) on a trip** reads location as the mode the
+    main screen chose for that pair, only while it shows it, else no
+    location (recommended, built on both); or always no location for
+    `auto` (never a guess, but most auto riders then get no claims).
+24. **The privacy page and Settings footer copy** for trips (draft, built
+    on both apps and the site): the privacy page's "On my way" bullet, and
+    the footer's "while it's open and during a trip you start with On my
+    way". Part of decision 19; the page must be approved before release
+    because the apps as built read location in the background during a trip.
 
 ## Probes still to run
 
