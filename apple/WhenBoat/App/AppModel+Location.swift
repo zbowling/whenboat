@@ -28,7 +28,16 @@ extension AppModel {
         let shown = shownSettings
         location.setEnabled(shown.estimateFromLocation)
         return ClockState.make(settings: shown, store: store, now: now, routeOverride: transientRoute, only: config.fixedPair)
-            .map { $0.located(location.here(for: $0, settings: shown, now: now), now: now) }
+            .map { state in
+                // Only for a pair whose boats leave from the gates the travel
+                // table holds; otherwise the typed plan answers, and nothing is said.
+                if let a = store.terminal(state.from.id), let b = store.terminal(state.to.id),
+                    !BoardBuilder.locationApplies(.init(a), .init(b))
+                {
+                    return state
+                }
+                return state.located(location.here(for: state, settings: shown, now: now), now: now)
+            }
     }
 
     /// The main view (the iPhone or iPad scene, the Mac window) appeared or

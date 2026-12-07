@@ -124,7 +124,12 @@ struct SettingsView: View {
                     Link("Support", destination: model.config.site("support"))
                     if let m = model.store.manifest {
                         LabeledContent("Timetable", value: m.schedule.synthetic ? "Demo (synthetic)" : m.schedule.source.name)
-                        if let c = m.schedule.coverage {
+                        if let ranges = m.schedule.operators, !m.schedule.synthetic {
+                            // Each operator's own last date: one can run out before another.
+                            ForEach(ranges, id: \.id) { op in
+                                LabeledContent(op.name, value: "through \(WBTime.absoluteDate(WBTime.addDays(op.coverage.end, -1)))")
+                            }
+                        } else if let c = m.schedule.coverage {
                             LabeledContent("Verified through", value: WBTime.absoluteDate(WBTime.addDays(c.end, -1)))
                         }
                         LabeledContent("Version", value: m.schedule.version)

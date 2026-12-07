@@ -265,7 +265,7 @@ struct AdvisoryTests {
                 operatorName: Self.doc["operatorName"] as! String,
                 view: AdvisoryView(
                     region: v["region"] as! String, from: v["from"] as! String, to: v["to"] as! String,
-                    routeIds: v["routeIds"] as! [String]),
+                    routeIds: v["routeIds"] as! [String], operatorAlerts: v["operatorAlerts"] as? Bool ?? true),
                 fetchedAt: Fixtures.date(c["fetchedAt"]), alerts: alerts, dismissed: c["dismissed"] as! [String]))
         let e = c["expect"] as! [String: Any]
         #expect(sel.banner?.id == e["banner"] as? String)

@@ -51,10 +51,15 @@ public final class AdvisoryModel {
         shown = (s, now)
         let region = s.board.region
         let feed = store.advisoryFeed(region: region)
+        // Operator alerts belong to the operator with realtime: off on a pair
+        // that has none, and labelled with that operator's name.
+        let theirs = BoardBuilder.operatorAlerts(s.board)
         let next = Advisories.select(
             .init(
-                now: now, timeZone: s.board.timeZone, style: s.style, operatorName: Advisories.operatorName(store.manifest),
-                view: AdvisoryView(region: region, from: s.from.id, to: s.to.id, routeIds: pairRouteIds(s)),
+                now: now, timeZone: s.board.timeZone, style: s.style,
+                operatorName: theirs.name ?? Advisories.operatorName(store.manifest),
+                view: AdvisoryView(
+                    region: region, from: s.from.id, to: s.to.id, routeIds: pairRouteIds(s), operatorAlerts: theirs.show),
                 fetchedAt: feed?.fetchedAt, alerts: feed?.alerts ?? [], dismissed: dismissals.keys))
         if next != selection { selection = next }
     }
