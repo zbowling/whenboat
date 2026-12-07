@@ -483,7 +483,7 @@ components:
             every date is the feed's. `[coverage.start, carriedForwardFrom)`
             is verified against the feed; `[carriedForwardFrom, coverage.end)`
             is carried forward, with the operator's printed holidays applied.
-        realtime: { type: boolean, description: "Whether realtime is configured for this operator. Its sailings never get estimates when false." }
+        realtime: { type: boolean, description: "Whether realtime is configured for this operator. Its sailings never get estimates when false, and a board for a pair served only by such operators has realtime status `none` and no operator alerts." }
 
     ScheduleInfo:
       type: object
@@ -589,7 +589,7 @@ components:
           type: array
           description: Every operator serving the terminal, in the region's operator order. Present in multi-operator versions; absent means `[operator]`.
           items: { type: string }
-        url: { type: [string, "null"], format: uri, description: "Operator's page for this terminal. Null at a terminal several operators share." }
+        url: { type: [string, "null"], format: uri, description: "Operator's page for this terminal. At a terminal several operators share it is the first operator's (`operator`), as it was before the others called there." }
         wheelchairBoarding: { type: [boolean, "null"] }
         destinations:
           type: array

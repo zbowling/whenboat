@@ -53,6 +53,15 @@ export interface SourceConfig {
    */
   enabledIn?: string[];
   /**
+   * The owner's sign-off for each deployment in `enabledIn` other than
+   * `development`, keyed by that `ENVIRONMENT`. A deployment listed in
+   * `enabledIn` without one still doesn't see the source (regions/index.ts),
+   * and test/unit/operators.test.ts fails. It exists so that turning an
+   * operator on for riders is never a one-word edit: the entry says who
+   * checked what ("Before production" in docs/data-pipeline.md).
+   */
+  enabledSignOff?: Record<string, EnableSignOff>;
+  /**
    * Rides the GTFS allows but the operator doesn't sell. Left out of the
    * catalog's `destinations` and of `/departures`. Each needs the operator's
    * own statement as evidence.
@@ -72,6 +81,15 @@ export interface SourceConfig {
    * lifts them.
    */
   coverageCaps?: CoverageCap[];
+}
+
+export interface EnableSignOff {
+  /** Date of the owner's decision (YYYY-MM-DD). */
+  date: string;
+  /** Always the owner: an agent never writes one. */
+  by: "owner";
+  /** What was checked: each "Before production" item, built or accepted. */
+  note: string;
 }
 
 export interface RestrictedPair {

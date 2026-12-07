@@ -14,10 +14,6 @@
   "triggers": {
     // Every 3 min: realtime (no-op outside service hours or without this environment's token).
     // 10:17 UTC daily: static import, only if STATIC_IMPORT_IN_WORKER = "true".
-    // The shipped path (GitHub Actions, ingest.yml) also runs at 22:17 UTC. A Worker
-    // that does the import itself (Paid plan) should add "17 22 * * *" here; run.ts
-    // already treats it as a static-import cron. It isn't listed now because the
-    // Free plan caps cron triggers per account and this one would be a no-op.
     "crons": ["*/3 * * * *", "17 10 * * *"],
   },
   "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-local" }],

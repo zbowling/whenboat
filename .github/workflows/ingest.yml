@@ -1,4 +1,4 @@
-# Twice-daily static GTFS import → R2 over the S3 API (Free-plan path; see
+# Daily static GTFS import → R2 over the S3 API (Free-plan path; see
 # docs/data-pipeline.md). Uses the same library as the ingest Worker.
 # Needs repository secrets R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID,
 # R2_SECRET_ACCESS_KEY (bucket-scoped token); skips cleanly without them.
@@ -10,9 +10,6 @@ name: ingest
 on:
   schedule:
     - cron: "17 10 * * *" # 02:17 PST / 03:17 PDT
-    # A feed an operator posts during the day is picked up the same afternoon.
-    # Unchanged bytes end the run with no snapshot writes.
-    - cron: "17 22 * * *" # 14:17 PST / 15:17 PDT
   workflow_dispatch:
     inputs:
       force:
@@ -72,7 +69,5 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           FORCE: ${{ inputs.force && '--force' || '' }}
         # --env production: this job only ever publishes the real feed, so it
-        # refuses synthetic snapshots whichever bucket the secrets point at. It
-        # also picks the sources: only those enabled in production are fetched
-        # (service/src/regions, `enabledIn`).
+        # refuses synthetic snapshots whichever bucket the secrets point at.
         run: node tools/import.ts import --s3 --env production $FORCE

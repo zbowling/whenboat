@@ -1,9 +1,10 @@
 import { sfbay } from "./sfbay.ts";
-import type { RegionConfig } from "./types.ts";
+import type { RegionConfig, SourceConfig } from "./types.ts";
 
 export type {
   AccessPoint,
   CoverageCap,
+  EnableSignOff,
   RestrictedPair,
   StandingHoliday,
   StandingSchedule,
@@ -26,10 +27,23 @@ const ALL: Record<string, RegionConfig> = { [sfbay.id]: sfbay };
  * is absent, only sources enabled everywhere are kept (fail closed).
  */
 export function regionFor(region: RegionConfig, environment: string | undefined): RegionConfig {
-  const sources = region.sources.filter(
-    (s) => s.enabledIn === undefined || (environment !== undefined && s.enabledIn.includes(environment)),
-  );
+  const sources = region.sources.filter((s) => sourceEnabled(s, environment));
   return sources.length === region.sources.length ? region : { ...region, sources };
+}
+
+/**
+ * Whether one deployment sees a source. Anything but local development also
+ * needs the owner's sign-off for that deployment (`enabledSignOff`), so a
+ * source can't reach riders by adding a word to `enabledIn` alone.
+ */
+export function sourceEnabled(source: SourceConfig, environment: string | undefined): boolean {
+  if (source.enabledIn === undefined) return true;
+  if (environment === undefined || !source.enabledIn.includes(environment)) return false;
+  if (environment === "development") return true;
+  const signOff = Object.hasOwn(source.enabledSignOff ?? {}, environment)
+    ? source.enabledSignOff?.[environment]
+    : undefined;
+  return signOff !== undefined && /^\d{4}-\d{2}-\d{2}$/.test(signOff.date) && signOff.note.trim() !== "";
 }
 
 /** Regions enabled for a deployment: comma-separated ids from env `REGIONS`, default all. */
