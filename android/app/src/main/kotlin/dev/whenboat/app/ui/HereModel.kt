@@ -12,6 +12,7 @@ import dev.whenboat.core.engine.Here
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.locationApplies
 import dev.whenboat.core.engine.nearDeparture
+import dev.whenboat.core.engine.pairHere
 import dev.whenboat.core.model.DepartureBoard
 import java.time.Instant
 
@@ -66,13 +67,11 @@ fun hereOf(
     route: RouteContext,
     board: DepartureBoard,
 ): Pair<HereRoute?, Here?> {
-    // Only with the switch on, and only for a pair whose boats leave from the
-    // gates the travel table holds; otherwise the typed plan answers, and
-    // nothing is said.
-    val located =
-        inputs.here?.takeIf {
-            inputs.settings.estimateFromLocation && locationApplies(route.from.pairTerminal(), route.to.pairTerminal())
-        } ?: return null to null
+    // Only with the switch on. A pair whose boats leave from other gates than
+    // the travel table holds has no table (`pairHere`): the typed plan answers
+    // and, near departure, the footnote reads `no estimate from here`.
+    val located = inputs.here?.takeIf { inputs.settings.estimateFromLocation } ?: return null to null
     val r = hereRoute(route, board, inputs.settings, inputs.now)
-    return r to located.state.here(r, located.access, inputs.now)
+    val applies = locationApplies(route.from.pairTerminal(), route.to.pairTerminal())
+    return r to pairHere(located.state.here(r, located.access, inputs.now), applies)
 }
