@@ -38,15 +38,20 @@ extension AppModel {
         tripDevice = deviceStore.load() ?? TripDevice()
         if let pending = settings.pendingTripMigration {
             // Seeds only an empty memory: a blob an older build saved and this one migrated again never doubles them.
-            if tripDevice.trips.isEmpty, let zone = store.manifest?.timeZone {
+            // With no timetable yet (no time zone to date them in) the entries stay pending for the next launch, so
+            // the way back from the old commute is never lost (as on Android).
+            var seeded = !tripDevice.trips.isEmpty || pending.entries.isEmpty
+            if !seeded, let zone = store.manifest?.timeZone {
                 tripDevice.trips = TripMemory.seeded(pending.entries, now: config.clock.now(), timeZone: zone)
+                seeded = true
             }
             if pending.setupShown, tripDevice.setup.askedAt == nil { tripDevice.setup.askedAt = config.clock.now() }
             if pending.notes.contains(TripSetup.headsUpRetired) {
                 migrationNote = "The quiet heads-up before routine commutes has gone. Leave alerts you set yourself work as before."
             }
             saveDevice()
-            settings.pendingTripMigration = nil
+            settings.pendingTripMigration =
+                seeded ? nil : TripSetup.Pending(entries: pending.entries, setupShown: false, notes: [], dropped: pending.dropped)
         }
         #if DEBUG
         // `-WBSetup ask|fallback`: the first run again, in demo mode too (screenshots and UI tests).
@@ -106,10 +111,14 @@ extension AppModel {
 
     // MARK: Which trip
 
-    /// The wish AND the OS grant: what `Use my location` shows.
+    /// The wish AND the OS grant for precise location (trip/cases.json
+    /// `setup`'s `granted`): what `Use my location` shows and what the usual
+    /// time reads. An approximate grant gives no terminal and no estimate, so
+    /// it reads off, with `Precise Location is off` under it (as on Android).
     var locationOn: Bool {
-        TripChooser.setupState(useLocation: settings.useLocation, askedAt: tripDevice.setup.askedAt, granted: location.granted).locationOn
-            && location.available
+        TripChooser.setupState(
+            useLocation: settings.useLocation, askedAt: tripDevice.setup.askedAt, granted: location.permission == .granted(precise: true)
+        ).locationOn && location.available
     }
 
     /// The catalog and each pair's days, rebuilt when the timetable or the day changes.
@@ -309,8 +318,14 @@ extension AppModel {
     /// as Settings' `Open Settings` does, and the stored wish stays as it was.
     func closestToMe() {
         pickTrip(nil)
+        // With location on, a fix now (as the setup button and the switch take one), so the trip follows
+        // where the rider is, not a terminal carried from earlier.
+        if locationOn {
+            location.refresh()
+            return
+        }
         #if os(iOS)
-        guard !locationOn, location.available else { return }
+        guard location.available else { return }
         if location.refused {
             if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
         } else {
@@ -365,11 +380,9 @@ extension AppModel {
             await location.turnedOn()
             location.show()
             resolveFinding()
-            // Never wait on a fix for ever: 15 s with no fix at all, 55 s for a confirming one (`FindingWait`).
-            let first = FindingWait.firstFixSeconds
-            try? await Task.sleep(for: .seconds(first))
-            if setupStage == .finding, FindingWait.givesUp(elapsed: first, hasFix: location.hasFix) { return finishFinding(.noFix) }
-            try? await Task.sleep(for: .seconds(FindingWait.maxSeconds - first))
+            // `Couldn't find you just now` when the attempt itself ends with nothing (`findOutcome`, through
+            // resolveFinding), never on a timer that can beat a fix still on its way; 55 s caps the whole wait.
+            try? await Task.sleep(for: .seconds(FindingWait.maxSeconds))
             if setupStage == .finding { finishFinding(.noFix) }
         }
     }
@@ -387,13 +400,15 @@ extension AppModel {
     /// While `Finding your terminal…` shows: the main screen once a terminal
     /// is found, else the fallback with its one line (none for a refusal).
     func resolveFinding() {
+        // A fix that lands while the first run's `Couldn't find you just now` list shows still moves to the main screen.
+        if case .fallback(.noFix?) = setupStage, location.findOutcome == .found { return finishFinding(nil) }
         guard setupStage == .finding else { return }
         switch location.findOutcome {
         case .pending: return
         case .found: finishFinding(nil)
         case .denied:
-            // Don't Allow: the wish goes off with it, with no comment about the refusal.
-            if settings.useLocation { settings.useLocation = false }
+            // Don't Allow: the list with no comment. The wish stays, so Settings shows `Location is off for
+            // WhenBoat` with `Open Settings`, and a grant given later in the Settings app works (as on Android).
             finishFinding(nil, found: false)
         case .approximate: finishFinding(.approximate)
         case .noFix: finishFinding(.noFix)

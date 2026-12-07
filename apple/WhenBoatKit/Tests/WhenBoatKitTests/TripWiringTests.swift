@@ -154,7 +154,8 @@ struct TripStorageTests {
         #expect(s.terminals == ["oakland": TerminalTime(typedMinutes: 14), TripWiring.work: TerminalTime(typedMinutes: 14)])
         #expect(s.bufferMinutes == 3)
         #expect(!s.gettingThereAsked)
-        #expect(s.pendingTripMigration?.entries == [TripSetup.SeedEntry(from: "oakland", to: TripWiring.work, at: nil, picked: false)])
+        // The seed alone (migration/cases.json `no-commute-browse-only`): the screen doesn't change until the first look.
+        #expect(s.pendingTripMigration?.entries == [])
         // The default 10 minutes is nothing to carry: the terminal stays unset.
         let plain = try TripWiring.migrated { $0.browsing = true }
         #expect(plain.terminals.isEmpty && plain.bufferMinutes == UserSettings().browseMarginMinutes)
@@ -168,7 +169,7 @@ struct TripStorageTests {
             $0.browseRoute = .init(from: "oakland", to: TripWiring.work)
         }
         #expect(s.seed == TripPair(from: TripWiring.home, to: TripWiring.work))
-        #expect(s.pendingTripMigration?.entries.last == TripSetup.SeedEntry(from: "oakland", to: TripWiring.work, at: nil, picked: true))
+        #expect(s.pendingTripMigration?.entries.last == TripSetup.SeedEntry(from: "oakland", to: TripWiring.work, at: 720, picked: true))
         // The commute's own times stay; the browse margin is kept when it is the larger, so the pair on screen never moves later.
         #expect(s.terminals[TripWiring.home]?.typedMinutes == 12 && s.terminals[TripWiring.work]?.typedMinutes == 15)
         let wider = try TripWiring.migrated {
@@ -182,10 +183,10 @@ struct TripStorageTests {
             TripWiring.commuter(&$0)
             $0.browseMarginMinutes = 9
         }
-        #expect(notBrowsing.bufferMinutes == 5, "the default commute's margin, as the spec says")
+        #expect(notBrowsing.bufferMinutes == 9, "the largest margin anywhere (migration/cases.json): every other route used it")
     }
 
-    /// A second commute fills only terminals the default left unset, and a
+    /// A terminal two commutes leave from keeps the longer time, and a
     /// drive leg keeps its boarding line (`drove`) under `Walk or drive`.
     @Test func aSecondCommuteFillsTerminalsAndADriveKeepsItsLine() throws {
         let s = try TripWiring.migrated {
@@ -200,7 +201,7 @@ struct TripStorageTests {
             $0.defaultCommuteId = c.id
         }
         #expect(s.terminals["oakland"]?.typedMinutes == 25)
-        #expect(s.terminals[TripWiring.work] == TerminalTime(typedMinutes: 15, drove: true), "from the default commute")
+        #expect(s.terminals[TripWiring.work] == TerminalTime(typedMinutes: 40, drove: true), "the longer, and the line from either")
         #expect(s.terminals[TripWiring.home]?.drove == false)
         #expect(s.gettingThere == GettingThere.auto.rawValue)
         #expect(s.pendingTripMigration?.dropped.contains("commute:second") == true)
@@ -561,6 +562,9 @@ struct TripSurfaceTests {
         let learned = TripDecision(
             madeAt: TripWiring.morning,
             timeline: [TripLeg(at: TripWiring.morning, from: TripWiring.home, to: TripWiring.work, minutes: 9, mode: .walk)])
+        // A learned leg shorter than the typed time now: the typed time (a leave-by is never later).
+        #expect(TripSurface.leg(settings: s, decision: learned, now: TripWiring.morning).minutes == 20)
+        s.terminals[TripWiring.home] = TerminalTime(typedMinutes: 5)
         #expect(TripSurface.leg(settings: s, decision: learned, now: TripWiring.morning).minutes == 9)
     }
 

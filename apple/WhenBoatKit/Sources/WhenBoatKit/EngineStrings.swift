@@ -195,7 +195,7 @@ extension Engine {
                 bandLabel = true
                 location = true
                 bandInText = current
-            } else if basis.driveFloor, ctx.near {
+            } else if basis.driveFloor, ctx.typedPrimary.map(ctx.departsToday) == true {
                 about = .driveFloor(minutes: basis.minutes)
                 bandLabel = true
                 location = true
@@ -222,7 +222,9 @@ extension Engine {
         }
         let reachShown = ctx.all.contains { ctx.reach($0) != nil }
         if reachShown { bandInText = true }
-        if !fromHere, let here = ctx.here {
+        // The commute model's footnote is one number, the one the leave time used (as on Android and the web):
+        // no band range beside it, and no `no estimate from here`.
+        if !fromHere, ctx.plan.trip == nil, let here = ctx.here {
             if reachShown, let band = ctx.band {
                 let l = Travel.label(
                     loMinutes: band.loMinutes, hiMinutes: band.hiMinutes, mode: here.mode, from: nil, timeZone: tz, style: ctx.style)

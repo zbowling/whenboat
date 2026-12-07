@@ -5,10 +5,9 @@ import Foundation
 // settings and Woodstock's dock times become the seed, the typed times, the
 // buffer and the way of getting there. Pure: no clock, no catalog, no files.
 //
-// UNPINNED: the spec's `migration/cases.json` (fixture plan H) is not
-// written yet, so this follows the section's table and that plan's rows by
-// hand (`TripSetupTests`). Where the table leaves a choice open the reading
-// here is the one that can't make a leave time later.
+// Pinned by service/fixtures/migration/cases.json (fixture plan H), which the
+// web's and Android's `tripFromCommutes` run too. Every rule keeps section 8's
+// promise that no route's leave time moves later on the day of the update.
 
 public enum TripDefaults {
     /// The middle step (100%).
@@ -96,15 +95,18 @@ public struct LegacyCommuteSettings: Hashable, Sendable {
     /// `Getting there when browsing`.
     public var browseMode: TravelMode
     public var walkSamples: Int
+    /// With no default id the first commute seeds (the apps), or none does (the web board).
+    public var firstIsDefault: Bool
 
     public init(
         commutes: [LegacyCommute], defaultCommuteId: String?, browse: TripPair?, browsing: Bool, browseMinutes: Int,
         browseMarginMinutes: Int, dockMinutes: [String: Int]?, headsUp: Bool, locationOn: Bool, browseMode: TravelMode = .walk,
-        walkSamples: Int = 0
+        walkSamples: Int = 0, firstIsDefault: Bool = true
     ) {
         self.commutes = commutes; self.defaultCommuteId = defaultCommuteId; self.browse = browse; self.browsing = browsing
         self.browseMinutes = browseMinutes; self.browseMarginMinutes = browseMarginMinutes; self.dockMinutes = dockMinutes
         self.headsUp = headsUp; self.locationOn = locationOn; self.browseMode = browseMode; self.walkSamples = walkSamples
+        self.firstIsDefault = firstIsDefault
     }
 
     /// Apple's schema 2 settings.
@@ -117,7 +119,10 @@ public struct LegacyCommuteSettings: Hashable, Sendable {
             commutes: s.commutes.map {
                 LegacyCommute(id: $0.id, home: $0.home, work: $0.work, morning: leg($0, .morning), evening: leg($0, .evening))
             },
-            defaultCommuteId: s.defaultCommute?.id, browse: TripPair(from: s.browseRoute.from, to: s.browseRoute.to),
+            // The browse pair a commuter never moved from the default isn't one they browsed.
+            defaultCommuteId: s.defaultCommute?.id,
+            browse: s.commutes.isEmpty || s.browsing || s.browseRoute != UserSettings().browseRoute
+                ? TripPair(from: s.browseRoute.from, to: s.browseRoute.to) : nil,
             browsing: s.browsing, browseMinutes: s.browseAccessMinutes, browseMarginMinutes: s.browseMarginMinutes,
             dockMinutes: s.accessMinutesByTerminal, headsUp: s.routineHeadsUp, locationOn: s.estimateFromLocation,
             browseMode: s.browseTravelMode, walkSamples: s.walkSamples.count)
@@ -160,6 +165,8 @@ public enum TripSetup {
         public var gettingThere: String
         public var gettingThereAsked: Bool
         public var terminals: [String: TerminalTime]
+        /// A browse time the rider changed from the default 10: every terminal with no time of its own reads it.
+        public var carriedMinutes: Int?
         public var seed: TripPair?
         public var pending: Pending
     }
@@ -180,60 +187,69 @@ public enum TripSetup {
         return mid - mid % TripConstants.roundToMinutes
     }
 
-    /// `tripFromCommutes(legacy)`.
+    static let noon = 12 * 60
+
+    /// `tripFromCommutes(legacy)`: migration/cases.json's rules, in order.
     public static func migrate(_ legacy: LegacyCommuteSettings) -> Result {
         var terminals: [String: TerminalTime] = [:]
         var entries: [SeedEntry] = []
         var dropped: [String] = []
         var notes: [String] = []
-        let primary = legacy.commutes.first { $0.id == legacy.defaultCommuteId } ?? legacy.commutes.first
+        let primary =
+            legacy.commutes.first { $0.id == legacy.defaultCommuteId } ?? (legacy.firstIsDefault ? legacy.commutes.first : nil)
         let ordered = (primary.map { [$0] } ?? []) + legacy.commutes.filter { $0.id != primary?.id }
 
+        // Each terminal keeps the longest time any leg had (a tie keeps the earlier), with that leg's own way
+        // there, and the line when any leg from it drove: neither commute's leave-by moves later.
         func fill(_ leg: LegacyCommuteSettings.Leg) {
-            guard terminals[leg.from] == nil else { return }
-            let own = leg.mode != .walk && leg.mode != .drive
-            terminals[leg.from] = TerminalTime(typedMinutes: max(0, leg.minutes), ownTime: own, drove: leg.mode == .drive)
+            let time = TerminalTime(
+                typedMinutes: max(0, leg.minutes), ownTime: leg.mode != .walk && leg.mode != .drive, drove: leg.mode == .drive)
+            let had = terminals[leg.from]
+            var longer = had.map { (time.typedMinutes ?? 0) > ($0.typedMinutes ?? 0) ? time : $0 } ?? time
+            longer.drove = time.drove || (had?.drove ?? false)
+            terminals[leg.from] = longer
         }
         for c in ordered {
             fill(c.morning)
             fill(c.evening)
         }
 
-        var seed: TripPair?
-        if let c = primary {
-            seed = TripPair(from: c.home, to: c.work)
-            entries.append(SeedEntry(from: c.home, to: c.work, at: middle(c.morning), picked: false))
-            entries.append(SeedEntry(from: c.work, to: c.home, at: middle(c.evening), picked: false))
-            dropped += ["name", "days", "windows", "labels"]
-        }
-        for c in ordered.dropFirst() { dropped.append("commute:\(c.id)") }
-
-        // Woodstock's dock times.
-        for (id, m) in (legacy.dockMinutes ?? [:]).sorted(by: { $0.key < $1.key }) where terminals[id] == nil {
+        // Woodstock's dock times fill a dock not set yet.
+        let docks = legacy.dockMinutes ?? [:]
+        for (id, m) in docks.sorted(by: { $0.key < $1.key }) where terminals[id] == nil {
             terminals[id] = TerminalTime(typedMinutes: max(0, m), ownTime: false)
         }
 
-        // The browse pair: the seed when there is no commute, else one picked entry when the rider was on it.
-        if let browse = legacy.browse, browse.from != browse.to {
-            if seed == nil {
-                seed = browse
-                entries.append(SeedEntry(from: browse.from, to: browse.to, at: nil, picked: false))
-            } else if legacy.browsing, browse != seed {
-                entries.append(SeedEntry(from: browse.from, to: browse.to, at: nil, picked: true))
-            }
-            // Its minutes fill a terminal not set yet (the default 10 is nothing
-            // to carry). Both ends: a flip of the browsed pair used the same
-            // minutes from the other end, so neither way moves later.
-            if legacy.dockMinutes == nil, legacy.browseMinutes != PaceConstants.defaultMinutes {
-                for end in [browse.from, browse.to] where terminals[end] == nil {
-                    terminals[end] = TerminalTime(typedMinutes: max(0, legacy.browseMinutes), ownTime: false)
-                }
+        // A browse time the rider changed applied to every route: both browsed ends, and carried to every
+        // other terminal with no time of its own. Woodstock's docks have their own.
+        let carried = docks.isEmpty && legacy.browseMinutes != PaceConstants.defaultMinutes ? max(0, legacy.browseMinutes) : nil
+        if let carried, let browse = legacy.browse {
+            for end in [browse.from, browse.to] where terminals[end] == nil {
+                terminals[end] = TerminalTime(typedMinutes: carried, ownTime: false)
             }
         }
 
-        // The way of getting there: every walk or drive leg agrees, else auto.
+        // The seed and its entries: the seed commute's two directions at the middle of their windows, and a
+        // browsed pair that is neither as a picked entry at noon (never the first trip). A browse-only rider
+        // gets the seed alone: their screen doesn't change until their first look.
+        var seed: TripPair?
+        if let c = primary {
+            seed = TripPair(from: c.home, to: c.work)
+            entries.append(SeedEntry(from: c.home, to: c.work, at: middle(c.morning) ?? 8 * 60, picked: false))
+            entries.append(SeedEntry(from: c.work, to: c.home, at: middle(c.evening) ?? 17 * 60, picked: false))
+            if let b = legacy.browse, b.from != b.to, !entries.contains(where: { $0.from == b.from && $0.to == b.to }) {
+                entries.append(SeedEntry(from: b.from, to: b.to, at: noon, picked: true))
+            }
+            dropped += ["name", "days", "windows", "labels"]
+        } else if let b = legacy.browse, b.from != b.to {
+            seed = b
+        }
+        for c in ordered where c.id != primary?.id { dropped.append("commute:\(c.id)") }
+
+        // The way of getting there: every commute's walk and drive legs, else a rider who browsed by Drive
+        // with location on has said they drive.
         let modes = Set(
-            ordered.flatMap { [$0.morning.mode, $0.evening.mode] }.compactMap { m -> GettingThere? in
+            legacy.commutes.flatMap { [$0.morning.mode, $0.evening.mode] }.compactMap { m -> GettingThere? in
                 m == .walk ? .walk : m == .drive ? .drive : nil
             })
         var gettingThere = GettingThere.walk
@@ -242,24 +258,21 @@ public enum TripSetup {
             gettingThere = only
         } else if modes.count > 1 {
             gettingThere = .auto
-        } else if legacy.commutes.isEmpty, legacy.locationOn, legacy.browseMode == .drive {
-            // A rider who browsed with `Drive` and location on has said they drive.
+        } else if legacy.locationOn, legacy.browseMode == .drive {
             gettingThere = .drive
             asked = true
         }
 
-        // The buffer: a rider who already has a margin keeps it. A commuter
-        // who was browsing when they updated keeps the browse margin too
-        // when it is the larger, so the pair on their screen never moves later.
-        var buffer = primary.map { max($0.morning.marginMinutes, $0.evening.marginMinutes) } ?? legacy.browseMarginMinutes
-        if primary != nil, legacy.browsing { buffer = max(buffer, legacy.browseMarginMinutes) }
+        // The buffer: the largest margin anywhere (every commute leg, and the browse margin every other route used).
+        let margins = legacy.commutes.flatMap { [$0.morning.marginMinutes, $0.evening.marginMinutes] } + [legacy.browseMarginMinutes]
+        let buffer = margins.max() ?? 0
 
         if legacy.headsUp { notes.append(headsUpRetired) }
         if legacy.walkSamples > 0 { dropped.append("walkSamples") }
 
         return Result(
             useLocation: legacy.locationOn, bufferMinutes: max(0, buffer), gettingThere: gettingThere.rawValue,
-            gettingThereAsked: asked, terminals: terminals, seed: seed,
+            gettingThereAsked: asked, terminals: terminals, carriedMinutes: carried, seed: seed,
             pending: Pending(entries: entries, setupShown: legacy.locationOn, notes: notes, dropped: dropped))
     }
 }
@@ -272,9 +285,17 @@ extension UserSettings {
             terminals: terminals.mapValues { UsualSettings.Terminal(typedMinutes: $0.typedMinutes, ownTime: $0.ownTime) })
     }
 
-    /// `T` for a terminal: typed, learned from `memory`, or the default 10.
+    /// A terminal's typed time: its own, else the one carried over for every terminal without one (`carriedMinutes`).
+    public func typedTime(_ terminal: String) -> TerminalTime? {
+        if let own = terminals[terminal], own.typedMinutes != nil { return own }
+        return carriedMinutes.map { TerminalTime(typedMinutes: $0, ownTime: terminals[terminal]?.ownTime ?? false) } ?? terminals[terminal]
+    }
+
+    /// `T` for a terminal: typed (or carried), learned from `memory`, or the default 10.
     public func usualTime(terminal: String, memory: [TripEntry], locationOn: Bool) -> UsualTime {
-        Pace.usualMinutes(terminal: terminal, settings: usualSettings(locationOn: locationOn), memory: memory, pace: pace)
+        var s = usualSettings(locationOn: locationOn)
+        if let t = typedTime(terminal) { s.terminals[terminal] = UsualSettings.Terminal(typedMinutes: t.typedMinutes, ownTime: t.ownTime) }
+        return Pace.usualMinutes(terminal: terminal, settings: s, memory: memory, pace: pace)
     }
 
     /// `T` for a terminal with every stored id followed through the

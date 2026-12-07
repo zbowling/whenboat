@@ -74,6 +74,8 @@ public final class HereController {
     @ObservationIgnored var nearHold: NearHold?
     @ObservationIgnored var lastNearest: Nearest?
     @ObservationIgnored var atTerminalId: String?
+    /// The trip's `refixAt` inputs as `tripHere` last saw them (in memory only).
+    @ObservationIgnored var tripRefix: TripRefix?
     @ObservationIgnored var paceHold: PaceHold?
     @ObservationIgnored var confirms = 0
     @ObservationIgnored var confirming = false
@@ -441,13 +443,24 @@ public final class HereController {
             }
             return
         }
-        guard visible, enabled, !failed, let fix, let mode = route?.mode, hasUsableBand else { return }
-        let due = fix.observedAt.addingTimeInterval(Double(TravelConstants.layer(mode).maxAgeSeconds - Self.refixLeadSeconds))
+        guard visible, enabled, !failed, let fix else { return }
+        let due: Date
+        if findsTerminal, let r = tripRefix {
+            // pace/cases.json `refixAt`, shared with Android and the web: the drive floor's band beyond the walk
+            // table, and a gate fix with no band, are refreshed too; `Bike, bus or another way` only at the gate.
+            guard let at = Pace.refixAt(setting: r.setting, walkBand: r.walk, driveBand: r.drive, gateFixAt: r.gateFixAt) else { return }
+            due = at
+        } else {
+            guard let mode = route?.mode, hasUsableBand else { return }
+            due = fix.observedAt.addingTimeInterval(Double(TravelConstants.layer(mode).maxAgeSeconds - Self.refixLeadSeconds))
+        }
         let delay = max(due.timeIntervalSince(clock.now()), Double(Self.fixTimeout.components.seconds))
         refix = Task { [weak self] in
             try? await Task.sleep(for: .seconds(delay))
             guard !Task.isCancelled, let self else { return }
             self.refix = nil
+            // A re-fix is a new trigger: it may take its own confirming fixes (as on Android and the web).
+            self.confirms = 0
             self.requestFix()
         }
     }
@@ -474,6 +487,7 @@ public final class HereController {
         nearHold = nil
         lastNearest = nil
         atTerminalId = nil
+        tripRefix = nil
         paceHold = nil
         confirms = 0
         confirming = false

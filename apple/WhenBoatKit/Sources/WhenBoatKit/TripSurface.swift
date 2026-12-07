@@ -44,27 +44,23 @@ extension ClockState {
         var plan = Plan(
             accessMinutes: usual.minutes, marginMinutes: max(0, settings.bufferMinutes), placeLabel: nil, ownMinutes: accessTo == .dock,
             accessTo: accessTo,
-            trip: TripPlan(usual: usual, pace: settings.pace, line: Self.takesLine(settings: settings, from: from, mode: usual.mode)))
+            trip: TripPlan(
+                usual: usual, pace: settings.pace,
+                line: accessTo == .terminal && Self.takesLine(settings: settings, from: from, usual: usual)))
         plan.line = accessTo == .terminal ? DriverDefaults.planLine(settings.driverDefaults, terminal: from, timeZone: timeZone) : nil
         return plan
     }
 
-    /// Whether a leave-by takes the from-terminal's boarding-line allowance:
-    /// when the time in use is a drive's (`mode`: a drive band or a learned
-    /// drive time), or is a typed time that came from a commute leg that
-    /// drove (`TerminalTime.drove`), or the rider's own number while they say
-    /// `Drive`. Never for a walker, a terminal the rider reaches their own
-    /// way, or a dock. The line only ever makes a leave-by earlier.
-    ///
-    /// UNPINNED: the spec doesn't say where the line allowance goes in the
-    /// commute model. This reading keeps it exactly where a saved commute
-    /// had it (a drive leg, not a walk leg), as Android does, so no leave-by
-    /// moves later on the day of the update.
-    public static func takesLine(settings: UserSettings, from: String, mode: TravelMode?) -> Bool {
-        if let mode { return mode == .drive }
-        guard let time = settings.terminals[from] else { return GettingThere(setting: settings.gettingThere) == .drive }
-        if time.ownTime { return false }
-        return time.drove || GettingThere(setting: settings.gettingThere) == .drive
+    /// Whether the usual time takes the from-terminal's boarding-line
+    /// allowance (pace/cases.json `usualLine`, shared with Android and the
+    /// web): a learned drive time; a typed or default time when a drive leg
+    /// was migrated to it, or while the rider says `Drive` or `Walk or drive`
+    /// and doesn't reach that terminal their own way. The line only ever
+    /// makes a leave-by earlier.
+    public static func takesLine(settings: UserSettings, from: String, usual: UsualTime) -> Bool {
+        let time = settings.typedTime(from)
+        return Pace.usualTakesLine(
+            usual: usual, gettingThere: settings.gettingThere, ownTime: time?.ownTime ?? false, drove: time?.drove ?? false)
     }
 
     /// This state with the app's in-memory estimate for it (`HereController.tripHere`).
@@ -78,8 +74,6 @@ extension ClockState {
         trip.atFrom = found.atFrom
         trip.suppressReach = found.suppressReach
         trip.gateUntil = found.atFrom || found.suppressReach ? found.gateUntil : nil
-        // An estimate by car takes the line; one on foot never does.
-        if plan.accessTo == .terminal, let mode = found.mode, found.hereBand != nil { trip.line = mode == .drive || trip.line }
         s.plan.trip = trip
         s.here = found.here
         s.answer = Engine.answer(board: board, now: now, plan: s.plan, here: found.here, deviceTimeZone: deviceTimeZone, style: style)
@@ -105,8 +99,14 @@ public enum TripSurface {
         func usual(_ from: String) -> UsualTime { settings.usualTime(terminal: from, memory: [], locationOn: false, catalog: catalog) }
         if let leg = decision?.leg(at: now), pair.map({ $0.way(from: leg.from, to: leg.to) != nil }) ?? true {
             // The minutes are read again: a typed time changed on another device arrives with the settings.
+            // A learned leg keeps its minutes only while they are the longer (as on Android): a typed time raised
+            // since the decision was written can only make the widget's leave-by earlier, never later.
             var leg = leg
-            if leg.mode == nil { leg.minutes = usual(leg.from).minutes }
+            let typed = usual(leg.from).minutes
+            if leg.mode == nil || typed > leg.minutes {
+                leg.minutes = typed
+                leg.mode = nil
+            }
             return leg
         }
         var from = settings.seed?.from ?? settings.browseRoute.from

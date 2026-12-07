@@ -90,7 +90,10 @@ public struct UserSettings: Codable, Hashable, Sendable {
 
     /// `Use my location`: the rider's wish. The OS grant is never stored, so
     /// the switch reads on only with both (`TripChooser.setupState`).
-    public var useLocation: Bool = false
+    public var useLocation: Bool = false {
+        // The legacy key mirrors the wish, so a downgraded build shows the switch as the rider last set it.
+        didSet { estimateFromLocation = useLocation }
+    }
     /// `Your pace`: a step id of `Pace.steps` (not a label).
     public var pace: String = TripDefaults.pace
     /// `Arrive early`, whole minutes. 0 on a new install; a migrated rider
@@ -103,6 +106,10 @@ public struct UserSettings: Codable, Hashable, Sendable {
     /// A time the rider chose for a terminal (or one migration carried
     /// over), and whether they get there their own way.
     public var terminals: [String: TerminalTime] = [:]
+    /// A browse time a migrated rider had changed from the default 10: every
+    /// terminal with no time of its own reads it as its typed time
+    /// (migration/cases.json `browse-time-carried`). Nil: none.
+    public var carriedMinutes: Int?
     /// The fallback's pick or the migrated commute: the trip until the
     /// memory has entries. Terminal ids the rider chose; never from location.
     public var seed: TripPair?
@@ -147,6 +154,7 @@ public struct UserSettings: Codable, Hashable, Sendable {
         gettingThere = (try? c.decodeIfPresent(String.self, forKey: .gettingThere)) ?? d.gettingThere
         gettingThereAsked = (try? c.decodeIfPresent(Bool.self, forKey: .gettingThereAsked)) ?? d.gettingThereAsked
         terminals = (try? c.decodeIfPresent([String: TerminalTime].self, forKey: .terminals)) ?? d.terminals
+        carriedMinutes = try? c.decodeIfPresent(Int.self, forKey: .carriedMinutes)
         seed = try? c.decodeIfPresent(TripPair.self, forKey: .seed)
         pendingTripMigration = try? c.decodeIfPresent(TripSetup.Pending.self, forKey: .pendingTripMigration)
     }
@@ -272,6 +280,7 @@ public enum SettingsCodec {
             if t.drove { o["drove"] = true }
             return o
         }
+        if let carried = result.carriedMinutes { raw["carriedMinutes"] = carried } else { raw.removeValue(forKey: "carriedMinutes") }
         if let seed = result.seed { raw["seed"] = ["from": seed.from, "to": seed.to] } else { raw.removeValue(forKey: "seed") }
         // A pick is `pick` now (the device file); the old override is deleted.
         raw.removeValue(forKey: "directionOverride")

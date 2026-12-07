@@ -68,12 +68,13 @@ struct TripAnswerTests {
         #expect(try Self.state(s).plan.trip?.line == false)
         // A migrated commute keeps the line exactly where it had it: on the
         // leg that drove, whatever `Getting there` became (`auto` for a mixed
-        // commute), and never on the leg that walked.
+        // commute).
         s.gettingThere = GettingThere.auto.rawValue
         s.terminals[TripWiring.home] = TerminalTime(typedMinutes: 12, drove: true)
         #expect(try Self.state(s).plan.trip?.line == true)
+        // pace/cases.json `usualLine` `typed-auto`: under `Walk or drive` a typed time takes the line too.
         s.terminals[TripWiring.home] = TerminalTime(typedMinutes: 12)
-        #expect(try Self.state(s).plan.trip?.line == false)
+        #expect(try Self.state(s).plan.trip?.line == true)
     }
 
     /// At the terminal: the boat's departure, with no leave time to count down.
