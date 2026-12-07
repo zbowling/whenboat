@@ -32,7 +32,11 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
 - Never invent data. Expired / unverified / offline states must stay honest.
 - Preferences live only in localStorage. URLs carry `from`/`to` only.
   Saved terminal ids are read through `retired[].replacedBy`
-  (`resolveId` in `main.ts`) everywhere, `planFor` included.
+  (`resolveId` in `main.ts`) everywhere, `planFor` and the armed alert's
+  own terminals included.
+- `render()` also redraws an open reminder sheet (`sheet.update()`): it
+  is worked out from the live clock, data and fix, never once when it
+  opens. Anything new the sheet shows must come from `update()`.
 - Location (`Estimate from my location`, owner decision 2026-12-06;
   `../docs/platforms/web.md` "From where you are"): the position, bands and
   hold live only in `HereSession`'s memory (`here-session.ts`, `here.ts`),
@@ -47,7 +51,10 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
   mustn't be a trigger (another tab's `storage` event, a notification
   click). Screen readers hear the engine's spoken forms (`#foot-heard`,
   the sheet caption, row buttons), never the shown `·`, `+` or `©`. All browser location goes through the `LocationProvider` in
-  `location.ts`. whenboat.com never asks (`geolocation=()`); the board's
+  `location.ts`. No fix for a route that can't use one (a mode with no
+  table, a from-terminal the table doesn't list), except the tap's one
+  call while the grant isn't `granted` (the only way a browser asks).
+  whenboat.com never asks (`geolocation=()`); the board's
   `_headers` say `geolocation=(self)`.
 - No route counts in v1: `TELEMETRY_AVAILABLE` (`src/lib/config.ts`) is
   off, so the board never calls `/v1/telemetry`, keeps no once-a-day log
@@ -67,7 +74,9 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
 - Arrivals (`../docs/domain/commute-model.md` section 4): each row shows
   the engine's `arrival` after its words (`leave 5:00 · arrives 5:45`; the
   join is layout, `.lw` in `board.css`, wrapping whole with its dot
-  clipped), heard as `arrivalSpoken` in the row button or a `.vh` span. The
+  clipped; the selected row emphasises its words, not its arrival), heard
+  as `arrivalSpoken` in the row button or a `.vh` span straight after the
+  words. The
   answer's `departed` is one row above the main rows until its timetable
   arrival (`departedRow` in `model.ts`). Never in the panel, the sheet or
   an alert (`../docs/platforms/web.md` "Arrivals on the rows and the

@@ -33,7 +33,7 @@ The whole table is available to anyone, free and unrestricted, under the same li
 
 - [https://whenboat.com/data/sfbay-travel-table.json](https://whenboat.com/data/sfbay-travel-table.json): the table as plain JSON.
 - [https://whenboat.com/data/sfbay-travel.deflate](https://whenboat.com/data/sfbay-travel.deflate): the same table as the apps carry it (raw DEFLATE of that JSON).
-- [https://whenboat.com/data/sfbay-travel.json](https://whenboat.com/data/sfbay-travel.json): how it was made: the OpenStreetMap extract and its date, the router version and settings, every constant, where each terminal point came from, the checks it passed and the checksums of the two files above.
+- [https://whenboat.com/data/sfbay-travel.json](https://whenboat.com/data/sfbay-travel.json): how it was made: the OpenStreetMap extract and its date, the router version and settings, every constant, where each terminal point came from, the checks it was put through, with their results, and the checksums of the two files above. This table is a beta: every automated check passed, and the timed walks and drives that compare it with the real world are not done yet, so the file's overall `validation.passed` is `false` and its `ownerPending` section lists what is still to do.
 
 The departure board (whenboat.app) serves the same three files under `/data/`, and whenboat.com serves them at whenboat.com/data/. Copies of the table ship inside WhenBoat for iPhone, iPad and Mac (the Mac app carries the file but doesn't use it), inside Woodstock by WhenBoat on iPhone and iPad, and inside the Android app (WhenBoat and Woodstock). The departure board reads its own copy only while **Estimate from my location** is on; the home page doesn't use it.
 
@@ -53,13 +53,15 @@ The ferry mark and app icon are drawn from the WhenBoat logo supplied by the pro
 
 The WhenBoat apps don't keep a separate list: Settings links to this page (**Licenses & data sources** on iPhone, iPad and Mac, **Open-source licenses** on Android). The timetable, travel-time table, sound and mark described above ship in the apps too.
 
+**Woodstock by WhenBoat** (the Oakland Alameda Water Shuttle app for iPhone, iPad and Android) is built from the same code as the WhenBoat apps, and its Settings link to this page in the same way. It ships the same timetable, travel-time table and horn. Its icon is the same ferry mark, in yellow on a wave. Everything below about the apps for iPhone and iPad, and about the Android apps, applies to Woodstock on that platform.
+
 **The apps for iPhone, iPad, Mac and Apple Watch** use only Apple's own system frameworks and the system's Helvetica font. They contain no third-party code and no bundled fonts.
 
-**The Android app** includes these open-source components:
+**The Android apps** (WhenBoat and Woodstock) include these open-source components:
 
 - [AndroidX](https://developer.android.com/jetpack/androidx) libraries (Apache License 2.0): Jetpack Compose (UI, Foundation and Material 3), Activity, Lifecycle, WorkManager, DataStore, Core, and the AndroidX libraries they use.
 - The [Kotlin](https://kotlinlang.org/) standard library, [kotlinx.coroutines](https://github.com/Kotlin/kotlinx.coroutines) and [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization) (Apache License 2.0).
 - Libraries those depend on: [Okio](https://square.github.io/okio/), Guava's ListenableFuture, JetBrains Java Annotations and JSpecify (Apache License 2.0).
-- The [Arimo](https://github.com/googlefonts/arimo) font, for all of the app's text (Copyright 2020 The Arimo Project Authors), under the [SIL Open Font License 1.1](https://openfontlicense.org/). The license text also ships inside the app.
+- The [Arimo](https://github.com/googlefonts/arimo) font, for all of the apps' text (Copyright 2020 The Arimo Project Authors), under the [SIL Open Font License 1.1](https://openfontlicense.org/). The license text also ships inside each app.
 
 The Apache License 2.0 is at [apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0).

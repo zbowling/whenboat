@@ -456,6 +456,18 @@ Surfaces that can't update every minute show the absolute leave-by time
     the text (a reach class, a band label or a `from here` label);
   - when not near, the instant the typed primary comes near,
     `effectiveDep − 90 min`.
+- **The boat you're on arriving**: when the answer has a departed row
+  (`departed`, above), that sailing's timetable `scheduledArrival`, exactly,
+  with no `+ 1 ms`: the row shows while `now < scheduledArrival`, so that
+  instant is the first without it
+  ([commute-model.md](commute-model.md) section 4). Pinned by
+  `leave-now-25-seconds` and `deadline-59-seconds` (the departed 4:35
+  arrives at 5:00:00.000, 1 ms before the countdown's own boundary) and
+  `no-verified-timetable-tomorrow` (8:35 PM, with no primary at all).
+
+The engines collect every candidate after the first three in the answer's
+`refreshAt` (the estimate expiries, the location instants and the departed
+row's arrival) and take the earliest one still ahead of `now`.
 
 Notes may lag by at most one minute in leave states. Every scenario pins it
 as `expect.nextChange`. Widgets and complications also add the commute's
