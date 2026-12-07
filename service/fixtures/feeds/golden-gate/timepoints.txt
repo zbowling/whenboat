@@ -1,0 +1,2 @@
+trip_id,stop_id
+bus-0800,fx-bus-2

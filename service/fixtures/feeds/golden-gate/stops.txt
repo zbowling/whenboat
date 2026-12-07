@@ -1,0 +1,17 @@
+stop_id,stop_code,stop_name,stop_desc,stop_lat,stop_lon,zone_id,parent_station,location_type
+fx-gate-c,fx-gate-c,"Fixture San Francisco-Gate C",,  37.700100,-122.300100,1,SFFT,0
+fx-ai,fx-ai,"Fixture Angel Island-No Service to Tiburon",,  37.700200,-122.300200,2,AIFT,0
+fx-saus,fx-saus,"Fixture Sausalito",,  37.700300,-122.300300,2,SFT,0
+fx-lark,fx-lark,"Fixture Larkspur",,  37.700400,-122.300400,3,LFT,0
+fx-tib,fx-tib,"Fixture Tiburon-No Service to Angel Island",,  37.700500,-122.300500,3,TFT,0
+fx-gate-b,fx-gate-b,"Fixture San Francisco-Gate B",,  37.700600,-122.300600,1,SFFT,0
+fx-event,fx-event,"Fixture Event Landing",,  37.700700,-122.300700,1,FXEV,0
+fx-bus-1,fx-bus-1,"Fixture Bus Bay 1",,  37.700800,-122.300800,3,fx-larfer,0
+fx-bus-2,fx-bus-2,"Fixture Bus Pad, Northbound",,  37.700900,-122.300900,3,,0
+AIFT,AIFT,Fixture Angel Island Ferry Landing,,37.700200,-122.300200,,,1
+FXEV,FXEV,Fixture Event Landing,,37.700700,-122.300700,,,1
+fx-larfer,fx-larfer,Fixture Larkspur Ferry Terminal,,37.700800,-122.300800,,,1
+LFT,LFT,Fixture Larkspur Ferry Terminal,,37.700400,-122.300400,,,1
+SFFT,SFFT,Fixture San Francisco Ferry Building,,37.700600,-122.300600,,,1
+SFT,SFT,Fixture Sausalito Ferry Landing,,37.700300,-122.300300,,,1
+TFT,TFT,Fixture Tiburon Ferry Landing,,37.700500,-122.300500,,,1

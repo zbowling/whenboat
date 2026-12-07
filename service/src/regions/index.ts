@@ -3,6 +3,10 @@ import type { RegionConfig } from "./types.ts";
 
 export type {
   AccessPoint,
+  CoverageCap,
+  RestrictedPair,
+  StandingHoliday,
+  StandingSchedule,
   AccessSource,
   BoardPoint,
   RegionConfig,
@@ -14,20 +18,35 @@ export type {
 
 const ALL: Record<string, RegionConfig> = { [sfbay.id]: sfbay };
 
+/**
+ * A region as one deployment sees it: without the sources that aren't enabled
+ * there (`SourceConfig.enabledIn`). This is the only place the switch is
+ * applied, so nothing downstream (importer, poller, API, tools) ever sees a
+ * source that is off. `environment` is the deployment's `ENVIRONMENT`; when it
+ * is absent, only sources enabled everywhere are kept (fail closed).
+ */
+export function regionFor(region: RegionConfig, environment: string | undefined): RegionConfig {
+  const sources = region.sources.filter(
+    (s) => s.enabledIn === undefined || (environment !== undefined && s.enabledIn.includes(environment)),
+  );
+  return sources.length === region.sources.length ? region : { ...region, sources };
+}
+
 /** Regions enabled for a deployment: comma-separated ids from env `REGIONS`, default all. */
-export function enabledRegions(list?: string): RegionConfig[] {
+export function enabledRegions(list?: string, environment?: string): RegionConfig[] {
   const ids = (list ?? "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  if (ids.length === 0) return Object.values(ALL);
+  if (ids.length === 0) return Object.values(ALL).map((r) => regionFor(r, environment));
   return ids.map((id) => {
     const r = ALL[id];
     if (!r) throw new Error(`unknown region in REGIONS: ${id}`);
-    return r;
+    return regionFor(r, environment);
   });
 }
 
-export function regionById(id: string): RegionConfig | undefined {
-  return Object.hasOwn(ALL, id) ? ALL[id] : undefined;
+export function regionById(id: string, environment?: string): RegionConfig | undefined {
+  const r = Object.hasOwn(ALL, id) ? ALL[id] : undefined;
+  return r && regionFor(r, environment);
 }

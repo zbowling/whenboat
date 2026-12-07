@@ -53,7 +53,8 @@ const log = (m: string): void => {
 const pinned = values.now === undefined ? null : Date.parse(values.now);
 if (pinned !== null && Number.isNaN(pinned)) fail("--now must be an RFC 3339 instant");
 const now = pinned ?? Date.now();
-const region = regionById(values.region) ?? fail(`unknown region ${values.region}`);
+// The apps ship what production serves: a source that isn't enabled in production isn't bundled.
+const region = regionById(values.region, "production") ?? fail(`unknown region ${values.region}`);
 
 async function load(): Promise<SourceInput[]> {
   if (values.file !== undefined) {

@@ -144,6 +144,16 @@ Without stored logs:
    `is being deleted by a cleanup run … retry once that has finished` means another publish's cleanup was deleting this very version (two runs overlapped). Nothing was changed. Re-run the import, or let the next scheduled run retry. A claim left by a run that died lapses after an hour; `npm run import -- status --s3` shows it under `pointer.retiring` (`since` is the wall-clock time of the claim, even for a run with `--now`).
 6. GitHub disables scheduled workflows in public repositories after 60 days without activity — re-enable in the Actions tab.
 
+## Operators and standing schedules
+
+Golden Gate Ferry is the second source in `sfbay`, and it is off in staging and production (`enabledIn` in `service/src/regions/sfbay.ts`). [data-pipeline.md](data-pipeline.md) "Several operators in one region" has the rules; "Before production" there lists what is not built yet and should be decided before it is turned on.
+
+- **Turn it on:** add the environment to `enabledIn`, deploy both Workers, and let the next scheduled import run (or dispatch the ingest workflow). The import sees the changed config and publishes again without `--force`.
+- **Local:** `npm run import -- import --local-r2` downloads both real feeds. `npm run demo:seed` still seeds only the demo operator. Two local folders: `npm run import -- import --dir sfbayferry=fixtures/feeds/demo --dir goldengateferry=fixtures/feeds/golden-gate --local-r2`.
+- **`/health` says `degraded` and an operator's `coverageEnd` is within 7 days:** for Golden Gate that is its standing schedule's `through` date. Look for a newer feed first (the District overwrites its ZIP in place). If there is none, read the District's current printed card and holiday page, then move `through` and add any holidays up to the new date. The next import publishes it.
+- **The District announces a change the feed doesn't have:** if any boat leaves earlier or stops running, add a `coverageCaps` entry at the change date with the notice's URL, and remove it when a corrected feed is out. An advisory can tell riders, but never changes an answer.
+- **Check the real feed locally:** save the ZIP as `service/.data/golden-gate/GTFSTransitData.zip` (git-ignored) or point `GOLDEN_GATE_FEED_ZIP` at it, and run `npm test`. A copy other than the one checked on 2026-12-06 runs the structural checks only.
+
 ## Alerts to configure
 
 | Alert | How | Action |
@@ -170,7 +180,7 @@ Assumptions: each rider's app fetches the manifest ~4×/day with `If-None-Match`
 | R2 storage | ~45 MB (5 versions × ~8.5 MB) | same | same |
 | GitHub Actions minutes | ~45/mo ingest + ~12/mo feed smoke | same | same |
 
-¹ Every 3 minutes all day (the handler exits immediately outside service hours or without a token) plus the daily static cron. Cloudflare's docs don't say whether cron invocations count toward the Free plan's 100k requests/day; counted here to be safe.
+¹ Every 3 minutes all day (the handler exits immediately outside service hours or without a token) plus the daily static cron (the Worker's; the import itself runs twice a day in GitHub Actions). Cloudflare's docs don't say whether cron invocations count toward the Free plan's 100k requests/day; counted here to be safe.
 
 Free allowances (checked 2026-12-05): Workers 100k requests/day, 10 ms CPU/invocation; R2 10 GB-month, 1M Class A, 10M Class B per month, free egress, deletes free; Analytics Engine 100k data points/day. Everything above fits the Free plan. Watch-outs:
 

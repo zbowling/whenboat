@@ -1,0 +1,8 @@
+route_id,route_short_name,route_long_name,route_desc,route_type,route_url,route_color,route_text_color
+FX10-273,10,Fixture bus 10,,3,https://whenboat.example/bus/10,00AA00,FFFFFF
+FX20-273,20,Fixture bus 20,,3,https://whenboat.example/bus/20,00AA00,FFFFFF
+FXLS-271,FXLS,Fixture Larkspur Ferry,,4,,,
+FXSS-271,FXSS,Fixture Sausalito Ferry,,4,,,
+FXTB-271,FXTB,Fixture Tiburon Ferry,,4,,,
+FXTR-271,FXTR,Fixture Triangle Ferry,,4,,,
+FXEV-271,FXEV,Fixture Event Ferry,,4,,,

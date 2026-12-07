@@ -327,7 +327,7 @@ describe("day files carry stop_sequence for exact realtime joins", () => {
 
 describe("adding an operator is configuration only", () => {
   it("merges two sources into one region version with shared terminal slugs", async () => {
-    const second = { ...src, id: "testgg", versionPrefix: "gg", name: "Second Operator (test)" };
+    const second = { ...src, id: "testgg", versionPrefix: "gg", idPrefix: "t2:", name: "Second Operator (test)" };
     const region = { ...sfbay, sources: [src, second] };
     const s = await importFeeds({
       region,
@@ -339,23 +339,27 @@ describe("adding an operator is configuration only", () => {
       synthetic: true,
     });
     expect(s.version).toMatch(/^sfbay-[0-9a-f]{8}$/);
-    expect(s.meta.schedule.coverage).toEqual({ start: "2026-12-01", end: "2026-12-08" });
-    expect(s.meta.schedule.source).toMatchObject({
-      id: "sfbay",
-      name: "San Francisco Bay Ferry + Second Operator (test)",
-      feedVersion: "demo-1+st-1",
-    });
-    const sf = s.catalog.terminals.find((t) => t.id === "sf-ferry-building")!;
-    expect(sf.upstream.stopIds).toEqual([
-      "sfbayferry:72011",
-      "sfbayferry:72012",
-      "sfbayferry:72013",
-      "testgg:72011",
-      "testgg:72012",
+    // The union: the second feed's one week never cuts the first operator's year.
+    expect(s.meta.schedule.coverage).toEqual({ start: "2026-11-01", end: "2027-11-01" });
+    expect(s.meta.schedule.operators!.map((o) => [o.id, o.coverage, o.carriedForwardFrom])).toEqual([
+      ["sfbayferry", { start: "2026-11-01", end: "2027-11-01" }, null],
+      ["testgg", { start: "2026-12-01", end: "2026-12-08" }, null],
     ]);
-    const ids = day(s, "2026-12-03").trips.map((t) => t.tripId);
-    expect(ids).toContain("testgg:OA-IN");
-    expect(ids).toContain("sfbayferry:SEA-WD-0630");
+    // Synthetic data never carries a real operator's name.
+    expect(s.meta.schedule.source).toMatchObject({ id: "sfbay", feedVersion: "demo-1+st-1", url: null });
+    expect(s.meta.schedule.source.name).not.toMatch(/San Francisco Bay Ferry|Second Operator/);
+    for (const o of s.meta.schedule.operators!) expect(o.name).toMatch(/synthetic/i);
+    const sf = s.catalog.terminals.find((t) => t.id === "sf-ferry-building")!;
+    // The first operator's ids stay bare; the second's carry its prefix.
+    expect(sf.upstream.stopIds).toEqual(["72011", "72012", "72013", "t2:72011", "t2:72012"]);
+    expect(sf).toMatchObject({ operator: "sfbayferry", operators: ["sfbayferry", "testgg"], url: null });
+    const trips = day(s, "2026-12-03").trips;
+    expect(trips.find((t) => t.tripId === "t2:OA-IN")).toMatchObject({ operator: "testgg" });
+    expect(trips.find((t) => t.tripId === "SEA-WD-0630")).toMatchObject({ operator: "sfbayferry" });
+    // Outside the second operator's week only the first operator's trips are published.
+    expect(day(s, "2026-12-10").trips.every((t) => t.operator === "sfbayferry")).toBe(true);
+    expect(day(s, "2026-12-10").trips.length).toBeGreaterThan(0);
+    expect(s.meta.warnings).toContainEqual(expect.stringMatching(/^testgg: coverage ends 2026-12-08, before/));
     expect(s.meta.sources.map((x) => x.id)).toEqual(["sfbayferry", "testgg"]);
   });
 });
@@ -398,7 +402,7 @@ describe("stay-aboard through trips (fixtures/stay-aboard)", () => {
     const s = await run(loadFeed(fx.import.feed), now);
     const want = fx.import.expect;
     expect(s.meta.importer).toBe(IMPORTER_VERSION);
-    expect(IMPORTER_VERSION).toBe("3");
+    expect(IMPORTER_VERSION).toBe("4");
     expect(s.meta.schedule.coverage).toEqual(want.coverage);
     expect(s.meta.warnings).toEqual(want.warnings);
     expect(s.days.map((d) => d.date)).toEqual(want.days.map((d) => d.date));
