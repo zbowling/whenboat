@@ -51,11 +51,17 @@ public struct Plan: Codable, Hashable, Sendable {
     /// it only where a drive's parking is added (`Engine.lineMinutes`), so a
     /// plan may carry it whatever its mode.
     public var line: PlanLine?
+    /// The commute model's inputs (docs/domain/commute-model.md section 3),
+    /// or nil for a plan of the older kind, whose rules are then unchanged.
+    /// With it `accessMinutes` is the usual time `T` and `marginMinutes` the
+    /// buffer. In memory only: never encoded.
+    public var trip: TripPlan?
 
     public init(
         accessMinutes: Int, marginMinutes: Int, placeLabel: String?, mode: AccessMode? = nil, parkingMinutes: Int? = nil,
-        ownMinutes: Bool = false, accessTo: AccessTarget = .terminal, line: PlanLine? = nil
+        ownMinutes: Bool = false, accessTo: AccessTarget = .terminal, line: PlanLine? = nil, trip: TripPlan? = nil
     ) {
+        self.trip = trip
         self.accessMinutes = accessMinutes
         self.marginMinutes = marginMinutes
         self.placeLabel = placeLabel
@@ -95,6 +101,9 @@ public enum EstimateKind: String, Codable, Sendable { case none, fresh, stale }
 
 public enum AnswerState: String, Codable, Sendable {
     case leave, leaveNow, noMoreToday, noServiceToday, expired, unverified
+    /// The rider is at the trip's FROM terminal (commute-model.md "At the
+    /// terminal"): `Departs in 8 min`, basis 0, no buffer.
+    case atTerminal
 }
 
 public struct AnswerText: Hashable, Sendable {
@@ -266,6 +275,9 @@ public enum Engine {
         default: missed = nil
         }
 
+        // At the terminal: `Departs in 8 min`, from `Pace.atTerminalText`.
+        let atGate = state == .atTerminal ? primary.map { atTerminalText(ctx, $0, then: second) } : nil
+
         func lines(_ t: (Date) -> String) -> (headline: String, detail: String, next: String?, notes: [String]) {
             switch state {
             case .leave, .leaveNow:
@@ -283,6 +295,9 @@ public enum Engine {
                 )
             case .unverified:
                 return ("Timetable unverified", primary.map { nextDetail(ctx, $0) } ?? "Coverage unknown · check the operator", nil, [])
+            case .atTerminal:
+                let text = atGate!
+                return (text.headline, text.detail, text.next, [])
             }
         }
         let shown = lines { WBTime.clock($0, tz, style) }
@@ -305,12 +320,14 @@ public enum Engine {
             parts = [heard.headline, said(heard.detail)] + [heard.next].compactMap { $0.map(said) }
         }
         parts += heard.notes.map(said) + [zoneNote].compactMap { $0 }
-        let spoken = parts.joined(separator: ". ") + "."
+        var spoken = parts.joined(separator: ". ") + "."
+        if let atGate { spoken = atGate.spoken + (zoneNote.map { " \($0)." } ?? "") }
 
         let (footnote, bandInText) = footnoteSegments(ctx, fromHere: fromHere, line: primary?.lineMinutes ?? 0)
         var changes = ctx.all.compactMap(\.estimateExpiry)
         if bandInText, let here, let band = ctx.band { changes.append(band.expiry(here.mode)) }
-        if here != nil, !ctx.near, let p = ctx.typedPrimary, ctx.departsToday(p) {
+        changes += tripChanges(plan.trip) + [atGate?.nextChange].compactMap { $0 }
+        if here != nil || plan.trip?.held != nil || plan.trip?.driveFloor != nil, !ctx.near, let p = ctx.typedPrimary, ctx.departsToday(p) {
             changes.append(p.effectiveDeparture.addingTimeInterval(-Double(TravelConstants.hereHorizonMinutes * 60)))
         }
         // The boat you're on goes at its timetable arrival.
@@ -368,6 +385,12 @@ public enum Engine {
         /// A from-here leave-by comes from a drive band, whose minutes include
         /// parking: it takes the line allowance.
         let fromDriveBand: Bool
+        /// The commute model's basis for today's sailings (nil for a plan of
+        /// the older kind): the minutes, whether they are from the band
+        /// (`fromBand`), and whether the drive figure raised them.
+        let tripBasis: (minutes: Int, fromBand: Bool, driveFloor: Bool)?
+        /// The rider is at FROM (the commute model's `atFrom`).
+        var atFrom: Bool { plan.trip?.atFrom ?? false }
         let all: [Evaluated]
         var coverage: Coverage? { board.schedule.coverage }
 
@@ -380,7 +403,8 @@ public enum Engine {
             let tz = board.timeZone
             let today = WBTime.localDate(now, tz)
             self.today = today
-            let typed = board.sailings.map { Engine.evaluate($0, now: now, plan: plan) }
+            let tripLine = plan.trip?.line ?? false
+            let typed = board.sailings.map { Engine.evaluate($0, now: now, plan: plan, fromDriveBand: tripLine) }
             let lineless = plan.line == nil ? typed : board.sailings.map { Engine.evaluate($0, now: now, plan: plan.with(line: nil)) }
             let typedPrimary = Engine.order(lineless, now: now).first
             self.typedPrimary = typedPrimary
@@ -388,28 +412,39 @@ public enum Engine {
             func departsToday(_ e: Evaluated) -> Bool { WBTime.localDate(e.effectiveDeparture, tz) == today }
             let horizon = Int64(TravelConstants.hereHorizonMinutes) * 60_000
             let near =
-                here != nil
+                (here != nil || plan.trip != nil)
                 && typedPrimary.map {
                     departsToday($0) && WBTime.millis($0.effectiveDeparture) <= WBTime.millis(now) + horizon
                 } == true
             self.near = near
             let t = plan.accessMinutes
-            let held = here.flatMap { h in
-                !h.notInUse && h.held?.key == HereHoldKey(terminal: board.from.id, mode: h.mode, typedMinutes: t) ? h.held : nil
-            }
-            self.held = held
-            // Never below T: location only ever moves a leave-by earlier.
-            let basis = near ? max(t, held?.basisMinutes ?? t) : t
-            self.basisMinutes = basis
-            let basisPlan = plan.with(accessMinutes: basis)
-            let fromDriveBand = here?.mode == .drive
-            self.fromDriveBand = fromDriveBand
-            all =
-                basis == t
-                ? typed
-                : typed.map {
-                    departsToday($0) ? Engine.evaluate($0.sailing, now: now, plan: basisPlan, fromDriveBand: fromDriveBand) : $0
+            if let trip = plan.trip {
+                // The commute model (commute-model.md "The candidate, the hold and the basis").
+                self.held = nil
+                self.fromDriveBand = tripLine
+                let rows = Engine.tripRows(trip, board: board, now: now, plan: plan, near: near, typed: typed, departsToday: departsToday)
+                tripBasis = rows.basis
+                basisMinutes = rows.basis.minutes
+                all = rows.all
+            } else {
+                tripBasis = nil
+                let held = here.flatMap { h in
+                    !h.notInUse && h.held?.key == HereHoldKey(terminal: board.from.id, mode: h.mode, typedMinutes: t) ? h.held : nil
                 }
+                self.held = held
+                // Never below T: location only ever moves a leave-by earlier.
+                let basis = near ? max(t, held?.basisMinutes ?? t) : t
+                self.basisMinutes = basis
+                let basisPlan = plan.with(accessMinutes: basis)
+                let fromDriveBand = here?.mode == .drive
+                self.fromDriveBand = fromDriveBand
+                all =
+                    basis == t
+                    ? typed
+                    : typed.map {
+                        departsToday($0) ? Engine.evaluate($0.sailing, now: now, plan: basisPlan, fromDriveBand: fromDriveBand) : $0
+                    }
+            }
             let band = here?.usableBand(now: now)
             self.band = band
             if let here, let band, let other = here.other, other.usable(here.mode, now: now) {
@@ -426,7 +461,10 @@ public enum Engine {
         func departsToday(_ e: Evaluated) -> Bool { WBTime.localDate(e.effectiveDeparture, board.timeZone) == today }
 
         /// The sailing's leave-by comes from a from-here basis.
-        func usesHere(_ e: Evaluated) -> Bool { e.accessMinutes > plan.accessMinutes }
+        func usesHere(_ e: Evaluated) -> Bool {
+            if let basis = tripBasis { return basis.fromBand && departsToday(e) && e.accessMinutes == basis.minutes }
+            return e.accessMinutes > plan.accessMinutes
+        }
 
         /// The reach class of a sailing whose deadline has passed, with a
         /// usable band and not at the route's other end: `cannot` when the
@@ -435,6 +473,8 @@ public enum Engine {
         /// else `tight`. Never for a catchable boat, and never without a band.
         func reach(_ e: Evaluated) -> Reach? {
             guard let band, !otherEnd, departsToday(e), e.usable, now < e.retainUntil, e.leaveBy < now else { return nil }
+            // At a terminal (FROM or another tabled one) nothing is out of reach by the table.
+            if let trip = plan.trip, trip.atFrom || trip.suppressReach { return nil }
             let later = all.contains {
                 $0.usable && $0.sailing.serviceDate == e.sailing.serviceDate && $0.scheduled > e.scheduled
             }
@@ -449,6 +489,7 @@ public enum Engine {
     static func decideState(_ ctx: Context, primary: Evaluated?) -> AnswerState {
         let todayStatus = ctx.board.dates.first { $0.date == ctx.today }?.status ?? .unknown
         if let p = primary, WBTime.localDate(p.effectiveDeparture, ctx.board.timeZone) == ctx.today || p.sailing.serviceDate == ctx.today {
+            if ctx.atFrom, ctx.departsToday(p) { return .atTerminal }
             return secondsUntil(p.leaveBy, now: ctx.now) < 60 ? .leaveNow : .leave
         }
         guard let coverage = ctx.coverage else { return .unverified }
@@ -553,39 +594,5 @@ public enum Engine {
         let k = after.prefix { verified($0.status) }.count
         if k == after.count { return k == 1 ? "No boats tomorrow" : "No boats in the next \(k) days" }
         return "No verified timetable after \(WBTime.absoluteDate(after[k - 1].date))"
-    }
-
-    // MARK: Refresh
-
-    /// The next instant the answer's text can change without new data: the
-    /// earliest of the next terminal-local midnight ("today" and the state flip
-    /// there); with a primary sailing, the countdown's next minute boundary
-    /// (the 3-hour boundary while the headline is absolute) in leave states,
-    /// or its leave-by + 1 ms otherwise; every fresh estimate on the board
-    /// going stale (`predictionObservedAt + 601 s`, whatever its sailing's
-    /// status or day); and with location, the band's expiry while it shows in
-    /// the text and the instant the typed primary comes near; and the departed
-    /// row's timetable arrival, when it goes. Surfaces
-    /// schedule exactly one refresh here instead of polling. Pinned by
-    /// `expect.nextChange` in every scenario.
-    public static func nextTextChange(_ answer: Answer, now: Date) -> Date {
-        var wake = WBTime.nextMidnight(after: now, answer.timeZone)
-        for c in answer.changes where c > now && c < wake { wake = c }
-        guard let p = answer.primary else { return wake }
-        var candidate: Date
-        switch answer.state {
-        case .leave, .leaveNow:
-            let s = p.secondsRemaining
-            if s < 0 { return now }
-            let m = s / 60
-            candidate =
-                m >= 180
-                ? p.leaveBy.addingTimeInterval(-10_800 + 0.001)
-                : p.leaveBy.addingTimeInterval(-Double(m * 60) + 0.001)
-            if candidate <= now { candidate = now.addingTimeInterval(1) }
-        default:
-            candidate = p.leaveBy.addingTimeInterval(0.001)
-        }
-        return min(candidate, wake)
     }
 }

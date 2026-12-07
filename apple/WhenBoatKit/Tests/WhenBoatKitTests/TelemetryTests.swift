@@ -30,8 +30,7 @@ struct TelemetryTests {
     }
 
     private func countRoute(_ telemetry: Telemetry, enabled: Bool, today: String = "2026-12-07") async {
-        await telemetry.routeUsed(
-            region: "sfbay", from: "sf-ferry-building", to: "alameda-seaplane", source: "commute", today: today, enabled: enabled)
+        await telemetry.routeUsed(region: "sfbay", between: "sf-ferry-building", and: "alameda-seaplane", today: today, enabled: enabled)
     }
 
     /// The flag this build ships with. Turning it on is a decision for a
@@ -86,6 +85,23 @@ struct TelemetryTests {
             await countRoute(telemetry, enabled: true)
             #expect(service.log == ["/v1/telemetry"], "once a day")
             #expect(markers(in: defaults).count == 1)
+        }
+    }
+
+    /// If route counts return, a count is of the unordered pair with no
+    /// source (commute-model.md, Privacy): the way back on the same day is
+    /// the same count, and whether location or a pick chose it is never sent.
+    @Test func aCountIsOfTheUnorderedPair() async throws {
+        try await withSuite { suite, defaults in
+            let service = FakeService()
+            let telemetry = Telemetry(
+                baseURL: service.baseURL, platform: "ios", appVersion: "1.0", suiteName: suite, session: service.session,
+                available: true)
+            await telemetry.routeUsed(region: "sfbay", between: "sf-ferry-building", and: "alameda-seaplane", today: "d", enabled: true)
+            await telemetry.routeUsed(region: "sfbay", between: "alameda-seaplane", and: "sf-ferry-building", today: "d", enabled: true)
+            #expect(service.log == ["/v1/telemetry"], "the way back is the same pair")
+            #expect(markers(in: defaults) == ["\(Telemetry.markerPrefix)sfbay.alameda-seaplane.sf-ferry-building"])
+            #expect(Telemetry.unordered("b", "a") == ("a", "b") && Telemetry.unordered("a", "b") == ("a", "b"))
         }
     }
 

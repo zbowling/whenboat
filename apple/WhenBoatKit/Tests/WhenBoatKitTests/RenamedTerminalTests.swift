@@ -126,7 +126,14 @@ struct RenamedTerminalTests {
         // Another pair is still the browsing minutes.
         #expect(s.plan(from: "sf-ferry-building", to: "oakland", catalog: store.terminals) == browsing)
         let intents = HereSourceChecks.code(try HereSourceChecks.read("Shared/App/SharedIntents.swift"))
-        #expect(intents.contains("settings.plan(from: from, to: to, catalog: store.terminals)"))
+        // The commute model: an intent plans with the typed time of the terminal as the timetable names it now.
+        #expect(intents.contains("TripSurface.plan(settings: settings, store: store"))
+        var typed = UserSettings()
+        typed.terminals = ["alameda-point": TerminalTime(typedMinutes: 23)]
+        typed.bufferMinutes = 4
+        let plan = TripSurface.plan(settings: typed, store: store, decision: nil, from: "alameda-point")
+        #expect(plan.accessMinutes == 23 && plan.marginMinutes == 4)
+        #expect(TripSurface.plan(settings: typed, store: store, decision: nil, from: "alameda-seaplane") == plan)
     }
 
     /// The routine heads-up plans the followed commute: its boards exist
@@ -147,7 +154,8 @@ struct RenamedTerminalTests {
         #expect(found == plans(DemoData.commute), "the same heads-ups as a commute saved after the rename")
         #expect(found.allSatisfy { [$0.from, $0.to].contains("alameda-seaplane") })
         let scheduler = HereSourceChecks.code(try HereSourceChecks.read("Shared/App/ReminderScheduler.swift"))
-        #expect(scheduler.contains("let commute = settings.following(store.terminals).defaultCommute"))
+        // The routine heads-up is retired with the commute windows (commute-model.md section 8): the scheduler plans none.
+        #expect(!scheduler.contains("HeadsUpPlanner.plan("))
     }
 
     // MARK: Armed reminders (third review 2026-12-06)

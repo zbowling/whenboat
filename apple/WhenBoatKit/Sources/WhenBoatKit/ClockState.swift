@@ -19,6 +19,15 @@ public struct ClockState: Sendable {
     /// every rule is today's). Only the app's main screen ever sets it; the
     /// widgets, watch, intents and Live Activity are typed-only.
     public var here: Here?
+    /// The commute model's choice behind this state (docs/domain/commute-model.md
+    /// section 2), or nil for a state of the older kind and on surfaces that
+    /// follow the decision.
+    public var choice: TripChoice?
+    /// What a screen reader hears before the route: `Near you`, `Your choice`.
+    public var spokenCaption: String?
+    /// When the trip itself can next change with no new data (the choice's
+    /// `nextChange`, or the decision's next leg).
+    public var tripNextChange: Date?
 
     /// Upcoming sailings for the rows under the answer (and the timetable):
     /// every sailing still in port (a fresh delay keeps it listed, so the
@@ -114,6 +123,7 @@ public struct ClockState: Sendable {
     public func nextRefresh(now: Date) -> Date {
         var wake = nextChange
         if let d = direction?.nextAutoChange, d < wake { wake = d }
+        if let d = tripNextChange, d > now, d < wake { wake = d }
         // (The boat you're on leaving the rows at its timetable arrival is in
         // `nextChange` already: `Engine.nextTextChange`, pinned by every scenario.)
         for e in Engine.evaluateAll(board: board, now: now, plan: plan, here: here) {
