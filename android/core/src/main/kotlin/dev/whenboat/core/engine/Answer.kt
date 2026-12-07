@@ -57,8 +57,10 @@ data class PacedPlan(
     val travel: TravelBasis,
     /** The usual time, for the footnote of an answer that uses `T` (another day, beyond the horizon). */
     val usual: UsualTime,
-    /** The travel is a drive: the boarding-line allowance applies, as where a drive's parking is added. */
+    /** The basis is a drive's (a drive band, or the drive floor): rows on the basis take the boarding-line allowance. */
     val drive: Boolean = false,
+    /** The usual time takes the line ([usualTakesLine]): rows on `T` (other days, past the horizon) use this, never [drive]. */
+    val usualDrive: Boolean = drive,
     /** Standing at a terminal other than FROM: no reach classes. */
     val suppressReach: Boolean = false,
     /** At FROM's gate: the answer is `Departs in 8 min` while a boat leaves today. */
@@ -348,7 +350,19 @@ internal class HereContext(
     /** Every sailing on the board, in board order: today's on the basis, other days on `T`. */
     val all =
         if (paced != null) {
-            typedAll.map { evaluate(it.sailing, now, plan, minutesFor(it), paced.drive) }
+            // pace/cases.json `rowTravel`: rows on `T` keep the usual time's own line; rows on the basis take the basis's.
+            val source =
+                when {
+                    paced.fromBand -> BasisSource.Band
+                    paced.travel is TravelBasis.DriveFloor -> BasisSource.DriveFloor
+                    else -> BasisSource.Usual
+                }
+            val bandMode = if (paced.drive) TravelMode.Drive else TravelMode.Walk
+            typedAll.map {
+                val r =
+                    rowTravel(departsToday(it), basis, plan.accessMinutes, source, bandMode, paced.usualDrive, it.effectiveDeparture, now)
+                evaluate(it.sailing, now, plan, r.minutes, r.drives)
+            }
         } else {
             typedAll.map { if (usesHere(it)) evaluate(it.sailing, now, plan, basis, fromDriveBand) else it }
         }

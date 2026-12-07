@@ -83,11 +83,17 @@ class TripAppTest {
         }
         val main = assertNotNull(vm.main.value)
         assertEquals("alameda-seaplane", main.route?.from?.id)
-        assertEquals("YOUR CHOICE", main.caption)
-        // Remembered at once (an action), on this device, and the widget's decision follows it.
+        // The list's choice is the seed, as on Apple: no caption, no pick, and it never lapses.
+        assertEquals("", main.caption)
         val device = vm.trips.memory.value
-        assertEquals(listOf("alameda-seaplane"), device.memory.map { it.from })
-        assertTrue(device.memory.single().picked)
+        assertNull(device.pick)
+        assertEquals(
+            "alameda-seaplane",
+            runBlocking {
+                app.graph.live.settings
+                    .current()
+            }.seed?.from,
+        )
         assertNotNull(device.askedAt)
         runMainUntil {
             app.graph.live.trips.decision.value
@@ -97,14 +103,13 @@ class TripAppTest {
         assertTrue(File(app.noBackupFilesDir, "trips.json").exists(), "the device file lives outside backups")
         assertFalse(File(app.filesDir, "datastore/trips.json").exists())
 
-        // Forget my trips: the memory, the pick and the decision go; the terminal list is back, and setup isn't asked again.
+        // Forget my trips: the memory and the pick go; the seed stays, so the terminal list never comes back.
         vm.trips.forget()
         runMainUntil {
             vm.trips.memory.value.memory
-                .isEmpty() && vm.trips.setup.value == SetupUi.Pick(PickReason.Chosen)
+                .isEmpty() && vm.trips.setup.value == SetupUi.None
         }
         assertNull(vm.trips.memory.value.pick)
-        assertNull(app.graph.live.trips.decision.value)
     }
 
     @Test

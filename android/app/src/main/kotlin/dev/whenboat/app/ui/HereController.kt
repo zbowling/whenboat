@@ -62,7 +62,7 @@ class HereController(
     private val snapshot: StateFlow<dev.whenboat.app.data.TimetableSnapshot>,
     private val main: StateFlow<MainUiState?>,
     private val editor: SettingsEditor,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
 ) {
     /** `From where you are` in Settings: the grant, and the usual parking for the terminal the rider browses from. */
     val location: StateFlow<LocationUi> =
@@ -124,9 +124,11 @@ class HereController(
         var wait = refixIn(p).takeIf { !p.clockFrozen }
         while (wait != null) {
             delay(wait.toMillis().coerceAtLeast(0))
-            val before = bandTime(p)
+            val before = fixTime()
             locate(p)
-            wait = refixIn(p).takeIf { bandTime(p) != before }
+            // Each fix may raise a challenger: the confirming fix follows any of them, not only the first (as on Apple and the web).
+            confirm(p)
+            wait = refixIn(p).takeIf { fixTime() != before }
         }
     }
 
@@ -151,29 +153,25 @@ class HereController(
         g.here.settle()
     }
 
-    /** When the current usable band was observed (it changes only with a new fix). */
-    private fun bandTime(p: Profile) =
-        current()?.let {
-            val state = g.here.state.value
-            if (it.trip != null) state.tripBandTime(it, p.now())?.first else state.usableBand(it, p.now())?.observedAt
-        }
-
     /** How long until the next fix is due: [REFIX_BEFORE_EXPIRY_SECONDS] before the usable band expires; null without one. */
     private fun refixIn(p: Profile): Duration? =
         current()?.let { route ->
             val state = g.here.state.value
-            val band =
-                if (route.trip !=
-                    null
-                ) {
-                    state.tripBandTime(route, p.now())
-                } else {
-                    state.usableBand(route, p.now())?.let { it.observedAt to route.mode }
+            if (route.trip != null) {
+                // pace/cases.json `refixAt`, shared with Apple and the web.
+                state.tripRefixAt(route, p.now())?.let { Duration.between(p.now(), it) }
+            } else {
+                state.usableBand(route, p.now())?.let { band ->
+                    Duration.between(
+                        p.now(),
+                        band.observedAt.plus(TravelTuning.maxAge(route.mode)).minusSeconds(REFIX_BEFORE_EXPIRY_SECONDS),
+                    )
                 }
-            band?.let { (observedAt, mode) ->
-                Duration.between(p.now(), observedAt.plus(TravelTuning.maxAge(mode)).minusSeconds(REFIX_BEFORE_EXPIRY_SECONDS))
             }
         }
+
+    /** When the fix in memory was taken: a re-fix that brings nothing new ends the timer. */
+    private fun fixTime(): java.time.Instant? = g.here.state.value.fixObservedAt
 
     private fun current(): HereRoute? = main.value?.hereRoute
 
@@ -194,7 +192,18 @@ class HereController(
      */
     fun setLocation(on: Boolean) {
         if (!on) g.here.clear()
-        editor.update { if (it.tripModel) it.copy(useLocation = on) else it.copy(estimateFromLocation = on) }
+        // The legacy key mirrors the wish, so a downgraded build shows the switch as the rider last set it.
+        editor.update { if (it.tripModel) it.copy(useLocation = on, estimateFromLocation = on) else it.copy(estimateFromLocation = on) }
+    }
+
+    /**
+     * `Closest to me` with location on: a fix now, as the setup button and the
+     * switch take one (commute-model.md "When fixes are taken"), so the trip
+     * follows where the rider is, not a terminal carried from earlier.
+     */
+    fun locateNow() {
+        if (g.here.access.value != LocationAccess.Precise) return
+        scope.launch { locate(profile.value) }
     }
 
     /** After the permission dialog, and back from system settings: read the grant again. */

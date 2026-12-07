@@ -79,6 +79,7 @@ import dev.whenboat.app.ui.TrackMotion
 import dev.whenboat.app.ui.TripSettingsUi
 import dev.whenboat.app.ui.TripSetupScreen
 import dev.whenboat.app.ui.UiInputs
+import dev.whenboat.app.ui.pickRow
 import dev.whenboat.app.ui.rememberAnimationsDisabled
 import dev.whenboat.app.ui.rememberPowerSaveMode
 import dev.whenboat.app.ui.reminderDelivery
@@ -419,7 +420,8 @@ private fun Root(vm: AppViewModel) {
                                 TripSettingsUi(
                                     rows =
                                         remember(tripMemory, snapshot, clock, today) {
-                                            tripRows(tripMemory.memory, snapshot, clock, resources, today)
+                                            listOfNotNull(pickRow(tripMemory.pick, snapshot, clock, resources)) +
+                                                tripRows(tripMemory.memory, snapshot, clock, resources, today)
                                         },
                                     effect = main?.paceEffect,
                                     // One `Time to …` row, for the terminal on screen; Woodstock times each of its two docks.
@@ -527,11 +529,37 @@ private fun Root(vm: AppViewModel) {
             // location off (refused, or `Only this time` lapsed) it is the rider's tap that may ask again.
             onClosest =
                 {
-                    if (!tripsInputs.locationOn) onLocation(true)
+                    val access = vm.here.refreshAccess()
+                    val activity = context as? android.app.Activity
+                    // The OS has said no for good (the rider's wish is on, the grant is gone and Android won't ask
+                    // again): `Closest to me` opens the app's settings page, as Settings' `Open Settings` does, and
+                    // leaves the wish alone. commute-model.md: Don't Allow is never asked again.
+                    val refused =
+                        settings.useLocation && access == LocationAccess.Denied &&
+                            activity?.shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION) == false
+                    when {
+                        refused -> setupActions.onOpenSettings()
+
+                        !tripsInputs.locationOn -> onLocation(true)
+
+                        // Location on: a fix now, so the trip follows where the rider is.
+                        else -> vm.here.locateNow()
+                    }
                     vm.trips.pick(null)
                     routePicker = false
                 }.takeIf { settings.tripModel },
-            closestValue = stringResource(R.string.trip_closest_off).takeIf { !tripsInputs.locationOn },
+            // As on Apple: the located terminal's name, else `Not found yet`, else `Location is off`.
+            closestValue =
+                when {
+                    !tripsInputs.locationOn -> {
+                        stringResource(R.string.trip_closest_off)
+                    }
+
+                    else -> {
+                        vm.trips.closestTerminal()?.let { id -> snapshot.terminal(id)?.name }
+                            ?: stringResource(R.string.trip_closest_not_found)
+                    }
+                },
         )
     }
     // Once, after the move from commutes, for a rider who had the heads-up on or more than one commute.

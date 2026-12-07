@@ -252,10 +252,14 @@ class TripScreenshotTest {
     @Test
     fun rememberedTripsAreGroupedByDayAndSpoken() {
         val list = rows(carried + morning)
-        assertEquals(listOf("Today", "Sunday, December 6", "Sunday, December 6"), list.map { it.day })
-        assertEquals("around 7:00 AM · boat around 7:15 AM · nearest Alameda Seaplane · 12 min walk away", list.first().detail)
+        assertEquals(listOf("Today", "Yesterday", "Yesterday"), list.map { it.day })
         assertEquals(
-            "Alameda Seaplane to San Francisco, around 7:00 AM, boat around 7:15 AM, nearest Alameda Seaplane, 12 minute walk away.",
+            "around 7:00 AM · boat around 7:15 AM · nearest Alameda Seaplane Lagoon Ferry Terminal · 12 min walk away",
+            list.first().detail,
+        )
+        assertEquals(
+            "Alameda Seaplane Lagoon Ferry Terminal to San Francisco Ferry Building, around 7:00 AM, boat around 7:15 AM, " +
+                "nearest Alameda Seaplane Lagoon Ferry Terminal, 12 minute walk away.",
             list.first().spoken,
         )
         assertTrue(list.last().detail.endsWith("from your old commute"), list.last().detail)

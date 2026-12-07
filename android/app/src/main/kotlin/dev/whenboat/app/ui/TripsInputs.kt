@@ -70,6 +70,7 @@ fun tripSide(
         usual = if (minutes != null && minutes > usual.minutes) usual.copy(minutes = minutes) else usual,
         pace = settings.pace,
         typedDrive = settings.typedTime(fromId)?.drove == true,
+        ownTime = settings.typedTime(fromId)?.ownTime == true,
     )
 }
 

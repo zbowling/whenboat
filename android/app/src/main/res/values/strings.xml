@@ -125,7 +125,7 @@
     <string name="sync_failed">Couldn\'t update. The saved timetable still works.</string>
     <string name="today">Today</string>
     <string name="reset_all">Reset all data</string>
-    <string name="reset_explain">Removes your commutes, reminders and settings from this device and puts back the timetable that comes with WhenBoat.</string>
+    <string name="reset_explain">Removes your timing, the trips WhenBoat remembers, reminders and settings from this device and puts back the timetable that comes with WhenBoat.</string>
     <string name="reset_confirm">Reset</string>
     <string name="cancel">Cancel</string>
     <string name="ok">OK</string>
@@ -271,6 +271,8 @@
     <string name="trip_pick_footer">You can change this any time by tapping the route.</string>
     <string name="trip_closest">Closest to me</string>
     <string name="trip_closest_off">Location is off</string>
+    <string name="trip_closest_not_found">Not found yet</string>
+    <string name="trip_use_estimate">Use WhenBoat\'s estimate</string>
     <string name="trip_near_you">Near you</string>
     <string name="trip_all_terminals">All terminals</string>
     <string name="trip_hint">Not your trip? Tap to change.</string>
@@ -299,6 +301,12 @@
     <string name="trip_guess">WhenBoat\'s guess</string>
     <!-- One remembered trip, in the spec's words (commute-model.md "Trip memory", "The list shows all of it"). -->
     <string name="trip_row_today">Today</string>
+    <string name="trip_row_yesterday">Yesterday</string>
+    <string name="trip_pick_heading">Your choice now</string>
+    <string name="trip_pick_at">your choice at %1$s</string>
+    <string name="trip_pick_near">picked near %1$s</string>
+    <string name="trip_pick_or">" or "</string>
+    <string name="trip_pick_kept">kept for 2 hours after you last look</string>
     <string name="trip_row_around">around %1$s</string>
     <string name="trip_row_span">%1$s to %2$s</string>
     <string name="trip_row_boat">boat around %1$s</string>
