@@ -16,16 +16,8 @@
   letter-spacing: -0.02em;
 }
 
-/* A quiet note, not a banner: ink2 text with the label in ink. */
-.draft {
-  margin-top: 14px;
-  color: var(--ink2);
-  font-size: 0.9375rem;
-  font-weight: 500;
-}
-
 .meta {
-  margin-top: 4px;
+  margin-top: 14px;
   color: var(--ink2);
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums lining-nums;
