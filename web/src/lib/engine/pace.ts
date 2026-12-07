@@ -396,6 +396,14 @@ export function travelFootnote(args: {
   accessTo: "terminal" | "dock";
   timeZone: string;
   clock: Clock;
+  /**
+   * The answer's sailing's boarding-line allowance (travel-time.md, "Driver
+   * defaults"), between the travel and the buffer: ` + 8 min line`, heard `,
+   * plus 8 minutes for the line`. 0 or absent: none. NOT PINNED for this
+   * footnote yet (the pace fixtures have no line): the words are
+   * answer.ts `lineWords`', as in today's footnote.
+   */
+  lineMinutes?: number;
 }): Said | null {
   const { basis, accessTo, timeZone, clock } = args;
   let said: Said;
@@ -422,6 +430,12 @@ export function travelFootnote(args: {
       spoken: `${least}${plural(basis.minutes, "minute")} to the ${accessTo}`,
     };
   }
+  const line = Math.max(0, args.lineMinutes ?? 0);
+  if (line > 0)
+    said = {
+      text: `${said.text} + ${line} min line`,
+      spoken: `${said.spoken}, plus ${plural(line, "minute")} for the line`,
+    };
   const buffer = Math.max(0, args.bufferMinutes ?? 0);
   if (buffer === 0) return said;
   return {

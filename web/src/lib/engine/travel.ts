@@ -252,8 +252,39 @@ export function travelBand(args: {
   parking: number | null;
   previous: Band | null;
 }): Lookup {
+  return travelBandDetail(args).lookup;
+}
+
+/**
+ * What the commute model reads of a band beside its minutes
+ * (docs/domain/commute-model.md, "The floor"): `floorMinutes`, everything a
+ * fast rider can't beat (walk `min(hi, lo + agePad + crossingDelay)`, drive
+ * `min(hi, reach + parking + agePad + approachDelay)`), and the two halves
+ * of `confident` the lookup already works out: `precise` (accuracy ≤ 30 m)
+ * and `agrees` (an agreeing previous band at least 20 s older).
+ */
+export interface BandDetail {
+  floorMinutes: number;
+  precise: boolean;
+  agrees: boolean;
+}
+
+/**
+ * `travelBand` with the band's `BandDetail` beside it (null when off). The
+ * lookup is byte for byte `travelBand`'s: the detail is extra output, so
+ * travel/cases.json keeps pinning the band as it is.
+ */
+export function travelBandDetail(args: {
+  table: TravelTable | null;
+  terminal: string;
+  mode: string;
+  fix: Fix;
+  now: number;
+  parking: number | null;
+  previous: Band | null;
+}): { lookup: Lookup; detail: BandDetail | null } {
   const { table, terminal, mode, fix, now, parking, previous } = args;
-  const off = (reason: OffReason): Lookup => ({ off: reason, band: null });
+  const off = (reason: OffReason) => ({ lookup: { off: reason, band: null } as Lookup, detail: null });
   if (!isTravelMode(mode)) return off("notEstimated");
   // No table, a format this reader doesn't know, or a terminal it doesn't list.
   const t = table?.apiVersion === TRAVEL_API_VERSION ? table.terminals[terminal] : undefined;
@@ -337,16 +368,23 @@ export function travelBand(args: {
     crowM < CONFIDENT.barrierCrowMeters && reach > CONFIDENT.barrierReachFactor * Math.max(1, crowReach);
   const confident = barrierDominated ? precise && agrees : precise || agrees;
 
+  const beat =
+    mode === "walk"
+      ? lo + k.agePadMinutes + t.crossingDelayMinutes
+      : reach + (parking ?? t.parkAndWalkMinutes) + k.agePadMinutes + t.approachDelayMinutes;
   return {
-    off: null,
-    band: {
-      loMinutes: lo,
-      hiMinutes: hi,
-      reachMinutes: reach,
-      observedAt: obs,
-      confident,
-      demo: { table: table.synthetic, location: fix.injected },
+    lookup: {
+      off: null,
+      band: {
+        loMinutes: lo,
+        hiMinutes: hi,
+        reachMinutes: reach,
+        observedAt: obs,
+        confident,
+        demo: { table: table.synthetic, location: fix.injected },
+      },
     },
+    detail: { floorMinutes: Math.min(hi, beat), precise, agrees },
   };
 }
 
