@@ -171,9 +171,13 @@ fun ReminderSheetContent(
                 }
             }
         }
+        // Past its leave time, a boat the main screen says can't be reached keeps saying so, never `Time to leave now`.
+        val cannot = view.cannotLine?.takeIf { plan.result == ReminderResult.TooLate }
         AlertBlock(
             time = if (armed) fullTime(plan.fireAt!!, tz, view.clock) else null,
-            summary = if (armed) plan.text.summary else plan.text.message,
+            summary = if (armed) plan.text.summary else cannot ?: plan.text.message,
+            // The rider's own minutes (a taxi) arm it; the explanation stays.
+            note = view.cannotLine?.takeIf { armed },
         )
         view.existing?.let { r ->
             if (outcome == null) ExistingReminder(fullTime(Instant.ofEpochMilli(r.fireAt), tz, view.clock), view.delivery, context)
@@ -209,11 +213,12 @@ private fun Group(
     }
 }
 
-/** `ALERT AT`, `5:00 PM` and the engine's summary, on `panel`. */
+/** `ALERT AT`, `5:00 PM` and the engine's summary, on `panel`; [note] is the cannot line under an alert the rider armed anyway. */
 @Composable
 private fun AlertBlock(
     time: String?,
     summary: String?,
+    note: String? = null,
 ) {
     Column(
         Modifier
@@ -228,6 +233,7 @@ private fun AlertBlock(
             Label(stringResource(R.string.alert_at))
             Text(time, Modifier.padding(top = 2.dp), style = WB.type.alertTime, color = WB.colors.ink)
             summary?.let { Text(it.forWrapping(), Modifier.padding(top = 6.dp), style = WB.type.zoneNote, color = WB.colors.ink2) }
+            note?.let { Text(it.forWrapping(), Modifier.padding(top = 6.dp), style = WB.type.zoneNote, color = WB.colors.ink) }
         } else {
             summary?.let { Text(it.forWrapping(), style = WB.type.detail, color = WB.colors.ink) }
         }

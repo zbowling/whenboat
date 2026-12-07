@@ -1,5 +1,7 @@
 // Object keys. Everything under versions/{version}/ is immutable once
-// version.json (the completion marker) exists.
+// version.json (the completion marker) exists, except terminals.json's
+// `retired` list: it depends on the version this one replaces, so a publish
+// recomputes it against the pointer it is about to replace (publish.ts).
 
 export const keys = {
   pointer: (region: string) => `regions/${region}/current.json`,

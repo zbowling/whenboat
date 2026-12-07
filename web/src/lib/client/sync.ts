@@ -138,6 +138,10 @@ export class TimetableSync {
         else if (r.kind === "notModified" && cat) cache.setCatalog(cat.body, cat.etag, started);
         this.d.onCatalog?.();
       }
+      // A version's day files are stored only beside its own catalog: without it, the version
+      // cached now keeps answering with its own, and this sync is a failure (retried soon),
+      // never "online" over day files whose terminal ids no cached catalog names.
+      if (!cache.catalogOf(version)) throw new Error(`terminals: no catalog for ${version}`);
 
       const results = await Promise.allSettled(
         this.wanted(manifest, started).map(async (d) => {

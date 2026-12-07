@@ -1,9 +1,19 @@
 // "Catch this boat" planning, reconciling and delivering, and the reminder
 // sheet's default travel minutes. Pure; pinned by
 // service/fixtures/reminders/cases.json (`cases`, `reconcile`, `deliver`,
-// `sheet`, `remindTarget`).
+// `sheet`, `sheetCannot`, `remindTarget`).
 
-import { attributionSegment, catchable, demoSegments, type Evaluated, evaluate, heldLabel, hereBasis } from "./answer";
+import {
+  attributionSegment,
+  catchable,
+  computeAnswer,
+  demoSegments,
+  type Evaluated,
+  evaluate,
+  heldLabel,
+  hereBasis,
+  missedNote,
+} from "./answer";
 import { alternativeLabel } from "./labels";
 import { fullTime, localDate, parseInstant } from "./time";
 import { HERE_HORIZON_MINUTES, type Here } from "./travel";
@@ -404,6 +414,32 @@ export function sheetAccessMinutes(args: {
       ...demoSegments(here, true, true),
     ],
   };
+}
+
+/**
+ * The reminder sheet's cannot line (docs/domain/travel-time.md,
+ * "Interactions", Reminders: "The sheet shows the cannot line"). For a
+ * sailing the main screen's answer marks `cannot` (its row says `can't walk
+ * there in time`): rule 2's words for it, with the sheet's day periods (`Can't
+ * walk to the 5:20 PM ferry in time`). Null for any other sailing, or without
+ * `here`. The sheet shows it instead of `Time to leave now`, which would
+ * contradict the row, and keeps it when the rider's own minutes (a taxi) arm
+ * the alert. Pinned by service/fixtures/reminders `sheetCannot`.
+ */
+export function sheetCannotLine(args: {
+  board: DepartureBoard;
+  sailingId: string;
+  plan: Plan;
+  here: Here | null;
+  now: number;
+  clock: Clock;
+}): string | null {
+  const { board, sailingId, plan, here, now, clock } = args;
+  const s = board.sailings.find((x) => x.id === sailingId);
+  if (!here || !s) return null;
+  const answer = computeAnswer({ board, now, plan, deviceTimeZone: board.timeZone, clock, here });
+  if (answer.rows.find((r) => r.sailingId === sailingId)?.reach !== "cannot") return null;
+  return missedNote(evaluate(s, now, plan), "cannot", here.mode, false, (ms) => fullTime(ms, board.timeZone, clock));
 }
 
 /**

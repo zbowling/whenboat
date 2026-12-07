@@ -48,6 +48,8 @@ export async function runStaticImport(
   opts: StaticImportOptions,
 ): Promise<StaticImportResult> {
   const log = opts.log ?? (() => undefined);
+  /** A success clears only the failures recorded up to here (lib/publish/status.ts). */
+  const startedAt = opts.now();
   try {
     const stateDoc = (await getJSON<StaticFetchState>(store, keys.staticFetchState(region.id)))?.value ?? {
       schema: 1,
@@ -88,7 +90,7 @@ export async function runStaticImport(
     if (!changed && pointer && !opts.force) {
       let writes = 0;
       if (stateChanged) writes += (await putJSON(store, keys.staticFetchState(region.id), nextState)) ? 1 : 0;
-      if (await recordSuccess(store, region.id)) writes++;
+      if (await recordSuccess(store, region.id, startedAt)) writes++;
       return { status: "notModified", writes };
     }
 
@@ -123,7 +125,7 @@ export async function runStaticImport(
     );
     let writes: number = result.writes;
     if (stateChanged) writes += (await putJSON(store, keys.staticFetchState(region.id), nextState)) ? 1 : 0;
-    if (await recordSuccess(store, region.id)) writes++;
+    if (await recordSuccess(store, region.id, startedAt)) writes++;
     return {
       status: result.status,
       version: result.version,

@@ -166,6 +166,34 @@ fun sheetAccessMinutes(
     return SheetAccess(b, caption)
 }
 
+/**
+ * The reminder sheet's cannot line (docs/domain/travel-time.md, "Off and
+ * fallbacks", Reminders: "The sheet shows the cannot line"). For a sailing
+ * whose main-screen row says `can't walk there in time` (or drive): rule 2's
+ * words for it, with the sheet's day periods (`Can't walk to the 5:20 PM ferry
+ * in time`, and ` · est. 5:28 PM` for a fresh estimate that moved it). Null for
+ * any other sailing, or without [here]. The sheet shows it instead of `Time to
+ * leave now`, which would contradict the row, and keeps it when the rider's
+ * own minutes (a taxi) arm the alert. Pinned by service/fixtures/reminders
+ * `sheetCannot`.
+ */
+@Suppress("LongParameterList") // The answer's inputs, and which sailing.
+fun sheetCannotLine(
+    board: DepartureBoard,
+    sailingId: String,
+    plan: Plan,
+    here: Here?,
+    now: Instant,
+    clock: ClockFormat,
+): String? {
+    val ctx = here?.let { AnswerContext(board, now, plan, clock, it, ::fullTime) } ?: return null
+    val cannot = ctx.rows().any { it.sailingId == sailingId && it.kind == RowKind.CantMakeIt }
+    return ctx.all
+        .firstOrNull { it.sailing.id == sailingId }
+        ?.takeIf { cannot }
+        ?.let { ctx.missedNote(it) }
+}
+
 /** The sailing the tile and the `Remind me` shortcut open the sheet for, with its default minutes. */
 data class RemindTarget(
     val sailing: Sailing,

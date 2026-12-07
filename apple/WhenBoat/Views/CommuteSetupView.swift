@@ -123,6 +123,8 @@ struct TerminalPicker: View {
 }
 
 /// One direction: window, how you travel, minutes, boarding margin, helpers.
+/// A drive's parking the rider adds is kept apart (`CommuteWindow.parkingMinutes`),
+/// so the footnote names it and the estimate from location uses it.
 struct WindowEditor: View {
     let title: String
     @Binding var window: CommuteWindow
@@ -135,7 +137,7 @@ struct WindowEditor: View {
             // One row each: side by side, the first time's pill ran into "Until".
             TimeField(label: "From", value: $window.start)
             TimeField(label: "Until", value: $window.end)
-            Picker("Getting there", selection: $window.mode) {
+            Picker("Getting there", selection: Binding(get: { window.mode }, set: { window = window.changingMode(to: $0) })) {
                 Text("Walk").tag(AccessMode.walk)
                 Text("Bike").tag(AccessMode.bike)
                 Text("Drive").tag(AccessMode.drive)
@@ -152,11 +154,8 @@ struct WindowEditor: View {
                 if driveIncludesParking == false {
                     Stepper("Parking and walk: \(parkingMinutes) min", value: $parkingMinutes, in: 0...60)
                     Button("Add to travel time") {
-                        window.accessMinutes =
-                            AccessEstimator.total(
-                                mode: .drive, minutes: window.accessMinutes, includesParkingAndWalk: false,
-                                parkingAndWalkMinutes: parkingMinutes
-                            ).totalMinutes
+                        // Kept apart, never folded in and forgotten (code review 2026-12-06 finding 2).
+                        window = window.addingParking(parkingMinutes)
                         driveIncludesParking = true
                     }
                 }
@@ -165,6 +164,10 @@ struct WindowEditor: View {
             Stepper("Boarding margin: \(window.marginMinutes) min", value: $window.marginMinutes, in: 0...60)
             NavigationLink("Time my walk") { StopwatchView(direction: direction, minutes: $window.accessMinutes) }
             NavigationLink("Estimate from walking distance") { WalkEstimateView(minutes: $window.accessMinutes) }
+        }
+        .onChange(of: window.parkingMinutes, initial: true) { _, p in
+            // A window with its own parking (saved, or just added): its minutes include it.
+            if p != nil { driveIncludesParking = true }
         }
     }
 }

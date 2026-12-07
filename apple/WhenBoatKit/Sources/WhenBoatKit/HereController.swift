@@ -54,8 +54,16 @@ public final class HereController {
     @ObservationIgnored private var visible = false
     /// This process has seen a grant: a later "not determined" is a lapsed Allow Once.
     @ObservationIgnored private var sawGrant = false
-    /// The way of getting there the screen last used (it picks the accuracy and the re-fix time).
-    @ObservationIgnored private(set) var mode: TravelMode = .walk
+    /// What the main screen last showed (`here(for:)`): its from-terminal, way
+    /// of getting there (it picks the accuracy and the re-fix time) and a
+    /// drive's parking. Nil while it shows a commute window that bikes, takes
+    /// transit or says other: no estimate, so no fix is asked for and no re-fix
+    /// waits (code review 2026-12-06 finding 7). Before the screen's first
+    /// state it is not known (`routeKnown`), and nothing is asked: a show then
+    /// would otherwise ask for a walk's fix for a commute that bikes.
+    @ObservationIgnored private var route: Route?
+    /// `here(for:)` has seen the screen's first state.
+    @ObservationIgnored private var routeKnown = false
     /// Something the answer reads changed (a fix landed or failed, the OS's
     /// answer): the app recomputes.
     @ObservationIgnored public var onChange: (() -> Void)?
@@ -66,6 +74,15 @@ public final class HereController {
     private struct LookupKey: Hashable {
         var terminal: String
         var mode: TravelMode
+        var parking: Int?
+    }
+
+    /// What the main screen estimates for (travel-time.md "Interactions").
+    private struct Route: Hashable {
+        /// Nil only before the screen's first state.
+        var terminal: String?
+        var mode: TravelMode
+        /// A drive's parking and walk to the gate: the rider's minutes, or nil for the table's.
         var parking: Int?
     }
 
@@ -138,8 +155,10 @@ public final class HereController {
     }
 
     /// The main screen became visible: a hold older than 15 minutes goes
-    /// (`show`), and a fix is taken when the switch is on, the grant stands
-    /// and no band is usable.
+    /// (`show`), and a fix is taken when the switch is on, the grant stands,
+    /// the route on screen has an estimate (never for bike, transit or other)
+    /// and no band to it is usable (a rough, stale or out-of-area reading is
+    /// none, however fresh).
     public func show() {
         visible = true
         guard available, enabled else { return }
@@ -147,7 +166,7 @@ public final class HereController {
         if let h = held {
             held = Travel.holdBasis(h, band: nil, key: h.key, ownMinutes: false, near: false, now: clock.now(), event: .show)
         }
-        if hasUsableFix {
+        if hasUsableBand {
             scheduleRefix()
         } else {
             requestFix()
@@ -189,22 +208,14 @@ public final class HereController {
     /// rule is today's): the switch off, this device without location, or a
     /// commute window that bikes, takes transit or says other (typed minutes,
     /// no table). Runs the hold's `lookup` event with the current band, so a
-    /// hold starts or rises only near departure and never falls.
+    /// hold starts or rises only near departure and never falls. While the
+    /// screen shows, a new route follows (`follow`).
     public func here(for state: ClockState, settings: UserSettings, now: Date) -> Here? {
-        guard available, enabled else { return nil }
-        let mode: TravelMode
-        var parking: Int?
-        if let commuteMode = state.plan.mode {
-            // A commute window's own way of getting there; its minutes may
-            // include parking, so a drive takes the table's park-and-walk.
-            guard let m = TravelMode(commuteMode) else { return nil }
-            mode = m
-        } else {
-            // Browsing, and Woodstock: `Getting there (when browsing)`.
-            mode = settings.browseTravelMode
-            parking = mode == .drive ? settings.parkAndWalkMinutes : nil
-        }
-        self.mode = mode
+        let route = Self.route(for: state, settings: settings)
+        follow(route)
+        guard available, enabled, let route else { return nil }
+        let mode = route.mode
+        let parking = route.parking
         let demo = TravelDemo(table: table?.synthetic == true, location: provider?.injected == true)
         func off(_ reason: TravelOffReason) -> Here {
             Here(mode: mode, status: pending ? .pending : .off, offReason: pending ? nil : reason, held: held, demo: demo)
@@ -227,6 +238,59 @@ public final class HereController {
     }
 
     // MARK: Internals
+
+    /// The route the screen estimates for: a commute window's own way of
+    /// getting there and, for a drive, the parking the rider gave apart
+    /// (`Plan.parkingMinutes`; minutes that include parking take the table's);
+    /// otherwise, browsing and Woodstock, `Getting there (when browsing)` and
+    /// the rider's parking. Nil for bike, transit and other.
+    private static func route(for state: ClockState, settings: UserSettings) -> Route? {
+        if let commuteMode = state.plan.mode {
+            guard let m = TravelMode(commuteMode) else { return nil }
+            return Route(terminal: state.from.id, mode: m, parking: m == .drive ? state.plan.parkingMinutes : nil)
+        }
+        let mode = settings.browseTravelMode
+        return Route(terminal: state.from.id, mode: mode, parking: mode == .drive ? settings.parkAndWalkMinutes : nil)
+    }
+
+    /// The screen shows `new` (each recompute calls `here`). While visible, a
+    /// route without an estimate stops asking (a pending fix is cancelled,
+    /// no re-fix waits), and a new one with an estimate gets a fix when no
+    /// band to it is usable, else its re-fix. The screen's first route is
+    /// the first anything is asked for (a show before it asks nothing).
+    private func follow(_ new: Route?) {
+        let first = !routeKnown
+        routeKnown = true
+        guard first || new != route else { return }
+        route = new
+        guard available, enabled, visible else { return }
+        guard new != nil else {
+            stopAsking()
+            return
+        }
+        // After this recompute: asking reports a change, which recomputes.
+        Task { @MainActor [weak self] in self?.routeChanged() }
+    }
+
+    private func routeChanged() {
+        guard visible, enabled, route != nil else { return }
+        if hasUsableBand {
+            scheduleRefix()
+        } else {
+            requestFix()
+        }
+    }
+
+    /// No estimate for the route on screen: nothing pending, nothing waiting.
+    private func stopAsking() {
+        refix?.cancel()
+        refix = nil
+        guard attempt != nil else { return }
+        attempt?.cancel()
+        attempt = nil
+        provider?.cancel()
+        pending = false
+    }
 
     private func currentTable() -> TravelTable? {
         if !tableLoaded {
@@ -257,11 +321,18 @@ public final class HereController {
         return result
     }
 
-    private var hasUsableFix: Bool {
-        guard let fix else { return false }
+    /// The fix in memory gives the route on screen a usable band: fresh,
+    /// precise enough and inside the table's area (a rough, stale, future or
+    /// out-of-area reading gives none). Before the screen's first state, a
+    /// fresh fix that isn't rough for the mode.
+    private var hasUsableBand: Bool {
+        guard let route, let fix, let table = currentTable() else { return false }
         let now = clock.now()
-        let age = WBTime.millis(now) - WBTime.millis(min(fix.observedAt, now))
-        return age <= Int64(TravelConstants.layer(mode).maxAgeSeconds) * 1000
+        guard let terminal = route.terminal else {
+            let age = WBTime.millis(now) - WBTime.millis(min(fix.observedAt, now))
+            return !Self.rough(fix, route.mode) && age <= Int64(TravelConstants.layer(route.mode).maxAgeSeconds) * 1000
+        }
+        return lookup(table, terminal: terminal, mode: route.mode, parking: route.parking, fix: fix, now: now).band != nil
     }
 
     private func readPermission() {
@@ -288,18 +359,20 @@ public final class HereController {
 
     private func permissionChanged() {
         readPermission()
-        if enabled, visible, !hasUsableFix { requestFix() }
+        if enabled, visible, !hasUsableBand { requestFix() }
         onChange?()
     }
 
     /// One attempt at a time, only while visible, with the switch on, a
-    /// precise grant and a table to look up. A `rough` fix gets one retry at
-    /// the best accuracy.
+    /// precise grant, a route with an estimate (never bike, transit or other)
+    /// and a table to look up. A `rough` fix gets one retry at the best
+    /// accuracy.
     private func requestFix() {
-        guard let provider, enabled, visible, attempt == nil, permission == .granted(precise: true), currentTable() != nil else {
+        guard let provider, enabled, visible, attempt == nil, permission == .granted(precise: true), let mode = route?.mode,
+            currentTable() != nil
+        else {
             return
         }
-        let mode = self.mode
         pending = true
         refix?.cancel()
         refix = nil
@@ -328,12 +401,14 @@ public final class HereController {
         onChange?()
     }
 
-    /// While visible, the next fix at `observedAt + maxAge − 45 s` (never
-    /// sooner than the timeout, so fixes that arrive old can't loop).
+    /// While visible and the route on screen has a usable band, the next fix
+    /// at `band.observedAt + maxAge − 45 s` (never sooner than the timeout, so
+    /// fixes that arrive old can't loop). No band, no re-fix: the next show,
+    /// pull to refresh or new route asks again.
     private func scheduleRefix() {
         refix?.cancel()
         refix = nil
-        guard visible, enabled, !failed, let fix else { return }
+        guard visible, enabled, !failed, let fix, let mode = route?.mode, hasUsableBand else { return }
         let due = fix.observedAt.addingTimeInterval(Double(TravelConstants.layer(mode).maxAgeSeconds - Self.refixLeadSeconds))
         let delay = max(due.timeIntervalSince(clock.now()), Double(Self.fixTimeout.components.seconds))
         refix = Task { [weak self] in

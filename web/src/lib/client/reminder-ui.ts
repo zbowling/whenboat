@@ -4,7 +4,9 @@
 // sheetAccessMinutes(): today's default, moved earlier only by the main
 // screen's from-here hold (docs/domain/travel-time.md, "The reminder
 // sheet"), with the band label and attribution under them while they're the
-// default. Arming saves minutes only, never a position, band or hold.
+// default. A boat the main screen says can't be reached in time keeps that
+// explanation here (the engine's sheetCannotLine), never `Time to leave now`.
+// Arming saves minutes only, never a position, band or hold.
 
 import { alternativeLabel } from "../engine/labels";
 import {
@@ -13,6 +15,7 @@ import {
   planReminder,
   sameSailing,
   sheetAccessMinutes,
+  sheetCannotLine,
 } from "../engine/reminder";
 import { absoluteDate, fullTime, localDate } from "../engine/time";
 import type { Here } from "../engine/travel";
@@ -150,6 +153,16 @@ export function createReminderSheet(deps: SheetDeps) {
     } else setText($("r-sailing"), "—");
 
     message.replaceChildren();
+    // The main screen's row says this boat can't be reached in time (travel-time.md,
+    // "Interactions"): the sheet keeps saying so, whatever the stepper says.
+    const cannot = sheetCannotLine({
+      board,
+      sailingId: c.sailingId,
+      plan: deps.plan(c.from.id, c.to.id),
+      here: deps.here(c.from.id, c.to.id),
+      now,
+      clock: ck,
+    });
     const fireAt = plan.result === "armed" ? plan.fireAt : null;
     show(block, fireAt !== null);
     if (fireAt !== null) {
@@ -157,10 +170,13 @@ export function createReminderSheet(deps: SheetDeps) {
       // The engine's summary, word for word; no wrapped line starts with "·"
       // or with a lone "PM".
       setText($("r-summary"), keepTimes(keepDots(plan.text.summary ?? "")));
+      // The rider's own minutes (a taxi) arm it; the explanation stays.
+      if (cannot) message.append(h("p", {}, cannot));
     } else {
       setText($("r-fire-time"), "");
       setText($("r-summary"), "");
-      message.append(h("p", {}, plan.text.message ?? ""));
+      // Past its leave time: the cannot line instead of `Time to leave now`.
+      message.append(h("p", {}, plan.result === "tooLate" && cannot ? cannot : (plan.text.message ?? "")));
       // A sailing gone from the timetable has nothing for planReminder to
       // anchor to; the boats after its last-known departure are the ones the
       // alert notice offers (reconcile's alternatives), so the sheet offers them too.

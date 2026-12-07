@@ -1,5 +1,8 @@
 // Ingest failure tracking. Written only when the state changes, so a healthy
-// run that finds nothing new performs zero writes.
+// run that finds nothing new performs zero writes. Both writes are
+// compare-and-swap (re-read and redone on a conflict), so overlapping runs
+// (the scheduled import and an owner's `npm run import`) never lose a failure,
+// and a run's success never clears a failure recorded after it started.
 
 import { getJSON, putJSON, type ObjectStore } from "../store/types.ts";
 import type { IngestStatus } from "../types.ts";
@@ -12,9 +15,29 @@ const CLEAN: IngestStatus = {
   lastFailureAt: null,
   lastError: null,
 };
+const CAS_ATTEMPTS = 5;
 
 export async function readIngestStatus(store: ObjectStore, region: string): Promise<IngestStatus> {
   return (await getJSON<IngestStatus>(store, keys.ingestStatus(region)))?.value ?? CLEAN;
+}
+
+/**
+ * `change` applied to the stored status by compare-and-swap. Returns the
+ * status written, or null when `change` left it alone (or it kept changing).
+ */
+async function update(
+  store: ObjectStore,
+  region: string,
+  change: (prev: IngestStatus) => IngestStatus | null,
+): Promise<IngestStatus | null> {
+  const key = keys.ingestStatus(region);
+  for (let attempt = 0; attempt < CAS_ATTEMPTS; attempt++) {
+    const read = await getJSON<IngestStatus>(store, key);
+    const next = change(read?.value ?? CLEAN);
+    if (!next) return null;
+    if ((await putJSON(store, key, next, read ? { ifMatch: read.etag } : { ifNoneMatch: "*" })) !== null) return next;
+  }
+  return null;
 }
 
 export async function recordFailure(
@@ -23,23 +46,28 @@ export async function recordFailure(
   message: string,
   now: number,
 ): Promise<IngestStatus> {
-  const prev = await readIngestStatus(store, region);
   const at = new Date(now).toISOString();
-  const next: IngestStatus = {
+  const failure = (prev: IngestStatus): IngestStatus => ({
     schema: 1,
     consecutiveFailures: prev.consecutiveFailures + 1,
     firstFailureAt: prev.firstFailureAt ?? at,
     lastFailureAt: at,
     lastError: message.slice(0, 500),
-  };
-  await putJSON(store, keys.ingestStatus(region), next);
-  return next;
+  });
+  return (await update(store, region, failure)) ?? failure(await readIngestStatus(store, region));
 }
 
-/** Returns whether a write happened. */
-export async function recordSuccess(store: ObjectStore, region: string): Promise<boolean> {
-  const prev = await readIngestStatus(store, region);
-  if (prev.consecutiveFailures === 0) return false;
-  await putJSON(store, keys.ingestStatus(region), CLEAN);
-  return true;
+/**
+ * A run that started at `startedAt` succeeded: clears the failures recorded
+ * up to then. A failure recorded after it started came from an overlapping
+ * run, and may be the newest outcome, so it stands until a run that starts
+ * after it succeeds. Returns whether a write happened.
+ */
+export async function recordSuccess(store: ObjectStore, region: string, startedAt: number): Promise<boolean> {
+  const written = await update(store, region, (prev) => {
+    if (prev.consecutiveFailures === 0) return null;
+    const last = prev.lastFailureAt ? Date.parse(prev.lastFailureAt) : Number.NaN;
+    return last > startedAt ? null : CLEAN;
+  });
+  return written !== null;
 }

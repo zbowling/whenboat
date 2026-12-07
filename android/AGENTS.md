@@ -24,7 +24,8 @@ snapshot, API and shared code paths.
   `Answer.footnote`, `Answer.spoken`, which the UI renders unchanged),
   Footnote (`footnotePlan`, `footnoteLine`), Travel (`travelBand`,
   `bandLabel`: fix → band from the travel table), Here (`holdBasis`,
-  `nearDeparture`, `sheetAccessMinutes`, `remindTarget`; the answer's
+  `nearDeparture`, `sheetAccessMinutes`, `remindTarget`, `sheetCannotLine`: the
+  sheet's words for a boat a row says can't be reached; the answer's
   optional `here`; Fix, Band, Held and Here print redacted)). No Android
   imports.
 - `app/` Compose app. `data/` (HTTP, file cache, bundled snapshot, sync,
@@ -225,7 +226,8 @@ advisory banner").
   uses `DemoTravel` (synthetic table, injected fix, `--es
   whenboat.demo.location <latE6>,<lonE6>,<accuracy>`), never the OS. The
   table is `assets/travel/sfbay-travel.deflate` (the pipeline's ship step
-  writes it; never hand-edited); without it the estimate is `noTable`.
+  writes it; never hand-edited); without it, or without the route's
+  from-terminal in it, the estimate is `noTable` and no fix is asked for.
 - No third-party SDKs, no analytics. No telemetry in
   v1 (owner decision 2026-12-06): `whenboat.telemetryAvailable=false` in
   `gradle.properties` → `BuildConfig.TELEMETRY_AVAILABLE`. Off means

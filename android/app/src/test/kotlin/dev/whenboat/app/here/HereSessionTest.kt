@@ -94,6 +94,30 @@ class HereSessionTest {
             )
         }
 
+    /**
+     * Review 2026-12-06, finding 7 (Android's form): a route from a terminal the
+     * table doesn't have (a catalog newer than the bundled table) can never get
+     * an estimate, so no location request is made for it either.
+     */
+    @Test
+    fun aRouteFromATerminalTheTableDoesntHaveTakesNoFix() =
+        runTest {
+            val s = session()
+            val source = FakeSource(fix)
+            val untabled = route.copy(from = "treasure-island")
+            s.locate(source, table, { untabled }, { now })
+            assertEquals(0, source.requests)
+            assertEquals(
+                OffReason.NoTable,
+                s.state.value
+                    .here(untabled, s.access.value, now)
+                    .offReason,
+            )
+            // A route the table has still takes its fix.
+            s.locate(source, table, { route }, { now })
+            assertEquals(1, source.requests)
+        }
+
     @Test
     fun aSecondTriggerWhileOneIsOnItsWayJoinsIt() =
         runTest {

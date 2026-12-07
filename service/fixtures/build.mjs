@@ -3055,6 +3055,57 @@ reminders.sheet = {
     ),
   ],
 };
+// The sheet's cannot line (docs/domain/travel-time.md, "Interactions",
+// Reminders: "The sheet shows the cannot line"). Review 2026-12-06, S1: a row
+// saying `can't walk there in time` opened a sheet saying `Time to leave now`.
+// Written by hand from the spec; the words are rule 2's, with the sheet's day
+// periods (h12 `5:20 PM`).
+const B1720_EST = baseBoard(
+  { T1720: { predicted: at(MON, "17:22"), observed: at(MON, "17:10") } },
+  { realtime: { status: "fresh", observedAt: at(MON, "17:10"), fetchedAt: at(MON, "17:10:20") } },
+);
+const cannotCase = (id, title, now, boardV, here, sailingId, h12, h24) => ({
+  id,
+  title,
+  now,
+  board: boardV,
+  plan: BROWSE,
+  here,
+  sailingId,
+  expect: { line: { h12, h24 } },
+});
+const CANNOT_HERE = browseHeld(hband(11, 21, 6, at(MON, "17:14:00.001")));
+reminders.sheetCannot = {
+  description:
+    "sheetCannotLine(board, sailingId, plan, here, now, clock) → string | null: the reminder sheet's cannot line. For a sailing whose main-screen row (the answer's rows at now, with here) is `cannot` (`can't walk there in time`, `can't drive there in time`): rule 2's note for it with full times (`Can't walk to the 5:20 PM ferry in time`, plus ` · est. 5:22 PM` when a fresh estimate moved it). null for any other row (tight, catchable, another sailing) and without here. The sheet shows it in place of `Time to leave now` (its too-late line), which would contradict the row, and keeps it after the rider's own minutes arm the alert: it takes no armed reminder. The sheet works it out from the live now and here, as the main screen's rows are, never once when it opens.",
+  cases: [
+    cannotCase("sheet-cannot", "here-cannot: the 5:20's row says can't walk there in time, and so does its sheet", at(MON, "17:14:30"), baseBoard(), CANNOT_HERE, T1720, "Can't walk to the 5:20 PM ferry in time", "Can't walk to the 17:20 ferry in time"),
+    cannotCase("sheet-cannot-other-sailing", "The same instant, the 6:05's sheet: its row is catchable, so no cannot line", at(MON, "17:14:30"), baseBoard(), CANNOT_HERE, T1805, null, null),
+    cannotCase("sheet-cannot-no-here", "The same instant without location: no reach class, no cannot line", at(MON, "17:14:30"), baseBoard(), null, T1720, null, null),
+    cannotCase("sheet-cannot-unconfident", "here-cannot-unconfident: only a confident band can say can't, so the row is tight and the sheet has no cannot line", at(MON, "17:14:30"), baseBoard(), browseHeld(hband(11, 21, 6, at(MON, "17:14:00.001"), false)), T1720, null, null),
+    cannotCase("sheet-cannot-tight", "here-tight at 4:58: leave now · might make it, so no cannot line", at(MON, "16:58"), baseBoard(), browseHeld(hband(11, 21, 6, at(MON, "16:58"))), T1720, null, null),
+    cannotCase(
+      "sheet-cannot-delay-reopens",
+      "here-cannot-delay-reopens: a fresh 5:28 estimate makes the 5:20 reachable again, so the line goes",
+      at(MON, "17:16"),
+      baseBoard({ T1720: { predicted: at(MON, "17:28"), observed: at(MON, "17:10") } }, { realtime: { status: "fresh", observedAt: at(MON, "17:10"), fetchedAt: at(MON, "17:10:20") } }),
+      browseHeld(hband(11, 21, 6, at(MON, "17:15:30"))),
+      T1720,
+      null,
+      null,
+    ),
+    cannotCase(
+      "sheet-cannot-estimate",
+      "A fresh 5:22 estimate, and a fix at 17:16:00.001 with a 6-minute reach arrives after it: can't, with the estimate",
+      at(MON, "17:16:30"),
+      B1720_EST,
+      browseHeld(hband(11, 21, 6, at(MON, "17:16:00.001"))),
+      T1720,
+      "Can't walk to the 5:20 PM ferry in time · est. 5:22 PM",
+      "Can't walk to the 17:20 ferry in time · est. 17:22",
+    ),
+  ],
+};
 reminders.remindTarget = {
   description:
     "remindTarget(board, plan, here, armed, now): the sailing the Android tile and `Remind me` shortcut open the sheet for while a hold is in memory: the first usable sailing, in departure order, with effectiveDeparture − (sheetAccessMinutes(s).minutes + margin) ≥ now. expect gives its id and that default. Without here it is the typed choice, as today.",

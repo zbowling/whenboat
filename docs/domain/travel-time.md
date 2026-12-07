@@ -1248,7 +1248,14 @@ scenario `expect.text`, `expect.spoken`, `footnoteSegments` and
   - Only minutes are saved (see "What stays on the device").
   - A `cannot` sailing can still be armed (the rider may know better, for
     example a taxi). The sheet shows the cannot line and up to two
-    `alternativeLabel` actions.
+    `alternativeLabel` actions. The cannot line is
+    `sheetCannotLine(board, sailingId, plan, here, now, clock)`: rule 2's
+    note for that sailing with full times (`Can't walk to the 5:20 PM ferry
+    in time`, ` · est. 5:22 PM` when a fresh estimate moved it) while its
+    main-screen row is `cannot`, else none. It replaces `Time to leave now`,
+    stays under an alert the rider's own minutes arm, and is worked out from
+    the live clock and fix (never once when the sheet opens). Pinned by
+    reminders `sheetCannot`.
   - No in-app "move alert earlier" notice in v1 (owner decision 16).
 - **Typed-only surfaces.** These never receive `here`. They plan from
   settings, with typed minutes, exactly as today:

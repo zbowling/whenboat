@@ -115,11 +115,17 @@ export function inServiceHours(region: RegionConfig, now: number): boolean {
 
 class UpstreamFailure extends Error {
   readonly retryAfter: number | null;
-  constructor(message: string, retryAfter: number | null) {
+  /** When the failing answer (or error) arrived: Retry-After and the backoff count from here. */
+  readonly at: number;
+  constructor(message: string, retryAfter: number | null, at: number) {
     super(message);
     this.retryAfter = retryAfter;
+    this.at = at;
   }
 }
+
+/** The injected clock, never earlier than the poll's start. */
+const clockAfter = (opts: PollOptions, start: number) => Math.max(start, opts.now());
 
 async function fetchRt(url: string, opts: PollOptions, now: number): Promise<Uint8Array> {
   const scrub = (s: string) => (opts.apiKey ? s.split(opts.apiKey).join("***") : s);
@@ -130,16 +136,17 @@ async function fetchRt(url: string, opts: PollOptions, now: number): Promise<Uin
       signal: AbortSignal.timeout(10_000),
     });
   } catch (e) {
-    throw new UpstreamFailure(scrub(`network error: ${(e as Error).message}`), null);
+    throw new UpstreamFailure(scrub(`network error: ${(e as Error).message}`), null, clockAfter(opts, now));
   }
   if (!res.ok) {
+    const at = clockAfter(opts, now);
     await res.body?.cancel();
-    throw new UpstreamFailure(`HTTP ${res.status}`, retryAfterMs(res.headers.get("Retry-After"), now));
+    throw new UpstreamFailure(`HTTP ${res.status}`, retryAfterMs(res.headers.get("Retry-After"), at), at);
   }
   try {
     return await readBounded(res.body, MAX_RT_BYTES, res.headers.get("Content-Length"));
   } catch (e) {
-    throw new UpstreamFailure(scrub((e as Error).message), null);
+    throw new UpstreamFailure(scrub((e as Error).message), null, clockAfter(opts, now));
   }
 }
 
@@ -206,7 +213,10 @@ export async function pollRealtime(store: ObjectStore, region: RegionConfig, opt
       else if (last !== undefined && feed.timestamp === last) outcomes.set(key, { kind: "duplicate", feed });
       else outcomes.set(key, { kind: "ok", feed });
     } catch (e) {
-      const f = e instanceof UpstreamFailure ? e : new UpstreamFailure(`decode error: ${(e as Error).message}`, null);
+      const f =
+        e instanceof UpstreamFailure
+          ? e
+          : new UpstreamFailure(`decode error: ${(e as Error).message}`, null, clockAfter(opts, now));
       outcomes.set(key, { kind: "error", message: f.message, retryAfter: f.retryAfter });
       failure = f;
       break; // Back off instead of hammering a failing upstream within this invocation.
@@ -230,9 +240,14 @@ export async function pollRealtime(store: ObjectStore, region: RegionConfig, opt
     for (const [k, o] of outcomes)
       if (o.kind === "ok") lastHeader[k] = Math.max(lastHeader[k] ?? 0, o.feed.timestamp ?? 0);
     let settled: BudgetState = { ...ledger.value, lastHeader };
-    settled = failure ? failed(settled, now, failure.message, failure.retryAfter, opts.random) : succeeded(settled);
-    // Rejections are not upstream failures (no backoff), but they stay visible in the budget file.
-    if (!failure && rejected.length > 0) settled = { ...settled, lastError: rejected.join("; ").slice(0, 300) };
+    // An overlapping poll's backoff, recorded after this one reserved, is never cleared or shortened.
+    settled = failure
+      ? failed(settled, failure.at, failure.message, failure.retryAfter, opts.random)
+      : succeeded(settled, now);
+    // Rejections are not upstream failures (no backoff), but they stay visible in the budget file
+    // (unless a backoff kept from another poll already explains itself there).
+    if (!failure && rejected.length > 0 && settled.lastError === null)
+      settled = { ...settled, lastError: rejected.join("; ").slice(0, 300) };
     const etag = await putJSON(
       store,
       budgetKey,
