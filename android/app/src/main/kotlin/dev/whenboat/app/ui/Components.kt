@@ -397,6 +397,8 @@ fun PrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    /** TalkBack's hint, after "Double-tap to" (null: "to activate"). */
+    clickLabel: String? = null,
 ) {
     Box(
         modifier
@@ -404,7 +406,7 @@ fun PrimaryButton(
             .heightIn(min = 50.dp)
             .clip(WB.shapes.button)
             .background(if (enabled) WB.colors.blue else WB.colors.panel)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = clickLabel, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {

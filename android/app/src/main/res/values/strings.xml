@@ -254,4 +254,65 @@
         <item quantity="one">Median of %1$d walk: %2$d min</item>
         <item quantity="other">Median of %1$d walks: %2$d min</item>
     </plurals>
+
+    <!-- The commute model (docs/domain/commute-model.md): the first-run ask, its fallbacks, the picker and Your timing. -->
+    <string name="trip_ask_headline">Where are you leaving from?</string>
+    <string name="trip_ask_reason">WhenBoat can find your closest terminal and work out when you need to leave, from wherever you are.</string>
+    <string name="trip_ask_promise">Your location stays on this device.</string>
+    <string name="trip_ask_use">Use my location</string>
+    <!-- TalkBack's hint for it, after "Double-tap to" (the spec's `Asks for your location.`). -->
+    <string name="trip_ask_use_hint">ask for your location</string>
+    <string name="trip_ask_pick">Pick a terminal myself</string>
+    <string name="trip_finding">Finding your terminal…</string>
+    <string name="trip_pick_title">Where do you catch the boat?</string>
+    <string name="trip_pick_approximate">Your location is set to approximate, so WhenBoat can\'t tell which terminal is closest.</string>
+    <string name="trip_pick_no_fix">Couldn\'t find you just now. Pick a terminal and WhenBoat will try again next time.</string>
+    <string name="trip_pick_far">You\'re a long way from the ferry right now. Pick the terminal you\'ll use.</string>
+    <string name="trip_pick_footer">You can change this any time by tapping the route.</string>
+    <string name="trip_closest">Closest to me</string>
+    <string name="trip_closest_off">Location is off</string>
+    <string name="trip_near_you">Near you</string>
+    <string name="trip_all_terminals">All terminals</string>
+    <string name="trip_hint">Not your trip? Tap to change.</string>
+    <string name="trip_not_walking">Not walking?</string>
+    <string name="trip_pace">Your pace</string>
+    <string name="trip_pace_footer">How fast you get to the terminal. %1$s</string>
+    <string name="trip_pace_scales">WhenBoat scales its estimate from where you are.</string>
+    <string name="trip_buffer">Arrive early</string>
+    <!-- TalkBack: the stepper's name and its value at 0 (commute-model.md "Accessibility"). -->
+    <string name="trip_buffer_spoken">Arrive early at the terminal</string>
+    <string name="trip_buffer_none">None</string>
+    <string name="trip_buffer_footer">Extra minutes at the terminal, in case the line gets long.</string>
+    <string name="trip_buffer_less">One minute less</string>
+    <string name="trip_buffer_more">One minute more</string>
+    <string name="trip_getting_there">Getting there</string>
+    <string name="trip_time_to">Time to %1$s</string>
+    <string name="trip_time_to_terminal">Time to the terminal</string>
+    <string name="trip_privacy_footer">WhenBoat uses your location on this device while it\'s open, to find your closest terminal and work out when you need to leave. To guess your next trip it remembers which terminals you travel between, roughly when, which terminal you were nearest and about how many minutes away you were. It keeps no coordinates and sends your location nowhere. The trip it picks is shown on your widgets.</string>
+    <string name="trip_privacy_data">Travel times come from OpenStreetMap data.</string>
+    <string name="trip_memory">Trips WhenBoat remembers</string>
+    <string name="trip_memory_footer">Kept on this device for 8 weeks. Not in your backups. Never sent to WhenBoat or anyone else. The next trip WhenBoat picks from these is shown on your widgets.</string>
+    <string name="trip_memory_empty">No trips remembered.</string>
+    <string name="trip_forget">Forget my trips</string>
+    <string name="trip_forget_title">Forget every trip?</string>
+    <string name="trip_forget_confirm">Forget</string>
+    <string name="trip_guess">WhenBoat\'s guess</string>
+    <!-- One remembered trip, in the spec's words (commute-model.md "Trip memory", "The list shows all of it"). -->
+    <string name="trip_row_today">Today</string>
+    <string name="trip_row_around">around %1$s</string>
+    <string name="trip_row_span">%1$s to %2$s</string>
+    <string name="trip_row_boat">boat around %1$s</string>
+    <string name="trip_row_nearest">nearest %1$s</string>
+    <string name="trip_row_walk">%1$d min walk away</string>
+    <string name="trip_row_drive">%1$d min drive away</string>
+    <string name="trip_row_walk_spoken">%1$d minute walk away</string>
+    <string name="trip_row_drive_spoken">%1$d minute drive away</string>
+    <string name="trip_row_picked">you picked this</string>
+    <string name="trip_row_seeded">from your old commute</string>
+    <string name="trip_row_pair_spoken">%1$s to %2$s</string>
+    <string name="trip_note_title">Commutes are now trips</string>
+    <string name="trip_note_body">WhenBoat now picks your trip for you, and your times are kept as your usual time to each terminal.</string>
+    <string name="trip_note_heads_up">The routine heads-up is retired. Leave alerts you set for a boat work as before.</string>
+    <string name="trip_note_dropped">Your other commutes aren\'t kept as commutes. Pick that trip once and WhenBoat remembers it: %1$s</string>
+    <string name="trip_note_ok">OK</string>
 </resources>

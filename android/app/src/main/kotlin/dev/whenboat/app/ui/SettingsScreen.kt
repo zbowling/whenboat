@@ -139,49 +139,65 @@ fun SettingsScreen(
         ) {
             Text(stringResource(R.string.settings), Modifier.semantics { heading() }, style = WB.type.title, color = WB.colors.ink)
 
-            // 1. Commutes (and the assumptions for routes you browse)
-            Section(stringResource(R.string.commutes))
-            settings.commutes.forEach { c ->
-                val home = snapshot.terminal(c.home)?.shortName ?: c.home
-                val work = snapshot.terminal(c.work)?.shortName ?: c.work
-                val isDefault = c.id == settings.defaultCommute?.id
+            if (settings.tripModel) {
+                // The commute model: no commutes. `Your timing`, location and the remembered trips.
+                TimingSection(
+                    settings,
+                    location,
+                    actions.update,
+                    actions.onLocation,
+                    actions.onRefreshLocation,
+                    actions.onForgetTrips,
+                    resumed,
+                )
+            } else {
+                // 1. Commutes (and the assumptions for routes you browse)
+                Section(stringResource(R.string.commutes))
+                settings.commutes.forEach { c ->
+                    val home = snapshot.terminal(c.home)?.shortName ?: c.home
+                    val work = snapshot.terminal(c.work)?.shortName ?: c.work
+                    val isDefault = c.id == settings.defaultCommute?.id
+                    SettingsRow(
+                        c.name.ifBlank { "$home ⇄ $work" },
+                        { actions.onEditCommute(c.id) },
+                        supporting = stringResource(if (isDefault) R.string.default_commute else R.string.not_default),
+                        modifier = Modifier.focusRequester(openers.getValue(c.id)),
+                    )
+                }
                 SettingsRow(
-                    c.name.ifBlank { "$home ⇄ $work" },
-                    { actions.onEditCommute(c.id) },
-                    supporting = stringResource(if (isDefault) R.string.default_commute else R.string.not_default),
-                    modifier = Modifier.focusRequester(openers.getValue(c.id)),
+                    stringResource(if (settings.commutes.isEmpty()) R.string.setup_commute else R.string.add_commute),
+                    { actions.onEditCommute(null) },
+                    trailing = WhenBoatIcons.Plus,
+                    trailingTint = WB.colors.blue,
+                    modifier = Modifier.focusRequester(openers.getValue(null)),
+                )
+                Subheader(stringResource(R.string.browsing_defaults), stringResource(R.string.browsing_explain))
+                Stepper(stringResource(R.string.to_the_terminal), settings.browse.accessMinutes, "min", { v ->
+                    actions.update { it.copy(browse = it.browse.copy(accessMinutes = v)) }
+                })
+                Stepper(stringResource(R.string.boarding_margin), settings.browse.marginMinutes, "min", { v ->
+                    actions.update { it.copy(browse = it.browse.copy(marginMinutes = v)) }
+                })
+
+                // 2. From where you are: location, off by default, after the timing sections.
+                LocationSection(
+                    settings,
+                    location,
+                    actions.update,
+                    actions.onLocation,
+                    actions.onRefreshLocation,
+                    resumed,
+                    stringResource(R.string.here_mode),
                 )
             }
-            SettingsRow(
-                stringResource(if (settings.commutes.isEmpty()) R.string.setup_commute else R.string.add_commute),
-                { actions.onEditCommute(null) },
-                trailing = WhenBoatIcons.Plus,
-                trailingTint = WB.colors.blue,
-                modifier = Modifier.focusRequester(openers.getValue(null)),
-            )
-            Subheader(stringResource(R.string.browsing_defaults), stringResource(R.string.browsing_explain))
-            Stepper(stringResource(R.string.to_the_terminal), settings.browse.accessMinutes, "min", { v ->
-                actions.update { it.copy(browse = it.browse.copy(accessMinutes = v)) }
-            })
-            Stepper(stringResource(R.string.boarding_margin), settings.browse.marginMinutes, "min", { v ->
-                actions.update { it.copy(browse = it.browse.copy(marginMinutes = v)) }
-            })
-
-            // 2. From where you are: location, off by default, after the timing sections.
-            LocationSection(
-                settings,
-                location,
-                actions.update,
-                actions.onLocation,
-                actions.onRefreshLocation,
-                resumed,
-                stringResource(R.string.here_mode),
-            )
 
             // 3. Leave alerts
             LeaveAlertsSection(settings, actions.update, resumed)
-            Toggle(stringResource(R.string.heads_up), stringResource(R.string.heads_up_explain), settings.headsUp) { on ->
-                actions.update { it.copy(headsUp = on) }
+            // The routine heads-up is retired with the commute model.
+            if (!settings.tripModel) {
+                Toggle(stringResource(R.string.heads_up), stringResource(R.string.heads_up_explain), settings.headsUp) { on ->
+                    actions.update { it.copy(headsUp = on) }
+                }
             }
 
             // 4. Display: clock, Wave motion and the home-screen widget
