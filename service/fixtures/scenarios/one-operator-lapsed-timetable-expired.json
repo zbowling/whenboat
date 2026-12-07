@@ -1,6 +1,6 @@
 {
   "id": "one-operator-lapsed-timetable-expired",
-  "title": "Mon 2027-01-11: the second operator's timetable ran out yesterday while the first operator's boats still run. Its pair says Timetable expired, never No boats today",
+  "title": "Mon 2027-01-11: the second operator's timetable ran out yesterday while the first operator's boats still run. Its pair says Timetable expired, never No boats today. Its last date, Sun Jan 10, was carried forward and never in the operator's feed, so the detail doesn't say Verified",
   "now": "2027-01-11T08:00:00-08:00",
   "deviceTimeZone": "America/Los_Angeles",
   "plan": {
@@ -118,20 +118,20 @@
         "zoneNote": null,
         "next": "Check the operator for current times",
         "headline": "Timetable expired",
-        "detail": "Verified timetable ended Sun Jan 10"
+        "detail": "Timetable ended Sun Jan 10"
       },
       "h24": {
         "notes": [],
         "zoneNote": null,
         "next": "Check the operator for current times",
         "headline": "Timetable expired",
-        "detail": "Verified timetable ended Sun Jan 10"
+        "detail": "Timetable ended Sun Jan 10"
       }
     },
     "nextChange": "2027-01-12T00:00:00.000-08:00",
     "spoken": {
-      "h12": "Timetable expired. Verified timetable ended Sun Jan 10. Check the operator for current times.",
-      "h24": "Timetable expired. Verified timetable ended Sun Jan 10. Check the operator for current times."
+      "h12": "Timetable expired. Timetable ended Sun Jan 10. Check the operator for current times.",
+      "h24": "Timetable expired. Timetable ended Sun Jan 10. Check the operator for current times."
     },
     "footnoteSegments": {
       "h12": [

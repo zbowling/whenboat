@@ -6868,6 +6868,7 @@ const larkspurLapsed = opBoard(SF, LARK, STANDING, [B_STANDING], {
   dates: [carriedDate(JAN10, "service"), { date: JAN11, status: "notCovered" }, { date: JAN12, status: "notCovered" }],
   sailings: larkspurWeekend(JAN10),
 });
+const oaklandLapsed = opBoard(SF, OAK, A_LAPSED_SCHEDULE, [A_LAPSED], { coverage: { start: MON14, end: "2026-12-13" }, dates: [{ date: MON14, status: "notCovered" }], sailings: [] });
 const oaklandMonday = opBoard(SF, OAK, STANDING, [A_WINTER], {
   coverage: MON_CACHED,
   dates: [{ date: MON, status: "service" }],
@@ -6999,7 +7000,7 @@ const operatorBoards = [
     "first-operator-lapsed",
     "Operator A ended Sat Dec 12. On Mon Dec 14 its pair is notCovered; coverage is left as the intersection falls (end before start), so `end` is still the day after A's last date.",
     "first-operator-lapsed", at(MON14, "08:00"), SF, OAK, { start: MON14, days: 1 }, MON14_CACHED, false,
-    opBoard(SF, OAK, A_LAPSED_SCHEDULE, [A_LAPSED], { coverage: { start: MON14, end: "2026-12-13" }, dates: [{ date: MON14, status: "notCovered" }], sailings: [] }),
+    oaklandLapsed,
   ),
   pairCase(
     "first-operator-lapsed-second-continues",
@@ -7204,7 +7205,7 @@ scenarios.push(
   },
   {
     id: "one-operator-lapsed-timetable-expired",
-    title: "Mon 2027-01-11: the second operator's timetable ran out yesterday while the first operator's boats still run. Its pair says Timetable expired, never No boats today",
+    title: "Mon 2027-01-11: the second operator's timetable ran out yesterday while the first operator's boats still run. Its pair says Timetable expired, never No boats today. Its last date, Sun Jan 10, was carried forward and never in the operator's feed, so the detail doesn't say Verified",
     now: at(JAN11, "08:00"),
     board: asOf(larkspurLapsed, at(JAN11, "08:00")),
     plan: EVENING,
@@ -7215,8 +7216,26 @@ scenarios.push(
       missed: null,
       estimate: "none",
       text: textBoth(
-        { headline: "Timetable expired", detail: "Verified timetable ended Sun Jan 10", next: "Check the operator for current times" },
-        { headline: "Timetable expired", detail: "Verified timetable ended Sun Jan 10", next: "Check the operator for current times" },
+        { headline: "Timetable expired", detail: "Timetable ended Sun Jan 10", next: "Check the operator for current times" },
+        { headline: "Timetable expired", detail: "Timetable ended Sun Jan 10", next: "Check the operator for current times" },
+      ),
+    },
+  },
+  {
+    id: "one-operator-lapsed-feed-date-stays-verified",
+    title: "Mon 2026-12-14: the first operator's timetable ended Sat Dec 12, a date from its own feed (nothing carried forward), while the second operator's boats run on. Its pair says Timetable expired with the Verified date, as a single-operator board does",
+    now: at(MON14, "08:00"),
+    board: asOf(oaklandLapsed, at(MON14, "08:00")),
+    plan: EVENING,
+    expect: {
+      state: "expired",
+      primary: null,
+      next: null,
+      missed: null,
+      estimate: "none",
+      text: textBoth(
+        { headline: "Timetable expired", detail: "Verified timetable ended Sat Dec 12", next: "Check the operator for current times" },
+        { headline: "Timetable expired", detail: "Verified timetable ended Sat Dec 12", next: "Check the operator for current times" },
       ),
     },
   },
@@ -7224,12 +7243,15 @@ scenarios.push(
 NEXT_CHANGE["second-operator-larkspur-17-min"] = at(MON, "16:51:00.001");
 NEXT_CHANGE["carried-forward-date-answers-as-usual"] = at(MON14, "16:51:00.001");
 NEXT_CHANGE["one-operator-lapsed-timetable-expired"] = "2027-01-12T00:00:00.000-08:00";
+NEXT_CHANGE["one-operator-lapsed-feed-date-stays-verified"] = "2026-12-15T00:00:00.000-08:00";
 SPOKEN["second-operator-larkspur-17-min"] = LARKSPUR_SPOKEN;
 SPOKEN["carried-forward-date-answers-as-usual"] = LARKSPUR_SPOKEN;
-SPOKEN["one-operator-lapsed-timetable-expired"] = sp("Timetable expired. Verified timetable ended Sun Jan 10. Check the operator for current times.");
+SPOKEN["one-operator-lapsed-timetable-expired"] = sp("Timetable expired. Timetable ended Sun Jan 10. Check the operator for current times.");
+SPOKEN["one-operator-lapsed-feed-date-stays-verified"] = sp("Timetable expired. Verified timetable ended Sat Dec 12. Check the operator for current times.");
 TRACK_SCENARIOS["second-operator-larkspur-17-min"] = larkspurTrack(MON);
 TRACK_SCENARIOS["carried-forward-date-answers-as-usual"] = larkspurTrack(MON14);
 TRACK_SCENARIOS["one-operator-lapsed-timetable-expired"] = TK_REST;
+TRACK_SCENARIOS["one-operator-lapsed-feed-date-stays-verified"] = TK_REST;
 
 const ESTIMATE_PENDING = "A fresh estimate: phase, boardingEnd and boarding wait for owner question 10 (spec §4.1, §10.4).";
 const WOODSTOCK_PENDING = "Woodstock: waits for owner question 3 (77075's boarding lead) and the rule-2 wording (spec §10.3, question 8).";
