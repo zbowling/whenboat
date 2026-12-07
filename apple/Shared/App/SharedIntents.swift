@@ -141,19 +141,24 @@ enum ReminderActions {
             // No boat to catch: the engine's own words (`No more boats today. No boats tomorrow`).
             return [current.answer.text.headline, current.answer.text.detail].joined(separator: ". ")
         }
+        // The sheet's own default without location: the plan's minutes and, for a
+        // drive with its parking apart, this boat's line allowance (travel-time.md
+        // "Driver defaults"), so the alert sounds at the main screen's leave-by.
+        let access = ReminderPlanner.typedAccessMinutes(board: board, sailingId: target, plan: plan, now: ctx.now)
         let reminder = ReminderPlanner.plan(
-            board: board, sailingId: target, now: ctx.now, accessMinutes: plan.accessMinutes, marginMinutes: plan.marginMinutes,
+            board: board, sailingId: target, now: ctx.now, accessMinutes: access, marginMinutes: plan.marginMinutes,
             sound: settings.reminderSound, style: settings.clockStyle)
         let scheduler = ReminderScheduler(defaults: ctx.defaults, lockFile: AppConfig.current.remindersLockFile)
         let outcome = await scheduler.arm(
-            plan: reminder, board: board, sailing: sailing, access: plan.accessMinutes, margin: plan.marginMinutes,
+            plan: reminder, board: board, sailing: sailing, access: access, margin: plan.marginMinutes,
             sound: settings.reminderSound, now: ctx.now)
         switch outcome {
         case .armed(let text), .armedSilently(let text):
             await scheduler.rescheduleHeadsUps(settings: settings, store: ctx.store, now: ctx.now)
             #if os(iOS)
             await LiveActivities.show(
-                key: reminder.key, board: board, sailingId: target, plan: plan,
+                key: reminder.key, board: board, sailingId: target,
+                plan: Plan(accessMinutes: access, marginMinutes: plan.marginMinutes, placeLabel: nil),
                 at: LiveActivityMoment(now: ctx.now, style: settings.clockStyle, offset: ctx.timerOffset), defaults: ctx.defaults)
             #endif
             IntentContext.changed()

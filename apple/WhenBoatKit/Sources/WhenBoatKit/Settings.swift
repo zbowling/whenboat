@@ -76,6 +76,12 @@ public struct UserSettings: Codable, Hashable, Sendable {
     /// its boat bobs while the times are current. On by default; off gives the
     /// Reduce Motion pose for the ambient only (minute steps and sail-offs stay).
     public var waveMotion: Bool = true
+    /// Not a choice: each terminal's usual parking and boarding-line windows,
+    /// copied from the travel table by the app (`DriverDefaults`,
+    /// travel-time.md "Driver defaults") and kept here so the widgets, the
+    /// watch, App Intents and the heads-up plan with the same numbers as the
+    /// main screen. Nil until an app with a table has run; nil is never encoded.
+    public var driverDefaults: DriverDefaults?
 
     public init() {}
 
@@ -105,6 +111,8 @@ public struct UserSettings: Codable, Hashable, Sendable {
         browseTravelMode = (try? c.decodeIfPresent(TravelMode.self, forKey: .browseTravelMode)) ?? d.browseTravelMode
         parkAndWalkMinutes = try c.decodeIfPresent(Int.self, forKey: .parkAndWalkMinutes)
         waveMotion = try c.decodeIfPresent(Bool.self, forKey: .waveMotion) ?? d.waveMotion
+        // Damaged or from a newer format: none, never the loss of the rider's settings.
+        driverDefaults = try? c.decodeIfPresent(DriverDefaults.self, forKey: .driverDefaults)
     }
 
     public var defaultCommute: Commute? {
@@ -141,7 +149,7 @@ public struct UserSettings: Codable, Hashable, Sendable {
     /// Intent plans with (`IntentContext.plan`).
     public func plan(from: String, to: String, catalog: TerminalCatalog?) -> Plan {
         if let c = following(catalog).defaultCommute, let d = Direction.allCases.first(where: { c.from($0) == from && c.to($0) == to }) {
-            return c.plan(d)
+            return c.plan(d, driverDefaults: driverDefaults)
         }
         return Plan(accessMinutes: browseAccessMinutes, marginMinutes: browseMarginMinutes, placeLabel: nil)
     }

@@ -126,6 +126,42 @@ final class LocationTests: XCTestCase {
         attach(app, "location-real-footnote")
     }
 
+    // MARK: Driver defaults (travel-time.md "Driver defaults")
+
+    /// A typed drive, location off, on a travel table that carries Alameda
+    /// Seaplane's parking 12 and its 8-minute weekday-morning line
+    /// (`WB_DRIVER_TABLE`: a folder with `sfbay-travel.deflate` and its
+    /// sidecar; skipped until the shipped table has them). Tuesday 6:10 AM on
+    /// the demo timetable: the commute editor's `Parking and walk` starts at
+    /// the terminal's 12, and the saved commute's 7:00 boat takes the line on
+    /// the main screen, in the footnote and in the reminder sheet's default.
+    func testDriverDefaultsReachATypedDrive() throws {
+        guard let table = ProcessInfo.processInfo.environment["WB_DRIVER_TABLE"], !table.isEmpty else {
+            throw XCTSkip("needs WB_DRIVER_TABLE, a travel table with Seaplane's line")
+        }
+        let app = launch(now: "2026-12-08T06:10:00-08:00", ["-WBTravelTable", table, "-WBOpen", "setup"])
+        let begins = { (label: String) in app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch }
+        scrollTo(app, begins("Getting there")).tap()
+        app.buttons["Drive"].tap()
+        scrollTo(app, begins("Does that include parking")).tap()
+        app.buttons["No"].tap()
+        app.swipeUp()  // the new row is under the fold
+        expect(app, "Parking and walk: 12 min")
+        attach(app, "driver-defaults-setup")
+        scrollTo(app, app.buttons["Add to travel time"]).tap()
+        scrollTo(app, app.buttons["Save commute"]).tap()
+        expect(app, "Leave in 13 minutes. Leave home by 6:23 AM for the 7:00 AM ferry")
+        attach(app, "driver-defaults-main")
+        app.swipeUp()
+        expect(app, "Drive 12 minutes, plus 12 minutes' parking, plus 8 minutes for the line, plus 5 minutes' margin")
+        attach(app, "driver-defaults-footnote")
+        app.swipeDown()
+        app.buttons["Remind me to leave"].tap()
+        expect(app, "Travel to the terminal: 32 min")
+        expect(app, "6:23 AM")
+        attach(app, "driver-defaults-reminder-sheet")
+    }
+
     // MARK: Helpers
 
     @discardableResult
@@ -146,6 +182,7 @@ final class LocationTests: XCTestCase {
     }
 
     /// Scrolls the Settings form until `el` can be tapped.
+    @discardableResult
     private func scrollTo(_ app: XCUIApplication, _ el: XCUIElement) -> XCUIElement {
         for _ in 0..<10 where !(el.exists && el.isHittable) { app.swipeUp() }
         XCTAssertTrue(el.exists && el.isHittable, "scrolled to \(el)")
