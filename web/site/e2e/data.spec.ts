@@ -38,9 +38,13 @@ test("the public provenance files say what is known in plain words, and keep wha
   expect(snapshot.status()).toBe(200);
   const snap = (await snapshot.json()) as { license: string; attribution: string[] };
   expect(snap.license).toBe(
-    "San Francisco Bay Ferry GTFS feed. The Mobility Database lists its license as Open Data Commons Attribution (ODC-By). Attribution required.",
+    "San Francisco Bay Ferry GTFS feed. The Mobility Database lists its license as Open Data Commons Attribution (ODC-By). Attribution required. " +
+      "Golden Gate Ferry GTFS feed (Golden Gate Bridge, Highway and Transportation District), ferry routes only. Attribution given.",
   );
-  expect(snap.attribution).toEqual(["Timetable data from San Francisco Bay Ferry."]);
+  expect(snap.attribution).toEqual([
+    "Timetable data from San Francisco Bay Ferry.",
+    "Timetable data from Golden Gate Ferry.",
+  ]);
   const travel = await request.get("/data/sfbay-travel.json");
   const text = await travel.text();
   for (const body of [await snapshot.text(), text])

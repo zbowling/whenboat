@@ -16,6 +16,10 @@ on:
         description: "Publish even if older than current or blocked (after a rollback)"
         type: boolean
         default: false
+      add_sources:
+        description: "Publish an operator this bucket has never imported (the scheduled run leaves a new one out)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -68,6 +72,10 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           FORCE: ${{ inputs.force && '--force' || '' }}
+          ADD_SOURCES: ${{ inputs.add_sources && '--add-sources' || '' }}
         # --env production: this job only ever publishes the real feed, so it
         # refuses synthetic snapshots whichever bucket the secrets point at.
-        run: node tools/import.ts import --s3 --env production $FORCE
+        # This job checks out the default branch, so a source enabled there is
+        # what it sees. The scheduled run never adds an operator the bucket has
+        # not imported before: that takes a run by hand with add_sources.
+        run: node tools/import.ts import --s3 --env production $FORCE $ADD_SOURCES

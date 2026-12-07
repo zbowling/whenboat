@@ -1,4 +1,29 @@
-import type { RegionConfig } from "./types.ts";
+import type { EnableSignOff, RegionConfig } from "./types.ts";
+
+// The sign-off for Golden Gate Ferry in staging and production. It was typed
+// by an agent session on 2026-12-07 (`recordedBy: "agent"`), from the owner's
+// decision of 2026-12-06 as passed to it. `note` holds that decision and what
+// is built; `unconfirmed` holds everything the entry assumes that the owner
+// has not said in their own words. The owner empties or rewords that list
+// before publishing the source (`import --add-sources`, which prints it).
+const GOLDEN_GATE_SIGN_OFF: EnableSignOff = {
+  date: "2026-12-06",
+  by: "owner",
+  recordedBy: "agent",
+  note:
+    'Owner decision 2026-12-06: go, no permission needed; a set schedule; attribution "Timetable data from Golden Gate Ferry."; ' +
+    "no logos; never 511 data. Built (docs/data-pipeline.md, Before production): 1 the clients, 2026-12-06; " +
+    "2 a feed that starts tomorrow and 3 one source failing, 2026-12-07.",
+  unconfirmed: [
+    "Before production 1: TestFlight betas 1 and 2 misread a two-operator timetable (no /v2). No wrong sailing time, but from " +
+      'Golden Gate\'s last date its pairs read "No boats today" instead of "Timetable expired", and with the location estimate ' +
+      "on, Leave here by for a Golden Gate boat can be late. Accept this, or ship a beta 3 and expire beta 2 first.",
+    "A newer Golden Gate feed, or a checked standingSchedule.through, is published before 2027-01-11.",
+    "Before production 4: /health is degraded from a week before a standing schedule's through date; no alert is wired to it.",
+    "Before production 5: no reader of the union besides the clients in 1 is known.",
+    'The standing-schedule rule and the footnote words "usual schedule" are proposed and built, not confirmed.',
+  ],
+};
 
 // SF Bay Ferry (WETA). Facts verified against the operator feed on 2026-12-05
 // unless marked UNVERIFIED. Terminal names are WhenBoat's curated display names.
@@ -90,12 +115,14 @@ export const sfbay: RegionConfig = {
       routeTypes: [4],
       // 511 is never a source for Golden Gate.
       realtime: null,
-      // Off everywhere but local development. Staging and production each need
-      // the name here AND the owner's `enabledSignOff` entry for it, written
-      // only once every "Before production" item in docs/data-pipeline.md is
-      // built or accepted (old clients read the union coverage as every
-      // pair's). test/unit/operators.test.ts fails on one without the other.
-      enabledIn: ["development"],
+      // On in the config everywhere since 2026-12-07; published to a bucket
+      // only by a run with --add-sources. Each deployment other than local
+      // development needs its name here AND a sign-off entry saying what was
+      // checked ("Before production" in docs/data-pipeline.md);
+      // test/unit/operators.test.ts fails on one without the other. To turn
+      // Golden Gate off again, revert the commit that added these lines.
+      enabledIn: ["development", "staging", "production"],
+      enabledSignOff: { staging: GOLDEN_GATE_SIGN_OFF, production: GOLDEN_GATE_SIGN_OFF },
       terminals: {
         // Shared with SF Bay Ferry's 7201: one terminal, both operators' gates
         // (Golden Gate boards at Gates B and C, stops 43008 and 43000).
@@ -171,6 +198,12 @@ export const sfbay: RegionConfig = {
   // minute is an UNVERIFIED placeholder from the spec's table until the owner
   // sets it (owner decision 5). pier-41 and pier-48 have no entry until
   // something serves them.
+  //
+  // Golden Gate Ferry's terminals (the last five entries) come the same way
+  // from the District's GTFSTransitData.zip (sha256 3bf02b79…, stops.txt dated
+  // 2026-09-04, fetched 2026-12-06), marked `feed: "goldengateferry"`, and from
+  // the same OpenStreetMap graph. Never 511. Their minutes are placeholders by
+  // analogy with the spec's table, UNVERIFIED and owner-pending like the rest.
   access: {
     "sf-ferry-building": {
       // Riders board at the gates' platform stops (72011, 72013, 72012), but
@@ -309,6 +342,122 @@ export const sfbay: RegionConfig = {
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
       checked: "2026-12-06",
+    },
+    // Golden Gate Ferry's gates at the Ferry Building: Gates B and C, north of
+    // the building, 116–345 m in a straight line from San Francisco Bay
+    // Ferry's E, F and G above. A second entry (`slug@source`,
+    // `operatorAccessKey`) so each operator's riders get the walk to their
+    // own gates and neither band is widened by the other's. The feed has no
+    // entrance nodes, so the walk routes to the platform stops themselves and
+    // the precompute adds what `foot` can't walk (Gate C's snap is 17 m off,
+    // 110 m by the private gangway) to `hi`. No reader looks this key up yet:
+    // docs/domain/leave-time.md "Several operators", rule 9.
+    "sf-ferry-building@goldengateferry": {
+      walk: [
+        {
+          e6: [37796533, -122393763],
+          name: "Gate B",
+          source: "gtfs",
+          feed: "goldengateferry",
+          ref: "stop 43008 (San Francisco-Gate B, parent SFFT)",
+        },
+        {
+          e6: [37795921, -122392427],
+          name: "Gate C",
+          source: "gtfs",
+          feed: "goldengateferry",
+          ref: "stop 43000 (San Francisco-Gate C, parent SFFT)",
+        },
+      ],
+      drive: {
+        e6: [37796032, -122394642],
+        source: "osm",
+        ref: "car snap of GTFS parent station SFFT onto The Embarcadero (95 m)",
+      },
+      // The same placeholders as San Francisco Bay Ferry's side of the building.
+      dropOffMinutes: 2,
+      parkAndWalkMinutes: 15,
+      approachDelayMinutes: 0,
+      crossingDelayMinutes: 0,
+      checked: "2026-12-07",
+    },
+    larkspur: {
+      // The stop sits on the terminal's pier, which OSM tags private past the
+      // fare gates: `foot` snaps it 32 m away, over the 25 m limit. So the walk
+      // routes to that snap, and `board` adds the 40 m on to the stop to hi.
+      walk: [
+        {
+          e6: [37944804, -122508702],
+          source: "osm",
+          ref: "foot snap of GTFS stop 43004 (32 m, public side of the terminal)",
+          board: { e6: [37944712, -122508355], source: "gtfs", feed: "goldengateferry", ref: "stop 43004 (Larkspur)" },
+        },
+      ],
+      drive: { e6: [37944789, -122508912], source: "osm", ref: "car snap of GTFS stop 43004 (50 m, unnamed way)" },
+      dropOffMinutes: 2,
+      // UNVERIFIED: a large car park; owner to time the walk from its far end.
+      parkAndWalkMinutes: 10,
+      approachDelayMinutes: 0,
+      crossingDelayMinutes: 0,
+      checked: "2026-12-07",
+    },
+    sausalito: {
+      // As Larkspur: the stop is out on the landing's pier (customers only in
+      // OSM), 70 m from where `foot` snaps it; `board` adds the 75 m to hi.
+      walk: [
+        {
+          e6: [37856370, -122478298],
+          source: "osm",
+          ref: "foot snap of GTFS stop 43003 (70 m, shore end of the landing)",
+          board: { e6: [37856166, -122477546], source: "gtfs", feed: "goldengateferry", ref: "stop 43003 (Sausalito)" },
+        },
+      ],
+      drive: { e6: [37856523, -122478462], source: "osm", ref: "car snap of GTFS stop 43003 (90 m, unnamed way)" },
+      dropOffMinutes: 1,
+      parkAndWalkMinutes: 8,
+      approachDelayMinutes: 0,
+      crossingDelayMinutes: 0,
+      checked: "2026-12-07",
+    },
+    tiburon: {
+      walk: [
+        {
+          e6: [37872732, -122455917],
+          source: "gtfs",
+          feed: "goldengateferry",
+          ref: "stop 43007 (Tiburon)",
+        },
+      ],
+      drive: { e6: [37873297, -122456225], source: "osm", ref: "car snap of GTFS stop 43007 (68 m)" },
+      dropOffMinutes: 1,
+      parkAndWalkMinutes: 6,
+      approachDelayMinutes: 0,
+      crossingDelayMinutes: 0,
+      checked: "2026-12-07",
+    },
+    // Walk-only. No road reaches Angel Island and riders can't bring a car:
+    // `car` snaps the stop 1.2 km away, on the Tiburon shore, so there is no
+    // drive point to route to. The walk covers the whole island (it is under
+    // 3 km across, inside the ±4 km grid), where the rider's typed minutes for
+    // another terminal mean least and the last boat matters most. The drive
+    // layer is "no estimate" in every cell, so Drive there reads as it does at
+    // a terminal with no table. The graph has no elevation: the island's
+    // trails climb to 240 m, and hi assumes 4 km/h on the flat (UNVERIFIED).
+    "angel-island": {
+      walk: [
+        {
+          e6: [37868518, -122434917],
+          source: "gtfs",
+          feed: "goldengateferry",
+          ref: "stop 43002 (Angel Island, Ayala Cove)",
+        },
+      ],
+      drive: null,
+      dropOffMinutes: 0,
+      parkAndWalkMinutes: 0,
+      approachDelayMinutes: 0,
+      crossingDelayMinutes: 0,
+      checked: "2026-12-07",
     },
   },
   // One box per toll bridge, read from the OSM bridge=* ways a local `car`

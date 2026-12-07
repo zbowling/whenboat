@@ -3,33 +3,40 @@
   "region": "sfbay",
   "file": "sfbay-snapshot.deflate",
   "format": "raw DEFLATE (RFC 1951, no zlib/gzip header) of UTF-8 JSON {apiVersion, region, generatedAt, manifest, terminals, days}",
-  "version": "sb-2026-12-04-e226a46c",
-  "feedVersion": "2026-12-04",
+  "version": "sfbay-0e64bb2d",
+  "feedVersion": null,
   "coverage": {
-    "start": "2026-12-05",
+    "start": "2026-12-06",
     "end": "2027-03-01"
   },
   "feedCoverage": {
-    "start": "2026-11-02",
+    "start": "2026-09-13",
     "end": "2027-03-01"
   },
-  "days": 86,
-  "sha256": "4bb6a7167b4fcef08ae03fc5338e6337ee26a3c01aef5af268587ccde230c2a6",
+  "days": 85,
+  "sha256": "2361f889b4015ba61e8ed2c7e59c06ff23b2cc08986b498fcfb3a5da296872a4",
   "bytes": {
-    "compressed": 309951,
-    "raw": 7150809
+    "compressed": 344645,
+    "raw": 8299195
   },
-  "generatedAt": "2026-12-06T06:01:11-08:00",
+  "generatedAt": "2026-12-07T07:59:29-08:00",
   "source": [
     {
       "url": "https://gtfs.sanfranciscobayferry.com/gtfs.zip",
       "feedVersion": "2026-12-04",
       "sha256": "43f105a8d341bf6b1c8a82e64e166035c2076e234f36ea3130bcfcbb3ade77a9",
-      "fetchedAt": "2026-12-06T06:01:11-08:00"
+      "fetchedAt": "2026-12-07T07:59:29-08:00"
+    },
+    {
+      "url": "https://realtime.goldengate.org/gtfsstatic/GTFSTransitData.zip",
+      "feedVersion": null,
+      "sha256": "3bf02b79666a3c317a3fb87bacc5508c3d36abb2ace62f40cc5ed8b1a0e3d596",
+      "fetchedAt": "2026-12-07T07:59:29-08:00"
     }
   ],
   "attribution": [
-    "Timetable data from San Francisco Bay Ferry."
+    "Timetable data from San Francisco Bay Ferry.",
+    "Timetable data from Golden Gate Ferry."
   ],
-  "license": "San Francisco Bay Ferry GTFS feed. The Mobility Database lists its license as Open Data Commons Attribution (ODC-By). Attribution required."
+  "license": "San Francisco Bay Ferry GTFS feed. The Mobility Database lists its license as Open Data Commons Attribution (ODC-By). Attribution required. Golden Gate Ferry GTFS feed (Golden Gate Bridge, Highway and Transportation District), ferry routes only. Attribution given."
 }

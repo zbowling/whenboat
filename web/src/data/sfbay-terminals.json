@@ -19,6 +19,10 @@
       "name": "Jack London Square Water Shuttle Dock",
       "shortName": "Jack London Water Shuttle"
     },
-    { "id": "alameda-bohol-circle", "name": "Alameda Bohol Circle Dock", "shortName": "Alameda Bohol Circle" }
+    { "id": "alameda-bohol-circle", "name": "Alameda Bohol Circle Dock", "shortName": "Alameda Bohol Circle" },
+    { "id": "larkspur", "name": "Larkspur Ferry Terminal", "shortName": "Larkspur" },
+    { "id": "sausalito", "name": "Sausalito Ferry Landing", "shortName": "Sausalito" },
+    { "id": "tiburon", "name": "Tiburon Ferry Landing", "shortName": "Tiburon" },
+    { "id": "angel-island", "name": "Angel Island Ferry Landing", "shortName": "Angel Island" }
   ]
 }

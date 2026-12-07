@@ -44,7 +44,7 @@ const SIZES = {
 
 <Site
   title="WhenBoat — know when to leave for the ferry"
-  description="WhenBoat tells you when to leave for the next San Francisco Bay Ferry boat. Free, private, and it works offline."
+  description="WhenBoat tells you when to leave for the next San Francisco Bay Ferry or Golden Gate Ferry boat. Free, private, and it works offline."
 >
   <!-- ───────── Hero ───────── -->
   <section id="hero" class="hero" aria-labelledby="hero-h">
@@ -55,8 +55,8 @@ const SIZES = {
           <span>When you do.</span>
         </h1>
         <p class="mt-6 max-w-[33rem] text-[19px] leading-[1.45] text-ink2 lg:text-[21px]">
-          WhenBoat turns the San Francisco Bay Ferry timetable into one answer: how long you have before you need to
-          head out. Free, private, and it works offline.
+          WhenBoat turns the San Francisco Bay Ferry and Golden Gate Ferry timetables into one answer: how long you have
+          before you need to head out. Free, private, and it works offline.
         </p>
         <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4 lg:mt-10">
           <a href={BOARD_URL} class={buttonVariants({ size: "lg" })}>
@@ -121,7 +121,7 @@ const SIZES = {
             <span class="text-blue">1.</span> Pick your boat.
           </h3>
           <p class="mt-2 text-[17px] leading-[1.55] text-ink2">
-            Where you get on, where you're going. Any San Francisco Bay Ferry route.
+            Where you get on, where you're going. Any San Francisco Bay Ferry or Golden Gate Ferry route.
           </p>
         </li>
         <li>
@@ -451,8 +451,8 @@ const SIZES = {
           <p>
             San Francisco Bay Ferry, every route in its published timetable. That includes San Francisco (the Ferry
             Building and Pier 41), Alameda (Main Street and Seaplane Lagoon), Oakland, Harbor Bay, South San Francisco,
-            Richmond, Vallejo and Mare Island, plus the Oakland–Alameda Water Shuttle. Other ferry operators aren't
-            included.
+            Richmond, Vallejo and Mare Island, plus the Oakland–Alameda Water Shuttle. And Golden Gate Ferry, between
+            the Ferry Building and Larkspur, Sausalito, Tiburon and Angel Island. Other ferry operators aren't included.
           </p>
         </div>
       </details>
@@ -464,8 +464,8 @@ const SIZES = {
         <div class="a">
           <p>
             No. WhenBoat is an independent project. It isn't affiliated with or endorsed by San Francisco Bay Ferry,
-            WETA, MTC or 511. It uses the timetable San Francisco Bay Ferry publishes. For service notices, the operator
-            always has the final word.
+            WETA, Golden Gate Ferry, the Golden Gate Bridge, Highway and Transportation District, MTC or 511. It uses
+            the timetables the two operators publish. For service notices, the operator always has the final word.
           </p>
         </div>
       </details>
@@ -476,10 +476,12 @@ const SIZES = {
         </summary>
         <div class="a">
           <p>
-            From San Francisco Bay Ferry's published timetable, with no times changed. WhenBoat rounds down, so it never
-            tells you that you have more time than you do. When it can't vouch for the data, it says{" "}
-            <span class="str">Timetable expired</span> instead of guessing. Your leave time is only as good as the
-            minutes you give it, so time your walk once.
+            From the timetables San Francisco Bay Ferry and Golden Gate Ferry publish, with no times changed. Under
+            every answer WhenBoat names the operator whose times it shows. If Golden Gate Ferry's calendar runs out
+            before its next one is posted, WhenBoat keeps showing its usual weekly schedule for a limited time and says
+            so. WhenBoat rounds down, so it never tells you that you have more time than you do. When it can't vouch for
+            the data, it says <span class="str">Timetable expired</span> instead of guessing. Your leave time is only as
+            good as the minutes you give it, so time your walk once.
           </p>
         </div>
       </details>
@@ -549,9 +551,9 @@ const SIZES = {
         <div class="a">
           <p>
             Today, WhenBoat won't know. Live updates aren't switched on yet, so it shows timetable times and says so (
-            <span class="str">Timetable times only</span>). Check San Francisco Bay Ferry's notices, especially in bad
-            weather, on holidays and for the last boat. When live updates arrive, a delay still won't give you extra
-            time, and a cancelled boat will drop out of the answer, along with its alert.
+            <span class="str">Timetable times only</span>). Check the operator's notices, especially in bad weather, on
+            holidays and for the last boat. When live updates arrive, a delay still won't give you extra time, and a
+            cancelled boat will drop out of the answer, along with its alert.
           </p>
         </div>
       </details>

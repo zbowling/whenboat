@@ -449,16 +449,7 @@ internal fun RoutePicker(
         title = { Text(stringResource(if (from == null) R.string.pick_from else R.string.pick_to)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
-                val options =
-                    if (from == null) {
-                        snapshot.terminals.filter { it.destinations.isNotEmpty() }
-                    } else {
-                        snapshot
-                            .terminal(from)
-                            ?.destinations
-                            .orEmpty()
-                            .mapNotNull { snapshot.terminal(it) }
-                    }
+                val options = if (from == null) snapshot.boardingTerminals else snapshot.destinationsFrom(from)
                 val pickLabel = stringResource(R.string.pick_terminal)
                 val selectedState = stringResource(R.string.state_selected)
                 val notSelectedState = stringResource(R.string.state_not_selected)

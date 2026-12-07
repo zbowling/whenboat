@@ -99,6 +99,47 @@ or production also need the owner's Cloudflare login.
   in `service/src/regions/sfbay.ts`, the board's footer, whenboat.com's
   footer, `/licenses`, `/terms` and the apps' snapshot sidecars). Confirm
   that wording satisfies the license, or give the required one.
+- [ ] **Golden Gate Ferry: confirm, deploy, then publish.** Your decision
+  of 2026-12-06 (go; a set schedule; "Timetable data from Golden Gate
+  Ferry."; no logos; never 511) is in the config since 2026-12-07, in one
+  commit that can be reverted alone ("Golden Gate Ferry: on in staging and
+  production"). Nothing is deployed and nothing is published.
+  **Merging it to `main` publishes nothing, and neither does a deploy:**
+  production's import is the GitHub Actions job on `main`, and its nightly
+  run holds a new operator back until you run it by hand with `add_sources`
+  ([../data-pipeline.md](../data-pipeline.md), "Sources a deployment sees",
+  "A new operator waits for a deliberate run" and "Before production").
+  What is yours, in this order:
+  - **Confirm, reword or revert the sign-off.** It was typed by an agent
+    (`recordedBy: "agent"` in `service/src/regions/sfbay.ts`), and its
+    `unconfirmed` list is what you have not said yourself. Empty the list
+    (and its pin in `service/test/unit/operators.test.ts`) when you have.
+    The one real decision in it: **TestFlight betas 1 and 2 misread a
+    two-operator timetable** (there is no `/v2`). No crash and no wrong
+    sailing time. But from Golden Gate's last date (2027-01-11 today) its
+    pairs read "No boats today" instead of "Timetable expired", and with
+    the location estimate on, "Leave here by" for a Golden Gate boat is
+    worked out to San Francisco Bay Ferry's gates and can be minutes late.
+    Accept that, or ship a beta 3 and expire beta 2 first. The full list
+    is under "Before production", item 1.
+  - **Deploy** the board and whenboat.com (the board deployed on
+    2026-12-06 reads two operators as beta 2 does), then both Workers.
+  - **Publish:** staging with `npm run import -- import --s3 --env staging
+    --add-sources`; production by running the `ingest` workflow by hand
+    with **add_sources** ticked. That run is the turn-on, and it prints
+    the `unconfirmed` list. Keep it close to the deploys.
+  - Then ship app builds with the new bundled timetable (344,645 B; it was
+    309,951).
+  - **Store listings:** paste the changed description and reviewer notes
+    from [store-worksheet.md](store-worksheet.md#listing-copy).
+  - **Before 2027-01-11:** look for the District's next feed, or read its
+    current card and move `standingSchedule.through`
+    ([../operations.md](../operations.md#operators-and-standing-schedules)).
+    `/health` turns `degraded` a week before. Done in time, beta 2's "No
+    boats today" never shows.
+  - **To turn it off:** revert the commit on `main`. It takes effect at
+    the next nightly import or a dispatch, with no deploy. Riders' saved
+    Golden Gate routes are cleared and don't come back.
 - [ ] **511.org realtime.** 511's terms allow non-commercial, non-automated
   personal use; redistribution needs **written MTC authorization**. Get it,
   then a token (`API_KEY_511`, and `API_KEY_511_NONPROD` for staging), and
@@ -113,12 +154,17 @@ or production also need the owner's Cloudflare login.
   agreement and key exist). Until then the only advisories are the ones you
   write with `npm run advisory` ([../domain/advisories.md](../domain/advisories.md)).
 - [ ] **Travel-time table: take it out of beta.** It shipped on 2026-12-06
-  with `npm run travel -- ship --owner-pending`: every automated check
+  with `npm run travel -- ship --owner-pending`, and again on 2026-12-07
+  with Golden Gate Ferry's terminals added: every automated check
   passed, and your own checks are still open (the sidecar's `ownerPending`
   lists them). To finish it:
   - time at least 30 walks and 10 drives (half of the drives at peak),
-    covering every terminal, into `service/travel/ground-truth.json`;
-  - place the four unplaced landmarks, and set the two placeholder ranges
+    covering every terminal, into `service/travel/ground-truth.json`. That
+    now includes Larkspur, Sausalito, Tiburon, Angel Island (walks only:
+    time one down from the summit, since the table knows no hills) and
+    Golden Gate Ferry's Gates B and C at the Ferry Building;
+  - place the five unplaced landmarks (the fifth is Larkspur Landing, over
+    the footbridge), and set the two placeholder ranges
     marked `ownerToSet`, in `service/travel/landmarks.json`;
   - set the access minutes (drop-off, park and walk, approach and crossing
     delays; all placeholders), and confirm the choices beyond the spec

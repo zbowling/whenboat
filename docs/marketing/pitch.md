@@ -170,7 +170,7 @@ apps are "Coming soon" as a whole.
 | "On my way" Lock Screen trip | Draft ([live-activity.md](../domain/live-activity.md)) | No |
 | More of tomorrow in the evening | Draft ([plan-ahead](../design/studies/plan-ahead/spec-draft.md)) | No |
 | Shuttle-to-ferry connections | Draft ([connections.md](../domain/connections.md)) | No |
-| Golden Gate Ferry | Draft spec, kept out of the repo until the operator's terms are confirmed; data terms unverified | No |
+| Golden Gate Ferry | Built; on in the config since 2026-12-07 (owner decision 2026-12-06) | Yes, once the turn-on commit is deployed |
 | Live boat positions | Owner: "not now" | Never imply it |
 
 **Why now:** phones finally have places for a glanceable answer (Lock Screen
@@ -638,7 +638,7 @@ line.
 | 5 | Computed on your device | docs/architecture.md (Principles) | OK |
 | 6 | Times come from SF Bay Ferry's published timetable, unchanged | [docs/data-pipeline.md](../data-pipeline.md); `service/src/regions/sfbay.ts`; [web/src/pages/licenses.md](../../web/src/pages/licenses.md) | OK, caveat: the data license is unverified ([checklist](../release/checklist.md), Data rights). Confirm the attribution wording. |
 | 7 | Covers every SF Bay Ferry route, including the named terminals and the water shuttle | `service/src/regions/sfbay.ts` (terminal catalog) | OK |
-| 8 | Other ferry operators aren't included | `service/src/regions/sfbay.ts` (one operator) | OK. Golden Gate Ferry: see #55. |
+| 8 | Other ferry operators aren't included | `service/src/regions/sfbay.ts` (two operators since 2026-12-07) | OK: the page names San Francisco Bay Ferry and Golden Gate Ferry, and no other. See #55. |
 | 9 | Timetable built into the apps; answers from the first launch, offline | [docs/platforms/apple.md](../platforms/apple.md) (Data flow, step 0); [docs/platforms/android.md](../platforms/android.md) (Bundled snapshot) | OK, caveat: the watch carries 8 days and the phone the full bundle (87 days when written). Once it runs out, it says expired. |
 | 10 | The web board keeps working after load and remembers about a week | [docs/platforms/web.md](../platforms/web.md) (Offline cache); [web/src/pages/support.md](../../web/src/pages/support.md) | OK, caveat: there's no service worker, so a reload with the site itself unreachable won't load the page. |
 | 11 | Commute mode: morning points to work, evening points home, automatically; one tap flips it | docs/domain/leave-time.md (Direction) | OK today. Changes with [commute-model.md](../domain/commute-model.md) (direction from where you are, owner decision 2026-12-06): swap the line when that ships ([C1](#c-when-the-commute-model-ships)), not before. |
@@ -685,7 +685,7 @@ line.
 | 52 | *Coming:* a minute more or less for your pace, on top of the estimate | Owner direction 2026-12-06; commute-model.md, a draft spec | COMING, OWNER TO CONFIRM |
 | 53 | *Coming:* direction from where you are ("at work, the boat home") | Owner decision 2026-12-06 (reverses "Location never picks the direction" in travel-time.md); commute-model.md, a draft spec | COMING, OWNER TO CONFIRM |
 | 54 | *Not on the page:* the "On my way" trip, more of tomorrow, connections | live-activity.md, plan-ahead spec draft, connections.md (all drafts) | Not claimed. |
-| 55 | *Not on the page:* Golden Gate Ferry | [product.md](../product.md#7-coverage); the Golden Gate Ferry plan (kept out of the repo until the operator's terms are confirmed) | Not claimed. OWNER TO CONFIRM before any "coming": its data terms need the same check as SF Bay Ferry's. |
+| 55 | Golden Gate Ferry: the Ferry Building to and from Larkspur, Sausalito, Tiburon and Angel Island | [product.md](../product.md#7-coverage); `service/src/regions/sfbay.ts`; [data-pipeline.md](../data-pipeline.md) "Several operators in one region" | **On the page since 2026-12-07** (owner decision 2026-12-06: go). True once the owner deploys the turn-on commit; deploy the page with it, not before. |
 
 ### Owner decisions this page depends on
 
@@ -723,8 +723,8 @@ line.
     `index.astro`, not deployed, awaiting your OK to deploy, with the
     privacy-policy update (committed in `web/src/pages/privacy.md`, not
     deployed; B6) and before any store release with location (#26, #50).
-12. **Golden Gate Ferry on the page** (new): not until its data terms are
-    confirmed and its data ships (#55).
+12. **Golden Gate Ferry on the page**: decided 2026-12-06 (go) and written
+    into the page on 2026-12-07 with the turn-on (#55).
 13. **Frequency words** (new): "every 30 to 60 minutes" for the ferry
     (#45) and "often" for the shuttle, with no number (#49).
 
@@ -807,7 +807,7 @@ of the direction, not its wording.
 
 | # | File, place | Current (exact) | New |
 |---|---|---|---|
-| D1 | index.astro L448–451, FAQ "Which ferries does it cover?" | `… plus the Oakland–Alameda Water Shuttle. Other ferry operators aren't included.` | When Golden Gate Ferry ships: name it and its terminals. Until then, unchanged: no "yet", no "coming" (#55). |
+| D1 | index.astro, FAQ "Which ferries does it cover?" | `… plus the Oakland–Alameda Water Shuttle. Other ferry operators aren't included.` | **Done 2026-12-07** (owner decision 2026-12-06, Golden Gate Ferry is a go): `… plus the Oakland–Alameda Water Shuttle. And Golden Gate Ferry, between the Ferry Building and Larkspur, Sausalito, Tiburon and Angel Island. Other ferry operators aren't included.` The description, the hero lead, step 1 and three more answers name both operators too. |
 | D2 | index.astro L53–56, `<h1>` | `Not when the boat leaves.` / `When you do.` | Only if the owner prefers it: `Ferry first.` Then the section A3 takes the heading `Not when the boat leaves. When you do.`, and `web/site/e2e/pages.spec.ts` L59 changes with it. |
 
 ### Unchanged on purpose

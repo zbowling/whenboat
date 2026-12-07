@@ -53,6 +53,38 @@ export interface TravelTable {
   terminals: Record<string, TravelTerminal>;
 }
 
+/**
+ * The table key of another operator's gates at a shared terminal: the plain
+ * slug holds the terminal's first operator's gates, and `slug@source` the
+ * gates `source` boards at (San Francisco: Golden Gate Ferry's Gates B and C).
+ * "@" never occurs in a terminal slug. Readers that don't know the key never
+ * look it up, so it changes nothing for them.
+ */
+export const operatorAccessKey = (slug: string, source: string): string => `${slug}@${source}`;
+/** The terminal slug of a table key (itself, or the part before "@"). */
+export const accessKeyTerminal = (key: string): string => key.split("@")[0] ?? key;
+/** The source of a `slug@source` key; null for a plain slug. */
+export const accessKeySource = (key: string): string | null =>
+  key.includes("@") ? key.slice(key.indexOf("@") + 1) : null;
+
+/**
+ * Whether the layer gives no estimate anywhere: every cell 254 in `lo` and
+ * `hi`. That is a walk-only terminal's drive layer (no road reaches it).
+ */
+export function isNoEstimateLayer(layer: TravelLayer): boolean {
+  let lo: Uint8Array;
+  let hi: Uint8Array;
+  try {
+    lo = decodeBytes(layer.lo);
+    hi = decodeBytes(layer.hi);
+  } catch {
+    return false;
+  }
+  return (
+    lo.length > 0 && lo.every((v) => v === NO_ESTIMATE) && hi.length === lo.length && hi.every((v) => v === NO_ESTIMATE)
+  );
+}
+
 const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 const B64_INDEX = new Map(Array.from({ length: B64.length }, (_, i) => [B64.charAt(i), i] as const));
 

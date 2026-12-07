@@ -9,6 +9,15 @@ export interface Route {
   to: string;
 }
 
+/**
+ * Terminals in the order every picker lists them: by display name, in code-unit
+ * order (never by locale, like the operators' names). The catalog's own order
+ * is by id, which stopped matching the names with a second operator
+ * (`sausalito` sorts before `sf-ferry-building`).
+ */
+export const byName = <T extends { name: string }>(list: readonly T[]): T[] =>
+  [...list].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+
 const SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/;
 export const SHARE_PARAMS = ["from", "to"] as const;
 

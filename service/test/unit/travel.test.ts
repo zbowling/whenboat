@@ -20,15 +20,21 @@ import {
   NO_NETWORK,
   PIPELINE_CONSTANTS,
   SAMPLE_STEP_M,
+  TRAVEL_CREDITS,
+  travelCredits,
   WALK,
   WALK_GRID,
 } from "../../src/lib/travel/constants.ts";
 import {
+  accessKeySource,
+  accessKeyTerminal,
   canonicalTable,
   checkTable,
   decodeBytes,
   decodeLayer,
   encodeBytes,
+  isNoEstimateLayer,
+  operatorAccessKey,
   tableJson,
 } from "../../src/lib/travel/format.ts";
 import {
@@ -54,6 +60,8 @@ import type { TerminalAccess } from "../../src/regions/types.ts";
 import {
   assembleTable,
   gateWalk,
+  gtfsFeeds,
+  noEstimateBytes,
   travelVersion,
   usableIn,
   usesGtfs,
@@ -575,12 +583,81 @@ describe("table attribution", () => {
     const osmOnly: TerminalAccess[] = access.map((a) => ({
       ...a,
       walk: a.walk.map((g) => ({ ...g, source: "osm" as const, board: undefined })),
-      drive: { ...a.drive, source: "osm" as const },
+      drive: a.drive && { ...a.drive, source: "osm" as const },
     }));
     expect(usesGtfs(osmOnly)).toBe(false);
+    expect(gtfsFeeds(osmOnly)).toEqual([]);
     const boardOnly = structuredClone(osmOnly);
     boardOnly[0]!.walk[0]!.board = { e6: [1, 1], source: "gtfs", ref: "platform" };
     expect(usesGtfs(boardOnly)).toBe(true);
+    expect(gtfsFeeds(boardOnly)).toEqual([]);
+  });
+
+  it("credits each operator whose GTFS gave a point: the first source's, then the others' by `feed`", () => {
+    const all = Object.values(sfbay.access ?? {});
+    expect(gtfsFeeds(all)).toEqual(["goldengateferry"]);
+    expect(travelCredits(usesGtfs(all), gtfsFeeds(all))).toEqual([
+      "© OpenStreetMap contributors",
+      "Terminal locations: San Francisco Bay Ferry",
+      "Terminal locations: Golden Gate Ferry",
+    ]);
+    // Golden Gate Ferry's terminals alone: its credit only. A boarding point counts (Larkspur's stop).
+    const gg = ["larkspur", "sausalito", "tiburon", "angel-island"].map((s) => sfbay.access![s]!);
+    expect(travelCredits(usesGtfs(gg), gtfsFeeds(gg))).toEqual([
+      "© OpenStreetMap contributors",
+      "Terminal locations: Golden Gate Ferry",
+    ]);
+    expect(gtfsFeeds([sfbay.access!.larkspur!])).toEqual(["goldengateferry"]);
+    // San Francisco Bay Ferry's alone: unchanged.
+    expect(travelCredits(true)).toEqual([
+      "© OpenStreetMap contributors",
+      "Terminal locations: San Francisco Bay Ferry",
+    ]);
+    expect(travelCredits(false)).toEqual(["© OpenStreetMap contributors"]);
+    // A feed with no written credit can't be built.
+    expect(() => travelCredits(false, ["someoneelse"])).toThrow(/no travel credit for feed someoneelse/);
+    expect(TRAVEL_CREDITS).toEqual([
+      "© OpenStreetMap contributors",
+      "Terminal locations: San Francisco Bay Ferry",
+      "Terminal locations: Golden Gate Ferry",
+    ]);
+  });
+});
+
+describe("a walk-only terminal and another operator's gates", () => {
+  it("gives a drive layer that is 254 in every cell, which the format accepts and names as no estimate", () => {
+    const grid = driveGrid();
+    const bytes = noEstimateBytes(grid);
+    expect(bytes.lo.length).toBe(DRIVE_GRID.rows * DRIVE_GRID.cols);
+    expect([...new Set([...bytes.lo, ...bytes.hi])]).toEqual([NO_ESTIMATE]);
+    const t = fakeTerminal(
+      GATE,
+      () => [10, 20],
+      () => [NO_ESTIMATE, NO_ESTIMATE],
+    );
+    expect(isNoEstimateLayer(t.drive)).toBe(true);
+    expect(isNoEstimateLayer(t.walk)).toBe(false);
+    expect(checkTable(fakeTable({ island: t }))).toEqual([]);
+    // One data cell, or open water (255), is not a walk-only layer.
+    expect(isNoEstimateLayer(fakeTerminal(GATE, water, (r, c) => (r + c === 0 ? [1, 2] : [254, 254])).drive)).toBe(
+      false,
+    );
+    expect(isNoEstimateLayer(fakeTerminal(GATE, water, water).drive)).toBe(false);
+    expect(isNoEstimateLayer({ ...t.drive, lo: "not base64!" })).toBe(false);
+    // Every lookup there is off, whatever the accuracy: Drive reads "no estimate".
+    const layer = decodeLayer(t.drive);
+    expect(lookupCells(layer, "drive", t.e6PerKm, GATE[0], GATE[1], 0)).toEqual({ off: "noRoute" });
+    expect(lookupCells(layer, "drive", t.e6PerKm, GATE[0] + 5_000, GATE[1] - 5_000, 300)).toEqual({ off: "noRoute" });
+  });
+
+  it("keys another operator's gates at a shared terminal as slug@source", () => {
+    expect(operatorAccessKey("sf-ferry-building", "goldengateferry")).toBe("sf-ferry-building@goldengateferry");
+    expect(accessKeyTerminal("sf-ferry-building@goldengateferry")).toBe("sf-ferry-building");
+    expect(accessKeySource("sf-ferry-building@goldengateferry")).toBe("goldengateferry");
+    expect(accessKeyTerminal("oakland")).toBe("oakland");
+    expect(accessKeySource("oakland")).toBeNull();
+    // "@" is in no terminal slug, so a key can't be mistaken for one.
+    for (const s of sfbay.sources) for (const t of Object.values(s.terminals)) expect(t.slug).toMatch(/^[a-z0-9-]+$/);
   });
 });
 
@@ -881,20 +958,93 @@ describe("version", () => {
 
 describe("sfbay access points (region config)", () => {
   const access = sfbay.access ?? {};
-  // SF Bay Ferry's terminals. Golden Gate Ferry's (larkspur, sausalito, tiburon, angel-island) have
-  // no access points yet, so no table and no estimate: its travel-table run is a later step.
-  const slugs = new Set(
-    sfbay.sources.filter((s) => s.id === "sfbayferry").flatMap((s) => Object.values(s.terminals).map((t) => t.slug)),
-  );
+  // Both operators' terminals: San Francisco Bay Ferry's 11 served ones, and Golden Gate Ferry's four.
+  const slugs = new Set(sfbay.sources.flatMap((s) => Object.values(s.terminals).map((t) => t.slug)));
+  const GG = "sf-ferry-building@goldengateferry";
 
   it("covers every served terminal except the unserved piers, each a real terminal slug", () => {
-    expect(Object.keys(access).sort()).toEqual([...slugs].filter((s) => s !== "pier-41" && s !== "pier-48").sort());
+    expect(Object.keys(access).sort()).toEqual(
+      [...[...slugs].filter((s) => s !== "pier-41" && s !== "pier-48"), GG].sort(),
+    );
+    // Listed by hand as well, so a terminal can't join or leave the table unnoticed.
+    expect(Object.keys(access).sort()).toEqual([
+      "alameda-bohol-circle",
+      "alameda-seaplane",
+      "angel-island",
+      "harbor-bay",
+      "jack-london-water-shuttle",
+      "larkspur",
+      "main-street-alameda",
+      "mare-island",
+      "oakland",
+      "richmond",
+      "sausalito",
+      "sf-ferry-building",
+      "sf-ferry-building@goldengateferry",
+      "south-san-francisco",
+      "tiburon",
+      "vallejo",
+    ]);
+  });
+
+  it("gives a shared terminal's second operator its own gates, keyed slug@source", () => {
+    const keyed = Object.keys(access).filter((k) => accessKeySource(k) !== null);
+    expect(keyed).toEqual([GG]);
+    for (const k of keyed) {
+      const source = sfbay.sources.find((s) => s.id === accessKeySource(k));
+      const slug = accessKeyTerminal(k);
+      expect(k).toBe(operatorAccessKey(slug, source?.id ?? ""));
+      // The terminal is that source's, the plain slug has an entry too, and the source isn't the terminal's first.
+      expect(Object.values(source?.terminals ?? {}).map((t) => t.slug)).toContain(slug);
+      expect(access[slug]).toBeDefined();
+      const first = sfbay.sources.find((s) => Object.values(s.terminals).some((t) => t.slug === slug));
+      expect(first?.id).not.toBe(source?.id);
+    }
+    // Golden Gate Ferry boards at Gates B and C: the feed's two platform stops under SFFT.
+    const gg = access[GG]?.walk ?? [];
+    expect(gg.map((g) => [g.name, g.e6, g.ref])).toEqual([
+      ["Gate B", [37796533, -122393763], "stop 43008 (San Francisco-Gate B, parent SFFT)"],
+      ["Gate C", [37795921, -122392427], "stop 43000 (San Francisco-Gate C, parent SFFT)"],
+    ]);
+    // 116–345 m from San Francisco Bay Ferry's boarding platforms (E, F, G): too far to share one band.
+    const sf = (access["sf-ferry-building"]?.walk ?? []).map((g) => g.board?.e6 ?? g.e6);
+    const apart = gg.flatMap((g) => sf.map((p) => haversineM(deg(g.e6[0]), deg(g.e6[1]), deg(p[0]), deg(p[1]))));
+    expect(Math.round(Math.min(...apart))).toBe(116);
+    expect(Math.round(Math.max(...apart))).toBe(345);
+  });
+
+  it("marks every point read from Golden Gate Ferry's feed, and none of San Francisco Bay Ferry's", () => {
+    const ggKeys = [GG, "larkspur", "sausalito", "tiburon", "angel-island"];
+    for (const [slug, a] of Object.entries(access)) {
+      const points = [...a.walk, ...(a.drive ? [a.drive] : []), ...a.walk.flatMap((g) => (g.board ? [g.board] : []))];
+      for (const p of points) {
+        const want = p.source === "gtfs" && ggKeys.includes(slug) ? "goldengateferry" : undefined;
+        expect(p.feed, `${slug} ${p.ref}`).toBe(want);
+      }
+      // Each terminal's riders board at a GTFS point of its operator's feed.
+      expect(
+        a.walk.every((g) => (g.board ?? g).source === "gtfs"),
+        slug,
+      ).toBe(true);
+    }
+  });
+
+  it("makes Angel Island walk-only, and no other terminal", () => {
+    expect(
+      Object.entries(access)
+        .filter(([, a]) => a.drive === null)
+        .map(([s]) => s),
+    ).toEqual(["angel-island"]);
   });
 
   it("names an allowed source and a record for every point, and a checked date", () => {
     for (const [slug, a] of Object.entries(access)) {
       expect(a.walk.length, slug).toBeGreaterThan(0);
-      for (const p of [...a.walk, a.drive, ...a.walk.flatMap((g) => (g.board ? [g.board] : []))]) {
+      for (const p of [
+        ...a.walk,
+        ...(a.drive ? [a.drive] : []),
+        ...a.walk.flatMap((g) => (g.board ? [g.board] : [])),
+      ]) {
         expect(["osm", "survey", "gtfs"], `${slug} ${p.ref}`).toContain(p.source);
         expect(p.ref.length, slug).toBeGreaterThan(3);
         expect(
@@ -909,7 +1059,10 @@ describe("sfbay access points (region config)", () => {
   it("keeps each drive point within 200 m of the terminal's gates", () => {
     for (const [slug, a] of Object.entries(access))
       for (const g of a.walk)
-        expect(haversineM(deg(g.e6[0]), deg(g.e6[1]), deg(a.drive.e6[0]), deg(a.drive.e6[1])), slug).toBeLessThan(200);
+        if (a.drive)
+          expect(haversineM(deg(g.e6[0]), deg(g.e6[1]), deg(a.drive.e6[0]), deg(a.drive.e6[1])), slug).toBeLessThan(
+            200,
+          );
   });
 
   it("pins the spec's placeholder minutes (all UNVERIFIED until the owner sets them)", () => {
@@ -931,6 +1084,13 @@ describe("sfbay access points (region config)", () => {
       richmond: [1, 6, 0, 0],
       "south-san-francisco": [1, 5, 0, 0],
       "mare-island": [1, 4, 0, 0],
+      // Golden Gate Ferry's, by analogy with the spec's table (UNVERIFIED, owner to set).
+      "sf-ferry-building@goldengateferry": [2, 15, 0, 0],
+      larkspur: [2, 10, 0, 0],
+      sausalito: [1, 8, 0, 0],
+      tiburon: [1, 6, 0, 0],
+      // Walk-only: no drive, so no drop-off or parking.
+      "angel-island": [0, 0, 0, 0],
     });
   });
 
@@ -954,9 +1114,17 @@ describe("sfbay access points (region config)", () => {
       // The 64–69 m entrance-to-platform walk the gate's hi adds.
       expect(haversineM(deg(g.e6[0]), deg(g.e6[1]), deg(b[0]), deg(b[1])), g.name).toBeGreaterThan(60);
     }
+    // Larkspur and Sausalito: the stop is on a pier `foot` can't walk (private past the gates), so the
+    // walk routes to where `foot` snaps the stop, and boards at the stop (stops.txt 43004, 43003).
+    expect(
+      ["larkspur", "sausalito"].map((s) => access[s]?.walk.map((g) => [g.source, g.board?.e6, g.board?.ref])),
+    ).toEqual([
+      [["osm", [37944712, -122508355], "stop 43004 (Larkspur)"]],
+      [["osm", [37856166, -122477546], "stop 43003 (Sausalito)"]],
+    ]);
     // Everywhere else riders board at the stop the walk routes to.
     for (const [slug, a] of Object.entries(access))
-      if (slug !== "sf-ferry-building")
+      if (!["sf-ferry-building", "larkspur", "sausalito"].includes(slug))
         expect(
           a.walk.every((g) => g.board === undefined),
           slug,
@@ -973,7 +1141,8 @@ describe("sfbay access points (region config)", () => {
       expect(s < n && w < e, b.name).toBe(true);
       expect(haversineM(deg(s), deg(w), deg(n), deg(e)), b.name).toBeLessThan(10_000);
       for (const a of Object.values(access))
-        for (const p of [...a.walk, a.drive]) expect(segmentHitsBox(b.box, p.e6, p.e6), b.name).toBe(false);
+        for (const p of [...a.walk, ...(a.drive ? [a.drive] : [])])
+          expect(segmentHitsBox(b.box, p.e6, p.e6), b.name).toBe(false);
     }
   });
 });

@@ -86,10 +86,23 @@ export interface SourceConfig {
 export interface EnableSignOff {
   /** Date of the owner's decision (YYYY-MM-DD). */
   date: string;
-  /** Always the owner: an agent never writes one. */
+  /** Whose decision it records: always the owner's. */
   by: "owner";
-  /** What was checked: each "Before production" item, built or accepted. */
+  /**
+   * Who typed this entry into the config. `agent`: written by an agent session
+   * from a decision passed to it, so everything in `unconfirmed` still waits
+   * for the owner. `owner`: the owner wrote or reworded it.
+   */
+  recordedBy: "owner" | "agent";
+  /** What was decided and checked: each "Before production" item, built or accepted. */
   note: string;
+  /**
+   * The parts of `note` that are not the owner's own words: "Before
+   * production" items this entry treats as accepted or leaves open that the
+   * owner has not confirmed. Empty once the owner has. `import --add-sources`
+   * prints them, since that run is what publishes the source.
+   */
+  unconfirmed: string[];
 }
 
 export interface RestrictedPair {
@@ -166,7 +179,10 @@ export interface RegionConfig {
   /**
    * Travel-time table destinations, keyed by terminal slug
    * (docs/domain/travel-time.md "Access points"). A terminal without an entry
-   * has no table and no estimate. Read only by the precompute
+   * has no table and no estimate. Where a second operator boards at other
+   * gates of a shared terminal, its gates are a second entry keyed
+   * `slug@sourceId` (`operatorAccessKey`); the plain slug stays the
+   * terminal's first operator's gates. Read only by the precompute
    * (`npm run travel`); part of the table version hash.
    */
   access?: Record<string, TerminalAccess>;
@@ -189,6 +205,12 @@ export interface AccessPoint {
   /** The record behind the point: a GTFS stop_id, how it was read from OSM, or the survey date. */
   ref: string;
   /**
+   * The source whose GTFS a `gtfs` point (or a point snapped from one of its
+   * stops) was read from, when it isn't the region's first source. The table's
+   * attribution credits each operator whose stops it uses.
+   */
+  feed?: string;
+  /**
    * Walk gates only: where riders board, when the walk can't be routed there
    * (San Francisco's platforms sit on gangways OSM tags private, which the
    * realistic `foot` profile never uses). The precompute measures the walk
@@ -205,14 +227,20 @@ export interface BoardPoint {
   e6: [number, number];
   source: AccessSource;
   ref: string;
+  /** As AccessPoint.feed. */
+  feed?: string;
 }
 
 /** All minutes are UNVERIFIED placeholders until the owner sets them (owner decision 5). */
 export interface TerminalAccess {
   /** Every boarding gate. Walking routes to each; the table takes lo = min and hi = max over gates. */
   walk: AccessPoint[];
-  /** The one point driving routes to. The buffers cover a drop-off or parking. */
-  drive: AccessPoint;
+  /**
+   * The one point driving routes to. The buffers cover a drop-off or parking.
+   * Null where no road reaches the terminal (Angel Island): the table is
+   * walk-only there, its drive layer "no estimate" in every cell.
+   */
+  drive: AccessPoint | null;
   /** Added to the drive label's lower bound. */
   dropOffMinutes: number;
   /** Added to the drive upper bound unless the rider gives a number. */

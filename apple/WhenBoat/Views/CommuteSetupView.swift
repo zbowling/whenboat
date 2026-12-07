@@ -26,10 +26,10 @@ struct CommuteSetupView: View {
     var body: some View {
         Form {
             Section {
-                TerminalPicker(title: "Near home", selection: $home, terminals: terminals)
-                TerminalPicker(
-                    title: "Near work", selection: $work,
-                    terminals: terminals.filter { t in terminals.first { $0.id == home }?.destinations.contains(t.id) ?? true })
+                TerminalPicker(title: "Near home", selection: $home, terminals: TerminalChoice.byName(terminals))
+                    .accessibilityIdentifier("commute-home")
+                TerminalPicker(title: "Near work", selection: $work, terminals: TerminalChoice.destinations(from: home, in: terminals))
+                    .accessibilityIdentifier("commute-work")
             } header: {
                 Text("Terminals")
             } footer: {
@@ -56,7 +56,7 @@ struct CommuteSetupView: View {
             }
             Section {
                 Button(editing == nil ? "Save commute" : "Save changes", action: save).font(.wbButton)
-                    .disabled(!problems.isEmpty)
+                    .disabled(!problems.isEmpty || work.isEmpty)
             } footer: {
                 // Saving is blocked until every problem is fixed (validateCommute, in order).
                 if !problems.isEmpty {
@@ -75,6 +75,8 @@ struct CommuteSetupView: View {
         .tint(WB.blue)
         .navigationTitle("Set up my commute")
         .onAppear(perform: load)
+        // Another home terminal: work follows to somewhere it goes, or is left to choose.
+        .onChange(of: home) { _, home in work = TerminalChoice.destination(work, from: home, in: terminals) }
     }
 
     private func load() {
@@ -92,7 +94,7 @@ struct CommuteSetupView: View {
     }
 
     private func save() {
-        guard problems.isEmpty else { return }
+        guard problems.isEmpty, !work.isEmpty else { return }
         let tz = model.store.manifest?.timeZone ?? "America/Los_Angeles"
         let c = Commute(
             id: editing?.id ?? UUID().uuidString, name: name, timeZone: tz, days: days.sorted(), home: home, work: work, morning: morning,
@@ -108,12 +110,17 @@ struct CommuteSetupView: View {
     }
 }
 
+/// A terminal menu, in the order it is given. While nothing is chosen
+/// (`selection` is empty, or isn't one of `terminals`) the row reads
+/// `Choose a terminal`, and no terminal has the checkmark.
 struct TerminalPicker: View {
     let title: String
     @Binding var selection: String
     let terminals: [Terminal]
+    private var chosen: Bool { terminals.contains { $0.id == selection } }
     var body: some View {
         Picker(title, selection: $selection) {
+            if !chosen { Text("Choose a terminal").tag(selection) }
             ForEach(terminals) { t in Text(t.name).tag(t.id) }
         }
     }
@@ -329,14 +336,18 @@ struct RoutePickerView: View {
         let terminals = model.store.terminals?.terminals ?? []
         NavigationStack {
             Form {
-                TerminalPicker(title: "From", selection: $from, terminals: terminals)
+                // Only terminals a boat leaves from, as on Android and the web board.
                 TerminalPicker(
-                    title: "To", selection: $to,
-                    terminals: terminals.filter { t in terminals.first { $0.id == from }?.destinations.contains(t.id) ?? false })
+                    title: "From", selection: $from, terminals: TerminalChoice.byName(terminals.filter { !$0.destinations.isEmpty })
+                )
+                .accessibilityIdentifier("route-from")
+                TerminalPicker(title: "To", selection: $to, terminals: TerminalChoice.destinations(from: from, in: terminals))
+                    .accessibilityIdentifier("route-to")
                 Button("Show departures") {
                     model.browse(from: from, to: to); dismiss()
                 }
                 .disabled(from.isEmpty || to.isEmpty || from == to)
+                .accessibilityIdentifier("route-show")
                 if model.settings.defaultCommute != nil {
                     Button("Back to my commute") {
                         model.returnToCommute(); dismiss()
@@ -350,8 +361,11 @@ struct RoutePickerView: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
             .onAppear {
                 from = model.state?.from.id ?? terminals.first?.id ?? ""
-                to = model.state?.to.id ?? ""
+                to = TerminalChoice.destination(model.state?.to.id ?? "", from: from, in: terminals)
             }
+            // Another From: To stays only while From goes there. With one destination it is chosen;
+            // with several the row asks, and Show departures waits.
+            .onChange(of: from) { _, from in to = TerminalChoice.destination(to, from: from, in: terminals) }
         }
     }
 }
