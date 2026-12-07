@@ -42,13 +42,14 @@ test("an owner advisory is one banner above the answer, and the answer doesn't c
   expect(route.y + route.height).toBeLessThanOrEqual(box.y);
 
   // Banner only: a NO_SERVICE advisory removes nothing.
-  await expect(headline(page)).toHaveText("Leave in 12 min");
-  await expect(detail(page)).toHaveText("Leave by 5:00 · 5:15 ferry");
+  // A new visitor: the default 10 minutes to the dock and no buffer.
+  await expect(headline(page)).toHaveText("Leave in 17 min");
+  await expect(detail(page)).toHaveText("Leave by 5:05 · 5:15 ferry");
   expect(await rowTexts(page)).toEqual([
     "4:45 departed · arrives 4:52",
-    "5:15 leave 5:00 · arrives 5:22",
-    "5:45 leave 5:30 · arrives 5:52",
-    "6:15 leave 6:00 · arrives 6:22",
+    "5:15 leave 5:05 · arrives 5:22",
+    "5:45 leave 5:35 · arrives 5:52",
+    "6:15 leave 6:05 · arrives 6:22",
   ]);
   await expect(page.locator("#notes")).toBeEmpty();
 
@@ -206,14 +207,14 @@ test("offline: the last list keeps showing, a failed fetch keeps it, and it ends
   api.set({ advisories: [ending], alertsStatus: 503 });
   await page.reload();
   await page.clock.pauseAt(new Date("2026-12-07T16:49:00-08:00"));
-  await expect(headline(page)).toHaveText("Leave in 11 min");
+  await expect(headline(page)).toHaveText("Leave in 16 min");
   await expect(bannerHeader(page)).toHaveText(ending.header);
 
   // Offline: from the cache, and gone at its end without a fetch.
   api.setOffline(true);
   await page.reload();
   await page.clock.pauseAt(new Date("2026-12-07T16:59:00-08:00"));
-  await expect(headline(page)).toHaveText("Leave in 1 min");
+  await expect(headline(page)).toHaveText("Leave in 6 min");
   await expect(bannerHeader(page)).toHaveText(ending.header);
   await page.clock.runFor("01:00");
   await expect(banner(page)).toBeHidden();
@@ -263,6 +264,9 @@ test("a server without advisories: the default path, and nothing until a list lo
 test("keyboard: the banner sits between the route and the answer in focus order", async ({ page }) => {
   await openBoard(page, { path: SHUTTLE, mock: BOTH });
   await page.locator("#flip").focus();
+  await page.keyboard.press("Tab");
+  // Opened by a link: no card, only the quiet action under the route (commute-model.md, "The web board").
+  await expect(page.locator("#use-location")).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(bannerHeader(page)).toBeFocused();
   await page.keyboard.press("Tab");

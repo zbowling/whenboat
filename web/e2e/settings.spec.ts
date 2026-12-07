@@ -1,140 +1,228 @@
+// Settings on the board (docs/domain/commute-model.md, "Settings"): `Your
+// timing` is the commute model's. Every control acts and is saved at once;
+// there is nothing to save or cancel. The pace, the trips list and the ask
+// are in commute.spec.ts; the location switch in location.spec.ts.
 import { expect, type Page, test } from "@playwright/test";
 import { detail, headline, openBoard } from "./support/board";
+import { answerFix, NEAR_GATE, seedStorage, serveTravelTable, stubGeolocation, tripStorage } from "./support/geo";
 import { COMMUTE_PREFS } from "./support/mock-data";
 
+const LINK = "/?from=sf-ferry-building&to=alameda-seaplane";
 const storedPrefs = async (page: Page) =>
   JSON.parse((await page.evaluate(() => localStorage.getItem("wb:prefs"))) ?? "null") as {
-    commutes: { days: number[]; evening: Record<string, unknown> }[];
-  };
+    bufferMinutes: number;
+    gettingThere: string;
+    gettingThereAsked: boolean;
+    terminals: Record<string, { typedMinutes: number | null; ownTime: boolean }>;
+    moved: string[] | null;
+  } | null;
+const early = (page: Page) => page.getByRole("spinbutton", { name: "Arrive early at the terminal, minutes" });
+const foot = (page: Page) => page.locator("#assume");
 
-test("an invalid commute can't be saved, and the engine's messages say why", async ({ page }) => {
-  await openBoard(page, { prefs: COMMUTE_PREFS });
+test("every change acts at once and is saved as it's made: Done and Escape only close", async ({ page }) => {
+  const { problems } = await openBoard(page, { path: LINK });
+  // A new visitor: 10 minutes to the terminal and no buffer.
+  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
   await page.locator("#open-settings").click();
-  await expect(page.locator("#s-errors")).toBeHidden();
-  for (const box of await page.locator('input[name="s-day"]').all()) await box.uncheck();
-  await page.locator("#s-work").selectOption("alameda-seaplane");
-  await page.locator("#s-evening-start").fill("22:00");
-  await page.locator("#s-evening-end").fill("01:00");
-  await page.locator("#s-save").click();
-  await expect(page.locator("#settings")).toBeVisible();
-  await expect(page.locator("#s-errors li")).toHaveText([
-    "Pick at least one day",
-    "Home and work need different terminals",
-    "The evening window must end after it starts, on the same day",
-  ]);
-  await expect(page.locator("#s-errors")).toBeFocused();
-  // Nothing was written.
-  expect((await storedPrefs(page)).commutes[0]!.evening.end).toBe("19:30");
-
-  // The list follows each fix; the ordering rule shows once both windows are valid.
-  await page.locator('input[name="s-day"][value="2"]').check();
-  await page.locator("#s-work").selectOption("sf-ferry-building");
-  await page.locator("#s-evening-start").fill("09:00");
-  await page.locator("#s-evening-end").fill("19:30");
-  await expect(page.locator("#s-errors li")).toHaveText([
-    "The evening window must start after the morning window ends",
-  ]);
-  await page.locator("#s-evening-start").fill("16:00");
-  await expect(page.locator("#s-errors")).toBeHidden();
-  await page.locator("#s-save").click();
-  await expect(page.locator("#settings")).toBeHidden();
-  expect((await storedPrefs(page)).commutes[0]!.days).toEqual([2]);
+  const settings = page.locator("#settings");
+  await expect(settings.locator(".sheet-note")).toHaveText(
+    "Saved only in this browser, as you change it. Nothing here is sent anywhere or added to links.",
+  );
+  await expect(settings.getByRole("button", { name: "Save" })).toHaveCount(0);
+  await expect(settings.getByRole("button", { name: "Cancel" })).toHaveCount(0);
+  await expect(early(page)).toHaveValue("0");
+  await early(page).fill("5");
+  // Behind the open dialog the board has already moved, and the choice is stored.
+  await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
+  expect((await storedPrefs(page))?.bufferMinutes).toBe(5);
+  await page.keyboard.press("Escape");
+  await expect(settings).toBeHidden();
+  await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
+  await expect(foot(page)).toHaveText("10 min to the terminal + 5 min early · Demo timetable");
+  await page.locator("#open-settings").click();
+  await expect(early(page)).toHaveValue("5");
+  await settings.getByRole("button", { name: "Done" }).click();
+  await expect(settings).toBeHidden();
+  await expect(page.locator("#open-settings")).toBeFocused();
+  expect(problems).toEqual([]);
 });
 
-test("Drive asks about parking and the walk to the gate; the board uses the total", async ({ page }) => {
-  await openBoard(page, { prefs: COMMUTE_PREFS });
+test("Arrive early: 0 to 30 minutes; an empty box changes nothing, and a larger number is held at 30", async ({
+  page,
+}) => {
+  await openBoard(page, { path: LINK });
   await page.locator("#open-settings").click();
-  const drive = page.locator('[data-leg="evening"] [data-f="drive"]');
-  await expect(drive).toBeHidden();
-  await page.locator("#s-evening-mode").selectOption("drive");
-  await expect(drive).toBeVisible();
-  await expect(drive.locator("legend")).toHaveText("Does that include parking and walking to the gate?");
-  await drive.getByLabel("No, add minutes").check();
-  // The evening boats leave from San Francisco: the 5 the editor always started at, no boarding line there.
-  await expect(page.locator("#s-evening-parking-min")).toHaveValue("5");
-  await expect(drive.locator('[data-f="usual"]')).toBeHidden();
-  await expect(drive.locator('[data-f="line"]')).toBeHidden();
-  await page.locator("#s-evening-parking-min").fill("8");
-  await page.locator("#s-evening-parking-min").blur();
-  await expect(drive.locator('[data-f="total"]')).toHaveText("WhenBoat counts 23 min to the terminal.");
-  await page.locator("#s-save").click();
-  await expect(page.locator("#settings")).toBeHidden();
-  // 15 + 8 parking + 5 margin: leave by 4:52 for the 5:20.
-  await expect(detail(page)).toHaveText("Leave work by 4:52 · 5:20 ferry");
-  await expect(headline(page)).toHaveText("Leave in 4 min");
-  await expect(page.locator("#assume")).toHaveText("Drive 15 min + 8 min parking + 5 min margin · Demo timetable");
-  expect((await storedPrefs(page)).commutes[0]!.evening).toMatchObject({
-    mode: "drive",
-    minutes: 15,
-    includesParkingAndWalk: false,
-    parkingAndWalkMinutes: 8,
-    accessMinutes: 23,
+  await expect(early(page)).toHaveAttribute("min", "0");
+  await expect(early(page)).toHaveAttribute("max", "30");
+  await expect(page.locator("#s-buffer-help")).toHaveText("Extra minutes at the terminal, in case the line gets long.");
+  await early(page).fill("8");
+  await early(page).fill("");
+  await early(page).blur();
+  await expect(early(page)).toHaveValue("8");
+  await early(page).fill("99");
+  await early(page).blur();
+  await expect(early(page)).toHaveValue("30");
+  expect((await storedPrefs(page))?.bufferMinutes).toBe(30);
+  await page.locator("#s-done").click();
+  // 10 + 30: the 5:20 needed leaving at 4:40, so the answer is the 6:05.
+  await expect(detail(page)).toHaveText("Leave by 5:25 · 6:05 ferry");
+});
+
+test("with location off, Your timing is three rows: the terminal's time, Arrive early, and the switch with the trips", async ({
+  page,
+}) => {
+  await openBoard(page, { path: LINK });
+  await page.locator("#open-settings").click();
+  const settings = page.locator("#settings");
+  await expect(settings.getByRole("group", { name: "Your pace" })).toBeHidden();
+  await expect(settings.getByRole("group", { name: "Getting there" })).toBeHidden();
+  await expect(settings.locator("#s-moved")).toBeHidden();
+  await expect(settings.getByRole("switch", { name: "Use my location" })).not.toBeChecked();
+  await expect(settings.locator("#s-trips summary")).toHaveText("Trips WhenBoat remembers");
+  // Off, the switch has one line under it, not the whole of what location does.
+  await expect(settings.locator("#s-here-short")).toHaveText("Your location stays in this browser.");
+  await expect(settings.locator("#s-here-about")).toBeHidden();
+  // A gap between Arrive early's footer and the next row's label.
+  const gap = await page.evaluate(
+    () =>
+      document.getElementById("s-time")!.getBoundingClientRect().top -
+      document.getElementById("s-buffer-help")!.getBoundingClientRect().bottom,
+  );
+  expect(gap).toBeGreaterThanOrEqual(10);
+  // One row, for the terminal on screen, from the short list.
+  const time = settings.getByLabel("Time to San Francisco Ferry Building");
+  await expect(time).toHaveValue("10");
+  expect(await time.locator("option").allTextContents()).toEqual([
+    "5 minutes",
+    "10 minutes",
+    "15 minutes",
+    "20 minutes",
+    "30 minutes",
+    "45 minutes",
+    "60 minutes",
+  ]);
+  await time.selectOption("20");
+  await expect(headline(page)).toHaveText("Leave in 12 min");
+  await expect(detail(page)).toHaveText("Leave by 5:00 · 5:20 ferry");
+  await expect(foot(page)).toHaveText("20 min to the terminal · Demo timetable");
+  expect((await storedPrefs(page))?.terminals).toEqual({ "sf-ferry-building": { typedMinutes: 20, ownTime: false } });
+  // Another terminal has its own time: the row follows the trip on screen.
+  await page.locator("#s-done").click();
+  await page.locator("#flip").click();
+  await page.locator("#open-settings").click();
+  await expect(settings.getByLabel("Time to Alameda Seaplane Lagoon Ferry Terminal")).toHaveValue("10");
+  await expect(settings.getByLabel("Time to San Francisco Ferry Building")).toHaveCount(0);
+});
+
+test("with location on: the pace and Getting there; another way of getting there brings the time row back", async ({
+  page,
+}) => {
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page);
+  await seedStorage(page, tripStorage({ route: { from: "sf-ferry-building", to: "alameda-seaplane" } }));
+  await openBoard(page);
+  await answerFix(page, NEAR_GATE);
+  await expect(foot(page)).toContainText("30 min walk from here");
+  await page.locator("#open-settings").click();
+  const settings = page.locator("#settings");
+  await expect(settings.getByRole("group", { name: "Your pace" })).toBeVisible();
+  const getting = settings.getByRole("group", { name: "Getting there" });
+  // WhenBoat never assumes a car: a new rider walks.
+  await expect(getting.getByRole("radio", { name: "Walk", exact: true })).toBeChecked();
+  expect(await getting.locator(".choice-label").allTextContents()).toEqual([
+    "Walk",
+    "Walk or drive",
+    "Drive",
+    "Bike, bus or another way",
+  ]);
+  await expect(getting.getByRole("radio", { name: "Walk or drive" })).toHaveAccessibleDescription(
+    "Walk when it's close, drive when it's far.",
+  );
+  // An estimate is in use, so there is no typed time to show.
+  await expect(settings.locator("#s-time")).toBeHidden();
+  await getting.getByRole("radio", { name: "Bike, bus or another way" }).check();
+  await expect(getting.getByRole("radio", { name: "Bike, bus or another way" })).toHaveAccessibleDescription(
+    "You choose the time.",
+  );
+  await expect(settings.getByLabel("Time to San Francisco Ferry Building")).toHaveValue("10");
+  expect(await storedPrefs(page)).toMatchObject({ gettingThere: "other", gettingThereAsked: true });
+  await page.locator("#s-done").click();
+  // The rider's own way: the typed time at any distance, never the estimate.
+  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  await expect(foot(page)).toHaveText("10 min to the terminal · Demo timetable");
+});
+
+test("a terminal the rider reached by bike keeps its own time, until `Use WhenBoat's estimate`", async ({ page }) => {
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page, { dock: "alameda-seaplane", shore: "sf-ferry-building" });
+  // The commute from the build before, with its location switch on: the morning leg was a bike, 12 minutes.
+  await openBoard(page, {
+    prefs: { ...COMMUTE_PREFS, schema: 4, estimateFromLocation: true },
+    at: "2026-12-07T06:31:00-08:00",
   });
-
-  // "Yes" means the 15 already include it.
+  // The fix is still on its way: the trip is the remembered morning one.
+  await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
+  // 12 + 5 before the 7:00: the rider's own time for this terminal.
+  await expect(detail(page)).toHaveText("Leave by 6:43 · 7:00 ferry");
+  await expect(foot(page)).toHaveText("12 min to the terminal + 5 min early · Demo timetable");
   await page.locator("#open-settings").click();
-  await expect(drive.getByLabel("No, add minutes")).toBeChecked();
-  await drive.getByLabel("Yes").check();
-  await expect(page.locator("#s-evening-parking-min")).toBeHidden();
-  await page.locator("#s-save").click();
-  await expect(detail(page)).toHaveText("Leave work by 5:00 · 5:20 ferry");
+  const settings = page.locator("#settings");
+  const time = settings.getByLabel("Time to Alameda Seaplane Lagoon Ferry Terminal");
+  // Their own 12 isn't on the short list, so it is added to it.
+  await expect(time).toHaveValue("12");
+  expect(await time.locator("option").count()).toBe(8);
+  await settings.getByRole("button", { name: "Use WhenBoat’s estimate" }).click();
+  await expect(settings.locator("#s-time")).toBeHidden();
+  await expect(settings.getByRole("group", { name: "Getting there" })).toBeFocused();
+  // The minutes stay as the usual time; only "my own way" is cleared.
+  expect((await storedPrefs(page))?.terminals["alameda-seaplane"]).toEqual({ typedMinutes: 12, ownTime: false });
 });
 
-// Driver defaults (docs/domain/travel-time.md, owner decision 2026-12-07,
-// provisional): a drive from Alameda Seaplane starts at its usual 12 min of
-// parking, and its weekday boats from 6:00 to 9:30 take 8 min for the
-// boarding line, with `Estimate from my location` off. The mock's 7:00 to
-// San Francisco: 3 + 12 + 8 + 5 = 28 min, so leave by 6:32.
-test("a morning drive from Alameda Seaplane: its usual parking, and the boarding line on the footnote and the alert", async ({
+// "Driver defaults" (travel-time.md): a drive's parking and the boarding line.
+// A driver's saved minutes and parking became one typed time; the line still
+// comes off the leave time in its hours, so nothing moves later. The mock's
+// 7:00 to San Francisco: 3 + 12 typed, + 8 line + 5 early = 28 min, leave by 6:32.
+test("a migrated morning drive from Alameda Seaplane keeps its leave-by: the boarding line in the footnote and on the alert", async ({
   page,
 }) => {
   const table: string[] = [];
   page.on("request", (r) => {
     if (r.url().includes("sfbay-travel")) table.push(r.url());
   });
-  await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T06:31:00-08:00" });
-  // The saved bike morning (12 + 5): no line for a rider who doesn't park.
-  await expect(detail(page)).toHaveText("Leave home by 6:43 · 7:00 ferry");
-  await expect(page.locator("#assume")).toHaveText("Bike 12 min + 5 min margin · Demo timetable");
-  await page.locator("#open-settings").click();
-  await page.locator("#s-morning-mode").selectOption("drive");
-  await page.locator("#s-morning-access").fill("3");
-  const drive = page.locator('[data-leg="morning"] [data-f="drive"]');
-  const parking = page.locator("#s-morning-parking-min");
-  const usual = drive.locator('[data-f="usual"]');
-  const line = drive.locator('[data-f="line"]');
-  await expect(line).toBeHidden();
-  await drive.getByLabel("No, add minutes").check();
-  await expect(parking).toHaveValue("12");
-  await expect(usual).toBeHidden();
-  await expect(line).toHaveText("Busy boats from Alameda Seaplane get 8 min more for the boarding line.");
-  await expect(drive.locator('[data-f="total"]')).toHaveText("WhenBoat counts 15 min to the terminal.");
-  // The rider's own number stays theirs; under the usual, one quiet line says what the usual is.
-  await parking.fill("6");
-  await parking.blur();
-  await expect(usual).toHaveText("WhenBoat’s usual for Alameda Seaplane is 12 min.");
-  // Minutes that are the rider's own door-to-gate total take no line.
-  await drive.getByLabel("Yes").check();
-  await expect(line).toBeHidden();
-  await expect(usual).toBeHidden();
-  await drive.getByLabel("No, add minutes").check();
-  await expect(parking).toHaveValue("6");
-  await parking.fill("12");
-  await parking.blur();
-  await expect(usual).toBeHidden();
-  await page.locator("#s-save").click();
-  await expect(page.locator("#settings")).toBeHidden();
-  await expect(headline(page)).toHaveText("Leave in 1 min");
-  await expect(detail(page)).toHaveText("Leave home by 6:32 · 7:00 ferry");
-  await expect(page.locator("#assume")).toHaveText(
-    "Drive 3 min + 12 min parking + 8 min line + 5 min margin · Demo timetable",
-  );
-  await expect(page.locator("#foot-heard")).toHaveText(
-    "Drive 3 minutes, plus 12 minutes' parking, plus 8 minutes for the line, plus 5 minutes' margin. Demo timetable",
-  );
-  expect((await storedPrefs(page)).commutes[0]).toMatchObject({
-    morning: { mode: "drive", minutes: 3, includesParkingAndWalk: false, parkingAndWalkMinutes: 12, accessMinutes: 15 },
+  const c = COMMUTE_PREFS.commutes[0]!;
+  const drive = {
+    ...c.morning,
+    mode: "drive",
+    minutes: 3,
+    accessMinutes: 15,
+    includesParkingAndWalk: false,
+    parkingAndWalkMinutes: 12,
+  };
+  await openBoard(page, {
+    prefs: {
+      ...COMMUTE_PREFS,
+      schema: 5,
+      estimateFromLocation: false,
+      commutes: [{ ...c, morning: drive, evening: { ...c.evening, minutes: 15 } }],
+    },
+    at: "2026-12-07T06:31:00-08:00",
   });
+  await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
+  await expect(headline(page)).toHaveText("Leave in 1 min");
+  await expect(detail(page)).toHaveText("Leave by 6:32 · 7:00 ferry");
+  await expect(foot(page)).toHaveText("15 min to the terminal + 8 min line + 5 min early · Demo timetable");
+  await expect(page.locator("#foot-heard")).toHaveText(
+    "15 minutes to the terminal, plus 8 minutes for the line, plus 5 minutes early. Demo timetable",
+  );
+  expect(await storedPrefs(page)).toMatchObject({
+    gettingThere: "auto",
+    bufferMinutes: 5,
+    terminals: { "alameda-seaplane": { typedMinutes: 15, ownTime: false } },
+  });
+  // The note names what the move didn't carry over, the parking minutes among them.
+  await page.locator("#open-settings").click();
+  await expect(page.locator("#s-moved-text")).toContainText("parking minutes");
+  await page.locator("#s-done").click();
   // The reminder sheet's default carries the line once: the alert is for the same leave-by.
   await page.locator('#rows tr[data-sailing-row*="2026-12-07:A6:"]').getByRole("button").click();
   const sheet = page.locator("#reminder");
@@ -145,33 +233,60 @@ test("a morning drive from Alameda Seaplane: its usual parking, and the boarding
   expect(table).toEqual([]);
 });
 
-test("a commute's parking follows the terminal picked, until the rider types their own", async ({ page }) => {
+test("the note about moved commutes: shown once, focused when opened from the board, gone after OK", async ({
+  page,
+}) => {
   await openBoard(page, { prefs: COMMUTE_PREFS });
-  await page.locator("#open-settings").click();
-  await page.locator("#s-morning-mode").selectOption("drive");
-  const drive = page.locator('[data-leg="morning"] [data-f="drive"]');
-  const parking = page.locator("#s-morning-parking-min");
-  // Home moves to Harbor Bay before the question is answered: the 5 every other terminal keeps, not Seaplane's 12.
-  await page.locator("#s-home").selectOption("harbor-bay");
-  await drive.getByLabel("No, add minutes").check();
-  await expect(parking).toHaveValue("5");
-  await expect(drive.locator('[data-f="usual"]')).toBeHidden();
-  await expect(drive.locator('[data-f="line"]')).toBeHidden();
-  // Back to Seaplane, the question asked again and the minutes never typed: its usual 12.
-  await drive.getByLabel("Yes").check();
-  await page.locator("#s-home").selectOption("alameda-seaplane");
-  await drive.getByLabel("No, add minutes").check();
-  await expect(parking).toHaveValue("12");
-  // Typed minutes are the rider's: another terminal never replaces them.
-  await parking.fill("9");
-  await parking.blur();
-  await page.locator("#s-home").selectOption("harbor-bay");
-  await expect(parking).toHaveValue("9");
-  await expect(drive.locator('[data-f="usual"]')).toBeHidden();
-  await page.locator("#s-home").selectOption("alameda-seaplane");
-  await expect(parking).toHaveValue("9");
-  await expect(drive.locator('[data-f="usual"]')).toHaveText("WhenBoat’s usual for Alameda Seaplane is 12 min.");
-  await expect(drive.locator('[data-f="line"]')).toHaveText(
-    "Busy boats from Alameda Seaplane get 8 min more for the boarding line.",
+  // One thing at a time: the ask comes first, then the note.
+  await expect(page.locator("#moved-note")).toBeHidden();
+  await page.locator("#ask-not-now").click();
+  await expect(page.locator("#moved-note")).toBeVisible();
+  await page.locator("#moved-open").click();
+  const note = page.locator("#s-moved");
+  await expect(note).toBeFocused();
+  await expect(page.locator("#s-moved-text")).toHaveText(
+    "WhenBoat now picks your trip for you, so saved commutes are gone. Your minutes to each terminal were kept (the longer one where you had two), and your largest boarding margin is now Arrive early. Not carried over: commute windows, commute days, place names, parking minutes.",
   );
+  await note.getByRole("button", { name: "OK" }).click();
+  await expect(note).toBeHidden();
+  await expect(early(page)).toBeFocused();
+  expect((await storedPrefs(page))?.moved).toBeNull();
+  await page.locator("#s-done").click();
+  await expect(page.locator("#moved-note")).toBeHidden();
+  await page.reload();
+  await expect(page.locator("#board")).toHaveAttribute("data-state", "ready");
+  await expect(page.locator("#moved-note")).toBeHidden();
+});
+
+test("Arrive early's stepper: 44 px − and +, `None` at 0, never past 30, and a migrated 45 kept until changed", async ({
+  page,
+}) => {
+  await seedStorage(page, tripStorage({ on: false, prefs: { bufferMinutes: 45 } }));
+  await openBoard(page, { path: LINK });
+  await page.locator("#open-settings").click();
+  const less = page.getByRole("button", { name: "One minute less" });
+  const more = page.getByRole("button", { name: "One minute more" });
+  for (const b of [less, more]) {
+    const box = await b.boundingBox();
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+  }
+  // A migrated margin above the stepper's top is kept as it is: it only makes a leave-by earlier.
+  await expect(early(page)).toHaveValue("45");
+  expect((await storedPrefs(page))?.bufferMinutes).toBe(45);
+  await expect(more).toBeDisabled();
+  await less.click();
+  await expect(early(page)).toHaveValue("30");
+  await early(page).fill("1");
+  await less.click();
+  await expect(early(page)).toHaveValue("0");
+  await expect(early(page)).toHaveAttribute("aria-valuetext", "None");
+  await expect(less).toBeDisabled();
+  await more.click();
+  await more.click();
+  await expect(early(page)).toHaveValue("2");
+  await expect(early(page)).toHaveAttribute("aria-valuetext", "2 minutes");
+  expect((await storedPrefs(page))?.bufferMinutes).toBe(2);
+  await page.locator("#s-done").click();
+  await expect(foot(page)).toHaveText("10 min to the terminal + 2 min early · Demo timetable");
 });

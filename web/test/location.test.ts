@@ -13,9 +13,16 @@ import { parseInstant } from "../src/lib/engine/time";
 import type { Here, TravelTable } from "../src/lib/engine/travel";
 import type { DepartureBoard, Plan } from "../src/lib/engine/types";
 import { HereState, type HereRoute } from "../src/lib/client/here";
-import { HereSession, REFIX_BEFORE_EXPIRY_MS, REFIX_MIN_DELAY_MS } from "../src/lib/client/here-session";
+import {
+  CONFIRM_FIX_MS,
+  HereSession,
+  REFIX_BEFORE_EXPIRY_MS,
+  REFIX_MIN_DELAY_MS,
+  type TripHere,
+} from "../src/lib/client/here-session";
+import type { Usual } from "../src/lib/engine/pace";
 import { type Access, FIX_OPTIONS, type FixResult, toE6, toFix } from "../src/lib/client/location";
-import { defaultPrefs, migratePrefs, planFor, PREFS_SCHEMA, resetPrefs, savePrefs } from "../src/lib/client/prefs";
+import { defaultPrefs, migratePrefs, PREFS_SCHEMA, resetPrefs, savePrefs } from "../src/lib/client/prefs";
 import { MemoryKV } from "../src/lib/client/storage";
 import { loadTravelTable, parseTravelTable, travelPath } from "../src/lib/client/travel-table";
 import { COMMUTE_PREFS } from "../e2e/support/mock-data";
@@ -30,32 +37,37 @@ const SEA = "alameda-seaplane";
 
 // ---------- preferences ----------
 
-describe("location preferences (wb:prefs schema 4, read by schema 5)", () => {
-  it("default off: the switch, walking, the terminal's usual parking", () => {
-    expect(PREFS_SCHEMA).toBe(5);
+describe("location preferences (wb:prefs schema 6: the commute model's switch)", () => {
+  it("default off: the switch, a walk, the middle pace and no buffer", () => {
+    expect(PREFS_SCHEMA).toBe(6);
     expect(defaultPrefs()).toMatchObject({
-      estimateFromLocation: false,
-      browse: { accessMinutes: 10, marginMinutes: 5, mode: "walk", parkingMinutes: null },
+      useLocation: false,
+      gettingThere: "walk",
+      gettingThereAsked: false,
+      pace: "usual",
+      bufferMinutes: 0,
+      terminals: {},
     });
   });
-  it("schema 3 → 4 adds them, off, and keeps the browsing minutes", () => {
+  it("schema 3 → 4 adds the old switch, off, and keeps the browsing minutes for a rollback", () => {
     const p = migratePrefs({ schema: 3, browse: { accessMinutes: 12, marginMinutes: 4 }, estimateFromLocation: true });
     expect(p.schema).toBe(PREFS_SCHEMA);
-    expect(p.estimateFromLocation).toBe(false);
+    expect(p.useLocation).toBe(false);
     expect(p.browse).toEqual({ accessMinutes: 12, marginMinutes: 4, mode: "walk", parkingMinutes: null });
+    expect(p.bufferMinutes).toBe(4);
     // Every earlier schema arrives the same way.
-    expect(migratePrefs(COMMUTE_PREFS)).toMatchObject({
-      estimateFromLocation: false,
-      browse: { mode: "walk", parkingMinutes: null },
-    });
+    expect(migratePrefs(COMMUTE_PREFS)).toMatchObject({ useLocation: false, browse: { mode: "walk" } });
   });
-  it("schema 4 → 5 adds Wave motion, on; only a stored false turns it off, and Reset turns it back on", () => {
+  it("`Estimate from my location` on becomes `Use my location` on (schema 4 and 5)", () => {
+    for (const schema of [4, 5]) {
+      expect(migratePrefs({ schema, estimateFromLocation: true }).useLocation).toBe(true);
+      expect(migratePrefs({ schema, estimateFromLocation: false }).useLocation).toBe(false);
+      expect(migratePrefs({ schema, estimateFromLocation: "yes" }).useLocation).toBe(false);
+    }
+  });
+  it("Wave motion: on; only a stored false turns it off, and Reset turns it back on", () => {
     expect(defaultPrefs().waveMotion).toBe(true);
-    expect(migratePrefs({ schema: 4, estimateFromLocation: true })).toMatchObject({
-      schema: 5,
-      waveMotion: true,
-      estimateFromLocation: true,
-    });
+    expect(migratePrefs({ schema: 4, estimateFromLocation: true })).toMatchObject({ schema: 6, waveMotion: true });
     expect(migratePrefs(COMMUTE_PREFS).waveMotion).toBe(true);
     expect(migratePrefs({ schema: 5, waveMotion: false }).waveMotion).toBe(false);
     expect(migratePrefs({ schema: 5, waveMotion: "no" }).waveMotion).toBe(true);
@@ -66,77 +78,50 @@ describe("location preferences (wb:prefs schema 4, read by schema 5)", () => {
   });
   it("sanitizes what it can't read", () => {
     const p = migratePrefs({
-      schema: 4,
-      estimateFromLocation: "yes",
-      browse: { accessMinutes: 10, marginMinutes: 5, mode: "boat", parkingMinutes: "x" },
+      schema: 6,
+      useLocation: "yes",
+      pace: 7,
+      bufferMinutes: 999,
+      gettingThere: "boat",
+      terminals: { "Bad Slug": { typedMinutes: 5 }, oakland: { typedMinutes: 9999 }, x: { typedMinutes: "7" }, y: 4 },
     });
-    expect(p.estimateFromLocation).toBe(false);
-    expect(p.browse).toMatchObject({ mode: "walk", parkingMinutes: null });
-    const q = migratePrefs({ schema: 4, estimateFromLocation: true, browse: { mode: "drive", parkingMinutes: 999 } });
-    expect(q).toMatchObject({ estimateFromLocation: true, browse: { mode: "drive", parkingMinutes: 60 } });
-    expect(migratePrefs({ schema: 4, browse: { mode: "drive", parkingMinutes: -3 } }).browse.parkingMinutes).toBe(0);
+    // A stored buffer above the stepper's 30 is kept (it can only make a leave-by earlier), up to the old margin's 60.
+    expect(p).toMatchObject({ useLocation: false, pace: "usual", bufferMinutes: 60, gettingThere: "walk" });
+    expect(migratePrefs({ schema: 6, bufferMinutes: 45 }).bufferMinutes).toBe(45);
+    expect(p.terminals).toEqual({ oakland: { typedMinutes: 240, ownTime: false } });
+    // A pace step from a later release is kept (the engine reads it as 100%).
+    expect(migratePrefs({ schema: 6, pace: "brisk" }).pace).toBe("brisk");
   });
-  it("stores only the switch, the browsing mode and the parking minutes; Reset turns the switch off", () => {
+  it("stores the settings and nothing about where the rider is; Reset turns the switch off", () => {
     const kv = new MemoryKV();
-    const on = { ...defaultPrefs(), estimateFromLocation: true };
-    on.browse = { ...on.browse, mode: "drive", parkingMinutes: 7 };
-    savePrefs(kv, on);
+    savePrefs(kv, { ...defaultPrefs(), useLocation: true, gettingThere: "drive", pace: "quick", bufferMinutes: 5 });
     const saved = JSON.parse(kv.getItem("wb:prefs")!);
-    expect(saved).toMatchObject({ estimateFromLocation: true, browse: { mode: "drive", parkingMinutes: 7 } });
+    // `estimateFromLocation` mirrors the switch for a rolled-back build.
+    expect(saved).toMatchObject({ useLocation: true, estimateFromLocation: true, gettingThere: "drive" });
     expect(Object.keys(saved).sort()).toEqual(
       [
         "browse",
+        "bufferMinutes",
+        "carriedMinutes",
         "clock",
         "commutes",
         "defaultCommuteId",
         "estimateFromLocation",
+        "gettingThere",
+        "gettingThereAsked",
+        "moved",
+        "pace",
         "schema",
         "telemetry",
+        "terminals",
+        "useLocation",
         "waveMotion",
       ].sort(),
     );
-    expect(resetPrefs(kv).estimateFromLocation).toBe(false);
+    expect(resetPrefs(kv).useLocation).toBe(false);
     expect(kv.getItem("wb:prefs")).toBeNull();
   });
-  it("planFor: a commute window's own mode and minutes (ownMinutes); browsing uses Getting there when browsing", () => {
-    const p = migratePrefs(COMMUTE_PREFS);
-    const evening = planFor(p, SF, SEA);
-    expect(evening.plan).toMatchObject({ accessMinutes: 15, ownMinutes: true, mode: "walk", accessTo: "terminal" });
-    expect(evening.travel).toEqual({ mode: "walk", parking: null });
-    // The morning leg is a bike: no table, so no estimate.
-    expect(planFor(p, SEA, SF).travel).toEqual({ mode: "bike", parking: null });
-    const browse = planFor({ ...p, browse: { ...p.browse, mode: "drive", parkingMinutes: 9 } }, SF, "oakland");
-    expect(browse.plan).toMatchObject({ accessMinutes: 10, ownMinutes: false, mode: null, placeLabel: null });
-    expect(browse.travel).toEqual({ mode: "drive", parking: 9 });
-    // Walking ignores a parking number left over from a drive.
-    expect(planFor({ ...p, browse: { ...p.browse, mode: "walk", parkingMinutes: 9 } }, SF, "oakland").travel).toEqual({
-      mode: "walk",
-      parking: null,
-    });
-  });
-  it("planFor: a drive window's own parking only when its minutes leave parking out", () => {
-    const drive = (extra: object) =>
-      migratePrefs({
-        ...COMMUTE_PREFS,
-        schema: 2,
-        commutes: [
-          {
-            ...COMMUTE_PREFS.commutes[0],
-            evening: { ...COMMUTE_PREFS.commutes[0]!.evening, mode: "drive", minutes: 20, ...extra },
-          },
-        ],
-      });
-    expect(planFor(drive({ includesParkingAndWalk: false, parkingAndWalkMinutes: 7 }), SF, SEA).travel).toEqual({
-      mode: "drive",
-      parking: 7,
-    });
-    // Minutes that already include parking take the table's usual value (its drive leaves parking out).
-    expect(planFor(drive({ includesParkingAndWalk: true }), SF, SEA).travel).toEqual({ mode: "drive", parking: null });
-    expect(planFor(drive({}), SF, SEA).travel).toEqual({ mode: "drive", parking: null });
-  });
 });
-
-// ---------- the adapter ----------
 
 describe("a browser reading → the engine's Fix (the adapter)", () => {
   it("rounds degrees to microdegrees, negatives to the nearest too", () => {
@@ -235,20 +220,31 @@ function harness(
     provider,
     visible: true,
     enabled: true,
+    /** `Getting there`: walk, auto, drive, or `other` (a terminal reached another way). */
     mode: o.mode ?? "walk",
-    parking: o.parking ?? null,
+    usual: { minutes: 10, source: "default", mode: null } as Usual,
+    pace: "usual",
+    bufferMinutes: 5,
     plan: BROWSE,
     tableLoads: 0,
+    trip: null as TripHere | null,
     here: null as Here | null,
     session: null as unknown as HereSession,
-    /** What render() does: the engine's `here` for the route on screen, then settle. */
+    /** What render() does: the plan and the engine's `here` for the trip on screen, then settle. */
     draw() {
-      h.here = h.session.forRoute({
+      h.trip = h.session.forRoute({
         board: B0,
         now: Date.now(),
-        plan: h.plan,
-        travel: { mode: h.mode, parking: h.parking },
+        usual: h.usual,
+        pace: h.pace,
+        bufferMinutes: h.bufferMinutes,
+        setting: h.mode,
+        asked: false,
+        line: null,
+        applies: true,
       });
+      h.here = h.trip?.here ?? null;
+      if (h.trip) h.plan = h.trip.plan;
       h.session.settle();
       return h.here;
     },
@@ -319,12 +315,15 @@ describe("the location session: when a fix is taken", () => {
     await flush();
     h.draw();
     expect(h.provider.calls).toBe(1);
-    expect(h.here?.status).toBe("pending");
+    // Still pending: no estimate, so the usual time and no `here`.
+    expect(h.here).toBeNull();
+    expect(h.session.status().attempting).toBe(true);
+    expect(h.answer().text.detail).toBe("Leave by 5:05 · 5:20 ferry");
     h.provider.answer(fixAt(WALK_FIX));
     await flush();
     expect(h.here?.status).toBe("band");
     expect(h.here?.band).toMatchObject({ loMinutes: 12, hiMinutes: 30, reachMinutes: 7, confident: true });
-    // Browsing, T 10 < 12–30: basis max(10, 30) = 30 + 5 before the 5:20.
+    // T 10 < 12–30: one fix isn't firm, so max(10, 30) = 30, + 5 early before the 5:20.
     expect(h.answer().text).toMatchObject({ headline: "Leave in 5 min", detail: "Leave here by 4:45 · 5:20 ferry" });
     h.session.hidden();
     h.session.shown();
@@ -333,37 +332,46 @@ describe("the location session: when a fix is taken", () => {
     expect(h.provider.calls).toBe(1);
   });
 
-  it("walk: a re-fix at observedAt + 120 s − 45 s, and none once a re-fix brings no new band", async () => {
+  it("a confirming fix 20 s after a precise fix that doesn't agree yet; then walk's re-fix at observedAt + 120 s − 45 s", async () => {
     const h = harness();
     h.session.start();
     await flush();
     h.draw();
     h.provider.answer(fixAt(WALK_FIX));
     await flush();
-    expect(REFIX_BEFORE_EXPIRY_MS).toBe(45_000);
-    await vi.advanceTimersByTimeAsync(74_999);
+    expect(h.trip?.plan.commute).toMatchObject({ basisMinutes: 30, fromBand: true });
+    // One fix alone is never firm (commute-model.md, "A confirming fix").
+    await vi.advanceTimersByTimeAsync(CONFIRM_FIX_MS - 1);
     expect(h.provider.calls).toBe(1);
     await vi.advanceTimersByTimeAsync(1);
     expect(h.provider.calls).toBe(2);
+    h.provider.answer(fixAt(WALK_FIX));
+    await flush();
+    expect(REFIX_BEFORE_EXPIRY_MS).toBe(45_000);
+    // The band agrees now: no third confirming fix, and the re-fix is 75 s after it.
+    await vi.advanceTimersByTimeAsync(74_999);
+    expect(h.provider.calls).toBe(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(h.provider.calls).toBe(3);
     // A new band: the next re-fix is 75 s after it.
     h.provider.answer(fixAt(WALK_FIX));
     await flush();
     await vi.advanceTimersByTimeAsync(75_000);
-    expect(h.provider.calls).toBe(3);
+    expect(h.provider.calls).toBe(4);
     // Nothing new (a timeout): no loop. The band expires, and nothing asks again on its own.
     h.provider.answer({ kind: "noFix" });
     await flush();
     await vi.advanceTimersByTimeAsync(10 * 60_000);
     h.draw();
-    expect(h.provider.calls).toBe(3);
+    expect(h.provider.calls).toBe(4);
     // The next show starts over (an automatic fix waits for the table first).
     h.session.shown();
     h.draw();
     await flush();
-    expect(h.provider.calls).toBe(4);
+    expect(h.provider.calls).toBe(5);
   });
 
-  it("drive: the re-fix is at observedAt + 90 s − 45 s", async () => {
+  it("drive: after the confirming fix, the re-fix is at observedAt + 90 s − 45 s", async () => {
     const h = harness({ mode: "drive" });
     h.session.start();
     await flush();
@@ -371,13 +379,17 @@ describe("the location session: when a fix is taken", () => {
     h.provider.answer(fixAt(DRIVE_FIX));
     await flush();
     expect(h.here?.band).toMatchObject({ loMinutes: 6, hiMinutes: 23, reachMinutes: 4 });
-    await vi.advanceTimersByTimeAsync(44_999);
-    expect(h.provider.calls).toBe(1);
-    await vi.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(CONFIRM_FIX_MS);
     expect(h.provider.calls).toBe(2);
+    h.provider.answer(fixAt(DRIVE_FIX));
+    await flush();
+    await vi.advanceTimersByTimeAsync(44_999);
+    expect(h.provider.calls).toBe(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(h.provider.calls).toBe(3);
   });
 
-  it("a new from-terminal, mode or parking without a usable band asks; the same route doesn't", async () => {
+  it("a new from-terminal or way of getting there without a usable band asks; the same trip doesn't", async () => {
     const h = harness();
     h.session.start();
     await flush();
@@ -386,7 +398,7 @@ describe("the location session: when a fix is taken", () => {
     expect(h.provider.calls).toBe(1);
     h.provider.answer({ kind: "noFix" });
     await flush();
-    // The same route again: nothing new to ask for (a show, a tap or a new route would).
+    // The same trip again: nothing new to ask for (a show, a tap or a new trip would).
     h.draw();
     await flush();
     expect(h.provider.calls).toBe(1);
@@ -394,19 +406,13 @@ describe("the location session: when a fix is taken", () => {
     h.draw();
     await flush();
     expect(h.provider.calls).toBe(2);
-    h.provider.answer({ kind: "noFix" });
-    await flush();
-    h.parking = 5;
-    h.draw();
-    await flush();
-    expect(h.provider.calls).toBe(3);
     // With a usable band, a new mode is looked up from the fix in memory: no new request.
     h.provider.answer(fixAt(WALK_FIX));
     await flush();
     h.mode = "walk";
     h.draw();
     await flush();
-    expect(h.provider.calls).toBe(3);
+    expect(h.provider.calls).toBe(2);
     expect(h.here?.band).toMatchObject({ loMinutes: 12, hiMinutes: 30 });
   });
 
@@ -462,25 +468,22 @@ describe("the location session: when a fix is taken", () => {
     h.session.toggle(true);
     h.provider.answer({ kind: "denied" });
     await flush();
-    expect(h.here).toMatchObject({ status: "off", offReason: "denied", held: null });
-    expect(h.session.status()).toMatchObject({ refused: true, located: false });
+    expect(h.here).toBeNull();
+    expect(h.session.status()).toMatchObject({ refused: true, located: false, failed: "denied" });
     expect(h.answer().text.detail).toBe("Leave by 5:05 · 5:20 ferry");
-    expect(h.answer().footnote.map((f) => f.text)).toEqual(["10 min to the terminal + 5 min margin", null]);
+    expect(h.answer().footnote.map((f) => f.text)).toEqual(["10 min to the terminal + 5 min early", null]);
   });
 
-  it("a timeout is no fix: near departure the footnote says `no estimate from here`", async () => {
+  it("a timeout is no fix: the usual time, and Settings' status says why", async () => {
     const h = harness();
     h.session.start();
     await flush();
     h.draw();
     h.provider.answer({ kind: "noFix" });
     await flush();
-    expect(h.here).toMatchObject({ status: "off", offReason: "noFix" });
-    expect(h.answer().footnote.map((f) => f.text)).toEqual([
-      "10 min to the terminal + 5 min margin",
-      "no estimate from here",
-      null,
-    ]);
+    expect(h.session.status()).toMatchObject({ failed: "noFix", located: false });
+    expect(h.here).toBeNull();
+    expect(h.answer().footnote.map((f) => f.text)).toEqual(["10 min to the terminal + 5 min early", null]);
   });
 
   it("a coarse fix (desktop, Precise Location off) is `rough`: no estimate, never a later answer", async () => {
@@ -490,7 +493,7 @@ describe("the location session: when a fix is taken", () => {
     h.draw();
     h.provider.answer(fixAt({ ...WALK_FIX, accuracy: 3000 }));
     await flush();
-    expect(h.here).toMatchObject({ status: "off", offReason: "rough" });
+    expect(h.here).toBeNull();
     expect(h.answer().text.detail).toBe("Leave by 5:05 · 5:20 ferry");
   });
 
@@ -501,7 +504,8 @@ describe("the location session: when a fix is taken", () => {
     h.draw();
     await flush();
     expect(h.provider.calls).toBe(0);
-    expect(h.here).toMatchObject({ status: "off", offReason: "noTable" });
+    expect(h.here).toBeNull();
+    expect(h.answer().text.detail).toBe("Leave by 5:05 · 5:20 ferry");
     // A failed load is retried on the next trigger, never by a render.
     const loads = h.tableLoads;
     h.draw();
@@ -629,7 +633,7 @@ describe("the location session: when a fix is taken", () => {
     expect(h.session.status()).toMatchObject({ access: "prompt", located: true, usable: false });
   });
 
-  it("a table the engine can't read gives `noTable` and the typed answer, never an error", async () => {
+  it("a walk layer the engine can't read is no walk estimate: the drive figure may only add time, never an error", async () => {
     const t = syntheticTable();
     const dock = t.terminals[SF]!;
     const bad = {
@@ -642,8 +646,10 @@ describe("the location session: when a fix is taken", () => {
     h.draw();
     h.provider.answer(fixAt(WALK_FIX));
     await flush();
-    expect(h.here).toMatchObject({ status: "off", offReason: "noTable" });
-    expect(h.answer().text.detail).toBe("Leave by 5:05 · 5:20 ferry");
+    // Beyond the walk table (commute-model.md, "Getting there"): the usual 10, raised to the drive figure.
+    expect(h.here).toBeNull();
+    expect(h.answer().text.detail).toBe("Leave by 4:47 · 5:20 ferry");
+    expect(h.answer().footnote[0]?.text).toBe("at least 28 min to the terminal + 5 min early");
   });
 
   it("a from-terminal the table doesn't list: `noTable`, and no fix is asked for (as on Android)", async () => {
@@ -658,7 +664,7 @@ describe("the location session: when a fix is taken", () => {
     h.draw();
     await flush();
     expect(h.provider.calls).toBe(0);
-    expect(h.here).toMatchObject({ status: "off", offReason: "noTable" });
+    expect(h.here).toBeNull();
     expect(h.answer().text.detail).toBe("Leave by 5:05 · 5:20 ferry");
     // A tap can't raise a prompt here (the grant is given), so it has nothing to ask for either.
     h.session.useMyLocation();
@@ -683,7 +689,7 @@ describe("the location session: when a fix is taken", () => {
     expect(h.tableLoads).toBe(1);
     expect(h.provider.calls).toBe(0);
     h.draw();
-    expect(h.here).toMatchObject({ status: "off", offReason: "noTable" });
+    expect(h.here).toBeNull();
 
     // A terminal the table lists: the same tap takes its fix once the table is in.
     const listed = harness();
@@ -709,41 +715,52 @@ describe("the location session: when a fix is taken", () => {
     expect(prompt.provider.calls).toBe(1);
   });
 
-  it("the switch's tap with a bike route on screen: no fix while the grant is given; the browser's prompt otherwise", async () => {
-    // Review 2026-12-06 (#7). A browser has no way to ask for the grant but a
-    // fix, so the tap still makes its one call until the grant is `granted`.
-    const granted = harness({ mode: "bike", access: "granted" });
+  it("`Bike, bus or another way`: no estimate, and the fix is still taken (for the closest terminal)", async () => {
+    // commute-model.md, "When fixes are taken": a fix is taken whenever the
+    // switch is on, whatever the way of getting there.
+    const granted = harness({ mode: "other", access: "granted" });
     granted.session.start();
     await flush();
-    granted.draw();
-    granted.session.toggle(true);
+    expect(granted.draw()).toBeNull();
     await flush();
-    expect(granted.provider.calls).toBe(0);
+    expect(granted.provider.calls).toBe(1);
+    granted.provider.answer(fixAt(WALK_FIX));
+    await flush();
+    // The terminal's own time, at any distance: never an estimate.
+    expect(granted.here).toBeNull();
+    expect(granted.trip).toMatchObject({ mode: "none", est: null });
+    expect(granted.answer().text.detail).toBe("Leave by 5:05 · 5:20 ferry");
+    // A browser has no way to ask for the grant but a fix, so the tap makes its one call.
     for (const access of ["prompt", "unknown"] as const) {
-      const h = harness({ mode: "bike", access });
+      const h = harness({ mode: "other", access });
       h.session.start();
       await flush();
       h.draw();
       h.session.toggle(true);
       expect(h.provider.calls).toBe(1);
     }
-    // A route that is estimated asks as before, grant or no grant.
-    const walk = harness({ access: "granted" });
-    walk.session.start();
-    await flush();
-    walk.session.toggle(true);
-    expect(walk.provider.calls).toBe(1);
   });
 
-  it("bike and transit have no table: no `here`, no request", async () => {
-    for (const mode of ["bike", "transit"]) {
-      const h = harness({ mode });
-      h.session.start();
-      await flush();
-      expect(h.draw()).toBeNull();
-      await flush();
-      expect(h.provider.calls).toBe(0);
-    }
+  it("at the gate with no band (`Bike, bus or another way`): the board is told when the gate fix stops being fresh", async () => {
+    const t = loadJSON<Json>("near/cases.json").tables.direction;
+    const near = { ...t, terminals: { [SF]: t.terminals["n-dock"], [SEA]: t.terminals["s-dock"] } } as TravelTable;
+    const h = harness({ table: near, mode: "other" });
+    h.session.start();
+    await flush();
+    h.draw();
+    await flush();
+    const observed = Date.now();
+    h.provider.answer(fixAt({ latitude: 37.7895, longitude: -122.293, accuracy: 15 }, observed));
+    await flush();
+    expect(h.trip?.plan.commute?.atFrom).toBe(true);
+    expect(h.answer().atTerminal).toBe(true);
+    // No band to expire and no re-fix: without this instant the stale answer would wait for the next minute or hour.
+    expect(h.trip?.atTerminalUntil).toBe(observed + 120_001);
+    vi.setSystemTime(observed + 120_001);
+    h.draw();
+    expect(h.trip?.plan.commute?.atFrom).toBe(false);
+    expect(h.trip?.atTerminalUntil ?? null).toBeNull();
+    expect(h.answer().atTerminal ?? false).toBe(false);
   });
 
   it("the hold survives a hide and show within 15 min, and is released by a show after that", async () => {
@@ -761,7 +778,7 @@ describe("the location session: when a fix is taken", () => {
     h.session.shown();
     h.draw();
     expect(h.here?.held?.basisMinutes).toBe(30);
-    expect(h.answer().footnote[0]?.text).toBe("12–30 min walk from where you were at 4:40 + 5 min margin");
+    expect(h.answer().footnote[0]?.text).toBe("30 min walk from where you were at 4:40 + 5 min early");
     await flush(); // the show's fix
     h.provider.answer({ kind: "noFix" });
     await flush();
@@ -772,6 +789,8 @@ describe("the location session: when a fix is taken", () => {
     h.session.shown();
     h.draw();
     expect(h.here?.held ?? null).toBeNull();
+    expect(h.trip?.plan.commute).toMatchObject({ basisMinutes: 10, fromBand: false });
+    expect(h.answer().footnote[0]?.text).toBe("10 min to the terminal + 5 min early");
   });
 
   it("a page reload is process death: a new session knows nothing", () => {
@@ -781,7 +800,11 @@ describe("the location session: when a fix is taken", () => {
       refused: false,
       attempting: false,
       located: false,
+      fresh: false,
       usable: false,
+      failed: null,
+      far: false,
+      confirming: false,
     });
     expect(HereState.EMPTY.located).toBe(false);
   });
@@ -790,7 +813,7 @@ describe("the location session: when a fix is taken", () => {
 // ---------- in memory only ----------
 
 describe("in memory only", () => {
-  const route: HereRoute = { from: SF, to: SEA, mode: "walk", T: 10, ownMinutes: false, parking: null, near: true };
+  const route: HereRoute = { from: SF, to: SEA, setting: "walk", asked: false, T: 10, pace: "usual", near: true };
   const fix = toFix({ latitude: 37.812345, longitude: -122.276543, accuracy: 20, speed: null, timestamp: T0 }, T0)!;
 
   it("the state and the session print redacted (String, templates, JSON)", () => {
