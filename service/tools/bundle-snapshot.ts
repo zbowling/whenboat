@@ -4,11 +4,17 @@
 // and writes `{region}-snapshot.deflate` plus a `{region}-snapshot.json`
 // provenance sidecar into each app's resources.
 //
-//   node tools/bundle-snapshot.ts [--region sfbay] [--file feed.zip] [--now RFC3339] [--out DIR] [--quiet]
+//   node tools/bundle-snapshot.ts [--region sfbay] [--file [SOURCE=]feed.zip]… [--now RFC3339] [--out DIR]
+//                                 [--env production] [--quiet]
 //
-//   --file   import local bytes instead of downloading (single-source regions; provenance url is then null)
+//   --file   import local bytes instead of downloading; may repeat, one per source (SOURCE= names
+//            it; without a name it is the region's first). Every source the build sees needs one,
+//            or none does. Provenance url is then null.
 //   --now    pin "now" (decides "yesterday", generatedAt and publishedAt)
 //   --out    write only into DIR instead of the four app destinations
+//   --env    the deployment whose sources are bundled. The apps ship what production serves, so
+//            anything else (development, staging: a look at a source before it is turned on)
+//            needs --out and never touches the apps' copies.
 //
 // Synthetic data is always refused. Prints a JSON summary (sizes, coverage) on
 // stdout; exits 1 on failure without touching existing files.
@@ -34,9 +40,10 @@ import { SERVICE_ROOT } from "./lib/paths.ts";
 const { values } = parseArgs({
   options: {
     region: { type: "string", default: "sfbay" },
-    file: { type: "string" },
+    file: { type: "string", multiple: true },
     now: { type: "string" },
     out: { type: "string" },
+    env: { type: "string", default: "production" },
     quiet: { type: "boolean", default: false },
   },
 });
@@ -54,14 +61,25 @@ const pinned = values.now === undefined ? null : Date.parse(values.now);
 if (pinned !== null && Number.isNaN(pinned)) fail("--now must be an RFC 3339 instant");
 const now = pinned ?? Date.now();
 // The apps ship what production serves: a source that isn't enabled in production isn't bundled.
-const region = regionById(values.region, "production") ?? fail(`unknown region ${values.region}`);
+if (values.env !== "production" && values.out === undefined)
+  fail(`--env ${values.env} needs --out: the apps' copies hold only what production serves`);
+const region = regionById(values.region, values.env) ?? fail(`unknown region ${values.region}`);
 
 async function load(): Promise<SourceInput[]> {
-  if (values.file !== undefined) {
-    const only = region.sources.length === 1 ? region.sources[0] : undefined;
-    if (!only) fail("--file needs a single-source region");
-    const bytes = new Uint8Array(readFileSync(values.file));
-    return [{ config: only, bytes, url: null, fetchedAt: new Date(now).toISOString() }];
+  if (values.file !== undefined && values.file.length > 0) {
+    const first = region.sources[0] ?? fail(`${region.id} has no sources`);
+    const paths = new Map<string, string>();
+    for (const f of values.file) {
+      const named = /^([a-z0-9-]+)=(.+)$/.exec(f);
+      const id = named?.[1] ?? first.id;
+      if (!region.sources.some((s) => s.id === id)) fail(`--file names ${id}, which this build doesn't see`);
+      if (paths.has(id)) fail(`two files for source ${id}`);
+      paths.set(id, named?.[2] ?? f);
+    }
+    return region.sources.map((config) => {
+      const path = paths.get(config.id) ?? fail(`--file is missing source ${config.id}`);
+      return { config, bytes: new Uint8Array(readFileSync(path)), url: null, fetchedAt: new Date(now).toISOString() };
+    });
   }
   const inputs: SourceInput[] = [];
   for (const src of region.sources) {
@@ -82,7 +100,7 @@ function writeAtomic(path: string, data: string | Uint8Array): void {
 try {
   const snapshot = await importFeeds({ region, sources: await load(), now });
   for (const w of snapshot.meta.warnings) log(`warning: ${w}`);
-  const bundle = await bundleSnapshot(snapshot, region, { now });
+  const bundle = await bundleSnapshot(snapshot, region, { now, environment: values.env });
   const encoded = encodeBundle(bundle);
   // Prove the bytes read back before anything is written.
   if (JSON.stringify(decodeBundle(encoded.deflated)) !== JSON.stringify(bundle)) fail("round trip changed the bundle");

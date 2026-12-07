@@ -5,7 +5,6 @@
 import { addDays, formatInstant, parseInstant } from "./time.ts";
 import type {
   Alert,
-  DateStatus,
   DayFile,
   DayTrip,
   DepartureBoard,
@@ -13,6 +12,7 @@ import type {
   RealtimeTrip,
   Sailing,
   ScheduleInfo,
+  ScheduleOperator,
   TerminalRef,
 } from "./types.ts";
 
@@ -24,13 +24,40 @@ export const REALTIME_FRESH_SECONDS = 600;
  */
 export const REALTIME_CLOCK_SKEW_SECONDS = 60;
 
+/**
+ * A terminal as the catalog lists it. A plain TerminalRef (no `operator`, no
+ * `operators`) names no operator: the pair's operators are then unknown and
+ * the board is built without any of the several-operator rules.
+ */
+export interface PairTerminal extends TerminalRef {
+  operator?: string;
+  operators?: string[];
+  destinations?: string[];
+}
+
+/**
+ * The operators serving both terminals, in the `from` terminal's order
+ * (docs/domain/leave-time.md "Several operators"). Null when the catalog
+ * names no operator for either terminal.
+ */
+export function pairOperators(from: PairTerminal, to: PairTerminal): string[] | null {
+  const of = (t: PairTerminal) => t.operators ?? (t.operator !== undefined ? [t.operator] : null);
+  const a = of(from);
+  const b = of(to);
+  if (!a || !b) return null;
+  return a.filter((id) => b.includes(id));
+}
+
 export interface BuildInput {
   region: string;
   timeZone: string;
-  from: TerminalRef;
-  to: TerminalRef;
+  /** The catalog's entries: `operator`, `operators` and `destinations` are read when present. */
+  from: PairTerminal;
+  to: PairTerminal;
   /** Feed coverage from the manifest (end exclusive), or null if unknown. */
   feedCoverage: { start: string; end: string } | null;
+  /** The published version's `schedule.operators` (each operator's own range), when it lists them. */
+  operators?: ScheduleOperator[] | null;
   /** Contiguous range of day files on hand (end exclusive). */
   cached: { start: string; end: string } | null;
   days: Record<string, DayFile | undefined>;
@@ -47,40 +74,96 @@ const NO_SCHEDULE: ScheduleInfo = {
 };
 
 export function buildBoard(input: BuildInput): DepartureBoard {
-  const { from, to, now } = input;
-  const coverage =
+  const { now } = input;
+  const from: TerminalRef = { id: input.from.id, name: input.from.name, shortName: input.from.shortName };
+  const to: TerminalRef = { id: input.to.id, name: input.to.name, shortName: input.to.shortName };
+  // Several operators: everything below that reads `pair` is off when the
+  // catalog names no operator (pair === null).
+  const pair = pairOperators(input.from, input.to);
+  const sold =
+    pair === null ||
+    (from.id !== to.id &&
+      !(input.from.destinations && input.from.destinations.length > 0 && !input.from.destinations.includes(to.id)));
+  let coverage =
     input.feedCoverage && input.cached
       ? {
           start: input.feedCoverage.start > input.cached.start ? input.feedCoverage.start : input.cached.start,
           end: input.feedCoverage.end < input.cached.end ? input.feedCoverage.end : input.cached.end,
         }
       : null;
+  if (coverage && pair && input.operators) {
+    // The pair's coverage: every operator serving it must cover the date. An
+    // operator whose timetable has run out reads "not covered" on its own
+    // pairs, never "no boats", while the other operators' pairs keep theirs.
+    let { start, end } = coverage;
+    for (const id of pair) {
+      // An operator the list doesn't name covers nothing.
+      const c = input.operators.find((o) => o.id === id)?.coverage ?? { start, end: start };
+      if (c.start > start) start = c.start;
+      if (c.end < end) end = c.end;
+    }
+    coverage = { start, end };
+  }
+  /** The day file's own word on the date: it must hold every pair operator's boats. */
+  const fileCovers = (day: DayFile, date: string): boolean => {
+    if (!pair) return true;
+    const listed = day.schedule.operators;
+    if (listed)
+      return pair.every((id) => {
+        const c = listed.find((o) => o.id === id)?.coverage;
+        return c !== undefined && date >= c.start && date < c.end;
+      });
+    return input.operators ? pair.every((id) => id === day.schedule.source.id) : true;
+  };
+  const windowDates = Array.from({ length: input.window.days }, (_, i) => addDays(input.window.start, i));
+  const covered = (date: string): DayFile | null => {
+    const day = input.days[date];
+    if (coverage === null || date < coverage.start || date >= coverage.end || !day) return null;
+    return fileCovers(day, date) ? day : null;
+  };
+  const firstCovered = windowDates.map(covered).find((d) => d !== null) ?? null;
+  // Any day file's schedule when no date is covered: the earliest date's, so every platform picks the same one.
+  const anyDay = Object.keys(input.days)
+    .sort()
+    .map((d) => input.days[d])
+    .find(Boolean);
+  const baseSchedule = firstCovered?.schedule ?? anyDay?.schedule ?? NO_SCHEDULE;
+  // Realtime belongs to an operator: a pair none of whose operators has any
+  // never reads the document (no borrowed "fresh", estimates or alerts).
+  const listed = baseSchedule.operators;
+  const noRealtime =
+    pair !== null &&
+    pair.length > 0 &&
+    listed !== undefined &&
+    !pair.some((id) => listed.find((o) => o.id === id)?.realtime === true);
+  const doc = noRealtime ? null : input.realtime;
 
   const rtByKey = new Map<string, RealtimeTrip>();
-  for (const t of input.realtime?.trips ?? []) rtByKey.set(`${t.serviceDate}|${t.tripId}`, t);
-  const alerts = input.realtime?.alerts ?? [];
+  for (const t of doc?.trips ?? []) rtByKey.set(`${t.serviceDate}|${t.tripId}`, t);
+  const alerts = doc?.alerts ?? [];
 
-  const dates: { date: string; status: DateStatus }[] = [];
+  const dates: DepartureBoard["dates"] = [];
   const sailings: Sailing[] = [];
-  let schedule: ScheduleInfo | null = null;
 
-  for (let i = 0; i < input.window.days; i++) {
-    const date = addDays(input.window.start, i);
-    const day = input.days[date];
-    const covered = coverage !== null && date >= coverage.start && date < coverage.end;
-    if (!covered || !day) {
+  for (const date of windowDates) {
+    const day = covered(date);
+    if (!day) {
       dates.push({ date, status: coverage === null ? "unknown" : "notCovered" });
       continue;
     }
-    schedule ??= day.schedule;
     // Date status is per pair and comes from the timetable alone: a `service`
     // day with no trip from `from` to `to` (whatever its pickup, drop-off or
     // realtime status) is noService for this pair. Realtime never changes it.
-    const daySailings = day.trips.flatMap((trip) => {
+    const daySailings = (sold ? day.trips : []).flatMap((trip) => {
       const s = sailingFor(input.region, date, trip, from.id, to.id);
       return s ? [{ trip, s }] : [];
     });
-    dates.push({ date, status: day.status === "service" && daySailings.length === 0 ? "noService" : day.status });
+    const entry: DepartureBoard["dates"][number] = {
+      date,
+      status: day.status === "service" && daySailings.length === 0 ? "noService" : day.status,
+    };
+    if (pair && day.carriedForward?.some((id) => pair.includes(id))) entry.carriedForward = true;
+    dates.push(entry);
     for (const { trip, s } of daySailings) {
       const rt = rtByKey.get(`${date}|${trip.tripId}`);
       if (rt) {
@@ -90,7 +173,7 @@ export function buildBoard(input: BuildInput): DepartureBoard {
         if (s.status === "scheduled" && (atFrom?.skipped || atTo?.skipped)) s.status = "skipped";
         if (atFrom?.predictedDeparture) {
           s.predictedDeparture = atFrom.predictedDeparture;
-          s.predictionObservedAt = rt.observedAt ?? input.realtime?.observedAt ?? null;
+          s.predictionObservedAt = rt.observedAt ?? doc?.observedAt ?? null;
         }
       }
       s.alertIds = alerts.filter((a) => a.routes.includes(s.routeId)).map((a) => a.id);
@@ -120,19 +203,19 @@ export function buildBoard(input: BuildInput): DepartureBoard {
     }));
 
   let realtime: DepartureBoard["realtime"] = { status: "none", observedAt: null, fetchedAt: null };
-  if (input.realtime?.observedAt) {
-    const age = Math.floor((now - parseInstant(input.realtime.observedAt)) / 1000);
+  if (doc?.observedAt) {
+    const age = Math.floor((now - parseInstant(doc.observedAt)) / 1000);
     realtime = {
       status: age >= -REALTIME_CLOCK_SKEW_SECONDS && age <= REALTIME_FRESH_SECONDS ? "fresh" : "stale",
-      observedAt: input.realtime.observedAt,
-      fetchedAt: input.realtime.fetchedAt,
+      observedAt: doc.observedAt,
+      fetchedAt: doc.fetchedAt,
     };
-  } else if (input.realtime?.status === "unavailable") {
-    realtime = { status: "unavailable", observedAt: null, fetchedAt: input.realtime.fetchedAt };
+  } else if (doc?.status === "unavailable") {
+    realtime = { status: "unavailable", observedAt: null, fetchedAt: doc.fetchedAt };
   }
 
-  const anyDay = Object.values(input.days).find(Boolean);
-  const baseSchedule = schedule ?? anyDay?.schedule ?? NO_SCHEDULE;
+  // A board says whose times it shows: the pair's operators, in pair order.
+  const pairListed = pair && listed ? pair.flatMap((id) => listed.filter((o) => o.id === id)) : undefined;
 
   return {
     apiVersion: 1,
@@ -142,7 +225,7 @@ export function buildBoard(input: BuildInput): DepartureBoard {
     to,
     // Same instant as the clients' toISOString(); rendered with the region offset per the API conventions.
     generatedAt: formatInstant(now, input.timeZone),
-    schedule: { ...baseSchedule, coverage },
+    schedule: { ...baseSchedule, coverage, ...(pairListed ? { operators: pairListed } : {}) },
     realtime,
     dates,
     sailings,
