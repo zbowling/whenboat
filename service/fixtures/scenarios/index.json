@@ -58,6 +58,7 @@
     "here-held",
     "here-band-expired",
     "here-off-segment",
+    "here-off-no-table",
     "here-pending",
     "here-off-denied",
     "here-off-approximate",

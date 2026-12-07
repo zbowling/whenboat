@@ -1,5 +1,5 @@
 {
-  "description": "Several operators in one region (docs/domain/leave-time.md \"Several operators\"). worlds: what a device holds (the catalog's terminals with `operator`, `operators` and `destinations`; the manifest's feedCoverage and schedule.operators, or null; the cached day files; one realtime document). boards: buildBoard for a pair, as boards/cases.json, plus the catalog entries of both terminals and the manifest's operators; expect is the whole board (generatedAt = now). Rules: pair operators = the operators serving both terminals (unknown when the catalog names none: then nothing here applies); from = to, or a `to` missing from a non-empty from.destinations, has no sailings; board coverage = feedCoverage ∩ cached ∩ every pair operator's range in the manifest's operators (an operator missing from that list covers nothing; an empty intersection is left with end before start); a date inside it is still notCovered unless its day file's schedule.operators covers it for every pair operator (a day file without them, while the manifest has them, covers only its schedule.source.id); a date is marked carriedForward: true when it is covered and its day file's carriedForward lists a pair operator; when the day files list operators and no pair operator has realtime, the realtime document is ignored (status none, no estimates, cancellations or alerts); the board's schedule.operators is the pair's, in pair order, from the schedule the board uses. pairOperators, locationApplies, operatorWords, operatorLine and operatorAlerts are pure.",
+  "description": "Several operators in one region (docs/domain/leave-time.md \"Several operators\"). worlds: what a device holds (the catalog's terminals with `operator`, `operators` and `destinations`; the manifest's feedCoverage and schedule.operators, or null; the cached day files; one realtime document). boards: buildBoard for a pair, as boards/cases.json, plus the catalog entries of both terminals and the manifest's operators; expect is the whole board (generatedAt = now). Rules: pair operators = the operators serving both terminals (unknown when the catalog names none: then nothing here applies); from = to, or a `to` missing from a non-empty from.destinations, has no sailings; board coverage = feedCoverage ∩ cached ∩ every pair operator's range in the manifest's operators (an operator missing from that list covers nothing; an empty intersection is left with end before start); a date inside it is still notCovered unless its day file's schedule.operators covers it for every pair operator (a day file without them, while the manifest has them, covers only its schedule.source.id); a date is marked carriedForward: true when it is covered and its day file's carriedForward lists a pair operator; when the day files list operators and no pair operator has realtime, the realtime document is ignored (status none, no estimates, cancellations or alerts); the board's schedule.operators is the pair's, in pair order, from the schedule the board uses. pairOperators, locationApplies, pairHere, operatorWords, operatorLine, operatorRanges and operatorAlerts are pure.",
   "worlds": {
     "standing": {
       "note": "Operator A all winter; operator B verified to Sat 2026-12-12, carried forward to Sun 2027-01-10, lapsed from Mon 2027-01-11.",
@@ -5460,6 +5460,285 @@
       }
     ]
   },
+  "pairHere": {
+    "description": "pairHere(here, applies) → here: the location state a pair's answer takes, where applies = locationApplies(from, to). Unchanged when applies, when here is null (the switch is off) or when it is off for denied, approximate or notEstimated (the typed plan, nothing said). Otherwise the pair has no table to its gates: { mode, status: off, offReason: noTable, band: null, other: null, held: null, demo } with mode and demo kept. So near departure San Francisco → Larkspur reads `no estimate from here`, exactly as Larkspur → San Francisco does while Larkspur has no table (scenario here-off-no-table), and a band or hold to another operator's gates is never used.",
+    "cases": [
+      {
+        "id": "applies-band-kept",
+        "here": {
+          "mode": "walk",
+          "status": "band",
+          "offReason": null,
+          "band": {
+            "loMinutes": 11,
+            "hiMinutes": 21,
+            "reachMinutes": 6,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true
+          },
+          "other": null,
+          "held": null,
+          "demo": {
+            "table": false,
+            "location": false
+          }
+        },
+        "applies": true,
+        "expect": {
+          "mode": "walk",
+          "status": "band",
+          "offReason": null,
+          "band": {
+            "loMinutes": 11,
+            "hiMinutes": 21,
+            "reachMinutes": 6,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true
+          },
+          "other": null,
+          "held": null,
+          "demo": {
+            "table": false,
+            "location": false
+          }
+        }
+      },
+      {
+        "id": "switch-off-stays-off",
+        "here": null,
+        "applies": false,
+        "expect": null
+      },
+      {
+        "id": "band-to-the-other-gates-is-no-table",
+        "here": {
+          "mode": "walk",
+          "status": "band",
+          "offReason": null,
+          "band": {
+            "loMinutes": 11,
+            "hiMinutes": 21,
+            "reachMinutes": 6,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true
+          },
+          "other": {
+            "loMinutes": 22,
+            "hiMinutes": 38,
+            "reachMinutes": 13,
+            "observedAt": "2026-12-07T16:30:00-08:00",
+            "confident": true
+          },
+          "held": null,
+          "demo": {
+            "table": false,
+            "location": false
+          }
+        },
+        "applies": false,
+        "expect": {
+          "mode": "walk",
+          "status": "off",
+          "offReason": "noTable",
+          "band": null,
+          "other": null,
+          "held": null,
+          "demo": {
+            "table": false,
+            "location": false
+          }
+        }
+      },
+      {
+        "id": "pending-is-no-table",
+        "here": {
+          "mode": "walk",
+          "status": "pending",
+          "offReason": null,
+          "band": null,
+          "other": null,
+          "held": null,
+          "demo": {
+            "table": false,
+            "location": false
+          }
+        },
+        "applies": false,
+        "expect": {
+          "mode": "walk",
+          "status": "off",
+          "offReason": "noTable",
+          "band": null,
+          "other": null,
+          "held": null,
+          "demo": {
+            "table": false,
+            "location": false
+          }
+        }
+      },
+      {
+        "id": "hold-is-dropped",
+        "here": {
+          "mode": "walk",
+          "status": "off",
+          "offReason": "stale",
+          "band": null,
+          "other": null,
+          "held": {
+            "key": {
+              "terminal": "sf-ferry-building",
+              "mode": "walk",
+              "T": 15
+            },
+            "basisMinutes": 38,
+            "band": {
+              "loMinutes": 22,
+              "hiMinutes": 38,
+              "reachMinutes": 13,
+              "observedAt": "2026-12-07T16:30:00-08:00",
+              "confident": true
+            }
+          },
+          "demo": {
+            "table": false,
+            "location": false
+          }
+        },
+        "applies": false,
+        "expect": {
+          "mode": "walk",
+          "status": "off",
+          "offReason": "noTable",
+          "band": null,
+          "other": null,
+          "held": null,
+          "demo": {
+            "table": false,
+            "location": false
+          }
+        }
+      },
+      {
+        "id": "drive-keeps-mode-and-demo",
+        "here": {
+          "mode": "drive",
+          "status": "band",
+          "offReason": null,
+          "band": {
+            "loMinutes": 11,
+            "hiMinutes": 21,
+            "reachMinutes": 6,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true
+          },
+          "other": null,
+          "held": null,
+          "demo": {
+            "table": true,
+            "location": true
+          }
+        },
+        "applies": false,
+        "expect": {
+          "mode": "drive",
+          "status": "off",
+          "offReason": "noTable",
+          "band": null,
+          "other": null,
+          "held": null,
+          "demo": {
+            "table": true,
+            "location": true
+          }
+        }
+      },
+      {
+        "id": "denied-says-nothing",
+        "here": {
+          "mode": "walk",
+          "status": "off",
+          "offReason": "denied",
+          "band": null,
+          "other": null,
+          "held": null,
+          "demo": {
+            "table": false,
+            "location": false
+          }
+        },
+        "applies": false,
+        "expect": {
+          "mode": "walk",
+          "status": "off",
+          "offReason": "denied",
+          "band": null,
+          "other": null,
+          "held": null,
+          "demo": {
+            "table": false,
+            "location": false
+          }
+        }
+      },
+      {
+        "id": "approximate-says-nothing",
+        "here": {
+          "mode": "walk",
+          "status": "off",
+          "offReason": "approximate",
+          "band": null,
+          "other": null,
+          "held": null,
+          "demo": {
+            "table": false,
+            "location": false
+          }
+        },
+        "applies": false,
+        "expect": {
+          "mode": "walk",
+          "status": "off",
+          "offReason": "approximate",
+          "band": null,
+          "other": null,
+          "held": null,
+          "demo": {
+            "table": false,
+            "location": false
+          }
+        }
+      },
+      {
+        "id": "not-estimated-says-nothing",
+        "here": {
+          "mode": "walk",
+          "status": "off",
+          "offReason": "notEstimated",
+          "band": null,
+          "other": null,
+          "held": null,
+          "demo": {
+            "table": false,
+            "location": false
+          }
+        },
+        "applies": false,
+        "expect": {
+          "mode": "walk",
+          "status": "off",
+          "offReason": "notEstimated",
+          "band": null,
+          "other": null,
+          "held": null,
+          "demo": {
+            "table": false,
+            "location": false
+          }
+        }
+      }
+    ]
+  },
   "operatorWords": {
     "description": "The footnote's operator words, heard as written. Synthetic data: `Demo timetable`, whatever the names. Else the names sorted by code unit: `{A} timetable`, `{A} and {B} timetables`, `{A}, {B} and {C} timetables`; for a carried-forward date `usual schedule` / `usual schedules` in place of `timetable` / `timetables`. No names: `Timetable` / `Usual schedule`.",
     "cases": [
@@ -6470,6 +6749,142 @@
         },
         "date": "2026-12-14",
         "expect": "Demo timetable"
+      }
+    ]
+  },
+  "operatorRanges": {
+    "description": "operatorRanges(schedule) → string[]: Settings → About's line per operator, in the schedule's order, `{name} through {the operator's last date}` (coverage.end − 1, as Sun Jan 10). Empty unless the schedule is real data listing more than one operator: About then keeps its single `verified through` line. Shown verbatim on every platform.",
+    "cases": [
+      {
+        "id": "two-operators",
+        "schedule": {
+          "version": "sfbay-fx-0002",
+          "synthetic": false,
+          "source": {
+            "id": "sfbay",
+            "name": "San Francisco Bay Ferry + Golden Gate Ferry",
+            "feedVersion": "fixture-1",
+            "url": null
+          },
+          "coverage": {
+            "start": "2026-11-02",
+            "end": "2027-03-01"
+          },
+          "operators": [
+            {
+              "id": "sfbayferry",
+              "name": "San Francisco Bay Ferry",
+              "coverage": {
+                "start": "2026-11-02",
+                "end": "2027-03-01"
+              },
+              "carriedForwardFrom": null,
+              "realtime": true
+            },
+            {
+              "id": "goldengateferry",
+              "name": "Golden Gate Ferry",
+              "coverage": {
+                "start": "2026-12-06",
+                "end": "2027-01-11"
+              },
+              "carriedForwardFrom": "2026-12-13",
+              "realtime": false
+            }
+          ]
+        },
+        "expect": [
+          "San Francisco Bay Ferry through Sun Feb 28",
+          "Golden Gate Ferry through Sun Jan 10"
+        ]
+      },
+      {
+        "id": "one-listed-operator",
+        "schedule": {
+          "version": "sfbay-fx-0002",
+          "synthetic": false,
+          "source": {
+            "id": "sfbay",
+            "name": "San Francisco Bay Ferry + Golden Gate Ferry",
+            "feedVersion": "fixture-1",
+            "url": null
+          },
+          "coverage": {
+            "start": "2026-11-02",
+            "end": "2027-03-01"
+          },
+          "operators": [
+            {
+              "id": "goldengateferry",
+              "name": "Golden Gate Ferry",
+              "coverage": {
+                "start": "2026-12-06",
+                "end": "2027-01-11"
+              },
+              "carriedForwardFrom": "2026-12-13",
+              "realtime": false
+            }
+          ]
+        },
+        "expect": []
+      },
+      {
+        "id": "no-operators-listed",
+        "schedule": {
+          "version": "sb-fx-0000",
+          "synthetic": false,
+          "source": {
+            "id": "sfbayferry",
+            "name": "San Francisco Bay Ferry",
+            "feedVersion": "fixture-1",
+            "url": null
+          },
+          "coverage": {
+            "start": "2026-11-02",
+            "end": "2027-03-01"
+          }
+        },
+        "expect": []
+      },
+      {
+        "id": "synthetic",
+        "schedule": {
+          "version": "sfbay-fx-0002",
+          "synthetic": true,
+          "source": {
+            "id": "sfbay",
+            "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+            "feedVersion": "fixture-1",
+            "url": null
+          },
+          "coverage": {
+            "start": "2026-11-02",
+            "end": "2027-03-01"
+          },
+          "operators": [
+            {
+              "id": "sfbayferry",
+              "name": "WhenBoat fixture ferries A (synthetic)",
+              "coverage": {
+                "start": "2026-11-02",
+                "end": "2027-03-01"
+              },
+              "carriedForwardFrom": null,
+              "realtime": true
+            },
+            {
+              "id": "goldengateferry",
+              "name": "WhenBoat fixture ferries B (synthetic)",
+              "coverage": {
+                "start": "2026-12-06",
+                "end": "2027-01-11"
+              },
+              "carriedForwardFrom": "2026-12-13",
+              "realtime": false
+            }
+          ]
+        },
+        "expect": []
       }
     ]
   },

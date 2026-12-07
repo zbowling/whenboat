@@ -422,6 +422,8 @@ files, plus the latest realtime document, and build boards locally:
   never reads as no service. The service's `/departures` follows the same
   rule; day files keep the region's status.
 - Pinned by [`service/fixtures/boards/cases.json`](../../service/fixtures/boards/cases.json).
+- Owner-written [advisories](advisories.md) never enter boards. They are
+  banners only and don't change anything on this page.
 
 ### Several operators
 
@@ -479,8 +481,14 @@ Built in all three engines and the service's `/departures`; pinned by
    that operator is the pair's only one. So San Francisco → Larkspur has
    none (Golden Gate Ferry boards at Gates B and C, up to a few minutes'
    walk from San Francisco Bay Ferry's E, F and G, and an estimate to the
-   wrong gate could be too short): the typed plan answers and nothing is
-   said. It lifts when the table holds a gate set per operator (not built).
+   wrong gate could be too short). Such a pair is treated as a terminal
+   with no table (`pairHere`): the typed plan answers and, near departure
+   with the switch on, the footnote reads `no estimate from here`, the same
+   as Larkspur → San Francisco while Larkspur has no table (scenario
+   `here-off-no-table`), so both directions of one commute read alike. With
+   location denied, approximate or a mode with no table, nothing is said,
+   as everywhere. It lifts when the table holds a gate set per operator
+   (not built).
 
 **Carried-forward dates.** An operator that runs a set schedule can be
 published past the end of its feed's calendar by repeating its last weekly
@@ -504,7 +512,8 @@ always has. Scenarios `one-operator-lapsed-timetable-expired` and
 fixture file). `operatorLine(board, date)` is the footnote's operator
 segment, heard as written:
 
-- synthetic data: `Demo timetable`, whatever the operators;
+- synthetic data: `Demo timetable`, whatever the operators, on every
+  platform (the web board shows no operator's name beside it);
 - one operator: `Golden Gate Ferry timetable`; two: `Golden Gate Ferry and
   San Francisco Bay Ferry timetables` (names sorted by code unit, never by
   locale); three or more: `A, B and C timetables`;
@@ -515,12 +524,6 @@ segment, heard as written:
   date, or today (terminal-local) without one.
 
 The name says whose times these are and nothing else: no logo, no "official".
-
-**Platform difference (web board).** On synthetic data the web board keeps
-the manifest's first operator before its static `Demo timetable` marker
-(`… · San Francisco Bay Ferry timetable · Demo timetable`), as it always
-has; the apps show `Demo timetable` alone. Real data is the engine's words
-everywhere.
 
 **Owner questions** (each with the default that is built):
 
@@ -533,13 +536,14 @@ everywhere.
 3. A pair two operators run, when one has lapsed: `notCovered` for the
    whole pair (built), or the other operator's boats alone?
 4. San Francisco → Larkspur, Sausalito, Tiburon and Angel Island get no
-   location estimate until the travel table holds Gates B and C. Ship
-   that way, or hold those pairs until it does?
-5. Settings → About shows each operator's last date (`Golden Gate Ferry
-   through Sun Jan 10`). Is "through" the right word for a range that is
-   partly carried forward?
-- Owner-written [advisories](advisories.md) never enter boards. They are
-  banners only and don't change anything on this page.
+   location estimate until the travel table holds Gates B and C, and
+   neither does the way back until those terminals have a table. Both
+   say `no estimate from here` near departure. Ship that way, or hold
+   those pairs until the table is built?
+5. Settings → About shows each operator's last date, the engine's
+   `operatorRanges` (`Golden Gate Ferry through Sun Jan 10`), the same on
+   every platform and only with more than one operator. Is "through" the
+   right word for a range that is partly carried forward?
 
 ## Widgets and other surfaces that can't tick
 
