@@ -30,7 +30,7 @@ simulators or its emulators.
 | `reminders/` `deliver` (the OS hands over a due alert, maybe late: show, drop or the removal) | 11, each in 12 h and 24 h | web, Apple, Android |
 | `labels/` | 11 timetable date lines, 6 alternatives (`Use the 6:05 PM ferry`) and 7 row days (`rowDays`) | web, Apple, Android |
 | `glance/` | 12 answers and 4 live lines (`Leave by 5:00 · 5:20 ferry`) | Apple, Android |
-| `track/` (boat progress, DRAFT spec) | the track of 58 scenarios (9 more `pending`: fresh estimates wait for owner question 10, Woodstock for question 3), 20 cases with their own inputs, 10 phases at exact instants, 4 leads, 7 windows, 5 layout cases at 5 widths (glyphs drawn, and with the owner's pose rules of 2026-12-06 the buoy's x and every boat's x); tracks in 12 h and 24 h | web, Apple, Android |
+| `track/` (boat progress, DRAFT spec) | the track of 58 scenarios (9 more `pending`: fresh estimates wait for owner question 10, Woodstock for question 3), 20 cases with their own inputs, 10 phases at exact instants, 4 leads, 7 windows, 6 layout cases at 5 widths (glyphs drawn, and with the owner's pose rules of 2026-12-06 the buoy's x and every boat's x); tracks in 12 h and 24 h | web, Apple, Android |
 | `boards/` offline boards, including per-pair date status | 12 | web, service, Apple, Android |
 | `estimates/` | 8 walking estimates and 5 access cases | web, Apple, Android |
 | `advisories/` | 7 hash vectors, 4 dismissal keys, 6 route-id cases, 35 selection cases (each in 12 h and 24 h), 7 `serve` cases | web, Apple, Android; `serve` is service only |

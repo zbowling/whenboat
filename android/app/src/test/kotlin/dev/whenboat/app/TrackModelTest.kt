@@ -35,6 +35,7 @@ import dev.whenboat.core.engine.BoatRole
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.TRACK_BUOY_MIN_GAP
 import dev.whenboat.core.engine.TRACK_LEAVE_GAP
+import dev.whenboat.core.engine.TRACK_PASS_GAP
 import dev.whenboat.core.engine.TrackMode
 import dev.whenboat.core.engine.TrackVariant
 import dev.whenboat.core.engine.parseInstant
@@ -61,6 +62,7 @@ import kotlin.test.assertTrue
 class TrackModelTest {
     private val gap = TRACK_LEAVE_GAP.toFloat()
     private val minGap = TRACK_BUOY_MIN_GAP.toFloat()
+    private val passGap = TRACK_PASS_GAP.toFloat()
     private val tz = "America/Los_Angeles"
     private val snap = Demo.snapshot()
 
@@ -139,11 +141,13 @@ class TrackModelTest {
             val buoy = assertNotNull(now.buoyX)
             assertEquals(gap, buoy - now.boats.single().x, 0.001f, "at $width")
             assertTrue(now.xDock - buoy >= minGap - 0.001f, "the buoy is clear of the docked boat at $width")
-            // One second late: the same boat is an outline one step on, its bow past the buoy; then even steps to the berth.
+            // One second late: the same boat is an outline that has hopped the buoy in its one step,
+            // side by side with it (never on top of it); then even steps to the berth.
             val late = footTarget(main("2026-12-07T17:00:00.001-08:00").track!!, width, TrackVariant.WhenBoat)
             val past = late.boats.first { it.id == id("1720") }
             assertEquals(BoatLook.Outline, past.look)
-            assertEquals((now.xDock - (buoy - gap)) / 10, past.x - now.boats.single().x, 0.001f, "at $width")
+            assertEquals(now.xDock - 9 * (now.xDock - (buoy + passGap)) / 10, past.x, 0.001f, "at $width")
+            assertTrue(past.x - buoy >= passGap, "the outline is clear of the buoy at $width")
             assertTrue(
                 glides(now.boats.single().minutes, past.minutes, now.scale, late.scale),
                 "the switch is one minute on the same scale: a step, never a catch-up",

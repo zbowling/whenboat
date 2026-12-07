@@ -85,40 +85,30 @@ struct TrackDrawingTests {
         return margin > 0 && shape.strokedPath(StrokeStyle(lineWidth: margin * 2)).contains(q)
     }
 
-    /// The glyph board's draw order (fixtures `motion.drawOrder`, the same on
-    /// Android): the buoy, then the boats. A boat past your leave time passes
-    /// in front of the buoy: where its silhouette covers the buoy, the boat is
-    /// what shows (never the buoy through a window); clear of it, the buoy is whole.
+    /// Boat and buoy sit side by side, never one on the other (the glyph
+    /// board's rule; fixtures `layout`, `TRACK_PASS_GAP`, the same on Android):
+    /// a boat past your leave time has hopped the buoy, so in every minute
+    /// after the leave-by the buoy is whole, lamp and all.
     @MainActor
-    @Test func aBoatPastYourLeaveTimePassesInFrontOfTheBuoy() throws {
-        var scene = TrackScene()
-        // 5:04: the 5:20 is past your leave time, 6 of its 10 steps from the pier, about on the buoy.
-        try apply(&scene, "07T17:04:00", at: t0)
-        let f = scene.frame(at: t0, ambient: AmbientWave())
-        let buoy = try #require(f.buoys.first)
-        let past = try #require(f.boats.first { $0.outline == 1 })
-        #expect(abs(past.x - buoy.x) < 5, "the boat is on the buoy")
-        var alone = f
-        alone.boats = []
-        var boats = f
-        boats.buoys = []
-        var hidden = 0
-        var clear = 0
-        for dy in [1.5, -1.0, -5.5, -10.5, -13.8] {
-            // Points along the buoy's 6° lean: under the float, the float, the lower tower, the upper tower, the lamp.
-            let p = CGPoint(x: buoy.x - dy * sin(6 * Double.pi / 180), y: 26 + buoy.y + dy * cos(6 * Double.pi / 180))
-            #expect(try Self.color(alone, at: p)[3] > 128, "the buoy is drawn there (\(dy))")
-            if Self.covered(p, by: past) {
-                #expect(try Self.color(f, at: p) == Self.color(boats, at: p), "the boat is in front at \(dy)")
-                #expect(try Self.color(f, at: p) != Self.color(alone, at: p), "the buoy is hidden at \(dy)")
-                hidden += 1
-            } else if !Self.covered(p, by: past, margin: 2) {
-                #expect(try Self.color(f, at: p) == Self.color(alone, at: p), "the buoy is whole at \(dy)")
-                clear += 1
+    @Test func aBoatPastYourLeaveTimeIsNeverOnTheBuoy() throws {
+        // 5:00:00.001 (its first step past), 5:04 (where it used to cover the lamp) and 5:09 (its last step in).
+        for stamp in ["07T17:00:00.001", "07T17:04:00", "07T17:09:00"] {
+            var scene = TrackScene()
+            try apply(&scene, stamp, at: t0)
+            let f = scene.frame(at: t0 + 5, ambient: AmbientWave())
+            let buoy = try #require(f.buoys.first)
+            let past = try #require(f.boats.first { $0.outline == 1 })
+            #expect(past.x - buoy.x >= TrackConstants.passGap, "the boat is past the buoy at \(stamp)")
+            var alone = f
+            alone.boats = []
+            for dy in [1.5, -1.0, -5.5, -10.5, -13.8] {
+                // Points along the buoy's 6° lean: under the float, the float, the lower tower, the upper tower, the lamp.
+                let p = CGPoint(x: buoy.x - dy * sin(6 * Double.pi / 180), y: 26 + buoy.y + dy * cos(6 * Double.pi / 180))
+                #expect(try Self.color(alone, at: p)[3] > 128, "the buoy is drawn there (\(dy))")
+                #expect(!Self.covered(p, by: past, margin: 1), "the boat is clear of the buoy at \(dy), \(stamp)")
+                #expect(try Self.color(f, at: p) == Self.color(alone, at: p), "the buoy is whole at \(dy), \(stamp)")
             }
         }
-        #expect(hidden >= 2, "the boat covers the buoy's towers")
-        #expect(clear >= 1, "the float shows under the keel")
     }
 
     /// An outline boat has no speed dash (spec §2.4, fixtures

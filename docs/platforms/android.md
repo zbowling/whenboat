@@ -178,8 +178,10 @@ branch `motion-track` for both flavors; not approved.
   trackLayout` (the 44 dp overlap rule, the buoy's 24 dp rule, and the
   owner's pose rules: the buoy at least 34 dp before the docked boat's
   center, and the boat's center 23 dp before the buoy at `Leave now`, its bow
-  at the lamp, never on top of it; the boats step evenly up to there and in
-  larger even steps on to the berth, all pinned by the `layout` fixture's
+  at the lamp, never on top of it; the boats step evenly up to there, hop
+  the buoy in one step at the leave-by (never nearer than 27 dp past it,
+  `TRACK_PASS_GAP`: boat and buoy side by side) and step evenly on to the
+  berth, all pinned by the `layout` fixture's
   `buoyX` and `xs`): WhenBoat never draws `next`; Woodstock draws it as the
   later-sailing mark.
 - **Drawing** (`ui/TrackFoot.kt`, one `Canvas`, hidden from TalkBack), back
@@ -188,9 +190,9 @@ branch `motion-track` for both flavors; not approved.
   with a real 1.8 dp gap for the band, on a 2 dp `panel` halo, leaning 6°,
   riding the wave, snapped to whole pixels); the boats in front of it (the
   glyph board's order, `DRAW_ORDER`, pinned in `track/cases.json` `motion`
-  and the same as Apple: a boat past your leave time passes in front of the
-  buoy, its `panel`-filled silhouette covering the towers and lamp while
-  the float shows under the keel; an outline boat has no speed dash); the pier (`ink2`, on a
+  and the same as Apple: the order only shows while a boat glides over the
+  buoy in its one step at the leave-by, since the layout never rests one on
+  it; an outline boat has no speed dash); the pier (`ink2`, on a
   `panel` halo 1.5 dp wider than each stroke: a 3.25 dp deck from `bow + 3`
   off the panel's trailing edge to the shore, a 3.5 dp bollard at `bow + 8`,
   and three 2.5 dp pilings at `bow + 11`, `+ 26` and `+ 41` that end 1 dp
@@ -281,7 +283,8 @@ branch `motion-track` for both flavors; not approved.
   `TrackMotionTest` (pixels drift only while current, still with Wave motion
   off, under Remove animations, once stale, and in rest; a stale answer
   rests and a fresh one restores the track, `track_stale_rests.png`; the
-  buoy's every `ink` pixel still `ink` with an outlined boat centered on it;
+  buoy's every `ink` pixel still `ink` in every minute a boat is past your
+  leave time, `aBoatPastYourLeaveTimeIsNeverOnTheBuoy`;
   TalkBack;
   Battery Saver and Remove animations watched),
   `TrackScreenshotTest` (`track_*.png`: parked + boarding, leave now
@@ -1900,7 +1903,8 @@ not approved. The AVD was created for this run and deleted after it.
   (`relaid`); a route swap cross-fades the buoy (the old one fades where it
   was); the cold launch's draw-on waits for the first track that counts
   down (`TrackMotion.entered` is set only then); the later-sailing mark
-  bobs at 70 % (`TrackMotionTest`: `aBoatPastYourLeaveTimePassesInFrontOfTheBuoy`,
+  bobs at 70 % (`TrackMotionTest`: `aBoatPastYourLeaveTimePassesInFrontOfTheBuoy`
+  (since replaced by `aBoatPastYourLeaveTimeIsNeverOnTheBuoy`),
   `aRouteSwapCrossFadesTheBuoy`, `aNewWidthPutsEverythingInItsPlaceAtOnce`,
   `theDrawOnWaitsForTheFirstTrackThatCountsDown`).
 - Not checked on a device: the 1.2 s minute step and the cold-launch draw-on

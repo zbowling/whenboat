@@ -236,14 +236,15 @@ class TrackMotionTest {
     }
 
     /**
-     * Spec §3.2 (fixtures `motion.drawOrder`, the same on Apple): the buoy is
-     * drawn before the boats, so a boat past your leave time passes in front
-     * of it. At 5:04 the outlined 5:20 is on the buoy: of the `ink` pixels the
-     * buoy has with no boat near it (4:48), the boat hides the towers and the
-     * lamp, and the float still shows under its keel.
+     * Boat and buoy sit side by side, never one on the other (the glyph
+     * board's rule; fixtures `layout`, `TRACK_PASS_GAP`, the same on Apple):
+     * a boat past your leave time has hopped the buoy. In its first step past
+     * (5:00:00.001), at 5:04 (where the outline used to cover the lamp) and in
+     * its last step in (5:09), every `ink` pixel the buoy has with no boat
+     * near it (4:48) still shows.
      */
     @Test
-    fun aBoatPastYourLeaveTimePassesInFrontOfTheBuoy() {
+    fun aBoatPastYourLeaveTimeIsNeverOnTheBuoy() {
         var shown by mutableStateOf(state("2026-12-07T16:48:00-08:00"))
         panel { AnswerPanel(shown, false, Space.gutter, reduceMotion = true, actions = MainActions()) }
 
@@ -264,7 +265,6 @@ class TrackMotionTest {
             return (y - up..y + down).flatMap { py -> (x - half..x + half).map { px -> bitmap.getPixel(px, py) } }
         }
         val alone = buoy("2026-12-07T16:48:00-08:00")
-        val passing = buoy("2026-12-07T17:04:00-08:00")
         val ink =
             alone
                 .groupingBy { it }
@@ -274,10 +274,11 @@ class TrackMotionTest {
                 .key
         val inked = alone.indices.filter { alone[it] == ink }
         assertTrue(inked.size > 200, "the buoy is drawn in ink (${inked.size} px)")
-        val showing = inked.count { passing[it] == ink }
-        // The float is most of the buoy's ink; the towers and the lamp are about two fifths of it.
-        assertTrue(showing < inked.size * 3 / 4, "the boat is in front of the buoy's towers and lamp ($showing of ${inked.size} px show)")
-        assertTrue(showing > inked.size / 20, "the float shows under the keel ($showing of ${inked.size} px)")
+        for (at in listOf("2026-12-07T17:00:00.001-08:00", "2026-12-07T17:04:00-08:00", "2026-12-07T17:09:00-08:00")) {
+            val passing = buoy(at)
+            val showing = inked.count { passing[it] == ink }
+            assertEquals(inked.size, showing, "the buoy is whole, lamp and all, at $at")
+        }
     }
 
     /**

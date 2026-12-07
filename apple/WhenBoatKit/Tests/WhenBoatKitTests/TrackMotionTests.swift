@@ -52,11 +52,13 @@ let t0 = Date(timeIntervalSinceReferenceDate: 1_000_000)
 let buoyX = 286 - 244.0 / 6
 /// The boat's center at Leave now: its bow at the buoy, 23 pt before it.
 let leaveX = buoyX - 23
+/// Where a boat past your leave time starts from: 27 pt past the buoy, side by side with it.
+let passX = buoyX + 27
 
 /// A boat's center at `minutes` from the pier: even steps from xStart to
-/// `leaveX` (50 of them), then from there to the pier (10).
+/// `leaveX` (50 of them), then, hopping the buoy, from `passX` to the pier (10).
 func x(_ minutes: Double) -> Double {
-    minutes >= 10 ? 42 + (60 - minutes) / 50 * (leaveX - 42) : 286 - minutes / 10 * (286 - leaveX)
+    minutes >= 10 ? 42 + (60 - minutes) / 50 * (leaveX - 42) : 286 - minutes / 10 * (286 - passX)
 }
 
 func glyph(_ scene: TrackScene, _ id: String) -> TrackGlyph? {
@@ -228,6 +230,7 @@ struct TrackSceneTests {
         #expect(past.outline.duration == 0.6 && past.outline.to == 1)
         #expect(abs(past.outline.value(at: t0 + 30.3) - 0.5) < 0.01)
         #expect(abs(past.x.to - x(9)) < 0.001, "one step past the buoy")
+        #expect(past.x.to - buoyX >= 27, "side by side with the buoy, never on top of it")
         let next = try #require(glyph(scene, TrackDemo.sailing605))
         #expect(next.role == .primary)
         #expect(next.x.duration == 0, "it never travels in")
