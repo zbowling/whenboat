@@ -57,12 +57,30 @@ fun leaveParts(headline: String): LeaveParts? {
     return if (time.isNotEmpty() && time.first().isDigit() && ' ' !in time) LeaveParts("Leave", time) else null
 }
 
+/** The commute model has a trip for a widget: the decision's leg for now, else the seed (commute-model.md "Widgets"). */
+private fun tripKnown(inputs: UiInputs): Boolean =
+    inputs.settings.tripModel && (inputs.trips.decision?.legAt(inputs.now) != null || inputs.settings.seed != null)
+
+/** The widget's route: the decision's (never the main screen's located choice), or the default commute's. */
+private fun widgetRoute(
+    inputs: UiInputs,
+    known: Boolean,
+): RouteContext? =
+    if (inputs.settings.tripModel) {
+        resolveRoute(inputs.snapshot, inputs.settings, null, inputs.now, inputs.driver, inputs.trips.copy(choice = null)).takeIf { known }
+    } else {
+        inputs.settings.defaultCommute?.let { resolveRoute(inputs.snapshot, inputs.settings, null, inputs.now, inputs.driver) }
+    }
+
 /** Absolute leave-by text for the home-screen widget. Never a countdown. */
+@Suppress("LongMethod", "CyclomaticComplexMethod") // One state, field by field, for the three cases a widget has.
 fun widgetUiState(inputs: UiInputs): WidgetUiState {
     val snapshot = inputs.snapshot
     val now = inputs.now
-    val commute = inputs.settings.defaultCommute
-    val route = commute?.let { resolveRoute(snapshot, inputs.settings, null, now, inputs.driver) }
+    val trips = inputs.settings.tripModel
+    val commute = inputs.settings.defaultCommute.takeIf { !trips }
+    val known = tripKnown(inputs)
+    val route = widgetRoute(inputs, known)
     val board = route?.let { snapshot.mainBoard(it.from.id, it.to.id, now) }
 
     fun message(
@@ -70,7 +88,12 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
         detail: String,
     ) = WidgetUiState(headline, detail, null, null, null, null, null, null, snapshot.synthetic, DeepLink.boardLink(), null)
     return when {
-        commute == null -> {
+        trips && !known && snapshot.hasData -> {
+            // No trip yet (the ask wasn't answered, or the trips were forgotten): never another route's answer.
+            message("Pick your terminal", "Tap to choose where you catch the boat")
+        }
+
+        !trips && commute == null -> {
             message("Set up your commute", "Tap to pick your usual ferry")
         }
 
@@ -92,6 +115,12 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
                     glanceNextChange(answer, now),
                     route.choice?.nextAutoChange,
                     route.choice?.overrideExpiresAt,
+                    // The decision's next leg: the trip turns there without the app running.
+                    inputs.trips.decision
+                        ?.timeline
+                        ?.map { it.at }
+                        ?.firstOrNull { it > now }
+                        .takeIf { trips },
                 ).filter { it > now }
                     .minOrNull()
             WidgetUiState(
@@ -104,7 +133,7 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
                 toName = route.to.shortName,
                 next = answer.text.next,
                 demo = snapshot.synthetic,
-                deepLink = DeepLink.boardLink(route.from.id, route.to.id, commute.id),
+                deepLink = DeepLink.boardLink(route.from.id, route.to.id, commute?.id, auto = trips),
                 nextUpdate = nextUpdate,
                 sailingId = if (leaving) answer.primary?.sailingId else null,
                 spoken = spoken(answer, board, route, inputs),

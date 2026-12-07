@@ -29,7 +29,17 @@ class ReminderSheetController(
     private val onArmed: suspend (String, String) -> Unit,
     /** The main screen's in-memory `here` for (from, to), or null: only then can location set the default. */
     private val hereFor: (String, String) -> Here? = { _, _ -> null },
+    /** The commute model: the main screen's plan for (from, to) while it shows that pair (its paced basis), else null. */
+    private val planOf: (String, String) -> Plan? = { _, _ -> null },
+    /** The commute model's memory and decision, for a pair the main screen isn't showing. */
+    private val trips: () -> TripsInputs = { TripsInputs() },
 ) {
+    private fun plan(
+        s: AppSettings,
+        fromId: String,
+        toId: String,
+    ) = planOf(fromId, toId)?.takeIf { s.tripModel }?.let { it to null } ?: planFor(s, fromId, toId, lineFrom(fromId), trips())
+
     private val sheet = MutableStateFlow<SheetState?>(null)
     val state: StateFlow<SheetState?> = sheet.asStateFlow()
 
@@ -51,7 +61,7 @@ class ReminderSheetController(
         chosenByLocation: Boolean = false,
     ) {
         val existing = loadedReminders.firstOrNull { it.sailingId == sailingId }
-        val (plan, mode) = planFor(loadedSettings, fromId, toId, lineFrom(fromId))
+        val (plan, mode) = plan(loadedSettings, fromId, toId)
         // The engine's default without location: the armed minutes, else `T` with this sailing's line allowance.
         val typed =
             sheetDefault(fromId, toId, date, sailingId, plan, null, existing?.accessMinutes, loadedSettings)?.minutes
@@ -92,7 +102,7 @@ class ReminderSheetController(
                     .mainBoard(st.fromId, st.toId, now)
             }
         return if (here != null && board != null) {
-            sheetCannotLine(board, st.sailingId, planFor(s, st.fromId, st.toId, lineFrom(st.fromId)).first, here, now, graph.clockFormat(s))
+            sheetCannotLine(board, st.sailingId, plan(s, st.fromId, st.toId).first, here, now, graph.clockFormat(s))
         } else {
             null
         }

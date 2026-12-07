@@ -29,6 +29,7 @@ import dev.whenboat.app.here.AndroidLocationAccess
 import dev.whenboat.app.here.AndroidLocationSource
 import dev.whenboat.app.here.BundledTravelTable
 import dev.whenboat.app.here.HereSession
+import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.here.LocationAccessCheck
 import dev.whenboat.app.here.LocationSource
 import dev.whenboat.app.here.TravelTableSource
@@ -46,11 +47,22 @@ import dev.whenboat.app.reminders.boardFor
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.ClockPreference
 import dev.whenboat.app.settings.SettingsStore
+import dev.whenboat.app.settings.currentTrips
 import dev.whenboat.app.settings.following
+import dev.whenboat.app.settings.tripFromCommutes
 import dev.whenboat.app.telemetry.TelemetryReporter
+import dev.whenboat.app.trips.TripStore
+import dev.whenboat.app.trips.timing
+import dev.whenboat.app.trips.tripInput
 import dev.whenboat.app.ui.SplashGate
+import dev.whenboat.app.ui.TripsInputs
+import dev.whenboat.app.ui.tripSeed
 import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.TripEntry
+import dev.whenboat.core.engine.TripPair
+import dev.whenboat.core.engine.localDate
+import dev.whenboat.core.engine.tripDecision
 import dev.whenboat.core.model.TelemetrySource
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -89,6 +101,12 @@ class Profile(
     val advisories: AdvisorySource = NoAdvisories(),
     /** Debug only (`whenboat.startNow`): the demo's clock was started at an instant and runs on. */
     val clockRunning: Boolean = false,
+    /**
+     * The commute model's device file and decision (trips/TripStore.kt):
+     * outside backups, never sent. The default is an unused in-memory pair
+     * for profiles built in tests without one.
+     */
+    val trips: TripStore = TripStore(File("/dev/null/trips.json"), File("/dev/null/trip-decision.json")),
 ) {
     /**
      * True for the demo's clock, pinned or running: it isn't the device's, so no alarm, widget update or
@@ -172,6 +190,11 @@ class AppGraph(
     private val liveSettings by lazy { SettingsStore.create(File(storeDir, "settings.json"), scope) }
     private val liveReminderStore by lazy { DataStoreReminderStore.create(File(storeDir, "reminders.json"), scope) }
     private val demoSettings by lazy { SettingsStore.create(File(storeDir, "demo-settings.json"), scope) }
+
+    /** Where the trip memory lives: `noBackupFilesDir`, outside Auto Backup and device transfer. */
+    private val deviceDir by lazy { root?.let { File(it, "no-backup") } ?: app.noBackupFilesDir }
+    private val liveTrips by lazy { TripStore(File(deviceDir, "trips.json"), File(deviceDir, "trip-decision.json")) }
+    private val demoTrips by lazy { TripStore(File(deviceDir, "demo-trips.json"), File(deviceDir, "demo-trip-decision.json")) }
     private val demoReminderStore by lazy { DataStoreReminderStore.create(File(storeDir, "demo-reminders.json"), scope) }
 
     val liveTimetable by lazy {
@@ -243,6 +266,73 @@ class AppGraph(
 
     val live: Profile by lazy {
         profile(ProfileKind.Live, liveTimetable, liveSettings, liveReminderStore, systemClock, liveAdvisories)
+    }
+
+    /**
+     * What the commute model reads besides the settings, for a surface that
+     * isn't the main screen (the widget, the tile, a shortcut, reminders):
+     * the trip memory and the decision. Reading the grant is not a location
+     * request.
+     */
+    suspend fun tripsInputs(
+        p: Profile,
+        s: AppSettings,
+    ): TripsInputs {
+        if (!s.tripModel) return TripsInputs()
+        val device = p.trips.load()
+        val memory =
+            p.timetable.snapshot.value
+                .currentTrips(device.memory)
+        return TripsInputs(memory, p.trips.decision.value, s.useLocation && here.refreshAccess() == LocationAccess.Precise)
+    }
+
+    /**
+     * Once after the migration from commutes (commute-model.md section 8):
+     * the seeded trips go into the device file (dated the day before, so they
+     * never count as today's trip), and a rider who already had location on
+     * isn't asked again. Then the decision the widget follows.
+     * The demo never shows the ask.
+     */
+    suspend fun settleTrips(p: Profile = current) {
+        val s = p.settings.current()
+        if (!s.tripModel) return
+        val snapshot = p.timetable.snapshot.value
+        val carry = s.carryOver?.takeIf { it.pending }
+        val now = p.now()
+        if (carry != null && snapshot.hasData) {
+            val yesterday = localDate(now.minus(Duration.ofDays(1)), snapshot.timeZone)
+            p.trips.update { d ->
+                d.copy(
+                    // `Estimate from my location` was on: setup counts as shown on this device, whatever the grant is now.
+                    askedAt = d.askedAt ?: now.takeIf { carry.locationWasOn },
+                    memory =
+                        d.memory.ifEmpty {
+                            carry.trips.map { TripEntry(yesterday, null, it.from, it.to, it.at, it.at, null, it.picked, false, null, true) }
+                        },
+                )
+            }
+            p.settings.update { it.copy(carryOver = it.carryOver?.copy(pending = false)) }
+        }
+        if (p.kind == ProfileKind.Demo) p.trips.update { d -> if (d.askedAt == null) d.copy(askedAt = now) else d }
+        decideTrips(p)
+    }
+
+    /** Works out the decision again (the trip with no location, now and at each clock rule's turn) and stores it. */
+    suspend fun decideTrips(p: Profile = current) {
+        val s = p.settingsNow()
+        val snapshot = p.timetable.snapshot.value
+        if (!s.tripModel || !snapshot.hasData) return
+        val device = p.trips.load()
+        val memory = snapshot.currentTrips(device.memory)
+        val input = snapshot.tripInput(p.now(), memory, device.pick, null, tripSeed(snapshot, s))
+        val on = s.useLocation && here.access.value == LocationAccess.Precise
+        p.trips.setDecision(tripDecision(input, s.timing(on, snapshot.terminals.map { it.id }), s.pace).takeIf { it.timeline.isNotEmpty() })
+    }
+
+    /** `Forget my trips`: the memory, the pick and the decision, then the surfaces that followed them. */
+    suspend fun forgetTrips(p: Profile = current) {
+        p.trips.forget()
+        afterDataChange(p)
     }
 
     /**
@@ -330,6 +420,7 @@ class AppGraph(
         advisories: AdvisorySource = NoAdvisories(),
         clockRunning: Boolean = false,
     ) = Profile(
+        trips = if (kind == ProfileKind.Demo) demoTrips else liveTrips,
         kind = kind,
         timetable = t,
         settings = s,
@@ -387,6 +478,14 @@ class AppGraph(
         val next = config?.let(::demoProfile) ?: live
         DemoSupport.factory?.takeIf { next.kind == ProfileKind.Demo }?.let { factory ->
             next.settings.update { s -> if (s.commutes.isEmpty()) factory.seedSettings(s) else s }
+            // The demo's commute becomes the commute model's seed and seeded trips, like any upgrade (no note: it isn't the rider's).
+            next.settings.update { s ->
+                if (s.tripModel && s.seed == null && s.carryOver == null) {
+                    tripFromCommutes(s.copy(tripModel = false)).let { m -> m.copy(carryOver = m.carryOver?.copy(seen = true)) }
+                } else {
+                    s
+                }
+            }
         }
         // Location belongs to the data it was looked up for: a demo band never answers live data.
         here.clear()
@@ -479,6 +578,7 @@ class AppGraph(
         // Renamed terminals are followed as the settings are read, never written back.
         val s = p.settingsNow()
         p.reminders.reconcile(boardLookup(p), clockFormat(s))
+        settleTrips(p)
         if (p === current) {
             WidgetUpdater.updateAll(app)
             HeadsUp.reschedule(app, p, s, loadDriverDefaults(p))
@@ -518,6 +618,7 @@ class AppGraph(
         here.clear()
         live.reminders.clearAll()
         liveSettings.reset()
+        liveTrips.clear()
         liveTimetable.clear()
         liveAdvisories.clear()
         clearRouteCounts()

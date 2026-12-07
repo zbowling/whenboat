@@ -13,6 +13,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -55,6 +57,7 @@ import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.shortcuts.Shortcuts
+import dev.whenboat.app.trips.tripPairs
 import dev.whenboat.app.ui.AdvisoryActions
 import dev.whenboat.app.ui.AdvisoryListSheet
 import dev.whenboat.app.ui.AdvisoryUi
@@ -66,10 +69,15 @@ import dev.whenboat.app.ui.ReminderDelivery
 import dev.whenboat.app.ui.ReminderSheet
 import dev.whenboat.app.ui.Screen
 import dev.whenboat.app.ui.SettingsActions
+import dev.whenboat.app.ui.SetupActions
+import dev.whenboat.app.ui.SetupUi
 import dev.whenboat.app.ui.SheetView
 import dev.whenboat.app.ui.SplashPlayer
+import dev.whenboat.app.ui.TerminalChoice
 import dev.whenboat.app.ui.TimetableScreen
 import dev.whenboat.app.ui.TrackMotion
+import dev.whenboat.app.ui.TripSettingsUi
+import dev.whenboat.app.ui.TripSetupScreen
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.rememberAnimationsDisabled
 import dev.whenboat.app.ui.rememberPowerSaveMode
@@ -77,10 +85,12 @@ import dev.whenboat.app.ui.reminderDelivery
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.app.ui.timetableUiState
+import dev.whenboat.app.ui.tripRows
 import dev.whenboat.app.variant.VariantMainScreen
 import dev.whenboat.app.variant.VariantSettingsScreen
 import dev.whenboat.app.variant.variantStopLabel
 import dev.whenboat.app.variant.variantTimetable
+import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.alternativeLabel
 import dev.whenboat.core.engine.catchable
@@ -220,6 +230,45 @@ private fun Root(vm: AppViewModel) {
     // and Settings then says what's off, with `Open Settings`.
     val locationPermission =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { vm.here.refreshAccess() }
+    // The commute model (ui/TripController.kt): the ask, its fallbacks, the pick and the memory.
+    val setup by vm.trips.setup.collectAsStateWithLifecycle()
+    val tripsInputs by vm.trips.inputs.collectAsStateWithLifecycle()
+    val tripMemory by vm.trips.memory.collectAsStateWithLifecycle()
+    val announcement by vm.trips.announcement.collectAsStateWithLifecycle()
+    val rootView = androidx.compose.ui.platform.LocalView.current
+    LaunchedEffect(announcement) {
+        // `Now showing … to …, near you.`: once per visit, for TalkBack.
+        announcement?.let {
+            rootView.announceForAccessibility(it)
+            vm.trips.announced()
+        }
+    }
+    // The first-run ask's `Use my location`: the system prompt, then the rider's wish is on whatever the answer.
+    val askPermission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            vm.here.refreshAccess()
+            vm.trips.answerAsk(true)
+        }
+    val setupActions =
+        SetupActions(
+            onUseLocation = {
+                if (vm.here.refreshAccess() == LocationAccess.Precise) {
+                    vm.trips.answerAsk(true)
+                } else {
+                    askPermission.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
+                }
+            },
+            onPickMyself = { vm.trips.answerAsk(false) },
+            onTerminal = vm.trips::pickTerminal,
+            onOpenSettings = {
+                context.startActivity(
+                    android.content.Intent(
+                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        android.net.Uri.parse("package:${context.packageName}"),
+                    ),
+                )
+            },
+        )
     val onLocation: (Boolean) -> Unit = { on ->
         vm.here.setLocation(on)
         val access = vm.here.refreshAccess()
@@ -240,42 +289,56 @@ private fun Root(vm: AppViewModel) {
                     entered = trackEntered,
                     splash = { splash.play(splashSound.value) },
                 )
-            // WhenBoat's MainScreen, or Woodstock's (the flavor's VariantUi.kt).
-            VariantMainScreen(
-                state = main,
-                settings = settings,
-                snapshot = snapshot,
-                syncing = syncing,
-                reduceMotion = reduceMotion,
-                advisoryActions = advisoryActions,
-                actions =
-                    MainActions(
-                        onSettings = { vm.nav.push(Screen.Settings) },
-                        onFlip = vm::flipDirection,
-                        onRoute = { routePicker = true },
-                        onAnswer = {
-                            val m = main ?: return@MainActions
-                            val p = m.answer?.primary ?: return@MainActions
-                            vm.sheets.open(m.route!!.from.id, m.route.to.id, p.sailing.serviceDate, p.sailingId)
-                            Shortcuts.reportUsed(context, Shortcuts.REMIND_NEXT)
-                        },
-                        onRow = { id ->
-                            val m = main ?: return@MainActions
-                            val date = id.split(":")[1]
-                            vm.sheets.open(m.route!!.from.id, m.route.to.id, date, id)
-                        },
-                        onTimetable = vm::openTimetable,
-                        onSetup = { vm.openEditor(null) },
-                        onBackToCommute = { vm.setBrowse(null) },
-                        onRetry = vm::syncNow,
-                        onNoticeAlternative = vm::openSailing,
-                        onDismissNotice = vm.sheets::dismissNotice,
-                        onDirection = { vm.setBrowse(it) },
-                    ),
-                returnedFrom = returnedFrom,
-                onFocusReturned = vm.nav::focusReturned,
-                motion = motion,
-            )
+            // The commute model's ask, `Finding your terminal…` or the terminal list stands in front of the answer.
+            val tripSetup = setup.takeIf { settings.tripModel && it != SetupUi.None }
+            if (tripSetup != null) {
+                TripSetupScreen(
+                    tripSetup,
+                    remember(snapshot) {
+                        val shown = snapshot.tripPairs().map { it.from }.toSet()
+                        snapshot.terminals.filter { it.id in shown }.map { TerminalChoice(it.id, variantStopLabel(it.ref())) }
+                    },
+                    setupActions,
+                )
+            } else {
+                // WhenBoat's MainScreen, or Woodstock's (the flavor's VariantUi.kt).
+                VariantMainScreen(
+                    state = main,
+                    settings = settings,
+                    snapshot = snapshot,
+                    syncing = syncing,
+                    reduceMotion = reduceMotion,
+                    advisoryActions = advisoryActions,
+                    actions =
+                        MainActions(
+                            onSettings = { vm.nav.push(Screen.Settings) },
+                            onFlip = vm::flipDirection,
+                            onRoute = { routePicker = true },
+                            onAnswer = {
+                                val m = main ?: return@MainActions
+                                val p = m.answer?.primary ?: return@MainActions
+                                vm.sheets.open(m.route!!.from.id, m.route.to.id, p.sailing.serviceDate, p.sailingId)
+                                Shortcuts.reportUsed(context, Shortcuts.REMIND_NEXT)
+                            },
+                            onRow = { id ->
+                                val m = main ?: return@MainActions
+                                val date = id.split(":")[1]
+                                vm.sheets.open(m.route!!.from.id, m.route.to.id, date, id)
+                            },
+                            onTimetable = vm::openTimetable,
+                            onSetup = { vm.openEditor(null) },
+                            onBackToCommute = { vm.setBrowse(null) },
+                            onRetry = vm::syncNow,
+                            onNoticeAlternative = vm::openSailing,
+                            onDismissNotice = vm.sheets::dismissNotice,
+                            onDirection = { vm.setBrowse(it) },
+                            onNotWalking = { vm.trips.gettingThere(GettingThere.Drive) },
+                        ),
+                    returnedFrom = returnedFrom,
+                    onFocusReturned = vm.nav::focusReturned,
+                    motion = motion,
+                )
+            }
         }
 
         is Screen.Timetable -> {
@@ -297,6 +360,7 @@ private fun Root(vm: AppViewModel) {
                     backgroundRestricted = vm.gate.backgroundRestricted(),
                     advisories = advisories,
                     driver = driver,
+                    trips = tripsInputs,
                 )
             val state = variantTimetable(timetableUiState(inputs, screen.from, screen.to, date), screen.from, screen.to, snapshot)
             shownAdvisory = state.advisory
@@ -338,10 +402,37 @@ private fun Root(vm: AppViewModel) {
                         onDemo = vm.editor::setDemo,
                         onLocation = onLocation,
                         onRefreshLocation = { vm.here.refreshAccess() },
+                        onForgetTrips = vm.trips::forget,
                     ),
                 returnedFrom = returnedFrom,
                 onFocusReturned = vm.nav::focusReturned,
-                location = location,
+                location =
+                    if (settings.tripModel) {
+                        val resources = LocalResources.current
+                        // The day `Today` heads: the injected clock's, in the terminals' zone, read again on each clock tick.
+                        val today =
+                            remember(profile, snapshot, clockTick) {
+                                profile.now().atZone(java.time.ZoneId.of(snapshot.timeZone)).toLocalDate()
+                            }
+                        location.copy(
+                            trips =
+                                TripSettingsUi(
+                                    rows =
+                                        remember(tripMemory, snapshot, clock, today) {
+                                            tripRows(tripMemory.memory, snapshot, clock, resources, today)
+                                        },
+                                    effect = main?.paceEffect,
+                                    // One `Time to …` row, for the terminal on screen; Woodstock times each of its two docks.
+                                    terminals =
+                                        listOfNotNull(
+                                            main?.route?.from,
+                                            main?.route?.to.takeIf { Variant.current == Variant.Woodstock },
+                                        ).map { TerminalChoice(it.id, variantStopLabel(it.ref())) },
+                                ),
+                        )
+                    } else {
+                        location
+                    },
             )
         }
 
@@ -432,6 +523,47 @@ private fun Root(vm: AppViewModel) {
                 routePicker = false
             },
             onDismiss = { routePicker = false },
+            // The commute model: `Closest to me` is always the way back to automatic. It clears a pick, and with
+            // location off (refused, or `Only this time` lapsed) it is the rider's tap that may ask again.
+            onClosest =
+                {
+                    if (!tripsInputs.locationOn) onLocation(true)
+                    vm.trips.pick(null)
+                    routePicker = false
+                }.takeIf { settings.tripModel },
+            closestValue = stringResource(R.string.trip_closest_off).takeIf { !tripsInputs.locationOn },
+        )
+    }
+    // Once, after the move from commutes, for a rider who had the heads-up on or more than one commute.
+    val carried = settings.carryOver?.takeIf { settings.tripModel && !it.seen && ("headsUpRetired" in it.notes || it.dropped.isNotEmpty()) }
+    if (carried != null && setup == SetupUi.None) {
+        AlertDialog(
+            onDismissRequest = vm.trips::noteSeen,
+            containerColor = WB.colors.bg,
+            titleContentColor = WB.colors.ink,
+            title = { Text(stringResource(R.string.trip_note_title)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.trip_note_body), style = WB.type.body, color = WB.colors.ink)
+                    if ("headsUpRetired" in carried.notes) {
+                        Text(
+                            stringResource(R.string.trip_note_heads_up),
+                            Modifier.padding(top = 8.dp),
+                            style = WB.type.body,
+                            color = WB.colors.ink,
+                        )
+                    }
+                    if (carried.dropped.isNotEmpty()) {
+                        Text(
+                            stringResource(R.string.trip_note_dropped, carried.dropped.joinToString(", ")),
+                            Modifier.padding(top = 8.dp),
+                            style = WB.type.body,
+                            color = WB.colors.ink,
+                        )
+                    }
+                }
+            },
+            confirmButton = { TextButton(vm.trips::noteSeen) { Text(stringResource(R.string.trip_note_ok), color = WB.colors.blue) } },
         )
     }
 }
@@ -443,6 +575,9 @@ internal fun RoutePicker(
     current: BrowseRoute?,
     onPick: (BrowseRoute) -> Unit,
     onDismiss: () -> Unit,
+    onClosest: (() -> Unit)? = null,
+    /** Under `Closest to me`: `Location is off` when it is. */
+    closestValue: String? = null,
 ) {
     var from by rememberSaveable { mutableStateOf<String?>(null) }
     AlertDialog(
@@ -456,6 +591,20 @@ internal fun RoutePicker(
                 val pickLabel = stringResource(R.string.pick_terminal)
                 val selectedState = stringResource(R.string.state_selected)
                 val notSelectedState = stringResource(R.string.state_not_selected)
+                if (from == null && onClosest != null) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .clickable(role = Role.Button, onClick = onClosest)
+                            .semantics(mergeDescendants = true) {}
+                            .padding(vertical = 6.dp),
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Text(stringResource(R.string.trip_closest), style = WB.type.body, color = WB.colors.blue)
+                        closestValue?.let { Text(it, style = WB.type.zoneNote, color = WB.colors.ink2) }
+                    }
+                }
                 options.forEach { t ->
                     val selected = if (from == null) t.id == current?.from else t.id == current?.to
                     // A tap on the current terminal keeps it, so every row stays an action for TalkBack. Compose

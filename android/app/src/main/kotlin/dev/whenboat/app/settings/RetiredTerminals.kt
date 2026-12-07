@@ -9,6 +9,7 @@
 package dev.whenboat.app.settings
 
 import dev.whenboat.app.data.TimetableSnapshot
+import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.model.RetiredTerminal
 
 /** A chain of renames longer than this is treated as unknown, as on the web. */
@@ -47,6 +48,21 @@ fun TimetableSnapshot.currentId(id: String): String {
 }
 
 /**
+ * Remembered trips with every terminal id as this catalog names it now, for
+ * the rules that match an entry by id outside `chooseTrip` (the usual time
+ * learned from estimates). Read-time only, like [following].
+ */
+fun TimetableSnapshot.currentTrips(memory: List<TripEntry>): List<TripEntry> {
+    if (catalog?.retired.isNullOrEmpty()) return memory
+    return memory.map { e ->
+        val from = currentId(e.from)
+        val to = currentId(e.to)
+        val near = e.near?.let(::currentId)
+        if (from == e.from && to == e.to && near == e.near) e else e.copy(from = from, to = to, near = near)
+    }
+}
+
+/**
  * A saved pair as this timetable's catalog names it ([currentId] on each
  * end), or the pair as saved when both ends would become the same terminal.
  */
@@ -77,6 +93,7 @@ fun TimetableSnapshot.currentPair(
  * catalog knows. The rider's own Save in the commute editor stores the ids
  * shown, as on Apple and the web.
  */
+@Suppress("CyclomaticComplexMethod") // One line per stored place a terminal id lives.
 fun AppSettings.following(snapshot: TimetableSnapshot): AppSettings {
     if (snapshot.catalog?.retired.isNullOrEmpty()) return this
     val id = snapshot::currentId
@@ -95,6 +112,12 @@ fun AppSettings.following(snapshot: TimetableSnapshot): AppSettings {
             minutesToTerminal.forEach { (k, v) -> if (id(k) == k) put(k, v) }
             minutesToTerminal.forEach { (k, v) -> if (id(k) != k) putIfAbsent(id(k), v) }
         }
-    val next = copy(commutes = renamedCommutes, browse = renamedBrowse, minutesToTerminal = minutes)
+    val times =
+        buildMap {
+            terminals.forEach { (k, v) -> if (id(k) == k) put(k, v) }
+            terminals.forEach { (k, v) -> if (id(k) != k) putIfAbsent(id(k), v) }
+        }
+    val renamedSeed = seed?.let { s -> TripSeed(id(s.from), id(s.to)).takeIf { it.from != it.to } ?: s }
+    val next = copy(commutes = renamedCommutes, browse = renamedBrowse, minutesToTerminal = minutes, terminals = times, seed = renamedSeed)
     return if (next == this) this else next
 }

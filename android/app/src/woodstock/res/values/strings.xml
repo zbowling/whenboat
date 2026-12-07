@@ -36,4 +36,26 @@
     <string name="here_mode">Getting there</string>
     <string name="here_location_off">Location is off for Woodstock</string>
     <string name="here_footer">Woodstock uses your location on this device, only while it\'s open, to estimate how long it takes you to get to the dock. Woodstock never sends or saves your location. Travel times come from OpenStreetMap data.</string>
+
+    <!-- The commute model in Woodstock's words (`dock`, `Woodstock`); commute-model.md "Woodstock". -->
+    <string name="trip_ask_headline">Which side are you on?</string>
+    <string name="trip_ask_reason">Woodstock can tell which dock you\'re closer to and when you need to leave.</string>
+    <string name="trip_ask_pick">I\'ll pick</string>
+    <string name="trip_finding">Finding your dock…</string>
+    <string name="trip_pick_title">Which side are you on?</string>
+    <string name="trip_pick_approximate">Your location is set to approximate, so Woodstock can\'t tell which dock is closer.</string>
+    <string name="trip_pick_no_fix">Couldn\'t find you just now. Pick a dock and Woodstock will try again next time.</string>
+    <string name="trip_pick_far">You\'re a long way from the shuttle right now. Pick the dock you\'ll use.</string>
+    <string name="trip_pick_footer">You can change this any time with the switch.</string>
+    <string name="trip_all_terminals">Docks</string>
+    <string name="trip_pace_footer">How fast you get to the dock. %1$s</string>
+    <string name="trip_pace_scales">Woodstock scales its estimate from where you are.</string>
+    <string name="trip_buffer_spoken">Arrive early at the dock</string>
+    <string name="trip_buffer_footer">Extra minutes at the dock, in case the line gets long.</string>
+    <string name="trip_time_to_terminal">Time to the dock</string>
+    <string name="trip_privacy_footer">Woodstock uses your location on this device while it\'s open, to tell which dock you\'re closer to and work out when you need to leave. To guess your next trip it remembers which docks you travel between, roughly when, which dock you were nearest and about how many minutes away you were. It keeps no coordinates and sends your location nowhere. The trip it picks is shown on your widgets.</string>
+    <string name="trip_memory">Trips Woodstock remembers</string>
+    <string name="trip_memory_footer">Kept on this device for 8 weeks. Not in your backups. Never sent to Woodstock or anyone else. The next trip Woodstock picks from these is shown on your widgets.</string>
+    <string name="trip_guess">Woodstock\'s guess</string>
+    <string name="trip_note_body">Woodstock now picks your side for you, and your times are kept as your usual time to each dock.</string>
 </resources>

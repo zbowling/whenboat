@@ -143,6 +143,7 @@ object WidgetUpdater {
                     g.clockFormat(s),
                     // The same plan as the app's, line allowance included: never a later answer on the widget.
                     driver = g.loadDriverDefaults(p),
+                    trips = g.tripsInputs(p, s),
                 ),
             )
         for (id in ids) mgr.updateAppWidget(id, views(context, state, mgr.getAppWidgetOptions(id)))

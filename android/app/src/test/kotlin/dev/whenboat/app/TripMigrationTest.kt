@@ -1,0 +1,211 @@
+package dev.whenboat.app
+
+import dev.whenboat.app.data.StoreJson
+import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.settings.SETTINGS_SCHEMA_VERSION
+import dev.whenboat.app.settings.SettingsSerializer
+import dev.whenboat.app.settings.SettingsStore
+import dev.whenboat.app.settings.TerminalTime
+import dev.whenboat.app.settings.TripSeed
+import dev.whenboat.app.settings.tripFromCommutes
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * From commutes to the commute model (docs/domain/commute-model.md section 8),
+ * from every stored shape: each earlier schema version, a commute or none,
+ * several commutes, location on or off, the heads-up, Woodstock's dock times.
+ * Existing riders keep their answer: the same terminals, their own minutes as
+ * the usual time, a buffer no smaller than their margin; nothing is removed
+ * from the file, and migrating twice changes nothing.
+ */
+class TripMigrationTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    private suspend fun read(text: String) = SettingsSerializer.readFrom(ByteArrayInputStream(text.toByteArray()))
+
+    private suspend fun write(s: AppSettings) = ByteArrayOutputStream().also { SettingsSerializer.writeTo(s, it) }.toString()
+
+    private val commute =
+        """{"id":"c1","name":"Alameda ⇄ SF","home":"alameda-seaplane","work":"sf-ferry-building","days":[1,2,3,4,5],
+           "morning":{"start":"06:30","end":"10:00","mode":"bike","minutes":12,"marginMinutes":5},
+           "evening":{"start":"16:00","end":"19:30","mode":"walk","minutes":18,"marginMinutes":7}}"""
+    private val second =
+        """{"id":"c2","name":"Oakland run","home":"oakland","work":"sf-ferry-building","days":[6],
+           "morning":{"start":"08:00","end":"11:00","mode":"drive","minutes":9,"marginMinutes":3,"includesParkingAndWalk":false,"parkingAndWalkMinutes":11},
+           "evening":{"start":"15:00","end":"18:00","mode":"walk","minutes":25,"marginMinutes":3}}"""
+
+    private fun v6(body: String) = """{"schemaVersion":6,$body}"""
+
+    @Test
+    fun aNewInstallIsTheCommuteModelWithNothingCarried() =
+        runTest {
+            val s = read("")
+            assertTrue(s.tripModel)
+            assertNull(s.carryOver)
+            assertNull(s.seed)
+            assertFalse(s.useLocation)
+            assertEquals("usual", s.pace)
+            assertEquals(0, s.bufferMinutes)
+            assertEquals("walk", s.gettingThere)
+        }
+
+    @Test
+    fun everyEarlierVersionArrivesAtTheCommuteModel() =
+        runTest {
+            val shapes =
+                mapOf(
+                    1 to """{"schemaVersion":1,"commute":$commute,"use24Hour":true}""",
+                    2 to """{"schemaVersion":2,"commutes":[$commute],"defaultCommuteId":"c1"}""",
+                    3 to """{"schemaVersion":3,"commutes":[$commute],"defaultCommuteId":"c1"}""",
+                    4 to """{"schemaVersion":4,"commutes":[$commute],"defaultCommuteId":"c1"}""",
+                    5 to """{"schemaVersion":5,"commutes":[$commute],"defaultCommuteId":"c1"}""",
+                    6 to v6(""""commutes":[$commute],"defaultCommuteId":"c1""""),
+                )
+            shapes.forEach { (version, text) ->
+                val s = read(text)
+                assertEquals(SETTINGS_SCHEMA_VERSION, s.schemaVersion, "v$version")
+                assertTrue(s.tripModel, "v$version")
+                assertEquals(TripSeed("alameda-seaplane", "sf-ferry-building"), s.seed, "v$version")
+                // Each leg's minutes are that terminal's usual time; the bike leg stays the rider's own.
+                assertEquals(TerminalTime(12, ownTime = true), s.terminals["alameda-seaplane"], "v$version")
+                assertEquals(TerminalTime(18), s.terminals["sf-ferry-building"], "v$version")
+                // The larger margin: neither direction's leave time moves later.
+                assertEquals(7, s.bufferMinutes, "v$version")
+                assertEquals("walk", s.gettingThere, "v$version")
+                val carry = assertNotNull(s.carryOver, "v$version")
+                assertTrue(carry.pending)
+                assertEquals(listOf(8 * 60 + 15, 17 * 60 + 45), carry.trips.map { it.at }, "the windows' middles")
+                assertEquals(listOf("alameda-seaplane", "sf-ferry-building"), carry.trips.map { it.from })
+                // The old keys are still there, for a downgrade.
+                assertEquals(listOf("c1"), s.commutes.map { it.id }, "v$version")
+            }
+        }
+
+    @Test
+    fun nothingIsRemovedFromTheFileAndASecondReadChangesNothing() =
+        runTest {
+            val once = read(v6(""""commutes":[$commute],"defaultCommuteId":"c1","headsUp":true,"minutesToTerminal":{"oakland":14}"""))
+            val text = write(once)
+            val json = StoreJson.parseToJsonElement(text).jsonObject
+            assertEquals(1, json["commutes"]!!.jsonArray.size)
+            assertEquals("c1", json["defaultCommuteId"].toString().trim('"'))
+            assertEquals("true", json["headsUp"].toString())
+            assertEquals(once, read(text), "idempotent")
+            assertEquals(once, tripFromCommutes(once))
+        }
+
+    @Test
+    fun aDowngradedSaveMigratesAgainFromTheSameContent() =
+        runTest {
+            val first = read(v6(""""commutes":[$commute],"defaultCommuteId":"c1","headsUp":true"""))
+            // The older build rewrites the file from its own model: the keys it doesn't know go, and the version drops.
+            val known = StoreJson.parseToJsonElement(write(first)).jsonObject.filterKeys { it !in newKeys }
+            val downgraded = kotlinx.serialization.json.JsonObject(known + ("schemaVersion" to kotlinx.serialization.json.JsonPrimitive(6)))
+            assertEquals(first, read(downgraded.toString()), "upgrading again migrates again, to the same settings")
+        }
+
+    private val newKeys =
+        setOf(
+            "tripModel",
+            "useLocation",
+            "pace",
+            "bufferMinutes",
+            "gettingThere",
+            "gettingThereAsked",
+            "terminals",
+            "carriedMinutes",
+            "seed",
+            "carryOver",
+        )
+
+    @Test
+    fun locationThatWasOnStaysOnAndIsNotAskedAgain() =
+        runTest {
+            val on = read(v6(""""commutes":[$commute],"defaultCommuteId":"c1","estimateFromLocation":true"""))
+            assertTrue(on.useLocation)
+            assertTrue(on.carryOver!!.locationWasOn)
+            val off = read(v6(""""commutes":[$commute],"defaultCommuteId":"c1""""))
+            assertFalse(off.useLocation)
+            assertFalse(off.carryOver!!.locationWasOn)
+        }
+
+    @Test
+    fun otherCommutesFillTerminalsAndAreListed() =
+        runTest {
+            val s = read(v6(""""commutes":[$commute,$second],"defaultCommuteId":"c1","headsUp":true"""))
+            // Two legs leave from San Francisco: the longer time stays, so neither commute's leave-by moves later.
+            assertEquals(TerminalTime(25), s.terminals["sf-ferry-building"])
+            // A drive's minutes with its parking, and it keeps the boarding line.
+            assertEquals(TerminalTime(20, drove = true), s.terminals["oakland"])
+            // The largest margin of any leg.
+            assertEquals(7, s.bufferMinutes)
+            val carry = s.carryOver!!
+            assertEquals(listOf("Oakland run"), carry.dropped)
+            assertTrue("headsUpRetired" in carry.notes)
+            assertTrue("parking" in carry.notes)
+            // A walk leg and a drive leg: walk or drive, and the question counts as answered.
+            assertEquals("auto", s.gettingThere)
+            assertTrue(s.gettingThereAsked)
+        }
+
+    @Test
+    fun withoutACommuteTheBrowsedPairIsTheSeed() =
+        runTest {
+            val s =
+                read(
+                    v6(""""commutes":[],"browse":{"from":"oakland","to":"sf-ferry-building","accessMinutes":22,"marginMinutes":4}"""),
+                )
+            assertEquals(TripSeed("oakland", "sf-ferry-building"), s.seed)
+            assertEquals(TerminalTime(22), s.terminals["oakland"])
+            assertEquals(4, s.bufferMinutes)
+            assertTrue(s.carryOver!!.trips.isEmpty())
+            // Nothing at all stored: no seed, and setup is shown like a new install.
+            val bare = read(v6(""""commutes":[]"""))
+            assertNull(bare.seed)
+            assertEquals(5, bare.bufferMinutes, "the old default margin stays: never later")
+        }
+
+    @Test
+    fun woodstocksDockTimesAndDirectionCarryOver() =
+        runTest {
+            val s =
+                read(
+                    v6(
+                        """"commutes":[],"minutesToTerminal":{"alameda-bohol-circle":8,"jack-london-water-shuttle":6},
+                           "browse":{"from":"jack-london-water-shuttle","to":"alameda-bohol-circle",
+                                     "accessMinutes":10,"marginMinutes":2}""",
+                    ),
+                )
+            assertEquals(TerminalTime(8), s.terminals["alameda-bohol-circle"])
+            assertEquals(TerminalTime(6), s.terminals["jack-london-water-shuttle"])
+            assertEquals(TripSeed("jack-london-water-shuttle", "alameda-bohol-circle"), s.seed)
+            assertEquals(2, s.bufferMinutes)
+        }
+
+    @Test
+    fun theStoreMigratesAFileOnDiskAndKeepsTheOldKeys() =
+        runTest {
+            val file = tmp.newFile("settings.json").apply { writeText(v6(""""commutes":[$commute],"defaultCommuteId":"c1"""")) }
+            val store = SettingsStore.create(file, backgroundScope)
+            assertTrue(store.current().tripModel)
+            store.update { it.copy(pace = "quick") }
+            val onDisk = StoreJson.parseToJsonElement(file.readText()).jsonObject
+            assertEquals("7", onDisk["schemaVersion"].toString())
+            assertEquals(1, onDisk["commutes"]!!.jsonArray.size)
+            // Reset is a new install: the commute model with nothing carried.
+            store.reset()
+            assertEquals(AppSettings.fresh(), store.current())
+        }
+}

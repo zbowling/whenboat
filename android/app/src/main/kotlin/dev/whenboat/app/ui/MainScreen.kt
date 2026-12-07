@@ -199,8 +199,14 @@ private fun MainContent(
         Rows(state.rows, gutter, actions.onRow, departed = state.departed)
         Column(Modifier.padding(horizontal = gutter).padding(top = Space.rowsToLink - 12.dp)) {
             TextLink(stringResource(R.string.full_timetable), actions.onTimetable, Modifier.focusRequester(openers.timetable))
-            if (!state.hasCommute) TextLink(stringResource(R.string.setup_commute), actions.onSetup, Modifier.focusRequester(openers.setup))
-            if (state.browsingAwayFromCommute) TextLink(stringResource(R.string.back_to_commute), actions.onBackToCommute)
+            if (!state.hasCommute && !state.tripModel) {
+                TextLink(stringResource(R.string.setup_commute), actions.onSetup, Modifier.focusRequester(openers.setup))
+            }
+            if (state.browsingAwayFromCommute &&
+                !state.tripModel
+            ) {
+                TextLink(stringResource(R.string.back_to_commute), actions.onBackToCommute)
+            }
             // The engine's footnote; with a band label its OpenStreetMap attribution is a link.
             FootnoteText(
                 state.footnote,
@@ -208,8 +214,10 @@ private fun MainContent(
                 state.footnoteLinks,
                 style = WB.type.footnote,
                 color = WB.colors.ink2,
-                modifier = Modifier.padding(top = 12.dp, bottom = 24.dp),
+                modifier = Modifier.padding(top = 12.dp, bottom = if (state.askMode) 0.dp else 24.dp),
             )
+            // A long walk a drive estimate could answer: asked once, after the footnote.
+            if (state.askMode) TextLink(stringResource(R.string.trip_not_walking), actions.onNotWalking, Modifier.padding(bottom = 24.dp))
         }
     }
 }
@@ -297,7 +305,7 @@ private fun Route(
             WB.type.stopName.lineHeight
                 .toDp()
         } / 2
-    val spoken = spokenRoute(state.caption, state.fromName, state.toName)
+    val spoken = spokenRoute(if (state.tripModel) state.spokenCaption.orEmpty() else state.caption, state.fromName, state.toName)
     val chooseLabel = stringResource(R.string.change_route)
     Row(
         Modifier
@@ -324,10 +332,19 @@ private fun Route(
                 },
         ) {
             // When the caption wraps, each middle dot stays with the word before it (never alone at a line's start).
-            Label("${state.caption} · ${stringResource(R.string.from)}".forWrapping())
+            // The commute model's caption is the engine's, and often none: then `FROM` alone.
+            Label(listOf(state.caption, stringResource(R.string.from)).filter { it.isNotEmpty() }.joinToString(" · ").forWrapping())
             Text(state.fromName, Modifier.padding(top = 2.dp), style = WB.type.stopName, color = WB.colors.ink)
             Label(stringResource(R.string.to), Modifier.padding(top = 4.dp))
             Text(state.toName, Modifier.padding(top = 2.dp), style = WB.type.stopName, color = WB.colors.ink)
+            if (state.hint) {
+                Text(
+                    stringResource(R.string.trip_hint),
+                    Modifier.padding(top = 6.dp),
+                    style = WB.type.zoneNote,
+                    color = WB.colors.ink2,
+                )
+            }
         }
         // The hint names the direction it shows next; the route above then says the new one.
         CircleButton(

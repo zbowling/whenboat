@@ -59,12 +59,17 @@ class HereSession(
         tables: TravelTableSource,
         route: () -> HereRoute?,
         now: () -> Instant,
+        trips: Boolean = false,
     ) {
         if (!fixing.tryLock()) return
         val gen = generation
         val apply: ((HereState) -> HereState) -> Unit = { change -> mutable.update { if (gen == generation) change(it) else it } }
         try {
-            route()?.let { start -> attempt(start, source, tables, route, now, apply) }
+            if (trips) {
+                nearAttempt(source, tables, route, now, apply)
+            } else {
+                route()?.let { start -> attempt(start, source, tables, route, now, apply) }
+            }
         } catch (e: CancellationException) {
             apply { it.stopped() }
             throw e
@@ -92,6 +97,38 @@ class HereSession(
             val at = route() ?: start
             apply { if (fix == null) it.failed(OffReason.NoFix) else it.located(fix, table, at, now()) }
         }
+    }
+
+    /**
+     * The commute model's fix (commute-model.md section 1): taken with or
+     * without a route, since it is what finds the nearest terminal. No table
+     * means no request (`noTable`), as before.
+     */
+    private suspend fun nearAttempt(
+        source: LocationSource,
+        tables: TravelTableSource,
+        route: () -> HereRoute?,
+        now: () -> Instant,
+        apply: ((HereState) -> HereState) -> Unit,
+    ) {
+        val table = loadTable(tables)
+        if (table == null) {
+            apply { it.failed(OffReason.NoTable) }
+            return
+        }
+        apply { it.attempting() }
+        val fix = source.currentFix(route()?.mode ?: dev.whenboat.core.engine.TravelMode.Walk, now, FIX_TIMEOUT)
+        apply { if (fix == null) it.failed(OffReason.NoFix) else it.located(fix, table, route(), now(), accessState.value.grant()) }
+    }
+
+    /** The main screen became visible with no route yet. */
+    fun onShowNear(now: Instant) {
+        mutable.update { it.shownNear(now) }
+    }
+
+    /** No further confirming fix is coming for now (commute-model.md "A confirming fix"). */
+    fun settle() {
+        mutable.update { it.settled() }
     }
 
     /** The route, `T`, mode or `near` changed: look up the current fix for it (no new request) and update the hold. */

@@ -5,9 +5,12 @@
 package dev.whenboat.app.ui
 
 import dev.whenboat.app.here.HereRoute
+import dev.whenboat.app.here.HereTravel
+import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.WindowSettings
+import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.Here
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.locationApplies
@@ -75,4 +78,43 @@ fun hereOf(
     val r = hereRoute(route, board, inputs.settings, inputs.now)
     val applies = locationApplies(route.from.pairTerminal(), route.to.pairTerminal())
     return r to pairHere(located.state.here(r, located.access, inputs.now), applies)
+}
+
+/** The commute model's location side of [route]: `T`, the mode a fix is taken for, the table's own parking, and `near`. */
+fun tripHereRoute(
+    route: RouteContext,
+    board: DepartureBoard,
+    now: Instant,
+): HereRoute? =
+    route.trip?.let { side ->
+        HereRoute(
+            from = route.from.id,
+            to = route.to.id,
+            mode = if (side.setting == GettingThere.Drive) TravelMode.Drive else TravelMode.Walk,
+            accessMinutes = side.usual.minutes,
+            ownMinutes = true,
+            // The terminal's usual parking (the table's park-and-walk): the commute model has no parking setting.
+            parking = null,
+            near = nearDeparture(board, now, route.plan.copy(paced = null)),
+            trip = side,
+        )
+    }
+
+/**
+ * The commute model's travel for the main screen (commute-model.md section
+ * 3): the in-memory state's paced plan with location on, else the usual time.
+ * A pair whose boats leave from another gate than the travel table holds
+ * (`locationApplies`) is always the usual time.
+ */
+fun tripTravel(
+    inputs: UiInputs,
+    route: RouteContext,
+    board: DepartureBoard,
+): Pair<HereRoute?, HereTravel?> {
+    val r = tripHereRoute(route, board, inputs.now)
+    val located = inputs.here
+    if (r == null || located == null) return r to null
+    val applies = locationApplies(route.from.pairTerminal(), route.to.pairTerminal())
+    val on = inputs.trips.locationOn && applies && located.access == LocationAccess.Precise
+    return r to located.state.travel(r, located.access, on, inputs.now)
 }
