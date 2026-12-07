@@ -17,11 +17,7 @@ const stores = [links.appStore, links.googlePlay] as { label: string; platforms:
     {stores.map((s) => (
       <li>
         <strong>{s.platforms}</strong>:{" "}
-        {s.url ? (
-          <a href={s.url}>{s.label}</a>
-        ) : (
-          <span>not yet available on the {s.label}. [OWNER: add the store URL in src/data/store-links.json]</span>
-        )}
+        {s.url ? <a href={s.url}>{s.label}</a> : <span>not yet available on the {s.label}.</span>}
       </li>
     ))}
   </ul>

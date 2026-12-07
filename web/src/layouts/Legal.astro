@@ -1,6 +1,6 @@
 ---
 // Layout for the Markdown pages in src/pages (privacy, terms, licenses,
-// support, apps). Every one of them is a draft until the owner reviews it.
+// support, apps). A page shows "Last updated" only when it sets one.
 import Base from "./Base.astro";
 import "../styles/prose.css";
 
@@ -16,10 +16,7 @@ const { frontmatter } = Astro.props;
     <h1 class="page-title" id="page-title">
       {frontmatter.title}
     </h1>
-    <p class="draft" role="note">
-      Draft — requires owner review before publication
-    </p>
-    <p class="meta">Last updated: {frontmatter.lastUpdated ?? "[OWNER: date of publication]"}</p>
+    {frontmatter.lastUpdated && <p class="meta">Last updated: {frontmatter.lastUpdated}</p>}
     <div class="prose">
       <slot />
     </div>
