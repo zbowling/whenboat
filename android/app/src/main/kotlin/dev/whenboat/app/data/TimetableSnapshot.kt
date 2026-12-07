@@ -52,6 +52,21 @@ data class TimetableSnapshot(
 
     fun terminal(id: String?): Terminal? = id?.let { i -> terminals.firstOrNull { it.id == i } }
 
+    /**
+     * The terminals a boat leaves from, in the order every picker lists them: by display name, in code-unit order
+     * (never by locale). The catalog's own order is by id, which stopped matching the names with a second operator
+     * (`sausalito` sorts before `sf-ferry-building`).
+     */
+    val boardingTerminals: List<Terminal> get() = terminals.filter { it.destinations.isNotEmpty() }.sortedBy { it.name }
+
+    /** Where a rider can go from [from]: its listed destinations the catalog holds, by name. */
+    fun destinationsFrom(from: String?): List<Terminal> =
+        terminal(from)
+            ?.destinations
+            .orEmpty()
+            .mapNotNull { terminal(it) }
+            .sortedBy { it.name }
+
     fun today(now: Instant): String = localDate(now, timeZone)
 
     fun cached(now: Instant): Coverage? = cachedRange(days.keys, today(now))

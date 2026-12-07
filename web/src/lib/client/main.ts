@@ -95,6 +95,7 @@ import {
 } from "./prefs";
 import { createReminderSheet } from "./reminder-ui";
 import {
+  byName,
   loadLastRoute,
   loadOverride,
   parseShareParams,
@@ -623,7 +624,7 @@ export function boot() {
   const sentThisSession = new Set<string>();
 
   function syncPickers(route: Route | null) {
-    const order = [...terms.values()];
+    const order = byName([...terms.values()]);
     fillSelect(fromSel, order, route?.from ?? fromSel.value);
     const from = terms.get(route?.from ?? fromSel.value);
     const dests = from?.destinations.length
