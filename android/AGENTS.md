@@ -153,9 +153,10 @@ advisory banner").
   Dock labels (`Alameda Landing`, `Jack London Square`) are never in engine
   strings. It claims no link scheme or host (its own links are explicit
   `woodstock://` intents), and has no commutes, heads-up, shortcuts, tile or
-  On my way (their channels aren't created). Its countdown is `Show on Lock
-  Screen` under the answer (decision 13a): the next shuttle and the one
-  after; its alerts don't start one.
+  On my way (their channels aren't created). Its countdown, `Show on Lock
+  Screen` under the answer (decision 13a: the next shuttle and the one
+  after; its alerts don't start one), is built but off until the owner
+  approves it (`LiveFeatures.WOODSTOCK_COUNTDOWN`).
 - Woodstock shows only the shuttle. Every pair passes `BrowseRoute.inProduct`
   (`RouteModel.kt`, from `variantRoutes`): `resolveRoute`, `defaultPair` (none
   rather than another route), `AppViewModel.setBrowse`, board and sailing

@@ -225,8 +225,10 @@ struct TimingSettingsSection: View {
         let between = companion ? "which way you travel" : "which terminals you travel between"
         let nearest = companion ? "which dock you were nearest" : "which terminal you were nearest"
         let surfaces = companion ? "on your widgets" : "on your widgets and your Apple Watch"
+        // WhenBoat only: a trip the rider starts with On my way (owner decision 2026-12-06; draft copy for the owner).
+        let open = companion ? "while it's open" : "while it's open and during a trip you start with On my way"
         return
-            "\(app) uses your location on this device while it's open, to \(closest) and work out when you need to leave. To guess your next trip it remembers \(between), roughly when, \(nearest) and about how many minutes away you were. It keeps no coordinates and sends your location nowhere. The trip it picks is shown \(surfaces)."
+            "\(app) uses your location on this device \(open), to \(closest) and work out when you need to leave. To guess your next trip it remembers \(between), roughly when, \(nearest) and about how many minutes away you were. It keeps no coordinates and sends your location nowhere. The trip it picks is shown \(surfaces)."
     }
 }
 

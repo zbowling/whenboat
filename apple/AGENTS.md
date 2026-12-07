@@ -10,7 +10,7 @@ XcodeGen and committed. It contains:
 | `WhenBoatWatch` | watchOS 11+ app | `WhenBoatWatch/` |
 | `WhenBoatWatchWidgets` | watch complications (WidgetKit) | `Shared/Widgets/` + `WhenBoatWatchWidgets/` |
 | `Woodstock` | iOS 18+ / iPadOS 18+: Woodstock by WhenBoat, the water-shuttle variant ([docs/design/woodstock.md](../docs/design/woodstock.md)) | `Woodstock/` + WhenBoat's model, views and services listed file by file in `project.yml` |
-| `WoodstockWidgets` | Woodstock's Home Screen and Lock Screen widgets, and the next shuttle's Live Activity | `WoodstockWidgets/` + `Shared/Widgets/LeaveTimeline.swift`, `WidgetParts.swift`, `CatchLiveActivity.swift`, `Shared/App/LiveActivityAttributes.swift` |
+| `WoodstockWidgets` | Woodstock's Home Screen and Lock Screen widgets, and the next shuttle's Live Activity (off until decision 13a) | `WoodstockWidgets/` + `Shared/Widgets/LeaveTimeline.swift`, `WidgetParts.swift`, `CatchLiveActivity.swift`, `Shared/App/LiveActivityAttributes.swift` |
 | `WhenBoatKit` (local package) | all | `WhenBoatKit/Sources/WhenBoatKit` (domain, data, bundled timetable), `WhenBoatUI` (calm v3 tokens + components, and Woodstock's Harbor-night tokens) |
 
 ## Commands
@@ -176,8 +176,9 @@ its flows).
   + `liveUpdates` in `CoreLocationProvider` (`#if !WOODSTOCK`), behind
   `LiveTripGate.check` on every fix and at every launch, at most one
   evaluation per 20 s; bands and `LiveMemory` stay in its memory.
-  `UIBackgroundModes` `location` is WhenBoat's only. Woodstock gets the
-  countdown (decision 13a: `Show on Lock Screen` under the answer). Debug:
+  `UIBackgroundModes` `location` is WhenBoat's only. Woodstock's countdown
+  (decision 13a: `Show on Lock Screen` under the answer) is built but off
+  until the owner approves it (`LiveFeatures.woodstockCountdown`). Debug:
   `-WBDemoLive show|trip`, `-WBDemoTrip onTrack|close|cannot|arrived`,
   `-WBDemoLiveAt <instant>`. Surface screenshots run with
   `TEST_RUNNER_WB_SCREENSHOTS=1` (`WhenBoatUITests/SurfaceScreenshots`) and
@@ -334,7 +335,7 @@ its flows).
   that `make` falls back to (WhenBoat passes nil and keeps it). The
   `WOODSTOCK` build condition leaves WhenBoat-only surfaces (On my way
   trips and their location, intents, watch bridge) out of shared files;
-  Woodstock's Live Activity is the next shuttle's countdown. Shared views take colors from the `WB` roles
+  Woodstock's next-shuttle Live Activity is compiled but off (decision 13a). Shared views take colors from the `WB` roles
   (`accent`, `lead`, `dot`, `number`, `sea`, `wave`, `routeLine`, `boat`,
   `boatEdge`), never `WB.blue`, unless the view is WhenBoat-only; in
   WhenBoat each role is the token it replaced. A file added to the app that

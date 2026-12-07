@@ -664,7 +664,7 @@ rider's changes stick.
 | `leave_alerts` | Leave alerts | HIGH | `android.resource://<pkg>/raw/whenboat_horn`, USAGE_NOTIFICATION |
 | `leave_alerts_quiet` | Leave alerts (quiet) | HIGH | none (vibration on); also carries cancellation notices |
 | `heads_up` | Heads-up | LOW | none |
-| `leave_countdown` | Leave countdown | DEFAULT | none, no vibration, no badge; the ongoing countdown (DEFAULT keeps its status-bar icon and its eligibility for promotion). Both products since 2026-12-07 (Woodstock's Show on Lock Screen) |
+| `leave_countdown` | Leave countdown | DEFAULT | none, no vibration, no badge; the ongoing countdown (DEFAULT keeps its status-bar icon and its eligibility for promotion). WhenBoat; Woodstock's Show on Lock Screen (decision 13a) is built but off |
 | `on_my_way` | On my way | HIGH | default sound and vibration, no badge; WhenBoat only. Every trip post is silent and alert-once except the one `cannot` alert per trip |
 
 Settings has one "Notification settings" row (the app's page, listing every
@@ -873,7 +873,8 @@ hardware. The chip, promotion and the Lock Screen are UNVERIFIED.
   (owner decision 16): a link in the reminder sheet (`Remove from Lock Screen`
   once it shows), for a boat leaving within 8 hours, as on iOS. Woodstock:
   **Show on Lock Screen** under the answer starts it for the next shuttle
-  (decision 13a); Woodstock's alerts don't start one.
+  (decision 13a), built but off until the owner approves it
+  (`LiveFeatures.WOODSTOCK_COUNTDOWN`); Woodstock's alerts don't start one.
 - **One session** (`reminders/LiveSession.kt`): the boat it follows, its
   minutes and margin, and the engine's `follow` (the floors and the latched
   rolls). iOS keeps `follow` in the activity's content; Android writes it to
@@ -914,8 +915,11 @@ hardware. The chip, promotion and the Lock Screen are UNVERIFIED.
   the boat the engine names. An alert removed (or cancelled) before it
   sounded ends its countdown; after it sounded the countdown carries on.
 - **Exact alarms.** Each post schedules its next look at the earlier of its
-  `staleAt` and `nextChangeAt` with `setExact(RTC)` (non-waking) when exact
-  alarms are allowed. Without them it never posts content whose truth ends
+  `staleAt` and `nextChangeAt` with `setExactAndAllowWhileIdle(RTC_WAKEUP)`
+  when exact alarms are allowed (a stale `Leave now` must not stay up in
+  Doze). A look that finds no verified board reposts the posted face's
+  fallback once its `staleAt` has come (or, after a process death, withdraws
+  the countdown until a verified board is back). Without them it never posts content whose truth ends
   before `endAt`: it posts the engine's `fallback` (`Departs in`, no
   arrival, no `Leave in` or `Leave now`) and looks again inexactly at
   `nextChangeAt`. `LiveNotificationTest` walks every post along the demo's
@@ -982,12 +986,15 @@ hardware. The chip, promotion and the Lock Screen are UNVERIFIED.
   `Stop` or a swipe (it stays ended: the countdown for that boat doesn't come
   back), on Reset and when leaving the demo.
 
-**Woodstock** (13a): the countdown only, with `Show on Lock Screen` under
-the answer (not on a no-service day). The next shuttle and the one after;
+**Woodstock** (13a; built, **off** until the owner approves it:
+`LiveFeatures.WOODSTOCK_COUNTDOWN` is false, so the link never shows and
+the flavor manifest removes `POST_PROMOTED_NOTIFICATIONS` again): the
+countdown only, with `Show on Lock Screen` under the answer (not on a
+no-service day). The next shuttle and the one after;
 missing one moves on calmly with no note and no old-boat line; the fainter
 next boat is one of the bar's points; no `On my way`, no trip channel, no
 location service (its manifest removes the service, its permissions, its
-receiver and the alias, and puts `POST_PROMOTED_NOTIFICATIONS` back).
+receiver and the alias).
 
 **Tests:** `LiveNotificationTest` (the table, the switch, a trip, final
 content, the fallback rule and the post walk), `TripGateTest` (one case per
@@ -2120,7 +2127,7 @@ shared code. The shuttle keeps working in WhenBoat unchanged.
 | `app/src/{whenboat,woodstock}/kotlin/.../variant/VariantUi.kt` | The bridge: the same five functions in each flavor, plus `variantRoutes` (WhenBoat `null`: every pair; Woodstock the two shuttle directions, `Towards Oakland` first). MainActivity and the widget call them; WhenBoat's call its existing screens with the same arguments. `BrowseRoute.inProduct` and `defaultPair` (`RouteModel.kt`) read `variantRoutes`. |
 | `app/src/woodstock/kotlin/.../woodstock/` | `Shuttle.kt` (directions by terminal id, dock labels, footer, `woodstockUiState`), `WoodstockMainScreen.kt` (masthead, direction switch, route block, then the shared `AnswerPanel`, `Rows`, `Notice`, `AdvisoryBanner`, `EmptyPanel`), `WoodstockSettingsScreen.kt`, `WoodstockWidget.kt`. |
 | `app/src/woodstock/res/` | `app_name` and the strings that name the app, widget gallery copy, `values/colors.xml` (window chrome tokens; the widget's always-dark `widget_*` set in `values/` only), `values-night/colors.xml`, `dimens.xml` (wave and route line at 100 %), and the generated launcher icons (`make assets`). |
-| `app/src/woodstock/AndroidManifest.xml` | Removes every intent filter of `MainActivity` but the launcher's (no `whenboat://`, no verified https host, no scheme of its own), the app shortcuts, the Quick Settings tile, and On my way (the trip's location service, its two permissions, its receiver and the `.OnMyWay` alias). It keeps `POST_PROMOTED_NOTIFICATIONS` (Show on Lock Screen, decision 13a). |
+| `app/src/woodstock/AndroidManifest.xml` | Removes every intent filter of `MainActivity` but the launcher's (no `whenboat://`, no verified https host, no scheme of its own), the app shortcuts, the Quick Settings tile, and On my way (the trip's location service, its two permissions, its receiver and the `.OnMyWay` alias). It removes `POST_PROMOTED_NOTIFICATIONS` while the next shuttle's countdown (decision 13a) is off. |
 | `app/src/debug/.../ShuttleDemoTimetable.kt` | Woodstock's debug demo: a synthetic shuttle week from the fixtures' facts (dock names, 7-minute ride, no Monday boats), every 22 min from 7:10 AM to 8:00 PM, back 11 min later; the demo profile gets the study's example timing (8 min to each dock + 2 min margin). |
 
 **Shared code changes that keep WhenBoat identical.** The widget layouts and

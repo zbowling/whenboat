@@ -156,7 +156,7 @@
     <string name="here_location_off">Location is off for WhenBoat</string>
     <string name="here_precise_off">Precise Location is off</string>
     <string name="open_settings">Open Settings</string>
-    <string name="here_footer">WhenBoat uses your location on this device, only while it\'s open, to estimate how long it takes you to get to the terminal. WhenBoat never sends or saves your location. Commutes use each window\'s own way of getting there. Travel times come from OpenStreetMap data.</string>
+    <string name="here_footer">WhenBoat uses your location on this device, only while it\'s open or during a trip you start with On my way, to estimate how long it takes you to get to the terminal. WhenBoat never sends or saves your location. Commutes use each window\'s own way of getting there. Travel times come from OpenStreetMap data.</string>
     <string name="here_about_data">About this data</string>
 
     <!-- Commute editor -->
@@ -299,7 +299,7 @@
     <string name="trip_getting_there">Getting there</string>
     <string name="trip_time_to">Time to %1$s</string>
     <string name="trip_time_to_terminal">Time to the terminal</string>
-    <string name="trip_privacy_footer">WhenBoat uses your location on this device while it\'s open, to find your closest terminal and work out when you need to leave. To guess your next trip it remembers which terminals you travel between, roughly when, which terminal you were nearest and about how many minutes away you were. It keeps no coordinates and sends your location nowhere. The trip it picks is shown on your widgets.</string>
+    <string name="trip_privacy_footer">WhenBoat uses your location on this device while it\'s open and during a trip you start with On my way, to find your closest terminal and work out when you need to leave. To guess your next trip it remembers which terminals you travel between, roughly when, which terminal you were nearest and about how many minutes away you were. It keeps no coordinates and sends your location nowhere. The trip it picks is shown on your widgets.</string>
     <string name="trip_privacy_data">Travel times come from OpenStreetMap data.</string>
     <string name="trip_memory">Trips WhenBoat remembers</string>
     <string name="trip_memory_footer">Kept on this device for 8 weeks. Not in your backups. Never sent to WhenBoat or anyone else. The next trip WhenBoat picks from these is shown on your widgets.</string>

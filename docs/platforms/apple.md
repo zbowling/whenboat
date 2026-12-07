@@ -130,11 +130,13 @@ targets:
   shared files: On my way trips and their location (`LiveTripController`,
   `StopTripIntent`, the leave alert's action, the adapter's trip session),
   App Intents and App Shortcuts (the intent-changed observer), the watch
-  bridge. Since 2026-12-07 Woodstock has the next shuttle's Live Activity
-  (decision 13a): its app compiles `LiveActivities.swift`,
+  bridge. Since 2026-12-07 Woodstock compiles the next shuttle's Live
+  Activity (decision 13a): its app `LiveActivities.swift`,
   `LiveActivityAttributes.swift` and `AppModel+Live.swift`, its widget
-  extension `CatchLiveActivity.swift`, and `Show on Lock Screen` shows under
-  the answer. The Woodstock targets don't compile `SharedIntents.swift`,
+  extension `CatchLiveActivity.swift`. It is **off** until the owner
+  approves 13a (`LiveFeatures.woodstockCountdown` is false, so
+  `LiveActivities.available` is false, and the target has no
+  `NSSupportsLiveActivities`): `Show on Lock Screen` never shows. The Woodstock targets don't compile `SharedIntents.swift`,
   `WhenBoat/Intents/`, `WhenBoat/Mac/`, `WatchBridge.swift`,
   `SettingsView.swift` or `WhenBoatApp.swift`.
 
@@ -235,8 +237,8 @@ large on iPad) on `panel` in the dark set in both appearances
 background), the number and boat `widgetAccentable`; Lock Screen
 rectangular, inline and circular through the shared accessories, with the
 TO dock label as the destination. `LeaveProvider` and the parts are
-WhenBoat's; no flip, no control. The Live Activity is the next shuttle's
-countdown (decision 13a; [Live Activity](#live-activity-and-dynamic-island-ios)). Gallery copy is
+WhenBoat's; no flip, no control. The next shuttle's Live Activity
+(decision 13a; [Live Activity](#live-activity-and-dynamic-island-ios)) is built but off until the owner approves it. Gallery copy is
 WhenBoat's (`Leave for the ferry`) until the owner decides the noun.
 
 **Demo mode.** `-WBDemo YES` installs `DemoData`'s `.waterShuttle` network
@@ -874,7 +876,8 @@ the bars' fill. Everything is local: `NSSupportsLiveActivities`,
   `follow`. `Info.plist` gains `UIBackgroundModes` `location` (WhenBoat
   only) and the purpose string adds `after you tap On my way, whether you'll
   make your boat` (draft owner copy). Still When In Use only.
-- **Woodstock (decision 13a).** The countdown only: `Show on Lock Screen`
+- **Woodstock (decision 13a; built, off until the owner approves it:
+  `LiveFeatures.woodstockCountdown`).** The countdown only: `Show on Lock Screen`
   under the answer (`WoodstockLockScreenLink`) and in the reminder sheet;
   the activity follows each next shuttle with no old-boat line, draws the
   next shuttle as a fainter boat, and shows `Towards Oakland` /
@@ -2271,10 +2274,11 @@ expanded (`LiveActivityScreens.testLiveActivityState`), into
 6:05 ferry · arrives 6:30`), the scripted trips `on-track`, `might-make`,
 `cannot-next-boat` (`Can't walk to the 5:20 ferry in time` over `Next: 6:05
 ferry · arrives 6:30`), `arrived` (`You're at the terminal`) and `ended`
-(final content at 17:20), Woodstock's `woodstock-next-shuttle` and
-`woodstock-switch` (Harbor night, `Towards Oakland`), then the two button
-flows (`On my way` → `Stop` in the reminder sheet; Woodstock's `Show on Lock
-Screen` under the answer). The system timers run on the real clock from
+(final content at 17:20), then `countdown` and `cannot-next-boat` again in
+dark and at xxLarge text and `countdown` at 24-hour time, after the button
+flows (`On my way` → `Stop` in the reminder sheet; Woodstock offering no
+`Show on Lock Screen` while 13a is off). The status bar, and with it the
+Lock Screen clock, is pinned to each state's instant. The system timers run on the real clock from
 each state's instant, so the digits are a few seconds under the round
 figure. The scripted trips are bands chosen for each claim
 (`LiveDemoTrip`), never OS location: background location on a device is
