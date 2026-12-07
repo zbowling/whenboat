@@ -556,6 +556,32 @@ The name says whose times these are and nothing else: no logo, no "official".
    `operatorRanges` (`Golden Gate Ferry through Sun Jan 10`), the same on
    every platform and only with more than one operator. Is "through" the
    right word for a range that is partly carried forward?
+6. The full timetable and About on carried-forward dates (review
+   2026-12-07; this sharpens 1 and 5). The footnote follows the answer's
+   date, so on Golden Gate's last verified day it reads `Golden Gate Ferry
+   timetable` while the full timetable under it lists the carried days with
+   nothing to tell them apart, and About reads `Golden Gate Ferry through
+   Sun Jan 10` though only the first week is from the feed. Not built.
+   The cheapest honest option: the engine's `usual schedule` words once on
+   the first carried day's heading, and About's row split (`Golden Gate
+   Ferry through Sat Dec 12, usual schedule through Sun Jan 10`). Any new
+   string goes into the fixtures first.
+7. A pair no operator serves (Larkspur → Oakland by a link). Its footnote
+   ends with a bare `Timetable` (`operatorWords` with no names, pinned by
+   the fixture case `no-names`); before the second operator it always
+   named San Francisco Bay Ferry. Drop the segment there, or name the
+   `from` terminal's operators? Not changed. The web board adds its own
+   line, "No direct ferry from Larkspur to Oakland in the current
+   timetable."; the apps don't (it isn't an engine string yet). On iPhone
+   the picker can no longer produce such a pair (2026-12-07); a shortcut
+   or a link still can.
+8. A boat that a later one overtakes. San Francisco → Larkspur has a 5:35
+   pm boat by way of Tiburon that arrives at 6:50, after the 6:00 direct
+   boat's 6:35 (the feed and the printed card agree). Between 5:10 and
+   5:20 it is the headline, and before that the `Next option`, and the
+   panel shows no arrival; the rows show both. Mark it (`arrives after
+   the 6:00`), or skip it as the next option? Not built
+   ([commute-model.md](commute-model.md), owner question 11).
 
 ## Widgets and other surfaces that can't tick
 

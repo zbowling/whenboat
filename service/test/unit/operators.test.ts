@@ -104,21 +104,44 @@ const ggIds = (s: Snapshot, date: string) =>
 const terminal = (s: Snapshot, id: string) => s.catalog.terminals.find((t) => t.id === id)!;
 const ggOp = (s: Snapshot) => s.meta.schedule.operators!.find((o) => o.id === "goldengateferry")!;
 const hm = (iso: string | null) => (iso ?? "").slice(11, 16);
+/**
+ * Golden Gate as it was until 2026-12-07: listed for local development only,
+ * with no sign-off. The switch itself is tested on this copy, so the tests
+ * keep working whichever deployments the real config lists.
+ */
+const ggOff: SourceConfig = (() => {
+  const off: SourceConfig = { ...gg, enabledIn: ["development"] };
+  delete off.enabledSignOff;
+  return off;
+})();
+const sfbayOff: RegionConfig = { ...sfbay, sources: [sb, ggOff] };
 
 describe("which sources a deployment sees (enabledIn)", () => {
-  it("Golden Gate is off in production and staging, on in development, and off when the environment is unknown", () => {
+  it("Golden Gate is on in production, staging and development, and off when the environment is unknown", () => {
     const ids = (env?: string) => regionById("sfbay", env)!.sources.map((s) => s.id);
+    expect(ids("production")).toEqual(["sfbayferry", "goldengateferry"]);
+    expect(ids("staging")).toEqual(["sfbayferry", "goldengateferry"]);
+    expect(ids("development")).toEqual(["sfbayferry", "goldengateferry"]);
+    expect(ids(undefined)).toEqual(["sfbayferry"]);
+    expect(ids("preview")).toEqual(["sfbayferry"]);
+    expect(enabledRegions("sfbay", "production")[0]!.sources.map((s) => s.id)).toEqual([
+      "sfbayferry",
+      "goldengateferry",
+    ]);
+    expect(enabledRegions(undefined, "development")[0]!.sources).toHaveLength(2);
+  });
+
+  it("a source listed for development only is off in production and staging", () => {
+    const ids = (env?: string) => regionFor(sfbayOff, env).sources.map((s) => s.id);
     expect(ids("production")).toEqual(["sfbayferry"]);
     expect(ids("staging")).toEqual(["sfbayferry"]);
     expect(ids("development")).toEqual(["sfbayferry", "goldengateferry"]);
     expect(ids(undefined)).toEqual(["sfbayferry"]);
-    expect(enabledRegions("sfbay", "production")[0]!.sources.map((s) => s.id)).toEqual(["sfbayferry"]);
-    expect(enabledRegions(undefined, "development")[0]!.sources).toHaveLength(2);
   });
 
   it("a disabled source leaves the region exactly as it was without it", () => {
     const without: RegionConfig = { ...sfbay, sources: sfbay.sources.filter((s) => s.id !== "goldengateferry") };
-    expect(regionById("sfbay", "production")).toEqual(without);
+    expect(regionFor(sfbayOff, "production")).toEqual(without);
     // A region with nothing to switch off comes back as the same object.
     expect(regionFor(without, "production")).toBe(without);
   });
@@ -134,7 +157,7 @@ describe("which sources a deployment sees (enabledIn)", () => {
       feed: { url: "https://realtime.goldengate.org/gtfsstatic/GTFSTransitData.zip" },
       routeTypes: [4],
       realtime: null,
-      enabledIn: ["development"],
+      enabledIn: ["development", "staging", "production"],
       coverageCaps: [],
     });
     expect(gg.feed.url).not.toMatch(/511/);
@@ -165,7 +188,7 @@ describe("which sources a deployment sees (enabledIn)", () => {
     expect(sb.enabledIn).toBeUndefined();
   });
 
-  it("end to end: production's static import, realtime, manifest, catalog and sidecar never see the disabled source", async () => {
+  it("end to end: a deployment's static import, realtime, manifest, catalog and sidecar never see a disabled source", async () => {
     const zip = zipFeed(loadFeed("demo"));
     const asked: string[] = [];
     const upstream = ((input: string | URL | Request) => {
@@ -200,7 +223,7 @@ describe("which sources a deployment sees (enabledIn)", () => {
         ).text(),
       };
     };
-    const withGg = await publish(regionById("sfbay", "production")!);
+    const withGg = await publish(regionFor(sfbayOff, "production"));
     const without = await publish({ ...sfbay, sources: [sb] });
     expect(asked.every((h) => h === "gtfs.sanfranciscobayferry.com")).toBe(true);
     expect(withGg.version).toBe(without.version);
@@ -213,10 +236,11 @@ describe("which sources a deployment sees (enabledIn)", () => {
     expect(rt.trips.filter((t) => t.status === "cancelled").map((t) => t.tripId)).toContain("HB-WD-1725");
   });
 
-  it("the cron dispatch passes the environment on: production fetches one feed, development both", async () => {
+  it("the cron dispatch passes the environment on: production and development fetch both feeds, an unknown one only the first", async () => {
     for (const [environment, hosts] of [
-      ["production", ["gtfs.sanfranciscobayferry.com"]],
+      ["production", ["gtfs.sanfranciscobayferry.com", "realtime.goldengate.org"]],
       ["development", ["gtfs.sanfranciscobayferry.com", "realtime.goldengate.org"]],
+      ["preview", ["gtfs.sanfranciscobayferry.com"]],
     ] as const) {
       const asked: string[] = [];
       const upstream = ((input: string | URL | Request) => {
@@ -238,11 +262,11 @@ describe("which sources a deployment sees (enabledIn)", () => {
     }
   });
 
-  it("the first production run after this ships republishes nothing: same version, same objects, one state write", async () => {
+  it("the first run of a single-source deployment after this ships republishes nothing: same version, same objects, one state write", async () => {
     // What main's importer left behind: a published version and a fetch state
     // without the config fingerprint. The new code imports once more (it can't
     // know the config is unchanged), and that import must be a no-op.
-    const production = regionById("sfbay", "production")!;
+    const production = regionFor(sfbayOff, "production");
     let gets = 0;
     const upstream = ((_input: string | URL | Request, init?: RequestInit) => {
       gets++;
@@ -320,11 +344,31 @@ describe("which sources a deployment sees (enabledIn)", () => {
       expect(s.date, env).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(s.note.trim().length, env).toBeGreaterThan(20);
     }
-    // Today: development only, no sign-off written.
-    expect(gg.enabledIn).toEqual(["development"]);
-    expect(gg.enabledSignOff).toBeUndefined();
+    // Since 2026-12-07: every deployment. The entries record the owner's decision of 2026-12-06,
+    // were typed by an agent, and say so: what the owner has not confirmed is a list, not prose
+    // inside the note, and it can't quietly shrink here. The owner empties it (and this pin).
+    expect(gg.enabledIn).toEqual(["development", "staging", "production"]);
+    expect(Object.keys(gg.enabledSignOff ?? {})).toEqual(["staging", "production"]);
+    for (const s of Object.values(gg.enabledSignOff ?? {})) {
+      expect(s.date).toBe("2026-12-06");
+      expect(s.recordedBy).toBe("agent");
+      expect(s.note).toContain("Owner decision 2026-12-06");
+      expect(s.note).not.toMatch(/accept/i);
+      expect(s.unconfirmed.map((u) => u.split(":")[0])).toEqual([
+        "Before production 1",
+        "A newer Golden Gate feed, or a checked standingSchedule.through, is published before 2027-01-11.",
+        "Before production 4",
+        "Before production 5",
+        'The standing-schedule rule and the footnote words "usual schedule" are proposed and built, not confirmed.',
+      ]);
+      expect(s.unconfirmed[0]).toContain("Leave here by for a Golden Gate boat can be late");
+    }
+    // An entry the owner wrote has nothing left to confirm; one an agent recorded always says what is.
+    for (const src of sfbay.sources)
+      for (const s of Object.values(src.enabledSignOff ?? {}))
+        if (s.recordedBy === "agent") expect(s.unconfirmed.length, src.id).toBeGreaterThan(0);
 
-    const listed: SourceConfig = { ...gg, enabledIn: ["development", "staging", "production"] };
+    const listed: SourceConfig = { ...ggOff, enabledIn: ["development", "staging", "production"] };
     expect(sourceEnabled(listed, "development")).toBe(true);
     expect(sourceEnabled(listed, "staging")).toBe(false);
     expect(sourceEnabled(listed, "production")).toBe(false);
@@ -346,7 +390,7 @@ describe("which sources a deployment sees (enabledIn)", () => {
       "goldengateferry",
     ]);
     // A sign-off never enables a deployment enabledIn doesn't list, and an empty one doesn't count.
-    expect(sourceEnabled({ ...gg, enabledSignOff: { production: signOff } }, "production")).toBe(false);
+    expect(sourceEnabled({ ...ggOff, enabledSignOff: { production: signOff } }, "production")).toBe(false);
     expect(sourceEnabled({ ...listed, enabledSignOff: { production: { ...signOff, note: " " } } }, "production")).toBe(
       false,
     );
@@ -1353,7 +1397,7 @@ describe("import CLI with two sources", () => {
       ),
     ) as { status: string; version: string };
 
-  it("--dir alone seeds one operator; SOURCE=dir for each seeds both; production never takes Golden Gate", () => {
+  it("--dir alone seeds one operator; SOURCE=dir for each seeds both; a source the build doesn't have is refused by name", () => {
     const out = mkdtempSync(join(tmpdir(), "whenboat-ops-"));
     try {
       const one = cli(["--dir", "fixtures/feeds/demo", "--synthetic", "--out", join(out, "one")]);
@@ -1369,10 +1413,10 @@ describe("import CLI with two sources", () => {
       ]);
       expect(two).toMatchObject({ status: "published" });
       expect(two.version).toMatch(/^sfbay-[0-9a-f]{8}$/);
-      // With --env production the source doesn't exist, so its files are refused by name.
+      // A source no deployment has is refused by name.
       expect(() =>
-        cli(["--dir", "goldengateferry=fixtures/feeds/golden-gate", "--env", "production", "--out", join(out, "prod")]),
-      ).toThrow(/unknown source goldengateferry/);
+        cli(["--dir", "nosuchferry=fixtures/feeds/golden-gate", "--env", "production", "--out", join(out, "prod")]),
+      ).toThrow(/unknown source nosuchferry/);
     } finally {
       rmSync(out, { recursive: true, force: true });
     }

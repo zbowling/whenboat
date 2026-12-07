@@ -246,7 +246,7 @@ test("first paint has the route pickers in the static HTML", async ({ request })
   expect(html).not.toContain("<style");
 });
 
-test("without JavaScript: an explanation and the official schedule link", async ({ page }) => {
+test("without JavaScript: an explanation and each operator's official schedule link", async ({ page }) => {
   // Chromium's javaScriptEnabled:false still parses <noscript> as if scripting were on,
   // so render the page the way a no-JS browser parses it: scripts gone, noscript unwrapped.
   await page.route("**/", async (route) => {
@@ -256,7 +256,13 @@ test("without JavaScript: an explanation and the official schedule link", async 
   });
   await page.goto("/");
   await expect(page.getByText("The live board needs JavaScript.")).toBeVisible();
-  await expect(page.locator(".noscript a")).toHaveAttribute("href", "https://sanfranciscobayferry.com");
+  // Every operator of the bundled timetable, each linked to its own site.
+  const links = page.locator(".noscript a");
+  await expect(links).toHaveText(["San Francisco Bay Ferry", "Golden Gate Ferry"]);
+  expect(await links.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual([
+    "https://sanfranciscobayferry.com",
+    "https://www.goldengate.org/ferry/",
+  ]);
   for (const sel of ["#flip", "#open-settings", "#answer", ".route"]) await expect(page.locator(sel)).toBeHidden();
 });
 
