@@ -368,6 +368,25 @@ private fun confident(
 }
 
 /**
+ * A plan's `line` for a board from [terminal] (docs/domain/travel-time.md
+ * "Driver defaults"; pinned by travel `line`): the table's windows for it, in
+ * the board's zone. Null without a table, for a format this reader doesn't
+ * know, and for a terminal with no allowance.
+ */
+fun planLine(
+    table: TravelTable?,
+    terminal: String,
+    timeZone: String,
+): PlanLine? =
+    table
+        ?.takeIf { it.apiVersion == TRAVEL_TABLE_API_VERSION }
+        ?.terminals
+        ?.get(terminal)
+        ?.line
+        ?.takeIf { it.isNotEmpty() }
+        ?.let { PlanLine(timeZone, it) }
+
+/**
  * A fix → a band of minutes to [terminal], or why there is none, by the
  * integer rule of docs/domain/travel-time.md ("Lookup: fix → band"), checked
  * in the order notEstimated, noTable, future, stale, moving, rough, outOfArea,

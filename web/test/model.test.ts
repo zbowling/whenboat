@@ -3,7 +3,14 @@
 // without location), its rows' leave-bys follow the answer's basis, and its
 // one timer wakes when a fresh estimate goes stale (review finding 5).
 import { describe, expect, it } from "vitest";
-import { computeAnswer, evaluate, footnotePlan, nextTextChange, rowStatus } from "../src/lib/engine/answer";
+import {
+  computeAnswer,
+  evaluate,
+  footnotePlan,
+  lineMinutes,
+  nextTextChange,
+  rowStatus,
+} from "../src/lib/engine/answer";
 import { arrivalLabel } from "../src/lib/engine/labels";
 import { parseInstant } from "../src/lib/engine/time";
 import type { Band, Here } from "../src/lib/engine/travel";
@@ -234,6 +241,7 @@ describe("the board's footnote is the engine's segments", () => {
               plan: sc.plan,
               operator: OP,
               parkingMinutes: sc.plan.parkingMinutes,
+              lineMinutes: a.primary ? lineMinutes(sc.plan, parseInstant(a.primary.sailing.scheduledDeparture)) : 0,
             }),
           );
         }
@@ -253,9 +261,15 @@ describe("the board's footnote plan is the engine's", () => {
     // The web's settings have no `other` mode and no Woodstock dock.
     if (!webModes.includes(mode) || c.plan.accessTo !== "terminal") continue;
     it(c.id, () => {
-      expect(assumptions({ mode, plan: c.plan, operator: null, parkingMinutes: c.plan.parkingMinutes })).toBe(
-        c.expect.text,
-      );
+      expect(
+        assumptions({
+          mode,
+          plan: c.plan,
+          operator: null,
+          parkingMinutes: c.plan.parkingMinutes,
+          lineMinutes: c.lineMinutes,
+        }),
+      ).toBe(c.expect.text);
       expect(
         assumptions({
           mode,

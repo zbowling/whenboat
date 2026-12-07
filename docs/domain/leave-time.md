@@ -30,7 +30,7 @@ and fixtures disagree, the fixtures win. Fix the prose.
 ```
 estimate      = none | fresh (observed ≤ 600 s ago, inclusive) | stale
 effectiveDep  = predicted if (fresh AND predicted < scheduled) else scheduled
-leaveBy       = effectiveDep − (accessMinutes + marginMinutes) minutes
+leaveBy       = effectiveDep − (accessMinutes + lineMinutes + marginMinutes) minutes
 retainUntil   = max(scheduled, predicted) if fresh else scheduled
 usable        = status == scheduled AND boarding != none AND alighting != none
 catchable     = usable AND leaveBy ≥ now          ← inclusive deadline
@@ -39,6 +39,12 @@ secondsLeft   = floor((leaveBy − now) / 1 s)      ← rounds toward "leave now
 
 - A delay never grants extra time. A fresh *earlier* estimate brings the
   deadline forward.
+- `lineMinutes` is the boarding-line allowance of
+  [travel-time.md "Driver defaults"](travel-time.md#driver-defaults-owner-decision-2026-12-07-provisional):
+  0 unless the plan carries a `line` for its terminal, the sailing's
+  scheduled departure is in one of its windows, and the plan drives with
+  its parking kept apart (or the leave-by comes from a drive band). It
+  only ever makes a leave-by earlier. Provisional.
 - An explicit cancellation or a skipped stop removes the sailing
   immediately. A missing update is not a cancellation.
 - Work in instants. Render wall-clock times only in the board's `timeZone`.

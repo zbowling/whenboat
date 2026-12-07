@@ -9,6 +9,7 @@ import dev.whenboat.core.engine.arrivalLabel
 import dev.whenboat.core.engine.dateLine
 import dev.whenboat.core.engine.departedRow
 import dev.whenboat.core.engine.footnotePlan
+import dev.whenboat.core.engine.lineMinutes
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.rowDay
 import dev.whenboat.core.model.DateStatus
@@ -16,8 +17,11 @@ import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.Sailing
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
@@ -41,7 +45,7 @@ class LabelFixtureTest(
         @JvmStatic
         @Parameterized.Parameters(name = "{0}/{1} [{2}]")
         fun cases(): List<Array<Any>> =
-            listOf("dateLines", "alternatives", "rowDays", "footnotePlans", "arrivals", "departedRows").flatMap { f ->
+            listOf("dateLines", "alternatives", "rowDays", "footnotePlans", "lineMinutes", "arrivals", "departedRows").flatMap { f ->
                 cases(f).flatMap { c -> ClockFormat.entries.map { arrayOf<Any>(f, c["id"].str!!, it) } }
             }
     }
@@ -59,9 +63,17 @@ class LabelFixtureTest(
             "footnotePlans" -> {
                 // Identical in 12 h and 24 h: minutes only.
                 val e = c["expect"]!!.jsonObject
-                val segment = footnotePlan(Fixtures.plan(c["plan"]!!.jsonObject))
+                val line = c["lineMinutes"]?.jsonPrimitive?.int ?: 0
+                val segment = footnotePlan(Fixtures.plan(c["plan"]!!.jsonObject), line)
                 assertEquals(FootnoteKind.Plan, segment.kind)
                 assertEquals(e["text"].str to e["spoken"].str, segment.text to segment.spoken)
+            }
+
+            "lineMinutes" -> {
+                // Identical in 12 h and 24 h: minutes only.
+                val plan = Fixtures.plan(c["plan"]!!.jsonObject)
+                val departs = parseInstant(c["scheduledDeparture"].str!!)
+                assertEquals(c["expect"]!!.jsonPrimitive.int, lineMinutes(plan, departs, c["fromDriveBand"]!!.jsonPrimitive.boolean))
             }
 
             "arrivals" -> {

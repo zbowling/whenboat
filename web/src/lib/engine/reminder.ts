@@ -12,6 +12,7 @@ import {
   evaluate,
   heldLabel,
   hereBasis,
+  lineMinutes,
   missedNote,
 } from "./answer";
 import { alternativeLabel } from "./labels";
@@ -393,8 +394,9 @@ export function sheetAccessMinutes(args: {
   const { board, sailing, plan, here, armed, now, clock } = args;
   const tz = board.timeZone;
   const hb = hereBasis(board, now, plan, here);
-  const base = armed?.accessMinutes ?? hb.T;
   const e = evaluate(sailing, now, plan);
+  // The line allowance is part of the default, once: armed minutes already carry whatever the rider kept.
+  const base = armed?.accessMinutes ?? hb.T + e.lineMinutes;
   const B =
     here &&
     hb.near &&
@@ -402,7 +404,7 @@ export function sheetAccessMinutes(args: {
     hb.held.basisMinutes > hb.T &&
     localDate(e.effectiveDeparture, tz) === localDate(now, tz) &&
     e.effectiveDeparture <= now + HERE_HORIZON_MINUTES * 60_000
-      ? hb.held.basisMinutes
+      ? hb.held.basisMinutes + lineMinutes(plan, e.scheduled, hb.fromDriveBand)
       : null;
   if (B === null || !here || B <= base) return { minutes: base, caption: [] };
   const { label } = heldLabel(hb, here, tz, clock);

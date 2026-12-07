@@ -128,7 +128,9 @@ private fun AnswerContext.locationSegment(): FootnoteSegment? {
 internal fun AnswerContext.footnote(): Footnote {
     val demo = loc.here?.demo ?: TravelDemo()
     val held = heldForPlan()
-    val planSegment = held?.let { bandPlanSegment(loc.heldLabel(it, clock), plan.marginMinutes) } ?: footnotePlan(plan)
+    // The answer's sailing's line allowance, as the plan segment names it.
+    val line = primary?.lineMinutes ?: 0
+    val planSegment = held?.let { bandPlanSegment(loc.heldLabel(it, clock), plan.marginMinutes, line) } ?: footnotePlan(plan, line)
     val location = locationSegment().takeIf { held == null }
     val bandLabelShown = held != null || location?.text?.let { it != noEstimateSegment().text } == true
     val located = held != null || location != null

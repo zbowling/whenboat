@@ -7341,6 +7341,385 @@ const TRACK_PENDING = {
   "here-woodstock": WOODSTOCK_PENDING,
   "here-woodstock-other-end": WOODSTOCK_PENDING,
 };
+// ---------------------------------------------------------------------------
+// Driver defaults (docs/domain/travel-time.md "Driver defaults", owner decision
+// 2026-12-07, provisional): the boarding-line allowance. Written by hand from
+// the spec, never from an implementation.
+//
+// A plan may carry `line`: { timeZone, windows: [{ minutes, days, from, to }] },
+// the from-terminal's line windows (ISO weekdays, Monday = 1; from and to are
+// terminal-local HH:MM, both inclusive, compared with the sailing's SCHEDULED
+// departure). The allowance goes wherever the app adds a parking allowance to
+// a drive: a commute window that drives and keeps its parking apart
+// (mode drive, parkingMinutes > 0), and a leave-by that comes from a drive
+// band. It is then part of that sailing's leave-by:
+//   leaveBy = effectiveDeparture − (basis + line + margin).
+// Never for a walker, never for a drive whose minutes are the rider's own
+// door-to-gate total, never outside the windows. Board M: a synthetic weekday
+// morning, Alameda Seaplane → San Francisco, every boat arriving 25 minutes
+// after it leaves.
+// ---------------------------------------------------------------------------
+const COMMUTE_HOURS = { minutes: 8, days: [1, 2, 3, 4, 5], from: "06:00", to: "09:30" };
+const SEA_LINE = { timeZone: PT, windows: [COMMUTE_HOURS] };
+const withLine = (plan, line = SEA_LINE) => ({ ...plan, line });
+const mid = (date, trip) => id(date, trip, SEA, SF);
+const morningBoard = () =>
+  board({
+    from: SEA,
+    to: SF,
+    dates: baseDates,
+    sailings: [
+      [MON, "M0630", "06:30"],
+      [MON, "M0725", "07:25"],
+      [MON, "M0815", "08:15"],
+      [MON, "M1000", "10:00"],
+      [TUE, "M0725", "07:25"],
+    ].map(([d, t, hhmm]) => sailing(SEA, SF, d, t, at(d, hhmm))),
+  });
+const M0630 = mid(MON, "M0630");
+const M0725 = mid(MON, "M0725");
+const M0815 = mid(MON, "M0815");
+const M1000 = mid(MON, "M1000");
+const TUE_M0725 = mid(TUE, "M0725");
+const ARR_0630 = arrives("6:55", "06:55", "6:55 AM");
+const ARR_0725 = arrives("7:50", "07:50", "7:50 AM");
+const ARR_0815 = arrives("8:40", "08:40", "8:40 AM");
+const ARR_1000 = arrives("10:25", "10:25", "10:25 AM");
+// The real trip (2026-12-07): a rider about 4 km from the terminal, driving to the 7:25, left 29 minutes before it.
+// Beta 2's plan was 17 minutes: Drive 6 min + 6 min parking + 5 min margin.
+const DRIVE_BETA2 = commutePlan(12, 5, "home", "drive", 6);
+// The owner's plan: the drive, 12 min parking and the walk from the lot, 8 min line, 5 min margin = 29 minutes.
+const DRIVE_29 = withLine(commutePlan(16, 5, "home", "drive", 12));
+const PLAN_DRIVE_4_12 = seg("plan", "Drive 4 min + 12 min parking + 5 min margin", "Drive 4 minutes, plus 12 minutes' parking, plus 5 minutes' margin");
+const PLAN_DRIVE_4_12_LINE = seg(
+  "plan",
+  "Drive 4 min + 12 min parking + 8 min line + 5 min margin",
+  "Drive 4 minutes, plus 12 minutes' parking, plus 8 minutes for the line, plus 5 minutes' margin",
+);
+const B0640_DRIVE = hband(11, 21, 9, at(MON, "06:40"));
+const HERE_DRIVE_21 = hereState({ mode: "drive", band: B0640_DRIVE, held: holdOf(SEA.id, "drive", 10, 21, B0640_DRIVE) });
+const IN_4_MIN = (footnotePlanSeg) => ({
+  state: "leave",
+  primary: { sailingId: M0725, leaveBy: at(MON, "07:00"), secondsRemaining: 240 },
+  next: { sailingId: M0815, leaveBy: at(MON, "07:50") },
+  missed: null,
+  estimate: "none",
+  text: textBoth(
+    { headline: "Leave in 4 min", detail: "Leave home by 7:00 · 7:25 ferry", next: "Next option: leave 7:50" },
+    { headline: "Leave in 4 min", detail: "Leave home by 07:00 · 07:25 ferry", next: "Next option: leave 07:50" },
+  ),
+  spoken: sp(
+    "Leave in 4 minutes. Leave home by 7:00 AM for the 7:25 AM ferry. Next option: leave at 7:50 AM.",
+    "Leave in 4 minutes. Leave home by 07:00 for the 07:25 ferry. Next option: leave at 07:50.",
+  ),
+  ...footnote(footnotePlanSeg, OPERATOR_SEG),
+});
+scenarios.push(
+  {
+    id: "line-real-trip-beta2",
+    title: "The real trip as beta 2 answered it (no line allowance on the plan): at 6:56, Drive 6 + 6 parking + 5 margin still says Leave in 12 min for the 7:25",
+    now: at(MON, "06:56"),
+    board: morningBoard(),
+    plan: DRIVE_BETA2,
+    expect: {
+      state: "leave",
+      primary: { sailingId: M0725, leaveBy: at(MON, "07:08"), secondsRemaining: 720 },
+      next: { sailingId: M0815, leaveBy: at(MON, "07:58") },
+      missed: null,
+      estimate: "none",
+      text: textBoth(
+        { headline: "Leave in 12 min", detail: "Leave home by 7:08 · 7:25 ferry", next: "Next option: leave 7:58" },
+        { headline: "Leave in 12 min", detail: "Leave home by 07:08 · 07:25 ferry", next: "Next option: leave 07:58" },
+      ),
+      spoken: sp(
+        "Leave in 12 minutes. Leave home by 7:08 AM for the 7:25 AM ferry. Next option: leave at 7:58 AM.",
+        "Leave in 12 minutes. Leave home by 07:08 for the 07:25 ferry. Next option: leave at 07:58.",
+      ),
+      ...footnote(seg("plan", "Drive 6 min + 6 min parking + 5 min margin", "Drive 6 minutes, plus 6 minutes' parking, plus 5 minutes' margin"), OPERATOR_SEG),
+    },
+  },
+  {
+    id: "line-real-trip",
+    title: "The real trip with the driver defaults: 12 min parking and the 8 min line on a commute-hour boat make a 29-minute plan, so at 6:56 the 7:25 says Leave now, and every row carries its own leave-by (the 10:00 has no line)",
+    now: at(MON, "06:56"),
+    board: morningBoard(),
+    plan: DRIVE_29,
+    expect: {
+      state: "leaveNow",
+      primary: { sailingId: M0725, leaveBy: at(MON, "06:56"), secondsRemaining: 0 },
+      next: { sailingId: M0815, leaveBy: at(MON, "07:46") },
+      missed: null,
+      estimate: "none",
+      text: textBoth(
+        { headline: "Leave now", detail: "Leave home by 6:56 · 7:25 ferry", next: "Next option: leave 7:46" },
+        { headline: "Leave now", detail: "Leave home by 06:56 · 07:25 ferry", next: "Next option: leave 07:46" },
+      ),
+      spoken: sp(
+        "Leave now. Leave home by 6:56 AM for the 7:25 AM ferry. Next option: leave at 7:46 AM.",
+        "Leave now. Leave home by 06:56 for the 07:25 ferry. Next option: leave at 07:46.",
+      ),
+      ...footnote(PLAN_DRIVE_4_12_LINE, OPERATOR_SEG),
+      rows: rowList(
+        leaveRow(M0725, "6:56", "06:56", "6:56 AM", ARR_0725),
+        leaveRow(M0815, "7:46", "07:46", "7:46 AM", ARR_0815),
+        leaveRow(M1000, "9:39", "09:39", "9:39 AM", ARR_1000),
+        leaveRow(TUE_M0725, "6:56", "06:56", "6:56 AM", ARR_0725),
+      ),
+    },
+  },
+  {
+    id: "line-rider-parking-kept",
+    title: "Beta 2's own plan once the terminal has a line: the rider's 6 min parking stays theirs, and the 8 min line makes it 25 minutes, so at 6:56 the 7:25 says Leave in 4 min",
+    now: at(MON, "06:56"),
+    board: morningBoard(),
+    plan: withLine(DRIVE_BETA2),
+    expect: IN_4_MIN(
+      seg("plan", "Drive 6 min + 6 min parking + 8 min line + 5 min margin", "Drive 6 minutes, plus 6 minutes' parking, plus 8 minutes for the line, plus 5 minutes' margin"),
+    ),
+  },
+  {
+    id: "line-midday-boat-none",
+    title: "7:51: the 8:15 (a commute-hour boat, leave by 7:46) is past its leave time; the 10:00 is outside the line's hours, so it is 21 minutes and the footnote names no line",
+    now: at(MON, "07:51"),
+    board: morningBoard(),
+    plan: DRIVE_29,
+    expect: {
+      state: "leave",
+      primary: { sailingId: M1000, leaveBy: at(MON, "09:39"), secondsRemaining: 6480 },
+      next: { sailingId: TUE_M0725, leaveBy: at(TUE, "06:56") },
+      missed: { sailingId: M0815 },
+      estimate: "none",
+      text: textBoth(
+        { headline: "Leave in 1 hr 48 min", detail: "Leave home by 9:39 · 10:00 ferry", next: "Last boat of the day", notes: ["Past your usual leave time for the 8:15 ferry"] },
+        { headline: "Leave in 1 hr 48 min", detail: "Leave home by 09:39 · 10:00 ferry", next: "Last boat of the day", notes: ["Past your usual leave time for the 08:15 ferry"] },
+      ),
+      spoken: sp(
+        "Leave in 1 hour 48 minutes. Leave home by 9:39 AM for the 10:00 AM ferry. Last boat of the day. Past your usual leave time for the 8:15 AM ferry.",
+        "Leave in 1 hour 48 minutes. Leave home by 09:39 for the 10:00 ferry. Last boat of the day. Past your usual leave time for the 08:15 ferry.",
+      ),
+      ...footnote(PLAN_DRIVE_4_12, OPERATOR_SEG),
+      rows: rowList(
+        wordRow(M0815, "past leave time", "past leave time", ARR_0815),
+        leaveRow(M1000, "9:39", "09:39", "9:39 AM", ARR_1000),
+        leaveRow(TUE_M0725, "6:56", "06:56", "6:56 AM", ARR_0725),
+      ),
+    },
+  },
+  {
+    id: "line-own-total-none",
+    title: "A drive whose 20 minutes already include parking and the walk to the gate is the rider's own total: no line is added, on any boat",
+    now: at(MON, "06:56"),
+    board: morningBoard(),
+    plan: withLine(commutePlan(20, 5, "home", "drive")),
+    expect: IN_4_MIN(seg("plan", "Drive 20 min + 5 min margin", "Drive 20 minutes, plus 5 minutes' margin")),
+  },
+  {
+    id: "line-walker-none",
+    title: "A walker at the same terminal and hour: no line allowance (drivers only), so the 7:25 is 15 + 5 as it always was",
+    now: at(MON, "06:56"),
+    board: morningBoard(),
+    plan: withLine(commutePlan(15, 5, "home")),
+    expect: {
+      state: "leave",
+      primary: { sailingId: M0725, leaveBy: at(MON, "07:05"), secondsRemaining: 540 },
+      next: { sailingId: M0815, leaveBy: at(MON, "07:55") },
+      missed: null,
+      estimate: "none",
+      text: textBoth(
+        { headline: "Leave in 9 min", detail: "Leave home by 7:05 · 7:25 ferry", next: "Next option: leave 7:55" },
+        { headline: "Leave in 9 min", detail: "Leave home by 07:05 · 07:25 ferry", next: "Next option: leave 07:55" },
+      ),
+      spoken: sp(
+        "Leave in 9 minutes. Leave home by 7:05 AM for the 7:25 AM ferry. Next option: leave at 7:55 AM.",
+        "Leave in 9 minutes. Leave home by 07:05 for the 07:25 ferry. Next option: leave at 07:55.",
+      ),
+      ...footnote(PLAN_WALK_15, OPERATOR_SEG),
+    },
+  },
+  {
+    id: "line-here-drive",
+    title: "Browsing by car, held at 21 from a drive band (parking included): the commute-hour boats take the 8 min line on top (7:25 − 34 = 6:51), the 10:00 doesn't, and tomorrow's boat keeps the typed 10 with no line",
+    now: at(MON, "06:40"),
+    board: morningBoard(),
+    plan: withLine(BROWSE),
+    here: HERE_DRIVE_21,
+    expect: {
+      state: "leave",
+      primary: { sailingId: M0725, leaveBy: at(MON, "06:51"), secondsRemaining: 660 },
+      next: { sailingId: M0815, leaveBy: at(MON, "07:41") },
+      missed: null,
+      estimate: "none",
+      text: textBoth(
+        { headline: "Leave in 11 min", detail: "Leave here by 6:51 · 7:25 ferry", next: "Next option: leave 7:41" },
+        { headline: "Leave in 11 min", detail: "Leave here by 06:51 · 07:25 ferry", next: "Next option: leave 07:41" },
+      ),
+      spoken: sp(
+        "Leave in 11 minutes. Leave here by 6:51 AM for the 7:25 AM ferry. Next option: leave at 7:41 AM.",
+        "Leave in 11 minutes. Leave here by 06:51 for the 07:25 ferry. Next option: leave at 07:41.",
+      ),
+      ...footnote(
+        seg("plan", "11–21 min drive from here + 8 min line + 5 min margin", "11 to 21 minutes' drive from here, plus 8 minutes for the line, plus 5 minutes' margin"),
+        OPERATOR_SEG,
+        OSM_SEG,
+      ),
+      rows: rowList(
+        leaveRow(M0725, "6:51", "06:51", "6:51 AM", ARR_0725),
+        leaveRow(M0815, "7:41", "07:41", "7:41 AM", ARR_0815),
+        leaveRow(M1000, "9:34", "09:34", "9:34 AM", ARR_1000),
+        leaveRow(TUE_M0725, "7:10", "07:10", "7:10 AM", ARR_0725),
+      ),
+    },
+  },
+  {
+    id: "line-tomorrow",
+    title: "Monday evening: tomorrow's 7:25 is a commute-hour boat too, so its leave-by is 6:56 and the footnote names the line",
+    now: at(MON, "20:00"),
+    board: morningBoard(),
+    plan: DRIVE_29,
+    expect: {
+      state: "noMoreToday",
+      primary: { sailingId: TUE_M0725, leaveBy: at(TUE, "06:56"), secondsRemaining: 39360 },
+      next: null,
+      missed: null,
+      estimate: "none",
+      text: textBoth(
+        { headline: "No more boats today", detail: "Next: tomorrow 7:25 AM ferry · leave by 6:56 AM", next: "Last boat today was 10:00" },
+        { headline: "No more boats today", detail: "Next: tomorrow 07:25 ferry · leave by 06:56", next: "Last boat today was 10:00" },
+      ),
+      spoken: sp(
+        "No more boats today. Next: tomorrow 7:25 AM ferry, leave by 6:56 AM. Last boat today was 10:00 AM.",
+        "No more boats today. Next: tomorrow 07:25 ferry, leave by 06:56. Last boat today was 10:00.",
+      ),
+      ...footnote(PLAN_DRIVE_4_12_LINE, OPERATOR_SEG),
+    },
+  },
+);
+Object.assign(NEXT_CHANGE, {
+  "line-real-trip-beta2": at(MON, "06:56:00.001"),
+  "line-real-trip": at(MON, "06:56:00.001"),
+  "line-rider-parking-kept": at(MON, "06:56:00.001"),
+  "line-midday-boat-none": at(MON, "07:51:00.001"),
+  "line-own-total-none": at(MON, "06:56:00.001"),
+  "line-walker-none": at(MON, "06:56:00.001"),
+  "line-here-drive": at(MON, "06:40:00.001"),
+  "line-tomorrow": "2026-12-08T00:00:00.000-08:00",
+});
+Object.assign(DEPARTED, {
+  "line-real-trip": NO_DEPARTED, // 6:56: the 6:30 arrived at 6:55
+  "line-midday-boat-none": NO_DEPARTED, // 7:51: the 7:25 arrived at 7:50
+  "line-here-drive": departedRow(M0630, ARR_0630), // 6:40: the 6:30 arrives 6:55
+});
+const LINE_PENDING = "Driver defaults (travel-time.md): the track draws from the engine's leave-bys, which carry the line allowance; its own expectations for these boards are not written yet.";
+for (const k of ["line-real-trip-beta2", "line-real-trip", "line-rider-parking-kept", "line-midday-boat-none", "line-own-total-none", "line-walker-none", "line-here-drive", "line-tomorrow"])
+  TRACK_PENDING[k] = LINE_PENDING;
+
+// lineMinutes(plan, scheduledDeparture, fromDriveBand): one sailing's allowance.
+const lineCase = (id, note, plan, scheduledDeparture, expect, fromDriveBand = false) => ({ id, note, plan, scheduledDeparture, fromDriveBand, expect });
+const DRIVE_PARTS = withLine(commutePlan(16, 5, "home", "drive", 12));
+const SAT = "2026-12-12";
+const FRI = "2026-12-11";
+labels.lineMinutes = {
+  description:
+    "lineMinutes(plan, scheduledDeparture, fromDriveBand) → minutes: the boarding-line allowance one sailing's leave-by takes (docs/domain/travel-time.md \"Driver defaults\"). plan.line = { timeZone, windows: [{ minutes, days, from, to }] } or null (absent reads as null). 0 unless the plan drives with its parking kept apart (mode `drive` and parkingMinutes > 0) or fromDriveBand is true (the sailing's leave-by comes from a drive band, which includes parking). Then the largest `minutes` of the windows the sailing is in: the ISO weekday (Monday = 1) of its scheduled departure's date in line.timeZone is in `days`, and from ≤ its scheduled departure's local HH:MM ≤ to (both inclusive, to the minute). The scheduled departure decides, never an estimate.",
+  cases: [
+    lineCase("commute-hour-boat", "Monday 7:25, a drive with its parking apart.", DRIVE_PARTS, at(MON, "07:25"), 8),
+    lineCase("window-opens", "6:00 is in (inclusive).", DRIVE_PARTS, at(MON, "06:00"), 8),
+    lineCase("before-window", "5:59 is out.", DRIVE_PARTS, at(MON, "05:59"), 0),
+    lineCase("window-closes", "9:30 is in (inclusive), seconds ignored.", DRIVE_PARTS, at(MON, "09:30:59"), 8),
+    lineCase("after-window", "9:31 is out.", DRIVE_PARTS, at(MON, "09:31"), 0),
+    lineCase("friday", "Friday is a listed day.", DRIVE_PARTS, at(FRI, "07:25"), 8),
+    lineCase("saturday", "Saturday is not.", DRIVE_PARTS, at(SAT, "07:25"), 0),
+    lineCase("instant-in-utc", "The same Monday 7:25, written in UTC: the terminal's zone decides, not the string.", DRIVE_PARTS, "2026-12-07T15:25:00Z", 8),
+    lineCase("summer-time", "Monday 2026-07-06, 7:25 PDT.", DRIVE_PARTS, at("2026-07-06", "07:25"), 8),
+    lineCase("walker", "Drivers only.", withLine(commutePlan(15, 5, "home")), at(MON, "07:25"), 0),
+    lineCase("drive-own-total", "The minutes include parking and the walk to the gate: the rider's own total.", withLine(commutePlan(20, 5, "home", "drive")), at(MON, "07:25"), 0),
+    lineCase("drive-zero-parking", "Parking set to 0 (a drop-off): nothing is being added for parking, so no line either.", withLine(commutePlan(10, 5, "home", "drive", 0)), at(MON, "07:25"), 0),
+    lineCase("browsing-typed", "Browsing on the generic minutes.", withLine(browsePlan(10, 5)), at(MON, "07:25"), 0),
+    lineCase("browsing-from-drive-band", "Browsing, and this sailing's leave-by comes from a drive band.", withLine(browsePlan(10, 5)), at(MON, "07:25"), 8, true),
+    lineCase("own-total-from-drive-band", "A drive's own total, but this sailing's leave-by comes from a drive band (the total was too short to fit it).", withLine(commutePlan(20, 5, "home", "drive")), at(MON, "07:25"), 8, true),
+    lineCase("drive-band-outside-hours", "A drive band at 10:00.", withLine(browsePlan(10, 5)), at(MON, "10:00"), 0, true),
+    lineCase("no-line", "The terminal has no line allowance.", { ...DRIVE_PARTS, line: null }, at(MON, "07:25"), 0),
+    lineCase("line-absent", "A plan without the field.", commutePlan(16, 5, "home", "drive", 12), at(MON, "07:25"), 0),
+    lineCase("no-windows", "An empty list.", withLine(commutePlan(16, 5, "home", "drive", 12), { timeZone: PT, windows: [] }), at(MON, "07:25"), 0),
+    lineCase(
+      "largest-window-wins",
+      "Tuesday 7:25 is in both windows: the larger one.",
+      withLine(commutePlan(16, 5, "home", "drive", 12), { timeZone: PT, windows: [COMMUTE_HOURS, { minutes: 12, days: [2, 3, 4], from: "07:00", to: "08:30" }] }),
+      at(TUE, "07:25"),
+      12,
+    ),
+    lineCase(
+      "second-window-other-day",
+      "Monday 7:25 is only in the first.",
+      withLine(commutePlan(16, 5, "home", "drive", 12), { timeZone: PT, windows: [COMMUTE_HOURS, { minutes: 12, days: [2, 3, 4], from: "07:00", to: "08:30" }] }),
+      at(MON, "07:25"),
+      8,
+    ),
+  ],
+};
+labels.footnotePlans.description +=
+  " With lineMinutes (the answer's sailing's boarding-line allowance; absent or 0: none), ` + {lineMinutes} min line` comes just before the margin, heard `, plus {n} minutes for the line` (`1 minute for the line`).";
+labels.footnotePlans.cases.push(
+  {
+    id: "drive-adds-parking-and-line",
+    plan: DRIVE_PARTS,
+    lineMinutes: 8,
+    expect: { text: "Drive 4 min + 12 min parking + 8 min line + 5 min margin", spoken: "Drive 4 minutes, plus 12 minutes' parking, plus 8 minutes for the line, plus 5 minutes' margin" },
+  },
+  {
+    id: "drive-one-minute-line",
+    plan: commutePlan(11, 5, "home", "drive", 1),
+    lineMinutes: 1,
+    expect: { text: "Drive 10 min + 1 min parking + 1 min line + 5 min margin", spoken: "Drive 10 minutes, plus 1 minute's parking, plus 1 minute for the line, plus 5 minutes' margin" },
+  },
+  {
+    id: "drive-line-zero",
+    plan: DRIVE_PARTS,
+    lineMinutes: 0,
+    expect: { text: "Drive 4 min + 12 min parking + 5 min margin", spoken: "Drive 4 minutes, plus 12 minutes' parking, plus 5 minutes' margin" },
+  },
+);
+
+// The reminder sheet: the stepper's default carries the line, once.
+const lineSheet = (id, title, sailingId, plan, here, armed, expect) => ({ id, title, now: at(MON, "06:40"), board: morningBoard(), plan, here, sailingId, armed, expect });
+reminders.sheet.description +=
+  " With a line allowance (plan.line, docs/domain/travel-time.md \"Driver defaults\"): T and B each take lineMinutes for this sailing before they are compared (T + lineMinutes(plan, sailing, false); B + lineMinutes(plan, sailing, here.mode = drive)), and armed minutes take nothing more: the rider kept them, line included.";
+reminders.sheet.cases.push(
+  lineSheet("sheet-line-typed", "A drive with its parking apart (16) and the 7:25, a commute-hour boat: the default is 24, so the alert is the main screen's leave-by", M0725, DRIVE_29, null, null, { minutes: 24, ...sheetCaption() }),
+  lineSheet("sheet-line-outside-hours", "The same plan and the 10:00: no line, 16", M1000, DRIVE_29, null, null, { minutes: 16, ...sheetCaption() }),
+  lineSheet("sheet-line-rearm-once", "Re-arming an alert saved with those 24 min: 24, never 32", M0725, DRIVE_29, null, { accessMinutes: 24 }, { minutes: 24, ...sheetCaption() }),
+  lineSheet("sheet-line-rearm-rider-lower", "Re-arming an alert the rider stepped down to 18: theirs, unchanged", M0725, DRIVE_29, null, { accessMinutes: 18 }, { minutes: 18, ...sheetCaption() }),
+  lineSheet("sheet-line-drive-band", "Browsing by car, held at 21 by the current drive band: 21 + 8 = 29 for the 7:25, and the caption names the band", M0725, withLine(BROWSE), HERE_DRIVE_21, null, {
+    minutes: 29,
+    ...sheetCaption(HERE_SEG("11–21 min drive from here", "11 to 21 minutes' drive from here"), OSM_SEG),
+  }),
+);
+reminders.remindTarget.cases.push({
+  id: "remind-target-line",
+  title: "6:57 with the 29-minute plan: the 7:25's leave-by (6:56) has passed, so the sheet opens for the 8:15 with 24 min (without the line it would pick the 7:25)",
+  now: at(MON, "06:57"),
+  board: morningBoard(),
+  plan: DRIVE_29,
+  here: null,
+  armed: null,
+  expect: { sailingId: M0815, minutes: 24 },
+});
+
+// planLine(table, terminal, timeZone): the plan's `line` for a from-terminal, from the travel table.
+TRAVEL_TABLE.terminals["t-dock"].line = [COMMUTE_HOURS];
+travel.tables.futureFormat = { ...TRAVEL_TABLE, apiVersion: 2 };
+travel.line = {
+  description:
+    "planLine(table, terminal, timeZone) → { timeZone, windows } or null: what a plan's `line` is for a board from `terminal` (docs/domain/travel-time.md \"Driver defaults\"). windows = table.terminals[terminal].line, an optional list of { minutes, days, from, to } (absent: no allowance); timeZone is the board's. Null without a table, for a format this reader doesn't know, for a terminal the table doesn't list, and for a terminal without `line` or with an empty one.",
+  cases: [
+    { id: "terminal-with-line", table: "synthetic", terminal: "t-dock", timeZone: PT, expect: { timeZone: PT, windows: [COMMUTE_HOURS] } },
+    { id: "terminal-without-line", table: "synthetic", terminal: "t-shore", timeZone: PT, expect: null },
+    { id: "unknown-terminal", table: "synthetic", terminal: "t-nowhere", timeZone: PT, expect: null },
+    { id: "unknown-format", table: "futureFormat", terminal: "t-dock", timeZone: PT, expect: null },
+    { id: "no-table", table: null, terminal: "t-dock", timeZone: PT, expect: null },
+  ],
+};
+
 for (const s of scenarios) {
   const n = (s.id in TRACK_SCENARIOS ? 1 : 0) + (s.id in TRACK_PENDING ? 1 : 0);
   if (n !== 1) throw new Error(`track: scenario ${s.id} must be in exactly one of TRACK_SCENARIOS and TRACK_PENDING`);
@@ -8162,6 +8541,8 @@ emit("scenarios/index.json", {
     rows: "For each sailing still in port, in order: `cancelled`, `skips this stop`, `no boarding here`, `no drop-off at {to.shortName}`; with location, a reach class: `leave now · might make it` (heard `leave now, might make it`), `can't walk there in time`, `can't drive there in time`; `past leave time` when its leave-by has passed; else `leave {leave-by}` (heard `leave by {leave-by with day period}`). Today's sailings use the from-here basis while near; other days use T. Each row also has arrival and arrivalSpoken (docs/domain/commute-model.md section 4): labels arrivalLabel in row style (`arrives 5:45`, heard `arrives at 5:45 PM`), from the timetable's scheduledArrival only; null on `cancelled`, `skips this stop`, `no boarding here`, `no drop-off at …` and `can't … there in time`. How a surface joins status and arrival (` · `) is layout.",
     departed:
       "The boat you're on: the latest usable sailing (scheduled, boarding and alighting not none, non-null arrivalLabel) no longer in port (retainUntil ≤ now) whose scheduledArrival is after now, by (effective departure, scheduled departure, id); null when there is none. { sailingId, status `departed`, spoken `departed`, arrival, arrivalSpoken }. A boat still in port (a fresh later estimate) keeps its own row instead. The same with or without location; it never changes the answer.",
+    line:
+      "Driver defaults (travel-time.md): a plan may carry line = { timeZone, windows: [{ minutes, days, from, to }] } (absent or null: none). Each sailing's leave-by is effectiveDeparture − (basis + lineMinutes + margin), with lineMinutes(plan, scheduledDeparture, fromDriveBand) as pinned in labels `lineMinutes`; fromDriveBand is true for a sailing evaluated on a from-here basis (basis > T, departs today) while here.mode is `drive`. The typed answer that decides `near` takes its own (typed) line. The footnote's plan segment names the answer's sailing's allowance, ` + {n} min line` just before the margin (heard `, plus {n} minutes for the line`), after the parking or the band label; nothing when it is 0 or there is no answer's sailing.",
   },
   scenarios: index,
 });

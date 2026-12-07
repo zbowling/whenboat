@@ -107,11 +107,14 @@ public struct TravelTerminal: Decodable, Sendable {
     public var parkAndWalkMinutes: Int
     public var approachDelayMinutes: Int
     public var crossingDelayMinutes: Int
+    /// The terminal's boarding-line allowance, by window (travel-time.md
+    /// "Driver defaults"); empty when the table gives none.
+    public var line: [LineWindow]
     public var walk: TravelLayer
     public var drive: TravelLayer
 
     enum CodingKeys: String, CodingKey {
-        case e6PerKm, dropOffMinutes, parkAndWalkMinutes, approachDelayMinutes, crossingDelayMinutes, walk, drive
+        case e6PerKm, dropOffMinutes, parkAndWalkMinutes, approachDelayMinutes, crossingDelayMinutes, line, walk, drive
     }
 
     public init(from decoder: any Decoder) throws {
@@ -121,6 +124,7 @@ public struct TravelTerminal: Decodable, Sendable {
         parkAndWalkMinutes = try c.decode(Int.self, forKey: .parkAndWalkMinutes)
         approachDelayMinutes = try c.decode(Int.self, forKey: .approachDelayMinutes)
         crossingDelayMinutes = try c.decode(Int.self, forKey: .crossingDelayMinutes)
+        line = try c.decodeIfPresent([LineWindow].self, forKey: .line) ?? []
         walk = try c.decode(TravelLayer.self, forKey: .walk)
         drive = try c.decode(TravelLayer.self, forKey: .drive)
         guard e6PerKm.count == 2, e6PerKm.allSatisfy({ $0 > 0 }) else {
@@ -383,6 +387,17 @@ public enum Travel {
         while s * s > x { s -= 1 }
         while (s + 1) * (s + 1) <= x { s += 1 }
         return s
+    }
+
+    /// `planLine(table, terminal, timeZone)`: a plan's `line` for a board from
+    /// `terminal` (travel-time.md "Driver defaults"; pinned by travel `line`):
+    /// the table's windows for it, in the board's zone. Nil without a table,
+    /// for a format this reader doesn't know, and for a terminal with no
+    /// allowance.
+    public static func planLine(table: TravelTable?, terminal: String, timeZone: String) -> PlanLine? {
+        guard let table, table.apiVersion == TravelTable.supportedApiVersion, let t = table.terminals[terminal], !t.line.isEmpty
+        else { return nil }
+        return PlanLine(timeZone: timeZone, windows: t.line)
     }
 
     /// `travelBand(table, terminal, mode, fix, now, parking, previous)`: the

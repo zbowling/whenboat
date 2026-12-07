@@ -25,6 +25,7 @@ import {
 } from "../../src/lib/travel/constants.ts";
 import {
   canonicalTable,
+  checkLineWindow,
   checkTable,
   decodeBytes,
   decodeLayer,
@@ -738,6 +739,37 @@ describe("table format", () => {
     ]);
   });
 
+  it("writes a terminal's line allowance after its minutes, only when it has one, and checks it", () => {
+    const window = { minutes: 8, days: [1, 2, 3, 4, 5], from: "06:00", to: "09:30" };
+    const t = fakeTable({
+      lined: { ...fakeTerminal(GATE, water, water), line: [window] },
+      plain: fakeTerminal(GATE, water, water),
+    });
+    const parsed = JSON.parse(tableJson(t)) as { terminals: Record<string, Record<string, unknown>> };
+    expect(Object.keys(parsed.terminals.lined!)).toEqual([
+      "e6PerKm",
+      "dropOffMinutes",
+      "parkAndWalkMinutes",
+      "approachDelayMinutes",
+      "crossingDelayMinutes",
+      "line",
+      "walk",
+      "drive",
+    ]);
+    expect(parsed.terminals.lined!.line).toEqual([window]);
+    expect(Object.keys(parsed.terminals.plain!)).not.toContain("line");
+    // An empty list is the same as none: the bytes don't change.
+    const empty = fakeTable({
+      lined: { ...fakeTerminal(GATE, water, water), line: [] },
+      plain: fakeTerminal(GATE, water, water),
+    });
+    expect(Object.keys((JSON.parse(tableJson(empty)) as typeof parsed).terminals.lined!)).not.toContain("line");
+    expect(checkTable(t).filter((p) => p.includes("line"))).toEqual([]);
+    const bad = structuredClone(t);
+    bad.terminals.lined!.line = [{ ...window, to: "05:00" }];
+    expect(checkTable(bad).join("; ")).toMatch(/lined: line\[0\]/);
+  });
+
   it("checkTable passes a sound table and names each kind of damage", () => {
     const good = fakeTable({
       t: fakeTerminal(
@@ -926,12 +958,33 @@ describe("sfbay access points (region config)", () => {
       vallejo: [2, 10, 0, 0],
       "harbor-bay": [1, 8, 0, 0],
       "main-street-alameda": [1, 6, 0, 0],
-      "alameda-seaplane": [1, 6, 0, 0],
+      // Driver defaults (owner decision 2026-12-07, provisional): was 6.
+      "alameda-seaplane": [1, 12, 0, 0],
       "alameda-bohol-circle": [1, 6, 0, 0],
       richmond: [1, 6, 0, 0],
       "south-san-francisco": [1, 5, 0, 0],
       "mare-island": [1, 4, 0, 0],
     });
+  });
+
+  it("gives only Alameda Seaplane a boarding-line allowance: 8 min on weekday departures from 6:00 to 9:30 (provisional)", () => {
+    const lines = Object.fromEntries(Object.entries(access).flatMap(([s, a]) => (a.line ? [[s, a.line]] : [])));
+    expect(lines).toEqual({
+      "alameda-seaplane": [{ minutes: 8, days: [1, 2, 3, 4, 5], from: "06:00", to: "09:30" }],
+    });
+    for (const [slug, windows] of Object.entries(lines))
+      for (const [i, w] of windows.entries()) expect(checkLineWindow(`${slug}[${i}]`, w), slug).toEqual([]);
+  });
+
+  it("refuses a line window a reader would trip on", () => {
+    const ok = { minutes: 8, days: [1, 2, 3, 4, 5], from: "06:00", to: "09:30" };
+    expect(checkLineWindow("t", ok)).toEqual([]);
+    expect(checkLineWindow("t", { ...ok, minutes: -1 })).toHaveLength(1);
+    expect(checkLineWindow("t", { ...ok, days: [] })).toHaveLength(1);
+    expect(checkLineWindow("t", { ...ok, days: [0, 8] })).toHaveLength(1);
+    expect(checkLineWindow("t", { ...ok, days: [1, 1] })).toHaveLength(1);
+    expect(checkLineWindow("t", { ...ok, from: "6:00" })).toHaveLength(1);
+    expect(checkLineWindow("t", { ...ok, from: "10:00", to: "09:30" })).toHaveLength(1);
   });
 
   it("gives San Francisco its three gates, boarding at the GTFS platform stops past the entrances", () => {

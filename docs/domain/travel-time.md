@@ -24,6 +24,12 @@
 >   and `web/public/data/` (whenboat.com `/data/` through `SHARED`), with
 >   `/licenses#travel` and `THIRD_PARTY_NOTICES.md`.
 >
+> **2026-12-07, provisional:** the driver defaults were raised (Alameda
+> Seaplane's parking 12, an 8-minute boarding-line allowance on its weekday
+> commute-hour boats). The engines and the table format are built; the
+> re-shipped table and the platform wiring are not. See
+> [Driver defaults](#driver-defaults-owner-decision-2026-12-07-provisional).
+>
 > It is a **beta**: every automated check passed (format, size, checksums,
 > ferry, snaps, gate walks, graph consistency at all 11 terminals and both
 > modes), but the owner's ground truth (30 walks, 10 drives) and six
@@ -268,7 +274,7 @@ All coordinates above are placeholders.
 | vallejo | 2 | 10 | 0 | 0 |
 | harbor-bay | 1 | 8 | 0 | 0 |
 | main-street-alameda | 1 | 6 | 0 | 0 |
-| alameda-seaplane | 1 | 6 | 0 | 0 |
+| alameda-seaplane | 1 | 12 (was 6; [driver defaults](#driver-defaults-owner-decision-2026-12-07-provisional), provisional) | 0 | 0 |
 | alameda-bohol-circle | 1 | 6 | 0 | 0 |
 | richmond | 1 | 6 | 0 | 0 |
 | south-san-francisco | 1 | 5 | 0 | 0 |
@@ -276,6 +282,10 @@ All coordinates above are placeholders.
 
 `pier-41` and `pier-48` get no entry until something serves them. A
 terminal without an entry has no table and no estimate.
+
+A terminal may also list `line`, its boarding-line windows (only
+alameda-seaplane does): see
+[Driver defaults](#driver-defaults-owner-decision-2026-12-07-provisional).
 
 ### Format
 
@@ -344,6 +354,10 @@ Inside the deflate:
     Lookup turns the estimate **off** when one of these is in the disk.
   - `255`: **no network**. Nothing of the graph is in the cell: water or
     unmapped land. Lookup ignores these cells.
+- A terminal may carry an optional `line` (its boarding-line windows,
+  [Driver defaults](#driver-defaults-owner-decision-2026-12-07-provisional)),
+  after `crossingDelayMinutes`. Absent means none, so it needed no new
+  `apiVersion`.
 - Readers refuse an unknown `apiVersion` (no estimate). Changing the format
   bumps `apiVersion` and updates every reader.
 
@@ -1014,7 +1028,8 @@ memory only.
 ### Per sailing
 
 ```
-leaveBy   = effectiveDep − (basis + marginMinutes) minutes          ← as today; basis replaces accessMinutes
+leaveBy   = effectiveDep − (basis + lineMinutes + marginMinutes) minutes   ← as today; basis replaces accessMinutes
+                                                                    (lineMinutes: Driver defaults; 0 for most plans)
 catchable = usable AND leaveBy ≥ now                                ← unchanged
 reach class, only when:
     today's usable sailing, now < retainUntil, not catchable,
@@ -1173,6 +1188,262 @@ remindTarget(board, plan, here, armed, now) = the first sailing s (in order) wit
   and `deliver` never see location and never move an alert later.
 - Every surface that can't hold the in-memory state is typed-only
   (Interactions).
+
+## Driver defaults (owner decision 2026-12-07, provisional)
+
+> **Approved 2026-12-07, provisional.** Raise the driver defaults for beta 3:
+> Alameda Seaplane's park-and-walk goes from 6 to **12 min**, and a new
+> **boarding-line allowance of 8 min** applies to drivers on its weekday
+> commute-hour boats. Both numbers come from one real trip, so they stay
+> UNVERIFIED tuning until more trips are timed
+> ([ideas.md](../ideas.md#calibrating-when-to-leave-from-real-trips)).
+>
+> **Built:** the fixtures, the three engines (TypeScript, Kotlin, Swift), the
+> region config and the table format (`line`, optional, written by the
+> precompute). **Not built:** the platforms don't yet put the table's `line`
+> on a plan, and the shipped table still carries Seaplane's 6. See
+> [What is built, and what ships later](#what-is-built-and-what-ships-later).
+
+### The evidence
+
+One weekday morning. A rider about 4 km from Alameda Seaplane (a 6–10 minute
+drive) took the 7:25 AM boat and left **29 minutes** before it. Beta 2 said
+`Leave in 12 min` at that moment: a 17-minute plan. The rider's judgment was
+that the app was far too late, because a driver still has to find a space,
+walk from the lot and stand in the boarding line. It was a Monday, when the
+lot is free; Tuesday to Thursday parking is paid and the lot fills.
+
+### How a drive plan is built today (beta 2)
+
+| Path | Minutes to the gate | Where the parking number comes from |
+|---|---|---|
+| A commute window, `Drive`, "Does that include parking and walking to the gate?" **No, add minutes** | typed drive + the rider's `Parking and walk` | The editor's stepper. It starts at **5 on every platform and at every terminal** (`DEFAULT_PARKING_MINUTES` on the web, `parkingMinutes = 5` in both apps), never at the terminal's value. |
+| The same, **Yes** (or not answered) | the typed minutes, as they are | Nowhere: the minutes are the rider's own total. |
+| The same, with location on | the typed total while it fits the band (`lo ≤ T ≤ hi`), else `max(T, hi)` | The band's `hi` takes the rider's own parking when they gave one, else the table's `parkAndWalkMinutes`. |
+| Browsing with `Getting there: Drive` and a usable band | `max(10, hi)`, `hi = hiC + parking + agePad 3 + approachDelay` | The `Parking and walk to the gate` stepper in Settings if the rider set it, else the table's `parkAndWalkMinutes`. |
+| Browsing with no band (switch off, not near, no fix) | the generic browse minutes (10) | Nowhere. |
+
+Then every path subtracts the margin (5 by default). So the table's
+per-terminal number reaches only a **band**. A typed commute never sees it.
+
+**The real trip, reproduced** (scratch test against the shipped table,
+7:25 from Seaplane, now 6:56):
+
+- A typed commute, `Drive 6 min + 6 min parking + 5 min margin` (17
+  minutes): `Leave in 12 min`, leave by 7:08. This is what beta 2 said, so
+  the trip went down the typed path (pinned as `line-real-trip-beta2`).
+- The same with the editor's default 5: `Leave in 13 min`.
+- A drive whose 10 minutes include parking: `Leave in 14 min`.
+- Location could not have helped that commute: its 12 minutes sit inside
+  the band (about 3–23 from 3 to 4 km away), so the typed minutes stay.
+- Browsing by car from the same places, the band alone already gives 18–26
+  minutes (`hiC` 9–17 + 6 + 3), so leave by 6:54–7:02. With 12 in place of
+  6 that is 24–32.
+
+### The rule
+
+1. **Parking at Seaplane.** `parkAndWalkMinutes` 12 (was 6), in
+   `service/src/regions/sfbay.ts`. It reaches riders through the table, so
+   it changes a drive band's `hi` and the Settings stepper's starting
+   value. A parking number the rider typed still wins everywhere, as today.
+2. **The line.** A terminal may list boarding-line windows:
+
+   ```ts
+   line: [{ minutes: 8, days: [1, 2, 3, 4, 5], from: "06:00", to: "09:30" }]
+   ```
+
+   - `days` are ISO weekdays (Monday = 1). `from` and `to` are
+     terminal-local `HH:MM`, both inclusive, to the minute.
+   - A sailing is in a window by its **scheduled** departure, read on the
+     terminal's own clock. An estimate never moves a boat in or out, so a
+     delay never adds or removes the allowance.
+   - With several windows, the largest matching `minutes` applies.
+   - **Seaplane: 8 min, weekday departures 6:00–9:30. Every other terminal:
+     none**, until there is evidence. Fixed hours were chosen over reading
+     "busy boats" from the timetable: they are simple, visible in one line
+     of config, and a schedule change can't silently move them. Holidays on
+     a weekday keep the allowance (it only makes a leave-by earlier).
+3. **Drivers only (recommended, built).** The line is the same for a walker,
+   but the evidence is a driver's, the decision is about driver defaults,
+   and a walker's minutes are their own with the margin already on top.
+   Adding 8 minutes to every commuter's answer with no control would be
+   fussy. Applying it to every mode is
+   [owner question D1](#owner-questions-driver-defaults).
+4. **Where it is added: wherever the app adds a parking allowance.**
+
+   ```
+   lineMinutes(plan, sailing, fromDriveBand) =
+     0   unless  plan.mode = drive AND plan.parkingMinutes > 0     ← the rider gave the drive alone
+              OR fromDriveBand                                      ← this leave-by comes from a drive band
+     else the largest minutes of the windows the sailing is in      (0 when none)
+
+   leaveBy = effectiveDep − (basis + lineMinutes + marginMinutes) minutes
+   ```
+
+   - `fromDriveBand` is true for a sailing evaluated on a from-here basis
+     (`basis > T`, departs today) while `here.mode` is `drive`. The band's
+     minutes include parking, so the line belongs on top.
+   - **Never double counted.** A drive whose minutes "include parking and
+     walking to the gate" is the rider's own door-to-gate total: no line,
+     on any boat. The same for an unanswered parking question, a parking
+     of 0 (a drop-off), a walker, a bike, transit, browsing on the generic
+     minutes, and Woodstock.
+   - Other days use it too: tomorrow's 7:25 is a commute-hour boat
+     (`Next: tomorrow 7:25 AM ferry · leave by 6:56 AM`).
+   - The typed answer that decides `near` takes its own (typed) line. The
+     hold, its key and `candidate(band)` are unchanged: the line is never
+     part of `T`, the band or the hold.
+   - Reach classes are unchanged. `cannot` still compares the running
+     bound with `retainUntil`; neither the margin nor the line is in that
+     test.
+5. **The margin** is unchanged and still added last. The line is time in
+   the queue; the margin is the rider's own cushion.
+6. **Conservative (invariant 4).** A plan with a line is never later than
+   the same plan without one, for any sailing, and a plan with no `line`
+   (every existing fixture) is unchanged.
+
+### The rider's own numbers
+
+- **Parking** stays the rider's to change, as today (the commute editor's
+  stepper; `Parking and walk to the gate` in Settings for browsing).
+- **The line gets no control (recommended, built).** One more stepper for
+  a provisional number is fussy. A rider who finds the plan too early can
+  say their minutes include parking (their own total, no line). The
+  commute model's `Arrive early` buffer
+  ([commute-model.md](commute-model.md#the-buffer)) is the control for
+  this later; when it ships, the line allowance becomes its starting value
+  at such a terminal rather than a second number.
+- **The reminder sheet.** The stepper's default carries the line once, so
+  an alert set from the sheet fires at the main screen's leave-by:
+
+  ```
+  base    = armed?.accessMinutes ?? T + lineMinutes(plan, sailing, false)
+  B       = held.basisMinutes + lineMinutes(plan, sailing, here.mode = drive)     (when B applies, as before)
+  minutes = B ≠ none ? max(base, B) : base
+  ```
+
+  Armed minutes take nothing more: the rider kept them, line included.
+  There is no new caption. Whatever the rider steps to is theirs.
+  `reconcile` and `deliver` use the saved minutes and never see a line.
+
+### Text (engine strings)
+
+The plan segment of the footnote names the **answer's sailing's**
+allowance, just before the margin. Minutes only, so 12 h and 24 h read the
+same. Nothing is added when it is 0, or when there is no answer's sailing.
+
+| Where | Display | Spoken |
+|---|---|---|
+| typed, a drive with its parking apart | `Drive 4 min + 12 min parking + 8 min line + 5 min margin` | `Drive 4 minutes, plus 12 minutes' parking, plus 8 minutes for the line, plus 5 minutes' margin` |
+| from a drive band | `11–21 min drive from here + 8 min line + 5 min margin` | `11 to 21 minutes' drive from here, plus 8 minutes for the line, plus 5 minutes' margin` |
+| one minute | `… + 1 min line + …` | `…, plus 1 minute for the line, …` |
+
+The headline, detail, rows and notes need no new words: each row's
+`leave 6:56` already comes from its own leave-by, so a commute-hour boat
+and the 10:00 can differ in the same list. The footnote speaks for the
+answer's boat only.
+
+### Data and API
+
+- **Region config** (`TerminalAccess` in `service/src/regions/types.ts`):
+  optional `line: LineWindow[]`. It is part of the access object, so it is
+  in the table's version hash.
+- **Travel table** (the JSON inside `sfbay-travel.deflate`): a terminal may
+  carry `line`, written after `crossingDelayMinutes` and left out when the
+  terminal has none. `apiVersion` stays **1**: the field is optional, a
+  reader that doesn't know it ignores it, and a table without it means "no
+  allowance". `checkTable` (and the web's `parseTravelTable`) refuse a
+  malformed window, like any other damage.
+- **Engine.** `Plan` gains optional `line: { timeZone, windows } | null`;
+  `Evaluated` gains `lineMinutes`. New pure functions, pinned by fixtures:
+  - `lineMinutes(plan, scheduledDeparture, fromDriveBand)` (labels
+    `lineMinutes`);
+  - `planLine(table, terminal, timeZone)`: the plan's `line` for a board
+    from `terminal`, or null (travel `line`);
+  - `footnotePlan(plan, lineMinutes)` (labels `footnotePlans`).
+- **No service API change.** The OpenAPI contract, day files, boards and
+  the timetable snapshot are untouched.
+- **Fixtures:** scenarios `line-real-trip-beta2`, `line-real-trip`,
+  `line-rider-parking-kept`, `line-midday-boat-none`,
+  `line-own-total-none`, `line-walker-none`, `line-here-drive`,
+  `line-tomorrow`; reminders `sheet-line-*` and `remind-target-line`. The
+  pinned real trip: at 6:56, a 29-minute plan (`Drive 4 min + 12 min
+  parking + 8 min line + 5 min margin`) says **`Leave now`** for the 7:25,
+  where beta 2's plan said `Leave in 12 min`. The track's expectations for
+  these boards are listed as pending in `track/cases.json`.
+
+### What is built, and what ships later
+
+- **Built and tested:** everything under Data and API above.
+- **To re-ship at merge time** (another branch is re-shipping the table;
+  nothing here regenerates it):
+  - rebuild the table from the new config (`npm run travel`, then `ship`):
+    the access object changed, so the version changes;
+  - the three byte-identical copies of `sfbay-travel.deflate` and
+    `sfbay-travel.json` (`apple/WhenBoat/Resources/Travel/`,
+    `android/app/src/main/assets/travel/`, `web/public/data/`), the web's
+    `sfbay-travel-table.json`, and the committed provenance
+    `service/travel/sfbay-travel.json`.
+
+  Until then the shipped table says 6 and has no `line`, which every reader
+  takes as "no allowance".
+- **Platform wiring (next step, not built).** Each surface puts
+  `planLine(table, from, board.timeZone)` on the plan it builds. Two things
+  to settle first:
+  - A typed drive commute needs the line **with the location switch off**,
+    and on **widgets, the watch and heads-up alerts**, which never carry
+    the table (it loads only while the switch is on, and never in an
+    extension). Either the app caches the terminal's windows next to the
+    saved commute, or the allowance moves to the terminal catalog that
+    every surface already has
+    ([owner question D5](#owner-questions-driver-defaults)). A surface that
+    skipped the line would answer 8 minutes later than the app, which is
+    the very complaint.
+  - The commute editor's `Parking and walk` stepper should start at the
+    terminal's `parkAndWalkMinutes` instead of 5
+    ([owner question D3](#owner-questions-driver-defaults)). Without it,
+    Seaplane's 12 never reaches a typed commute, which is the path the real
+    trip took.
+
+### Owner questions (driver defaults)
+
+- **D1. Every mode, or drivers only?** Built: drivers only. The other
+  choice adds the line to every plan at that terminal and hour, including
+  a walker's typed minutes.
+- **D2. The real trip's exact minutes.** With beta 2's own typed drive (6
+  minutes) and the editor's new default, the plan is 6 + 12 + 8 + 5 = 31
+  minutes, so leave by 6:54, two minutes before the rider really left. The
+  29-minute plan the decision quotes (leave 6:56) needs a 4-minute drive,
+  or parking 10, or a line of 6. And a rider who keeps their own 6 minutes
+  of parking gets 25 minutes: `Leave in 4 min` at 6:56 (pinned as
+  `line-rider-parking-kept`). Which of 12 and 8 should give?
+- **D3. Existing commutes.** A saved drive keeps the parking the rider
+  typed (often the old default 5). Recommended: start new answers at the
+  terminal's value and never rewrite a saved number; optionally one calm
+  line in the editor (`Parking here usually takes about 12 min`).
+- **D4. The other terminals' parking** (proposed, **not changed**):
+
+  | Terminal | Today | Proposed | Why |
+  |---|---|---|---|
+  | harbor-bay | 8 | 12, and the same 8-minute weekday-morning line | The closest match to Seaplane: an Alameda commuter lot whose boats leave in the same peak. Clearly comparable, but there is no trip from it yet. |
+  | main-street-alameda | 6 | 10 | A commuter lot with overflow parking farther from the gate. Six assumes a space by the ramp. |
+  | richmond | 6 | 8 | A large lot; the far rows are a real walk. |
+  | alameda-bohol-circle | 6 | 8 | Street parking only (the dock has no lot). |
+  | vallejo | 10 | 12 | A parking structure and a plaza to cross. |
+  | south-san-francisco | 5 | 6 | Small lot at the gate; low only by a minute. |
+  | mare-island | 4 | 5 | The same. |
+  | oakland, jack-london-water-shuttle | 10 | keep | Garage parking a few blocks away; already cautious. |
+  | sf-ferry-building | 15 | keep | Already the most cautious. |
+
+  All are guesses from the layout (UNVERIFIED): time one trip at each
+  before changing any.
+- **D5. Where the line lives.** In the travel table (built: it sits with
+  the other driver numbers and ships with them), or in the terminal
+  catalog (reaches widgets, the watch and the web with a service deploy,
+  at the cost of an API change).
+- **D6. Paid-parking days.** Tuesday to Thursday the lot fills. The format
+  can already say so (a second window, the larger wins). Raise those days
+  once there is a timed trip?
 
 ## Text (new engine strings)
 
