@@ -247,6 +247,21 @@ redistribution permission:
   South SF, Vallejo/Mare Island) and confirm AISHub contributor density in
   the North Bay.
 
+## Languages
+
+Translate both apps (and the web board) into the languages Bay Area riders
+commonly use: Spanish, Chinese (Traditional and Simplified), Tagalog, and
+others such as Vietnamese. Added 2026-12-06. The engine produces every
+rider-facing string, so translation starts there: the fixtures would pin
+each language's strings the way they pin English today.
+
+## Accessibility
+
+A full accessibility pass of both apps (WhenBoat and Woodstock) on both
+platforms (iOS and Android): VoiceOver and TalkBack on real devices, Dynamic
+Type and font scale at the largest sizes, contrast, Reduce Motion, Switch
+Control and keyboard access, and the new motion track. Added 2026-12-06.
+
 ## Already specified, not built
 
 See [README.md](README.md): the commute model, the Live Activity "On my
