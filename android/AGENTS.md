@@ -208,6 +208,21 @@ advisory banner").
   AlarmManager accepted it. An alert sounds once: the reminder is then kept
   `sounded` (no alarm) until departure, and screens/tile/countdown use
   `ReminderState.armed` (not yet sounded) only.
+- The commute model (`docs/domain/commute-model.md`, phase B): stored
+  settings are schema v7 with `tripModel` on, and the main screen shows the
+  engine's trip (`ui/TripController.kt`), not a commute. `AppSettings()` in
+  code is still the commute-era shape, kept with its tests until the
+  cleanup; use `AppSettings.fresh()` for a new install. The trip memory, the
+  pick and the decision live in `trips/TripStore.kt` under
+  `noBackupFilesDir`: never in settings, never in a backup, never a
+  coordinate. Widgets and the tile follow the decision, never the in-memory
+  location state, and a widget's tap (`auto=1`) is never a pick. One location
+  path: `HereSession` takes every fix; a fix between close terminals gets
+  one confirming fix 20 s later (`HereController.confirm`), and the gate
+  result expires with its fix (120 s). Migration never moves a leave-by
+  later (`TerminalTime.drove`, `carriedMinutes`). Not yet run on a device.
+  Detail:
+  [docs/platforms/android.md](../docs/platforms/android.md#the-commute-model-trips-pace-memory).
 - Arrivals (`docs/domain/commute-model.md` section 4): main and timetable
   rows show the engine's `arrives 5:45` after the status (`RowWords`), and
   the main screen `Answer.departed` above the rows (`departed · arrives
