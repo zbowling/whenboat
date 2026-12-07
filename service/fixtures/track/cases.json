@@ -2454,6 +2454,58 @@
         "boarding": null,
         "nextChange": "2026-12-07T06:57:00.001-08:00"
       }
+    },
+    {
+      "scenario": "line-window-typed-plan",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": 33,
+        "leaveMark": 0.45,
+        "boats": [
+          {
+            "sailingId": "fx:2026-12-07:M0725:alameda-seaplane:sf-ferry-building",
+            "role": "primary",
+            "noted": false,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 39,
+            "progress": 0.35,
+            "dockAt": "2026-12-07T07:15:00-08:00",
+            "boardingEnd": "2026-12-07T07:25:00-08:00",
+            "departsAt": "2026-12-07T07:25:00-08:00"
+          }
+        ],
+        "departing": [],
+        "boarding": null,
+        "nextChange": "2026-12-07T06:36:00.001-08:00"
+      }
+    },
+    {
+      "scenario": "line-window-typed-plan-no-line",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": 25,
+        "leaveMark": 0.5833,
+        "boats": [
+          {
+            "sailingId": "fx:2026-12-07:M0725:alameda-seaplane:sf-ferry-building",
+            "role": "primary",
+            "noted": false,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 39,
+            "progress": 0.35,
+            "dockAt": "2026-12-07T07:15:00-08:00",
+            "boardingEnd": "2026-12-07T07:25:00-08:00",
+            "departsAt": "2026-12-07T07:25:00-08:00"
+          }
+        ],
+        "departing": [],
+        "boarding": null,
+        "nextChange": "2026-12-07T06:36:00.001-08:00"
+      }
     }
   ],
   "pending": [
@@ -8755,6 +8807,402 @@
           "nextChange": "2026-12-08T17:27:00.001-08:00"
         }
       }
+    },
+    {
+      "id": "track-line-past-leave-short-of-the-buoy",
+      "title": "7:51 (the scenario line-midday-boat-none): the 8:15 is past its own leave time but still 14 steps out, 3 more than the 10:00's buoy; the layout never draws it short of the buoy",
+      "now": "2026-12-07T07:51:00-08:00",
+      "deviceTimeZone": "America/Los_Angeles",
+      "plan": {
+        "accessMinutes": 16,
+        "marginMinutes": 5,
+        "placeLabel": "home",
+        "mode": "drive",
+        "parkingMinutes": 12,
+        "ownMinutes": true,
+        "accessTo": "terminal",
+        "line": {
+          "timeZone": "America/Los_Angeles",
+          "windows": [
+            {
+              "minutes": 8,
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "from": "06:00",
+              "to": "09:30"
+            }
+          ]
+        }
+      },
+      "here": null,
+      "board": {
+        "apiVersion": 1,
+        "region": "sfbay",
+        "timeZone": "America/Los_Angeles",
+        "from": {
+          "id": "alameda-seaplane",
+          "name": "Alameda Seaplane Lagoon Ferry Terminal",
+          "shortName": "Alameda Seaplane"
+        },
+        "to": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco"
+        },
+        "generatedAt": "2026-12-01T00:00:00Z",
+        "schedule": {
+          "version": "fixture-1",
+          "synthetic": true,
+          "source": {
+            "id": "fixture",
+            "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+            "feedVersion": "fixture-1",
+            "url": null
+          },
+          "coverage": {
+            "start": "2026-11-02",
+            "end": "2027-03-01"
+          }
+        },
+        "realtime": {
+          "status": "none",
+          "observedAt": null,
+          "fetchedAt": null
+        },
+        "dates": [
+          {
+            "date": "2026-12-07",
+            "status": "service"
+          },
+          {
+            "date": "2026-12-08",
+            "status": "service"
+          }
+        ],
+        "sailings": [
+          {
+            "id": "fx:2026-12-07:M0630:alameda-seaplane:sf-ferry-building",
+            "serviceDate": "2026-12-07",
+            "tripId": "M0630",
+            "routeId": "FX",
+            "scheduledDeparture": "2026-12-07T06:30:00-08:00",
+            "scheduledArrival": "2026-12-07T06:55:00-08:00",
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          },
+          {
+            "id": "fx:2026-12-07:M0725:alameda-seaplane:sf-ferry-building",
+            "serviceDate": "2026-12-07",
+            "tripId": "M0725",
+            "routeId": "FX",
+            "scheduledDeparture": "2026-12-07T07:25:00-08:00",
+            "scheduledArrival": "2026-12-07T07:50:00-08:00",
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          },
+          {
+            "id": "fx:2026-12-07:M0815:alameda-seaplane:sf-ferry-building",
+            "serviceDate": "2026-12-07",
+            "tripId": "M0815",
+            "routeId": "FX",
+            "scheduledDeparture": "2026-12-07T08:15:00-08:00",
+            "scheduledArrival": "2026-12-07T08:40:00-08:00",
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          },
+          {
+            "id": "fx:2026-12-07:M1000:alameda-seaplane:sf-ferry-building",
+            "serviceDate": "2026-12-07",
+            "tripId": "M1000",
+            "routeId": "FX",
+            "scheduledDeparture": "2026-12-07T10:00:00-08:00",
+            "scheduledArrival": "2026-12-07T10:25:00-08:00",
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          },
+          {
+            "id": "fx:2026-12-08:M0725:alameda-seaplane:sf-ferry-building",
+            "serviceDate": "2026-12-08",
+            "tripId": "M0725",
+            "routeId": "FX",
+            "scheduledDeparture": "2026-12-08T07:25:00-08:00",
+            "scheduledArrival": "2026-12-08T07:50:00-08:00",
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          }
+        ],
+        "alerts": []
+      },
+      "expect": {
+        "state": "leave",
+        "headline": {
+          "h12": "Leave in 1 hr 48 min",
+          "h24": "Leave in 1 hr 48 min"
+        },
+        "spoken": {
+          "h12": "Leave in 1 hour 48 minutes. Leave home by 9:39 AM for the 10:00 AM ferry. Last boat of the day. Past your usual leave time for the 8:15 AM ferry.",
+          "h24": "Leave in 1 hour 48 minutes. Leave home by 09:39 for the 10:00 ferry. Last boat of the day. Past your usual leave time for the 08:15 ferry."
+        },
+        "nextTextChange": "2026-12-07T07:51:00.001-08:00",
+        "track": {
+          "mode": "countdown",
+          "windowMinutes": 60,
+          "leaveMarkMinutes": 11,
+          "leaveMark": 0.8167,
+          "boats": [
+            {
+              "sailingId": "fx:2026-12-07:M0815:alameda-seaplane:sf-ferry-building",
+              "role": "pastLeave",
+              "noted": true,
+              "reach": null,
+              "phase": "approaching",
+              "minutesToDock": 14,
+              "progress": 0.7667,
+              "dockAt": "2026-12-07T08:05:00-08:00",
+              "boardingEnd": "2026-12-07T08:15:00-08:00",
+              "departsAt": "2026-12-07T08:15:00-08:00"
+            },
+            {
+              "sailingId": "fx:2026-12-07:M1000:alameda-seaplane:sf-ferry-building",
+              "role": "primary",
+              "noted": false,
+              "reach": null,
+              "phase": "approaching",
+              "minutesToDock": 60,
+              "progress": 0,
+              "dockAt": "2026-12-07T09:50:00-08:00",
+              "boardingEnd": "2026-12-07T10:00:00-08:00",
+              "departsAt": "2026-12-07T10:00:00-08:00"
+            }
+          ],
+          "departing": [],
+          "boarding": null,
+          "nextChange": "2026-12-07T07:51:00.001-08:00"
+        }
+      }
+    },
+    {
+      "id": "track-line-past-leave-steps-on",
+      "title": "7:55, four minutes later: the 8:15 (dockAt 8:05) is 10 steps out, under the buoy's 11, so it steps on from just past the buoy; the 10:00 is still parked (115 raw)",
+      "now": "2026-12-07T07:55:00-08:00",
+      "deviceTimeZone": "America/Los_Angeles",
+      "plan": {
+        "accessMinutes": 16,
+        "marginMinutes": 5,
+        "placeLabel": "home",
+        "mode": "drive",
+        "parkingMinutes": 12,
+        "ownMinutes": true,
+        "accessTo": "terminal",
+        "line": {
+          "timeZone": "America/Los_Angeles",
+          "windows": [
+            {
+              "minutes": 8,
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "from": "06:00",
+              "to": "09:30"
+            }
+          ]
+        }
+      },
+      "here": null,
+      "board": {
+        "apiVersion": 1,
+        "region": "sfbay",
+        "timeZone": "America/Los_Angeles",
+        "from": {
+          "id": "alameda-seaplane",
+          "name": "Alameda Seaplane Lagoon Ferry Terminal",
+          "shortName": "Alameda Seaplane"
+        },
+        "to": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco"
+        },
+        "generatedAt": "2026-12-01T00:00:00Z",
+        "schedule": {
+          "version": "fixture-1",
+          "synthetic": true,
+          "source": {
+            "id": "fixture",
+            "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+            "feedVersion": "fixture-1",
+            "url": null
+          },
+          "coverage": {
+            "start": "2026-11-02",
+            "end": "2027-03-01"
+          }
+        },
+        "realtime": {
+          "status": "none",
+          "observedAt": null,
+          "fetchedAt": null
+        },
+        "dates": [
+          {
+            "date": "2026-12-07",
+            "status": "service"
+          },
+          {
+            "date": "2026-12-08",
+            "status": "service"
+          }
+        ],
+        "sailings": [
+          {
+            "id": "fx:2026-12-07:M0630:alameda-seaplane:sf-ferry-building",
+            "serviceDate": "2026-12-07",
+            "tripId": "M0630",
+            "routeId": "FX",
+            "scheduledDeparture": "2026-12-07T06:30:00-08:00",
+            "scheduledArrival": "2026-12-07T06:55:00-08:00",
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          },
+          {
+            "id": "fx:2026-12-07:M0725:alameda-seaplane:sf-ferry-building",
+            "serviceDate": "2026-12-07",
+            "tripId": "M0725",
+            "routeId": "FX",
+            "scheduledDeparture": "2026-12-07T07:25:00-08:00",
+            "scheduledArrival": "2026-12-07T07:50:00-08:00",
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          },
+          {
+            "id": "fx:2026-12-07:M0815:alameda-seaplane:sf-ferry-building",
+            "serviceDate": "2026-12-07",
+            "tripId": "M0815",
+            "routeId": "FX",
+            "scheduledDeparture": "2026-12-07T08:15:00-08:00",
+            "scheduledArrival": "2026-12-07T08:40:00-08:00",
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          },
+          {
+            "id": "fx:2026-12-07:M1000:alameda-seaplane:sf-ferry-building",
+            "serviceDate": "2026-12-07",
+            "tripId": "M1000",
+            "routeId": "FX",
+            "scheduledDeparture": "2026-12-07T10:00:00-08:00",
+            "scheduledArrival": "2026-12-07T10:25:00-08:00",
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          },
+          {
+            "id": "fx:2026-12-08:M0725:alameda-seaplane:sf-ferry-building",
+            "serviceDate": "2026-12-08",
+            "tripId": "M0725",
+            "routeId": "FX",
+            "scheduledDeparture": "2026-12-08T07:25:00-08:00",
+            "scheduledArrival": "2026-12-08T07:50:00-08:00",
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          }
+        ],
+        "alerts": []
+      },
+      "expect": {
+        "state": "leave",
+        "headline": {
+          "h12": "Leave in 1 hr 44 min",
+          "h24": "Leave in 1 hr 44 min"
+        },
+        "spoken": {
+          "h12": "Leave in 1 hour 44 minutes. Leave home by 9:39 AM for the 10:00 AM ferry. Last boat of the day. Past your usual leave time for the 8:15 AM ferry.",
+          "h24": "Leave in 1 hour 44 minutes. Leave home by 09:39 for the 10:00 ferry. Last boat of the day. Past your usual leave time for the 08:15 ferry."
+        },
+        "nextTextChange": "2026-12-07T07:55:00.001-08:00",
+        "track": {
+          "mode": "countdown",
+          "windowMinutes": 60,
+          "leaveMarkMinutes": 11,
+          "leaveMark": 0.8167,
+          "boats": [
+            {
+              "sailingId": "fx:2026-12-07:M0815:alameda-seaplane:sf-ferry-building",
+              "role": "pastLeave",
+              "noted": true,
+              "reach": null,
+              "phase": "approaching",
+              "minutesToDock": 10,
+              "progress": 0.8333,
+              "dockAt": "2026-12-07T08:05:00-08:00",
+              "boardingEnd": "2026-12-07T08:15:00-08:00",
+              "departsAt": "2026-12-07T08:15:00-08:00"
+            },
+            {
+              "sailingId": "fx:2026-12-07:M1000:alameda-seaplane:sf-ferry-building",
+              "role": "primary",
+              "noted": false,
+              "reach": null,
+              "phase": "approaching",
+              "minutesToDock": 60,
+              "progress": 0,
+              "dockAt": "2026-12-07T09:50:00-08:00",
+              "boardingEnd": "2026-12-07T10:00:00-08:00",
+              "departsAt": "2026-12-07T10:00:00-08:00"
+            }
+          ],
+          "departing": [],
+          "boarding": null,
+          "nextChange": "2026-12-07T07:55:00.001-08:00"
+        }
+      }
     }
   ],
   "motion": {
@@ -8845,7 +9293,7 @@
     }
   },
   "layout": {
-    "description": "trackLayout(track, width, variant): where the glyphs are and which are drawn at a panel width. xDock = width − 72 (the resting boat's center), xStart = 42, lin(m) = xDock − (m / W) × (xDock − xStart). The buoy is drawn when leaveMarkMinutes (M) isn't null and lin(M) is at least 24 pt from xDock. OWNER DECISION 2026-12-06 (the glyph board's pose rules): the buoy is never nearer than 34 pt to the docked boat's center, and at Leave now the boat stops with its bow at the buoy, its center 23 pt before it, never on top of it. Boat and buoy sit side by side, never one on the other (2026-12-06, the same board's rule applied to every minute: the outline of a boat past your leave time used to cover the buoy's lamp for most of its last minutes): once the leave-by passes, the boat hops past the buoy in its one step and is never nearer than TRACK_PASS_GAP = 27 pt past it (its stern clear of the lamp). So, with a buoy: buoyX = max(xStart + 23, min(lin(M), xDock − 34)); leaveX = buoyX − 23 is the boat's center at minutesToDock = M; passX = buoyX + 27; a boat at m ≥ M is at xStart + ((W − m) / (W − M)) × (leaveX − xStart), and a boat at m < M is at xDock − (m / M) × (xDock − passX): one step a minute on each side of the buoy, and no drawn boat's center is ever between leaveX and passX. Without a buoy, x = lin(m). Boats are considered in priority order: the primary, then boats whose phase is boarding, then the noted boat, then other pastLeave boats, then the next (ties: latest departure first). A boat is drawn unless its center is less than 44 pt from one already drawn. WhenBoat never draws the next boat (owner question 17); Woodstock draws it as a later-sailing mark (question 7). `drawn` lists sailing ids in the track's order; `buoyX` is the buoy's center or null; `xs` is every listed boat's center in the track's order, drawn or not. Points are pinned to 2 decimals; compare within 0.005. Computed on the case's h12 track.",
+    "description": "trackLayout(track, width, variant): where the glyphs are and which are drawn at a panel width. xDock = width − 72 (the resting boat's center), xStart = 42, lin(m) = xDock − (m / W) × (xDock − xStart). The buoy is drawn when leaveMarkMinutes (M) isn't null and lin(M) is at least 24 pt from xDock. OWNER DECISION 2026-12-06 (the glyph board's pose rules): the buoy is never nearer than 34 pt to the docked boat's center, and at Leave now the boat stops with its bow at the buoy, its center 23 pt before it, never on top of it. Boat and buoy sit side by side, never one on the other (2026-12-06, the same board's rule applied to every minute: the outline of a boat past your leave time used to cover the buoy's lamp for most of its last minutes): once the leave-by passes, the boat hops past the buoy in its one step and is never nearer than TRACK_PASS_GAP = 27 pt past it (its stern clear of the lamp). So, with a buoy: buoyX = max(xStart + 23, min(lin(M), xDock − 34)); leaveX = buoyX − 23 is the boat's center at minutesToDock = M; passX = buoyX + 27; a boat at m ≥ M is at xStart + ((W − m) / (W − M)) × (leaveX − xStart), and a boat at m < M is at xDock − (m / M) × (xDock − passX): one step a minute on each side of the buoy, and no drawn boat's center is ever between leaveX and passX. A pastLeave boat is never short of the buoy (2026-12-07, spec §3.1 pose 5): the buoy is the primary's own mark, so with a boarding line a boat can be past its own leave-by while its minutesToDock is still M or more; it is then at passX, and steps on from there once its minutesToDock is under M. Without a buoy, x = lin(m). Boats are considered in priority order: the primary, then boats whose phase is boarding, then the noted boat, then other pastLeave boats, then the next (ties: latest departure first). A boat is drawn unless its center is less than 44 pt from one already drawn. WhenBoat never draws the next boat (owner question 17); Woodstock draws it as a later-sailing mark (question 7). `drawn` lists sailing ids in the track's order; `buoyX` is the buoy's center or null; `xs` is every listed boat's center in the track's order, drawn or not. Points are pinned to 2 decimals; compare within 0.005. Computed on the case's h12 track.",
     "constants": {
       "TRACK_DOCK_INSET": 72,
       "TRACK_X_START": 42,
@@ -9165,6 +9613,150 @@
             "xs": [
               330.34,
               183.59,
+              42
+            ]
+          }
+        ]
+      },
+      {
+        "case": "track-line-past-leave-short-of-the-buoy",
+        "variant": "whenboat",
+        "note": "W 60, M 11 (the 10:00's own mark: it has no line). lin(11) is (11 / 60) × (xDock − 42) = 31.9, 35.57, 44.73, 52.07 and 61.23 pt from xDock, so the buoy is drawn at every width, clamped to xDock − 34 at 288. The noted 8:15 is past its own leave time (7:46, with its line) but still 14 steps out, 3 more than the mark: it is never short of the buoy, so it waits at passX = buoyX + 27 (by its steps alone it would be at leaveX − 3 steps, before the buoy). The 10:00 is parked at xStart, 167 pt or more away; both are drawn at every width.",
+        "widths": [
+          {
+            "width": 288,
+            "drawn": [
+              "fx:2026-12-07:M0815:alameda-seaplane:sf-ferry-building",
+              "fx:2026-12-07:M1000:alameda-seaplane:sf-ferry-building"
+            ],
+            "buoy": true,
+            "buoyX": 182,
+            "xs": [
+              209,
+              42
+            ]
+          },
+          {
+            "width": 308,
+            "drawn": [
+              "fx:2026-12-07:M0815:alameda-seaplane:sf-ferry-building",
+              "fx:2026-12-07:M1000:alameda-seaplane:sf-ferry-building"
+            ],
+            "buoy": true,
+            "buoyX": 200.43,
+            "xs": [
+              227.43,
+              42
+            ]
+          },
+          {
+            "width": 358,
+            "drawn": [
+              "fx:2026-12-07:M0815:alameda-seaplane:sf-ferry-building",
+              "fx:2026-12-07:M1000:alameda-seaplane:sf-ferry-building"
+            ],
+            "buoy": true,
+            "buoyX": 241.27,
+            "xs": [
+              268.27,
+              42
+            ]
+          },
+          {
+            "width": 398,
+            "drawn": [
+              "fx:2026-12-07:M0815:alameda-seaplane:sf-ferry-building",
+              "fx:2026-12-07:M1000:alameda-seaplane:sf-ferry-building"
+            ],
+            "buoy": true,
+            "buoyX": 273.93,
+            "xs": [
+              300.93,
+              42
+            ]
+          },
+          {
+            "width": 448,
+            "drawn": [
+              "fx:2026-12-07:M0815:alameda-seaplane:sf-ferry-building",
+              "fx:2026-12-07:M1000:alameda-seaplane:sf-ferry-building"
+            ],
+            "buoy": true,
+            "buoyX": 314.77,
+            "xs": [
+              341.77,
+              42
+            ]
+          }
+        ]
+      },
+      {
+        "case": "track-line-past-leave-steps-on",
+        "variant": "whenboat",
+        "note": "Four minutes later the 8:15 is 10 steps out, under M 11: it is 10 / 11 of the way back from the pier to passX (xDock − passX is 7, 8.57, 17.73, 25.07 and 34.23 pt), so 0.64, 0.78, 1.61, 2.28 and 3.11 pt past where it waited. It never went back, and it was never before the buoy.",
+        "widths": [
+          {
+            "width": 288,
+            "drawn": [
+              "fx:2026-12-07:M0815:alameda-seaplane:sf-ferry-building",
+              "fx:2026-12-07:M1000:alameda-seaplane:sf-ferry-building"
+            ],
+            "buoy": true,
+            "buoyX": 182,
+            "xs": [
+              209.64,
+              42
+            ]
+          },
+          {
+            "width": 308,
+            "drawn": [
+              "fx:2026-12-07:M0815:alameda-seaplane:sf-ferry-building",
+              "fx:2026-12-07:M1000:alameda-seaplane:sf-ferry-building"
+            ],
+            "buoy": true,
+            "buoyX": 200.43,
+            "xs": [
+              228.21,
+              42
+            ]
+          },
+          {
+            "width": 358,
+            "drawn": [
+              "fx:2026-12-07:M0815:alameda-seaplane:sf-ferry-building",
+              "fx:2026-12-07:M1000:alameda-seaplane:sf-ferry-building"
+            ],
+            "buoy": true,
+            "buoyX": 241.27,
+            "xs": [
+              269.88,
+              42
+            ]
+          },
+          {
+            "width": 398,
+            "drawn": [
+              "fx:2026-12-07:M0815:alameda-seaplane:sf-ferry-building",
+              "fx:2026-12-07:M1000:alameda-seaplane:sf-ferry-building"
+            ],
+            "buoy": true,
+            "buoyX": 273.93,
+            "xs": [
+              303.21,
+              42
+            ]
+          },
+          {
+            "width": 448,
+            "drawn": [
+              "fx:2026-12-07:M0815:alameda-seaplane:sf-ferry-building",
+              "fx:2026-12-07:M1000:alameda-seaplane:sf-ferry-building"
+            ],
+            "buoy": true,
+            "buoyX": 314.77,
+            "xs": [
+              344.88,
               42
             ]
           }

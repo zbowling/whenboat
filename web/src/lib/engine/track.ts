@@ -334,7 +334,9 @@ export interface TrackLayout {
  * 34 pt to the docked boat, the boat at the leave mark stops 23 pt before the
  * buoy (its bow at it), and the boats step evenly from xStart to there; past
  * the mark a boat hops the buoy in its one step and steps evenly from 27 pt
- * past it to the pier, so no boat is ever on the buoy. Drawing priority: the primary, boarding boats, the noted
+ * past it to the pier, so no boat is ever on the buoy. A pastLeave boat still
+ * more minutes out than the mark (its own leave-by carried a boarding line)
+ * waits at that 27 pt, never before the buoy. Drawing priority: the primary, boarding boats, the noted
  * boat, other pastLeave boats, the next (ties: latest departure first); a boat
  * within 44 pt of one already drawn isn't. WhenBoat never draws the next boat;
  * Woodstock draws it as a later-sailing mark. The label never depends on this.
@@ -350,10 +352,12 @@ export function trackLayout(t: Track, width: number, variant: TrackVariant): Tra
     !still && mark !== null && xDock - lin(mark) >= TRACK_BUOY_CLEARANCE
       ? Math.max(xStart + TRACK_LEAVE_GAP, Math.min(lin(mark), xDock - TRACK_BUOY_MIN_GAP))
       : null;
-  const xOf = (minutes: number) => {
+  const xOf = ({ minutesToDock: minutes, role }: TrackBoat) => {
     if (buoyX === null || mark === null) return lin(minutes);
     const leaveX = buoyX - TRACK_LEAVE_GAP;
     const passX = buoyX + TRACK_PASS_GAP;
+    // A boat past its own leave time is never short of the buoy (a line can put its leave-by before the primary's mark).
+    if (role === "pastLeave" && minutes >= mark) return passX;
     return minutes >= mark
       ? xStart + ((W - minutes) / (W - mark)) * (leaveX - xStart)
       : xDock - (minutes / mark) * (xDock - passX);
@@ -364,7 +368,7 @@ export function trackLayout(t: Track, width: number, variant: TrackVariant): Tra
   const isDrawn = new Set<string>();
   const candidates = still ? [] : t.boats.filter((b) => b.role !== "next" || variant === "woodstock");
   for (const b of [...candidates].sort((a, c) => rank(a) - rank(c) || c.departsAt - a.departsAt)) {
-    const x = xOf(b.minutesToDock);
+    const x = xOf(b);
     if (drawn.every((d) => Math.abs(d - x) >= TRACK_OVERLAP)) {
       drawn.push(x);
       isDrawn.add(b.sailingId);
@@ -375,6 +379,6 @@ export function trackLayout(t: Track, width: number, variant: TrackVariant): Tra
     xDock,
     xStart,
     buoyX,
-    boats: t.boats.map((b) => ({ sailingId: b.sailingId, x: xOf(b.minutesToDock), drawn: isDrawn.has(b.sailingId) })),
+    boats: t.boats.map((b) => ({ sailingId: b.sailingId, x: xOf(b), drawn: isDrawn.has(b.sailingId) })),
   };
 }

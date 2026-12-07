@@ -317,7 +317,9 @@ extension Engine {
     /// (minutes / W) × (xDock − xStart). With one, the buoy is never nearer
     /// than 34 pt to the docked boat, the boat at the leave mark stops 23 pt
     /// before the buoy (its bow at it), and the boats step evenly from xStart
-    /// to there and from there to the pier. Drawing priority: the primary, boarding boats, the noted
+    /// to there and from there to the pier. A pastLeave boat still more
+    /// minutes out than the mark (its own leave-by carried a boarding line)
+    /// waits just past the buoy, never before it. Drawing priority: the primary, boarding boats, the noted
     /// boat, other pastLeave boats, the next (ties: latest departure first); a
     /// boat within 44 pt of one already drawn isn't. WhenBoat never draws the
     /// next boat; Woodstock draws it as a later-sailing mark. The label never
@@ -333,11 +335,14 @@ extension Engine {
             still || xDock - $0 < TrackConstants.buoyClearance
                 ? nil : max(xStart + TrackConstants.leaveGap, min($0, xDock - TrackConstants.buoyMinGap))
         }
-        func x(_ minutes: Int) -> Double {
+        func x(_ boat: TrackBoat) -> Double {
+            let minutes = boat.minutesToDock
             guard let buoyX, let mark else { return lin(minutes) }
             let leaveX = buoyX - TrackConstants.leaveGap
             // Past the mark a boat hops the buoy in its one step: it is never on it.
             let passX = buoyX + TrackConstants.passGap
+            // A boat past its own leave time is never short of the buoy (a line can put its leave-by before the primary's mark).
+            if boat.role == .pastLeave && minutes >= mark { return passX }
             return minutes >= mark
                 ? xStart + (window - Double(minutes)) / (window - Double(mark)) * (leaveX - xStart)
                 : xDock - Double(minutes) / Double(mark) * (xDock - passX)
@@ -352,7 +357,7 @@ extension Engine {
         var drawnAt: [Double] = []
         var drawn: Set<String> = []
         for b in candidates.sorted(by: { rank($0) != rank($1) ? rank($0) < rank($1) : $0.departsAt > $1.departsAt }) {
-            let bx = x(b.minutesToDock)
+            let bx = x(b)
             if drawnAt.allSatisfy({ abs($0 - bx) >= TrackConstants.overlap }) {
                 drawnAt.append(bx)
                 drawn.insert(b.sailingId)
@@ -360,6 +365,6 @@ extension Engine {
         }
         return TrackLayout(
             still: still, xDock: xDock, xStart: xStart, buoyX: buoyX,
-            boats: track.boats.map { .init(sailingId: $0.sailingId, x: x($0.minutesToDock), drawn: drawn.contains($0.sailingId)) })
+            boats: track.boats.map { .init(sailingId: $0.sailingId, x: x($0), drawn: drawn.contains($0.sailingId)) })
     }
 }
