@@ -267,5 +267,8 @@ and the manifest's `schedule.operators`; the footnote's operator words are
 `operatorLine` (`Golden Gate Ferry timetable`, `… usual schedule` on a
 carried-forward date); operator alerts show only on a pair with a realtime
 operator (`operatorAlerts`); a location estimate is used only to the gates
-the travel table holds (`locationApplies`). UI code never names an operator
-itself.
+the travel table holds (`locationApplies`; otherwise `pairHere` makes it
+`no estimate from here`, as for a terminal with no table). UI code never names an operator
+itself. Settings → About lists each operator's last date with
+`Labels.operatorRanges`. Screen-level tests on real two-operator data:
+`TwoOperatorStateTests` (not yet run in a simulator).

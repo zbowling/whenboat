@@ -66,6 +66,22 @@ struct OperatorsFixtureTests {
         #expect(Labels.operatorLine(board: board, date: c["date"] as! String) == c["expect"] as! String)
     }
 
+    @Test(arguments: Fixtures.ids((doc["pairHere"] as! [String: Any])["cases"]))
+    func pairHere(_ id: String) {
+        let c = Fixtures.find((Self.doc["pairHere"] as! [String: Any])["cases"], id)
+        let got = Here.forPair(Fixtures.here(c["here"]), applies: c["applies"] as! Bool)
+        #expect(got == Fixtures.here(c["expect"]))
+    }
+
+    @Test(arguments: Fixtures.ids((doc["operatorRanges"] as! [String: Any])["cases"]))
+    func operatorRanges(_ id: String) {
+        let c = Fixtures.find((Self.doc["operatorRanges"] as! [String: Any])["cases"], id)
+        let schedule = c["schedule"] as! [String: Any]
+        let operators = schedule["operators"].map { Fixtures.decode([ScheduleOperator].self, $0) }
+        let got = Labels.operatorRanges(operators: operators, synthetic: schedule["synthetic"] as! Bool)
+        #expect(got == c["expect"] as! [String])
+    }
+
     @Test(arguments: Fixtures.ids((doc["operatorAlerts"] as! [String: Any])["cases"]))
     func operatorAlerts(_ id: String) {
         let c = Fixtures.find((Self.doc["operatorAlerts"] as! [String: Any])["cases"], id)
