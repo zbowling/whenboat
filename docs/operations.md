@@ -1,7 +1,9 @@
 # Operating the WhenBoat service
 
 Everything an operator does, on one page. Background: [data-pipeline.md](data-pipeline.md), [api.md](api.md).
-All commands run from `service/`. Names marked **TODO-owner** in `wrangler.*.jsonc` (worker and bucket names) must be set before the first deploy. The production API host is decided: `api.whenboat.com` (site `whenboat.com`).
+All commands run from `service/`. Names marked **TODO-owner** in `wrangler.*.jsonc` (worker and bucket names) must be set before the first deploy. The production API host is `api.whenboat.com` (site `whenboat.com`).
+
+**Status (2026-12-06):** production is deployed. The API Worker on `api.whenboat.com`, the ingest Worker and the production R2 bucket went out that day and the bucket was seeded with the real feed; the daily import's GitHub secrets are set and a run succeeded. `whenboat.com` and `whenboat.app` were redeployed the same day with the final legal pages. The legal pages' Woodstock and ZIP additions merged after that still need a redeploy of both sites.
 
 ## Local preview
 
@@ -192,7 +194,7 @@ Free allowances (checked 2026-12-05): Workers 100k requests/day, 10 ms CPU/invoc
 
 1. **511 redistribution**: written MTC authorization before serving 511-derived realtime publicly; a 511 token for production (and a separate one if staging should poll); confirm SF Bay Ferry's 511 operator id (`SB`, UNVERIFIED) and that `https://api.511.org/transit` works (UNVERIFIED; docs show http).
 2. **GTFS license**: confirm ODC-By (UNVERIFIED) and attribution text; the manifest publishes `license: null` until `verified: true` in `src/regions/sfbay.ts`.
-3. **Names and domains**: worker/bucket names (TODO-owner) and a staging API host (none yet; staging uses workers.dev). Production hosts are decided (`whenboat.com`, `api.whenboat.com`, the contract's terms link `https://whenboat.com/terms`); the zone, the first production deploy and the `/terms` page going live are still to do.
+3. **Names and domains**: worker/bucket names (TODO-owner) and a staging API host (none yet; staging uses workers.dev). Production hosts are decided (`whenboat.com`, `api.whenboat.com`, the contract's terms link `https://whenboat.com/terms`); the zones exist, the first production deploy was made on 2026-12-06 and `/terms` is live (its Woodstock and ZIP additions since then still need a site redeploy).
 4. **Plan choice** (Free + GitHub Actions import, or Paid + in-Worker import) and the R2/GitHub secrets above.
 5. **Verify R2 S3 conditional PUT** on a real bucket (step 5 of setup).
 6. **Workers Logs in production** (off by default): whether to enable it for the API Worker, with what retention, and the matching privacy-policy text (see Logs).
