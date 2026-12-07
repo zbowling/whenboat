@@ -5,7 +5,7 @@
 
 import type { Commute, Direction } from "../engine/direction";
 import { accessTotal } from "../engine/estimate";
-import type { Clock, Plan } from "../engine/types";
+import type { Clock, Plan, PlanLine } from "../engine/types";
 import { clearAll, type KV, readJSON, writeJSON } from "./storage";
 
 export const PREFS_KEY = "wb:prefs";
@@ -367,14 +367,20 @@ export interface PlanChoice {
  * else browsing. `from` and `to` are the ids the board shows; `resolve` maps
  * a saved id to the one the catalog now uses (`retired[].replacedBy`, null
  * when it's gone), so a commute saved before a terminal was renamed keeps
- * its own minutes, mode and parking.
+ * its own minutes, mode and parking. `line` gives the from-terminal's
+ * boarding-line windows (driver-defaults.ts `lineFor`; "Driver defaults" in
+ * docs/domain/travel-time.md). Every plan carries them, and the engine adds
+ * the allowance only where a drive's parking is added.
  */
 export function planFor(
   p: Prefs,
   from: string,
   to: string,
   resolve: (id: string) => string | null = (id) => id,
+  line: (from: string) => PlanLine | null = () => null,
 ): PlanChoice {
+  const windows = line(from);
+  const lined = windows ? { line: windows } : {};
   const ordered = [...p.commutes].sort(
     (a, b) => Number(b.id === p.defaultCommuteId) - Number(a.id === p.defaultCommuteId),
   );
@@ -396,6 +402,7 @@ export function planFor(
         parkingMinutes,
         ownMinutes: true,
         accessTo: "terminal",
+        ...lined,
       },
       commute: c,
       direction,
@@ -413,6 +420,7 @@ export function planFor(
       parkingMinutes: null,
       ownMinutes: false,
       accessTo: "terminal",
+      ...lined,
     },
     commute: null,
     direction: null,

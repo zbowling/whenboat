@@ -7,10 +7,10 @@ import { TELEMETRY_AVAILABLE } from "../config";
 import { validateCommute } from "../engine/direction";
 import type { Clock } from "../engine/types";
 import { $, h, one, setText, show } from "./dom";
+import { commuteUsual, largestLine, parkingDefault } from "./driver-defaults";
 import type { HereStatus } from "./here-session";
 import {
   cleanLabel,
-  DEFAULT_PARKING_MINUTES,
   type Leg,
   legTotal,
   LIMITS,
@@ -165,21 +165,48 @@ export function createSettings(deps: SettingsDeps) {
       parkingNo: input("parkingNo"),
       parkingField: one(fs, '[data-f="parkingField"]', HTMLElement),
       parkingAndWalkMinutes: input("parkingAndWalkMinutes"),
+      usual: one(fs, '[data-f="usual"]', HTMLElement),
+      line: one(fs, '[data-f="line"]', HTMLElement),
       total: one(fs, '[data-f="total"]', HTMLElement),
     };
   }
 
-  /** Drive only: the parking question, the extra minutes, and the total the engine will use. */
+  /** The terminal a leg's boats leave from, as the catalog names it now: home in the morning, work in the evening. */
+  const legFrom = (key: "morning" | "evening"): string | null => {
+    const c = commute();
+    return c ? current(key === "morning" ? c.home : c.work) : null;
+  };
+  /** Where a leg's `Parking and walk to the gate` starts: its terminal's usual minutes (never under 5). */
+  const legParking = (key: "morning" | "evening") => parkingDefault(legFrom(key));
+
+  /**
+   * Drive only: the parking question, the extra minutes, and the total the
+   * engine will use. Two quiet help lines, the same words on every platform
+   * ("Driver defaults"; draft copy, owner to confirm), only at a terminal
+   * with approved driver defaults: its usual parking when the rider's own
+   * number is under it (a saved number is never rewritten), and the
+   * boarding-line allowance the engine adds on its busy boats, which has no
+   * control.
+   */
   function showDrive(key: "morning" | "evening", leg: Leg) {
     const i = legInputs(key);
     const drive = leg.mode === "drive";
+    const from = legFrom(key);
+    const usual = commuteUsual(from);
+    const line = largestLine(from);
     show(i.drive, drive);
     i.parkingYes.checked = drive && leg.includesParkingAndWalk === true;
     i.parkingNo.checked = drive && leg.includesParkingAndWalk === false;
     const adding = drive && leg.includesParkingAndWalk === false;
     show(i.parkingField, adding);
     if (adding && document.activeElement !== i.parkingAndWalkMinutes)
-      i.parkingAndWalkMinutes.value = String(leg.parkingAndWalkMinutes ?? DEFAULT_PARKING_MINUTES);
+      i.parkingAndWalkMinutes.value = String(leg.parkingAndWalkMinutes ?? legParking(key));
+    const under = adding && usual !== null && (leg.parkingAndWalkMinutes ?? usual) < usual;
+    setText(i.usual, under && from ? `WhenBoat’s usual for ${short(from)} is ${usual} min.` : "");
+    show(i.usual, under);
+    const lined = adding && line > 0 && (leg.parkingAndWalkMinutes ?? 1) > 0;
+    setText(i.line, lined && from ? `Busy boats from ${short(from)} get ${line} min more for the boarding line.` : "");
+    show(i.line, lined);
     setText(i.total, adding ? `WhenBoat counts ${leg.accessMinutes} min to the terminal.` : "");
   }
 
@@ -215,7 +242,8 @@ export function createSettings(deps: SettingsDeps) {
       i.marginMinutes.value = String(leg.marginMinutes);
       i.start.value = leg.start;
       i.end.value = leg.end;
-      i.parkingAndWalkMinutes.value = String(leg.parkingAndWalkMinutes ?? DEFAULT_PARKING_MINUTES);
+      i.parkingAndWalkMinutes.value = String(leg.parkingAndWalkMinutes ?? legParking(key));
+      delete i.parkingAndWalkMinutes.dataset.touched;
       showDrive(key, leg);
     }
     isDefault.checked = draft.defaultCommuteId === c.id;
@@ -244,11 +272,17 @@ export function createSettings(deps: SettingsDeps) {
       leg.start = i.start.value || leg.start;
       leg.end = i.end.value || leg.end;
       if (leg.mode === "drive") {
+        // "No, add minutes" just chosen and the minutes never typed: the
+        // terminal's usual, as the pickers stand now (the hidden field may
+        // still hold another terminal's).
+        const fresh = leg.includesParkingAndWalk !== false && i.parkingAndWalkMinutes.dataset.touched !== "1";
         leg.includesParkingAndWalk = i.parkingYes.checked ? true : i.parkingNo.checked ? false : null;
         leg.parkingAndWalkMinutes =
-          leg.includesParkingAndWalk === false
-            ? num(i.parkingAndWalkMinutes, LIMITS.parking[1], leg.parkingAndWalkMinutes ?? DEFAULT_PARKING_MINUTES)
-            : null;
+          leg.includesParkingAndWalk !== false
+            ? null
+            : fresh
+              ? legParking(key)
+              : num(i.parkingAndWalkMinutes, LIMITS.parking[1], leg.parkingAndWalkMinutes ?? legParking(key));
       } else {
         leg.includesParkingAndWalk = null;
         leg.parkingAndWalkMinutes = null;
@@ -359,6 +393,11 @@ export function createSettings(deps: SettingsDeps) {
     });
   form.addEventListener("change", syncFaces);
 
+  // Minutes the rider typed are theirs: a later terminal change never replaces them with a default.
+  editor.addEventListener("input", (e) => {
+    const el = e.target;
+    if (el instanceof HTMLInputElement && el.dataset.f === "parkingAndWalkMinutes") el.dataset.touched = "1";
+  });
   editor.addEventListener("change", () => {
     readEditor();
     fillPicker(); // labels follow terminal changes
