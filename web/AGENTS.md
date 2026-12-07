@@ -48,26 +48,43 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
   that disables the focused `Set leave alert` moves the focus to the first
   offered boat (else Close), and a delivered alert clears the sheet's
   `Boat horn set for …` line (`alertChanged` on every delivery).
-- Location (`Estimate from my location`, owner decision 2026-12-06;
-  `../docs/platforms/web.md` "From where you are"): the position, bands and
-  hold live only in `HereSession`'s memory (`here-session.ts`, `here.ts`),
-  never in storage, a cache, a cookie, the URL, the history, the console or
-  a request, and no request is made or chosen by position
-  (`test/location.test.ts` source check, `e2e/privacy.spec.ts`). Only the
-  Settings switch's tap and `Use my location` may raise the browser's
-  prompt (call `getCurrentPosition` synchronously in the tap); every other
-  fix needs the board visible and the Permissions API `granted`, read again
-  just before it asks. `render()` only reads the state; `here.settle()`
-  after drawing starts fixes; call `here.quiet()` before a render that
-  mustn't be a trigger (another tab's `storage` event, a notification
-  click). Screen readers hear the engine's spoken forms (`#foot-heard`,
-  the sheet caption, row buttons), never the shown `·`, `+` or `©`. All browser location goes through the `LocationProvider` in
-  `location.ts`. No fix for a route that can't use one (a mode with no
-  table, a from-terminal the table doesn't list), except the tap's one
-  call while the grant isn't `granted` (the only way a browser asks). A
-  tap with the grant given and the table not loaded yet (the first
-  switch-on) loads the table first and takes the fix only if it lists
-  the terminal.
+- The commute model (`../docs/domain/commute-model.md`;
+  `../docs/platforms/web.md` "Preferences and URLs"; built 2026-12-07,
+  UNVERIFIED on real devices): no saved commutes. The trip on screen is the
+  engine's `chooseTrip` (run on a show, a tap, a new located terminal or
+  new data, never on a tick), its caption and `tripAnnouncement` are the
+  engine's, and a flip, a picker, a share link or a notification click is
+  a pick that always wins (`wb:pick`). Every plan is the engine's
+  `commutePlan` (usual time, pace, `Arrive early`, the line, location);
+  never add minutes in UI code, and never show a later leave-by than the
+  usual time gives. Settings acts and saves at once (no Save or Cancel).
+  Device data is `wb:trips`, `wb:pick`, `wb:asked`, `wb:hint` (`client/trips.ts`):
+  tolerant reads, never in a URL or request, all of it shown in words in
+  `Trips WhenBoat remembers` and erased by `Forget my trips`. Old
+  preferences migrate once through `tripFromCommutes`
+  (`loadMigrated`/`applyMigration`); the old `commutes` stay in `wb:prefs`
+  untouched for one release. Nothing is written at load (`prefsFirst`).
+- Location (`Use my location`; `../docs/platforms/web.md` "From where you
+  are"): the position, bands and holds live only in `HereSession`'s memory
+  (`here-session.ts`, `here.ts`), never in storage, a cache, a cookie, the
+  URL, the history, the console or a request, and no request is made or
+  chosen by position (`test/location.test.ts` source check,
+  `e2e/privacy.spec.ts`). What is kept from location is only what the
+  memory list shows (`near`, the pick's `at`, `est`). Only a tap (the ask
+  card, the quiet `Use my location`, the Settings switch or button,
+  `Closest to me`) may raise the browser's prompt (call
+  `getCurrentPosition` synchronously in the tap); every other fix needs
+  the board visible, the ask answered and the Permissions API `granted`,
+  read again just before it asks. `render()` only reads the state;
+  `here.settle()` after drawing starts fixes; call `here.quiet()` before a
+  render that mustn't be a trigger (another tab's `storage` event, a
+  notification click). A refusal is never commented on; the fallback line
+  (`#loc-note`) shows only after the rider's own tap. Screen readers hear
+  the engine's spoken forms (`#foot-heard`, the sheet caption, row
+  buttons), never the shown `·`, `+` or `©`. All browser location goes
+  through the `LocationProvider` in `location.ts`. No fix when the loaded
+  table lists no terminals, except the tap's one call while the grant
+  isn't `granted` (the only way a browser asks).
   whenboat.com never asks (`geolocation=()`); the board's
   `_headers` say `geolocation=(self)`.
 - No route counts in v1: `TELEMETRY_AVAILABLE` (`src/lib/config.ts`) is
@@ -97,8 +114,8 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
   timetable").
 - Driver defaults (`../docs/domain/travel-time.md` "Driver defaults",
   provisional; `../docs/platforms/web.md` "Driver defaults"): every plan
-  comes from `planFor(…, resolveId, planLine)` in `main.ts`, which carries
-  the from-terminal's boarding-line windows; the engine alone decides which
+  is the engine's `commutePlan`, which `main.ts` gives the from-terminal's
+  boarding-line windows (`planLine`); the engine alone decides which
   sailing takes them and words the footnote (`+ 8 min line`). Never add or
   word the line in UI code, and never give it a control.
   `src/data/sfbay-driver-defaults.json` must match
@@ -106,10 +123,7 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
   `test/unit/driver-defaults.test.ts`); it is why a typed drive has the
   line with the location switch off, and it must not deploy ahead of the
   apps' release (the travel table was re-shipped with the same numbers on
-  2026-12-07). A commute's parking
-  field starts at the terminal's usual minutes only at a terminal with
-  approved driver defaults (one that lists a line; never under 5; 5
-  everywhere else) and a typed or saved number is never rewritten.
+  2026-12-07). There is no parking control any more.
 - Every network call the board makes has a row in
   `../docs/privacy/inventory.md`; `e2e/privacy.spec.ts` fails on any that
   doesn't. Rider pages (`/support`) quote only what the board shows.
@@ -142,7 +156,11 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
   status words (pinned by every scenario); `model.ts` takes the row words
   (`rowStatus`) and the footnote plan (`footnotePlan`) from it. It takes an
   optional `here` (location), which the board passes from page memory
-  while `Estimate from my location` is on;
+  while `Use my location` is on; `commute.ts` builds the commute model's
+  plan (`commutePlan`) and the move from saved commutes
+  (`tripFromCommutes`) on `trip.ts`, `near.ts` and `pace.ts` (pinned by
+  the `commute-*` fixture tests; `commute.ts` itself by hand-worked tests
+  only, see web.md "Not verified yet");
   `travel.ts` is the travel table lookup, band labels and hold (pinned by
   `../service/fixtures/travel/cases.json`). `track.ts` is boat progress on
   the answer panel's track (DRAFT spec
@@ -170,7 +188,8 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
   `cache.ts` (offline cache; `activeCatalog`: the terminal catalog of the
   version that answers today, read before every render), `snapshot.ts`
   (bundled-timetable fallback),
-  `api.ts`, `prefs.ts` (schema + migration),
+  `api.ts`, `prefs.ts` (schema 6 + migration), `trips.ts` (the trip
+  memory, the pick, the ask, and the memory list's words),
   `route.ts` (share links), `alert.ts` + `reminder-ui.ts` (foreground
   alert), `settings-ui.ts`, `telemetry.ts` (route counts, behind
   `TELEMETRY_AVAILABLE`: off in v1), `model.ts` (view model),
@@ -262,8 +281,8 @@ and the manifest's `schedule.operators`; the footnote's operator words are
 `operatorLine` (`Golden Gate Ferry timetable`, `… usual schedule` on a
 carried-forward date); operator alerts show only on a pair with a realtime
 operator (`operatorAlerts`); a location estimate is used only to the gates
-the travel table holds (`locationApplies`; otherwise `pairHere` makes it
-`no estimate from here`, as for a terminal with no table). UI code never names an operator
+the travel table holds (`locationApplies`; otherwise the usual time, as
+for a terminal with no table). UI code never names an operator
 itself. Settings → About lists each operator's last date with
 `operatorRanges`. The static credits (footer, About, noscript, whenboat.com's
 footer) come from the bundled manifest (`src/lib/build/operators.ts`); the
