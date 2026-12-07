@@ -151,12 +151,31 @@ Without stored logs:
 ## Diagnose stale coverage
 
 1. `curl https://api.whenboat.com/health` → `coverageEnd` and `degraded`/`unavailable`.
-2. `npm run import -- status --s3` → `ingest.consecutiveFailures`, `ingest.lastError`, `sources[].feedEnd`, `fetchedAt`.
+2. `npm run import -- status --s3` → `ingest.consecutiveFailures`, `ingest.lastError`, `ingest.sources` (one record per operator whose own feed is failing: see "One operator's feed is failing"), `sources[].feedEnd`, `fetchedAt`.
 3. GitHub → Actions → ingest: the failing run's log lists every validation issue (file, row, code).
 4. `npm run test:feed` locally: is the **operator's** feed itself ending soon (`feed.feedEnd` in `.data/feed-smoke/provenance.json`)? If so, nothing to fix here; contact the operator.
 5. `skipped (older)` in the log means upstream published an older `feed_version` than current; verify, then `import --force`.
    `is being deleted by a cleanup run … retry once that has finished` means another publish's cleanup was deleting this very version (two runs overlapped). Nothing was changed. Re-run the import, or let the next scheduled run retry. A claim left by a run that died lapses after an hour; `npm run import -- status --s3` shows it under `pointer.retiring` (`since` is the wall-clock time of the claim, even for a run with `--now`).
 6. GitHub disables scheduled workflows in public repositories after 60 days without activity — re-enable in the Actions tab.
+
+## One operator's feed is failing
+
+A run in which one operator's feed can't be fetched or doesn't validate still imports the others, with that operator's **last good copy** in its place ([data-pipeline.md](data-pipeline.md) "Last good copies"). The run is reported as failed all the same, so it isn't missed:
+
+- the ingest workflow goes red and its JSON has `status: "failed"`, `sources` (`{ "<source id>": "<error>" }`) and, when anything was imported, `published` (the version and whether it is new or `unchanged`);
+- `/health` is `degraded`, because `status/ingest.json` counts the run;
+- `npm run import -- status --s3` → `ingest.sources.<source id>`: how many runs in a row, since when (`firstFailureAt`), and the last error. `sources[].fetchedAt` in the same output is when the copy now published was downloaded.
+
+What to do:
+
+1. Read `lastError`. `fetch … failed` or `HTTP 5xx`: the operator's server; wait, the next run asks again. `GTFS import rejected`: the feed itself; the run log lists every issue with file and row. Nothing bad was published and nothing was kept of the rejected bytes.
+2. Riders see that operator's timetable as last published, without a warning. It is correct until the operator changes something, so if the failure lasts, compare with the operator's site and post an advisory if they differ. A standing schedule still ends at its `through` date, and `/health` warns a week before.
+3. It clears by itself: the first run that fetches and reads every source resets the count and removes the record. An overlapping run's success doesn't clear a failure recorded after it started.
+4. **A run that fails whole** with `…'s last good copy is not in the store`, or a first run with a source down: nothing was published and the live version is untouched. Re-run when the operator is back. Don't import the other operator alone with `--file` to get its update out: a run given files reads only the sources named, so the version it publishes would drop the operator that is down.
+
+The copies are `regions/<region>/sources/<source id>/<sha256>.zip` in the data bucket: at most two per source that the state names (`state/static-fetch.json` `good` and `previous`), plus any younger than 24 hours. They are the operators' ZIPs as downloaded. They are never served, and nothing reads them but the import.
+
+**A feed that starts tomorrow** needs nothing from you: a run that finds one keeps today's and earlier dates from the copy before it, and says so in the run's `warnings` (`… are kept from the previous copy …`). If instead the warning reads `the previous copy covers …, which doesn't reach it` or `can't be read any more`, that operator's remaining boats today read "Timetable expired" until midnight; post an advisory if it matters.
 
 ## Operators and standing schedules
 
@@ -176,7 +195,7 @@ Golden Gate Ferry is the second source in `sfbay`, and it is off in staging and 
 | Alert | How | Action |
 |---|---|---|
 | No valid future timetable | External uptime check on `/health`: page on HTTP 503; warn on `degraded` for > 24 h or `coverageEnd` < 14 days away. | Diagnose stale coverage. |
-| Repeated import failures | GitHub Actions failure e-mails for `ingest.yml` (it exits 1 on rejection); `/health` is `degraded` while `consecutiveFailures > 0`. A failure is cleared only by a run that started after it was recorded, so an overlapping run's success (an owner's `npm run import` during the scheduled one) never hides it. Times in `status/ingest.json` are the wall clock even under `import --now`; a `lastFailureAt` more than an hour in the future (a machine with a wrong clock) is replaced by the next failure and cleared by the next success. | Read the run log; fix config (e.g. unmapped stop) or wait for the operator. |
+| Repeated import failures | GitHub Actions failure e-mails for `ingest.yml` (it exits 1 on rejection, and also when one operator's feed failed and the rest was published with its last good copy); `/health` is `degraded` while `consecutiveFailures > 0`. A failure is cleared only by a run that started after it was recorded, so an overlapping run's success (an owner's `npm run import` during the scheduled one) never hides it. Times in `status/ingest.json` are the wall clock even under `import --now`; a `lastFailureAt` more than an hour in the future (a machine with a wrong clock) is replaced by the next failure and cleared by the next success. | Read the run log; fix config (e.g. unmapped stop) or wait for the operator. |
 | Sustained live-data degradation (once realtime is on) | Uptime check on `/v1/regions/sfbay/realtime`: `status` not `fresh` for > 15 min between 06:00 and 22:00 local. | Read `lastError`/`backoffUntil` in `state/realtime-511.json` or `wrangler tail` the ingest Worker (see Logs): `HTTP 429` means quota (is another environment polling with the production token?); `rejected: … in the future` means upstream sends bad timestamps. While it's `unavailable`, predictions are gone but explicit cancellations and skipped stops stay until the first poll after their sailing passes (data-pipeline.md, Realtime step 5), so nothing needs clearing by hand. |
 | Unexpected cost/usage | Cloudflare dashboard billing/usage notifications (exact notification names UNVERIFIED); weekly glance at Workers requests, R2 operations, Analytics Engine writes against the table below. | Look for a client polling bug or abuse; tighten cache TTLs. |
 

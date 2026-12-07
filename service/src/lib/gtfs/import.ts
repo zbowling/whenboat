@@ -65,6 +65,13 @@ export interface SourceInput {
   /** Where the bytes came from; null for local files. */
   url: string | null;
   fetchedAt: string;
+  /**
+   * The copy of this source's feed that was imported before `bytes`. Used only when `bytes`
+   * starts after the day of the import: the dates before its start are then taken from this copy
+   * (docs/data-pipeline.md "A feed that starts tomorrow"), so a feed posted the day before its
+   * period begins doesn't expire the boats still to run today.
+   */
+  previous?: { bytes: Uint8Array; url: string | null; fetchedAt: string };
 }
 
 export interface ImportOptions {
@@ -83,20 +90,41 @@ export interface Snapshot {
   /** `retired` is filled in at publish time, relative to the version being replaced. */
   catalog: TerminalCatalog;
   days: DayFile[];
+  /**
+   * Per source, in import order, and never stored: `start` is the first date of the feed's own
+   * coverage, and `previousUsed` whether the dates before it came from `SourceInput.previous`.
+   */
+  copies: { id: string; start: string; previousUsed: boolean }[];
 }
 
-interface ParsedSource {
-  input: SourceInput;
+/** One copy of a source's feed, and the dates published from it. */
+interface FeedPart {
   feed: Feed;
   files: Map<string, string>;
   sha256: string;
-  /** The dates this source's trips are published for. */
+  /** The dates this copy's trips are published for. */
   coverage: Coverage;
   /** First date served from the standing weekly pattern rather than the feed's calendar; null when none is. */
   carriedFrom: string | null;
   calendar: ServiceCalendar;
   holidays: ReadonlyMap<string, StandingHoliday["runs"]>;
 }
+
+/** A source: its feed and, with `earlier`, `coverage` is the two copies' together. */
+interface ParsedSource extends FeedPart {
+  input: SourceInput;
+  /** First date of this feed's own coverage. */
+  ownStart: string;
+  /** The previous copy, for the dates before `ownStart`: its `coverage` ends there. */
+  earlier: (FeedPart & { url: string | null; fetchedAt: string }) | null;
+}
+
+/** The copy of `p` a date is published from. */
+const partFor = (p: ParsedSource, date: string): FeedPart =>
+  p.earlier && date < p.earlier.coverage.end ? p.earlier : p;
+/** Trip templates are kept per copy. */
+const partKey = (p: ParsedSource, part: FeedPart): string =>
+  part === p ? p.input.config.id : `${p.input.config.id}\u0000earlier`;
 
 interface StopTemplate {
   terminal: string;
@@ -190,7 +218,7 @@ function sourceCoverage(
   feed: Feed,
   cfg: SourceConfig,
   issues: Issues,
-): Pick<ParsedSource, "coverage" | "carriedFrom" | "calendar" | "holidays"> | null {
+): Pick<FeedPart, "coverage" | "carriedFrom" | "calendar" | "holidays"> | null {
   const plain = serviceCalendar(feed);
   const span = plain.span;
   const info = feed.feedInfo;
@@ -388,17 +416,67 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
       );
   }
 
+  const today = localDate(now, region.timeZone);
+  const limits = opts.limits ?? DEFAULT_UNZIP_LIMITS;
   for (const input of opts.sources) {
-    const sIssues = multi ? new Issues(`[${input.config.id}] `) : issues;
-    const p = parseSource(input, region, sIssues, opts.limits ?? DEFAULT_UNZIP_LIMITS);
+    const id = input.config.id;
+    const sIssues = multi ? new Issues(`[${id}] `, id) : issues;
+    const p = parseSource(input, region, sIssues, limits);
     const coverage = p ? sourceCoverage(p.feed, input.config, sIssues) : null;
     if (multi) {
-      for (const e of sIssues.errors) issues.error(e.code, e.file, e.message, e.row);
+      for (const e of sIssues.errors) issues.error(e.code, e.file, e.message, e.row, e.source);
       issues.errorCount += sIssues.errorCount - sIssues.errors.length;
       for (const w of sIssues.warnings) issues.warn(w);
     }
-    if (p && coverage)
-      parsed.push({ input, feed: p.feed, files: p.files, sha256: await sha256Hex(input.bytes), ...coverage });
+    if (!p || !coverage) continue;
+    const sha256 = await sha256Hex(input.bytes);
+    const source: ParsedSource = {
+      input,
+      feed: p.feed,
+      files: p.files,
+      sha256,
+      ...coverage,
+      ownStart: coverage.coverage.start,
+      earlier: null,
+    };
+    parsed.push(source);
+
+    // A feed that starts after today (docs/data-pipeline.md "A feed that starts tomorrow"):
+    // the dates before its start stay the previous copy's, read with today's region config. The
+    // previous copy never fails the import: one that can't be read, or that stops short of the
+    // new feed's start (a gap would publish as days without boats), is left out with a warning.
+    const before = input.previous;
+    if (!before || source.ownStart <= today) continue;
+    const beforeSha = await sha256Hex(before.bytes);
+    if (beforeSha === sha256) continue;
+    const quiet = new Issues();
+    const q = parseSource({ ...input, ...before }, region, quiet, limits);
+    const was = q && quiet.errorCount === 0 ? sourceCoverage(q.feed, input.config, quiet) : null;
+    const starts = `${id}: this feed starts ${source.ownStart}, after today (${today})`;
+    if (!q || !was || quiet.errorCount > 0) {
+      issues.warn(`${starts}; the previous copy can't be read any more, so earlier dates are not published`);
+    } else if (was.coverage.start >= source.ownStart || was.coverage.end < source.ownStart) {
+      issues.warn(
+        `${starts}; the previous copy covers ${was.coverage.start}..${addDays(was.coverage.end, -1)}, ` +
+          `which doesn't reach it, so earlier dates are not published`,
+      );
+    } else {
+      source.earlier = {
+        feed: q.feed,
+        files: q.files,
+        sha256: beforeSha,
+        url: before.url,
+        fetchedAt: before.fetchedAt,
+        ...was,
+        coverage: { start: was.coverage.start, end: source.ownStart },
+        carriedFrom: was.carriedFrom !== null && was.carriedFrom < source.ownStart ? was.carriedFrom : null,
+      };
+      source.coverage = { start: was.coverage.start, end: source.coverage.end };
+      issues.warn(
+        `${starts}; ${was.coverage.start}..${addDays(source.ownStart, -1)} are kept from the previous copy ` +
+          `(sha256 ${beforeSha.slice(0, 12)}, fetched ${before.fetchedAt})`,
+      );
+    }
   }
   if (issues.errorCount > 0) throw new ImportError(issues.errors, issues.errorCount);
 
@@ -409,7 +487,6 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
     start: parsed.map((p) => p.coverage.start).reduce((a, b) => (a < b ? a : b)),
     end: parsed.map((p) => p.coverage.end).reduce((a, b) => (a > b ? a : b)),
   };
-  const today = localDate(now, region.timeZone);
   if (daysBetween(coverage.start, coverage.end) > MAX_COVERAGE_DAYS) {
     const anchor = addDays(today, -7).slice(0, 8) + "01";
     const start = anchor > coverage.start ? anchor : coverage.start;
@@ -447,7 +524,8 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
   // stamped, exactly as importer 3 did: its version id must not change because
   // another operator became possible (every client would download the same
   // timetable again). Pinned in test/unit/import.test.ts.
-  const legacy = !multi && parsed.every((p) => !usesOperatorOptions(p.input.config));
+  // The same goes for a previous copy: it is hashed only when one is used.
+  const legacy = !multi && parsed.every((p) => !usesOperatorOptions(p.input.config) && p.earlier === null);
   const importer = legacy ? LEGACY_IMPORTER_VERSION : IMPORTER_VERSION;
   const contentSha256 = await sha256Hex(
     stableStringify({
@@ -476,6 +554,15 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
               caps: (p.input.config.coverageCaps ?? []).map((c) => c.before),
               coverage: p.coverage,
               carriedFrom: p.carriedFrom,
+              ...(p.earlier
+                ? {
+                    earlier: {
+                      coverage: p.earlier.coverage,
+                      carriedFrom: p.earlier.carriedFrom,
+                      tables: TABLES.map((t) => [t, p.earlier?.files.get(t) ?? null]),
+                    },
+                  }
+                : {}),
             }),
         tables: TABLES.map((t) => [t, p.files.get(t) ?? null]),
       })),
@@ -529,8 +616,7 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
   for (const [n, p] of parsed.entries()) {
     const cfg = p.input.config;
     const ns = cfg.idPrefix ?? "";
-    const sIssues = multi ? new Issues(`[${cfg.id}] `) : issues;
-    const slugByStop = new Map<string, string>();
+    const sIssues = multi ? new Issues(`[${cfg.id}] `, cfg.id) : issues;
     const warned = new Set<string>();
     for (const r of cfg.restrictedPairs ?? []) restricted.add(`${cfg.id}\u0000${r.from}\u0000${r.to}`);
 
@@ -545,92 +631,99 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
       if (hit !== undefined)
         sIssues.error("id_prefix", "(feed)", `${kind} id ${id} starts with another source's id prefix "${hit}"`);
     };
-    for (const id of p.feed.trips.keys()) guard("trip", id);
-    for (const id of p.feed.routes.keys()) guard("route", id);
-    for (const id of p.feed.stops.keys()) guard("stop", id);
-
-    const terminalFor = (stopId: string): string => {
-      const cached = slugByStop.get(stopId);
-      if (cached) return cached;
-      const stop = p.feed.stops.get(stopId);
-      if (!stop) throw new Error(`stop ${stopId} missing after validation`);
-      const station: Stop = (stop.parent ? p.feed.stops.get(stop.parent) : undefined) ?? stop;
-      const mapping = cfg.terminals[station.id] ?? cfg.terminals[stop.id];
-      let slug: string;
-      if (mapping) {
-        slug = mapping.slug;
-      } else {
-        slug = slugify(station.name || station.id);
-        const owner = slugOwner.get(slug);
-        if (owner !== undefined && owner !== `${cfg.id}/${station.id}`) slug = slugify(`${slug}-${station.id}`);
-        if (!warned.has(station.id))
-          sIssues.warn(
-            `unmapped stop ${station.id} (${station.name}) published as auto slug "${slug}"; add it to the region config`,
-          );
-        warned.add(station.id);
-      }
-      slugOwner.set(slug, `${cfg.id}/${station.id}`);
-      let t = terminals.get(slug);
-      if (!t) {
-        t = {
-          id: slug,
-          name: mapping?.name ?? (station.name || slug),
-          shortName: mapping?.shortName ?? (station.name || slug),
-          urls: new Map(),
-          wheelchair: station.wheelchair,
-          operators: new Set(),
-          stopIds: new Set(),
-          destinations: new Set(),
-        };
-        terminals.set(slug, t);
-      }
-      if (!t.urls.has(cfg.id)) t.urls.set(cfg.id, mapping?.url ?? station.url);
-      t.wheelchair ??= stop.wheelchair;
-      slugByStop.set(stopId, slug);
-      return slug;
-    };
-
-    const tplByTrip = new Map<string, TripTemplate>();
     const mine: TripTemplate[] = [];
     allTemplates.set(cfg.id, mine);
-    // Regular services: those with a calendar.txt row (all of them in a feed without one).
-    const regular = new Set((p.feed.calendar ?? []).map((r) => r.serviceId));
-    const add = (serviceId: string, tpl: TripTemplate): void => {
-      const k = `${cfg.id}\u0000${serviceId}`;
-      let list = templatesByService.get(k);
-      if (!list) templatesByService.set(k, (list = []));
-      list.push(tpl);
-      if (regular.size === 0 || regular.has(serviceId)) mine.push(tpl);
-    };
-    for (const trip of p.feed.trips.values()) {
-      const sts = p.feed.stopTimes.get(trip.id) ?? [];
-      const tpl: TripTemplate = {
-        key: ns + trip.id,
-        tripId: ns + trip.id,
-        routeId: ns + trip.routeId,
-        operator: cfg.id,
-        headsign: trip.headsign,
-        firstDep: sts[0]?.dep ?? 0,
-        stops: sts.map((st) => ({
-          terminal: terminalFor(st.stopId),
-          stopId: ns + st.stopId,
-          seq: st.seq,
-          arr: st.arr,
-          dep: st.dep,
-          pickup: st.pickup,
-          dropOff: st.dropOff,
-        })),
+    // This feed first, then the previous copy kept for the dates before it: a terminal both
+    // call at takes its link and wheelchair flag from this feed.
+    for (const part of p.earlier ? [p, p.earlier] : [p]) {
+      const feed = part.feed;
+      const slugByStop = new Map<string, string>();
+      for (const id of feed.trips.keys()) guard("trip", id);
+      for (const id of feed.routes.keys()) guard("route", id);
+      for (const id of feed.stops.keys()) guard("stop", id);
+
+      const terminalFor = (stopId: string): string => {
+        const cached = slugByStop.get(stopId);
+        if (cached) return cached;
+        const stop = feed.stops.get(stopId);
+        if (!stop) throw new Error(`stop ${stopId} missing after validation`);
+        const station: Stop = (stop.parent ? feed.stops.get(stop.parent) : undefined) ?? stop;
+        const mapping = cfg.terminals[station.id] ?? cfg.terminals[stop.id];
+        let slug: string;
+        if (mapping) {
+          slug = mapping.slug;
+        } else {
+          slug = slugify(station.name || station.id);
+          const owner = slugOwner.get(slug);
+          if (owner !== undefined && owner !== `${cfg.id}/${station.id}`) slug = slugify(`${slug}-${station.id}`);
+          if (!warned.has(station.id))
+            sIssues.warn(
+              `unmapped stop ${station.id} (${station.name}) published as auto slug "${slug}"; add it to the region config`,
+            );
+          warned.add(station.id);
+        }
+        slugOwner.set(slug, `${cfg.id}/${station.id}`);
+        let t = terminals.get(slug);
+        if (!t) {
+          t = {
+            id: slug,
+            name: mapping?.name ?? (station.name || slug),
+            shortName: mapping?.shortName ?? (station.name || slug),
+            urls: new Map(),
+            wheelchair: station.wheelchair,
+            operators: new Set(),
+            stopIds: new Set(),
+            destinations: new Set(),
+          };
+          terminals.set(slug, t);
+        }
+        if (!t.urls.has(cfg.id)) t.urls.set(cfg.id, mapping?.url ?? station.url);
+        t.wheelchair ??= stop.wheelchair;
+        slugByStop.set(stopId, slug);
+        return slug;
       };
-      const owner = tripOwner.get(tpl.tripId);
-      if (owner !== undefined && owner !== cfg.id)
-        sIssues.error("id_prefix", "trips.txt", `trip id ${tpl.tripId} is also published by source ${owner}`);
-      tripOwner.set(tpl.tripId, cfg.id);
-      tplByTrip.set(trip.id, tpl);
-      add(trip.serviceId, tpl);
+
+      const tplByTrip = new Map<string, TripTemplate>();
+      // Regular services: those with a calendar.txt row (all of them in a feed without one).
+      const regular = new Set((feed.calendar ?? []).map((r) => r.serviceId));
+      const add = (serviceId: string, tpl: TripTemplate): void => {
+        const k = `${partKey(p, part)}\u0000${serviceId}`;
+        let list = templatesByService.get(k);
+        if (!list) templatesByService.set(k, (list = []));
+        list.push(tpl);
+        // The catalog's stand-in for an operator with no published trip is this feed's own.
+        if (part === p && (regular.size === 0 || regular.has(serviceId))) mine.push(tpl);
+      };
+      for (const trip of feed.trips.values()) {
+        const sts = feed.stopTimes.get(trip.id) ?? [];
+        const tpl: TripTemplate = {
+          key: ns + trip.id,
+          tripId: ns + trip.id,
+          routeId: ns + trip.routeId,
+          operator: cfg.id,
+          headsign: trip.headsign,
+          firstDep: sts[0]?.dep ?? 0,
+          stops: sts.map((st) => ({
+            terminal: terminalFor(st.stopId),
+            stopId: ns + st.stopId,
+            seq: st.seq,
+            arr: st.arr,
+            dep: st.dep,
+            pickup: st.pickup,
+            dropOff: st.dropOff,
+          })),
+        };
+        const owner = tripOwner.get(tpl.tripId);
+        if (owner !== undefined && owner !== cfg.id)
+          sIssues.error("id_prefix", "trips.txt", `trip id ${tpl.tripId} is also published by source ${owner}`);
+        tripOwner.set(tpl.tripId, cfg.id);
+        tplByTrip.set(trip.id, tpl);
+        add(trip.serviceId, tpl);
+      }
+      for (const [serviceId, tpl] of stayAboardTemplates(feed, cfg, tplByTrip, sIssues)) add(serviceId, tpl);
     }
-    for (const [serviceId, tpl] of stayAboardTemplates(p.feed, cfg, tplByTrip, sIssues)) add(serviceId, tpl);
     if (multi) {
-      for (const e of sIssues.errors) issues.error(e.code, e.file, e.message, e.row);
+      for (const e of sIssues.errors) issues.error(e.code, e.file, e.message, e.row, e.source);
       for (const w of sIssues.warnings) issues.warn(w);
     }
   }
@@ -651,17 +744,18 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
     for (const p of parsed) {
       const cfg = p.input.config;
       if (date < p.coverage.start || date >= p.coverage.end) continue;
-      const isCarried = p.carriedFrom !== null && date >= p.carriedFrom;
+      const part = partFor(p, date);
+      const isCarried = part.carriedFrom !== null && date >= part.carriedFrom;
       if (isCarried) carriedForward.push(cfg.id);
       let count = 0;
-      for (const sid of p.calendar.active(date)) {
-        const list = templatesByService.get(`${cfg.id}\u0000${sid}`) ?? [];
+      for (const sid of part.calendar.active(date)) {
+        const list = templatesByService.get(`${partKey(p, part)}\u0000${sid}`) ?? [];
         active.push(...list);
         count += list.length;
       }
       if (count > 0) usedSources.add(cfg.id);
       // The feed is the truth on its own dates; say so when the config's holiday list disagrees.
-      const holiday = isCarried ? undefined : p.holidays.get(date);
+      const holiday = isCarried ? undefined : part.holidays.get(date);
       if (holiday === "none" && count > 0)
         issues.warn(
           `${cfg.id}: the feed runs ${count} trip(s) on ${date}, which the region config lists as a no-service holiday; ` +
@@ -782,6 +876,17 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
     sha256: p.sha256,
     fetchedAt: p.input.fetchedAt,
     publisher: p.feed.feedInfo?.publisher ?? null,
+    ...(p.earlier
+      ? {
+          previous: {
+            sha256: p.earlier.sha256,
+            fetchedAt: p.earlier.fetchedAt,
+            url: p.earlier.url,
+            feedVersion: p.earlier.feed.feedInfo?.version ?? null,
+            dates: p.earlier.coverage,
+          },
+        }
+      : {}),
   }));
 
   const meta: VersionMeta = {
@@ -805,5 +910,6 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
     meta,
     catalog: { apiVersion: 1, region: region.id, scheduleVersion: version, terminals: catalogTerminals, retired: [] },
     days,
+    copies: parsed.map((p) => ({ id: p.input.config.id, start: p.ownStart, previousUsed: p.earlier !== null })),
   };
 }

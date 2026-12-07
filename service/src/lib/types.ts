@@ -260,6 +260,18 @@ export interface SourceProvenance {
   sha256: string;
   fetchedAt: ISODateTime;
   publisher: string | null;
+  /**
+   * Present only when this source's feed started after the day of the import: the dates before
+   * the feed's own start, `[dates.start, dates.end)`, were taken from the copy imported before it
+   * (docs/data-pipeline.md "A feed that starts tomorrow").
+   */
+  previous?: {
+    sha256: string;
+    fetchedAt: ISODateTime;
+    url: string | null;
+    feedVersion: string | null;
+    dates: Coverage;
+  };
 }
 
 /** `regions/{region}/versions/{version}/version.json`, written last as the completion marker. */
@@ -320,11 +332,24 @@ export interface RetiringClaim {
   since: ISODateTime;
 }
 
-/** `regions/{region}/status/ingest.json` — written only when something changes. */
-export interface IngestStatus {
-  schema: 1;
+/** Failures in a row, and when. */
+export interface FailureRecord {
   consecutiveFailures: number;
   firstFailureAt: ISODateTime | null;
   lastFailureAt: ISODateTime | null;
   lastError: string | null;
+}
+
+/**
+ * `regions/{region}/status/ingest.json` — written only when something changes. The top level
+ * counts runs in which anything failed, including a run that published with one source's last
+ * good copy in place of a feed it could not fetch or read.
+ */
+export interface IngestStatus extends FailureRecord {
+  schema: 1;
+  /**
+   * The sources whose own fetch or import is failing, by source id; each is published from its
+   * last good copy meanwhile. Omitted when none is.
+   */
+  sources?: Record<string, FailureRecord>;
 }
