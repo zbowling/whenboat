@@ -509,9 +509,8 @@ struct EmptyClock: View {
     var body: some View {
         SkyPanel(showsWave: false) {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Getting the timetable…")
+                Text("Getting the timetable…", innerTracking: -0.8)
                     .font(.wbHeadline(min(headline, WBType.headlineCap)))
-                    .tracking(-0.8)
                     .foregroundStyle(WB.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 if let n = model.notice, !model.syncing {
