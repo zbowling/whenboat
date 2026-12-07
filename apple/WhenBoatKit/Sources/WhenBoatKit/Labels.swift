@@ -6,6 +6,29 @@ import Foundation
 // alternatives"). Pinned by service/fixtures/labels.
 
 public enum Labels {
+    /// The footnote's operator words, heard as written (docs/domain/leave-time.md
+    /// "Several operators"): `Demo timetable` for synthetic data; else the
+    /// names sorted by code unit, `{A} timetable`, `{A} and {B} timetables`;
+    /// `usual schedule(s)` for a carried-forward date. Pinned by
+    /// service/fixtures/operators `operatorWords`.
+    public static func operatorWords(names: [String], synthetic: Bool, carriedForward: Bool) -> String {
+        if synthetic { return "Demo timetable" }
+        let sorted = names.sorted { $0.utf16.lexicographicallyPrecedes($1.utf16) }
+        let what = carriedForward ? "usual schedule" : "timetable"
+        guard let last = sorted.last else { return carriedForward ? "Usual schedule" : "Timetable" }
+        if sorted.count == 1 { return "\(last) \(what)" }
+        return "\(sorted.dropLast().joined(separator: ", ")) and \(last) \(what)s"
+    }
+
+    /// The footnote's operator segment for a board: its operators' names (the
+    /// source's when it lists none), and `usual schedule` when `date` (the
+    /// answer's primary sailing's service date, or today) is carried forward.
+    public static func operatorLine(board: DepartureBoard, date: String) -> String {
+        let names = board.schedule.operators?.map(\.name) ?? [board.schedule.source.name]
+        let carried = board.dates.contains { $0.date == date && $0.carriedForward == true }
+        return operatorWords(names: names, synthetic: board.schedule.synthetic, carriedForward: carried)
+    }
+
     /// The line under a timetable date that has nothing to list, from the
     /// board's per-pair status: nil for `service` (the rows speak), `No boats
     /// today|tomorrow|on Sat|on Mon Dec 14` for `noService`, and `No verified
