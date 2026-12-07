@@ -245,7 +245,7 @@ private const val SETTLE_MS = 1200
 /** The departed boat's cross-fade into the lingering outline (spec §17.2), ms. */
 private val LINGER_TURN_MS = LINGER_TURN.toMillis().toInt()
 
-/** The lingering boat's clock is read this often with the ambient off (it drifts 0.1 dp a second), ms. */
+/** The lingering boat's clock is read this often with the ambient off, once it has pulled away (it only fades), ms. */
 private const val LINGER_SLOW_MS = 250L
 
 /** The foot's frame rate while a step, sail-off or fade runs. */
@@ -458,7 +458,7 @@ private fun Wobbling(animator: TrackAnimator) {
  * its drift and its fade are read from the injected clock, never from an
  * animation's own time, so back from the background it is wherever the
  * timetable puts it. Frames run only while a boat lingers: every frame while
- * it turns, then at the ambient's 15 fps, or 4 a second with the ambient off
+ * it turns and pulls away, then at the ambient's 15 fps, or 4 a second with the ambient off
  * (Wave motion off and Battery Saver stop its bob, never the linger). Under
  * Remove animations it stands still, so the clock isn't followed at all.
  * Never earlier than the shown answer's own instant (a still foot in a test
@@ -479,8 +479,8 @@ private fun rememberLingerClock(
             read.value = live.value.motion.now()
             if (read.value >= linger.lingerUntil) break
             withInfiniteAnimationFrameNanos { }
-            val turning = Duration.between(linger.departedAt, read.value) < LINGER_TURN
-            if (!turning) delay(if (live.value.motion.ambient) AMBIENT_FRAME_MS else LINGER_SLOW_MS)
+            val pulling = Duration.between(linger.departedAt, read.value) < LINGER_PULL
+            if (!pulling) delay(if (live.value.motion.ambient) AMBIENT_FRAME_MS else LINGER_SLOW_MS)
         }
     }
     return remember { { maxOf(read.value, live.value.target.at) } }
@@ -715,6 +715,14 @@ private class TrackAnimator(
     var linger by mutableStateOf(first.linger)
         private set
 
+    /**
+     * Whether it is cross-fading in from the boat that just left (the turn, on the clock). False when there
+     * was no boat to turn from (a first frame at the instant of departure, back from the background): it is
+     * then simply there, already turned.
+     */
+    var lingerTurning by mutableStateOf(false)
+        private set
+
     /** Its own fade when the track brings it in or takes it away other than by its clock (another route, the next boat in). */
     val lingerAlpha = Animatable(if (fadeIn) 0f else 1f)
     private var lingerJob: Job? = null
@@ -756,6 +764,7 @@ private class TrackAnimator(
         val ids = t.boats.map { it.id }.toSet()
         boats.filter { it.id in ids }.forEach { b -> start { b.alpha.animateTo(1f, markers) } }
         lingerJob?.cancel()
+        lingerTurning = false
         linger = t.linger
         lingerJob =
             start {
@@ -814,11 +823,13 @@ private class TrackAnimator(
 
             else -> {
                 val same = shown?.id == now.id
-                val fresh = Duration.between(now.departedAt, t.at) < LINGER_TURN
+                if (!same) lingerTurning = turnsFrom(now, t)
+                // While it turns, the clock alone fades it in; found already out there, it fades in here.
+                val placed = reduce || lingerTurning
                 linger = now
                 lingerJob =
                     start {
-                        if (reduce || fresh) {
+                        if (placed) {
                             lingerAlpha.snapTo(1f)
                         } else {
                             if (!same) lingerAlpha.snapTo(0f)
@@ -828,6 +839,12 @@ private class TrackAnimator(
             }
         }
     }
+
+    /** The turn needs the boat it turns from: still drawn here, not already going, and only just departed. */
+    private fun turnsFrom(
+        l: FootLinger,
+        t: FootTarget,
+    ): Boolean = Duration.between(l.departedAt, t.at) < LINGER_TURN && boats.any { it.id == l.id && it.leaving == null }
 
     private fun to(
         a: Animatable<Float, AnimationVector1D>,
@@ -913,6 +930,7 @@ private class TrackAnimator(
         motions.cancelChildren()
         boats.clear()
         t.boats.forEach { boats += it.anim(1f) }
+        lingerTurning = false
         linger = t.linger
         start {
             lingerAlpha.snapTo(1f)
@@ -1034,34 +1052,48 @@ private class TrackAnimator(
             boats.remove(b)
             return
         }
-        // It departed and lingers (spec §17.2): it cross-fades in place into the mirrored outline, which
-        // fades in with the clock over the same 0.6 s. It doesn't sail off toward the pier any more.
-        val turns = !swap && t.linger?.id == b.id
-        val sails = !swap && !turns && departedJustNow(b.departsAt, t.at)
         b.leaving =
             start {
-                if (turns) {
-                    b.alpha.animateTo(0f, tween(LINGER_TURN_MS, easing = LinearEasing))
-                } else if (sails) {
+                when (leaving(b.id, b.departsAt, t, swap)) {
+                    // It departed and lingers (spec §17.2): it cross-fades in place into the mirrored outline,
+                    // which fades in with the clock over the same 0.6 s.
+                    Leaving.Turn -> {
+                        b.alpha.animateTo(0f, tween(LINGER_TURN_MS, easing = LinearEasing))
+                    }
+
+                    // It left with no outline drawn for it: it fades where it is, as on Apple.
+                    Leaving.Departed -> {
+                        b.alpha.animateTo(0f, tween(LINGER_HIDDEN_FADE_MS, easing = EaseInOut))
+                    }
+
                     // The sail-off: it pulls away from the berth, accelerating, and is gone within 12 dp,
                     // before it reaches the pier (the fade follows the distance: BoatAnim.sailFade).
                     // It is the start of the 2.4 s run toward off-stage; the boat is gone about 0.7 s in.
-                    val from = b.x.value
-                    b.sailFrom = from
-                    coroutineScope {
-                        val run =
-                            launch {
-                                b.x.animateTo(
-                                    t.xDock + TRACK_DOCK_INSET.toFloat() + OFF_STAGE,
-                                    tween(SAIL_OFF_MS, easing = SailEasing),
-                                )
-                            }
-                        snapshotFlow { b.x.value }.first { it - from >= SAIL_OFF_FADE }
-                        run.cancel()
+                    Leaving.SailOff -> {
+                        val from = b.x.value
+                        b.sailFrom = from
+                        coroutineScope {
+                            val run =
+                                launch {
+                                    b.x.animateTo(
+                                        t.xDock + TRACK_DOCK_INSET.toFloat() + OFF_STAGE,
+                                        tween(SAIL_OFF_MS, easing = SailEasing),
+                                    )
+                                }
+                            snapshotFlow { b.x.value }.first { it - from >= SAIL_OFF_FADE }
+                            run.cancel()
+                        }
                     }
-                } else {
-                    // It left the board (cancelled, skips the stop) or another pair is shown: it fades in place.
-                    b.alpha.animateTo(0f, tween(if (swap) SWAP_MS else LEAVE_BOARD_MS, easing = EaseInOut))
+
+                    // It left the board (cancelled, skips the stop): it fades in place.
+                    Leaving.Board -> {
+                        b.alpha.animateTo(0f, tween(LEAVE_BOARD_MS, easing = EaseInOut))
+                    }
+
+                    // Another pair is shown.
+                    Leaving.Swap -> {
+                        b.alpha.animateTo(0f, tween(SWAP_MS, easing = EaseInOut))
+                    }
                 }
                 boats.remove(b)
             }
@@ -1077,6 +1109,7 @@ private class TrackAnimator(
         buoyWobble.stop()
         boats.forEach { it.wobble.stop() }
         lingerJob?.cancel()
+        lingerTurning = false
         linger = last.linger
         start {
             lingerAlpha.snapTo(1f)
@@ -1212,7 +1245,11 @@ private fun DrawScope.drawTrack(
                     TrackLayer.Boats -> {
                         // Back to front in BOAT_ORDER: Woodstock's later marks, boats you're past leaving
                         // for and leaving boats, then the solid boat. The boat that left is behind them all.
-                        if (linger != null) drawLinger(linger, a.lingerAlpha.value, wave, docked0, k, amb.bobT, c, marks, layer)
+                        if (linger != null) {
+                            // With no boat to cross-fade from, it is already turned.
+                            val pose = if (a.lingerTurning) linger else linger.copy(turn = 1f)
+                            drawLinger(pose, a.lingerAlpha.value, wave, docked0, k, amb.bobT, c, marks, layer)
+                        }
                         a.boats
                             .sortedBy { b -> boatLayer(b.to, b.leaving != null) }
                             .forEach { b -> drawBoat(b, wave, docked0, k, amb.bobT, c, marks, layer) }

@@ -7335,13 +7335,14 @@ const track = {
     OUTLINE_SPEED_DASH: false,
     drawOrder: ["wave", "buoy", "boats", "pier", "waveOverPilings"],
     boatOrder: ["next", "pastLeave", "primary"],
-    // Playful touches (spec §17), SPECIFIED 2026-12-06 and NOT BUILT in any view yet: no test reads `playful` until a view does.
+    // Playful touches (spec §17): view numbers, built on Apple (TrackPlayTests reads them) and Android (TrackPlayfulTest); the web board draws no track.
     playful: {
       description:
-        "Spec §17. Tap a drawn boat or the buoy: its bob runs TAP_BOB_RATE times faster and it rocks ±TAP_ROCK_DEGREES (a sine, TAP_ROCK_PERIOD_SECONDS) for TAP_HOLD_SECONDS, then both ease back over TAP_EASE_SECONDS; another tap restarts it. The hit target is TAP_TARGET_POINTS square, inside the foot, under every button. The splash plays at most once every SPLASH_MIN_INTERVAL_SECONDS at SPLASH_GAIN, never within SPLASH_ALERT_QUIET_SECONDS of a leave alert. The lingering departed boat (track.departing): a mirrored outline that cross-fades in over LINGER_TURN_SECONDS, drifts up to LINGER_DRIFT_POINTS away from the pier across its window (never nearer than TRACK_PASS_GAP to the buoy), and fades out over its last LINGER_FADE_SECONDS.",
+        "Spec §17. Tap a drawn boat or the buoy: its bob runs TAP_BOB_RATE times faster and it rocks ±TAP_ROCK_DEGREES (a sine, TAP_ROCK_PERIOD_SECONDS); the wobble rises to full strength over TAP_ATTACK_SECONDS (linear, from whatever strength it has, so a repeat tap never jumps), holds until TAP_HOLD_SECONDS after the tap, then eases back over TAP_EASE_SECONDS; another tap restarts it. The hit target is TAP_TARGET_POINTS square, inside the foot, under every button. The splash plays at most once every SPLASH_MIN_INTERVAL_SECONDS at SPLASH_GAIN, never within SPLASH_ALERT_QUIET_SECONDS of a leave alert. The lingering departed boat (track.departing) is on its way out for its whole window and never looks catchable: a mirrored outline that cross-fades in over LINGER_TURN_SECONDS and is never drawn above LINGER_OPACITY; s seconds after departedAt its center is min(LINGER_DRIFT_POINTS, room) × (1 − (1 − min(1, s / LINGER_DRIFT_SECONDS))³) away from the berth, toward open water (room keeps it TRACK_PASS_GAP from the buoy), so open water shows between it and the pier within a few seconds; its opacity is LINGER_OPACITY × min(1, (lingerUntil − now) / LINGER_FADE_SECONDS). A departed boat with no lingering outline drawn for it (another boat is within TRACK_OVERLAP of its way) fades in place over LINGER_HIDDEN_FADE_SECONDS; it never sails off toward the pier. With motion reduced it stands at its full drift at LINGER_OPACITY and is gone at lingerUntil.",
       TAP_BOB_RATE: 2.5,
       TAP_ROCK_DEGREES: 3,
       TAP_ROCK_PERIOD_SECONDS: 0.8,
+      TAP_ATTACK_SECONDS: 0.15,
       TAP_HOLD_SECONDS: 1.4,
       TAP_EASE_SECONDS: 0.6,
       TAP_TARGET_POINTS: 44,
@@ -7349,8 +7350,21 @@ const track = {
       SPLASH_GAIN: 0.3,
       SPLASH_ALERT_QUIET_SECONDS: 3,
       LINGER_TURN_SECONDS: 0.6,
-      LINGER_DRIFT_POINTS: 12,
-      LINGER_FADE_SECONDS: 30,
+      LINGER_DRIFT_POINTS: 18,
+      LINGER_DRIFT_SECONDS: 4,
+      LINGER_OPACITY: 0.55,
+      LINGER_FADE_SECONDS: 60,
+      LINGER_HIDDEN_FADE_SECONDS: 0.2,
+      // Hand-worked poses at a berth with LINGER_DRIFT_POINTS of room: seconds after departedAt (the window is TRACK_LINGER_MINUTES = 120 s), points out from the berth (2 decimals; compare within 0.005), opacity once the turn is over.
+      lingerPoses: [
+        { seconds: 0, out: 0, opacity: 0.55 },
+        { seconds: 1, out: 10.41, opacity: 0.55 },
+        { seconds: 2, out: 15.75, opacity: 0.55 },
+        { seconds: 4, out: 18, opacity: 0.55 },
+        { seconds: 60, out: 18, opacity: 0.55 },
+        { seconds: 90, out: 18, opacity: 0.275 },
+        { seconds: 105, out: 18, opacity: 0.1375 },
+      ],
     },
   },
   layout: {

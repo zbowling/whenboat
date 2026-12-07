@@ -13,9 +13,9 @@
   ([../platforms/android.md](../platforms/android.md#the-track-boat-progress)).
   The web keeps the static foot until it builds it.
   - The wave is a timeline: the boat steps toward a small pier once a
-    minute, on the frame the number changes (1.2 s glides), and at its
-    departure pulls away and fades out in its first 12 pt, before the pier
-    (about 0.7 s; owner decision 2026-12-06). A leave-by buoy rides the
+    minute, on the frame the number changes (1.2 s glides). At its
+    departure it turns into the lingering boat (see **Playful touches**
+    below); it no longer sails off toward the pier. A leave-by buoy rides the
     wave. A boat you're past your leave time for becomes an outline (600 ms
     cross-fade); the boat you can still catch fades in where the timetable
     puts it (300 ms). Nothing else moves a boat across the track.
@@ -39,15 +39,48 @@
     watch and complications, the Mac menu-bar label, Siri, and Android's
     Quick Settings tile, live countdown and notifications stay static
     (the v3 wave and resting boat).
+- **Playful touches** (spec §17; Apple and Android, both apps; not the web).
+  Easter eggs: none carries information or changes an answer, a row or a
+  reminder.
+  - **A tap on a drawn boat or the buoy** makes that glyph bob faster and
+    rock ±3° for 2 s (it rises over 0.15 s and eases back over the last
+    0.6 s; another tap carries on from the current pose). Its x never
+    moves. With it come one light haptic (iPhone; Android's
+    `CONTEXT_CLICK`, which follows the system's touch-feedback setting) and
+    a very quiet 0.22 s splash that follows the silent switch or ringer
+    mode, Do Not Disturb on Android, and the app's sound setting (**Quiet**:
+    none); never in the Mac's menu-bar popover, within 3 s of a leave
+    alert, or over a horn preview.
+  - **The boat that left lingers** for 2 minutes: a mirrored outline, its
+    bow away from the pier, **never drawn above 55 %**, with no label. It
+    pulls clear of the pier in its first 2 to 4 s (up to 18 pt, less where
+    the buoy is near), holds for the first minute and fades over the
+    second. It is the only boat ever drawn dimmed, and only on its way out;
+    it is never a boat you can catch, never tappable, and the answer is for
+    the next boat from the instant of departure. Its place and fade come
+    from the injected clock.
+  - **Reduce Motion, Remove animations:** no wobble; the haptic and the
+    splash still answer the tap (they aren't motion, and each follows its
+    own switch). The lingering boat stands still at its full offset at
+    55 %, with no turn, drift or fade, and is gone at once after its 2
+    minutes (a 200 ms cross-fade with Prefer Cross-Fade Transitions).
+  - **Wave motion off, Low Power Mode, Battery Saver:** a tap still gets its
+    2 s; the lingering boat stays and only its bob stops.
+  - **Screen readers, Switch Control, keyboards:** nothing new. The track
+    stays hidden; the tap adds no element, focus, label or action, and with
+    VoiceOver or TalkBack on, touches go to the screen reader.
+  - **Unverified on devices:** the splash by ear, the haptic, the Mac
+    click, and Reduce Motion, VoiceOver and TalkBack with these touches.
 - **Reduce Motion** (iOS/macOS), animator scale 0 (Android) and
   `prefers-reduced-motion` (web) all mean no animation: the text switches at
-  once, boats jump to their places, a departing boat is simply gone, and
-  there is no drift or bob (the still v3 wave). On iOS, Prefer Cross-Fade
+  once, boats jump to their places, a departing boat is at once the standing
+  outline described above, and there is no drift or bob (the still v3 wave). On iOS, Prefer Cross-Fade
   Transitions turns those immediate changes into 200 ms cross-fades. Auto-Play
   Animated Images off (Accessibility → Motion) also stops the drift and bob.
 - **Never:** a splash screen, a per-second countdown in the app, animated
-  loading skeletons, bouncing UI, confetti, wakes, glows, a boat drawn at
-  reduced opacity, progress semantics on the track, or any word that
+  loading skeletons, bouncing UI, confetti, wakes, glows, a boat in port
+  drawn at reduced opacity (only the departed, lingering outline is dimmed),
+  progress semantics on the track, or any word that
   suggests the boat is tracked.
 - System timers, in the Live Activity and Dynamic Island, are the OS's own
   and are allowed.

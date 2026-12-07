@@ -1163,21 +1163,36 @@ window (2 minutes) and every number are still the builder's proposals, and
   `track.departing` as a `TrackLinger`: the outline mirrored, bow away from
   the pier (`TrackDrawing.drawLinger`: `panel` fill, 1.5 pt `ink2` stroke,
   never the boat's color, no dash), behind every listed boat, with no
-  label and nothing spoken. At its departure the boat cross-fades into it
-  in place over 0.6 s; it no longer sails off toward the pier. **The
-  injected clock places it** (`scene.frame(…, now: clock.now())`): up to
-  12 pt out from the berth across its window, never nearer than 27 pt to
-  the buoy (7 pt of drift on 288 and 308 pt panels), fading over its last
-  30 s, gone at `lingerUntil`. Back from the background it is where the
-  clock puts it (a 200 ms fade, no replay of the turn). It isn't drawn
-  while a drawn boat is within 44 pt of anywhere on its way out (the
-  builder's reading of the overlap rule, so it never pops in mid-window);
-  its boat then fades where it is. Wave motion off or Low Power Mode: it
-  stays and only its bob stops (the foot draws 4 frames a second for it).
-  **Reduce Motion:** it stands at its full drift, unfaded, and is gone at
-  once at `lingerUntil` (200 ms with Prefer Cross-Fade Transitions). The
-  2.4 s sail-off remains only for a track that gives a departed boat no
-  linger window, which the engine never does.
+  label and nothing spoken. **It never looks catchable** (revised
+  2026-12-06 after review: it used to stand opaque beside the pier for most
+  of a minute): it is never drawn above 55 % (`TrackPlayful.lingerOpacity`),
+  and it pulls clear of the pier at once. At its departure the boat
+  cross-fades into it over 0.6 s; it no longer sails off toward the pier.
+  **The injected clock places it** (`scene.frame(…, now: clock.now())`,
+  `TrackLinger.pose`): an ease-out over 4 s (88 % of the way at 2 s) to up
+  to 18 pt out from the berth, never nearer than 27 pt to the buoy (13.67 pt
+  at 358 pt in the demo, 7 pt on 288 and 308 pt panels), then it holds;
+  55 % for the first minute, fading over the second, gone at `lingerUntil`.
+  The foot draws every frame for the 4 s pull-away (`pullUntil`). Back from
+  the background, or opened at the very instant of departure, it is where
+  the clock puts it, already turned (a 200 ms fade, no replay of the turn).
+  It isn't drawn while a drawn boat is within 44 pt of anywhere on its way
+  out (the builder's reading of the overlap rule, so it never pops in
+  mid-window); its boat then fades where it is over 200 ms
+  (`lingerHiddenFade`; fixture `linger-beside-the-next-boat-in`,
+  `besideTheNextBoatInTheDepartedBoatFadesInPlace`), the same as Android.
+  Wave motion off or Low Power Mode: it stays and only its bob stops (the
+  foot draws 4 frames a second for it). **Reduce Motion:** it stands at its
+  full drift at 55 %, and is gone at once at `lingerUntil` (200 ms with
+  Prefer Cross-Fade Transitions). The 2.4 s sail-off remains only for a
+  track that gives a departed boat no linger window, which the engine never
+  does.
+- **One audio owner.** The splash and Settings' horn preview share
+  `AVAudioSession.sharedInstance()`, so both run on `AppAudio`'s one serial
+  queue with one generation count (`HornPreview.swift`): only the latest
+  clip of either kind deactivates the session, and there is no splash while
+  a horn preview is sounding (reachable where the track and Settings are
+  both on screen: iPad, Mac).
 - **Accessibility.** All of it is decorative: the foot is still
   `accessibilityHidden`, the gesture adds no element, label, action or
   focus, and with VoiceOver on touches go to VoiceOver.
@@ -1200,9 +1215,12 @@ window (2 minutes) and every number are still the builder's proposals, and
   `docs/screenshots/woodstock/ios/track-4-departed-lingers.png`; iPhone 17
   simulator, iOS 27.2, 2026-12-06).
 - **UNVERIFIED:** the haptic and the splash on a device (the simulator has
-  no haptics, and nobody has listened); the click on the Mac window and
-  popover (built, not driven by a test); the wobble and the turn by eye in
-  a recording (`track-motion.sh` hasn't been rerun).
+  no haptics, and **nobody has listened: the splash must not ship until the
+  owner has**), including the silent switch and the horn-preview overlap;
+  the click on the Mac window and popover (built, not driven by a test);
+  Reduce Motion and VoiceOver on a device. The turn, pull-away and fade
+  were watched running on an iPhone 17 simulator with `-WBStartNow`
+  (2026-12-06).
 
 ## From where you are (location, iPhone and iPad)
 

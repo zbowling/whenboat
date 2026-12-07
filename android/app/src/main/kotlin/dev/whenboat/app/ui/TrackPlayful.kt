@@ -1,7 +1,9 @@
 // The track's playful touches (DRAFT motion spec §17,
 // docs/design/studies/motion/spec-draft.md): a tapped boat or buoy bobs
 // faster and rocks a little for 2 s, and a boat that has departed lingers for
-// TRACK_LINGER_MINUTES as a mirrored outline on its way out, then fades.
+// TRACK_LINGER_MINUTES as a dimmed, mirrored outline that pulls clear of the
+// pier within seconds and then fades: on its way out the whole time, never a
+// boat at the dock.
 // Easter eggs: none carries information or changes what the track says about
 // the timetable. Pure, like TrackModel: the numbers are the fixtures'
 // `motion.playful` (TrackPlayfulTest checks them), and nothing here reads a
@@ -33,7 +35,10 @@ const val TAP_ROCK_DEGREES = 3f
 /** One rock, seconds (a sine). */
 const val TAP_ROCK_PERIOD = 0.8f
 
-/** The wobble holds this long, then eases back over [TAP_EASE]: 2 s in all. */
+/** A wobble comes up to full strength over this (a repeat tap rises from wherever it had eased to), so nothing jumps. */
+const val TAP_ATTACK = 0.15f
+
+/** The wobble holds until this long after the tap, then eases back over [TAP_EASE]: 2 s in all. */
 const val TAP_HOLD = 1.4f
 const val TAP_EASE = 0.6f
 
@@ -49,14 +54,38 @@ const val SPLASH_GAIN = 0.3f
 /** No splash this soon after a leave alert sounded. */
 const val SPLASH_ALERT_QUIET_MS = 3_000L
 
-/** How much of the wobble is left [age] seconds after the tap: 1 while it holds, an ease-out to 0, then nothing. */
-fun tapEnvelope(age: Float): Float =
+/**
+ * The wobble's strength [age] seconds after the tap: up from [from] (what it
+ * had at the tap; 0 for a first one) to 1 over [TAP_ATTACK], 1 while it holds,
+ * an ease-out to 0, then nothing.
+ */
+fun tapEnvelope(
+    age: Float,
+    from: Float = 0f,
+): Float =
     when {
         age < 0f -> 0f
+        age < TAP_ATTACK -> from + (1f - from) * age / TAP_ATTACK
         age <= TAP_HOLD -> 1f
         age >= TAP_HOLD + TAP_EASE -> 0f
         else -> ((TAP_HOLD + TAP_EASE - age) / TAP_EASE).let { it * it }
     }
+
+/** The integral of [tapEnvelope] from the tap to [age] seconds after it: how long the wobble has run at full strength, in effect. */
+fun tapArea(
+    age: Float,
+    from: Float = 0f,
+): Float {
+    val s = age.coerceIn(0f, TAP_HOLD + TAP_EASE)
+    val rise = minOf(s, TAP_ATTACK)
+    var area = from * rise + (1f - from) * rise * rise / (2f * TAP_ATTACK)
+    if (s > TAP_ATTACK) area += minOf(s, TAP_HOLD) - TAP_ATTACK
+    if (s > TAP_HOLD) {
+        val left = 1f - (s - TAP_HOLD) / TAP_EASE
+        area += TAP_EASE * (1f - left * left * left) / CUBE
+    }
+    return area
+}
 
 /**
  * One glyph's wobble. A tap starts 2 s of it; another tap restarts the 2 s
@@ -84,22 +113,28 @@ class Wobble {
 
     val active: Boolean get() = age < TAP_HOLD + TAP_EASE
 
-    val envelope: Float get() = tapEnvelope(age)
+    /** The strength it had at the latest tap: a repeat tap rises from there. */
+    private var from by mutableFloatStateOf(0f)
+
+    val envelope: Float get() = tapEnvelope(age, from)
 
     /** Degrees to add to the wave's tilt. */
     val rock: Float get() = TAP_ROCK_DEGREES * envelope * sin(2 * PI.toFloat() * rockT / TAP_ROCK_PERIOD)
 
     fun tap() {
+        val level = envelope
         if (!active) {
             rockT = 0f
             ownT = 0f
         }
+        from = level
         age = 0f
     }
 
     fun advance(seconds: Float) {
         if (!active) return
-        ahead += seconds * (TAP_BOB_RATE - 1f) * envelope
+        // The faster rate, integrated exactly, whatever the frame's length (Apple's `TapWobble.gained`).
+        ahead += (TAP_BOB_RATE - 1f) * (tapArea(age + seconds, from) - tapArea(age, from))
         ownT += seconds * TAP_BOB_RATE
         rockT += seconds
         age += seconds
@@ -182,13 +217,31 @@ val LINGER_TURN: Duration = Duration.ofMillis(LINGER_TURN_MILLIS)
 
 const val LINGER_TURN_MILLIS = 600L
 
-/** Its center drifts this many dp away from the pier across the whole window, where the buoy leaves room. */
-const val LINGER_DRIFT = 12f
+/** Its center pulls this many dp out from the berth, where the buoy leaves room. */
+const val LINGER_DRIFT = 18f
 
-/** It fades out over the last 30 s and is gone at lingerUntil. */
+/** The pull-away, seconds: an ease-out, most of it in the first two. */
+const val LINGER_DRIFT_SECONDS = 4f
+
+/** The pull-away as a duration: the foot draws every frame until it is over. */
+val LINGER_PULL: Duration = Duration.ofSeconds(LINGER_DRIFT_SECONDS.toLong())
+
+/** The most it is ever drawn at: a boat that has left never looks like one in port. */
+const val LINGER_OPACITY = 0.55f
+
+/** It fades out over the last 60 s and is gone at lingerUntil. */
 val LINGER_FADE: Duration = Duration.ofSeconds(LINGER_FADE_SECONDS)
 
-const val LINGER_FADE_SECONDS = 30L
+const val LINGER_FADE_SECONDS = 60L
+
+/** A departed boat with no lingering outline drawn for it (another boat is beside the berth) fades in place, ms. */
+const val LINGER_HIDDEN_FADE_MS = 200
+
+/** 0…1: how much of its drift the boat has made [seconds] after it left (ease-out cubic over [LINGER_DRIFT_SECONDS]). */
+fun lingerOut(seconds: Float): Float {
+    val p = (seconds / LINGER_DRIFT_SECONDS).coerceIn(0f, 1f)
+    return 1f - (1f - p) * (1f - p) * (1f - p)
+}
 
 /** The boat that left, as the foot draws it: the engine's `track.departing` (the latest), with its room to drift. */
 data class FootLinger(
@@ -198,7 +251,7 @@ data class FootLinger(
     val lingerUntil: Instant,
     /** The berth: where it was when it left. */
     val xDock: Float,
-    /** How far it drifts in all: [LINGER_DRIFT], or less so it is never nearer than TRACK_PASS_GAP to the buoy. */
+    /** How far out it goes: [LINGER_DRIFT], or less so it is never nearer than TRACK_PASS_GAP to the buoy. */
     val drift: Float,
 )
 
@@ -206,7 +259,7 @@ data class FootLinger(
 data class LingerPose(
     /** Its center, dp: between the berth and [FootLinger.drift] out toward open water, never toward the pier. */
     val x: Float,
-    /** 1 until the last [LINGER_FADE], then down to 0 at lingerUntil. */
+    /** [LINGER_OPACITY] until the last [LINGER_FADE], then down to 0 at lingerUntil: never a boat in port. */
     val alpha: Float,
     /** 0 → 1 over [LINGER_TURN]: how far the cross-fade into the mirrored outline has come. */
     val turn: Float,
@@ -236,10 +289,12 @@ fun footLinger(
 
 /**
  * Where [l] is at the clock provider's [now], or null outside its window: it
- * drifts linearly from the berth across the window and fades over its last
- * 30 s. Back from the background it is wherever [now] puts it, with no replay.
- * Under Remove animations ([reduce]) it stands at its full drift, already
- * turned and opaque, and is gone at once at lingerUntil.
+ * pulls out from the berth over its first [LINGER_DRIFT_SECONDS] (so open
+ * water shows between it and the pier almost at once), is never drawn above
+ * [LINGER_OPACITY], and fades over its last minute. Back from the background
+ * it is wherever [now] puts it, with no replay. Under Remove animations
+ * ([reduce]) it stands at its full drift, already turned and dimmed, and is
+ * gone at once at lingerUntil.
  */
 fun lingerPose(
     l: FootLinger,
@@ -255,15 +310,20 @@ fun lingerPose(
         }
 
         reduce -> {
-            LingerPose(l.xDock - l.drift, 1f, 1f)
+            LingerPose(l.xDock - l.drift, LINGER_OPACITY, 1f)
         }
 
         else -> {
             LingerPose(
-                x = l.xDock - l.drift * gone / window,
-                alpha = (left / LINGER_FADE.toMillis()).coerceIn(0f, 1f),
+                x = l.xDock - l.drift * lingerOut(gone / MILLIS),
+                alpha = LINGER_OPACITY * (left / LINGER_FADE.toMillis()).coerceIn(0f, 1f),
                 turn = (gone / LINGER_TURN.toMillis()).coerceIn(0f, 1f),
             )
         }
     }
 }
+
+private const val MILLIS = 1000f
+
+/** The integral of the ease's (1 − p)² is a cube over this. */
+private const val CUBE = 3f

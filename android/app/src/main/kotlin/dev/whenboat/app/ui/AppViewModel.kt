@@ -156,7 +156,7 @@ class AppViewModel(
             combine(main.filterNotNull().map { it.nextChange }.distinctUntilChanged(), g.clockChanged) { next, _ -> next }
                 .collectLatest { next ->
                     val p = profile.value
-                    if (next != null && !p.clockFrozen) {
+                    if (next != null && p.appWaits) {
                         delay(Duration.between(p.now(), next).toMillis().coerceAtLeast(1))
                         tick.value++
                     }
