@@ -15,6 +15,13 @@ import {
   glides,
   laneLines,
   LATER_MARK_SCALE,
+  LINGER_DRIFT_POINTS,
+  LINGER_DRIFT_SECONDS,
+  LINGER_FADE_SECONDS,
+  LINGER_HIDDEN_FADE_SECONDS,
+  LINGER_OPACITY,
+  LINGER_TURN_SECONDS,
+  lingerPose,
   type MotionStyle,
   OUTLINE_SPEED_DASH,
   SAIL_OFF_FADE_POINTS,
@@ -78,6 +85,29 @@ describe("the view rules the apps share (fixtures `motion`)", () => {
     expect([...BOAT_ORDER]).toEqual(m.boatOrder);
     expect(bobScale(0)).toBe(m.BOB_SCALE.primary);
     expect(bobScale(1)).toBeCloseTo(m.BOB_SCALE.next, 10);
+  });
+
+  it("the lingering boat's numbers and poses are the fixtures' (`motion.playful`, spec §17.2)", () => {
+    const p = m.playful;
+    expect(LINGER_TURN_SECONDS).toBe(p.LINGER_TURN_SECONDS);
+    expect(LINGER_DRIFT_POINTS).toBe(p.LINGER_DRIFT_POINTS);
+    expect(LINGER_DRIFT_SECONDS).toBe(p.LINGER_DRIFT_SECONDS);
+    expect(LINGER_OPACITY).toBe(p.LINGER_OPACITY);
+    expect(LINGER_FADE_SECONDS).toBe(p.LINGER_FADE_SECONDS);
+    expect(LINGER_HIDDEN_FADE_SECONDS).toBe(p.LINGER_HIDDEN_FADE_SECONDS);
+    const l = { id: "x", departedAt: 0, lingerUntil: 120_000, xDock: 286, drift: LINGER_DRIFT_POINTS };
+    expect(p.lingerPoses.length).toBeGreaterThan(0);
+    for (const pose of p.lingerPoses) {
+      const at = lingerPose(l, pose.seconds * 1000, false)!;
+      // Out toward open water: away from the pier, never past the berth.
+      expect(l.xDock - at.x).toBeCloseTo(pose.out, 2);
+      expect(at.opacity).toBeCloseTo(pose.opacity, 4);
+    }
+    expect(lingerPose(l, -1, false)).toBeNull();
+    expect(lingerPose(l, 120_000, false)).toBeNull();
+    // Reduce Motion: it stands at its full drift, dimmed, until it is gone.
+    expect(lingerPose(l, 0, true)).toEqual({ x: 268, opacity: LINGER_OPACITY, turn: 1 });
+    expect(lingerPose(l, 119_999, true)).toEqual({ x: 268, opacity: LINGER_OPACITY, turn: 1 });
   });
 });
 
@@ -187,24 +217,118 @@ describe("the scene", () => {
     expect(end.boats.map((x) => x.outline)).toEqual([1, 0]);
   });
 
-  it("the sail-off fades out within 12 px of the berth; a boat gone longer than 10 s is simply gone", () => {
+  // The demo's 358 px panel: the buoy for the 6:05 at 245.33, so the boat that left has 13.67 px of room.
+  const DRIFT = 286 - (245.33 + TRACK_PASS_GAP);
+
+  it("a departure turns: the boat cross-fades in place into a dimmed outline that pulls out to open water", () => {
     const a = input("boarding-one-second-before", "2026-12-07T17:19:59-08:00");
     const id = a.track.boats.find((x) => x.role === "pastLeave")!.sailingId;
-    const scene = after(a, input("boarding-one-second-before", "2026-12-07T17:20:00-08:00"));
-    let last = 1;
-    for (let t = 100; t < 103; t += 0.05) {
-      const boat = scene.frame(t, still).boats.find((x) => x.id === id);
-      if (!boat) break;
-      expect(boat.x).toBeLessThanOrEqual(286 + SAIL_OFF_FADE_POINTS + 1e-6);
-      expect(boat.opacity).toBeLessThanOrEqual(last + 1e-9);
-      last = boat.opacity;
+    const b = input("boarding-one-second-before", "2026-12-07T17:20:00-08:00");
+    expect(b.track.departing.map((d) => d.sailingId)).toEqual([id]);
+    const scene = after(a, b);
+    const old = (t: number) => scene.frame(t, still).boats.find((x) => x.id === id);
+    const out = (t: number) => scene.frame(t, still).linger;
+    // The instant of departure: the boat is as it was, and the outline hasn't shown yet.
+    expect(old(100)).toMatchObject({ x: 286, opacity: 1 });
+    expect(out(100)).toMatchObject({ id, x: 286, opacity: 0 });
+    // Halfway through the turn.
+    expect(old(100.3)!.opacity).toBeCloseTo(0.5, 6);
+    expect(out(100.3)!.opacity).toBeCloseTo(LINGER_OPACITY * 0.5, 6);
+    // It never sails off toward the pier, and the outline only ever heads away from it.
+    let x = 286;
+    for (let t = 100; t < 106; t += 0.05) {
+      const boat = old(t);
+      if (boat) expect(boat.x).toBe(286);
+      const l = out(t)!;
+      expect(l.x).toBeLessThanOrEqual(x + 1e-9);
+      expect(l.opacity).toBeLessThanOrEqual(LINGER_OPACITY + 1e-9);
+      x = l.x;
     }
-    expect(last).toBeLessThan(0.2);
-    expect(scene.frame(101, still).boats.some((x) => x.id === id)).toBe(false);
-    expect(scene.busyUntil(100)!).toBeLessThan(101);
+    expect(old(100.6)).toBeUndefined();
+    // Open water between it and the pier within two seconds, all of its drift at four.
+    expect(286 - out(102)!.x).toBeCloseTo(DRIFT * 0.875, 2);
+    expect(out(104)!.x).toBeCloseTo(286 - DRIFT, 2);
+    expect(scene.busyUntil(100)).toBeCloseTo(104, 6);
+    expect(scene.busyUntil(104)).toBeNull();
+    // It holds 0.55 for the first minute, fades over the second, and is gone at lingerUntil.
+    expect(out(160)).toMatchObject({ opacity: LINGER_OPACITY });
+    expect(out(190)!.opacity).toBeCloseTo(LINGER_OPACITY / 2, 6);
+    expect(out(190)!.x).toBeCloseTo(286 - DRIFT, 2);
+    expect(out(220)).toBeNull();
+    expect(scene.lingers(b.now + 119_999)).toBe(true);
+    expect(scene.lingers(b.now + 120_000)).toBe(false);
+    // The injected clock places it, not the frame time.
+    expect(scene.frame(100.1, still, 0.5, b.now + 90_000).linger!.opacity).toBeCloseTo(LINGER_OPACITY / 2, 6);
+  });
 
-    const away = after(a, input("boarding-one-second-before", "2026-12-07T17:20:11-08:00"));
-    expect(away.frame(100, still).boats.some((x) => x.id === id)).toBe(false);
+  it("found already out there, it fades in where the clock puts it; past its window it is simply gone", () => {
+    const a = input("boarding-one-second-before", "2026-12-07T17:19:59-08:00");
+    const id = a.track.boats.find((x) => x.role === "pastLeave")!.sailingId;
+    // Back after 30 s: no turn to replay. The boat fades where it is, the outline is already turned.
+    const back = after(a, input("boarding-one-second-before", "2026-12-07T17:20:30-08:00"));
+    expect(back.frame(100.1, still).boats.find((x) => x.id === id)).toMatchObject({ x: 286 });
+    expect(back.frame(100 + LINGER_HIDDEN_FADE_SECONDS, still).boats.some((x) => x.id === id)).toBe(false);
+    expect(back.frame(100, still).linger).toMatchObject({ opacity: 0 });
+    expect(back.frame(100.3, still).linger!.opacity).toBeCloseTo(LINGER_OPACITY, 6);
+    expect(back.frame(100.3, still).linger!.x).toBeCloseTo(286 - DRIFT, 2);
+    // The page's first track, mid-window: in its place at once.
+    const opened = new TrackScene();
+    opened.apply(input("linger-one-minute-after"), WIDTH, "snap", false, false, 0);
+    expect(opened.frame(0, still).linger).toMatchObject({ opacity: LINGER_OPACITY });
+    expect(opened.frame(0, still).linger!.x).toBeCloseTo(286 - DRIFT, 2);
+    // After lingerUntil there is nothing, and nothing sails off.
+    const late = after(a, input("boarding-one-second-before", "2026-12-07T17:22:00-08:00"));
+    expect(late.frame(100, still).linger).toBeNull();
+    expect(late.frame(100, still).boats.some((x) => x.id === id)).toBe(false);
+  });
+
+  it("Reduce Motion: no turn, no drift, no fade; the last boat has the whole 18 px", () => {
+    const a = input("boarding-one-second-before", "2026-12-07T17:19:59-08:00");
+    const b = input("boarding-one-second-before", "2026-12-07T17:20:00-08:00");
+    const scene = after(a, b, "reduced");
+    expect(scene.frame(100, still).boats.map((x) => x.outline)).toEqual([0]);
+    for (const t of [100, 101, 160, 219.9]) {
+      const l = scene.frame(t, still).linger!;
+      expect(l.x).toBeCloseTo(286 - DRIFT, 2);
+      expect(l.opacity).toBe(LINGER_OPACITY);
+    }
+    expect(scene.frame(220, still).linger).toBeNull();
+    expect(scene.busyUntil(100)).toBeNull();
+    expect(scene.lingers(b.now)).toBe(false);
+    // No boats left today: no buoy, so nothing shortens its way out.
+    const last = new TrackScene();
+    last.apply(input("linger-last-boat"), WIDTH, "snap", false, false, 0);
+    expect(last.frame(0, still).linger!.x).toBeCloseTo(286 - LINGER_DRIFT_POINTS, 6);
+    expect(last.frame(0, still).boats).toEqual([]);
+  });
+
+  it("the lowest priority: no outline beside the next boat in, at rest, or for a cancelled sailing", () => {
+    for (const id of [
+      "linger-beside-the-next-boat-in",
+      "linger-rests-with-the-track",
+      "linger-never-for-a-cancelled-sailing",
+    ]) {
+      const scene = new TrackScene();
+      scene.apply(input(id), WIDTH, "snap", false, false, 0);
+      expect(scene.frame(0, still).linger, id).toBeNull();
+    }
+    // The departed boat with no outline drawn for it fades where it is, in 0.2 s.
+    const beside = "linger-beside-the-next-boat-in";
+    const before = input(beside, "2026-12-07T17:19:59-08:00");
+    const gone = input(beside, "2026-12-07T17:20:00-08:00");
+    expect(gone.track.departing).toHaveLength(1);
+    const id = gone.track.departing[0]!.sailingId;
+    const scene = after(before, gone);
+    expect(scene.frame(100.1, still).linger).toBeNull();
+    expect(scene.frame(100.1, still).boats.find((x) => x.id === id)).toMatchObject({ x: 286 });
+    expect(scene.frame(100.1, still).boats.find((x) => x.id === id)!.opacity).toBeLessThan(1);
+    expect(scene.frame(100 + LINGER_HIDDEN_FADE_SECONDS, still).boats.some((x) => x.id === id)).toBe(false);
+    // A stale answer rests the foot: the outline fades with the rest.
+    const stale = new TrackScene();
+    stale.apply(input("linger-one-minute-after"), WIDTH, "snap", false, false, 0);
+    stale.apply(input("linger-one-minute-after"), WIDTH, "full", false, true, 10);
+    expect(stale.frame(10.1, still).linger!.opacity).toBeLessThan(LINGER_OPACITY);
+    expect(stale.frame(10.2, still).linger).toBeNull();
   });
 
   it("first data draws the wave on and fades everything in where it is; a foot at rest doesn't spend it", () => {

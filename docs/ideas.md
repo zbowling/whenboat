@@ -257,8 +257,8 @@ says about the timetable.
 **Specified** in the motion spec's
 [§17](design/studies/motion/spec-draft.md#17-playful-touches-owner-request-2026-12-06).
 **Built** on Apple and Android in both apps (the tap's wobble, the haptic,
-the synthesized splash and the lingering boat); not on the web board, which
-draws no track. The engine half of the lingering boat (`track.departing`, a
+the synthesized splash and the lingering boat); the web board draws the
+lingering boat only (no tap, no splash). The engine half of the lingering boat (`track.departing`, a
 2 minute window, proposed) is pinned in all three engines. **Unverified:**
 nobody has heard the splash or felt the haptic on a device, the Mac click
 has not been driven, and Reduce Motion has not been checked on a device.

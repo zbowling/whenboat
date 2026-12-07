@@ -16,7 +16,8 @@ whenboat.com's hero clock doesn't yet.** It is the spec the motion studies illus
 > **Added 2026-12-06:** [§17](#17-playful-touches-owner-request-2026-12-06),
 > playful touches (tap the boat or buoy, a splash, a departed boat that
 > lingers). Built on Apple and Android in both apps (the engine half,
-> `track.departing`, in all three engines); the web board draws no track.
+> `track.departing`, in all three engines); the web board draws the
+> lingering boat only (no tap, no splash).
 > Nobody has heard the splash or felt the haptic on a device yet.
 
 The owner, verbatim:
@@ -1347,12 +1348,15 @@ time and then slowly fades away if you miss the boat departure time."
 
 **Status (2026-12-06).** Built on **Apple** (iPhone, iPad, the Mac window;
 Woodstock's iPhone and iPad: `TrackPlay.swift`, `TapFeedback.swift`) and on
-**Android** in both flavors (`ui/TrackPlayful.kt`, `ui/Splash.kt`). **Not on
-the web board**, which draws no track. The engine half of
-[§17.2](#172-the-lingering-departed-boat) (`track.departing`) is pinned in
-all three engines. The view numbers are in `track/cases.json`
-`motion.playful`; Apple's `TrackPlayTests` and Android's `TrackPlayfulTest`
-read them. The linger window and every number here are the builder's
+**Android** in both flavors (`ui/TrackPlayful.kt`, `ui/Splash.kt`). **On the
+web board, only the lingering boat of
+[§17.2](#172-the-lingering-departed-boat)** (`web/src/lib/client/track-motion.ts`,
+`track-foot.ts`), in place of its sail-off; **the tap of
+[§17.1](#171-tap-the-boat-or-the-buoy) is not built there** (and the web
+board never plays the splash). The engine half of §17.2
+(`track.departing`) is pinned in all three engines. The view numbers are in
+`track/cases.json` `motion.playful`; Apple's `TrackPlayTests`, Android's
+`TrackPlayfulTest` and the web's `test/track-motion.test.ts` read them. The linger window and every number here are the builder's
 proposals, not the owner's words.
 
 **Unverified:** the splash has been heard by nobody (the owner included),
@@ -1417,7 +1421,7 @@ interface Track { /* … */ departing: TrackDeparting[] }
   the last of `departing` (build.mjs checks this, and that no lingering boat
   is also a row still in port).
 
-**View (built on Apple and Android; revised 2026-12-06 after review).**
+**View (built on Apple, Android and the web board; revised 2026-12-06 after review).**
 How it stays honest: the boat has left, and nothing may suggest it can
 still be caught. The first build drew it at full opacity, drifting 0.1 pt a
 second, so for most of a minute it read as an outline boat at the berth
@@ -1441,7 +1445,7 @@ on, and open water shows between it and the pier within two seconds.
 | **Screen readers** | Hidden, like the rest of the track. |
 
 `motion.playful.lingerPoses` pins the pose at 0, 1, 2, 4, 60, 90 and 105 s;
-both platforms' tests read it.
+all three platforms' tests read it.
 
 Fixtures: the scenario `departed-lingers-on-the-track` (with its rows) and
 the cases `linger-one-second-before-departure`,

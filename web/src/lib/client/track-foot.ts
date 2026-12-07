@@ -5,7 +5,8 @@
 // (TrackFoot.swift, TrackFoot.kt): one inline SVG whose attributes are set
 // from `TrackScene.frame`, by one requestAnimationFrame loop that runs only
 // while something moves, at most 15 fps for the ambient and every frame
-// while a step, sail-off or fade runs. The whole foot is decorative
+// while a step, a turn or a fade runs, and a few a second while a departed
+// boat lingers (spec §17.2). The whole foot is decorative
 // (`aria-hidden`): screen readers get the engine's boarding sentence in the
 // notes, and the track never carries progress semantics. No inline styles
 // (the CSP is `'self'`): only SVG attributes, classes and data attributes.
@@ -20,6 +21,7 @@ import {
   laneLines,
   LATER_MARK_SCALE,
   type FrameBoat,
+  type FrameLinger,
   type TrackFootInput,
   type TrackFrame,
   TrackScene,
@@ -32,6 +34,8 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 const ABOVE = 26;
 /** Ambient-only frames are at least this far apart: 15 fps. */
 const AMBIENT_FRAME_SECONDS = 1 / 15;
+/** With the ambient off, a lingering boat that has pulled away only fades: 4 frames a second. */
+const LINGER_FRAME_SECONDS = 1 / 4;
 
 // The mark's parts, from the generated public/mark.svg (a 100-unit grid, viewBox 0 30 100 50,
 // drawn 40 × 20): the hull with its windows, the funnel, the speed dash.
@@ -81,13 +85,14 @@ const REST: Track = {
   leaveMarkMinutes: null,
   leaveMark: null,
   boats: [],
+  departing: [],
   boarding: null,
   panelSpoken: "",
   nextChange: null,
 };
 
 export interface TrackFootDeps {
-  /** The injected clock (ms): only to ask whether the shown answer is still valid. */
+  /** The injected clock (ms): whether the shown answer is still valid, and where a departed boat lingers. */
   now: () => number;
   /** The rider's Wave motion switch. */
   waveMotion: () => boolean;
@@ -119,6 +124,7 @@ export function createTrackFoot(sea: HTMLElement, deps: TrackFootDeps): TrackFoo
   const overRect = s("rect", { y: -ABOVE, height: ABOVE + 40 });
   const waves = [s("path", { class: "t-wave" }), s("path", { class: "t-wave" })] as const;
   const buoysG = s("g");
+  const lingerG = s("g");
   const boatsG = s("g");
   const deck = () => s("path", { d: `M3 ${DECK_Y}H62` });
   const bollard = () => s("path", { d: "M8 2.2V3" });
@@ -154,6 +160,7 @@ export function createTrackFoot(sea: HTMLElement, deps: TrackFootDeps): TrackFoo
       { transform: `translate(0 ${ABOVE})` },
       s("g", { "clip-path": `url(#${id}-reveal)` }, s("g", { "clip-path": `url(#${id}-under)` }, waves[0])),
       buoysG,
+      lingerG,
       boatsG,
       pierG,
       s("g", { "clip-path": `url(#${id}-reveal)` }, s("g", { "clip-path": `url(#${id}-over)` }, waves[1])),
@@ -209,6 +216,43 @@ export function createTrackFoot(sea: HTMLElement, deps: TrackFootDeps): TrackFoo
     return g;
   }
 
+  /**
+   * The boat that left (spec §17.2): the mark as an outline, never solid and
+   * never dashed, mirrored about its own center so its bow points away from
+   * the pier. Dimmed, behind every boat, with no label.
+   */
+  let lingerEl: SVGGElement | null = null;
+  function drawLinger(l: FrameLinger | null) {
+    if (!l) {
+      lingerEl?.remove();
+      lingerEl = null;
+      return;
+    }
+    if (!lingerEl) {
+      lingerEl = s(
+        "g",
+        { class: "t-linger" },
+        s(
+          "g",
+          { class: "t-outline", transform: "translate(40 0) scale(-1 1)" },
+          s(
+            "g",
+            { transform: MARK_BOX, "stroke-width": OUTLINE_STROKE },
+            s("path", { class: "t-fill", d: SILHOUETTE }),
+            s("path", { class: "t-edge", d: HULL }),
+            s("path", { class: "t-edge", d: FUNNEL }),
+          ),
+        ),
+      );
+      lingerG.append(lingerEl);
+    }
+    attr(lingerEl, "transform", `translate(${n(l.x - 20)} ${n(l.top)}) rotate(${n(l.tilt)} 20 19)`);
+    attr(lingerEl, "opacity", String(Math.round(l.opacity * 10000) / 10000));
+    // For tests and nothing else: the sailing, and where the clock puts it.
+    attr(lingerEl, "data-linger", l.id);
+    attr(lingerEl, "data-x", n(l.x));
+  }
+
   function draw(f: TrackFrame) {
     const w = f.width;
     if (w !== drawnWidth) {
@@ -240,6 +284,8 @@ export function createTrackFoot(sea: HTMLElement, deps: TrackFootDeps): TrackFoo
       attr(g, "transform", `translate(${n(b.x)} ${n(b.y)}) rotate(${BUOY_TILT})`);
       attr(g, "opacity", n(b.opacity));
     });
+
+    drawLinger(f.linger);
 
     const shown = new Set(f.boats.map((b) => b.id));
     for (const [key, g] of boatEls)
@@ -282,7 +328,7 @@ export function createTrackFoot(sea: HTMLElement, deps: TrackFootDeps): TrackFoo
 
   function paint(t: number) {
     scene.prune(t);
-    draw(scene.frame(t, ambient, 1 / Math.max(1, devicePixelRatio)));
+    draw(scene.frame(t, ambient, 1 / Math.max(1, devicePixelRatio), deps.now()));
     lastDraw = t;
   }
 
@@ -291,14 +337,19 @@ export function createTrackFoot(sea: HTMLElement, deps: TrackFootDeps): TrackFoo
     const t = frameNow();
     const busy = busyEnd !== null && t < busyEnd;
     const settling = settleEnd !== null && t < settleEnd;
-    if (busy || t - lastDraw >= AMBIENT_FRAME_SECONDS - 0.002 || !(ambient.running || settling)) paint(t);
+    const flowing = ambient.running || settling;
+    // A boat that left is still fading (Wave motion off stops its bob, never the linger).
+    const lingering = scene.lingers(deps.now());
+    const gap = flowing ? AMBIENT_FRAME_SECONDS : LINGER_FRAME_SECONDS;
+    if (busy || t - lastDraw >= gap - 0.002 || !(flowing || lingering)) paint(t);
     if (!busy) busyEnd = null;
     if (!settling) settleEnd = null;
-    if (busy || settling || ambient.running) raf = requestAnimationFrame(tick);
+    if (busy || flowing || lingering) raf = requestAnimationFrame(tick);
   }
 
   function kick() {
-    if (!raf && (busyEnd !== null || settleEnd !== null || ambient.running)) raf = requestAnimationFrame(tick);
+    if (!raf && (busyEnd !== null || settleEnd !== null || ambient.running || scene.lingers(deps.now())))
+      raf = requestAnimationFrame(tick);
   }
 
   /** The ambient follows its conditions (spec §7, "When it runs"). */
