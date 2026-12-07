@@ -1,0 +1,290 @@
+import SwiftUI
+import WhenBoatKit
+import WhenBoatUI
+
+#if canImport(UIKit)
+import UIKit
+#endif
+
+/// `Your timing` (docs/domain/commute-model.md "Settings"): `Your pace`,
+/// `Arrive early`, `Getting there`, `Time to the terminal`, `Use my location`
+/// and `Trips WhenBoat remembers`. With location off it is three rows, in
+/// this order: one time, the buffer, and the switch with the memory. Labels are owner copy;
+/// the pace's effect line is the engine's (`Pace.paceEffect`).
+struct TimingSettingsSection: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.terminalLabels) private var labels
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// Woodstock's wording: the dock.
+    var companion = false
+
+    private var place: String { companion ? "dock" : "terminal" }
+    private var app: String { model.config.appName }
+
+    var body: some View {
+        @Bindable var model = model
+        // The pace and `Getting there` scale an estimate: shown only while one
+        // can be made (the wish, the grant and Precise Location).
+        let on = model.locationOn && model.location.permission == .granted(precise: true)
+        let from = model.state?.from
+        let other = GettingThere(setting: model.settings.gettingThere) == .other
+        let own = from.map { model.settings.terminals[$0.id]?.ownTime == true } ?? false
+        if on {
+            Section {
+                Picker("Your pace", selection: $model.settings.pace) {
+                    ForEach(Pace.steps, id: \.id) { step in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(step.label)
+                            if let line = step.line { Text(line).font(.wbZone).foregroundStyle(WB.ink2) }
+                        }
+                        .tag(step.id)
+                    }
+                }
+                .pickerStyle(.inline)
+                .accessibilityIdentifier("timing-pace")
+            } header: {
+                Text("Your timing")
+            } footer: {
+                Text(paceFooter.text).font(.wbZone)
+            }
+            .onChange(of: model.settings.pace) { _, _ in announcePaceFooter() }
+        }
+        // Location off: `Time to the terminal` first, then `Arrive early`, then the switch.
+        if !on, let from { typedSection(from: from, on: on, own: own, other: other) }
+        Section {
+            bufferStepper
+        } footer: {
+            Text("Extra minutes at the \(place), in case the line gets long.").font(.wbZone)
+        }
+        if on {
+            Section {
+                Picker("Getting there", selection: $model.settings.gettingThere) {
+                    ForEach(Pace.gettingThere, id: \.id) { option in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(option.label)
+                            if let line = option.line { Text(line).font(.wbZone).foregroundStyle(WB.ink2) }
+                        }
+                        .tag(option.id.rawValue)
+                    }
+                }
+                .pickerStyle(.inline)
+                .accessibilityIdentifier("timing-getting-there")
+            }
+        }
+        // With location on, only when there's no estimate to use: another way, or this terminal's own time.
+        if on, let from, other || own { typedSection(from: from, on: on, own: own, other: other) }
+        if model.location.available {
+            Section {
+                Toggle("Use my location", isOn: Binding(get: { model.locationOn }, set: { model.setUseLocation($0) }))
+                    .accessibilityIdentifier("timing-use-location")
+                #if os(iOS)
+                if model.settings.useLocation {
+                    switch model.location.statusRow {
+                    case .locationOff: statusRow("Location is off for \(app)")
+                    case .preciseOff: statusRow("Precise Location is off")
+                    case .none: EmptyView()
+                    }
+                }
+                #endif
+                memoryLink
+            } footer: {
+                Text(Self.locationFooter(app: app, place: place, companion: companion)).font(.wbZone)
+            }
+        } else {
+            Section { memoryLink }
+        }
+    }
+
+    /// `Time to the terminal`: the rider's own minutes. A companion's two
+    /// docks are both listed; WhenBoat lists the terminal on screen.
+    private func typedSection(from: TerminalRef, on: Bool, own: Bool, other: Bool) -> some View {
+        let ids = model.config.fixedPair.map { [$0.a, $0.b] } ?? [from.id]
+        return Section {
+            ForEach(ids, id: \.self) { id in
+                typedRow(id, name: labels[id] ?? model.store.terminal(id)?.name ?? id)
+                    .accessibilityIdentifier(ids.count == 1 ? "timing-typed" : "timing-typed-\(id)")
+            }
+            if own, on, !other {
+                Button("Use \(app)'s estimate") { model.settings.terminals[from.id]?.ownTime = false }
+            }
+        } header: {
+            Text("Time to the \(place)")
+        }
+    }
+
+    /// One terminal's minutes: the name wraps on the left and the value
+    /// stays at the trailing edge (stacked at accessibility text sizes).
+    /// VoiceOver reads `Time to San Francisco Ferry Building`, `10 minutes`.
+    private func typedRow(_ id: String, name: String) -> some View {
+        let minutes = model.settings.terminals[id]?.typedMinutes ?? PaceConstants.defaultMinutes
+        let picker = Picker("Time to \(name)", selection: typed(id)) {
+            ForEach(choices(id), id: \.self) { Text("\($0) min").tag($0) }
+        }
+        .labelsHidden()
+        .fixedSize()
+        .accessibilityLabel("Time to \(name)")
+        .accessibilityValue(minutes == 1 ? "1 minute" : "\(minutes) minutes")
+        let label = Text(name).fixedSize(horizontal: false, vertical: true).accessibilityHidden(true)
+        return Group {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 6) {
+                    label
+                    picker
+                }
+            } else {
+                HStack(alignment: .firstTextBaseline) {
+                    label.frame(maxWidth: .infinity, alignment: .leading)
+                    picker
+                }
+            }
+        }
+    }
+
+    private var memoryLink: some View {
+        NavigationLink("Trips \(app) remembers") { TripMemoryView() }.accessibilityIdentifier("timing-memory")
+    }
+
+    /// `How fast you get to the terminal. From here now: 21 min → 17 min.`
+    private var paceFooter: (text: String, spoken: String?) {
+        let lead = "How fast you get to the \(place)."
+        if let effect = Pace.paceEffect(band: model.tripHere?.hereBand?.minutes, pace: model.settings.pace) {
+            return ("\(lead) \(effect.text)", effect.spoken)
+        }
+        return ("\(lead) \(app) scales its estimate from where you are.", nil)
+    }
+
+    /// The footer is re-announced, politely, when a choice changes it: `From here now: 21 minutes, now 17 minutes.`
+    private func announcePaceFooter() {
+        #if canImport(UIKit)
+        guard let spoken = paceFooter.spoken else { return }
+        var text = AttributedString(spoken)
+        text.accessibilitySpeechAnnouncementPriority = .default
+        AccessibilityNotification.Announcement(text).post()
+        #endif
+    }
+
+    /// `Arrive early`: one adjustable, named `Arrive early at the terminal`,
+    /// valued `None`, `1 minute`, `5 minutes`. At accessibility text sizes the
+    /// label stacks above the stepper. A migrated margin above 30 is kept and
+    /// the stepper reaches it.
+    private var bufferStepper: some View {
+        let minutes = model.settings.bufferMinutes
+        let label = "Arrive early: \(minutes) min"
+        let value = Binding(get: { model.settings.bufferMinutes }, set: { model.settings.bufferMinutes = $0 })
+        let range = PaceConstants.bufferMinMinutes...max(PaceConstants.bufferMaxMinutes, minutes)
+        // The name goes on the label itself: on the Stepper SwiftUI would append it to the visible words.
+        let stepper = Stepper(value: value, in: range) { Text(label).accessibilityLabel("Arrive early at the \(place)") }
+            .accessibilityValue(minutes == 0 ? "None" : minutes == 1 ? "1 minute" : "\(minutes) minutes")
+            .accessibilityIdentifier("timing-buffer")
+        return Group {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(label).fixedSize(horizontal: false, vertical: true).accessibilityHidden(true)
+                    stepper.labelsHidden()
+                }
+            } else {
+                stepper
+            }
+        }
+    }
+
+    /// The short list (5, 10, 15, 20, 30, 45, 60), with the rider's own number when it isn't one of them.
+    private func choices(_ terminal: String) -> [Int] {
+        let current = model.settings.terminals[terminal]?.typedMinutes ?? PaceConstants.defaultMinutes
+        return Array(Set(PaceConstants.typedChoices + [current])).sorted()
+    }
+
+    private func typed(_ terminal: String) -> Binding<Int> {
+        Binding(
+            get: { model.settings.terminals[terminal]?.typedMinutes ?? PaceConstants.defaultMinutes },
+            set: { model.setTypedMinutes($0, terminal: terminal) })
+    }
+
+    #if os(iOS)
+    /// The same pattern as the notifications row: the sentence, then `Open Settings`.
+    private func statusRow(_ text: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(text)
+            Button("Open Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            }
+        }
+    }
+    #endif
+
+    /// The privacy copy under `Use my location` (owner copy; commute-model.md
+    /// "Trip memory"). It never says the location isn't saved: the memory
+    /// keeps which terminal was nearest and how many minutes away.
+    static func locationFooter(app: String, place: String, companion: Bool) -> String {
+        let closest = companion ? "tell which dock you're closer to" : "find your closest terminal"
+        let between = companion ? "which way you travel" : "which terminals you travel between"
+        let nearest = companion ? "which dock you were nearest" : "which terminal you were nearest"
+        let surfaces = companion ? "on your widgets" : "on your widgets and your Apple Watch"
+        return
+            "\(app) uses your location on this device while it's open, to \(closest) and work out when you need to leave. To guess your next trip it remembers \(between), roughly when, \(nearest) and about how many minutes away you were. It keeps no coordinates and sends your location nowhere. The trip it picks is shown \(surfaces)."
+    }
+}
+
+/// `Trips WhenBoat remembers`: everything the memory holds, in words, with
+/// `Forget my trips`.
+struct TripMemoryView: View {
+    @Environment(AppModel.self) private var model
+    @State private var confirm = false
+
+    var body: some View {
+        let app = model.config.appName
+        let zone = model.store.manifest?.timeZone ?? TimeZone.current.identifier
+        let rows = model.rememberedTrips.enumerated().map { index, entry in
+            TripMemoryText.row(
+                entry, index: index, name: { model.store.terminal($0)?.name ?? $0 }, appName: app, timeZone: zone,
+                style: model.settings.clockStyle)
+        }
+        let dates = rows.reduce(into: [String]()) { if !$0.contains($1.date) { $0.append($1.date) } }
+        // Each day is a heading; today's reads `Today`.
+        let today = WBTime.longDate(WBTime.localDate(model.now, zone))
+        Form {
+            if rows.isEmpty {
+                Section { Text("No trips remembered.").foregroundStyle(WB.ink2) }
+            }
+            ForEach(dates, id: \.self) { date in
+                Section(date == today ? "Today" : date) {
+                    ForEach(rows.filter { $0.date == date }) { row in
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(row.title).foregroundStyle(WB.ink)
+                            Text(row.detail).font(.wbZone).foregroundStyle(WB.ink2)
+                            if let kind = row.kind { Text(kind).font(.wbZone).foregroundStyle(WB.ink2) }
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(row.spoken)
+                    }
+                }
+            }
+            Section {
+                Button("Forget my trips", role: .destructive) { confirm = true }
+                    .disabled(rows.isEmpty)
+                    .accessibilityIdentifier("memory-forget")
+            } footer: {
+                Text(Self.footer(app: app, companion: model.config.fixedPair != nil)).font(.wbZone)
+            }
+        }
+        .formStyle(.grouped)
+        .font(.wbBody)
+        .tint(WB.accent)
+        .navigationTitle("Trips \(app) remembers")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .confirmationDialog("Forget every trip?", isPresented: $confirm, titleVisibility: .visible) {
+            Button("Forget", role: .destructive) { model.forgetTrips() }
+            Button("Cancel", role: .cancel) {}
+        }
+    }
+
+    /// The memory list's footer (owner copy).
+    static func footer(app: String, companion: Bool) -> String {
+        let surfaces = companion ? "on your widgets" : "on your widgets and your Apple Watch"
+        return
+            "Kept on this \(TripSetupView.device) for 8 weeks. Not in your backups. Never sent to WhenBoat or anyone else. The next trip \(app) picks from these is shown \(surfaces)."
+    }
+}

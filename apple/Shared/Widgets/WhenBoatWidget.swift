@@ -31,8 +31,9 @@ struct LeaveWidgetView: View {
     }
 
     private var url: URL? {
-        guard let s = entry.state else { return URL(string: "whenboat://commute") }
-        return URL(string: s.direction == nil ? "whenboat://board?from=\(s.from.id)&to=\(s.to.id)" : "whenboat://commute")
+        guard entry.state != nil else { return URL(string: "whenboat://commute") }
+        // The app shows the trip it picks (it may know where the rider is); never a pick of the widget's.
+        return URL(string: "whenboat://trip")
     }
 
     @ViewBuilder private var content: some View {

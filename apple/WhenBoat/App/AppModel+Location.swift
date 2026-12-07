@@ -14,10 +14,18 @@ extension AppModel {
     func makeLocation() -> HereController {
         let config = config
         let c = HereController(provider: Self.locationProvider(config), clock: config.clock, loadTable: { Self.loadTravelTable(config) })
-        c.setEnabled(settings.estimateFromLocation)
-        c.onChange = { [weak self] in self?.recompute() }
-        // A lapsed Allow Once turns the switch off; it never prompts again by itself.
-        c.onLapse = { [weak self] in self?.setEstimateFromLocation(false) }
+        // The commute model: a fix whenever the switch is on, and each one finds the closest terminal.
+        c.findsTerminal = true
+        c.onlyBetween = config.fixedPair
+        c.setEnabled(settings.useLocation && tripDevice.setup.askedAt != nil)
+        c.onChange = { [weak self] in
+            self?.recompute()
+            self?.resolveFinding()
+        }
+        // A lapsed Allow Once: the app never asks again on its own. The wish
+        // stays; the switch reads off (it needs the grant), and the picker's
+        // `Closest to me` asks again when the rider taps it.
+        c.onLapse = { [weak self] in self?.recompute() }
         // Once per launch, here because this runs with the first recompute: the
         // same table's few driver defaults, for plans typed with location off.
         refreshDriverDefaults()
@@ -27,27 +35,14 @@ extension AppModel {
     /// The main screen's state: the typed state from settings (Woodstock only
     /// its pair: none rather than another route, `only`), then the in-memory
     /// location state. Only this state takes `here`.
-    func mainState() -> ClockState? {
-        let shown = shownSettings
-        location.setEnabled(shown.estimateFromLocation)
-        return ClockState.make(settings: shown, store: store, now: now, routeOverride: transientRoute, only: config.fixedPair)
-            .map { state in
-                // A pair whose boats leave from other gates than the travel table
-                // holds has no table (`Here.forPair`): the typed plan answers and,
-                // near departure, the footnote reads `no estimate from here`.
-                var applies = true
-                if let a = store.terminal(state.from.id), let b = store.terminal(state.to.id) {
-                    applies = BoardBuilder.locationApplies(.init(a), .init(b))
-                }
-                return state.located(Here.forPair(location.here(for: state, settings: shown, now: now), applies: applies), now: now)
-            }
-    }
+    func mainState() -> ClockState? { tripState() }
 
     /// The main view (the iPhone or iPad scene, the Mac window) appeared or
     /// went away: advisories are polled, and fixes taken, only while it shows.
     func mainViewVisible(_ visible: Bool) {
         advisoryModel.setPolling(visible)
         if visible { location.show() } else { location.hide() }
+        tripVisible(visible)
     }
 
     /// Pull to refresh: a new fix when the switch is on, and the timetable.
@@ -59,11 +54,7 @@ extension AppModel {
     /// `Estimate from my location`: turning it on is the only thing that can
     /// raise the OS's location prompt (When In Use); off forgets every fix,
     /// band and hold in memory (so does Reset, which turns it off).
-    func setEstimateFromLocation(_ on: Bool) {
-        settings.estimateFromLocation = on
-        location.setEnabled(on)
-        if on { Task { await location.turnedOn() } }
-    }
+    func setEstimateFromLocation(_ on: Bool) { setUseLocation(on) }
 
     /// Where fixes come from: the Debug-injected location, demo mode's demo
     /// location (demo mode never calls an OS location API), or CoreLocation on

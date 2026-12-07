@@ -5,8 +5,9 @@ import WhenBoatKit
 import WhenBoatUI
 import WidgetKit
 
-/// A minimal watch app: the answer for the active commute, readable at a glance.
-/// Settings arrive from the phone; the watch downloads its own timetable.
+/// A minimal watch app: the answer for the trip the phone would show, readable
+/// at a glance. Settings and the decision (never the trip memory) arrive from
+/// the phone; the watch downloads its own timetable.
 @main
 struct WhenBoatWatchApp: App {
     @State private var model = WatchModel()
@@ -40,6 +41,8 @@ final class WatchModel: NSObject, WCSessionDelegate {
     let pinned: Bool
     let store: SnapshotStore
     let settingsStore: SettingsStore
+    /// The decision the phone last sent: a file outside backups, which the complications read too.
+    let decisionStore: TripFileStore<TripDecision>
     /// Nil in demo mode, which never reaches the network.
     let sync: SyncEngine?
     private(set) var state: ClockState?
@@ -61,6 +64,7 @@ final class WatchModel: NSObject, WCSessionDelegate {
             demo
             ? SettingsStore(defaults: UserDefaults(suiteName: "whenboat.demo") ?? .standard)
             : SettingsStore.shared(appGroup: appGroup)
+        decisionStore = TripFiles.decision(appGroup: appGroup, demo: demo)
         let base = URL(string: Bundle.main.object(forInfoDictionaryKey: "WBAPIBase") as? String ?? "https://api.whenboat.com")!
         sync = demo ? nil : SyncEngine(config: .init(baseURL: base, windowDays: Self.windowDays), store: store)
         super.init()
@@ -71,9 +75,7 @@ final class WatchModel: NSObject, WCSessionDelegate {
         }
         if demo {
             DemoData.install(into: store, now: clock.now())
-            var s = settingsStore.load()
-            if s.commutes.isEmpty { s.commutes = [DemoData.commute]; s.defaultCommuteId = DemoData.commute.id }
-            settingsStore.save(s)
+            settingsStore.save(DemoData.tripSettings(settingsStore.load()))
         } else if WCSession.isSupported() {
             WCSession.default.delegate = self
             WCSession.default.activate()
@@ -85,7 +87,11 @@ final class WatchModel: NSObject, WCSessionDelegate {
     func recompute() {
         store.invalidate()
         let now = clock.now()
-        state = ClockState.make(settings: settingsStore.load(), store: store, now: now)
+        let settings = settingsStore.load()
+        state =
+            demo
+            ? TripSurface.demoState(settings: settings, store: store, now: now)
+            : TripSurface.state(settings: settings, store: store, decision: decisionStore.load(), now: now)
         tick?.cancel()
         guard !pinned else { return }
         let wake = state?.nextRefresh(now: now) ?? now.addingTimeInterval(3600)
@@ -158,8 +164,10 @@ final class WatchModel: NSObject, WCSessionDelegate {
         ) { _ in }
     }
 
-    private func apply(_ data: Data) {
+    private func apply(_ data: Data, decision: TripDecision?) {
         settingsStore.save(SettingsCodec.decode(data))
+        // No decision with the settings means the phone has none (`Forget my trips`, a reset).
+        if let decision { decisionStore.save(decision) } else { decisionStore.remove() }
         recompute()
         WidgetCenter.shared.reloadAllTimelines()
     }
@@ -168,23 +176,28 @@ final class WatchModel: NSObject, WCSessionDelegate {
     {
         guard activationState == .activated else { return }
         // The latest context the phone sent, then ask for the current settings.
-        if let data = session.receivedApplicationContext["settings"] as? Data {
-            Task { @MainActor in self.apply(data) }
-        }
+        let latest = Self.payload(session.receivedApplicationContext)
+        if let latest { Task { @MainActor in self.apply(latest.settings, decision: latest.decision) } }
         guard session.isReachable else { return }
         session.sendMessage(
             [Self.requestKey: "settings"],
             replyHandler: { reply in
-                guard let data = reply["settings"] as? Data else { return }
-                Task { @MainActor in self.apply(data) }
+                guard let p = Self.payload(reply) else { return }
+                Task { @MainActor in self.apply(p.settings, decision: p.decision) }
             }, errorHandler: nil)
     }
 
     nonisolated static let requestKey = "request"
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext context: [String: Any]) {
-        guard let data = context["settings"] as? Data else { return }
-        Task { @MainActor in self.apply(data) }
+        guard let p = Self.payload(context) else { return }
+        Task { @MainActor in self.apply(p.settings, decision: p.decision) }
+    }
+
+    /// The settings and the decision of one message, as Sendable values.
+    nonisolated static func payload(_ context: [String: Any]) -> (settings: Data, decision: TripDecision?)? {
+        guard let data = context["settings"] as? Data else { return nil }
+        return (data, (context["decision"] as? Data).flatMap { try? JSONDecoder.wb.decode(TripDecision.self, from: $0) })
     }
 }
 

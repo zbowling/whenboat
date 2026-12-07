@@ -10,11 +10,14 @@ import BackgroundTasks
 extension AppModel {
     /// The system-scheduled refresh ("a few times a day"): new timetable data,
     /// reminder reconcile (a cancellation removes its alert even while the app
-    /// is closed), heads-ups and widget timelines.
+    /// is closed), heads-ups, the decision the widgets and the watch follow
+    /// (from the memory and the clock: it never takes a fix), and widget
+    /// timelines.
     func backgroundRefresh() async {
         if !config.demo { _ = await sync.refresh(now: config.clock.now()) }
         store.invalidate()
         await reconcileReminders()
+        writeDecision()
         reloadWidgets()
         scheduleBackgroundRefresh()
     }

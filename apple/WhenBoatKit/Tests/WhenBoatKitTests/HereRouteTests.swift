@@ -139,16 +139,6 @@ struct HereRouteTests {
         #expect(added.changingMode(to: .walk).settingTravelMinutes(32) == added.changingMode(to: .walk))
     }
 
-    /// The editor offers both: the stepper on the parking kept apart and the
-    /// way to take it out, and its `Travel time` is the travel alone.
-    @Test func theEditorCanChangeAndClearTheParking() throws {
-        let editor = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Views/CommuteSetupView.swift"))
-        for word in ["window.settingParking($0)", "window.settingParking(nil)", "window.settingTravelMinutes($0)", "window.travelMinutes"] {
-            #expect(editor.contains(word), "\(word)")
-        }
-        #expect(!editor.contains("$window.accessMinutes"), "no control steps the whole minutes past the parking")
-    }
-
     /// Finding 7: with the switch on, a commute window that bikes has no
     /// estimate, so nothing asks for a fix (the screen appearing, pull to
     /// refresh, the switch's tap) and no re-fix waits.

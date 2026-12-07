@@ -90,21 +90,27 @@ struct RootView: View {
             if size == .regular { WideClockScreen() } else { ClockScreen() }
             #endif
         }
+        // Under the first run nothing can be tapped or read.
+        .allowsHitTesting(model.setupStage == .none)
+        .accessibilityHidden(model.setupStage != .none)
         .background(WB.bg.ignoresSafeArea())
         .tint(WB.blue)
+        // The first run covers the main screen until it's answered (commute-model.md "Setting up").
+        .overlay { if model.setupStage != .none { TripSetupView() } }
+        .alert(
+            "Heads-up retired", isPresented: Binding(get: { model.migrationNote != nil }, set: { if !$0 { model.migrationNote = nil } })
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(model.migrationNote ?? "")
+        }
         .sheet(item: $model.presentedSheet) { sheet in
             Group {
                 switch sheet {
                 case .timetable: TimetableView(showsClose: true)
                 case .settings: SettingsView()
-                case .setup:
-                    // In a stack so "Time my walk" and the walking estimate can open.
-                    NavigationStack {
-                        CommuteSetupView().toolbar {
-                            ToolbarItem(placement: .cancellationAction) { Button("Close") { model.presentedSheet = nil } }
-                        }
-                    }
-                case .route: RoutePickerView()
+                case .route, .pickFrom: TripPickerSheet(stop: .from)
+                case .pickTo: TripPickerSheet(stop: .to)
                 case .reminder(let id): ReminderSheet(sailingId: id)
                 case .notices: NoticesView()
                 }

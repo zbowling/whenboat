@@ -51,8 +51,20 @@ struct WoodstockRootView: View {
         Group {
             if size == .regular { WideWoodstockScreen() } else { WoodstockScreen() }
         }
+        // Under the first run nothing can be tapped or read.
+        .allowsHitTesting(model.setupStage == .none)
+        .accessibilityHidden(model.setupStage != .none)
         .background(WB.bg.ignoresSafeArea())
         .tint(WB.accent)
+        // First run: the one ask (`Which dock are you nearer?`), over the screen.
+        .overlay { if model.setupStage != .none { TripSetupView() } }
+        .alert(
+            "Heads-up retired", isPresented: Binding(get: { model.migrationNote != nil }, set: { if !$0 { model.migrationNote = nil } })
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(model.migrationNote ?? "")
+        }
         .sheet(item: $model.presentedSheet) { sheet in
             Group {
                 switch sheet {
@@ -60,8 +72,8 @@ struct WoodstockRootView: View {
                 case .settings: WoodstockSettingsView()
                 case .reminder(let id): ReminderSheet(sailingId: id)
                 case .notices: NoticesView()
-                case .setup, .route:
-                    // WhenBoat's commute and route pickers: Woodstock has neither.
+                case .route, .pickFrom, .pickTo:
+                    // WhenBoat's terminal picker: Woodstock has its switch.
                     Color.clear.onAppear { model.presentedSheet = nil }
                 }
             }

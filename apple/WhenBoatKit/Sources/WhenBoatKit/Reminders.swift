@@ -502,12 +502,41 @@ extension ReminderPlanner {
         guard let s = board.sailings.first(where: { $0.id == sailingId }) else {
             return SheetDefault(minutes: armedMinutes ?? plan.accessMinutes, caption: [])
         }
-        let e = Engine.evaluate(s, now: now, plan: plan)
+        let e = Engine.evaluate(s, now: now, plan: plan, fromDriveBand: plan.trip?.line ?? false)
         // The line allowance is part of the default, once: armed minutes already carry whatever the rider kept.
         let base = armedMinutes ?? (plan.accessMinutes + e.lineMinutes)
         guard let here else { return SheetDefault(minutes: base, caption: []) }
         let ctx = Engine.Context(board: board, now: now, plan: plan, here: here, style: style)
         let horizon = Int64(TravelConstants.hereHorizonMinutes) * 60_000
+        if let trip = plan.trip {
+            // The commute model keeps the rule exactly (commute-model.md "The
+            // reminder sheet"): the estimate applies only when it is above `T`,
+            // so a held basis below `T` never lowers the sheet's default.
+            guard let basis = ctx.tripBasis, basis.fromBand || basis.driveFloor, ctx.near, basis.minutes > plan.accessMinutes,
+                !trip.atFrom, ctx.departsToday(e), WBTime.millis(e.effectiveDeparture) <= WBTime.millis(now) + horizon
+            else { return SheetDefault(minutes: base, caption: []) }
+            let raised = basis.minutes + e.lineMinutes
+            guard raised > base else { return SheetDefault(minutes: base, caption: []) }
+            var about = FootnoteBasis.driveFloor(minutes: basis.minutes)
+            if basis.fromBand, let held = trip.held {
+                about = .band(
+                    mode: held.key.mode, band: held.band.minutes, pace: trip.pace,
+                    from: trip.hereBand == held.band ? nil : held.band.observedAt)
+            }
+            var caption: [FootnoteSegment] = []
+            if let said = Pace.travelFootnote(
+                basis: about, bufferMinutes: nil, accessTo: plan.accessTo, timeZone: board.timeZone, style: style)
+            {
+                caption.append(FootnoteSegment(kind: .here, text: said.text, spoken: said.spoken))
+            }
+            caption.append(
+                FootnoteSegment(
+                    kind: .attribution, text: TravelConstants.attributionText, spoken: TravelConstants.attributionSpoken,
+                    url: TravelConstants.attributionUrl))
+            if here.demo.location { caption.append(FootnoteSegment(kind: .demo, text: "Demo location", spoken: "Demo location")) }
+            if here.demo.table { caption.append(FootnoteSegment(kind: .demo, text: "Demo travel times", spoken: "Demo travel times")) }
+            return SheetDefault(minutes: raised, caption: caption)
+        }
         guard ctx.near, let held = ctx.held, held.basisMinutes > plan.accessMinutes, ctx.departsToday(e),
             WBTime.millis(e.effectiveDeparture) <= WBTime.millis(now) + horizon
         else { return SheetDefault(minutes: base, caption: []) }

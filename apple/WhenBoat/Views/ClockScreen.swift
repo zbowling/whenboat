@@ -142,9 +142,8 @@ struct ClockBody: View {
     private func route(_ s: ClockState) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             RouteView(
-                caption: s.caption, from: s.from.name, to: s.to.name,
-                onFlip: { model.flipDirection() },
-                onChooseRoute: { show(.route) }
+                caption: s.caption, spokenCaption: s.spokenCaption, from: s.from.name, to: s.to.name,
+                onFlip: { model.flipDirection() }, onChooseFrom: { show(.pickFrom) }, onChooseTo: { show(.pickTo) }
             )
             if model.isAwayFromCommute {
                 Button("Back to my commute") { model.returnToCommute() }
@@ -338,6 +337,8 @@ struct ClockFooter: View {
                 .padding(.horizontal, gutter)
                 .padding(.top, showsRows ? 16 : 24)
         }
+        // After the footnote, its own element: only while the walk from here is long and the rider hasn't said how they get there.
+        if model.askMode { NotWalkingAction().padding(.horizontal, gutter) }
     }
 
     /// Notices sit under the answer panel: a sentence and up to two one-tap actions.
@@ -407,6 +408,27 @@ extension SailingRowData {
     /// by the kit (`rowModel`), with arrivals only where this app shows them.
     func model(day: String?, connection: ConnectionRow? = nil, arrivals: Bool = true) -> SailingRowModel {
         rowModel(day: day, connection: connection, arrivals: arrivals && Self.showsArrivals)
+    }
+}
+
+/// `Not walking?` (a UI label, never part of the engine's footnote): opens
+/// the four `Getting there` choices. Any choice answers it for good.
+struct NotWalkingAction: View {
+    @Environment(AppModel.self) private var model
+    @State private var choosing = false
+
+    var body: some View {
+        Button("Not walking?") { choosing = true }
+            .buttonStyle(WBLinkButtonStyle(font: .wbFootnote))
+            .frame(minHeight: WB.Metric.tapTarget, alignment: .leading)
+            .accessibilityLabel("Not walking? Change how you get there.")
+            .accessibilityIdentifier("not-walking")
+            .confirmationDialog("Getting there", isPresented: $choosing, titleVisibility: .visible) {
+                ForEach(Pace.gettingThere, id: \.id) { option in
+                    Button(option.label) { model.answerGettingThere(option.id) }
+                }
+                Button("Cancel", role: .cancel) {}
+            }
     }
 }
 

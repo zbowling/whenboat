@@ -42,6 +42,8 @@ public struct RowStatus: Hashable, Sendable {
         case pastLeaveTime
         /// `departed`: the boat you're on, until its timetable arrival (`Engine.departedRow`).
         case departed
+        /// At the terminal: the arrival only (`arrives 5:45`), no leave-by.
+        case atTerminal
     }
     public var sailingId: String
     public var kind: Kind
@@ -93,6 +95,16 @@ extension Engine {
             case .tight?: return row(.mightMakeIt, "leave now · might make it", "leave now, might make it")
             case .cannot?: return row(.cannot, "can't \(ctx.here!.mode.rawValue) there in time")
             case nil: break
+            }
+            if ctx.atFrom, ctx.departsToday(e), e.leaveBy >= now {
+                // At the terminal a row is its arrival only.
+                let arrival = Labels.arrival(e.sailing, now: now, timeZone: tz, clock: style)
+                return (
+                    e,
+                    RowStatus(
+                        sailingId: e.sailing.id, kind: .atTerminal, text: arrival?.text ?? "", spoken: arrival?.spoken ?? "",
+                        leaveBy: e.leaveBy, arrival: nil, arrivalSpoken: nil)
+                )
             }
             if e.leaveBy < now { return row(.pastLeaveTime, "past leave time") }
             return row(.leave, "leave \(WBTime.clock(e.leaveBy, tz, style))", "leave by \(WBTime.full(e.leaveBy, tz, style))")
@@ -172,7 +184,31 @@ extension Engine {
         let margin = ctx.plan.marginMinutes
         var segments: [FootnoteSegment] = []
         var bandLabel = false, location = false, bandInText = false
-        if fromHere, let held = ctx.held, let here = ctx.here {
+        if let trip = ctx.plan.trip, let basis = ctx.tripBasis {
+            // The commute model's travel segment: one number, the one the leave time used.
+            var about = FootnoteBasis.usual(trip.usual)
+            if trip.atFrom {
+                about = .atTerminal
+            } else if fromHere, let held = trip.held {
+                let current = trip.hereBand == held.band
+                about = .band(mode: held.key.mode, band: held.band.minutes, pace: trip.pace, from: current ? nil : held.band.observedAt)
+                bandLabel = true
+                location = true
+                bandInText = current
+            } else if basis.driveFloor, ctx.near {
+                about = .driveFloor(minutes: basis.minutes)
+                bandLabel = true
+                location = true
+            } else if trip.usual.source == .learned {
+                // A learned time came from the travel table's estimates: it keeps the attribution.
+                bandLabel = true
+            }
+            if let said = Pace.travelFootnote(
+                basis: about, bufferMinutes: margin, line: line, accessTo: ctx.plan.accessTo, timeZone: tz, style: ctx.style)
+            {
+                segments.append(FootnoteSegment(kind: .plan, text: said.text, spoken: said.spoken))
+            }
+        } else if fromHere, let held = ctx.held, let here = ctx.here {
             let l = Travel.heldLabel(held, here: here, now: ctx.now, timeZone: tz, style: ctx.style)
             segments.append(
                 FootnoteSegment(
@@ -193,7 +229,9 @@ extension Engine {
                 segments.append(FootnoteSegment(kind: .here, text: l.text, spoken: l.spoken))
                 bandLabel = true
                 location = true
-            } else if ctx.near, here.status == .off, here.offReason?.saysNoEstimate == true, ctx.held == nil {
+            } else if ctx.near, here.status == .off, here.offReason?.saysNoEstimate == true, ctx.held == nil, ctx.plan.trip?.held == nil,
+                ctx.tripBasis?.driveFloor != true, !ctx.atFrom
+            {
                 segments.append(FootnoteSegment(kind: .here, text: "no estimate from here", spoken: "No estimate from here"))
                 location = true
             }

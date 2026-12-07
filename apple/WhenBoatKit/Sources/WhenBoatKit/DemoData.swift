@@ -164,7 +164,29 @@ public enum DemoData {
         var s = s
         s.accessMinutesByTerminal = [pair.a: 8, pair.b: 8]
         s.browseMarginMinutes = 2
+        // The same choices in the commute model: 8 minutes to each dock, 2 early, Towards Oakland.
+        s.terminals = [pair.a: TerminalTime(typedMinutes: 8), pair.b: TerminalTime(typedMinutes: 8)]
+        s.bufferMinutes = 2
+        s.seed = TripPair(from: pair.a, to: pair.b)
         return pair.choosing(.outbound, in: s)
+    }
+
+    /// WhenBoat's demo choices in the commute model: Alameda Seaplane ⇄ San
+    /// Francisco, 12 minutes to the Seaplane Lagoon and 15 to the Ferry
+    /// Building, 5 early, with the two remembered trips a migrated commute
+    /// seeds (out in the morning, back from noon), so the screenshot instant
+    /// shows the way back.
+    public static func tripSettings(_ s: UserSettings) -> UserSettings {
+        var s = s
+        s.seed = TripPair(from: commute.home, to: commute.work)
+        s.terminals = [commute.home: TerminalTime(typedMinutes: 12), commute.work: TerminalTime(typedMinutes: 15)]
+        s.bufferMinutes = 5
+        s.pendingTripMigration = TripSetup.Pending(
+            entries: [
+                TripSetup.SeedEntry(from: commute.home, to: commute.work, at: 495, picked: false),
+                TripSetup.SeedEntry(from: commute.work, to: commute.home, at: 1065, picked: false),
+            ], setupShown: true, notes: [], dropped: [])
+        return s
     }
 
     /// The screenshot commute: home Alameda Seaplane, work SF Ferry Building.
