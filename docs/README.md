@@ -30,7 +30,7 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
      rule and catalog field, the design study and the glyph (Q15) are
      not): highlighting water-shuttle trips that connect with the Oakland
      ferry.
-   - [Share links and the App Clip](domain/share-links.md) (**draft
+   - [Share links and the App Clip](domain/share-links.md) (App Clip deferred; **draft
      spec**): sharing a route or a sailing, the iOS App Clip, the web
      fallback.
    - [Golden fixtures](../service/fixtures/README.md): the executable spec.
