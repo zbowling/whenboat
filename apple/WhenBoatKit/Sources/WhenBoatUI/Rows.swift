@@ -32,11 +32,18 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
     public var connection: String?
     /// The same as heard: `For the 8:40 AM ferry to San Francisco`.
     public var spokenConnection: String?
+    /// The engine's `arrives 5:45` after the row words (`leave 5:00 · arrives
+    /// 5:45`, `departed · arrives 5:45`), verbatim; nil when the row has none
+    /// or the surface leaves arrivals out (Woodstock, widgets).
+    public var arrival: String?
+    /// The same as heard: `arrives at 5:45 PM`.
+    public var spokenArrival: String?
 
     public init(
         id: String, departure: String, day: String? = nil, leaveBy: String, status: String?, statusText: String? = nil,
         spokenStatus: String? = nil, struck: Bool = false, selected: Bool, armed: Bool, spokenDeparture: String, spokenDay: String = "",
-        spokenLeaveBy: String, armedAt: String?, connection: String? = nil, spokenConnection: String? = nil
+        spokenLeaveBy: String, armedAt: String?, connection: String? = nil, spokenConnection: String? = nil,
+        arrival: String? = nil, spokenArrival: String? = nil
     ) {
         self.id = id
         self.departure = departure
@@ -54,17 +61,25 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
         self.armedAt = armedAt
         self.connection = connection
         self.spokenConnection = spokenConnection
+        self.arrival = arrival
+        self.spokenArrival = spokenArrival
     }
 
+    /// The middle column's words: the engine's row words, then its arrival
+    /// joined with ` · ` (the join is layout, docs/domain/commute-model.md
+    /// "Row strings").
+    public var words: String { [statusText, arrival].compactMap { $0 }.joined(separator: DotSeparatedText.separator) }
+
     /// The row's one accessibility element: `5:20 PM ferry, leave by 5:00 PM,
-    /// Reminder set for 5:00 PM`. With a connection, its heard line comes
+    /// arrives at 5:45 PM, Reminder set for 5:00 PM` (`4:35 PM ferry,
+    /// departed, arrives at 5:00 PM`). With a connection, its heard line comes
     /// after the time and status and before the reminder, as sentences:
     /// `7:42 AM ferry, leave by 7:32 AM. For the 8:00 AM ferry to San
     /// Francisco and the 8:05 AM to South San Francisco. Reminder set for
     /// 7:32 AM` (docs/domain/connections.md, Screen readers). Never a separate
     /// focus stop.
     public var spokenLabel: String {
-        let head = "\(spokenDeparture) ferry\(spokenDay), \(spokenStatus)"
+        let head = ["\(spokenDeparture) ferry\(spokenDay)", spokenStatus, spokenArrival].compactMap { $0 }.joined(separator: ", ")
         let reminder = armedAt.map { "Reminder set for \($0)" }
         guard let spokenConnection else { return [head, reminder].compactMap { $0 }.joined(separator: ", ") }
         return [head, spokenConnection, reminder].compactMap { $0 }.joined(separator: ". ")
@@ -105,6 +120,26 @@ public struct SailingRow: View {
         .accessibilityLabel(row.spokenLabel)
     }
 
+    /// The engine's row words, and its arrival after them in regular `ink2`
+    /// (`leave 5:00 · arrives 5:45`), broken only at a dot. The answer's
+    /// `leave 5:00` stays medium `ink`; the arrival never takes the emphasis.
+    @ViewBuilder private var words: some View {
+        let emphasis = row.selected && row.status == nil
+        if row.arrival == nil {
+            Text(row.statusText)
+                .font(.wbRowLeave(selected: emphasis))
+                .foregroundStyle(emphasis ? WB.ink : WB.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+        } else {
+            let statusParts = row.statusText.components(separatedBy: DotSeparatedText.separator).count
+            DotSeparatedText(row.words) { i, text in
+                emphasis && i < statusParts ? text.font(.wbRowLeave(selected: true)).foregroundStyle(WB.ink) : text
+            }
+            .font(.wbRowLeave(selected: false))
+            .foregroundStyle(WB.ink2)
+        }
+    }
+
     /// The time (and its day), the engine's row words and the bell.
     private var line: some View {
         let layout =
@@ -123,10 +158,7 @@ public struct SailingRow: View {
                     }
                 }
                 .frame(minWidth: typeSize.isAccessibilitySize ? nil : timeColumn, alignment: .leading)
-                Text(row.statusText)
-                    .font(.wbRowLeave(selected: row.selected && row.status == nil))
-                    .foregroundStyle(row.selected && row.status == nil ? WB.ink : WB.ink2)
-                    .fixedSize(horizontal: false, vertical: true)
+                words
             }
             Spacer(minLength: 8)
             Group {

@@ -91,7 +91,11 @@ test("only the switch's tap asks, with the spec's options; allowed, the board le
   await expect(next(page)).toHaveText("Next option: leave 6:25");
   // 4:48 + 7 min reach ≤ 5:20: might make it.
   await expect(notes(page)).toHaveText(["Might make the 5:20 ferry if you leave now"]);
-  expect(await rowTexts(page)).toEqual(["5:20 leave now · might make it", "6:05 leave 5:30", "7:00 leave 6:25"]);
+  expect(await rowTexts(page)).toEqual([
+    "5:20 leave now · might make it · arrives 5:45",
+    "6:05 leave 5:30 · arrives 6:30",
+    "7:00 leave 6:25 · arrives 7:25",
+  ]);
   await expect(foot(page)).toHaveText(`12–30 min walk from here + 5 min margin · ${OP} · ${OSM}`);
   const osm = page.locator("#foot").getByRole("link", { name: OSM_LINK, exact: true });
   await expect(osm).toHaveText("© OpenStreetMap contributors");
@@ -115,7 +119,11 @@ test("a commute whose own minutes fit the band shows exactly today's answer and 
   await answerFix(page, NEAR_GATE); // 12–30: the window's 15 min fit
   await expect(headline(page)).toHaveText("Leave in 12 min");
   await expect(detail(page)).toHaveText("Leave work by 5:00 · 5:20 ferry");
-  expect(await rowTexts(page)).toEqual(["5:20 leave 5:00", "6:05 leave 5:45", "7:00 leave 6:40"]);
+  expect(await rowTexts(page)).toEqual([
+    "5:20 leave 5:00 · arrives 5:45",
+    "6:05 leave 5:45 · arrives 6:30",
+    "7:00 leave 6:40 · arrives 7:25",
+  ]);
   await expect(foot(page)).toHaveText(`Walk 15 min + 5 min margin · ${OP}`);
   await expect(page.locator("#here-foot")).toBeHidden();
 });
@@ -131,7 +139,11 @@ test("a commute from farther away leaves here earlier, never later", async ({ pa
   await expect(next(page)).toHaveText("Next option: leave 5:56");
   // Not confident, so never "can't": 4:48 + 17 ≤ 5:20.
   await expect(notes(page)).toHaveText(["Might make the 5:20 ferry if you leave now"]);
-  expect(await rowTexts(page)).toEqual(["5:20 leave now · might make it", "6:05 leave 5:01", "7:00 leave 5:56"]);
+  expect(await rowTexts(page)).toEqual([
+    "5:20 leave now · might make it · arrives 5:45",
+    "6:05 leave 5:01 · arrives 6:30",
+    "7:00 leave 5:56 · arrives 7:25",
+  ]);
   await expect(foot(page)).toHaveText(`29–59 min walk from here + 5 min margin · ${OP} · ${OSM}`);
 });
 
@@ -143,7 +155,12 @@ test("a confident fix that can't reach the 5:20 before it leaves says so, naming
   await expect(headline(page)).toHaveText("Leave in 15 min");
   await expect(detail(page)).toHaveText("Leave here by 5:30 · 6:05 ferry");
   await expect(notes(page)).toHaveText(["Can't walk to the 5:20 ferry in time"]);
-  expect(await rowTexts(page)).toEqual(["5:20 can't walk there in time", "6:05 leave 5:30", "7:00 leave 6:25"]);
+  // No arrival on a boat you can't walk to in time.
+  expect(await rowTexts(page)).toEqual([
+    "5:20 can't walk there in time",
+    "6:05 leave 5:30 · arrives 6:30",
+    "7:00 leave 6:25 · arrives 7:25",
+  ]);
   await expect(foot(page)).toHaveText(`12–30 min walk from here + 5 min margin · ${OP} · ${OSM}`);
 });
 
@@ -155,7 +172,11 @@ test("standing at the route's other terminal: no reach words, the past leave tim
   await answerFix(page, FAR_SHORE);
   await expect(detail(page)).toHaveText("Leave here by 5:01 · 6:05 ferry");
   await expect(notes(page)).toHaveText(["Past your leave time for the 5:20 ferry"]);
-  expect(await rowTexts(page)).toEqual(["5:20 past leave time", "6:05 leave 5:01", "7:00 leave 5:56"]);
+  expect(await rowTexts(page)).toEqual([
+    "5:20 past leave time · arrives 5:45",
+    "6:05 leave 5:01 · arrives 6:30",
+    "7:00 leave 5:56 · arrives 7:25",
+  ]);
 });
 
 test("driving: the drive band with the terminal's usual parking, which Settings shows until set", async ({ page }) => {
@@ -409,7 +430,12 @@ test("a row you might make, or can't walk to in time, still opens the sheet: tim
   await serveTravelTable(page);
   await openBoard(page, { path: LINK, prefs: locationPrefs({ commute: false }), at: "2026-12-07T17:15:00-08:00" });
   await answerFix(page, NEAR_GATE); // @5:15: 5:15 + 7 min reach > 5:20, confident
-  expect(await rowTexts(page)).toEqual(["5:20 can't walk there in time", "6:05 leave 5:30", "7:00 leave 6:25"]);
+  // No arrival on a boat you can't walk to in time.
+  expect(await rowTexts(page)).toEqual([
+    "5:20 can't walk there in time",
+    "6:05 leave 5:30 · arrives 6:30",
+    "7:00 leave 6:25 · arrives 7:25",
+  ]);
   const row = page.locator("#rows [data-sailing-row]").first();
   // Heard as the engine says it.
   await expect(row.getByRole("button")).toHaveAccessibleName(
@@ -446,10 +472,10 @@ test("might make it: the row opens the sheet too, heard as `leave now, might mak
   await answerFix(page, NEAR_GATE);
   const row = page.locator("#rows [data-sailing-row]").first();
   await expect(row.getByRole("button")).toHaveAccessibleName(
-    "5:20 PM ferry, leave now, might make it. Remind me to leave",
+    "5:20 PM ferry, leave now, might make it, arrives at 5:45 PM. Remind me to leave",
   );
   await expect(page.locator("#rows [data-sailing-row]").nth(1).getByRole("button")).toHaveAccessibleName(
-    "6:05 PM ferry, leave by 5:30 PM. Remind me to leave",
+    "6:05 PM ferry, leave by 5:30 PM, arrives at 6:30 PM. Remind me to leave",
   );
   await row.getByRole("button").click();
   await expect(page.locator("#reminder #r-message")).toContainText("Time to leave now");

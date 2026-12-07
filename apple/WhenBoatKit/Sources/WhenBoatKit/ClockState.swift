@@ -38,8 +38,32 @@ public struct ClockState: Sendable {
                 spokenDeparture: WBTime.full(e.scheduled, tz, style), spokenLeaveBy: WBTime.full(e.leaveBy, tz, style),
                 status: row.kind == .leave ? nil : row.text, statusText: row.text, spokenStatus: row.spoken, kind: row.kind,
                 selected: e.sailing.id == selected, reminderKey: key, armed: armed.contains(key),
-                serviceDate: e.sailing.serviceDate, departureDate: WBTime.localDate(e.scheduled, tz))
+                serviceDate: e.sailing.serviceDate, departureDate: WBTime.localDate(e.scheduled, tz),
+                arrival: row.arrival, spokenArrival: row.arrivalSpoken)
         }
+    }
+
+    /// The boat you're on (`Engine.departedRow`, docs/domain/commute-model.md
+    /// section 4): the latest boat of the shown pair that has left and not yet
+    /// reached its timetable arrival, as a row reading `departed · arrives
+    /// 5:45`; nil when there is none. It has no leave-by, reminder or reach
+    /// class, and it never changes the answer. Only the app's main rows and
+    /// timetable show it.
+    public func departedRow(now: Date) -> SailingRowData? {
+        guard let row = Engine.departedRow(board: board, now: now, style: style),
+            let sailing = board.sailings.first(where: { $0.id == row.sailingId }),
+            let scheduled = WBTime.parse(sailing.scheduledDeparture)
+        else { return nil }
+        let tz = board.timeZone
+        let key = ReminderPlanner.key(
+            region: board.region, serviceDate: sailing.serviceDate, tripId: sailing.tripId, originId: board.from.id)
+        return SailingRowData(
+            sailing: sailing, departure: WBTime.clock(scheduled, tz, style),
+            day: Labels.rowDay(departure: scheduled, now: now, timeZone: tz), leaveBy: WBTime.clock(row.leaveBy, tz, style),
+            spokenDeparture: WBTime.full(scheduled, tz, style), spokenLeaveBy: WBTime.full(row.leaveBy, tz, style),
+            status: row.text, statusText: row.text, spokenStatus: row.spoken, kind: row.kind, selected: false, reminderKey: key,
+            armed: false, serviceDate: sailing.serviceDate, departureDate: WBTime.localDate(scheduled, tz),
+            arrival: row.arrival, spokenArrival: row.arrivalSpoken)
     }
 
     /// The footnote's text segments, with the platform's own words (the
@@ -75,6 +99,8 @@ public struct ClockState: Sendable {
     public func nextRefresh(now: Date) -> Date {
         var wake = nextChange
         if let d = direction?.nextAutoChange, d < wake { wake = d }
+        // The boat you're on leaves the rows at its timetable arrival.
+        if let a = departedRow(now: now)?.sailing.scheduledArrival.flatMap(WBTime.parse), a > now, a < wake { wake = a }
         for e in Engine.evaluateAll(board: board, now: now, plan: plan, here: here) {
             for t in [e.leaveBy.addingTimeInterval(0.001), e.retainUntil, e.estimateExpiry].compactMap({ $0 }) where t > now && t < wake {
                 wake = t
@@ -169,5 +195,10 @@ public struct SailingRowData: Identifiable, Hashable, Sendable {
     /// The terminal-local date the boat departs (a GTFS 24:30 trip departs
     /// the day after its service date).
     public var departureDate: String
+    /// The engine's `arrives 5:45` (`RowStatus.arrival`); nil on a row the
+    /// rider can't take. Only the app's main rows and timetable show it.
+    public var arrival: String?
+    /// As heard: `arrives at 5:45 PM`.
+    public var spokenArrival: String?
     public var id: String { sailing.id }
 }

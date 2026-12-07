@@ -6,7 +6,7 @@
 import { estimateExpiry, evaluate, footnotePlan, hereBasis, nextTextChange, rowStatus } from "../engine/answer";
 import { type ConnectionRule, connections } from "../engine/connections";
 import { BROWSING_CAPTION, directionCaption, type DirectionChoice } from "../engine/direction";
-import { rowDay } from "../engine/labels";
+import { arrivalLabel, rowDay } from "../engine/labels";
 import { absoluteDate, addDays, clockTime, dayLabel, fullTime, localDate, zonedInstant } from "../engine/time";
 import type { Here } from "../engine/travel";
 import type { Answer, Clock, DateStatus, DepartureBoard, FootnoteSegment, Plan } from "../engine/types";
@@ -18,7 +18,16 @@ export interface RowVM {
   sailingId: string;
   serviceDate: string;
   dep: string;
-  arr: string | null;
+  /**
+   * The engine's arrival for the row (`arrives 5:45`, `arrives 12:10
+   * tomorrow`; docs/domain/commute-model.md section 4): the timetable's
+   * arrival at the destination. Null on a row the rider can't take
+   * (cancelled, skipped, no boarding, no drop-off, `can't walk there in
+   * time`) and on a departed boat other than the boat you're on (the
+   * answer's `departed`, which carries its own). Shown after the row words with ` · ` (layout); heard as
+   * `spoken.arrival`.
+   */
+  arrival: string | null;
   /** The engine's `rowDay`: "tomorrow" / "Wed" when the boat departs on another day than today. */
   day: string | null;
   /** Terminal-local departure date (differs from serviceDate after midnight). */
@@ -29,7 +38,7 @@ export interface RowVM {
    * and the engine's spoken row words (`5:20 PM`, `leave by 5:00 PM`, `leave
    * now, might make it`).
    */
-  spoken: { dep: string; label: string };
+  spoken: { dep: string; label: string; arrival: string | null };
   estimate: string | null;
   kind: RowKind;
   isAnswer: boolean;
@@ -93,15 +102,36 @@ export function rowsFor(
     else if (s.alighting === "none") kind = "noAlighting";
     else kind = e.leaveBy >= now ? "catchable" : "missed";
     const said = kind === "departed" ? null : (words.get(s.id) ?? { ...rowStatus(e, now, board, clock), reach: null });
+    // The answer's own rows carry the engine's arrival (none on a `cannot` row);
+    // a row without one (another day) asks the engine. A departed boat has one
+    // only when it is the boat you're on (the answer's `departed`); the
+    // timetable's other departed boats just say `departed` (commute-model.md
+    // "The boat you're on").
+    const answered = kind === "departed" ? undefined : words.get(s.id);
+    const onBoard = kind === "departed" && answer?.departed?.sailingId === s.id ? answer.departed : null;
+    const arrival =
+      kind === "departed"
+        ? onBoard?.arrival != null && onBoard.arrivalSpoken != null
+          ? { text: onBoard.arrival, spoken: onBoard.arrivalSpoken }
+          : null
+        : answered
+          ? answered.arrival === null || answered.arrivalSpoken === null
+            ? null
+            : { text: answered.arrival, spoken: answered.arrivalSpoken }
+          : arrivalLabel(s, now, tz, clock, "row");
     return {
       sailingId: s.id,
       serviceDate: s.serviceDate,
       dep: t(e.scheduled),
-      arr: s.scheduledArrival ? t(Date.parse(s.scheduledArrival)) : null,
+      arrival: arrival?.text ?? null,
       day: rowDay(e.scheduled, now, tz),
       depDate: localDate(e.scheduled, tz),
       label: said?.status ?? "departed",
-      spoken: { dep: fullTime(e.scheduled, tz, clock), label: said?.spoken ?? "departed" },
+      spoken: {
+        dep: fullTime(e.scheduled, tz, clock),
+        label: said?.spoken ?? "departed",
+        arrival: arrival?.spoken ?? null,
+      },
       estimate:
         e.estimate === "fresh" && e.predicted !== null && e.predicted !== e.scheduled ? `est. ${t(e.predicted)}` : null,
       kind,
@@ -128,6 +158,32 @@ export function upcoming(rows: ReturnType<typeof rowsFor>, answer: Answer, count
   if (start < 0) return [];
   while (start > 0 && live[start - 1]?.kind === "missed") start--;
   return live.slice(start, start + count);
+}
+
+/**
+ * The boat you're on (docs/domain/commute-model.md, "The boat you're on"):
+ * the answer's `departed` as a row, `5:20  departed · arrives 5:45`, shown
+ * once above the upcoming rows until its timetable arrival. The words are
+ * the engine's; it has no leave-by, no reach class and no reminder (it
+ * never opens the sheet). Null when the engine has none. The timetable
+ * shows the same boat as its own departed row, with the same arrival.
+ */
+export function departedRow(
+  rows: ReturnType<typeof rowsFor>,
+  answer: Answer,
+): ReturnType<typeof rowsFor>[number] | null {
+  const d = answer.departed;
+  if (d?.arrival == null || d.arrivalSpoken === null) return null;
+  const r = rows.find((x) => x.sailingId === d.sailingId && x.kind === "departed");
+  if (!r) return null;
+  return {
+    ...r,
+    label: d.status,
+    arrival: d.arrival,
+    spoken: { ...r.spoken, label: d.spoken, arrival: d.arrivalSpoken },
+    isAnswer: false,
+    canRemind: false,
+  };
 }
 
 /** A full-timetable row's connection, as the engine words it: the visible line and the heard one. */

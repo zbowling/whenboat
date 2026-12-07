@@ -3,7 +3,7 @@
 // larger default text size. Text is measured line by line with DOM Ranges.
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { headline, openBoard } from "./support/board";
-import { FAR_SHORE, answerFix, locationPrefs, serveTravelTable, stubGeolocation } from "./support/geo";
+import { FAR_SHORE, NEAR_GATE, answerFix, locationPrefs, serveTravelTable, stubGeolocation } from "./support/geo";
 import { COMMUTE_PREFS } from "./support/mock-data";
 
 /**
@@ -65,6 +65,37 @@ const linesStartingWithDot = (l: Locator) =>
     return out;
   });
 
+/**
+ * Every row arrival's join (`leave 5:00 · arrives 5:45`): `inline` when the
+ * arrival shares the words' line with its dot showing between them, or
+ * `wrapped` when it takes the next line whole with its dot clipped off that
+ * line's start. Anything else is `broken: …` (a dot showing at a line's
+ * start or end, or the arrival split across lines).
+ */
+const arrivalJoins = (l: Locator) =>
+  l.locator(".lw").evaluateAll((els) =>
+    els.map((lw) => {
+      const box = lw.getBoundingClientRect();
+      const w = lw.querySelector(".w")!;
+      const t = lw.querySelector(".arr-t")!;
+      const dot = lw.querySelector(".dot")!.getBoundingClientRect();
+      const rects = (el: Element) => {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        return [...r.getClientRects()].filter((x) => x.width > 0);
+      };
+      const [wr, tr] = [rects(w), rects(t)];
+      const oneLine = (rs: DOMRect[]) => new Set(rs.map((x) => Math.round(x.top))).size === 1;
+      // The words may wrap on their own at the narrowest widths, as they always have.
+      if (!oneLine(tr)) return `broken: ${lw.textContent}`;
+      const lastWords = Math.max(...wr.map((x) => Math.round(x.top)));
+      const sameLine = lastWords === Math.round(tr[0]!.top);
+      if (sameLine && dot.left >= box.left && dot.right <= box.right) return "inline";
+      if (!sameLine && dot.right <= box.left + 0.5 && tr[0]!.left - box.left < 1) return "wrapped";
+      return `broken: ${lw.textContent}`;
+    }),
+  );
+
 /** The box of the last word of an element's text (its last line, if it wraps). */
 function lastWordRect(el: Element): DOMRect {
   const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -95,7 +126,7 @@ async function noHorizontalScroll(page: Page) {
 }
 
 for (const width of [720, 744, 768, 820, 834, 1024]) {
-  test(`two columns at ${width} px: the timetable keeps its room and nothing in it wraps`, async ({ page }) => {
+  test(`two columns at ${width} px: the timetable keeps its room and its words never wrap`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });
     await openBoard(page, { prefs: COMMUTE_PREFS });
     await expect(headline(page)).toHaveText("Leave in 12 min");
@@ -105,8 +136,16 @@ for (const width of [720, 744, 768, 820, 834, 1024]) {
     expect(table.width).toBeGreaterThanOrEqual(280);
     expect(await lines(page.locator("#tt-title"))).toBe(1); // never "Timeta / ble"
     for (const h of await page.locator("#tt-days .tt-h").all()) expect(await lines(h), await h.innerText()).toBe(1);
-    for (const td of await page.locator("#tt-days td.l").all()) expect(await lines(td), await td.innerText()).toBe(1);
+    // A row's words keep one line. Where the column is too narrow for the
+    // arrival beside them (280 px at 720), it takes the next line whole.
+    for (const td of await page.locator("#tt-days td.l").all()) {
+      const words = td.locator(".lw .w");
+      expect(await lines((await words.count()) ? words : td), await td.innerText()).toBe(1);
+    }
+    expect((await arrivalJoins(page.locator("#tt-days"))).filter((j) => j.startsWith("broken"))).toEqual([]);
+    // The main rows keep one line, arrival and all (`leave 5:00 · arrives 5:45`).
     for (const td of await page.locator("#rows td.l").all()) expect(await lines(td)).toBe(1);
+    expect(await arrivalJoins(page.locator("#rows"))).toEqual(["inline", "inline", "inline"]);
     expect(await lines(page.locator("#headline .figure"))).toBe(1);
     // The answer's detail keeps one line: never "Leave work by 5:00 · 5:20 / ferry".
     expect(await lines(page.locator("#detail"))).toBe(1);
@@ -137,6 +176,25 @@ test("200% zoom (195 CSS px): the unit stays with its number, and no name or cap
   expect(await chevronWithLastWord(page.locator("#to-name"))).toBe(true);
   expect(await noHorizontalScroll(page)).toBe(true);
 });
+
+for (const width of [390, 320])
+  test(`${width} px: a row's arrival is beside its words or whole on the next line, never split`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    // With location: `leave now · might make it · arrives 5:45`, the longest row, wraps.
+    await stubGeolocation(page, { state: "granted" });
+    await serveTravelTable(page);
+    await openBoard(page, {
+      path: "/?from=sf-ferry-building&to=alameda-seaplane",
+      prefs: { ...locationPrefs({ commute: false }), clock: "h24" },
+    });
+    await answerFix(page, NEAR_GATE);
+    await expect(page.locator("#rows td.l").first()).toContainText("might make it");
+    const main = await arrivalJoins(page.locator("#rows"));
+    expect(main.filter((j) => j.startsWith("broken"))).toEqual([]);
+    expect(main[0]).toBe("wrapped");
+    expect((await arrivalJoins(page.locator("#tt-days"))).filter((j) => j.startsWith("broken"))).toEqual([]);
+    expect(await noHorizontalScroll(page)).toBe(true);
+  });
 
 test("200% zoom: the longest figure (1 hr 30 min, 24-hour times) still fits the panel", async ({ page }) => {
   await page.setViewportSize({ width: 195, height: 422 });

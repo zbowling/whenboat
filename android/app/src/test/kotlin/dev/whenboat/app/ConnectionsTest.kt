@@ -163,8 +163,13 @@ class ConnectionsTest {
     fun labelsDontDependOnTheClock() {
         val morning = timetable()
         val later = timetable(now = parseInstant("2026-12-08T08:30:00-08:00"))
-        assertFalse(later.rowsOn(TUE).any { it.departs == "8:26 AM" })
-        for (row in later.rowsOn(TUE)) assertEquals(morning.row(TUE, row.departs).connection, row.connection, row.departs)
+        // At 8:30 the 8:26 is the boat you're on (arrives 8:33): only its departed row, with no line.
+        assertEquals(listOf("departed"), later.rowsOn(TUE).filter { it.departs == "8:26 AM" }.map { it.middle })
+        for (row in later.rowsOn(TUE).filter {
+            it.middle != "departed"
+        }) {
+            assertEquals(morning.row(TUE, row.departs).connection, row.connection, row.departs)
+        }
         // After the last labelled shuttle today, the note stays for the days below.
         assertEquals(CONNECTIONS_NOTE, timetable(now = parseInstant("2026-12-08T19:20:00-08:00")).connectionsNote)
     }
@@ -173,23 +178,24 @@ class ConnectionsTest {
     fun theHeardConnectionComesAfterTheStatusAndBeforeTheReminder() {
         val plain = timetable().row(TUE, "7:42 AM")
         assertEquals(
-            "7:42 AM ferry, leave by 7:27 AM. For the 8:00 AM ferry to San Francisco and the 8:05 AM to South San Francisco.",
+            "7:42 AM ferry, leave by 7:27 AM, arrives at 7:49 AM. " +
+                "For the 8:00 AM ferry to San Francisco and the 8:05 AM to South San Francisco.",
             plain.spoken,
         )
         val armed = timetable(reminders = listOf(reminder("S0742", "07:42", "07:27"))).row(TUE, "7:42 AM")
         assertEquals(
-            "7:42 AM ferry, leave by 7:27 AM. For the 8:00 AM ferry to San Francisco and the 8:05 AM to South San Francisco. " +
-                "Reminder set for 7:27 AM.",
+            "7:42 AM ferry, leave by 7:27 AM, arrives at 7:49 AM. " +
+                "For the 8:00 AM ferry to San Francisco and the 8:05 AM to South San Francisco. Reminder set for 7:27 AM.",
             armed.spoken,
         )
-        // A row without a connection reads exactly as before.
-        assertEquals("8:04 AM ferry, leave by 7:49 AM", timetable().row(TUE, "8:04 AM").spoken)
+        // A row without a connection reads as one comma-separated line, arrival last.
+        assertEquals("8:04 AM ferry, leave by 7:49 AM, arrives at 8:11 AM", timetable().row(TUE, "8:04 AM").spoken)
         assertEquals(
             "For the 08:00 ferry to San Francisco and the 08:05 to South San Francisco",
             timetable(clock = ClockFormat.H24).row(TUE, "07:42").connection,
         )
         assertEquals(
-            "07:42 ferry, leave by 07:27. For the 08:00 ferry to San Francisco and the 08:05 to South San Francisco.",
+            "07:42 ferry, leave by 07:27, arrives at 07:49. For the 08:00 ferry to San Francisco and the 08:05 to South San Francisco.",
             timetable(clock = ClockFormat.H24).row(TUE, "07:42").spoken,
         )
     }

@@ -18,7 +18,11 @@ test("commute: the three levels of attention with the saved place label", async 
   await expect(page.locator("#remind-answer")).toHaveText("Remind me to leave");
   await expect(page.locator("#from-name")).toHaveText("San Francisco Ferry Building");
   await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
-  expect(await rowTexts(page)).toEqual(["5:20 leave 5:00", "6:05 leave 5:45", "7:00 leave 6:40"]);
+  expect(await rowTexts(page)).toEqual([
+    "5:20 leave 5:00 · arrives 5:45",
+    "6:05 leave 5:45 · arrives 6:30",
+    "7:00 leave 6:40 · arrives 7:25",
+  ]);
   await expect(page.locator("#rows tr.sel")).toHaveCount(1);
   // One footnote line, as in the design (the status line only when degraded).
   await expect(page.locator("#assume")).toHaveText("Walk 15 min + 5 min margin · San Francisco Bay Ferry timetable");
@@ -115,6 +119,45 @@ test("recomputes only at minute boundaries and fades once when the sailing chang
   await expect(detail(page)).toHaveText("Leave work by 5:45 · 6:05 ferry");
   await expect(page.locator("#notes")).toContainText("Past your usual leave time for the 5:20 ferry");
   await expect(page.locator("#answer")).toHaveClass(/fade/);
+});
+
+test("arrivals: each row says when it arrives, and the boat you're on stays until it does", async ({ page }) => {
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T17:19:00-08:00" });
+  // Still in port: the 5:20 is `past leave time`, its arrival beside it.
+  expect((await rowTexts(page))[0]).toBe("5:20 past leave time · arrives 5:45");
+  // Heard in the engine's spoken form, never the shown "·" or a bare "5:45".
+  await expect(page.locator("#rows tbody tr").first().locator("td.l .vh")).toHaveText(", arrives at 5:45 PM");
+  await expect(page.locator("#rows .arr").first()).toHaveAttribute("aria-hidden", "true");
+  // Gone from port: one quiet row above the next three, no button, until 5:45.
+  await page.clock.runFor(61_000); // 17:20:01
+  expect(await rowTexts(page)).toEqual([
+    "5:20 departed · arrives 5:45",
+    "6:05 leave 5:45 · arrives 6:30",
+    "7:00 leave 6:40 · arrives 7:25",
+    "8:10 leave 7:50 · arrives 8:35",
+  ]);
+  const onBoard = page.locator("#rows tbody tr").first();
+  await expect(onBoard).toHaveClass(/off/);
+  await expect(onBoard.getByRole("button")).toHaveCount(0);
+  await expect(onBoard.getByRole("cell", { name: /^departed ?, arrives at 5:45 PM$/ })).toHaveCount(1);
+  // Never in the answer: the panel is about the 6:05.
+  await expect(page.locator("#answer")).not.toContainText("arrives");
+  // The timetable lists every boat the rider could take with its arrival, and
+  // the boat you're on with its own; an earlier departed boat just says `departed`.
+  const todayRows = page.locator('#tt-days [data-date="2026-12-07"] tr');
+  const departedRows = todayRows.filter({ hasText: "departed" });
+  await expect(departedRows.filter({ hasText: "arrives" })).toHaveCount(1);
+  await expect(departedRows.filter({ hasText: "arrives" })).toContainText("5:20");
+  await expect(departedRows.filter({ hasText: "arrives" })).toContainText("departed · arrives 5:45");
+  await expect(todayRows.filter({ hasText: "leave 5:45" })).toContainText("arrives 6:30");
+  await page.clock.runFor(1_498_999); // 17:44:59.999
+  expect((await rowTexts(page))[0]).toBe("5:20 departed · arrives 5:45");
+  await page.clock.runFor(1); // 17:45:00.000: arrived, by the timetable
+  expect(await rowTexts(page)).toEqual([
+    "6:05 leave 5:45 · arrives 6:30",
+    "7:00 leave 6:40 · arrives 7:25",
+    "8:10 leave 7:50 · arrives 8:35",
+  ]);
 });
 
 test("timetable: an empty date carries the engine's one line, with its day", async ({ page }) => {
@@ -244,7 +287,12 @@ test("realtime overlay: estimates and cancellations are words", async ({ page })
   await openBoard(page, { prefs: COMMUTE_PREFS, mock: { realtime: "fixture" } });
   await expect(headline(page)).toHaveText("Leave in 12 min");
   await expect(page.locator("#notes")).toContainText("Estimated 5:28 departure · still leave by 5:00");
-  expect(await rowTexts(page)).toEqual(["5:20 leave 5:00 est. 5:28", "6:05 leave 5:45", "7:00 cancelled"]);
+  // The arrival stays the timetable's: a later estimate never moves it.
+  expect(await rowTexts(page)).toEqual([
+    "5:20 leave 5:00 · arrives 5:45 est. 5:28",
+    "6:05 leave 5:45 · arrives 6:30",
+    "7:00 cancelled",
+  ]);
   // Fresh live updates need no status line.
   await expect(page.locator("#net")).toBeHidden();
 });
@@ -268,7 +316,7 @@ test("24-hour clock from the locale, and as a setting", async ({ browser }) => {
   await openBoard(page, { prefs: COMMUTE_PREFS });
   await expect(detail(page)).toHaveText("Leave work by 17:00 · 17:20 ferry");
   await expect(next(page)).toHaveText("Next option: leave 17:45");
-  expect((await rowTexts(page))[0]).toBe("17:20 leave 17:00");
+  expect((await rowTexts(page))[0]).toBe("17:20 leave 17:00 · arrives 17:45");
   await ctx.close();
 
   const page2 = await browser.newPage({ locale: "en-US", timezoneId: "America/Los_Angeles" });

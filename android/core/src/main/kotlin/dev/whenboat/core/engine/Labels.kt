@@ -5,6 +5,9 @@
 package dev.whenboat.core.engine
 
 import dev.whenboat.core.model.DateStatus
+import dev.whenboat.core.model.Sailing
+import dev.whenboat.core.model.SailingStatus
+import dev.whenboat.core.model.StopAccess
 import java.time.Instant
 
 /**
@@ -65,4 +68,43 @@ fun rowDay(
     val today = localDate(now, timeZone)
     val departs = localDate(departure, timeZone)
     return if (departs == today) null else dayLabel(departs, today)
+}
+
+/** [Row]: `arrives 5:45` (a row, the timetable). [Line]: `Arrives 5:45` (a line of its own). */
+enum class ArrivalStyle { Row, Line }
+
+/** An arrival as shown (`arrives 5:45`) and as heard (`arrives at 5:45 PM`). */
+data class ArrivalLabel(
+    val text: String,
+    val spoken: String,
+)
+
+/**
+ * When the boat reaches the destination terminal, by the timetable
+ * (docs/domain/commute-model.md section 4, "Arrival"): `arrives 5:45` (24 h
+ * `arrives 17:45`), heard `arrives at 5:45 PM`; `Arrives 5:45` in line
+ * [style]. A day word follows (`arrives 12:10 tomorrow`, `arrives 12:15 Wed`)
+ * only when the arrival's terminal-local date differs from both the date it
+ * leaves and today. Null for a sailing the rider can't ride to the
+ * destination (cancelled, skipped, no boarding, no drop-off) and when the
+ * timetable has no arrival after its departure (compared as instants: a
+ * fall-back night's 01:50 PDT → 01:15 PST counts). Estimates never move it.
+ * Pinned by service/fixtures/labels/cases.json `arrivals`.
+ */
+fun arrivalLabel(
+    sailing: Sailing,
+    now: Instant,
+    timeZone: String,
+    clock: ClockFormat,
+    style: ArrivalStyle = ArrivalStyle.Row,
+): ArrivalLabel? {
+    val rideable = sailing.status == SailingStatus.Scheduled && sailing.boarding != StopAccess.None && sailing.alighting != StopAccess.None
+    val t = sailing.scheduledArrival?.let(::parseInstant)
+    val departure = parseInstant(sailing.scheduledDeparture)
+    if (!rideable || t == null || t <= departure) return null
+    val date = localDate(t, timeZone)
+    val today = localDate(now, timeZone)
+    val day = if (date != localDate(departure, timeZone) && date != today) " ${dayLabel(date, today)}" else ""
+    val word = if (style == ArrivalStyle.Row) "arrives" else "Arrives"
+    return ArrivalLabel("$word ${clockTime(t, timeZone, clock)}$day", "$word at ${fullTime(t, timeZone, clock)}$day")
 }

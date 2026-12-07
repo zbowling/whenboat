@@ -20,6 +20,20 @@ extension Fixtures {
         cases(list).first { $0[key] as! String == id }!
     }
     static func ids(_ list: Any?, key: String = "id") -> [String] { cases(list).map { $0[key] as! String } }
+
+    /// A departed row against its fixture (`{ sailingId, status, spoken, arrival, arrivalSpoken }` or null).
+    static func expectDeparted(_ row: RowStatus?, _ want: Any?, _ id: String) {
+        guard let w = want as? [String: Any] else {
+            #expect(row == nil, "\(id): no departed row")
+            return
+        }
+        #expect(row?.kind == .departed, "\(id)")
+        #expect(row?.sailingId == w["sailingId"] as? String, "\(id)")
+        #expect(row?.text == w["status"] as? String, "\(id)")
+        #expect(row?.spoken == w["spoken"] as? String, "\(id)")
+        #expect(row?.arrival == w["arrival"] as? String, "\(id)")
+        #expect(row?.arrivalSpoken == w["arrivalSpoken"] as? String, "\(id)")
+    }
 }
 
 extension Fixtures {
@@ -115,6 +129,30 @@ struct LabelTests {
     static var dateLines: Any? { (doc["dateLines"] as! [String: Any])["cases"] }
     static var alternatives: Any? { (doc["alternatives"] as! [String: Any])["cases"] }
     static var rowDays: Any? { (doc["rowDays"] as! [String: Any])["cases"] }
+    static var arrivals: Any? { (doc["arrivals"] as! [String: Any])["cases"] }
+    static var departedRows: Any? { (doc["departedRows"] as! [String: Any])["cases"] }
+
+    @Test(arguments: StyledCase.all(Fixtures.ids(arrivals)))
+    func arrival(_ sc: StyledCase) throws {
+        let c = Fixtures.find(Self.arrivals, sc.id)
+        let sailing = Fixtures.decode(Sailing.self, c["sailing"]!)
+        let now = try #require(Fixtures.date(c["now"]))
+        for style in [Labels.ArrivalStyle.row, .line] {
+            let got = Labels.arrival(sailing, now: now, timeZone: c["timeZone"] as! String, clock: sc.style, style: style)
+            let want = ((c["expect"] as? [String: Any])?[style.rawValue] as? [String: Any])?[sc.style.rawValue] as? [String: String]
+            #expect(got?.text == want?["text"], "\(style)")
+            #expect(got?.spoken == want?["spoken"], "\(style)")
+            #expect((got == nil) == (want == nil), "\(style)")
+        }
+    }
+
+    @Test(arguments: StyledCase.all(Fixtures.ids(departedRows)))
+    func departedRow(_ sc: StyledCase) throws {
+        let c = Fixtures.find(Self.departedRows, sc.id)
+        let board = Fixtures.decode(DepartureBoard.self, c["board"]!)
+        let row = Engine.departedRow(board: board, now: try #require(Fixtures.date(c["now"])), style: sc.style)
+        Fixtures.expectDeparted(row, (c["expect"] as! [String: Any])[sc.style.rawValue], sc.id)
+    }
 
     @Test(arguments: Fixtures.ids(dateLines))
     func dateLine(_ id: String) {

@@ -145,6 +145,14 @@ its flows).
   answer, the main screen's rows, widgets, the watch, the menu bar, the Live
   Activity, intents, notifications or reminders: `TimetableConnectionTests/
   onlyTheTimetableShowsConnections` fails if another source mentions them.
+- Arrivals (docs/domain/commute-model.md section 4): WhenBoat's main rows
+  and timetable show the engine's `arrives 5:45` after the row words
+  (`SailingRowData.arrival`, laid out by `SailingRow` with
+  `DotSeparatedText`) and the boat you're on (`ClockState.departedRow`,
+  `departed · arrives 5:00`, not a button) until its timetable arrival.
+  Never on widgets, the watch, the Live Activity, intents, notifications,
+  the menu-bar title or Woodstock (`SailingRowData.showsArrivals`, `#if
+  WOODSTOCK`); `ArrivalRowTests` checks the sources.
 - No telemetry in v1 (owner decision 2026-12-06): `Telemetry.available`
   (WhenBoatKit) is the one build-time flag and is `false`, so no
   `POST /v1/telemetry`, no once-a-day markers, no route counts switch or

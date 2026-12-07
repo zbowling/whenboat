@@ -243,46 +243,66 @@
         {
           "sailingId": "fx:2026-12-08:A1726:jack-london-water-shuttle:alameda-bohol-circle",
           "status": "past leave time",
-          "spoken": "past leave time"
+          "spoken": "past leave time",
+          "arrival": "arrives 5:51",
+          "arrivalSpoken": "arrives at 5:51 PM"
         },
         {
           "sailingId": "fx:2026-12-08:A1748:jack-london-water-shuttle:alameda-bohol-circle",
           "status": "past leave time",
-          "spoken": "past leave time"
+          "spoken": "past leave time",
+          "arrival": "arrives 6:13",
+          "arrivalSpoken": "arrives at 6:13 PM"
         },
         {
           "sailingId": "fx:2026-12-08:A1810:jack-london-water-shuttle:alameda-bohol-circle",
           "status": "leave 5:20",
-          "spoken": "leave by 5:20 PM"
+          "spoken": "leave by 5:20 PM",
+          "arrival": "arrives 6:35",
+          "arrivalSpoken": "arrives at 6:35 PM"
         },
         {
           "sailingId": "fx:2026-12-08:A1832:jack-london-water-shuttle:alameda-bohol-circle",
           "status": "leave 5:42",
-          "spoken": "leave by 5:42 PM"
+          "spoken": "leave by 5:42 PM",
+          "arrival": "arrives 6:57",
+          "arrivalSpoken": "arrives at 6:57 PM"
         }
       ],
       "h24": [
         {
           "sailingId": "fx:2026-12-08:A1726:jack-london-water-shuttle:alameda-bohol-circle",
           "status": "past leave time",
-          "spoken": "past leave time"
+          "spoken": "past leave time",
+          "arrival": "arrives 17:51",
+          "arrivalSpoken": "arrives at 17:51"
         },
         {
           "sailingId": "fx:2026-12-08:A1748:jack-london-water-shuttle:alameda-bohol-circle",
           "status": "past leave time",
-          "spoken": "past leave time"
+          "spoken": "past leave time",
+          "arrival": "arrives 18:13",
+          "arrivalSpoken": "arrives at 18:13"
         },
         {
           "sailingId": "fx:2026-12-08:A1810:jack-london-water-shuttle:alameda-bohol-circle",
           "status": "leave 17:20",
-          "spoken": "leave by 17:20"
+          "spoken": "leave by 17:20",
+          "arrival": "arrives 18:35",
+          "arrivalSpoken": "arrives at 18:35"
         },
         {
           "sailingId": "fx:2026-12-08:A1832:jack-london-water-shuttle:alameda-bohol-circle",
           "status": "leave 17:42",
-          "spoken": "leave by 17:42"
+          "spoken": "leave by 17:42",
+          "arrival": "arrives 18:57",
+          "arrivalSpoken": "arrives at 18:57"
         }
       ]
+    },
+    "departed": {
+      "h12": null,
+      "h24": null
     }
   }
 }

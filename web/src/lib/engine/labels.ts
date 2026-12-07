@@ -4,8 +4,8 @@
 // (docs/domain/leave-time.md, "Timetable lines and alternatives"). Swift and
 // Kotlin build the same text.
 
-import { dayLabel, fullTime, localDate } from "./time";
-import type { Clock, DateStatus } from "./types";
+import { clockTime, dayLabel, fullTime, localDate, parseInstant } from "./time";
+import type { Clock, DateStatus, Sailing } from "./types";
 
 /**
  * The one line under a timetable date with nothing to list, from the
@@ -44,4 +44,41 @@ export function alternativeLabel(departure: number, now: number, timeZone: strin
 export function rowDay(departure: number, now: number, timeZone: string): string | null {
   const day = dayLabel(localDate(departure, timeZone), localDate(now, timeZone));
   return day === "today" ? null : day;
+}
+
+/** `row`: `arrives 5:45` (a row, the timetable). `line`: `Arrives 5:45` (a line of its own). */
+export type ArrivalStyle = "row" | "line";
+
+/**
+ * When the boat reaches the destination terminal, by the timetable
+ * (docs/domain/commute-model.md section 4, "Arrival"): `arrives 5:45` (h24
+ * `arrives 17:45`), heard `arrives at 5:45 PM`; `Arrives 5:45` in line style.
+ * A day word follows (`arrives 12:10 tomorrow`, `arrives 12:15 Wed`) only
+ * when the arrival's terminal-local date differs from both the date it
+ * leaves and today. Null for a sailing the rider can't ride to the
+ * destination (cancelled, skipped, no boarding, no drop-off) and when the
+ * timetable has no arrival after its departure (compared as instants, so a
+ * fall-back night's 01:50 PDT → 01:15 PST counts). Estimates never move it.
+ * Pinned by service/fixtures/labels/cases.json `arrivals`.
+ */
+export function arrivalLabel(
+  sailing: Sailing,
+  now: number,
+  timeZone: string,
+  clock: Clock,
+  style: ArrivalStyle = "row",
+): { text: string; spoken: string } | null {
+  if (sailing.status !== "scheduled" || sailing.boarding === "none" || sailing.alighting === "none") return null;
+  if (!sailing.scheduledArrival) return null;
+  const t = parseInstant(sailing.scheduledArrival);
+  const departure = parseInstant(sailing.scheduledDeparture);
+  if (t <= departure) return null;
+  const date = localDate(t, timeZone);
+  const today = localDate(now, timeZone);
+  const day = date !== localDate(departure, timeZone) && date !== today ? ` ${dayLabel(date, today)}` : "";
+  const word = style === "row" ? "arrives" : "Arrives";
+  return {
+    text: `${word} ${clockTime(t, timeZone, clock)}${day}`,
+    spoken: `${word} at ${fullTime(t, timeZone, clock)}${day}`,
+  };
 }

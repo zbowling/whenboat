@@ -99,7 +99,8 @@ public struct Answer: Sendable {
     public var fromHere: Bool
     /// Instants the text changes without new data beyond the countdown and
     /// midnight: each fresh estimate going stale, the band expiring while it
-    /// shows, the typed primary coming near (`Engine.nextTextChange`).
+    /// shows, the typed primary coming near, the departed row's timetable
+    /// arrival (`Engine.nextTextChange`).
     var changes: [Date]
 }
 
@@ -254,6 +255,12 @@ public enum Engine {
         if bandInText, let here, let band = ctx.band { changes.append(band.expiry(here.mode)) }
         if here != nil, !ctx.near, let p = ctx.typedPrimary, ctx.departsToday(p) {
             changes.append(p.effectiveDeparture.addingTimeInterval(-Double(TravelConstants.hereHorizonMinutes * 60)))
+        }
+        // The boat you're on goes at its timetable arrival.
+        if let d = departedRow(board: board, now: now, style: style),
+            let arrival = board.sailings.first(where: { $0.id == d.sailingId })?.scheduledArrival.flatMap(WBTime.parse)
+        {
+            changes.append(arrival)
         }
 
         func pick(_ e: Evaluated?) -> Answer.Pick? {
@@ -488,7 +495,8 @@ public enum Engine {
     /// or its leave-by + 1 ms otherwise; every fresh estimate on the board
     /// going stale (`predictionObservedAt + 601 s`, whatever its sailing's
     /// status or day); and with location, the band's expiry while it shows in
-    /// the text and the instant the typed primary comes near. Surfaces
+    /// the text and the instant the typed primary comes near; and the departed
+    /// row's timetable arrival, when it goes. Surfaces
     /// schedule exactly one refresh here instead of polling. Pinned by
     /// `expect.nextChange` in every scenario.
     public static func nextTextChange(_ answer: Answer, now: Date) -> Date {

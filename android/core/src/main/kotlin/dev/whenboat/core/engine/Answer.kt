@@ -73,7 +73,7 @@ data class Missed(
 )
 
 /** A main-screen row's state, for its styling; the words are [RowStatus.text]. */
-enum class RowKind { Leave, PastLeaveTime, Cancelled, SkipsStop, NoBoarding, NoDropOff, MightMakeIt, CantMakeIt }
+enum class RowKind { Leave, PastLeaveTime, Cancelled, SkipsStop, NoBoarding, NoDropOff, MightMakeIt, CantMakeIt, Departed }
 
 /**
  * A main-screen row's status for a sailing still in port: `leave 5:00` (heard
@@ -86,8 +86,12 @@ data class RowStatus(
     val kind: RowKind,
     val text: String,
     val spoken: String,
-    /** The leave-by the row uses (the from-here basis for today's sailings while near). */
+    /** The leave-by the row uses (the from-here basis for today's sailings while near); a departed row's departure. */
     val leaveBy: Instant,
+    /** `arrives 5:45` ([arrivalLabel], row style); null on a row the rider can't take. Joined after [text] with ` · ` by layout. */
+    val arrival: String? = null,
+    /** `arrives at 5:45 PM`. */
+    val arrivalSpoken: String? = null,
 )
 
 data class Answer(
@@ -105,6 +109,10 @@ data class Answer(
     val hereChanges: List<Instant> = emptyList(),
     /** One status for each sailing still in port, in board order (how many a surface shows is layout). */
     val rows: List<RowStatus> = emptyList(),
+    /** The boat you're on ([departedRow]): `departed · arrives 5:45` until its timetable arrival, else null. */
+    val departed: RowStatus? = null,
+    /** The departed row's timetable arrival, when it goes (a text change), else null. */
+    val departedUntil: Instant? = null,
     /** The footnote's segments, with an [operator][FootnoteKind.Operator] placeholder for the platform's own. */
     val footnote: List<FootnoteSegment> = emptyList(),
     /** The one sentence screen readers hear ([spokenAnswer]). */
@@ -476,6 +484,7 @@ fun computeAnswer(
     val primary = ctx.primary
     val second = ctx.second
     val footnote = ctx.footnote()
+    val departed = departedRow(board, now, clock)
     val answer =
         Answer(
             timeZone = board.timeZone,
@@ -488,6 +497,14 @@ fun computeAnswer(
             estimateExpiries = board.sailings.mapNotNull { estimateExpiry(it, now) },
             hereChanges = ctx.hereChanges(footnote),
             rows = ctx.rows(),
+            departed = departed,
+            departedUntil =
+                departed?.let { d ->
+                    board.sailings
+                        .firstOrNull { it.id == d.sailingId }
+                        ?.scheduledArrival
+                        ?.let(::parseInstant)
+                },
             footnote = footnote.segments,
         )
     return answer.copy(spoken = spokenAnswer(answer, board, plan, clock, now, here))
@@ -546,7 +563,8 @@ private const val THREE_HOURS_SECONDS = COUNTDOWN_LIMIT_MINUTES * SECONDS_PER_MI
  * leave states, or its leave-by + 1 ms otherwise; every instant a fresh
  * estimate on the board stops being fresh (an expiring earlier estimate can
  * make a boat catchable again); and with location the band's expiry while it
- * shows, or the instant the typed answer comes near. Surfaces schedule exactly
+ * shows, or the instant the typed answer comes near; and the departed row's
+ * timetable arrival, when it goes. Surfaces schedule exactly
  * one refresh here instead of polling. Pinned by `expect.nextChange`.
  */
 fun nextTextChange(
@@ -563,7 +581,7 @@ fun nextTextChange(
             p.secondsRemaining < 0 -> return now
             else -> minOf(countdownBoundary(p, now), midnight)
         }
-    return (answer.estimateExpiries + answer.hereChanges).filter { it > now }.fold(base, ::minOf)
+    return (answer.estimateExpiries + answer.hereChanges + listOfNotNull(answer.departedUntil)).filter { it > now }.fold(base, ::minOf)
 }
 
 /**

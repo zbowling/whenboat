@@ -513,6 +513,41 @@ section's (a GTFS 24:30 trip). The large widget's rows carry it too (11 pt
 captured yet, since the demo widget is pinned to Monday 4:48 PM), and its
 timeline adds an entry when a row's day changes (at midnight).
 
+## Arrivals (rows and the timetable)
+
+Built 2026-12-06 from [../domain/commute-model.md](../domain/commute-model.md)
+section 4 (v1 cut (a), owner question 9's recommended answers), in WhenBoat
+on iPhone, iPad and the Mac (window and the menu-bar popover's rows; never
+the menu-bar title):
+
+- **Every row the rider could still take** shows the engine's arrival after
+  its words, `leave 5:00 · arrives 5:45` (`ClockState.rows` →
+  `SailingRowData.arrival`, from `Engine.rows`' `RowStatus.arrival`). The
+  timetable's rows do too. Rows that can't be taken (`cancelled`, `skips
+  this stop`, `no boarding here`, `no drop-off at …`, `can't walk there in
+  time`) have none; the engine decides. Timetable times only.
+- **The boat you're on** (`ClockState.departedRow`, the engine's
+  `Engine.departedRow`) is one quiet row, `4:35  departed · arrives 5:00`,
+  above the main screen's rows and first in its date's section of the
+  timetable (so on iPad and the Mac window, whose rows are the timetable
+  column, it shows there), until its timetable arrival. It is not a button:
+  no reminder, no hint. `ClockState.nextRefresh` wakes at that arrival.
+- **Layout.** `SailingRowModel.words` joins the engine's words and the
+  arrival with ` · ` and `SailingRow` lays them out with
+  `DotSeparatedText`, so a narrow row or an accessibility size breaks at the
+  dot without drawing it. The answer's `leave 5:00` stays medium `ink`
+  (`DotSeparatedText`'s `styling`); the arrival and its dot are regular
+  `ink2`, never emphasised. No new token.
+- **VoiceOver.** Still one element per row: `5:20 PM ferry, leave by 5:00
+  PM, arrives at 5:45 PM, Reminder set for 5:00 PM`, `4:35 PM ferry,
+  departed, arrives at 5:00 PM`; a connection line follows as a sentence.
+- **Not shown:** widgets, complications, the watch, the Live Activity,
+  App Intents and snippets, notifications, the reminder sheet, the menu-bar
+  title, and Woodstock (`#if WOODSTOCK` sets `SailingRowData.showsArrivals`
+  to false: its docks are a 7-minute ride apart). A later boat that arrives
+  first is not marked. `ArrivalRowTests/onlyTheMainRowsAndTheTimetableShowArrivals`
+  fails if any other app, widget or watch source mentions arrivals.
+
 ## Timetable
 
 One section per date from today, in order: the date header, then its rows,
@@ -1156,7 +1191,11 @@ Override locally in `Config/Local.xcconfig` (gitignored). See
 
 `docs/screenshots/ios/` (iPhone 17, iOS 27.2, demo mode at Mon 2026-12-07
 16:48 PT with the status bar pinned to 4:48 unless noted): `main-light`,
-`main-dark`, `main-24h`, `main-largest-text` (AX5, dark: the answer leads,
+`main-dark`, `main-24h` and `timetable` (recaptured 2026-12-06 with
+arrivals: `4:35 departed · arrives 5:00` above `5:20 leave 5:00 · arrives
+5:45`; the iPad's `main-light` / `main-dark` too, on an iPad Pro 13-inch
+(M5) simulator; the other `ios/` captures that show rows predate arrivals),
+`main-largest-text` (AX5, dark: the answer leads,
 then the detail, the next line and the remind action, all capped at AX3;
 the route label broken at a dot), `main-1530-caption-wrap`
 (15:30: `EVENING · OUTSIDE COMMUTE HOURS` / `FROM`), `timetable`

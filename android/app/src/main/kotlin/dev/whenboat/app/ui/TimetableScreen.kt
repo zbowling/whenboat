@@ -201,7 +201,7 @@ private fun RowScope.RowLine(
     struck: Boolean,
 ) {
     RowTime(row.departs, row.day, timeWidth, muted, struck)
-    Text(row.middle, Modifier.weight(1f), style = WB.type.rowLeave, color = WB.colors.ink2)
+    RowWords(row.middle, row.arrival, style = WB.type.rowLeave, color = WB.colors.ink2, modifier = Modifier.weight(1f))
     Box(Modifier.width(Space.rowTrailingColumn), contentAlignment = Alignment.CenterEnd) {
         reminderIcon(row.reminderAt != null, row.reminderDelivery)?.let { icon ->
             Icon(icon, contentDescription = null, tint = WB.colors.blue, modifier = Modifier.size(20.dp))

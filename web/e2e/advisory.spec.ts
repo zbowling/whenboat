@@ -44,7 +44,12 @@ test("an owner advisory is one banner above the answer, and the answer doesn't c
   // Banner only: a NO_SERVICE advisory removes nothing.
   await expect(headline(page)).toHaveText("Leave in 12 min");
   await expect(detail(page)).toHaveText("Leave by 5:00 · 5:15 ferry");
-  expect(await rowTexts(page)).toEqual(["5:15 leave 5:00", "5:45 leave 5:30", "6:15 leave 6:00"]);
+  expect(await rowTexts(page)).toEqual([
+    "4:45 departed · arrives 4:52",
+    "5:15 leave 5:00 · arrives 5:22",
+    "5:45 leave 5:30 · arrives 5:52",
+    "6:15 leave 6:00 · arrives 6:22",
+  ]);
   await expect(page.locator("#notes")).toBeEmpty();
 
   // Fetched though realtime is off; the request names no route.

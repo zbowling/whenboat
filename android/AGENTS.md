@@ -166,6 +166,11 @@ advisory banner").
   AlarmManager accepted it. An alert sounds once: the reminder is then kept
   `sounded` (no alarm) until departure, and screens/tile/countdown use
   `ReminderState.armed` (not yet sounded) only.
+- Arrivals (`docs/domain/commute-model.md` section 4): main and timetable
+  rows show the engine's `arrives 5:45` after the status (`RowWords`), and
+  the main screen `Answer.departed` above the rows (`departed · arrives
+  5:45`, plain text). Never on the panel, widgets, tile, countdown,
+  notifications or the sheet; Woodstock leaves both out (`Variant.arrivals`).
 - Connection labels (`docs/domain/connections.md`): only in the full
   timetable (`TimetableModel.connectionsOn` → `:core connections`, the
   engine's label and heard line verbatim, the note once above the list), never

@@ -14,14 +14,18 @@ public struct DotSeparatedText: View {
     let parts: [String]
     let dot: Color?
     let links: [String: URL]
+    let styling: ((Int, Text) -> Text)?
 
     /// `dot` colors the middle dot (the panel's detail uses `blue`); `links`
-    /// maps a part's exact text to where it goes.
-    public init(_ text: String, dot: Color? = nil, links: [String: URL] = [:]) {
+    /// maps a part's exact text to where it goes; `styling` restyles part `i`
+    /// (a row's medium `leave 5:00` before its regular `arrives 5:45`), never
+    /// its words.
+    public init(_ text: String, dot: Color? = nil, links: [String: URL] = [:], styling: ((Int, Text) -> Text)? = nil) {
         self.text = text
         self.parts = text.components(separatedBy: Self.separator).map(Self.keepingTogether)
         self.dot = dot
         self.links = links
+        self.styling = styling
     }
 
     /// No-break spaces inside `5:00 PM` and `15 min`, so they wrap as one word.
@@ -89,13 +93,18 @@ public struct DotSeparatedText: View {
         return out
     }
 
-    /// One part: plain text, or a link when `links` names it.
+    /// One part: plain text, or a link when `links` names it, as `styling` styles it.
     private func piece(_ i: Int) -> Text {
         guard parts.indices.contains(i) else { return Text("") }
         let part = parts[i]
-        guard let url = links[part] else { return Text(part) }
-        var linked = AttributedString(part)
-        linked.link = url
-        return Text(linked)
+        let plain: Text
+        if let url = links[part] {
+            var linked = AttributedString(part)
+            linked.link = url
+            plain = Text(linked)
+        } else {
+            plain = Text(part)
+        }
+        return styling?(i, plain) ?? plain
     }
 }

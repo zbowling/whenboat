@@ -312,6 +312,11 @@ struct ClockFooter: View {
 
     private func rows(_ s: ClockState) -> some View {
         VStack(spacing: 0) {
+            // The boat you're on, one quiet row above the rows until its
+            // timetable arrival: no reminder, so not a button.
+            if let d = SailingRowData.departed(s, now: model.now) {
+                SailingRow(d.model).accessibilityIdentifier("departed-row")
+            }
             ForEach(s.rows(limit: rowsLimit, armed: model.armedKeys, now: model.now)) { r in
                 Button {
                     show(.reminder(sailingId: r.sailing.id))
@@ -326,15 +331,34 @@ struct ClockFooter: View {
 }
 
 extension SailingRowData {
+    /// Arrivals (`arrives 5:45`) on the main rows and the timetable, and the
+    /// boat you're on above the main rows only (docs/domain/commute-model.md
+    /// section 4). Not on glanceable surfaces: the Siri/Shortcuts snippet uses
+    /// `model(arrivals: false)`. Woodstock leaves them out by layout: its
+    /// docks are a 7-minute ride apart.
+    #if WOODSTOCK
+    static let showsArrivals = false
+    #else
+    static let showsArrivals = true
+    #endif
+
+    /// The boat you're on as a row (`ClockState.departedRow`), or nil (always in Woodstock).
+    static func departed(_ s: ClockState, now: Date) -> Self? { showsArrivals ? s.departedRow(now: now) : nil }
+
     /// The row as the main screen shows it: the engine's day under the time
     /// when the boat departs on another day than today.
     var model: SailingRowModel { model(day: day) }
+
+    /// The main screen's row without its arrival: the Siri/Shortcuts snippet,
+    /// a glanceable surface where v1 shows no arrivals.
+    func model(arrivals: Bool) -> SailingRowModel { model(day: day, arrivals: arrivals) }
 
     /// The row with `day` (nil: no day) under its time. The timetable passes
     /// one only when the boat departs on another date than its section's,
     /// and its connection line (`Connections.timetable`), if any; nothing else
     /// ever passes one (docs/domain/connections.md, Where it shows).
-    func model(day: String?, connection: ConnectionRow? = nil) -> SailingRowModel {
+    func model(day: String?, connection: ConnectionRow? = nil, arrivals: Bool = true) -> SailingRowModel {
+        let arrivals = arrivals && Self.showsArrivals
         var row = self
         row.day = day
         return SailingRowModel(
@@ -342,7 +366,8 @@ extension SailingRowData {
             struck: sailing.status == .cancelled || sailing.status == .skipped,
             selected: selected, armed: armed, spokenDeparture: spokenDeparture, spokenDay: row.spokenDay,
             spokenLeaveBy: spokenLeaveBy, armedAt: armed ? spokenLeaveBy : nil, connection: connection?.label,
-            spokenConnection: connection?.spoken)
+            spokenConnection: connection?.spoken, arrival: arrivals ? arrival : nil,
+            spokenArrival: arrivals ? spokenArrival : nil)
     }
 }
 

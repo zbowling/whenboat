@@ -105,14 +105,41 @@ class AccessibilityTest {
     @Test
     fun aRowPastItsLeaveTimeIsPlainTextNotADisabledButton() {
         main(now = parseInstant("2026-12-07T17:05:00-08:00"))
-        val past = config("5:20 PM ferry, past leave time")
+        val past = config("5:20 PM ferry, past leave time, arrives at 5:45 PM")
         assertNull(past.getOrNull(SemanticsProperties.Role), "no role: TalkBack would say \"button\"")
         assertFalse(SemanticsProperties.Disabled in past, "never \"disabled\"")
         assertNull(past.getOrNull(SemanticsActions.OnClick))
         // A boat you can still catch is a button that opens the reminder sheet.
-        val next = config("6:05 PM ferry, leave by 5:45 PM")
+        val next = config("6:05 PM ferry, leave by 5:45 PM, arrives at 6:30 PM")
         assertEquals(Role.Button, next.getOrNull(SemanticsProperties.Role))
         assertEquals("Remind me to leave", next.getOrNull(SemanticsActions.OnClick)?.label)
+    }
+
+    /**
+     * The boat you're on (commute-model.md section 4) is one plain-text node,
+     * heard `5:20 PM ferry, departed, arrives at 5:45 PM`, above the rows: no
+     * role, no action (it has no reminder), never "disabled".
+     */
+    @Test
+    fun theBoatYoureOnIsOnePlainTextLineAboveTheRows() {
+        main(now = parseInstant("2026-12-07T17:30:00-08:00"))
+        val aboard = config("5:20 PM ferry, departed, arrives at 5:45 PM")
+        assertNull(aboard.getOrNull(SemanticsProperties.Role))
+        assertFalse(SemanticsProperties.Disabled in aboard)
+        assertNull(aboard.getOrNull(SemanticsActions.OnClick))
+        val aboardTop =
+            compose
+                .onNode(
+                    hasContentDescription("5:20 PM ferry, departed, arrives at 5:45 PM"),
+                ).fetchSemanticsNode()
+                .boundsInRoot.top
+        val nextTop =
+            compose
+                .onNode(
+                    hasContentDescription("6:05 PM ferry, leave by 5:45 PM, arrives at 6:30 PM"),
+                ).fetchSemanticsNode()
+                .boundsInRoot.top
+        assertTrue(aboardTop < nextTop, "above the upcoming rows")
     }
 
     @Test
@@ -127,7 +154,7 @@ class AccessibilityTest {
     @Test
     fun aReminderThatCantSoundIsNeverReadAsJustSet() {
         main(reminders = listOf(Demo.reminder), silenced = allSounds)
-        val row = config("5:20 PM ferry, leave by 5:00 PM, reminder set for 5:00 PM, but notifications are off")
+        val row = config("5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM, reminder set for 5:00 PM, but notifications are off")
         assertEquals("Reminder set for 5:00 PM, but notifications are off", row.getOrNull(SemanticsActions.OnClick)?.label)
         compose.onAllNodes(hasPlainText("Reminder set · notifications are off")).assertCountEquals(1)
     }
@@ -135,7 +162,7 @@ class AccessibilityTest {
     @Test
     fun anInexactReminderIsReadAsAbout() {
         main(reminders = listOf(Demo.reminder.copy(exact = false)))
-        config("5:20 PM ferry, leave by 5:00 PM, reminder set for about 5:00 PM")
+        config("5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM, reminder set for about 5:00 PM")
         compose.onAllNodes(hasPlainText("Reminder set · about 5:00 PM")).assertCountEquals(1)
     }
 

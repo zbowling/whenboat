@@ -35,9 +35,16 @@ enum class Variant(
      * `8 min to the dock`, and minutes of the rider's own for location).
      */
     val accessTo: AccessTo,
+    /**
+     * The timetable arrival on main rows and timetable rows (`leave 5:00 ·
+     * arrives 5:45`) and the boat you're on (`departed · arrives 5:45`),
+     * docs/domain/commute-model.md section 4. Woodstock leaves both out by
+     * layout: its ride is 7 minutes (owner question 9).
+     */
+    val arrivals: Boolean,
 ) {
-    WhenBoat("whenboat", "whenboat", webLinks = true, commuteSurfaces = true, accessTo = AccessTo.Terminal),
-    Woodstock("woodstock", "woodstock", webLinks = false, commuteSurfaces = false, accessTo = AccessTo.Dock),
+    WhenBoat("whenboat", "whenboat", webLinks = true, commuteSurfaces = true, accessTo = AccessTo.Terminal, arrivals = true),
+    Woodstock("woodstock", "woodstock", webLinks = false, commuteSurfaces = false, accessTo = AccessTo.Dock, arrivals = false),
     ;
 
     companion object {

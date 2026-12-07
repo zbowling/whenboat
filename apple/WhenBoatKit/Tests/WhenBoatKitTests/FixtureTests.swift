@@ -82,6 +82,10 @@ struct ScenarioTests {
             #expect(got.map(\.sailingId) == want.map { $0["sailingId"] as! String })
             #expect(got.map(\.text) == want.map { $0["status"] as! String })
             #expect(got.map(\.spoken) == want.map { $0["spoken"] as! String })
+            #expect(got.map(\.arrival) == want.map { $0["arrival"] as? String })
+            #expect(got.map(\.arrivalSpoken) == want.map { $0["arrivalSpoken"] as? String })
+            let departed = Engine.departedRow(board: board, now: now, style: c.style)
+            Fixtures.expectDeparted(departed, (e["departed"] as! [String: Any])[c.style.rawValue], c.id)
         }
     }
 }

@@ -72,6 +72,7 @@ import {
   nextChange,
   keepDots,
   type RowVM,
+  departedRow,
   rowsFor,
   sailingName,
   splitDot,
@@ -736,13 +737,38 @@ export function boot() {
     const day = opts.timetable ? (r.depDate !== opts.date ? r.day : null) : r.day;
     const tdT = h("td", { class: "t" }, r.dep, day ? h("span", { class: "sub" }, day) : null);
     const button = r.canRemind || armed;
+    // The arrival follows the row words (`leave 5:00 · arrives 5:45`; the join is
+    // layout). Where the row is too narrow it wraps whole to a second line and its
+    // dot is clipped there (board.css "the arrival"). The shown one is aria-hidden:
+    // it's heard in the engine's spoken form (`arrives at 5:45 PM`), in the
+    // button's label or, in a row without one, from a hidden span with the
+    // connection's heard line after it.
+    const arr = r.arrival !== null && r.spoken.arrival !== null ? r.spoken.arrival : null;
+    const heard = [arr ? `, ${arr}` : "", conn ? `. ${conn.spoken}` : ""].join("");
+    const words = arr
+      ? h(
+          "span",
+          { class: "lw" },
+          h(
+            "span",
+            { class: "lw-in" },
+            h("span", { class: "w" }, r.label),
+            h(
+              "span",
+              { class: "arr", "aria-hidden": "true" },
+              h("span", { class: "dot" }, " · "),
+              h("span", { class: "arr-t" }, r.arrival),
+            ),
+          ),
+        )
+      : r.label;
     const tdL = h(
       "td",
       { class: "l" },
-      r.label,
+      words,
       r.estimate ? h("span", { class: "sub" }, r.estimate) : null,
-      // Heard after the row words, with a full stop between them, as in a button's label.
-      conn && !button ? h("span", { class: "vh" }, `. ${conn.spoken}`) : null,
+      // Heard after the row words, as in a button's label.
+      heard && !button ? h("span", { class: "vh" }, heard) : null,
     );
     const tdB = h("td", { class: "b" });
     if (button) {
@@ -750,11 +776,13 @@ export function boot() {
       // Heard with the engine's spoken row words (`leave by 5:00 PM`, `leave now, might make it`),
       // then in the timetable the connection's heard line, then the reminder state.
       const set = armed && alert ? fullTime(alert.fireAt, tz(), clock()) : null;
+      // `5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM. Remind me to leave`.
+      const said = `${r.spoken.dep} ferry, ${r.spoken.label}${arr ? `, ${arr}` : ""}`;
       const label = conn
-        ? `${r.spoken.dep} ferry, ${r.spoken.label}. ${conn.spoken}. ${set ? `Reminder set for ${set}. Edit or remove` : "Remind me to leave"}`
+        ? `${said}. ${conn.spoken}. ${set ? `Reminder set for ${set}. Edit or remove` : "Remind me to leave"}`
         : set
-          ? `${r.spoken.dep} ferry, ${r.spoken.label}, reminder set for ${set}. Edit or remove`
-          : `${r.spoken.dep} ferry, ${r.spoken.label}. Remind me to leave`;
+          ? `${said}, reminder set for ${set}. Edit or remove`
+          : `${said}. Remind me to leave`;
       const btn = h(
         "button",
         {
@@ -1276,7 +1304,10 @@ export function boot() {
     drawAnswer(answer, board, extra);
     replaceRows(
       $("rows-body"),
-      upcoming(rows, answer).map((r) => rowEl(r, { timetable: false })),
+      // The boat you're on, if any, one quiet row above the upcoming ones.
+      [departedRow(rows, answer), ...upcoming(rows, answer)].flatMap((r) =>
+        r ? [rowEl(r, { timetable: false })] : [],
+      ),
     );
     // Connection lines for the full timetable only, from ferry boards built
     // from the same saved day files (display only: never an input to the

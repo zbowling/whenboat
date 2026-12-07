@@ -46,7 +46,8 @@ struct FerriesSnippet: View {
                 Text(state.answer.text.headline).font(.helvetica(22, .bold, relativeTo: .title2)).foregroundStyle(WB.ink)
                 Text(state.answer.text.detail).font(.wbNext).foregroundStyle(WB.ink2).padding(.top, 4)
             } else {
-                ForEach(rows) { SailingRow($0.model) }
+                // No arrivals here: a glanceable surface (commute-model.md section 4).
+                ForEach(rows) { SailingRow($0.model(arrivals: false)) }
             }
             if state.synthetic {
                 Text("Demo timetable").font(.wbFootnote).foregroundStyle(WB.ink2).padding(.top, 8)

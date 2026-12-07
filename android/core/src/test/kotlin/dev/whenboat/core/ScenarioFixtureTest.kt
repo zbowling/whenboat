@@ -4,6 +4,7 @@ import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.AnswerText
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.EstimateKind
+import dev.whenboat.core.engine.RowKind
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.glanceNextChange
 import dev.whenboat.core.engine.nextTextChange
@@ -71,8 +72,10 @@ class ScenarioFixtureTest(
         // The single refresh instant: next local midnight, the countdown/leave-by boundary, an estimate's expiry, or location's.
         val nextChange = parseInstant(e["nextChange"].str!!)
         assertEquals(nextChange, nextTextChange(a, now), "nextChange")
-        // Glance surfaces never take location, and drop only the minute countdown, which they never show.
-        val typed = if (here == null) a else computeAnswer(board, now, plan, sc["deviceTimeZone"].str!!, clock)
+        // Glance surfaces never take location, and drop only the minute countdown, which they never show,
+        // and the departed row's arrival (they don't show the boat you're on).
+        val typed =
+            (if (here == null) a else computeAnswer(board, now, plan, sc["deviceTimeZone"].str!!, clock)).copy(departedUntil = null)
         val glance = glanceNextChange(typed, now)
         val leaving = typed.state == AnswerState.Leave || typed.state == AnswerState.LeaveNow
         if (leaving) {
@@ -87,12 +90,11 @@ class ScenarioFixtureTest(
         assertEquals(Fixtures.segments(e["footnoteSegments"]!!.jsonObject[key]), a.footnote.map(Fixtures::wire), "footnoteSegments")
         assertEquals(e["footnoteSpoken"]!!.jsonObject[key]!!.jsonArray.map { it.str }, a.footnote.map { it.spoken }, "footnoteSpoken")
         (e["rows"] as? JsonObject)?.let { rows ->
-            val expected =
-                rows[key]!!.jsonArray.map {
-                    val r = it.jsonObject
-                    Triple(r["sailingId"].str, r["status"].str, r["spoken"].str)
-                }
-            assertEquals(expected, a.rows.map { Triple(it.sailingId, it.text, it.spoken) }, "rows")
+            val expected = rows[key]!!.jsonArray.map { Fixtures.rowWords(it.jsonObject) }
+            assertEquals(expected, a.rows.map(Fixtures::rowWords), "rows")
+            val departed = e["departed"]!!.jsonObject[key] as? JsonObject
+            assertEquals(departed?.let(Fixtures::rowWords), a.departed?.let(Fixtures::rowWords), "departed")
+            a.departed?.let { assertEquals(RowKind.Departed, it.kind) }
         }
         // Sanity: the estimate enum round-trips to the fixture vocabulary.
         assert(EstimateKind.entries.any { it.name.lowercase() == e["estimate"].str })

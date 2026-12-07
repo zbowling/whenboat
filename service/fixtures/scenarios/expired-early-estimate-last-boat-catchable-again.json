@@ -196,36 +196,64 @@
         {
           "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
           "status": "leave 5:00",
-          "spoken": "leave by 5:00 PM"
+          "spoken": "leave by 5:00 PM",
+          "arrival": "arrives 5:45",
+          "arrivalSpoken": "arrives at 5:45 PM"
         },
         {
           "sailingId": "fx:2026-12-08:T0710:sf-ferry-building:alameda-seaplane",
           "status": "leave 6:50",
-          "spoken": "leave by 6:50 AM"
+          "spoken": "leave by 6:50 AM",
+          "arrival": "arrives 7:35",
+          "arrivalSpoken": "arrives at 7:35 AM"
         },
         {
           "sailingId": "fx:2026-12-08:T0840:sf-ferry-building:alameda-seaplane",
           "status": "leave 8:20",
-          "spoken": "leave by 8:20 AM"
+          "spoken": "leave by 8:20 AM",
+          "arrival": "arrives 9:05",
+          "arrivalSpoken": "arrives at 9:05 AM"
         }
       ],
       "h24": [
         {
           "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
           "status": "leave 17:00",
-          "spoken": "leave by 17:00"
+          "spoken": "leave by 17:00",
+          "arrival": "arrives 17:45",
+          "arrivalSpoken": "arrives at 17:45"
         },
         {
           "sailingId": "fx:2026-12-08:T0710:sf-ferry-building:alameda-seaplane",
           "status": "leave 06:50",
-          "spoken": "leave by 06:50"
+          "spoken": "leave by 06:50",
+          "arrival": "arrives 07:35",
+          "arrivalSpoken": "arrives at 07:35"
         },
         {
           "sailingId": "fx:2026-12-08:T0840:sf-ferry-building:alameda-seaplane",
           "status": "leave 08:20",
-          "spoken": "leave by 08:20"
+          "spoken": "leave by 08:20",
+          "arrival": "arrives 09:05",
+          "arrivalSpoken": "arrives at 09:05"
         }
       ]
+    },
+    "departed": {
+      "h12": {
+        "sailingId": "fx:2026-12-07:T1635:sf-ferry-building:alameda-seaplane",
+        "status": "departed",
+        "spoken": "departed",
+        "arrival": "arrives 5:00",
+        "arrivalSpoken": "arrives at 5:00 PM"
+      },
+      "h24": {
+        "sailingId": "fx:2026-12-07:T1635:sf-ferry-building:alameda-seaplane",
+        "status": "departed",
+        "spoken": "departed",
+        "arrival": "arrives 17:00",
+        "arrivalSpoken": "arrives at 17:00"
+      }
     }
   }
 }

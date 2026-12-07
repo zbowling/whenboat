@@ -47,7 +47,12 @@ export async function openBoard(page: Page, o: OpenOptions = {}): Promise<Opened
 export const headline = (page: Page) => page.locator("#headline");
 export const detail = (page: Page) => page.locator("#detail");
 export const next = (page: Page) => page.locator("#next");
+/** The main rows as shown (a row's visually hidden heard words left out). */
 export const rowTexts = (page: Page) =>
-  page
-    .locator("#rows tbody tr")
-    .evaluateAll((rows) => rows.map((r) => (r as HTMLElement).innerText.replace(/\s+/g, " ").trim()));
+  page.locator("#rows tbody tr").evaluateAll((rows) =>
+    rows.map((r) => {
+      let text = (r as HTMLElement).innerText;
+      for (const vh of r.querySelectorAll(".vh")) text = text.replace(vh.textContent ?? "", "");
+      return text.replace(/\s+/g, " ").trim();
+    }),
+  );
