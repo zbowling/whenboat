@@ -76,7 +76,10 @@ export async function mockApi(page: Page, initial: MockOptions = {}): Promise<Mo
       });
     };
     const p = url.pathname;
-    if (opts.unavailable && /^\/v1\/regions\/sfbay\/(manifest$|versions\/)/.test(p))
+    if (
+      (opts.unavailable && /^\/v1\/regions\/sfbay\/(manifest$|versions\/)/.test(p)) ||
+      (opts.terminalsUnavailable && p === "/v1/regions/sfbay/terminals")
+    )
       return route.fulfill({
         status: 503,
         headers: { ...CORS, "content-type": "application/json", "retry-after": "300" },

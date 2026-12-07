@@ -64,6 +64,12 @@ struct AppConfig: Sendable {
     /// Where settings and reminders live. Demo mode uses its
     /// own suite so it never touches the rider's real data.
     var settingsSuite: String? { demo ? "whenboat.demo" : appGroup }
+    /// The lock every writer of the saved reminders in `settingsSuite` takes,
+    /// app and widget extension alike (`SavedReminders`); nil without an App Group.
+    var remindersLockFile: URL? {
+        appGroup.flatMap { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) }?
+            .appendingPathComponent(demo ? "reminders-demo.lock" : "reminders.lock")
+    }
 
     func site(_ path: String) -> URL { siteBase.appendingPathComponent(path) }
 }

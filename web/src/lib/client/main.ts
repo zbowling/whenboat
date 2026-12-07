@@ -96,7 +96,7 @@ import {
   loadLastRoute,
   loadOverride,
   parseShareParams,
-  resolveRetired,
+  resolveSaved,
   type Route,
   saveLastRoute,
   saveOverride,
@@ -166,8 +166,15 @@ export function boot() {
     .map((o) => ({ id: o.value, name: o.text, shortName: o.dataset.short ?? o.text, url: null, destinations: [] }));
   let terms = new Map<string, Term>();
   let retired: TerminalCatalog["retired"] = [];
+  /**
+   * The terminals of the timetable that answers today (DataCache.activeCatalog):
+   * a new catalog waits, like its day files, until its version has today's
+   * file. Read again before every render, since a sync, the bundled
+   * timetable or the date can change which version answers.
+   */
   function loadTerms() {
-    const cat = cache.catalog?.body ?? snapshot?.terminals;
+    const now = Date.now();
+    const cat = cache.activeCatalog(cacheView(), localDate(now, tz()), snapshot?.terminals ?? null);
     const list: Term[] = cat?.terminals.length
       ? cat.terminals.map((t) => ({
           id: t.id,
@@ -181,9 +188,26 @@ export function boot() {
     retired = cat?.retired ?? [];
   }
   loadTerms();
-  const resolveId = (id: string): string | null => {
-    const r = resolveRetired(id, retired);
-    return r && terms.has(r) ? r : null;
+  /**
+   * A saved id as the active catalog names it: forward through its
+   * `retired` list, or (an id newer than it) back through the newest
+   * cached catalog's (route.ts resolveSaved).
+   */
+  const resolveId = (id: string): string | null =>
+    resolveSaved(id, (x) => terms.has(x), retired, cache.catalog?.body.retired ?? [], terms.keys());
+  /** A terminal's short name from any catalog this page knows, for one the active catalog no longer lists. */
+  const formerShortName = (id: string): string | null => {
+    const lists = [
+      cache.catalog?.body.terminals,
+      ...[...cache.versions().keys()].map((v) => cache.catalogOf(v)?.body.terminals),
+      snapshot?.terminals.terminals,
+      buildTerms,
+    ];
+    for (const l of lists) {
+      const t = l?.find((x) => x.id === id);
+      if (t) return t.shortName;
+    }
+    return null;
   };
   const ref = (id: string): TerminalRef => {
     const t = terms.get(id);
@@ -219,6 +243,10 @@ export function boot() {
         );
         return { route: { from: choice.from, to: choice.to }, choice };
       }
+      // A commute this timetable can't place (a terminal retired with no
+      // replacement) asks the rider to choose, but stays the view: a later
+      // timetable that has it again shows it without a reload. A deleted one goes.
+      if (c) return { route: null, choice: null };
       view = { kind: "none" };
     }
     if (view.kind === "browse") {
@@ -247,8 +275,9 @@ export function boot() {
   let net: Net = "loading";
   /** With net "error": the API answered, but day files its manifest covers are missing (sync.ts). */
   let incomplete = false;
-  const cacheView = (): CacheView =>
-    withSnapshot(
+  // A declaration (hoisted): loadTerms() reads it before this line runs.
+  function cacheView(): CacheView {
+    return withSnapshot(
       {
         manifest: cache.manifest?.body ?? null,
         versions: cache.versions(),
@@ -257,6 +286,7 @@ export function boot() {
       },
       snapshot,
     );
+  }
   const hasData = () => cache.manifest !== null || cache.versions().size > 0 || snapshot !== null;
   /** Whether the board's answer comes from the bundled timetable rather than the cache. */
   const onSnapshot = (board: DepartureBoard) =>
@@ -1238,6 +1268,7 @@ export function boot() {
     const now = Date.now();
     clearTimeout(renderTimer);
     boardEl.dataset.net = net;
+    loadTerms();
     const { route, choice } = current(now);
     syncPickers(route);
     const ck = clock();
@@ -1290,7 +1321,8 @@ export function boot() {
     const from = ref(route.from);
     const to = ref(route.to);
     const board = boardFor(from, to, now);
-    const pc = planFor(prefs, route.from, route.to);
+    // A commute saved under a terminal's old id is found under its new one.
+    const pc = planFor(prefs, route.from, route.to, resolveId);
     // With the switch on: the engine's `here` from page memory (no request, no fix here).
     const located = here.forRoute({ board, now, plan: pc.plan, travel: pc.travel });
     shownHere = located ? { from: route.from, to: route.to, here: located } : null;
@@ -1349,7 +1381,7 @@ export function boot() {
   // ---------- dialogs ----------
   const sheet = createReminderSheet({
     board: boardFor,
-    plan: (f, t) => planFor(prefs, f, t).plan,
+    plan: (f, t) => planFor(prefs, f, t, resolveId).plan,
     // Only the route the main screen shows may move the sheet's default earlier.
     here: (f, t) => (shownHere?.from === f && shownHere.to === t ? shownHere.here : null),
     clock,
@@ -1386,6 +1418,8 @@ export function boot() {
       location.replace(location.pathname);
     },
     terminals: () => [...terms.values()],
+    resolve: resolveId,
+    formerShortName,
     suggest: () => {
       const r = current(Date.now()).route;
       if (!r) return null;

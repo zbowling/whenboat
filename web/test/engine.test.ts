@@ -8,6 +8,7 @@ import {
   remindTarget,
   sameSailing,
   sheetAccessMinutes,
+  sheetCannotLine,
 } from "../src/lib/engine/reminder";
 import { accessTotal, walkEstimate } from "../src/lib/engine/estimate";
 import { alternativeLabel, arrivalLabel, dateLine, rowDay } from "../src/lib/engine/labels";
@@ -216,6 +217,45 @@ describe("the reminder sheet's default travel minutes", () => {
       ).toEqual(c.expect),
     );
   }
+});
+
+// The sheet keeps the row's `cannot` explanation: reminders `sheetCannot`
+// (review 2026-12-06, S1). Each line is also the answer's own rule 2 note for
+// that row, heard with a full stop.
+describe("the reminder sheet's cannot line", () => {
+  const doc = loadJSON("reminders/cases.json");
+  for (const c of doc.sheetCannot.cases) {
+    for (const clock of ["h12", "h24"] as const) {
+      it(`${c.id} [${clock}]`, () => {
+        const here = hereIn(c.here);
+        const now = parseInstant(c.now);
+        const line = sheetCannotLine({ board: c.board, sailingId: c.sailingId, plan: c.plan, here, now, clock });
+        expect(line).toBe(c.expect.line[clock]);
+        if (line) {
+          const answer = computeAnswer({
+            board: c.board,
+            now,
+            plan: c.plan,
+            deviceTimeZone: c.board.timeZone,
+            clock,
+            here,
+          });
+          expect(answer.rows.find((r) => r.sailingId === c.sailingId)?.reach).toBe("cannot");
+        }
+      });
+    }
+  }
+  it("none for a sailing the board doesn't have", () => {
+    const c = doc.sheetCannot.cases[0];
+    const args = {
+      board: c.board,
+      plan: c.plan,
+      here: hereIn(c.here),
+      now: parseInstant(c.now),
+      clock: "h12" as const,
+    };
+    expect(sheetCannotLine({ ...args, sailingId: "no-such-sailing" })).toBeNull();
+  });
 });
 
 // Corners the reminders fixture doesn't pin, hand-written from

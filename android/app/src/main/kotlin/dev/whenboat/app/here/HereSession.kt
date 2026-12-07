@@ -48,10 +48,11 @@ class HereSession(
 
     /**
      * One fix for [route] (`pending`, then a band, an off reason or `noFix`),
-     * unless one is already on its way. No table means no request at all:
-     * the estimate is simply off (`noTable`). [route] is read again when the
-     * fix arrives, since the screen may have moved on. Cancelling (hide,
-     * switch off) cancels the request.
+     * unless one is already on its way. No table, or none for the route's
+     * terminal (a timetable newer than the bundled table), means no request at
+     * all: no fix could give an estimate, so it is simply off (`noTable`).
+     * [route] is read again when the fix arrives, since the screen may have
+     * moved on. Cancelling (hide, switch off) cancels the request.
      */
     suspend fun locate(
         source: LocationSource,
@@ -72,7 +73,7 @@ class HereSession(
         }
     }
 
-    /** No table: `noTable` and no request. Otherwise pending, the one-shot fix, then its bands or `noFix`. */
+    /** No table for the route's terminal: `noTable` and no request. Otherwise pending, the one-shot fix, then its bands or `noFix`. */
     @Suppress("LongParameterList") // locate's inputs, and how to apply a change unless the state was cleared meanwhile.
     private suspend fun attempt(
         start: HereRoute,
@@ -83,7 +84,7 @@ class HereSession(
         apply: ((HereState) -> HereState) -> Unit,
     ) {
         val table = loadTable(tables)
-        if (table == null) {
+        if (table == null || start.from !in table.terminals) {
             apply { it.failed(OffReason.NoTable) }
         } else {
             apply { it.attempting() }

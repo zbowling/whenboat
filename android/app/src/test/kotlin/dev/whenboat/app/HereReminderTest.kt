@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.Application
 import android.net.Uri
 import android.os.Looper
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -11,10 +13,15 @@ import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.ui.AppViewModel
+import dev.whenboat.app.ui.ReminderSheetContent
 import dev.whenboat.app.ui.SavedSheet
 import dev.whenboat.app.ui.SavedUi
+import dev.whenboat.app.ui.Screen
 import dev.whenboat.app.ui.SheetState
+import dev.whenboat.app.ui.SheetView
 import dev.whenboat.app.ui.fixKey
+import dev.whenboat.app.ui.theme.WhenBoatTheme
+import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.parseInstant
 import kotlinx.coroutines.CoroutineScope
@@ -22,6 +29,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
@@ -41,6 +49,8 @@ import kotlin.test.assertTrue
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36])
 class HereReminderTest {
+    @get:Rule val compose = createComposeRule()
+
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val sf = "sf-ferry-building"
     private val seaplane = "alameda-seaplane"
@@ -172,6 +182,110 @@ class HereReminderTest {
                 .caption,
         )
         assertEquals(30, SavedSheet.of(vm.sheets.state.value!!).accessMinutes)
+    }
+
+    /**
+     * Review 2026-12-06, S1 (Android's form): at 5:12 the 5:20's row says
+     * `can't walk there in time`. Its sheet keeps that explanation, the
+     * engine's `Can't walk to the 5:20 PM ferry in time` (travel-time.md, "Off and
+     * fallbacks", Reminders: "The sheet shows the cannot line"), never `Time
+     * to leave now` for a boat the row just said can't be reached.
+     */
+    @Test
+    fun aRowYouCantWalkToInTimeSaysSoInItsSheet() {
+        val vm = located("2026-12-07T17:12:00-08:00")
+        assertEquals(
+            "can't walk there in time",
+            vm.main.value!!
+                .rows
+                .first { it.sailingId == t1720 }
+                .leave,
+        )
+        vm.sheets.open(sf, seaplane, "2026-12-07", t1720)
+        val st = assertNotNull(vm.sheets.state.value)
+        val cannot = vm.sheets.cannotLine(st)
+        val p = app.graph.current
+        val board =
+            assertNotNull(
+                p.timetable.snapshot.value
+                    .dayBoard(sf, seaplane, "2026-12-07", p.now()),
+            )
+        compose.setContent {
+            WhenBoatTheme(dark = false, highContrast = false) {
+                ReminderSheetContent(SheetView(st, board, p.now(), ClockFormat.H12, null, emptyList(), cannotLine = cannot), {}, {}, {}, {})
+            }
+        }
+        compose.onNodeWithText("Can't walk to the 5:20\u00A0PM ferry in time").assertExists()
+        compose.onNodeWithText("Time to leave now").assertDoesNotExist()
+    }
+
+    /** The rider may know better (a taxi): their own minutes arm the 5:20, and the cannot line stays under the alert. */
+    @Test
+    fun theCannotLineStaysWhenTheRidersOwnMinutesArmIt() {
+        val vm = located("2026-12-07T17:12:00-08:00")
+        vm.sheets.open(sf, seaplane, "2026-12-07", t1720)
+        vm.sheets.edit { it.copy(accessMinutes = 0, marginMinutes = 0) }
+        val st = assertNotNull(vm.sheets.state.value)
+        val cannot = vm.sheets.cannotLine(st)
+        val p = app.graph.current
+        val board =
+            assertNotNull(
+                p.timetable.snapshot.value
+                    .dayBoard(sf, seaplane, "2026-12-07", p.now()),
+            )
+        compose.setContent {
+            WhenBoatTheme(dark = false, highContrast = false) {
+                ReminderSheetContent(SheetView(st, board, p.now(), ClockFormat.H12, null, emptyList(), cannotLine = cannot), {}, {}, {}, {})
+            }
+        }
+        compose.onNodeWithText("Set leave alert").assertExists()
+        compose.onNodeWithText("Can't walk to the 5:20\u00A0PM ferry in time").assertExists()
+        // Never saved: a restored sheet has no location state to say it from.
+        assertTrue("walk to" !in SavedUi(listOf(Screen.Main), SavedSheet.of(st)).encode())
+    }
+
+    /**
+     * Review of the S1 fix: the sheet worked its cannot line out once, when it
+     * opened. Opened at 5:05 while the 5:20 is still catchable and left open
+     * past its leave time, with a new fix at 5:12 the row says `can't walk
+     * there in time` while the sheet said `Time to leave now` again. The line
+     * follows the live clock and fix, as the row does.
+     */
+    @Test
+    fun theCannotLineFollowsTheClockWhileTheSheetIsOpen() {
+        val vm = located("2026-12-07T17:05:00-08:00")
+        assertTrue(
+            vm.main.value!!
+                .rows
+                .first { it.sailingId == t1720 }
+                .leave != "can't walk there in time",
+        )
+        vm.sheets.open(sf, seaplane, "2026-12-07", t1720)
+        val g = app.graph
+        runBlocking { g.setDemo(DemoConfig(fixedNow = parseInstant("2026-12-07T17:12:00-08:00"))) }
+        runMainUntil { vm.main.value?.hereRoute != null && g.current.now() == parseInstant("2026-12-07T17:12:00-08:00") }
+        val p = g.current
+        runBlocking { g.here.locate(g.locationSource(p), g.travelTable(p), { vm.main.value?.hereRoute }, p::now) }
+        runMainUntil {
+            vm.main.value
+                ?.rows
+                ?.firstOrNull { it.sailingId == t1720 }
+                ?.leave == "can't walk there in time"
+        }
+        val st = assertNotNull(vm.sheets.state.value)
+        val cannot = vm.sheets.cannotLine(st)
+        val board =
+            assertNotNull(
+                p.timetable.snapshot.value
+                    .dayBoard(sf, seaplane, "2026-12-07", p.now()),
+            )
+        compose.setContent {
+            WhenBoatTheme(dark = false, highContrast = false) {
+                ReminderSheetContent(SheetView(st, board, p.now(), ClockFormat.H12, null, emptyList(), cannotLine = cannot), {}, {}, {}, {})
+            }
+        }
+        compose.onNodeWithText("Can't walk to the 5:20\u00A0PM ferry in time").assertExists()
+        compose.onNodeWithText("Time to leave now").assertDoesNotExist()
     }
 
     @Test

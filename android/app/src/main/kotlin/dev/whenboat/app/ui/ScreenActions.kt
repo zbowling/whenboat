@@ -58,6 +58,14 @@ data class SheetView(
     /** The From and To rows: the terminals' names (Woodstock: its dock labels). */
     val fromLabel: String = board.from.name,
     val toLabel: String = board.to.name,
+    /**
+     * The engine's cannot line (`Can't walk to the 5:20 PM ferry in time`,
+     * [ReminderSheetController.cannotLine]) while the main screen's row for
+     * this sailing says it can't be reached in time; null otherwise. Worked
+     * out from the live clock and fix on every recompute, as the row is, so it
+     * comes and goes with it. Location-derived, so never saved.
+     */
+    val cannotLine: String? = null,
 )
 
 /** `From where you are` besides the settings: the grant now, and the usual parking for the terminal the rider browses from. */

@@ -66,7 +66,8 @@ Keys (all prefixed `wb:` so Reset can remove exactly ours):
 |---|---|
 | `wb:cache:schema` | Cache format version. A mismatch drops every `wb:cache:*` key. |
 | `wb:cache:manifest` | Manifest body, ETag, saved-at. |
-| `wb:cache:terminals` | Terminal catalog (refetched when its `scheduleVersion` differs from the manifest's, or daily). |
+| `wb:cache:terminals` | The latest terminal catalog (refetched when its `scheduleVersion` differs from the manifest's, or daily). |
+| `wb:cache:terminals:{version}` | A catalog a newer one replaced, kept while its version's day files are cached (see below). |
 | `wb:cache:day:{version}:{date}` | Immutable day files, keyed by schedule version. |
 | `wb:cache:realtime` | Latest realtime document, used at any age (see below). |
 | `wb:cache:alerts` | Latest `GET /alerts` body (advisories and operator alerts), ETag, and when a 200 or 304 last confirmed it (see [Advisory banner](#advisory-banner)). |
@@ -76,6 +77,22 @@ Keys (all prefixed `wb:` so Reset can remove exactly ours):
   version. A new manifest version triggers downloads of today..+7 for that
   version; the old version's files keep answering until the new version has
   today's file, then they are pruned. Days before yesterday are always pruned.
+- **The terminal catalog goes with the timetable that answers**
+  (`DataCache.activeCatalog`, review finding 3, 2026-12-06). The board reads
+  the catalog published with the version `boardFromCache` reads (the
+  bundled timetable's own catalog when it answers), and reads it again
+  before every render. So a new catalog that renames or retires a terminal
+  waits, like its day files, until its version has today's file: a new
+  timetable whose day files 404 never turns `Leave in 12 min` into `Choose
+  your route` (or into `No boats today` for day files that don't know the
+  new id). The replaced catalog is kept under `wb:cache:terminals:{version}`
+  while that version's day files are cached and pruned with them. A
+  version's day files are stored only beside its own catalog: when GET
+  /terminals fails for a new version, the sync stores none of its day
+  files, prunes nothing and reports `error` (retried soon), so the cached
+  version keeps answering with its own catalog, never `No boats today`
+  over ids no catalog names (review of the finding 3 fix; `sync.test.ts`,
+  `e2e/terminals.spec.ts`).
 - **Coverage is computed honestly.** Board coverage = feed coverage ∩ the
   contiguous run of dates the device can vouch for (a cached day file, or a
   date at/after the feed's end per the manifest). A device offline for two
@@ -419,6 +436,22 @@ the `Getting there when browsing` mode (`walk`, or `drive`) and the drive's
 `parkingMinutes` (null until the rider sets one: the terminal's usual
 value from the travel table applies). Never a position.
 
+A saved commute's terminals are read through the catalog's
+`retired[].replacedBy` (`resolveSaved`: forward through the active
+catalog's list; an id newer than the active catalog, saved after a rename
+while the bundled timetable answers, back through the newest cached
+catalog's list to the one active id it renames, never to one of two merged
+docks), for the route and for the
+window's own minutes, mode and parking (`planFor(…, resolveId)`; review
+finding 1, 2026-12-06): a renamed terminal keeps `Leave work by 5:00`,
+never the browsing default's `Leave by 5:05`. Prefs keep the saved ids
+until the rider saves Settings, whose terminal pickers show the renamed
+terminal and save its new id; a terminal gone with no replacement has no
+option, so Save keeps the saved id rather than a blank that would drop the
+commute. A commute that the answering timetable can't place shows `Choose
+your route` but stays the view, so a later timetable that has the terminal
+again brings it back without a reload.
+
 Direction is chosen by the engine's `chooseDirection`; a manual flip lasts
 until the next window end. The caption above the route is the engine's
 `directionCaption`: `EVENING · AUTOMATIC`, `MORNING · UNTIL 7:30` (`UNTIL
@@ -664,9 +697,14 @@ picks a route or a direction.
   instead (above); `#foot-shown` is the line as shown. A row the rider
   might still make (`leave now · might make it`) or can't walk or drive to
   in time also opens the reminder sheet, as on Apple and Android: the
-  rider may know better (a taxi), so the sheet shows the engine's `Time to
-  leave now` with the boats after it, and their own minutes can still arm
-  it.
+  rider may know better (a taxi), so their own minutes can still arm it.
+  A `might make it` boat's sheet shows the engine's `Time to leave now`
+  with the boats after it. A `can't walk there in time` boat's sheet keeps
+  the explanation instead, as the spec says ("Interactions": the cannot
+  line): `Can't walk to the 5:20 PM ferry in time` (the engine's
+  `sheetCannotLine`, rule 2's words with the sheet's day periods), the
+  boats after it, and the same line under the alert block if the rider's
+  own minutes arm it (review finding S1, 2026-12-06).
 - **Reminder sheet.** The travel minutes start at `sheetAccessMinutes`,
   with the main screen's `here` only when it shows the sheet's route; the
   caption under them (`12–30 min walk from here · © OpenStreetMap
@@ -884,7 +922,11 @@ holds all of them:
   engine's on every scenario without location, and its one timer wakes
   when a fresh estimate goes stale: 4:55:01 for the last boat's early
   estimate, then `Leave in 4 min`) and `test/client.test.ts` (prefs migration
-  1 → 2, Drive totals, cache coverage, realtime at any age, share links,
+  1 → 2, Drive totals, `planFor` through a renamed terminal (the saved
+  commute's walk 15, a drive's own parking, the bike morning; a retired
+  terminal with no replacement is browsing), `activeCatalog` (the bundled
+  timetable's catalog while it answers, the cached version's, the latest
+  as a fallback), cache coverage, realtime at any age, share links,
   alert timing, what `applyReconcile` makes of the stored alert (moved once,
   sounded now once, removed after sounding, ended when the boat has gone
   whether armed, sounded or late; a removal notice left alone; a renamed
@@ -916,6 +958,8 @@ holds all of them:
   delivery, worded from that board; with no board before the saved
   departure `deliver` shows the alert with a null body (the platform shows
   the body it saved); and `sameSailing`, which the reminder sheet uses.
+  `sheetCannotLine` (the sheet's cannot line) is pinned by reminders
+  `sheetCannot` (all three platforms), plus an unknown sailing here.
   Each fails a wrong implementation that passes every fixture: a re-key
   that skips the date check, one that ignores the service date, `rekey`
   null on `departed`, `rekey` null at delivery, a null body whenever the
@@ -932,7 +976,9 @@ holds all of them:
   and take them); the backoff is 30 s, 1, 2, 4, 5, 5 min and resets after
   a completed sync; a later covered day missing leaves today's answer to
   the cache (no fallback) and the retry asks only for that day; a new
-  version whose days 404 leaves the cached version answering; with no
+  version whose days 404 leaves the cached version answering, with its own
+  terminal catalog (`activeCatalog`) until the new version has today's
+  file, when the old catalog goes with the old files; with no
   coverage a `not_covered` 404 is remembered per version, any other 404
   retried; `incomplete` only when every failure was such a 404; a 503
   waits for its `Retry-After` (seconds or an HTTP date, the longest in the
@@ -988,14 +1034,21 @@ holds all of them:
   sheet's 30 min and caption (and today's default for the 7:00); off and
   Reset; the switch saved as it's switched (Cancel and Escape keep it,
   the rest of the dialog waits for Save); a `can't walk there in time` row
-  and a `might make it` row open the sheet (`Time to leave now`, the next
-  boats, and the rider's own minutes still arm it), with their spoken
-  names; a grant still reported as `prompt` after the fix, and a browser
+  opens the sheet with `Can't walk to the 5:20 PM ferry in time` (never
+  `Time to leave now`), the next boats, and the rider's own minutes still
+  arm it with the line kept; a `might make it` row opens it with `Time to
+  leave now`; both with their spoken names; a grant still reported as
+  `prompt` after the fix, and a browser
   with no Permissions API, offer `Use my location` once the band is gone
   and never re-fix on their own; a no while the grant reads `granted`
   shows `Location is off for WhenBoat`; a commuter's Drive parking; the
   footnote's heard text and the attribution link's spoken name and new
-  tab. Two real-API checks without the stub or fake clock:
+  tab. Checked on the board for the Apple review findings 2 and 7
+  (2026-12-06), with no web change needed: a drive window's own 20 min
+  parking makes its band `6–33 min drive from here` (the terminal's usual
+  10 would give 23); a bike window never asks for a fix, on load or on a
+  show; a fresh but coarse fix is no estimate, so the next show asks again
+  and a precise fix then gives `Leave here by 5:30`. Two real-API checks without the stub or fake clock:
   the board's header lets it take its own fix with a granted permission,
   and a site blocked through CDP shows `Location is off for WhenBoat`.
   `e2e/privacy.spec.ts`: the table's request is in the inventory; no
@@ -1138,7 +1191,17 @@ holds all of them:
   they stay missing every retry asks again; with the bundled timetable
   blocked too, no saved timetable is claimed; with live updates, `data-net`
   never reads `online` between retries), a 503 with `Retry-After: 300`
-  (no request for five minutes, then the API's answer), axe on every page
+  (no request for five minutes, then the API's answer), a new timetable
+  that renames or retires a terminal (`e2e/terminals.spec.ts`: a renamed
+  Alameda Seaplane keeps the commute's `Leave work by 5:00` and the
+  sheet's 15 min; a new catalog whose day files 404, renaming or retiring
+  it, leaves `Leave in 12 min` from the cached timetable, never `No boats
+  today` or `Choose your route`, and the previous timetable back changes
+  nothing; a complete timetable without it says `Choose your route`, and
+  the next one that has it again brings the commute back without a
+  reload; Settings shows the renamed terminal and Save stores its new id,
+  and Save with a terminal retired for good keeps the commute as saved
+  (it used to delete it); each fails on the code before the fix), axe on every page
   and dialog (light and dark), the
   v3 token values (light, dark, increased contrast), keyboard-only use,
   200 % zoom and large text at 390 px (answer first), RTL, headers and 404.

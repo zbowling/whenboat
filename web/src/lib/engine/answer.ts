@@ -38,6 +38,7 @@ import {
   OSM_ATTRIBUTION,
   sameHoldKey,
   TRAVEL_LIMITS,
+  type TravelMode,
 } from "./travel";
 
 /** An estimate observed at most this long ago is "fresh". Inclusive. */
@@ -190,6 +191,29 @@ export function rowStatus(
   if (reach?.kind === "tight") return { status: "leave now · might make it", spoken: "leave now, might make it" };
   if (reach?.kind === "cannot") return same(`can't ${reach.mode} there in time`);
   return same("past leave time");
+}
+
+/**
+ * Rule 2's note for `e`, a sailing still in port whose leave time has passed,
+ * with times written by `t`: its reach class (`Might make the 5:20 ferry if
+ * you leave now`, `Can't walk to the 5:20 ferry in time`, which needs
+ * `mode`), else `Past your leave time for …` when the deadline came from
+ * location (`fromHere`), else `Past your usual leave time for …`. Each takes
+ * ` · est. 5:28` for a fresh estimate that moved it.
+ */
+export function missedNote(
+  e: Evaluated,
+  reach: "tight" | "cannot" | null,
+  mode: TravelMode | null,
+  fromHere: boolean,
+  t: (ms: number) => string,
+): string {
+  const est = e.estimate === "fresh" && e.predicted !== e.scheduled ? ` · est. ${t(e.predicted!)}` : "";
+  const ferry = `the ${t(e.scheduled)} ferry`;
+  if (reach === "tight") return `Might make ${ferry} if you leave now${est}`;
+  if (reach === "cannot" && mode) return `Can't ${mode} to ${ferry} in time${est}`;
+  if (fromHere) return `Past your leave time for ${ferry}${est}`;
+  return `Past your usual leave time for ${ferry}${est}`;
 }
 
 // ─── Location: the basis near departure ───
@@ -365,15 +389,8 @@ export function computeAnswer(args: {
       }
     }
     // 2. The outgoing sailing whose leave time has passed but which has not left.
-    if (missed) {
-      const est =
-        missed.estimate === "fresh" && missed.predicted !== missed.scheduled ? ` · est. ${t(missed.predicted!)}` : "";
-      const ferry = `the ${t(missed.scheduled)} ferry`;
-      if (missedReach === "tight") notes.push(`Might make ${ferry} if you leave now${est}`);
-      else if (missedReach === "cannot") notes.push(`Can't ${here!.mode} to ${ferry} in time${est}`);
-      else if (hb.basis > hb.T && departsToday(missed)) notes.push(`Past your leave time for ${ferry}${est}`);
-      else notes.push(`Past your usual leave time for ${ferry}${est}`);
-    }
+    if (missed)
+      notes.push(missedNote(missed, missedReach, here?.mode ?? null, hb.basis > hb.T && departsToday(missed), t));
     if (leaving) {
       // 3. Estimate for the answer itself.
       if (p.estimate === "fresh" && p.predicted !== p.scheduled) {

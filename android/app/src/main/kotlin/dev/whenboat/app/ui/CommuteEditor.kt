@@ -68,6 +68,7 @@ import dev.whenboat.app.R
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.settings.CommuteSettings
+import dev.whenboat.app.settings.DEFAULT_PARKING_AND_WALK_MINUTES
 import dev.whenboat.app.settings.WindowSettings
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
@@ -393,12 +394,16 @@ private fun WindowEditor(
             Radio(
                 stringResource(R.string.no_add_minutes),
                 w.includesParkingAndWalk == false,
-            ) { onChange(w.copy(includesParkingAndWalk = false)) }
+            ) {
+                // No number saved until the stepper moves (travel-time.md): the typed minutes count the
+                // 5 it shows (WindowSettings.parkingMinutes), and the band keeps the table's parking.
+                onChange(w.copy(includesParkingAndWalk = false))
+            }
         }
         if (w.includesParkingAndWalk == false) {
             Stepper(
                 stringResource(R.string.parking_minutes),
-                w.parkingAndWalkMinutes ?: 5,
+                w.parkingAndWalkMinutes ?: DEFAULT_PARKING_AND_WALK_MINUTES,
                 "min",
                 { onChange(w.copy(parkingAndWalkMinutes = it)) },
             )

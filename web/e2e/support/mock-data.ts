@@ -119,6 +119,13 @@ export interface MockOptions {
   drop?: string[];
   /** Trip ids a new timetable renames, old → new, at the same times (pair it with a new `version`). */
   rename?: Record<string, string>;
+  /**
+   * A terminal a new timetable renames (pair it with a new `version`): its
+   * catalog lists `to` instead of `from` and retires `from`, `replacedBy`
+   * `to` (or null with `replaced: false`: riders must choose again), and its
+   * day files stop at `to`.
+   */
+  renameTerminal?: { from: string; to: string; replaced?: boolean };
   /** WhenBoat advisories served by GET /alerts (operator alerts join them with `realtime: "fixture"`). */
   advisories?: unknown[];
   /** Answer GET /alerts with this status instead (e.g. 503). */
@@ -136,6 +143,8 @@ export interface MockOptions {
    * (`Retry-After: 300`, service/src/api/http.ts): storage unreachable.
    */
   unavailable?: boolean;
+  /** Answer GET /terminals with the service's 503 (`Retry-After: 300`); everything else as usual. */
+  terminalsUnavailable?: boolean;
 }
 
 const schedule = (o: MockOptions) => ({
@@ -191,19 +200,32 @@ export function catalog(o: MockOptions = {}): TerminalCatalog {
         if (a.pickup === "none" || b.dropOff === "none") continue;
         dest.set(a.terminal, (dest.get(a.terminal) ?? new Set()).add(b.terminal));
       }
+  const rn = o.renameTerminal;
+  const id = (t: string) => (rn && t === rn.from ? rn.to : t);
   return {
     apiVersion: 1,
     region: REGION,
     scheduleVersion: o.version ?? FIXTURE_VERSION,
     terminals: fallback.terminals.map((t) => ({
       ...t,
+      id: id(t.id),
       operator: OPERATOR.id,
       url: null,
       wheelchairBoarding: true,
-      destinations: [...(dest.get(t.id) ?? [])],
+      destinations: [...(dest.get(t.id) ?? [])].map(id),
     })),
-    retired: [],
+    retired: rn ? [{ id: rn.from, replacedBy: rn.replaced === false ? null : rn.to }] : [],
   };
+}
+
+/** Day-file trips with a renamed terminal's stops under its new id. */
+function renameStops(trips: DayTrip[], o: MockOptions): DayTrip[] {
+  const rn = o.renameTerminal;
+  if (!rn) return trips;
+  return trips.map((t) => ({
+    ...t,
+    stops: t.stops.map((s) => (s.terminal === rn.from ? { ...s, terminal: rn.to } : s)),
+  }));
 }
 
 /** The day file for `date`, or null when outside coverage (→ 404 not_covered). */
@@ -211,7 +233,7 @@ export function dayFile(date: string, o: MockOptions = {}): DayFile | null {
   const s = schedule(o);
   if (!s.coverage || date < s.coverage.start || date >= s.coverage.end) return null;
   if (date === NO_SERVICE_DAY.date) return { ...NO_SERVICE_DAY, schedule: s };
-  const kept = trips()
+  const kept = renameStops(trips(), o)
     .filter((t) => !o.drop?.includes(t.tripId))
     .map((t) => ({ ...t, tripId: o.rename?.[t.tripId] ?? t.tripId }));
   const shifted = JSON.parse(JSON.stringify(kept).replaceAll("2026-12-07T", `${date}T`)) as DayTrip[];

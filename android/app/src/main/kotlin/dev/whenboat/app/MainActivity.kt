@@ -354,6 +354,8 @@ private fun Root(vm: AppViewModel) {
                     // The engine's one wording for an offered sailing: `Use the 6:05 PM ferry`.
                     .map { it.sailing.id to alternativeLabel(it.scheduled, now, board.timeZone, clock) }
             val existing = reminders.armed.firstOrNull { it.sailingId == st.sailingId }
+            // Again on every recompute of the main screen (a tick, a fix): the row's words, live.
+            val cannot = remember(main, clockTick, st, settings) { vm.sheets.cannotLine(st) }
             ReminderSheet(
                 view =
                     SheetView(
@@ -368,6 +370,7 @@ private fun Root(vm: AppViewModel) {
                                 ?: ReminderDelivery.OnTime,
                         fromLabel = variantStopLabel(board.from),
                         toLabel = variantStopLabel(board.to),
+                        cannotLine = cannot,
                     ),
                 onDismiss = { vm.sheets.close() },
                 onEdit = vm.sheets::edit,

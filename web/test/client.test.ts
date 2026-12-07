@@ -53,7 +53,7 @@ import {
   savePrefs,
   toEngineCommute,
 } from "../src/lib/client/prefs";
-import { parseShareParams, resolveRetired, shareUrl } from "../src/lib/client/route";
+import { parseShareParams, resolveRetired, resolveSaved, shareUrl } from "../src/lib/client/route";
 import { MemoryKV } from "../src/lib/client/storage";
 import { TELEMETRY_AVAILABLE } from "../src/lib/config";
 import { claimRouteEvent, forgetRouteLog, routeBatch, telemetryAllowed } from "../src/lib/client/telemetry";
@@ -181,6 +181,80 @@ describe("preferences", () => {
       plan: { accessMinutes: 10, marginMinutes: 5, placeLabel: null },
     });
   });
+  it("planFor matches a saved commute by its terminals as the catalog resolves them (a renamed terminal)", () => {
+    // Review finding 1 (2026-12-06): the board follows `replacedBy` to the
+    // new id, so the commute saved under the old one must still be found:
+    // walk 15 + 5 (leave by 5:00 for the 5:20), never browsing's 10 + 5 (5:05).
+    const retired = [{ id: "alameda-seaplane", replacedBy: "alameda-seaplane-lagoon" }];
+    const resolve = (id: string) => resolveRetired(id, retired);
+    const drive = migratePrefs({
+      ...COMMUTE_PREFS,
+      schema: 2, // legs with the typed minutes and the parking answer
+      commutes: [
+        {
+          ...COMMUTE_PREFS.commutes[0],
+          evening: {
+            ...COMMUTE_PREFS.commutes[0]!.evening,
+            mode: "drive",
+            minutes: 10,
+            includesParkingAndWalk: false,
+            parkingAndWalkMinutes: 20,
+          },
+        },
+      ],
+    });
+    expect(planFor(drive, "sf-ferry-building", "alameda-seaplane-lagoon", resolve)).toMatchObject({
+      direction: "evening",
+      plan: { accessMinutes: 30, marginMinutes: 5, placeLabel: "work", mode: "drive", ownMinutes: true },
+      travel: { mode: "drive", parking: 20 },
+    });
+    const p = migratePrefs(COMMUTE_PREFS);
+    expect(planFor(p, "sf-ferry-building", "alameda-seaplane-lagoon", resolve)).toMatchObject({
+      direction: "evening",
+      plan: { accessMinutes: 15, marginMinutes: 5, placeLabel: "work" },
+      travel: { mode: "walk", parking: null },
+    });
+    expect(planFor(p, "alameda-seaplane-lagoon", "sf-ferry-building", resolve)).toMatchObject({
+      direction: "morning",
+      plan: { accessMinutes: 12, placeLabel: "home" },
+      travel: { mode: "bike", parking: null },
+    });
+    // A terminal gone for good matches nothing: browsing.
+    const gone = (id: string) => resolveRetired(id, [{ id: "alameda-seaplane", replacedBy: null }]);
+    expect(planFor(p, "sf-ferry-building", "alameda-seaplane", gone)).toMatchObject({ direction: null });
+  });
+  it("a commute saved under a terminal's new id still finds it while an older timetable answers", () => {
+    // Review of the finding 1 fix: Settings saves the new id after a rename; when the board falls
+    // back to the bundled timetable (older than the rename), that id isn't in it, and the commute
+    // showed "Choose your route" though the bundled timetable serves the same dock.
+    const newest = [{ id: "alameda-seaplane", replacedBy: "alameda-seaplane-lagoon" }];
+    const bundledIds = ["sf-ferry-building", "alameda-seaplane", "oakland", "harbor-bay"];
+    const known = (id: string) => bundledIds.includes(id);
+    const resolve = (id: string) => resolveSaved(id, known, [], newest, bundledIds);
+    expect(resolve("alameda-seaplane-lagoon")).toBe("alameda-seaplane");
+    expect(resolve("sf-ferry-building")).toBe("sf-ferry-building");
+    const p = migratePrefs({
+      ...COMMUTE_PREFS,
+      commutes: [{ ...COMMUTE_PREFS.commutes[0]!, home: "alameda-seaplane-lagoon" }],
+    });
+    expect(planFor(p, "sf-ferry-building", "alameda-seaplane", resolve)).toMatchObject({
+      direction: "evening",
+      plan: { accessMinutes: 15, marginMinutes: 5, placeLabel: "work" },
+    });
+    // An id the newest catalog doesn't name either, or one two old docks merged into: none.
+    expect(resolve("no-such-dock")).toBeNull();
+    const merged = [
+      { id: "alameda-seaplane", replacedBy: "alameda-point" },
+      { id: "harbor-bay", replacedBy: "alameda-point" },
+    ];
+    expect(resolveSaved("alameda-point", known, [], merged, bundledIds)).toBeNull();
+    // Forward still wins when the active catalog has the replacement.
+    expect(
+      resolveSaved("alameda-seaplane", (id) => id === "alameda-seaplane-lagoon", newest, newest, [
+        "alameda-seaplane-lagoon",
+      ]),
+    ).toBe("alameda-seaplane-lagoon");
+  });
   it("clock: auto follows the system", () => {
     expect(resolveClock("auto", "h24")).toBe("h24");
     expect(resolveClock("h12", "h24")).toBe("h12");
@@ -235,6 +309,32 @@ describe("offline cache", () => {
     ]);
     expect(chooseVersion("new", m, "2026-12-07")).toBe("old");
     expect(chooseVersion("new", m, "2026-12-08")).toBe("new");
+  });
+  it("activeCatalog: the catalog of the version that answers today, the bundled one's with the bundled timetable", () => {
+    const cache = new DataCache(new MemoryKV());
+    const cat = (v: string, ids: string[]) => ({
+      apiVersion: 1,
+      region: "sfbay",
+      scheduleVersion: v,
+      terminals: ids.map((id) => ({ id, name: id, shortName: id })),
+      retired: [],
+    });
+    const m = manifest({ version: "new" });
+    cache.setManifest(m, null, 0);
+    cache.setCatalog(cat("new", ["a-new"]), null, 0);
+    const bundled = cat("snap", ["a-snap"]);
+    const today = "2026-12-07";
+    // Nothing cached for today, so the bundled timetable answers: its own catalog.
+    const withBundled = { manifest: m, versions: new Map([["snap", [today]]]) };
+    expect(cache.activeCatalog(withBundled, today, bundled)?.scheduleVersion).toBe("snap");
+    // The new version has today: its catalog.
+    cache.putDay("new", today, dayFile(today, { version: "new" })!);
+    const own = { manifest: m, versions: cache.versions() };
+    expect(cache.activeCatalog(own, today, bundled)?.scheduleVersion).toBe("new");
+    // No catalog for the answering version at all: the latest cached, else the bundled one.
+    const other = { manifest: m, versions: new Map([["other", [today]]]) };
+    expect(cache.activeCatalog(other, today, bundled)?.scheduleVersion).toBe("new");
+    expect(new DataCache(new MemoryKV()).activeCatalog(other, today, bundled)?.scheduleVersion).toBe("snap");
   });
   it("wantedDates is today..+7, plus yesterday after midnight", () => {
     expect(wantedDates(parseInstant(T0), "America/Los_Angeles")).toHaveLength(8);

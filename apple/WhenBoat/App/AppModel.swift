@@ -108,7 +108,7 @@ final class AppModel {
         store = SnapshotStore.shared(appGroup: config.appGroup, demo: config.demo)
         sync = SyncEngine(config: .init(baseURL: config.apiBase), store: store)
         advisoryModel = AdvisoryModel(store: store, sync: sync, defaults: defaults, clock: config.clock, fetches: !config.demo)
-        scheduler = ReminderScheduler(defaults: defaults)
+        scheduler = ReminderScheduler(defaults: defaults, lockFile: config.remindersLockFile)
         telemetry = Telemetry(
             baseURL: config.apiBase, platform: config.platform, appVersion: config.appVersion, suiteName: config.settingsSuite)
         // No route counts in this build (`Telemetry.available`): an earlier

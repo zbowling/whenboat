@@ -132,12 +132,49 @@ function retiredSince(
 }
 
 /**
+ * The union of a stored `retired` list and a recomputed one. A recompute can run against an
+ * older pointer than the one the stored list was computed against (a stale run, a rollback and
+ * republish), so it may only add: an id the stored list has stays, an id live in `catalog` is
+ * dropped, and a live `replacedBy` is preferred over a missing one. Sorted by id, as
+ * `retiredSince` writes it.
+ */
+function mergeRetired(stored: RetiredTerminal[], computed: RetiredTerminal[], catalog: TerminalCatalog) {
+  const live = new Set(catalog.terminals.map((t) => t.id));
+  const liveOrNull = (id: string | null) => (id && live.has(id) ? id : null);
+  const byId = new Map<string, string | null>();
+  for (const r of [...stored, ...computed]) {
+    if (live.has(r.id)) continue;
+    byId.set(r.id, byId.get(r.id) ?? liveOrNull(r.replacedBy));
+  }
+  return [...byId.keys()].sort().map((id) => ({ id, replacedBy: byId.get(id) ?? null }));
+}
+
+/** `snapshot`'s catalog, its `retired` list computed against the catalog of `previous`. */
+async function catalogAfter(
+  store: ObjectStore,
+  snapshot: Snapshot,
+  previous: string | null,
+  replacements: Record<string, string>,
+): Promise<TerminalCatalog> {
+  const before = previous
+    ? ((await getJSON<TerminalCatalog>(store, keys.terminals(snapshot.region, previous)))?.value ?? null)
+    : null;
+  return { ...snapshot.catalog, retired: retiredSince(before, snapshot.catalog, replacements) };
+}
+
+/**
  * Writes whichever objects of `snapshot`'s version are missing, version.json
- * last, and returns the number of writes. What exists is found by listing the
- * folder, never from version.json alone: a cleanup racing an earlier writer can
- * leave version.json over a folder that has lost day files. Without
- * version.json the catalog is (re)computed against `previous`. `rewrite`
- * writes everything again, after taking over from a cleanup that may still be
+ * last, and returns the number of writes and whether terminals.json was one of
+ * them. What exists is found by listing the folder, never from version.json
+ * alone: a cleanup racing an earlier writer can leave version.json over a
+ * folder that has lost day files. The catalog's `retired` list depends on the
+ * version this one replaces, not on the feed, so with `checkCatalog` an
+ * existing terminals.json is read and given any retired entries that a
+ * computation against `previous` adds (a run that lost the pointer CAS, or
+ * stopped before it, wrote it against the pointer it had read). It never loses
+ * one: `previous` may itself be older than the pointer the stored list was
+ * computed against (a stale run, or a republish after a rollback). `rewrite` writes
+ * everything again, after taking over from a cleanup that may still be
  * running, so that a store with conditional deletes keeps the new objects.
  */
 async function completeVersion(
@@ -145,36 +182,42 @@ async function completeVersion(
   snapshot: Snapshot,
   previous: string | null,
   replacements: Record<string, string>,
-  rewrite: boolean,
-): Promise<number> {
+  opts: { rewrite: boolean; checkCatalog: boolean },
+): Promise<{ writes: number; catalog: boolean }> {
   const { region, version } = snapshot;
-  const present = new Set(rewrite ? [] : (await store.list(keys.versionPrefix(region, version))).map((o) => o.key));
+  const present = new Set(
+    opts.rewrite ? [] : (await store.list(keys.versionPrefix(region, version))).map((o) => o.key),
+  );
   const marker = keys.versionMeta(region, version);
   const terminals = keys.terminals(region, version);
   const days = snapshot.days.filter((d) => !present.has(keys.day(region, version, d.date)));
-  const catalog = !present.has(marker) || !present.has(terminals);
-  if (days.length === 0 && !catalog) return 0;
+  const complete = present.has(marker) && present.has(terminals);
+  /** The catalog to write, if any. */
+  let catalog: TerminalCatalog | null = null;
+  if (!complete) catalog = await catalogAfter(store, snapshot, previous, replacements);
+  else if (opts.checkCatalog) {
+    const stored = (await getJSON<TerminalCatalog>(store, terminals))?.value;
+    const expected = await catalogAfter(store, snapshot, previous, replacements);
+    const retired = stored ? mergeRetired(stored.retired, expected.retired, snapshot.catalog) : expected.retired;
+    if (!stored || JSON.stringify(stored.retired) !== JSON.stringify(retired)) catalog = { ...expected, retired };
+  }
+  if (days.length === 0 && !catalog) return { writes: 0, catalog: false };
 
   const puts = days.map((d) => () => putJSON(store, keys.day(region, version, d.date), d));
-  if (catalog)
-    puts.push(async () => {
-      const before = previous
-        ? ((await getJSON<TerminalCatalog>(store, keys.terminals(region, previous)))?.value ?? null)
-        : null;
-      const value: TerminalCatalog = {
-        ...snapshot.catalog,
-        retired: retiredSince(before, snapshot.catalog, replacements),
-      };
-      return putJSON(store, terminals, value);
-    });
+  if (catalog) {
+    const value = catalog;
+    puts.push(() => putJSON(store, terminals, value));
+  }
   let writes = 0;
   // Bounded concurrency keeps Worker subrequest fan-out modest.
   for (let i = 0; i < puts.length; i += 16) {
     await Promise.all(puts.slice(i, i + 16).map((p) => p()));
     writes += Math.min(16, puts.length - i);
   }
+  // A folder that was complete keeps its marker: only its catalog was out of date.
+  if (complete && days.length === 0) return { writes, catalog: true };
   await putJSON(store, marker, snapshot.meta);
-  return writes + 1;
+  return { writes: writes + 1, catalog: catalog !== null };
 }
 
 export async function publishSnapshot(
@@ -190,13 +233,23 @@ export async function publishSnapshot(
   const replacements = opts.replacements ?? {};
   let writes = 0;
   let rewrite = false;
+  /** This run wrote the catalog, against the pointer of an attempt whose CAS then failed. */
+  let wroteCatalog = false;
 
   for (let attempt = 0; attempt < CAS_ATTEMPTS; attempt++) {
     const read = await readPointer(store, region);
     const pointer = read?.value ?? null;
     if (pointer?.current.version === version) {
-      // Already current, so no cleanup will touch it: restore anything it has lost.
-      writes += await completeVersion(store, snapshot, pointer.history[0]?.version ?? null, replacements, false);
+      // Already current, so no cleanup will touch it: restore anything it has lost. Its catalog
+      // stays as published (a rollback may have made it current again), unless this run's own
+      // late write may have replaced it with one computed against an older pointer: then it is
+      // computed again against the version it replaced.
+      writes += (
+        await completeVersion(store, snapshot, pointer.history[0]?.version ?? null, replacements, {
+          rewrite: false,
+          checkCatalog: wroteCatalog,
+        })
+      ).writes;
       return writes === 0
         ? { status: "unchanged", version, writes: 0 }
         : { status: "published", version, previous: null, writes, deletedVersions: [] };
@@ -223,7 +276,14 @@ export async function publishSnapshot(
       continue;
     }
 
-    writes += await completeVersion(store, snapshot, pointer?.current.version ?? null, replacements, rewrite);
+    // Against the version this attempt's CAS would replace, even when an earlier attempt or run
+    // left a complete folder: its catalog may have been computed against another pointer.
+    const done = await completeVersion(store, snapshot, pointer?.current.version ?? null, replacements, {
+      rewrite,
+      checkCatalog: true,
+    });
+    writes += done.writes;
+    wroteCatalog ||= done.catalog;
     rewrite = false;
 
     const history = pointer ? [pointer.current, ...pointer.history].filter((v) => v.version !== version) : [];

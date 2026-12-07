@@ -26,6 +26,13 @@ export interface SettingsDeps {
   /** Removes everything WhenBoat stored in this browser (route counts, being opt-in, end up off). */
   reset(): void;
   terminals(): { id: string; name: string; shortName: string }[];
+  /**
+   * A saved terminal id as the board's catalog names it now
+   * (`retired[].replacedBy`), or null when it's gone with no replacement.
+   */
+  resolve(id: string): string | null;
+  /** A terminal's short name from any catalog the page knows: one gone for good still reads as a name. */
+  formerShortName(id: string): string | null;
   /** Suggested pair for "Add a commute": the route on screen. */
   suggest(): { home: string; work: string } | null;
   systemClock: Clock;
@@ -78,7 +85,10 @@ export function createSettings(deps: SettingsDeps) {
   let draft: Prefs = deps.prefs();
   let selected: string | null = null;
 
-  const short = (id: string) => deps.terminals().find((t) => t.id === id)?.shortName ?? id;
+  /** A saved terminal as the catalog names it now: a renamed one under its new id, a gone one as saved. */
+  const current = (id: string) => deps.resolve(id) ?? id;
+  const short = (id: string) =>
+    deps.terminals().find((t) => t.id === current(id))?.shortName ?? deps.formerShortName(id) ?? id;
   const commute = (): SavedCommute | undefined => draft.commutes.find((c) => c.id === selected);
   const num = (el: HTMLInputElement, hi: number, dflt: number) => {
     const n = Math.round(Number(el.value));
@@ -168,8 +178,8 @@ export function createSettings(deps: SettingsDeps) {
     if (!c) return;
     fillTerminalSelect(home);
     fillTerminalSelect(work);
-    home.value = c.home;
-    work.value = c.work;
+    home.value = current(c.home);
+    work.value = current(c.work);
     for (const box of form.querySelectorAll<HTMLInputElement>('input[name="s-day"]'))
       box.checked = c.days.includes(Number(box.value));
     for (const key of ["morning", "evening"] as const) {
@@ -193,8 +203,10 @@ export function createSettings(deps: SettingsDeps) {
   function readEditor() {
     const c = commute();
     if (!c) return;
-    c.home = home.value;
-    c.work = work.value;
+    // A terminal the catalog no longer lists has no option, so its picker
+    // reads "": the saved id stays (never a blank that would drop the commute).
+    c.home = home.value || c.home;
+    c.work = work.value || c.work;
     // No days checked stays empty, so validation can say so instead of
     // silently keeping the old days.
     c.days = [...form.querySelectorAll<HTMLInputElement>('input[name="s-day"]:checked')].map((b) => Number(b.value));

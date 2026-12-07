@@ -10,6 +10,7 @@ import dev.whenboat.core.engine.Here
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.ReminderRequest
 import dev.whenboat.core.engine.sheetAccessMinutes
+import dev.whenboat.core.engine.sheetCannotLine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -66,6 +67,30 @@ class ReminderSheetController(
                 typedAccessMinutes = typed,
                 chosenByLocation = chosenByLocation,
             )
+    }
+
+    /**
+     * The engine's cannot line for [st]'s sailing now (travel-time.md,
+     * Reminders: "The sheet shows the cannot line"): the main screen's board
+     * and in-memory `here` at the profile's clock, so it follows the row while
+     * the sheet stays open (a 5:20 still catchable at 5:05 that can't be
+     * reached at 5:12, or one a delay reopens). Null without location.
+     */
+    fun cannotLine(st: SheetState): String? {
+        val p = profile.value
+        val now = p.now()
+        val s = settings.value
+        val here = hereFor(st.fromId, st.toId)
+        val board =
+            here?.let {
+                p.timetable.snapshot.value
+                    .mainBoard(st.fromId, st.toId, now)
+            }
+        return if (here != null && board != null) {
+            sheetCannotLine(board, st.sailingId, planFor(s, st.fromId, st.toId).first, here, now, graph.clockFormat(s))
+        } else {
+            null
+        }
     }
 
     /**

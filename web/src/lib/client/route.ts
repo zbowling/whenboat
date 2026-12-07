@@ -62,3 +62,27 @@ export function resolveRetired(id: string, retired: { id: string; replacedBy: st
   }
   return cur;
 }
+
+/**
+ * A saved terminal id as the active catalog (`known`, `retired`) names it,
+ * or null. Forward first (`resolveRetired`). An id newer than the active
+ * catalog (a commute saved, or re-saved in Settings, after a rename, while
+ * an older timetable answers: the bundled one, say) is found through the
+ * newest catalog's `retired` list instead: the one active id that list
+ * resolves to the same terminal. None, or more than one (two docks merged
+ * into one id), is null: never a different dock's times.
+ */
+export function resolveSaved(
+  id: string,
+  known: (id: string) => boolean,
+  retired: { id: string; replacedBy: string | null }[],
+  newestRetired: { id: string; replacedBy: string | null }[],
+  activeIds: Iterable<string>,
+): string | null {
+  const r = resolveRetired(id, retired);
+  if (r && known(r)) return r;
+  const target = resolveRetired(id, newestRetired);
+  if (!target) return null;
+  const matches = [...activeIds].filter((a) => a !== target && resolveRetired(a, newestRetired) === target);
+  return matches.length === 1 ? (matches[0] ?? null) : null;
+}

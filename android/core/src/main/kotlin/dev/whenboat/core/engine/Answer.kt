@@ -362,7 +362,7 @@ internal class AnswerContext(
     fun leave(p: Evaluated): Lines {
         val missed = missed()
         val notes =
-            cancellationNotes(p) + listOfNotNull(missed?.let(::missedNote), estimateNote(p)) +
+            cancellationNotes(p) + listOfNotNull(missed?.let { missedNote(it) }, estimateNote(p)) +
                 listOfNotNull("Timetable coverage unknown".takeIf { coverage == null })
         return Lines(
             headlineFor(secondsUntil(p.leaveBy, now), p.leaveBy, tz, clock),
@@ -389,25 +389,6 @@ internal class AnswerContext(
 
     /** 2. The outgoing sailing whose leave time has passed but which has not left. */
     fun missed(): Evaluated? = all.filter { it.usable && it.leaveBy < now && it.retainUntil > now }.maxByOrNull { it.leaveBy }
-
-    private fun missedNote(m: Evaluated): String {
-        val est =
-            if (m.estimate == EstimateKind.Fresh && m.predicted != null &&
-                m.predicted != m.scheduled
-            ) {
-                " · est. ${t(m.predicted)}"
-            } else {
-                ""
-            }
-        val ferry = "${t(m.scheduled)} ferry"
-        val note =
-            when (loc.reach(m)) {
-                Reach.Tight -> "Might make the $ferry if you leave now"
-                Reach.Cannot -> "Can't ${loc.modeWord} to the $ferry in time"
-                null -> if (loc.usesHere(m)) "Past your leave time for the $ferry" else "Past your usual leave time for the $ferry"
-            }
-        return note + est
-    }
 
     /** 3. The answer's own estimate. */
     private fun estimateNote(p: Evaluated): String? {
@@ -446,7 +427,7 @@ internal class AnswerContext(
         val next = if (state == AnswerState.NoMoreToday) last?.let { "Last boat today was ${t(it.scheduled)}" } else null
         // Rule 2 shows here only with a reach class (`Can't walk to the 10:35 ferry in time`).
         val missed = missed()?.takeIf { state == AnswerState.NoMoreToday && loc.reach(it) != null }
-        return Lines(headline, detail, next, listOfNotNull(missed?.let(::missedNote)), missed)
+        return Lines(headline, detail, next, listOfNotNull(missed?.let { missedNote(it) }), missed)
     }
 
     fun expired(end: String) =

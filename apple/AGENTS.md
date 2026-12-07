@@ -120,7 +120,11 @@ its flows).
   leaves the armed alert pending. Reconcile ends with
   `ReminderPlanner.merge`: a reminder the rider armed, edited or removed
   while reconcile awaited the OS stays as the rider left it, in the saved
-  list and the OS queue.
+  list and the OS queue. Every writer of the saved list (the app's
+  scheduler, each App Intent's, delivery, reconcile) goes through
+  `SavedReminders` (WhenBoatKit), whose edit record is in the same App
+  Group defaults, never per scheduler; `ReminderQueueTests` fails if
+  anything else writes `ArmedReminder.defaultsKey`.
 - The spoken answer (`Answer.spoken`), the footnote (`Answer.footnote`;
   each surface puts its own timetable and realtime words at the `operator`
   placeholder) and the row words (`Engine.rows`, via `ClockState.rows`)
@@ -133,7 +137,9 @@ its flows).
   thing that asks, When In Use only, never background). CoreLocation only
   in `WhenBoat/Services/CoreLocationProvider.swift` (`#if os(iOS)`), behind
   WhenBoatKit's `LocationProvider`; one-shot fixes only while the main
-  screen shows. `HereController` (WhenBoatKit) keeps the fix, bands and
+  screen shows, and only for a route with an estimate (walk or drive;
+  never a bike, transit or other commute window) and no usable band to it.
+  `HereController` (WhenBoatKit) keeps the fix, bands and
   hold in memory only and gives the main screen's state its `here`
   (`ClockState.located`, called only from `AppModel+Location.swift`).
   Every other surface (widgets, watch, menu bar, intents, Live Activity)

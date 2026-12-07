@@ -352,14 +352,27 @@ export interface PlanChoice {
   travel: { mode: Mode; parking: number | null };
 }
 
-/** The plan for a terminal pair: a saved commute's leg if the pair is one, else browsing. */
-export function planFor(p: Prefs, from: string, to: string): PlanChoice {
+/**
+ * The plan for a terminal pair: a saved commute's leg if the pair is one,
+ * else browsing. `from` and `to` are the ids the board shows; `resolve` maps
+ * a saved id to the one the catalog now uses (`retired[].replacedBy`, null
+ * when it's gone), so a commute saved before a terminal was renamed keeps
+ * its own minutes, mode and parking.
+ */
+export function planFor(
+  p: Prefs,
+  from: string,
+  to: string,
+  resolve: (id: string) => string | null = (id) => id,
+): PlanChoice {
   const ordered = [...p.commutes].sort(
     (a, b) => Number(b.id === p.defaultCommuteId) - Number(a.id === p.defaultCommuteId),
   );
   for (const c of ordered) {
+    const home = resolve(c.home);
+    const work = resolve(c.work);
     const direction: Direction | null =
-      c.home === from && c.work === to ? "morning" : c.work === from && c.home === to ? "evening" : null;
+      home === from && work === to ? "morning" : work === from && home === to ? "evening" : null;
     if (!direction) continue;
     const leg = c[direction];
     const parkingMinutes =

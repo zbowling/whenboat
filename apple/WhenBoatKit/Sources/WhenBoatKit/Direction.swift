@@ -19,10 +19,55 @@ public struct CommuteWindow: Codable, Hashable, Sendable {
     public var marginMinutes: Int
     public var mode: AccessMode
     public var placeLabel: String
+    /// Drive only: the part of `accessMinutes` that is parking and the walk to
+    /// the gate, when the rider gave it as its own number (the editor's `Add
+    /// to travel time`); nil when the minutes already include it or it was
+    /// never asked. The footnote names it (` + 20 min parking`) and the
+    /// estimate from location takes it in place of the terminal's usual
+    /// parking (travel-time.md "Lookup", `parking`; code review 2026-12-06
+    /// finding 2). Older saved windows read as nil.
+    public var parkingMinutes: Int?
 
-    public init(start: String, end: String, accessMinutes: Int, marginMinutes: Int, mode: AccessMode, placeLabel: String) {
+    public init(
+        start: String, end: String, accessMinutes: Int, marginMinutes: Int, mode: AccessMode, placeLabel: String,
+        parkingMinutes: Int? = nil
+    ) {
         self.start = start; self.end = end; self.accessMinutes = accessMinutes
         self.marginMinutes = marginMinutes; self.mode = mode; self.placeLabel = placeLabel
+        self.parkingMinutes = parkingMinutes
+    }
+
+    /// The editor's `Add to travel time`: a drive's minutes that leave out
+    /// parking and the walk to the gate take the rider's `minutes` more, kept
+    /// apart as `parkingMinutes`. Added again, it adds again (the rider said
+    /// the minutes leave it out), so nothing here makes them shorter. Any
+    /// other way of getting there is unchanged.
+    public func addingParking(_ minutes: Int) -> Self {
+        guard mode == .drive else { return self }
+        var w = self
+        w.accessMinutes =
+            AccessEstimator.total(mode: mode, minutes: accessMinutes, includesParkingAndWalk: false, parkingAndWalkMinutes: minutes)
+            .totalMinutes
+        w.parkingMinutes = (parkingMinutes ?? 0) + minutes
+        return w
+    }
+
+    /// The editor's `Getting there` picker. The parking stays with the
+    /// minutes that include it: `driveParkingMinutes` already counts it for a
+    /// drive only, and a switch away from Drive and back (a mis-tap) must not
+    /// leave 32 min with the 20 min parking in them forgotten (the band would
+    /// take the terminal's usual parking again and let the rider leave later).
+    public func changingMode(to mode: AccessMode) -> Self {
+        var w = self
+        w.mode = mode
+        return w
+    }
+
+    /// The rider's own parking for a drive, never more than the whole
+    /// minutes; nil for any other way of getting there.
+    public var driveParkingMinutes: Int? {
+        guard mode == .drive, let p = parkingMinutes else { return nil }
+        return min(max(0, p), accessMinutes)
     }
 
     var startMinutes: Int { Self.minutes(start) }
@@ -56,7 +101,8 @@ public struct Commute: Codable, Hashable, Sendable, Identifiable {
     public func plan(_ d: Direction) -> Plan {
         let w = window(d)
         return Plan(
-            accessMinutes: w.accessMinutes, marginMinutes: w.marginMinutes, placeLabel: w.placeLabel, mode: w.mode, ownMinutes: true)
+            accessMinutes: w.accessMinutes, marginMinutes: w.marginMinutes, placeLabel: w.placeLabel, mode: w.mode,
+            parkingMinutes: w.driveParkingMinutes, ownMinutes: true)
     }
 }
 
