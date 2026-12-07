@@ -299,7 +299,10 @@ struct TrackSourceChecks {
     }
 
     @Test func theFootIsDecorativeAndNeverAProgressBar() throws {
-        let foot = Src.code(try Src.read("WhenBoatKit/Sources/WhenBoatUI/TrackFoot.swift"))
+        // The foot and its drawing (TrackDrawing.swift was part of TrackFoot.swift until 2026-12-06).
+        let foot =
+            Src.code(try Src.read("WhenBoatKit/Sources/WhenBoatUI/TrackFoot.swift"))
+            + Src.code(try Src.read("WhenBoatKit/Sources/WhenBoatUI/TrackDrawing.swift"))
         #expect(foot.contains(".accessibilityHidden(true)"))
         for word in ["accessibilityValue", "ProgressView", "accessibilityAdjustableAction", "accessibilityElement", "Date()"] {
             #expect(!foot.contains(word), "\(word)")

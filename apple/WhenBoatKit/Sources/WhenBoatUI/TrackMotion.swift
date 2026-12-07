@@ -236,11 +236,14 @@ public struct AmbientWave: Sendable, Hashable {
         return (base + Self.speed * integral).truncatingRemainder(dividingBy: TrackWave.period)
     }
 
-    /// The bob in points at `t`, `lag` seconds behind.
-    public func bob(at t: Date, lag: TimeInterval) -> Double {
-        let k = k(at: t)
+    /// The bob in points at `t`, `lag` seconds behind. A tapped glyph (spec
+    /// §17.1) is `ahead` by the seconds its wobble has gained, and bobs at
+    /// least at its wobble's `strength` even while the ambient is still.
+    public func bob(at t: Date, lag: TimeInterval, ahead: TimeInterval = 0, strength: Double = 0) -> Double {
+        let ambient = k(at: t)
+        let k = ambient + (1 - ambient) * max(0, min(1, strength))
         guard k > 0 else { return 0 }
-        let s = (t.timeIntervalSinceReferenceDate - lag).truncatingRemainder(dividingBy: Self.bobPeriod)
+        let s = (t.timeIntervalSinceReferenceDate - lag + ahead).truncatingRemainder(dividingBy: Self.bobPeriod)
         return Self.bobAmplitude * k * sin(2 * .pi * s / Self.bobPeriod)
     }
 

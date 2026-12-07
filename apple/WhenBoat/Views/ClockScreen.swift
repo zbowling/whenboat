@@ -192,6 +192,8 @@ struct ClockPanel: View {
     /// The window holding this panel (the main window, or the menu-bar window) is on screen.
     @State private var windowVisible = false
     #endif
+    /// A tap on the track's boat or buoy (an easter egg, motion spec §17.1).
+    @State private var taps = TrackTaps()
     let state: ClockState
     var narrow = false
     /// The gap between the words and the wave when the caller sets it
@@ -217,6 +219,11 @@ struct ClockPanel: View {
         .padding(.horizontal, WB.Metric.panelMargin)
         .environment(\.trackMotion, motion)
         .environment(\.wbClock, model.config.clock)
+        .environment(\.trackTaps, taps)
+        .onAppear {
+            // A light haptic, and a quiet splash unless the rider's sound is Quiet; never in the menu-bar popover.
+            taps.action = { [model, inPopover] _ in TapFeedback.tapped(sound: model.settings.reminderSound, popover: inPopover) }
+        }
         #if os(macOS)
         .background(WindowVisibility { windowVisible = $0 })
         #endif

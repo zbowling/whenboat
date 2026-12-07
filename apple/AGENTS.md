@@ -178,8 +178,21 @@ its flows).
   `answer.spoken` (`TrackSourceChecks`). Settings → Display → `Wave motion`
   (`UserSettings.waveMotion`). Motion never reads the injected clock for
   timing (`FrameClock`); it only asks the injected clock whether the shown
-  answer is still valid. Debug `-WBTrackStill YES` freezes it for
-  screenshots (`apple/scripts/track-screenshots.sh`).
+  answer is still valid, and where the lingering boat is. Debug
+  `-WBTrackStill YES` freezes it for screenshots
+  (`apple/scripts/track-screenshots.sh`).
+- Playful touches (spec §17, `TrackPlay.swift`,
+  [docs/platforms/apple.md](../docs/platforms/apple.md#playful-touches-the-tap-the-splash-and-the-lingering-boat)):
+  a tap on a drawn boat or the buoy wobbles it for 2 s (`TrackScene.tap`,
+  `TapWobble`; never under Reduce Motion, never x), and the app answers
+  through `\.trackTaps` with a light haptic and the splash `SplashGate`
+  allows (the existing sound setting, once a second, never over a leave
+  alert or in the menu-bar popover; `TapFeedback`, `splash.caf` from
+  `web/brand/splash` via `make assets`). A boat that has left is the
+  engine's `track.departing`, drawn as a mirrored outline (`TrackLinger`)
+  placed and faded only by the injected clock, with no label, no tap and
+  the lowest priority. None of it is an accessibility element or on any
+  other surface (`TrackPlayTests`).
 - From where you are (iPhone and iPad, WhenBoat and Woodstock; never the
   Mac): opt-in `Estimate from my location` (`HereSettingsSection`, the only
   thing that asks, When In Use only, never background). CoreLocation only

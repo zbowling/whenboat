@@ -977,7 +977,7 @@ isn't in this build.
   Live Activity and Dynamic Island, the watch and its complications, Siri's
   snippet and the Mac menu-bar label keep the static `WaveFoot` and
   `answer.spoken` (`TrackSourceChecks` reads the sources to keep it so).
-- **What it draws** (WhenBoatUI `TrackFoot.swift`, `TrackScene.swift`,
+- **What it draws** (WhenBoatUI `TrackFoot.swift`, `TrackDrawing.swift`, `TrackScene.swift`, `TrackFrame.swift`,
   `TrackMotion.swift`): the v3 wave; the leave-by **lamp buoy**
   (`TrackDrawing.buoy`: a float and lower tower, an upper tower and a lamp
   ball, solid `ink` over a 1 pt `panel` halo, 11 pt wide, leaning 6°, its
@@ -1117,6 +1117,92 @@ isn't in this build.
   an outline and the 6:05 fades in at its place; at 5:20:00 the note fades,
   the panel eases up and the outlined boat pulls away and is gone before
   the pier. The recordings are not kept in the repository.
+
+### Playful touches: the tap, the splash and the lingering boat
+
+Motion spec §17 ([studies/motion/spec-draft.md](../design/studies/motion/spec-draft.md#17-playful-touches-owner-request-2026-12-06)),
+built 2026-12-06 for WhenBoat and Woodstock on iPhone, iPad, the Mac
+window and the menu-bar popover (a click is a tap). Easter eggs: none
+carries information and none moves a boat along the track. The linger
+window (2 minutes) and every number are still the builder's proposals, and
+**the owner hasn't heard the splash yet**.
+
+- **Tap the boat or the buoy.** `TrackFootBody` has one
+  `SpatialTapGesture` on the foot; `TrackScene.tap(at:at:ambient:style:)`
+  decides what it landed on: a drawn boat of `track.boats` or the buoy,
+  inside a 44 pt square centered on the glyph, the nearer center where two
+  overlap. Never the pier, the lingering boat, the resting boat, a glyph on
+  its way out, a foot at rest or a frozen one (`-WBTrackStill`). The hit
+  shape is the foot plus the gap above it (`TrackFoot(tapReach:)`, the
+  panel's own `footSpacing`), so it never reaches the panel's text or
+  `Remind me to leave`.
+- **The wobble** is `TapWobble` on the glyph (`TrackPlay.swift`): for
+  1.4 s the bob runs 2.5× faster and the glyph rocks ±3° on a 0.8 s sine,
+  then both ease back over 0.6 s. The bob's phase is the integral of the
+  rate, so nothing jumps; the buoy borrows the boat's bob for its 2 s; x
+  never changes. Its strength rises over 0.15 s (the builder's number, not
+  in the spec), so a repeat tap restarts the 2 s from the current pose.
+  With Wave motion off or in Low Power Mode the tap still gets its 2 s.
+  **Reduce Motion: no wobble**; the tap is still answered.
+- **The answer** is the app's (`TapFeedback`, through the
+  `\.trackTaps` environment value `ClockPanel` sets): one
+  `UIImpactFeedbackGenerator(style: .light)` on iOS (nothing on the Mac),
+  and the splash when `SplashGate` allows it: not when **Default sound**
+  (Woodstock: **Sound**) is **Quiet**, at most once a second, not within
+  3 s of a leave alert that sounded while the app was in front
+  (`NotificationRouter`), never in the menu-bar popover. No new setting.
+  `SplashPlayer` plays `splash.caf` at 0.3 of its level on an `.ambient`
+  session (the Ring/Silent switch; mixes under music), off the main
+  thread as `HornPreview` does. The Mac window has no silent switch: it
+  follows the sound setting only.
+- **The asset** is original: `web/brand/splash/synth.py` (seeded, standard
+  library) writes `splash.wav`, `afconvert` makes `splash.caf`, and `make
+  assets` copies it to `apple/WhenBoat/Resources/` (Woodstock lists it in
+  `project.yml`). [PROVENANCE.md](../../web/brand/splash/PROVENANCE.md).
+- **The lingering boat.** `TrackScene` draws the last of the engine's
+  `track.departing` as a `TrackLinger`: the outline mirrored, bow away from
+  the pier (`TrackDrawing.drawLinger`: `panel` fill, 1.5 pt `ink2` stroke,
+  never the boat's color, no dash), behind every listed boat, with no
+  label and nothing spoken. At its departure the boat cross-fades into it
+  in place over 0.6 s; it no longer sails off toward the pier. **The
+  injected clock places it** (`scene.frame(…, now: clock.now())`): up to
+  12 pt out from the berth across its window, never nearer than 27 pt to
+  the buoy (7 pt of drift on 288 and 308 pt panels), fading over its last
+  30 s, gone at `lingerUntil`. Back from the background it is where the
+  clock puts it (a 200 ms fade, no replay of the turn). It isn't drawn
+  while a drawn boat is within 44 pt of anywhere on its way out (the
+  builder's reading of the overlap rule, so it never pops in mid-window);
+  its boat then fades where it is. Wave motion off or Low Power Mode: it
+  stays and only its bob stops (the foot draws 4 frames a second for it).
+  **Reduce Motion:** it stands at its full drift, unfaded, and is gone at
+  once at `lingerUntil` (200 ms with Prefer Cross-Fade Transitions). The
+  2.4 s sail-off remains only for a track that gives a departed boat no
+  linger window, which the engine never does.
+- **Accessibility.** All of it is decorative: the foot is still
+  `accessibilityHidden`, the gesture adds no element, label, action or
+  focus, and with VoiceOver on touches go to VoiceOver.
+- **Tests.** `TrackPlayTests.swift` and `TrackLingerTests.swift`: the numbers against `track/cases.json`
+  `motion.playful`; the wobble's 2 s, rock, rate and continuity; a repeat
+  tap restarts it and ten taps never grow; no wobble under Reduce Motion;
+  the ambient-off tap; the buoy's borrowed bob; the hit targets; the
+  splash gate (Quiet, once a second, the alert's 3 s, the popover) and the
+  sources that use it; the linger's turn, drift, fade and end on the
+  clock, the return from the background, Reduce Motion, the buoy
+  clearance at 288, 308 and 358 pt, the overlap rule, a route flip and
+  Woodstock; and its pixels (the outline boat flipped, never solid, behind
+  listed boats). `WB_TRACK_RENDERS=<dir>` writes
+  `docs/screenshots/ios/track-linger-*.png`. UI tests:
+  `TrackTests/testDepartedBoatLingers`, `testDepartedBoatFades`,
+  `testTappingTheBoatAndBuoyChangesNothing` (taps along the moving track
+  change no word and add no element; the button above still opens its
+  sheet) and `WoodstockTrackTests/testDepartedShuttleLingers`
+  (`docs/screenshots/ios/track-9-departed-*.png`,
+  `docs/screenshots/woodstock/ios/track-4-departed-lingers.png`; iPhone 17
+  simulator, iOS 27.2, 2026-12-06).
+- **UNVERIFIED:** the haptic and the splash on a device (the simulator has
+  no haptics, and nobody has listened); the click on the Mac window and
+  popover (built, not driven by a test); the wobble and the turn by eye in
+  a recording (`track-motion.sh` hasn't been rerun).
 
 ## From where you are (location, iPhone and iPad)
 
