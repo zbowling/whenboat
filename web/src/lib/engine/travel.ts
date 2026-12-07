@@ -11,7 +11,7 @@
 // optional input (answer.ts), and with none every rule is unchanged.
 
 import { clockTime, fullTime } from "./time";
-import type { Clock } from "./types";
+import type { Clock, LineWindow, PlanLine } from "./types";
 
 /** The modes the table estimates. Bike, transit and other keep typed minutes. */
 export type TravelMode = "walk" | "drive";
@@ -55,6 +55,8 @@ export interface TravelTerminal {
   parkAndWalkMinutes: number;
   approachDelayMinutes: number;
   crossingDelayMinutes: number;
+  /** The terminal's boarding-line allowance, by window ("Driver defaults"); absent: none. */
+  line?: LineWindow[];
   walk: TravelLayer;
   drive: TravelLayer;
 }
@@ -74,6 +76,17 @@ export interface TravelTable {
 
 /** The only table format this reader understands. Anything else gives `noTable`. */
 export const TRAVEL_API_VERSION = 1;
+
+/**
+ * A plan's `line` for a board from `terminal` (docs/domain/travel-time.md,
+ * "Driver defaults"; pinned by travel `line`): the table's windows for it,
+ * in the board's zone. Null without a table, for a format this reader
+ * doesn't know, and for a terminal with no allowance.
+ */
+export function planLine(table: TravelTable | null, terminal: string, timeZone: string): PlanLine | null {
+  const t = table?.apiVersion === TRAVEL_API_VERSION ? table.terminals[terminal] : undefined;
+  return t?.line?.length ? { timeZone, windows: t.line } : null;
+}
 
 /** A fix as the platform adapter hands it over: integer microdegrees, `observedAt` stamped through the clock provider. */
 export interface Fix {

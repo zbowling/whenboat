@@ -103,7 +103,21 @@
             "unit": 1,
             "lo": "//8HCAkK/wYFBgcIBQMCAwYIBAIAAgQGBQMEAwX+BwUGBQf+",
             "hi": "//8QEhQW/w4MDhA0DAgGCA40CgYDBgoODAkJCQz+EA0ODRD+"
-          }
+          },
+          "line": [
+            {
+              "minutes": 8,
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "from": "06:00",
+              "to": "09:30"
+            }
+          ]
         },
         "t-shore": {
           "e6PerKm": [
@@ -226,7 +240,21 @@
             "unit": 1,
             "lo": "//8HCAkK/wYFBgcIBQMCAwYIBAIAAgQGBQMEAwX+BwUGBQf+",
             "hi": "//8QEhQW/w4MDhA0DAgGCA40CgYDBgoODAkJCQz+EA0ODRD+"
-          }
+          },
+          "line": [
+            {
+              "minutes": 8,
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "from": "06:00",
+              "to": "09:30"
+            }
+          ]
         },
         "t-shore": {
           "e6PerKm": [
@@ -3327,6 +3355,62 @@
             }
           }
         ]
+      }
+    ]
+  },
+  "line": {
+    "description": "planLine(table, terminal, timeZone) → { timeZone, windows } or null: what a plan's `line` is for a board from `terminal` (docs/domain/travel-time.md \"Driver defaults\"). windows = table.terminals[terminal].line, an optional list of { minutes, days, from, to } (absent: no allowance); timeZone is the board's. Null without a table, for a format this reader doesn't know, for a terminal the table doesn't list, and for a terminal without `line` or with an empty one.",
+    "cases": [
+      {
+        "id": "terminal-with-line",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "timeZone": "America/Los_Angeles",
+          "windows": [
+            {
+              "minutes": 8,
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "from": "06:00",
+              "to": "09:30"
+            }
+          ]
+        }
+      },
+      {
+        "id": "terminal-without-line",
+        "table": "synthetic",
+        "terminal": "t-shore",
+        "timeZone": "America/Los_Angeles",
+        "expect": null
+      },
+      {
+        "id": "unknown-terminal",
+        "table": "synthetic",
+        "terminal": "t-nowhere",
+        "timeZone": "America/Los_Angeles",
+        "expect": null
+      },
+      {
+        "id": "unknown-format",
+        "table": "futureFormat",
+        "terminal": "t-dock",
+        "timeZone": "America/Los_Angeles",
+        "expect": null
+      },
+      {
+        "id": "no-table",
+        "table": null,
+        "terminal": "t-dock",
+        "timeZone": "America/Los_Angeles",
+        "expect": null
       }
     ]
   }

@@ -16,6 +16,18 @@ export const travelPath = (region: string) => `/data/${region}-travel.deflate`;
 const int = (x: unknown): x is number => typeof x === "number" && Number.isInteger(x);
 const pair = (x: unknown): x is [number, number] => Array.isArray(x) && x.length === 2 && x.every(int);
 const minutes = (x: unknown) => int(x) && x >= 0;
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** One window of a terminal's line allowance: minutes, ISO weekdays, and `HH:MM` bounds in order. */
+const lineWindow = (x: unknown) =>
+  isRecord(x) &&
+  minutes(x.minutes) &&
+  Array.isArray(x.days) &&
+  x.days.every((d) => int(d) && d >= 1 && d <= 7) &&
+  typeof x.from === "string" &&
+  typeof x.to === "string" &&
+  HHMM.test(x.from) &&
+  HHMM.test(x.to) &&
+  x.from <= x.to;
 
 /** One layer as the engine reads it: its grid, its access points, and both byte arrays the size of the grid. */
 function layerOk(x: unknown): boolean {
@@ -46,6 +58,7 @@ export function parseTravelTable(x: unknown, region: string): TravelTable | null
     if (!isRecord(t) || !pair(t.e6PerKm) || t.e6PerKm[0] <= 0 || t.e6PerKm[1] <= 0) return null;
     for (const m of [t.dropOffMinutes, t.parkAndWalkMinutes, t.approachDelayMinutes, t.crossingDelayMinutes])
       if (!minutes(m)) return null;
+    if (t.line !== undefined && !(Array.isArray(t.line) && t.line.every(lineWindow))) return null;
     if (!layerOk(t.walk) || !layerOk(t.drive)) return null;
   }
   return x as unknown as TravelTable;

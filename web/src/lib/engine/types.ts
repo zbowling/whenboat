@@ -79,6 +79,25 @@ export interface Alert {
 /** A commute window's way of getting there (the footnote's word). The web's settings offer the first four. */
 export type AccessMode = "walk" | "bike" | "drive" | "transit" | "other";
 
+/**
+ * One window of a terminal's boarding-line allowance (docs/domain/travel-time.md,
+ * "Driver defaults"): `minutes` for sailings whose scheduled departure falls
+ * on one of `days` (ISO weekdays, Monday = 1) from `from` to `to`
+ * (terminal-local `HH:MM`, both inclusive).
+ */
+export interface LineWindow {
+  minutes: number;
+  days: number[];
+  from: string;
+  to: string;
+}
+
+/** A plan's line allowance: the from-terminal's windows and the zone they are written in. */
+export interface PlanLine {
+  timeZone: string;
+  windows: LineWindow[];
+}
+
 export interface Plan {
   accessMinutes: number;
   marginMinutes: number;
@@ -91,6 +110,12 @@ export interface Plan {
   ownMinutes?: boolean;
   /** Where accessMinutes run to: the `terminal`, or Woodstock's `dock`. */
   accessTo?: "terminal" | "dock";
+  /**
+   * The from-terminal's boarding-line allowance, or null. The engine adds it
+   * only where a drive's parking is added (`lineMinutes`), so a plan may
+   * carry it whatever its mode.
+   */
+  line?: PlanLine | null;
 }
 
 export type Clock = "h12" | "h24";

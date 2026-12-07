@@ -251,10 +251,35 @@ struct FootnotePlanTests {
     @Test(arguments: Fixtures.ids(planCases))
     func plan(_ id: String) {
         let c = Fixtures.find(Self.planCases, id)
-        let seg = Engine.planSegment(Fixtures.decode(Plan.self, c["plan"]!))
+        let seg = Engine.planSegment(Fixtures.decode(Plan.self, c["plan"]!), line: c["lineMinutes"] as? Int ?? 0)
         let e = c["expect"] as! [String: String]
         #expect(seg.kind == .plan)
         #expect(seg.text == e["text"])
         #expect(seg.spoken == e["spoken"])
+    }
+}
+
+/// The boarding-line allowance (travel-time.md "Driver defaults").
+@Suite("Driver defaults: the line allowance")
+struct LineAllowanceTests {
+    nonisolated(unsafe) static let labels = Fixtures.json("labels/cases.json")
+    static var lineCases: Any? { (labels["lineMinutes"] as! [String: Any])["cases"] }
+    static var planLineCases: Any? { (TravelFixtureTests.doc["line"] as! [String: Any])["cases"] }
+
+    @Test(arguments: Fixtures.ids(lineCases))
+    func lineMinutes(_ id: String) throws {
+        let c = Fixtures.find(Self.lineCases, id)
+        let got = Engine.lineMinutes(
+            Fixtures.decode(Plan.self, c["plan"]!), scheduledDeparture: try #require(Fixtures.date(c["scheduledDeparture"])),
+            fromDriveBand: c["fromDriveBand"] as! Bool)
+        #expect(got == c["expect"] as! Int)
+    }
+
+    @Test(arguments: Fixtures.ids(planLineCases))
+    func planLine(_ id: String) {
+        let c = Fixtures.find(Self.planLineCases, id)
+        let got = Travel.planLine(table: Fixtures.table(c["table"]), terminal: c["terminal"] as! String, timeZone: c["timeZone"] as! String)
+        let want = (c["expect"] as? [String: Any]).map { Fixtures.decode(PlanLine.self, $0) }
+        #expect(got == want)
     }
 }

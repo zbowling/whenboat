@@ -1,0 +1,222 @@
+{
+  "id": "line-own-total-none",
+  "title": "A drive whose 20 minutes already include parking and the walk to the gate is the rider's own total: no line is added, on any boat",
+  "now": "2026-12-07T06:56:00-08:00",
+  "deviceTimeZone": "America/Los_Angeles",
+  "plan": {
+    "accessMinutes": 20,
+    "marginMinutes": 5,
+    "placeLabel": "home",
+    "mode": "drive",
+    "parkingMinutes": null,
+    "ownMinutes": true,
+    "accessTo": "terminal",
+    "line": {
+      "timeZone": "America/Los_Angeles",
+      "windows": [
+        {
+          "minutes": 8,
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "from": "06:00",
+          "to": "09:30"
+        }
+      ]
+    }
+  },
+  "here": null,
+  "board": {
+    "apiVersion": 1,
+    "region": "sfbay",
+    "timeZone": "America/Los_Angeles",
+    "from": {
+      "id": "alameda-seaplane",
+      "name": "Alameda Seaplane Lagoon Ferry Terminal",
+      "shortName": "Alameda Seaplane"
+    },
+    "to": {
+      "id": "sf-ferry-building",
+      "name": "San Francisco Ferry Building",
+      "shortName": "San Francisco"
+    },
+    "generatedAt": "2026-12-01T00:00:00Z",
+    "schedule": {
+      "version": "fixture-1",
+      "synthetic": true,
+      "source": {
+        "id": "fixture",
+        "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+        "feedVersion": "fixture-1",
+        "url": null
+      },
+      "coverage": {
+        "start": "2026-11-02",
+        "end": "2027-03-01"
+      }
+    },
+    "realtime": {
+      "status": "none",
+      "observedAt": null,
+      "fetchedAt": null
+    },
+    "dates": [
+      {
+        "date": "2026-12-07",
+        "status": "service"
+      },
+      {
+        "date": "2026-12-08",
+        "status": "service"
+      }
+    ],
+    "sailings": [
+      {
+        "id": "fx:2026-12-07:M0630:alameda-seaplane:sf-ferry-building",
+        "serviceDate": "2026-12-07",
+        "tripId": "M0630",
+        "routeId": "FX",
+        "scheduledDeparture": "2026-12-07T06:30:00-08:00",
+        "scheduledArrival": "2026-12-07T06:55:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      },
+      {
+        "id": "fx:2026-12-07:M0725:alameda-seaplane:sf-ferry-building",
+        "serviceDate": "2026-12-07",
+        "tripId": "M0725",
+        "routeId": "FX",
+        "scheduledDeparture": "2026-12-07T07:25:00-08:00",
+        "scheduledArrival": "2026-12-07T07:50:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      },
+      {
+        "id": "fx:2026-12-07:M0815:alameda-seaplane:sf-ferry-building",
+        "serviceDate": "2026-12-07",
+        "tripId": "M0815",
+        "routeId": "FX",
+        "scheduledDeparture": "2026-12-07T08:15:00-08:00",
+        "scheduledArrival": "2026-12-07T08:40:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      },
+      {
+        "id": "fx:2026-12-07:M1000:alameda-seaplane:sf-ferry-building",
+        "serviceDate": "2026-12-07",
+        "tripId": "M1000",
+        "routeId": "FX",
+        "scheduledDeparture": "2026-12-07T10:00:00-08:00",
+        "scheduledArrival": "2026-12-07T10:25:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      },
+      {
+        "id": "fx:2026-12-08:M0725:alameda-seaplane:sf-ferry-building",
+        "serviceDate": "2026-12-08",
+        "tripId": "M0725",
+        "routeId": "FX",
+        "scheduledDeparture": "2026-12-08T07:25:00-08:00",
+        "scheduledArrival": "2026-12-08T07:50:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      }
+    ],
+    "alerts": []
+  },
+  "expect": {
+    "state": "leave",
+    "primary": {
+      "sailingId": "fx:2026-12-07:M0725:alameda-seaplane:sf-ferry-building",
+      "leaveBy": "2026-12-07T07:00:00-08:00",
+      "secondsRemaining": 240
+    },
+    "next": {
+      "sailingId": "fx:2026-12-07:M0815:alameda-seaplane:sf-ferry-building",
+      "leaveBy": "2026-12-07T07:50:00-08:00"
+    },
+    "missed": null,
+    "estimate": "none",
+    "text": {
+      "h12": {
+        "notes": [],
+        "zoneNote": null,
+        "next": "Next option: leave 7:50",
+        "headline": "Leave in 4 min",
+        "detail": "Leave home by 7:00 · 7:25 ferry"
+      },
+      "h24": {
+        "notes": [],
+        "zoneNote": null,
+        "next": "Next option: leave 07:50",
+        "headline": "Leave in 4 min",
+        "detail": "Leave home by 07:00 · 07:25 ferry"
+      }
+    },
+    "nextChange": "2026-12-07T06:56:00.001-08:00",
+    "spoken": {
+      "h12": "Leave in 4 minutes. Leave home by 7:00 AM for the 7:25 AM ferry. Next option: leave at 7:50 AM.",
+      "h24": "Leave in 4 minutes. Leave home by 07:00 for the 07:25 ferry. Next option: leave at 07:50."
+    },
+    "footnoteSegments": {
+      "h12": [
+        {
+          "kind": "plan",
+          "text": "Drive 20 min + 5 min margin",
+          "url": null
+        },
+        {
+          "kind": "operator",
+          "text": null,
+          "url": null
+        }
+      ],
+      "h24": [
+        {
+          "kind": "plan",
+          "text": "Drive 20 min + 5 min margin",
+          "url": null
+        },
+        {
+          "kind": "operator",
+          "text": null,
+          "url": null
+        }
+      ]
+    },
+    "footnoteSpoken": {
+      "h12": [
+        "Drive 20 minutes, plus 5 minutes' margin",
+        null
+      ],
+      "h24": [
+        "Drive 20 minutes, plus 5 minutes' margin",
+        null
+      ]
+    }
+  }
+}
