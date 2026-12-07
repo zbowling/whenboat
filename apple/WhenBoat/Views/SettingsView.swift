@@ -11,53 +11,14 @@ struct SettingsView: View {
         @Bindable var model = model
         NavigationStack {
             Form {
-                Section("Commutes") {
-                    // Each commute's terminals as the timetable names them now (a rename).
-                    ForEach(model.followedSettings.commutes) { c in
-                        NavigationLink {
-                            CommuteSetupView(editing: c)
-                        } label: {
-                            HStack {
-                                VStack(alignment: .leading) {
-                                    Text(c.name)
-                                    Text(terminalName(c.home) + " ⇄ " + terminalName(c.work)).font(.wbZone).foregroundStyle(WB.ink2)
-                                }
-                                Spacer()
-                                if c.id == model.settings.defaultCommute?.id { Text("Default").font(.wbZone).foregroundStyle(WB.ink2) }
-                            }
-                        }
-                        .swipeActions {
-                            Button("Delete", role: .destructive) { model.settings.commutes.removeAll { $0.id == c.id } }
-                            Button("Make default") { model.settings.defaultCommuteId = c.id }
-                        }
-                    }
-                    NavigationLink("Set up my commute") { CommuteSetupView() }
-                }
-                Section {
-                    Stepper(
-                        "Travel to the terminal: \(model.settings.browseAccessMinutes) min", value: $model.settings.browseAccessMinutes,
-                        in: 0...180)
-                    Stepper(
-                        "Boarding margin: \(model.settings.browseMarginMinutes) min", value: $model.settings.browseMarginMinutes, in: 0...60
-                    )
-                } header: {
-                    Text("Browsing other routes")
-                } footer: {
-                    Text("Used for routes you pick yourself. Your commute keeps its own minutes for each direction.").font(.wbZone)
-                }
-                #if os(iOS)
-                // From where you are: iPhone and iPad only (never the Mac).
-                HereSettingsSection(terminal: model.settings.browseRoute.from)
-                #endif
+                // `Your timing` replaces the commutes and the browse steppers (commute-model.md "Settings").
+                TimingSettingsSection()
                 Section {
                     Picker("Default sound", selection: $model.settings.reminderSound) {
                         Text("Boat horn").tag(ReminderSound.horn)
                         Text("Quiet").tag(ReminderSound.quiet)
                     }
                     Button("Preview boat horn", action: playHorn)
-                    Toggle(
-                        "Quiet heads-up before routine commutes",
-                        isOn: Binding(get: { model.settings.routineHeadsUp }, set: { model.setRoutineHeadsUp($0) }))
                     if !model.armedReminders.isEmpty {
                         ForEach(model.armedReminders) { r in
                             HStack {
@@ -72,10 +33,6 @@ struct SettingsView: View {
                     }
                 } header: {
                     Text("Leave alerts")
-                } footer: {
-                    Text(
-                        "The heads-up is one silent notification per commute window on your commute days, 10 minutes before you'd leave for the first boat. It's skipped when you've set a leave alert for that boat."
-                    ).font(.wbZone)
                 }
                 Section {
                     Picker("Clock", selection: $model.settings.clock) {
@@ -146,7 +103,7 @@ struct SettingsView: View {
                     Button("Reset WhenBoat", role: .destructive) { confirmReset = true }
                 } footer: {
                     Text(
-                        "Removes commutes, reminders, stopwatch samples, preferences and the downloaded timetable from this device; the timetable that comes with WhenBoat is put back."
+                        "Removes your timing, the trips WhenBoat remembers, reminders, preferences and the downloaded timetable from this device; the timetable that comes with WhenBoat is put back."
                     ).font(.wbZone)
                 }
             }
@@ -165,8 +122,6 @@ struct SettingsView: View {
         }
     }
 
-    private func terminalName(_ id: String) -> String { model.store.terminal(id)?.shortName ?? id }
-
     /// User-triggered only. Respects the Ring/Silent switch on iPhone; the
     /// audio session work runs off the main thread (see `HornPreview`).
     private func playHorn() { HornPreview.shared.play() }
@@ -179,7 +134,7 @@ struct PrivacySummaryView: View {
         Form {
             Section("On this device only") {
                 Text(
-                    "Your commutes, travel times, stopwatch samples, reminders and preferences. They're included in your device backup; the downloaded timetable isn't."
+                    "Your timing, reminders and preferences, which are included in your device backup. The trips WhenBoat remembers (which terminals, roughly when, which terminal you were nearest and about how many minutes away) and the downloaded timetable, which aren't."
                 )
             }
             Section("Sent to the WhenBoat service") {
@@ -190,7 +145,7 @@ struct PrivacySummaryView: View {
             }
             Section("Never") {
                 Text(
-                    "No account, no advertising, no third-party analytics, no tracking across apps. WhenBoat never sends or saves your location."
+                    "No account, no advertising, no third-party analytics, no tracking across apps. WhenBoat keeps no coordinates and sends your location nowhere. The trip it picks is shown on your widgets and your Apple Watch."
                 )
             }
             Section { Link("Read the full privacy policy", destination: model.config.site("privacy")) }

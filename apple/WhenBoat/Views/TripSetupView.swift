@@ -1,0 +1,306 @@
+import SwiftUI
+import WhenBoatKit
+import WhenBoatUI
+
+#if canImport(UIKit)
+import UIKit
+#endif
+
+/// The first run (docs/domain/commute-model.md "Setting up"): one screen
+/// before the main screen, in the app's own design. `Use my location` is the
+/// only thing here that can raise the OS prompt; `Pick a terminal myself`
+/// never does. Then `Finding your terminal…`, or the fallback list. Labels
+/// are owner copy, not engine strings.
+struct TripSetupView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .largeTitle) private var headline: CGFloat = 34
+
+    private var companion: Bool { model.config.fixedPair != nil }
+    private var app: String { model.config.appName }
+
+    var body: some View {
+        Group {
+            switch model.setupStage {
+            case .none: EmptyView()
+            case .ask: ask
+            case .finding: finding
+            case .fallback(let line): fallback(line)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(WB.bg.ignoresSafeArea())
+        .tint(WB.accent)
+    }
+
+    private func title(_ text: String) -> some View {
+        Text(text)
+            .font(.wbHeadline(min(headline, WBType.headlineCap)))
+            .foregroundStyle(WB.ink)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    // MARK: The ask
+
+    /// At accessibility text sizes (frame 4a): the headline, the reason and
+    /// the promise scroll in one column, the wave is dropped to make room,
+    /// only `Use my location` stays pinned, and the quiet button is the last
+    /// thing in the column.
+    private var ask: some View {
+        let large = typeSize.isAccessibilitySize
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Masthead(name: app) { EmptyView() }
+                SkyPanel(showsWave: !large) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        title(companion ? "Which side are you on?" : "Where are you leaving from?")
+                        Text(
+                            companion
+                                ? "\(app) can tell which dock you're closer to and when you need to leave."
+                                : "\(app) can find your closest terminal and work out when you need to leave, from wherever you are."
+                        )
+                        .font(.wbNext).foregroundStyle(WB.ink).fixedSize(horizontal: false, vertical: true)
+                        Text("Your location stays on this \(Self.device).")
+                            .font(.wbNote).foregroundStyle(WB.ink2).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.top, WB.Metric.mastheadToRoute)
+                .padding(.horizontal, -(WB.Metric.gutter - WB.Metric.panelMargin))
+                if large { pickMyself.padding(.top, 16).padding(.bottom, 8) }
+            }
+            .padding(.horizontal, WB.Metric.gutter)
+            .padding(.top, 8)
+            .frame(maxWidth: 520, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        // `Use my location` stays on screen at every text size.
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 4) {
+                Button("Use my location") { model.setupUseLocation() }
+                    .buttonStyle(WBPrimaryButtonStyle())
+                    .accessibilityHint("Asks for your location.")
+                    .accessibilityIdentifier("setup-use-location")
+                if !large { pickMyself }
+            }
+            .padding(.horizontal, WB.Metric.gutter)
+            .padding(.vertical, 12)
+            .frame(maxWidth: 520)
+            .frame(maxWidth: .infinity)
+            .background(WB.bg)
+        }
+    }
+
+    /// `Pick a terminal myself` (Woodstock: `I'll pick`): never a prompt.
+    private var pickMyself: some View {
+        Button(companion ? "I'll pick" : "Pick a terminal myself") { model.setupPickMyself() }
+            .buttonStyle(WBLinkButtonStyle(font: .wbAction))
+            .accessibilityIdentifier("setup-pick-myself")
+    }
+
+    /// `phone`, or `iPad`.
+    static var device: String {
+        #if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "phone"
+        #else
+        "Mac"
+        #endif
+    }
+
+    // MARK: Finding
+
+    private var finding: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Masthead(name: app) { EmptyView() }
+            SkyPanel(showsWave: false) {
+                // The text and the system's own progress indicator, never a moving boat (Reduce Motion or not).
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    title(companion ? "Finding your dock…" : "Finding your terminal…")
+                    ProgressView().accessibilityHidden(true)
+                }
+            }
+            .padding(.top, WB.Metric.mastheadToRoute)
+            .padding(.horizontal, -(WB.Metric.gutter - WB.Metric.panelMargin))
+            Spacer()
+        }
+        .padding(.horizontal, WB.Metric.gutter)
+        .padding(.top, 8)
+        .frame(maxWidth: 520, alignment: .leading)
+    }
+
+    // MARK: The fallback
+
+    private func fallback(_ line: AppModel.FallbackLine?) -> some View {
+        let terminals = TerminalChoice.byName((model.store.terminals?.terminals ?? []).filter { !$0.destinations.isEmpty })
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Masthead(name: app) { EmptyView() }
+                title("Where do you catch the boat?").padding(.top, WB.Metric.mastheadToRoute)
+                if let line {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(Self.words(line, app: app))
+                            .font(.wbNext).foregroundStyle(WB.ink2).fixedSize(horizontal: false, vertical: true)
+                        #if os(iOS)
+                        if line == .approximate {
+                            Button("Open Settings") {
+                                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                            }
+                            .buttonStyle(WBLinkButtonStyle(font: .wbAction))
+                        }
+                        #endif
+                    }
+                    .padding(.top, 12)
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(terminals) { t in
+                        Button {
+                            model.setupChoose(terminal: t.id)
+                        } label: {
+                            Text(t.name)
+                                .font(.wbStop).foregroundStyle(WB.ink)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, minHeight: WB.Metric.rowHeight, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("setup-terminal-\(t.id)")
+                        Rectangle().fill(WB.rule).frame(height: 1)
+                    }
+                }
+                .padding(.top, 16)
+                Text("You can change this any time by tapping the route.")
+                    .font(.wbZone).foregroundStyle(WB.ink2).fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 14)
+            }
+            .padding(.horizontal, WB.Metric.gutter)
+            .padding(.top, 8)
+            .padding(.bottom, 24)
+            .frame(maxWidth: 520, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    /// The one line above the list (owner copy). A refusal gets none.
+    static func words(_ line: AppModel.FallbackLine, app: String) -> String {
+        switch line {
+        case .approximate: "Your location is set to approximate, so \(app) can't tell which terminal is closest."
+        case .noFix: "Couldn't find you just now. Pick a terminal and \(app) will try again next time."
+        case .far: "You're a long way from the ferry right now. Pick the terminal you'll use."
+        }
+    }
+}
+
+/// The picker sheet on a stop (commute-model.md "The one-tap override"):
+/// `Leaving from` or `Going to`. One tap picks and closes. Rows are names
+/// only: never minutes, a distance or a way of getting there.
+struct TripPickerSheet: View {
+    enum Stop { case from, to }
+
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let stop: Stop
+
+    var body: some View {
+        let all = model.store.terminals?.terminals ?? []
+        let from = model.state?.from.id ?? ""
+        let to = model.state?.to.id ?? ""
+        let located = model.locationOn ? model.location.located : nil
+        let near = (located?.terminal.map { [$0] } ?? located?.candidates ?? []).compactMap { id in all.first { $0.id == id } }
+        let listed =
+            stop == .from
+            ? all.filter { !$0.destinations.isEmpty }
+            : all.filter { t in all.first { $0.id == from }?.destinations.contains(t.id) ?? false }
+        // Automatic is on while no pick is live: `Closest to me` is the selected row then.
+        let automatic = model.state.map { $0.choice?.source != .pick } ?? true
+        NavigationStack {
+            Form {
+                if stop == .from, model.location.available {
+                    Section {
+                        Button {
+                            model.closestToMe(); dismiss()
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Closest to me").foregroundStyle(WB.ink)
+                                    Text(closest(located, all)).font(.wbZone).foregroundStyle(WB.ink2)
+                                }
+                                Spacer(minLength: 8)
+                                if automatic { Image(systemName: "checkmark").foregroundStyle(WB.accent).accessibilityHidden(true) }
+                            }
+                            .frame(maxWidth: .infinity, minHeight: WB.Metric.tapTarget, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Closest to me")
+                        .accessibilityValue(closest(located, all))
+                        .accessibilityAddTraits(automatic ? [.isButton, .isSelected] : .isButton)
+                        .accessibilityIdentifier("pick-closest")
+                    }
+                    .listRowBackground(WB.panel)
+                }
+                if stop == .from, !near.isEmpty {
+                    Section("Near you") { ForEach(near) { row($0, current: from) } }
+                        .listRowBackground(WB.panel)
+                }
+                Section("All terminals") { ForEach(listed) { row($0, current: stop == .from ? from : to) } }
+                    .listRowBackground(WB.panel)
+            }
+            .formStyle(.grouped)
+            // The app's own ground, as on the main screen it opens from.
+            .scrollContentBackground(.hidden)
+            .background(WB.bg.ignoresSafeArea())
+            .font(.wbBody)
+            .tint(WB.accent)
+            .navigationTitle(stop == .from ? "Leaving from" : "Going to")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+        }
+    }
+
+    private func closest(_ located: Located?, _ all: [Terminal]) -> String {
+        guard model.locationOn else { return "Location is off" }
+        if let id = located?.terminal, let t = all.first(where: { $0.id == id }) { return t.name }
+        return "Not found yet"
+    }
+
+    private func row(_ t: Terminal, current: String) -> some View {
+        Button {
+            choose(t.id); dismiss()
+        } label: {
+            HStack {
+                Text(t.name).foregroundStyle(WB.ink).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                if t.id == current { Image(systemName: "checkmark").foregroundStyle(WB.accent).accessibilityHidden(true) }
+            }
+            .frame(maxWidth: .infinity, minHeight: WB.Metric.tapTarget, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(t.id == current ? .isSelected : [])
+        .accessibilityIdentifier("pick-\(t.id)")
+    }
+
+    /// A pick of FROM keeps TO while FROM still goes there, else fills in the likely destination.
+    private func choose(_ id: String) {
+        guard let s = model.state else { return }
+        switch stop {
+        case .to: model.browse(from: s.from.id, to: id)
+        case .from:
+            let all = model.store.terminals?.terminals ?? []
+            var to = s.to.id
+            if id == to || !(all.first { $0.id == id }?.destinations.contains(to) ?? false) {
+                let scene = model.tripScene()
+                to =
+                    scene.flatMap {
+                        TripChooser.defaultDestination(
+                            catalog: $0.catalog, boards: $0.boards, terminal: id, now: model.now, timeZone: $0.timeZone)
+                    } ?? (id == s.to.id ? s.from.id : to)
+            }
+            model.browse(from: id, to: to)
+        }
+    }
+}
