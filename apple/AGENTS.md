@@ -88,6 +88,13 @@ its flows).
   On the Mac, `WindowVisibility` (the window's own occlusion and close)
   says when the main window or the menu-bar popover shows it. A poll
   restarted within one interval waits out the rest of it.
+- Negative tracking goes through `Text(_:innerTracking:)` (WhenBoatUI
+  `TrackedText.swift`): `.tracking(-…)` also takes the amount off the last
+  glyph, SwiftUI clips a text to its frame, and the `8` of `Leave in 18 min`
+  lost its right edge (Woodstock build 1). SwiftLint's `negative_tracking`
+  refuses it (the system timer is the one exemption: it takes the width it
+  is offered); `TrackedTextTests` renders every last digit at every number
+  size, cut at the frame's right edge, and expects the same pixels.
 - Widgets and complications show the absolute leave-by time. Only the app,
   the watch app and the Live Activity's system timer count down.
 - `Shared/App/` is compiled into the app and the widget extension (config,
