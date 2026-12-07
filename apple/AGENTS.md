@@ -80,6 +80,8 @@ its flows).
   (which includes terminal-local midnight) and never poll. Launch
   arguments: `-WBDemo YES`, `-WBFixedNow 2026-12-07T16:48:00-08:00`,
   `-WBClock h24`, `-WBOpen timetable|reminder|settings|route|route-to`
+  (Mac: `settings` opens the Settings window, `settings/timing-memory` or
+  `settings/settings-privacy` at that page)
   (Debug: `-WBDemoFresh YES` starts demo mode with nothing left armed or
   remembered, `-WBSetup ask|fallback` shows the first run, `-WBSetup done` skips it for one launch,
   `-WBDemoLegacy YES` migrates a schema 2 commute at launch).

@@ -1702,7 +1702,9 @@ and uses a separate settings suite, on the phone and on the watch. In demo
 mode the phone never talks to the paired watch. `-WBFixedNow 2026-12-07T16:48:00-08:00`
 pins the clock. `-WBClock h12|h24` forces the clock format. `-WBOpen
 timetable|reminder|settings|route|route-to|notices` opens a sheet (`route`
-is the `Leaving from` picker, `route-to` is `Going to`). Debug:
+is the `Leaving from` picker, `route-to` is `Going to`). On the Mac,
+`settings` opens the Settings window instead, and `settings/timing-memory`
+or `settings/settings-privacy` opens it with that page's sheet. Debug:
 `-WBSetup ask|fallback` shows the first run (in demo mode too, as a rider
 with no trip yet), `-WBSetup done` treats the ask as answered for that
 launch without saving anything (UI tests on a fresh simulator's real
@@ -1855,6 +1857,17 @@ skips its entrances, so screenshots of the track are exact.
   needs Screen Recording), so those transitions are built but unverified. No Live Activity (ActivityKit is iOS only; an iPhone's
   activity can still appear on the Mac through the system) and no control
   (Mac controls need macOS 26, above the 15.0 minimum).
+- **Settings pages on the Mac.** iPhone and iPad push `Trips WhenBoat
+  remembers` and `What stays on this device`. The Mac never pushes inside
+  its Settings window or a sheet (a pushed page there gets a round back
+  chevron floating in the title bar): each row is the title with a
+  `Show…` button that opens the page as a sheet, its title on top and
+  `Done` at the bottom (`SettingsPageLink` in `TimingSettingsSection.swift`,
+  shared with Woodstock, which keeps the push). No other Mac surface
+  pushes: the timetable, notices, reminder and picker sheets are single
+  pages. Seen in an unsigned Debug build in demo mode, 2026-12-07, with
+  `-WBOpen settings`, `settings/timing-memory` and
+  `settings/settings-privacy`.
 - **Live Activity ending.** With local updates only, iOS can change an
   activity only while WhenBoat runs. At leave-by the content goes stale and
   says `Time to leave` by itself; the end at departure happens at the next

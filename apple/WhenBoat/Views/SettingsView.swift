@@ -64,7 +64,7 @@ struct SettingsView: View {
                     if Telemetry.available {
                         Toggle("Share anonymous route counts", isOn: $model.settings.shareRouteCounts)
                     }
-                    NavigationLink("What stays on this device") { PrivacySummaryView() }
+                    SettingsPageLink(title: "What stays on this device", identifier: "settings-privacy") { PrivacySummaryView() }
                     Link("Privacy policy", destination: model.config.site("privacy"))
                 } header: {
                     Text("Privacy")
