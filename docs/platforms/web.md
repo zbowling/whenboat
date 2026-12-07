@@ -578,14 +578,15 @@ trip and no preferences" keeps meaning a rider of the build before.
 
 **Migration from saved commutes** (`loadMigrated` → the engine's
 `tripFromCommutes`, then `applyMigration`; `test/commute-migration.test.ts`
-runs every stored shape, schemas 0 to 5, and the spec's table H by hand).
+runs every stored shape, schemas 0 to 5, and service/fixtures/migration/cases.json,
+the spec's plan H, which Apple and Android run too).
 It runs once, for stored preferences at schema 5 or lower, or for a browser
 that has rider keys and no preferences:
 
 - The rule: no route's leave-by moves later on the day of the update
   (`test/commute-migration.test.ts` "before and after", the reviewers'
-  mixed shape route by route). The same readings as Android's
-  `TripMigration.kt`.
+  mixed shape route by route). Pinned by migration/cases.json with Apple
+  and Android.
 - Each terminal's time is the longest minutes any commute leg leaving
   from it had (`ownTime` for a bike or transit leg, so it stays the
   rider's until `Use WhenBoat's estimate`; `drove` when a drive leg left
@@ -601,7 +602,10 @@ that has rider keys and no preferences:
 - The trip memory is seeded with one entry per leg of the default commute
   (dated yesterday, marked `seeded`, shown as `from your old commute`), only
   when no memory exists yet, so a second migration after a rollback never
-  overwrites real trips. The last trip becomes the leg for the time of day.
+  overwrites real trips. A last trip that is neither direction of the
+  default commute is one seeded picked entry at noon. A browse-only rider
+  gets the seed and no entry; one who browsed by `Drive` with location on
+  gets `Getting there` Drive.
 - `wb:override` (the old manual flip) is deleted.
 - What isn't carried over (commute windows, commute days, place names,
   parking minutes) is listed once: a line under the route (`#moved-note`,
@@ -616,7 +620,9 @@ the armed alert.
 draw (a lapsed pick is erased, not only ignored), then `chooseTrip` with the
 memory, the pick, the last trip and the located terminal. It runs again
 only when the page is shown, the rider taps, the located terminal changes
-or the data changes, never on a timer tick. The caption above the route is
+or the data changes, never on a timer tick. A pick is renewed once a visit,
+when the visit first shows it. A new timetable version chooses again but is
+never announced. The caption above the route is
 the engine's (`NEAR YOU`, `YOUR WAY BACK`, `YOUR USUAL`, `YOUR CHOICE`,
 `DEMO LOCATION` for a synthetic table), heard as a prefix of the From
 picker's name (`Near you. From`); a change the rider didn't make is said
@@ -628,9 +634,11 @@ picked itself (located, or from real remembered trips) one quiet line,
 most three visits and goes for good at the rider's first pick (`wb:hint`).
 A flip, either picker,
 a share link and a notification click are picks: the pick is stored and
-recorded in the memory at once and always wins until it lapses. `Closest to
-me`, the first option of the From picker where location is available, drops
-the pick and goes back to automatic; while the browser blocks location for
+recorded in the memory at once and always wins until it lapses. A look
+recorded later by the 10 s timer is never `picked`, even under a pick. `Closest to
+me (…)`, the first option of the From picker where location is available,
+names the located terminal, `Not found yet` or `Location is off` in its
+brackets, drops the pick and goes back to automatic; while the browser blocks location for
 the site it asks nothing, leaves the switch as it was, and says `Location is
 off for WhenBoat` under the route. The address bar never carries a trip
 the engine chose. Each look is recorded with the engine's `recordLook`
@@ -641,24 +649,26 @@ once; `Done` and Escape only close (no Save, no Cancel, nothing to
 validate). `Your timing`:
 
 - the migration note, while there is one;
+- `Time to <terminal>` first, for the terminal on screen (5 to 60 minutes
+  from a short list), shown when no estimate is in use: location off,
+  `another way`, or a terminal with the rider's own time, which also offers
+  `Use WhenBoat's estimate`. With location off the rows read Time to the
+  terminal, Arrive early, Use my location, as on the apps;
 - `Your pace` (the engine's three steps and their lines), only with
   location on; the help line shows the estimate in hand before and after
   (`From here now: 30 min → 38 min.`, heard from `#s-pace-heard`);
 - `Arrive early`: a stepper, 44 px − and + around a box that also takes a
   typed number (0–30; an empty box changes nothing, a larger number is held
   at 30; heard `None` at 0). A migrated buffer above 30 is shown and kept
-  until the rider changes it;
+  until the rider changes it; − steps down by one from it, + stops at 30;
 - `Getting there` (Walk, Walk or drive, Drive, Bike, bus or another way),
   only with location on. WhenBoat never assumes a car: a new rider walks;
-- `Time to <terminal>` for the terminal on screen (5 to 60 minutes from a
-  short list), shown when no estimate is in use: location off, `another
-way`, or a terminal with the rider's own time, which also offers `Use
-WhenBoat's estimate`;
 - `Use my location` and its status rows ([below](#from-where-you-are-location)),
   with one line under it while location is off (`Your location stays in
   this browser.`) and the whole of what location does once it is in use;
 - `Trips WhenBoat remembers`: every stored field of every entry in words,
-  newest first under day headings, the pick while one is stored, the
+  with full terminal names, newest first under day headings (`Today`,
+  `Yesterday`, else the date), the pick while one is stored, the
   retention line, and `Forget my trips` (asks once, then erases `wb:trips`
   and `wb:pick`). It works with location off.
 
@@ -818,8 +828,8 @@ longer in the timetable`) with up to two later boats
     notification already shown belongs to the browser, as the apps'
     delivered notifications belong to the OS.
 - A click on the system notification focuses the page and shows the
-  alert's route and day without persisting it: `wb:route` and the default
-  commute are untouched, and "Show my commute" goes back.
+  alert's route and day as a pick (always, even of the trip already shown,
+  as on the apps), without persisting it to `wb:route`.
 
 ## From where you are (location)
 
@@ -864,7 +874,13 @@ long way from the ferry right now. Pick the terminal you'll use.`, and
 - **Settings.** `Use my location` is a native checkbox with
   `role="switch"`, acting at once: on asks inside the tap; off drops
   everything in memory and keeps the remembered trips. The stored value is
-  the rider's wish; while the browser says no the switch reads off. Status
+  the rider's wish; the switch reads on only with the wish and the grant
+  (`granted`, or a fix that came back since the page was last shown), so
+  while Safari's prompt is open or a Chrome "Allow this time" has lapsed it
+  reads off, `Your pace` and `Getting there` hide and the Time row shows. A
+  grant that lapsed to `prompt` across a show is no location for
+  `chooseTrip`, the hold or a look. A prompt dismissed without an answer is
+  not a refusal: `Closest to me` and the switch may ask again. Status
   rows (only the sentence is a live region): `Location is off for WhenBoat`
   when the browser blocks the site or answers no while it reports the
   grant, with `Allow location for this site in your browser's site
@@ -883,8 +899,10 @@ Travel times come from OpenStreetMap data.` and `About this data` →
   been answered and the Permissions API says `granted`: on a show (first
   render, `visibilitychange`, a `pageshow` from the back/forward cache), on
   a new from-terminal or way of getting there with no usable band, the
-  confirming fix, and the re-fix 45 s before a band expires (never sooner
-  than 15 s after the last answer). One at a time. A fix is taken whatever
+  confirming fix, and the re-fix from `refixAt` (pace/cases.json: 45 s
+  before the band the answer uses expires, the drive floor's beyond the
+  walk table, and 75 s after a gate fix with no band; never sooner than
+  15 s after the last answer). One at a time. A fix is taken whatever
   the way of getting there (the closest terminal still matters for
   `another way`), but never when the loaded table lists no terminals. The
   grant is read again just before every automatic fix; a hidden page never

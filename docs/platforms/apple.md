@@ -893,13 +893,13 @@ a simulator.
   in the device file and records a picked look. So does a tapped leave
   alert or Live Activity (`openSailing`: the spec counts a notification for
   a sailing as an explicit open of a pair). Each visit that shows the pick
-  renews its `lastShownAt`, so it stays while the rider keeps coming back
+  renews its `lastShownAt` once, on its first draw, so it stays while the rider keeps coming back
   and lapses two hours after the last visit that showed it; a recompute
   off screen never renews it (`aPickShownAgainStaysPastTwoHoursFromTheTap`).
   `Closest to me` clears it and is the selected row while no pick is live;
   after Don't Allow (or with Location Services off) it opens the app's page
   in the Settings app, as Settings' `Open Settings` does, and leaves the
-  stored wish alone. A reminder alternative shows its pair for a moment
+  stored wish alone; with location on it takes a fix now. A reminder alternative shows its pair for a moment
   (`transientRoute`): never a pick and never a look. The picker sheet is
   drawn on the app's own ground and panels, not the system's grouped grey.
 - **Location.** One ask on first run (`TripSetupView`, over the main
@@ -910,19 +910,27 @@ a simulator.
   location.`; at accessibility text sizes only it stays pinned, the wave is
   dropped, and `Pick a terminal myself` is the last thing in the scrolling
   column, under the promise (frame 4a). Then `Finding your terminal…` with
-  the system's progress indicator (with no fix at all after 15 s,
-  `Couldn't find you just now`; a fix in hand may wait for its confirming
-  fix, and nothing waits past 55 s: `FindingWait`), and the main screen, or the fallback list `Where do you catch the boat?` with one
+  the system's progress indicator (`Couldn't find you just now` when the
+  attempt itself ends with no fix, never on a separate timer; a fix in
+  hand may wait for its confirming fix, and nothing waits past 55 s:
+  `FindingWait.maxSeconds`; a fix that lands while that list shows still
+  moves to the main screen), and the main screen, or the fallback list `Where do you catch the boat?` with one
   line above it for approximate location, no fix, or too far (none for a
   refusal). A rider who already has a trip (a migrated commute, a restore)
   never sees the list. The Mac has no location in v1: the list with no ask,
   and nothing at all for a rider with a trip. Demo mode never asks. Refusal
-  turns the stored wish off; the switch in Settings shows the wish AND the
-  grant (`TripChooser.setupState`). There is one location path: the
+  keeps the stored wish, so Settings shows `Location is off for WhenBoat`
+  with `Open Settings`; the switch shows the wish AND a precise grant
+  (`TripChooser.setupState`; approximate reads off with `Precise Location
+  is off`, and the usual time keeps a typed time). There is one location path: the
   existing `HereController` and `CoreLocationProvider`, with
   `findsTerminal` on (a fix whenever the main screen shows with the switch
-  on, and a confirming fix after 20 s, at most twice, so `nearHold` can
-  settle between two close terminals).
+  on, and a confirming fix after 20 s, at most twice per trigger, so
+  `nearHold` can settle between two close terminals). The refresh follows
+  `Pace.refixAt` (pace/cases.json): the band the answer uses, the drive
+  floor's beyond the walk table, and a gate fix with no band, so the
+  at-the-terminal answer holds; `Bike, bus or another way` refreshes only
+  the gate.
 - **At the terminal.** `Departs in 31 min`, `You're at the terminal · 5:20
   ferry`, `Then 6:05 ferry · arrives 6:30` (`Pace.atTerminalText`,
   `AnswerState.atTerminal`), rows with arrivals only, no `Remind me to
@@ -955,20 +963,23 @@ a simulator.
   in the catalog keeps its typed and learned time:
   `aRenamedTerminalKeepsItsTypedTimeEverywhere`), the pace on
   estimates only (`PaceHold.basis`, `Pace.rowBasis`), the buffer as
-  `marginMinutes`. The footnote is the engine's (`12 min to the terminal +
-  5 min early`, `Your usual 36 min walk + 5 min early · 15–36 min walk from
-  here`). `Not walking?` follows the footnote while the engine's `askMode`
+  `marginMinutes`. The footnote is the engine's, one number (`12 min to the
+  terminal + 5 min early`, `Your usual 36 min walk + 5 min early`): no band
+  range and no `no estimate from here` beside it. The drive floor beyond
+  the walk table applies to every one of today's boats at any hour, and the
+  reminder sheet defaults to it too. Any `Getting there` choice in Settings
+  sets `gettingThereAsked`. `Not walking?` follows the footnote while the engine's `askMode`
   holds and opens the four `Getting there` choices; any choice ends it.
-- **The line allowance.** A leave-by takes the from-terminal's boarding
-  line (driver defaults) when the time in use is a drive's (a drive band
-  or a learned drive time), a typed time that came from a commute leg that
-  drove (`TerminalTime.drove`: a migrated walk-and-drive commuter, now
-  `Walk or drive`, keeps the line on the drive leg and gains none on the
-  walk leg), or the rider's own number while they say `Drive`
-  (`ClockState.takesLine`, as Android's `drove`); never for a walker, a
-  terminal reached the rider's own way, or Woodstock's dock. The line only
-  adds time (`aLineNeverMakesALeaveByLater`). **Unpinned by a fixture**,
-  and `drove` is not in the spec's stored shape.
+- **The line allowance.** Pinned by pace/cases.json `usualLine` and
+  `rowTravel` (`Pace.usualTakesLine`, `Pace.rowTravel`, shared with Android
+  and the web). The usual time takes the from-terminal's boarding line when
+  it is a learned drive time, a typed time from a migrated drive leg
+  (`TerminalTime.drove`), or a typed or default time while the rider says
+  `Drive` or `Walk or drive`; never for a walker, a terminal reached the
+  rider's own way, or Woodstock's dock. Rows on `T` (other days, past the
+  horizon) keep that line; rows on the basis take the basis's own (the
+  band's mode, true for the drive floor). The line only adds time
+  (`aLineNeverMakesALeaveByLater`).
 - **Trip memory.** A look is recorded when the main screen has shown one
   trip for 10 seconds, or at once when the rider opens the timetable or an
   alert for it (`TripMemory.record`); an alert the rider sets is a look
@@ -976,7 +987,10 @@ a simulator.
   transient pair or under setup. Settings → `Trips WhenBoat remembers`
   (`TripMemoryView`) prints every stored field in words (`TripMemoryText`,
   with a test that fails when a field has none), under day headings read
-  in full (`Today`, `Friday, December 4`), each row one VoiceOver sentence
+  in full (`Today`, `Yesterday`, `Friday, December 4`), with the live pick
+  first under `Your choice now` (`TripMemoryText.pickRow`; `Forget my
+  trips` is on while a pick or an entry exists), one source label per row
+  (picked, then guessed, then seeded), each row one VoiceOver sentence
   (`… 12 minute walk away, you picked this.`), and has `Forget my trips`,
   which also clears the pick and the decision, on the watch too. The
   estimate's floor has no words yet (owner copy, as on Android).
@@ -999,24 +1013,23 @@ a simulator.
   of its windows (dated the day before the update, so neither reads as a
   trip looked at today); each leg's minutes become that terminal's time
   (`ownTime` for a bike, transit or other leg, `drove` for a drive leg);
-  another commute's fill only terminals not set yet (the spec's rule; the
-  commute is listed as dropped); the margin becomes the buffer (the
-  default commute's larger, else the browse margin, and the browse margin
-  too when the rider was browsing and it is larger); the legs' walk or
-  drive becomes `Getting there`; a browsed pair becomes the seed (no
-  commute) or, while the rider was on it, one picked trip; a browse time
-  the rider changed fills both ends of the browsed pair when not set yet;
-  Woodstock's dock times and margin carry over; location on stays on and setup is never shown. The routine
+  a terminal two legs leave from keeps the longer time and `drove` from
+  either (another commute is listed as dropped); the largest margin
+  anywhere becomes the buffer; every commute's walk or drive legs become
+  `Getting there` (a browse-only rider who browsed by Drive with location
+  on gets Drive); a browsed pair becomes the seed alone (no commute) or,
+  beside a commute, one picked trip at noon (a commuter's never-moved
+  default browse pair isn't one); a browse time the rider changed fills
+  both ends and is kept as `carriedMinutes` for every terminal with no time
+  of its own; Woodstock's dock times and margin carry over; location on stays on and setup is never shown. The routine
   heads-up is retired with one alert (`The quiet heads-up before routine
   commutes has gone…`), and its pending requests are removed. What the
   blob can't hold goes to the device file once (`pendingTripMigration`).
   A migrated commuter sees the same direction and leave-by in the morning
-  and the evening (`anExistingRiderKeepsTheirAnswer`). **Unpinned:** the
-  spec's migration fixture is not written yet. Where Android reads the
-  spec differently (it keeps the longest time when two commutes share a
-  terminal, the largest margin anywhere as the buffer, and the browse
-  time for every terminal with none), Apple follows the spec's table:
-  listed as an owner question in the hand-off.
+  and the evening (`anExistingRiderKeepsTheirAnswer`). Pinned by
+  service/fixtures/migration/cases.json (`MigrationFixtureTests`), with
+  Android and the web. The seeded entries stay pending until a timetable
+  time zone exists to date them.
 - **Widgets, the watch, intents and the menu bar.** They never read
   location or the memory. Widgets and intents read the decision file
   (`TripSurface.state`), following its legs by the clock (the timeline
