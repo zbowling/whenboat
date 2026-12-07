@@ -204,6 +204,12 @@ or production also need the owner's Cloudflare login.
 
 ## Cloudflare: account, zones and routes
 
+- [x] **Alternative domains** (2026-12-07): `whenstheboat.com` and
+  `whenistheboat.com`, the long form of the name, each with `www`. Both
+  zones are on the owner's account and redirect permanently to
+  `https://whenboat.com`, keeping the path, with a zone redirect rule (no
+  Worker). They are not canonical and nothing links to them.
+
 - [ ] **Domains.** Decided (2026-12-06): API `api.whenboat.com`, departure
   board `whenboat.app`, marketing, legal and support pages `whenboat.com`
   (and `www.whenboat.com`). Both domains are registered through Cloudflare
