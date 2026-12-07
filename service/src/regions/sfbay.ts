@@ -298,9 +298,13 @@ export const sfbay: RegionConfig = {
       walk: [{ e6: [37777170, -122298320], source: "gtfs", ref: "stop 7207" }],
       drive: { e6: [37777165, -122298224], source: "osm", ref: "car snap of GTFS stop 7207 onto Ferry Point (9 m)" },
       dropOffMinutes: 1,
-      parkAndWalkMinutes: 6,
+      // PROVISIONAL (owner decision 2026-12-07, travel-time.md "Driver defaults"): was 6. One real
+      // weekday-morning drive said the plan was far too late: finding a space, the walk from the lot.
+      parkAndWalkMinutes: 12,
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
+      // PROVISIONAL (the same decision): the boarding line on weekday commute-hour boats.
+      line: [{ minutes: 8, days: [1, 2, 3, 4, 5], from: "06:00", to: "09:30" }],
       checked: "2026-12-06",
     },
     "alameda-bohol-circle": {

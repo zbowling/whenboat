@@ -10,10 +10,12 @@ import dev.whenboat.core.engine.HereStatus
 import dev.whenboat.core.engine.HoldKey
 import dev.whenboat.core.engine.OffReason
 import dev.whenboat.core.engine.Plan
+import dev.whenboat.core.engine.PlanLine
 import dev.whenboat.core.engine.RowStatus
 import dev.whenboat.core.engine.TravelDemo
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.model.LineWindow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -49,7 +51,17 @@ object Fixtures {
             parkingMinutes = o["parkingMinutes"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.intOrNull,
             ownMinutes = o["ownMinutes"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.boolean ?: false,
             accessTo = AccessTo.entries.firstOrNull { it.wire == o["accessTo"].str } ?: AccessTo.Terminal,
+            line = planLine(o["line"]),
         )
+
+    /** A fixture plan's `line`: `{ timeZone, windows: [{ minutes, days, from, to }] }`, or null (absent reads as null). */
+    fun planLine(e: JsonElement?): PlanLine? {
+        val o = (e as? JsonObject) ?: return null
+        return PlanLine(
+            timeZone = o["timeZone"].str!!,
+            windows = o["windows"]!!.jsonArray.map { json.decodeFromJsonElement(LineWindow.serializer(), it) },
+        )
+    }
 
     fun band(e: JsonElement?): Band? {
         val o = (e as? JsonObject) ?: return null

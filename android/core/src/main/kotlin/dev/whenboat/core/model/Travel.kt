@@ -35,8 +35,23 @@ data class TravelTerminal(
     val parkAndWalkMinutes: Int,
     val approachDelayMinutes: Int,
     val crossingDelayMinutes: Int,
+    /** The terminal's boarding-line allowance, by window (travel-time.md "Driver defaults"); none when absent. */
+    val line: List<LineWindow> = emptyList(),
     val walk: TravelLayer,
     val drive: TravelLayer,
+)
+
+/**
+ * One window of a terminal's boarding-line allowance: [minutes] for sailings
+ * whose scheduled departure falls on one of [days] (ISO weekdays, Monday = 1)
+ * from [from] to [to] (terminal-local `HH:MM`, both inclusive).
+ */
+@Serializable
+data class LineWindow(
+    val minutes: Int,
+    val days: List<Int>,
+    val from: String,
+    val to: String,
 )
 
 /**

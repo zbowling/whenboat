@@ -62,7 +62,7 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
     val snapshot = inputs.snapshot
     val now = inputs.now
     val commute = inputs.settings.defaultCommute
-    val route = commute?.let { resolveRoute(snapshot, inputs.settings, null, now) }
+    val route = commute?.let { resolveRoute(snapshot, inputs.settings, null, now, inputs.driver) }
     val board = route?.let { snapshot.mainBoard(it.from.id, it.to.id, now) }
 
     fun message(

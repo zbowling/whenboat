@@ -142,11 +142,16 @@ public struct Commute: Codable, Hashable, Sendable, Identifiable {
     public func window(_ d: Direction) -> CommuteWindow { d == .morning ? morning : evening }
     public func from(_ d: Direction) -> String { d == .morning ? home : work }
     public func to(_ d: Direction) -> String { d == .morning ? work : home }
-    public func plan(_ d: Direction) -> Plan {
+    /// The rider's plan for `d`, carrying the boarding-line windows
+    /// `driverDefaults` keeps for the terminal that direction leaves from
+    /// (travel-time.md "Driver defaults"); the engine adds them only to a
+    /// drive whose parking is kept apart.
+    public func plan(_ d: Direction, driverDefaults: DriverDefaults? = nil) -> Plan {
         let w = window(d)
         return Plan(
             accessMinutes: w.accessMinutes, marginMinutes: w.marginMinutes, placeLabel: w.placeLabel, mode: w.mode,
-            parkingMinutes: w.driveParkingMinutes, ownMinutes: true)
+            parkingMinutes: w.driveParkingMinutes, ownMinutes: true,
+            line: DriverDefaults.planLine(driverDefaults, terminal: from(d), timeZone: timeZone))
     }
 }
 

@@ -97,15 +97,23 @@ class BundledTravelTable(
     override suspend fun table(): TravelTable? =
         lock.withLock {
             if (!read) {
-                cached =
-                    withContext(Dispatchers.IO) {
-                        val deflated = runCatching { open(assetPath(region))?.use { it.readBytes() } }.getOrNull()
-                        val sidecar = runCatching { open(sidecarPath(region))?.use { it.readBytes().decodeToString() } }.getOrNull()
-                        deflated?.let { checkedTravelTable(it, sidecar) }
-                    }
+                cached = readOnce()
                 read = true
             }
             cached
+        }
+
+    /**
+     * The checked table, read now and not kept: for the driver defaults
+     * (data/DriverDefaults.kt), which keep a few numbers a terminal and let
+     * the grids go, so the table itself stays in memory only while the switch
+     * is on.
+     */
+    suspend fun readOnce(): TravelTable? =
+        withContext(Dispatchers.IO) {
+            val deflated = runCatching { open(assetPath(region))?.use { it.readBytes() } }.getOrNull()
+            val sidecar = runCatching { open(sidecarPath(region))?.use { it.readBytes().decodeToString() } }.getOrNull()
+            deflated?.let { checkedTravelTable(it, sidecar) }
         }
 
     companion object {

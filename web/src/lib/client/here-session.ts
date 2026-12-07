@@ -27,8 +27,8 @@
 // switch is on.
 
 import { hereBasis } from "../engine/answer";
-import { type Band, type Here, TRAVEL_LIMITS, type TravelTable } from "../engine/travel";
-import type { DepartureBoard, Plan } from "../engine/types";
+import { type Band, type Here, planLine, TRAVEL_LIMITS, type TravelTable } from "../engine/travel";
+import type { DepartureBoard, Plan, PlanLine } from "../engine/types";
 import { estimated, HereState, type HereRoute } from "./here";
 import { type Access, FIX_OPTIONS, type FixResult, type LocationProvider } from "./location";
 
@@ -345,6 +345,15 @@ export class HereSession {
   /** The table's usual park-and-walk minutes for `terminal`, once the table is loaded. */
   usualParking(terminal: string | null): number | null {
     return terminal ? (this.#table?.terminals[terminal]?.parkAndWalkMinutes ?? null) : null;
+  }
+
+  /**
+   * The loaded table's boarding-line windows for a board from `terminal`
+   * (the engine's `planLine`), or null: the table's own numbers, the same
+   * for everyone, nothing about the rider.
+   */
+  planLine(terminal: string, timeZone: string): PlanLine | null {
+    return planLine(this.#table ?? null, terminal, timeZone);
   }
 
   /**

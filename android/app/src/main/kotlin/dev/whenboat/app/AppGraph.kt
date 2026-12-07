@@ -15,6 +15,8 @@ import dev.whenboat.app.data.BundledTimetable
 import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.data.DemoSupport
+import dev.whenboat.app.data.DriverDefaults
+import dev.whenboat.app.data.DriverDefaultsCache
 import dev.whenboat.app.data.HttpWhenBoatApi
 import dev.whenboat.app.data.NoAdvisories
 import dev.whenboat.app.data.SyncOutcome
@@ -254,6 +256,28 @@ class AppGraph(
 
     private val liveTravel: TravelTableSource by lazy { liveTravelTable ?: BundledTravelTable.fromAssets(app, BuildConfig.REGION) }
 
+    /**
+     * The driver defaults (the table's park-and-walk minutes and boarding-line
+     * windows per terminal): read once from the bundled file and kept without
+     * its grids, whatever the location switch says (data/DriverDefaults.kt).
+     */
+    private val liveDriver by lazy {
+        DriverDefaultsCache {
+            // The bundled file is read and let go (only its few numbers stay); a table a test passes in is used as it is.
+            val source = liveTravel
+            DriverDefaults.of(if (source is BundledTravelTable) source.readOnce() else source.table())
+        }
+    }
+    private val demoDriver by lazy { DriverDefaultsCache { DriverDefaults.of(DemoSupport.factory?.travelTable()) } }
+
+    private fun driverCache(p: Profile) = if (p.kind == ProfileKind.Demo) demoDriver else liveDriver
+
+    /** [p]'s driver defaults as loaded so far: empty until [loadDriverDefaults] has read them. */
+    fun driverDefaults(p: Profile): StateFlow<DriverDefaults> = driverCache(p).value
+
+    /** [p]'s driver defaults, read on first use (off the main thread). */
+    suspend fun loadDriverDefaults(p: Profile = current): DriverDefaults = driverCache(p).load()
+
     /** Debug demo only: where the injected fix is (`--es whenboat.demo.location`), in memory only; null is the demo's default spot. */
     @Volatile private var demoLocation: DemoLocation? = null
 
@@ -457,7 +481,7 @@ class AppGraph(
         p.reminders.reconcile(boardLookup(p), clockFormat(s))
         if (p === current) {
             WidgetUpdater.updateAll(app)
-            HeadsUp.reschedule(app, p, s)
+            HeadsUp.reschedule(app, p, s, loadDriverDefaults(p))
             refreshLiveUpdate(p)
         }
     }

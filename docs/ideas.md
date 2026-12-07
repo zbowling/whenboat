@@ -286,6 +286,12 @@ What this says about the model:
   getting there, and later a transit connection.
 - Collect a handful of real door-to-lot, lot-to-line and line-to-boat
   times at Seaplane, Harbor Bay and Main Street before changing numbers.
+- **2026-12-07, owner decision:** raise the driver defaults now, marked
+  provisional, rather than wait for more trips: Seaplane's parking and
+  walk 12 min (was 6) and an 8-minute line allowance on its weekday
+  commute-hour boats. The rule, what is built and the open questions are
+  in [domain/travel-time.md](domain/travel-time.md#driver-defaults-owner-decision-2026-12-07-provisional).
+  The timed trips are still wanted, to replace both numbers.
 
 ## Rider feedback and crowd-sourced terminal data
 

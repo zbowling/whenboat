@@ -18,6 +18,9 @@ extension AppModel {
         c.onChange = { [weak self] in self?.recompute() }
         // A lapsed Allow Once turns the switch off; it never prompts again by itself.
         c.onLapse = { [weak self] in self?.setEstimateFromLocation(false) }
+        // Once per launch, here because this runs with the first recompute: the
+        // same table's few driver defaults, for plans typed with location off.
+        refreshDriverDefaults()
         return c
     }
 
@@ -87,7 +90,8 @@ extension AppModel {
         #endif
     }
 
-    /// The travel table, read once and only when the switch is on: demo
+    /// The travel table for estimates, read once and only when the switch is on
+    /// (its few driver defaults are copied apart, `refreshDriverDefaults`): demo
     /// mode's synthetic one (`Demo travel times`), or the one bundled in
     /// `Resources/Travel` when it ships. None means no estimate, never an error.
     static func loadTravelTable(_ config: AppConfig) -> TravelTable? {
@@ -101,5 +105,51 @@ extension AppModel {
         }
         #endif
         return TravelTable.bundled(in: .main)
+    }
+
+    // MARK: Driver defaults (travel-time.md "Driver defaults")
+
+    /// Copies the table's driver defaults (each terminal's usual parking and
+    /// its boarding-line windows) into the settings, where the widgets, the
+    /// watch, App Intents and the heads-up read them. Once per launch
+    /// (`makeLocation`), off the main thread, and whether or not `Estimate
+    /// from my location` is on: these are terminal facts from a bundled file,
+    /// and a typed drive needs them with location off. Nothing here uses
+    /// location. Woodstock keeps none (its minutes are the rider's own time
+    /// to the dock).
+    func refreshDriverDefaults() {
+        #if !WOODSTOCK
+        let config = config
+        Task.detached(priority: .utility) { [weak self] in
+            let found = DriverDefaults(table: Self.driverDefaultsTable(config))
+            await self?.keepDriverDefaults(found)
+        }
+        #endif
+    }
+
+    /// Reset puts every choice back; these aren't choices, so they stay.
+    func keepingDriverDefaults(_ fresh: UserSettings) -> UserSettings {
+        var s = fresh
+        s.driverDefaults = settings.driverDefaults
+        return s
+    }
+
+    /// A table that went away, or lost a terminal's line, takes its numbers with it.
+    private func keepDriverDefaults(_ found: DriverDefaults?) {
+        if settings.driverDefaults != found { settings.driverDefaults = found }
+    }
+
+    /// The table the driver defaults come from: the bundled one. Demo mode
+    /// keeps none (its travel table is a made-up field), except a Debug
+    /// acceptance run's `-WBTravelTable <folder>`.
+    nonisolated static func driverDefaultsTable(_ config: AppConfig) -> TravelTable? {
+        #if DEBUG
+        if let dir = UserDefaults.standard.string(forKey: "WBTravelTable") {
+            let folder = URL(fileURLWithPath: dir, isDirectory: true)
+            return TravelTable.load(
+                deflate: folder.appendingPathComponent("sfbay-travel.deflate"), sidecar: folder.appendingPathComponent("sfbay-travel.json"))
+        }
+        #endif
+        return config.demo ? nil : TravelTable.bundled(in: .main)
     }
 }

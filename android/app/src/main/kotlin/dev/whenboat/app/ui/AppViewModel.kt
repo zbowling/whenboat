@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import dev.whenboat.app.Profile
 import dev.whenboat.app.ProfileKind
 import dev.whenboat.app.StorageErrors
+import dev.whenboat.app.data.DriverDefaults
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.data.VisibleRefresh
 import dev.whenboat.app.graph
@@ -78,6 +79,14 @@ class AppViewModel(
     val snapshot: StateFlow<TimetableSnapshot> =
         profile.flatMapLatest { it.timetable.snapshot }.stateIn(viewModelScope, SharingStarted.Eagerly, g.current.timetable.snapshot.value)
 
+    /**
+     * Each terminal's driver defaults (data/DriverDefaults.kt): the usual
+     * parking and the boarding-line windows, read once from the bundled
+     * table whatever the location switch says. Empty until read.
+     */
+    val driver: StateFlow<DriverDefaults> =
+        profile.flatMapLatest { g.driverDefaults(it) }.stateIn(viewModelScope, SharingStarted.Eagerly, g.driverDefaults(g.current).value)
+
     /** The cached advisory list and dismissals: banners only, never the answer. */
     val advisories = AdvisoryController(profile, viewModelScope, scope)
 
@@ -117,8 +126,8 @@ class AppViewModel(
             reminders,
             browse,
             clockTick,
-            combine(advisories.state, hereInputs) { adv, located -> adv to located },
-        ) { (p, snap, s), r, b, _, (adv, located) ->
+            combine(advisories.state, hereInputs, driver) { adv, located, d -> Triple(adv, located, d) },
+        ) { (p, snap, s), r, b, _, (adv, located, d) ->
             val inputs =
                 UiInputs(
                     snap,
@@ -132,6 +141,7 @@ class AppViewModel(
                     gate.backgroundRestricted(),
                     adv,
                     located,
+                    driver = d,
                 )
             mainUiState(inputs, b)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -140,6 +150,8 @@ class AppViewModel(
     val here = HereController(g, profile, settings, snapshot, main, editor, scope)
 
     init {
+        // Read once per profile, off the main thread; the main screen recomputes when they arrive.
+        scope.launch { profile.collect { g.loadDriverDefaults(it) } }
         // Where the rider was, if Android ended the process while the app was in the background.
         SavedUi.decode(saved[SAVED_UI])?.let { ui ->
             nav.restore(ui.stack)
@@ -358,7 +370,16 @@ class AppViewModel(
         // A cold start: read the stores, not the screen's defaults.
         val s = p.settingsNow()
         val r = p.reminderStore.current()
-        val inputs = UiInputs(p.timetable.snapshot.value, s, r.armed, p.now(), ZoneId.systemDefault().id, g.clockFormat(s))
+        val inputs =
+            UiInputs(
+                p.timetable.snapshot.value,
+                s,
+                r.armed,
+                p.now(),
+                ZoneId.systemDefault().id,
+                g.clockFormat(s),
+                driver = g.loadDriverDefaults(p),
+            )
         // With a hold in memory for this route: the first sailing catchable under the sheet's own default.
         val choice = here.remindChoice(inputs, sailingId)
         val typed = sailingId ?: mainUiState(inputs, null).answer?.primary?.sailingId

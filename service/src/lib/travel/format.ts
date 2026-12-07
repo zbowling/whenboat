@@ -37,8 +37,18 @@ export interface TravelTerminal {
   parkAndWalkMinutes: number;
   approachDelayMinutes: number;
   crossingDelayMinutes: number;
+  /** The boarding-line allowance, by window; left out when the terminal has none. */
+  line?: LineWindow[];
   walk: TravelLayer;
   drive: TravelLayer;
+}
+
+/** `minutes` for sailings scheduled on one of `days` (ISO, Monday = 1) from `from` to `to` (terminal-local HH:MM, inclusive). */
+export interface LineWindow {
+  minutes: number;
+  days: number[];
+  from: string;
+  to: string;
 }
 
 export interface TravelTable {
@@ -153,6 +163,9 @@ export function canonicalTable(t: TravelTable): TravelTable {
       parkAndWalkMinutes: x.parkAndWalkMinutes,
       approachDelayMinutes: x.approachDelayMinutes,
       crossingDelayMinutes: x.crossingDelayMinutes,
+      ...(x.line && x.line.length > 0
+        ? { line: x.line.map((w) => ({ minutes: w.minutes, days: [...w.days], from: w.from, to: w.to })) }
+        : {}),
       walk: layer(x.walk),
       drive: layer(x.drive),
     };
@@ -189,9 +202,28 @@ export function checkTable(t: TravelTable): string[] {
     if (!isE6(term.e6PerKm) || term.e6PerKm[0] <= 0 || term.e6PerKm[1] <= 0) problems.push(`${slug}: e6PerKm`);
     for (const k of ["dropOffMinutes", "parkAndWalkMinutes", "approachDelayMinutes", "crossingDelayMinutes"] as const)
       if (!Number.isSafeInteger(term[k]) || term[k] < 0) problems.push(`${slug}: ${k} ${String(term[k])}`);
+    for (const [i, w] of (term.line ?? []).entries()) problems.push(...checkLineWindow(`${slug}: line[${i}]`, w));
     for (const mode of ["walk", "drive"] as const) problems.push(...checkLayer(`${slug}.${mode}`, mode, term[mode]));
   }
   return problems;
+}
+
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** A line window a reader would trip on: minutes, ISO weekdays, and HH:MM bounds in order. */
+export function checkLineWindow(name: string, w: LineWindow): string[] {
+  const out: string[] = [];
+  if (!Number.isSafeInteger(w.minutes) || w.minutes < 0 || w.minutes > 60)
+    out.push(`${name}: minutes ${String(w.minutes)}`);
+  const days = Array.isArray(w.days) ? w.days : [];
+  if (
+    days.length === 0 ||
+    !days.every((d) => Number.isSafeInteger(d) && d >= 1 && d <= 7) ||
+    new Set(days).size !== days.length
+  )
+    out.push(`${name}: days ${JSON.stringify(w.days)}`);
+  if (!HHMM.test(w.from) || !HHMM.test(w.to) || w.from > w.to) out.push(`${name}: ${w.from}–${w.to}`);
+  return out;
 }
 
 function checkLayer(name: string, mode: TravelMode, layer: TravelLayer): string[] {

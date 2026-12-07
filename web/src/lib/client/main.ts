@@ -61,6 +61,7 @@ import { apiUrl, getJSON } from "./api";
 import { ALERTS_CACHE_KEY, boardFromCache, type CacheView, DataCache, DEFAULT_TIME_ZONE, scheduleInUse } from "./cache";
 import type { Manifest, TerminalCatalog } from "./contract";
 import { $, bellIcon, closeIcon, h, infoIcon, noServiceIcon, pieces, setText, show } from "./dom";
+import { lineFor } from "./driver-defaults";
 import { HereSession } from "./here-session";
 import { browserLocation } from "./location";
 import {
@@ -1397,7 +1398,7 @@ export function boot() {
     const to = ref(route.to);
     const board = boardFor(from, to, now);
     // A commute saved under a terminal's old id is found under its new one.
-    const pc = planFor(prefs, route.from, route.to, resolveId);
+    const pc = planFor(prefs, route.from, route.to, resolveId, planLine);
     // With the switch on: the engine's `here` from page memory (no request, no fix here).
     // A pair whose boats leave from other gates than the travel table holds
     // has no table (`pairHere`): the typed plan answers and, near departure,
@@ -1470,10 +1471,29 @@ export function boot() {
     );
   }
 
+  /**
+   * A plan's boarding-line windows for a board from `from` ("Driver
+   * defaults"): the bundled ones, so a typed drive has them with the location
+   * switch off, beside the travel table's once it is loaded.
+   */
+  const planLine = (from: string) => lineFor(from, tz(), here.planLine(from, tz()));
+  /**
+   * The terminal the rider browses from, for Settings' usual parking: the
+   * route on screen when browsing, else the last route browsed, else the
+   * first terminal the pickers offer (so a commuter can see and set it too).
+   */
+  function browseFrom(): string | null {
+    const shown = view.kind === "browse" ? current(Date.now()).route : null;
+    const last = loadLastRoute(kv);
+    return (
+      shown?.from ?? (last ? resolveId(last.from) : null) ?? [...fromSel.options].find((o) => o.value)?.value ?? null
+    );
+  }
+
   // ---------- dialogs ----------
   const sheet = createReminderSheet({
     board: boardFor,
-    plan: (f, t) => planFor(prefs, f, t, resolveId).plan,
+    plan: (f, t) => planFor(prefs, f, t, resolveId, planLine).plan,
     resolve: (id) => {
       const now = resolveId(id);
       return now === null ? null : ref(now);
@@ -1548,16 +1568,7 @@ export function boot() {
         here.useMyLocation();
       },
       status: () => here.status(),
-      // The usual parking for the terminal the rider browses from: the route
-      // on screen when browsing, else the last route browsed, else the first
-      // terminal the pickers offer (so a commuter can see and set it too).
-      usualParking: () => {
-        const shown = view.kind === "browse" ? current(Date.now()).route : null;
-        const last = loadLastRoute(kv);
-        const from =
-          shown?.from ?? (last ? resolveId(last.from) : null) ?? [...fromSel.options].find((o) => o.value)?.value;
-        return here.usualParking(from ?? null);
-      },
+      usualParking: () => here.usualParking(browseFrom()),
     },
   });
 

@@ -143,17 +143,20 @@ fun sheetAccessMinutes(
     now: Instant,
     clock: ClockFormat,
 ): SheetAccess {
-    val base = armedMinutes ?: plan.accessMinutes
     val location = HereContext(board, now, plan, here)
     val e = evaluate(sailing, now, plan)
+    // The line allowance is part of the default, once: armed minutes already carry whatever the rider kept.
+    val base = armedMinutes ?: (plan.accessMinutes + e.lineMinutes)
     val held = location.held
     val b =
-        held?.basisMinutes?.takeIf {
-            location.near &&
-                it > plan.accessMinutes &&
-                location.departsToday(e) &&
-                e.effectiveDeparture <= now.plus(Duration.ofMinutes(TravelTuning.HERE_HORIZON_MINUTES))
-        }
+        held
+            ?.basisMinutes
+            ?.takeIf {
+                location.near &&
+                    it > plan.accessMinutes &&
+                    location.departsToday(e) &&
+                    e.effectiveDeparture <= now.plus(Duration.ofMinutes(TravelTuning.HERE_HORIZON_MINUTES))
+            }?.let { it + lineMinutes(plan, e.scheduled, location.fromDriveBand) }
     if (held == null || b == null || b <= base) return SheetAccess(base, emptyList())
     val label = location.heldLabel(held, clock)
     val caption =

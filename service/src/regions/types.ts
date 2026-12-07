@@ -231,6 +231,19 @@ export interface BoardPoint {
   feed?: string;
 }
 
+/**
+ * One window of a terminal's boarding-line allowance (docs/domain/travel-time.md
+ * "Driver defaults"): `minutes` for sailings whose scheduled departure falls
+ * on one of `days` (ISO weekdays, Monday = 1) from `from` to `to`
+ * (terminal-local HH:MM, both inclusive).
+ */
+export interface LineWindow {
+  minutes: number;
+  days: number[];
+  from: string;
+  to: string;
+}
+
 /** All minutes are UNVERIFIED placeholders until the owner sets them (owner decision 5). */
 export interface TerminalAccess {
   /** Every boarding gate. Walking routes to each; the table takes lo = min and hi = max over gates. */
@@ -249,6 +262,12 @@ export interface TerminalAccess {
   approachDelayMinutes: number;
   /** Walk upper bound: crossings blocked for minutes at a time. */
   crossingDelayMinutes: number;
+  /**
+   * The boarding line on busy boats, added to a driver's leave-by wherever
+   * parking is (never to the band). Absent: none. PROVISIONAL (owner decision
+   * 2026-12-07).
+   */
+  line?: LineWindow[];
   /** Date the points were last checked against their sources (YYYY-MM-DD). */
   checked: string;
 }
