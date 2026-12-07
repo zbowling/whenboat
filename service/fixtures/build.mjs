@@ -17,6 +17,8 @@ import { nearFixtures } from "./commute-near.mjs";
 import { paceFixtures } from "./commute-pace.mjs";
 import { tripFixtures } from "./commute-trip.mjs";
 import { migrationFixtures } from "./commute-migration.mjs";
+// The Live Activity (docs/domain/live-activity.md), in its own module too.
+import { liveFixtures } from "./live-content.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const CHECK = process.argv.includes("--check");
@@ -8853,6 +8855,7 @@ emit("near/cases.json", nearFixtures());
 emit("pace/cases.json", paceFixtures());
 emit("trip/cases.json", tripFixtures({ board, sailing, SF, SEA }));
 emit("migration/cases.json", migrationFixtures());
+emit("live/cases.json", liveFixtures({ board, sailing, SF, SEA }));
 
 if (CHECK && drift) { console.error(`${drift} fixture file(s) differ from build.mjs. Run: node service/fixtures/build.mjs`); process.exit(1); }
-console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard/travel/connections/track/operators/near/pace/trip`);
+console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard/travel/connections/track/operators/near/pace/trip/migration/live`);
