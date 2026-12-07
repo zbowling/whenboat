@@ -264,7 +264,19 @@ and the scheduled departure are the same instant.
     outside the line's hours, the buoy steps back to that boat's mark (19
     to 11 in `line-midday-boat-none`); a boat is `pastLeave` from its own
     leave-by, line included.
-  - Pinned by the eleven `line-*` scenarios in `track/cases.json`.
+  - **A boat past its own leave time is never drawn short of the buoy.**
+    That boat can still be more steps from the pier than the new primary's
+    mark (in `line-midday-boat-none` the 8:15 is 14 out and the 10:00's
+    buoy is at 11), which no board without a line could do. Drawn by the
+    steps alone it would sit before the buoy, as if there were still time.
+    The layout holds it at `passX` until its steps reach the mark and then
+    it steps on to the pier ([§3.1](#31-poses-owner-decision-2026-12-06),
+    pose 5; the builder's reading,
+    [question 27](#14-owner-questions)).
+  - Pinned by the thirteen `line-*` scenarios in `track/cases.json` (two
+    of them, `line-window-typed-plan` and its sibling without the line, pin
+    the window) and the two `track-line-past-leave-…` cases with their
+    layouts.
 - **Hours away.** While `minutesToDock` is capped at W the boat is
   **parked** at `xStart`, still bobbing, and starts moving W minutes before
   it reaches the pier. `Leave in 1 hr 15 min` and `Leave at 6:50` look
@@ -353,6 +365,14 @@ The first and third are layout, pinned in `track/cases.json` `layout`
    is never nearer than 27 pt past the buoy's x (`TRACK_PASS_GAP`: its stern
    clear of the lamp). No boat's center is ever between `leaveX` and
    `passX`.
+5. **A boat past its own leave time is never short of the buoy**
+   (2026-12-07, with the boarding line; the builder's reading, not the
+   owner's words: [question 27](#14-owner-questions)). The buoy is the
+   primary's, and a boat with a line can be past its own leave-by while it
+   is still more steps out than a line-less primary's mark. Such a
+   `pastLeave` boat waits at `passX` until its steps reach the mark, then
+   steps on as pose 4 says. It never moves back, and it is never drawn
+   where a boat you can still catch would be.
 
 How the three layout rules place everything (`lin(m) = xDock − (m / W) ×
 (xDock − xStart)`, `M = leaveMarkMinutes`):
@@ -364,6 +384,7 @@ leaveX       = buoyX − 23                                   the boat's center 
 passX        = buoyX + 27                                   the nearest a boat past the mark comes
 x(m), m ≥ M  = xStart + ((W − m) / (W − M)) × (leaveX − xStart)
 x(m), m < M  = xDock − (m / M) × (xDock − passX)
+pastLeave, m ≥ M : passX                                    pose 5: never short of the buoy
 no buoy      : x(m) = lin(m)
 ```
 
@@ -1295,6 +1316,21 @@ the reviews:
     pick gets pinned in `track/cases.json` `layout` so all three platforms
     agree. Frames: `android/app/src/testWoodstock/screenshots/track_past_leave.png`,
     `track_past_leave_light.png` and `android/app/src/test/screenshots/track_switch.png`.
+27. **A boat past its leave time that is still short of the buoy**
+    (2026-12-07, review of the boarding line). The buoy is the primary's
+    own leave mark. On a weekday at Alameda Seaplane a driver's last boat
+    inside the line's hours passes its leave-by 8 minutes before a
+    line-less boat would, and the next boat has no line, so the buoy steps
+    back toward the pier: for those 8 minutes the outline would be drawn
+    before the buoy, in the pose of a boat you can still catch.
+    **Built (the builder's reading): the outline waits at `passX`, just
+    past the buoy, for those minutes and then steps on** (pose 5 in §3.1;
+    pinned in `track/cases.json` `layout`, cases
+    `track-line-past-leave-short-of-the-buoy` and `…-steps-on`).
+    The other options: hide the buoy while such a boat is short of it; or
+    keep the buoy at the missed boat's own mark until it has passed. OK as
+    built, or one of those?
+
 ## 15. Frames the studies should show
 
 Each study page gets a **width switch** (390, 340 and 320 pt screens: panels

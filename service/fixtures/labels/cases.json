@@ -4188,6 +4188,99 @@
         "expect": 0
       },
       {
+        "id": "sunday",
+        "note": "Sunday 2026-12-13 is not: it is ISO day 7, never 0 and never 1.",
+        "plan": {
+          "accessMinutes": 16,
+          "marginMinutes": 5,
+          "placeLabel": "home",
+          "mode": "drive",
+          "parkingMinutes": 12,
+          "ownMinutes": true,
+          "accessTo": "terminal",
+          "line": {
+            "timeZone": "America/Los_Angeles",
+            "windows": [
+              {
+                "minutes": 8,
+                "days": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "from": "06:00",
+                "to": "09:30"
+              }
+            ]
+          }
+        },
+        "scheduledDeparture": "2026-12-13T07:25:00-08:00",
+        "fromDriveBand": false,
+        "expect": 0
+      },
+      {
+        "id": "sunday-window",
+        "note": "A window that lists day 7 covers a Sunday departure.",
+        "plan": {
+          "accessMinutes": 16,
+          "marginMinutes": 5,
+          "placeLabel": "home",
+          "mode": "drive",
+          "parkingMinutes": 12,
+          "ownMinutes": true,
+          "accessTo": "terminal",
+          "line": {
+            "timeZone": "America/Los_Angeles",
+            "windows": [
+              {
+                "minutes": 6,
+                "days": [
+                  6,
+                  7
+                ],
+                "from": "09:00",
+                "to": "11:00"
+              }
+            ]
+          }
+        },
+        "scheduledDeparture": "2026-12-13T10:00:00-08:00",
+        "fromDriveBand": false,
+        "expect": 6
+      },
+      {
+        "id": "sunday-window-monday",
+        "note": "The same weekend window on Monday 10:00: out (day 7 is not day 1, and 0 is no day).",
+        "plan": {
+          "accessMinutes": 16,
+          "marginMinutes": 5,
+          "placeLabel": "home",
+          "mode": "drive",
+          "parkingMinutes": 12,
+          "ownMinutes": true,
+          "accessTo": "terminal",
+          "line": {
+            "timeZone": "America/Los_Angeles",
+            "windows": [
+              {
+                "minutes": 6,
+                "days": [
+                  6,
+                  7
+                ],
+                "from": "09:00",
+                "to": "11:00"
+              }
+            ]
+          }
+        },
+        "scheduledDeparture": "2026-12-07T10:00:00-08:00",
+        "fromDriveBand": false,
+        "expect": 0
+      },
+      {
         "id": "instant-in-utc",
         "note": "The same Monday 7:25, written in UTC: the terminal's zone decides, not the string.",
         "plan": {

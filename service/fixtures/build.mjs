@@ -7686,7 +7686,53 @@ scenarios.push(
     },
   },
 );
+// The window (track W) is the typed plan's, never the line's. A 35-minute plan (Drive 18 + 12 parking + 5 margin) has
+// W = max(60, ceil10(35 + 20)) = 60; counting the 8-minute line in T would give ceil10(63) = 70 and move every boat.
+// Board M at 6:36 (the 6:30 left six minutes ago): the 7:25 is 7:25 − (30 + 8 + 5) = 6:42 with the line, 6:50 without.
+const DRIVE_35 = commutePlan(30, 5, "home", "drive", 12);
+const windowTypedPlan = (leave24, seconds, minutes, next24, planSeg) => ({
+  state: "leave",
+  primary: { sailingId: M0725, leaveBy: at(MON, leave24), secondsRemaining: seconds },
+  next: { sailingId: M0815, leaveBy: at(MON, next24) },
+  missed: null,
+  estimate: "none",
+  text: textBoth(
+    { headline: `Leave in ${minutes} min`, detail: `Leave home by ${leave24.slice(1)} · 7:25 ferry`, next: `Next option: leave ${next24.slice(1)}` },
+    { headline: `Leave in ${minutes} min`, detail: `Leave home by ${leave24} · 07:25 ferry`, next: `Next option: leave ${next24}` },
+  ),
+  spoken: sp(
+    `Leave in ${minutes} minutes. Leave home by ${leave24.slice(1)} AM for the 7:25 AM ferry. Next option: leave at ${next24.slice(1)} AM.`,
+    `Leave in ${minutes} minutes. Leave home by ${leave24} for the 07:25 ferry. Next option: leave at ${next24}.`,
+  ),
+  ...footnote(planSeg, OPERATOR_SEG),
+});
+scenarios.push(
+  {
+    id: "line-window-typed-plan",
+    title: "A 35-minute drive plan with the line (43 minutes for the 7:25): at 6:36 it says Leave in 6 min, and the track's window is still the typed plan's 60",
+    now: at(MON, "06:36"),
+    board: morningBoard(),
+    plan: withLine(DRIVE_35),
+    expect: windowTypedPlan(
+      "06:42",
+      360,
+      6,
+      "07:32",
+      seg("plan", "Drive 18 min + 12 min parking + 8 min line + 5 min margin", "Drive 18 minutes, plus 12 minutes' parking, plus 8 minutes for the line, plus 5 minutes' margin"),
+    ),
+  },
+  {
+    id: "line-window-typed-plan-no-line",
+    title: "The same plan with no line, for comparison: leave by 6:50, Leave in 14 min, and the same window",
+    now: at(MON, "06:36"),
+    board: morningBoard(),
+    plan: DRIVE_35,
+    expect: windowTypedPlan("06:50", 840, 14, "07:40", seg("plan", "Drive 18 min + 12 min parking + 5 min margin", "Drive 18 minutes, plus 12 minutes' parking, plus 5 minutes' margin")),
+  },
+);
 Object.assign(NEXT_CHANGE, {
+  "line-window-typed-plan": at(MON, "06:36:00.001"),
+  "line-window-typed-plan-no-line": at(MON, "06:36:00.001"),
   "line-near-hold-without-line": at(MON, "06:57:00.001"),
   "line-near-hold-never-later": at(MON, "06:57:00.001"),
   "line-near-no-hold": at(MON, "06:57:00.001"),
@@ -7758,6 +7804,12 @@ Object.assign(TRACK_SCENARIOS, {
   "line-near-hold-never-later": tkLate0657(43, "tight"),
   // Nothing held: the typed 16 + 8 line + 5 = 29, leave by 8:31, the buoy at 19; the 7:25's row has no reach class.
   "line-near-no-hold": tkLate0657(19, null),
+  // The window. Typed T = 30 + 5 = 35, so W = max(60, ceil10(55)) = 60, with or without the line (a line counted in T
+  // would make it ceil10(63) = 70). 6:36: the 7:25 (dockAt 7:15) is 39 steps out on both.
+  // With the line: leave by 6:42, the buoy at 35 + 8 − 10 = 33.
+  "line-window-typed-plan": tkTrack({ mark: 33, boats: [tkBoat(M0725, "primary", "approaching", 39, TK_M0725)], nextChange: at(MON, "06:36:00.001") }),
+  // Without: leave by 6:50, the buoy at 35 − 10 = 25. The same window and the same boat.
+  "line-window-typed-plan-no-line": tkTrack({ mark: 25, boats: [tkBoat(M0725, "primary", "approaching", 39, TK_M0725)], nextChange: at(MON, "06:36:00.001") }),
 });
 
 // lineMinutes(plan, scheduledDeparture, fromDriveBand): one sailing's allowance.
@@ -7776,6 +7828,21 @@ labels.lineMinutes = {
     lineCase("after-window", "9:31 is out.", DRIVE_PARTS, at(MON, "09:31"), 0),
     lineCase("friday", "Friday is a listed day.", DRIVE_PARTS, at(FRI, "07:25"), 8),
     lineCase("saturday", "Saturday is not.", DRIVE_PARTS, at(SAT, "07:25"), 0),
+    lineCase("sunday", "Sunday 2026-12-13 is not: it is ISO day 7, never 0 and never 1.", DRIVE_PARTS, at(SUN13, "07:25"), 0),
+    lineCase(
+      "sunday-window",
+      "A window that lists day 7 covers a Sunday departure.",
+      withLine(commutePlan(16, 5, "home", "drive", 12), { timeZone: PT, windows: [{ minutes: 6, days: [6, 7], from: "09:00", to: "11:00" }] }),
+      at(SUN13, "10:00"),
+      6,
+    ),
+    lineCase(
+      "sunday-window-monday",
+      "The same weekend window on Monday 10:00: out (day 7 is not day 1, and 0 is no day).",
+      withLine(commutePlan(16, 5, "home", "drive", 12), { timeZone: PT, windows: [{ minutes: 6, days: [6, 7], from: "09:00", to: "11:00" }] }),
+      at(MON, "10:00"),
+      0,
+    ),
     lineCase("instant-in-utc", "The same Monday 7:25, written in UTC: the terminal's zone decides, not the string.", DRIVE_PARTS, "2026-12-07T15:25:00Z", 8),
     lineCase("summer-time", "Monday 2026-07-06, 7:25 PDT.", DRIVE_PARTS, at("2026-07-06", "07:25"), 8),
     lineCase("walker", "Drivers only.", withLine(commutePlan(15, 5, "home")), at(MON, "07:25"), 0),
@@ -8456,6 +8523,50 @@ const trackCases = [
       }),
     },
   ),
+  // The boarding line and the buoy (spec §2.2 "The buoy with a boarding line", §3.1 pose 5). Board M, the 29-minute
+  // drive plan: the 8:15 has the line (leave by 7:46), the 10:00 doesn't (leave by 9:39, the buoy at 21 − 10 = 11).
+  tkCase(
+    "track-line-past-leave-short-of-the-buoy",
+    "7:51 (the scenario line-midday-boat-none): the 8:15 is past its own leave time but still 14 steps out, 3 more than the 10:00's buoy; the layout never draws it short of the buoy",
+    at(MON, "07:51"),
+    morningBoard(),
+    DRIVE_29,
+    {
+      state: "leave",
+      headline: both("Leave in 1 hr 48 min"),
+      spoken: sp(
+        "Leave in 1 hour 48 minutes. Leave home by 9:39 AM for the 10:00 AM ferry. Last boat of the day. Past your usual leave time for the 8:15 AM ferry.",
+        "Leave in 1 hour 48 minutes. Leave home by 09:39 for the 10:00 ferry. Last boat of the day. Past your usual leave time for the 08:15 ferry.",
+      ),
+      nextTextChange: at(MON, "07:51:00.001"),
+      track: tkTrack({
+        mark: 11,
+        boats: [tkBoat(M0815, "pastLeave", "approaching", 14, TK_M0815, { noted: true }), tkBoat(M1000, "primary", "approaching", 60, TK_M1000)],
+        nextChange: at(MON, "07:51:00.001"),
+      }),
+    },
+  ),
+  tkCase(
+    "track-line-past-leave-steps-on",
+    "7:55, four minutes later: the 8:15 (dockAt 8:05) is 10 steps out, under the buoy's 11, so it steps on from just past the buoy; the 10:00 is still parked (115 raw)",
+    at(MON, "07:55"),
+    morningBoard(),
+    DRIVE_29,
+    {
+      state: "leave",
+      headline: both("Leave in 1 hr 44 min"),
+      spoken: sp(
+        "Leave in 1 hour 44 minutes. Leave home by 9:39 AM for the 10:00 AM ferry. Last boat of the day. Past your usual leave time for the 8:15 AM ferry.",
+        "Leave in 1 hour 44 minutes. Leave home by 09:39 for the 10:00 ferry. Last boat of the day. Past your usual leave time for the 08:15 ferry.",
+      ),
+      nextTextChange: at(MON, "07:55:00.001"),
+      track: tkTrack({
+        mark: 11,
+        boats: [tkBoat(M0815, "pastLeave", "approaching", 10, TK_M0815, { noted: true }), tkBoat(M1000, "primary", "approaching", 60, TK_M1000)],
+        nextChange: at(MON, "07:55:00.001"),
+      }),
+    },
+  ),
 ];
 
 const phaseSailing = (mut = {}) => baseSailings({ T1720: mut }).find((s) => s.tripId === "T1720");
@@ -8556,7 +8667,7 @@ const track = {
   },
   layout: {
     description:
-      "trackLayout(track, width, variant): where the glyphs are and which are drawn at a panel width. xDock = width − 72 (the resting boat's center), xStart = 42, lin(m) = xDock − (m / W) × (xDock − xStart). The buoy is drawn when leaveMarkMinutes (M) isn't null and lin(M) is at least 24 pt from xDock. OWNER DECISION 2026-12-06 (the glyph board's pose rules): the buoy is never nearer than 34 pt to the docked boat's center, and at Leave now the boat stops with its bow at the buoy, its center 23 pt before it, never on top of it. Boat and buoy sit side by side, never one on the other (2026-12-06, the same board's rule applied to every minute: the outline of a boat past your leave time used to cover the buoy's lamp for most of its last minutes): once the leave-by passes, the boat hops past the buoy in its one step and is never nearer than TRACK_PASS_GAP = 27 pt past it (its stern clear of the lamp). So, with a buoy: buoyX = max(xStart + 23, min(lin(M), xDock − 34)); leaveX = buoyX − 23 is the boat's center at minutesToDock = M; passX = buoyX + 27; a boat at m ≥ M is at xStart + ((W − m) / (W − M)) × (leaveX − xStart), and a boat at m < M is at xDock − (m / M) × (xDock − passX): one step a minute on each side of the buoy, and no drawn boat's center is ever between leaveX and passX. Without a buoy, x = lin(m). Boats are considered in priority order: the primary, then boats whose phase is boarding, then the noted boat, then other pastLeave boats, then the next (ties: latest departure first). A boat is drawn unless its center is less than 44 pt from one already drawn. WhenBoat never draws the next boat (owner question 17); Woodstock draws it as a later-sailing mark (question 7). `drawn` lists sailing ids in the track's order; `buoyX` is the buoy's center or null; `xs` is every listed boat's center in the track's order, drawn or not. Points are pinned to 2 decimals; compare within 0.005. Computed on the case's h12 track.",
+      "trackLayout(track, width, variant): where the glyphs are and which are drawn at a panel width. xDock = width − 72 (the resting boat's center), xStart = 42, lin(m) = xDock − (m / W) × (xDock − xStart). The buoy is drawn when leaveMarkMinutes (M) isn't null and lin(M) is at least 24 pt from xDock. OWNER DECISION 2026-12-06 (the glyph board's pose rules): the buoy is never nearer than 34 pt to the docked boat's center, and at Leave now the boat stops with its bow at the buoy, its center 23 pt before it, never on top of it. Boat and buoy sit side by side, never one on the other (2026-12-06, the same board's rule applied to every minute: the outline of a boat past your leave time used to cover the buoy's lamp for most of its last minutes): once the leave-by passes, the boat hops past the buoy in its one step and is never nearer than TRACK_PASS_GAP = 27 pt past it (its stern clear of the lamp). So, with a buoy: buoyX = max(xStart + 23, min(lin(M), xDock − 34)); leaveX = buoyX − 23 is the boat's center at minutesToDock = M; passX = buoyX + 27; a boat at m ≥ M is at xStart + ((W − m) / (W − M)) × (leaveX − xStart), and a boat at m < M is at xDock − (m / M) × (xDock − passX): one step a minute on each side of the buoy, and no drawn boat's center is ever between leaveX and passX. A pastLeave boat is never short of the buoy (2026-12-07, spec §3.1 pose 5): the buoy is the primary's own mark, so with a boarding line a boat can be past its own leave-by while its minutesToDock is still M or more; it is then at passX, and steps on from there once its minutesToDock is under M. Without a buoy, x = lin(m). Boats are considered in priority order: the primary, then boats whose phase is boarding, then the noted boat, then other pastLeave boats, then the next (ties: latest departure first). A boat is drawn unless its center is less than 44 pt from one already drawn. WhenBoat never draws the next boat (owner question 17); Woodstock draws it as a later-sailing mark (question 7). `drawn` lists sailing ids in the track's order; `buoyX` is the buoy's center or null; `xs` is every listed boat's center in the track's order, drawn or not. Points are pinned to 2 decimals; compare within 0.005. Computed on the case's h12 track.",
     constants: { TRACK_DOCK_INSET: 72, TRACK_X_START: 42, TRACK_OVERLAP: 44, TRACK_BUOY_CLEARANCE: 24, TRACK_BUOY_MIN_GAP: 34, TRACK_LEAVE_GAP: 23, TRACK_PASS_GAP: 27, TRACK_MIN_WIDTH: 240 },
     cases: [
       {
@@ -8605,6 +8716,30 @@ const track = {
           { width: 358, drawn: [T1635, T1720, T1805], buoy: true, buoyX: 123.33, xs: [254.34, 152.59, 42] },
           { width: 398, drawn: [T1635, T1720, T1805], buoy: true, buoyX: 136.67, xs: [288.12, 166.37, 42] },
           { width: 448, drawn: [T1635, T1720, T1805], buoy: true, buoyX: 153.33, xs: [330.34, 183.59, 42] },
+        ],
+      },
+      {
+        case: "track-line-past-leave-short-of-the-buoy",
+        variant: "whenboat",
+        note: "W 60, M 11 (the 10:00's own mark: it has no line). lin(11) is (11 / 60) × (xDock − 42) = 31.9, 35.57, 44.73, 52.07 and 61.23 pt from xDock, so the buoy is drawn at every width, clamped to xDock − 34 at 288. The noted 8:15 is past its own leave time (7:46, with its line) but still 14 steps out, 3 more than the mark: it is never short of the buoy, so it waits at passX = buoyX + 27 (by its steps alone it would be at leaveX − 3 steps, before the buoy). The 10:00 is parked at xStart, 167 pt or more away; both are drawn at every width.",
+        widths: [
+          { width: 288, drawn: [M0815, M1000], buoy: true, buoyX: 182, xs: [209, 42] },
+          { width: 308, drawn: [M0815, M1000], buoy: true, buoyX: 200.43, xs: [227.43, 42] },
+          { width: 358, drawn: [M0815, M1000], buoy: true, buoyX: 241.27, xs: [268.27, 42] },
+          { width: 398, drawn: [M0815, M1000], buoy: true, buoyX: 273.93, xs: [300.93, 42] },
+          { width: 448, drawn: [M0815, M1000], buoy: true, buoyX: 314.77, xs: [341.77, 42] },
+        ],
+      },
+      {
+        case: "track-line-past-leave-steps-on",
+        variant: "whenboat",
+        note: "Four minutes later the 8:15 is 10 steps out, under M 11: it is 10 / 11 of the way back from the pier to passX (xDock − passX is 7, 8.57, 17.73, 25.07 and 34.23 pt), so 0.64, 0.78, 1.61, 2.28 and 3.11 pt past where it waited. It never went back, and it was never before the buoy.",
+        widths: [
+          { width: 288, drawn: [M0815, M1000], buoy: true, buoyX: 182, xs: [209.64, 42] },
+          { width: 308, drawn: [M0815, M1000], buoy: true, buoyX: 200.43, xs: [228.21, 42] },
+          { width: 358, drawn: [M0815, M1000], buoy: true, buoyX: 241.27, xs: [269.88, 42] },
+          { width: 398, drawn: [M0815, M1000], buoy: true, buoyX: 273.93, xs: [303.21, 42] },
+          { width: 448, drawn: [M0815, M1000], buoy: true, buoyX: 314.77, xs: [344.88, 42] },
         ],
       },
       {

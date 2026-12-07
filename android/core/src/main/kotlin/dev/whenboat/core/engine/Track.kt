@@ -393,6 +393,29 @@ private fun TrackBoat.rank(): DrawRank =
     }
 
 /**
+ * A boat's center on a track with a buoy at [buoyX] ([mark] minutes): even
+ * steps from xStart to 23 dp before the buoy, then from 27 dp past it to the
+ * pier. A boat past its own leave time is never short of the buoy (a boarding
+ * line can put its leave-by before the primary's mark): it waits at the 27 dp.
+ */
+private fun besideBuoy(
+    boat: TrackBoat,
+    window: Int,
+    mark: Int,
+    buoyX: Double,
+    xDock: Double,
+): Double {
+    val minutes = boat.minutesToDock
+    val leaveX = buoyX - TRACK_LEAVE_GAP
+    val passX = buoyX + TRACK_PASS_GAP
+    return when {
+        minutes < mark -> xDock - minutes.toDouble() / mark * (xDock - passX)
+        boat.role == BoatRole.PastLeave -> passX
+        else -> TRACK_X_START + (window - minutes).toDouble() / (window - mark) * (leaveX - TRACK_X_START)
+    }
+}
+
+/**
  * Positions at a panel [width] (dp). Without a buoy, x = xDock − (minutes / W)
  * × (xDock − xStart). With one, the buoy is never nearer than 34 dp to the
  * docked boat, the boat at the leave mark stops 23 dp before the buoy (its bow
@@ -421,27 +444,14 @@ fun trackLayout(
             ?.takeIf { !still && xDock - it >= TRACK_BUOY_CLEARANCE }
             ?.let { maxOf(TRACK_X_START + TRACK_LEAVE_GAP, minOf(it, xDock - TRACK_BUOY_MIN_GAP)) }
 
-    // The boat's center when its bow is at the buoy, with the leave mark's minutes.
-    val leave = buoyX?.let { mark to it - TRACK_LEAVE_GAP }
-
-    // Where a boat past the mark starts from: side by side with the buoy, past it.
-    val passX = buoyX?.let { it + TRACK_PASS_GAP }
-
-    fun xOf(minutes: Int): Double {
-        val (m, leaveX) = leave ?: return lin(minutes)
-        return if (minutes >= m) {
-            TRACK_X_START + (window - minutes).toDouble() / (window - m) * (leaveX - TRACK_X_START)
-        } else {
-            xDock - minutes.toDouble() / m * (xDock - passX!!)
-        }
-    }
+    fun xOf(boat: TrackBoat) = buoyX?.let { besideBuoy(boat, window, mark, it, xDock) } ?: lin(boat.minutesToDock)
     val drawnAt = mutableListOf<Double>()
     val drawn = mutableSetOf<String>()
     track.boats
         .filter { !still && (it.role != BoatRole.Next || variant == TrackVariant.Woodstock) }
         .sortedWith(compareBy<TrackBoat> { it.rank() }.thenByDescending { it.departsAt })
         .forEach { b ->
-            val x = xOf(b.minutesToDock)
+            val x = xOf(b)
             if (drawnAt.all { abs(it - x) >= TRACK_OVERLAP }) {
                 drawnAt += x
                 drawn += b.sailingId
@@ -455,7 +465,7 @@ fun trackLayout(
         track.boats.map {
             LaidOutBoat(
                 it.sailingId,
-                xOf(it.minutesToDock),
+                xOf(it),
                 it.sailingId in drawn,
             )
         },

@@ -93,6 +93,8 @@
     "line-tomorrow",
     "line-near-hold-without-line",
     "line-near-hold-never-later",
-    "line-near-no-hold"
+    "line-near-no-hold",
+    "line-window-typed-plan",
+    "line-window-typed-plan-no-line"
   ]
 }
