@@ -53,6 +53,7 @@ import dev.whenboat.app.ui.Section
 import dev.whenboat.app.ui.SettingsActions
 import dev.whenboat.app.ui.SettingsRow
 import dev.whenboat.app.ui.Stepper
+import dev.whenboat.app.ui.TimingSection
 import dev.whenboat.app.ui.Toggle
 import dev.whenboat.app.ui.WaveMotionToggle
 import dev.whenboat.app.ui.WhenBoatIcons
@@ -100,30 +101,43 @@ fun WoodstockSettingsScreen(
         ) {
             Text(stringResource(R.string.settings), Modifier.semantics { heading() }, style = WB.type.title, color = WB.colors.ink)
 
-            // 1. Your timing: the time to each dock (the footer's `8 min to the dock`) and the margin.
-            Section(stringResource(R.string.your_timing))
-            listOf(Docks.ALAMEDA, Docks.JACK_LONDON).forEach { dock ->
-                Stepper(
-                    stringResource(R.string.time_to_dock, Docks.label(snapshot, dock)),
-                    settings.minutesToTerminal[dock] ?: settings.browse.accessMinutes,
-                    "min",
-                    { v -> actions.update { it.copy(minutesToTerminal = it.minutesToTerminal + (dock to v)) } },
+            if (settings.tripModel) {
+                // The commute model: the pace, the buffer, each dock's own time, location and the remembered trips.
+                TimingSection(
+                    settings,
+                    location,
+                    actions.update,
+                    actions.onLocation,
+                    actions.onRefreshLocation,
+                    actions.onForgetTrips,
+                    resumed,
+                )
+            } else {
+                // 1. Your timing: the time to each dock (the footer's `8 min to the dock`) and the margin.
+                Section(stringResource(R.string.your_timing))
+                listOf(Docks.ALAMEDA, Docks.JACK_LONDON).forEach { dock ->
+                    Stepper(
+                        stringResource(R.string.time_to_dock, Docks.label(snapshot, dock)),
+                        settings.minutesToTerminal[dock] ?: settings.browse.accessMinutes,
+                        "min",
+                        { v -> actions.update { it.copy(minutesToTerminal = it.minutesToTerminal + (dock to v)) } },
+                    )
+                }
+                Stepper(stringResource(R.string.margin), settings.browse.marginMinutes, "min", { v ->
+                    actions.update { it.copy(browse = it.browse.copy(marginMinutes = v)) }
+                })
+
+                // 2. From where you are: WhenBoat's section, in Woodstock's words (`Getting there`, the dock).
+                LocationSection(
+                    settings,
+                    location,
+                    actions.update,
+                    actions.onLocation,
+                    actions.onRefreshLocation,
+                    resumed,
+                    stringResource(R.string.here_mode),
                 )
             }
-            Stepper(stringResource(R.string.margin), settings.browse.marginMinutes, "min", { v ->
-                actions.update { it.copy(browse = it.browse.copy(marginMinutes = v)) }
-            })
-
-            // 2. From where you are: WhenBoat's section, in Woodstock's words (`Getting there`, the dock).
-            LocationSection(
-                settings,
-                location,
-                actions.update,
-                actions.onLocation,
-                actions.onRefreshLocation,
-                resumed,
-                stringResource(R.string.here_mode),
-            )
 
             // 3. Leave alerts: WhenBoat's, without the commute heads-up.
             LeaveAlertsSection(settings, actions.update, resumed)

@@ -22,8 +22,17 @@ import dev.whenboat.core.engine.spokenGlance
 fun woodstockWidgetUiState(inputs: UiInputs): WidgetUiState {
     val snapshot = inputs.snapshot
     val now = inputs.now
-    val direction = ShuttleDirection.remembered(inputs.settings)
-    val route = resolveRoute(snapshot, inputs.settings, direction.route, now)?.takeIf { ShuttleDirection.of(it.from.id, it.to.id) != null }
+    // The commute model: the decision's leg for now (the side the app last chose), else the remembered direction.
+    val leg =
+        inputs.trips.decision
+            ?.legAt(now)
+            ?.takeIf { inputs.settings.tripModel }
+    val direction = leg?.let { ShuttleDirection.of(it.from, it.to) } ?: ShuttleDirection.remembered(inputs.settings)
+    val route =
+        resolveRoute(snapshot, inputs.settings, direction.route, now, inputs.driver, inputs.trips.copy(choice = null))?.takeIf {
+            ShuttleDirection.of(it.from.id, it.to.id) !=
+                null
+        }
     val board = route?.let { snapshot.mainBoard(it.from.id, it.to.id, now) }
     if (route == null || board == null) {
         // Glance surfaces show the mark, never the app's name.
@@ -57,7 +66,7 @@ fun woodstockWidgetUiState(inputs: UiInputs): WidgetUiState {
         toName = Docks.label(route.to.id, route.to.name),
         next = answer.text.next,
         demo = snapshot.synthetic,
-        deepLink = DeepLink.boardLink(route.from.id, route.to.id),
+        deepLink = DeepLink.boardLink(route.from.id, route.to.id, auto = inputs.settings.tripModel),
         // glanceNextChange already includes the next terminal-local midnight.
         nextUpdate = glanceNextChange(answer, now)?.takeIf { it > now },
         sailingId = if (leaving) answer.primary?.sailingId else null,

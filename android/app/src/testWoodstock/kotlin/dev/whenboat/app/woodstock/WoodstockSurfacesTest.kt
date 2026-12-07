@@ -240,53 +240,55 @@ class WoodstockSurfacesTest {
         runBlocking { app.graph.start() }
         val vm = AppViewModel(app, SavedStateHandle())
         runMainUntil { vm.main.value?.route != null }
-        assertEquals(
-            ShuttleDirection.TowardsOakland.route.from,
-            vm.main.value!!
-                .route!!
-                .from.id,
-        )
+        assertEquals(ShuttleDirection.TowardsOakland.route.from, vm.fromId())
 
+        // The commute model: the switch is a pick, kept in the device file (never in the backed-up settings).
         vm.setBrowse(ShuttleDirection.TowardsAlameda.route)
-        runMainUntil { vm.settings.value.browse.from == Docks.JACK_LONDON }
-        val stored =
-            runBlocking {
-                app.graph.live.settings
-                    .current()
-            }
-        assertEquals(ShuttleDirection.TowardsAlameda, ShuttleDirection.remembered(stored))
+        runMainUntil { vm.fromId() == Docks.JACK_LONDON }
+        val p = app.graph.live
+        assertEquals(Docks.JACK_LONDON, pickedFrom())
+        val stored = runBlocking { p.settings.current() }
+        assertEquals(null, stored.browse.from, "nothing about the direction is written to the settings")
 
         val coldStart = AppViewModel(app, SavedStateHandle())
-        runMainUntil { coldStart.main.value?.route != null }
-        assertEquals(
-            Docks.JACK_LONDON,
-            coldStart.main.value!!
-                .route!!
-                .from.id,
-        )
-        vm.onBackground() // Leaving the app keeps the direction (Woodstock has no commute to come back to).
-        assertEquals(Docks.JACK_LONDON, vm.settings.value.browse.from)
+        runMainUntil { coldStart.fromId() == Docks.JACK_LONDON }
+        vm.onBackground() // Leaving the app keeps the direction.
+        assertEquals(Docks.JACK_LONDON, pickedFrom())
 
-        val p = app.graph.live
+        // The widget follows the decision the app wrote (the trip with no location).
+        runMainUntil { decidedFrom() == Docks.JACK_LONDON }
         val widget =
             variantWidgetUiState(
-                UiInputs(p.timetable.snapshot.value, stored, emptyList(), p.now(), ZoneId.systemDefault().id, ClockFormat.H12),
+                UiInputs(
+                    p.timetable.snapshot.value,
+                    stored,
+                    emptyList(),
+                    p.now(),
+                    ZoneId.systemDefault().id,
+                    ClockFormat.H12,
+                    trips = runBlocking { app.graph.tripsInputs(p, stored) },
+                ),
             )
         assertEquals("Jack London Square" to "Alameda Landing", widget.fromName to widget.toName)
 
         // Settings → Reset puts the settings back (AppGraph.resetAll): the direction goes with them.
-        runBlocking {
-            app.graph.live.settings
-                .reset()
-        }
-        assertEquals(
-            ShuttleDirection.TowardsOakland,
-            ShuttleDirection.remembered(
-                runBlocking {
-                    app.graph.live.settings
-                        .current()
-                },
-            ),
-        )
+        runBlocking { p.settings.reset() }
+        assertEquals(ShuttleDirection.TowardsOakland, ShuttleDirection.remembered(runBlocking { p.settings.current() }))
     }
+
+    private fun AppViewModel.fromId(): String? =
+        main.value
+            ?.route
+            ?.from
+            ?.id
+
+    private fun pickedFrom(): String? =
+        app.graph.live.trips.device.value.pick
+            ?.from
+
+    private fun decidedFrom(): String? =
+        app.graph.live.trips.decision.value
+            ?.timeline
+            ?.firstOrNull()
+            ?.from
 }

@@ -1,0 +1,201 @@
+package dev.whenboat.app.woodstock
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.captureRoboImage
+import dev.whenboat.app.data.DemoLocation
+import dev.whenboat.app.data.DemoTravel
+import dev.whenboat.app.data.DriverDefaults
+import dev.whenboat.app.here.HereState
+import dev.whenboat.app.here.LocationAccess
+import dev.whenboat.app.here.grant
+import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.trips.tripInput
+import dev.whenboat.app.ui.HereInputs
+import dev.whenboat.app.ui.LocationUi
+import dev.whenboat.app.ui.MainActions
+import dev.whenboat.app.ui.SettingsActions
+import dev.whenboat.app.ui.SetupActions
+import dev.whenboat.app.ui.SetupUi
+import dev.whenboat.app.ui.TerminalChoice
+import dev.whenboat.app.ui.TripSettingsUi
+import dev.whenboat.app.ui.TripSetupScreen
+import dev.whenboat.app.ui.TripsInputs
+import dev.whenboat.app.ui.UiInputs
+import dev.whenboat.app.ui.mainUiState
+import dev.whenboat.app.ui.noTripSetup
+import dev.whenboat.app.ui.theme.WhenBoatTheme
+import dev.whenboat.app.ui.tripSeed
+import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.Fix
+import dev.whenboat.core.engine.TripPair
+import dev.whenboat.core.engine.chooseTrip
+import dev.whenboat.core.engine.settlePick
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.Instant
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * The commute model in Woodstock (docs/domain/commute-model.md): a new
+ * install always has a trip (`Towards Oakland`), so no dock list ever shows;
+ * a first fix at a dock, with the other dock just across the estuary, waits
+ * for its confirming fix and is never `a long way`; and standing at the dock
+ * the rows say when each boat arrives. With goldens of the ask, the dock and
+ * `Your timing` in Harbor night: src/testWoodstock/screenshots/trip_*.png.
+ */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w393dp-h852dp-xxhdpi")
+class WoodstockTripTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val options = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.01f))
+    private val now = ShuttleFixture.TUE
+    private val located = AppSettings.fresh().copy(useLocation = true)
+    private val grant = LocationAccess.Precise.grant()
+
+    /** On the Alameda Landing dock (the demo table's own point for it). */
+    private val alamedaDock = DemoLocation(37_790_900, -122_279_400, 10.0)
+
+    private fun fix(
+        spot: DemoLocation,
+        at: Instant,
+    ) = Fix(spot.latE6, spot.lonE6, spot.accuracyMeters, null, at, injected = true)
+
+    /** Two fixes at [spot], 20 s apart and the second now, then the trip the engine chooses and its lookup. */
+    private fun scene(spot: DemoLocation?): UiInputs {
+        val snapshot = ShuttleFixture.snapshot(now)
+        var state = HereState.Empty
+        if (spot != null) {
+            val first = now.minusSeconds(20)
+            state = state.attempting().located(fix(spot, first), DemoTravel.table, null, first, grant)
+            state = state.attempting().located(fix(spot, now), DemoTravel.table, null, now, grant)
+        }
+        val held = state.located()
+        val choice = chooseTrip(snapshot.tripInput(now, emptyList(), settlePick(null, held, now), held, tripSeed(snapshot, located)))
+        val base =
+            UiInputs(
+                snapshot,
+                located,
+                emptyList(),
+                now,
+                ShuttleFixture.ZONE,
+                ClockFormat.H12,
+                here = HereInputs(state, LocationAccess.Precise),
+                driver = DriverDefaults.of(DemoTravel.table),
+                trips = TripsInputs(emptyList(), null, true, choice),
+            )
+        val route = mainUiState(base, null).hereRoute
+        if (route != null && spot != null) state = state.lookedUp(DemoTravel.table, route, now)
+        return base.copy(here = HereInputs(state, LocationAccess.Precise))
+    }
+
+    private fun capture(
+        name: String,
+        dark: Boolean,
+        content: @Composable () -> Unit,
+    ) {
+        compose.setContent { WhenBoatTheme(dark = dark, highContrast = false) { content() } }
+        compose.onRoot().captureRoboImage("src/testWoodstock/screenshots/$name.png", roborazziOptions = options)
+    }
+
+    @Test
+    fun aNewInstallAlwaysHasATripSoNoDockListShows() {
+        val snapshot = ShuttleFixture.snapshot(now)
+        val seed = tripSeed(snapshot, AppSettings.fresh())
+        assertEquals(TripPair(Docks.ALAMEDA, Docks.JACK_LONDON), seed)
+        // With no location, no pick and nothing remembered, the engine still names both ends.
+        val choice = chooseTrip(snapshot.tripInput(now, emptyList(), null, null, seed))
+        assertEquals(Docks.ALAMEDA to Docks.JACK_LONDON, choice.from to choice.to)
+    }
+
+    @Test
+    fun aFirstFixAtADockWaitsForItsSecondAndIsNeverALongWay() {
+        val first = HereState.Empty.attempting().located(fix(alamedaDock, now), DemoTravel.table, null, now, grant)
+        assertFalse(first.far)
+        // The other dock is close enough to wait for: one more fix 20 s later, and `Finding…` until then.
+        assertNull(first.located())
+        assertTrue(first.waiting)
+        assertEquals(now.plusSeconds(20), first.confirmDue(null, now))
+        assertEquals(SetupUi.Finding, noTripSetup(true, LocationAccess.Precise, first))
+        val t2 = now.plusSeconds(20)
+        val second = first.attempting().located(fix(alamedaDock, t2), DemoTravel.table, null, t2, grant)
+        assertEquals(Docks.ALAMEDA, assertNotNull(second.located()).terminal)
+        assertFalse(second.waiting)
+        assertFalse(second.far)
+    }
+
+    @Test
+    fun atTheDockEveryRowSaysWhenItsBoatArrives() {
+        val main = mainUiState(scene(alamedaDock), null)
+        assertEquals(Docks.ALAMEDA, assertNotNull(main.route).from.id)
+        assertTrue(assertNotNull(main.answer).atTerminal)
+        assertTrue(main.rows.isNotEmpty())
+        main.rows.forEach { row -> assertTrue(row.leave.startsWith("arrives "), "${row.departs}: `${row.leave}`") }
+    }
+
+    // --- Goldens (Harbor night) -------------------------------------------
+
+    private fun docks() =
+        ShuttleFixture.snapshot(now).let { s ->
+            listOf(Docks.ALAMEDA, Docks.JACK_LONDON).map {
+                TerminalChoice(it, Docks.label(s, it))
+            }
+        }
+
+    private fun ask(
+        name: String,
+        dark: Boolean,
+    ) = capture(name, dark) { TripSetupScreen(SetupUi.Ask, docks(), SetupActions()) }
+
+    @Test
+    fun firstRunAsk() {
+        ask("trip_ask", dark = false)
+        compose.onNodeWithText("Use my location").assertExists()
+    }
+
+    @Test fun firstRunAskDark() = ask("trip_ask_dark", dark = true)
+
+    private fun atDock(
+        name: String,
+        dark: Boolean,
+    ) {
+        val inputs = scene(alamedaDock)
+        val ui = woodstockUiState(mainUiState(inputs, null), inputs.settings, inputs.snapshot)
+        capture(name, dark) { WoodstockMainScreen(ui, syncing = false, reduceMotion = true, actions = MainActions()) }
+    }
+
+    @Test fun atTheDock() = atDock("trip_at_dock", dark = false)
+
+    @Test fun atTheDockDark() = atDock("trip_at_dock_dark", dark = true)
+
+    /** `Your timing` in dock words, location off: the buffer and the time to each dock, and nothing about pace. */
+    @Test
+    @Config(qualifiers = "w393dp-h1700dp-xxhdpi")
+    fun settingsWithLocationOff() {
+        val snapshot = ShuttleFixture.snapshot(now)
+        capture("trip_settings", dark = true) {
+            WoodstockSettingsScreen(
+                settings = AppSettings.fresh(),
+                snapshot = snapshot,
+                demoOn = false,
+                actions = SettingsActions({}, {}, {}, {}, {}, {}, {}),
+                location = LocationUi(LocationAccess.Denied, trips = TripSettingsUi(terminals = docks())),
+            )
+        }
+        compose.onNodeWithText("Your pace").assertDoesNotExist()
+        compose.onNodeWithText("Getting there").assertDoesNotExist()
+    }
+}
