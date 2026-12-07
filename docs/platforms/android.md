@@ -123,7 +123,12 @@ geometry live in `ui/theme/WhenBoatTheme.kt`. The widget's colour resources
   hairline when off), access mode and pace are radio rows (`Walk`, `Bike`, …),
   window times follow the rider's clock (`4:00 PM`, and a 12- or 24-hour
   picker to match), and `Delete commute` sits apart from Save in `ink2` and
-  asks first. A drive's `No, add minutes for it` shows `Parking and walk to
+  asks first. At a terminal with approved driver defaults (Alameda
+  Seaplane), a new `No, add
+  minutes for it` starts `Parking and walk to the gate` at the terminal's
+  usual minutes and saves them ([Driver defaults](#driver-defaults)).
+  Without them (no table), and for a window saved before, a drive's `No, add
+  minutes for it` shows `Parking and walk to
   the gate` at 5 min and saves no number until the stepper moves
   (travel-time.md, "Stored as null until the rider sets it"): the typed
   minutes count those 5, never 0 (`WindowSettings.parkingMinutes`; review
@@ -1130,6 +1135,96 @@ of the commute shows `BROWSING`. The commute editor runs
 commute" (a polite live region) and keeps the button disabled until the list
 is empty. `SettingsEditor.saveCommute` refuses an invalid commute too, so a
 cross-midnight or overlapping window can't be stored.
+
+## Driver defaults
+
+[travel-time.md, "Driver defaults"](../domain/travel-time.md#driver-defaults-owner-decision-2026-12-07-provisional)
+(owner decision 2026-12-07, **provisional**). The engine owns the rule and
+every word (`:core` `lineMinutes`, `planLine`, `footnotePlan`,
+`sheetAccessMinutes`); the app only puts the terminal's numbers on the plan.
+WhenBoat only: a Woodstock dock plan never carries a line.
+
+**Riders see nothing yet.** The bundled table
+(`assets/travel/sfbay-travel.deflate`) still says 6 min at Alameda Seaplane
+and has no `line`, so every plan is the typed one until the table is
+re-shipped from the new region config. Everything below is checked against
+the debug demo's synthetic table, whose Seaplane carries the same numbers
+(12 min parking, 8 min line on weekday departures 6:00 to 9:30).
+
+- **Where the numbers come from** (`data/DriverDefaults.kt`). Each
+  terminal's `parkAndWalkMinutes` and `line` windows, read from the bundled
+  travel table **once per process, whatever `Estimate from my location`
+  says** (`AppGraph.loadDriverDefaults`, off the main thread). They are the
+  same numbers for every rider and say nothing about where anyone is. Only
+  those few numbers are kept: the table's grids still load only while the
+  switch is on (`BundledTravelTable.readOnce` reads and lets go). The file
+  must be the one its sidecar describes and not synthetic, as for location
+  (the demo profile uses the demo table). Without a table, or before the
+  first read, there are no defaults and every plan is the typed one: never
+  later than before.
+  This answers the spec's open point (owner question D5) for Android: a
+  typed drive commute gets the line with the location switch off, and on
+  the widget, the tile and the heads-up, because all of them run in the app
+  process and read the same asset.
+- **Every surface plans with the same plan.** `UiInputs.driver` carries the
+  defaults; `resolveRoute`, `planFor` and `CommuteSettings.plan` put the
+  from-terminal's `PlanLine` (in the timetable's zone) on the plan. So the
+  main screen, its rows, the full timetable, the widget
+  (`WidgetUpdater.updateAll`), the Quick Settings tile and the routine
+  heads-up (`HeadsUp.nextFire` and `message` now take the commute's own
+  plans, with a drive's parking and the line) all give one leave-by. Armed
+  alerts and the live countdown use the minutes the alert saved, as always.
+- **Main screen.** Nothing new is composed: the footnote is the engine's
+  (`Drive 4 min + 12 min parking + 8 min line + 5 min margin`, heard `…,
+  plus 8 minutes for the line, …`; from a drive band `11–21 min drive from
+  here + 8 min line + 5 min margin`), and each row's `leave 6:31` is its
+  own boat's.
+- **Reminder sheet** (`ReminderSheetController.open`). The travel stepper's
+  default is the engine's `sheetAccessMinutes`, now also without location:
+  the armed minutes, else `T` plus that sailing's line (a 4 + 12 drive on
+  the 7:00 opens at 24 min), so an alert set from the sheet fires at the
+  main screen's leave-by. Armed minutes are never topped up. No new
+  caption: the location caption shows only when a band set the default, as
+  before. `SavedSheet` keeps this default (it is not location-derived).
+- **Commute editor** (`WindowSettings.parkingApart`). A new `No, add minutes
+  for it` starts `Parking and walk to the gate` at the terminal's usual
+  minutes (morning: the boarding terminal; evening: the destination) and
+  **saves that number**, so the stepper, the plan and a location band all
+  take what is on screen. **Only where the driver defaults are approved**
+  (`DriverDefaults.commuteUsual`: a terminal that lists a line, so Alameda
+  Seaplane alone); every other terminal keeps the old behaviour and its 5
+  (owner question D3). Never below the old 5: a default only makes a
+  leave-by earlier. A window that already had its parking apart is never
+  rewritten: a saved number stays, and an unsaved one keeps counting 5.
+  At such a terminal, a drive with its parking apart (above 0) gets a total
+  that names both plans, so it agrees with the main screen:
+  `You'll leave 21 min before departure, 29 min before a busy boat.`
+  (`R.string.total_before_departure_busy`), and two help lines, the same
+  words as Apple and the web (draft copy, owner to confirm):
+  `Busy boats from Alameda Seaplane get 8 min more for the boarding line.`
+  (`R.string.line_help`) and, only while the rider's own parking is under
+  the usual, `WhenBoat’s usual for Alameda Seaplane is 12 min.`
+  (`R.string.usual_parking_help`). There is no control for the line (the
+  spec's "no control").
+- **Settings, `From where you are`.** `Parking and walk to the gate` already
+  starts at the table's value for the terminal browsed from, so Seaplane
+  reads 12 once the table is re-shipped. No sentence about the line there,
+  on any platform: the footnote names it.
+- **Not done here.** A saved commute keeps its own parking (owner question
+  D3: recommended, never rewrite a saved number), so the rider of the real
+  trip keeps their 6 and gains only the line. A rider who picks `No` and
+  then changes the boarding terminal keeps the first terminal's number in
+  the stepper, in plain sight. Not run on an emulator.
+- **Tests** (JVM): `DriverDefaultsTest` (the real trip's plan says `Leave
+  now` where the typed plan says `Leave in 8 min`; own totals, walkers and
+  a terminal without an allowance take nothing; widget, tile, timetable
+  rows and heads-up agree; the editor's start value), `DriverDefaultsAppTest`
+  (the real graph with the location switch off: main screen, widget inputs
+  and sheet agree, the alert fires at the leave-by, a reopened sheet adds
+  nothing), `CommuteEditorTest` (the tap saves 12 and shows the help line)
+  and `DriverDefaultsScreenshotTest` (`driver_main_line`,
+  `driver_main_line_dark`, `driver_commute_editor`,
+  `driver_settings_drive`).
 
 ## Settings, persistence, backup
 
@@ -2328,7 +2423,8 @@ not approved. The AVD was created for this run and deleted after it.
 | `:app` RouteCountsOffTest (WhenBoat's Settings, with a stored "on": no `Share anonymous route counts` switch, no "route count" or "anonymous" text, two switches left (heads-up, demo), Reset's dialog included); Woodstock: WoodstockRouteCountsOffTest, the same on its Settings (one switch left, the demo) | 1 + 1 | pass |
 | `:app` AccessibilityTest (Compose semantics: past-leave-time and cancelled rows are plain text, not disabled buttons; reminders that can't sound or are inexact are read that way on rows and the remind action; the sheet confirms an existing reminder only when it will sound on time, never under restricted battery use; the route picker's current terminal stays an action with a "Selected" state and the hint "choose"; the flip hint names the next direction and the route is a polite live region, the answer isn't; steppers carry their value as state ("1 minute", "2 minutes") and the alert block is a polite live region; the main screen, Settings, the timetable and the commute editor name themselves (one pane title at a time); back from Settings, the commute editor and the timetable, keyboard focus is on the control that opened them; the sheet has no drag-handle node and Material's scrim comes after its content in traversal order; window times say what they set; the editor's validation live region is there before it has a message) | 16 | pass |
 | `:app` ModelTest, DeepLinkTest (captions, countdown and widget splits rejoin to the engine text, the widget's ferry only in leave states, `dateLine` wording on weekends, expired days and the end of saved days, notice alternatives named by `alternativeLabel` in h12/h24, moved notices by delivery, timetable sections incl. departed rows dropped but the boat you're on, expired and end-of-saved-days lines, next change; main rows keep the in-port and cancelled boats; main rows name another day's boat (`tomorrow`, `Mon`, and in words for TalkBack) and a timetable row past midnight its day; unknown terminals fall back; honest remind label, rows and timetable rows too; restricted battery use on the panel, rows and tile; rows on another day labelled by `rowDay`; 10 + 5 browse default; a drive's parking left at the editor's 5 counts 5; no-break times; window times; saved navigation; malformed links) | 36 | pass |
-| `:app` CommuteEditorTest (a drive's `No, add minutes for it` saves the 5 min the parking stepper shows) | 1 | pass |
+| `:app` CommuteEditorTest (a drive's `No, add minutes for it` saves the 5 min the parking stepper shows; with driver defaults it starts at Seaplane's 12, saves it, names both totals and shows the line help, and the usual-parking line under 12) | 2 | pass |
+| `:app` DriverDefaultsTest, DriverDefaultsAppTest, DriverDefaultsScreenshotTest ([Driver defaults](#driver-defaults): the line on every surface from one plan, the sheet default, the editor's start value; 4 goldens) | 17 | pass |
 | `:app` HeadsUpTest (window, commute days, no duplicate of a one-off reminder, absolute glance text) | 4 | pass |
 | `:app` GlanceSurfacesTest (tile text incl. the demo marker for TalkBack, with day periods, armed state and empty states, its state description by delivery; shortcut links, assistant feature names, the commute flip, `shortcuts.xml` package and names; the countdown's start horizon, its notification fields under Robolectric, its text and chronometer from the cached estimate and never later than the alert, its text against every `glance/cases.json` `live` case (`LiveUpdate.text`, what `post` shows), the horn replacing it and stamped with its delivery instant, a cleanup from a stale list never removing the alert, removal, no permission; a renamed trip's alert keeps its id, text and time, opens the renamed sailing without sounding again, is replaced by its notice, and isn't brought back once dismissed) | 16 | pass |
 | `:app` TestHarnessTest (Robolectric runs on `TestWhenBoatApplication`, so `robolectric.properties` is in place, and its `afterTest` leaves no startup running) | 1 | pass |

@@ -34,7 +34,11 @@ snapshot, API and shared code paths.
   `track/cases.json` in `TrackFixtureTest`; the app draws it in
   `ui/TrackFoot.kt`)). No Android imports.
 - `app/` Compose app. `data/` (HTTP, file cache, bundled snapshot, sync,
-  WorkManager, `Advisories.kt`: the `/alerts` cache and dismissals), `settings/` (DataStore + schema migrations), `reminders/`
+  WorkManager, `Advisories.kt`: the `/alerts` cache and dismissals,
+  `DriverDefaults.kt`: each terminal's usual parking and boarding-line
+  windows from the bundled travel table, read whatever the location switch
+  says and put on every plan through `UiInputs.driver`; provisional,
+  `../docs/platforms/android.md` "Driver defaults"), `settings/` (DataStore + schema migrations), `reminders/`
   (alarms, channels, receivers, heads-up, `LiveUpdate` countdown), `widget/`
   (RemoteViews), `tile/` (Quick Settings), `shortcuts/` (+ `res/xml/shortcuts.xml`),
   `telemetry/` (off in v1), `ui/` (pure models `*Model.kt`/`WidgetUiState.kt`, screens),

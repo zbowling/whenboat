@@ -8,6 +8,7 @@ import dev.whenboat.app.reminders.ReminderState
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.core.engine.Here
 import dev.whenboat.core.engine.Plan
+import dev.whenboat.core.engine.PlanLine
 import dev.whenboat.core.engine.ReminderRequest
 import dev.whenboat.core.engine.sheetAccessMinutes
 import dev.whenboat.core.engine.sheetCannotLine
@@ -50,9 +51,13 @@ class ReminderSheetController(
         chosenByLocation: Boolean = false,
     ) {
         val existing = loadedReminders.firstOrNull { it.sailingId == sailingId }
-        val (plan, mode) = planFor(loadedSettings, fromId, toId)
-        val typed = existing?.accessMinutes ?: plan.accessMinutes
-        val located = here?.let { fromHere(fromId, toId, date, sailingId, plan, it, existing?.accessMinutes, loadedSettings) }
+        val (plan, mode) = planFor(loadedSettings, fromId, toId, lineFrom(fromId))
+        // The engine's default without location: the armed minutes, else `T` with this sailing's line allowance.
+        val typed =
+            sheetDefault(fromId, toId, date, sailingId, plan, null, existing?.accessMinutes, loadedSettings)?.minutes
+                ?: existing?.accessMinutes
+                ?: plan.accessMinutes
+        val located = here?.let { sheetDefault(fromId, toId, date, sailingId, plan, it, existing?.accessMinutes, loadedSettings) }
         sheet.value =
             SheetState(
                 fromId = fromId,
@@ -87,25 +92,34 @@ class ReminderSheetController(
                     .mainBoard(st.fromId, st.toId, now)
             }
         return if (here != null && board != null) {
-            sheetCannotLine(board, st.sailingId, planFor(s, st.fromId, st.toId).first, here, now, graph.clockFormat(s))
+            sheetCannotLine(board, st.sailingId, planFor(s, st.fromId, st.toId, lineFrom(st.fromId)).first, here, now, graph.clockFormat(s))
         } else {
             null
         }
     }
 
+    /** The from-terminal's boarding-line allowance for the sheet's plan (the driver defaults, as loaded). */
+    private fun lineFrom(fromId: String): PlanLine? {
+        val p = profile.value
+        return graph.driverDefaults(p).value.line(fromId, p.timetable.snapshot.value.timeZone)
+    }
+
     /**
-     * The engine's sheet default with location (travel-time.md, "The reminder
-     * sheet"): never later than without it; raised to the hold only for a
-     * sailing today within the horizon while the typed answer is near.
+     * The engine's sheet default (travel-time.md, "The reminder sheet" and
+     * "Driver defaults"): the armed minutes, else `T` plus the sailing's line
+     * allowance, so an alert set from the sheet fires at the main screen's
+     * leave-by. With location ([here]) never later than without it: raised to
+     * the hold only for a sailing today within the horizon while the typed
+     * answer is near.
      */
     @Suppress("LongParameterList") // sheetAccessMinutes' inputs.
-    private fun fromHere(
+    private fun sheetDefault(
         fromId: String,
         toId: String,
         date: String,
         sailingId: String,
         plan: Plan,
-        here: Here,
+        here: Here?,
         armed: Int?,
         loadedSettings: AppSettings,
     ): dev.whenboat.core.engine.SheetAccess? {

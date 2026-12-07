@@ -20,8 +20,9 @@ import java.time.Instant
 fun AccessMode.browsingMode(): TravelMode = if (this == AccessMode.Drive) TravelMode.Drive else TravelMode.Walk
 
 /**
- * The parking a commute window's drive band takes: the number the rider set
- * with the stepper, else null (the table's park-and-walk). A window whose
+ * The parking a commute window's drive band takes: the number the window
+ * saved (the rider's, or the terminal's usual value a new `No, add minutes
+ * for it` starts at), else null (the table's park-and-walk). A window whose
  * minutes leave parking out but whose stepper never moved counts the
  * editor's 5 in its typed minutes ([WindowSettings.parkingMinutes]), but
  * never in the band: 5 is below most terminals' usual parking, and a smaller

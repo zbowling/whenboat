@@ -393,7 +393,7 @@ fun timetableUiState(
     focusDate: String?,
 ): TimetableUiState {
     val snapshot = inputs.snapshot
-    val plan = planFor(inputs.settings, fromId, toId).first
+    val plan = planFor(inputs.settings, fromId, toId, inputs.lineFrom(fromId)).first
     val today = snapshot.today(inputs.now)
     val route = BrowseRoute(fromId, toId)
     val dates = snapshot.browsableDates(inputs.now)

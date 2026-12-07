@@ -214,6 +214,7 @@ private fun Root(vm: AppViewModel) {
     }
     val clock = vm.let { (context.applicationContext as WhenBoatApplication).graph.clockFormat(settings) }
     val location by vm.here.location.collectAsStateWithLifecycle()
+    val driver by vm.driver.collectAsStateWithLifecycle()
     // `Estimate from my location` is the only thing that asks for location: coarse and fine together,
     // never background. Turning it on without a grant asks; the switch stays on whatever the answer,
     // and Settings then says what's off, with `Open Settings`.
@@ -295,6 +296,7 @@ private fun Root(vm: AppViewModel) {
                     silencedSounds = vm.gate.silencedSounds(),
                     backgroundRestricted = vm.gate.backgroundRestricted(),
                     advisories = advisories,
+                    driver = driver,
                 )
             val state = variantTimetable(timetableUiState(inputs, screen.from, screen.to, date), screen.from, screen.to, snapshot)
             shownAdvisory = state.advisory
@@ -348,6 +350,7 @@ private fun Root(vm: AppViewModel) {
                 CommuteEditor(
                     draft = draft,
                     snapshot = snapshot,
+                    driver = driver,
                     clock = clock,
                     isNew = screen.id == null,
                     isDefault = settings.defaultCommute?.id == draft.id,
