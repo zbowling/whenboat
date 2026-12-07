@@ -67,7 +67,10 @@ snapshot, API and shared code paths.
   `ui/TrackModel.kt` (pure: `TrackUi`, the wave, `footTarget`,
   `ambientRuns`), `ui/TrackFoot.kt` (the Canvas, the per-boat `Animatable`s,
   the ambient loop), `ui/TrackMotion.kt` (`TrackMotion`, Battery Saver and
-  Remove animations watched). `../docs/platforms/android.md`, "The track".
+  Remove animations watched), and the playful touches of spec §17:
+  `ui/TrackPlayful.kt` (pure: the tap's `Wobble`, `tapped`, `splashAllowed`,
+  `FootLinger`, `lingerPose`) and `ui/Splash.kt` (`SplashGate`,
+  `SplashPlayer`). `../docs/platforms/android.md`, "The track".
 
 ## Commands (from `android/`)
 ```bash
@@ -108,6 +111,19 @@ advisory banner").
   The foot is decorative (no text in the merged tree, never progress
   semantics); the panel says `track.panelSpoken`. Widgets, tile, countdown
   and notifications stay static with `answer.spoken`.
+- Playful touches (spec §17) are easter eggs and change nothing the track
+  says. A tap moves only the tapped glyph's bob and tilt for 2 s, never its
+  x, and adds no semantics: no click action, focus or label in the foot.
+  Under Remove animations there is no wobble (the haptic and the splash still
+  answer). The splash goes through `SplashGate` only (`Default sound` not
+  `Quiet alert`, ringer normal, no Do Not Disturb, 1 s apart, 3 s after a
+  leave alert); no new setting. The boat that left (`FootTarget.linger`, the
+  engine's `track.departing`) is a mirrored outline with no label, drawn
+  behind every boat, placed by `lingerPose` from the clock provider, never
+  tappable, never solid or yellow, and never changes a boat, the buoy, the
+  label or the answer: a departed boat must not look catchable.
+  `res/raw/whenboat_splash.wav` is `web/brand/splash/splash.wav` (`make
+  assets`; `TrackPlayfulTest` compares the bytes).
 - Every rider-facing answer/notification string comes from `:core`; don't
   rephrase in UI. Engine changes must keep all fixtures green in h12 and h24.
 - WhenBoat (the `whenboat` flavor) is unchanged by Woodstock: its tests and
