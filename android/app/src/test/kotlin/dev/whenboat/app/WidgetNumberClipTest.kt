@@ -9,6 +9,7 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.whenboat.app.widget.WidgetUpdater
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -189,6 +190,50 @@ class WidgetNumberClipTest {
         val left = whole(tv, -half) - cut(tv, -half)
         val right = whole(tv, half) - cut(tv, half)
         if (left == 0 && right == 0) null else "\"$text\" loses $left px of ink at its left edge and $right px at its right"
+    }
+
+    /**
+     * Third review 2026-12-06: the Android 10–14 fix leans on TextView widening
+     * its clip by the shadow radius, which is raw pixels, not dp. The number
+     * needs half a tracking step of it. The worst case is the picker preview,
+     * whose 52sp follows the system font scale (up to 2.0) on the densest
+     * bucket (640 dpi): 0.0175 × 52 × 2.0 × 4 = 7.3 px of the 8. The live
+     * widgets set their size in code, capped at [WidgetUpdater.MAX_TEXT_SCALE].
+     * A larger number, cap or tracking must fail here, not on a rider's Android
+     * 12 home screen.
+     */
+    @Test
+    fun theShadowRadiusCoversHalfATrackingStepAtTheLargestSizeAndDensity() {
+        val worstFontScale = 2f
+        val worstDensityDpi = 640
+        // Font scale 1 here: Android 14+ scales large sp sizes by less than the font scale, while
+        // Android 10 to 13 (the platforms this is for) scale them in full, so the worst case is
+        // worked out from the layout's own size, not read from a scaled view.
+        val config =
+            android.content.res
+                .Configuration(context.resources.configuration)
+                .apply {
+                    fontScale = 1f
+                    densityDpi = worstDensityDpi
+                }
+        val dense = context.createConfigurationContext(config).apply { setTheme(R.style.Theme_WhenBoat) }
+        val density = worstDensityDpi / 160f
+        for (layout in listOf(R.layout.widget_small, R.layout.widget_medium, R.layout.widget_preview)) {
+            val tv = View.inflate(dense, layout, FrameLayout(dense)).findViewById<TextView>(R.id.widget_big)
+            val name = context.resources.getResourceEntryName(layout)
+            assertTrue(tv.letterSpacing < 0, "$name: the number is tracked tight")
+            assertEquals(WidgetUpdater.TIME_SP * density, tv.textSize, "$name: the layout's size is TIME_SP")
+            // As the layout says it, at the largest system font (the picker preview is never resized in code).
+            val asInflated = ceil(abs(tv.letterSpacing) * tv.textSize * worstFontScale / 2)
+            assertTrue(tv.shadowRadius >= asInflated, "$name: shadowRadius ${tv.shadowRadius} px < half a tracking step $asInflated px")
+            // As the provider sizes a live widget: TIME_SP dp times the capped font scale.
+            val inCode = ceil(abs(tv.letterSpacing) * WidgetUpdater.TIME_SP * WidgetUpdater.MAX_TEXT_SCALE * density / 2)
+            assertTrue(tv.shadowRadius >= inCode, "$name: shadowRadius ${tv.shadowRadius} px < $inCode px at the capped scale")
+            // The shadow is only there to widen the clip: fully transparent, so it draws nothing, and
+            // not the colour 0, which TextView takes to mean "no shadow" and then doesn't widen for.
+            assertEquals(0, tv.shadowColor ushr 24, "$name: the shadow is transparent")
+            assertTrue(tv.shadowColor != 0, "$name: a shadow colour of 0 is no shadow at all")
+        }
     }
 
     @Test fun smallDrawsItsWholeNumber() = drawnAsThisPlatformLaysItOut(R.layout.widget_small, 170)

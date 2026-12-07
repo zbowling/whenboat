@@ -268,8 +268,12 @@ advisory banner").
   you're on keeps its connection line, and is picked across day boards in
   the engine's order (`TimetableReviewTest`).
 - Saved terminal ids follow the catalog's `retired[].replacedBy`
-  (`settings/RetiredTerminals.kt`, saved in `AppGraph.afterDataChange`):
-  read a commute's terminals from settings, never from a cached copy.
+  (`settings/RetiredTerminals.kt`) as they are read, never saved back:
+  read settings through `Profile.settingsNow()` / `settingsData`, and use
+  `Profile.settings` only to write. An armed reminder's board is asked for
+  by its pair as named now (`TimetableSnapshot.boardFor`).
+- Woodstock's `Full timetable` lists the boat you're on (no arrival, with
+  its connection line); its main screen doesn't.
 - No https app link is claimed or parsed in v1 (no `autoVerify` until a
   host publishes `assetlinks.json`; `DeepLinkTest`, service `config.test.ts`).
 - Third-party license texts live in `assets/licenses/` and are listed in

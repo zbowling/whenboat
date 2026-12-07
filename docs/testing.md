@@ -453,3 +453,21 @@ were not re-rendered.
   the Lock Screen inline accessory, Android 10–11 widget sizing, and a
   signed or release build on a device
   ([Woodstock by WhenBoat](#woodstock-by-whenboat)).
+- **Third review (2026-12-06), what was and wasn't run.** Run: the service
+  suite (a forced publish correcting a live replacement, the stale-writer
+  interleaving, the catalog give-up, future-dated failures); the web unit
+  and Chromium e2e (a terminal renamed under an open reminder sheet, focus
+  when `Set leave alert` is disabled, the sheet when its own alert sounds,
+  the first location switch-on); the Swift kit tests (settle on the injected
+  clock, armed reminders following a rename, the parking round trip, no ATS
+  exception); `WoodstockFlowTests.testTheBoatYouAreOnKeepsItsLineInTheFullTimetable`
+  on an iPhone 17 simulator (iOS 27.2); the Android JVM tests for both
+  flavors (read-time rename following and the older-catalog case, reminder
+  re-key on a renamed terminal, Woodstock's departed row, the widget's
+  shadow-radius headroom). Not run: an armed reminder following a renamed
+  terminal on a simulator or emulator (kit and JVM tests only); the commute
+  editor's Drive → Walk → Drive round trip in a simulator; a Debug build
+  reaching a plain-http host from a physical Apple device or the watch
+  simulator without an ATS key; the widgets' number on an API 29–34
+  runtime; a past calendar trigger on a real device (the reason
+  `SavedReminders.settle` never places one is inferred).

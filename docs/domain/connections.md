@@ -410,7 +410,15 @@ fromFerry (F feeds S):
   that date's day file holds. That's what makes Friday right where the
   operator's marks aren't.
 - **Departed rows.** The timetable shows connections on every row of a
-  date, past ones included: it's a timetable fact.
+  date, past ones included: it's a timetable fact. On the apps the one past
+  row a timetable lists is the boat you're on (the engine's `departed` row,
+  from its departure until its timetable arrival), and it carries its line
+  in WhenBoat and in Woodstock alike. Woodstock shows no arrivals, so its
+  row reads `departed` and then the line (heard: `6:10 PM ferry, departed.
+  For the 6:30 PM ferry to San Francisco`); its main screen still has no
+  such row. Before the third review (2026-12-06) Woodstock's timetable had
+  no departed row, so a rider who had just boarded lost the boat's line the
+  moment it left.
 
 ## Against the operator's marks
 

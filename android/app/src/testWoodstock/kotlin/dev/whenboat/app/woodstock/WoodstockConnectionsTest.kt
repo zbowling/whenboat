@@ -93,6 +93,44 @@ class WoodstockConnectionsTest {
         assertEquals("For the 7:35 ferry to San Francisco", t.row("7:20 AM").connection)
     }
 
+    /**
+     * Third review 2026-12-06 (major): a rider who has just boarded the 7:42
+     * opens the timetable to see which ferry it meets. Woodstock had no
+     * departed row at all, so the boat and its line were gone the moment it
+     * left. It is listed first under today, with the engine's `departed`, no
+     * arrival (Woodstock shows none), never a button, and the same line it had
+     * before it sailed. The main screen still has no such row.
+     */
+    @Test
+    fun theBoatYoureOnKeepsItsLineInWoodstocksTimetable() {
+        val before = timetable().row("7:42 AM")
+        val aboard = parseInstant("2026-12-08T07:43:00-08:00")
+        val t = timetable(now = aboard)
+        val first =
+            t.sections
+                .single { it.date == TUE }
+                .rows
+                .first()
+        assertEquals("7:42", first.departs)
+        assertEquals("departed", first.middle)
+        assertNull(first.arrival)
+        assertFalse(first.enabled)
+        assertNull(first.reminderAt)
+        assertEquals(before.connection, first.connection)
+        assertEquals(
+            "7:42 AM ferry, departed. For the 8:00 AM ferry to San Francisco and the 8:05 AM to South San Francisco.",
+            first.spoken,
+        )
+        assertFalse(first.spoken.contains("arrives"))
+        assertEquals(CONNECTIONS_NOTE, t.connectionsNote)
+        // Listed once: not also as an ordinary row.
+        assertEquals(1, t.sections.flatMap { it.rows }.count { it.sailingId == first.sailingId })
+        assertNull(mainUiState(inputs(aboard), null).departed)
+        // After its timetable arrival it is gone, like any departed boat.
+        val later = timetable(now = parseInstant("2026-12-08T07:50:00-08:00"))
+        assertTrue(later.sections.flatMap { it.rows }.none { it.sailingId == first.sailingId })
+    }
+
     @Test
     fun towardsAlamedaIsOffInV1() {
         val t = timetable(direction = ShuttleDirection.TowardsAlameda)

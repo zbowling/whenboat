@@ -5,27 +5,36 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.data.SyncOutcome
 import dev.whenboat.app.data.TimetableSnapshot
+import dev.whenboat.app.reminders.ArmedReminder
+import dev.whenboat.app.reminders.boardFor
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.BrowseSettings
 import dev.whenboat.app.settings.currentId
+import dev.whenboat.app.settings.currentPair
 import dev.whenboat.app.settings.following
 import dev.whenboat.app.settings.resolveRetired
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.ReminderSound
+import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.model.RetiredTerminal
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.io.File
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /**
  * A terminal the feed renamed (`retired[].replacedBy` in the terminal
@@ -122,9 +131,13 @@ class RetiredTerminalTest {
         assertEquals(saved.commutes, merged.commutes)
     }
 
-    /** End to end: a sync brings a catalog that retires the saved home, and the stored settings follow it. */
+    /**
+     * End to end: a sync brings a catalog that retires the saved home. Every
+     * surface reads the settings followed (`Profile.settingsNow`, `settingsData`),
+     * and what is stored stays as the rider saved it.
+     */
     @Test
-    fun aSyncThatRenamesATerminalRewritesTheSavedCommute() =
+    fun aSyncThatRenamesATerminalIsFollowedWhenReadAndNeverSaved() =
         runBlocking {
             val app: Application = ApplicationProvider.getApplicationContext()
             val api =
@@ -144,8 +157,16 @@ class RetiredTerminalTest {
                     g.live.timetable.snapshot.value.catalog
                         ?.retired,
                 )
+                assertEquals(Demo.settings.commutes, g.live.settingsNow().commutes)
                 assertEquals(
                     Demo.settings.commutes,
+                    g.live.settingsData
+                        .first()
+                        .commutes,
+                )
+                // Third review 2026-12-06: the stored commute keeps the id it was saved with.
+                assertEquals(
+                    saved.commutes,
                     g.live.settings
                         .current()
                         .commutes,
@@ -156,4 +177,86 @@ class RetiredTerminalTest {
                 job.join()
             }
         }
+
+    /**
+     * Third review 2026-12-06 (major): the rename used to be written into the
+     * stored settings, which only goes forward. Android accepts an older
+     * service version (a rollback, or ingest that lags the APK), and on the
+     * catalog from before the rename the rewritten commute named a terminal
+     * that catalog neither knew nor retired: BROWSING, for good. Followed as
+     * it is read, the saved id is still the one the older catalog knows.
+     */
+    @Test
+    fun anOlderCatalogAfterTheRenameStillShowsTheCommute() {
+        val renamed = snapshot(old to seaplane)
+        // The timetable from before the rename: the terminal under its old id, nothing retired.
+        val before =
+            Demo.snapshot().let { s ->
+                s.copy(catalog = s.catalog!!.copy(terminals = s.terminals.map { if (it.id == seaplane) it.copy(id = old) else it }))
+            }
+        val commute = main(Demo.settings, Demo.snapshot()).caption
+        assertNotEquals("BROWSING", commute)
+        // The new timetable answers: followed, as read.
+        assertEquals(commute, main(saved.following(renamed), renamed).caption)
+        // The old way, with the followed ids saved: the older catalog loses the commute.
+        assertEquals("BROWSING", main(saved.following(renamed), before).caption)
+        // Read-time: the stored settings meet the older catalog as they were saved.
+        assertSame(saved, saved.following(before))
+        assertEquals(commute, main(saved.following(before), before).caption)
+        // And forward again when the renamed timetable is back.
+        assertEquals(commute, main(saved.following(renamed), renamed).caption)
+    }
+
+    /** No surface reads the stored settings past the timetable: they go through the profile's followed view. */
+    @Test
+    fun everySurfaceReadsTheSettingsFollowed() {
+        val main = File(System.getProperty("user.dir"), "src/main/kotlin/dev/whenboat/app")
+        for (name in listOf("ui/AppViewModel.kt", "widget/Widget.kt", "tile/LeaveTileService.kt", "reminders/HeadsUp.kt")) {
+            val text = File(main, name).readText()
+            assertFalse(text.contains(".settings.current()") || text.contains(".settings.data"), name)
+            assertTrue(text.contains("settingsNow()") || text.contains("settingsData"), name)
+        }
+        val graph = File(main, "AppGraph.kt").readText()
+        assertTrue(graph.contains("val s = p.settingsNow()"))
+        assertFalse(graph.contains("settings.update { it.following("), "the followed ids are never written back")
+    }
+
+    /**
+     * Third review 2026-12-06: an armed reminder holds the ids it was armed
+     * with. Its board is asked for by the pair as the timetable names it now,
+     * so reconcile has the boat to track (and re-keys the reminder to it,
+     * ReminderRekeyTest); under the retired id there was no board at all.
+     */
+    @Test
+    fun anArmedRemindersBoardFollowsTheRename() {
+        val renamed = snapshot(old to seaplane)
+        val r =
+            ArmedReminder(
+                key = "sfbay|2026-12-07|T1720|$sf",
+                region = "sfbay",
+                serviceDate = "2026-12-07",
+                tripId = "T1720",
+                sailingId = "sfbay:2026-12-07:T1720:$sf:$old",
+                fromId = sf,
+                toId = old,
+                timeZone = "America/Los_Angeles",
+                scheduledDeparture = "2026-12-07T17:20:00-08:00",
+                fireAt = parseInstant("2026-12-07T17:00:00-08:00").toEpochMilli(),
+                accessMinutes = 15,
+                marginMinutes = 5,
+                sound = ReminderSound.Horn,
+                exact = true,
+                title = "Time to leave for the ferry",
+                body = "",
+                createdAt = Demo.now.toEpochMilli(),
+            )
+        val board = renamed.boardFor(r, Demo.now)
+        assertEquals(sf to seaplane, board?.from?.id to board?.to?.id)
+        assertTrue(board!!.sailings.isNotEmpty())
+        assertEquals(sf to seaplane, renamed.currentPair(sf, old))
+        // Nothing to follow: the pair as saved (gone for good, or both ends one terminal).
+        assertEquals(sf to old, snapshot(old to null).currentPair(sf, old))
+        assertEquals(sf to old, snapshot(old to sf).currentPair(sf, old))
+        assertNull(snapshot(old to null).boardFor(r, Demo.now)?.sailings?.takeIf { it.isNotEmpty() })
+    }
 }

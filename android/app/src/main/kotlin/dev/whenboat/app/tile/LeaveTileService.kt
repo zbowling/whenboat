@@ -103,7 +103,7 @@ class LeaveTileService : TileService() {
             withTimeoutOrNull(PREPARE_TIMEOUT_MS) { g.preparing.first { !it } }
             emitAll(
                 g.profile.flatMapLatest { p ->
-                    combine(p.timetable.snapshot, p.settings.data, p.reminderStore.state) { snapshot, s, r ->
+                    combine(p.timetable.snapshot, p.settingsData, p.reminderStore.state) { snapshot, s, r ->
                         val gate = AndroidNotificationGate(this@LeaveTileService)
                         tileUiState(
                             UiInputs(

@@ -15,6 +15,7 @@
 package dev.whenboat.app.reminders
 
 import dev.whenboat.app.data.TimetableSnapshot
+import dev.whenboat.app.settings.currentPair
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.DateWindow
 import dev.whenboat.core.engine.DeliverKind
@@ -122,11 +123,20 @@ typealias BoardLookup = (ArmedReminder) -> DepartureBoard?
 /**
  * The board reconcile and the live countdown read for [r]: its pair, from its
  * service date for two days (trips past midnight), with the cached realtime.
+ * The pair is read as the timetable names it now ([currentPair]): a reminder
+ * armed before a terminal was renamed still holds the retired id, and a board
+ * asked for by that id is empty. :core reconcile then finds the boat on this
+ * board by its day and departure and re-keys the reminder to it, and
+ * [ReminderManager] moves its terminals with the key (third review
+ * 2026-12-06, as Apple and the web do).
  */
 fun TimetableSnapshot.boardFor(
     r: ArmedReminder,
     now: Instant,
-): DepartureBoard? = board(r.fromId, r.toId, DateWindow(r.serviceDate, 2), now)
+): DepartureBoard? {
+    val (from, to) = currentPair(r.fromId, r.toId)
+    return board(from, to, DateWindow(r.serviceDate, 2), now)
+}
 
 /** The request a stored reminder was armed with. */
 val ArmedReminder.request: ReminderRequest get() = ReminderRequest(sailingId, Plan(accessMinutes, marginMinutes), sound)
@@ -307,7 +317,7 @@ class ReminderManager(
         // The same sailing under a new trip id: carry on under the new key, then apply the rules.
         // Only a reminder still waiting (kept, or moved earlier) needs its alarm under the new key.
         val waits = out.action == ReconcileKind.Keep || out.action == ReconcileKind.MoveEarlier
-        val r = out.rekey?.let { rekey(stored, it, alarm = waits) } ?: stored
+        val r = out.rekey?.let { rekey(stored, it, board, alarm = waits) } ?: stored
         return when (out.action) {
             ReconcileKind.Keep -> {
                 ReconcileAction.Kept(r.key)
@@ -386,12 +396,27 @@ class ReminderManager(
     private suspend fun rekey(
         r: ArmedReminder,
         k: Rekey,
+        board: DepartureBoard?,
         alarm: Boolean,
     ): ArmedReminder {
-        var moved = r.copy(key = k.key, tripId = k.tripId, sailingId = k.sailingId)
+        // The board the sailing was found on names its pair: after a renamed terminal the
+        // reminder's own pair follows it, so the bell, the notice and a tapped alert use the new ids.
+        var moved =
+            r.copy(
+                key = k.key,
+                tripId = k.tripId,
+                sailingId = k.sailingId,
+                fromId = board?.from?.id ?: r.fromId,
+                toId = board?.to?.id ?: r.toId,
+            )
         when {
             r.sounded -> {
                 poster.retarget(moved)
+            }
+
+            // Only its sailing id or pair changed (a renamed destination): the alarm under its key stands.
+            moved.key == r.key -> {
+                Unit
             }
 
             alarm -> {
@@ -407,10 +432,15 @@ class ReminderManager(
         }
         store.update { st ->
             st.copy(
-                reminders = st.reminders.filterNot { it.key == moved.key }.map { if (it.key == r.key) moved else it },
+                reminders =
+                    st.reminders.filterNot { it.key == moved.key && it.key != r.key }.map { if (it.key == r.key) moved else it },
                 notices =
-                    st.notices.filterNot { it.key == moved.key }.map {
-                        if (it.key == r.key) it.copy(key = moved.key, sailingId = moved.sailingId) else it
+                    st.notices.filterNot { it.key == moved.key && it.key != r.key }.map {
+                        if (it.key == r.key) {
+                            it.copy(key = moved.key, sailingId = moved.sailingId, fromId = moved.fromId, toId = moved.toId)
+                        } else {
+                            it
+                        }
                     },
             )
         }
@@ -484,7 +514,7 @@ class ReminderManager(
     ) {
         val out = deliver(stored.saved, board, now, clockFormat)
         // Delivery always ends the wait (shown, dropped or removed): no alarm under the new key.
-        val r = out.rekey?.let { rekey(stored, it, alarm = false) } ?: stored
+        val r = out.rekey?.let { rekey(stored, it, board, alarm = false) } ?: stored
         when (out.action) {
             DeliverKind.Drop -> removeLocked(r.key)
             DeliverKind.Remove -> drop(r, out.text.message.orEmpty(), out.alternatives, now)

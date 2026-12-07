@@ -1953,10 +1953,16 @@ after each step.
   show, Android doesn't. This page makes it intended on both.
 - **Android Woodstock's in-memory `browse` survives backgrounding.** The
   visit rule replaces it.
-- **The web and Android follow feed retirements** (`resolveRetired`; on
-  Android `settings/RetiredTerminals.kt`, saved back into the settings,
-  since 2026-12-06). Apple's `ClockState` falls back to browsing on an
-  unknown terminal. Per-terminal settings must follow `replacedBy` on all three,
+- **All three follow feed retirements** as settings are read, never by
+  rewriting them (the web's `resolveRetired`/`resolveSaved`; Android's
+  `settings/RetiredTerminals.kt` through `Profile.settingsNow`; Apple's
+  `UserSettings.following`), and an armed reminder's terminals too (the
+  web's `followTerminals`, Android's `boardFor`, Apple's
+  `ReminderPlanner.reconcile(_:following:…)`), so its alert keeps tracking
+  the boat and its bell shows on the row under the new id. Only the web
+  resolves backwards (an id newer than the catalog that answers). There is
+  still no shared fixture for the rule (forward, 4 hops, gone, merge,
+  backward): each client has its own tests of the same cases. Per-terminal settings must follow `replacedBy` on all three,
   or a replaced terminal silently loses the rider's usual time.
 
 ## Deferred

@@ -207,7 +207,10 @@ private fun ConnectionRow?.places(inputs: UiInputs): List<String> =
  * at 5:45 PM`. The same row Apple's and the web's timetables show
  * (commute-model.md "The boat you're on"). It keeps its connection line
  * ([link]): which ferry a shuttle meets is a timetable fact, wanted most by
- * the rider who just boarded it (connections.md, "Departed rows").
+ * the rider who just boarded it (connections.md, "Departed rows"). Woodstock
+ * lists it too, without the arrival it shows nowhere: `6:10  departed`, then
+ * its line (third review 2026-12-06: it had no such row, so that rider lost
+ * the line on boarding).
  */
 private fun departedRowUi(
     onBoard: OnBoard,
@@ -224,7 +227,7 @@ private fun departedRowUi(
         listOfNotNull(
             "${fullTime(scheduled, board.timeZone, inputs.clock)} ferry${spokenDay(day)}",
             row.spoken,
-            row.arrivalSpoken,
+            row.arrivalSpoken.takeIf { inputs.arrivals },
         ).joinToString(", ")
     return TimetableRowUi(
         sailingId = row.sailingId,
@@ -238,7 +241,7 @@ private fun departedRowUi(
         spoken = rowSpoken(said, link?.spoken, null),
         connection = link?.label,
         connectionPlaces = link.places(inputs),
-        arrival = row.arrival,
+        arrival = row.arrival.takeIf { inputs.arrivals },
     )
 }
 
@@ -250,15 +253,14 @@ private typealias OnBoard = Pair<DepartureBoard, RowStatus>
  * yesterday's day board): :core departedRow on each, then the latest of them
  * in the engine's own order (effective departure, scheduled departure, id), so
  * a tie across two day boards picks the boat the main screen shows. Null
- * without one, and in Woodstock (no arrivals).
+ * without one. In Woodstock too, whose main screen has no such row.
  */
 private fun boatYoureOn(
     inputs: UiInputs,
     route: BrowseRoute,
     dates: List<String>,
-): OnBoard? {
-    if (!inputs.arrivals) return null
-    return dates
+): OnBoard? =
+    dates
         .mapNotNull { d -> inputs.snapshot.dayBoard(route.from, route.to, d, inputs.now) }
         .mapNotNull { b -> departedRow(b, inputs.now, inputs.clock)?.let { b to it } }
         .maxWithOrNull(
@@ -269,7 +271,6 @@ private fun boatYoureOn(
                 { it.second.sailingId },
             ),
         )
-}
 
 /**
  * The row's one TalkBack line. A connection is heard after the time and status

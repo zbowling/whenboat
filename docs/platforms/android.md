@@ -510,7 +510,14 @@ of radius 8. The widget's root still clips to the widget.
   really has (TextView's own, then every view whose parent clips its
   children, up to the widget's root). **Not run on a device:** no API 29–34 system image is
   installed here, so the Android 10–14 half is a model of that layout, not
-  a recording of it. The widget goldens (API 36) are unchanged.
+  a recording of it. The widget goldens (API 36) are unchanged. The fix
+  leans on two TextView internals: its clip widens by the shadow radius,
+  and a shadow colour of 0 means no shadow (so the colour is transparent
+  white). `shadowRadius` is raw pixels: the worst case, the picker preview
+  at font scale 2.0 on a 640 dpi screen, needs 7.3 px of the 8.
+  `theShadowRadiusCoversHalfATrackingStepAtTheLargestSizeAndDensity` fails
+  if `TIME_SP`, `MAX_TEXT_SCALE`, the tracking or the radius changes past
+  that. Looking at it on an API 29–34 device is on the release checklist.
 
 ## Shortcuts, Quick Settings tile and live countdown
 
@@ -753,9 +760,12 @@ model, adjustment or direction changes).
   boat (`TimetableReviewTest`).
 - **Not here:** the answer panel, the spoken answer, widgets, the tile, the
   live countdown, notifications, the reminder sheet, and Woodstock.
-  Woodstock leaves arrivals and the departed row out by layout
-  (`Variant.arrivals` = false → `UiInputs.arrivals`), on its rows and its
-  timetable; its goldens are unchanged.
+  Woodstock leaves arrivals out by layout (`Variant.arrivals` = false →
+  `UiInputs.arrivals`), on its rows and its timetable, and has no departed
+  row on its main screen. Its `Full timetable` does list the boat you're
+  on, as `6:10  departed` with its connection line and no arrival (third
+  review 2026-12-06: it had none, so a rider who had just boarded lost the
+  line; `WoodstockConnectionsTest.theBoatYoureOnKeepsItsLineInWoodstocksTimetable`).
 - **Timetable times.** A timetable row is the engine's row words, verbatim,
   like a main row: `:core computeAnswer(dayBoard, …).rows` gives each
   sailing still in port its status (`leave 11:50`, `past leave time`,
@@ -931,8 +941,8 @@ follows it for everything the rider saved by terminal id: each commute's
 home and work, the browsed pair, and the minutes to a terminal (Woodstock's
 dock times). Until the second pre-ship review (2026-12-06) the list was
 decoded and never used, so a renamed terminal silently dropped the saved
-commute to the browsing defaults (the web already followed it; Apple has the
-same gap, [commute-model.md](../domain/commute-model.md)).
+commute to the browsing defaults (the web already followed it; Apple now
+does too, [commute-model.md](../domain/commute-model.md)).
 
 - `resolveRetired(id, retired)` is the web's rule
   (`web/src/lib/client/route.ts`): at most 4 hops; null when the terminal is
@@ -940,28 +950,48 @@ same gap, [commute-model.md](../domain/commute-model.md)).
   a terminal the catalog has, so a terminal that is gone, an unknown
   replacement or a cycle changes nothing and the usual fallback (the default
   pair, `BROWSING`) still applies: never another dock's times.
-- `AppSettings.following(snapshot)` rewrites the ids. A commute or pair
-  whose two ends would become the same terminal (two docks merged) is left
-  alone. Minutes move to the new id unless the rider already set that one.
-- It is saved, not only read: `AppGraph.afterDataChange` (process start,
-  the bundled install, every sync, the demo switch) runs it on the
-  profile's stored settings before the reminders, widget and heads-up are
-  refreshed, so every surface reads the new ids. A screen already showing
-  when a sync brings the rename redraws from the settings flow.
-  Nothing is written unless a saved id is one the catalog retired, and the
-  write runs on `Dispatchers.Default`: DataStore runs an update in its
-  caller's context, so a caller on a busy main thread would hold every
-  later settings write behind it (`WoodstockSurfacesTest` hung on exactly
-  that while this was being built).
-- Not covered: an id *newer* than the catalog that answers (settings saved
-  after a rename, then an older timetable). The web resolves that through
-  the newest catalog's list (`resolveSaved`); Android holds one catalog at a
-  time and never installs an older one over a newer one, so it keeps the
+- `AppSettings.following(snapshot)` gives the settings with the ids as the
+  catalog names them. A commute or pair whose two ends would become the
+  same terminal (two docks merged) is left alone. Minutes move to the new
+  id unless the rider already set that one.
+- It is applied as the settings are read and never saved, like Apple's
+  `UserSettings.following`: `Profile.settingsNow()` and
+  `Profile.settingsData` are what every surface reads (the view model's
+  settings flow, so the main screen, timetable, sheets and editor; the
+  widget; the tile; the heads-up; `AppGraph.afterDataChange`), and
+  `Profile.settings` is for writes. The rider's own Save in the commute
+  editor stores the ids shown. `RetiredTerminalTest`
+  (`everySurfaceReadsTheSettingsFollowed`) keeps a surface from reading the
+  stored settings directly.
+  It used to be written back in `afterDataChange`, which only goes
+  forward: sync accepts an older service version (`BundledTimetable.kt`
+  `bundleAction`: a rollback, or ingest that lags the APK), and on the
+  catalog from before the rename the rewritten commute held an id that
+  catalog neither knew nor retired, so the main screen fell to `BROWSING`
+  for good (third review 2026-12-06;
+  `anOlderCatalogAfterTheRenameStillShowsTheCommute`).
+- **Armed reminders follow too.** A reminder holds the ids it was armed
+  with. `TimetableSnapshot.boardFor` asks for its board by the pair as the
+  catalog names it now (`currentPair`), `:core reconcile` finds the boat
+  there by its day and departure and re-keys it, and `ReminderManager.rekey`
+  moves the reminder's `fromId`/`toId` (and its notice's) with the key.
+  When only the destination was renamed the key is unchanged and the alarm
+  is left alone. Before, the board for the retired pair was empty: the
+  alert still fired at its stored time, but no earlier estimate or
+  cancellation reached it and the row under the new id had no bell
+  (`ReminderRekeyTest`, `anArmedRemindersBoardFollowsTheRename`). Not run
+  on an emulator.
+- Not covered: an id *newer* than the catalog that answers, which now only
+  happens when the rider saved the commute in the editor after a rename and
+  an older timetable then answers. The web resolves that through the newest
+  catalog's list (`resolveSaved`); Android and Apple keep the
   fallback there. Not in the fixtures: no client pins this with a shared
   case yet (commute-model.md plans `retired-terminal`).
 - Tests: `RetiredTerminalTest` (hops, gone, unknown, cycles, merged ends,
   minutes, the same object back when nothing changes, and a sync through a
-  real `AppGraph` that rewrites the stored commute).
+  real `AppGraph` after which the stored commute is as saved and the
+  profile's followed view has the new id; the older-catalog case; the
+  reminder's board).
 
 ## Open-source licenses in the app
 
@@ -1623,7 +1653,7 @@ unchanged), Android Lint, both debug APKs. On the emulator, demo at Mon
 leave 5:45 · arrives 6:30`, `7:00 …`, `8:10 …`; uiautomator reads `5:20 PM
 ferry, departed, arrives at 5:45 PM` and `6:05 PM ferry, leave by 5:45 PM,
 arrives at 6:30 PM`; the full timetable's rows read `…, arrives at …`.
-Woodstock at Tue 17:28: no departed row, rows heard `5:48 PM ferry, leave by
+Woodstock at Tue 17:28 (main screen): no departed row, rows heard `5:48 PM ferry, leave by
 5:38 PM` with no arrival.
 
 ### Connections (2026-12-06, macOS arm64, emulator-5580, AVD `whenboat-conn-surface`, API 36)
