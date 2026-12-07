@@ -11,6 +11,11 @@
 import { writeFileSync, readFileSync, mkdirSync, readdirSync, unlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+// The commute model's families (docs/domain/commute-model.md), hand-written
+// like the rest, each in its own module beside this file.
+import { nearFixtures } from "./commute-near.mjs";
+import { paceFixtures } from "./commute-pace.mjs";
+import { tripFixtures } from "./commute-trip.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const CHECK = process.argv.includes("--check");
@@ -8180,6 +8185,9 @@ emit("connections/cases.json", connections);
 emit("track/cases.json", track);
 for (const c of operators.boards) c.expect.generatedAt = c.now;
 emit("operators/cases.json", operators);
+emit("near/cases.json", nearFixtures());
+emit("pace/cases.json", paceFixtures());
+emit("trip/cases.json", tripFixtures({ board, sailing, SF, SEA }));
 
 if (CHECK && drift) { console.error(`${drift} fixture file(s) differ from build.mjs. Run: node service/fixtures/build.mjs`); process.exit(1); }
-console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard/travel/connections/track`);
+console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard/travel/connections/track/operators/near/pace/trip`);

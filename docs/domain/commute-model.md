@@ -9,6 +9,21 @@
 > from research run on the beta travel table `tt-261205-b30d9b2a` and are
 > UNVERIFIED in the field.
 >
+> **Fixtures for sections 1 to 3 and the captions exist (2026-12-07), built
+> on the recommended defaults pending the owner's picks**: pace label set A
+> in three steps, the trip memory that keeps `near` and `est`, and every
+> other "(recommended)" choice. They are
+> [`near/`, `pace/` and `trip/cases.json`](../../service/fixtures/README.md#the-commute-model-near-pace-trip),
+> and the engines are built against them. Each open choice sits in one place
+> there (`paces`, `gettingThere`, `constants`), so a different pick is a
+> small change. Where this page was ambiguous or disagreed with itself, the
+> fixtures pin the conservative reading and say so in each group's
+> description; the fixtures win. The readings pinned in the review of
+> 2026-12-07 are written into the sections below and marked **Pinned**; two
+> of them are new owner questions (18 and 19). The engines (TypeScript,
+> Swift and Kotlin) pass every case. No app or UI code is built from this
+> page yet.
+>
 > The study the owner picks from is
 > [`web/brand/studies/setup/index.html`](../../web/brand/studies/setup/index.html)
 > (the ask, the auto-picked screen at home and at work, the one-tap
@@ -288,8 +303,9 @@ chooseTrip({
   memory:     Entry[]
   seed:       { from, to } | null          the fallback's pick or the migrated commute, until memory has entries
 }) → {
-  from, to,
-  source:     trip | pick | near | return | usual | recent | timeOfDay
+  from, to,                                null only with source none (no memory, no seed, no location)
+  source:     trip | pick | near | return | usual | recent | timeOfDay | none
+  guessed:    boolean                      the destination is the app's own default guess
   caption, spokenCaption                   engine strings (null for none)
   nextChange: instant | null               the next instant a rule that needs no location may change the answer
 }
@@ -310,6 +326,23 @@ chooseTrip({
   ([Accessibility](#accessibility)).
 - The old `chooseDirection(commute, now, override)` stays beside it until
   the cleanup step ([build order](#10-build-order)).
+- **Pinned** (fixtures, 2026-12-07):
+  - Every stored id is followed through the catalog's `replacedBy` before
+    any rule reads it: the trip, the pick and its `at`, `located.terminal`
+    and its candidates, the seed and every memory entry.
+  - **The engine never turns a trip round onto a pair the catalog has no
+    service for.** A located return is taken only from entries whose
+    reversed pair is in `catalog.pairs`; without a located terminal the way
+    back and the time-of-day turn treat such a pair as `lastBack none`.
+  - A located terminal with no pair from it, and candidates none of which
+    has one, fall through to rule 4. Between candidates the default is
+    taken from the first candidate that has a pair.
+  - A located return has source `near` (its caption is `NEAR YOU`);
+    `return` is rule 4's way back only. No rule produces `usual`.
+  - Entries dated after today (a wrong device clock) are ignored by every
+    rule, and `recordLook` drops them.
+  - `keepUntil` is capped at the next terminal-local midnight: an entry is
+    today's only until then.
 
 ### Closest terminal: `nearestTerminal`
 
@@ -327,12 +360,12 @@ Nearest = { terminal: id | null, candidates: id[], via, off, close, precise, obs
 off (terminal null, candidates empty), in this order, as nearerEnd's gates:
   noTable, denied, approximate, noFix, future, stale, moving, rough, outOfArea, onWater
 
-at = atTerminal(table, fix, now)
+at = atTerminal(table, fix, grant, now)
   at ≠ null                      → terminal at, candidates [at], via at
 
 beats(e, o) = nearerEnd(table, e, o, fix, grant, now).end = e
-unbeaten    = terminals e for which no o has beats(o, e), and which the fix is not `far` from
-              (inside e's drive grid, or within 20,000 m by the line step's measure)
+far(e)      = ⌈crowMm(e) / 1000⌉ > 20,000 m, the line step's measure, whatever e's drive grid covers
+unbeaten    = terminals e for which no o has beats(o, e), and which the fix is not far from
 
 unbeaten is empty               → off far
 exactly one, and it beats every other terminal that isn't far
@@ -348,6 +381,12 @@ close   = the fix is inside the walk grids of two or more candidates
   [Ambiguous, on the boat, far away](#ambiguous-on-the-boat-far-away).
 - **Approximate location never picks a terminal**, by grant, not by the
   reported accuracy.
+- **Pinned: `far` is the straight line alone.** An earlier draft also let a
+  terminal count when the fix was inside its drive grid. A drive grid
+  reaches a long way, so that made a terminal 40 km off a candidate for
+  "closest". The fixtures pin the conservative reading: beyond 20,000 m the
+  app says nothing about where you are. Whether a rider with a long drive
+  should get their terminal from location is owner question 19.
 - 55 pair comparisons per fix on 11 terminals; all integer arithmetic over
   the table already in memory. UNVERIFIED on the slowest supported phone.
 - The research measured `nearerEnd` on the 12 pairs with service. Running
@@ -364,7 +403,8 @@ drive: Harbor Bay), so "at the terminal" can't rest on bands alone. A pure,
 cell-free test, run on every fix:
 
 ```
-atTerminal(table, fix, now) → terminal id | null
+atTerminal(table, fix, grant, now) → terminal id | null
+  null without a precise grant (denied, approximate): by the platform's grant, never by the reported accuracy
   null unless the fix passes nearerEnd's gates (noFix, future, stale, moving) and accuracyMeters ≤ 30
   for each terminal t in the table:  m(t) = max(0, floorDiv(crowMm(t), 1000) − r)     crowMm to t's nearest walk point, as travelBand
   the one terminal with the smallest m(t) ≤ 100 (UNVERIFIED tuning); a tie → null
@@ -508,24 +548,44 @@ NearHold = { terminal: id | null, candidates: id[], lastAt, confirmed, challenge
 nearHold(held, call) → NearHold | null       call = { event: "show", now } | { event: "fix", result: Nearest }
 ```
 
+First match first:
+
 | held | event | condition | new held |
 |---|---|---|---|
 | any | show | `now > lastAt + 15 min`, or the terminal is null | none |
 | any | show | otherwise | `confirmed := false`, `challenger := null` |
 | any | fix | `off` says nothing about where you are (`noFix`, `future`, `stale`, `moving`, `rough`, `approximate`, `denied`, `noTable`) | unchanged, challenger included |
-| any | fix | `off` is about where you are (`outOfArea`, `onWater`, `far`) | terminal kept, `challenger := null` |
-| any | fix | `ambiguous` | terminal kept when it's one of the candidates, else none; `candidates` := the result's; `challenger := null` |
-| any | fix | `result.close` and not `result.precise` | unchanged (an imprecise close fix counts for nothing) |
-| none | fix e | not close | `{ e, lastAt: obs, confirmed: true }` (applies at once) |
-| none | fix e | close | `{ terminal: null, challenger: { e, obs } }` (waits) |
-| null, challenger c | fix e | `e = c.terminal` and `obs ≥ c.at + 20 s` | `{ e, lastAt: obs, confirmed: true }` |
-| null, challenger c | fix e | otherwise | challenger `{ e, obs }` (the same terminal too soon: unchanged) |
+| any | fix | `off` is about where you are (`outOfArea`, `onWater`, `far`) | what is held stays (the terminal, or the candidates), `challenger := null` |
+| any | fix | `result.close` and not `result.precise`, `ambiguous` or decisive | unchanged (an imprecise close fix counts for nothing) |
+| none, or no terminal | fix `ambiguous` | | candidates only: `{ terminal: null, candidates: the result's, confirmed: true }` |
+| x | fix `ambiguous` | x is one of the candidates | x kept; `candidates` := the result's; `challenger := null` |
+| x, not confirmed | fix `ambiguous` | x isn't a candidate | candidates only (a carried terminal gives way at once) |
+| x, confirmed | fix `ambiguous` | x isn't a candidate; the challenger is one of the candidates and `obs ≥ c.at + 20 s` | candidates only |
+| x, confirmed | fix `ambiguous` | x isn't a candidate; the challenger is one of the candidates, too soon | unchanged |
+| x, confirmed | fix `ambiguous` | x isn't a candidate; otherwise | x kept; challenger `{ the first candidate, obs }` |
+| no terminal, no challenger | fix e | not close | `{ e, lastAt: obs, confirmed: true }` (applies at once) |
+| no terminal, no challenger | fix e | close | waits: challenger `{ e, obs }`; **the candidates that were known stay** |
+| no terminal, challenger c | fix e | `e = c.terminal` and `obs ≥ c.at + 20 s` | `{ e, lastAt: obs, confirmed: true }` |
+| no terminal, challenger c | fix e | `e = c.terminal`, too soon | unchanged |
+| no terminal, challenger c | fix e | `e ≠ c.terminal`, close or not | waits: challenger `{ e, obs }`; the known candidates stay |
 | x | fix x | | `lastAt = max(lastAt, obs)`, `confirmed: true`, `challenger := null` |
 | x, not confirmed | fix e ≠ x | not close | `{ e, lastAt: obs, confirmed: true }` (a carried terminal gives way at once) |
-| x, not confirmed | fix e ≠ x | close | `{ terminal: null, challenger: { e, obs } }` |
-| x, confirmed | fix e ≠ x | no challenger for e, or `obs < c.at + 20 s` | challenger `{ e, obs }` kept or set (the same or a too-close fix counts once) |
-| x, confirmed | fix e ≠ x | challenger for e, `obs ≥ c.at + 20 s` | `{ e, lastAt: obs, confirmed: true }` (switch) |
+| x | fix e ≠ x | no challenger for e | x kept; challenger `{ e, obs }` |
+| x | fix e ≠ x | challenger for e, `obs < c.at + 20 s` | unchanged (the same fix counts once) |
+| x | fix e ≠ x | challenger for e, `obs ≥ c.at + 20 s` | `{ e, lastAt: obs, confirmed: true }` (switch) |
 
+- **Pinned: waiting keeps what was known.** An earlier draft dropped the
+  carried terminal, or the candidates, the moment a close fix started
+  waiting for its second, so the screen had nothing from location for 20
+  seconds on every visit between close terminals. Now the carried terminal
+  stays (unconfirmed, so with no `NEAR YOU`) and the candidates stay until
+  the second fix decides.
+- **Pinned: a confirmed terminal needs two fixes to leave, also for
+  "between these".** One `ambiguous` fix that doesn't include the confirmed
+  terminal starts a challenger; a second, at least 20 s later, that
+  includes the challenger gives the candidates.
+- **Pinned: an imprecise close fix counts for nothing when it's
+  `ambiguous` too**, not only when it names a terminal.
 - **Far-apart terminals:** the first decisive fix of a visit applies at
   once.
 - **Close terminals** (`close`: the fix is inside two candidates' walk
@@ -644,11 +704,12 @@ timeOfDay  otherwise:
 
 ```
 pick   = { from, to, setAt, lastShownAt, at: terminalId[] }
-         at = where the rider was when they picked: nearHold's terminal;
+         at = where the rider was when they picked: nearHold's terminal when it is confirmed;
               else its candidates (a pick made while `ambiguous`);
-              else [] (not known yet)
+              else [] (not known yet, or the terminal is only carried from an earlier visit)
 
-settlePick(pick, located, now) → pick                     on every fix, before chooseTrip
+settlePick(pick, located, now) → pick | null              on every show and every fix, before chooseTrip
+  now ≥ lastShownAt + 2 h                       → null: the pick has lapsed and the platform erases it
   located.terminal is null, or not confirmed    → unchanged
   at is empty                                   → at := [located.terminal]      the first confirmed terminal after the pick
   at has several AND located.terminal ∈ at      → at := [located.terminal]
@@ -691,16 +752,29 @@ live   ⇔ now < lastShownAt + 2 h                         (KEEP_HOURS; every vi
 - **It teaches.** A pick is a memory entry with `picked: true` (score 3),
   and it replaces the look recorded earlier in the same visit.
 - **Getting back to automatic** is one tap: `Closest to me` in the picker
-  clears the pick. Picking the trip the app would show anyway clears it
-  too.
+  clears the pick.
+- **Pinned: picking the trip already shown is still a pick.** An earlier
+  draft cleared the pick when it equalled what the app would show anyway.
+  That broke "a manual pick always wins": the rider taps the trip they
+  want, and a minute later location moves it. Now every choice is a pick,
+  with its 15 minutes and its two hours.
+- **Pinned: a lapsed pick is erased, not only ignored.** `at` and `setAt`
+  are where the rider was and the exact time of a tap. `settlePick` returns
+  null two hours after the pick was last shown, and the platform deletes
+  the stored pick then.
+- **Pinned: a carried terminal isn't "where they were".** A pick made
+  before this visit's first decisive fix has `at` empty, and `settlePick`
+  fills it in with the first confirmed terminal.
 - `pick` is stored with the trip memory, so widgets and a relaunch honour
   it until it stops being live.
 - Caption: `YOUR CHOICE`.
 
-`pickTrip(input, { from, to }) → { pick | null, entry }` is pure and pinned:
-it returns the stored pick with its `at` (null when the pick equals what
-`chooseTrip` gives without it) and the memory entry to record. `settlePick`
-is pure and pinned too; the platform stores the pick it returns.
+`pickTrip(input, { from, to } | null) → { pick | null, look | null }` is
+pure and pinned: it returns the pick to store with its `at`, and the look
+to record (`near` is the held terminal, carried or not, else the first
+candidate). Both are null only for `Closest to me`. `settlePick` is pure
+and pinned too; the platform stores the pick it returns, and erases it when
+that is null.
 
 ### Ambiguous, on the boat, far away
 
@@ -738,9 +812,10 @@ Entry = {
 recordLook(memory, look, now) → memory
   look = { near, from, to, picked, guessed, boatAt, est }
   one entry per (date, near, from, to): firstAt = the earliest, lastAt = the latest, boatAt = the last look's,
-  picked = any, guessed = all, est = the one with the largest hi
+  picked = any, guessed = all AND not picked, est = the one with the largest hi
   a picked look replaces the unpicked entry this visit created
-  then prune: entries older than 56 days go; at most 120 entries, the oldest first        (UNVERIFIED tuning)
+  then prune: entries older than 56 days go, and entries dated after today (a wrong device clock);
+              at most 120 entries, the oldest first                                       (UNVERIFIED tuning)
 ```
 
 - **When a look is recorded:** when the main screen has shown one trip for
@@ -796,6 +871,14 @@ recordLook(memory, look, now) → memory
   list doesn't show.
 - Logs and crash reports never print an entry (the type is redacted like
   `HereFix`).
+- **Pinned:** a memory has one entry per (date, near, from, to), and the
+  engines rely on it. `est` comes from `lookEstimate`
+  ([Without an estimate](#without-an-estimate-your-usual-time)): the
+  estimate as it was, never scaled by the pace, and none for a look at the
+  gate. The stored pick is device-only data like the memory, with the same
+  file rules; it lapses and is erased after two hours
+  ([A manual pick](#a-manual-pick)). The list and the privacy copy must
+  name it, and `est.floor`, before phase B ships (owner copy).
 
 Privacy copy (owner copy; the three places it appears):
 
@@ -1088,6 +1171,18 @@ usual(X) = base(X)                        when terminals[X].ownTime, or gettingT
 - The footnote follows the source: `Your usual 21 min walk` only when the
   value is `learned`; a typed or default value keeps `15 min to the
   terminal`.
+- **Pinned: a look at the gate is never a date.**
+  `lookEstimate({ atFrom, mode, band }) → { mode, hi, floor } | null` is
+  what a look gives `recordLook`: null at the terminal, with no estimate
+  mode and with no band; otherwise the band's own `hi` and `floor`,
+  unscaled. Without it, five mornings of opening the app on the pier would
+  make the usual time 4 minutes.
+- **Pinned: five dates replace a typed time, shorter or not**, as written
+  above (case `usual-five-low-dates-replace`: typed 25, five dates at 4,
+  usual 4). It is the least conservative rule on this page, so it is owner
+  question 18, and it is one line in each engine.
+- **Pinned:** a `gettingThere` value this build doesn't know counts as
+  `walk`, as in `chooseMode`.
 
 ### The candidate, the hold and the basis
 
@@ -1144,9 +1239,16 @@ fromBand     = near AND held AND held.source = band AND (held.minutes ≥ T OR n
 ### At the terminal
 
 ```
-atFrom  = (here.band usable AND here.band.confident AND (mode = walk ? here.band.lo = 0 : here.band.reach = 0))
+atFrom  = (here.band usable AND here.band.precise AND here.band.agrees
+           AND ((mode = walk AND here.band.lo = 0) OR (mode = drive AND here.band.reach = 0)))
           OR here.atTerminal = FROM
 ```
+
+**Pinned:** the band must be firm (`precise` AND `agrees`), which is
+stricter than `confident`: basis 0 is the least conservative state in the
+model, and two agreeing 150 m fixes whose disc touches the gate aren't
+proof of standing at it. With no estimate mode a band never counts.
+`here.atTerminal` is `atTerminal`'s result, so it needs a precise grant.
 
 With `atFrom` and a usable sailing today departing after `now`, the answer
 is the state **`atTerminal`**:
@@ -1187,6 +1289,11 @@ leave-by, never scaled by the pace and never changed by location. On the
 way it's what makes "be there by" earlier than departure. At the terminal
 it isn't applied. It replaces every margin: the commute margins, the browse
 margin and Woodstock's.
+
+**Pinned:** a stored buffer that is null or negative counts as 0, in
+`leaveBy` and in the footnote. One above 30 (the picker's top) is **not**
+clamped: it can only make a leave-by earlier, so it passes through and the
+footnote shows it.
 
 ### Bounds and invariant 4
 
@@ -1913,18 +2020,20 @@ existing fixture keeps passing while platforms move one at a time.
 
 | Function | TypeScript (`web/src/lib/engine`) | Swift (`WhenBoatKit`) | Kotlin (`android/core` `engine`) |
 |---|---|---|---|
-| at a terminal | `atTerminal({ table, fix, now })` in `travel.ts` | `TravelEngine.atTerminal(table:fix:now:)` | `atTerminal(table, fix, now)` |
+| at a terminal | `atTerminal({ table, fix, grant, now })` in `near.ts` | `Travel.atTerminal(table:fix:grant:now:)` | `atTerminal(table, fix, grant, now)` |
 | which of two | `nearerEnd({ table, a, b, fix, grant, now })` | `TravelEngine.nearerEnd(…)` | `nearerEnd(…)` |
 | closest | `nearestTerminal({ table, fix, grant, now }): Nearest` | `TravelEngine.nearestTerminal(…)` | `nearestTerminal(…)` |
 | hysteresis | `nearHold(held, call): NearHold \| null` | `NearHold.next(_:_:)` | `nearHold(held, call)` |
 | band floor | `travelBand` gains `floorMinutes`, `precise`, `agrees` | the same | the same |
 | pace | `pacedMinutes(band, pace): number`; `PACES` (step id → percent) | `Pace.minutes(_:band:)` | `pacedMinutes(band, pace)` |
 | mode | `chooseMode(setting, walkBand, driveBand)`; the answer's `here.askMode` | `TravelEngine.chooseMode(…)` | `chooseMode(…)` |
-| usual time | `usualMinutes(terminal, settings, memory, pace)` | `TripMemory.usualMinutes(…)` | `usualMinutes(…)` |
+| usual time | `usualMinutes(terminal, settings, memory, pace)` | `Pace.usualMinutes(…)` | `usualMinutes(…)` |
+| a look's estimate | `lookEstimate({ atFrom, mode, band })` | `Pace.lookEstimate(atFrom:mode:band:)` | `lookEstimate(atFrom, mode, band)` |
+| at the gate | `atFrom({ mode, band, atTerminal, from })` | `Pace.atFrom(mode:band:atTerminal:from:)` | `atFrom(mode, band, atTerminal, from)` |
 | basis candidate | `holdCandidate(band, T, pace)`; `HoldKey` gains `pace`, `Held` gains `source` | `TravelEngine.holdCandidate(…)` | `holdCandidate(…)` |
 | the trip | `chooseTrip(input): TripChoice` in `trip.ts` | `TripChooser.choose(_:)` in `Trip.swift` | `chooseTrip(input)` in `Trip.kt` |
-| a pick | `pickTrip(input, { from, to })`; `settlePick(pick, located, now)` | `TripChooser.pick(_:from:to:)`; `TripChooser.settle(_:located:now:)` | `pickTrip(input, from, to)`; `settlePick(…)` |
-| a change, spoken | `tripAnnouncement(previous, next)` | `TripChooser.announcement(from:to:)` | `tripAnnouncement(previous, next)` |
+| a pick | `pickTrip(input, choice)`; `settlePick(pick, located, now)` | `TripChooser.pick(_:choice:)`; `TripChooser.settle(_:located:now:)` | `pickTrip(input, choice)`; `settlePick(…)` |
+| a change, spoken | `tripAnnouncement(previous, next, catalog)` | `TripChooser.announcement(previous:next:catalog:)` | `tripAnnouncement(previous, next, catalog)` |
 | memory | `recordLook(memory, look, now)`, `forgetTrips()` | `TripMemory.record(_:now:)` | `recordLook(…)` |
 | default destination | `defaultDestination(catalog, boards, terminal, now)` | `TripChooser.defaultDestination(…)` | `defaultDestination(…)` |
 | last departure | `lastDeparture(board, serviceDate)` | `TripChooser.lastDeparture(…)` | `lastDeparture(…)` |
@@ -1936,6 +2045,14 @@ existing fixture keeps passing while platforms move one at a time.
 | at the terminal | the answer's state `atTerminal`; `here` gains `atTerminal` | the same | the same |
 | On my way | the answer's `onMyWayTarget` | the same | the same |
 | on the way | live-activity.md's `liveContent`, with the `You have` forms and `spare` | `LiveContent.make` | `liveContent` |
+
+**Built as pure functions (2026-12-07)**, in `near.ts`, `pace.ts` and
+`trip.ts` and their Swift and Kotlin twins: every row above from "at a
+terminal" to "last departure", except the band-floor row. **Not built
+yet:** `travelBand`'s `floorMinutes`, `precise` and `agrees` as outputs
+(the pace functions take them as inputs), `tripDecision`,
+`tripFromCommutes`, `breakAfter`, the answer's `atTerminal` state and
+`onMyWayTarget`, and the `You have` forms.
 
 Removed **at the cleanup step only**: `autoDirection`, `nextAutoChange`,
 `inWindow`, `validateCommute`, the old `chooseDirection(commute, now,
@@ -2709,6 +2826,17 @@ and 16.
     nothing tomorrow; the same pick on a second day within two weeks wins
     from then on (recommended). Or the last pick from here always wins,
     which is simpler to explain and wrong the morning after every errand.
+18. **May a learned time shorten one the rider typed?** As built, five
+    dates of estimates replace a typed or default time even when they are
+    shorter (typed 25, five mornings at 4 minutes: the usual time is 4).
+    The safer rule is that a learned time only ever adds time to a typed
+    one, and replaces only the default 10. One line in each engine
+    (`usualMinutes`' last return).
+19. **Riders with a long drive.** Beyond 20 km in a straight line the app
+    says nothing about where you are, so a rider who drives 25 km to
+    Vallejo gets their trip from memory and the time of day, never `NEAR
+    YOU`, until they are closer. Raising the cap (`constants.line.capMeters`)
+    widens "closest" for everyone.
 
 ## Deferred
 
