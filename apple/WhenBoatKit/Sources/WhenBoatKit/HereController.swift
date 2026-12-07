@@ -79,8 +79,7 @@ public final class HereController {
 
     /// What the main screen estimates for (travel-time.md "Interactions").
     private struct Route: Hashable {
-        /// Nil only before the screen's first state.
-        var terminal: String?
+        var terminal: String
         var mode: TravelMode
         /// A drive's parking and walk to the gate: the rider's minutes, or nil for the table's.
         var parking: Int?
@@ -327,12 +326,7 @@ public final class HereController {
     /// fresh fix that isn't rough for the mode.
     private var hasUsableBand: Bool {
         guard let route, let fix, let table = currentTable() else { return false }
-        let now = clock.now()
-        guard let terminal = route.terminal else {
-            let age = WBTime.millis(now) - WBTime.millis(min(fix.observedAt, now))
-            return !Self.rough(fix, route.mode) && age <= Int64(TravelConstants.layer(route.mode).maxAgeSeconds) * 1000
-        }
-        return lookup(table, terminal: terminal, mode: route.mode, parking: route.parking, fix: fix, now: now).band != nil
+        return lookup(table, terminal: route.terminal, mode: route.mode, parking: route.parking, fix: fix, now: clock.now()).band != nil
     }
 
     private func readPermission() {
@@ -365,14 +359,18 @@ public final class HereController {
 
     /// One attempt at a time, only while visible, with the switch on, a
     /// precise grant, a route with an estimate (never bike, transit or other)
-    /// and a table to look up. A `rough` fix gets one retry at the best
-    /// accuracy.
+    /// and a table that has the route's terminal: without its entry there is
+    /// no band to work out, so no position is asked for (as on Android,
+    /// `HereSession.attempt`; it used to ask at every show and pull to
+    /// refresh; review 2026-12-06 b, finding 7). A `rough` fix gets one retry
+    /// at the best accuracy.
     private func requestFix() {
-        guard let provider, enabled, visible, attempt == nil, permission == .granted(precise: true), let mode = route?.mode,
-            currentTable() != nil
+        guard let provider, enabled, visible, attempt == nil, permission == .granted(precise: true), let route,
+            currentTable()?.terminals[route.terminal] != nil
         else {
             return
         }
+        let mode = route.mode
         pending = true
         refix?.cancel()
         refix = nil

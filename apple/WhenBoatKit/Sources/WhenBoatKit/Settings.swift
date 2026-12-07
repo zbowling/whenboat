@@ -13,6 +13,14 @@ public struct UserSettings: Codable, Hashable, Sendable {
         public var to: String
         public init(region: String = "sfbay", from: String, to: String) { self.region = region; self.from = from; self.to = to }
         public var flipped: Self { Self(region: region, from: to, to: from) }
+
+        /// This pair as `catalog` names its terminals now (`UserSettings.following`).
+        public func following(_ catalog: TerminalCatalog?) -> Self {
+            guard let catalog, !catalog.retired.isEmpty else { return self }
+            let from = catalog.resolved(self.from) ?? self.from
+            let to = catalog.resolved(self.to) ?? self.to
+            return from == to ? self : Self(region: region, from: from, to: to)
+        }
     }
 
     /// A door-to-terminal stopwatch observation the rider chose to keep.
@@ -96,6 +104,29 @@ public struct UserSettings: Codable, Hashable, Sendable {
 
     public var defaultCommute: Commute? {
         commutes.first { $0.id == defaultCommuteId } ?? commutes.first
+    }
+
+    /// These settings with every saved terminal id as `catalog` names it now
+    /// (`TerminalCatalog.resolved`): a commute or browsed pair saved before a
+    /// terminal was renamed keeps answering, with its own minutes, instead of
+    /// dropping to the browsing defaults (review 2026-12-06 b, finding 1; the
+    /// web board's `resolveSaved`). Read-time only, never saved back: each
+    /// surface follows with its own catalog, so a watch or widget still on
+    /// the older timetable keeps the id it knows. An id the catalog can't
+    /// place stays as saved (then the existing fallback applies), and so does
+    /// a pair whose two ends would become the same terminal.
+    public func following(_ catalog: TerminalCatalog?) -> Self {
+        guard let catalog, !catalog.retired.isEmpty else { return self }
+        var s = self
+        s.commutes = commutes.map { c in
+            var c = c
+            let home = catalog.resolved(c.home) ?? c.home
+            let work = catalog.resolved(c.work) ?? c.work
+            if home != work { c.home = home; c.work = work }
+            return c
+        }
+        s.browseRoute = browseRoute.following(catalog)
+        return s
     }
 
     public var clockStyle: ClockStyle {

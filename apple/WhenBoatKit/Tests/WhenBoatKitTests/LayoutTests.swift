@@ -26,6 +26,11 @@ struct DotSeparatedLayoutTests {
         #expect(DotSeparatedText.keepingTogether("Next: tomorrow 6:55 AM ferry") == "Next: tomorrow 6:55\(nbsp)AM ferry")
         #expect(DotSeparatedText.keepingTogether("15 min travel + 5 min margin") == "15\(nbsp)min travel + 5\(nbsp)min margin")
         #expect(DotSeparatedText.keepingTogether("Leave in 1 hr 15 min") == "Leave in 1\(nbsp)hr 15\(nbsp)min")
+        // A row's arrival: the word stays with its time, in both clocks.
+        #expect(DotSeparatedText.keepingTogether("arrives 5:45") == "arrives\(nbsp)5:45")
+        #expect(DotSeparatedText.keepingTogether("arrives 17:45") == "arrives\(nbsp)17:45")
+        #expect(DotSeparatedText.keepingTogether("arrives 5:45 PM") == "arrives\(nbsp)5:45\(nbsp)PM")
+        #expect(DotSeparatedText.keepingTogether("The ferry arrives soon") == "The ferry arrives soon")
         // Words that merely start like a unit are left alone.
         #expect(DotSeparatedText.keepingTogether("3 minutes, 2 PMs") == "3 minutes, 2 PMs")
     }

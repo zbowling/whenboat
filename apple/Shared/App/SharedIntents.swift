@@ -40,7 +40,9 @@ struct IntentContext {
     /// The rider's minutes for a pair: the commute's for one of its
     /// directions, the browsing minutes for any other pair.
     func plan(from: String, to: String, settings: UserSettings) -> Plan {
-        if let c = settings.defaultCommute, let d = Direction.allCases.first(where: { c.from($0) == from && c.to($0) == to }) {
+        // The commute's terminals as the timetable names them now, like the pair asked for (`ClockState.make`).
+        let commute = settings.following(store.terminals).defaultCommute
+        if let c = commute, let d = Direction.allCases.first(where: { c.from($0) == from && c.to($0) == to }) {
             return c.plan(d)
         }
         return Plan(accessMinutes: settings.browseAccessMinutes, marginMinutes: settings.browseMarginMinutes, placeLabel: nil)

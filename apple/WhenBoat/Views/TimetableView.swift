@@ -65,11 +65,14 @@ struct TimetableView: View {
     }
 
     private func list(_ s: ClockState) -> some View {
-        let rows = s.rows(limit: nil, armed: model.armedKeys, now: model.now)
+        let rows = s.rows(limit: nil, armed: model.armedKeys, alerts: model.armedAlerts, now: model.now)
         // The boat you're on, first in its date's section until its timetable arrival.
         let departed = SailingRowData.departed(s, now: model.now)
         // The rows' connection lines by sailing id (only the shuttle towards Oakland has any).
         let connections = model.connections
+        // Every row the list shows, the boat you're on included: its connection
+        // is a timetable fact too (docs/domain/connections.md, Where it shows).
+        let listed = [departed].compactMap { $0 } + rows
         let today = WBTime.localDate(model.now, s.board.timeZone)
         // Each date in order: its rows, or the engine's one line when it has
         // nothing to list (`No boats tomorrow`, `No verified timetable for Thu yet`).
@@ -86,7 +89,7 @@ struct TimetableView: View {
                 // whenever a listed row has a connection: whose reading it is,
                 // and that it isn't a promise. It scrolls with the list, so at
                 // the largest text sizes it doesn't hold the screen.
-                if rows.contains(where: { connections[$0.id] != nil }) {
+                if listed.contains(where: { connections[$0.id] != nil }) {
                     Text(Connections.note)
                         .font(.wbFootnote).foregroundStyle(WB.ink2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -99,11 +102,15 @@ struct TimetableView: View {
                 ForEach(dates, id: \.self) { date in
                     Section {
                         if let d = departed, d.serviceDate == date {
-                            SailingRow(d.model(day: d.departureDate == date ? nil : WBTime.dayLabel(d.departureDate, today: today)))
-                                .listRowInsets(inset)
-                                .listRowBackground(WB.bg)
-                                .listRowSeparator(.hidden)
-                                .accessibilityIdentifier("departed-row")
+                            SailingRow(
+                                d.model(
+                                    day: d.departureDate == date ? nil : WBTime.dayLabel(d.departureDate, today: today),
+                                    connection: connections[d.id])
+                            )
+                            .listRowInsets(inset)
+                            .listRowBackground(WB.bg)
+                            .listRowSeparator(.hidden)
+                            .accessibilityIdentifier("departed-row")
                         }
                         if let line = lines[date], !rows.contains(where: { $0.serviceDate == date }) {
                             Text(line)

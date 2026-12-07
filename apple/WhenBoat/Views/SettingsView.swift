@@ -12,7 +12,8 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section("Commutes") {
-                    ForEach(model.settings.commutes) { c in
+                    // Each commute's terminals as the timetable names them now (a rename).
+                    ForEach(model.followedSettings.commutes) { c in
                         NavigationLink {
                             CommuteSetupView(editing: c)
                         } label: {

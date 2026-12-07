@@ -19,14 +19,21 @@ extension Connections {
             ferryTerminals: ["sf-ferry-building", "south-san-francisco"], transferMinutes: 7, maxWaitMinutes: 25)
     ]
 
+    /// The rules for a region: `rules` on San Francisco Bay, none anywhere
+    /// else (their terminal ids are that region's; Android's
+    /// `ConnectionRules.forRegion`).
+    public static func rules(for region: String) -> [ConnectionRule] { region == "sfbay" ? rules : [] }
+
     /// The rows of `shown` that carry a connection, by their sailing id: empty
     /// for a pair no rule shows (every other pair, and the shuttle towards
     /// Alameda in v1). `board(from, to)` gives a ferry pair's board over
     /// `shown`'s dates, or nil, and then that terminal gives no labels.
     public static func timetable(
-        shown: DepartureBoard, rules: [ConnectionRule] = Connections.rules, style: ClockStyle,
+        shown: DepartureBoard, rules: [ConnectionRule]? = nil, style: ClockStyle,
         board: (_ from: String, _ to: String) -> DepartureBoard?
     ) -> [String: ConnectionRow] {
+        // The shown board's own region's rules, unless the caller gives some.
+        let rules = rules ?? Self.rules(for: shown.region)
         guard let rule = rules.first(where: { $0.shown.from == shown.from.id && $0.shown.to == shown.to.id }) else { return [:] }
         let ferries = rule.ferryTerminals.compactMap { t in rule.kind == .toFerry ? board(rule.hub, t) : board(t, rule.hub) }
         var out: [String: ConnectionRow] = [:]
@@ -41,7 +48,7 @@ extension Connections {
     /// the same window as `shown`. Nothing here depends on `now` but the
     /// boards' realtime freshness, which connections ignore.
     public static func timetable(
-        shown: DepartureBoard, store: SnapshotStore, rules: [ConnectionRule] = Connections.rules, style: ClockStyle, now: Date
+        shown: DepartureBoard, store: SnapshotStore, rules: [ConnectionRule]? = nil, style: ClockStyle, now: Date
     ) -> [String: ConnectionRow] {
         guard let start = shown.dates.first?.date else { return [:] }
         return timetable(shown: shown, rules: rules, style: style) { from, to in

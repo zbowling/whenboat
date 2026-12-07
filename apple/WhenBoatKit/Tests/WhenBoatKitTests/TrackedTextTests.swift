@@ -66,6 +66,56 @@ struct TrackedTextTests {
         }
     }
 
+    /// Review 2026-12-06 b: a headline that wraps. The tracking came off the
+    /// string's last character only, so the last glyph of every other line
+    /// still gave up its amount. A wrapped text's frame is the width it was
+    /// offered, and a line fits by its tracked width: offered just that, the
+    /// frame ended up to the tracking's amount inside the line's last glyph
+    /// (`w`, `y`, `r`, `t` have no room to spare), and SwiftUI clips there.
+    /// Every word of every headline is checked as the end of a line, at the
+    /// widths where it only just fits, wrapped at its space and at a newline.
+    /// (A single word wider than its container still breaks inside the word,
+    /// where no character can know it ends the line.)
+    @Test func everyWordThatEndsALineIsWhole() {
+        let headlines = Set(
+            Fixtures.scenarioIds.flatMap { id in
+                let text = (Fixtures.json("scenarios/\(id).json")["expect"] as! [String: Any])["text"] as! [String: [String: Any]]
+                return text.values.compactMap { $0["headline"] as? String }
+            }
+        )
+        .filter { HeadlineParts(headline: $0) == nil }
+        let words = Set(headlines.flatMap { $0.split(separator: " ").map(String.init) }).filter { $0.count > 1 }.sorted()
+        #expect(words.contains("now") && words.contains("boats") && words.contains("today"))
+        for word in words {
+            for size: CGFloat in [35, WBType.headline, 47, WBType.headlineCap] {
+                let own = Self.ownOverhang(word, "HelveticaNeue-Bold", size)
+                // `in word` on one line: its width with the last glyph's whole advance.
+                let line = Self.picture(AnswerText.headline("in \(word)", size: size), cutAt: nil, width: nil).frameWidth
+                for text in ["in \(word) in", "in \(word)\nin"] {
+                    for narrower: CGFloat in [1.5, 1, 0.5, 0] {
+                        Self.expectInkInside(
+                            AnswerText.headline(text, size: size), width: line - narrower, ownOverhang: own,
+                            "\(word) ending a line \(line - narrower) pt wide at \(size) pt (\(text.contains("\n") ? "newline" : "space"))")
+                    }
+                }
+            }
+        }
+    }
+
+    /// The same tightness on one line: a wrapped-safe headline is exactly as
+    /// wide as build 1's `.tracking` made it, plus the last glyph's amount
+    /// (the space takes the tracking the glyph before it gives up).
+    @Test func aHeadlineIsAsTightAsBefore() {
+        for headline in ["Leave now", "No more boats today", "No verified timetable for Thu yet"] {
+            let size = WBType.headline
+            // swiftlint:disable:next negative_tracking
+            let build1 = Text(headline).font(.wbHeadline(size)).tracking(-0.02 * size)
+            let before = Self.picture(build1, cutAt: nil, width: nil).frameWidth
+            let now = Self.picture(AnswerText.headline(headline, size: size), cutAt: nil, width: nil).frameWidth
+            #expect(abs(now - (before + 0.02 * size)) <= 1, "\(headline): \(before) → \(now)")
+        }
+    }
+
     /// The rest of the tracked text, in each surface's font and tracking, the
     /// times with every last digit. (Text sized with Dynamic Type is checked
     /// at its default size: the tracking is fixed, so larger is looser.)
@@ -99,6 +149,50 @@ struct TrackedTextTests {
         }
     }
 
+    /// Review 2026-12-06 b: the Live Activity's system timer (`CatchTimer`)
+    /// is the one text that keeps `.tracking(-…)`, and nothing rendered it.
+    /// At both sizes it is drawn (the expanded island's 36, the Lock
+    /// Screen's 44), with minutes and with hours, every last digit, hugging
+    /// its text and in the width it is offered: its ink ends inside its
+    /// frame, to within one pixel at 3x. (Its frame is its tracked width; a
+    /// tabular digit's blank right side takes the 0.02 em, and with hours at
+    /// 44 pt the `3`, `4` and `8` end exactly on the frame's edge. Build 1's
+    /// number, at -0.035 em with proportional digits, lost 3 pt.)
+    @Test func theLiveActivityTimerIsWhole() {
+        // An interval that hasn't begun shows its whole length, so each render is that length's digits.
+        let start = Date(timeIntervalSinceReferenceDate: 4_000_000_000)
+        func timer(_ seconds: Int, _ size: CGFloat) -> Text {
+            Text.leaveTimer(start...start.addingTimeInterval(TimeInterval(seconds)), size: size)
+        }
+        #expect(
+            Self.picture(timer(750, 44), cutAt: nil, width: nil) != Self.picture(timer(758, 44), cutAt: nil, width: nil),
+            "the digits are drawn")
+        #expect(
+            Self.picture(timer(4350, 44), cutAt: nil, width: nil).frameWidth
+                > Self.picture(timer(750, 44), cutAt: nil, width: nil).frameWidth,
+            "and the hours")
+        for size: CGFloat in [36, 44] {
+            let lengths: [Int] = [750, 4350, 2920]  // 12:30, 1:12:30, 48:40
+            let ends: [Int] = lengths.flatMap { base in (0...9).map { base + $0 } }
+            for seconds in ends {
+                for width: CGFloat? in [nil, 330, 200] {
+                    Self.expectInkInside(
+                        timer(seconds, size), width: width, ownOverhang: 1 / Self.scale,
+                        "timer \(seconds) s at \(size) pt in \(width.map { "\($0)" } ?? "its own width")")
+                }
+            }
+        }
+        // The Live Activity draws exactly this text.
+        let activity = HereSourceChecks.code(try! HereSourceChecks.read("Shared/Widgets/CatchLiveActivity.swift"))
+        #expect(activity.contains("Text.leaveTimer(state.timerStart...max(state.timerStart, state.leaveBy), size: size)"))
+        #expect(!activity.contains(".tracking("))
+        // The check has teeth: at the number's -0.035 em the timer's last digit is cut.
+        let digits = Text(timerInterval: start...start.addingTimeInterval(4358), countsDown: true)
+        // swiftlint:disable:next negative_tracking
+        let tighter = digits.font(.helvetica(fixed: 44, .bold).monospacedDigit()).tracking(-0.035 * 44)
+        #expect(Self.picture(tighter, cutAt: nil, width: nil) != Self.picture(tighter, cutAt: 1 / Self.scale, width: nil))
+    }
+
     /// The check catches the bug: build 1's `.tracking(_:)` shaves the `8`.
     @Test func plainTrackingFailsTheCheck() {
         // swiftlint:disable:next negative_tracking
@@ -120,10 +214,14 @@ struct TrackedTextTests {
     nonisolated static let pad: CGFloat = 12
 
     /// `text` in black on white at 3x, with `pad` around its frame.
-    struct Picture: Equatable {
+    struct Picture: Equatable, CustomStringConvertible, CustomTestStringConvertible {
         let width: Int
         let height: Int
         let rgba: [UInt8]
+
+        /// A failed check names the picture, never its pixels.
+        var description: String { "Picture(\(width)x\(height))" }
+        var testDescription: String { description }
 
         /// The rightmost pixel column with any ink, or -1.
         var inkRight: Int {
@@ -132,6 +230,9 @@ struct TrackedTextTests {
             }
             return -1
         }
+
+        /// The text's own width in points (when it isn't in a fixed width).
+        var frameWidth: CGFloat { CGFloat(width) / TrackedTextTests.scale - 2 * TrackedTextTests.pad }
 
         /// The first pixel column right of the text's frame (when it isn't
         /// in a fixed width).

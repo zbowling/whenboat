@@ -28,9 +28,13 @@ public struct DotSeparatedText: View {
         self.styling = styling
     }
 
-    /// No-break spaces inside `5:00 PM` and `15 min`, so they wrap as one word.
+    /// No-break spaces inside `5:00 PM` and `15 min`, so they wrap as one
+    /// word, and after `arrives` in a row's `arrives 5:45`, so a part that has
+    /// to wrap never leaves the word on one line and its time on the next (as
+    /// on Android, `RowParts`).
     nonisolated public static func keepingTogether(_ text: String) -> String {
         text.replacingOccurrences(of: #"(\d) (AM|PM|min|hr)\b"#, with: "$1\u{00A0}$2", options: .regularExpression)
+            .replacingOccurrences(of: #"\barrives (\d)"#, with: "arrives\u{00A0}$1", options: .regularExpression)
     }
 
     /// Every way to put the parts on lines in order, fewest lines first, and
