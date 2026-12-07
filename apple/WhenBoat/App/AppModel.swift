@@ -415,7 +415,7 @@ final class AppModel {
         if let s = state, s.from.id == from, s.to.id == to { return }
         transientRoute = nil
         transientOverride = nil
-        if !settings.browsing, let c = settings.defaultCommute,
+        if !settings.browsing, let c = followedSettings.defaultCommute,
             let d = Direction.allCases.first(where: { c.from($0) == from && c.to($0) == to })
         {
             transientOverride = DirectionOverride(direction: d, setAt: config.clock.now())

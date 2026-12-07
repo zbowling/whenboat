@@ -120,13 +120,10 @@ struct CatchTimer: View {
     let size: CGFloat
 
     var body: some View {
-        // A system timer can't be attributed (`Text(_:innerTracking:)`), and
-        // needn't be: it takes the whole width offered, and sized to fit it
-        // measures its text untracked, so its frame never cuts the last digit.
-        Text(timerInterval: state.timerStart...max(state.timerStart, state.leaveBy), countsDown: true)
-            .font(.helvetica(fixed: size, .bold).monospacedDigit())
-            // swiftlint:disable:next negative_tracking
-            .tracking(-0.02 * size)
+        // A system timer can't be attributed (`Text(_:innerTracking:)`): its
+        // -0.02 em stays within the digit's own side bearing (`Text.leaveTimer`,
+        // rendered by `TrackedTextTests`).
+        Text.leaveTimer(state.timerStart...max(state.timerStart, state.leaveBy), size: size)
             .foregroundStyle(WB.ink)
             .multilineTextAlignment(.leading)
             .lineLimit(1)

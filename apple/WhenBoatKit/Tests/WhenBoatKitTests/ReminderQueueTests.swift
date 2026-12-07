@@ -7,17 +7,26 @@ import Testing
 // pending alerts (ReminderQueue, ReminderPlanner.merge).
 
 /// The OS queue, in memory: pending requests by identifier, in the order
-/// the OS received them. `refuse` makes the next `add` throw.
+/// the OS received them. `refuse` makes every `add` throw.
 final class FakeAlertQueue: AlertQueue, @unchecked Sendable {
     struct Refused: Error {}
     private let lock = NSLock()
     private var requests: [String: (ArmedReminder, AlertTrigger)] = [:]
     var refuse = false
 
+    /// Runs once the OS holds a request, before `add` returns: what another
+    /// writer does while this one awaits the OS.
+    var afterAdd: (@Sendable (ArmedReminder) async -> Void)?
+
     func add(_ reminder: ArmedReminder, trigger: AlertTrigger) async throws {
+        try place(reminder, trigger)
+        if let afterAdd { await afterAdd(reminder) }
+    }
+    /// The request alone, with no `afterAdd` (the other writer's own).
+    func place(_ reminder: ArmedReminder, _ trigger: AlertTrigger? = nil) throws {
         try lock.withLock {
             if refuse { throw Refused() }
-            requests[reminder.key] = (reminder, trigger)
+            requests[reminder.key] = (reminder, trigger ?? .at(reminder.fireAt, zone: reminder.timeZone))
         }
     }
     func remove(_ identifiers: [String]) { lock.withLock { for id in identifiers { requests[id] = nil } } }

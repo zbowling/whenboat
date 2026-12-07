@@ -23,7 +23,7 @@
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
-		<true/>
+		<string>$(WB_ALLOW_LOCAL_NETWORKING)</string>
 	</dict>
 	<key>WBAPIBase</key>
 	<string>$(WB_API_BASE)</string>

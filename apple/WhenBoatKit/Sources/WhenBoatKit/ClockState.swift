@@ -23,8 +23,10 @@ public struct ClockState: Sendable {
     /// Upcoming sailings for the rows under the answer (and the timetable):
     /// every sailing still in port (a fresh delay keeps it listed, so the
     /// `Past your usual leave time` note always has its row), with the
-    /// engine's status words (`Engine.rows`).
-    public func rows(limit: Int?, armed: Set<String>, now: Date) -> [SailingRowData] {
+    /// engine's status words (`Engine.rows`). `alerts`: when each armed
+    /// reminder sounds, by its key, for the row's `Reminder set for 4:50 PM`
+    /// (the reminder's own minutes can differ from the plan's leave-by).
+    public func rows(limit: Int?, armed: Set<String>, alerts: [String: Date] = [:], now: Date) -> [SailingRowData] {
         let tz = board.timeZone
         let selected = answer.primary?.sailing.id
         var list = Engine.rowItems(board: board, now: now, plan: plan, here: here, style: style)
@@ -39,7 +41,8 @@ public struct ClockState: Sendable {
                 status: row.kind == .leave ? nil : row.text, statusText: row.text, spokenStatus: row.spoken, kind: row.kind,
                 selected: e.sailing.id == selected, reminderKey: key, armed: armed.contains(key),
                 serviceDate: e.sailing.serviceDate, departureDate: WBTime.localDate(e.scheduled, tz),
-                arrival: row.arrival, spokenArrival: row.arrivalSpoken)
+                arrival: row.arrival, spokenArrival: row.arrivalSpoken,
+                armedAt: armed.contains(key) ? WBTime.full(alerts[key] ?? e.leaveBy, tz, style) : nil)
         }
     }
 
@@ -99,8 +102,8 @@ public struct ClockState: Sendable {
     public func nextRefresh(now: Date) -> Date {
         var wake = nextChange
         if let d = direction?.nextAutoChange, d < wake { wake = d }
-        // The boat you're on leaves the rows at its timetable arrival.
-        if let a = departedRow(now: now)?.sailing.scheduledArrival.flatMap(WBTime.parse), a > now, a < wake { wake = a }
+        // (The boat you're on leaving the rows at its timetable arrival is in
+        // `nextChange` already: `Engine.nextTextChange`, pinned by every scenario.)
         for e in Engine.evaluateAll(board: board, now: now, plan: plan, here: here) {
             for t in [e.leaveBy.addingTimeInterval(0.001), e.retainUntil, e.estimateExpiry].compactMap({ $0 }) where t > now && t < wake {
                 wake = t
@@ -130,6 +133,10 @@ public struct ClockState: Sendable {
         accessTo: AccessTarget
     ) -> Self? {
         guard let manifest = store.manifest else { return nil }
+        // A terminal renamed since the commute was saved: its id now, the commute's own minutes.
+        let catalog = store.terminals
+        let settings = settings.following(catalog)
+        let routeOverride = routeOverride?.following(catalog)
         let style = settings.clockStyle
         var route = settings.browseRoute
         var plan = Plan(
@@ -146,7 +153,7 @@ public struct ClockState: Sendable {
         } else if let r = routeOverride {
             route = r
         }
-        // Retired terminals → fall back to browsing defaults rather than crash.
+        // A terminal gone for good (retired with no replacement) → the browsing defaults.
         guard store.terminal(route.from) != nil, store.terminal(route.to) != nil else {
             if let t = store.terminals?.terminals, let a = t.first, let b = t.first(where: { a.destinations.contains($0.id) }) {
                 route = .init(region: manifest.region, from: a.id, to: b.id)
@@ -200,5 +207,9 @@ public struct SailingRowData: Identifiable, Hashable, Sendable {
     public var arrival: String?
     /// As heard: `arrives at 5:45 PM`.
     public var spokenArrival: String?
+    /// When the armed reminder sounds, as heard (`4:50 PM`): the alert's own
+    /// time, which is the leave-by only when it was armed with the plan's
+    /// minutes. Nil when nothing is armed for the row.
+    public var armedAt: String?
     public var id: String { sailing.id }
 }

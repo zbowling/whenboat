@@ -59,7 +59,7 @@ struct CommuteEntity: AppEntity {
         let ctx = IntentContext.load()
         let catalog = ctx.store.terminals?.terminals ?? []
         func short(_ id: String) -> String { catalog.first { $0.id == id }?.shortName ?? id }
-        return ctx.settingsStore.load().commutes.map {
+        return ctx.settingsStore.load().following(ctx.store.terminals).commutes.map {
             Self(id: $0.id, name: $0.name, terminals: "\(short($0.home)) ⇄ \(short($0.work))")
         }
     }

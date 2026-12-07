@@ -70,6 +70,38 @@ public struct CommuteWindow: Codable, Hashable, Sendable {
         return min(max(0, p), accessMinutes)
     }
 
+    /// The minutes without a drive's own parking: what the editor's `Travel
+    /// time` shows and steps while the parking is kept apart (the footnote's
+    /// `Drive 12 min + 20 min parking`). The whole minutes otherwise.
+    public var travelMinutes: Int { accessMinutes - (driveParkingMinutes ?? 0) }
+
+    /// The editor's `Travel time`: `minutes` of travel, and a drive's own
+    /// parking stays on top of it, so stepping the travel time down never
+    /// eats into the parking (it used to leave `Drive 0 min + 15 min
+    /// parking`; review 2026-12-06 b, finding 2).
+    public func settingTravelMinutes(_ minutes: Int) -> Self {
+        var w = self
+        let parking = driveParkingMinutes
+        w.accessMinutes = max(0, minutes) + (parking ?? 0)
+        if let parking { w.parkingMinutes = parking }
+        return w
+    }
+
+    /// The editor's `Parking and walk` once it is kept apart: the rider
+    /// changes it (the whole minutes follow), or clears it with nil (the
+    /// minutes go back to the travel time alone, and a drive's band takes the
+    /// terminal's usual parking again). Any other way of getting there is
+    /// unchanged. After `Add to travel time` there used to be no way to do
+    /// either short of deleting the commute.
+    public func settingParking(_ minutes: Int?) -> Self {
+        guard mode == .drive, parkingMinutes != nil else { return self }
+        var w = self
+        let travel = travelMinutes
+        w.parkingMinutes = minutes.map { max(0, $0) }
+        w.accessMinutes = travel + (w.parkingMinutes ?? 0)
+        return w
+    }
+
     var startMinutes: Int { Self.minutes(start) }
     var endMinutes: Int { Self.minutes(end) }
     static func minutes(_ s: String) -> Int { (Int(s.prefix(2)) ?? 0) * 60 + (Int(s.suffix(2)) ?? 0) }

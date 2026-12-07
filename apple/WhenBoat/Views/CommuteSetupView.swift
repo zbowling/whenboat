@@ -144,31 +144,45 @@ struct WindowEditor: View {
                 Text("Transit").tag(AccessMode.transit)
                 Text("Other").tag(AccessMode.other)
             }
-            Stepper("Travel time: \(window.accessMinutes) min", value: $window.accessMinutes, in: 0...180)
+            // The travel alone: a drive's own parking is the row under it, and stays on top.
+            Stepper("Travel time: \(window.travelMinutes) min", value: travel, in: 0...180)
             if window.mode == .drive {
-                Picker("Does that include parking and walking to the gate?", selection: $driveIncludesParking) {
-                    Text("Not answered").tag(Bool?.none)
-                    Text("Yes").tag(Bool?.some(true))
-                    Text("No").tag(Bool?.some(false))
-                }
-                if driveIncludesParking == false {
-                    Stepper("Parking and walk: \(parkingMinutes) min", value: $parkingMinutes, in: 0...60)
-                    Button("Add to travel time") {
-                        // Kept apart, never folded in and forgotten (code review 2026-12-06 finding 2).
-                        window = window.addingParking(parkingMinutes)
-                        driveIncludesParking = true
+                if let parking = window.driveParkingMinutes {
+                    // Kept apart (`Add to travel time`, or saved that way): the rider can
+                    // change it or take it out again (review 2026-12-06 b, finding 2).
+                    Stepper(
+                        "Parking and walk: \(parking) min",
+                        value: Binding(get: { parking }, set: { window = window.settingParking($0) }), in: 0...60)
+                    Button("Remove parking and walk") {
+                        window = window.settingParking(nil)
+                        driveIncludesParking = nil
+                    }
+                } else {
+                    Picker("Does that include parking and walking to the gate?", selection: $driveIncludesParking) {
+                        Text("Not answered").tag(Bool?.none)
+                        Text("Yes").tag(Bool?.some(true))
+                        Text("No").tag(Bool?.some(false))
+                    }
+                    if driveIncludesParking == false {
+                        Stepper("Parking and walk: \(parkingMinutes) min", value: $parkingMinutes, in: 0...60)
+                        Button("Add to travel time") {
+                            // Kept apart, never folded in and forgotten (code review 2026-12-06 finding 2).
+                            window = window.addingParking(parkingMinutes)
+                        }
                     }
                 }
                 Text("WhenBoat doesn't predict traffic.").font(.wbZone).foregroundStyle(WB.ink2)
             }
             Stepper("Boarding margin: \(window.marginMinutes) min", value: $window.marginMinutes, in: 0...60)
-            NavigationLink("Time my walk") { StopwatchView(direction: direction, minutes: $window.accessMinutes) }
-            NavigationLink("Estimate from walking distance") { WalkEstimateView(minutes: $window.accessMinutes) }
+            NavigationLink("Time my walk") { StopwatchView(direction: direction, minutes: travel) }
+            NavigationLink("Estimate from walking distance") { WalkEstimateView(minutes: travel) }
         }
-        .onChange(of: window.parkingMinutes, initial: true) { _, p in
-            // A window with its own parking (saved, or just added): its minutes include it.
-            if p != nil { driveIncludesParking = true }
-        }
+    }
+
+    /// `Travel time` (and the stopwatch and walking estimate that fill it
+    /// in): the minutes without a drive's own parking.
+    private var travel: Binding<Int> {
+        Binding(get: { window.travelMinutes }, set: { window = window.settingTravelMinutes($0) })
     }
 }
 

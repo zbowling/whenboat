@@ -68,8 +68,10 @@ targets:
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true
         NSAppTransportSecurity:
-          # Development only: the local Worker runs on http://localhost:8787.
-          NSAllowsLocalNetworking: true
+          # Debug only (YES there, NO in Release: Config/Base.xcconfig): the local
+          # Worker runs on http://localhost:8787. A build setting, so a string in
+          # the built Info.plist; `ProjectConfigTests` pins both configurations.
+          NSAllowsLocalNetworking: $(WB_ALLOW_LOCAL_NETWORKING)
         # Background app refresh (AppModel.backgroundRefresh): data, reminder reconcile, widgets.
         BGTaskSchedulerPermittedIdentifiers: [$(PRODUCT_BUNDLE_IDENTIFIER).refresh]
         UIBackgroundModes: [fetch]
@@ -152,7 +154,8 @@ targets:
         WBAPIBase: $(WB_API_BASE)
         WBAppGroup: $(WB_WATCH_APP_GROUP)
         NSAppTransportSecurity:
-          NSAllowsLocalNetworking: true
+          # Debug only, as in the app (Config/Base.xcconfig).
+          NSAllowsLocalNetworking: $(WB_ALLOW_LOCAL_NETWORKING)
     entitlements:
       path: WhenBoatWatch/WhenBoatWatch.entitlements
       properties:
@@ -254,8 +257,10 @@ targets:
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true
         NSAppTransportSecurity:
-          # Development only: the local Worker runs on http://localhost:8787.
-          NSAllowsLocalNetworking: true
+          # Debug only (YES there, NO in Release: Config/Base.xcconfig): the local
+          # Worker runs on http://localhost:8787. A build setting, so a string in
+          # the built Info.plist; `ProjectConfigTests` pins both configurations.
+          NSAllowsLocalNetworking: $(WB_ALLOW_LOCAL_NETWORKING)
         # Background app refresh (AppModel.backgroundRefresh): data, reminder reconcile, widgets.
         BGTaskSchedulerPermittedIdentifiers: [$(PRODUCT_BUNDLE_IDENTIFIER).refresh]
         UIBackgroundModes: [fetch]

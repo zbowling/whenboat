@@ -16,7 +16,17 @@ extension AppModel {
         reminderNotices.removeAll { $0.id == n.id }
     }
 
+    /// The saved settings with each terminal id as the timetable names it now
+    /// (`UserSettings.following`: a terminal renamed since a commute was
+    /// saved). For reading only; the commute editor saves the new ids when
+    /// the rider saves.
+    var followedSettings: UserSettings { settings.following(store.terminals) }
+
     var armedKeys: Set<String> { Set(armedReminders.map(\.key)) }
+
+    /// When each armed alert sounds, by its key: the rows say `Reminder set
+    /// for 4:50 PM` with the alert's own time (`ClockState.rows`).
+    var armedAlerts: [String: Date] { Dictionary(armedReminders.map { ($0.key, $0.fireAt) }, uniquingKeysWith: { first, _ in first }) }
 
     /// A tapped alert or heads-up: that sailing in the timetable, nothing persisted.
     func openSailing(_ id: String, from: String?, to: String?) {

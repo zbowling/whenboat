@@ -317,7 +317,7 @@ struct ClockFooter: View {
             if let d = SailingRowData.departed(s, now: model.now) {
                 SailingRow(d.model).accessibilityIdentifier("departed-row")
             }
-            ForEach(s.rows(limit: rowsLimit, armed: model.armedKeys, now: model.now)) { r in
+            ForEach(s.rows(limit: rowsLimit, armed: model.armedKeys, alerts: model.armedAlerts, now: model.now)) { r in
                 Button {
                     show(.reminder(sailingId: r.sailing.id))
                 } label: {
@@ -365,7 +365,7 @@ extension SailingRowData {
             id: id, departure: departure, day: day, leaveBy: leaveBy, status: status, statusText: statusText, spokenStatus: spokenStatus,
             struck: sailing.status == .cancelled || sailing.status == .skipped,
             selected: selected, armed: armed, spokenDeparture: spokenDeparture, spokenDay: row.spokenDay,
-            spokenLeaveBy: spokenLeaveBy, armedAt: armed ? spokenLeaveBy : nil, connection: connection?.label,
+            spokenLeaveBy: spokenLeaveBy, armedAt: armed ? armedAt ?? spokenLeaveBy : nil, connection: connection?.label,
             spokenConnection: connection?.spoken, arrival: arrivals ? arrival : nil,
             spokenArrival: arrivals ? spokenArrival : nil)
     }
