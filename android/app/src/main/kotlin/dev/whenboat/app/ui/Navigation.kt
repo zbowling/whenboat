@@ -173,7 +173,7 @@ data class SavedUi(
 }
 
 /**
- * `whenboat://board?from=…&to=…[&commute=…]` and `whenboat://sailing/{id}`. No
+ * `whenboat://board?from=…&to=…[&commute=…][&auto=1]` and `whenboat://sailing/{id}`. No
  * https link is one: v1 claims no web host (docs/platforms/android.md "Deep
  * links"), and `MainActivity` is exported, so an https address in an explicit
  * intent, whatever its host, is ignored rather than read as a route. App
@@ -191,6 +191,13 @@ sealed interface DeepLink {
         val from: String,
         val to: String,
         val commute: String?,
+        /**
+         * The link is a widget's own (`&auto=1`): it opens the main screen on
+         * the trip the app chooses and is never a pick, as the commute id made
+         * a widget's link the automatic commute view (commute-model.md "A
+         * manual pick": only an explicit open of a pair is one).
+         */
+        val auto: Boolean = false,
     ) : DeepLink
 
     data class Sailing(
@@ -227,10 +234,26 @@ sealed interface DeepLink {
             val from = uri.getQueryParameter("from")
             val to = uri.getQueryParameter("to")
             return when {
-                target == "board" && from != null && to != null -> Board(from, to, uri.getQueryParameter("commute"))
-                target == "sailing" && id != null -> Sailing(id)
-                uri.scheme == Variant.current.linkScheme && Variant.current.commuteSurfaces -> internal(uri, target, id)
-                else -> null
+                target == "board" && from != null && to != null -> {
+                    Board(
+                        from,
+                        to,
+                        uri.getQueryParameter("commute"),
+                        uri.getQueryParameter("auto") == "1",
+                    )
+                }
+
+                target == "sailing" && id != null -> {
+                    Sailing(id)
+                }
+
+                uri.scheme == Variant.current.linkScheme && Variant.current.commuteSurfaces -> {
+                    internal(uri, target, id)
+                }
+
+                else -> {
+                    null
+                }
             }
         }
 
@@ -250,13 +273,18 @@ sealed interface DeepLink {
         /** The app's own link to a sailing (a notification's tap): `whenboat://sailing/{id}`. */
         fun sailingLink(id: String): Uri = "${Variant.current.linkScheme}://sailing/${Uri.encode(id)}".toUri()
 
-        /** The app's own link to a route (a widget's tap): `whenboat://board?from=…&to=…[&commute=…]`, or just `whenboat://board`. */
+        /**
+         * The app's own link to a route (a widget's tap):
+         * `whenboat://board?from=…&to=…[&commute=…][&auto=1]`, or just `whenboat://board`.
+         */
         fun boardLink(
             from: String? = null,
             to: String? = null,
             commute: String? = null,
+            auto: Boolean = false,
         ): String {
-            val query = listOfNotNull(from?.let { "from=$it" }, to?.let { "to=$it" }, commute?.let { "commute=$it" })
+            val query =
+                listOfNotNull(from?.let { "from=$it" }, to?.let { "to=$it" }, commute?.let { "commute=$it" }, "auto=1".takeIf { auto })
             return "${Variant.current.linkScheme}://board" + if (query.isEmpty()) "" else query.joinToString("&", prefix = "?")
         }
 

@@ -2,6 +2,7 @@ package dev.whenboat.app.ui
 
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.here.HereRoute
+import dev.whenboat.app.here.HereTravel
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.reminders.NoticeKind
 import dev.whenboat.app.reminders.ReminderNotice
@@ -11,10 +12,12 @@ import dev.whenboat.core.engine.BROWSING_CAPTION
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.DateWindow
 import dev.whenboat.core.engine.Here
+import dev.whenboat.core.engine.PaceEstimate
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.RowKind
 import dev.whenboat.core.engine.RowStatus
+import dev.whenboat.core.engine.TripEstimate
 import dev.whenboat.core.engine.alternativeLabel
 import dev.whenboat.core.engine.clockTime
 import dev.whenboat.core.engine.computeAnswer
@@ -182,6 +185,18 @@ data class MainUiState(
     val hereRoute: HereRoute? = null,
     /** The `here` the answer was computed with (in memory only), for the reminder sheet's default. */
     val here: Here? = null,
+    /** The commute model (docs/domain/commute-model.md): the route is a trip the engine chose, not a commute. */
+    val tripModel: Boolean = false,
+    /** The engine's caption as heard (`Near you`), or null. */
+    val spokenCaption: String? = null,
+    /** `Not your trip? Tap to change.`: until the rider's first pick or the third visit. */
+    val hint: Boolean = false,
+    /** `Not walking?`: a long walk a drive estimate could answer, asked once. */
+    val askMode: Boolean = false,
+    /** The estimate from here a look may remember (hi and floor minutes and a mode: never where). */
+    val est: TripEstimate? = null,
+    /** The band the pace footer in Settings shows (`From here now: 21 min → 17 min.`). */
+    val paceEffect: PaceEstimate? = null,
 )
 
 /**
@@ -212,7 +227,7 @@ private fun spokenRow(
     ferry: String,
     row: RowStatus,
     arrivals: Boolean,
-): String = listOfNotNull(ferry, row.spoken, row.arrivalSpoken?.takeIf { arrivals }).joinToString(", ")
+): String = listOfNotNull(ferry, row.spoken.takeIf { it.isNotEmpty() }, row.arrivalSpoken?.takeIf { arrivals }).joinToString(", ")
 
 /**
  * The boat you're on, from :core Answer.departed: its departure time, the
@@ -446,19 +461,41 @@ private fun trackUi(
     )
 }
 
+/** The route, its board, and with the commute model the in-memory state's travel for it. */
+private class Routed(
+    val route: RouteContext,
+    val board: DepartureBoard,
+    val travel: Pair<HereRoute?, HereTravel?>?,
+)
+
+private fun routed(
+    inputs: UiInputs,
+    browse: BrowseRoute?,
+): Routed? {
+    val resolved = resolveRoute(inputs.snapshot, inputs.settings, browse, inputs.now, inputs.driver, inputs.trips)
+    val board = resolved?.let { inputs.snapshot.mainBoard(it.from.id, it.to.id, inputs.now) }
+    if (resolved == null || board == null) return null
+    // The commute model: the in-memory state's paced plan replaces the usual time's (this screen only).
+    val travel = if (resolved.trip != null) tripTravel(inputs, resolved, board) else null
+    val route = travel?.second?.let { resolved.copy(plan = resolved.plan.copy(paced = it.paced)) } ?: resolved
+    return Routed(route, board, travel)
+}
+
+@Suppress("CyclomaticComplexMethod", "LongMethod") // One state, field by field; each `?.` is a field that may be absent.
 fun mainUiState(
     inputs: UiInputs,
     browse: BrowseRoute?,
 ): MainUiState {
     val snapshot = inputs.snapshot
     val now = inputs.now
-    val route = resolveRoute(snapshot, inputs.settings, browse, now, inputs.driver)
-    val board = route?.let { snapshot.mainBoard(it.from.id, it.to.id, now) }
-    if (route == null || board == null) {
-        return MainUiState(hasData = false, demo = snapshot.synthetic, hasCommute = inputs.settings.commutes.isNotEmpty())
-    }
+    val routed =
+        routed(inputs, browse)
+            ?: return MainUiState(hasData = false, demo = snapshot.synthetic, hasCommute = inputs.settings.commutes.isNotEmpty())
+    val route = routed.route
+    val board = routed.board
+    val travel = routed.travel
     // Location only with the switch on (and only on this screen): otherwise here = null, the typed answer.
-    val located = hereOf(inputs, route, board)
+    val located = if (travel != null) travel.first to travel.second?.here else hereOf(inputs, route, board)
     val answer = computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock, here = located.second)
     val trackUi = trackUi(answer, board, route, inputs, located.second)
     val boats = trackUi.track
@@ -505,5 +542,11 @@ fun mainUiState(
         nextChange = nextChange(answer, boats.nextChange, route, advisory, now, departedChanges(board, answer, route.plan, inputs)),
         hereRoute = located.first,
         here = located.second,
+        tripModel = route.trip != null,
+        spokenCaption = route.tripChoice?.spokenCaption,
+        hint = route.trip != null && inputs.trips.hint,
+        askMode = travel?.second?.askMode == true,
+        est = travel?.second?.est,
+        paceEffect = travel?.second?.effect,
     )
 }
