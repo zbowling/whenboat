@@ -39,6 +39,18 @@ final class WoodstockTrackTests: XCTestCase {
         attach(app, "woodstock-track-2-past-leave-time")
     }
 
+    /// 5:27 PM, a minute after the 5:26 left (motion spec §17.2): it lingers
+    /// as a mirrored outline (never the yellow boat) heading out from the
+    /// berth, with no label; the 5:48 is the one yellow boat.
+    func testDepartedShuttleLingers() throws {
+        let app = launch("17:27:00")
+        let panel = answer(app, "Leave in 11 minutes. Leave by 5:38 PM for the 5:48 PM ferry.")
+        XCTAssertFalse(panel.label.contains("5:26"), panel.label)
+        XCTAssertFalse(panel.label.contains("boarding"), panel.label)
+        XCTAssertEqual(app.progressIndicators.count, 0, "never a progress bar")
+        attach(app, "woodstock-track-4-departed-lingers")
+    }
+
     /// Settings → Display: `Wave motion` and its disclosure, as in WhenBoat.
     func testWaveMotionSetting() throws {
         let app = launch("17:04:00", ["-WBOpen", "settings"])

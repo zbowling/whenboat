@@ -12,11 +12,11 @@ import XCTest
 final class TrackTests: XCTestCase {
     override func setUp() async throws { continueAfterFailure = false }
 
-    private func launch(_ time: String, _ extra: [String] = [], clock: String = "h12") -> XCUIApplication {
+    private func launch(_ time: String, _ extra: [String] = [], clock: String = "h12", still: Bool = true) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments =
-            ["-WBDemo", "YES", "-WBDemoFresh", "YES", "-WBFixedNow", "2026-12-07T\(time)-08:00", "-WBClock", clock, "-WBTrackStill", "YES"]
-            + extra
+            ["-WBDemo", "YES", "-WBDemoFresh", "YES", "-WBFixedNow", "2026-12-07T\(time)-08:00", "-WBClock", clock]
+            + (still ? ["-WBTrackStill", "YES"] : []) + extra
         app.launch()
         return app
     }
@@ -66,6 +66,53 @@ final class TrackTests: XCTestCase {
         let panel = answer(app, "Leave in 33 minutes.")
         XCTAssertTrue(panel.label.contains("The 17:20 ferry is likely boarding."), panel.label)
         attach(app, "track-4-likely-boarding-24h")
+    }
+
+    /// 5:21 PM, a minute after the 5:20 left (motion spec §17.2): it lingers
+    /// as a mirrored outline heading out from the berth, with no label and
+    /// nothing spoken; the 6:05 is the boat the number is for, as it has been
+    /// since 5:20:00. The rows already say the 5:20 departed.
+    func testDepartedBoatLingers() throws {
+        let app = launch("17:21:00")
+        let panel = answer(app, "Leave in 24 minutes. Leave work by 5:45 PM for the 6:05 PM ferry.")
+        XCTAssertFalse(panel.label.contains("5:20"), panel.label)
+        XCTAssertFalse(panel.label.contains("boarding"), panel.label)
+        expectTheTrackIsDecorative(app)
+        attach(app, "track-9-departed-lingers")
+    }
+
+    /// 5:21:45 PM: the same boat three quarters of the way out, half faded.
+    func testDepartedBoatFades() throws {
+        let app = launch("17:21:45")
+        _ = answer(app, "Leave in 23 minutes. Leave work by 5:45 PM for the 6:05 PM ferry.")
+        attach(app, "track-9-departed-fading")
+    }
+
+    /// Taps on the boat and the buoy (motion spec §17.1) are an easter egg and
+    /// nothing else: the track moving for real (no `-WBTrackStill`), a sweep
+    /// of taps along the wave changes no word, opens nothing and adds no
+    /// element; the button just above the wave still wins its own taps.
+    func testTappingTheBoatAndBuoyChangesNothing() throws {
+        let app = launch("16:59:30", still: false)
+        let text = "Leave now. Leave work by 5:00 PM for the 5:20 PM ferry."
+        let panel = answer(app, text)
+        let remind = app.buttons["Remind me to leave"]
+        XCTAssertTrue(remind.waitForExistence(timeout: 5))
+        let before = (label: panel.label, elements: app.descendants(matching: .any).count)
+        // The wave box starts 16 pt under the button; the boat and the buoy ride its top edge.
+        let y = remind.frame.maxY + 20
+        let width = app.windows.firstMatch.frame.width
+        for i in 1..<16 {
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: width * CGFloat(i) / 16, dy: y)).tap()
+        }
+        XCTAssertEqual(answer(app, text).label, before.label)
+        XCTAssertEqual(app.descendants(matching: .any).count, before.elements, "no element comes or goes")
+        XCTAssertFalse(app.buttons["Close"].exists || app.buttons["Done"].exists, "no sheet")
+        expectTheTrackIsDecorative(app)
+        attach(app, "track-10-after-taps")
+        XCTAssertTrue(remind.isHittable)
+        remind.tap()
+        XCTAssertTrue(app.buttons["Set leave alert"].waitForExistence(timeout: 10), "the reminder sheet")
     }
 
     /// 8:05 PM browsing San Francisco → Alameda Seaplane: `No more boats

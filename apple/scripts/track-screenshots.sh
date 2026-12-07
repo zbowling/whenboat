@@ -67,6 +67,8 @@ for appearance in light dark; do
   run "$phone" "phone-leave-soon-$appearance" "$WB_RUN" 2026-12-07T16:48:00.000-08:00 "$T/testLeaveSoon" TEST_RUNNER_WB_SHOT_SUFFIX="$suffix"
   run "$phone" "phone-switch-$appearance" "$WB_RUN" 2026-12-07T17:00:01.000-08:00 "$T/testTheSwitch" TEST_RUNNER_WB_SHOT_SUFFIX="$suffix"
   run "$phone" "phone-boarding-$appearance" "$WB_RUN" 2026-12-07T17:12:00.000-08:00 "$T/testLikelyBoarding" TEST_RUNNER_WB_SHOT_SUFFIX="$suffix"
+  run "$phone" "phone-departed-$appearance" "$WB_RUN" 2026-12-07T17:21:00.000-08:00 "$T/testDepartedBoatLingers" TEST_RUNNER_WB_SHOT_SUFFIX="$suffix"
+  run "$phone" "ws-departed-$appearance" "$WS_RUN" 2026-12-08T17:27:00.000-08:00 "$W/testDepartedShuttleLingers" TEST_RUNNER_WB_SHOT_SUFFIX="$suffix"
   run "$phone" "ws-leave-soon-$appearance" "$WS_RUN" 2026-12-08T17:04:00.000-08:00 "$W/testLeaveSoon" TEST_RUNNER_WB_SHOT_SUFFIX="$suffix"
   run "$phone" "ws-past-leave-$appearance" "$WS_RUN" 2026-12-08T17:20:00.000-08:00 "$W/testPastLeaveTime" TEST_RUNNER_WB_SHOT_SUFFIX="$suffix"
   # The iPad draws a 2026 date's weekday wrong: a 2020 Monday and Tuesday (docs/platforms/apple.md, Screenshots).
@@ -78,6 +80,8 @@ run "$phone" phone-leave-now "$WB_RUN" 2026-12-07T16:59:30.000-08:00 "$T/testLea
 run "$phone" phone-boarding-24h "$WB_RUN" 2026-12-07T17:12:00.000-08:00 "$T/testLikelyBoarding24Hour"
 run "$phone" phone-last-boat "$WB_RUN" 2026-12-07T20:05:00.000-08:00 "$T/testLastBoatInPort"
 run "$phone" phone-no-more "$WB_RUN" 2026-12-07T20:30:00.000-08:00 "$T/testNoMoreBoatsToday"
+run "$phone" phone-departed-fading "$WB_RUN" 2026-12-07T17:21:45.000-08:00 "$T/testDepartedBoatFades"
+run "$phone" phone-taps "$WB_RUN" 2026-12-07T16:59:30.000-08:00 "$T/testTappingTheBoatAndBuoyChangesNothing"
 run "$phone" phone-largest-text "$WB_RUN" 2026-12-07T17:12:00.000-08:00 "$T/testLargestText"
 run "$phone" phone-wave-motion "$WB_RUN" 2026-12-07T16:48:00.000-08:00 "$T/testWaveMotionSetting"
 run "$phone" ws-wave-motion "$WS_RUN" 2026-12-08T17:04:00.000-08:00 "$W/testWaveMotionSetting"

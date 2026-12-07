@@ -241,13 +241,19 @@ struct TrackSceneTests {
         #expect(f.boats.map(\.outline) == [1, 0], "the outline behind, the one solid boat in front")
     }
 
-    /// 5:20:00: the 5:20 pulls away on the 2.4 s accelerating curve and
-    /// fades out over its first 12 pt past the berth, so it never passes
-    /// behind the dock; then it's gone.
+    /// The sail-off, for a departed boat the track gives no linger window
+    /// (the engine gives every usable one `TrackConstants.lingerMinutes`,
+    /// spec §17.2, so this is the fallback; `TrackPlayTests` has the linger):
+    /// it pulls away on the 2.4 s accelerating curve and fades out over its
+    /// first 12 pt past the berth, so it never passes behind the dock.
     @Test func atDepartureTheBoatFadesOutInItsFirstTwelvePoints() throws {
         var scene = TrackScene()
         try apply(&scene, "07T17:19:00.001", at: t0)
-        try apply(&scene, "07T17:20:00", at: t0 + 59)
+        var (track, now) = try TrackDemo.track("07T17:20:00")
+        track.departing = []
+        scene.apply(
+            TrackFootInput(track: track, now: now, validUntil: nil, routeKey: "demo", variant: .whenboat), width: width, style: .full,
+            launch: false, at: t0 + 59)
         let g = try #require(glyph(scene, TrackDemo.sailing520))
         #expect(g.sailFrom == 286)
         #expect(g.x.to == width + 24 && g.x.curve == .accelerate && g.x.duration == 2.4)
@@ -411,8 +417,9 @@ struct TrackSceneTests {
     }
 
     /// Last boat in port under `No more boats today` (browsing 10 + 5): it
-    /// waits at the pier, with no buoy, and sails off at 8:10.
-    @Test func theLastBoatInPortWaitsAtThePierAndSailsOff() throws {
+    /// waits at the pier, with no buoy; at 8:10 it turns away in place and
+    /// lingers (spec §17.2), never sailing off toward the pier.
+    @Test func theLastBoatInPortWaitsAtThePierAndTurnsAway() throws {
         let route = ("sf-ferry-building", "alameda-seaplane")
         var scene = TrackScene()
         try apply(&scene, "07T20:05:00", at: t0, browse: route)
@@ -420,7 +427,9 @@ struct TrackSceneTests {
         #expect(f.buoys.isEmpty && f.pierOpacity == 1)
         #expect(f.boats.count == 1 && abs((f.boats.first?.x ?? 0) - 286) < 0.001 && f.boats.first?.outline == 1)
         try apply(&scene, "07T20:10:00", at: t0 + 300, browse: route)
-        #expect(scene.glyphs.first?.x.to == width + 24, "it sails off")
+        #expect(scene.glyphs.first?.x.to == 286 && scene.glyphs.first?.sailFrom == nil, "no sail-off")
+        #expect(scene.glyphs.first?.gone == t0 + 300 + TrackPlayful.lingerTurn)
+        #expect(scene.lingers.count == 1 && scene.lingers.first?.appear.duration == TrackPlayful.lingerTurn)
     }
 
     /// Woodstock, Tue 5:04 PM: one solid boat (the 5:26) and the 5:48 as a
