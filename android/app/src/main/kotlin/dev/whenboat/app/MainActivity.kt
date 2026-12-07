@@ -66,11 +66,13 @@ import dev.whenboat.app.ui.Screen
 import dev.whenboat.app.ui.SettingsActions
 import dev.whenboat.app.ui.SheetView
 import dev.whenboat.app.ui.TimetableScreen
+import dev.whenboat.app.ui.TrackMotion
 import dev.whenboat.app.ui.UiInputs
+import dev.whenboat.app.ui.rememberAnimationsDisabled
+import dev.whenboat.app.ui.rememberPowerSaveMode
 import dev.whenboat.app.ui.reminderDelivery
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.ui.theme.WhenBoatTheme
-import dev.whenboat.app.ui.theme.animationsDisabled
 import dev.whenboat.app.ui.timetableUiState
 import dev.whenboat.app.variant.VariantMainScreen
 import dev.whenboat.app.variant.VariantSettingsScreen
@@ -163,7 +165,11 @@ private fun Root(vm: AppViewModel) {
     val profile by vm.profile.collectAsStateWithLifecycle()
     val syncing by vm.syncing.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val reduceMotion = remember { animationsDisabled(context) }
+    // Remove animations, watched: motion switches immediately and the track stays still.
+    val reduceMotion by rememberAnimationsDisabled()
+    val powerSave by rememberPowerSaveMode()
+    // This activity's first track draws on (a cold launch); back from Settings or a rotation it doesn't.
+    val trackEntered = rememberSaveable { mutableStateOf(false) }
     val clockTick by vm.clockTick.collectAsStateWithLifecycle()
     val advisories by vm.advisories.state.collectAsStateWithLifecycle()
     var routePicker by rememberSaveable { mutableStateOf(false) }
@@ -209,6 +215,14 @@ private fun Root(vm: AppViewModel) {
     when (val screen = stack.last()) {
         Screen.Main -> {
             shownAdvisory = main?.advisory
+            // The track's ambient (DRAFT motion spec §7): Wave motion on, not Battery Saver, and nothing
+            // over the main screen. The foot adds its own lifecycle, visibility and answer-validity checks.
+            val motion =
+                TrackMotion(
+                    ambient = settings.waveMotion && !powerSave && sheet == null && !routePicker && !advisoryList,
+                    now = { vm.profile.value.now() },
+                    entered = trackEntered,
+                )
             // WhenBoat's MainScreen, or Woodstock's (the flavor's VariantUi.kt).
             VariantMainScreen(
                 state = main,
@@ -243,6 +257,7 @@ private fun Root(vm: AppViewModel) {
                     ),
                 returnedFrom = returnedFrom,
                 onFocusReturned = vm.nav::focusReturned,
+                motion = motion,
             )
         }
 

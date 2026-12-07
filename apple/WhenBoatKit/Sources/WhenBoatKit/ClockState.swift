@@ -83,6 +83,31 @@ public struct ClockState: Sendable {
         return max(wake, now.addingTimeInterval(0.05))
     }
 
+    /// The answer panel's track at `now` (boat progress, DRAFT spec
+    /// docs/design/studies/motion/spec-draft.md §10): `Engine.track` with this
+    /// state's answer, board, plan, location state and clock style. Only the
+    /// app's main screen draws it; every other surface keeps the static foot.
+    public func track(now: Date) -> Track {
+        Engine.track(answer: answer, board: board, plan: plan, here: here, now: now, style: style)
+    }
+
+    /// Until when the panel's words and track stay as shown: the earlier of
+    /// the answer's `nextChange` and `track.nextChange`. The track's ambient
+    /// settles when this passes (plus 2 s) without a new answer.
+    public func shownUntil(_ track: Track) -> Date {
+        track.nextChange.map { min($0, nextChange) } ?? nextChange
+    }
+
+    /// The main screen's wake-up: `nextRefresh`, or `track.nextChange` (a
+    /// minute step, boarding starting, a departure) when that is sooner, so
+    /// every step lands on the frame the number changes. Widgets and the
+    /// watch, which don't draw the track, keep `nextRefresh(now:)`.
+    public func nextRefresh(now: Date, track: Track) -> Date {
+        let wake = nextRefresh(now: now)
+        guard let change = track.nextChange, change > now else { return wake }
+        return min(wake, change)
+    }
+
     /// Stable absolute text for surfaces that cannot update every minute
     /// (`Leave 5:00`, or the engine's headline): `Answer.absoluteTitle`.
     public var absoluteTitle: String { answer.absoluteTitle(style: style) }

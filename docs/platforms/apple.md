@@ -27,8 +27,8 @@ strict concurrency complete).
     increased-contrast sets; `WB.Metric` geometry; Helvetica Neue type roles
     `Font.wb*` via `Font.custom(_:size:relativeTo:)`) and the components
     (`Masthead`, `GearIcon`, `RouteView` + `FlipButton`, `SkyPanel`,
-    `AnswerPanel`/`AnswerText`, `NoteLine`, `WaveFoot`/`WaveShape`,
-    `SailingRow`, `MiniRoute`, `DotSeparatedText`, `WBPrimaryButtonStyle`,
+    `AnswerPanel`/`AnswerText`, `NoteLine`, `WaveFoot`/`WaveShape`, the
+    app panel's track `TrackFoot` (see "Boat progress" below), `SailingRow`, `MiniRoute`, `DotSeparatedText`, `WBPrimaryButtonStyle`,
     `WBLinkButtonStyle`, `WhenBoatMark`, and the advisory Notice:
     `AdvisoryNotice`, `AdvisoryGlyphView`, `DismissButton`). The app,
     widgets, menu bar and watch share them.
@@ -192,7 +192,8 @@ WhenBoat's own `ClockAdvisory`, `ClockPanel` and `ClockFooter` (split out of
 `ClockBody` for this; WhenBoat composes them exactly as before; on a day the
 pair has no boats, the engine's `noServiceToday`, every Monday, Woodstock
 lists no rows (`ClockFooter(listsRows: false)`, `Full timetable ›` 6 pt
-under the panel) and the panel puts 30 pt between its words and the wave
+under the panel, the track's 48 pt foot with its label lane between) and
+the panel puts 30 pt between its words and the wave
 (`ClockPanel(waveGap:)`, the study's `.quiet .wave`), with no `Remind me to
 leave`, which the panel offers only in the leave states; owner decision
 2026-12-06, UI test `testMondayShowsNoRowsAndNoRemindAction`; WhenBoat keeps
@@ -205,7 +206,7 @@ footer `8 min to the dock + 2 min margin` at the foot of the screen. iPad:
 WhenBoat's two columns. Sheets: WhenBoat's timetable, reminder sheet and
 notices list, which take the dock labels from the `terminalLabels`
 environment value (empty in WhenBoat), and `WoodstockSettingsView` (your
-timing per dock, leave alerts, privacy, About with `Timetable data from San
+timing per dock, leave alerts, Display with `Wave motion` alone, privacy, About with `Timetable data from San
 Francisco Bay Ferry. Not affiliated with San Francisco Bay Ferry.`, Reset).
 Its `Notifications are off for Woodstock` row reads the permission again
 each time the scene becomes active (`.task(id: scenePhase)`), so it follows
@@ -696,10 +697,13 @@ routes (default 10 + 5).
   total (parking included), so its plan has no `parkingMinutes` and the
   footnote never splits out ` + 6 min parking` as Kotlin's and the web's
   can.
-- The answer panel's VoiceOver label, the Mac menu bar's and Siri's
-  `WhenToLeaveIntent` say the engine's spoken answer (`Answer.spoken`,
-  Kotlin's `Speech.kt` wording): `Leave in 12 minutes. Leave work by 5:00 PM
-  for the 5:20 PM ferry. Next option: leave at 5:45 PM.` Rows show and speak
+- The Mac menu bar's and Siri's `WhenToLeaveIntent` say the engine's
+  spoken answer (`Answer.spoken`, Kotlin's `Speech.kt` wording): `Leave in
+  12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option:
+  leave at 5:45 PM.` The app's answer panel, which draws the track, says
+  the track's `panelSpoken`: the same words, plus `The 5:20 PM ferry is
+  likely boarding.` after the notes while the timetable says so (see "Boat
+  progress"). Rows show and speak
   the engine's row words (`Engine.rows`: `leave 5:00` / `leave by 5:00 PM`,
   `cancelled`, `past leave time`, …).
 - The timetable (the iPhone sheet, the iPad's and the Mac window's
@@ -713,6 +717,165 @@ routes (default 10 + 5).
   are off).
 - Commute setup puts `From` and `Until` on their own rows (side by side, the
   first time's pill ran into `Until`).
+
+## Boat progress: the answer panel's track (iPhone, iPad, Mac)
+
+DRAFT spec, not yet approved by the owner:
+[../design/studies/motion/spec-draft.md](../design/studies/motion/spec-draft.md)
+(revision 2), built as study C "Little voyage" trimmed as its §16
+recommends (no nod, settle dips or water lift), with study B's outline
+boats and A's fade in place at the switch. **Glyphs and poses are the
+owner's decision of 2026-12-06** (spec §3, §3.1 and §3.2): the plank pier
+to shore and the lamp buoy replace study A's two-piling pier and the ring
+buoy, which the owner rejected. The "You have 14 min" on-the-way layer
+isn't in this build.
+
+- **Where.** The app's answer panel only: the iPhone screen, the iPad's and
+  the Mac window's left column, the Mac menu-bar popover, and Woodstock's
+  iPhone and iPad. `ClockPanel` asks `ClockState.track(now:)` (the engine's
+  `Engine.track`, pinned by `service/fixtures/track/cases.json`) and hands
+  it to `AnswerPanel(track:)`, whose foot becomes `TrackFoot`. Widgets, the
+  Live Activity and Dynamic Island, the watch and its complications, Siri's
+  snippet and the Mac menu-bar label keep the static `WaveFoot` and
+  `answer.spoken` (`TrackSourceChecks` reads the sources to keep it so).
+- **What it draws** (WhenBoatUI `TrackFoot.swift`, `TrackScene.swift`,
+  `TrackMotion.swift`): the v3 wave; the leave-by **lamp buoy**
+  (`TrackDrawing.buoy`: a float and lower tower, an upper tower and a lamp
+  ball, solid `ink` over a 1 pt `panel` halo, 11 pt wide, leaning 6°, its
+  waterline riding the wave with y snapped to device pixels; hidden when
+  the leave mark is within 24 pt of the berth, and never nearer than 34 pt
+  to the docked boat; drawn **behind** the boats, the glyph board's order
+  and the same as Android (`TrackScene.drawOrder`, pinned in
+  `track/cases.json` `motion`), so a boat past your leave time passes in
+  front of it, its `panel`-filled silhouette covering the towers and lamp
+  while the float shows under the keel; an outline boat has no speed
+  dash); the boats the engine lists, as
+  `Engine.trackLayout` places and draws them at this width (the 44 pt
+  rule; at `Leave now` the boat stops with its bow at the buoy, its center
+  23 pt before it): the one
+  solid mark (WhenBoat `ink` with its `blue` dash; Woodstock yellow with
+  its `ink` edge in light), boats past your leave time as a `panel`-filled
+  1.5 pt `ink2` outline (dashed only for a confident `cannot`), and in
+  Woodstock the next sailing as the whole mark again at 70 % (28 × 14 pt,
+  on the same waterline), a 1.25 pt `ink2` outline with no fill and no
+  windows (`TrackDrawing.laterMark`; owner feedback 2026-12-06: the earlier
+  hull-only mark read as a half-drawn boat); then the **plank pier to shore** (`TrackDrawing.drawPier`: a
+  3.25 pt `ink2` deck from `bow + 3` running off the trailing edge, a low
+  bollard at the berth end, and three 2.5 pt pilings that end 1 pt under
+  the wave at their x, each stroke over a `panel` halo) drawn over the
+  boats, and the wave drawn again from the bow on, over the pilings' feet.
+  In `rest` (expired, unverified, coverage unknown) the v3
+  resting boat at the berth and nothing else. A stale answer rests too:
+  once `validUntil + 2 s` passes on the injected clock with no new answer,
+  `TrackScene.apply(stale:)` cross-fades the boats (200 ms) to the resting
+  boat and fades out the pier, the buoy and the label, so a stalled timer
+  never leaves a boat at the pier under `likely boarding`; a fresh answer
+  brings the track back. Under Increase Contrast the
+  wave is drawn at 100 %. `flipsForRightToLeftLayoutDirection` mirrors it.
+- **The label lane** sits under the wave and is always reserved:
+  `28 + lines × 15 + 5` pt (48 at the default size; `@ScaledMetric`
+  relative to Caption 1, capped at AX2), two lines when the widest label
+  (`00:00 likely boarding`, measured in Helvetica Neue Medium) can't fit
+  between the 22 pt inset and the bow. The engine's `5:20 likely boarding`
+  is trailing-aligned to the docked boat's bow, 12 pt Medium `ink2` with
+  tabular figures, and wraps rather than truncate. Woodstock never shows
+  one (route 77075 has no boarding phase until the owner answers).
+- **Motion** (`TrackScene.apply`, every position a pure function of the
+  frame time): x moves only by a whole-minute step on the headline's grid
+  (1.2 s, `cubic-bezier(.45, 0, .55, 1)`) or a sail-off at departure (the
+  boat pulls away on the 2.4 s accelerating curve and fades with the
+  distance, gone 12 pt past the berth after about 0.7 s, so it never
+  passes behind the dock; `TrackScene.sailFade`). A boat
+  that becomes past your leave time cross-fades to the outline (600 ms);
+  Woodstock's later-sailing mark cross-fades into the yellow boat (300 ms);
+  a boat that appears fades in where the timetable puts it (300 ms); one
+  that leaves the board fades (200 ms). A boat glides only when its
+  `minutesToDock` changed by exactly one and the track's `windowMinutes`
+  and `leaveMarkMinutes` are unchanged (`TrackScene.glides`, the same rule
+  as Android); more than one minute (back from the background, new data),
+  or the same minutes after the buoy moved (a location estimate, a timing
+  edit), cross-fades in place (200 ms). A boat that departed more than 10 s
+  ago is simply gone (the same window as Android). A flip or a route
+  change cross-fades the boats and buoy (200 ms). The first foot in the
+  process draws the wave on (700 ms) and fades the boats, buoy and pier in
+  where they are (400 ms from 300 ms); other foots (a new layout, the Mac's
+  other surface) just appear. The label fades in with a 3 pt rise (300 ms)
+  and out (200 ms); on a cold launch it fades in with the boats (400 ms
+  from 300 ms), never ahead of them. **The panel's height eases** (200 ms)
+  when the words change shape on the same route (`AppModel.easesPanel`: a
+  note comes at the switch and goes at the sail-off), so the track and the
+  rows don't jump on the frame the boats change; never under Reduce Motion.
+- **Ambient** (`AmbientWave`, `AmbientConditions`): the wave drifts toward
+  the pier one wavelength a minute, the boats ride it (tilt 0.25 × its
+  slope) and bob ±1.5 pt over 6 s (past-leave boats 1.5 s behind;
+  Woodstock's later-sailing mark 3 s behind and at 70 %, its own scale:
+  `TrackScene.bobScale`, the same rule as Android). It runs
+  only while all of these hold: the track counts down; the shown answer is
+  still valid on the injected clock (before `validUntil + 2 s`, where
+  `validUntil` is the earlier of `nextTextChange` and `track.nextChange`;
+  a fixed clock never lapses); the panel shows (iPhone and iPad: the scene
+  active and no sheet; Mac: its own window on screen through
+  `WindowVisibility`, the main window with no sheet; the foot not scrolled
+  away, `onScrollVisibilityChange`); not Low Power Mode; thermal state
+  below `.serious`. Otherwise it settles over 1.2 s where it is and eases
+  back in over 1.2 s. Reduce Motion, Accessibility → Motion → Auto-Play
+  Animated Images off (`accessibilityPlayAnimatedImages`, checked in the
+  iOS 27.2 and macOS SDKs), the Wave motion switch off and `-WBTrackStill`
+  give the still phase-0 pose; steps and sail-offs still run except under
+  Reduce Motion, where positions jump (200 ms cross-fades with Prefer
+  Cross-Fade Transitions on iOS). Frames: one `TimelineView(.animation)`
+  around a `Canvas`, at most 15 fps for ambient-only frames, 60 while a
+  transition runs, paused when nothing moves. In the iPhone 17 simulator
+  the app used about 1.5–1.8 % CPU with the ambient running (2026-12-06).
+- **Timing.** Frame times come from `FrameClock` (the system clock
+  provider, for animation only); positions, phases and validity come from
+  the engine and the injected clock. The model wakes at
+  `ClockState.nextRefresh(now:track:)`, the earlier of the usual refresh
+  and `track.nextChange`, so each step, boarding start and departure lands
+  on the frame the number changes.
+- **VoiceOver.** The panel stays one element (trait "updates frequently")
+  whose label is `track.panelSpoken`. The foot, label included, is
+  `accessibilityHidden`, has no element, value or progress semantics, and
+  posts no announcement.
+- **Settings → Display → `Wave motion`** (WhenBoat and Woodstock, a
+  Display section of its own in Woodstock): on by default
+  (`UserSettings.waveMotion`), with the engine's footer `The wave drifts
+  and the boat bobs while the times are current. The boat moves with the
+  timetable. Its place isn't tracked.` (`TrackConstants`).
+- **Tests.** `TrackMotionTests.swift` (WhenBoatKitTests, on the demo
+  timetable through the engine): curves, the wave, the ambient's speed,
+  settle and bob, the run conditions, the lane, every scene transition
+  above, the drawing's pixels (the deck, a piling, the bollard, the buoy's
+  float and lamp; the pier only on the track; a passing outline boat in
+  front of the buoy, with no speed dash) and the source checks.
+  `TrackSharedRulesTests` holds the rules both apps share to
+  `track/cases.json` `motion` (draw order, sail-off window and fade, bob
+  lag and scale) and the 2026-12-06 review fixes: a new width snaps with
+  nothing in flight, a route swap cross-fades the buoy, Reduce Motion
+  turned on mid-transition ends it (`TrackScene.finish`; the foot
+  re-applies when its motion style changes), and the cold launch's
+  draw-on waits for the first track that counts down (a foot at rest
+  doesn't set `TrackFoot.launched`). `WhenBoatUITests/TrackTests` and `WoodstockUITests/WoodstockTrackTests`
+  check the panel's spoken label at each key instant, that the track is no
+  element, the reserved lane at AX5 (the rows don't move when the label
+  comes), and the Wave motion switch; `apple/scripts/track-screenshots.sh`
+  runs them on a new iPhone 17 and iPad Pro 13" in light and dark.
+  `TrackMotionTests` also renders the foot at 288 and 308 pt (a 320 pt
+  phone and the Mac popover), at the default size and with AX2's Caption 1
+  metrics (22 / 27.5 pt), since no simulator is that narrow
+  (`docs/screenshots/ios/track-foot-*.png`, rendered by the package on
+  macOS; `@ScaledMetric` itself at AX2 on a 320 pt device is UNVERIFIED).
+- **Watching it move.** `-WBStartNow 2026-12-07T16:59:50-08:00` (debug
+  builds only, `AppConfig.clockOffset`) runs the app's clock from that
+  instant, so the model ticks; `-WBFixedNow` never moves.
+  `apple/scripts/track-motion.sh` records the cold launch, a minute step,
+  the switch, the boarding label and the sail-off on a new iPhone 17 and
+  iPad Pro 13" (and Woodstock's switch and sail-off on the iPhone) and cuts
+  stills with `scripts/track-frames.swift`. Run 2026-12-06 on iOS 27.2
+  simulators: the switch eases the panel's height while the 5:20 turns into
+  an outline and the 6:05 fades in at its place; at 5:20:00 the note fades,
+  the panel eases up and the outlined boat pulls away and is gone before
+  the pier. The recordings are not kept in the repository.
 
 ## From where you are (location, iPhone and iPad)
 
@@ -863,7 +1026,9 @@ in place of CoreLocation (`denied` and `approximate` stand for those
 answers from iOS) and, in demo mode, turns the switch on;
 `-WBTravelTable <folder>` reads `sfbay-travel.deflate` and its sidecar
 from a folder instead of the bundle (an acceptance run on a freshly built
-table before it ships; the sidecar's checks still apply).
+table before it ships; the sidecar's checks still apply). Boat progress
+(Debug): `-WBTrackStill YES` holds the track's ambient at phase 0 and
+skips its entrances, so screenshots of the track are exact.
 
 ## Privacy and backups
 
@@ -1019,6 +1184,22 @@ table before it ships; the sidecar's checks still apply).
   In light mode on the same screen ours measured #F4F8FE to #F5F9FE
   (`panel` #F3F8FE, within the capture's rounding) and Reminders #FFFFFF,
   with no lift.
+
+- **Boat progress on the Mac.** The track, its steps and the ambient run
+  in the window and the menu-bar popover alike, each following its own
+  window's visibility. Prefer Cross-Fade Transitions has no macOS API
+  before macOS 26.4 (the deployment target is 15), so under Reduce Motion
+  the Mac's changes are immediate. Built for macOS and exercised by the
+  WhenBoatKit tests on macOS (the drawing included). An unsigned Debug
+  build used to die at launch in demo mode (`demo install failed`: it may
+  not write the App Group container); `SnapshotStore.shared` now puts the
+  demo store in a temporary directory when the group's can't be written
+  (real data never moves), and the build ran in demo mode with
+  `-WBStartNow` on 2026-12-06. **Still not seen**: the Mac window and the
+  340 pt popover with the track, `WindowVisibility` stopping the ambient
+  when occluded, minimized or closed, the single draw-on across the two
+  surfaces, and Mac CPU (the session that built it had no access to the
+  window server; the 308 pt foot is covered by the package's render test).
 
 ## Capabilities the owner must enable (release checklist)
 

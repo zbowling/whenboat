@@ -21,6 +21,7 @@ import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.nextTextChange
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.rowDay
+import dev.whenboat.core.engine.track
 import dev.whenboat.core.model.DepartureBoard
 import java.time.Instant
 
@@ -139,6 +140,14 @@ data class MainUiState(
     /** Changes only when the answer switches to a different sailing (drives the cross-fade). */
     val answerKey: String = "none",
     val spoken: String = "",
+    /**
+     * The answer panel's TalkBack label: the engine's track.panelSpoken, which
+     * is [spoken] with `The 5:20 PM ferry is likely boarding` before the zone
+     * note while a boat is likely boarding (motion spec §4.6), else [spoken].
+     */
+    val panelSpoken: String = spoken,
+    /** The panel's track: which boats, where, the buoy and the boarding label (null: the v3 static foot). */
+    val track: TrackUi? = null,
     val rows: List<RowUi> = emptyList(),
     val footnote: String = "",
     /** The footnote as TalkBack reads it: the engine's spoken forms (`Walk 15 minutes, plus 5 minutes' margin. …`). */
@@ -311,21 +320,47 @@ fun noticeUi(
  * The earliest instant the screen can change without new data. nextTextChange
  * already includes the next terminal-local midnight and every instant a fresh
  * estimate on the board expires (an expiring earlier estimate can bring a boat
- * back); the commute's direction and the banner change at their own instants.
+ * back); the track steps on the headline's minute grid and changes when a boat
+ * reaches the pier, starts boarding or departs ([trackChange]); the commute's
+ * direction and the banner change at their own instants.
  */
 private fun nextChange(
     answer: Answer,
+    trackChange: Instant?,
     route: RouteContext,
     advisory: AdvisoryPick,
     now: Instant,
 ): Instant? =
     listOfNotNull(
         nextTextChange(answer, now),
+        trackChange,
         route.choice?.nextAutoChange,
         route.choice?.overrideExpiresAt,
         advisory.nextChange,
     ).filter { it > now }
         .minOrNull()
+
+/**
+ * The panel's track: the same answer, board, plan and location state, so the
+ * track never disagrees with the words. Valid until the earlier of the text's
+ * and the track's next change.
+ */
+private fun trackUi(
+    answer: Answer,
+    board: DepartureBoard,
+    route: RouteContext,
+    inputs: UiInputs,
+    here: Here?,
+): TrackUi {
+    val now = inputs.now
+    val boats = track(answer, board, route.plan, now, inputs.clock, here)
+    return TrackUi(
+        track = boats,
+        routeKey = "${route.from.id}|${route.to.id}",
+        at = now,
+        validUntil = listOfNotNull(nextTextChange(answer, now), boats.nextChange).filter { it > now }.minOrNull(),
+    )
+}
 
 fun mainUiState(
     inputs: UiInputs,
@@ -341,6 +376,8 @@ fun mainUiState(
     // Location only with the switch on (and only on this screen): otherwise here = null, the typed answer.
     val located = hereOf(inputs, route, board)
     val answer = computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock, here = located.second)
+    val trackUi = trackUi(answer, board, route, inputs, located.second)
+    val boats = trackUi.track
     val armedForAnswer = answer.primary?.let { p -> inputs.reminders.firstOrNull { it.sailingId == p.sailingId } }
     val advisory = advisoryPick(snapshot, inputs.advisories, BrowseRoute(route.from.id, route.to.id), now, inputs.clock)
     return MainUiState(
@@ -359,6 +396,8 @@ fun mainUiState(
             armedForAnswer?.let { reminderDelivery(it, inputs.silencedSounds, inputs.backgroundRestricted) } ?: ReminderDelivery.OnTime,
         answerKey = "${answer.state}|${answer.primary?.sailingId}",
         spoken = answer.spoken,
+        panelSpoken = boats.panelSpoken,
+        track = trackUi,
         rows = rows(board, answer, inputs),
         footnote = footnoteLine(answer.footnote, operatorFootnote(snapshot)),
         footnoteSpoken = footnoteSpoken(answer.footnote, operatorFootnote(snapshot)),
@@ -378,7 +417,7 @@ fun mainUiState(
         browsingAwayFromCommute = browse != null && inputs.settings.commutes.isNotEmpty(),
         route = route,
         board = board,
-        nextChange = nextChange(answer, route, advisory, now),
+        nextChange = nextChange(answer, boats.nextChange, route, advisory, now),
         hereRoute = located.first,
         here = located.second,
     )

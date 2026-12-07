@@ -13,6 +13,12 @@ struct AppConfig: Sendable {
     let appGroup: String?
     let demo: Bool
     let fixedNow: Date?
+    /// Debug only, `-WBStartNow 2026-12-07T16:59:50-08:00`: the app's clock
+    /// runs from that instant (this many seconds from the real clock), so a
+    /// minute step, the switch, boarding and a sail-off can be watched and
+    /// recorded on the demo timetable. Unlike `-WBFixedNow`, time passes and
+    /// the model ticks. Nil in release builds.
+    let clockOffset: TimeInterval?
     let forcedClock: UserSettings.ClockPreference?
     let openSheet: String?
     let platform: String
@@ -41,6 +47,7 @@ struct AppConfig: Sendable {
             // Demo mode: `-WBDemo YES` (screenshots, previews, App Review fallback is NOT this).
             demo: args.bool(forKey: "WBDemo"),
             fixedNow: args.string(forKey: "WBFixedNow").flatMap(WBTime.parse),
+            clockOffset: Self.startOffset(args),
             forcedClock: args.string(forKey: "WBClock").flatMap(UserSettings.ClockPreference.init(rawValue:)),
             openSheet: args.string(forKey: "WBOpen"),
             platform: platform,
@@ -50,7 +57,27 @@ struct AppConfig: Sendable {
         )
     }()
 
-    var clock: WBClock { fixedNow.map(WBClock.fixed) ?? .system }
+    var clock: WBClock {
+        if let fixedNow { return .fixed(fixedNow) }
+        if let clockOffset { return WBClock { WBClock.system.now().addingTimeInterval(clockOffset) } }
+        return .system
+    }
+
+    /// How far the system clock is ahead of the app's (Live Activity timers
+    /// and widgets run on the real clock): 0 on the real clock.
+    var timerOffset: TimeInterval {
+        if let fixedNow { return WBClock.system.now().timeIntervalSince(fixedNow) }
+        return -(clockOffset ?? 0)
+    }
+
+    /// `-WBStartNow <instant>` as an offset from the launch instant (debug builds only).
+    private static func startOffset(_ args: UserDefaults) -> TimeInterval? {
+        #if DEBUG
+        args.string(forKey: "WBStartNow").flatMap(WBTime.parse).map { $0.timeIntervalSince(WBClock.system.now()) }
+        #else
+        nil
+        #endif
+    }
 
     /// The synthetic network demo mode installs: the water shuttle alone for Woodstock.
     var demoNetwork: DemoData.Network {

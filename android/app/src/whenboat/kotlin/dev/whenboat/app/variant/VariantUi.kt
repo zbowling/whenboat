@@ -17,6 +17,7 @@ import dev.whenboat.app.ui.Screen
 import dev.whenboat.app.ui.SettingsActions
 import dev.whenboat.app.ui.SettingsScreen
 import dev.whenboat.app.ui.TimetableUiState
+import dev.whenboat.app.ui.TrackMotion
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.WidgetUiState
 import dev.whenboat.app.ui.widgetUiState
@@ -36,6 +37,7 @@ fun VariantMainScreen(
     advisoryActions: AdvisoryActions,
     returnedFrom: Screen?,
     onFocusReturned: () -> Unit,
+    motion: TrackMotion,
 ) {
     MainScreen(
         state = state,
@@ -45,6 +47,7 @@ fun VariantMainScreen(
         actions = actions,
         returnedFrom = returnedFrom,
         onFocusReturned = onFocusReturned,
+        motion = motion,
     )
 }
 

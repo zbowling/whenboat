@@ -79,6 +79,10 @@ production also need the owner's Cloudflare login.
   then a token (`API_KEY_511`, and `API_KEY_511_NONPROD` for staging), and
   confirm SF Bay Ferry's 511 operator ID (Transitland says `SB`,
   unconfirmed). Realtime stays off until then; enabling it is your call.
+  **Before enabling it**, rename the apps' `live estimates` footnote: the
+  answer panel now draws boat progress, and the word `live` must never sit
+  under a moving boat (motion spec §10.3, owner question 9; a WhenBoatKit
+  source check, `TrackSourceChecks`, holds this line and that word together).
 - [ ] **Swiftly.** There is no Swiftly key and no Swiftly integration; live
   operator alerts reach riders only after 511 is authorized (or a Swiftly
   agreement and key exist). Until then the only advisories are the ones you

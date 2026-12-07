@@ -221,6 +221,7 @@ targets:
       - path: WhenBoat/Services/HornPreview.swift
       - path: WhenBoat/Services/CoreLocationProvider.swift
       - path: WhenBoat/Views/HereSettingsSection.swift
+      - path: WhenBoat/Views/WaveMotionToggle.swift
       - path: Shared/App/AppConfig.swift
       - path: Shared/App/ReminderScheduler.swift
       # The horn, the bundled timetable (it already holds the shuttle) and the

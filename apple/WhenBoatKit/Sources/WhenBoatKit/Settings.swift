@@ -64,6 +64,10 @@ public struct UserSettings: Codable, Hashable, Sendable {
     /// `Parking and walk to the gate` with drive; nil until the rider sets it
     /// (the terminal's usual value from the travel table).
     public var parkAndWalkMinutes: Int?
+    /// `Wave motion` (Settings → Display): the answer panel's wave drifts and
+    /// its boat bobs while the times are current. On by default; off gives the
+    /// Reduce Motion pose for the ambient only (minute steps and sail-offs stay).
+    public var waveMotion: Bool = true
 
     public init() {}
 
@@ -92,6 +96,7 @@ public struct UserSettings: Codable, Hashable, Sendable {
         estimateFromLocation = try c.decodeIfPresent(Bool.self, forKey: .estimateFromLocation) ?? d.estimateFromLocation
         browseTravelMode = (try? c.decodeIfPresent(TravelMode.self, forKey: .browseTravelMode)) ?? d.browseTravelMode
         parkAndWalkMinutes = try c.decodeIfPresent(Int.self, forKey: .parkAndWalkMinutes)
+        waveMotion = try c.decodeIfPresent(Bool.self, forKey: .waveMotion) ?? d.waveMotion
     }
 
     public var defaultCommute: Commute? {

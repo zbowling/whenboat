@@ -117,6 +117,8 @@ val LightHighContrastTokens =
         blue = Color(0xFF0B4FA8),
         rule = Color(0xFF9DB3CC),
         dark = false,
+        // Increase Contrast draws the wave at full strength (motion spec §7: 7.1:1 on the panel).
+        waveAlpha = 1f,
     )
 
 val DarkHighContrastTokens =
@@ -128,6 +130,7 @@ val DarkHighContrastTokens =
         blue = Color(0xFF9CC8FF),
         rule = Color(0xFF4C6A90),
         dark = true,
+        waveAlpha = 1f,
     )
 
 // ---- Woodstock by WhenBoat: study D "Harbor night" ----------------------------
@@ -302,6 +305,8 @@ data class WhenBoatType(
     val alertTime: TextStyle,
     /** Filled-button label. */
     val button: TextStyle,
+    /** The track's `5:20 likely boarding`, in `ink2` (motion spec §4.4). Capped by [trackLabelMax]. */
+    val trackLabel: TextStyle,
     /** Largest the number may grow at any font scale. */
     val numberMax: Dp,
     /** The number's starting size at widths ≤ 360 dp. */
@@ -314,6 +319,8 @@ data class WhenBoatType(
     val headlineMin: TextUnit,
     /** Route labels stop growing here (≈ AX2). */
     val routeLabelMax: Dp,
+    /** The track label stops growing at AX2, as the route label does. */
+    val trackLabelMax: Dp,
 )
 
 val WhenBoatTypography =
@@ -339,12 +346,14 @@ val WhenBoatTypography =
         body = base.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = TNUM),
         alertTime = base.copy(fontSize = 40.sp, lineHeight = 44.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = TNUM),
         button = base.copy(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
+        trackLabel = base.copy(fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = TNUM),
         numberMax = 132.dp,
         numberNarrow = 84.sp,
         numberMin = 56.sp,
         headlineMax = 64.dp,
         headlineMin = 28.sp,
         routeLabelMax = 20.dp,
+        trackLabelMax = 22.dp,
     )
 
 val LocalType = staticCompositionLocalOf { WhenBoatTypography }

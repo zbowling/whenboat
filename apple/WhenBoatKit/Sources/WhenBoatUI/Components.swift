@@ -243,19 +243,26 @@ public struct FlipButton: View {
 // MARK: Answer panel
 
 /// The one soft sky-blue surface: content on `panel`, radius 26, with the
-/// wave (and the boat riding it) as its foot.
+/// wave (and the boat riding it) as its foot: the static v3 foot, or the
+/// app's track (boat progress) when it is given one.
 public struct SkyPanel<Content: View>: View {
     let showsWave: Bool
     let showsBoat: Bool
     let footSpacing: CGFloat
+    let track: TrackFootInput?
     let content: Content
 
     /// `footSpacing` is the gap between the content and the wave's box (the
-    /// boat rises 9 pt into it).
-    public init(showsWave: Bool = true, showsBoat: Bool = true, footSpacing: CGFloat = 16, @ViewBuilder content: () -> Content) {
+    /// boat rises 9 pt into it). `track` turns the foot into the track, with
+    /// its label lane under the wave.
+    public init(
+        showsWave: Bool = true, showsBoat: Bool = true, footSpacing: CGFloat = 16, track: TrackFootInput? = nil,
+        @ViewBuilder content: () -> Content
+    ) {
         self.showsWave = showsWave
         self.showsBoat = showsBoat
         self.footSpacing = footSpacing
+        self.track = track
         self.content = content()
     }
 
@@ -265,7 +272,13 @@ public struct SkyPanel<Content: View>: View {
                 .padding(.horizontal, WB.Metric.panelPaddingSide)
                 .padding(.top, WB.Metric.panelPaddingTop)
                 .padding(.bottom, showsWave ? 0 : WB.Metric.panelPaddingTop)
-            if showsWave { WaveFoot(showsBoat: showsBoat).padding(.top, footSpacing) }
+            if showsWave {
+                if let track {
+                    TrackFoot(track).padding(.top, footSpacing)
+                } else {
+                    WaveFoot(showsBoat: showsBoat).padding(.top, footSpacing)
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(WB.panel)
@@ -282,27 +295,31 @@ public struct AnswerPanel<Action: View>: View {
     let narrow: Bool
     let showsBoat: Bool
     let footSpacing: CGFloat?
+    let track: TrackFootInput?
     let action: Action
 
     /// `footSpacing`: the gap between the words and the wave, when the caller
     /// sets it (Woodstock's 30 on a day with no boats); nil is WhenBoat's.
+    /// `track`: the app's boat progress; the panel then speaks the track's
+    /// `panelSpoken` (the answer plus `The 5:20 PM ferry is likely boarding`).
     public init(
         answer: Answer, style: ClockStyle, narrow: Bool = false, showsBoat: Bool = true, footSpacing: CGFloat? = nil,
-        @ViewBuilder action: () -> Action
+        track: TrackFootInput? = nil, @ViewBuilder action: () -> Action
     ) {
         self.answer = answer
         self.style = style
         self.narrow = narrow
         self.showsBoat = showsBoat
         self.footSpacing = footSpacing
+        self.track = track
         self.action = action()
     }
 
     public var body: some View {
         // Without an action the text needs the room the action's tap target gave it.
-        SkyPanel(showsBoat: showsBoat, footSpacing: footSpacing ?? (Action.self == EmptyView.self ? 32 : 16)) {
+        SkyPanel(showsBoat: showsBoat, footSpacing: footSpacing ?? (Action.self == EmptyView.self ? 32 : 16), track: track) {
             VStack(alignment: .leading, spacing: 0) {
-                AnswerText(answer: answer, style: style, narrow: narrow)
+                AnswerText(answer: answer, style: style, narrow: narrow, spoken: track?.track.panelSpoken)
                 // Stops growing where the detail does, so at the largest sizes
                 // the panel still reads number, detail, then the action.
                 action.dynamicTypeSize(...AnswerText.supportingTextLimit)
@@ -312,8 +329,13 @@ public struct AnswerPanel<Action: View>: View {
 }
 
 public extension AnswerPanel where Action == EmptyView {
-    init(answer: Answer, style: ClockStyle, narrow: Bool = false, showsBoat: Bool = true, footSpacing: CGFloat? = nil) {
-        self.init(answer: answer, style: style, narrow: narrow, showsBoat: showsBoat, footSpacing: footSpacing) { EmptyView() }
+    init(
+        answer: Answer, style: ClockStyle, narrow: Bool = false, showsBoat: Bool = true, footSpacing: CGFloat? = nil,
+        track: TrackFootInput? = nil
+    ) {
+        self.init(answer: answer, style: style, narrow: narrow, showsBoat: showsBoat, footSpacing: footSpacing, track: track) {
+            EmptyView()
+        }
     }
 }
 
@@ -326,18 +348,23 @@ public struct AnswerText: View {
     let style: ClockStyle
     let narrow: Bool
     let compact: Bool
+    let spoken: String
     let numberBaseSize: CGFloat
     @ScaledMetric(relativeTo: .largeTitle) private var numberScale: CGFloat = 1
     @ScaledMetric(relativeTo: .largeTitle) private var headlineBase: CGFloat = WBType.headline
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// `numberSize` overrides the number's base size; `compact` uses the
-    /// watch's smaller lead, detail and next lines.
-    public init(answer: Answer, style: ClockStyle, narrow: Bool = false, numberSize: CGFloat? = nil, compact: Bool = false) {
+    /// watch's smaller lead, detail and next lines. `spoken` is the label when
+    /// the panel draws the track (`track.panelSpoken`), else `answer.spoken`.
+    public init(
+        answer: Answer, style: ClockStyle, narrow: Bool = false, numberSize: CGFloat? = nil, compact: Bool = false, spoken: String? = nil
+    ) {
         self.answer = answer
         self.style = style
         self.narrow = narrow
         self.compact = compact
+        self.spoken = spoken ?? answer.spoken
         self.numberBaseSize = numberSize ?? (narrow ? WBType.numberNarrow : WBType.number)
     }
 
@@ -359,7 +386,7 @@ public struct AnswerText: View {
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: key)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(answer.spoken)
+        .accessibilityLabel(spoken)
         .accessibilityAddTraits(.updatesFrequently)
     }
 
@@ -458,9 +485,10 @@ extension NoteLine where Below == EmptyView {
 
 // MARK: Wave and boat
 
-/// The panel's foot: one static wave line, edge to edge, with the owner's mark
-/// riding the crest 52 pt from the trailing edge. The boat is dropped below
-/// 120 pt of width. Nothing here moves. `accentable` marks the boat for a
+/// The static foot: one wave line, edge to edge, with the owner's mark riding
+/// the crest 52 pt from the trailing edge. The boat is dropped below 120 pt of
+/// width. Nothing here moves: widgets, the Live Activity, the watch and Siri's
+/// snippet keep it (the app's answer panel draws `TrackFoot`). `accentable` marks the boat for a
 /// widget's accented rendering mode.
 public struct WaveFoot: View {
     let showsBoat: Bool
