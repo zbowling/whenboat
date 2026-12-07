@@ -47,13 +47,22 @@ export async function recordFailure(
   now: number,
 ): Promise<IngestStatus> {
   const at = new Date(now).toISOString();
-  const failure = (prev: IngestStatus): IngestStatus => ({
-    schema: 1,
-    consecutiveFailures: prev.consecutiveFailures + 1,
-    firstFailureAt: prev.firstFailureAt ?? at,
-    lastFailureAt: at,
-    lastError: message.slice(0, 500),
-  });
+  // Failures can be recorded out of order: an overlapping run that started earlier, an import
+  // with a pinned --now, clock skew between a Worker and the owner's machine. Every one counts,
+  // but the times only ever widen: lastFailureAt never moves back (recordSuccess compares a
+  // run's start against it, so moving it back let a success clear a newer failure), lastError
+  // stays the error of the failure at lastFailureAt, and firstFailureAt is the earliest.
+  const failure = (prev: IngestStatus): IngestStatus => {
+    const newest = prev.lastFailureAt === null || now >= Date.parse(prev.lastFailureAt);
+    const earliest = prev.firstFailureAt === null || now < Date.parse(prev.firstFailureAt);
+    return {
+      schema: 1,
+      consecutiveFailures: prev.consecutiveFailures + 1,
+      firstFailureAt: earliest ? at : prev.firstFailureAt,
+      lastFailureAt: newest ? at : prev.lastFailureAt,
+      lastError: newest ? message.slice(0, 500) : prev.lastError,
+    };
+  };
   return (await update(store, region, failure)) ?? failure(await readIngestStatus(store, region));
 }
 

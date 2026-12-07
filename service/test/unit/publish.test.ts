@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { keys } from "../../src/lib/publish/layout.ts";
 import { HISTORY_SIZE, publishSnapshot, readPointer, rollback } from "../../src/lib/publish/publish.ts";
-import { readIngestStatus } from "../../src/lib/publish/status.ts";
+import { readIngestStatus, recordFailure, recordSuccess } from "../../src/lib/publish/status.ts";
 import { runStaticImport } from "../../src/lib/pipeline/static-import.ts";
 import { MemoryStore } from "../../src/lib/store/memory.ts";
 import { countingStore, getJSON, type ObjectStore, type PutOptions } from "../../src/lib/store/types.ts";
@@ -385,6 +385,114 @@ describe("the catalog's retired list against the version a publish actually repl
     await rollback(store, "sfbay", { now: T0 + 3 * DAY, to: a.version });
     await publishSnapshot(store, c, { now: T0 + 3 * DAY + 1000, replacements, force: true });
     expect(await retiredOf(store, c.version)).toEqual(HB);
+  });
+
+  /** A run that dies at its pointer write: its version folder is left complete, unpublished. */
+  const dyingAtCas = (store: ObjectStore): ObjectStore => ({
+    get: (k) => store.get(k),
+    head: (k) => store.head(k),
+    list: (p) => store.list(p),
+    delete: (k, o) => store.delete(k, o),
+    put: (k, body, o) =>
+      k === keys.pointer("sfbay") ? Promise.reject(new Error("worker killed")) : store.put(k, body, o),
+  });
+
+  // Second review 2026-12-06, section A #6: a run that listed the folder while it was still
+  // incomplete used to write terminals.json outright, over whatever a run that overtook it had
+  // stored. The catalog is now always read, merged and written by compare-and-swap.
+  it("a stale run's late catalog write, then 'older', keeps the retired entry the winner stored", async () => {
+    const { a, b, c } = await versions();
+    const d = await vD();
+    const store = new MemoryStore(() => T0);
+    await publishSnapshot(store, a, { now: T0, replacements });
+    const runP = steppedStore(store);
+    const write = runP.pause("put", keys.terminals("sfbay", c.version));
+    const p = publishSnapshot(runP.store, c, { now: T0 + 2 * DAY, replacements });
+    await write.reached; // P computed C's catalog against A (nothing retired) and is about to write it
+    await publishSnapshot(store, b, { now: T0 + DAY, replacements });
+    await publishSnapshot(store, c, { now: T0 + 2 * DAY + 1000, replacements });
+    await publishSnapshot(store, d, { now: T0 + 3 * DAY, replacements });
+    expect(await retiredOf(store, c.version)).toEqual(HB);
+    write.release();
+    expect(await p).toMatchObject({ status: "skipped", reason: "older" });
+    expect(await retiredOf(store, c.version)).toEqual(HB);
+    await rollback(store, "sfbay", { now: T0 + 4 * DAY, to: c.version });
+    expect(await retiredOf(store, c.version)).toEqual(HB);
+  });
+
+  it("a stale run's late catalog write, then death at its CAS, keeps the current version's retired entry", async () => {
+    const { a, b, c } = await versions();
+    const store = new MemoryStore(() => T0);
+    await publishSnapshot(store, a, { now: T0, replacements });
+    const runP = steppedStore(dyingAtCas(store));
+    const write = runP.pause("put", keys.terminals("sfbay", c.version));
+    const p = publishSnapshot(runP.store, c, { now: T0 + 2 * DAY, replacements });
+    await write.reached;
+    await publishSnapshot(store, b, { now: T0 + DAY, replacements });
+    await publishSnapshot(store, c, { now: T0 + 2 * DAY + 1000, replacements });
+    write.release();
+    await expect(p).rejects.toThrow(/killed/);
+    expect((await readPointer(store, "sfbay"))!.value.current.version).toBe(c.version);
+    expect(await retiredOf(store, c.version)).toEqual(HB);
+  });
+
+  it("a catalog another writer changed between this run's read and its write keeps both runs' entries", async () => {
+    const { a, b, c } = await versions();
+    const store = new MemoryStore(() => T0);
+    await publishSnapshot(store, a, { now: T0, replacements });
+    // C's folder is complete, its catalog computed against A: nothing retired.
+    await expect(publishSnapshot(dyingAtCas(store), c, { now: T0 + 2 * DAY, replacements })).rejects.toThrow(/killed/);
+    await publishSnapshot(store, b, { now: T0 + DAY, replacements });
+    const key = keys.terminals("sfbay", c.version);
+    const runP = steppedStore(store);
+    const write = runP.pause("put", key);
+    const p = publishSnapshot(runP.store, c, { now: T0 + 2 * DAY + 1000, replacements });
+    await write.reached; // P read the stored catalog and is about to add Harbor Bay
+    // Another run's merge lands first, with an entry of its own.
+    const stored = (await getJSON<TerminalCatalog>(store, key))!.value;
+    await store.put(key, JSON.stringify({ ...stored, retired: [{ id: "old-pier", replacedBy: null }] }));
+    write.release();
+    expect(await p).toMatchObject({ status: "published", previous: b.version });
+    expect(await retiredOf(store, c.version)).toEqual([...HB, { id: "old-pier", replacedBy: null }]);
+  });
+
+  it("the catalog write is always conditional: on the etag it read, or on there being none", async () => {
+    const { a, b } = await versions();
+    const store = new MemoryStore(() => T0);
+    const conditions: (PutOptions | undefined)[] = [];
+    const watching: ObjectStore = {
+      get: (k) => store.get(k),
+      head: (k) => store.head(k),
+      list: (p) => store.list(p),
+      delete: (k, o) => store.delete(k, o),
+      put: (k, body, o) => {
+        if (k.endsWith("/terminals.json")) conditions.push(o);
+        return store.put(k, body, o);
+      },
+    };
+    await publishSnapshot(watching, a, { now: T0, replacements });
+    await publishSnapshot(watching, b, { now: T0 + DAY, replacements });
+    expect(conditions).toHaveLength(2);
+    for (const o of conditions) expect(o?.ifMatch ?? o?.ifNoneMatch).toBeDefined();
+  });
+
+  // Second review, Low: the region's replacement map isn't part of a version's content, so the
+  // owner can correct it and publish the same feed again. The corrected replacement wins over
+  // the one stored.
+  it("a replacement the owner corrected in the region config replaces the stored one", async () => {
+    const { a, b, c } = await versions();
+    const store = new MemoryStore(() => T0);
+    await publishSnapshot(store, a, { now: T0, replacements });
+    await publishSnapshot(store, b, { now: T0 + DAY, replacements });
+    await expect(publishSnapshot(dyingAtCas(store), c, { now: T0 + 2 * DAY, replacements })).rejects.toThrow(/killed/);
+    expect(await retiredOf(store, c.version)).toEqual(HB);
+    const other = c.catalog.terminals.map((t) => t.id).find((id) => id !== "alameda-seaplane")!;
+    await publishSnapshot(store, c, { now: T0 + 2 * DAY + 1000, replacements: { "harbor-bay": other } });
+    expect(await retiredOf(store, c.version)).toEqual([{ id: "harbor-bay", replacedBy: other }]);
+    // A map that no longer names a live replacement never takes a stored one away.
+    await rollback(store, "sfbay", { now: T0 + 3 * DAY, to: b.version });
+    await publishSnapshot(store, c, { now: T0 + 3 * DAY + 1000, replacements: {}, force: true });
+    expect(await retiredOf(store, c.version)).toEqual([{ id: "harbor-bay", replacedBy: other }]);
   });
 });
 
@@ -823,7 +931,31 @@ describe("static import runs", () => {
     await runStaticImport(store, region, { now: () => T0 + 60_000, fetch: down });
     write.release();
     expect(await first).toMatchObject({ status: "failed" });
+    // The older run's failure is written last, and never moves lastFailureAt back.
+    expect(await readIngestStatus(store, "sfbay")).toMatchObject({
+      consecutiveFailures: 2,
+      firstFailureAt: new Date(T0).toISOString(),
+      lastFailureAt: new Date(T0 + 60_000).toISOString(),
+    });
+  });
+
+  // Second review 2026-12-06, Low: a failure recorded with an earlier time than the stored one
+  // (an overlapping run that started first, a pinned --now, clock skew) moved lastFailureAt
+  // back, and a success from a run that started in between then cleared the newer failure.
+  it("a failure with an earlier time never moves lastFailureAt back, or lets a success hide the newer one", async () => {
+    const store = new MemoryStore(() => T0);
+    await recordFailure(store, "sfbay", "newer run: feed rejected", T0 + 60_000);
+    expect(await recordFailure(store, "sfbay", "older run: HTTP 502", T0)).toEqual({
+      schema: 1,
+      consecutiveFailures: 2,
+      firstFailureAt: new Date(T0).toISOString(),
+      lastFailureAt: new Date(T0 + 60_000).toISOString(),
+      lastError: "newer run: feed rejected",
+    });
+    // A run that started between the two failures succeeds: the newer failure stands.
+    expect(await recordSuccess(store, "sfbay", T0 + 30_000)).toBe(false);
     expect(await readIngestStatus(store, "sfbay")).toMatchObject({ consecutiveFailures: 2 });
+    expect(await recordSuccess(store, "sfbay", T0 + 120_000)).toBe(true);
   });
 
   it("bounds the download size", async () => {

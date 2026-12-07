@@ -135,17 +135,17 @@ function retiredSince(
  * The union of a stored `retired` list and a recomputed one. A recompute can run against an
  * older pointer than the one the stored list was computed against (a stale run, a rollback and
  * republish), so it may only add: an id the stored list has stays, an id live in `catalog` is
- * dropped, and a live `replacedBy` is preferred over a missing one. Sorted by id, as
- * `retiredSince` writes it.
+ * dropped, and a live `replacedBy` is preferred over a missing one. Where both name a live
+ * replacement, the computed one wins: it comes from the region config of the run that is
+ * writing, which the owner may have corrected since the stored list was written (the map is not
+ * part of a version's content). Sorted by id, as `retiredSince` writes it.
  */
 function mergeRetired(stored: RetiredTerminal[], computed: RetiredTerminal[], catalog: TerminalCatalog) {
   const live = new Set(catalog.terminals.map((t) => t.id));
   const liveOrNull = (id: string | null) => (id && live.has(id) ? id : null);
   const byId = new Map<string, string | null>();
-  for (const r of [...stored, ...computed]) {
-    if (live.has(r.id)) continue;
-    byId.set(r.id, byId.get(r.id) ?? liveOrNull(r.replacedBy));
-  }
+  for (const r of stored) if (!live.has(r.id)) byId.set(r.id, liveOrNull(r.replacedBy));
+  for (const r of computed) if (!live.has(r.id)) byId.set(r.id, liveOrNull(r.replacedBy) ?? byId.get(r.id) ?? null);
   return [...byId.keys()].sort().map((id) => ({ id, replacedBy: byId.get(id) ?? null }));
 }
 
@@ -163,6 +163,34 @@ async function catalogAfter(
 }
 
 /**
+ * Stores `computed` as a version's terminals.json, always by compare-and-swap and always merged
+ * with the `retired` list already there (`mergeRetired`): created only if absent, replaced only
+ * at the etag that was read, and read and merged again when another writer got in between. A
+ * run that computed its catalog against an old pointer and was held up before this write can
+ * therefore never take away an entry that a run which overtook it stored (second review
+ * 2026-12-06, section A #6). `absent`: the folder listing had no terminals.json, so the first
+ * try skips the read. `always`: write even when what is stored is already the merge. Returns
+ * whether it wrote.
+ */
+async function storeCatalog(
+  store: ObjectStore,
+  key: string,
+  computed: TerminalCatalog,
+  opts: { absent: boolean; always: boolean },
+): Promise<boolean> {
+  for (let attempt = 0; attempt < CAS_ATTEMPTS; attempt++) {
+    const read = attempt === 0 && opts.absent ? null : await getJSON<TerminalCatalog>(store, key);
+    const value = read
+      ? { ...computed, retired: mergeRetired(read.value.retired, computed.retired, computed) }
+      : computed;
+    if (read && !opts.always && JSON.stringify(read.value) === JSON.stringify(value)) return false;
+    const condition = read ? { ifMatch: read.etag } : ({ ifNoneMatch: "*" } as const);
+    if ((await putJSON(store, key, value, condition)) !== null) return true;
+  }
+  throw new Error(`publish: ${key} kept changing; gave up after ${String(CAS_ATTEMPTS)} attempts`);
+}
+
+/**
  * Writes whichever objects of `snapshot`'s version are missing, version.json
  * last, and returns the number of writes and whether terminals.json was one of
  * them. What exists is found by listing the folder, never from version.json
@@ -173,7 +201,9 @@ async function catalogAfter(
  * computation against `previous` adds (a run that lost the pointer CAS, or
  * stopped before it, wrote it against the pointer it had read). It never loses
  * one: `previous` may itself be older than the pointer the stored list was
- * computed against (a stale run, or a republish after a rollback). `rewrite` writes
+ * computed against (a stale run, or a republish after a rollback), and every
+ * catalog write, into an incomplete folder too, is `storeCatalog`'s merge by
+ * compare-and-swap, never an outright put. `rewrite` writes
  * everything again, after taking over from a cleanup that may still be
  * running, so that a store with conditional deletes keeps the new objects.
  */
@@ -192,32 +222,28 @@ async function completeVersion(
   const terminals = keys.terminals(region, version);
   const days = snapshot.days.filter((d) => !present.has(keys.day(region, version, d.date)));
   const complete = present.has(marker) && present.has(terminals);
-  /** The catalog to write, if any. */
-  let catalog: TerminalCatalog | null = null;
-  if (!complete) catalog = await catalogAfter(store, snapshot, previous, replacements);
-  else if (opts.checkCatalog) {
-    const stored = (await getJSON<TerminalCatalog>(store, terminals))?.value;
-    const expected = await catalogAfter(store, snapshot, previous, replacements);
-    const retired = stored ? mergeRetired(stored.retired, expected.retired, snapshot.catalog) : expected.retired;
-    if (!stored || JSON.stringify(stored.retired) !== JSON.stringify(retired)) catalog = { ...expected, retired };
+  let writes = 0;
+  /** This call wrote terminals.json. */
+  let catalog = false;
+  if (!complete || opts.checkCatalog) {
+    const computed = await catalogAfter(store, snapshot, previous, replacements);
+    catalog = await storeCatalog(store, terminals, computed, {
+      absent: !present.has(terminals),
+      always: opts.rewrite,
+    });
+    if (catalog) writes++;
   }
-  if (days.length === 0 && !catalog) return { writes: 0, catalog: false };
+  // A folder that was complete keeps its marker: at most its catalog was out of date.
+  if (complete && days.length === 0) return { writes, catalog };
 
   const puts = days.map((d) => () => putJSON(store, keys.day(region, version, d.date), d));
-  if (catalog) {
-    const value = catalog;
-    puts.push(() => putJSON(store, terminals, value));
-  }
-  let writes = 0;
   // Bounded concurrency keeps Worker subrequest fan-out modest.
   for (let i = 0; i < puts.length; i += 16) {
     await Promise.all(puts.slice(i, i + 16).map((p) => p()));
     writes += Math.min(16, puts.length - i);
   }
-  // A folder that was complete keeps its marker: only its catalog was out of date.
-  if (complete && days.length === 0) return { writes, catalog: true };
   await putJSON(store, marker, snapshot.meta);
-  return { writes: writes + 1, catalog: catalog !== null };
+  return { writes: writes + 1, catalog };
 }
 
 export async function publishSnapshot(
