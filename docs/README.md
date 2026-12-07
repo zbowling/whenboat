@@ -65,6 +65,8 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
 8. **Release**
    - [Checklist and owner inputs](release/checklist.md): blockers only the
      owner can resolve, for WhenBoat and Woodstock.
+   - [TestFlight beta](release/testflight.md): the public sign-up links to
+     share, how the tester groups work and how a build ships.
    - [Store worksheet](release/store-worksheet.md): App Store privacy, Play
      Data safety, reviewer notes, listings (Woodstock's listing is a draft
      at the end).
