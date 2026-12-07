@@ -166,17 +166,40 @@ commute" setting and no hard per-commute values ("I don't want the user
 just to like set all of their commutes as a hard value in the app"). The
 app works out the time to the terminal from where the rider is.
 
-Leaning, not decided: "maybe the setting is more to add a fudge factor to
-your typical commute": "add a minute, subtract a minute, based on your
-typical pace." Plus for the office elevator and security; minus for "it
-only takes me 10 minutes to walk to the ferry, but we're conservative and
-estimated 15." Treat it as working direction until the commute-model spec
-settles it. The minus side is open ([§5](#5-decisions-still-open)).
+Earlier leaning (2026-12-06): "maybe the setting is more to add a fudge
+factor to your typical commute": "add a minute, subtract a minute, based on
+your typical pace." Plus for the office elevator and security; minus for
+"it only takes me 10 minutes to walk to the ferry, but we're conservative
+and estimated 15."
 
-- **Location stays opt-in and off by default**
-  ([travel-time.md](domain/travel-time.md#opt-in-and-permissions)). Every
-  moment in §3 must work with it off, denied or approximate. Don't gate a
-  feature on it or prompt for it at launch.
+**Owner decisions, later on 2026-12-06** (draft spec
+[commute-model.md](domain/commute-model.md), revision 3; not yet approved
+or built):
+
+- The setting is a friendly **pace** choice, a percentage on the time
+  WhenBoat works out ("I usually need a few more minutes", "I'm fast", "or
+  something fun"), plus an explicit **buffer** to arrive early ("because
+  maybe the line gets long"), default 0. No typed-minute steppers as the
+  normal control.
+- "We should just ask for location": one clear ask in setup, with the
+  reason. The typed screen is only the fallback for a rider who refuses,
+  with no nagging.
+- "Just be automatically smart and try to do the right thing every time":
+  the closest terminal across all terminals, the likely destination, and
+  earlier trips remembered on the device (terminal pairs and times only) so
+  the return journey is assumed later the same day. A manual pick always
+  wins with one tap. The draft keeps a little more than pairs and times
+  (the terminal the rider was nearest and the estimate's minutes), says so
+  in its copy, and asks the owner whether to
+  ([commute-model.md](domain/commute-model.md#trip-memory), question 4).
+- On the way the headline is `You have 14 min`.
+
+- **Location is still the rider's choice**, and every moment in §3 must
+  work with it off, denied or approximate. What's built today is off by
+  default, with no prompt at launch
+  ([travel-time.md](domain/travel-time.md#opt-in-and-permissions)). The
+  owner has since decided to ask once in setup (above); until that spec is
+  approved and built, don't add a prompt.
 - **Owner decisions (2026-12-06) not yet in an approved spec.** Don't build
   on the old rule; behavior changes when the new spec and fixtures land.
   - Pick the direction from location: "at work I see the work terminal, at
@@ -247,15 +270,20 @@ decide.** The owner wants to pick ("I'm debating").
    ([live-activity.md](domain/live-activity.md), a draft). Our
    recommendation, not the owner's: no motion or health sensors in v1,
    because they'd add a permission and a privacy story for a small gain.
-3. **How far a rider's minus may go.** Subtracting moves leave-by later
+3. **How far a faster pace may go.** A quick pace moves leave-by later
    than the conservative estimate. That relaxes invariant 4 (by the rider's
    own choice) and the approved rule that location only moves a leave-by
-   earlier ([leave-time.md](domain/leave-time.md#inputs)). It needs a floor
-   (for example, never below the estimate's lower bound), fixtures and the
-   owner's sign-off.
-4. **The no-location case.** With location off, denied or approximate, and
-   no named commutes, what does the estimate fall back to? The commute-model
-   spec should propose options.
+   earlier ([leave-time.md](domain/leave-time.md#inputs)). The draft
+   proposes a floor that keeps every pad
+   ([commute-model.md](domain/commute-model.md#the-floor)); it needs
+   fixtures and the owner's sign-off, along with the pace labels and
+   percentages.
+4. **The no-location case.** With location off, denied or approximate, the
+   draft proposes a terminal picked once, a plain time to the terminal
+   chosen from a short list, and the direction from the trips the rider
+   looked at ([commute-model.md](domain/commute-model.md#without-a-located-terminal)).
+   The owner picks from the
+   [setup study](../web/brand/studies/setup/index.html).
 
 ## 6. Not now, on purpose
 
@@ -296,7 +324,7 @@ and in [README.md](README.md) when they land.
 |---|---|
 | [domain/leave-time.md](domain/leave-time.md) | the rules and strings |
 | [domain/travel-time.md](domain/travel-time.md) | the estimate from where you are. Approved; three rules superseded by owner decisions of 2026-12-06 (direction from location, one-shot fixes, Live Activity never in v1), pending the commute-model spec and live-activity.md ([§4](#4-principles)) |
-| [domain/commute-model.md](domain/commute-model.md) | estimate plus pace, no named commutes, arrival times, direction from location. Draft spec |
+| [domain/commute-model.md](domain/commute-model.md) | the ask for location, the trip picked for you (closest terminal, likely destination, trip memory), pace and buffer, arrival times. Draft spec, revision 3 |
 | [domain/live-activity.md](domain/live-activity.md) | the Lock Screen countdown and an "On my way" trip. Draft spec |
 | [domain/connections.md](domain/connections.md) | the shuttle-to-Oakland-ferry highlight. Draft spec |
 | [design/studies/motion/spec-draft.md](design/studies/motion/spec-draft.md) | boat-to-dock progress, the buoy |
