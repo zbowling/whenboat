@@ -84,6 +84,8 @@ data class LiveSession(
     val tripStartedAt: Long? = null,
     /** Final content was posted; the session is forgotten at this instant (epoch millis). */
     val dismissAt: Long? = null,
+    /** The posted face stops being true then (its `staleAt`, epoch millis), when its fallback isn't already up. */
+    val staleAt: Long? = null,
 ) {
     val picked: String get() = follow.picked
 

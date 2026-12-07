@@ -2,6 +2,7 @@ package dev.whenboat.app
 
 import android.app.Notification
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -33,6 +34,7 @@ import dev.whenboat.core.engine.liveContent
 import dev.whenboat.core.engine.parseInstant
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowSystem
@@ -64,14 +66,18 @@ class LiveNotificationScreenshotTest {
 
     private val settings = LiveSettings(15, 5, TravelMode.Walk, "usual", LiveVariant.WhenBoat, LiveUpdate.NOUN, tz, ClockFormat.H12)
 
+    /** The night palette (`+night`): the background the shade draws behind the templates. */
+    private val dark get() = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+
     private fun result(
         now: Instant,
         follow: LiveFollow = LiveFollow(s520),
         here: LiveHere? = null,
         memory: LiveMemory = LiveMemory(),
+        clock: ClockFormat = ClockFormat.H12,
     ): Pair<LiveStatus, LiveContent> {
         val board = LiveUpdate.board(snap, Demo.reminder.fromId, Demo.reminder.toId, follow.sailingId, now)
-        val r = liveContent(board, follow, now, settings, null, here, memory)
+        val r = liveContent(board, follow, now, settings.copy(clock = clock), null, here, memory)
         return r.status to assertNotNull(r.content)
     }
 
@@ -137,7 +143,7 @@ class LiveNotificationScreenshotTest {
         )
         view.layout(0, 0, view.measuredWidth, view.measuredHeight)
         val bitmap = Bitmap.createBitmap(view.measuredWidth, maxOf(1, view.measuredHeight), Bitmap.Config.ARGB_8888)
-        bitmap.eraseColor(Color.WHITE)
+        bitmap.eraseColor(if (dark) Color.BLACK else Color.WHITE)
         view.draw(Canvas(bitmap))
         bitmap.captureRoboImage("src/test/screenshots/live_$name.png", roborazziOptions = options)
         System.getProperty("whenboat.liveDemoDir")?.let { dir ->
@@ -201,6 +207,45 @@ class LiveNotificationScreenshotTest {
         result(at("17:03:00"), trip(), here(band(6, 11, 4, at("17:03:00")))).let { (s, c) ->
             capture("trip_public", at("17:03:00"), s, c, trip = true, fallback = true)
         }
+
+    // ── Dark, 24-hour time and the largest font scale (whenboat-design §4) ──
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun countdownDark() = result(at("16:48:00")).let { (s, c) -> capture("countdown_dark", at("16:48:00"), s, c) }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun cannotDark() =
+        result(
+            at("17:14:30"),
+            trip(),
+            here(band(11, 21, 6, at("17:14:00.001"))),
+            LiveMemory(LiveCannotSeen(s520, at("17:13:30"))),
+        ).let { (s, c) -> capture("trip_cannot_dark", at("17:14:30"), s, c, trip = true) }
+
+    @Test fun countdown24h() =
+        result(
+            at("16:48:00"),
+            clock = ClockFormat.H24,
+        ).let { (s, c) -> capture("countdown_24h", at("16:48:00"), s, c) }
+
+    @Test
+    fun countdownLargestText() {
+        RuntimeEnvironment.setFontScale(2f)
+        result(at("16:48:00")).let { (s, c) -> capture("countdown_font_200", at("16:48:00"), s, c) }
+    }
+
+    @Test
+    fun cannotLargestText() {
+        RuntimeEnvironment.setFontScale(2f)
+        result(
+            at("17:14:30"),
+            trip(),
+            here(band(11, 21, 6, at("17:14:00.001"))),
+            LiveMemory(LiveCannotSeen(s520, at("17:13:30"))),
+        ).let { (s, c) -> capture("trip_cannot_font_200", at("17:14:30"), s, c, trip = true) }
+    }
 
     /** The boat left: final content, not ongoing, until its arrival. */
     @Test fun departed() =

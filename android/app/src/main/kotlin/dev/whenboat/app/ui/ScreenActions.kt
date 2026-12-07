@@ -81,6 +81,8 @@ data class LiveSheetActions(
     val onShow: () -> Unit = {},
     val onRemove: () -> Unit = {},
     val onMyWay: () -> Unit = {},
+    /** `Stop` during a trip. */
+    val onStop: () -> Unit = {},
 )
 
 /** `From where you are` besides the settings: the grant now, and the usual parking for the terminal the rider browses from. */

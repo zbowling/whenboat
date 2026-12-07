@@ -46,6 +46,7 @@ import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.DateWindow
 import dev.whenboat.core.engine.LiveAlert
 import dev.whenboat.core.engine.LiveContent
+import dev.whenboat.core.engine.LiveFace
 import dev.whenboat.core.engine.LiveFollow
 import dev.whenboat.core.engine.LiveResult
 import dev.whenboat.core.engine.LiveSettings
@@ -58,6 +59,7 @@ import dev.whenboat.core.engine.localDate
 import dev.whenboat.core.model.DepartureBoard
 import java.time.Instant
 import java.time.ZoneId
+import java.util.concurrent.ConcurrentHashMap
 
 /** Where a countdown starts: the sailing, and the minutes and margin it plans with. */
 data class LiveStart(
@@ -229,14 +231,21 @@ object LiveUpdate {
         profile.live.set(session.copy(dismissAt = maxOf(until, profile.now().toEpochMilli())))
     }
 
-    /** The rider removed the alert with [key]: its countdown goes with it. */
+    /**
+     * The rider removed the alert with [key] (for [sailingId]): that boat's
+     * countdown goes with it, whichever started it; a trip goes on (as iOS,
+     * where the alert and Show on Lock Screen share one activity).
+     */
     suspend fun reminderRemoved(
         context: Context,
         profile: Profile,
         key: String,
+        sailingId: String?,
     ) {
         val session = profile.live.current() ?: return
-        if (session.source == LiveSource.Alert && session.reminderKey == key && !session.onTrip) {
+        if (session.onTrip) return
+        val sameBoat = sailingId != null && (session.picked == sailingId || session.follow.sailingId == sailingId)
+        if ((session.source == LiveSource.Alert && session.reminderKey == key) || sameBoat) {
             cancel(context, session.notificationId)
             profile.live.set(null)
         }
@@ -309,14 +318,23 @@ object LiveUpdate {
         }
     }
 
-    /** An alert armed for an earlier boat takes over a countdown another alert started (one that hasn't sounded). */
+    /**
+     * An alert armed for an earlier boat takes over a countdown another alert
+     * started (one that hasn't sounded). An ended or removed countdown blocks
+     * only its own boat's alert, never a different one's.
+     */
+    @Suppress("ReturnCount")
     private fun replaces(
         due: ArmedReminder?,
         session: LiveSession,
         reminders: List<ArmedReminder>,
     ): Boolean {
-        val open = session.source == LiveSource.Alert && !session.onTrip && !session.sounded && session.dismissAt == null
-        if (due == null || !open || session.reminderKey == due.key) return false
+        if (due == null || session.onTrip) return false
+        if (session.dismissAt != null) {
+            return due.key != session.reminderKey && due.sailingId != session.picked && due.sailingId != session.follow.sailingId
+        }
+        val open = session.source == LiveSource.Alert && !session.sounded
+        if (!open || session.reminderKey == due.key) return false
         val followed = reminders.firstOrNull { it.key == session.reminderKey }
         return followed == null || due.fireAt < followed.fireAt
     }
@@ -383,8 +401,11 @@ object LiveUpdate {
         val nm = context.getSystemService(NotificationManager::class.java)
         when {
             result.status == LiveStatus.Keep || (content == null && result.status == LiveStatus.Show) -> {
-                // No board, or one that doesn't verify the date: the last post stays (missing data is not a cancellation).
-                profile.live.set(session)
+                // No board, or one that doesn't verify the date: the last post stays (missing data is not a
+                // cancellation), but never past its own truth: from its `staleAt` the fallback replaces it, as iOS
+                // switches at its staleDate. After a process death the fallback isn't known: the countdown goes until
+                // a verified board brings it back (never a rosier face).
+                profile.live.set(staleSwitch(context, profile, session, now, wallTime))
                 return
             }
 
@@ -413,7 +434,49 @@ object LiveUpdate {
         }
         removeOthers(context, keep = id)
         val post = post(context, profile, session, content, final = false, now, wallTime)
+        profile.live.set(session.copy(staleAt = keepFallback(id, LiveNotification.staleSwitch(content, post))))
         schedule(context, profile, post.alarmAt, post.exact, wallTime)
+    }
+
+    /** The fallback each posted countdown switches to at its `staleAt`, by notification id (process memory). */
+    private val fallbacks = ConcurrentHashMap<Int, Pair<Instant, LiveFace>>()
+
+    /** Remembers what the post under [id] switches to, and returns its instant (epoch millis) for the session. */
+    private fun keepFallback(
+        id: Int,
+        switch: Pair<Instant, LiveFace>?,
+    ): Long? {
+        if (switch == null) fallbacks.remove(id) else fallbacks[id] = switch
+        return switch?.first?.toEpochMilli()
+    }
+
+    /** A look that keeps the last post: at or after its `staleAt`, its fallback (or, unknown, nothing) replaces it. */
+    @Suppress("LongParameterList")
+    private fun staleSwitch(
+        context: Context,
+        profile: Profile,
+        session: LiveSession,
+        now: Instant,
+        wallTime: (Instant) -> Instant,
+    ): LiveSession {
+        val at = session.staleAt?.let(Instant::ofEpochMilli)
+        if (at == null || now < at) return session
+        val known = fallbacks.remove(session.notificationId)?.takeIf { it.first == at }
+        if (known == null) {
+            cancel(context, session.notificationId)
+        } else {
+            val face = known.second
+            post(
+                context,
+                profile,
+                session,
+                LiveContent(face, fallback = null, alert = null, stopLocation = false),
+                final = false,
+                now,
+                wallTime,
+            )
+        }
+        return session.copy(staleAt = null)
     }
 
     @Suppress("LongParameterList")
@@ -529,10 +592,11 @@ object LiveUpdate {
         )
 
     /**
-     * The next look. Non-waking (RTC): a countdown only matters once the
-     * rider looks at the phone, which is when a non-waking alarm is delivered.
-     * Exact when the posted face stops being true at [at] (its `staleAt`);
-     * otherwise inexact. The demo's pinned clock never moves, so it has none.
+     * The next look. Exact when the posted face stops being true at [at] (its
+     * `staleAt`): then waking and allowed while idle, so `Leave now` for a boat
+     * the rider can no longer reach is never left up in Doze or on Always On
+     * (Android has no OS stale switch). Otherwise non-waking and inexact. The
+     * demo's pinned clock never moves, so it has none.
      */
     private fun schedule(
         context: Context,
@@ -549,7 +613,7 @@ object LiveUpdate {
         }
         val wall = wallTime(at).toEpochMilli()
         try {
-            if (exact) am.setExact(AlarmManager.RTC, wall, pi) else am.set(AlarmManager.RTC, wall, pi)
+            if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, wall, pi) else am.set(AlarmManager.RTC, wall, pi)
         } catch (_: SecurityException) {
             am.set(AlarmManager.RTC, wall, pi)
         }

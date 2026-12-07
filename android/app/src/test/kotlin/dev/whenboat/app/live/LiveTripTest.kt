@@ -170,6 +170,46 @@ class LiveTripTest {
             )
         }
 
+    /** A drive rider's On my way from the countdown's action (no sheet) is a drive trip, as on iOS: never a walk. */
+    @Test
+    fun aTripFromANotificationTakesTheRidersWayOfGettingThere() =
+        runBlocking {
+            val g = demo(locationOn = false)
+            g.current.settings.update { it.copy(tripModel = true, gettingThere = "drive") }
+            g.showOnLockScreen(start)
+            assertTrue(g.onTheWay.start(g.current))
+            assertEquals(
+                TravelMode.Drive.wire,
+                g.current.live
+                    .current()!!
+                    .mode,
+            )
+            g.onTheWay.stop()
+            g.current.settings.update { it.copy(gettingThere = "other") }
+            g.current.live.set(null)
+            g.showOnLockScreen(start)
+            assertTrue(g.onTheWay.start(g.current))
+            assertEquals(
+                TravelMode.Other.wire,
+                g.current.live
+                    .current()!!
+                    .mode,
+                "bike, bus or another way: no location",
+            )
+        }
+
+    /** On my way only when the engine offers it: never for a boat beyond the 90-minute horizon. */
+    @Test
+    fun onMyWayIsRefusedWhenTheEngineDoesntOfferIt() =
+        runBlocking {
+            val g = demo(locationOn = false)
+            val snap = g.current.timetable.snapshot.value
+            val board = assertNotNull(LiveUpdate.board(snap, start.fromId, start.toId, start.sailingId, Demo.now))
+            val late = board.sailings.last { it.scheduledDeparture.startsWith("2026-12-07") }.id
+            assertTrue(!g.onTheWay.start(g.current, start.copy(sailingId = late)))
+            assertTrue(!g.onTheWay.active)
+        }
+
     @Test
     fun withLocationTheClaimShowsAndTheDemoIsMarked() =
         runBlocking {

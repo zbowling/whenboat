@@ -197,14 +197,19 @@ fun ReminderSheetContent(
         }
         view.existing?.let { r -> TextLink(stringResource(R.string.remove_reminder), { onRemove(r.key) }, Modifier.padding(top = 4.dp)) }
         // The countdown on its own (no alert needed), and On my way: labels, not engine strings.
-        view.live?.takeIf { armed }?.let { offer ->
-            if (offer.showing) {
-                TextLink(stringResource(R.string.remove_from_lock_screen), live.onRemove)
-            } else {
-                TextLink(stringResource(R.string.show_on_lock_screen), live.onShow)
+        // During a trip, only `Stop` (as on iOS).
+        if (view.live?.onTrip == true) {
+            TextLink(stringResource(R.string.stop), live.onStop)
+        } else {
+            view.live?.takeIf { armed }?.let { offer ->
+                if (offer.showing) {
+                    TextLink(stringResource(R.string.remove_from_lock_screen), live.onRemove)
+                } else {
+                    TextLink(stringResource(R.string.show_on_lock_screen), live.onShow)
+                }
             }
+            if (view.live?.onMyWay == true) TextLink(stringResource(R.string.on_my_way), live.onMyWay)
         }
-        if (view.live?.onMyWay == true) TextLink(stringResource(R.string.on_my_way), live.onMyWay)
         if (view.alternatives.isNotEmpty() && !armed) {
             Text(stringResource(R.string.pick_another), Modifier.padding(top = 16.dp), style = WB.type.footnote, color = WB.colors.ink2)
             view.alternatives.forEach { (id, label) -> TextLink(label.forWrapping(), { onPickAlternative(id) }) }

@@ -44,12 +44,14 @@ import dev.whenboat.app.reminders.LiveStart
 import dev.whenboat.app.reminders.LiveUpdate
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.currentPair
+import dev.whenboat.app.settings.typedTime
 import dev.whenboat.core.engine.Band
 import dev.whenboat.core.engine.Fix
 import dev.whenboat.core.engine.HereStatus
 import dev.whenboat.core.engine.LiveAlert
 import dev.whenboat.core.engine.LiveBand
 import dev.whenboat.core.engine.LiveContent
+import dev.whenboat.core.engine.LiveFace
 import dev.whenboat.core.engine.LiveFollow
 import dev.whenboat.core.engine.LiveHere
 import dev.whenboat.core.engine.LiveMemory
@@ -98,6 +100,8 @@ class LiveTrips(
         /** What the notification shows now (compared without the compact timer's start). */
         val shown: Any? = null,
         val notification: Notification? = null,
+        /** The posted face's `staleAt` and its fallback: what the notification must show from then (iOS's staleDate). */
+        val staleSwitch: Pair<Instant, LiveFace>? = null,
         /** Location runs (the service and its updates). */
         val locating: Boolean = false,
         /** The trip ever had location: then nothing of it is written down. */
@@ -123,12 +127,15 @@ class LiveTrips(
      * the leave alert's notification action ([reminderKey], or neither for the
      * countdown). Only ever called from the visible app: a URL, a widget, the
      * tile, a worker or a receiver never starts one (LiveTripSourceTest).
+     * One branch per countdown or alert a trip starts from, as the page lists them.
      */
-    @Suppress("CyclomaticComplexMethod", "ReturnCount") // Which countdown or alert the trip starts from, as the page lists them.
+    @Suppress("CyclomaticComplexMethod", "ReturnCount", "LongMethod")
     suspend fun start(
         p: Profile,
         start: LiveStart? = null,
         reminderKey: String? = null,
+        /** The main screen's estimate mode for a pair it shows (`auto` takes it), else null. */
+        chosen: (fromId: String, toId: String) -> TravelMode? = { _, _ -> null },
     ): Boolean {
         if (Variant.current != Variant.WhenBoat) return false
         val now = p.now()
@@ -160,11 +167,16 @@ class LiveTrips(
                 }
             } ?: return false
         val s = p.settingsNow()
-        val mode = TravelMode.of(session.mode) ?: TravelMode.Walk
+        // One rule for every entry point, as on iOS: the settings at the tap (a legacy commute window keeps its own mode).
+        val mode =
+            start?.mode?.takeIf { !s.tripModel }
+                ?: liveTripMode(s.gettingThere, s.typedTime(session.fromId)?.ownTime == true, chosen(session.fromId, session.toId))
+        // Only when the engine offers it: never for a boat that won't sail, or beyond the 90-minute horizon.
+        if (!offersOnMyWay(p, session, mode, now)) return false
         val locate = canLocate(p, s, mode)
         val follow = session.liveFollow(trip = null).copy(trip = LiveTrip(now, located = locate))
         LiveUpdate.cancelCountdown(app, session.notificationId)
-        val noted = session.copy(onTrip = true, tripStartedAt = if (locate) null else now.toEpochMilli())
+        val noted = session.copy(mode = mode.wire, onTrip = true, tripStartedAt = if (locate) null else now.toEpochMilli())
         p.live.set(noted)
         lock.withLock {
             close()
@@ -182,6 +194,20 @@ class LiveTrips(
         }
         if (locate) startLocation(p, mode)
         return true
+    }
+
+    /** The engine's `offers.onMyWay` for [session]'s boat now, as the sheet offers it. */
+    private suspend fun offersOnMyWay(
+        p: Profile,
+        session: LiveSession,
+        mode: TravelMode,
+        now: Instant,
+    ): Boolean {
+        val s = p.settingsNow()
+        val settings = LiveUpdate.settings(session.accessMinutes, session.marginMinutes, mode, s, graph.clockFormat(s))
+        val reminders = p.reminderStore.current().reminders
+        val r = LiveUpdate.evaluate(session, session.liveFollow(trip = null), p.timetable.snapshot.value, reminders, now, settings)
+        return r.status == LiveStatus.Show && r.content?.face?.onMyWay == true
     }
 
     /** A data change, an alarm or the app opening: the trip (if any) looks again. True when a trip owns the notification. */
@@ -394,8 +420,11 @@ class LiveTrips(
         val (from, to) =
             p.timetable.snapshot.value
                 .currentPair(r.session.fromId, r.session.toId)
-        val main = band(table, from, r.mode, fix, now, parking, r.previous)
-        val other = band(table, to, r.mode, fix, now, parking, r.previousOther)
+
+        // Only the last usable band agrees (travel-time.md): one older than maxAge says nothing, as on iOS.
+        fun usable(b: Band?) = b?.takeIf { Duration.between(it.observedAt, now) <= TravelTuning.maxAge(r.mode) }
+        val main = band(table, from, r.mode, fix, now, parking, usable(r.previous))
+        val other = band(table, to, r.mode, fix, now, parking, usable(r.previousOther))
         val here =
             LiveHere(
                 mode = r.mode,
@@ -472,6 +501,8 @@ class LiveTrips(
         val content = result.content
         when {
             result.status == LiveStatus.Keep || (content == null && result.status == LiveStatus.Show) -> {
+                // No board, or one that doesn't verify the date: the last post stays, but never past its own truth.
+                staleSwitch(p, r, now)
                 return
             }
 
@@ -504,7 +535,7 @@ class LiveTrips(
         val key = shownKey(content, now)
         if (key != next.shown || content.alert != null) {
             val (post, n) = post(p, next, content, final = false, now)
-            next = next.copy(shown = key, notification = n)
+            next = next.copy(shown = key, notification = n, staleSwitch = LiveNotification.staleSwitch(content, post))
             scheduleLook(
                 p,
                 listOfNotNull(post.alarmAt, content.face.departure.takeIf { it > now }).minOrNull(),
@@ -524,6 +555,23 @@ class LiveTrips(
                 ),
             )
         }
+    }
+
+    /**
+     * A look that keeps the last post (no verified board): once the posted
+     * face's `staleAt` has come, its fallback replaces it, as iOS switches at
+     * its staleDate by itself.
+     */
+    private fun staleSwitch(
+        p: Profile,
+        r: Running,
+        now: Instant,
+    ) {
+        val (at, fallback) = r.staleSwitch ?: return
+        if (now < at) return
+        val content = LiveContent(face = fallback, fallback = null, alert = null, stopLocation = false)
+        val (_, n) = post(p, r, content, final = false, now)
+        running = r.copy(shown = shownKey(content, now), notification = n, staleSwitch = null)
     }
 
     /** The engine stopped location (arrived, the last boat's "can't", the cap): the last band still backs its claim until it expires. */

@@ -12,6 +12,8 @@ import dev.whenboat.app.data.DriverDefaults
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.data.VisibleRefresh
 import dev.whenboat.app.graph
+import dev.whenboat.app.live.LiveFeatures
+import dev.whenboat.app.live.chosenMode
 import dev.whenboat.app.reminders.AndroidNotificationGate
 import dev.whenboat.app.reminders.LiveStart
 import dev.whenboat.app.reminders.ReminderState
@@ -122,12 +124,7 @@ class AppViewModel(
                 recordRoute(from, to, TelemetrySource.Reminder)
             },
             hereFor = { from, to -> here.hereFor(from, to) },
-            planOf = { from, to ->
-                main.value
-                    ?.route
-                    ?.takeIf { it.from.id == from && it.to.id == to }
-                    ?.plan
-            },
+            planOf = { from, to -> shownPlan(from, to) },
             trips = { trips.inputs.value },
         )
 
@@ -496,13 +493,26 @@ class AppViewModel(
         scope.launch {
             awaitPrepared()
             val p = g.profileFor(profileKey)?.takeIf { it === g.current } ?: return@launch
-            g.onTheWay.start(p, reminderKey = reminderKey)
+            // The same mode rule as the sheet and iOS: `auto` takes the main screen's choice for a pair it shows.
+            g.onTheWay.start(p, reminderKey = reminderKey, chosen = { from, to -> chosenMode(shownPlan(from, to)) })
+            sheets.readLockScreen()
         }
     }
 
-    /** Woodstock's `Show on Lock Screen` under the answer: the next shuttle and the one after (decision 13a). */
+    /** The main screen's plan for (from, to) while it shows that pair. */
+    private fun shownPlan(
+        from: String,
+        to: String,
+    ): dev.whenboat.core.engine.Plan? =
+        main.value
+            ?.route
+            ?.takeIf { it.from.id == from && it.to.id == to }
+            ?.plan
+
+    /** Woodstock's `Show on Lock Screen` under the answer: the next shuttle and the one after (decision 13a, off until approved). */
     @Suppress("ReturnCount") // No answer, no primary, no route: nothing to show.
     fun showNextOnLockScreen() {
+        if (!LiveFeatures.WOODSTOCK_COUNTDOWN) return
         val m = main.value ?: return
         val primary = m.answer?.primary ?: return
         val route = m.route ?: return

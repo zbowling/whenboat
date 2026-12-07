@@ -515,7 +515,8 @@ private fun Root(vm: AppViewModel) {
             // Again on every recompute of the main screen (a tick, a fix): the row's words, live.
             val cannot = remember(main, clockTick, st, settings) { vm.sheets.cannotLine(st) }
             val onLockScreen by vm.sheets.onLockScreen.collectAsStateWithLifecycle()
-            val live = remember(main, clockTick, st, settings, onLockScreen) { vm.sheets.liveOffer(st) }
+            val onTrip by vm.sheets.onTrip.collectAsStateWithLifecycle()
+            val live = remember(main, clockTick, st, settings, onLockScreen, onTrip) { vm.sheets.liveOffer(st) }
             ReminderSheet(
                 view =
                     SheetView(
@@ -543,6 +544,7 @@ private fun Root(vm: AppViewModel) {
                         onShow = { withNotifications(vm.sheets::showOnLockScreen) },
                         onRemove = vm.sheets::removeFromLockScreen,
                         onMyWay = { withNotifications(vm.sheets::onMyWay) },
+                        onStop = vm.sheets::stopTrip,
                     ),
             )
         }

@@ -641,9 +641,15 @@ class AppGraph(
         LiveUpdate.end(app, p)
     }
 
-    /** The rider removed the alert with [key]: its countdown goes with it, and the next alert's may start. */
-    suspend fun reminderRemoved(key: String) {
-        LiveUpdate.reminderRemoved(app, current, key)
+    /**
+     * The rider removed the alert with [key] (for [sailingId]): that boat's
+     * countdown goes with it (never a trip), and the next alert's may start.
+     */
+    suspend fun reminderRemoved(
+        key: String,
+        sailingId: String? = null,
+    ) {
+        LiveUpdate.reminderRemoved(app, current, key, sailingId)
         refreshLiveUpdate()
     }
 
