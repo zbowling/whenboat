@@ -28,8 +28,11 @@ snapshot, API and shared code paths.
   shuttle-to-ferry labels), Here (`holdBasis`,
   `nearDeparture`, `sheetAccessMinutes`, `remindTarget`, `sheetCannotLine`: the
   sheet's words for a boat a row says can't be reached; the answer's
-  optional `here`; Fix, Band, Held and Here print redacted)). No Android
-  imports.
+  optional `here`; Fix, Band, Held and Here print redacted), Track (boat
+  progress, DRAFT spec `docs/design/studies/motion/spec-draft.md`: `track`,
+  `boatPhase`, `boardingLeadMinutes`, `trackLayout`, pinned by
+  `track/cases.json` in `TrackFixtureTest`; the app draws it in
+  `ui/TrackFoot.kt`)). No Android imports.
 - `app/` Compose app. `data/` (HTTP, file cache, bundled snapshot, sync,
   WorkManager, `Advisories.kt`: the `/alerts` cache and dismissals), `settings/` (DataStore + schema migrations), `reminders/`
   (alarms, channels, receivers, heads-up, `LiveUpdate` countdown), `widget/`
@@ -60,6 +63,11 @@ snapshot, API and shared code paths.
   `src/woodstock/AndroidManifest.xml` removes the whenboat:// and https link
   filters, the shortcuts, the QS tile and the Live Update permission.
 - Fixtures: `../service/fixtures` (read by relative path; never edit them).
+- The answer panel's foot is the motion track (DRAFT spec, both flavors):
+  `ui/TrackModel.kt` (pure: `TrackUi`, the wave, `footTarget`,
+  `ambientRuns`), `ui/TrackFoot.kt` (the Canvas, the per-boat `Animatable`s,
+  the ambient loop), `ui/TrackMotion.kt` (`TrackMotion`, Battery Saver and
+  Remove animations watched). `../docs/platforms/android.md`, "The track".
 
 ## Commands (from `android/`)
 ```bash
@@ -91,6 +99,15 @@ banner on a device, serve `/alerts` to the debug build (see
 advisory banner").
 
 ## Invariants
+- The track never implies live tracking: each boat is a sailing, x moves
+  only in the engine's minute steps (or a sail-off at `departsAt`), and the
+  ambient (drift and bob, ≤ 15 fps from the frame clock, never a decision)
+  runs only while `ambientRuns` holds: counting down, animations not removed,
+  `Wave motion` on, no sheet or dialog, not Battery Saver, RESUMED, the foot
+  on screen and the answer current on the clock provider (`validUntil + 2 s`).
+  The foot is decorative (no text in the merged tree, never progress
+  semantics); the panel says `track.panelSpoken`. Widgets, tile, countdown
+  and notifications stay static with `answer.spoken`.
 - Every rider-facing answer/notification string comes from `:core`; don't
   rephrase in UI. Engine changes must keep all fixtures green in h12 and h24.
 - WhenBoat (the `whenboat` flavor) is unchanged by Woodstock: its tests and

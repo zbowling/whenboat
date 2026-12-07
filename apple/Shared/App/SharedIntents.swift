@@ -35,7 +35,7 @@ struct IntentContext {
 
     /// Moves Live Activity timers onto the real clock when the clock is pinned
     /// (`-WBFixedNow` screenshots); 0 otherwise.
-    var timerOffset: TimeInterval { config.fixedNow.map { WBClock.system.now().timeIntervalSince($0) } ?? 0 }
+    var timerOffset: TimeInterval { config.timerOffset }
 
     /// The rider's minutes for a pair: the commute's for one of its
     /// directions, the browsing minutes for any other pair.

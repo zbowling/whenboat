@@ -67,7 +67,26 @@ public final class SnapshotStore: @unchecked Sendable {
             appGroup.flatMap { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) }
             ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         // Demo data never shares a directory with real data.
-        return SnapshotStore(directory: base.appendingPathComponent(demo ? "WhenBoatDemo" : "WhenBoat", isDirectory: true))
+        let directory = base.appendingPathComponent(demo ? "WhenBoatDemo" : "WhenBoat", isDirectory: true)
+        // An unsigned Mac build (a local Debug build, CI) is handed the App Group's path but may not
+        // write there, and demo mode would die at launch. The synthetic demo timetable is rebuilt at
+        // every launch and read by this process only, so it then goes to a temporary directory.
+        // Real data never moves: widgets and intents must find it in the group.
+        if demo, !isWritable(directory) {
+            return SnapshotStore(
+                directory: FileManager.default.temporaryDirectory.appendingPathComponent("WhenBoatDemo", isDirectory: true))
+        }
+        return SnapshotStore(directory: directory)
+    }
+
+    /// Whether files can be created in `directory` (it is created if needed).
+    static func isWritable(_ directory: URL) -> Bool {
+        let fm = FileManager.default
+        guard (try? fm.createDirectory(at: directory, withIntermediateDirectories: true)) != nil else { return false }
+        let probe = directory.appendingPathComponent(".write-\(UUID().uuidString)")
+        guard fm.createFile(atPath: probe.path, contents: Data()) else { return false }
+        try? fm.removeItem(at: probe)
+        return true
     }
 
     // MARK: Paths

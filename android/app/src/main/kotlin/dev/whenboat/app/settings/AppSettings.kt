@@ -13,7 +13,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
 
-const val SETTINGS_SCHEMA_VERSION = 5
+const val SETTINGS_SCHEMA_VERSION = 6
 
 /**
  * `Parking and walk to the gate` for a drive whose minutes leave it out, until
@@ -176,6 +176,12 @@ data class AppSettings(
      * a position, a band or a hold never is. Reset turns it off.
      */
     val estimateFromLocation: Boolean = false,
+    /**
+     * `Wave motion` (Settings → Display; DRAFT motion spec §7): on by default
+     * (since v6). Off, the panel's wave and boats stay still while the
+     * timetable steps and sail-offs still run. Reset turns it back on.
+     */
+    val waveMotion: Boolean = true,
 ) {
     val defaultCommute: CommuteSettings?
         get() = commutes.firstOrNull { it.id == defaultCommuteId } ?: commutes.firstOrNull()

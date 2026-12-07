@@ -48,7 +48,7 @@ struct MenuBarPopover: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ClockScreen(inPopover: true).frame(height: 640)
+            ClockScreen(inPopover: true).frame(height: 640).environment(\.inMenuBarPopover, true)
             Rectangle().fill(WB.rule).frame(height: 1)
             HStack {
                 Button("Open WhenBoat") { showMainWindow() }

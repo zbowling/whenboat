@@ -72,6 +72,12 @@ says so):
   it that way, and keep "usual" wording (for example `Past your usual
   leave time`) off Woodstock screens. The engine's browsing answer is the
   right one.
+  **Not done yet (knowingly deferred, 2026-12-06):** the engine's rule-2
+  note still reads `Past your usual leave time for the 5:04 ferry` in
+  Woodstock, visibly and in the panel's spoken label, and the boat-progress
+  track now draws beside it on iPhone, iPad and Android. Changing it is an
+  engine change, fixtures first, and waits for the owner's wording (motion
+  spec [§10.3 and question 8](studies/motion/spec-draft.md#103-prerequisite-engine-changes-before-any-track-fixture)).
 - **Missing a boat is low-stakes.** The next one is about 20 minutes away.
   Motion and copy should feel relaxed: when you'd miss one, the next is
   simply there. No warning tone, no drama. In the boat-progress studies

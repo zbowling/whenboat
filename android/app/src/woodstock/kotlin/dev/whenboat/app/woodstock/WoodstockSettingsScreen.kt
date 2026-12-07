@@ -1,8 +1,9 @@
 // Woodstock's settings (docs/design/woodstock.md, "Settings"): a plain
 // Material 3 list in `ink`, with WhenBoat's own rows, in this order:
 // your timing (time to each dock, margin), from where you are (location),
-// leave alerts, privacy, about, reset.
-// No commutes, display or Mac sections; the 24-hour clock follows the system.
+// leave alerts, display (only `Wave motion`, the DRAFT motion spec's switch),
+// privacy, about, reset.
+// No commutes or Mac sections, and no clock choice: the 24-hour clock follows the system.
 package dev.whenboat.app.woodstock
 
 import androidx.compose.foundation.background
@@ -52,6 +53,7 @@ import dev.whenboat.app.ui.SettingsActions
 import dev.whenboat.app.ui.SettingsRow
 import dev.whenboat.app.ui.Stepper
 import dev.whenboat.app.ui.Toggle
+import dev.whenboat.app.ui.WaveMotionToggle
 import dev.whenboat.app.ui.WhenBoatIcons
 import dev.whenboat.app.ui.resetExplain
 import dev.whenboat.app.ui.theme.MAX_COLUMN
@@ -124,7 +126,11 @@ fun WoodstockSettingsScreen(
             // 3. Leave alerts: WhenBoat's, without the commute heads-up.
             LeaveAlertsSection(settings, actions.update, resumed)
 
-            // 4. Privacy: the route-count switch (only in a build with the counter, not v1) and the policy.
+            // 4. Display: only WhenBoat's `Wave motion` switch (the track's drift and bob).
+            Section(stringResource(R.string.display))
+            WaveMotionToggle(settings, actions.update)
+
+            // 5. Privacy: the route-count switch (only in a build with the counter, not v1) and the policy.
             Section(stringResource(R.string.privacy))
             RouteCountsToggle(settings, actions.update)
             SettingsRow(
@@ -133,7 +139,7 @@ fun WoodstockSettingsScreen(
                 trailing = WhenBoatIcons.External,
             )
 
-            // 5. About: the name and version, the one attribution wording with "not affiliated" right after it.
+            // 6. About: the name and version, the one attribution wording with "not affiliated" right after it.
             Section(stringResource(R.string.about))
             Text(
                 "${stringResource(R.string.woodstock_full_name)} ${BuildConfig.VERSION_NAME}",
@@ -151,7 +157,7 @@ fun WoodstockSettingsScreen(
             SettingsRow(stringResource(R.string.licenses), { uri.openUri(BuildConfig.LICENSES_URL) }, trailing = WhenBoatIcons.External)
             SettingsRow(stringResource(R.string.support), { uri.openUri(BuildConfig.SUPPORT_URL) }, trailing = WhenBoatIcons.External)
 
-            // 6. Reset: also forgets the direction and both dock times.
+            // 7. Reset: also forgets the direction and both dock times.
             Section(stringResource(R.string.reset))
             SettingsRow(stringResource(R.string.reset_all), {
                 confirmReset = true

@@ -274,6 +274,10 @@ function evaluateAll(board: DepartureBoard, now: number, plan: Plan, hb: HereBas
   });
 }
 
+/** Every sailing on the board, in board order, evaluated exactly as computeAnswer evaluates it (the location basis included). */
+export const evaluateBoard = (board: DepartureBoard, now: number, plan: Plan, here: Here | null = null): Evaluated[] =>
+  evaluateAll(board, now, plan, hereBasis(board, now, plan, here));
+
 const sameBand = (a: Band, b: Band) =>
   a.observedAt === b.observedAt &&
   a.loMinutes === b.loMinutes &&

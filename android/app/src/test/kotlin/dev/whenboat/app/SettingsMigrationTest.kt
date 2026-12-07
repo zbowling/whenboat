@@ -148,7 +148,6 @@ class SettingsMigrationTest {
     @Test
     fun v4MigratesToV5WithLocationOff() =
         runTest {
-            assertEquals(5, SETTINGS_SCHEMA_VERSION)
             val s =
                 read(
                     """{"schemaVersion":4,"commutes":[],"defaultCommuteId":null,"clock":"h24","telemetryEnabled":false,""" +
@@ -180,6 +179,37 @@ class SettingsMigrationTest {
                 written["browse"]!!.jsonObject.keys,
             )
             assertEquals(on, read(out.toString()))
+        }
+
+    /**
+     * v6 adds `Wave motion` (DRAFT motion spec §7, Settings → Display): on for
+     * every earlier file, as for a new install; the rest stays. Off survives a
+     * round trip, and Reset turns it back on.
+     */
+    @Test
+    fun v5MigratesToV6WithWaveMotionOn() =
+        runTest {
+            assertEquals(6, SETTINGS_SCHEMA_VERSION)
+            val s =
+                read(
+                    """{"schemaVersion":5,"commutes":[],"defaultCommuteId":null,"clock":"h12","telemetryEnabled":false,""" +
+                        """"estimateFromLocation":true,"browse":{"from":"oakland","to":"sf-ferry-building","mode":"drive"}}""",
+                )
+            assertEquals(SETTINGS_SCHEMA_VERSION, s.schemaVersion)
+            assertEquals(true, s.waveMotion)
+            assertEquals(true, s.estimateFromLocation)
+            assertEquals(AccessMode.Drive, s.browse.mode)
+            assertEquals(true, AppSettings().waveMotion, "on by default")
+            // No v5 build had the switch, so the step turns it on whatever the file says.
+            assertEquals(true, read("""{"schemaVersion":5,"waveMotion":false}""").waveMotion)
+            val off = AppSettings(waveMotion = false)
+            val out = ByteArrayOutputStream()
+            SettingsSerializer.writeTo(off, out)
+            assertEquals(off, read(out.toString()))
+            val store = SettingsStore.create(tmp.newFile("settings.json"), backgroundScope)
+            store.update { it.copy(waveMotion = false) }
+            store.reset()
+            assertEquals(true, store.current().waveMotion, "Reset turns it back on")
         }
 
     /** Reset turns the location switch off and never back on. */

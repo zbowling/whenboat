@@ -4,8 +4,8 @@ import WhenBoatUI
 
 /// Woodstock's settings (docs/design/woodstock.md, "Settings"): your timing
 /// per dock, from where you are (docs/domain/travel-time.md), leave alerts,
-/// privacy, about, reset. A plain grouped form with
-/// `ink` as the tint. No commutes, display or Mac sections; the 24-hour clock
+/// display (Wave motion alone), privacy, about, reset. A plain grouped form
+/// with `ink` as the tint. No commutes or Mac sections; the 24-hour clock
 /// follows the system.
 struct WoodstockSettingsView: View {
     @Environment(AppModel.self) private var model
@@ -56,6 +56,13 @@ struct WoodstockSettingsView: View {
                         }
                         .swipeActions { Button("Remove", role: .destructive) { model.removeReminder(key: r.key) } }
                     }
+                }
+                Section {
+                    WaveMotionToggle()
+                } header: {
+                    Text("Display")
+                } footer: {
+                    WaveMotionToggle.footer
                 }
                 Section {
                     // Route counts are off in v1 (`Telemetry.available`); a later build may offer them, opt-in.

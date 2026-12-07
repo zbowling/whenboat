@@ -83,8 +83,9 @@ final class WoodstockFlowTests: XCTestCase {
         XCTAssertTrue(link.exists, "Full timetable stays")
         // The footer, as heard: the engine's spoken footnote.
         XCTAssertTrue(answer(app, containing: "8 minutes to the dock, plus 2 minutes' margin").exists, "the footer stays")
-        // The words, 30 to the wave, the 34 pt wave (the panel's foot), then 6 to the link.
-        XCTAssertEqual(link.frame.minY - words.frame.maxY, 30 + 34 + 6, accuracy: 1, "words \(words.frame), link \(link.frame)")
+        // The words, 30 to the wave, the panel's foot (the track: the 34 pt wave box and the
+        // boarding label's lane under it, 28 + 15 + 5 = 48 pt at the default size), then 6 to the link.
+        XCTAssertEqual(link.frame.minY - words.frame.maxY, 30 + 48 + 6, accuracy: 1, "words \(words.frame), link \(link.frame)")
         attach("monday-0-no-rows")
 
         link.tap()

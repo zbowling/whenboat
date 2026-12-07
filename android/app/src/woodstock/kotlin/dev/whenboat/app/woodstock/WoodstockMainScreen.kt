@@ -81,6 +81,7 @@ import dev.whenboat.app.ui.RouteRail
 import dev.whenboat.app.ui.Rows
 import dev.whenboat.app.ui.SHORT_WINDOW
 import dev.whenboat.app.ui.Screen
+import dev.whenboat.app.ui.TrackMotion
 import dev.whenboat.app.ui.WhenBoatIcons
 import dev.whenboat.app.ui.noServiceToday
 import dev.whenboat.app.ui.theme.MAX_COLUMN
@@ -127,7 +128,9 @@ private class WoodstockOpeners {
 
 /**
  * [returnedFrom]: the screen Back just closed. Keyboard and D-pad focus goes
- * back to the control that opened it, then [onFocusReturned].
+ * back to the control that opened it, then [onFocusReturned]. [motion]: the
+ * shared track's ambient and entrance (one yellow boat, the later-sailing
+ * mark; TrackFoot.kt).
  */
 @Composable
 fun WoodstockMainScreen(
@@ -139,6 +142,7 @@ fun WoodstockMainScreen(
     advisoryActions: AdvisoryActions = AdvisoryActions(),
     returnedFrom: Screen? = null,
     onFocusReturned: () -> Unit = {},
+    motion: TrackMotion = TrackMotion.Still,
 ) {
     val openers = remember { WoodstockOpeners() }
     val state = ui.main
@@ -186,7 +190,7 @@ fun WoodstockMainScreen(
                             AdvisoryBanner(it, gutter, advisoryActions)
                             Spacer(Modifier.height(Space.bannerToPanel))
                         }
-                        AnswerPanel(state, narrow, gutter, reduceMotion, actions, quietWithoutService = true)
+                        AnswerPanel(state, narrow, gutter, reduceMotion, actions, quietWithoutService = true, motion = motion)
                         Spacer(Modifier.height(ROUTE_TO_PANEL))
                         RouteBlock(ui, gutter)
                     } else {
@@ -199,7 +203,7 @@ fun WoodstockMainScreen(
                         } else {
                             Spacer(Modifier.height(ROUTE_TO_PANEL))
                         }
-                        AnswerPanel(state, narrow, gutter, reduceMotion, actions, quietWithoutService = true)
+                        AnswerPanel(state, narrow, gutter, reduceMotion, actions, quietWithoutService = true, motion = motion)
                     }
                     state.notices.forEach { n -> Notice(n, gutter, actions) }
                     // A day with no boats shows no rows (the study's Monday; owner decision 2026-12-06):

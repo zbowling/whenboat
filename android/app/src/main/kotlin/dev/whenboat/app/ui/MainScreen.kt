@@ -1,10 +1,14 @@
 // Calm v3 main screen (docs/design/README.md): masthead, route with the dashed
-// ferry line, the sky answer panel with the wave and the boat, up to three
-// rows, "Full timetable" and the footnote. At accessibility font sizes the
-// answer panel comes first, directly under the masthead.
+// ferry line, the sky answer panel with its track (the wave, the boats, the
+// buoy and the pier: TrackFoot.kt), up to three rows, "Full timetable" and the
+// footnote. At accessibility font sizes the answer panel comes first, directly
+// under the masthead.
 package dev.whenboat.app.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.EaseInOut
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -99,7 +103,8 @@ internal class Openers {
 /**
  * [returnedFrom]: the screen Back just closed (Navigator.returnedFrom).
  * Keyboard and D-pad focus goes back to the control that opened it, then
- * [onFocusReturned] ([ReturnFocus]).
+ * [onFocusReturned] ([ReturnFocus]). [motion]: whether the track's ambient may
+ * run and whether this is the activity's first track (it draws on).
  */
 @Composable
 fun MainScreen(
@@ -111,6 +116,7 @@ fun MainScreen(
     advisoryActions: AdvisoryActions = AdvisoryActions(),
     returnedFrom: Screen? = null,
     onFocusReturned: () -> Unit = {},
+    motion: TrackMotion = TrackMotion.Still,
 ) {
     val openers = remember { Openers() }
     ReturnFocus(returnedFrom, onFocusReturned) { screen ->
@@ -140,7 +146,7 @@ fun MainScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(Modifier.widthIn(max = MAX_COLUMN).fillMaxWidth()) {
-            MainContent(state, syncing, narrow, gutter, answerFirst, reduceMotion, actions, advisoryActions, openers)
+            MainContent(state, syncing, narrow, gutter, answerFirst, reduceMotion, motion, actions, advisoryActions, openers)
         }
     }
 }
@@ -153,6 +159,7 @@ private fun MainContent(
     gutter: Dp,
     answerFirst: Boolean,
     reduceMotion: Boolean,
+    motion: TrackMotion,
     actions: MainActions,
     advisoryActions: AdvisoryActions,
     openers: Openers,
@@ -172,7 +179,7 @@ private fun MainContent(
                 AdvisoryBanner(it, gutter, advisoryActions)
                 Spacer(Modifier.height(16.dp))
             }
-            AnswerPanel(state, narrow, gutter, reduceMotion, actions)
+            AnswerPanel(state, narrow, gutter, reduceMotion, actions, motion = motion)
             Spacer(Modifier.height(Space.mastheadToRoute))
             Route(state, gutter, actions)
         } else {
@@ -185,7 +192,7 @@ private fun MainContent(
             } else {
                 Spacer(Modifier.height(Space.routeToPanel))
             }
-            AnswerPanel(state, narrow, gutter, reduceMotion, actions)
+            AnswerPanel(state, narrow, gutter, reduceMotion, actions, motion = motion)
         }
         state.notices.forEach { n -> Notice(n, gutter, actions) }
         Spacer(Modifier.height(Space.panelToRows))
@@ -338,8 +345,13 @@ internal val MainUiState.noServiceToday: Boolean get() = answer?.state == Answer
 /** Between the words and the wave's box in a quiet panel: the study's `.quiet .wave` (woodstock.md, States). */
 private val QUIET_TO_WAVE = 30.dp
 
+/** The answer text's cross-fade, and the panel's height with it. */
+private const val ANSWER_FADE_MS = 200
+
 /**
- * The one sky surface: lead, number, detail, next, notes, the remind action, the wave and the boat.
+ * The one sky surface: lead, number, detail, next, notes, the remind action,
+ * and the track at its foot (the wave, the boats, the buoy, the pier and the
+ * boarding label's lane; TrackFoot.kt).
  *
  * [quietWithoutService] is Woodstock's: on the engine's `noServiceToday` the
  * panel holds only the words and the wave, 30 dp apart, with no `Remind me to
@@ -354,6 +366,7 @@ internal fun AnswerPanel(
     reduceMotion: Boolean,
     actions: MainActions,
     quietWithoutService: Boolean = false,
+    motion: TrackMotion = TrackMotion.Still,
 ) {
     fun MainUiState.quiet() = quietWithoutService && noServiceToday
 
@@ -366,54 +379,71 @@ internal fun AnswerPanel(
             .clip(WB.shapes.panel)
             .background(WB.colors.panel),
     ) {
-        AnimatedContent(
-            targetState = state,
-            contentKey = { it.answerKey },
-            transitionSpec = {
-                if (reduceMotion) fadeIn(snap()) togetherWith fadeOut(snap()) else fadeIn(tween(200)) togetherWith fadeOut(tween(200))
-            },
-            label = "answer",
-        ) { s ->
-            val a = s.answer
-            val remindLabel = stringResource(R.string.action_remind)
-            // One element whose label is the engine's spoken summary. It isn't a live region:
-            // TalkBack would re-read the whole summary every minute as the countdown moves.
-            // Only with a boat to catch is it also a button (the remind action below is the main one).
-            val remindable = s.remindable()
-            val tap =
-                if (remindable) {
-                    Modifier.clickable(role = Role.Button, onClickLabel = remindLabel, onClick = actions.onAnswer)
-                } else {
-                    Modifier
-                }
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .then(tap)
-                    .clearAndSetSemantics {
-                        contentDescription = s.spoken
-                        if (remindable) {
-                            role = Role.Button
-                            onClick(remindLabel) {
-                                actions.onAnswer()
-                                true
-                            }
+        // Everything above the foot. Its height changes with the words (a note comes at the switch and goes
+        // at the sail-off, `Remind me to leave` comes and goes): it eases to the new height over the text's
+        // 200 ms cross-fade, so the track below never jumps on the frame its boats change (motion spec §6).
+        // Under Remove animations the change is immediate, like the text.
+        val resize = if (reduceMotion) Modifier else Modifier.animateContentSize(tween(ANSWER_FADE_MS, easing = EaseInOut))
+        Column(resize) {
+            AnimatedContent(
+                targetState = state,
+                contentKey = { it.answerKey },
+                transitionSpec = {
+                    val fade =
+                        if (reduceMotion) {
+                            fadeIn(snap()) togetherWith fadeOut(snap())
+                        } else {
+                            fadeIn(tween(ANSWER_FADE_MS)) togetherWith fadeOut(tween(ANSWER_FADE_MS))
                         }
-                    }.padding(start = Space.panelPaddingSides, end = Space.panelPaddingSides, top = Space.panelPaddingTop),
-            ) {
-                if (a != null) AnswerText(s, narrow)
+                    // The column around it owns the height: this one takes its new size at once.
+                    fade using SizeTransform(clip = false) { _, _ -> snap() }
+                },
+                label = "answer",
+            ) { s ->
+                val a = s.answer
+                val remindLabel = stringResource(R.string.action_remind)
+                // One element whose label is the engine's spoken summary (track.panelSpoken: with the boarding
+                // sentence while a boat is likely boarding). It isn't a live region: TalkBack would re-read the
+                // whole summary every minute as the countdown moves, and nothing is announced when boarding starts.
+                // Only with a boat to catch is it also a button (the remind action below is the main one).
+                val remindable = s.remindable()
+                val tap =
+                    if (remindable) {
+                        Modifier.clickable(role = Role.Button, onClickLabel = remindLabel, onClick = actions.onAnswer)
+                    } else {
+                        Modifier
+                    }
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .then(tap)
+                        .clearAndSetSemantics {
+                            contentDescription = s.panelSpoken
+                            if (remindable) {
+                                role = Role.Button
+                                onClick(remindLabel) {
+                                    actions.onAnswer()
+                                    true
+                                }
+                            }
+                        }.padding(start = Space.panelPaddingSides, end = Space.panelPaddingSides, top = Space.panelPaddingTop),
+                ) {
+                    if (a != null) AnswerText(s, narrow)
+                }
             }
+            val remindable = state.remindable()
+            if (remindable) RemindAction(state.reminderAt, state.reminderDelivery, actions.onAnswer)
+            // The boat rises BOAT_RISE above the wave's box, so a quiet panel's 30 dp is measured to the wave itself.
+            val waveTop =
+                when {
+                    state.quiet() -> QUIET_TO_WAVE - BOAT_RISE
+                    remindable -> 4.dp
+                    else -> 20.dp
+                }
+            Spacer(Modifier.height(waveTop))
         }
-        val remindable = state.remindable()
-        if (remindable) RemindAction(state.reminderAt, state.reminderDelivery, actions.onAnswer)
-        // The boat rises BOAT_RISE above the wave's box, so a quiet panel's 30 dp is measured to the wave itself.
-        val waveTop =
-            when {
-                state.quiet() -> QUIET_TO_WAVE - BOAT_RISE
-                remindable -> 4.dp
-                else -> 20.dp
-            }
-        WaveWithBoat(Modifier.padding(top = waveTop))
+        // Decorative and hidden from TalkBack (never a progress bar): the panel above speaks for it.
+        TrackFoot(state.track, reduceMotion, motion)
     }
 }
 

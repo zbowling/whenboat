@@ -28,6 +28,8 @@ import dev.whenboat.app.reminders.Channels
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.ReminderSound
+import dev.whenboat.core.engine.WAVE_MOTION_FOOTER
+import dev.whenboat.core.engine.WAVE_MOTION_LABEL
 
 /**
  * Leave alerts: the sound (`Boat horn` / `Quiet alert`), what's undermining
@@ -110,6 +112,20 @@ internal fun RouteCountsToggle(
     Toggle(stringResource(R.string.telemetry), stringResource(R.string.telemetry_explain), settings.telemetryEnabled) { on ->
         update { it.copy(telemetryEnabled = on) }
     }
+}
+
+/**
+ * `Wave motion` (Settings → Display; DRAFT motion spec §7): on by default.
+ * Off, the panel's wave drift and the boat's bob stop; the boats still step
+ * with the timetable. The label and the footer (the one sentence that says
+ * what the boat is) are the engine's.
+ */
+@Composable
+internal fun WaveMotionToggle(
+    settings: AppSettings,
+    update: ((AppSettings) -> AppSettings) -> Unit,
+) {
+    Toggle(WAVE_MOTION_LABEL, WAVE_MOTION_FOOTER, settings.waveMotion) { on -> update { it.copy(waveMotion = on) } }
 }
 
 /** What `Reset all data` removes; the route-count choice is named only in a build that offers it. */
