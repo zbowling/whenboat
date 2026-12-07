@@ -19,9 +19,10 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
    - [Advisories](domain/advisories.md): owner-written outage banners per
      route (scope, one banner, dismissal, offline cache, authoring CLI).
      Built in the service, the CLI, the web board and both apps.
-   - [Commute model](domain/commute-model.md) (**draft spec**): one route,
-     direction from where you are, your estimate plus a personal
-     adjustment, arrival times.
+   - [Commute model](domain/commute-model.md) (**draft spec**): the one
+     ask for location, the trip picked for you (closest terminal, likely
+     destination, trip memory), your pace and an arrive-early buffer,
+     arrival times.
    - [Live Activity](domain/live-activity.md) (**draft spec**): the leave
      countdown on the Lock Screen and an "On my way" trip.
    - [Connections](domain/connections.md) (**partly built**: fixtures,
