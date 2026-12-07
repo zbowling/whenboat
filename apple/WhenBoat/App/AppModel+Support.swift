@@ -12,7 +12,9 @@ import UIKit
 // AppModel's helpers that need nothing of its state.
 extension AppModel {
     enum Sheet: Identifiable, Hashable {
-        case timetable, settings, setup, route, notices
+        case timetable, settings, route, notices
+        /// The picker sheet on a stop: `Leaving from`, `Going to`.
+        case pickFrom, pickTo
         case reminder(sailingId: String)
         var id: String { "\(self)" }
     }
@@ -102,19 +104,31 @@ extension AppModel {
         Diagnostics.injectDemoAdvisories(into: store, now: now, network: config.demoNetwork)
         Diagnostics.renameDemoTrip(in: store, now: now)
         #endif
-        // A Debug-injected location (`-WBFixedLocation`) turns `Estimate from my location` on.
-        if Self.debugFixedLocation != nil { s.estimateFromLocation = true }
+        // A Debug-injected location (`-WBFixedLocation`) turns `Use my location` on.
+        if Self.debugFixedLocation != nil { s.useLocation = true }
+        #if DEBUG
+        // `-WBDemoLegacy YES`: the demo choices as an earlier build stored them (a saved
+        // commute, schema 2), migrated here as at an update, for screenshots and UI tests.
+        if UserDefaults.standard.bool(forKey: "WBDemoLegacy") {
+            var old = UserSettings()
+            old.schemaVersion = 2
+            old.commutes = [DemoData.commute]
+            old.defaultCommuteId = DemoData.commute.id
+            var raw = (try? JSONSerialization.jsonObject(with: SettingsCodec.encode(old))) as? [String: Any] ?? [:]
+            raw["schemaVersion"] = 2
+            if let data = try? JSONSerialization.data(withJSONObject: raw) { s = SettingsCodec.decode(data) }
+            return
+        }
+        #endif
         if config.fixedPair != nil {
-            if s.accessMinutesByTerminal == nil {
-                s = DemoData.waterShuttleSettings(s)
-            }
-        } else {
-            if s.commutes.isEmpty {
-                s.commutes = [DemoData.commute]
-                s.defaultCommuteId = DemoData.commute.id
-            }
-            s.directionOverride = nil
-            s.browsing = false
+            if s.terminals.isEmpty { s = DemoData.waterShuttleSettings(s) }
+        } else if UserDefaults.standard.string(forKey: "WBSetup") != nil {
+            // `-WBSetup ask|fallback`: a rider with no trip yet, as on a first run.
+            s.seed = nil
+            s.terminals = [:]
+            s.pendingTripMigration = nil
+        } else if s.seed == nil {
+            s = DemoData.tripSettings(s)
         }
     }
 
@@ -122,8 +136,8 @@ extension AppModel {
         switch arg {
         case "timetable": return .timetable
         case "settings": return .settings
-        case "setup": return .setup
-        case "route": return .route
+        case "route": return .pickFrom
+        case "route-to": return .pickTo
         case "notices": return .notices
         case "reminder": return state?.answer.primary.map { .reminder(sailingId: $0.sailing.id) }
         default: return nil
@@ -158,5 +172,25 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, @unc
         // The track's tap splash keeps quiet around an alert that sounds (motion spec §17.1).
         if options.contains(.sound), notification.request.content.sound != nil { await MainActor.run { TapFeedback.alertSounded() } }
         return options
+    }
+}
+
+extension AppModel {
+    /// whenboat://board?from=…&to=…, whenboat://commute and whenboat://sailing/<id>?from=…&to=…
+    func open(_ url: URL) {
+        guard url.scheme == "whenboat" else { return }
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        let q = { (n: String) in items.first { $0.name == n }?.value }
+        switch url.host {
+        case "board":
+            if let f = q("from"), let t = q("to") { browse(from: f, to: t) }
+        case "commute", "trip":
+            // A widget shows the trip WhenBoat picks, as it is.
+            transientRoute = nil
+            recompute()
+        case "sailing":
+            if let id = url.pathComponents.dropFirst().first { openSailing(id, from: q("from"), to: q("to")) }
+        default: break
+        }
     }
 }

@@ -3,7 +3,8 @@ import Foundation
 import WatchConnectivity
 import WhenBoatKit
 
-/// Sends the rider's settings to the paired watch. The watch downloads its own
+/// Sends the rider's settings, and the trip the app would show (the decision,
+/// never the trip memory), to the paired watch. The watch downloads its own
 /// timetable (an App Group does not span phone and watch). The current
 /// settings go over on activation, when the watch app is installed, on every
 /// change, and when the watch asks. Demo mode never activates the bridge, so
@@ -14,6 +15,8 @@ final class WatchBridge: NSObject, WCSessionDelegate, @unchecked Sendable {
 
     private let lock = NSLock()
     private var settingsStore: SettingsStore?
+    /// The decision last written, sent with every context (a context replaces the one before).
+    private var decision: TripDecision?
 
     /// `settingsStore` is the rider's real store; nil (demo mode) keeps the bridge off.
     func activate(settingsStore: SettingsStore?) {
@@ -29,8 +32,22 @@ final class WatchBridge: NSObject, WCSessionDelegate, @unchecked Sendable {
         guard lock.withLock({ settingsStore != nil }), WCSession.isSupported() else { return }
         let session = WCSession.default
         guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
-        try? session.updateApplicationContext(["settings": SettingsCodec.encode(settings)])
+        try? session.updateApplicationContext(context(settings))
     }
+
+    /// The trip the app would show, to the rider's own watch (nothing else leaves the phone).
+    func push(decision: TripDecision) {
+        lock.withLock { self.decision = decision }
+        pushCurrent()
+    }
+
+    private func context(_ settings: UserSettings) -> [String: Any] {
+        var out: [String: Any] = ["settings": SettingsCodec.encode(settings)]
+        if let d = lock.withLock({ decision }), let data = try? JSONEncoder.wb.encode(d) { out[Self.decisionKey] = data }
+        return out
+    }
+
+    static let decisionKey = "decision"
 
     private func pushCurrent() {
         if let s = current { push(settings: s) }
@@ -46,7 +63,7 @@ final class WatchBridge: NSObject, WCSessionDelegate, @unchecked Sendable {
     /// The watch asks for the current settings when it starts.
     func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
         guard message[Self.requestKey] as? String == "settings", let s = current else { return replyHandler([:]) }
-        replyHandler(["settings": SettingsCodec.encode(s)])
+        replyHandler(context(s))
     }
 
     func sessionDidBecomeInactive(_ session: WCSession) {}

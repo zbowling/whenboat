@@ -31,6 +31,8 @@ final class AppModel {
             // the direction chosen, the time to its dock). Assigning here
             // doesn't run this observer again.
             if let pair = config.fixedPair, pair.shape(settings) != settings { settings = pair.shape(settings) }
+            // A buffer is never negative (it could only make a leave-by later).
+            if settings.bufferMinutes < 0 { settings.bufferMinutes = 0 }
             // SwiftUI may write a binding with the value it already has; doing
             // work then re-triggers observation and can recurse.
             guard settings != oldValue else { return }
@@ -45,9 +47,39 @@ final class AppModel {
             #endif
             // Widgets, the Lock Screen and the heads-ups read these settings too.
             reloadWidgets()
+            // The pace, a typed time or the seed changed what the widgets and the watch follow.
+            if tripsStarted { writeDecision() }
             Task { await rescheduleHeadsUps() }
         }
     }
+
+    // MARK: The commute model (AppModel+Trip)
+
+    @ObservationIgnored let deviceStore: TripFileStore<TripDevice>
+    @ObservationIgnored let decisionStore: TripFileStore<TripDecision>
+    /// The device file: whether setup was shown, the trip memory, the pick.
+    var tripDevice = TripDevice()
+    /// What setup shows over the main screen.
+    var setupStage: SetupStage = .none
+    /// The one-time note for a rider whose routine heads-up was on.
+    var migrationNote: String?
+    @ObservationIgnored var tripsStarted = false
+    @ObservationIgnored var sceneCache: (key: String, scene: TripScene)?
+    /// The estimate for the trip on screen, in memory only. `Not walking?` reads it.
+    private(set) var askMode = false
+    @ObservationIgnored var tripHere: TripHere? {
+        didSet { if (tripHere?.askMode ?? false) != askMode { askMode = tripHere?.askMode ?? false } }
+    }
+    /// The trip on screen across one visit: chosen again on a show, never on a clock tick.
+    @ObservationIgnored var tripVisit = TripVisit()
+    @ObservationIgnored var lastDecision: TripDecision?
+    /// The last announcement posted for a trip that changed on its own (tests read it).
+    @ObservationIgnored var lastAnnouncement: String?
+    @ObservationIgnored var mainVisible = false
+    @ObservationIgnored var watchedPair: TripPair?
+    @ObservationIgnored var lookTimer: Task<Void, Never>?
+    /// The unpicked entry this visit created, which a pick corrects.
+    @ObservationIgnored var visitSlot: TripLook.Slot?
     private(set) var state: ClockState?
     /// The full timetable's connection lines for `state`'s board by sailing id
     /// (`Connections.timetable`, docs/domain/connections.md; the shuttle towards
@@ -66,7 +98,16 @@ final class AppModel {
     /// `Boat horn set for 5:00 PM` after arming, shown while that alert is set.
     var reminderToast: ReminderNotice?
     var focusedSailingId: String?
-    var presentedSheet: Sheet?
+    var presentedSheet: Sheet? {
+        didSet {
+            // Opening the timetable or an alert for the trip on screen is acting on it: the look counts at once.
+            guard mainVisible, presentedSheet != oldValue else { return }
+            switch presentedSheet {
+            case .timetable?, .reminder?: actedOnTrip()
+            default: break
+            }
+        }
+    }
     /// Reminder keys with a Live Activity on the Lock Screen (iOS).
     private(set) var lockScreenKeys: Set<String> = []
     /// The armed leave alerts as of the last recompute: the scheduler's saved
@@ -79,11 +120,9 @@ final class AppModel {
     let advisoryModel: AdvisoryModel
     @ObservationIgnored private(set) lazy var location = makeLocation()  // From where you are (AppModel+Location)
 
-    /// A route or direction shown for a moment (a tapped alert, a reminder
-    /// alternative) without persisting browsing or a flip: widgets and the watch
-    /// keep the rider's commute. Cleared when the app goes to the background.
-    private(set) var transientRoute: UserSettings.Route?
-    private(set) var transientOverride: DirectionOverride?
+    /// A pair shown for a moment (a reminder alternative) without a pick: widgets and the
+    /// watch keep the rider's trip. Cleared when the app goes to the background.
+    var transientRoute: UserSettings.Route?
 
     private var tick: Task<Void, Never>?
     /// When the next confirmation on screen ends (its boat leaves).
@@ -91,7 +130,7 @@ final class AppModel {
     private var intentObserver: (any NSObjectProtocol)?
     /// The realtime overlay is polled only while something shows the answer:
     /// the iPhone/iPad scene while active, the Mac window or menu-bar popover.
-    private var visibleSurfaces: Set<String> = []
+    private(set) var visibleSurfaces: Set<String> = []
     private var realtimePoll: Task<Void, Never>?
     /// The activation in progress: another that arrives meanwhile joins it.
     private var activation: Task<Void, Never>?
@@ -105,6 +144,16 @@ final class AppModel {
         let defaults = config.settingsSuite.flatMap(UserDefaults.init(suiteName:)) ?? .standard
         self.defaults = defaults
         settingsStore = SettingsStore(defaults: defaults)
+        deviceStore = TripFiles.device(demo: config.demo)
+        decisionStore = TripFiles.decision(appGroup: config.appGroup, demo: config.demo)
+        #if DEBUG
+        // `-WBDemoFresh YES`: no trips, pick or decision left by an earlier run either.
+        if config.demo, UserDefaults.standard.bool(forKey: "WBDemoFresh") {
+            deviceStore.remove()
+            decisionStore.remove()
+            TripFiles.pendingPick(appGroup: config.appGroup, demo: true).remove()
+        }
+        #endif
         store = SnapshotStore.shared(appGroup: config.appGroup, demo: config.demo)
         sync = SyncEngine(config: .init(baseURL: config.apiBase), store: store)
         advisoryModel = AdvisoryModel(store: store, sync: sync, defaults: defaults, clock: config.clock, fetches: !config.demo)
@@ -131,7 +180,13 @@ final class AppModel {
         if let pair = config.fixedPair { s = pair.shape(s) }
         settings = s
         advisoryModel.onChange = { [weak self] in self?.recompute() }
+        startTrips()
+        tripsStarted = true
         recompute()
+        writeDecision()
+        #if DEBUG
+        applyDebugWay()
+        #endif
         if let open = config.openSheet { presentedSheet = Self.sheet(from: open, state: state) }
         #if DEBUG
         Diagnostics.openURLIfAsked(self)
@@ -150,17 +205,6 @@ final class AppModel {
     }
 
     // MARK: Time
-
-    /// The settings the screen shows: the saved ones plus any transient flip.
-    /// A companion app's other direction shown for a moment (a tapped alert, a
-    /// reminder alternative) uses the time to its own FROM dock, never the
-    /// remembered direction's (`FixedPair.showing`).
-    var shownSettings: UserSettings {
-        var s = settings
-        if let o = transientOverride { s.directionOverride = o }
-        if let pair = config.fixedPair, let r = transientRoute { s = pair.showing(r, in: s) }
-        return s
-    }
 
     func recompute() {
         now = config.clock.now()
@@ -215,6 +259,7 @@ final class AppModel {
 
     private func activate() async {
         reloadSettings()
+        takePendingPick()
         recompute()
         if !config.demo {
             let stale = store.state.lastSync.map { now.timeIntervalSince($0) > 3 * 3600 } ?? true
@@ -244,6 +289,8 @@ final class AppModel {
     /// overlay is polled at the manifest's interval while any is visible, and
     /// not at all otherwise.
     func setVisible(_ surface: String, _ visible: Bool) {
+        // A surface that comes into view is a new visit: clock rules apply again, and a pick it shows is renewed.
+        if visible, !visibleSurfaces.contains(surface) { tripVisit.show() }
         if visible { visibleSurfaces.insert(surface) } else { visibleSurfaces.remove(surface) }
         // Advisories show in the main view only (not in the menu-bar popover), and fixes are taken only then.
         if surface == Self.sceneSurface { mainViewVisible(visible) }
@@ -278,8 +325,7 @@ final class AppModel {
         reloadWidgets()
     }
 
-    /// Picks up what another process saved: the widget's flip button, an App
-    /// Intent. Demo mode keeps its own settings.
+    /// Picks up what another process saved (an App Intent). Demo mode keeps its own settings.
     func reloadSettings() {
         guard !config.demo else { return }
         var stored = settingsStore.load()
@@ -290,6 +336,7 @@ final class AppModel {
 
     private func intentChanged() {
         reloadSettings()
+        takePendingPick()
         #if os(iOS) && !WOODSTOCK
         lockScreenKeys = LiveActivities.keys
         #endif
@@ -301,9 +348,8 @@ final class AppModel {
 
     /// The app left the screen: transient views end, the commute comes back.
     func movedToBackground() {
-        guard transientRoute != nil || transientOverride != nil else { return }
+        guard transientRoute != nil else { return }
         transientRoute = nil
-        transientOverride = nil
         recompute()
     }
 
@@ -324,13 +370,12 @@ final class AppModel {
         recompute()
         await reconcileReminders()
         reloadWidgets()
-        // Route counts: never in v1 (`Telemetry.available` is false), opt-in
-        // when a build has them (`routeUsed` checks both), never in demo mode.
+        // Route counts: never in v1 (`Telemetry.available` is false), opt-in when a build has them (`routeUsed`
+        // checks both), never in demo mode; the unordered pair, never whether location or a pick chose it.
         if Telemetry.available, settings.shareRouteCounts, !config.demo, let s = state {
             await telemetry.routeUsed(
-                region: s.board.region, from: s.from.id, to: s.to.id,
-                source: s.direction == nil ? "browse" : "commute",
-                today: WBTime.localDate(now, s.board.timeZone), enabled: settings.shareRouteCounts)
+                region: s.board.region, between: s.from.id, and: s.to.id, today: WBTime.localDate(now, s.board.timeZone),
+                enabled: settings.shareRouteCounts)
         }
     }
 
@@ -361,78 +406,40 @@ final class AppModel {
 
     // MARK: Intent
 
-    /// One-handed flip. Lasts until the next window end, shown in the caption.
+    /// One-handed flip: a pick (`YOUR CHOICE`), which always wins.
     func flipDirection() {
         if let r = transientRoute {
             transientRoute = r.flipped
             recompute()
             return
         }
-        if settings.browsing || settings.defaultCommute == nil {
-            settings.browseRoute = settings.browseRoute.flipped
-            return
-        }
-        guard let current = state?.direction else { return }
-        transientOverride = nil
-        settings.directionOverride = DirectionOverride(direction: current.direction.flipped, setAt: config.clock.now())
+        guard let s = state else { return }
+        pickTrip(TripPair(from: s.to.id, to: s.from.id))
     }
 
+    /// A pair the rider chose (the picker, a widget's link, Woodstock's switch): a pick.
     func browse(from: String, to: String) {
-        endingTransient {
-            settings.browseRoute = .init(from: from, to: to)
-            settings.browsing = true
-        }
+        let (from, to) = followedPair(from, to)
+        // Woodstock remembers the tap as its direction too (`FixedPair.choosing`), for a rider with no memory yet.
+        if let pair = config.fixedPair, let way = pair.way(from: from, to: to) { settings = pair.choosing(way, in: settings) }
+        pickTrip(TripPair(from: from, to: to))
     }
 
+    /// Back to the trip WhenBoat picks: a transient pair ends.
     func returnToCommute() {
-        endingTransient {
-            settings.browsing = false
-            settings.directionOverride = nil
-        }
-    }
-
-    /// Ends a transient route or flip, then changes the settings. A settings
-    /// change recomputes by itself; when the saved settings already are what
-    /// is asked (the remembered direction, chosen while a tapped alert shows
-    /// the other one), the screen still goes back to them.
-    private func endingTransient(_ change: () -> Void) {
-        let wasTransient = transientRoute != nil || transientOverride != nil
-        let before = settings
+        guard transientRoute != nil else { return }
         transientRoute = nil
-        transientOverride = nil
-        change()
-        if wasTransient, settings == before { recompute() }
+        recompute()
     }
-
-    /// Whether the screen shows something other than the rider's commute.
-    var isAwayFromCommute: Bool {
-        settings.defaultCommute != nil && (settings.browsing || transientRoute != nil)
-    }
-
-    /// Shows a pair (as the timetable names it now) without persisting anything: the
-    /// commute's own direction if it is one (with its minutes), otherwise a transient browse.
+    /// Whether the screen shows a pair for a moment (a tapped alert) instead of the rider's trip.
+    var isAwayFromCommute: Bool { transientRoute != nil }
+    /// Shows a pair (as the timetable names it now) without persisting
+    /// anything (a reminder alternative): never a pick, never a look.
     func show(from: String, to: String) {
         let (from, to) = followedPair(from, to)
         if let s = state, s.from.id == from, s.to.id == to { return }
-        (transientRoute, transientOverride) = (nil, nil)
-        if !settings.browsing, let c = followedSettings.defaultCommute,
-            let d = Direction.allCases.first(where: { c.from($0) == from && c.to($0) == to })
-        {
-            transientOverride = DirectionOverride(direction: d, setAt: config.clock.now())
-        } else {
-            transientRoute = .init(from: from, to: to)
-        }
+        transientRoute = .init(from: from, to: to)
         recompute()
-    }
-
-    /// The routine heads-up asks for permission when it is turned on.
-    func setRoutineHeadsUp(_ on: Bool) {
-        settings.routineHeadsUp = on
-        guard on else { return }
-        Task {
-            _ = await scheduler.requestPermission()
-            await rescheduleHeadsUps()
-        }
     }
 
     func armReminder(sailingId: String, access: Int, margin: Int, sound: ReminderSound) async -> ReminderScheduler.Outcome {
@@ -449,7 +456,8 @@ final class AppModel {
         if case .armed = outcome { remindersDeliverable = true }
         switch outcome {
         case .armed, .armedSilently:
-            // Setting a leave alert also puts the sailing on the Lock Screen.
+            // An alert the rider sets is a look that counts as a pick (memory only), then the Lock Screen.
+            alertSetForTrip(s)
             await showLiveActivity(key: plan.key, board: s.board, sailingId: sailingId, access: access, margin: margin)
         default: break
         }
@@ -492,6 +500,15 @@ final class AppModel {
         // only a change, so the store is written here, never left to the next
         // load (`reloadSettings` on activation, the Mac's popover and window too).
         let fresh = settingsStore.reset()
+        // The memory, the pick, the record of having asked and the decision go too: the ask comes back.
+        tripDevice = TripDevice()
+        deviceStore.remove()
+        decisionStore.remove()
+        TripFiles.pendingPick(appGroup: config.appGroup, demo: config.demo).remove()
+        lastDecision = nil
+        tripVisit.reset()
+        visitSlot = nil
+        location.reset()
         advisoryModel.reset()
         // Back to the timetable the app ships with, switched in one step: a
         // widget or App Intent reading meanwhile never finds an empty store.
@@ -501,31 +518,14 @@ final class AppModel {
             store.removeAll()
         }
         transientRoute = nil
-        transientOverride = nil
         reminderNotices = []
         reminderToast = nil
         // Woodstock: back to Towards Oakland, with no dock times (`FixedPair.shape`).
         settings = keepingDriverDefaults(fresh)
+        setupStage = tripDevice.setup.askedAt == nil ? resetStage() : .none
+        recompute()
+        writeDecision()
         Task { await refresh() }
-    }
-
-    /// whenboat://board?from=…&to=…, whenboat://commute and whenboat://sailing/<id>?from=…&to=…
-    func open(_ url: URL) {
-        guard url.scheme == "whenboat" else { return }
-        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
-        let q = { (n: String) in items.first { $0.name == n }?.value }
-        switch url.host {
-        case "board":
-            if let f = q("from"), let t = q("to") { browse(from: f, to: t) }
-        case "commute":
-            // A commute widget shows the commute as it is, manual flip included.
-            transientRoute = nil
-            transientOverride = nil
-            if settings.browsing { settings.browsing = false } else { recompute() }
-        case "sailing":
-            if let id = url.pathComponents.dropFirst().first { openSailing(id, from: q("from"), to: q("to")) }
-        default: break
-        }
     }
 }
 

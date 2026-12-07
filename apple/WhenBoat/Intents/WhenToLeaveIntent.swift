@@ -10,25 +10,15 @@ import WhenBoatKit
 /// "When should I leave for my ferry?"
 struct WhenToLeaveIntent: AppIntent {
     static let title: LocalizedStringResource = "When should I leave for my ferry?"
-    static let description = IntentDescription("Tells you when to leave for your usual ferry, using the timetable on this device.")
+    static let description = IntentDescription("Tells you when to leave for your ferry, using the timetable on this device.")
     static let openAppWhenRun = false
-
-    @Parameter(title: "Commute", description: "Leave empty for your usual commute.")
-    var commute: CommuteEntity?
-
-    static var parameterSummary: some ParameterSummary { Summary("When to leave for \(\.$commute)") }
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
         let ctx = IntentContext.load()
-        var settings = ctx.settingsStore.load()
-        if let id = commute?.id, id != settings.defaultCommute?.id, settings.commutes.contains(where: { $0.id == id }) {
-            // Another saved commute, in its automatic direction (the flip belongs to the usual one).
-            settings.defaultCommuteId = id
-            settings.browsing = false
-            settings.directionOverride = nil
-        }
-        guard let state = ClockState.make(settings: settings, store: ctx.store, now: ctx.now) else {
+        let settings = ctx.settingsStore.load()
+        // The trip the app would show (no saved commutes to choose between any more).
+        guard let state = ctx.state(settings: settings) else {
             return .result(dialog: IntentDialog(stringLiteral: IntentContext.needsTimetable), view: NeedsTimetableSnippet())
         }
         // Spoken: the engine's accessibility sentence. Shown: the panel.
@@ -42,10 +32,10 @@ struct WhenToLeaveIntent: AppIntent {
 struct NextFerriesIntent: AppIntent {
     static let title: LocalizedStringResource = "Next ferries"
     static let description = IntentDescription(
-        "Lists the next sailings and when to leave for each, for your commute or for two terminals you choose.")
+        "Lists the next sailings and when to leave for each, for your trip or for two terminals you choose.")
     static let openAppWhenRun = false
 
-    @Parameter(title: "From", description: "Leave both terminals empty for your commute.")
+    @Parameter(title: "From", description: "Leave both terminals empty for your trip.")
     var from: TerminalEntity?
 
     @Parameter(title: "To")
@@ -60,9 +50,15 @@ struct NextFerriesIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
         let ctx = IntentContext.load()
         let settings = ctx.settingsStore.load()
-        var route: UserSettings.Route?
-        if let from, let to, from.id != to.id { route = .init(region: "sfbay", from: from.id, to: to.id) }
-        guard let state = ClockState.make(settings: settings, store: ctx.store, now: ctx.now, routeOverride: route) else {
+        var chosen: ClockState?
+        if let from, let to, from.id != to.id {
+            let usual = TripSurface.usual(
+                settings: settings, decision: ctx.decisionStore.load(), from: from.id, catalog: ctx.store.terminals)
+            chosen = ClockState.make(
+                settings: settings, store: ctx.store, now: ctx.now,
+                leg: TripLeg(at: ctx.now, from: from.id, to: to.id, minutes: usual.minutes, mode: usual.mode))
+        }
+        guard let state = chosen ?? ctx.state(settings: settings) else {
             return .result(dialog: IntentDialog(stringLiteral: IntentContext.needsTimetable), view: NeedsTimetableSnippet())
         }
         let armed = Set(ArmedReminder.load(from: ctx.defaults).map(\.key))
@@ -101,7 +97,7 @@ struct WhenBoatShortcuts: AppShortcutsProvider {
             intent: SwitchDirectionIntent(),
             phrases: [
                 "Switch direction in \(.applicationName)",
-                "Flip my commute in \(.applicationName)",
+                "Flip my trip in \(.applicationName)",
             ], shortTitle: "Switch direction", systemImageName: "arrow.up.arrow.down")
     }
 }

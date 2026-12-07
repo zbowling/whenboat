@@ -106,9 +106,15 @@ enum Diagnostics {
         if let a = docks?.first {
             let b = docks?.dropFirst().first ?? a
             s = pair.setting(minutes: b, to: pair.b, in: pair.setting(minutes: a, to: pair.a, in: s))
+            s.terminals[pair.a] = TerminalTime(typedMinutes: a)
+            s.terminals[pair.b] = TerminalTime(typedMinutes: b)
         }
-        if let margin { s.browseMarginMinutes = margin }
-        if let way { s = pair.choosing(way, in: s) }
+        if let margin { s.bufferMinutes = margin }
+        if let way {
+            s = pair.choosing(way, in: s)
+            let r = pair.route(way)
+            s.seed = TripPair(from: r.from, to: r.to)
+        }
         s = pair.shape(s)
         store.save(s)
     }

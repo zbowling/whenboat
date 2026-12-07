@@ -37,11 +37,17 @@ struct IntentContext {
     /// (`-WBFixedNow` screenshots); 0 otherwise.
     var timerOffset: TimeInterval { config.timerOffset }
 
-    /// The rider's minutes for a pair: the commute's for one of its
-    /// directions, the browsing minutes for any other pair.
+    /// The trip the app would show: its decision file (outside backups), never the trip memory.
+    var decisionStore: TripFileStore<TripDecision> { TripFiles.decision(appGroup: config.appGroup, demo: config.demo) }
+
+    /// The state for the trip the app would show, without location.
+    func state(settings: UserSettings) -> ClockState? {
+        TripSurface.state(settings: settings, store: store, decision: decisionStore.load(), now: now, only: config.fixedPair)
+    }
+
+    /// The rider's usual time and buffer for a pair that isn't the one shown.
     func plan(from: String, to: String, settings: UserSettings) -> Plan {
-        // The commute's terminals as the timetable names them now, like the pair asked for (`ClockState.make`).
-        settings.plan(from: from, to: to, catalog: store.terminals)
+        TripSurface.plan(settings: settings, store: store, decision: decisionStore.load(), from: from, only: config.fixedPair)
     }
 
     /// Tells widgets and (when this runs inside the app) the open screen.
@@ -61,22 +67,29 @@ extension Notification.Name {
 
 // MARK: Switch direction
 
-/// The flip button, from the interactive widget, Siri or Shortcuts: the
-/// commute's other direction until the current window ends (the browsed pair
-/// reversed when there's no commute), exactly like the app's ↕︎.
+/// The flip button, from the interactive widget, Siri or Shortcuts: the other
+/// way of the trip shown, like the app's ↕︎. The widgets follow at once (the
+/// decision file), and the app makes it the rider's pick when it next runs
+/// (the trip memory lives in the app alone).
 struct SwitchDirectionIntent: AppIntent {
     static let title: LocalizedStringResource = "Switch direction"
     static let description = IntentDescription(
-        "Shows the other direction of your commute until the current commute window ends, like the flip button.")
+        "Shows the other direction of your trip, like the flip button.")
     static let openAppWhenRun = false
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let ctx = IntentContext.load()
-        let flipped = ctx.settingsStore.load().flippingDirection(now: ctx.now)
-        ctx.settingsStore.save(flipped)
+        let settings = ctx.settingsStore.load()
+        let flipped = TripSurface.flipped(
+            settings: settings, decision: ctx.decisionStore.load(), now: ctx.now, only: ctx.config.fixedPair,
+            catalog: ctx.store.terminals)
+        ctx.decisionStore.save(flipped)
+        if let leg = flipped.timeline.first {
+            TripFiles.pendingPick(appGroup: ctx.config.appGroup, demo: ctx.config.demo).save(leg.pair)
+        }
         IntentContext.changed()
-        guard let s = ClockState.make(settings: flipped, store: ctx.store, now: ctx.now) else {
+        guard let s = ctx.state(settings: settings) else {
             return .result(dialog: IntentDialog(stringLiteral: IntentContext.needsTimetable))
         }
         return .result(dialog: IntentDialog(stringLiteral: "\(s.from.shortName) → \(s.to.shortName). \(s.answer.text.headline)."))
@@ -120,7 +133,7 @@ enum ReminderActions {
     static func remind(sailingId: String?) async -> String {
         let ctx = IntentContext.load()
         let settings = ctx.settingsStore.load()
-        guard let current = ClockState.make(settings: settings, store: ctx.store, now: ctx.now) else {
+        guard let current = ctx.state(settings: settings) else {
             return IntentContext.needsTimetable
         }
         var board = current.board
@@ -213,7 +226,7 @@ struct SailingEntity: AppEntity {
     static func upcoming(limit: Int) -> [Self] {
         let ctx = IntentContext.load()
         let settings = ctx.settingsStore.load()
-        guard let s = ClockState.make(settings: settings, store: ctx.store, now: ctx.now) else { return [] }
+        guard let s = ctx.state(settings: settings) else { return [] }
         return Engine.catchable(s.board, now: ctx.now, plan: s.plan).prefix(limit).map {
             Self($0, board: s.board, now: ctx.now, style: s.style)
         }
