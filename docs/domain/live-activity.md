@@ -13,7 +13,13 @@
 > page contradicted itself or the built commute model, the fixtures take the
 > conservative reading, listed under
 > [Pinned (fixtures, 2026-12-07)](#pinned-fixtures-2026-12-07); the fixtures
-> win over the prose. No engine, app or UI code is built from this page yet.
+> win over the prose.
+>
+> **Engines built (2026-12-07):** `liveContent` passes all 104 cases in
+> both clocks in TypeScript (`web/src/lib/engine/live.ts`, the reference),
+> Kotlin (`:core` `Live.kt`) and Swift (WhenBoatKit `LiveContent.make`,
+> `Live*.swift`), and each also reproduces `glance/cases.json` `live`'s
+> line and route. No app or UI code uses it yet.
 >
 > **DRAFT, 2026-12-06, revision 4. Nothing on this page is built or
 > approved.** It answers the owner's request with the narrowest change,
@@ -656,6 +662,15 @@ One pure function in all three engines, beside `travelBand`: Swift
 (`web/src/lib/engine/live.ts`). The web shows nothing, but TypeScript is
 the reference that passes the fixtures first. It replaces `CatchGlance`
 and `liveCountdownText`, whose `live` fixture line it reproduces exactly.
+
+As built, every engine finds `nextChangeAt` the same way: it collects the
+instants at which a field could change (each named boat's leave-by, last
+call, boarding start, be-there-by, `P`, `endAt` and `P` − 90 min, the
+band's expiry, the cap, the next midnight), evaluates the content again at
+each in order with the `follow` and `memory` it returned, and takes the
+first at which anything differs other than the compact timer's start,
+Woodstock's next-shuttle mark (redrawn with each update) and the one-time
+`alert`. Every fresh estimate's expiry on the board counts too (Pinned 18).
 
 ```ts
 liveContent(board, follow, now, settings, alert?, here?, memory?) → { status, content, follow, memory }

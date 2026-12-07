@@ -193,6 +193,13 @@ its flows).
   the from-here travel table, lookup, band labels and hold
   ([docs/domain/travel-time.md](../docs/domain/travel-time.md)); its
   location types print redacted.
+- The Live Activity's content (DRAFT spec,
+  [docs/domain/live-activity.md](../docs/domain/live-activity.md)):
+  `LiveContent.make` (`Live.swift` types, `LiveMake.swift`, with
+  `LiveEngine`, `LiveWords`, `LiveCountdown` and `LiveTrip` beside it), the
+  countdown and On my way in one object with its fallback, pinned by
+  `service/fixtures/live/cases.json` (`LiveFixtureTests`). Engine only: the
+  app's `LiveActivities` and `CatchGlance` don't use it yet.
 - Boat progress (DRAFT spec,
   [docs/design/studies/motion/spec-draft.md](../docs/design/studies/motion/spec-draft.md)):
   `Track.swift` has `Engine.track` (which sailings are on the panel's track,

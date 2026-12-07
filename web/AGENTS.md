@@ -169,7 +169,10 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
   the panel's foot by `client/track-foot.ts` from the pure motion model
   `client/track-motion.ts` (the apps' `TrackScene`, pinned to the fixtures'
   `motion` in `test/track-motion.test.ts`; `../docs/platforms/web.md` "The
-  track"). Also
+  track"). `live.ts` is the Live Activity's content (`liveContent`, DRAFT
+  spec `docs/domain/live-activity.md`; pinned by
+  `../service/fixtures/live/cases.json` in `test/live.test.ts`): the
+  reference the apps' engines follow; the web shows nothing from it. Also
   `labels.ts` (`dateLine`, `alternativeLabel`, `rowDay`: a date with
   nothing to list, an offered sailing, the day under another day's row;
   pinned by `../service/fixtures/labels/cases.json`), `reminder.ts`
