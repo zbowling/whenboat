@@ -21,6 +21,13 @@ export const BOARDING_LEAD_MINUTES_BY_ROUTE: Readonly<Record<string, number | nu
 export const TRACK_MIN_WINDOW_MINUTES = 60;
 /** At least this many track-minutes before the buoy: W = max(60, ceil10(T + 20)). */
 export const TRACK_LEAD_ROOM_MINUTES = 20;
+/**
+ * A departed boat lingers on the track this long after its departsAt (spec
+ * §17.2). PROPOSED 2026-12-06 from the owner's "there for a minute or 3 after
+ * departure time"; not yet confirmed. It is a look only: a lingering boat has
+ * left and can't be caught.
+ */
+export const TRACK_LINGER_MINUTES = 2;
 
 /** The Wave motion setting (Settings → Display; the board's settings dialog). */
 export const WAVE_MOTION_LABEL = "Wave motion";
@@ -54,6 +61,15 @@ export interface TrackBoat {
   departsAt: number;
 }
 
+/** A boat that has left, on its way out: drawn turned away as an outline, with no label, then gone. */
+export interface TrackDeparting {
+  sailingId: string;
+  /** Its departsAt (retainUntil): the instant it left the boats. */
+  departedAt: number;
+  /** departedAt + TRACK_LINGER_MINUTES; exclusive. */
+  lingerUntil: number;
+}
+
 export interface TrackBoarding {
   sailingId: string;
   /** `5:20 likely boarding` / `17:20 likely boarding`. */
@@ -70,6 +86,8 @@ export interface Track {
   leaveMark: number | null;
   /** pastLeave (departure order), primary, next; [] in rest. */
   boats: TrackBoat[];
+  /** Usable sailings with departsAt ≤ now < lingerUntil, in departure order; [] in rest. Never in boats, labelled or spoken. */
+  departing: TrackDeparting[];
   boarding: TrackBoarding | null;
   /** The panel's accessibility label: answer.spoken, with the boarding sentence before the zone note. */
   panelSpoken: string;
@@ -159,6 +177,7 @@ export function track(args: {
       leaveMarkMinutes: null,
       leaveMark: null,
       boats: [],
+      departing: [],
       boarding: null,
       panelSpoken: answer.spoken,
       nextChange: null,
@@ -252,6 +271,16 @@ export function track(args: {
     if (b.boardingEnd !== null) candidates.push(b.boardingEnd);
   }
   if (nextEntry !== null) candidates.push(nextEntry);
+  // The lingering departed boats: a timetable fact, and never part of the answer.
+  const departing: TrackDeparting[] = all
+    .filter((e) => e.usable && e.retainUntil <= now && now < e.retainUntil + TRACK_LINGER_MINUTES * MINUTE)
+    .sort(byDeparture)
+    .map((e) => ({
+      sailingId: e.sailing.id,
+      departedAt: e.retainUntil,
+      lingerUntil: e.retainUntil + TRACK_LINGER_MINUTES * MINUTE,
+    }));
+  for (const d of departing) candidates.push(d.lingerUntil);
   const ahead = candidates.filter((c) => c > now);
 
   return {
@@ -260,6 +289,7 @@ export function track(args: {
     leaveMarkMinutes,
     leaveMark: leaveMarkMinutes === null ? null : 1 - leaveMarkMinutes / W,
     boats,
+    departing,
     boarding,
     panelSpoken: boarding ? withSentence(answer, boarding.spoken) : answer.spoken,
     nextChange: ahead.length ? Math.min(...ahead) : null,

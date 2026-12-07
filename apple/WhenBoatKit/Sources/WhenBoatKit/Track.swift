@@ -34,6 +34,15 @@ public struct TrackBoat: Hashable, Sendable {
     public var departsAt: Date
 }
 
+/// A boat that has left, on its way out: drawn turned away as an outline, with no label, then gone.
+public struct TrackDeparting: Hashable, Sendable {
+    public var sailingId: String
+    /// Its departsAt (retainUntil): the instant it left the boats.
+    public var departedAt: Date
+    /// departedAt + `TrackConstants.lingerMinutes`; exclusive.
+    public var lingerUntil: Date
+}
+
 public struct TrackBoarding: Hashable, Sendable {
     public var sailingId: String
     /// `5:20 likely boarding` / `17:20 likely boarding`.
@@ -50,6 +59,8 @@ public struct Track: Hashable, Sendable {
     public var leaveMark: Double?
     /// pastLeave (departure order), primary, next; empty in rest.
     public var boats: [TrackBoat]
+    /// Usable sailings with departsAt ≤ now < lingerUntil, in departure order; empty in rest. Never in boats, labelled or spoken.
+    public var departing: [TrackDeparting] = []
     public var boarding: TrackBoarding?
     /// The panel's accessibility label: `answer.spoken`, with the boarding sentence before the zone note.
     public var panelSpoken: String
@@ -85,6 +96,11 @@ public enum TrackConstants {
     public static let minWindowMinutes = 60
     /// At least this many track-minutes before the buoy: W = max(60, ceil10(T + 20)).
     public static let leadRoomMinutes = 20
+    /// A departed boat lingers on the track this long after its departsAt (spec
+    /// §17.2). PROPOSED 2026-12-06 from the owner's "there for a minute or 3
+    /// after departure time"; not yet confirmed. It is a look only: a lingering
+    /// boat has left and can't be caught.
+    public static let lingerMinutes = 2
     /// The Wave motion setting's label (Settings → Display).
     public static let waveMotionLabel = "Wave motion"
     /// The Wave motion setting's footer: the one sentence that says what the boat is.
@@ -243,13 +259,25 @@ extension Engine {
             if grid.minutes(dockAt) < window { boats.append(boat(n, .next)) } else { nextEntry = grid.stepAt(dockAt) }
         }
 
+        // The lingering departed boats: a timetable fact, and never part of the answer.
+        let linger = Int64(TrackConstants.lingerMinutes) * minuteMillis
+        let n = WBTime.millis(now)
+        let departing = ctx.all
+            .filter { $0.usable && WBTime.millis($0.retainUntil) <= n && n < WBTime.millis($0.retainUntil) + linger }
+            .sorted(by: departsBefore)
+            .map {
+                TrackDeparting(
+                    sailingId: $0.sailing.id, departedAt: $0.retainUntil, lingerUntil: instant(WBTime.millis($0.retainUntil) + linger))
+            }
+
         let boarding = trackBoarding(boats, leaving: leaving, find: find, zone: board.timeZone, style: style)
         let candidates =
             boats.flatMap { [grid.stepAt($0.dockAt), $0.dockAt, $0.boardingEnd, $0.departsAt].compactMap { $0 } }
-            + [nextEntry].compactMap { $0 }
+            + [nextEntry].compactMap { $0 } + departing.map(\.lingerUntil)
         return Track(
             mode: .countdown, windowMinutes: window, leaveMarkMinutes: leaveMarkMinutes,
-            leaveMark: leaveMarkMinutes.map { 1 - Double($0) / Double(window) }, boats: boats, boarding: boarding,
+            leaveMark: leaveMarkMinutes.map { 1 - Double($0) / Double(window) }, boats: boats, departing: departing,
+            boarding: boarding,
             panelSpoken: boarding.map { withSentence(answer, $0.spoken) } ?? answer.spoken,
             nextChange: candidates.filter { WBTime.millis($0) > WBTime.millis(now) }.min())
     }
