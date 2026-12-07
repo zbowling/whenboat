@@ -70,7 +70,12 @@ class WoodstockConnectionsTest {
         return variantTimetable(timetableUiState(i, direction.from, direction.to, null), direction.from, direction.to, snap)
     }
 
-    private fun TimetableUiState.row(departs: String) = sections.single { it.date == TUE }.rows.single { it.departs == departs }
+    private fun TimetableUiState.row(departs: String) =
+        sections
+            .single {
+                it.date == TUE
+            }.rows
+            .single { it.spoken.startsWith("$departs ferry") }
 
     @Test
     fun towardsOaklandHasTheLabelsAndTheNoteUnderTheDockLabels() {

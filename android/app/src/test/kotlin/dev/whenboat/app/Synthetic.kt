@@ -49,14 +49,18 @@ object Synthetic {
             """"day":"/v1/regions/sfbay/versions/$version/days/{date}","realtime":"/v1/regions/sfbay/realtime"}}"""
     }
 
-    fun terminals(version: String): String {
+    /** [retired] is the catalog's `retired` list as JSON objects (`{"id":"…","replacedBy":"…"}`). */
+    fun terminals(
+        version: String,
+        retired: String = "",
+    ): String {
         val refs =
             boards["terminals"]!!.jsonArray.joinToString(",") { t ->
                 val o = t.jsonObject
                 """{"id":${o["id"]},"name":${o["name"]},"shortName":${o["shortName"]},"operator":"sfbf",""" +
                     """"destinations":["alameda-seaplane","sf-ferry-building"]}"""
             }
-        return """{"apiVersion":1,"region":"sfbay","scheduleVersion":"$version","terminals":[$refs],"retired":[]}"""
+        return """{"apiVersion":1,"region":"sfbay","scheduleVersion":"$version","terminals":[$refs],"retired":[$retired]}"""
     }
 
     /** The fixture's Monday, moved to [date] (every timestamp moves with it). */
@@ -120,6 +124,8 @@ class FakeService(
     var coverageEnd: String = "2027-03-01",
     var realtime: Boolean = false,
     var offline: Boolean = false,
+    /** The catalog's `retired` entries, as JSON objects. */
+    var retired: String = "",
 ) : WhenBoatApi {
     val requests = mutableListOf<String>()
     val telemetry = mutableListOf<TelemetryBatch>()
@@ -146,7 +152,7 @@ class FakeService(
             }
 
             path.endsWith("/terminals") -> {
-                Fetch.Ok(Synthetic.terminals(version), tag)
+                Fetch.Ok(Synthetic.terminals(version, retired), tag)
             }
 
             path.endsWith("/realtime") -> {

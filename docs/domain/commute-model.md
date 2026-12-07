@@ -1953,9 +1953,10 @@ after each step.
   show, Android doesn't. This page makes it intended on both.
 - **Android Woodstock's in-memory `browse` survives backgrounding.** The
   visit rule replaces it.
-- **Only the web follows feed retirements** (`resolveRetired`). Apple's
-  `ClockState` falls back to browsing on an unknown terminal; Android has no
-  equivalent. Per-terminal settings must follow `replacedBy` on all three,
+- **The web and Android follow feed retirements** (`resolveRetired`; on
+  Android `settings/RetiredTerminals.kt`, saved back into the settings,
+  since 2026-12-06). Apple's `ClockState` falls back to browsing on an
+  unknown terminal. Per-terminal settings must follow `replacedBy` on all three,
   or a replaced terminal silently loses the rider's usual time.
 
 ## Deferred

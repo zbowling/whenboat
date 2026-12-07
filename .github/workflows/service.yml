@@ -16,6 +16,9 @@ on:
       - "android/app/build.gradle.kts"
       - "android/app/src/main/AndroidManifest.xml"
       - "web/src/data/domains.json"
+      # Android's verified links need one of these first (config.test.ts).
+      - "web/public/.well-known/assetlinks.json"
+      - "web/site/public/.well-known/assetlinks.json"
       - "web/wrangler.jsonc"
       - "web/wrangler.site.jsonc"
       - "web/astro.site.config.mjs"
@@ -47,6 +50,9 @@ on:
       - "android/app/build.gradle.kts"
       - "android/app/src/main/AndroidManifest.xml"
       - "web/src/data/domains.json"
+      # Android's verified links need one of these first (config.test.ts).
+      - "web/public/.well-known/assetlinks.json"
+      - "web/site/public/.well-known/assetlinks.json"
       - "web/wrangler.jsonc"
       - "web/wrangler.site.jsonc"
       - "web/astro.site.config.mjs"

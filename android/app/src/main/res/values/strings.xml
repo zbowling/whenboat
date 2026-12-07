@@ -133,6 +133,14 @@
     <string name="privacy_policy">Privacy</string>
     <string name="terms">Terms</string>
     <string name="licenses">Open-source licenses</string>
+    <!-- Settings → Open-source licenses (ui/LicenseEntry.kt). %1$s is the app's name. -->
+    <string name="licenses_intro">%1$s for Android includes the open-source software below. The full text of each license is part of the app, so you can read it here without a connection.</string>
+    <string name="licenses_more">Data sources and other notices</string>
+    <string name="licenses_more_explain">The timetable, the travel-time table, the boat horn and the mark, on whenboat.com.</string>
+    <string name="license_apache_title">Apache License 2.0</string>
+    <string name="license_apache_covers">AndroidX libraries (Jetpack Compose, Activity, Lifecycle, WorkManager, DataStore, Core and the AndroidX libraries they use), the Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, Okio, Guava ListenableFuture, JetBrains Java Annotations and JSpecify.</string>
+    <string name="license_ofl_title">SIL Open Font License 1.1</string>
+    <string name="license_ofl_covers">The Arimo font, used for all of the app\'s text. Copyright 2020 The Arimo Project Authors (https://github.com/googlefonts/arimo).</string>
     <string name="support">Support</string>
 
     <!-- From where you are (docs/domain/travel-time.md, "Opt-in and permissions"):

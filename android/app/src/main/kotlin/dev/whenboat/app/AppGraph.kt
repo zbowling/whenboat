@@ -44,6 +44,7 @@ import dev.whenboat.app.reminders.boardFor
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.ClockPreference
 import dev.whenboat.app.settings.SettingsStore
+import dev.whenboat.app.settings.following
 import dev.whenboat.app.telemetry.TelemetryReporter
 import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.ClockFormat
@@ -56,6 +57,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.time.Clock
@@ -408,10 +410,25 @@ class AppGraph(
         current.timetable.load()
     }
 
+    /**
+     * [p]'s settings, with a terminal the feed renamed followed to its new id
+     * and saved (settings/RetiredTerminals.kt), so the rider's commute, pair
+     * and minutes stay theirs on every surface. Nothing is written unless a
+     * saved id is one the catalog retired. The write runs off the caller's
+     * thread: DataStore runs an update in its caller's context, and a caller
+     * on a busy main thread would hold every later settings write behind it.
+     */
+    private suspend fun followRenamedTerminals(p: Profile): AppSettings {
+        val snapshot = p.timetable.snapshot.value
+        val saved = p.settings.current()
+        if (saved.following(snapshot) === saved) return saved
+        return withContext(Dispatchers.Default) { p.settings.update { it.following(snapshot) } }
+    }
+
     /** Every data or settings change funnels here: reminders, widget, heads-up, countdown. */
     suspend fun afterDataChange(p: Profile = current) {
         p.timetable.load()
-        val s = p.settings.current()
+        val s = followRenamedTerminals(p)
         p.reminders.reconcile(boardLookup(p), clockFormat(s))
         if (p === current) {
             WidgetUpdater.updateAll(app)

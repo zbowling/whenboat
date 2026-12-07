@@ -73,10 +73,11 @@ class ConnectionsTest {
 
     private fun TimetableUiState.rowsOn(date: String): List<TimetableRowUi> = sections.single { it.date == date }.rows
 
+    /** A row by its heard departure (`7:42 AM`): the shown one has no day period, so a day lists `7:42` twice. */
     private fun TimetableUiState.row(
         date: String,
         departs: String,
-    ): TimetableRowUi = rowsOn(date).single { it.departs == departs }
+    ): TimetableRowUi = rowsOn(date).single { it.spoken.startsWith("$departs ferry") }
 
     @Test
     fun theRulesAreTheFixturesConfigUntilTheCatalogPublishesThem() {
@@ -163,12 +164,12 @@ class ConnectionsTest {
     fun labelsDontDependOnTheClock() {
         val morning = timetable()
         val later = timetable(now = parseInstant("2026-12-08T08:30:00-08:00"))
-        // At 8:30 the 8:26 is the boat you're on (arrives 8:33): only its departed row, with no line.
-        assertEquals(listOf("departed"), later.rowsOn(TUE).filter { it.departs == "8:26 AM" }.map { it.middle })
+        // At 8:30 the 8:26 is the boat you're on (arrives 8:33): only its departed row, which keeps its line.
+        assertEquals("departed" to morning.row(TUE, "8:26 AM").connection, later.row(TUE, "8:26 AM").let { it.middle to it.connection })
         for (row in later.rowsOn(TUE).filter {
             it.middle != "departed"
         }) {
-            assertEquals(morning.row(TUE, row.departs).connection, row.connection, row.departs)
+            assertEquals(morning.rowsOn(TUE).single { it.sailingId == row.sailingId }.connection, row.connection, row.spoken)
         }
         // After the last labelled shuttle today, the note stays for the days below.
         assertEquals(CONNECTIONS_NOTE, timetable(now = parseInstant("2026-12-08T19:20:00-08:00")).connectionsNote)

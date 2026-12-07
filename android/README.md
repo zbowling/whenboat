@@ -121,11 +121,13 @@ The countdown is promoted to a Live Update (status-bar chip) only on Android
 | `whenboat.applicationId` | `com.whenboat.app` | Play application id |
 | `whenboat.apiBase.debug` | `http://10.0.2.2:8787` | Debug API base |
 | `whenboat.apiBase.release` | `https://api.whenboat.com` | Production API |
-| `whenboat.webHost` | `whenboat.com` | Verified https links and Privacy/Terms/Licenses/Support pages |
+| `whenboat.webHost` | `whenboat.com` | Privacy/Terms/Licenses/Support pages |
 
-`whenboat.app` redirects to `whenboat.com`; the owner configures that in
-Cloudflare. App links verify only once `https://whenboat.com/.well-known/assetlinks.json`
-lists the release signing certificate for `com.whenboat.app`.
+`whenboat.app` is the web departure board and `whenboat.com` the site and
+legal pages; neither redirects to the other. v1 claims no https app links:
+the manifest has no `autoVerify` filter until a host serves the paths and
+`/.well-known/assetlinks.json` with the release signing certificate
+(`../docs/platforms/android.md`, "Deep links").
 
 Release signing reads an untracked `android/keystore.properties`
 (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`); without it the
@@ -135,7 +137,8 @@ release build is unsigned. Never commit keys.
 
 Every text role uses Arimo (Helvetica/Arial metrics), bundled as one variable
 font in `app/src/main/res/font/arimo_variable.ttf` (SIL Open Font License 1.1;
-the licence ships in `app/src/main/assets/licenses/arimo-OFL.txt`). Source:
+the licence ships in `app/src/main/assets/licenses/arimo-OFL.txt`, and
+Settings → Open-source licenses shows it with the Apache License 2.0). Source:
 `github.com/google/fonts`, `ofl/arimo/Arimo[wght].ttf`, sha256
 `e43898b143ec826ac8cb4034816458a7047fbe0836558de2a1f8c6223ae3e0ca`.
 

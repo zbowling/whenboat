@@ -180,9 +180,14 @@ production also need the owner's Cloudflare login.
   says so) and `POST_PROMOTED_NOTIFICATIONS` (Android 16 Live Updates, the
   leave countdown). Woodstock declares the exact-alarm use too, but not
   `POST_PROMOTED_NOTIFICATIONS`: its manifest removes it.
-- [ ] **Which web host owns the verified app links** (`whenboat.webHost`,
-  currently `whenboat.com`), and publish its `/.well-known/assetlinks.json`
-  with the upload and app-signing certificate fingerprints. Woodstock
+- [ ] **Verified app links (App Links), when share links ship.** v1 claims
+  none: the manifest has no `autoVerify` filter, because no host serves
+  `/.well-known/assetlinks.json` or the paths it used to claim. To bring
+  them back ([share-links.md](../domain/share-links.md#app-links-recommended)):
+  decide the link host (whenboat.app is recommended), publish its
+  `assetlinks.json` with the upload and app-signing certificate
+  fingerprints, then add the filter. `service/test/unit/config.test.ts`
+  refuses the filter until that file is in the web sources. Woodstock
   claims no links, so it needs no entry there.
 
 ## Cloudflare: account, zones and routes
@@ -267,7 +272,7 @@ Record each result in [../testing.md](../testing.md).
   remote R2 under your login. Only `--env local` and the directory store
   have been exercised.
 - [ ] **Release builds against `https://api.whenboat.com`** once it is
-  deployed, and App Links on `whenboat.com`.
+  deployed. (Android claims no App Links in v1.)
 
 ## Policy decisions
 
@@ -407,14 +412,14 @@ On hardware (record each in [../testing.md](../testing.md)):
 
 Not owner inputs, but they block a release:
 
-- [ ] **In-app third-party notices.** `/licenses` now names the Android
-  app's Apache-2.0 components and Arimo (OFL 1.1), and both apps' Settings
-  link to it. Still open: whether a link is enough, or the apps should
-  show the license texts themselves. Apache-2.0 asks that recipients get a
-  copy of the license, and the OFL text ships in the APK
-  (`assets/licenses/arimo-OFL.txt`) but is never shown. `/licenses` also
-  speaks only of "the WhenBoat apps", so it needs to name Woodstock (see
-  the identity item above). Decide with your legal review.
+- [ ] **In-app third-party notices.** `/licenses` names the Android
+  app's Apache-2.0 components and Arimo (OFL 1.1). The Android apps now
+  show both license texts in Settings → Open-source licenses, from the APK
+  (`assets/licenses/`), and link to the page from there. Still open:
+  `/licenses` says Android's row links to the page (it now opens the texts
+  first), and whether the Apple apps (no third-party code) need more than
+  their link. `/licenses` also has to name Woodstock (see the identity item
+  above). Decide with your legal review.
 - [ ] **Stale screenshots** listed in [../testing.md](../testing.md#screenshots).
 - [ ] **Fixture gaps** that only some implementations check today belong
   in `service/fixtures/build.mjs` so every client runs them. The reconcile

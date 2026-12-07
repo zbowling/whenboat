@@ -936,10 +936,11 @@ holds all of them:
   each redirected to its apex if wanted (a Redirect Rule, status 301,
   preserving path and query). The earlier plan, a whenboat.app →
   whenboat.com redirect, is withdrawn: don't create it.
-- **Other clients:** Android's verified app links stay on whenboat.com
-  (`/board`, `/sailing/{id}`; `whenboat.webHost` in
-  `android/gradle.properties`, whose comment now says whenboat.app is the
-  board and not an app-link host). The Apple apps claim no universal links;
+- **Other clients:** Android claims no verified app links in v1 (its
+  manifest's `/board` and `/sailing/{id}` claim on whenboat.com was removed
+  on 2026-12-06: no host serves those paths or `assetlinks.json`;
+  `whenboat.webHost` in `android/gradle.properties` is only the legal
+  pages' host). The Apple apps claim no universal links;
   the comment in `apple/Config/Base.xcconfig` still describes the
   withdrawn redirect. Share links from the web board use whenboat.app,
   which no app claims, so they open the board in the browser.

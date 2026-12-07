@@ -2,7 +2,7 @@
 // defaults per environment, how the ingest workflow handles R2 credentials, and
 // that the production Workers, the contract and every release client agree on
 // the API, board and site hosts.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
@@ -223,15 +223,26 @@ describe("production hosts", () => {
     expect(seen).toEqual(Object.fromEntries(Object.keys(seen).map((k) => [k, site])));
   });
 
-  // Which of the two web hosts should own Android's verified links (/board,
-  // /sailing/) is still open: the board's share links are whenboat.app/?from=…,
-  // and neither host serves those paths or /.well-known/assetlinks.json yet.
-  // Until that's decided, either WhenBoat web host passes; anything else
-  // (a placeholder, a typo, a host no Worker serves) fails.
-  it("Android's verified app links point at a WhenBoat web host", () => {
+  // Android verifies an autoVerify filter against /.well-known/assetlinks.json
+  // on its host, and one host that fails takes every declared host with it on
+  // Android 11 and lower. So the app claims verified https links only on a
+  // WhenBoat web host, and only once that file is in the web sources that
+  // host is built from. v1 has neither (the second pre-ship review: the
+  // manifest claimed whenboat.com/board and /sailing/, which no host serves);
+  // docs/domain/share-links.md "App Links" is the plan that brings them back.
+  it("Android claims verified app links only on a WhenBoat web host that publishes assetlinks.json", () => {
     const hosts = androidAppLinkHosts();
-    expect(hosts.length).toBeGreaterThan(0);
-    const web = [origin(domains.board), origin(domains.site)];
-    for (const h of hosts) expect(web, `AndroidManifest.xml autoVerify host ${h}`).toContain(origin(`https://${h}`));
+    const published = [
+      [origin(domains.board), "web/public/.well-known/assetlinks.json"],
+      [origin(domains.site), "web/site/public/.well-known/assetlinks.json"],
+    ]
+      .filter(([, file]) => existsSync(join(SERVICE_ROOT, "..", file ?? "")))
+      .map(([host]) => host);
+    for (const h of hosts)
+      expect(published, `AndroidManifest.xml autoVerify host ${h} publishes no assetlinks.json`).toContain(
+        origin(`https://${h}`),
+      );
+    // Today: nothing is published, so nothing is claimed.
+    if (published.length === 0) expect(hosts).toEqual([]);
   });
 });

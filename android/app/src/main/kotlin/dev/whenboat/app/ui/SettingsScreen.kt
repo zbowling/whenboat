@@ -108,6 +108,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     val uri = LocalUriHandler.current
     var confirmReset by rememberSaveable { mutableStateOf(false) }
+    var showLicenses by rememberSaveable { mutableStateOf(false) }
     // Permissions change in system settings: look again whenever the screen comes back.
     var resumed by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) {
@@ -231,7 +232,8 @@ fun SettingsScreen(
                 trailing = WhenBoatIcons.External,
             )
             SettingsRow(stringResource(R.string.terms), { uri.openUri(BuildConfig.TERMS_URL) }, trailing = WhenBoatIcons.External)
-            SettingsRow(stringResource(R.string.licenses), { uri.openUri(BuildConfig.LICENSES_URL) }, trailing = WhenBoatIcons.External)
+            // The license texts are in the app (ui/LicenseEntry.kt); the page is linked from there.
+            SettingsRow(stringResource(R.string.licenses), { showLicenses = true })
             SettingsRow(stringResource(R.string.support), { uri.openUri(BuildConfig.SUPPORT_URL) }, trailing = WhenBoatIcons.External)
             Text(
                 "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}",
@@ -252,6 +254,7 @@ fun SettingsScreen(
             }
         }
     }
+    if (showLicenses) LicensesDialog(onDismiss = { showLicenses = false })
     if (confirmReset) ResetDialog(onReset = actions.onReset, onDismiss = { confirmReset = false })
 }
 

@@ -60,8 +60,8 @@ class ArrivalsModelTest {
                 .sections
                 .first { it.date == "2026-12-07" }
                 .rows
-        assertEquals("arrives 5:45", today.first { it.departs == "5:20 PM" }.arrival)
-        assertEquals("5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM", today.first { it.departs == "5:20 PM" }.spoken)
+        assertEquals("arrives 5:45", today.first { it.departs == "5:20" }.arrival)
+        assertEquals("5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM", today.first { it.departs == "5:20" }.spoken)
         // A cancelled boat can't be ridden: no arrival on its main row or timetable row.
         val cancelled = Demo.snapshot(DemoConfig(cancelledTrips = setOf("T1720")))
         assertNull(main(snapshot = cancelled).rows.first { it.departs == "5:20" }.arrival)
@@ -69,7 +69,7 @@ class ArrivalsModelTest {
             timetableUiState(inputs(snapshot = cancelled), "sf-ferry-building", "alameda-seaplane", "2026-12-07")
                 .sections
                 .flatMap { it.rows }
-                .first { it.departs == "5:20 PM" }
+                .first { it.departs == "5:20" }
         assertNull(cancelledRow.arrival)
         assertEquals("5:20 PM ferry, cancelled", cancelledRow.spoken)
     }
@@ -115,13 +115,13 @@ class ArrivalsModelTest {
             }
         val (_, rows) = today("2026-12-07T17:30:00-08:00")
         val d = rows.first()
-        assertEquals("5:20 PM" to "departed", d.departs to d.middle)
+        assertEquals("5:20" to "departed", d.departs to d.middle)
         assertEquals("arrives 5:45", d.arrival)
         assertEquals("5:20 PM ferry, departed, arrives at 5:45 PM", d.spoken)
         assertFalse(d.enabled)
         assertNull(d.reminderAt)
         assertEquals(1, rows.count { it.middle == "departed" })
-        assertTrue(rows.none { it.departs == "4:35 PM" })
+        assertTrue(rows.none { it.departs == "4:35" })
         assertEquals(parseInstant("2026-12-07T17:45:00-08:00"), today("2026-12-07T17:44:30-08:00").first.nextChange)
         assertTrue(today("2026-12-07T17:45:00-08:00").second.none { it.middle == "departed" })
     }

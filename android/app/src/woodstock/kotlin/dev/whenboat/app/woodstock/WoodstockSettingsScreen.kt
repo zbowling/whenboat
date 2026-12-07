@@ -43,6 +43,7 @@ import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.ui.FALLBACK_ATTRIBUTION
 import dev.whenboat.app.ui.LeaveAlertsSection
+import dev.whenboat.app.ui.LicensesDialog
 import dev.whenboat.app.ui.LocationSection
 import dev.whenboat.app.ui.LocationUi
 import dev.whenboat.app.ui.ResetDialog
@@ -68,6 +69,7 @@ fun WoodstockSettingsScreen(
 ) {
     val uri = LocalUriHandler.current
     var confirmReset by rememberSaveable { mutableStateOf(false) }
+    var showLicenses by rememberSaveable { mutableStateOf(false) }
     // Permissions change in system settings: look again whenever the screen comes back.
     var resumed by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) {
@@ -148,7 +150,8 @@ fun WoodstockSettingsScreen(
                 color = WB.colors.ink2,
             )
             SettingsRow(stringResource(R.string.terms), { uri.openUri(BuildConfig.TERMS_URL) }, trailing = WhenBoatIcons.External)
-            SettingsRow(stringResource(R.string.licenses), { uri.openUri(BuildConfig.LICENSES_URL) }, trailing = WhenBoatIcons.External)
+            // The license texts are in the app (ui/LicenseEntry.kt); the page is linked from there.
+            SettingsRow(stringResource(R.string.licenses), { showLicenses = true })
             SettingsRow(stringResource(R.string.support), { uri.openUri(BuildConfig.SUPPORT_URL) }, trailing = WhenBoatIcons.External)
 
             // 6. Reset: also forgets the direction and both dock times.
@@ -163,6 +166,7 @@ fun WoodstockSettingsScreen(
             }
         }
     }
+    if (showLicenses) LicensesDialog(onDismiss = { showLicenses = false })
     if (confirmReset) ResetDialog(onReset = actions.onReset, onDismiss = { confirmReset = false })
 }
 

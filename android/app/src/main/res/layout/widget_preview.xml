@@ -9,6 +9,7 @@
 
     <!-- Centred in the space above the wave, so a taller widget has no empty band. -->
     <LinearLayout
+        android:clipChildren="false"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:baselineAligned="false"
@@ -20,6 +21,7 @@
         android:paddingBottom="26dp">
 
         <LinearLayout
+            android:clipChildren="false"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -61,11 +63,14 @@
                     android:visibility="gone" />
             </LinearLayout>
 
+            <!-- Room for the tight tracking, as in widget_small. -->
             <TextView
                 android:id="@+id/widget_big"
                 android:text="@string/widget_preview_time"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:shadowColor="@color/widget_big_no_shadow"
+                android:shadowRadius="8"
                 android:fontFamily="@font/arimo"
                 android:fontFeatureSettings="tnum"
                 android:includeFontPadding="false"

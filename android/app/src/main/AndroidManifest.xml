@@ -66,18 +66,13 @@
                 <data android:host="board" />
                 <data android:host="sailing" />
             </intent-filter>
-            <!-- Verified https links. The host is an OWNER-CONFIGURABLE placeholder
-                 (whenboat.webHost in gradle.properties); verification also needs
-                 /.well-known/assetlinks.json on that host. -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" />
-                <data android:host="${webHost}" />
-                <data android:pathPrefix="/board" />
-                <data android:pathPrefix="/sailing/" />
-            </intent-filter>
+            <!-- No https (App Links) filter in v1. An earlier build claimed
+                 https://whenboat.com/board and /sailing/ with autoVerify, but no WhenBoat
+                 host serves those paths or /.well-known/assetlinks.json, so verification
+                 failed and the claim only added a chooser on Android 10 and 11. Verified
+                 links come back with share links (docs/domain/share-links.md, "App Links"):
+                 the board host, its real paths, and assetlinks.json published first.
+                 service/test/unit/config.test.ts refuses an autoVerify filter until then. -->
             <!-- "Evening commute", "Morning commute", "Remind me for the next boat",
                  plus the assistant's OPEN_APP_FEATURE capability. -->
             <meta-data
