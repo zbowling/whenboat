@@ -12,6 +12,12 @@
 > changed. When fixtures exist (`service/fixtures/links/cases.json`,
 > [planned](#pinned-by-fixtures-plan)), they win over this prose.
 
+> **The App Clip is deferred (owner, 2026-12-07): "lets put off app clips to
+> future ideas. Not as important and lot of work".** It is not in beta 3 and
+> is listed in [ideas.md](../ideas.md#the-app-clip-deferred). The
+> link format, the app opening a link, and the web board for everyone without
+> the app still apply; read every App Clip part below as future work.
+
 The owner, verbatim (2026-12-06): "ohh app clips. that thing toast app does.
 I would love to support that if possible. people can share a link to ferry
 and the user can run it without doing a full app install".

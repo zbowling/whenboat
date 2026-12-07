@@ -382,6 +382,16 @@ others such as Vietnamese. Added 2026-12-06. The engine produces every
 rider-facing string, so translation starts there: the fixtures would pin
 each language's strings the way they pin English today.
 
+## The App Clip (deferred)
+
+Running WhenBoat from a shared link on an iPhone without installing it: "people
+can share a link to ferry and the user can run it without doing a full app
+install". The owner moved it out of beta 3 on 2026-12-07: "Not as important
+and lot of work". The draft spec stays in
+[share-links.md](domain/share-links.md), "The App Clip". Share links
+themselves are not deferred: on a device without the app they open the
+whenboat.app board for that route.
+
 ## Accessibility
 
 A full accessibility pass of both apps (WhenBoat and Woodstock) on both
@@ -392,5 +402,7 @@ Control and keyboard access, and the new motion track. Added 2026-12-06.
 ## Already specified, not built
 
 See [README.md](README.md): the commute model, the Live Activity "On my
-way", share links and the App Clip, and connections beyond the timetable.
-Golden Gate Ferry was turned on in the config on 2026-12-07 ([data-pipeline.md](data-pipeline.md), "Several operators in one region"); it reaches riders with the owner's next deploy.
+way", share links, and connections beyond the timetable. The App Clip is
+deferred (above). Golden Gate Ferry has been live in production since
+2026-12-07 ([data-pipeline.md](data-pipeline.md), "Several operators in one
+region").

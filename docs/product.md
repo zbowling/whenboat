@@ -212,8 +212,9 @@ or built):
     a draft).
   - Share a ferry as a link that opens without installing the app: "people
     can share a link to ferry and the user can run it without doing a full
-    app install" (an iOS App Clip; the web board for everyone else; draft
-    spec [share-links.md](domain/share-links.md)).
+    app install" (an iOS App Clip, deferred by the owner on 2026-12-07 to
+    [ideas.md](ideas.md#the-app-clip-deferred); the web board for everyone
+    else; draft spec [share-links.md](domain/share-links.md)).
 - **The web board asks too** (owner decision 2026-12-06): "the web version
   should ask for location permissions and do the same things".
   travel-time.md's platform table says yes for the web board
