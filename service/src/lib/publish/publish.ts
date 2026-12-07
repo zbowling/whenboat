@@ -92,6 +92,7 @@ export function refFor(snapshot: Snapshot, now: number): VersionRef {
     version: snapshot.version,
     synthetic: snapshot.meta.synthetic,
     coverage: snapshot.meta.schedule.coverage,
+    ...(snapshot.meta.schedule.operators ? { operators: snapshot.meta.schedule.operators } : {}),
     feedVersions: snapshot.meta.sources.map((s) => s.feedVersion),
     sourceFetchedAt: snapshot.meta.sources.map((s) => s.fetchedAt).reduce((a, b) => (a > b ? a : b)),
     publishedAt: new Date(now).toISOString(),

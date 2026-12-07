@@ -20,11 +20,30 @@ export interface ScheduleSource {
   url: string | null;
 }
 
+/** One operator's part of a schedule version. */
+export interface ScheduleOperator {
+  id: string;
+  name: string;
+  /** Service dates this operator's sailings are published for, `[start, end)`. */
+  coverage: Coverage;
+  /**
+   * First date whose sailings repeat the operator's standing weekly pattern
+   * instead of coming from its feed's calendar; null when every date is the
+   * feed's. `[coverage.start, carriedForwardFrom)` is verified against the feed.
+   */
+  carriedForwardFrom: ISODate | null;
+  /** Whether realtime is configured for this operator. */
+  realtime: boolean;
+}
+
 export interface ScheduleInfo {
   version: string;
   synthetic: boolean;
   source: ScheduleSource;
+  /** With `operators`: the union, every date at least one operator's range reaches. */
   coverage: Coverage | null;
+  /** Present with several operators, or when an operator has carried-forward dates. Absent: one operator, `source.id`, covering `coverage`. */
+  operators?: ScheduleOperator[];
 }
 
 export interface DayStop {
@@ -41,6 +60,8 @@ export interface DayStop {
 export interface DayTrip {
   tripId: string;
   routeId: string;
+  /** The operator running the trip. Present in multi-operator versions; absent means `schedule.source.id`. */
+  operator?: string;
   headsign?: string | null;
   stops: DayStop[];
 }
@@ -52,6 +73,8 @@ export interface DayFile {
   status: "service" | "noService";
   timeZone: string;
   schedule: ScheduleInfo;
+  /** Operator ids whose sailings on this date are carried forward (ScheduleOperator.carriedForwardFrom). Omitted when none. */
+  carriedForward?: string[];
   trips: DayTrip[];
 }
 
@@ -59,7 +82,10 @@ export interface Terminal {
   id: string;
   name: string;
   shortName: string;
+  /** The first of `operators`. */
   operator: string;
+  /** Every operator serving the terminal, in region config order. Present in multi-operator versions. */
+  operators?: string[];
   url: string | null;
   wheelchairBoarding: boolean | null;
   destinations: string[];
@@ -100,6 +126,10 @@ export interface Operator {
   url: string;
   attribution: string;
   license: { name: string; url: string } | null;
+  /** From the published version; present when its schedule lists operators. */
+  coverage?: Coverage;
+  carriedForwardFrom?: ISODate | null;
+  realtime?: boolean;
 }
 
 export interface Manifest {
@@ -118,7 +148,14 @@ export interface Manifest {
 
 export interface Health {
   status: "ok" | "degraded" | "unavailable";
-  regions: { id: string; scheduleVersion: string | null; coverageEnd: ISODate | null; realtime: RealtimeStatus }[];
+  regions: {
+    id: string;
+    scheduleVersion: string | null;
+    coverageEnd: ISODate | null;
+    realtime: RealtimeStatus;
+    /** Present when the published version lists operators. */
+    operators?: { id: string; coverageEnd: ISODate; carriedForwardFrom: ISODate | null }[];
+  }[];
 }
 
 export interface AlertsResponse {
@@ -201,7 +238,8 @@ export interface DepartureBoard {
   generatedAt: ISODateTime;
   schedule: ScheduleInfo;
   realtime: { status: RealtimeStatus; observedAt: ISODateTime | null; fetchedAt: ISODateTime | null };
-  dates: { date: ISODate; status: DateStatus }[];
+  /** `carriedForward`: the date's sailings for this pair repeat a standing weekly pattern (set by the API only). */
+  dates: { date: ISODate; status: DateStatus; carriedForward?: true }[];
   sailings: Sailing[];
   alerts: Alert[];
 }
@@ -246,6 +284,8 @@ export interface VersionRef {
   version: string;
   synthetic: boolean;
   coverage: Coverage | null;
+  /** Copied from the version's schedule when it lists operators (for /health and /departures). */
+  operators?: ScheduleOperator[];
   feedVersions: (string | null)[];
   /** Newest upstream fetch time among the sources; used to reject delayed/older runs. */
   sourceFetchedAt: ISODateTime;

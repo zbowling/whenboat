@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // WhenBoat import CLI. Runs the same library as the ingest Worker.
 //
-//   node tools/import.ts import   [--region sfbay] [--file feed.zip | --dir feed-folder] [--synthetic] [--force]
-//                                 [--env staging|production] [--allow-synthetic] TARGET
+//   node tools/import.ts import   [--region sfbay] [--file [SOURCE=]feed.zip | --dir [SOURCE=]feed-folder]…
+//                                 [--synthetic] [--force] [--env staging|production] [--allow-synthetic] TARGET
 //   node tools/import.ts rollback [--region sfbay] [--to <version>] TARGET
 //   node tools/import.ts status   [--region sfbay] TARGET
 //
@@ -10,6 +10,11 @@
 //   --out <dir>   local directory store (default: .data/store)
 //   --local-r2    wrangler's local R2 (.wrangler/state), as used by `npm run dev`
 //   --s3          R2 via its S3 API; env R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
+//
+// Sources: --env also picks the sources (SourceConfig.enabledIn); without it the run is a local
+//   development one, which sees every source. --file/--dir give local bytes for one source each
+//   (SOURCE= names it; without a name it is the region's first) and may repeat. With any of them,
+//   only the sources named are imported, so `--dir fixtures/feeds/demo` still seeds one operator.
 //
 // Synthetic data (the --synthetic flag, or a feed whose publisher says "synthetic"):
 //   `import --s3` must name the environment with --env. Production (--env production,
@@ -36,8 +41,8 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     region: { type: "string", default: "sfbay" },
-    file: { type: "string" },
-    dir: { type: "string" },
+    file: { type: "string", multiple: true },
+    dir: { type: "string", multiple: true },
     synthetic: { type: "boolean", default: false },
     "allow-synthetic": { type: "boolean", default: false },
     env: { type: "string" },
@@ -124,19 +129,38 @@ function refuseSynthetic(): boolean {
   return production || (values.s3 && !values["allow-synthetic"]);
 }
 
-const region = regionById(values.region) ?? fail(`unknown region ${values.region}`);
+const configured = regionById(values.region, values.env ?? "development") ?? fail(`unknown region ${values.region}`);
+
+/** Local bytes by source id, from --file and --dir. */
+function localFiles(): Record<string, Uint8Array> {
+  const out: Record<string, Uint8Array> = {};
+  const take = (value: string, read: (path: string) => Uint8Array): void => {
+    const named = /^([a-z0-9-]+)=(.+)$/.exec(value);
+    const id = named?.[1] ?? configured.sources[0]?.id ?? fail("the region has no source");
+    if (!configured.sources.some((s) => s.id === id))
+      fail(`unknown source ${id} (${configured.sources.map((s) => s.id).join(", ")})`);
+    if (out[id]) fail(`two files for source ${id}`);
+    out[id] = read(named?.[2] ?? value);
+  };
+  for (const f of values.file ?? []) take(f, (path) => new Uint8Array(readFileSync(path)));
+  for (const d of values.dir ?? []) take(d, zipDir);
+  return out;
+}
+const files = command === "import" ? localFiles() : {};
+/** With local files, only the sources they name. */
+const region =
+  Object.keys(files).length > 0
+    ? { ...configured, sources: configured.sources.filter((s) => files[s.id] !== undefined) }
+    : configured;
 const refuse = command === "import" ? refuseSynthetic() : false;
 const target = await openTarget();
 let exit = 0;
 try {
   if (command === "import") {
-    const bytes = values.file ? new Uint8Array(readFileSync(values.file)) : values.dir ? zipDir(values.dir) : null;
-    const only = region.sources.length === 1 ? region.sources[0] : undefined;
-    if (bytes && !only) fail("--file/--dir needs a single-source region");
     const result = await runStaticImport(target.store, region, {
       now,
       clock: wallClock,
-      ...(bytes && only ? { files: { [only.id]: bytes } } : {}),
+      ...(Object.keys(files).length > 0 ? { files } : {}),
       synthetic: values.synthetic,
       refuseSynthetic: refuse,
       force: values.force,

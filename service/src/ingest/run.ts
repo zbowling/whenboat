@@ -7,6 +7,12 @@ import type { ObjectStore } from "../lib/store/types.ts";
 import { enabledRegions } from "../regions/index.ts";
 
 export const REALTIME_CRON = "*/3 * * * *";
+/**
+ * The static import runs twice a day: 02:17 and 14:17 Pacific Standard Time
+ * (03:17 and 15:17 in summer). The second run picks up a feed an operator
+ * posts during the day, which would otherwise wait until the next night.
+ */
+export const STATIC_CRONS: readonly string[] = ["17 10 * * *", "17 22 * * *"];
 export const STATIC_CRON = "17 10 * * *";
 
 export interface IngestEnv {
@@ -62,8 +68,8 @@ export async function runScheduled(
       console.log(m);
     });
   const out: Record<string, unknown> = {};
-  for (const region of enabledRegions(env.REGIONS)) {
-    if (cron === STATIC_CRON) {
+  for (const region of enabledRegions(env.REGIONS, env.ENVIRONMENT)) {
+    if (STATIC_CRONS.includes(cron)) {
       if (env.STATIC_IMPORT_IN_WORKER !== "true") {
         out[region.id] = { status: "static-import-disabled" };
         continue;

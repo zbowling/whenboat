@@ -31,6 +31,89 @@ export interface SourceConfig {
    * a published table that shows the run as one boat. Part of the version hash.
    */
   stayAboard?: StayAboardConfig;
+  /**
+   * Prefix on this source's trip, route and stop ids in everything published
+   * (day files, the catalog's `upstream.stopIds`, realtime joins). Default "".
+   * The first operator of a region keeps "", so its ids, armed reminders,
+   * route-scoped advisories and realtime joins never change when another
+   * operator is added. Every other source needs its own non-empty prefix.
+   */
+  idPrefix?: string;
+  /**
+   * GTFS route_type values to import (4 = ferry). Everything else in the feed
+   * is dropped before validation, coverage and the version hash
+   * (lib/gtfs/filter.ts). Absent: the whole feed.
+   */
+  routeTypes?: number[];
+  /**
+   * The deployments (`ENVIRONMENT`: development, staging, production) that see
+   * this source. Absent: every deployment. Applied once, where regions are
+   * loaded (regions/index.ts), so a deployment that isn't listed never
+   * fetches, imports, publishes or names the source.
+   */
+  enabledIn?: string[];
+  /**
+   * Rides the GTFS allows but the operator doesn't sell. Left out of the
+   * catalog's `destinations` and of `/departures`. Each needs the operator's
+   * own statement as evidence.
+   */
+  restrictedPairs?: RestrictedPair[];
+  /**
+   * For an operator that runs a set schedule: keep publishing the feed's last
+   * weekly pattern after the feed's calendar ends
+   * (docs/data-pipeline.md "Standing schedules"). Absent: coverage ends with
+   * the feed.
+   */
+  standingSchedule?: StandingSchedule;
+  /**
+   * Announced changes the feed doesn't hold yet. Each ends this source's
+   * coverage at `before`, so riders read "Timetable expired" from that day
+   * instead of times the operator has said will change. The owner sets and
+   * lifts them.
+   */
+  coverageCaps?: CoverageCap[];
+}
+
+export interface RestrictedPair {
+  /** Terminal slugs. */
+  from: string;
+  to: string;
+  /** Date the operator's statement was checked (YYYY-MM-DD). */
+  checked: string;
+  evidence: string;
+}
+
+export interface StandingSchedule {
+  /**
+   * Last date (inclusive) the weekly pattern may be carried to. It is the date
+   * through which the owner has checked the operator's printed schedule and
+   * holiday list; nothing is carried past it.
+   */
+  through: string;
+  /** Date of that check (YYYY-MM-DD) and what was read. */
+  checked: string;
+  evidence: string;
+  /**
+   * The operator's holidays through `through`. They decide carried-forward
+   * dates only; on dates the feed's own calendar covers, the feed decides and
+   * a disagreement is an import warning.
+   */
+  holidays: StandingHoliday[];
+}
+
+export interface StandingHoliday {
+  date: string;
+  name: string;
+  /** `none`: no boats. `weekend`: the Sunday pattern. `weekday`: the date's own weekday pattern (listed so the check is on record). */
+  runs: "none" | "weekend" | "weekday";
+}
+
+export interface CoverageCap {
+  /** First date (YYYY-MM-DD) the source is no longer published for. */
+  before: string;
+  /** The operator's notice. */
+  notice: string;
+  checked: string;
 }
 
 export interface StayAboardConfig {

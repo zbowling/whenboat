@@ -68,6 +68,95 @@ export const sfbay: RegionConfig = {
         ],
       },
     },
+    // Golden Gate Ferry (Golden Gate Bridge, Highway and Transportation
+    // District). Owner decision 2026-12-06: go. Its timetables are public, and
+    // the name is used only to say whose times these are. Data comes from the
+    // District's own feed, never 511. No logos. Facts below were read from that
+    // feed (sha256 3bf02b79…, fetched 2026-12-06) and the printed 2026 ferry
+    // card (goldengate.org/assets/1/6/2026_ferry_card_final.pdf, "Effective
+    // April 13, 2026", read 2026-12-06) unless marked UNVERIFIED.
+    {
+      id: "goldengateferry",
+      versionPrefix: "gg",
+      // SF Bay Ferry keeps "" above, so none of its ids change.
+      idPrefix: "gg:",
+      name: "Golden Gate Ferry",
+      url: "https://www.goldengate.org/ferry/",
+      attribution: "Timetable data from Golden Gate Ferry.",
+      // None published (goldengate.org checked 2026-12-06).
+      license: null,
+      feed: { url: "https://realtime.goldengate.org/gtfsstatic/GTFSTransitData.zip", maxBytes: 5 * 1024 * 1024 },
+      // The ZIP is the District's whole network; only ferries (route_type 4) are imported.
+      routeTypes: [4],
+      // 511 is never a source for Golden Gate.
+      realtime: null,
+      // Off everywhere but local development until the owner adds "staging"
+      // and then "production" (docs/data-pipeline.md "Sources a deployment sees").
+      enabledIn: ["development"],
+      terminals: {
+        // Shared with SF Bay Ferry's 7201: one terminal, both operators' gates
+        // (Golden Gate boards at Gates B and C, stops 43008 and 43000).
+        SFFT: { slug: "sf-ferry-building", name: "San Francisco Ferry Building", shortName: "San Francisco" },
+        LFT: { slug: "larkspur", name: "Larkspur Ferry Terminal", shortName: "Larkspur" },
+        SFT: { slug: "sausalito", name: "Sausalito Ferry Landing", shortName: "Sausalito" },
+        TFT: { slug: "tiburon", name: "Tiburon Ferry Landing", shortName: "Tiburon" },
+        AIFT: { slug: "angel-island", name: "Angel Island Ferry Landing", shortName: "Angel Island" },
+      },
+      // The feed's pickup and drop-off flags allow these rides on the
+      // multi-stop (TRIA) trips; the operator's own stop names say otherwise.
+      restrictedPairs: [
+        {
+          from: "tiburon",
+          to: "angel-island",
+          checked: "2026-12-06",
+          evidence: 'stops.txt 43007 stop_name "Tiburon-No Service to Angel Island"',
+        },
+        {
+          from: "angel-island",
+          to: "tiburon",
+          checked: "2026-12-06",
+          evidence: 'stops.txt 43002 stop_name "Angel Island-No Service to Tiburon"',
+        },
+        // Unconfirmed as sold (plan owner question 6): the card's tables are all
+        // to or from San Francisco and list no ride between two Marin terminals.
+        {
+          from: "angel-island",
+          to: "sausalito",
+          checked: "2026-12-06",
+          evidence: "2026 ferry card: no Angel Island to Sausalito table; UNVERIFIED whether it is sold",
+        },
+        {
+          from: "sausalito",
+          to: "tiburon",
+          checked: "2026-12-06",
+          evidence: "2026 ferry card: no Sausalito to Tiburon table; UNVERIFIED whether it is sold",
+        },
+        {
+          from: "tiburon",
+          to: "larkspur",
+          checked: "2026-12-06",
+          evidence: "2026 ferry card: no Tiburon to Larkspur table; UNVERIFIED whether it is sold",
+        },
+      ],
+      // A set schedule: when the feed's calendar ends and no newer feed is out,
+      // its last weekly pattern is carried forward, marked as such in the data.
+      // `through` stops the day before the schedule change the District has
+      // announced for Monday 2027-01-11 (two departures move earlier; notice
+      // read 2026-12-06 by the research for docs/design, UNVERIFIED here).
+      // Extend it, and the holidays, only after checking the then-current card.
+      standingSchedule: {
+        through: "2027-01-10",
+        checked: "2026-12-06",
+        evidence:
+          'Printed 2026 ferry card, "HOLIDAY SERVICE" and "NO SERVICE" lists (goldengate.org/assets/1/6/2026_ferry_card_final.pdf)',
+        holidays: [
+          { date: "2026-12-25", name: "Christmas Day", runs: "none" },
+          { date: "2027-01-01", name: "New Year's Day", runs: "none" },
+        ],
+      },
+      coverageCaps: [],
+      // No stayAboard: the multi-stop runs are single trips in this feed.
+    },
   ],
   replacements: {},
   // Travel-time table destinations (docs/domain/travel-time.md "Access points").
