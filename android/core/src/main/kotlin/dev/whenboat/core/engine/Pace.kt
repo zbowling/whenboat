@@ -1,0 +1,329 @@
+// The time to the terminal (docs/domain/commute-model.md section 3, DRAFT
+// revision 3, built on the recommended defaults): the rider's pace as a
+// percentage on the estimate, never below the floor; the way of getting
+// there; and the usual time, learned from earlier estimates. Pure functions
+// that take today's band values as inputs, so they sit beside the built
+// engine without changing it. Pinned by service/fixtures/pace/cases.json
+// (floor, percent, pace, paceEffect, mode, beyondWalk, usual).
+//
+// THE OPEN OWNER CHOICES LIVE IN ONE PLACE EACH: [PaceSteps] (owner question
+// 1: label set A, three steps), [GettingThere] (question 6) and [PaceTuning].
+// A later pick edits those, not the rules.
+package dev.whenboat.core.engine
+
+import java.time.Instant
+
+/** The pinned tuning (service/fixtures/pace/cases.json `constants`; all UNVERIFIED). */
+object PaceTuning {
+    const val AGE_PAD_MINUTES = TravelTuning.AGE_PAD_MINUTES
+
+    /** `Walk or drive` walks while the walk estimate is at most this. */
+    const val AUTO_WALK_MAX_MINUTES = 25
+
+    /** The time to the terminal before anything is typed or learned. */
+    const val DEFAULT_MINUTES = 10
+
+    /** The short list `Time to the terminal` offers. */
+    @Suppress("MagicNumber") // The list is the constant.
+    val TYPED_CHOICES = listOf(5, 10, 15, 20, 30, 45, 60)
+
+    /** The usual time is the longest of this many dates, and replaces a typed time only once they exist. */
+    const val USUAL_DATES = 5
+    const val BUFFER_DEFAULT_MINUTES = 0
+    const val BUFFER_MIN_MINUTES = 0
+    const val BUFFER_MAX_MINUTES = 30
+    const val HERE_HORIZON_MINUTES = 90L
+    const val HOLD_KEEP_MINUTES = 15L
+
+    /** The middle pace, and what a step id this build doesn't know means. */
+    const val FULL_PERCENT = 100
+}
+
+/** One pace choice. [id] is stored; [percent] scales the estimate; [label] and [line] are UI copy. */
+data class PaceStep(
+    val id: String,
+    val percent: Int,
+    val label: String,
+    val line: String,
+    val isDefault: Boolean = false,
+)
+
+/**
+ * Owner question 1, label set A, plain (recommended): three steps. The whole
+ * choice is this one table; the arithmetic is pinned per percent, so another
+ * set (B's labels, C's five stops) is an edit here.
+ */
+object PaceSteps {
+    val ALL =
+        listOf(
+            PaceStep("quick", percent = 80, label = "I'm quick", line = "I walk fast and don't hang about."),
+            PaceStep("usual", percent = 100, label = "About right", line = "WhenBoat's estimate suits me.", isDefault = true),
+            PaceStep("unhurried", percent = 125, label = "I need a few more minutes", line = "Stairs, bags, kids or a slow elevator."),
+        )
+
+    /** The step a rider who never opens Settings has. */
+    val DEFAULT: PaceStep = ALL.first { it.isDefault }
+
+    /** The step's percent; an id this build doesn't know is 100%. */
+    fun percent(id: String?): Int = ALL.firstOrNull { it.id == id }?.percent ?: PaceTuning.FULL_PERCENT
+}
+
+/**
+ * Owner question 6 (recommended: start at walk, never assume a car). [label]
+ * and [line] are UI copy. A stored value this build doesn't know is [Walk].
+ */
+enum class GettingThere(
+    val wire: String,
+    val label: String,
+    val line: String?,
+) {
+    Walk("walk", "Walk", null),
+    Auto("auto", "Walk or drive", "Walk when it's close, drive when it's far."),
+    Drive("drive", "Drive", null),
+    Other("other", "Bike, bus or another way", "You choose the time."),
+    ;
+
+    val isDefault: Boolean get() = this == DEFAULT
+
+    /** Whether an estimate in [mode] is one this setting can give. */
+    fun gives(mode: TravelMode): Boolean =
+        when (this) {
+            Walk -> mode == TravelMode.Walk
+            Auto -> mode == TravelMode.Walk || mode == TravelMode.Drive
+            Drive -> mode == TravelMode.Drive
+            Other -> false
+        }
+
+    companion object {
+        val DEFAULT = Walk
+
+        fun of(wire: String?): GettingThere = entries.firstOrNull { it.wire == wire } ?: DEFAULT
+    }
+}
+
+/** What the pace scales: the estimate's upper bound and the floor it never drops below. */
+data class PaceEstimate(
+    val hiMinutes: Int,
+    val floorMinutes: Int,
+)
+
+/**
+ * A band as the pace functions take it: travelBand's minutes plus the three
+ * outputs section 3 adds. In memory only, redacted like [Band].
+ */
+data class PaceBand(
+    val loMinutes: Int,
+    val hiMinutes: Int,
+    val reachMinutes: Int,
+    val floorMinutes: Int,
+    /** Accuracy ≤ 30 m. */
+    val precise: Boolean,
+    /** An agreeing previous band at least 20 s older. */
+    val agrees: Boolean,
+    val observedAt: Instant,
+) {
+    /** A ≤ 30 m fix that agrees with one at least 20 s older. */
+    val firm: Boolean get() = precise && agrees
+
+    val estimate: PaceEstimate get() = PaceEstimate(hiMinutes, floorMinutes)
+
+    override fun toString(): String = "PaceBand(redacted)"
+}
+
+/** [bandFloor]'s inputs: the band's parts, and the pads the table and the rider added to its upper bound. */
+data class FloorParts(
+    val mode: TravelMode,
+    val loMinutes: Int,
+    val hiMinutes: Int,
+    val reachMinutes: Int,
+    val crossingDelayMinutes: Int,
+    val approachDelayMinutes: Int,
+    /** The parking minutes the band's upper bound used (the rider's, or the table's); a walk has none. */
+    val parkingMinutes: Int?,
+)
+
+/**
+ * Everything a fast rider can't beat: the fix's age, the crossing delay and,
+ * for a drive, parking and the approach. Never above the upper bound.
+ */
+fun bandFloor(parts: FloorParts): Int =
+    if (parts.mode == TravelMode.Drive) {
+        minOf(parts.hiMinutes, parts.reachMinutes + (parts.parkingMinutes ?: 0) + PaceTuning.AGE_PAD_MINUTES + parts.approachDelayMinutes)
+    } else {
+        minOf(parts.hiMinutes, parts.loMinutes + PaceTuning.AGE_PAD_MINUTES + parts.crossingDelayMinutes)
+    }
+
+/** `⌈hi × percent / 100⌉`: the scaled upper bound before the floor, always rounded up. */
+private fun scaled(
+    band: PaceEstimate,
+    percent: Int,
+): Int = ceilDiv(band.hiMinutes.toLong() * percent, PaceTuning.FULL_PERCENT.toLong()).toInt()
+
+/** The floor won: it is above the scaled upper bound. */
+internal fun floorWon(
+    band: PaceEstimate,
+    percent: Int,
+): Boolean = band.floorMinutes > scaled(band, percent)
+
+/** `max(floor, ⌈hi × percent / 100⌉)`: always rounded up, never below the floor. */
+fun scaleMinutes(
+    band: PaceEstimate,
+    percent: Int,
+): Int = maxOf(band.floorMinutes, scaled(band, percent))
+
+/** [scaleMinutes] at the percent of the step [pace]. */
+fun pacedMinutes(
+    band: PaceEstimate,
+    pace: String?,
+): Int = scaleMinutes(band, PaceSteps.percent(pace))
+
+internal fun minutesHeard(n: Int): String = if (n == 1) "$n minute" else "$n minutes"
+
+/**
+ * What the pace does to the estimate in hand, for the footer under `Your
+ * pace`: `From here now: 21 min → 17 min.`, or `→ at least 14 min.` when the
+ * floor won. Null with no band, and at 100% (nothing to compare).
+ */
+fun paceEffect(
+    band: PaceEstimate?,
+    pace: String?,
+): Spoken? {
+    val percent = PaceSteps.percent(pace)
+    if (band == null || percent == PaceTuning.FULL_PERCENT) return null
+    val n = scaleMinutes(band, percent)
+    val atLeast = if (floorWon(band, percent)) "at least " else ""
+    return Spoken(
+        "From here now: ${band.hiMinutes} min → $atLeast$n min.",
+        "From here now: ${minutesHeard(band.hiMinutes)}, now $atLeast${minutesHeard(n)}.",
+    )
+}
+
+/** [chooseMode]'s answer: the estimate to use ([mode] null: none), and whether to offer `Not walking?`. */
+data class ModeChoice(
+    val mode: TravelMode?,
+    val askMode: Boolean,
+)
+
+/**
+ * Which estimate the setting gives. [walkHiMinutes] and [driveHiMinutes] are
+ * the usable bands' upper bounds, unscaled, or null. WhenBoat never assumes a
+ * car: `walk` never drives, and the question is offered only once, on a long
+ * walk (or beyond the walk table) that a drive band could answer.
+ */
+fun chooseMode(
+    setting: GettingThere,
+    walkHiMinutes: Int?,
+    driveHiMinutes: Int?,
+    gettingThereAsked: Boolean,
+): ModeChoice {
+    val walk = TravelMode.Walk.takeIf { walkHiMinutes != null }
+    val drive = TravelMode.Drive.takeIf { driveHiMinutes != null }
+    val longWalk = walkHiMinutes == null || walkHiMinutes > PaceTuning.AUTO_WALK_MAX_MINUTES
+    val mode =
+        when (setting) {
+            GettingThere.Walk -> walk
+            GettingThere.Auto -> if (longWalk) drive ?: walk else walk
+            GettingThere.Drive -> drive
+            GettingThere.Other -> null
+        }
+    return ModeChoice(mode, askMode = setting == GettingThere.Walk && !gettingThereAsked && drive != null && longWalk)
+}
+
+enum class BeyondWalkSource(
+    val wire: String,
+) {
+    Usual("usual"),
+    DriveFloor("driveFloor"),
+}
+
+data class BeyondWalk(
+    val minutes: Int,
+    val source: BeyondWalkSource,
+)
+
+/**
+ * Beyond the walk table (the walk setting, no usable walk band, a usable
+ * drive band): the usual time, raised to the paced drive figure when that is
+ * longer. The drive figure can only add time; a tie is the usual time.
+ */
+fun beyondWalkBasis(
+    usual: Int,
+    driveBand: PaceEstimate,
+    pace: String?,
+): BeyondWalk {
+    val drive = pacedMinutes(driveBand, pace)
+    return if (drive > usual) BeyondWalk(drive, BeyondWalkSource.DriveFloor) else BeyondWalk(usual, BeyondWalkSource.Usual)
+}
+
+/** One terminal's time settings: a time the rider chose (or migration carried over), and whether they get there their own way. */
+data class TerminalTiming(
+    val typedMinutes: Int? = null,
+    val ownTime: Boolean = false,
+)
+
+/** What [usualMinutes] reads of the settings. [locationOn] is the rider's wish AND the OS grant ([setupState]). */
+data class TimingSettings(
+    val locationOn: Boolean,
+    val gettingThere: GettingThere = GettingThere.DEFAULT,
+    val terminals: Map<String, TerminalTiming> = emptyMap(),
+)
+
+enum class UsualSource(
+    val wire: String,
+) {
+    Typed("typed"),
+    Default("default"),
+    Learned("learned"),
+}
+
+/** The usual time to a terminal. [mode] is the learned estimate's, else null. */
+data class UsualTime(
+    val minutes: Int,
+    val source: UsualSource,
+    val mode: TravelMode?,
+)
+
+/** The longest estimate among the most recent dates (at most five) with one from [terminal] in a mode the setting gives. */
+private fun learnedFrom(
+    terminal: String,
+    setting: GettingThere,
+    memory: List<TripEntry>,
+): Pair<Int, TripEstimate>? {
+    val qualifying = memory.filter { it.from == terminal && it.est != null && setting.gives(it.est.mode) }
+    val dates =
+        qualifying
+            .map { it.date }
+            .distinct()
+            .sortedDescending()
+            .take(PaceTuning.USUAL_DATES)
+    val longest =
+        qualifying
+            .filter { it.date in dates }
+            .mapNotNull { it.est }
+            .maxWithOrNull(compareBy({ it.hi }, { it.floor }))
+    return longest?.let { dates.size to it }
+}
+
+/**
+ * `T`, the time to [terminal] when there is no estimate from here. The
+ * rider's own number where they chose one (their own way there, or location
+ * off and a typed time); else the longest estimate of their last five dates
+ * at their pace, which until five dates exist can only raise the typed or
+ * default time (a tie keeps it). Pinned by pace `usual`.
+ */
+fun usualMinutes(
+    terminal: String,
+    settings: TimingSettings,
+    memory: List<TripEntry>,
+    pace: String?,
+): UsualTime {
+    val timing = settings.terminals[terminal]
+    val typed = timing?.typedMinutes
+    val base = UsualTime(typed ?: PaceTuning.DEFAULT_MINUTES, if (typed != null) UsualSource.Typed else UsualSource.Default, null)
+    val ownWay = timing?.ownTime == true || settings.gettingThere == GettingThere.Other
+    val chosen = !settings.locationOn && typed != null
+    val (dates, est) = learnedFrom(terminal, settings.gettingThere, memory).takeUnless { ownWay || chosen } ?: return base
+    val learned = UsualTime(pacedMinutes(PaceEstimate(est.hi, est.floor), pace), UsualSource.Learned, est.mode)
+    // Owner question 18 lives on this line: with five dates the learned time replaces a typed or default one, shorter or not.
+    return if (dates >= PaceTuning.USUAL_DATES || learned.minutes > base.minutes) learned else base
+}

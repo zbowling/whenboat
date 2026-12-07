@@ -1,0 +1,316 @@
+import Foundation
+
+// The time to the terminal (docs/domain/commute-model.md section 3, a DRAFT
+// built on its recommended defaults): the rider's pace on the estimate, the
+// floor it can never go below, the way of getting there, the usual time, the
+// buffer and whether the rider is at the terminal. Pure functions with the
+// injected `now`. Pinned by service/fixtures/pace/cases.json; the hold is in
+// PaceHold.swift and the strings in PaceText.swift.
+//
+// Additive: these take today's band and plan values as inputs, and nothing
+// in the answer engine calls them yet.
+//
+// THE OPEN OWNER CHOICES LIVE IN ONE PLACE EACH: `Pace.steps` (owner
+// question 1), `Pace.gettingThere` (question 6) and `PaceConstants` (the
+// tuning). A later pick edits those tables, not the rules.
+
+/// One step of `Your pace`.
+public struct PaceStep: Hashable, Sendable {
+    /// Stored in settings.
+    public var id: String
+    /// Scales the estimate's upper bound.
+    public var percent: Int
+    /// UI copy.
+    public var label: String
+    public var line: String?
+    /// The step a rider who never opens Settings has.
+    public var isDefault: Bool
+}
+
+/// How the rider gets to the terminal.
+public enum GettingThere: String, Codable, Hashable, Sendable, CaseIterable {
+    case walk, auto, drive, other
+
+    /// A setting this build doesn't know is the walk: WhenBoat never assumes a car.
+    public init(setting: String) { self = Self(rawValue: setting) ?? .walk }
+}
+
+public struct GettingThereOption: Hashable, Sendable {
+    public var id: GettingThere
+    public var label: String
+    public var line: String?
+    public var isDefault: Bool
+}
+
+/// The pinned tuning (`pace/cases.json` `constants`; all UNVERIFIED).
+public enum PaceConstants {
+    /// What the fix's age adds to a floor.
+    public static let agePadMinutes = 3
+    /// `auto` walks up to this, and the walk setting offers `Not walking?` beyond it.
+    public static let autoWalkMaxMinutes = 25
+    /// The usual time before anything is typed or learned.
+    public static let defaultMinutes = 10
+    public static let typedChoices = [5, 10, 15, 20, 30, 45, 60]
+    /// A learned usual time needs estimates on this many dates to stand alone.
+    public static let usualDates = 5
+    public static let bufferDefaultMinutes = 0
+    public static let bufferMinMinutes = 0
+    public static let bufferMaxMinutes = 30
+    /// A below-usual basis applies only to boats leaving within this.
+    public static let hereHorizonMinutes = 90
+    public static let holdKeepMinutes = 15
+}
+
+/// What the pace reads of a band: its upper bound and the floor.
+public struct PaceMinutes: Hashable, Sendable, LocationRedacted {
+    public static let redactedName = "PaceMinutes"
+    public var hiMinutes: Int
+    public var floorMinutes: Int
+
+    public init(hiMinutes: Int, floorMinutes: Int) { self.hiMinutes = hiMinutes; self.floorMinutes = floorMinutes }
+}
+
+/// A band as section 3 takes it: `travelBand`'s minutes plus the floor,
+/// `precise` and `agrees`.
+public struct PaceBand: Hashable, Sendable, LocationRedacted {
+    public static let redactedName = "PaceBand"
+    public var loMinutes: Int
+    public var hiMinutes: Int
+    public var reachMinutes: Int
+    public var floorMinutes: Int
+    /// Accuracy at most 30 m.
+    public var precise: Bool
+    /// An agreeing previous band at least 20 s older.
+    public var agrees: Bool
+    public var observedAt: Date
+
+    public init(
+        loMinutes: Int, hiMinutes: Int, reachMinutes: Int, floorMinutes: Int, precise: Bool, agrees: Bool, observedAt: Date
+    ) {
+        self.loMinutes = loMinutes; self.hiMinutes = hiMinutes; self.reachMinutes = reachMinutes
+        self.floorMinutes = floorMinutes; self.precise = precise; self.agrees = agrees; self.observedAt = observedAt
+    }
+
+    /// A fix of 30 m or better that agrees with one at least 20 s older.
+    public var firm: Bool { precise && agrees }
+    public var minutes: PaceMinutes { PaceMinutes(hiMinutes: hiMinutes, floorMinutes: floorMinutes) }
+}
+
+/// The usual time to a terminal, and where it came from.
+public struct UsualTime: Hashable, Sendable {
+    public enum Source: String, Codable, Hashable, Sendable {
+        case typed, learned
+        case standard = "default"
+    }
+
+    public var minutes: Int
+    /// The footnote reads `Your usual …` only for `learned`.
+    public var source: Source
+    /// The learned entry's mode, else nil.
+    public var mode: TravelMode?
+
+    public init(minutes: Int, source: Source, mode: TravelMode?) { self.minutes = minutes; self.source = source; self.mode = mode }
+}
+
+/// What the usual time reads of the rider's settings.
+public struct UsualSettings: Hashable, Sendable {
+    public struct Terminal: Hashable, Sendable {
+        public var typedMinutes: Int?
+        /// `Use my own time` for this terminal.
+        public var ownTime: Bool
+        public init(typedMinutes: Int?, ownTime: Bool) { self.typedMinutes = typedMinutes; self.ownTime = ownTime }
+    }
+
+    /// The rider's wish AND the OS grant (`TripChooser.setupState`).
+    public var locationOn: Bool
+    public var gettingThere: String
+    public var terminals: [String: Terminal]
+
+    public init(locationOn: Bool, gettingThere: String, terminals: [String: Terminal]) {
+        self.locationOn = locationOn; self.gettingThere = gettingThere; self.terminals = terminals
+    }
+}
+
+public enum Pace {
+    /// Owner question 1: label set A, plain (recommended), three steps.
+    public static let steps: [PaceStep] = [
+        PaceStep(id: "quick", percent: 80, label: "I'm quick", line: "I walk fast and don't hang about.", isDefault: false),
+        PaceStep(id: "usual", percent: 100, label: "About right", line: "WhenBoat's estimate suits me.", isDefault: true),
+        PaceStep(
+            id: "unhurried", percent: 125, label: "I need a few more minutes", line: "Stairs, bags, kids or a slow elevator.",
+            isDefault: false),
+    ]
+
+    /// Owner question 6 (recommended: start at walk, never assume a car).
+    public static let gettingThere: [GettingThereOption] = [
+        GettingThereOption(id: .walk, label: "Walk", line: nil, isDefault: true),
+        GettingThereOption(id: .auto, label: "Walk or drive", line: "Walk when it's close, drive when it's far.", isDefault: false),
+        GettingThereOption(id: .drive, label: "Drive", line: nil, isDefault: false),
+        GettingThereOption(id: .other, label: "Bike, bus or another way", line: "You choose the time.", isDefault: false),
+    ]
+
+    /// A step id this build doesn't know is 100%.
+    public static func percent(_ pace: String) -> Int { steps.first { $0.id == pace }?.percent ?? 100 }
+
+    static func ceilDiv(_ a: Int, _ b: Int) -> Int { Int(Travel.ceilDiv(Int64(a), Int64(b))) }
+
+    // MARK: The band, the floor and the pace
+
+    /// Everything a fast rider can't beat: the fix's age, the crossing delay
+    /// and, for a drive, parking. `parkingMinutes` is what the band's `hi`
+    /// used (the rider's, or the table's park-and-walk minutes).
+    public static func bandFloor(
+        mode: TravelMode, loMinutes: Int, hiMinutes: Int, reachMinutes: Int, crossingDelayMinutes: Int, approachDelayMinutes: Int,
+        parkingMinutes: Int?
+    ) -> Int {
+        let beat =
+            mode == .walk
+            ? loMinutes + PaceConstants.agePadMinutes + crossingDelayMinutes
+            : reachMinutes + (parkingMinutes ?? 0) + PaceConstants.agePadMinutes + approachDelayMinutes
+        return min(hiMinutes, beat)
+    }
+
+    /// `max(floor, ⌈hi × percent / 100⌉)`: always rounded up, never below the floor.
+    public static func scaleMinutes(_ band: PaceMinutes, percent: Int) -> Int {
+        max(band.floorMinutes, ceilDiv(band.hiMinutes * percent, 100))
+    }
+
+    /// The estimate at the rider's pace.
+    public static func pacedMinutes(_ band: PaceMinutes, pace: String) -> Int { scaleMinutes(band, percent: percent(pace)) }
+
+    /// The floor won: the scaled estimate fell below it.
+    static func floorWon(_ band: PaceMinutes, percent: Int) -> Bool { band.floorMinutes > ceilDiv(band.hiMinutes * percent, 100) }
+
+    // MARK: Getting there
+
+    /// What `chooseMode` answers: the estimate to use (nil for none), and
+    /// whether to offer `Not walking?`.
+    public struct ModeChoice: Hashable, Sendable {
+        public var mode: TravelMode?
+        public var askMode: Bool
+    }
+
+    /// Which estimate to use. Only each band's `hiMinutes` is read, unscaled;
+    /// nil means no usable band.
+    public static func chooseMode(setting: String, walkHiMinutes: Int?, driveHiMinutes: Int?, gettingThereAsked: Bool) -> ModeChoice {
+        let setting = GettingThere(setting: setting)
+        let longWalk = walkHiMinutes.map { $0 > PaceConstants.autoWalkMaxMinutes } ?? false
+        let walk: TravelMode? = walkHiMinutes == nil ? nil : .walk
+        let drive: TravelMode? = driveHiMinutes == nil ? nil : .drive
+        let mode: TravelMode? =
+            switch setting {
+            case .other: nil
+            case .drive: drive
+            case .auto: walk != nil && !longWalk ? walk : drive ?? walk
+            case .walk: walk
+            }
+        let askMode = setting == .walk && !gettingThereAsked && drive != nil && (longWalk || walk == nil)
+        return ModeChoice(mode: mode, askMode: askMode)
+    }
+
+    /// The basis beyond the walk table, and what names it in the footnote.
+    public struct BeyondWalk: Hashable, Sendable {
+        public enum Source: String, Codable, Hashable, Sendable { case usual, driveFloor }
+        public var minutes: Int
+        public var source: Source
+    }
+
+    /// Beyond the walk table (the walk setting, no usable walk band, a usable
+    /// drive band): the usual time, raised to the drive figure when that is
+    /// longer. The drive figure can only add time. A tie is the usual time.
+    public static func beyondWalkBasis(usual: Int, driveBand: PaceMinutes, pace: String) -> BeyondWalk {
+        let drive = pacedMinutes(driveBand, pace: pace)
+        return drive > usual ? BeyondWalk(minutes: drive, source: .driveFloor) : BeyondWalk(minutes: usual, source: .usual)
+    }
+
+    // MARK: The usual time
+
+    /// The time to a terminal when there is no estimate from here: typed, the
+    /// default 10, or learned from the estimates of the last five dates, at
+    /// the rider's pace. A learned time can only add time until five dates
+    /// exist.
+    public static func usualMinutes(terminal: String, settings: UsualSettings, memory: [TripEntry], pace: String) -> UsualTime {
+        let own = settings.terminals[terminal]
+        let base =
+            own?.typedMinutes.map { UsualTime(minutes: $0, source: .typed, mode: nil) }
+            ?? UsualTime(minutes: PaceConstants.defaultMinutes, source: .standard, mode: nil)
+        if own?.ownTime == true || settings.gettingThere == GettingThere.other.rawValue { return base }
+        if !settings.locationOn, own?.typedMinutes != nil { return base }
+
+        func gives(_ mode: TravelMode) -> Bool {
+            switch settings.gettingThere {
+            case GettingThere.auto.rawValue: true
+            case GettingThere.drive.rawValue: mode == .drive
+            default: mode == .walk
+            }
+        }
+        let counted = memory.compactMap { e in e.from == terminal ? e.est.flatMap { gives($0.mode) ? (e.date, $0) : nil } : nil }
+        let dates = Set(Set(counted.map(\.0)).sorted(by: >).prefix(PaceConstants.usualDates))
+        var longest: TripEstimate?
+        for (date, est) in counted where dates.contains(date) {
+            if let l = longest, !(est.hi > l.hi || (est.hi == l.hi && est.floor > l.floor)) { continue }
+            longest = est
+        }
+        guard let longest else { return base }
+        let learned = UsualTime(
+            minutes: pacedMinutes(PaceMinutes(hiMinutes: longest.hi, floorMinutes: longest.floor), pace: pace), source: .learned,
+            mode: longest.mode)
+        // Owner question 18 lives on this line: with five dates the learned time replaces a typed or default one, shorter or not.
+        if dates.count >= PaceConstants.usualDates { return learned }
+        return learned.minutes > base.minutes ? learned : base
+    }
+
+    // MARK: The basis for one row, and the buffer
+
+    /// A below-`T` basis applies only inside the 90-minute horizon. For
+    /// today's sailings; other days use `T`.
+    public static func rowBasis(basis: Int, usual: Int, effectiveDeparture: Date, now: Date) -> Int {
+        let horizon = WBTime.millis(now) + Int64(PaceConstants.hereHorizonMinutes) * 60_000
+        return basis < usual && WBTime.millis(effectiveDeparture) > horizon ? usual : basis
+    }
+
+    /// `departure − travel − buffer`, in instants. The buffer is never scaled
+    /// by the pace; a stored buffer that is nil or negative counts as 0, so
+    /// it can never make a leave-by later.
+    public static func leaveBy(effectiveDeparture: Date, travelMinutes: Int, bufferMinutes: Int?) -> Date {
+        let buffer = max(0, bufferMinutes ?? 0)
+        return WBTime.date(millis: WBTime.millis(effectiveDeparture) - Int64(travelMinutes + buffer) * 60_000)
+    }
+
+    // MARK: At the terminal
+
+    public struct AtFrom: Hashable, Sendable {
+        /// The rider is at the trip's FROM terminal.
+        public var atFrom: Bool
+        /// Standing at another terminal while a pick or a trip keeps FROM:
+        /// reach classes are suppressed.
+        public var suppressReach: Bool
+    }
+
+    /// `band` is the usable band to FROM (nil for none) in `mode` (nil for
+    /// none); `atTerminal` is `Travel.atTerminal`'s result for the fix (nil
+    /// without a precise grant). A band counts only when it is firm (precise
+    /// AND agrees: stricter than the spec's `confident`, because basis 0 is
+    /// the least conservative state in the model), and never with no mode.
+    public static func atFrom(mode: TravelMode?, band: PaceBand?, atTerminal: String?, from: String) -> AtFrom {
+        let byBand =
+            band.map { b in
+                b.precise && b.agrees && ((mode == .walk && b.loMinutes == 0) || (mode == .drive && b.reachMinutes == 0))
+            } ?? false
+        return AtFrom(atFrom: byBand || atTerminal == from, suppressReach: atTerminal != nil && atTerminal != from)
+    }
+
+    /// The `est` a look gives `recordLook`: the estimate as it is, never
+    /// scaled by the pace. Nil at the terminal (a look at the gate is never a
+    /// date for the usual time), with no estimate mode, and with no band.
+    /// Pinned by pace `lookEstimate`.
+    public static func lookEstimate(atFrom: Bool, mode: TravelMode?, band: PaceMinutes?) -> TripEstimate? {
+        guard !atFrom, let mode, mode == .walk || mode == .drive, let band else { return nil }
+        return TripEstimate(mode: mode, hi: band.hiMinutes, floor: band.floorMinutes)
+    }
+}
+
+extension WBTime {
+    /// The instant a whole number of milliseconds after 1970.
+    static func date(millis: Int64) -> Date { Date(timeIntervalSince1970: Double(millis) / 1000) }
+}
