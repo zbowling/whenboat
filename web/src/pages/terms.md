@@ -43,8 +43,8 @@ The WhenBoat API (`api.whenboat.com`) serves read-only timetable data. No key is
 
 Upstream terms apply to the data WhenBoat redistributes:
 
-- **San Francisco Bay Ferry timetable (GTFS)**: reported by the [Mobility Database](https://mobilitydatabase.org/) as licensed under the [Open Data Commons Attribution License](https://opendatacommons.org/licenses/by/). **UNVERIFIED: [OWNER: confirm the license with the operator's own published terms before publication.]** Attribution: "Timetable data from San Francisco Bay Ferry."
-- **511 SF Bay realtime data**: redistribution requires MTC's written authorization. Realtime from 511 is **not enabled in this release**. [OWNER: obtain written authorization before enabling it.]
+- **San Francisco Bay Ferry timetable (GTFS)**: reported by the [Mobility Database](https://mobilitydatabase.org/) as licensed under the [Open Data Commons Attribution License](https://opendatacommons.org/licenses/by/) (ODC-By). Attribution: "Timetable data from San Francisco Bay Ferry."
+- **511 SF Bay realtime data**: redistribution requires MTC's written authorization. Realtime from 511 is **not enabled in this release**.
 
 ## Android end-user license
 

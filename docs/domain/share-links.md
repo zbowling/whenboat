@@ -113,9 +113,9 @@ boats in that direction, whichever comes.
   Workers Logs off. No `og:*`, `twitter:*` or `apple-itunes-app` tags. No
   `/.well-known/apple-app-site-association` and no
   `/.well-known/assetlinks.json` (both 404). Apple's CDN has no entry for
-  whenboat.app or whenboat.com. `/apps` still shows the visible
-  placeholders `[OWNER: add the store URL …]` and `[OWNER: date of
-  publication]`. The staging board is served on workers.dev
+  whenboat.app or whenboat.com. `/apps` says each store is "not yet
+  available" (its visible `[OWNER: …]` placeholders were removed on
+  2026-12-06). The staging board is served on workers.dev
   (`env.staging`, `workers_dev: true`).
 - **Apple.** WhenBoat has `.onOpenURL { model.open($0) }`
   (`apple/WhenBoat/App/WhenBoatApp.swift`), and `AppModel.open` starts
@@ -1546,8 +1546,8 @@ page stays open.
   - The native app is the real target.
 - **Later:** `related_applications` with `prefer_related_applications`
   once a Play listing exists. A quiet "Get the app" line on the board is
-  enough. Fix the visible `[OWNER: …]` placeholders on `/apps` first,
-  because share recipients without the app will land near it.
+  enough. Set the store URLs on `/apps` first, because share
+  recipients without the app will land near it.
 
 ## Pinned by fixtures (plan)
 

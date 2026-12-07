@@ -13,8 +13,8 @@ Commands: [`web/README.md`](../../web/README.md).
 | Path | Source | Notes |
 |---|---|---|
 | `/` | `src/pages/index.astro` | Board. Route pickers and `<noscript>` are in the static HTML. |
-| `/privacy`, `/terms`, `/licenses`, `/support` | `src/pages/*.md` + `layouts/Legal.astro` | Drafts with a visible "requires owner review" banner and `[OWNER: …]` placeholders. One source: whenboat.com renders the same Markdown (`web/site/content.config.ts`). In production the board links to `https://whenboat.com/<page>`, and this build's own copies name that URL as canonical. |
-| `/apps` | `src/pages/apps.astro` | Store links from `src/data/store-links.json` (owner-configurable, null today). |
+| `/privacy`, `/terms`, `/licenses`, `/support` | `src/pages/*.md` + `layouts/Legal.astro` | Final public text: no draft note and no `[OWNER: …]` placeholders (`e2e/a11y.spec.ts`, `site/e2e/pages.spec.ts`); the questions still open for the owner are in [release/checklist.md](../release/checklist.md). "Last updated" comes from each page's front matter. One source: whenboat.com renders the same Markdown (`web/site/content.config.ts`). In production the board links to `https://whenboat.com/<page>`, and this build's own copies name that URL as canonical. |
+| `/apps` | `src/pages/apps.astro` | Store links from `src/data/store-links.json` (owner-configurable, null today: "not yet available on the …"). |
 | 404 | `src/pages/404.astro` | Served by `not_found_handling: "404-page"`. |
 
 ## How the board works
