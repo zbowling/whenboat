@@ -28,7 +28,7 @@ android {
         applicationId = prop("whenboat.applicationId")
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
+        versionCode = 2
         versionName = "1.0.0"
 
         val web = prop("whenboat.webHost")
